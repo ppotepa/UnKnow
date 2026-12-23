@@ -36,7 +36,7 @@ settle reports 7
 settled domain 71318144f2834db7 life 4230824c8206e81f
 next day reports 372 digest 58284cce6fa77469
 request Some(Request { id: 1, want: Frame { verb: Kill, agent: Someone, patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Wants(Person(PersonId(7))) }, author: PersonId(7), backers: [(PersonId(7), 13), (PersonId(1), 3), (PersonId(0), 4)], day: 60, mark: 5, terms: [Terms { taker: PersonId(16), with: PersonId(7), reward: 16, day: 60, mark: 77, answer: Lied }], done: None, by: None, lapsed: false, false_claim: false, gone: None })
-found out domain 5d1f0e1f802c119f life afa1f264a2f12543
+found out domain b0fcd5f4d556941f life afa1f264a2f12543
 -- dispute seed 1 other false
 dispute Dispute { worker: PersonId(0), witness: PersonId(1), work: PlaceId(16), loaves: 3, guest: PersonId(16), missing: Frame { verb: Steal, agent: Someone, patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(16)), time: Day(60), mode: Fact } }
 opened domain fcd6bfdae97d85e8 life 8669e473f54adc52

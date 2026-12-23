@@ -144,6 +144,7 @@ impl Life {
         if let Some(n) = self.needs.as_mut() {
             n.step(cx.sim);
         }
+        self.heal_hours(cx);
         self.chat_tick(cx);
         if self.speech_mode == organic::SpeechMode::Organic {
             self.motive_tick(cx);

@@ -43,6 +43,7 @@ pub(super) fn lying(person: &Person, facing: Facing, step: u8, seed: u64, size: 
         head::expression(&mut cv.pen(&mut expression), &who, &g, rp, false);
         beards::face(&mut face, &who, &hb);
         face_marks::face(&mut face, &who, &hb);
+        wounds::face(&mut face, &who, &hb);
     }
     let mut hair = cv.cell();
     {
@@ -76,12 +77,32 @@ pub(super) fn lying(person: &Person, facing: Facing, step: u8, seed: u64, size: 
     }
     let mut headwear = cv.cell();
     face_marks::bandage(&mut headwear, &who, &hb);
+    wounds::brow(&mut headwear, &who, &hb);
     if !gear::bare(&who) {
         gear::draw(&mut headwear, &who, &g, &hb, rp);
     }
     let mut accessory = cv.cell();
     if person.accessory == Accessory::Scarf {
         cv.pen(&mut accessory).rect(g.cx + r - 1, FOOT - th, g.cx + r + 3, FOOT - 1, p::ACCENT);
+    }
+    // The hurts of the trunk and the legs, on the body as it lies.
+    {
+        let mut pen = cv.pen(&mut accessory);
+        for h in who.marks.hurts.iter().filter(|h| h.depth > 0) {
+            let at = match h.part {
+                super::super::HurtPart::Arm => body_x0 + 6,
+                super::super::HurtPart::Body => body_x0 + 13,
+                super::super::HurtPart::Leg => 51,
+                _ => continue,
+            };
+            let top = FOOT - if h.part == super::super::HurtPart::Leg { lt } else { th };
+            if h.healing == super::super::Healing::Dressed {
+                pen.rect(at, top, at + 4, FOOT - 1, p::PAPER);
+            } else {
+                let (x, y) = (pen.x(at), pen.y(top + 4));
+                wounds::leg(pen.cell, super::super::Hurt { healing: h.healing, ..*h }, x + 1, y + (pen.y(FOOT) / 9).max(3) + 1, 2);
+            }
+        }
     }
     // The hands are the last thing drawn: folded on the chest, or flung out beside the head of the dead.
     let mut held = cv.cell();

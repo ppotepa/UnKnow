@@ -241,6 +241,8 @@ impl Game {
         let fee = coins / 2;
         self.soc.goods[me].coins -= fee;
         self.soc.health[me] = 30;
+        // The host has dressed what is still open.
+        while self.soc.wounds[me].dress() {}
         let entry = self.sim.world().place(tavern).entry;
         self.x = entry.x * self.tile + self.tile / 2;
         self.y = (entry.y + 1) * self.tile + self.tile * 3 / 4;

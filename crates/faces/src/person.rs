@@ -3,7 +3,7 @@
 use art::people::{self, Accessory, Age, BodyWear, FacialHair, Garment, Gear, Mood, Pattern};
 use present::palette::{self as pal, PALETTES};
 use procedural_characters::character as pc;
-use procedural_characters::character::{Beard, Color, Cut, Hat, Head, Neckline, Neckwear, Outfit, Over, Pose, Wear, Weave};
+use procedural_characters::character::{Beard, Color, Cut, Feeling, Hat, Head, Neckline, Neckwear, Outfit, Over, Pose, Wear, Weave};
 
 /// The daylight colour of a palette index.
 fn color(index: u8) -> Color {
@@ -137,8 +137,37 @@ fn wear(who: &people::Person) -> Wear {
     Wear { weave, over, over_color, neck, neck_color }
 }
 
+/// A hurt on the face. The person's right is the left of the picture.
+fn hurt(of: people::Hurt) -> pc::Hurt {
+    let part = match of.part {
+        people::HurtPart::Brow => pc::HurtPart::Brow,
+        people::HurtPart::Cheek => pc::HurtPart::Cheek,
+        people::HurtPart::Jaw => pc::HurtPart::Jaw,
+        // Under the clothes: only an arm shows, by its sling.
+        people::HurtPart::Arm | people::HurtPart::Body | people::HurtPart::Leg => return pc::Hurt::default(),
+    };
+    pc::Hurt {
+        kind: match of.kind {
+            people::HurtKind::Bruise => pc::HurtKind::Bruise,
+            people::HurtKind::Cut => pc::HurtKind::Cut,
+            people::HurtKind::Gore => pc::HurtKind::Gore,
+        },
+        part,
+        side: if of.right { -1.0 } else { 1.0 },
+        depth: f64::from(of.depth.min(3)) / 3.0,
+        healing: match of.healing {
+            people::Healing::Fresh => pc::Healing::Fresh,
+            people::Healing::Dressed => pc::Healing::Dressed,
+            people::Healing::Scab => pc::Healing::Scab,
+            people::Healing::Fading => pc::Healing::Fading,
+            people::Healing::Scar => pc::Healing::Scar,
+        },
+    }
+}
+
 fn marks(of: people::Marks) -> pc::Marks {
     let share = |level: u8| f64::from(level.min(3)) / 3.0;
+    let slung = of.hurts.iter().find(|h| h.depth > 0 && h.part == people::HurtPart::Arm && h.healing == people::Healing::Dressed);
     pc::Marks {
         scar: share(of.scar),
         bandage: share(of.bandage),
@@ -149,6 +178,9 @@ fn marks(of: people::Marks) -> pc::Marks {
         flush: share(of.flush),
         wet: share(of.wet),
         dirt: share(of.dirt),
+        hurts: of.hurts.map(hurt),
+        sling: if slung.is_some() { 1.0 } else { 0.0 },
+        sling_side: if slung.is_some_and(|h| h.right) { -1.0 } else { 1.0 },
         dirt_kind: match of.dirt_kind {
             people::Dirt::Soot => pc::Dirt::Soot,
             people::Dirt::Flour => pc::Dirt::Flour,
@@ -231,6 +263,11 @@ pub fn pose(who: &people::Person) -> Pose {
         Mood::Smile => Pose { smile: 95.0, lids: -14.0, cheek: 60.0, open: 14.0, ..rest },
         Mood::Frown => Pose { smile: -85.0, worry: -100.0, brow: -40.0, tension: 40.0, ..rest },
         Mood::Surprise => Pose { brow: 95.0, worry: 60.0, lids: 70.0, open: 55.0, jaw: Some(60.0), round: 40.0, ..rest },
+        Mood::Pain => Pose { blink: rest.blink, ..Pose::of(Feeling::Pain) },
+        Mood::Fear => Pose { blink: rest.blink, ..Pose::of(Feeling::Fear) },
+        Mood::Sad => Pose { blink: rest.blink, ..Pose::of(Feeling::Sadness) },
+        Mood::Ashamed => Pose { blink: rest.blink, ..Pose::of(Feeling::Shame) },
+        Mood::Tired => Pose { blink: rest.blink, ..Pose::of(Feeling::Weariness) },
         Mood::Wary => Pose { asym: 90.0, lids: -45.0, gaze: 60.0, smile: -30.0, ..rest },
     }
 }

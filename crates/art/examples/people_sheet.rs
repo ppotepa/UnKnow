@@ -3,9 +3,9 @@
 //! how many portraits differ. Usage: people_sheet <out.png>.
 //!
 //! With a feature, a sheet of each of its values in a row, enlarged 6 times, a row for each of the
-//! four facings: people_sheet <out.png> <cut|gear|facial|garment|trade|mark|sleep> <size> [hair colour].
+//! four facings: people_sheet <out.png> <cut|gear|facial|garment|trade|mark|sleep|hurt> <size> [hair colour].
 
-use art::people::{self, Accessory, BodyWear, Cut, Dirt, FacialHair, Facing, Garment, Gear, Held, Marks, Outfit, Person};
+use art::people::{self, Healing, Hurt, HurtKind, HurtPart, Accessory, BodyWear, Cut, Dirt, FacialHair, Facing, Garment, Gear, Held, Marks, Outfit, Person};
 use art::scene::put;
 use platform::Frame;
 use present::{palette, Canvas};
@@ -94,6 +94,20 @@ fn values(feature: &str, hair: u8) -> Vec<(String, Person)> {
         "sleep" => {
             let lies = Person { action: people::Action::Sleep, ..base };
             vec![("long".into(), lies.with_cut(Cut::Long)), ("braid".into(), lies.with_cut(Cut::Braid)), ("bun".into(), lies.with_cut(Cut::Bun)), ("hood".into(), lies.with_gear(Gear::Hood)), ("straw".into(), lies.with_gear(Gear::Straw)), ("beard".into(), lies.with_facial(FacialHair::LongBeard)), ("hurt".into(), Person { marks: Marks { bandage: 3, ..Marks::default() }, ..lies })]
+        }
+        "hurt" => {
+            let with = |part, healing| {
+                let mut marks = Marks::default();
+                marks.hurts[0] = Hurt { kind: HurtKind::Cut, part, right: true, depth: 3, healing };
+                Person { marks, action: people::Action::Idle, ..base }
+            };
+            let mut out = vec![("none".to_string(), Person { action: people::Action::Idle, ..base })];
+            for part in [HurtPart::Brow, HurtPart::Cheek, HurtPart::Jaw, HurtPart::Arm, HurtPart::Body, HurtPart::Leg] {
+                for healing in [Healing::Fresh, Healing::Dressed] {
+                    out.push((format!("{part:?}{}", &format!("{healing:?}")[..1]), with(part, healing)));
+                }
+            }
+            out
         }
         "mark" => {
             let m = Marks::default();

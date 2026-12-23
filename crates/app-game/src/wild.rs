@@ -401,6 +401,23 @@ mod tests {
     }
 
     #[test]
+    fn beasts_never_share_a_tile() {
+        let mut g = noon();
+        let apart = |g: &Game| {
+            let live: Vec<Pos> = g.beasts.iter().filter(|b| b.alive).map(|b| b.at).collect();
+            live.iter().enumerate().all(|(i, a)| live.iter().skip(i + 1).all(|b| a != b))
+        };
+        assert!(apart(&g), "as placed");
+        for round in 0..200 {
+            g.strikes = round;
+            for i in 0..g.beasts.len() {
+                g.flee(i);
+                assert!(apart(&g), "round {round}: beast {i} fled onto another");
+            }
+        }
+    }
+
+    #[test]
     fn give_meat_refuses_out_of_reach_with_a_word() {
         let mut g = noon();
         let who = (0..16).map(PersonId).find(|&p| g.sim.bodies()[p.index()].inside.is_none()).expect("someone outdoors");

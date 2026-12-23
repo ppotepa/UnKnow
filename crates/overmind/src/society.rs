@@ -7,6 +7,7 @@ use crate::op::Op;
 use crate::said::{bears_on, clashes};
 use crate::past::{past, web, Roots};
 use crate::town::{impression, Town};
+use crate::wounds::{self, Wounds};
 use crate::trade::Deal;
 use crate::Policy;
 use kernel::{chance, draw, draw_below, stream, GameTime, Hash64, PersonId, PlaceId, Unit};
@@ -147,6 +148,8 @@ pub struct Society {
     /// How many of each item `apply` made from nothing (the spoils of a take) and used up (food and
     /// potions), counted since the start. Read by checks of the totals; never hashed or saved.
     pub flow: Flow,
+    /// Each person's wounds and scars (see `wounds`).
+    pub wounds: Vec<Wounds>,
 }
 
 /// What `apply` made and used up, per item (see `Society::flow`).
@@ -161,12 +164,12 @@ impl Society {
     /// A society with no past.
     pub fn new(people: Vec<Persona>) -> Society {
         let n = people.len();
-        Society { people, minds: Minds::new(n), town: Town::new(), goods: vec![Holdings::default(); n], health: vec![100; n], trades: vec![String::new(); n], common: Holdings::default(), stores: Vec::new(), affect: None, flow: Flow::default() }
+        Society { people, minds: Minds::new(n), town: Town::new(), goods: vec![Holdings::default(); n], health: vec![100; n], trades: vec![String::new(); n], common: Holdings::default(), stores: Vec::new(), affect: None, flow: Flow::default(), wounds: vec![Wounds::default(); n] }
     }
 
     /// What `apply` may change, with everybody's tension from the engine.
     pub fn book<'a>(&'a mut self, tension: &'a mut [Tension]) -> Book<'a> {
-        Book { minds: &mut self.minds, town: &mut self.town, tension, goods: &mut self.goods, health: &mut self.health, people: &mut self.people, common: &mut self.common, stores: &self.stores, affect: self.affect.as_mut() }
+        Book { minds: &mut self.minds, town: &mut self.town, tension, goods: &mut self.goods, health: &mut self.health, people: &mut self.people, common: &mut self.common, stores: &self.stores, affect: self.affect.as_mut(), wounds: &mut self.wounds, seed: 0 }
     }
 
     /// The people of a generated world, the player last, with a past drawn
@@ -203,6 +206,7 @@ impl Society {
             held.hash_into(&mut h);
             h.u8(self.health[i]).bytes(&self.people[i].sheet.skills).bytes(&self.people[i].sheet.practice);
         }
+        wounds::hash_all(&self.wounds, &mut h);
         if let Some(a) = &self.affect {
             h.bytes(b"affect");
             a.hash_into(&mut h);
@@ -494,7 +498,9 @@ impl Society {
 
     /// `apply`, then the tally of what it made and used up.
     fn carried(&mut self, ops: &[Op], s: &Situation, m: &mut Moment) -> Vec<Done> {
-        let done = apply(ops, s, &mut self.book(m.tension), m.now);
+        let mut book = self.book(m.tension);
+        book.seed = m.seed;
+        let done = apply(ops, s, &mut book, m.now);
         for d in &done {
             match (&d.op, d.note) {
                 (&Op::Take { item, n, .. }, Note::Done | Note::Clamped) => self.flow.made[item as usize] += u64::from(n),

@@ -5,8 +5,9 @@
 //! What the record has no field for is drawn from the person's id. The words for a stranger (`looks.rs`) come from the
 //! same `world::Look`, so a cut is picked only among those of the look's kind: short, long, balding or covered.
 
-use art::people::{Accessory, Action, Age, BodyWear, Build, Clothing, Cut, Dirt, FacialHair, Garment, Gear, HairStyle, HeadWear, Held, Marks, Mood, Outfit, Pattern, Person, Posture, Shape};
+use art::people::{Accessory, Action, Age, BodyWear, Build, Clothing, Cut, Dirt, FacialHair, Garment, Gear, HairStyle, HeadWear, Healing, Held, Hurt, HurtKind, HurtPart, Marks, Mood, Outfit, Pattern, Person, Posture, Shape};
 use kernel::{PersonId, Unit};
+use overmind::wounds;
 use present::palette as pal;
 use world::items::{Holdings, Item};
 use world::{Kin, Look};
@@ -338,10 +339,76 @@ fn level(value: u8, [plain, strong]: [u8; 2]) -> u8 {
     }
 }
 
+/// What a wound or a scar is to the eye. A wound of the face made by a blade is on the jaw, any other on the cheek.
+fn seen(kind: wounds::Kind, part: wounds::Part, right: bool, depth: u8, healing: Healing) -> Hurt {
+    Hurt {
+        kind: match kind {
+            wounds::Kind::Bruise => HurtKind::Bruise,
+            wounds::Kind::Cut => HurtKind::Cut,
+            wounds::Kind::Gore => HurtKind::Gore,
+        },
+        part: match part {
+            wounds::Part::Head => HurtPart::Brow,
+            wounds::Part::Face if kind == wounds::Kind::Cut => HurtPart::Jaw,
+            wounds::Part::Face => HurtPart::Cheek,
+            wounds::Part::Arm => HurtPart::Arm,
+            wounds::Part::Body => HurtPart::Body,
+            wounds::Part::Leg => HurtPart::Leg,
+        },
+        right,
+        depth,
+        healing,
+    }
+}
+
+/// The hurts to be drawn: the open wounds, the deepest first, then the scars.
+fn hurts_of(w: &wounds::Wounds) -> [Hurt; 3] {
+    let mut open: Vec<_> = w.open.iter().collect();
+    open.sort_by_key(|o| std::cmp::Reverse(o.depth));
+    let open = open.into_iter().map(|o| {
+        let healing = match o.stage() {
+            wounds::Stage::Fresh => Healing::Fresh,
+            wounds::Stage::Dressed => Healing::Dressed,
+            wounds::Stage::Scab => Healing::Scab,
+            wounds::Stage::Fading => Healing::Fading,
+        };
+        seen(o.kind, o.part, o.right, o.depth, healing)
+    });
+    let scars = w.scars.iter().map(|s| seen(s.kind, s.part, s.right, 3, Healing::Scar));
+    let mut all = [Hurt::default(); 3];
+    for (slot, hurt) in all.iter_mut().zip(open.chain(scars)) {
+        *slot = hurt;
+    }
+    all
+}
+
+/// The face a person makes now: the pain of a deep wound before it is dressed, then their strongest feeling, then
+/// weariness, and else what the tension in them shows.
+fn mood(g: &crate::game::Game, who: PersonId, tension: world::Tension) -> Mood {
+    use overmind::affect::Expression;
+    if g.soc.wounds[who.index()].open.iter().any(|w| w.depth >= 2 && w.stage() == wounds::Stage::Fresh) {
+        return Mood::Pain;
+    }
+    match g.soc.affect_of(who, tension).map(|a| a.expression()) {
+        Some(Expression::Afraid) => Mood::Fear,
+        Some(Expression::Sad) => Mood::Sad,
+        Some(Expression::Ashamed) => Mood::Ashamed,
+        Some(Expression::Angry) => Mood::Frown,
+        Some(Expression::Glad) => Mood::Smile,
+        _ => match super::mood_of(tension.expression()) {
+            Mood::Neutral if g.life.kept_needs().is_some_and(|n| n.rest(who) >= WEARY) => Mood::Tired,
+            other => other,
+        },
+    }
+}
+
+/// Tiredness that shows on a face at rest: past a day of sixteen hours awake.
+const WEARY: u8 = 75;
+
 /// What a person's state shows on them now: their health, hunger, tiredness and cold, the weather they stand in and the
 /// dirt of the work they are at. Only read; each level holds for hours, so a picture is seldom drawn again for it.
 fn marks_of(g: &crate::game::Game, who: PersonId) -> Marks {
-    let hurt = 100 - g.soc.health[who.index()].min(100);
+    let spent = 100 - g.soc.health[who.index()].min(100);
     let (tired, cold) = g.life.kept_needs().map_or((0, 0), |n| (n.rest(who), n.cold(who)));
     let hunger = g.life.living().map_or(0, |l| l.hunger(who));
     let (outside, trade) = if who == g.player {
@@ -355,9 +422,11 @@ fn marks_of(g: &crate::game::Game, who: PersonId) -> Marks {
     let dirt = trade.and_then(dirt_of);
     Marks {
         scar: 0,
-        bandage: level(hurt, [31, 61]),
-        bruise: level(hurt, [46, 76]),
-        pallor: level(hurt, [51, 71]),
+        // The dressings and bruises of a real wound are drawn where it sits, by `hurts`.
+        bandage: 0,
+        bruise: 0,
+        hurts: hurts_of(&g.soc.wounds[who.index()]),
+        pallor: level(spent, [51, 71]),
         rings: level(tired, [75, 90]),
         hollow: level(hunger, [60, 80]),
         flush: level(cold, [40, 70]).max(if outside && sky == sim::weather::Weather::Snow { 2 } else { 0 }),
@@ -384,13 +453,16 @@ pub(crate) fn of(g: &crate::game::Game, who: PersonId) -> Person {
     let goods = g.soc.goods[who.index()];
     let facts = facts_of(g, who);
     if who == g.player {
-        Person { mood: super::mood_of(g.player_tension.expression()), ..person_with(who, g.look, PLAYER_AGE, &goods, &facts) }
+        Person { mood: mood(g, who, g.player_tension), ..person_with(who, g.look, PLAYER_AGE, &goods, &facts) }
     } else {
         let p = g.sim.world().person(who);
-        Person { mood: super::mood_of(g.sim.tension(who).expression()), ..person_with(who, p.look, p.age, &goods, &facts) }
+        Person { mood: mood(g, who, g.sim.tension(who)), ..person_with(who, p.look, p.age, &goods, &facts) }
     }
 }
 
 #[cfg(test)]
 #[path = "signature_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "wounds_tests.rs"]
+mod wounds_tests;

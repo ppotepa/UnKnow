@@ -166,6 +166,51 @@ pub enum Dirt {
     Soil,
 }
 
+/// What made a hurt.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum HurtKind {
+    Bruise,
+    #[default]
+    Cut,
+    /// A tusk's tear.
+    Gore,
+}
+
+/// Where a hurt sits. A portrait shows the first three and, as a sling, an arm that is dressed.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum HurtPart {
+    #[default]
+    Brow,
+    Cheek,
+    Jaw,
+    Arm,
+    Body,
+    Leg,
+}
+
+/// How far a hurt has healed.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Healing {
+    #[default]
+    Fresh,
+    Dressed,
+    Scab,
+    Fading,
+    Scar,
+}
+
+/// One hurt; none when `depth` is 0.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Hurt {
+    pub kind: HurtKind,
+    pub part: HurtPart,
+    /// On the person's right side: the left of a picture seen from the front.
+    pub right: bool,
+    /// 1 light, 2 middling, 3 heavy.
+    pub depth: u8,
+    pub healing: Healing,
+}
+
 /// The marks of a person's life. Each is 0 (none) to 3 (plain to see).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Marks {
@@ -184,6 +229,8 @@ pub struct Marks {
     pub wet: u8,
     pub dirt: u8,
     pub dirt_kind: Dirt,
+    /// The hurts to be seen, the worst first.
+    pub hurts: [Hurt; 3],
 }
 
 /// Fine choices of the features, each -2 to 2 with 0 in the middle.

@@ -89,15 +89,14 @@ fn the_state_of_a_person_shows_on_them_and_passes() {
     let mut g = town(1);
     let (who, me) = (PersonId(0), g.player);
     let well = of(&g, who).marks;
-    assert_eq!((well.bandage, well.bruise, well.pallor), (0, 0, 0));
+    assert_eq!(well.pallor, 0);
     for id in [who, me] {
-        g.soc.health[id.index()] = 60;
-        assert_eq!((of(&g, id).marks.bandage, of(&g, id).marks.bruise), (2, 0));
+        g.soc.health[id.index()] = 45;
+        assert_eq!(of(&g, id).marks.pallor, 2);
         g.soc.health[id.index()] = 20;
-        let hurt = of(&g, id).marks;
-        assert_eq!((hurt.bandage, hurt.bruise, hurt.pallor), (3, 3, 3));
+        assert_eq!(of(&g, id).marks.pallor, 3);
         g.soc.health[id.index()] = 100;
-        assert_eq!(of(&g, id).marks.bandage, 0);
+        assert_eq!(of(&g, id).marks.pallor, 0);
     }
     assert_eq!(of(&g, who).marks, well);
     let smith = PersonId(g.sim.world().people.iter().position(|p| p.trade == "smith").expect("a smith") as u32);

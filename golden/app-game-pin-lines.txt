@@ -407,7 +407,7 @@ store_meat PlaceId(3) -> true stores 132>167
 60:43200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:43200 Hints Hint None "The ring shows what you can act on. Press E to act." claim=-
 60:43200 Hints Hint None "A grey bubble means someone is saying something you cannot make out yet. Stand closer." claim=-
-# uninvited s1 hash=f80f79f5de2ba72a
+# uninvited s1 hash=164d19f8c563f42b
 == uninvited s1 script
 home PlaceId(5) inside [PersonId(0), PersonId(1)] invited=false target=Some(Door(PlaceId(5)))
 toast=Some("You walk into Bedre's home uninvited. 2 people see you.")
@@ -481,7 +481,7 @@ PersonId(1) trust=-8 liking=-5
 60:79200 Hints Hint None "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." claim=-
 60:79200 Hints Hint None "You have not met this person. Press T to chat." claim=-
 60:79200 Hints Hint None "It is night. People keep their own hours, and not everyone is about." claim=-
-# tavern s1 hash=43d30b9d1d6aac92
+# tavern s1 hash=f462fb15b35624b4
 == tavern s1 script
 toast=Some("You wake at the tavern. Kan took 20 coins for the care, and the town has heard.") coins=20 health=30 room=Some(PlaceId(2))
 == tavern s1 chronicle first 60
@@ -545,7 +545,7 @@ toast=Some("You wake at the tavern. Kan took 20 coins for the care, and the town
 #57 d60 06:00 - SNAP rel:kana>bedre2 100/77/100
 #58 d60 06:00 - SNAP rel:kana>wiric 100/2/16
 #59 d60 06:00 - SNAP rel:kana>kan 10/-20/-25
-== tavern s1 chronicle rest hash=cdccf992ec9a0e9b lines=828
+== tavern s1 chronicle rest hash=a931888ce58adba8 lines=828
 == tavern s1 chronicle lines=888 kinds: Board=25 Deed=1 Go=214 Intent=73 Learnt=92 Move=45 Op=71 Read=16 Run=1 Snap=310 World=40 
 == tavern s1 chat lines
 61:25200 Here Saw None "You wake at the tavern. Kan took 20 coins for the care, and the town has heard." claim=-

@@ -139,8 +139,8 @@ impl Life {
             }
             Blow::Wounded(by) => {
                 let before = cx.soc.health[who.index()];
-                let after = before.saturating_sub(by);
-                cx.soc.health[who.index()] = after;
+                cx.soc.hurt(who, by, now, self.seed);
+                let after = cx.soc.health[who.index()];
                 self.note(at, What::Op { op: Op::Wound { who, by }, before: before as i32, after: after as i32 }, [Cause::Mark(deed), Cause::None]);
                 self.hunts.remove(k);
                 cx.sim.end_errand(who);

@@ -1,4 +1,5 @@
-use super::super::{Action, Person};
+use super::super::{Action, Healing, Hurt, HurtPart, Person};
+use super::View;
 
 /// The step of the walk or the run; every other action stands on both feet.
 pub fn gait(person: &Person, step: u8) -> u8 {
@@ -23,10 +24,36 @@ pub fn bob(person: &Person, step: u8) -> i32 {
     }
 }
 
+/// Whether this hurt makes its leg a lame one.
+pub fn lames(h: &Hurt) -> bool {
+    h.part == HurtPart::Leg && h.depth >= 2 && !matches!(h.healing, Healing::Fading | Healing::Scar)
+}
+
+/// Whether the person limps.
+pub fn limping(person: &Person) -> bool {
+    person.marks.hurts.iter().any(lames)
+}
+
+/// The further drop of a limp, in pixels: the body sinks on the lame leg while the sound one strides.
+pub fn limp(person: &Person, step: u8, view: View) -> i32 {
+    match person.marks.hurts.iter().find(|h| lames(h)) {
+        Some(h) if person.action.strides() => {
+            let lame_strides = if h.right == (view != View::Back) { 1 } else { 3 };
+            if step % 4 == 4 - lame_strides {
+                1
+            } else {
+                0
+            }
+        }
+        _ => 0,
+    }
+}
+
 /// How far the head drops, in units: a listener nods, a speaker's head moves with the words.
 pub fn nod(person: &Person, step: u8) -> i32 {
     let f = (step % 4) as usize;
-    match person.action {
+    let low = 3 * (person.mood == super::super::Mood::Ashamed) as i32;
+    low + match person.action {
         Action::Listen => [0, 2, 0, 2][f],
         Action::Talk => [0, 0, 1, 0][f],
         Action::Hit => [-2, -2, -1, 0][f],

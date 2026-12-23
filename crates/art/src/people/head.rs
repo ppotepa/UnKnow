@@ -80,6 +80,9 @@ pub fn face(pen: &mut Pen, person: &Person, g: &Head, rp: i32, d: &mut Dice) {
             eye(c, cxp - gap, eye_y, -1, rp, iris, person.blink);
             eye(c, cxp + gap, eye_y, 1, rp, iris, person.blink);
             nose(c, cxp, cyp + rp * 3 / 10, nose_rp, sh, person.nose);
+            for x in [cxp - gap, cxp + gap] {
+                lids(c, person, x, eye_y, (x - cxp).signum(), rp);
+            }
             if g.size >= FINE {
                 features::fine(c, person, cxp, cyp, rp, d);
             }
@@ -87,6 +90,7 @@ pub fn face(pen: &mut Pen, person: &Person, g: &Head, rp: i32, d: &mut Dice) {
         _ => {
             let ex = cxp + rp / 2;
             eye(c, ex, eye_y, 1, rp, iris, person.blink);
+            lids(c, person, ex, eye_y, 1, rp);
             if rp >= 4 {
                 c.set(cxp + rp, cyp + rp / 3, person.skin_color());
                 c.set(cxp + rp + (rp >= 9) as i32, cyp + rp / 3 + 1, person.skin_color());
@@ -170,6 +174,30 @@ fn eye(c: &mut Cell, x: i32, y: i32, side: i32, rp: i32, iris: u8, blink: bool) 
     }
 }
 
+/// What a feeling does to the eye: heavy or clenched lids, the white of a wide eye, a look to the ground.
+fn lids(c: &mut Cell, person: &Person, x: i32, y: i32, side: i32, rp: i32) {
+    if rp < 5 || person.blink {
+        return;
+    }
+    let skin = person.skin_shade();
+    match person.mood {
+        Mood::Pain | Mood::Tired => {
+            c.set(x + side, y, person.skin_color());
+            c.set(x, y - 1, skin);
+            c.set(x + side, y - 1, skin);
+        }
+        Mood::Fear => {
+            c.set(x + side, y, p::PAPER);
+            c.set(x, y - 1, p::PAPER);
+        }
+        Mood::Ashamed => {
+            c.set(x, y, skin);
+            c.set(x, y + 1, p::INK);
+        }
+        _ => {}
+    }
+}
+
 /// Eyebrows in the hair colour (kept dark enough to read).
 fn brows(c: &mut Cell, person: &Person, x: i32, eye_y: i32, gap: i32, rp: i32, mood: Mood) {
     if rp < 7 {
@@ -184,13 +212,19 @@ fn brows(c: &mut Cell, person: &Person, x: i32, eye_y: i32, gap: i32, rp: i32, m
         // Surprise raises both brows, wary the left one; a frown lowers the end of each brow nearest
         // the nose (only where the brow is apart from the eye's rows).
         let up = match mood {
-            Mood::Surprise => 1,
+            Mood::Surprise | Mood::Fear => 1,
             Mood::Wary => (s < 0) as i32,
             _ => 0,
         };
         for i in 0..w {
             let inner = (s < 0 && i >= w / 2) || (s > 0 && i < w / 2);
-            let drop = (mood == Mood::Frown && inner && rp >= 10) as i32;
+            let drop = match mood {
+                _ if !inner => 0,
+                Mood::Frown => (rp >= 10) as i32,
+                Mood::Pain => 1,
+                Mood::Fear | Mood::Sad => -1,
+                _ => 0,
+            };
             for t in 0..thick {
                 c.set(x + s * gap + i - w / 2, y - up + drop - t, col);
             }
@@ -252,13 +286,31 @@ fn mouth(c: &mut Cell, person: &Person, x: i32, y: i32, rp: i32, mood: Mood) {
         }
         // A line of three or more: the ends up for a smile, down for a frown, the right half up for
         // a wary mouth.
-        Mood::Smile | Mood::Frown | Mood::Wary => {
+        // Teeth set: a broad mouth, light and dark by turns.
+        Mood::Pain => {
+            for i in 0..4 {
+                c.set(x + i - 2, y, if i % 2 == 0 { p::PAPER } else { p::INK });
+            }
+        }
+        Mood::Fear => {
+            c.set(x - 1, y, p::INK);
+            c.set(x, y, p::INK);
+        }
+        Mood::Ashamed => {
+            c.set(x, y + 1, col);
+        }
+        Mood::Tired => {
+            c.set(x - 1, y, col);
+            c.set(x, y, col);
+            c.set(x, y + 1, person.skin_shade());
+        }
+        Mood::Smile | Mood::Frown | Mood::Wary | Mood::Sad => {
             let w = if rp < 9 { 3 } else { 2 + rp * 3 / 10 };
             for i in 0..w {
                 let end = i == 0 || i == w - 1;
                 let dy = match mood {
                     Mood::Smile => -(end as i32),
-                    Mood::Frown => end as i32,
+                    Mood::Frown | Mood::Sad => end as i32,
                     _ => -((i >= w / 2) as i32),
                 };
                 c.set(x + i - w / 2, y + dy, col);

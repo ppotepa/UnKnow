@@ -226,7 +226,7 @@ impl Game {
             self.life.coins(&self.soc, self.player),
         );
         let mut out = vec![
-            format!("Condition: you are {health}."),
+            format!("Condition: you are {health}.{}", self.soc.wounds[self.player.index()].worst().map(wound_line).unwrap_or_default()),
             format!("Trade: you carry {} coins.", self.life.coins(&self.soc, self.player)),
             format!("Needs: {}.", town::needs_line(needs)),
             format!("Feeling: your nerves are {} and your temper {}.", level(t.anxiety, "calm", "uneasy", "frayed"), level(t.irritability, "even", "short", "hot")),
@@ -328,5 +328,52 @@ mod tests {
         let got: Vec<world::Gist> = g.beliefs_newest().iter().map(|h| *h.claim.gist()).collect();
         assert_eq!(got, want);
         assert!(want.len() > 1);
+    }
+}
+
+/// The worst open wound in words: how deep, what, where and how far it has healed.
+fn wound_line(w: &overmind::wounds::Wound) -> String {
+    use overmind::wounds::{Kind, Part, Stage};
+    let depth = ["light", "light", "bad", "deep"][usize::from(w.depth.min(3))];
+    let kind = match w.kind {
+        Kind::Bruise => "bruise",
+        Kind::Cut => "cut",
+        Kind::Gore => "tusk wound",
+    };
+    let side = if w.right { "right" } else { "left" };
+    let place = match w.part {
+        Part::Head => "your brow".to_string(),
+        Part::Face => format!("your {side} cheek"),
+        Part::Arm => format!("your {side} arm"),
+        Part::Body => format!("your {side} side"),
+        Part::Leg => format!("your {side} leg"),
+    };
+    let state = match w.stage() {
+        Stage::Fresh => "is fresh",
+        Stage::Dressed => "is dressed",
+        Stage::Scab => "is closing",
+        Stage::Fading => "is almost healed",
+    };
+    format!(" A {depth} {kind} on {place} {state}.")
+}
+
+#[cfg(test)]
+mod wound_line_tests {
+    use super::*;
+
+    #[test]
+    fn the_condition_names_the_worst_wound_and_only_while_it_is_open() {
+        let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        let me = g.player;
+        assert_eq!(g.self_lines()[0], "Condition: you are well.");
+        g.soc.hurt(me, 25, g.sim.now(), 1);
+        let line = g.self_lines()[0].clone();
+        assert!(line.contains(" A deep tusk wound on your ") && line.ends_with(" is fresh."), "{line}");
+        g.soc.wounds[me.index()].dress();
+        assert!(g.self_lines()[0].ends_with(" is dressed."));
+        for _ in 0..24 * 20 {
+            g.soc.hour_of_healing(me, overmind::wounds::Care::default());
+        }
+        assert_eq!(g.self_lines()[0], "Condition: you are well.");
     }
 }

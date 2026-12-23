@@ -17,7 +17,7 @@ pub mod torso;
 #[cfg(test)]
 mod feature_tests;
 
-pub use kinds::{Cut, Dirt, Garment, Gear, Marks, Shape};
+pub use kinds::{Cut, Dirt, Garment, Gear, Healing, Hurt, HurtKind, HurtPart, Marks, Shape};
 
 use crate::cell::{Cell, Dice};
 use present::palette as p;
@@ -186,6 +186,16 @@ pub enum Mood {
     Surprise,
     /// One brow up, the mouth to one side.
     Wary,
+    /// Eyes half shut, teeth set.
+    Pain,
+    /// Eyes wide, brows up and together.
+    Fear,
+    /// Inner brows up, corners of the mouth down.
+    Sad,
+    /// Eyes down, head low.
+    Ashamed,
+    /// Lids heavy, the mouth slack.
+    Tired,
 }
 
 /// What a person is doing, as the figure shows it. A figure has four frames of each action (`step`

@@ -34,6 +34,7 @@ mod standing;
 mod taste;
 mod town;
 mod trade;
+pub mod wounds;
 
 pub use hunt::{strike, thanks_claim, Beast, Blow};
 #[cfg(feature = "fx")]

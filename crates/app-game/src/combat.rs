@@ -64,7 +64,7 @@ impl Combat {
         }
         let (word, kill) = match blow {
             Blow::Killed => ("killed".to_string(), true),
-            Blow::Fled => ("hit".to_string(), false),
+            Blow::Fled => ("miss".to_string(), false),
             Blow::Wounded(by) => (format!("gores -{by}"), false),
         };
         self.marks.retain(|m| anim < m.at + MARK_FRAMES);
@@ -99,6 +99,18 @@ pub(crate) fn draw(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
     }
     let t = g.tile;
     let u = (t / 16).max(1);
+    // Whom a strike would fall on: four corners round the tile of the beast in reach.
+    if let Some(b) = g.beast_in_reach().and_then(|i| g.beasts.get(i)) {
+        let (x, y) = (b.at.x * t - cam.0, b.at.y * t - cam.1);
+        for (dx, sx) in [(0, 1), (t - u, -1)] {
+            for (dy, sy) in [(0, 1), (t - u, -1)] {
+                for k in 0..4 {
+                    c.fill(x + dx + sx * k * u, y + dy, u, u, pal::ACCENT);
+                    c.fill(x + dx, y + dy + sy * k * u, u, u, pal::ACCENT);
+                }
+            }
+        }
+    }
     for m in &g.pointer.combat.marks {
         let Some(b) = g.beasts.get(m.beast) else { continue };
         if g.anim < m.at || g.anim >= m.at + MARK_FRAMES {
@@ -143,6 +155,38 @@ mod tests {
         k.record(3, Blow::Fled, 70);
         assert!(k.is_slain(1) && k.is_slain(2));
         assert!(!k.is_slain(3));
+    }
+
+    #[test]
+    fn a_fight_reads_from_start_to_end() {
+        use crate::beasts::{pose_of, BeastPose, SWING_FRAMES};
+        let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        g.place_player("lair");
+        assert_eq!(g.beast_in_reach(), Some(0));
+        let shot = |g: &Game| {
+            let at = g.beasts[0].at;
+            let mut f = platform::Frame::new(96, 96);
+            let mut c = Canvas::new(&mut f);
+            c.clear(255);
+            draw(&mut c, g, (at.x * g.tile - 32, at.y * g.tile - 32));
+            f.pixels
+        };
+        assert!(shot(&g).contains(&pal::ACCENT), "the target is marked before the blow");
+        // Each way a blow can go has its word and its pose once the swing has landed.
+        for (blow, word, after) in [(Blow::Wounded(4), "gores -4", BeastPose::Attack), (Blow::Fled, "miss", BeastPose::Stunned), (Blow::Killed, "killed", BeastPose::Dead)] {
+            g.anim += 1000;
+            g.struck = Some((0, blow, g.anim));
+            g.pointer.combat.record(0, blow, g.anim);
+            assert_eq!(g.pointer.combat.marks.last().map(|m| m.word.as_str()), Some(word));
+            if blow == Blow::Killed {
+                g.beasts[0].alive = false;
+            }
+            g.anim += SWING_FRAMES;
+            assert_eq!(pose_of(&g, 0), after);
+        }
+        assert_eq!(g.beast_in_reach(), None, "the dead one is not marked");
+        g.anim += 10_000;
+        assert_eq!(pose_of(&g, 0), BeastPose::Dead, "the carcass stays");
     }
 
     #[test]

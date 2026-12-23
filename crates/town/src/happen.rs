@@ -100,8 +100,8 @@ impl Life {
         self.note(place, What::Learnt { who, claim: claim.clone(), whole: None, how: "attacked".into() }, [cause.clone(), Cause::None]);
         if hurt > 0 {
             let before = cx.soc.health[who.index()];
-            let after = before.saturating_sub(hurt);
-            cx.soc.health[who.index()] = after;
+            cx.soc.hurt(who, hurt, now, self.seed);
+            let after = cx.soc.health[who.index()];
             self.note(place, What::Op { op: Op::Wound { who, by: hurt }, before: before as i32, after: after as i32 }, [cause.clone(), Cause::None]);
         }
         for (k, &p) in w.seen.iter().enumerate() {

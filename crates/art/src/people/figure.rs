@@ -17,6 +17,7 @@ mod dress;
 mod face_marks;
 mod gear;
 mod headbox;
+mod wounds;
 
 use dress::Chest;
 use headbox::HeadBox;
@@ -79,11 +80,20 @@ fn view_of(facing: Facing) -> View {
 /// no shadow of its own: the shadow is `shadow`, which the drawing puts on the ground beneath.
 pub fn draw(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -> Cell {
     if facing == Facing::Left {
-        return draw(person, Facing::Right, step, seed, size).mirrored();
+        return draw(&turned(person), Facing::Right, step, seed, size).mirrored();
     }
     let mut out = body(person, facing, step, seed, size);
     out.outline(p::INK);
     out
+}
+
+/// The person with every hurt on the other side: drawn and then mirrored, each is on its own side again.
+fn turned(person: &Person) -> Person {
+    let mut who = *person;
+    for h in &mut who.marks.hurts {
+        h.right = !h.right;
+    }
+    who
 }
 
 /// The shadow of a figure of this size: a flat ellipse under the feet, marked `SHADOW_MARK` in
@@ -108,7 +118,7 @@ pub fn body(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -> 
 /// the upper body's layers are moved by the walk's sway, the legs are not.
 pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -> Vec<(Layer, Cell)> {
     if facing == Facing::Left {
-        return layers(person, Facing::Right, step, seed, size).into_iter().map(|(l, c)| (l, c.mirrored())).collect();
+        return layers(&turned(person), Facing::Right, step, seed, size).into_iter().map(|(l, c)| (l, c.mirrored())).collect();
     }
     if person.action.lying() {
         return lying(person, facing, step, seed, size);
@@ -120,7 +130,7 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
     let side = view == View::Side;
     let t = tier(size);
     // The upper body sways a pixel down on a stride or a blow and rises a pixel when the person breathes in.
-    let bob = pose::bob(person, step) - person.breath as i32;
+    let bob = pose::bob(person, step) + pose::limp(person, step, view) - person.breath as i32;
     // A stooped body leans its head forward (a side view) and lowers it; a swaying one moves a pixel to
     // each side, a stride to a stride.
     let stoop = if person.posture == Posture::Stooped { 2 } else { 0 };
@@ -154,6 +164,7 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
         head::face(&mut cv.pen(&mut face), person, &g, rp, &mut d);
     }
     face_marks::face(&mut face, person, &hb);
+    wounds::face(&mut face, person, &hb);
 
     // The expression over the face: its brows and mouth (none from behind).
     let mut expression = cv.cell();
@@ -211,6 +222,7 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
     // Headwear: the gear, or a farmer's straw hat on a bare head, over any bandage.
     let mut headwear = cv.cell();
     face_marks::bandage(&mut headwear, person, &hb);
+    wounds::brow(&mut headwear, person, &hb);
     if !gear::bare(person) {
         gear::draw(&mut headwear, person, &g, &hb, rp);
     } else if person.outfit == Outfit::StrawHat {
@@ -224,6 +236,11 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
         cuts::fall(&mut accessory, person, &hb);
     }
     beards::fall(&mut accessory, person, &hb);
+    {
+        let pen = cv.pen(&mut accessory);
+        let trunk = wounds::Trunk { top: pen.y(region.y0), hip: pen.y(sh.hip), cx: pen.x(region.cx), half: pen.wpx(region.hw) };
+        wounds::trunk(pen.cell, person, &trunk, view);
+    }
     accessory_draw(&mut cv.pen(&mut accessory), person, &sh, side);
     let mut held = cv.cell();
     let grip = Grip { x: hand.0, y: hand.1, k: 100, tier: t };
@@ -282,7 +299,7 @@ pub(super) fn eye_cells(person: &Person, sh: &Shape, view: View, step: u8, w: i3
     let stoop = if person.age == Age::Old { 2 } else { 0 };
     let cxp = (32 + if side { stoop } else { 0 }) * w / GRID.0;
     let cyp = (sh.head_cy + stoop + pose::nod(person, step)) * h / GRID.1;
-    let eye_y = cyp + if person.age == Age::Child { rp / 4 + 1 } else { rp / 8 } + pose::bob(person, step) - person.breath as i32;
+    let eye_y = cyp + if person.age == Age::Child { rp / 4 + 1 } else { rp / 8 } + pose::bob(person, step) + pose::limp(person, step, view) - person.breath as i32;
     let gap = (rp * 2 / 5).max(1);
     let half = if rp < 10 { 0 } else { (3 + (rp - 10) / 5) / 2 };
     let eyes = if side { vec![cxp + rp / 2] } else { vec![cxp - gap, cxp + gap] };
@@ -326,13 +343,27 @@ fn legs(pen: &mut Pen, person: &Person, sh: &Shape, view: View, step: u8) {
     let (reach, hop) = if person.action == super::Action::Run { (10, 5) } else { (7, 3) };
     let lw = (sh.hw * 6 / 11).max(4);
     if view == View::Side {
-        leg(pen, 32 + far * reach, sh, lw, 0, trouser(person), boot(person, p::DOOR));
-        leg(pen, 32 + near * reach, sh, lw, 0, trouser(person), boot(person, p::TRUNK));
+        let short = |s: i32| if pose::limping(person) && s > 0 { reach / 2 } else { reach };
+        leg(pen, 32 + far * short(far), sh, lw, 0, trouser(person), boot(person, p::DOOR));
+        leg(pen, 32 + near * short(near), sh, lw, 0, trouser(person), boot(person, p::TRUNK));
+        hurt_leg(pen, person, 32 + near * short(near), lw, FOOT, |h| h.right);
     } else {
         for (s, lift) in [(-1, if near > 0 { hop } else { 0 }), (1, if near < 0 { hop } else { 0 })] {
             let x = 32 + s * (sh.hw * 5 / 11 + 1);
+            // The leg on this side of the picture is the person's right one from the front on the left.
+            let right = (s < 0) == (view == View::Front);
+            let lift = if person.marks.hurts.iter().any(|h| pose::lames(h) && h.right == right) { lift / 2 } else { lift };
             leg(pen, x, sh, lw, lift, trouser(person), boot(person, p::TRUNK));
+            hurt_leg(pen, person, x, lw, FOOT - lift, |h| h.right == right);
         }
+    }
+}
+
+/// The marks of the hurts of one leg, at the column `x` in units.
+fn hurt_leg(pen: &mut Pen, person: &Person, x: i32, lw: i32, foot: i32, this: impl Fn(&super::Hurt) -> bool) {
+    let (x, foot, width) = (pen.x(x), pen.y(foot), pen.wpx(lw));
+    for h in person.marks.hurts.iter().filter(|h| h.depth > 0 && h.part == super::HurtPart::Leg && this(h)) {
+        wounds::leg(pen.cell, *h, x, foot, width + 1);
     }
 }
 
@@ -382,7 +413,17 @@ fn arms(person: &Person, sh: &Shape, view: View, step: u8) -> Vec<Arm> {
         _ => 0,
     };
     let aw = (sh.hw * 4 / 9).max(4);
-    let reach = pose::reach(person, step, view == View::Side);
+    let mut reach = pose::reach(person, step, view == View::Side);
+    // A deep hurt in the body: standing, a hand is held to the side.
+    if person.action == super::Action::Idle && !person.carrying {
+        if let Some(h) = person.marks.hurts.iter().find(|h| h.depth >= 3 && h.part == super::HurtPart::Body && h.healing != super::Healing::Scar) {
+            match view {
+                View::Side => reach[1] = (-5, -9),
+                _ if h.right == (view == View::Front) => reach[0] = (6, -9),
+                _ => reach[1] = (-6, -9),
+            }
+        }
+    }
     // A raised hand stays below the chin: the hands never cover the face.
     let floor = sh.head_cy + sh.head_r * 11 / 10 + 3;
     if view == View::Side {

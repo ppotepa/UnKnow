@@ -85,6 +85,7 @@ mod happen;
 #[allow(dead_code)] // nothing calls the normaliser until 3S8c
 mod hear;
 pub mod player_facts;
+mod heal;
 mod hunt;
 mod methods;
 pub mod household;
@@ -227,6 +228,8 @@ pub struct Life {
     affect: bool,
     /// When feelings next recover, on the hour.
     feel_next: GameTime,
+    /// The next hour the wounded heal (`heal`).
+    heal_next: GameTime,
     /// The person the player is talking to, held and waiting (`wait.rs`).
     wait: Option<wait::Wait>,
     /// The living chat: free lines said into space and the replies to them.
@@ -278,7 +281,7 @@ impl Life {
         soc.minds.watch_changes(true);
         let seed = world.params.seed;
         let vectors = world.people.iter().map(|p| Vector::of(&p.temperament, seed, p.id)).collect();
-        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: marks::Marks::default(), next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, needs: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), wait: None, chat, culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default(), attention: None, nested: false, mute: false, wide_seeded: false, canon_seeded: false, opps: opportunity_state::Opportunities::default(), trades: commerce::Trades::default() }
+        Life { seed, folk, vectors, plans: vec![Vec::new(); folk], posted: Vec::new(), requests: Vec::new(), hunts: Vec::new(), avoids: Vec::new(), reasons: Vec::new(), days: Days::default(), tales: recall::Tales::new(world, sim.now()), conversations: conversation::Conversations::default(), marks: marks::Marks::default(), next_tick: sim.now().plus(GameTime::MINUTE), out: Vec::new(), will: Box::new(Rules), record_choices: false, records: Vec::new(), minds: None, living: None, needs: None, projects: project::Projects::new(), decisions: Vec::new(), affect: false, feel_next: GameTime(0), heal_next: sim.now().plus(GameTime::HOUR), wait: None, chat, culture: None, speech_mode: organic::SpeechMode::Old, snaps: snapshot::Snapshots::default(), usage: usage::Usage::default(), attention: None, nested: false, mute: false, wide_seeded: false, canon_seeded: false, opps: opportunity_state::Opportunities::default(), trades: commerce::Trades::default() }
     }
 
     /// Puts another mind behind the door of choosing.

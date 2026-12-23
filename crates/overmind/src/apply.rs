@@ -12,6 +12,7 @@ use crate::op::{Bond, Op, Strand};
 use crate::society::{Persona, Situation};
 use crate::trade::Deal;
 use crate::town::Town;
+use crate::wounds::{self, Wounds};
 use kernel::{GameTime, PersonId, PlaceId, Unit};
 use know::claim::Claim;
 use know::{Heard, Held, Minds, Told};
@@ -47,6 +48,10 @@ pub struct Book<'a> {
     pub stores: &'a [PlaceId],
     /// Feelings and relation side fields, when the affect model is on.
     pub affect: Option<&'a mut AffectStore>,
+    /// Everybody's wounds and scars, indexed by person.
+    pub wounds: &'a mut [Wounds],
+    /// The seed a wound is drawn from.
+    pub seed: u64,
 }
 
 /// A social act done to `who`, felt by them and, at a quarter of the weight, by those in
@@ -168,7 +173,7 @@ fn may_state(minds: &Minds, s: &Situation, from: PersonId, claim: &Claim) -> boo
 /// Carries out a decision made by `s.me` facing `s`. Returns every operation with how it fared, in order.
 pub fn apply(ops: &[Op], s: &Situation, book: &mut Book, now: GameTime) -> Vec<Done> {
     let people = book.tension.len();
-    if book.goods.len() != people || book.health.len() != people || book.people.len() != people {
+    if book.goods.len() != people || book.health.len() != people || book.people.len() != people || book.wounds.len() != people {
         return ops.iter().map(|op| Done {
             op: op.clone(),
             note: Note::Dropped,
@@ -343,8 +348,8 @@ fn carry(op: &Op, s: &Situation, book: &mut Book, now: GameTime, me: PersonId, r
             }
             let cut = by.min(MAX_WOUND);
             // A wound leaves the person standing: health never falls below one.
-            let h = &mut book.health[who.index()];
-            *h = h.saturating_sub(cut).max(1);
+            let i = who.index();
+            wounds::blow(&mut book.health[i], &mut book.wounds[i], who, cut, now, book.seed);
             // A wound is a loss, scaled by how deep it is; nobody is named as its author.
             feel(book, s, who, Social::Loss, None, (cut as u16 * 100 / MAX_WOUND as u16).clamp(10, 100) as u8);
             noted(cut != by)
@@ -392,6 +397,9 @@ fn use_item(book: &mut Book, who: PersonId, item: world::items::Item) -> Note {
         Kind::Armour => held.worn = if held.worn == Some(item) { None } else { Some(item) },
         Kind::Potion | Kind::Food => {
             held.take(item, 1);
+            if item.kind() == Kind::Potion {
+                book.wounds[i].dress();
+            }
             let e = item.effect();
             let calm = Unit::from_percent(e.calm);
             let t = &mut book.tension[i];
