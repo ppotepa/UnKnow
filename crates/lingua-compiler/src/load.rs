@@ -2,7 +2,7 @@
 
 use crate::diag::{file_of, locate, Diag};
 use crate::schema::{
-    Catalogue, Families, FunctionWords, General, GrammarFile, Lexicon, Lists, Manifest, Morphology, Overlay, Sections, Ui, Valency, Wording,
+    Acts, Catalogue, Families, FunctionWords, General, GrammarFile, Lexicon, Lists, Manifest, Morphology, Overlay, Sections, Ui, Valency, Wording,
 };
 use ron::extensions::Extensions;
 use serde::de::DeserializeOwned;
@@ -42,6 +42,8 @@ pub struct Package {
     pub variation: Option<(String, Wording)>,
     /// The lines the game writes itself, when the manifest names them.
     pub ui: Option<(String, Ui)>,
+    /// The rows of the acts and the set words, when the manifest names them.
+    pub acts: Option<(String, Acts)>,
     /// The text of every file read, by path relative to `root` (the manifest included), for the lines of a report.
     pub(crate) texts: BTreeMap<String, String>,
 }
@@ -135,6 +137,7 @@ pub fn load(dir: &Path) -> Result<Package, Vec<Diag>> {
     let catalogue = reader.read_all::<Catalogue>(&manifest.catalogue);
     let variation = manifest.variation.as_ref().and_then(|rel| reader.read::<Wording>(rel).map(|value| (rel.clone(), value)));
     let ui = manifest.ui.as_ref().and_then(|rel| reader.read::<Ui>(rel).map(|value| (rel.clone(), value)));
+    let acts = manifest.acts.as_ref().and_then(|rel| reader.read::<Acts>(rel).map(|value| (rel.clone(), value)));
     let Reader { texts, diags, .. } = reader;
     let (Some(overlay), Some(function), Some(families)) = (overlay, function, families) else {
         return Err(diags);
@@ -159,6 +162,7 @@ pub fn load(dir: &Path) -> Result<Package, Vec<Diag>> {
         catalogue,
         variation,
         ui,
+        acts,
         texts,
     })
 }
@@ -185,6 +189,7 @@ pub(crate) fn named_files(manifest: &Manifest) -> Vec<&str> {
     named.extend(manifest.catalogue.iter().map(String::as_str));
     named.extend(manifest.variation.as_deref());
     named.extend(manifest.ui.as_deref());
+    named.extend(manifest.acts.as_deref());
     named
 }
 

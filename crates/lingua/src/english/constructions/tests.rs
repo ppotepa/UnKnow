@@ -90,6 +90,7 @@ const H: &str = "sp:speaker ad:addressee";
 fn every_act_has_a_wording() {
     // One entry for each act, in order, then the joined constructions of packet 4L8.
     let (per_act, joined) = CONSTRUCTIONS.split_at(Act::ALL.len());
+    assert_eq!(shapes().iter().map(|s| s.act).collect::<Vec<_>>(), Act::ALL.to_vec(), "the table gives every act, in order");
     for (c, a) in per_act.iter().zip(Act::ALL) {
         assert_eq!(c.act, a, "{}", c.id);
         assert!(!c.example.is_empty() && !c.level.is_empty());

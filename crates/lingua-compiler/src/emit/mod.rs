@@ -2,6 +2,7 @@
 //! text of the dialogue, `classes.tsv`, `families.txt` and the section tables. The engine cannot tell them from the
 //! hand-written files they replace. The Rust tables are written by `tables`.
 
+mod acts;
 mod catalogue;
 mod general;
 mod grammar;
@@ -22,7 +23,7 @@ pub use tables::{tables, Tables};
 use crate::{Diag, Legend, Package};
 
 /// Every Rust table of the package beside `entries.rs` and `valency.rs`, as `(file name, text)`: `irregular.rs` always;
-/// `morph_rules.rs`, `general_classes.rs`, `core_words.rs`, `word_lists.rs` and `variation.rs` when the manifest names their data (`core_words.rs`: when a lexicon row has `game`).
+/// `morph_rules.rs`, `general_classes.rs`, `core_words.rs`, `word_lists.rs`, `variation.rs` and `acts.rs` when the manifest names their data (`core_words.rs`: when a lexicon row has `game`).
 pub fn rust(p: &Package, legend: &Legend) -> Result<Vec<(String, String)>, Vec<Diag>> {
     let mut out: Vec<(String, String)> = Vec::new();
     let mut diags: Vec<Diag> = Vec::new();
@@ -49,6 +50,9 @@ pub fn rust(p: &Package, legend: &Legend) -> Result<Vec<(String, String)>, Vec<D
     }
     if let Some((_, ui)) = &p.ui {
         out.push(("ui_lines.rs".to_string(), ui::text(ui)));
+    }
+    if let Some((_, acts)) = &p.acts {
+        out.push(("acts.rs".to_string(), acts::text(acts)));
     }
     if diags.is_empty() {
         Ok(out)

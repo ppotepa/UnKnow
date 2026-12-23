@@ -28,4 +28,5 @@ Manifest(
     variation: "variation/wording.ron",
     catalogue: ["catalogue/a1.ron", "catalogue/a2.ron", "catalogue/b1.ron", "catalogue/b2.ron", "catalogue/c1.ron", "catalogue/c2.ron", "catalogue/fam.ron"],
     ui: "formulas/ui.ron",
+    acts: "formulas/acts.ron",
 )

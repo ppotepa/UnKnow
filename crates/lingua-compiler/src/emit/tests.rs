@@ -35,6 +35,7 @@ fn package(grammars: Vec<Grammar>, sections: Vec<(String, String, Sections)>) ->
         lists: Vec::new(),
         catalogue: Vec::new(),
         variation: None,
+        acts: None,
         ui: None,
         texts: std::collections::BTreeMap::new(),
     }

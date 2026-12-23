@@ -32,6 +32,7 @@
 
 use super::simple::{check_certainty, Got, B};
 use super::{shapes, Gap, Kind, Piece, Shape, Who};
+use super::{JOIN_AFTER, JOIN_AND, JOIN_BECAUSE, JOIN_BEFORE, JOIN_IF, JOIN_IN_CASE, JOIN_OR, JOIN_SO_THAT, JOIN_UNLESS, JOIN_WHILE, SAY_SOMEONE};
 use crate::english::compose::{capital_i, capitalise, contract, Style};
 use crate::english::order::clause_words;
 use crate::english::plan::{
@@ -71,7 +72,7 @@ pub(super) fn construct(m: &Message, who: &Who, style: Style) -> Result<Vec<Piec
     let (op, args, neg) = root(m)?;
     let body = match op {
         Op::And | Op::Or => {
-            let (word, text) = if op == Op::And { (Join::And, "and") } else { (Join::Or, "or") };
+            let (word, text) = if op == Op::And { (Join::And, JOIN_AND) } else { (Join::Or, JOIN_OR) };
             if let Some(c) = merged(&b, op, &args, &shape, neg)? {
                 Piece::Clause(c)
             } else if args.len() == 2 {
@@ -81,17 +82,17 @@ pub(super) fn construct(m: &Message, who: &Who, style: Style) -> Result<Vec<Piec
             }
         }
         Op::If(kind) => Piece::Text(sentence(&conditional(&b, &args, kind, &shape, neg, style)?)),
-        Op::Because => Piece::Clause(subordinate(&b, &args, "because", &shape, neg)?),
-        Op::SoThat => Piece::Clause(subordinate(&b, &args, "so that", &shape, neg)?),
-        Op::Before => Piece::Clause(subordinate(&b, &args, "before", &shape, neg)?),
-        Op::After => Piece::Clause(subordinate(&b, &args, "after", &shape, neg)?),
-        Op::While => Piece::Clause(subordinate(&b, &args, "while", &shape, neg)?),
+        Op::Because => Piece::Clause(subordinate(&b, &args, JOIN_BECAUSE, &shape, neg)?),
+        Op::SoThat => Piece::Clause(subordinate(&b, &args, JOIN_SO_THAT, &shape, neg)?),
+        Op::Before => Piece::Clause(subordinate(&b, &args, JOIN_BEFORE, &shape, neg)?),
+        Op::After => Piece::Clause(subordinate(&b, &args, JOIN_AFTER, &shape, neg)?),
+        Op::While => Piece::Clause(subordinate(&b, &args, JOIN_WHILE, &shape, neg)?),
         Op::Says | Op::Believes | Op::Knows => Piece::Clause(attitude(&b, op, &args, &shape, neg)?),
         Op::Wants => Piece::Text(sentence(&wants(&b, &args, &shape, neg, style)?)),
         Op::Not => return Err(Gap::Unsupported("a negation of a negation")),
         Op::AsksWhether => Piece::Clause(wonders(&b, &args, &shape, neg)?),
         Op::Although => Piece::Text(sentence(&although(&b, &args, &shape, neg, style)?)),
-        Op::InCase => Piece::Clause(subordinate(&b, &args, "in case", &shape, neg)?),
+        Op::InCase => Piece::Clause(subordinate(&b, &args, JOIN_IN_CASE, &shape, neg)?),
         Op::AsIf => Piece::Text(sentence(&as_if(&b, &args, &shape, neg, style)?)),
         Op::Result => Piece::Text(sentence(&result(&b, &args, &shape, neg, style)?)),
         Op::Wishes => Piece::Clause(wishes(&b, &args, &shape, neg)?),
@@ -203,7 +204,7 @@ fn who_arg(b: &B, id: NodeId, case: Case) -> Result<Arg, Gap> {
         })),
         Some(Node::En(_)) => match b.got(id, case, 0)? {
             Got::Arg(a) => Ok(a),
-            Got::Skip => Ok(word_noun("someone")),
+            Got::Skip => Ok(word_noun(SAY_SOMEONE)),
             Got::Asked => Err(Gap::Unsupported("a question about who or what is meant (not written yet)")),
         },
         _ => Err(Gap::Unsupported("the holder or the wanted subject is not an entity")),
@@ -408,7 +409,7 @@ fn conditional(
     }
     // The unlikely if takes "were" for "be" (the subjunctive); the counterfactual's "had been" needs none.
     let subjunctive = kind == IfKind::Unlikely && c.verb.lemma == "be" && c.verb.modal.is_none();
-    let mut words = vec![if unless { "unless" } else { "if" }.to_string()];
+    let mut words = vec![if unless { JOIN_UNLESS } else { JOIN_IF }.to_string()];
     words.extend(segment_with(&c, style, subjunctive)?);
     if let Some(last) = words.last_mut() {
         last.push(',');

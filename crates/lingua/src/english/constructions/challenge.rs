@@ -3,6 +3,7 @@
 //! the clause known as its reason) and "Who told you?" (event `Tell`, patient the addressee). Both are fixed
 //! formulas around one embedded clause, worded here for the four registers.
 
+use super::{by_register, HOW_DO_YOU_KNOW, WHO_TOLD};
 use crate::english::{Act, Arg, Concept, Content, Register};
 
 /// Whether a line is one of the two challenges.
@@ -18,20 +19,9 @@ pub(crate) fn known_clause(k: &Content) -> Option<&Content> {
 /// The words and the mark of the challenge; `inner` is the worded clause of a "how do you know" line.
 pub(crate) fn wording(k: &Content, inner: Option<&str>, reg: Register) -> Option<(String, char)> {
     if k.pred == Concept::Tell {
-        let t = match reg {
-            Register::Curt => "who told you",
-            Register::Polite => "may i ask who told you that",
-            Register::Warm | Register::Plain => "who told you that",
-        };
-        return Some((t.into(), '?'));
+        return Some((by_register(reg, &WHO_TOLD).into(), '?'));
     }
-    let inner = inner?;
-    let t = match reg {
-        Register::Curt | Register::Plain => format!("how do you know {inner}"),
-        Register::Polite => format!("may i ask how you know {inner}"),
-        Register::Warm => format!("oh, how do you know {inner}"),
-    };
-    Some((t, '?'))
+    Some((by_register(reg, &HOW_DO_YOU_KNOW).replace("{clause}", inner?), '?'))
 }
 
 #[cfg(test)]

@@ -32,6 +32,7 @@ fn problems(ui: &str) -> Vec<Diag> {
         catalogue: Vec::new(),
         ui: Some(("ui.ron".to_string(), read::<Ui>("ui.ron", ui))),
         variation: None,
+        acts: None,
         texts,
     };
     let legend = Legend::from_text("l.tsv", "h\nKnife\tthing\t-\tx\nBow\tthing\t-\tx\n").unwrap();

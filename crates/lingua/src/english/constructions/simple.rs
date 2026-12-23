@@ -3,6 +3,7 @@
 
 use super::register::{fill, formula, sentence_text, template};
 use super::{joined, shapes, Gap, Kind, Piece, Shape, Who};
+use super::{FEELING_WORDS, SAY_UNTIL, TIME_WORDS};
 use crate::english::compose::Style;
 use crate::english::entry::{ENTRIES, VERB_OVERLAY};
 use crate::english::frames::{valency, Comp};
@@ -26,35 +27,6 @@ mod nodes;
 mod clauses;
 pub(in crate::english) use self::clauses::with_recipient_after_to;
 
-/// The adjectives of needs and feelings, which the lexicon holds without a concept.
-const FEELING_WORDS: [(&str, &str); 6] = [
-    ("Hunger", "hungry"),
-    ("Rest", "tired"),
-    ("Joy", "happy"),
-    ("Fear", "afraid"),
-    ("Sadness", "sad"),
-    ("Anger", "angry"),
-];
-
-/// A time said in a word or two: the legend's name and the words.
-const TIME_WORDS: [(&str, &str); 14] = [
-    ("Today", "today"),
-    ("Tomorrow", "tomorrow"),
-    ("Yesterday", "yesterday"),
-    ("Earlier", "earlier"),
-    ("Morning", "in the morning"),
-    ("Evening", "in the evening"),
-    ("Night", "at night"),
-    ("Noon", "at noon"),
-    ("Spring", "in spring"),
-    ("Summer", "in summer"),
-    ("Autumn", "in autumn"),
-    ("Winter", "in winter"),
-    // a frequency (docs/lingua.md 19.6)
-    ("Often", "often"),
-    ("Daily", "every day"),
-];
-
 /// "on day one" to "on day twelve".
 const DAY_WORDS: [&str; 13] = word_list!(SIMPLE_DAY_WORDS);
 
@@ -66,7 +38,7 @@ fn until_word(w: &'static str) -> &'static str {
     use std::sync::{Mutex, OnceLock};
     static TABLE: OnceLock<Mutex<HashMap<&'static str, &'static str>>> = OnceLock::new();
     let mut t = TABLE.get_or_init(|| Mutex::new(HashMap::new())).lock().unwrap_or_else(|e| e.into_inner());
-    t.entry(w).or_insert_with(|| Box::leak(format!("until {w}").into_boxed_str()))
+    t.entry(w).or_insert_with(|| Box::leak(SAY_UNTIL.replace("{time}", w).into_boxed_str()))
 }
 
 /// The one proposition of a message: its event, and whether a `Not` stands over it.

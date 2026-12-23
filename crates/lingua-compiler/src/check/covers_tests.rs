@@ -57,6 +57,7 @@ pub(crate) fn package(catalogue: bool, grammar: &str) -> Package {
         lists: Vec::new(),
         catalogue: parts,
         variation: None,
+        acts: None,
         ui: None,
         texts,
     }

@@ -1,6 +1,7 @@
 //! The nodes of a message: the parts a reading is built from.
 
 use super::*;
+use super::super::NOW_PARTS;
 use crate::english::families::binding::Said;
 
 impl<'a> B<'a> {
@@ -218,12 +219,7 @@ impl<'a> B<'a> {
                 }
                 // "this morning": the one part of the day that is now
                 if *count == Some(1) && *given {
-                    let now = match name {
-                        "Morning" => Some("this morning"),
-                        "Evening" => Some("this evening"),
-                        "Night" => Some("tonight"),
-                        _ => None,
-                    };
+                    let now = NOW_PARTS.iter().find(|(n, _)| *n == name).map(|(_, w)| *w);
                     if let Some(w) = now {
                         return Ok(Some(Arg::Adj(w)));
                     }

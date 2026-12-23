@@ -39,6 +39,7 @@ fn package(lexicon: &str, overlay: &str, valency: &str) -> Package {
         lists: Vec::new(),
         catalogue: Vec::new(),
         variation: None,
+        acts: None,
         ui: None,
         texts: BTreeMap::new(),
     }

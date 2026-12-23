@@ -72,11 +72,6 @@ pub use crate::voice::{nobody, Who};
 
 pub use crate::voice::Gap;
 
-/// A joined construction (packet 4L8): the act it is said under and an example, at level B1.
-const fn cons_joined(id: &'static str, act: Act, example: &'static str) -> Construction {
-    Construction { id, act, level: "B1", example }
-}
-
 /// One construction: the act it serves and the shape of its proposition, as data.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Construction {
@@ -86,72 +81,21 @@ pub struct Construction {
     pub example: &'static str,
 }
 
-const fn cons(id: &'static str, act: Act, level: &'static str, example: &'static str) -> Construction {
-    Construction { id, act, level, example }
-}
+// The rows of the acts and the set words of the package (languages/en/formulas/acts.ron): `CONSTRUCTIONS` (one for each
+// act, in the order of `Act::ALL`; then the joined constructions, each with the act it is said under), `SHAPES` and the
+// wordings. With the switch `realize::set_from_grammar` on, a row of the grammar with `direction both|output` speaks its
+// meaning first; the constructions that no such row covers are `spoken::without_row()`.
+include!(concat!(env!("OUT_DIR"), "/acts.rs"));
 
-/// One construction for each act, in the order of `Act::ALL`; then the joined constructions (packet
-/// 4L8), each with the act it is said under. With the switch `realize::set_from_grammar` on, a row of the
-/// grammar with `direction both|output` speaks its meaning first; the entries of this table that no such row
-/// covers are `spoken::without_row()`, and they stay the only speaker of those messages.
-pub const CONSTRUCTIONS: &[Construction] = &[
-    cons("greet", Act::Greet, "A1", "Hello."),
-    cons("farewell", Act::Farewell, "A1", "Goodbye."),
-    cons("thank", Act::Thank, "A1", "Thank you."),
-    cons("apologise", Act::Apologise, "A1", "Sorry."),
-    cons("introduce", Act::Introduce, "A1", "My name is Anna."),
-    cons("praise", Act::Praise, "A2", "Well done."),
-    cons("comfort", Act::Comfort, "A2", "Do not worry."),
-    cons("tease", Act::Tease, "B1", "Just kidding."),
-    cons("insult", Act::Insult, "A2", "Get lost."),
-    cons("exclaim", Act::Exclaim, "A2", "Oh! The bread is good."),
-    cons("assert", Act::Assert, "A1", "I have bread."),
-    cons("report", Act::Report, "A1", "He eats bread."),
-    cons("confirm", Act::Confirm, "A1", "Yes. I have bread."),
-    cons("deny", Act::Deny, "A1", "I don't have bread."),
-    cons("correct", Act::Correct, "A2", "No. The bread is good."),
-    cons("warn", Act::Warn, "A2", "Be careful. The river is dangerous."),
-    cons("announce", Act::Announce, "A2", "The bread costs two coins."),
-    cons("doubt", Act::Doubt, "A2", "He does not have the axe."),
-    cons("ask-wh", Act::AskWh, "A1", "Where is the inn?"),
-    cons("ask-if", Act::AskIf, "A1", "Do you have bread?"),
-    cons("clarify", Act::Clarify, "A2", "What do you mean?"),
-    cons("request", Act::Request, "A2", "Can you give me bread?"),
-    cons("order", Act::Order, "A1", "Give me bread."),
-    cons("permit", Act::Permit, "A2", "You can come."),
-    cons("forbid", Act::Forbid, "A2", "Do not come."),
-    cons("advise", Act::Advise, "B1", "You should see the baker."),
-    cons("invite", Act::Invite, "A2", "Come to the inn."),
-    cons("dismiss", Act::Dismiss, "A2", "Go away."),
-    cons("threaten", Act::Threaten, "B1", "You will regret it."),
-    cons("insist", Act::Insist, "B1", "I insist."),
-    cons("offer", Act::Offer, "B1", "I can help you."),
-    cons("promise", Act::Promise, "A2", "I will bring bread."),
-    cons("propose", Act::Propose, "A2", "We could build a wall."),
-    cons("accept", Act::Accept, "A1", "Yes."),
-    cons("refuse", Act::Refuse, "A1", "No."),
-    cons("cancel", Act::Cancel, "A2", "Never mind."),
-    cons("not-understood", Act::NotUnderstood, "A2", "I don't follow."),
-    cons_joined("and", Act::Assert, "I am tired and I need a bed."),
-    cons_joined("or", Act::Assert, "I have bread or I have flour."),
-    cons_joined("list", Act::Assert, "I have bread, I have flour, and I have an axe."),
-    cons_joined("because", Act::Assert, "I am tired because I ate bread."),
-    cons_joined("so-that", Act::Assert, "I come so that I can eat bread."),
-    cons_joined("before", Act::Assert, "I eat bread before I go."),
-    cons_joined("after", Act::Assert, "I go after I eat bread."),
-    cons_joined("while", Act::Assert, "I eat bread while I stay."),
-    cons_joined("if-open", Act::Assert, "If you come, I will stay."),
-    cons_joined("if-unlikely", Act::Assert, "If you came, I would stay."),
-    cons_joined("if-counter", Act::Assert, "If you had come, I would have stayed."),
-    cons_joined("not-because", Act::Assert, "The bread is not ready because the baker is tired."),
-    cons_joined("says-that", Act::Assert, "She says that the shop is ready."),
-    cons_joined("said-that", Act::Report, "She said that the shop was ready."),
-    cons_joined("knows-that", Act::Assert, "She knows that the shop is ready."),
-    cons_joined("believes-that", Act::Assert, "She believes that the shop is ready."),
-    cons_joined("not-says", Act::Assert, "She doesn't say that the shop is ready."),
-    cons_joined("wants-to", Act::Assert, "She wants to go."),
-    cons_joined("wants-you-to", Act::Assert, "She wants you to go."),
-];
+/// The wording of a register among four: plain, warm, polite and curt.
+fn by_register(reg: Register, words: &[&'static str; 4]) -> &'static str {
+    match reg {
+        Register::Plain => words[0],
+        Register::Warm => words[1],
+        Register::Polite => words[2],
+        Register::Curt => words[3],
+    }
+}
 
 /// The kind of clause an act makes of its proposition.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -184,77 +128,9 @@ pub(super) struct Shape {
     pub we: bool,
 }
 
-const fn shape(act: Act, lead: &'static str, bare: &'static str, kind: Kind) -> Shape {
-    Shape { act, lead, bare, kind, modal: None, future: false, negate: false, we: false }
-}
-
 /// The shape of every act, in the order of `Act::ALL`.
 pub(super) fn shapes() -> Vec<Shape> {
-    use Act as A;
-    let mut v = vec![
-        shape(A::Greet, "", "Hello.", Kind::Formula),
-        shape(A::Farewell, "", "Goodbye.", Kind::Formula),
-        shape(A::Thank, "", "Thank you.", Kind::Formula),
-        shape(A::Apologise, "", "Sorry.", Kind::Formula),
-        shape(A::Introduce, "", "Nice to meet you.", Kind::Statement),
-        shape(A::Praise, "", "Well done.", Kind::Statement),
-        shape(A::Comfort, "", "Do not worry.", Kind::Statement),
-        shape(A::Tease, "", "Just kidding.", Kind::Statement),
-        shape(A::Insult, "", "Get lost.", Kind::Statement),
-        shape(A::Exclaim, "Oh!", "Oh!", Kind::Statement),
-        shape(A::Assert, "", "", Kind::Statement),
-        shape(A::Report, "", "", Kind::Statement),
-        shape(A::Confirm, "Yes.", "Yes.", Kind::Statement),
-        shape(A::Deny, "", "No.", Kind::Statement),
-        shape(A::Correct, "No.", "No.", Kind::Statement),
-        shape(A::Warn, "Be careful.", "Be careful.", Kind::Statement),
-        shape(A::Announce, "", "Listen.", Kind::Statement),
-        shape(A::Doubt, "", "Really?", Kind::Statement),
-        shape(A::AskWh, "", "", Kind::Wh),
-        shape(A::AskIf, "", "", Kind::YesNo),
-        shape(A::Clarify, "", "What do you mean?", Kind::YesNo),
-        shape(A::Request, "", "", Kind::YesNo),
-        shape(A::Order, "", "", Kind::Command),
-        shape(A::Permit, "", "You can.", Kind::Statement),
-        shape(A::Forbid, "", "No.", Kind::Command),
-        shape(A::Advise, "", "Take care.", Kind::Statement),
-        shape(A::Invite, "", "Come in.", Kind::Command),
-        shape(A::Dismiss, "", "Go away.", Kind::Formula),
-        shape(A::Threaten, "", "You will regret it.", Kind::Statement),
-        shape(A::Insist, "", "I insist.", Kind::Statement),
-        shape(A::Offer, "", "", Kind::Statement),
-        shape(A::Promise, "", "", Kind::Statement),
-        shape(A::Propose, "", "Let's go.", Kind::Statement),
-        shape(A::Accept, "", "Yes.", Kind::Statement),
-        shape(A::Refuse, "", "No.", Kind::Statement),
-        shape(A::Cancel, "", "Never mind.", Kind::Formula),
-        shape(A::NotUnderstood, "", "I don't follow.", Kind::Formula),
-    ];
-    for s in &mut v {
-        match s.act {
-            A::Deny => s.negate = true,
-            A::Request => s.modal = Some(Modal::Can),
-            A::Order | A::Invite => s.modal = Some(Modal::Must),
-            A::Forbid => {
-                s.negate = true;
-                s.modal = Some(Modal::Must);
-            }
-            A::Permit | A::Offer => s.modal = Some(Modal::Can),
-            A::Advise => s.modal = Some(Modal::Should),
-            A::Promise => s.future = true,
-            A::Refuse => {
-                s.negate = true;
-                s.future = true;
-            }
-            A::Propose => {
-                s.modal = Some(Modal::Could);
-                s.we = true;
-            }
-            A::Threaten => s.future = true,
-            _ => {}
-        }
-    }
-    v
+    SHAPES.to_vec()
 }
 
 /// The pieces of a message in the plain register: one proposition (packet 4L7) or joined and

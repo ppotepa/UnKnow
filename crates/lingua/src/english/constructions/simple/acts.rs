@@ -1,6 +1,11 @@
 //! The wording of the plain acts: assertions, requests, offers, indirect questions and the greeting.
 
 use super::*;
+use super::super::{
+    FORMULA_GOODBYE, FORMULA_GOOD_DAY, FORMULA_GOOD_EVENING, FORMULA_GOOD_MORNING, FORMULA_GOOD_NIGHT, FORMULA_HELLO,
+    FORMULA_NICE_TO_MEET, SAY_DONT_KNOW, SAY_DONT_KNOW_FULL, SAY_NOBODY_SAYS, SAY_NOBODY_SAYS_POLITE, SAY_NOTHING_MUCH,
+    SAY_NOTHING_MUCH_POLITE, SAY_OH_CLAUSE, SAY_ONLY_HAVE, SAY_WELCOME_TO, SAY_WHICH_ITEM,
+};
 
 /// A refused purchase can give the available count with the item left implicit.
 pub(super) fn stock_limit(m: &Message) -> Option<u32> {
@@ -49,30 +54,30 @@ pub(in super::super) fn construct(m: &Message, who: &Who, style: Style, reg: Reg
     }
     let shape = shapes().into_iter().find(|s| s.act == m.act).ok_or(Gap::NoConstruction(m.act))?;
     if m.act == Act::Assert && m.certainty == Certainty::DontKnow && matches!(m.nodes.first(), Some(Node::En(Ent::Unknown))) {
-        let text = if style.contract && reg != Register::Curt { "I don't know." } else { "I do not know." };
+        let text = if style.contract && reg != Register::Curt { SAY_DONT_KNOW } else { SAY_DONT_KNOW_FULL };
         return Ok(vec![Piece::Text(text.to_string())]);
     }
     if let Some(n) = stock_limit(m) {
-        return Ok(vec![Piece::Text(format!("I only have {}.", crate::english::lexicon::say_number(n)))]);
+        return Ok(vec![Piece::Text(SAY_ONLY_HAVE.replace("{count}", &crate::english::lexicon::say_number(n).to_string()))]);
     }
     if nobody_says(m) {
-        let text = if reg == Register::Polite { "Nobody says much about you, I'm afraid." } else { "Nobody says much about you." };
+        let text = if reg == Register::Polite { SAY_NOBODY_SAYS_POLITE } else { SAY_NOBODY_SAYS };
         return Ok(vec![Piece::Text(text.to_string())]);
     }
     // A greeting that names a place welcomes to it.
     if let (Act::Greet, Some(Node::En(Ent::Name(k)))) = (m.act, m.nodes.first()) {
         if let Some(place) = m.names.get(usize::from(*k)) {
-            return Ok(vec![Piece::Text(format!("Welcome to {place}."))]);
+            return Ok(vec![Piece::Text(SAY_WELCOME_TO.replace("{place}", place))]);
         }
     }
     // A question back that carries the thing it is about.
     if let (Act::Clarify, [Node::En(Ent::Desc { concept, .. })]) = (m.act, m.nodes.as_slice()) {
         if *concept == crate::concepts::Concept::Thing.mcl() {
-            return Ok(vec![Piece::Text("Which item do you mean?".to_string())]);
+            return Ok(vec![Piece::Text(SAY_WHICH_ITEM.to_string())]);
         }
     }
     if nothing_much(m) {
-        let text = if reg == Register::Polite { "Nothing much, I'm afraid." } else { "Nothing much." };
+        let text = if reg == Register::Polite { SAY_NOTHING_MUCH_POLITE } else { SAY_NOTHING_MUCH };
         return Ok(vec![Piece::Text(text.to_string())]);
     }
     if let Some(set) = super::super::voice::current() {
@@ -116,7 +121,7 @@ pub(in super::super) fn construct(m: &Message, who: &Who, style: Style, reg: Reg
             let t = crate::english::compose::compose(&c, style).map_err(Gap::Unsupported)?;
             let t = t.trim_end_matches('.');
             let t = if t.starts_with("I ") || t.starts_with("I'") { t.to_string() } else { lower_first(t) };
-            return Ok(vec![Piece::Text(format!("Oh, {t}!"))]);
+            return Ok(vec![Piece::Text(SAY_OH_CLAUSE.replace("{clause}", &t))]);
         }
     }
     let clause = b.clause(p.id, p.negated, &shape)?;
@@ -432,12 +437,12 @@ pub(super) fn greeting(m: &Message, has_event: bool) -> &'static str {
         _ => "",
     };
     match (m.act, part) {
-        (Act::Greet, _) if has_event => "Nice to meet you.",
-        (Act::Greet, "Morning") => "Good morning.",
-        (Act::Greet, "Day") => "Good day.",
-        (Act::Greet | Act::Farewell, "Evening") => "Good evening.",
-        (Act::Greet | Act::Farewell, "Night") => "Good night.",
-        (Act::Farewell, _) => "Goodbye.",
-        _ => "Hello.",
+        (Act::Greet, _) if has_event => FORMULA_NICE_TO_MEET,
+        (Act::Greet, "Morning") => FORMULA_GOOD_MORNING,
+        (Act::Greet, "Day") => FORMULA_GOOD_DAY,
+        (Act::Greet | Act::Farewell, "Evening") => FORMULA_GOOD_EVENING,
+        (Act::Greet | Act::Farewell, "Night") => FORMULA_GOOD_NIGHT,
+        (Act::Farewell, _) => FORMULA_GOODBYE,
+        _ => FORMULA_HELLO,
     }
 }

@@ -7,6 +7,7 @@ use crate::load::{named_files, Grammar, Package, MANIFEST};
 use crate::schema::{Block, Cat, Comp, Item, Recipe};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod acts;
 mod agree;
 mod catalogue;
 mod covers;
@@ -42,6 +43,7 @@ pub fn check(p: &Package, legend: &Legend) -> Vec<Diag> {
     parts::check(p, legend, &mut out);
     variation::check(p, legend, &mut out);
     ui::check(p, legend, &mut out);
+    acts::check(p, &mut out);
     out
 }
 

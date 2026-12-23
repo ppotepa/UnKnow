@@ -1,6 +1,7 @@
 //! The joined clauses: attitudes, wonders, wants, reports and results.
 
 use super::*;
+use super::super::{AS_IF, CONCESSION, SAY_SO, SAY_THAT};
 
 /// An attitude: the holder as subject, the proposition as a "that" clause. Report puts the reporting
 /// verb in the past and backshifts the reported clause; a negation over the attitude negates it.
@@ -213,7 +214,7 @@ pub(super) fn although(b: &B, args: &[NodeId], shape: &Shape, neg: bool, style: 
     let (aid, aneg) = prop(b.m, *against)?;
     let c = b.clause(fid, fneg, &statement_shape()?)?;
     let m = b.clause(aid, aneg, shape)?;
-    let mut words = vec!["even".to_string(), "though".to_string()];
+    let mut words: Vec<String> = CONCESSION.iter().map(|w| w.to_string()).collect();
     words.extend(segment(&c, style)?);
     if let Some(last) = words.last_mut() {
         last.push(',');
@@ -236,7 +237,7 @@ pub(super) fn as_if(b: &B, args: &[NodeId], shape: &Shape, neg: bool, style: Sty
     let mut u = b.clause(uid, uneg, &statement_shape()?)?;
     backshift(&mut u.verb);
     let mut words = segment(&m, style)?;
-    words.extend(["as".to_string(), "if".to_string()]);
+    words.extend(AS_IF.iter().map(|w| w.to_string()));
     words.extend(segment_with(&u, style, true)?);
     Ok(words)
 }
@@ -261,8 +262,8 @@ pub(super) fn result(b: &B, args: &[NodeId], shape: &Shape, neg: bool, style: St
     }
     let mut words = segment(&c, style)?;
     let at = words.len().saturating_sub(1);
-    words.insert(at, "so".to_string());
-    words.push("that".to_string());
+    words.insert(at, SAY_SO.to_string());
+    words.push(SAY_THAT.to_string());
     words.extend(segment(&e, style)?);
     Ok(words)
 }

@@ -7,6 +7,7 @@
 
 use serde::Deserialize;
 
+pub mod acts;
 pub mod general;
 pub mod grammar;
 pub mod lexicon;
@@ -15,6 +16,7 @@ pub mod tables;
 pub mod variation;
 pub mod ui;
 
+pub use acts::{ActShape, Acts, ByRegister, JoinedAct, Said, SaidList, SaidPairs};
 pub use general::{Catalogue, CatalogueRow, General, GeneralClass, Lists, OwnWord, PairList, WordList};
 pub use grammar::{Bind, Block, Direction, Fixed, GrammarFile, Header, Item, Part, Phrase, Recipe, Require, Rule, TemplateUse};
 pub use lexicon::{Cat, Comp, Form, FunctionWord, FunctionWords, Game, Level, Lexicon, Overlay, OverlayVerb, Pattern, Register, Role, Valency, VerbClass, VerbValency, Word};
@@ -67,6 +69,9 @@ pub struct Manifest {
     /// The lines the game writes itself and the names of its items (emitted as `ui_lines.rs`).
     #[serde(default)]
     pub ui: Option<String>,
+    /// The rows of the acts and the set words the speaker says (emitted as `acts.rs`).
+    #[serde(default)]
+    pub acts: Option<String>,
 }
 
 /// One grammar text of the engine and the RON files it is made of, in order. The header is in the first file.

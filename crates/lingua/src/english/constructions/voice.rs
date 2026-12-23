@@ -3,7 +3,7 @@
 //! acts that the town has always said, as data by register. Nothing here changes a fact: only how
 //! the speaker words it.
 
-use super::Piece;
+use super::*;
 use crate::english::{Daypart, Register};
 use crate::mcl::legend;
 use crate::mcl::{Act, Ent, Message, Node, Role};
@@ -92,16 +92,7 @@ pub(super) fn day_in_digits(n: u64) -> &'static str {
     use std::sync::{Mutex, OnceLock};
     static TABLE: OnceLock<Mutex<HashMap<u64, &'static str>>> = OnceLock::new();
     let mut t = TABLE.get_or_init(|| Mutex::new(HashMap::new())).lock().unwrap_or_else(|e| e.into_inner());
-    t.entry(n).or_insert_with(|| Box::leak(format!("on day {n}").into_boxed_str()))
-}
-
-fn pick(reg: Register, plain: &'static str, warm: &'static str, polite: &'static str, curt: &'static str) -> &'static str {
-    match reg {
-        Register::Plain => plain,
-        Register::Warm => warm,
-        Register::Polite => polite,
-        Register::Curt => curt,
-    }
+    t.entry(n).or_insert_with(|| Box::leak(SAY_ON_DAY.replace("{day}", &n.to_string()).into_boxed_str()))
 }
 
 fn cap(s: &str) -> String {
@@ -111,9 +102,9 @@ fn cap(s: &str) -> String {
 
 fn greeting_for(d: Daypart) -> &'static str {
     match d {
-        Daypart::Morning => "good morning",
-        Daypart::Day => "good day",
-        Daypart::Evening | Daypart::Night => "good evening",
+        Daypart::Morning => SAY_GOOD_MORNING,
+        Daypart::Day => SAY_GOOD_DAY,
+        Daypart::Evening | Daypart::Night => SAY_GOOD_EVENING,
     }
 }
 
@@ -143,10 +134,10 @@ pub(super) fn bare(m: &Message, reg: Register, set: &Setting) -> Option<Piece> {
     let text = |s: &'static str| Some(Piece::Text(s.to_string()));
     match (m.act, ev.as_ref()) {
         (Act::Greet, Some(("Meet", roles))) if role_ent(m, roles, Role::Agent) == Some(Ent::Speaker) => {
-            Some(mark(pick(reg, "nice to meet you", "nice to meet you", "pleased to meet you", "nice to meet you"), warm))
+            Some(mark(by_register(reg, &MEET), warm))
         }
         (Act::Greet, Some(("See", roles))) if role_ent(m, roles, Role::Agent) == Some(Ent::Speaker) => {
-            Some(mark(pick(reg, "long time no see", "good to see you", "nice to see you", "long time no see"), warm))
+            Some(mark(by_register(reg, &SEE_AGAIN), warm))
         }
         (Act::Greet, None) => {
             let name = set.addressee.as_deref();
@@ -156,61 +147,61 @@ pub(super) fn bare(m: &Message, reg: Register, set: &Setting) -> Option<Piece> {
                 None => w.to_string(),
             };
             Some(match reg {
-                Register::Curt => mark("hi", false),
+                Register::Curt => mark(SAY_HI, false),
                 _ if form.is_some() => {
-                    let w = form.unwrap_or("hello");
+                    let w = form.unwrap_or(SAY_HELLO);
                     if warm { mark(&with_name(w), true) } else { mark(w, false) }
                 }
-                Register::Warm => mark(&with_name(set.daypart.map_or("hello", greeting_for)), true),
-                _ if set.daypart.is_some() => mark(set.daypart.map_or("hello", greeting_for), false),
-                Register::Polite => mark("good day", false),
-                _ => mark("hello", false),
+                Register::Warm => mark(&with_name(set.daypart.map_or(SAY_HELLO, greeting_for)), true),
+                _ if set.daypart.is_some() => mark(set.daypart.map_or(SAY_HELLO, greeting_for), false),
+                Register::Polite => mark(SAY_GOOD_DAY, false),
+                _ => mark(SAY_HELLO, false),
             })
         }
         (Act::Farewell, None) => Some(mark(
             match reg {
-                Register::Curt => "bye",
-                _ if set.daypart == Some(Daypart::Night) => "good night",
+                Register::Curt => SAY_BYE,
+                _ if set.daypart == Some(Daypart::Night) => SAY_GOOD_NIGHT,
                 Register::Polite => match set.idiom.farewell {
                     // A polite leave-taking keeps to the courteous words of the speaker's own.
                     f @ (2 | 3 | 5) => FAREWELLS[f as usize],
-                    1 | 4 => "goodbye",
-                    _ => "farewell",
+                    1 | 4 => SAY_GOODBYE,
+                    _ => SAY_FAREWELL,
                 },
-                Register::Plain | Register::Warm if set.idiom.farewell != 0 => FAREWELLS.get(set.idiom.farewell as usize).copied().unwrap_or("goodbye"),
-                _ => "goodbye",
+                Register::Plain | Register::Warm if set.idiom.farewell != 0 => FAREWELLS.get(set.idiom.farewell as usize).copied().unwrap_or(SAY_GOODBYE),
+                _ => SAY_GOODBYE,
             },
             warm,
         )),
         (Act::Thank, None) if set.idiom.thanks != 0 && matches!(reg, Register::Plain | Register::Warm) => {
-            Some(mark(THANKS.get(set.idiom.thanks as usize).copied().unwrap_or("thank you"), warm))
+            Some(mark(THANKS.get(set.idiom.thanks as usize).copied().unwrap_or(SAY_THANK_YOU), warm))
         }
         (Act::Thank, None) if matches!(set.idiom.thanks, 3 | 4) && reg == Register::Polite => {
             Some(mark(THANKS[set.idiom.thanks as usize], false))
         }
-        (Act::Thank, None) => Some(mark(pick(reg, "thank you", "thank you so much", "thank you very much", "thanks"), warm)),
-        (Act::Praise, None) => Some(mark(pick(reg, "well done", "well done", "very well done", "good job"), warm)),
-        (Act::Apologise, None) => Some(mark(pick(reg, "sorry", "I am so sorry", "I am very sorry", "sorry"), false)),
+        (Act::Thank, None) => Some(mark(by_register(reg, &THANKS_BY_REGISTER), warm)),
+        (Act::Praise, None) => Some(mark(by_register(reg, &PRAISE), warm)),
+        (Act::Apologise, None) => Some(mark(by_register(reg, &SORRY), false)),
         (Act::Accept, Some(("Sell", roles))) if role_ent(m, roles, Role::Agent) == Some(Ent::Speaker) => {
-            Some(mark(pick(reg, "done", "here you are", "here you are", "done"), false))
+            Some(mark(by_register(reg, &SOLD), false))
         }
-        (Act::Accept, None) if reg == Register::Plain && set.idiom.yes != 0 => Some(mark(YES.get(set.idiom.yes as usize).copied().unwrap_or("yes"), false)),
-        (Act::Accept, None) => Some(mark(pick(reg, "yes", "yes, gladly", "yes of course", "ok"), false)),
-        (Act::Refuse, None) if reg == Register::Plain && set.idiom.no != 0 => Some(mark(NO.get(set.idiom.no as usize).copied().unwrap_or("no"), false)),
+        (Act::Accept, None) if reg == Register::Plain && set.idiom.yes != 0 => Some(mark(YES.get(set.idiom.yes as usize).copied().unwrap_or(SAY_YES), false)),
+        (Act::Accept, None) => Some(mark(by_register(reg, &ACCEPT), false)),
+        (Act::Refuse, None) if reg == Register::Plain && set.idiom.no != 0 => Some(mark(NO.get(set.idiom.no as usize).copied().unwrap_or(SAY_NO), false)),
         (Act::Refuse, None) if reg == Register::Polite && set.idiom.no != 0 => {
-            Some(mark(["no thanks", "no thanks", "no thank you", "no thank you", "no thanks"][set.idiom.no as usize % 5], false))
+            Some(mark(POLITE_NO[set.idiom.no as usize % POLITE_NO.len()], false))
         }
-        (Act::Refuse, None) => Some(mark(pick(reg, "no", "no thank you", "no thanks", "no"), false)),
+        (Act::Refuse, None) => Some(mark(by_register(reg, &REFUSE), false)),
         (Act::Clarify, None) => {
-            let w = pick(reg, "what do you mean", "pardon", "sorry, what do you mean", "what");
+            let w = by_register(reg, &CLARIFY);
             Some(Piece::Text(format!("{}?", cap(w))))
         }
         (Act::Exclaim, Some(("Aid", roles)))
             if role_ent(m, roles, Role::Agent) == Some(Ent::Speaker) && role_ent(m, roles, Role::Recipient) == Some(Ent::Addressee) =>
         {
-            Some(mark(pick(reg, "you are welcome", "my pleasure", "you are very welcome", "no problem"), warm))
+            Some(mark(by_register(reg, &WELCOME), warm))
         }
-        (Act::Exclaim, None) => text("Oh!"),
+        (Act::Exclaim, None) => text(SAY_OH),
         _ => None,
     }
 }
