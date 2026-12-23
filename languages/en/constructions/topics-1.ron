@@ -6,6 +6,19 @@ GrammarFile(
     items: [
         Rule(name: "BoardAt", alts: ["\"on\"", "\"at\""]),
         Rule(name: "BoardName", alts: ["\"the\" \"notice\" \"board\"", "\"the\" \"noticeboard\"", "\"the\" \"board\""]),
+        // News is asked for, not asked after: "What news is there?" wants the telling, not a yes.
+        Construction(name: "what-news-there", first: true, seq: "\"what\" \"news\" \"is\" \"there\" END", means: "none", level: A2, formula: "the news asked for",
+            // Input: the plain question of the news says the message.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D News | n2 En asked", direction: Input),
+            examples: ["What news is there?"]),
+        Construction(name: "any-news", first: true, seq: "\"is\" \"there\" \"any\" \"news\" END", means: "none", level: A2, formula: "whether there is news",
+            // Input: no other row says it yet.
+            meaning: (head: "AskIf graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D News | n2 En unknown", direction: Input),
+            examples: ["Is there any news?"]),
+        Construction(name: "hear-a-thing", first: true, seq: "\"i\" \"hear\" Np:o END", means: "none", level: A2, formula: "what reaches the ear, a thing and no clause",
+            // Input: not tried as a speaker.
+            meaning: (head: "Assert Hear t=now", direction: Input, bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "speaker")]),
+            examples: ["I hear the news."]),
         Construction(
             name: "topic-board",
             seq: "\"what\" COP BoardAt BoardName END",

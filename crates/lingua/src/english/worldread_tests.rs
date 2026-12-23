@@ -276,7 +276,11 @@ fn questions_of_what_is_keep_their_reading() {
     set_worldgraph(true);
     for l in ["What is the price?", "What is a fair price?", "What is your name?", "What is the news?", "What is a good tool for this?"] {
         let Some((_, _, m)) = shape(l) else { continue };
-        assert!(!m.contains("quality:n2 | n1 En D") || !m.ends_with("n2 En asked"), "{l}: {m}");
+        // the graph of the world turns none of them into a question of a kind: it reads as without it
+        set_worldgraph(false);
+        let plain = shape(l).map(|s| s.2);
+        set_worldgraph(true);
+        assert_eq!(Some(&m), plain.as_ref(), "{l}");
     }
     set_worldgraph(false);
 }

@@ -419,8 +419,9 @@ GrammarFile(
             seq: "AskYouTo V(base):L Np:o ForMe? END",
             means: "none",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "Request @L:verb:base",
-                direction: Both,
+                direction: Input,
                 ignore: ["AskYouTo", "ForMe"],
                 bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],

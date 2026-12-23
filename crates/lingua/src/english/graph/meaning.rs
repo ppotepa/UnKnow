@@ -187,6 +187,18 @@ fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
         if utt.act == Act::Assert && m.act == mcl::Act::Request && words.last().is_some_and(|w| w.text == "?") {
             utt.act = Act::AskIf;
         }
+        // "What is at the board?": the line asks with "what", which the message's asked one does not keep
+        if matches!(utt.act, Act::AskWh(_)) && words.first().is_some_and(|w| w.text == "what") {
+            if let Some(c) = utt.content.as_mut().filter(|c| c.pred == Concept::Be && c.agent == crate::english::Arg::Asked && c.thing == crate::english::Arg::None && c.place != crate::english::Arg::None) {
+                // the message does not keep "what", so this one is worded from the plan
+                c.frame = None;
+                utt.act = Act::AskWh(Wh::What);
+            }
+        }
+        // A bare "No." is heard as the refusal the composer says it for.
+        if m.act == mcl::Act::Deny && matches!(m.nodes.as_slice(), [Node::En(mcl::Ent::Unknown)]) {
+            utt.act = Act::Refuse;
+        }
         return Reading { utt, confidence: 60, certainty: plan.certainty };
     }
     let event = m.nodes.iter().find_map(|n| match n {
@@ -196,6 +208,8 @@ fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
     let mut content = Content::new(event.unwrap_or(Concept::Do));
     content.frame = Some(Frame { message: Some(Box::new(m.clone())), ..f.clone() });
     let act = if m.act == mcl::Act::AskWh { Act::AskWh(wh_of(words)) } else { frame::old_act(m.act) };
+    // a bare "No." is heard as the refusal the composer says it for
+    let act = if m.act == mcl::Act::Deny && matches!(m.nodes.as_slice(), [Node::En(mcl::Ent::Unknown)]) { Act::Refuse } else { act };
     Reading {
         utt: Utterance { act, content: Some(content), cue: None },
         confidence: 60,

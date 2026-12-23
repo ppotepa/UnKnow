@@ -379,10 +379,20 @@ impl<'a> Rd<'a> {
                 }
                 continue;
             }
+            // "I need a hot bread.": a quality said of the thing is the clause's quality, as the older reader has it
+            if self.heard && *role == Role::Theme && c.quality.is_none() {
+                if let Some(Node::En(Ent::Desc { qualities, .. })) = self.node(*rid) {
+                    c.quality = qualities.iter().filter(|q| Some(**q) != plural_quality()).find_map(|q| quality_of(legend::name_of(*q)));
+                }
+            }
             let person = super::super::analyze::is_person_arg(&arg);
             let slot = match (name, role) {
                 // "I come from Oakfield.", "Go to the inn.": a place; "Come with me.": the one gone with
                 ("Come" | "Go" | "Leave" | "Arrive" | "Travel" | "Follow", Role::Goal | Role::Source) if self.heard => {
+                    // "from the farm": the typed end beside the flat place, as the older reader gives it
+                    if *role == Role::Source && matches!(arg, Arg::Thing { .. }) {
+                        c.participants.push((Role::Source, arg.clone()));
+                    }
                     if matches!(arg, Arg::Speaker | Arg::Addressee) { &mut c.thing } else { &mut c.place }
                 }
                 (_, Role::Patient) if self.heard && !person && c.thing == Arg::None => &mut c.thing,
