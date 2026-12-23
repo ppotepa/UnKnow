@@ -18,19 +18,6 @@ GrammarFile(
             examples: ["Can I buy some?", "Could I buy some?"],
         ),
         Construction(
-            name: "ans-have-free",
-            seq: "CanIHave Np:o \"for\" \"free\" END",
-            means: "none",
-            meaning: (
-                head: "Request Have",
-                bind: [(role: "theme", from: "o", read: "Ref")],
-                fixed: [(role: "agent", value: "speaker")],
-                ignore: ["CanIHave"],
-            ),
-            level: A2,
-            examples: ["Can I have some bread for free?", "Can I have it for free?"],
-        ),
-        Construction(
             name: "ans-have-count",
             seq: "CanIHave NUM:n END",
             means: "none",
