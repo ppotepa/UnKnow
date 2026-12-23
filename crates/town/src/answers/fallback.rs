@@ -167,7 +167,12 @@ pub fn far_referral(a: &Lad, c: &Content) -> Option<SpeechPlan> {
 pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
     let Some(c) = c else {
         // "Really?" with nothing said before it: what is meant is asked
-        return if act == Act::AskIf { Say::bare(Act::Clarify).register(a.reg).said() } else { dont_know(a) };
+        // a "when" with nothing else stays bare: no one asks "the day" of nothing
+        return match act {
+            Act::AskIf => Say::bare(Act::Clarify).register(a.reg).said(),
+            Act::AskWh(Wh::When) => dont_know(a),
+            _ => unknown_slot(a, act),
+        };
     };
     let (name, kind) = topic(c);
     // (1) a named person, asked where they are: where they were last seen, as far as it is held. Where they were seen

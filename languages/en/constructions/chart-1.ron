@@ -128,7 +128,7 @@ GrammarFile(
             agree: ["S.h ~ L : 1s 2s 3s 1p 2p 3p"],
             means: "clause tell",
             level: A2,
-            examples: ["I have no bread."],
+            examples: ["She sees no wolf."],
         ),
         Construction(
             name: "simple-statement",
@@ -154,6 +154,21 @@ GrammarFile(
             level: A1,
             covers: ["a1.verb.negation-with-do", "a2.verb.past-simple-negated"],
             examples: ["I don't have bread.", "I didn't eat yesterday."],
+        ),
+        // With no thing worked on, what one can do is told, not offered.
+        Construction(
+            name: "can-statement",
+            seq: "\"i\" CanCould:x V(base):L END",
+            means: "none",
+            meaning: (
+                head: "Assert @L:verb:any t=now m=can",
+                direction: Input,
+                ignore: ["x"],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            first: true,
+            level: A1,
+            examples: ["I can swim.", "I could sing.", "I can read."],
         ),
         Construction(
             name: "modal-statement",
@@ -508,11 +523,10 @@ GrammarFile(
         Construction(
             name: "how-much-fragment",
             seq: "FragNp:o \"how\" \"much\" END",
-            means: "as How much is {o}?",
-            older: "a counted thing keeps the line of the reader of sales",
+            means: "none",
             meaning: (
                 head: "AskWh Cost t=now a=state",
-                bind: [(role: "theme", from: "o.bare", read: "Ref")],
+                bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "amount", value: "asked")],
             ),
             level: A1,
@@ -537,12 +551,11 @@ GrammarFile(
         Construction(
             name: "please-fragment",
             seq: "FragNp:o PLEASE END",
-            means: "as Can I have {o}?",
-            older: "a counted thing keeps the line of the reader of sales",
+            means: "none",
             meaning: (
                 head: "Request Have t=now m=can",
                 direction: Both,
-                bind: [(role: "theme", from: "o.bare", read: "Ref")],
+                bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker")],
             ),
             level: A1,

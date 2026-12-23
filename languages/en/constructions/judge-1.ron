@@ -8,6 +8,18 @@ GrammarFile(
         // The plain statement stands first: it is what a resident says.
         // "Your bread is good.", "The smith is a very honest man" is not of this shape: here the quality stands alone.
         Construction(
+            name: "judge-that-is",
+            seq: "ItThatThis:p COP:x NOT:neg? DegreeWord? ADJ:q END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=@x? neg=@neg",
+                bind: [(role: "theme", from: "p", read: "Anaphor"), (role: "quality", from: "q", read: "Word(Quality)")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["That is not true.", "That is wrong.", "This is very good."],
+        ),
+        Construction(
             name: "judge-thing-is",
             seq: "Np:S COP:x NOT:neg? DegreeWord? ADJ:q TIME:t? IsNotIt? END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
@@ -103,19 +115,7 @@ GrammarFile(
         ),
         // "That is not true.", "That is wrong.", "This is very good.": what "that" is comes from the talk. Read after the
         // rows that name the line ("That is expensive." is an objection to the price).
-        Construction(
-            name: "judge-that-is",
-            seq: "ItThatThis:p COP:x NOT:neg? DegreeWord? ADJ:q END",
-            means: "none",
-            meaning: (
-                head: "Assert Be t=@x? neg=@neg",
-                bind: [(role: "theme", from: "p", read: "Anaphor"), (role: "quality", from: "q", read: "Word(Quality)")],
-                direction: Both,
-            ),
-            level: A2,
-            examples: ["That is not true.", "That is wrong.", "This is very good."],
-        ),
-        // ---- How one looks, and being glad to have come ----
+                // ---- How one looks, and being glad to have come ----
         Construction(
             name: "judge-seems",
             seq: "Np:S Seems DegreeWord? ADJ:q END",

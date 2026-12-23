@@ -180,8 +180,14 @@ GrammarFile(
         Construction(
             name: "what-do-you-think-of-pronoun",
             seq: "\"what\" \"do\" \"you\" \"think\" OfAbout PRON:o END",
-            means: "as Do you like {o}?",
-            older: "who or what a pronoun stands for is found in the talk by the reference reader; no recipe reader does that for him, her and them",
+            means: "none",
+            meaning: (
+                head: "AskIf Like t=now",
+                direction: Input,
+                ignore: ["OfAbout"],
+                bind: [(role: "theme", from: "o", read: "Anaphor")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
             first: true,
             level: B1,
             examples: ["What do you think of him?", "What do you think about her?", "What do you think of them?"],
@@ -543,31 +549,35 @@ GrammarFile(
         ),
         // "That is too much." objects to the price, as "That is too expensive." does.
         // A price objected to, however it is put: the price is dear.
-        Rule(name: "PriceIs", alts: ["\"that\" COP", "\"it\" COP", "\"that\" \"costs\"", "\"it\" \"costs\""]),
-        Rule(name: "PriceDear", alts: ["\"expensive\"", "\"dear\""]),
-        Rule(name: "PriceHigh", alts: ["\"too\" \"much\"", "\"too\"? \"expensive\"", "\"too\"? \"dear\""]),
-        // "That is expensive." objects to the open price as "That is too expensive." does; the older reader finds the thing.
+        Rule(name: "PriceIs", alts: ["\"that\" COP", "\"this\" COP", "\"it\" COP", "\"that\" \"costs\"", "\"it\" \"costs\""]),
+        // An objection to the price on the table: the thing priced is the one the talk is about (graph/priced.rs).
+        Rule(name: "PriceDear", alts: ["\"too\" \"much\"", "\"too\" \"expensive\"", "\"too\" \"dear\"", "\"too\" \"steep\"", "\"too\" \"pricey\"", "\"too\" \"high\"", "\"a\" \"little\" \"less\"", "\"a\" \"bit\" \"less\""]),
+        Rule(name: "PriceDearOf", alts: ["\"expensive\"", "\"dear\""]),
         Construction(
-            name: "price-is-dear",
-            seq: "PriceIs PriceDear END",
-            means: "as That is too expensive.",
-            older: "the refusal of the open price takes the thing priced from the talk; no recipe reader does",
-            first: true,
-            level: A2,
-            examples: ["That is expensive.", "It is dear.", "That is expensive"],
-        ),
-        Construction(
-            name: "too-much-price",
-            seq: "PriceIs PriceHigh END",
+            name: "price-objection",
+            seq: "PriceIs? PriceDear:how END",
             means: "none",
             meaning: (
-                head: "Assert Be t=now a=state",
-                direction: Both,
-                ignore: ["PriceIs", "PriceHigh"],
-                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "desc Dear")],
+                head: "Refuse Buy",
+                ignore: ["PriceIs", "how"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
             ),
+            first: true,
             level: A2,
-            examples: ["That is too much.", "It costs too much.", "That is too expensive."],
+            examples: ["That is too much.", "Too steep.", "A little less?"],
+        ),
+        Construction(
+            name: "price-is-dear",
+            seq: "PriceIs PriceDearOf:how END",
+            means: "none",
+            meaning: (
+                head: "Refuse Buy",
+                ignore: ["PriceIs", "how"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["That is expensive.", "It is dear.", "This is expensive."],
         ),
     ],
 )

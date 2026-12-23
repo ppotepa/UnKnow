@@ -69,6 +69,82 @@ GrammarFile(
         ),
         Rule(name: "Understood", alts: ["\"i\" \"see\"", "\"got\" \"it\"", "\"i\" \"got\" \"it\"", "\"i\" \"get\" \"it\"", "\"i\" \"understand\"", "\"understood\"", "\"i\" \"see\" \"now\"", "\"ah\" \"i\" \"see\"", "\"oh\" \"i\" \"see\"", "\"i\" \"see\" \"what\" \"you\" \"mean\"", "\"i\" \"know\"", "\"makes\" \"sense\"", "\"that\" \"makes\" \"sense\"", "\"fair\" \"enough\"", "\"noted\"", "\"ah\" \"ok\"", "\"ah\" \"okay\"", "IWe \"understand\" GotTail", "IWe \"see\" GotTail"]),
         Rule(name: "GotTail", alts: ["\"now\"", "\"that\"", "\"you\""]),
+        // Asking to be told of a person is the question of what is known of them, however it is put.
+        Rule(name: "AboutAsk", alts: ["\"tell\" \"me\" \"about\"", "\"tell\" \"me\" \"more\" \"about\"", "\"what\" \"else\" \"do\" \"you\" \"know\" \"about\"", "\"what\" \"can\" \"you\" \"tell\" \"me\" \"about\""]),
+        Rule(name: "ToldOf", alts: ["\"him\"", "\"her\""]),
+        Rule(name: "HeShe", alts: ["\"he\"", "\"she\""]),
+        Construction(
+            name: "about-them",
+            seq: "AboutAsk ToldOf:o END",
+            means: "none",
+            meaning: (
+                head: "AskWh graph n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 ?o:Back(Person) | n4 En asked",
+                direction: Input,
+                ignore: ["AboutAsk"],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Tell me more about her.", "What else do you know about him?", "Tell me about her."],
+        ),
+        Construction(
+            name: "what-are-they-like-person",
+            seq: "\"what\" \"is\" HeShe:o \"like\" END",
+            means: "none",
+            meaning: (
+                head: "Request Tell",
+                direction: Input,
+                bind: [(role: "topic", from: "o", read: "Anaphor(Person)")],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What is he like?", "What is she like?"],
+        ),
+        Construction(
+            name: "about-a-trade",
+            seq: "AboutAsk Np:o END",
+            means: "none",
+            meaning: (
+                head: "AskWh graph n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 ?o:Trade | n4 En asked",
+                direction: Input,
+                ignore: ["AboutAsk"],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Tell me about the smith.", "Tell me more about the baker."],
+        ),
+        // What a thing told is met with, when the teller is asked whether it is so.
+        Rule(name: "Doubt", alts: ["\"really\"", "\"is\" \"that\" \"true\"", "\"is\" \"that\" \"so\"", "\"how\" \"do\" \"you\" \"know\"", "\"how\" \"do\" \"you\" \"know\" \"that\"", "\"who\" \"says\" \"so\""]),
+        Construction(
+            name: "is-that-so",
+            seq: "Doubt END",
+            means: "none",
+            meaning: (
+                head: "AskIf Be t=now a=state",
+                direction: Input,
+                ignore: ["Doubt"],
+                fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "desc Sure")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Really?", "Is that true?", "How do you know that?", "Who says so?"],
+        ),
+        // A word on what was told that asks nothing.
+        Rule(name: "Reaction", alts: ["\"great\"", "\"wonderful\"", "\"good\"", "\"excellent\"", "\"nice\"", "\"lovely\"", "\"maybe\"", "\"i\" \"doubt\" \"it\""]),
+        Construction(
+            name: "a-reaction",
+            seq: "Reaction END",
+            means: "none",
+            meaning: (
+                head: "Exclaim See",
+                direction: Input,
+                ignore: ["Reaction"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Great.", "Wonderful.", "Maybe.", "I doubt it."],
+        ),
         Construction(
             name: "understood",
             seq: "Understood Thanking? END",
@@ -198,7 +274,9 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
-                direction: Both,
+                // Input only: an asked quality is not the kind of a thing alone ("How are you?", the day), and the message
+                // does not tell them apart.
+                direction: Input,
                 ignore: ["KindWord"],
                 bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "quality", value: "asked")],

@@ -300,8 +300,13 @@ GrammarFile(
         Construction(
             name: "what-can-you-tell-me-about",
             seq: "\"what\" \"can\" \"you\" \"tell\" \"me\" \"about\" PRON:o END",
-            means: "as What do you know about {o}?",
-            older: "who or what a pronoun stands for is found in the talk by the reference reader",
+            means: "none",
+            meaning: (
+                head: "AskWh Know t=now a=state",
+                direction: Input,
+                bind: [(role: "topic", from: "o", read: "Anaphor")],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+            ),
             first: true,
             level: A2,
             examples: ["What can you tell me about him?", "What can you tell me about her?", "What can you tell me about it?"],

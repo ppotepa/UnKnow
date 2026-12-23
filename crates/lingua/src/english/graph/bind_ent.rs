@@ -86,6 +86,8 @@ pub(super) fn definite(word: &str) -> bool {
 /// ("it", "that", "there"), by the classes of the grammar and not by a list of words.
 fn points_back(w: &Word) -> bool {
     w.cls.iter().any(|c| (c.class == "PRON" && (c.feats.contains(&"3s") || c.feats.contains(&"3p"))) || c.class == "THERE")
+        // the object forms carry no person in the classes, and point back as "he" and "she" do
+        || matches!(w.text.as_str(), "him" | "her")
 }
 
 /// The concept that stands for an unresolved pronoun of a class: the plainest thing, person or place the legend has.
@@ -269,13 +271,11 @@ pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word],
                 _ => owned(w, names, at, None),
             },
         },
-        Reader::Anaphor(class) => match w {
-            _ => match entity(w, names) {
-                Some((ent, got)) if class.is_none() || class == got => Read::Got(ent),
-                _ => match w {
-                    [only] if points_back(only) => Read::Got(Ent::Unknown),
-                    _ => owned(w, names, at, class),
-                },
+        Reader::Anaphor(class) => match entity(w, names) {
+            Some((ent, got)) if class.is_none() || class == got => Read::Got(ent),
+            _ => match w {
+                [only] if points_back(only) => Read::Got(Ent::Unknown),
+                _ => owned(w, names, at, class),
             },
         },
         Reader::Given => match entity(w, names) {

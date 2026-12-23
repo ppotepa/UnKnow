@@ -35,7 +35,8 @@ fn of_the_town(place: &Arg) -> bool {
 /// What a line asks, read from its content.
 pub(crate) fn want(act: Act, c: &Content) -> Option<Want> {
     match act {
-        Act::AskIf if c.pred == Concept::Be && !c.neg && c.quality.is_none() && matches!(c.thing, Arg::None | Arg::Unknown) && of_the_town(&c.place) => match &c.agent {
+        // "Is there a smith in town?" says where by the quality `Near`: it asks whether there is one all the same
+        Act::AskIf if c.pred == Concept::Be && !c.neg && matches!(c.quality, None | Some(lingua::marks::Quality::Near)) && matches!(c.thing, Arg::None | Arg::Unknown) && of_the_town(&c.place) => match &c.agent {
             Arg::Thing { concept, det: Det::A, .. } => match (kinds_of(*concept), trade_of(*concept)) {
                 (Some(_), _) => Some(Want::Place(*concept)),
                 (None, Some(_)) => Some(Want::Trade(*concept)),

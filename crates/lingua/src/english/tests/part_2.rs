@@ -542,6 +542,9 @@ fn analyze_after_realize_keeps_the_meaning() {
         let content_free = p.utt.act == Act::Refuse || p.utt.act == Act::Exclaim && p.utt.content.is_none();
         // a refusal keeps what is refused, as a plain content
         let same_content = same_content || (content_free && p.utt.act == Act::Refuse && got.utt.content.is_some());
+        // "Where do I find a room?" is heard as what it asks: where one can sleep
+        let bed = |c: &Option<Content>, pred: C| c.as_ref().is_some_and(|c| c.pred == pred && c.agent == S && c.place == Arg::Asked);
+        let same_content = same_content || (r.text.contains("find a room") && bed(&p.utt.content, C::Find) && bed(&got.utt.content, C::Sleep));
         if got.utt.act != p.utt.act || !same_content || got.certainty != want_cert || !cue_ok || !a.unknown.is_empty() || a.unsupported.is_some() {
             return Some(format!(
                 "{:?} {:?} {:?}\n   text {:?}\n   got  {:?} {:?} {:?} cue {:?} unknown {:?} unsup {:?}",

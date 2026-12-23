@@ -39,7 +39,8 @@ pub fn read_first(text: &str, cx: &LanguageContext) -> Option<Analysis> {
         let found = super::search::diagnostic(|| g.parse_alternatives_within(&tokens(g, &words), &budget()));
         for p in found.parses.iter().filter(|p| is_first(g, p.construction)) {
             match meaning::of(g, p, &words, text, cx) {
-                Ok(meaning::Meaning::Reading(r, m)) => {
+                Ok(meaning::Meaning::Reading(mut r, m)) => {
+                    super::priced::fill(&mut r, cx);
                     if super::super::attach::declared_unsaid(&m, text, 0).is_some() {
                         continue;
                     }

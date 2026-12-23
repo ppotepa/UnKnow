@@ -8,17 +8,26 @@ use crate::english::{Arg, Content};
 pub(super) fn point_back(c: &mut Content, words: &[Word]) {
     let third = |w: &Word| match w.text.as_str() {
         "him" | "he" => Some(0),
-        "she" => Some(1),
+        "she" | "her" => Some(1),
         "it" => Some(2),
         "them" => Some(3),
         _ => None,
     };
     let mut said = words.iter().filter_map(third);
     let (Some(k), None) = (said.next(), said.next()) else { return };
-    let subject = words.iter().any(|w| matches!(w.text.as_str(), "he" | "she"));
-    let slots = if subject { vec![&mut c.agent] } else { vec![&mut c.thing, &mut c.patient] };
+    let has = |said: &[&str]| words.iter().any(|w| said.contains(&w.text.as_str()));
+    let slots = if has(&["he", "she"]) && c.agent == Arg::Unknown {
+        vec![&mut c.agent]
+    } else if has(&["it"]) {
+        vec![&mut c.agent, &mut c.thing, &mut c.patient]
+    } else {
+        vec![&mut c.thing, &mut c.patient]
+    };
     let mut open: Vec<_> = slots.into_iter().filter(|a| **a == Arg::Unknown).collect();
-    if let [one] = open.as_mut_slice() {
-        **one = Arg::Third(k);
+    let [one] = open.as_mut_slice() else { return };
+    **one = Arg::Third(k);
+    // "him" and "her" are persons, and a person an event is done to is its patient ("Where can I find him?")
+    if has(&["him", "her"]) && c.thing == Arg::Third(k) && c.patient == Arg::None {
+        c.patient = std::mem::replace(&mut c.thing, Arg::None);
     }
 }
