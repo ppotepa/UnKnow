@@ -139,8 +139,9 @@ GrammarFile(
             seq: "Way:request \"to\" Destination:destination FromHere:origin? END",
             means: "bearing",
             meaning: (
+                // Input: said back, "How do I get there?" would turn into "Which way to the place?".
                 head: "AskWh Be",
-                direction: Both,
+                direction: Input,
                 bind: [(role: "theme", from: "destination", read: "Ref(Place)")],
                 fixed: [(role: "place", value: "asked")],
                 ignore: ["request", "origin"],
