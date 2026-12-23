@@ -6,8 +6,13 @@
 //! later and quieter. Notes carry a delayed vibrato and an optional pulse-width sweep. The mix
 //! has a master gain of 2 ahead of the synth's soft limiter.
 //! The transition table is in docs/music-knowledge.md.
+//!
+//! The music is background (2026-12-16): it starts at `DEFAULT_VOLUME`, a stinger plays at
+//! `STINGER_GAIN` and in the key of the theme under it, and a speech blip is a soft note of that
+//! theme's scale.
 
-use crate::score::{Cell, Layer, ThemeId};
+use crate::score::{Cell, Layer, ThemeId, UNISON_DETUNE, UNISON_VOLUME};
+use crate::themes::harmony::{in_key, pitched, scale_of, Scale};
 
 /// Number of music voices.
 const MUSIC: usize = 6;
@@ -15,14 +20,28 @@ const MUSIC: usize = 6;
 /// Master gain of the mix, 8.8 fixed point (512 is ×2).
 const MASTER: u16 = 512;
 
-/// The level of the music voices a new `Music` starts at, 0 to 255 (`Music::set_volume`).
-pub const DEFAULT_VOLUME: u8 = 255;
+/// The level of the music voices a new `Music` starts at, 0 to 255 (`Music::set_volume`):
+/// 8 dB under full, so that the themes play at -24 to -29 dBFS RMS, under reading and typing.
+pub const DEFAULT_VOLUME: u8 = 101;
+
+/// The level of a stinger, 0 to 255 of its instrument's volume: a stinger is heard over the
+/// music, not above it (at most 3 dB over the quietest theme).
+pub const STINGER_GAIN: u8 = 128;
+
+/// The volume of a speech blip, 0 to 255.
+const BLIP_VOLUME: u8 = 56;
+
+/// The length of a speech blip in samples (about 41 ms).
+const BLIP_FRAMES: u32 = 900;
+
+const _: () = assert!(BLIP_VOLUME <= 60 && BLIP_FRAMES >= 800 && BLIP_FRAMES <= 1000);
 use crate::seq::{Clock, TICKS_PER_ROW};
 use crate::synth::{Instrument, Note, Pitch16, Synth, Wave};
 use crate::themes::theme;
 use crate::RATE;
 
 mod voice;
+pub(crate) use self::voice::cell_at;
 use self::voice::*;
 
 /// When a change lands.
@@ -178,14 +197,28 @@ impl Music {
         self.apply_gains(rem, rem);
     }
 
-    /// Plays a theme's stinger at once on voice 7; the music ducks while it plays.
+    /// Plays a theme's stinger at once on voice 7, at `STINGER_GAIN`; the music ducks while it
+    /// plays. Over a sounding theme each of its notes moves to the nearest note of that theme's
+    /// scale, in its own octave; with nothing sounding it plays as written. A noise stinger has
+    /// no key and is never moved.
     pub fn stinger(&mut self, theme_id: ThemeId) {
         let t = theme(theme_id);
         if t.stinger.rows.is_empty() {
             return;
         }
-        let mut st = Stinger { layer: &t.stinger, root: i32::from(t.root) + self.shift, ticks: 0, active: None };
-        apply_cell(&mut self.synth, 7, st.layer.ins, st.root, st.layer.rows[0], 0, &mut st.active);
+        let key = match self.cur {
+            Some(cur) if self.music_on && !self.resting && self.volume > 0 && pitched(&t.stinger) => {
+                // Both roots carry the same shift, so the distance between them does not.
+                Some((i32::from(t.root) - i32::from(theme(cur).root), scale_of(theme(cur))))
+            }
+            _ => None,
+        };
+        let mut ins = t.stinger.ins;
+        ins.volume = (u32::from(ins.volume) * u32::from(STINGER_GAIN) / 255) as u8;
+        let mut st = Stinger { layer: &t.stinger, ins, root: i32::from(t.root) + self.shift, ticks: 0, active: None, key };
+        if let Some(first) = st.cell(0) {
+            apply_cell(&mut self.synth, 7, st.ins, st.root, first, 0, &mut st.active);
+        }
         self.stinger = Some(st);
         self.refresh_scale();
         self.apply_gains(256, 256);
@@ -267,9 +300,16 @@ impl Music {
         u32::try_from((row - self.start_row) / longest).unwrap_or(u32::MAX)
     }
 
-    /// A soft blip for a spoken line, on effect slot 1.
+    /// A soft blip for a spoken line, on effect slot 1: a short triangle note in the key of the
+    /// playing theme (its root, second, third, fifth or sixth, chosen by `seed`, from MIDI 64 to
+    /// 75), or in C major when no theme plays.
     pub fn blip(&mut self, seed: u32) {
-        self.effect(1, crate::blip(seed));
+        let (root, scale) = match self.cur {
+            Some(id) => (i32::from(theme(id).root) + self.shift, scale_of(theme(id))),
+            None => (60, Scale::MAJOR),
+        };
+        let pitch = blip_pitch(root, &scale, seed);
+        self.effect(1, Note { wave: Wave::Triangle, pitch, frames: BLIP_FRAMES, volume: BLIP_VOLUME, decay: true });
     }
 
     /// Writes the next samples. Rendering in one call equals rendering in chunks.
@@ -430,8 +470,8 @@ impl Music {
         let mut done = false;
         if st.ticks % TICKS_PER_ROW == 0 {
             let row = (st.ticks / TICKS_PER_ROW) as usize;
-            match st.layer.rows.get(row) {
-                Some(&cell) => apply_cell(&mut self.synth, 7, st.layer.ins, st.root, cell, 0, &mut st.active),
+            match st.cell(row) {
+                Some(cell) => apply_cell(&mut self.synth, 7, st.ins, st.root, cell, 0, &mut st.active),
                 None => done = true,
             }
         }
@@ -449,5 +489,7 @@ impl Music {
     }
 }
 
+#[cfg(test)]
+mod key_tests;
 #[cfg(test)]
 mod tests;

@@ -22,10 +22,10 @@ static LEAD_ROWS: [Cell; 96] = [
     C(0), H, H, H, L(4), H, H, H, Gr(9,7), H, H, H,
     V(9), H, H, H, H, H, H, H, L(7), H, L(4), H,
     L(2), H, H, H, Lt(0,2), H, H, H, H, O, H, H,
-    C(4), H, H, H, L(7), H, Lt(9,3), H, V(12), H, H, N(11),
-    C(12), H, H, H, L(14), H, H, H, Gr(17,16), H, H, H,
-    V(19), H, H, H, H, H, O, H, L(16), H, L(14), H,
-    L(12), H, H, H, L(9), H, H, H, Lt(7,2), H, L(9), H,
+    C(4), H, H, H, L(7), H, Lt(9,3), H, V(12), H, H, N(7),
+    C(12), H, H, H, L(14), H, H, H, Gr(17,16), H, H, O,
+    V(19), H, H, H, H, H, O, H, L(17), H, L(14), H,
+    L(11), H, H, H, L(9), H, H, H, Lt(7,2), H, L(9), H,
     L(4), H, H, H, L(2), H, C(7), H, H, C(4), O, G(-1),
 ];
 
@@ -33,10 +33,10 @@ static LEAD_ALT: [Cell; 96] = [
     C(12), H, H, H, L(16), H, H, H, Gr(21,19), H, H, H,
     V(21), H, H, H, H, H, H, H, L(19), H, L(16), H,
     L(14), H, H, H, Lt(12,3), H, H, H, H, O, H, H,
-    C(4), H, H, H, L(7), H, L(9), H, V(12), H, H, N(11),
-    C(12), H, H, H, Lt(14,2), H, H, H, Gr(14,16), H, H, H,
-    V(19), H, H, H, H, H, O, H, Gr(17,16), H, L(14), H,
-    L(12), H, H, H, L(9), H, H, H, Gr(9,7), H, L(9), H,
+    C(4), H, H, H, L(7), H, L(9), H, V(12), H, H, N(7),
+    C(12), H, H, H, Lt(14,2), H, H, H, Gr(14,16), H, H, O,
+    V(19), H, H, H, H, H, O, H, Gr(19,17), H, L(14), H,
+    L(11), H, H, H, L(9), H, H, H, Gr(9,7), H, L(9), H,
     L(4), H, H, H, L(2), H, C(7), H, H, C(4), O, G(-1),
 ];
 
@@ -71,7 +71,7 @@ static BASS_ALT: [Cell; 96] = [
     C(-24), H, H, H, O, H, H, H, G(-17), H, H, N(-19),
     H, H, H, H, N(-7), H, N(-12), H, N(-7), N(-12), H, N(-17),
     H, H, H, H, O, H, G(-5), H, N(-10), H, H, N(-24),
-    H, H, N(-22), N(-20), N(-19), H, C(-24), H, H, C(-17), O, H,
+    H, H, N(-22), N(-20), N(-17), H, C(-24), H, H, C(-17), O, H,
 ];
 
 // Stomp on the work beat (one), clap on the pull (three), a bodhran body between; bar 4 and 8 are fills.

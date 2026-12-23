@@ -239,14 +239,37 @@ fn detuned_unison_beats() {
         l
     };
     let straight = play_rows(&mk(0), &flat(), 2);
-    let beating = play_rows(&mk(3), &flat(), 2);
+    let beating = play_rows(&mk(1), &flat(), 2);
     assert_ne!(straight, beating);
     assert!(peak(&beating) > 0);
     let mut synth = Synth::new();
     let (mut act, mut later) = ([None; MUSIC], [None; MUSIC]);
-    start_layer_row(&mut synth, &mut act, &mut later, &mk(3), 60, 0, &flat());
-    assert_eq!(act[4].map(|a| a.detune), Some(3));
+    start_layer_row(&mut synth, &mut act, &mut later, &mk(-1), 60, 0, &flat());
+    assert_eq!(act[4].map(|a| a.detune), Some(-1));
     assert!(synth.busy(0) && synth.busy(4));
+}
+
+/// A unison double is a quiet chorus whatever the score says: a copy written 3 sixteenths
+/// away at full volume plays 1 away at `UNISON_VOLUME`. A delayed echo keeps what it has.
+#[test]
+fn a_unison_double_is_held_to_a_chorus() {
+    static R: [Cell; 4] = [Cell::N(0), Cell::Hold, Cell::Hold, Cell::Hold];
+    let mk = |rows, detune| {
+        let mut l = plain(&R, 0);
+        l.echo = Some(crate::score::Echo { voice: 4, rows, volume: 255, detune });
+        l
+    };
+    let copy = |l: &Layer, idx: usize| {
+        let mut synth = Synth::new();
+        let (mut act, mut later) = ([None; MUSIC], [None; MUSIC]);
+        for i in 0..=idx {
+            start_layer_row(&mut synth, &mut act, &mut later, l, 60, i, &flat());
+        }
+        act[4].map(|a| (a.detune, a.ins.volume))
+    };
+    assert_eq!(copy(&mk(0, 3), 0), Some((UNISON_DETUNE, (120 * u32::from(UNISON_VOLUME) / 255) as u8)));
+    assert_eq!(copy(&mk(0, -3), 0), Some((-UNISON_DETUNE, (120 * u32::from(UNISON_VOLUME) / 255) as u8)));
+    assert_eq!(copy(&mk(2, 3), 2), Some((3, 120)));
 }
 
 #[test]
@@ -336,9 +359,14 @@ fn sweep_changes_the_duty_over_time() {
 #[test]
 fn vibrato_is_delayed_then_ramps() {
     assert!((0..=TICKS_PER_ROW).all(|a| vib_at(a) == 0));
-    assert!((0..40).map(vib_at).max().unwrap() >= 6);
-    assert!((0..40).map(vib_at).min().unwrap() >= -6);
-    assert!(vib_at(TICKS_PER_ROW + 2).abs() <= 6 * 2 / 6 + 1);
+    // Never deeper than 3 sixteenths of a semitone (19 cents), and that depth is reached.
+    assert_eq!((0..40).map(vib_at).max().unwrap(), 3);
+    assert_eq!((0..40).map(vib_at).min().unwrap(), -3);
+    // Two ticks into the ramp it is at most a third of the full depth.
+    assert!(vib_at(TICKS_PER_ROW + 2).abs() <= 1);
+    // It ramps: the first swing is smaller than a later one.
+    let swing = |from: u32| (from..from + 8).map(|a| vib_at(a).abs()).max().unwrap();
+    assert!(swing(TICKS_PER_ROW) < swing(3 * TICKS_PER_ROW));
 }
 
 #[test]
@@ -487,7 +515,7 @@ fn the_volume_and_the_duck_lower_the_music_and_a_rest_silences_it() {
     let half = rms(&day_after(|m| m.set_volume(128)));
     let ducked = rms(&day_after(|m| m.duck(50)));
     let resting = day_after(|m| m.rest(true));
-    assert!(full > 400, "{full}");
+    assert!(full > 160, "{full}");
     assert!(half * 10 < full * 7 && half * 10 > full * 3, "{half} of {full}");
     assert!(ducked * 10 < full * 7 && ducked * 10 > full * 3, "{ducked} of {full}");
     assert!(resting.iter().all(|&x| x.unsigned_abs() <= 8), "a rest is silent");
@@ -508,7 +536,7 @@ fn a_rest_ends_and_the_music_is_back_and_effects_sound_through_it() {
     m.rest(false);
     let mut out = vec![0i16; 2 * RATE as usize];
     m.render(&mut out);
-    assert!(rms(&out[RATE as usize..]) > 400, "the music is back");
+    assert!(rms(&out[RATE as usize..]) > 160, "the music is back");
 }
 
 #[test]

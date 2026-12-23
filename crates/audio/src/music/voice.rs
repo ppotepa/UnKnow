@@ -60,13 +60,38 @@ pub(super) struct Pending {
 /// A stinger that plays row by row on voice 7.
 pub(super) struct Stinger {
     pub(super) layer: &'static Layer,
+    /// The layer's instrument at the stinger's level.
+    pub(super) ins: Instrument,
     pub(super) root: i32,
     pub(super) ticks: u32,
     pub(super) active: Option<Active>,
+    /// Over a sounding theme: the stinger's root above that theme's, and that theme's scale.
+    pub(super) key: Option<(i32, Scale)>,
 }
 
-/// Vibrato offsets in sixteenths of a semitone over eight ticks (about 6 Hz), full depth.
-pub(super) const VIB: [i32; 8] = [0, 4, 6, 4, 0, -4, -6, -4];
+impl Stinger {
+    /// The cell of a row as it sounds: moved into the key of the theme under it, if one plays.
+    pub(super) fn cell(&self, row: usize) -> Option<Cell> {
+        let cell = *self.layer.rows.get(row)?;
+        Some(match &self.key {
+            Some((offset, scale)) => in_key(cell, *offset, scale),
+            None => cell,
+        })
+    }
+}
+
+/// The pitch of a speech blip: the root, second, third, fifth or sixth degree of a scale whose
+/// root is the MIDI note `root`, chosen by `seed` and placed from MIDI 64 to 75.
+pub(super) fn blip_pitch(root: i32, scale: &Scale, seed: u32) -> u8 {
+    const DEGREES: [usize; 5] = [0, 1, 2, 4, 5];
+    let degree = DEGREES[(crate::mix(u64::from(seed)) % 5) as usize];
+    let class = (root + scale.degree(degree)).rem_euclid(12);
+    (64 + (class - 64).rem_euclid(12)) as u8
+}
+
+/// Vibrato offsets in sixteenths of a semitone over eight ticks (about 6 Hz), full depth: three
+/// sixteenths is 19 cents. Six (37 cents) sounded like a note out of tune (2026-12-16).
+const VIB: [i32; 8] = [0, 2, 3, 2, 0, -2, -3, -2];
 
 /// Pulse widths a sweep steps through: 2, 1, 0, 1, 2, ...
 pub(super) const SWEEP: [u8; 4] = [2, 1, 0, 1];
@@ -169,7 +194,7 @@ pub(super) fn dynamics_at(dynamics: &[u8], bar: u32, row: u32, rows_per_bar: u32
 }
 
 /// The cell a layer has at row `i`: `rows`, or `alt` on every second pass of the loop.
-pub(super) fn cell_at(l: &Layer, i: usize) -> Option<Cell> {
+pub(crate) fn cell_at(l: &Layer, i: usize) -> Option<Cell> {
     let len = l.rows.len().max(1);
     let k = i % len;
     if !l.alt.is_empty() && (i / len) % 2 == 1 {
@@ -270,7 +295,8 @@ pub(super) fn roll_tick(synth: &mut Synth, voice: usize, a: &mut Active) {
 }
 
 /// Starts what a layer has on row `idx`, and what its echo repeats from `rows` rows before.
-/// An echo with 0 rows doubles the layer in unison, `detune` sixteenths of a semitone away.
+/// An echo with 0 rows doubles the layer in unison, `detune` sixteenths of a semitone away: at
+/// most `UNISON_DETUNE` away and `UNISON_VOLUME` loud, whatever the score says.
 pub(super) fn start_layer_row(
     synth: &mut Synth,
     act: &mut [Option<Active>; MUSIC],
@@ -288,8 +314,13 @@ pub(super) fn start_layer_row(
         if idx >= usize::from(e.rows) {
             let ev = (e.voice as usize).min(MUSIC - 1);
             if let Some(mut p) = plan(l, feel, idx - usize::from(e.rows), idx) {
-                p.ins.volume = (u32::from(p.ins.volume) * u32::from(e.volume) / 255) as u8;
-                play_plan(synth, act, later, ev, root, p, e.detune);
+                let (volume, detune) = if e.rows == 0 {
+                    (e.volume.min(UNISON_VOLUME), e.detune.clamp(-UNISON_DETUNE, UNISON_DETUNE))
+                } else {
+                    (e.volume, e.detune)
+                };
+                p.ins.volume = (u32::from(p.ins.volume) * u32::from(volume) / 255) as u8;
+                play_plan(synth, act, later, ev, root, p, detune);
             }
         }
     }

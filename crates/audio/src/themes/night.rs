@@ -32,7 +32,7 @@ static BASS_ROWS: [Cell; 96] = [
     H, H, H, H, G(0), H, H, H, G(-7), H, H, N(-9),
     H, H, H, H, G(-2), H, H, H, G(-2), H, H, H,
     N(-14), H, H, H, G(-7), H, H, H, G(-2), H, H, N(-7),
-    H, H, H, H, G(0), H, H, H, N(-7), N(-9), N(-10), H,
+    H, H, H, H, G(0), H, H, H, N(-7), N(-7), N(-10), H,
     N(-12), H, H, H, N(-12), H, H, H, C(-12), H, O, H,
 ];
 
@@ -43,7 +43,7 @@ static BASS_ALT: [Cell; 96] = [
     H, H, H, H, G(0), H, G(-7), H, G(0), H, H, N(-9),
     H, H, H, H, G(-2), H, H, H, G(-9), H, G(-2), H,
     N(-14), H, H, H, G(-7), H, G(-2), H, G(-7), H, H, N(-7),
-    H, H, H, H, G(0), H, H, H, N(-7), N(-9), N(-10), H,
+    H, H, H, H, G(0), H, H, H, N(-7), N(-7), N(-10), H,
     N(-12), H, H, H, N(-5), H, H, H, C(0), H, O, H,
 ];
 
@@ -64,17 +64,17 @@ static LEAD_ALT: [Cell; 96] = [
     V(12), H, H, H, L(14), H, L(15), H, Gr(19,17), H, H, H,
     V(17), H, H, H, L(19), H, L(21), H, V(24), H, H, G(21),
     Gr(24,22), H, H, H, Lt(19,2), H, L(15), H, V(19), H, H, H,
-    S(14,17), H, H, H, L(21), H, L(19), H, V(17), H, O, H,
+    S(14,17), H, H, H, L(22), H, L(19), H, V(17), H, O, H,
     V(21), H, H, H, L(19), H, L(17), H, L(14), H, H, H,
     G(12), H, H, H, N(14), H, H, H, C(17), H, O, G(10),
 ];
 
 // The harp answers the whistle's rests in bars 2 and 6.
 static HARP_ROWS: [Cell; 96] = [
-    H, H, H, H, G(3), H, H, H, G(7), H, H, H,
+    H, H, H, H, G(0), H, H, H, G(7), H, H, H,
     H, H, H, H, G(2), H, H, H, H, H, N(5), N(10),
-    H, H, H, H, G(3), H, G(7), H, G(12), H, H, H,
-    H, H, H, H, G(9), H, H, H, G(12), H, G(9), H,
+    H, H, H, H, G(0), H, G(7), H, G(12), H, H, H,
+    H, H, H, H, G(9), H, H, H, G(12), H, G(5), H,
     H, H, H, H, G(7), H, H, H, G(10), H, H, H,
     H, H, H, H, G(2), H, H, H, H, H, N(10), N(5),
     H, H, H, H, G(9), H, G(12), H, G(9), H, H, H,
@@ -85,11 +85,11 @@ static HARP_ALT: [Cell; 96] = [
     H, H, H, H, G(7), H, H, H, G(12), H, H, H,
     H, H, H, H, G(5), H, H, H, H, H, N(2), N(5),
     H, H, H, H, G(7), H, G(12), H, G(7), H, G(3), H,
-    H, H, H, H, G(12), H, H, H, G(9), H, H, H,
+    H, H, H, H, G(12), H, H, H, G(5), H, H, H,
     H, H, H, H, G(10), H, G(7), H, G(3), H, H, H,
     H, H, H, H, G(5), H, H, H, H, H, N(5), N(14),
     H, H, H, H, G(12), H, H, H, G(9), H, G(5), H,
-    G(3), H, H, H, H, H, H, H, G(7), H, H, H,
+    G(0), H, H, H, H, H, H, H, G(7), H, H, H,
 ];
 
 // Soft bodhran beats and the surf. Bar 4 is busier, bar 5 near empty, bar 8 only the swell of the surf.

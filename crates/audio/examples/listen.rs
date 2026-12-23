@@ -1,4 +1,5 @@
-//! Writes the themes, a scripted walk, the stingers and the timbres as 16-bit mono WAV files.
+//! Writes the themes, a scripted walk, the stingers, the effects and the timbres as 16-bit mono
+//! WAV files.
 
 use audio::{table, themes::theme, Cue, Instrument, Music, Synth, ThemeId, Wave, RATE};
 use std::path::{Path, PathBuf};
@@ -152,15 +153,59 @@ fn main() {
     seconds(&mut m, &mut out, 10);
     write_wav(&dir.join("walk.wav"), &out);
 
-    let mut m = Music::new(0);
-    let mut out = Vec::new();
-    m.cue(cue(ThemeId::Day, 0));
-    for id in ThemeId::ALL {
-        seconds(&mut m, &mut out, 2);
-        m.stinger(id);
-        seconds(&mut m, &mut out, 3);
+    // Every stinger over a theme at the level the game plays it: each is moved into that theme's key.
+    for (name, under) in [("stingers.wav", ThemeId::Day), ("stingers-night.wav", ThemeId::Night)] {
+        let mut m = Music::new(0);
+        let mut out = Vec::new();
+        m.cue(cue(under, game_level(under)));
+        for id in ThemeId::ALL {
+            seconds(&mut m, &mut out, 2);
+            m.stinger(id);
+            seconds(&mut m, &mut out, 3);
+        }
+        write_wav(&dir.join(name), &out);
     }
-    write_wav(&dir.join("stingers.wav"), &out);
+
+    // Each stinger alone, as written, for exactly its own length (120 beats a minute, 4 rows a
+    // beat), and each effect alone for its own length: the files to measure their levels on.
+    for id in ThemeId::ALL {
+        let mut m = Music::new(0);
+        m.stinger(id);
+        let mut out = vec![0i16; theme(id).stinger.rows.len() * RATE as usize / 8];
+        m.render(&mut out);
+        write_wav(&dir.join(format!("stinger-{}.wav", id.name())), &out);
+    }
+    for (name, note) in [("effect-step.wav", audio::footstep(false)), ("effect-step-hurried.wav", audio::footstep(true))] {
+        let mut m = Music::new(0);
+        m.effect(0, note);
+        let mut out = vec![0i16; note.frames as usize];
+        m.render(&mut out);
+        write_wav(&dir.join(name), &out);
+    }
+    let mut m = Music::new(0);
+    m.blip(0);
+    let mut out = vec![0i16; 900];
+    m.render(&mut out);
+    write_wav(&dir.join("effect-blip.wav"), &out);
+
+    // Speech and steps over the music: two seconds of a theme, then four with a speech blip
+    // about every tenth of a second and a step every third of a second.
+    let mut out = Vec::new();
+    for under in [ThemeId::Day, ThemeId::Night, ThemeId::Tavern, ThemeId::Hearth] {
+        let mut m = Music::new(0);
+        m.cue(cue(under, game_level(under)));
+        seconds(&mut m, &mut out, 2);
+        for i in 0..(4 * RATE / 2205) {
+            m.blip(i);
+            if i % 3 == 0 {
+                m.effect(0, audio::footstep(false));
+            }
+            let at = out.len();
+            out.resize(at + 2205, 0);
+            m.render(&mut out[at..]);
+        }
+    }
+    write_wav(&dir.join("talk.wav"), &out);
 
     let path = dir.join("timbres.wav");
     write_wav(&path, &timbres());

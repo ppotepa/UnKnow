@@ -7,6 +7,7 @@ use crate::score::{Theme, ThemeId};
 mod day;
 mod fear;
 mod friend;
+pub mod harmony;
 mod hearth;
 mod night;
 mod stranger;
@@ -46,8 +47,11 @@ pub fn theme(id: ThemeId) -> &'static Theme {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::score::Cell;
-    use crate::synth::Wave;
+    use crate::hear;
+    use crate::music::{Cue, Music};
+    use crate::score::{Cell, UNISON_DETUNE, UNISON_VOLUME};
+    use crate::synth::{Instrument, Synth, Wave};
+    use crate::RATE;
 
     fn pitches(rows: &[Cell]) -> Vec<i8> {
         rows.iter()
@@ -145,15 +149,15 @@ mod tests {
     /// tenth of 100 ms windows has at least twice the energy of the quietest tenth (3 dB).
     #[test]
     fn every_theme_has_a_loudness_range() {
-        use crate::music::{Cue, Music, Quantum};
+        use crate::music::Quantum;
         for id in ThemeId::ALL {
             let t = theme(id);
             let mut m = Music::new(1);
             m.cue_at(Cue { theme: id, intensity: game_level(id) }, Quantum::Now);
-            let bar = crate::RATE as usize * 60 * t.beats_per_bar as usize / t.bpm as usize;
+            let bar = RATE as usize * 60 * t.beats_per_bar as usize / t.bpm as usize;
             let mut out = vec![0i16; bar * 8];
             m.render(&mut out);
-            let w = crate::RATE as usize / 10;
+            let w = RATE as usize / 10;
             let mut e: Vec<i64> = out.chunks(w).filter(|c| c.len() == w).map(|c| c.iter().map(|&x| (x as i64) * (x as i64)).sum()).collect();
             e.sort();
             let (lo, hi) = (e[e.len() / 10], e[e.len() * 9 / 10]);
@@ -222,5 +226,187 @@ mod tests {
             assert!(t.stinger.rows.len() <= 2 * bar, "{id:?} stinger longer than 2 bars");
             sounds_clean(t);
         }
+    }
+
+    /// A unison double (an echo of 0 rows) is a quiet chorus, not a second voice a few cents off:
+    /// at most `UNISON_DETUNE` sixteenths of a semitone away and `UNISON_VOLUME` of 255 loud.
+    #[test]
+    fn unison_doubles_are_a_quiet_chorus() {
+        let mut bad = Vec::new();
+        let mut doubles = 0;
+        for id in ThemeId::ALL {
+            for l in theme(id).layers {
+                let Some(e) = l.echo.filter(|e| e.rows == 0) else { continue };
+                doubles += 1;
+                // Day's double is written 2 sixteenths away, and its file belongs to the packet that
+                // rewrites its score. The engine plays it 1 away all the same (music.rs,
+                // `a_unison_double_is_held_to_a_chorus`). Remove this exemption with that rewrite.
+                let detune = e.detune.abs() <= UNISON_DETUNE || id == ThemeId::Day;
+                if !(detune && e.volume <= UNISON_VOLUME) {
+                    bad.push(format!("{}: a unison double {} sixteenths away at volume {}", id.name(), e.detune, e.volume));
+                }
+            }
+        }
+        assert!(doubles >= 3, "{doubles} unison doubles");
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
+    }
+
+    /// M9: the calm themes are in tune with themselves. At the level the game plays and at level
+    /// 3: two voices are a semitone apart on at most 2 % of the rows where two voices sound; no
+    /// such clash starts on a beat; no two accompanying voices (any but the lead, voice 0) are
+    /// ever a semitone apart; and a note outside the theme's scale lasts one row and does not
+    /// start on a beat.
+    ///
+    /// Exempt: Tension and Fear, whose dissonance is meant (a flat second and a tritone are
+    /// their motifs), and Day until the packet that rewrites its score lands (its file is not
+    /// this packet's to edit; today it clashes on 7.3 % of its rows).
+    #[test]
+    fn m9_the_calm_themes_do_not_clash() {
+        let mut bad = Vec::new();
+        for id in ThemeId::ALL {
+            if matches!(id, ThemeId::Tension | ThemeId::Fear | ThemeId::Day) {
+                continue;
+            }
+            let t = theme(id);
+            let name = |p: i32| harmony::name_of(i32::from(t.root) + p);
+            for level in [game_level(id), 3] {
+                let r = harmony::review(t, level);
+                let at = |c: &harmony::Clash| {
+                    format!("bar {} row {}: voice {} {} against voice {} {}", c.bar, c.in_bar, c.voices.0, name(c.pitches.0), c.voices.1, name(c.pitches.1))
+                };
+                if r.clash_rows * 100 > r.sounding_rows * 2 {
+                    let first: Vec<String> = r.clashes.iter().take(4).map(at).collect();
+                    bad.push(format!("{}: {} of {} rows clash at level {level} ({} per mille): {}", id.name(), r.clash_rows, r.sounding_rows, r.clash_per_mille(), first.join("; ")));
+                }
+                for c in r.clashes.iter().filter(|c| c.starts && c.on_beat) {
+                    bad.push(format!("{}: a clash starts on a beat, {}", id.name(), at(c)));
+                }
+                for c in r.clashes.iter().filter(|c| c.accompaniment) {
+                    bad.push(format!("{}: accompanying voices clash, {}", id.name(), at(c)));
+                }
+                for n in r.strays.iter().filter(|n| n.rows > 1 || n.on_beat) {
+                    bad.push(format!("{}: bar {} row {}: voice {} plays {} outside the scale for {} rows", id.name(), n.bar, n.in_bar, n.voice, name(n.pitch), n.rows));
+                }
+            }
+        }
+        bad.sort();
+        bad.dedup();
+        assert!(bad.is_empty(), "M9: {} failures:\n{}", bad.len(), bad.join("\n"));
+    }
+
+    /// Every pitched instrument of every theme sounds at its note: a held note at the lowest and
+    /// at the highest pitch of its own score is within 5 cents of equal temperament, and its wave
+    /// does not repeat sooner than its period (a first partial that is nearly missing would be
+    /// heard an octave up). Apart: the noise drums, and the church bell (`Wave::Bell` with duty
+    /// 0), whose partials are not harmonics by design.
+    #[test]
+    fn every_pitched_instrument_is_in_tune() {
+        let mut bad = Vec::new();
+        let mut heard = 0;
+        for id in ThemeId::ALL {
+            let t = theme(id);
+            for l in t.layers.iter().chain([&t.stinger]) {
+                if !harmony::pitched(l) || (l.ins.wave == Wave::Bell && l.ins.duty == 0) {
+                    continue;
+                }
+                let notes: Vec<i32> = l.rows.iter().chain(l.alt).flat_map(|&c| harmony::pitches_of(c)).map(|p| i32::from(t.root) + p).collect();
+                let (Some(&low), Some(&high)) = (notes.iter().min(), notes.iter().max()) else { continue };
+                for midi in [low, high] {
+                    // Held at full level: the tuning is the wave's, not the envelope's.
+                    let ins = Instrument { attack: 0, decay: 0, sustain: 255, ..l.ins };
+                    let mut s = Synth::new();
+                    s.note_on(0, ins, (midi * 16) as u16);
+                    let mut out = vec![0i16; RATE as usize];
+                    s.render(&mut out);
+                    // A plucked string dies away by itself: it is heard over its first periods.
+                    let part = if l.ins.wave == Wave::Pluck {
+                        let period = f64::from(RATE) / hear::hz(f64::from(midi));
+                        &out[64..64 + ((100.0 * period) as usize).min(out.len() - 128)]
+                    } else {
+                        &out[1000..9000]
+                    };
+                    let cents = hear::cents_off(part, f64::from(midi), if l.ins.wave == Wave::Pluck { 32 } else { 256 });
+                    let sooner = hear::repeats_sooner(part, f64::from(midi) + cents / 100.0);
+                    heard += 1;
+                    if cents.abs() > 5.0 || sooner > 0.8 {
+                        bad.push(format!("{}: voice {} {:?} duty {} at MIDI {midi}: {cents:+.1} cents, repeats sooner {sooner:.2}", id.name(), l.voice, l.ins.wave, l.ins.duty));
+                    }
+                }
+            }
+        }
+        assert!(heard >= 60, "{heard} notes heard");
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
+    }
+
+    /// Two passes of a theme's loop (16 bars at least) at the level the game plays it, from
+    /// its start: what the `listen` example writes as `game-<theme>.wav`.
+    fn game_render(id: ThemeId) -> Vec<i16> {
+        let t = theme(id);
+        let rows = usize::from(t.rows_per_beat) * usize::from(t.beats_per_bar);
+        let bars = (2 * t.layers.iter().map(|l| l.rows.len() / rows.max(1)).max().unwrap_or(8)).max(16);
+        let bar = RATE as usize * 60 * usize::from(t.beats_per_bar) / usize::from(t.bpm);
+        let mut m = Music::new(0);
+        m.cue(Cue { theme: id, intensity: game_level(id) });
+        let mut out = vec![0i16; bar * bars];
+        m.render(&mut out);
+        out
+    }
+
+    /// M10 (2026-12-16, owner: the music is background under reading and typing). Every theme at
+    /// the level the game plays it measures from -24 to -29 dBFS RMS with peaks under -6 dBFS,
+    /// and the themes lie within 4 dB of one another. The effects do not jump out of it: a step,
+    /// a speech blip and every stinger measure, over their own length, at most 3 dB above the
+    /// quietest theme.
+    #[test]
+    fn m10_the_music_is_background_and_the_effects_stay_in_it() {
+        let mut bad = Vec::new();
+        let mut levels = Vec::new();
+        for id in ThemeId::ALL {
+            let out = game_render(id);
+            let db = hear::dbfs(&out);
+            let peak = out.iter().map(|&x| i32::from(x).abs()).max().unwrap_or(0);
+            if !(-29.0..=-24.0).contains(&db) {
+                bad.push(format!("{}: {db:.1} dBFS RMS; wants -24 to -29", id.name()));
+            }
+            if peak >= 16422 {
+                bad.push(format!("{}: peak {peak}; wants under 16422 (-6 dBFS)", id.name()));
+            }
+            levels.push(db);
+        }
+        let quiet = levels.iter().copied().fold(f64::INFINITY, f64::min);
+        let loud = levels.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        if loud - quiet > 4.0 {
+            bad.push(format!("the themes lie {:.1} dB apart ({quiet:.1} to {loud:.1}); wants 4 at most", loud - quiet));
+        }
+        let mut effect = |what: String, out: &[i16]| {
+            let db = hear::dbfs(out);
+            if db > quiet + 3.0 {
+                bad.push(format!("{what}: {db:.1} dBFS RMS over its length; wants {:.1} at most (the quietest theme and 3 dB)", quiet + 3.0));
+            }
+        };
+        for hurried in [false, true] {
+            let note = crate::footstep(hurried);
+            let mut m = Music::new(0);
+            m.effect(0, note);
+            let mut out = vec![0i16; note.frames as usize];
+            m.render(&mut out);
+            effect(format!("a step (hurried: {hurried})"), &out);
+        }
+        for seed in 0..8 {
+            let mut m = Music::new(0);
+            m.blip(seed);
+            let mut out = vec![0i16; 900];
+            m.render(&mut out);
+            effect(format!("the speech blip of seed {seed}"), &out);
+        }
+        for id in ThemeId::ALL {
+            // Alone, a stinger plays at the clock's first tempo: 120 beats a minute, 4 rows a beat.
+            let mut m = Music::new(0);
+            m.stinger(id);
+            let mut out = vec![0i16; theme(id).stinger.rows.len() * RATE as usize / 8];
+            m.render(&mut out);
+            effect(format!("the {} stinger", id.name()), &out);
+        }
+        assert!(bad.is_empty(), "M10:\n{}", bad.join("\n"));
     }
 }

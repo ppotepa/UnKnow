@@ -159,6 +159,10 @@ struct Voice {
     len: u16,
     pos: u16,
     last: i16,
+    /// Pluck tuning: the allpass coefficient (16.16), its last input and its last output.
+    coef: i32,
+    apx: i32,
+    apy: i32,
 }
 
 impl Voice {
@@ -182,10 +186,22 @@ impl Voice {
             len: 0,
             pos: 0,
             last: 0,
+            coef: 0,
+            apx: 0,
+            apy: 0,
         };
+        if wave == Wave::Bell {
+            v.index = bell_index(step, v.duty);
+        }
         if wave == Wave::Pluck {
-            let period2 = (1u64 << 33) / step.max(1) as u64;
-            let len = (period2.saturating_sub(1) >> 1).clamp(2, DELAY as u64) as usize;
+            // The string's loop must be one period long: a whole number of samples in the delay
+            // line, half a sample in the averaging of two samples, and the rest (0.5 to 1.5
+            // samples) in an allpass. A whole number alone left each note 3 to 23 cents sharp.
+            let period = ((1u64 << 48) / u64::from(step.max(1))).min((DELAY as u64 + 2) << 16) as i64;
+            let len = ((period - 65536).max(0) >> 16).clamp(2, DELAY as i64);
+            let rest = (period - 32768 - (len << 16)).clamp(32768, 3 * 32768);
+            v.coef = allpass_coef(rest, period);
+            let len = len as usize;
             v.len = len as u16;
             for i in 0..len {
                 v.lfsr = lfsr_next(v.lfsr, false);
@@ -318,7 +334,12 @@ impl Voice {
             Wave::Pluck => {
                 let len = self.len.max(2) as usize;
                 let a = self.delay[self.pos as usize] as i32;
-                let new = (a + self.last as i32) * 2034 / 4096;
+                // The string's loss (an average of two samples), then the allpass that tunes it.
+                let mean = (a + self.last as i32) * 2034 / 4096;
+                let new = (i64::from(self.coef) * i64::from(mean - self.apy) / 65536) as i32 + self.apx;
+                let new = new.clamp(-32767, 32767);
+                self.apx = mean;
+                self.apy = new;
                 self.delay[self.pos as usize] = new as i16;
                 self.last = a as i16;
                 self.pos = ((self.pos as usize + 1) % len) as u16;
