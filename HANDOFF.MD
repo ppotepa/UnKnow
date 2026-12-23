@@ -14,7 +14,7 @@ How sure each statement is: *measured* means a run gave the number; *read* means
 | Code state | last code commit `b68d5e74`. **Not compiled or tested since `3b444619`**; several merges and a port of the music came after it |
 | GitHub | more than 530 commits are only on this disk. Push to `main` is ordered for the end, after the tests |
 | Old clone | `D:\Git\uknown` holds nothing that is not here. Do not work there |
-| Worktrees | 25 folders `E:\Git\uknown-lingua-*`, none with a commit that `main` lacks. `faults` and `fault-{words,sentences,memory,answers}` are for the current work, `one-file` is finished; 19 `langpack*` and `lp-*` folders are old |
+| Worktrees | 5 folders `E:\Git\uknown-lingua-*`: `faults` and `fault-{words,sentences,memory,answers}`, for the current work, none with a commit that `main` lacks. The 20 old ones were removed on 2026-12-23; their branches stay |
 | Left out on purpose | `cleanup/docs` (dropped by the owner), `evidence` (records), `wip/OT-*`, `wip/4S7-explore`, `wip/5L6-roles-test`, `wip/5L7-leftover` |
 | Build output | outside the repository, on E: or F:. F: has about 35 GB free: stop building there below 30 |
 
@@ -366,7 +366,7 @@ Release size: about 5.7 MB against a target of 500 KB that is only a direction (
 |---|---|---|
 | 1 | Resume the four Sonnet agents for Part 1? | yes |
 | 2 | Push a safety copy to a side branch now? | yes: the commits exist on one disk that needs repair |
-| 3 | Remove the 19 old worktrees and their build folders after the push? | yes, after the push |
+| 3 | The old worktrees are removed (2026-12-23). Remove their build folders too, and `E:\Git\uknown-lingua-wt` (20 GB of build output)? | yes |
 | 4 | Remove the old suite files now that all talks are in one file? | yes, after the round |
 | 5 | Should every resident know where the smith is? | yes for public places, no for homes |
 | 6 | What comes first in the world: trade and work, or graphics? | trade and work: it has the most open gaps |
