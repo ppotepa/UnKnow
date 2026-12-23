@@ -215,7 +215,7 @@ class Layers(unittest.TestCase):
         docs = {m.parent: tomllib.loads(m.read_text(encoding="utf-8")) for m in manifests}
         names = {d["package"]["name"] for d in docs.values()}
         self.assertEqual(sorted(names - set(layers["RANK"])), [], "a crate has no layer in check_layers.py")
-        self.assertEqual(sorted(set(layers["RANK"]) - names), [], "check_layers.py names a crate that does not exist")
+        self.assertEqual(sorted(set(layers["RANK"]) - names), ["procedural-characters"], "beside our crates the policy names only the engine in vendor/")
         self.assertTrue(layers["FORBIDDEN"] <= names and set(layers["ALLOWED_DIRECT"]) <= names)
         meta = {"workspace_members": sorted(names), "packages": []}
         for directory, doc in docs.items():

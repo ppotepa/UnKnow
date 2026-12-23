@@ -22,6 +22,7 @@ A small top-down 2D role-playing game for Windows in which the people of one tow
 ## Run it
 
 ```
+git submodule update --init                          # once after cloning: the character engine
 cargo run --release -p app-game                    # the game: free play, typed chat, full screen
 cargo run --release -p app-game -- --windowed --seed 7
 cargo run --release -p app-game -- --demo week      # the older scripted demo
@@ -83,6 +84,7 @@ Status: 182 of 215 packets in [docs/packets.tsv](docs/packets.tsv) are done, 12 
 | `overmind` | the town as a network of minds: relations, standing, mood, feelings, decisions |
 | `town` | the town's life: drives, intents, speech, the board, the ledger, projects |
 | `lingua` | meaning as frames, and reading and writing English |
+| `faces` | portraits: the character engine (`vendor/procedural-characters-rust`) in the game's palette |
 | `phrase`, `voice`, `talk` | the older sentence builder, one-line wording, and the older talk rules |
 | `chronicle` | the record of a run with causes |
 | `art` | every sprite, drawn by code |

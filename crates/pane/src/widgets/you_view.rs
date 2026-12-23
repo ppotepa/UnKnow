@@ -1,5 +1,5 @@
 //! The "You" page of the book: the player's portrait in a chosen size, smaller and larger buttons, and what is
-//! in hand and on the body. The portrait is drawn by the art crate at the size asked for, so the page blits it 1:1.
+//! in hand and on the body. The portrait is drawn at the size asked for, so the page blits it 1:1.
 
 use super::*;
 use std::cell::Cell;

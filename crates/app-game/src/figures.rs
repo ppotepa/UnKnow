@@ -1,4 +1,5 @@
-//! People drawn by the art crate: the layered figure in the world, on the card and in the chat.
+//! People drawn: the art crate's layered figure in the world, and the portraits of the `faces` crate on the card, on
+//! the You page, on the board and in the chat.
 //!
 //! `person_of` is the one place where a person's record (their look, age and what they hold) becomes
 //! the art crate's description. It is a pure function: the same person always gives the same
@@ -8,6 +9,7 @@
 
 use art::people::{self, Action, Accessory, Age, BodyWear, Build, Clothing, Facing, FacialHair, HairStyle, HeadWear, Held, Mood, Outfit, Pattern, Person, Posture};
 use art::Cell;
+use faces::Shot;
 use kernel::{PersonId, Unit};
 use pane::model::Portrait;
 use present::canvas::Canvas;
@@ -212,12 +214,10 @@ fn parent_of(g: &crate::game::Game, p: &world::Person) -> Option<PersonId> {
     g.sim.world().people.iter().find(|q| q.home == p.home && q.age >= 16).map(|q| q.id)
 }
 
-/// A picture of a person to draw or find in the cache. Its key is the whole description (its `Debug`
-/// text), so a change of any part (an age, a feature, a bandage) is a new picture; a figure also
-/// carries its facing and its step. The art crate's `person_key` does not, and its asset cache can
+/// A figure of a person to draw or find in the cache. Its key is the whole description (its `Debug`
+/// text), so a change of any part (an age, a feature, a bandage) is a new picture, with its facing and its step. The art crate's `person_key` does not, and its asset cache can
 /// draw only what that key carries, so the figures are drawn here, from the description itself.
 struct LookKey<'a> {
-    figure: bool,
     seed: u64,
     lod: i32,
     facing: Facing,
@@ -225,25 +225,13 @@ struct LookKey<'a> {
     who: &'a Person,
 }
 
-fn look_key<'a>(kind: &str, seed: u64, lod: i32, facing: Facing, step: u8, who: &'a Person) -> LookKey<'a> {
-    LookKey { figure: kind == "figure", seed, lod, facing, step, who }
-}
-
 impl LookKey<'_> {
     fn text(&self) -> String {
-        if self.figure {
-            format!("figure {} {} {:?} {} {:?}", self.seed, self.lod, self.facing, self.step, self.who)
-        } else {
-            format!("portrait {} {} {:?}", self.seed, self.lod, self.who)
-        }
+        format!("figure {} {} {:?} {} {:?}", self.seed, self.lod, self.facing, self.step, self.who)
     }
 
     fn draw(&self) -> Cell {
-        if self.figure {
-            people::figure(self.who, self.facing, self.step, self.seed, self.lod)
-        } else {
-            people::portrait(self.who, self.seed, self.lod * 2)
-        }
+        people::figure(self.who, self.facing, self.step, self.seed, self.lod)
     }
 }
 
@@ -407,17 +395,22 @@ impl Store {
     }
 }
 
-/// Runs `f` on the cell of a key, drawn once and kept.
+/// Runs `f` on the cell of a figure, drawn once and kept.
 fn cached<R>(key: &LookKey, f: impl FnOnce(&Cell) -> R) -> R {
+    kept(key.text(), || key.draw(), f)
+}
+
+/// Runs `f` on the cell kept under `text`, drawn with `draw` when it is not there.
+fn kept<R>(text: String, draw: impl FnOnce() -> Cell, f: impl FnOnce(&Cell) -> R) -> R {
     CACHE.with(|c| {
         let mut c = c.borrow_mut();
         c.next += 1;
-        let (age, text) = (c.next, key.text());
+        let age = c.next;
         if !c.cells.contains_key(&text) {
             if c.cells.len() >= CACHE_LIMIT {
                 crate::view::sprites::evict_half(&mut c.cells);
             }
-            let cell = key.draw();
+            let cell = draw();
             c.draws += 1;
             c.cells.insert(text.clone(), (age, cell));
         }
@@ -441,7 +434,7 @@ pub(crate) fn bounds(x: i32, y: i32, t: i32) -> (i32, i32, i32, i32) {
 /// Draws a figure with the middle of its feet at (x, y), `t` pixels wide, a tile's width: the same
 /// footprint and the same feet as the figures of the tile set.
 pub(crate) fn draw(c: &mut Canvas, x: i32, y: i32, t: i32, d: &Dress) {
-    let key = look_key("figure", d.seed, t, d.facing, d.step, &d.who);
+    let key = LookKey { seed: d.seed, lod: t, facing: d.facing, step: d.step, who: &d.who };
     let (left, top, _, _) = bounds(x, y, t);
     let shadow = art::people::shadow(&d.who, t);
     cached(&key, |cell| {
@@ -468,76 +461,40 @@ pub(crate) fn draw(c: &mut Canvas, x: i32, y: i32, t: i32, d: &Dress) {
 /// Runs `f` on the cell of a figure drawn at tile size `t`, and on its foot in that cell: the same cell
 /// `draw` blits, drawn once and kept.
 pub(crate) fn with_cell<R>(d: &Dress, t: i32, f: impl FnOnce(&Cell, (i32, i32)) -> R) -> R {
-    let key = look_key("figure", d.seed, t, d.facing, d.step, &d.who);
+    let key = LookKey { seed: d.seed, lod: t, facing: d.facing, step: d.step, who: &d.who };
     let (left, top, _, _) = bounds(0, 0, t);
     cached(&key, |cell| f(cell, (-left, -top)))
 }
 
-/// The size of the card's picture, and the tile size its figure is drawn at.
+/// The size of the card's picture.
 pub(crate) const CARD: (i32, i32) = (42, 60);
-const CARD_TILE: i32 = 40;
 
-/// The card's picture of a person: the figure, front on, standing on grass with a strip of path,
-/// with what they wear and hold.
+/// A portrait of the `faces` crate, drawn once for a look and a size. What a portrait does not show (the pose of the
+/// body, a load carried, the feet) is left out of its key, so a walk draws nothing again.
+fn portrait(who: &Person, seed: u64, shot: Shot, w: i32, h: i32) -> Portrait {
+    let who = Person { action: Action::Idle, breath: false, carrying: false, barefoot: false, ..*who };
+    let text = format!("{shot:?} {seed} {w}x{h} {who:?}");
+    let draw = || {
+        let mut cell = Cell::new(w, h);
+        cell.px = faces::portrait(&who, seed, shot, w, h);
+        cell
+    };
+    kept(text, draw, |cell| Portrait { w, px: cell.px.clone(), clear: art::CLEAR })
+}
+
+/// The card's picture of a person: head and shoulders with what they wear and hold and what their face shows.
 pub(crate) fn card(who: &Person, seed: u64) -> Portrait {
-    const CLEAR: u8 = 255;
-    let (w, h) = CARD;
-    let key = look_key("figure", seed, CARD_TILE, Facing::Down, 0, who);
-    let mut px = vec![present::palette::GRASS; (w * h) as usize];
-    for y in h - 6..h {
-        px[(y * w) as usize..((y + 1) * w) as usize].fill(present::palette::PATH);
-    }
-    let (left, top, _, _) = bounds(w / 2, h - 4, CARD_TILE);
-    let shadow = art::people::shadow(who, CARD_TILE);
-    for (k, &m) in shadow.px.iter().enumerate() {
-        let (x, y) = (left + k as i32 % shadow.w, top + k as i32 / shadow.w);
-        if m == art::people::SHADOW_MARK && (0..w).contains(&x) && (0..h).contains(&y) {
-            let at = (y * w + x) as usize;
-            px[at] = pal::in_shadow(px[at]);
-        }
-    }
-    cached(&key, |cell| {
-        for j in 0..cell.h {
-            for i in 0..cell.w {
-                let v = cell.px[(j * cell.w + i) as usize];
-                let (x, y) = (left + i, top + j);
-                if v != art::CLEAR && (0..w).contains(&x) && (0..h).contains(&y) {
-                    px[(y * w + x) as usize] = v;
-                }
-            }
-        }
-    });
-    Portrait { w, px, clear: CLEAR }
+    portrait(who, seed, Shot::Bust, CARD.0, CARD.1)
 }
 
-/// The chat's small portrait: the art crate's portrait of the person at 12 pixels, without its
-/// border (the chat's margin has its own), 10 by 10.
-pub(crate) fn chip(who: &Person, seed: u64) -> Portrait {
-    let key = look_key("portrait", seed, 6, Facing::Down, 0, who);
-    let mut px = Vec::with_capacity(100);
-    cached(&key, |cell| {
-        for y in 1..11 {
-            for x in 1..11 {
-                px.push(cell.get(x, y));
-            }
-        }
-    });
-    Portrait { w: 10, px, clear: 255 }
+/// The face of a person, `side` pixels square: 10 in the chat, larger on the notice board.
+pub(crate) fn chip(who: &Person, seed: u64, side: i32) -> Portrait {
+    portrait(who, seed, Shot::Face, side, side)
 }
 
-/// The bust of a person, `size` pixels square (48, 72, 96): the art crate's portrait, head and shoulders, with what
-/// they wear and hold drawn from the same description as their figure. The cell is kept in the cache by its size.
+/// The bust of a person, `size` pixels square (48, 72, 96).
 pub(crate) fn bust(who: &Person, seed: u64, size: i32) -> Portrait {
-    let key = look_key("portrait", seed, size / 2, Facing::Down, 0, who);
-    let mut px = Vec::with_capacity((size * size) as usize);
-    cached(&key, |cell| {
-        for y in 0..size {
-            for x in 0..size {
-                px.push(cell.get(x, y));
-            }
-        }
-    });
-    Portrait { w: size, px, clear: art::CLEAR }
+    portrait(who, seed, Shot::Bust, size, size)
 }
 
 #[cfg(test)]

@@ -54,8 +54,8 @@ pub(crate) fn rows(g: &Game) -> Vec<ItemRow> {
         .collect()
 }
 
-/// The You page: the player's portrait at the chosen size, wearing what the player wears and holding what they hold
-/// (the art crate draws both from the same description as the figure in the street), and the words of it.
+/// The You page: the player's portrait at the chosen size with what the player wears and holds, from the same
+/// description as the figure in the street, and the words of it.
 pub(crate) fn you(g: &Game) -> YouModel {
     let size = you_size();
     let who = figures::of(g, g.player);

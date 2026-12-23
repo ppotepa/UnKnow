@@ -334,15 +334,15 @@ fn the_shadow_takes_the_colour_of_the_ground_beneath() {
 #[test]
 fn the_chat_portrait_is_ten_by_ten_and_clear_of_nothing() {
     let g = game();
-    let c = chip(&of(&g, PersonId(3)), seed_of(PersonId(3)));
+    let c = chip(&of(&g, PersonId(3)), seed_of(PersonId(3)), 10);
     assert_eq!((c.w, c.px.len()), (10, 100));
     assert!(c.px.iter().all(|&p| p != 255));
-    assert_ne!(c, chip(&of(&g, PersonId(4)), seed_of(PersonId(4))));
+    assert_ne!(c, chip(&of(&g, PersonId(4)), seed_of(PersonId(4)), 10));
 }
 
-/// The bust is a square of the size asked for, and what the person holds is on it.
+/// The bust is a square of the size asked for, and what the person holds and wears is on it.
 #[test]
-fn the_bust_has_the_size_asked_for_and_shows_what_is_held() {
+fn the_bust_has_the_size_asked_for_and_shows_what_is_held_and_worn() {
     let mut g = game();
     let me = g.player;
     let bare = bust(&of(&g, me), seed_of(me), 72);
@@ -352,7 +352,12 @@ fn the_bust_has_the_size_asked_for_and_shows_what_is_held() {
     let goods = &mut g.soc.goods[me.index()];
     goods.add(Item::Spear, 1);
     goods.wielded = Some(Item::Spear);
-    assert_ne!(bare, bust(&of(&g, me), seed_of(me), 72), "the spear is drawn on the portrait");
+    let armed = bust(&of(&g, me), seed_of(me), 72);
+    assert_ne!(bare, armed, "the spear is on the portrait");
+    let goods = &mut g.soc.goods[me.index()];
+    goods.add(Item::Jerkin, 1);
+    goods.worn = Some(Item::Jerkin);
+    assert_ne!(armed, bust(&of(&g, me), seed_of(me), 72), "the jerkin is on the portrait");
 }
 
 /// The largest bust is drawn once for its key and kept: the second call draws nothing new, and each size is its own key.

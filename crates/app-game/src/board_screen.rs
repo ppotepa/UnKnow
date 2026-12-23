@@ -270,19 +270,13 @@ pub(crate) fn author_label(g: &Game, font: &Font, who: PersonId, room: i32) -> S
     if font.measure_as(&seen, Role::Body) <= room { seen } else { "someone".to_string() }
 }
 
-/// An author's small portrait at `scale`, when the player has seen their face; else a plain
+/// An author's small portrait, 10 pixels times `scale`, when the player has seen their face; else a plain
 /// frame with a question mark.
 fn portrait(p: &mut Painter, g: &Game, who: PersonId, x: i32, y: i32, scale: i32) {
     let side = 10 * scale;
     if met(g, who) || posted_only(g, who) {
-        let chip = crate::figures::chip(&crate::figures::of(g, who), crate::figures::seed_of(who));
-        let mut px = Vec::with_capacity((side * side) as usize);
-        for j in 0..side {
-            for i in 0..side {
-                px.push(chip.px[((j / scale) * chip.w + i / scale) as usize]);
-            }
-        }
-        p.blit(x, y, side, &px, chip.clear);
+        let chip = crate::figures::chip(&crate::figures::of(g, who), crate::figures::seed_of(who), side);
+        p.blit(x, y, side, &chip.px, chip.clear);
     } else {
         p.fill(Rect::new(x, y, side, side), pal::GRASS_ALT);
         let font = Font::proportional();

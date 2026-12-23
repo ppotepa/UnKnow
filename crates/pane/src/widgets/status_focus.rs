@@ -160,7 +160,9 @@ pub fn focus(ui: &mut Ui, r: Rect, m: &Focus, focused: bool) -> Choice {
         }
         let mut tx = r.x + 6;
         if let Some(p) = &m.portrait {
-            let face = Rect::new(r.x + 4, r.y + 4, 44, (r.h - 8).max(0));
+            // The frame is as tall as the picture, so that no empty strip stands over it.
+            let tall = if p.w > 0 { p.px.len() as i32 / p.w + 2 } else { r.h };
+            let face = Rect::new(r.x + 4, r.y + 4, 44, (r.h - 8).min(tall).max(0));
             portrait(ui, face, p, r);
             tx = face.x + face.w + 8;
         }
