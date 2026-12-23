@@ -175,7 +175,8 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
             out.push(plain(Kind::Arrival, String::new()));
         }
         // "I came today", "I arrived today": an arrival when no place is given.
-        (Act::Assert, Concept::Come | Concept::Arrive) if speaker && matches!(c.place, Arg::None) && c.time != Time::None => {
+        // "I just arrived." has no time word: arriving itself is the news
+        (Act::Assert, Concept::Come | Concept::Arrive) if speaker && matches!(c.place, Arg::None) && (c.time != Time::None || c.pred == Concept::Arrive) => {
             out.push(plain(Kind::Arrival, String::new()));
         }
         // "I came by the road", "I came over the mountains", "I've come a long way", "I came from the east road":

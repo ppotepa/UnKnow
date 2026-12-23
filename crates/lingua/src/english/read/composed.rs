@@ -77,6 +77,12 @@ fn clause(piece: &str, cx: &LanguageContext) -> Option<Analysis> {
         .filter(|a| a.readings.iter().all(|r| r.utt.content.as_ref().is_some_and(|c| c.pred != Concept::Exist)))
 }
 
+/// Whether the older reader reads the whole line as one turn with something said in it.
+fn one_message(text: &str, cx: &LanguageContext) -> bool {
+    let a = analyze_plain(text, cx);
+    clean(&a) && a.readings.len() == 1 && a.readings[0].utt.content.is_some()
+}
+
 /// Whether the older reader says the whole line in one message that joins its clauses.
 fn joined_before(text: &str, cx: &LanguageContext) -> bool {
     let a = analyze_plain(text, cx);
@@ -86,7 +92,8 @@ fn joined_before(text: &str, cx: &LanguageContext) -> bool {
 /// A line of several sentences, each read by itself.
 pub(super) fn sentences(text: &str, cx: &LanguageContext) -> Read {
     let pieces = super::super::sequence::sentences(text);
-    if pieces.len() < 2 || !pieces.iter().all(|&(from, to)| text.get(from..to).is_some_and(|p| part(p, cx).is_some())) {
+    // a sentence that reads as two turns of its own ("Hi, I'm Kael.") is the older reader's: it is one sentence there
+    if pieces.len() < 2 || !pieces.iter().all(|&(from, to)| text.get(from..to).and_then(|p| part(p, cx)).is_some_and(|a| a.readings.len() == 1)) {
         return None;
     }
     super::parts::by_sentences(text, cx).map(|a| (a, "parts"))
@@ -131,6 +138,10 @@ fn cut(text: &str, cx: &LanguageContext) -> Read {
         let tail = &text[from..];
         let tail = tail.strip_prefix(" and ").unwrap_or(tail);
         let from = text.len() - tail.len();
+        // "Hi, I'm Kael." is one sentence to the older reader: the greeting is no sentence of its own there
+        if !joined && matches!(bare(head, cx), Some((_, Act::Greet))) && one_message(text, cx) {
+            continue;
+        }
         let called = !joined && names_in_reach(cx).iter().any(|name| name.eq_ignore_ascii_case(head.trim()));
         let courtesy = bare(head, cx);
         if !joined {
@@ -157,10 +168,36 @@ fn cut(text: &str, cx: &LanguageContext) -> Read {
             }),
         };
         if let Some((lead, rest)) = both {
-            return Some((super::parts::assemble(text, from, Analysis::default(), lead, rest), "parts"));
+            let mut a = super::parts::assemble(text, from, Analysis::default(), lead, rest);
+            // the span of a fact joined by "and" ends at its words, not at the mark of the line
+            if let Some(m) = a.seq.messages.last_mut().filter(|_| joined) {
+                m.span.1 = text[..m.span.1].trim_end_matches(['.', '!', '?']).len();
+            }
+            return Some((a, "parts"));
         }
     }
     None
+}
+
+/// A line that takes back what its first words said, read as what holds: "Two, sorry, three loaves." is the second
+/// count, "Deal, but for four coins." the sum proposed.
+pub(super) fn amended(text: &str, cx: &LanguageContext) -> Read {
+    let (head, tail) = text.split_once(", ")?;
+    let counts = crate::english::composition::listed("CountWord");
+    let count = |w: &str| w.parse::<u32>().is_ok() || counts.iter().any(|c| w.eq_ignore_ascii_case(c));
+    let line = if let Some(rest) = tail.strip_prefix("sorry, ").filter(|r| count(head) && r.split_whitespace().next().is_some_and(&count)) {
+        // a count and its thing alone are an order for them
+        format!("{}, please.", rest.trim_end_matches(['.', '!']))
+    } else {
+        let sum = tail.strip_prefix("but for ").filter(|_| matches!(bare(head, cx), Some((_, Act::Accept))))?;
+        format!("How about {sum}")
+    };
+    let (mut a, _) = super::reading::read_older(&line, cx);
+    if !clean(&a) || (line.starts_with("How about") && !a.readings.first().is_some_and(|r| r.utt.act == Act::Propose)) {
+        return None;
+    }
+    super::lines::stand_for(text, &mut a);
+    Some((a, "parts"))
 }
 
 /// A comma after a word that adds no message of its own, so the line says one thing: two courtesies ("No, thanks.",

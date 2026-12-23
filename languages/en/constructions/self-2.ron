@@ -130,7 +130,7 @@ GrammarFile(
         Rule(name: "MemJust", alts: ["\"just\"", "\"only\" \"just\"", "\"have\" \"just\"", "\"have\" \"only\" \"just\""]),
         Rule(name: "MemCameW", alts: ["\"arrived\"", "\"got\" \"here\"", "\"came\""]),
         Construction(name: "mem-new-arrived", first: true, seq: "\"i\" MemJust MemCameW MemWhereNew? END", means: "none", level: A2, formula: "words for having just come",
-            meaning: (head: "Assert Be t=now a=state", ignore: ["MemJust", "MemCameW", "MemWhereNew"], fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc New")]),
+            meaning: (head: "Assert Arrive t=now a=done", ignore: ["MemJust", "MemCameW", "MemWhereNew"], fixed: [(role: "agent", value: "speaker")]),
             examples: ["I just arrived.", "I just got here today.", "I have just arrived in town."]),
         Rule(name: "MemNobody", alts: ["\"know\" \"no\" \"one\"", "\"know\" \"nobody\"", "\"know\" \"not\" \"a\" \"soul\"", "MemCannot \"know\" MemSoul", "\"did\" \"not\" \"know\" MemSoul"]),
         Rule(name: "MemSoul", alts: ["\"anyone\"", "\"anybody\"", "\"a\" \"soul\"", "\"many\" \"people\"", "\"a\" \"single\" \"person\""]),

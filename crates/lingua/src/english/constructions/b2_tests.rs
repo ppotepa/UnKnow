@@ -69,7 +69,7 @@ const CASES: &[Case] = &[
     case("The bridge has been closed since the storm.", "The bridge has been built.", "Assert {H} | n0 Ev Build agent:n1 theme:n2 t:now a:done | n1 En unknown | n2 En D Bridge given"),
     case("The inn is being repaired.", "The bridge is being built.", "Assert {H} | n0 Ev Build agent:n1 theme:n2 t:now a:ong | n1 En unknown | n2 En D Bridge given"),
     case("I was told that the inn serves hot meals.", "I was told that the baker sells bread.", "Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Sell agent:n3 theme:n4 | n3 En D Baker given | n4 En D Bread"),
-    case("Can I borrow your axe until tomorrow?", "Can I borrow your axe until tomorrow?", "Request {H} | n0 Ev Borrow agent:n1 theme:n2 source:n4 until:n5 | n1 En speaker | n2 En D Axe of:n3 given | n3 En addressee | n4 En unknown | n5 En D Tomorrow"),
+    case("Can I borrow your axe until tomorrow?", "Can I borrow your axe until tomorrow?", "Request {H} | n0 Ev Borrow agent:n1 theme:n2 source:n4 until:n5 t:now m:can | n1 En speaker | n2 En D Axe of:n3 given | n3 En addressee | n4 En unknown | n5 En D Tomorrow"),
 ];
 
 /// The message of a case.

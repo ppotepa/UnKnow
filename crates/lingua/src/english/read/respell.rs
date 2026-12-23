@@ -154,6 +154,21 @@ thread_local! {
 }
 
 /// The readings of candidate lines the last try of this thread used.
+/// The reading of the line with its slip mended, standing for the line as typed.
+fn mended(text: &str, target: &Word<'_>, (word, mut a): (String, Analysis)) -> Analysis {
+    // the places of the line as typed: what the reading marked after the word moves by the change of its length
+    let delta = word.len() as isize - (target.span.1 - target.span.0) as isize;
+    for m in &mut a.marks {
+        if m.span.0 >= target.span.1 {
+            m.span = ((m.span.0 as isize - delta) as usize, (m.span.1 as isize - delta) as usize);
+        }
+    }
+    stand_for(text, &mut a);
+    a.marks.push(Mark { kind: Kind::Slip, text: word, span: target.span, grade: None, sort: Sort::Filler });
+    a.marks.sort_by_key(|m| m.span);
+    a
+}
+
 #[cfg(test)]
 pub(super) fn last_readings() -> u32 {
     USED.with(Cell::get)
@@ -214,7 +229,7 @@ fn go(text: &str, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
             let inner_capital = w.text.chars().enumerate().any(|(i, c)| c.is_uppercase() && (i > 0 || Some(w.span.0) != first_letter));
             let opens = Some(w.span.0) == first_letter;
             // a line the reader cannot read whole may open with a word it neither flags as unknown nor reads as a name ("Waht do you sell?")
-            let wanted = if named { opens && name_clashes(direct, w.text) } else { direct.unknown.contains(&w.span) || (opens && direct.unknown.is_empty()) };
+            let wanted = if named { opens && name_clashes(direct, w.text) } else { direct.unknown.iter().any(|&(s, e)| s <= w.span.0 && w.span.1 <= e) || (opens && direct.unknown.is_empty()) };
             w.text.chars().count() >= MIN_WORD && !inner_capital && wanted && !known(w.text, cx)
         })
         .take(MAX_WORDS)
@@ -237,22 +252,18 @@ fn go(text: &str, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
                 }
             }
         }
-        let Some((word, mut a)) = found.first().cloned() else { continue };
+        let Some((word, a)) = found.first().cloned() else { continue };
         let meaning = |a: &Analysis| a.readings.first().map(|r| format!("{:?}", r.utt));
         if found.iter().any(|(_, b)| meaning(b) != meaning(&a)) {
-            return None;
-        }
-        // the places of the line as typed: what the reading marked after the word moves by the change of its length
-        let delta = word.len() as isize - (target.span.1 - target.span.0) as isize;
-        for m in &mut a.marks {
-            if m.span.0 >= target.span.1 {
-                m.span = ((m.span.0 as isize - delta) as usize, (m.span.1 as isize - delta) as usize);
+            // the rows read more lines than the older reader: where the forms differ, its word on which is a line is taken
+            let line = |w: &str| format!("{}{w}{}", &text[..target.span.0], &text[target.span.1..]);
+            found.retain(|(w, _)| whole(&analyze_plain(&line(w), cx)));
+            match found.first().cloned() {
+                Some(first) if found.iter().all(|(_, b)| meaning(b) == meaning(&first.1)) => return Some(mended(text, target, first)),
+                _ => return None,
             }
         }
-        stand_for(text, &mut a);
-        a.marks.push(Mark { kind: Kind::Slip, text: word, span: target.span, grade: None, sort: Sort::Filler });
-        a.marks.sort_by_key(|m| m.span);
-        return Some(a);
+        return Some(mended(text, target, (word, a)));
     }
     None
 }

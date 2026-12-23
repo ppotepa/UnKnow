@@ -199,7 +199,7 @@ GrammarFile(
         ),
         Construction(
             name: "ask-condition-today",
-            seq: "\"how\" \"are\" \"you\":person \"feeling\":state? DayNow:time? END",
+            seq: "\"how\" \"are\" \"you\":person \"feeling\":state DayNow:time? END",
             means: "condition",
             meaning: (
                 head: "AskWh Feel t=now",

@@ -107,15 +107,46 @@ fn holder_of(words: &[&str], cx: &LanguageContext) -> Option<Arg> {
     crate::english::constructions::read::arg_of_words(&words, cx)
 }
 
+/// "What if I sold you flour?": what follows from the clause is asked.
+pub(super) fn what_if(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'static str)> {
+    let body = text.trim().trim_end_matches('?');
+    let rest = body.get(..8).filter(|w| w.eq_ignore_ascii_case("what if ")).and_then(|_| body.get(8..))?;
+    let mut cond = clause(&format!("{rest}."), cx)?;
+    let past = crate::english::adapt::reading_to_mcl(&cond).0.spell().contains("t:past");
+    let said = cond.utt.content.take()?;
+    let kind = if past { IfKind::Unlikely } else { IfKind::Open };
+    let mut content = Content::new(Concept::Happen);
+    content.thing = Arg::Asked;
+    content.link = Some(Box::new(Link { op: Op::If(kind), others: vec![said], holder: Arg::None }));
+    cond.utt = Utterance { act: Act::AskWh(Wh::What), content: Some(content), cue: None };
+    Some(whole(text, cond, cx))
+}
+
 /// "If you have bread, I will buy two loaves.": the clause after the comma under the condition before it.
 pub(super) fn condition(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'static str)> {
+    // "I will pay provided that the bread is fresh.": the same condition said after its clause
+    if let Some((main, cond)) = text.trim_end_matches('.').split_once(" provided that ") {
+        let (mut a, _) = super::reading::read_older(&format!("If {cond}, {main}."), cx);
+        super::lines::stand_for(text, &mut a);
+        return Some((a, "parts"));
+    }
     let (first, main) = text.split_once(", ")?;
     let (word, rest) = first.split_once(' ')?;
     if !listed("Condition").contains(&word.to_lowercase().as_str()) {
         return None;
     }
     let cond = clause(rest, cx).filter(|r| r.utt.act == Act::Assert)?;
-    let mut r = clause(main, cx)?;
+    // the clause that follows may be one only the older reader reads ("would you deliver it?")
+    let mut r = clause(main, cx).or_else(|| {
+        if !main.ends_with('?') {
+            return None;
+        }
+        let a = analyze_plain(main, cx);
+        clean(&a).then(|| a.readings.first().cloned()).flatten().filter(|r| r.utt.content.as_ref().is_some_and(|c| c.link.is_none()))
+    })?;
+    if let Some(f) = r.utt.content.as_mut().and_then(|c| c.frame.as_mut()) {
+        f.message = None;
+    }
     let would = main.split_whitespace().any(|w| listed("Would").contains(&w.to_lowercase().as_str()));
     let mut content = r.utt.content.take()?;
     let kind = if would { IfKind::Unlikely } else { IfKind::Open };

@@ -42,6 +42,8 @@ fn a_line_of_no_class_reads_as_before() {
     let mut seen = 0;
     // The chart reader is off: this is about the paraphrase layer.
     super::graph::set_enabled(false);
+    // nor do the rows read first here: this layer is one of the older order, which `analyze_plain` is compared with
+    crate::english::read::set_graph_first(false);
     let extra = ["I like turtles.", "Can I stay here tonight?", "The baker said the bread is ready."];
     for l in super::b2c1::DEV.iter().map(|l| l.text).chain(extra) {
         // a line read whole by the recall of talk ("Why?" asks for the reason of the last refusal) is of a class as well
@@ -53,10 +55,15 @@ fn a_line_of_no_class_reads_as_before() {
         if analysis.marks.iter().any(|m| m.kind == super::peel::Kind::Edge) {
             continue;
         }
+        // a line the reader parts into a lead and a rest ("Hello there, how are you?") is not the paraphrase layer's
+        if analysis.sentences.len() > 1 {
+            continue;
+        }
         seen += 1;
         assert_eq!(analysis, read::analyze_plain(l, &cx()), "{l}");
     }
     super::graph::set_enabled(true);
+    crate::english::read::set_graph_first(true);
     assert!(seen > 100, "only {seen} lines checked");
 }
 

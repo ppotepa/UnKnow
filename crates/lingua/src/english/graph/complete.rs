@@ -21,7 +21,8 @@ pub fn complete(original: &str, trouble: &Trouble, followup: &str, cx: &Language
     {
         return None;
     }
-    let standalone = read::analyze(followup, cx);
+    // the older reader's word on the reply: a row that reads a bare noun as a thing that is there does not make it a new turn
+    let standalone = read::analyze_plain(followup, cx);
     // WorldGraph can read a bare noun as a topic. It is still a valid reply to
     // "Want what?" or "The what?" if the combined construction passes fits().
     let topic = matches!(trouble.kind, Kind::Open { slot: Slot::Noun | Slot::Complement, .. })
