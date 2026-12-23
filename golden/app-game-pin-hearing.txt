@@ -495,19 +495,19 @@ of lie(agent:bedre2 patient:bedre) = None
 == view Far s2 hearing hash=5ecb1ddb1be6c6f0 lines=40
 == view Middle s2 hearing hash=75bb1eb007c1b117 lines=41
 == view Near s2 hearing hash=87f18e604d023d9b lines=41
-== talk s3 hearing hash=0473c6b4d6d8932a lines=47
-== menus s3 hearing hash=a9b277b15d73280e lines=46
+== talk s3 hearing hash=ec3ebd30f28f9b7d lines=47
+== menus s3 hearing hash=fe5088f0636cac09 lines=46
 == group s3 hearing hash=bda56944489349be lines=30
-== board s3 hearing hash=8c0600187f1e5127 lines=47
-== boar s3 hearing hash=f7af6b345c13ed08 lines=47
+== board s3 hearing hash=eb204cc37682a74b lines=47
+== boar s3 hearing hash=41daae491bf0fe4b lines=47
 == uninvited s3 hearing hash=5838ca27372c2976 lines=51
-== tavern s3 hearing hash=42f00cdd2bb647eb lines=34
+== tavern s3 hearing hash=34fbe530f6a7f30f lines=34
 == neighbour accepted s3 hearing hash=9d77a0ad2c5467a4 lines=31
 == neighbour refused s3 hearing hash=9d77a0ad2c5467a4 lines=31
-== view Out s3 hearing hash=fc2580a8e15f4c36 lines=51
-== view Far s3 hearing hash=139ac46c485f6240 lines=49
-== view Middle s3 hearing hash=fabd3d2d37eb804d lines=50
-== view Near s3 hearing hash=9ba59749841629f6 lines=50
+== view Out s3 hearing hash=6ef329dffd31f176 lines=51
+== view Far s3 hearing hash=e9a16b146f0d373a lines=49
+== view Middle s3 hearing hash=b88220af9d9f5bd6 lines=51
+== view Near s3 hearing hash=3f479b8d15b45841 lines=51
 == group s122 hearing
 of kill(agent:you patient:boar place:at(p15) time:d60) = None
 of attack(agent:ulna patient:someone) = None

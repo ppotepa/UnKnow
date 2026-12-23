@@ -211,13 +211,13 @@ thread Here "Here" unread=21
   61:720 "a broad old stranger in purple" Overheard "(too far to hear)" entry=None
   61:720 "a slight dark-haired stranger in pink" Overheard "(too far to hear)" entry=None
   61:720 "a slight middle-aged brown-haired stranger in purple" Read "Read: A warning from the town." entry=Some(14)
-  61:720 "a slight middle-aged brown-haired stranger in red" Read "Read: At Woldley Farm: loaves of bread, cuts of meat and hides. Ask Bedre Harlley." entry=Some(6)
-  61:720 "a slight middle-aged brown-haired stranger in red" Read "Read: At Paskham Farm: loaves of bread, cuts of meat and hides. Ask Kana Brantham." entry=Some(3)
-  61:720 "a broad middle-aged stranger in orange" Read "Read: At Harlley Joinery: spears and bows. Ask Yora Harlley." entry=Some(5)
+  61:720 "a slight middle-aged brown-haired stranger in red" Read "Read: At Woldley Farm: loaves of bread, cuts of meat, hides and bundles of herbs. Ask Bedre Harlley." entry=Some(6)
+  61:720 "a slight middle-aged brown-haired stranger in red" Read "Read: At Paskham Farm: loaves of bread, cuts of meat, hides and bundles of herbs. Ask Kana Brantham." entry=Some(3)
+  61:720 "a broad middle-aged stranger in orange" Read "Read: At Harlley Joinery: spears, bows and bundles of wood. Ask Yora Harlley." entry=Some(5)
   61:720 "a broad middle-aged stranger in red" Read "Read: At Venn Forge: knives and spears. Ask Vad Venner." entry=Some(0)
-  61:720 "a slight balding stranger in yellow" Read "Read: At Sarner Goods: leather jerkins, padded coats, calming draughts, tonics, loaves of bread and hides. Ask Malin Marler." entry=Some(1)
-  61:720 "a slight old white-haired stranger in teal" Read "Read: At The Ember Plow: calming draughts, loaves of bread and cuts of meat. Ask Kan Garr." entry=Some(2)
-  61:720 "a broad middle-aged white-haired stranger in pink" Read "Read: At Market Square: calming draughts, loaves of bread, cuts of meat and hides. Ask Bedre Brantham." entry=Some(4)
+  61:720 "a slight balding stranger in yellow" Read "Read: At Sarner Goods: leather jerkins, padded coats, calming draughts, tonics, loaves of bread, hides and bundles of herbs. Ask Malin Marler." entry=Some(1)
+  61:720 "a slight old white-haired stranger in teal" Read "Read: At The Ember Plow: calming draughts, loaves of bread, cuts of meat and bundles of herbs. Ask Kan Garr." entry=Some(2)
+  61:720 "a broad middle-aged white-haired stranger in pink" Read "Read: At Market Square: calming draughts, loaves of bread, cuts of meat, hides and bundles of wood. Ask Bedre Brantham." entry=Some(4)
   61:720 "a broad middle-aged stranger in red" Read "Read: Wanted at Venn Forge: hides. Ask Vad Venner." entry=Some(7)
   61:720 "a slight old white-haired stranger in teal" Read "Read: Wanted at The Ember Plow: hides. Ask Kan Garr." entry=Some(8)
   61:720 "" Read "Read: Talk in the town has it: Kan Garr attacked Kana Brantham at The Ember Plow a week ago." entry=Some(13)
@@ -439,11 +439,11 @@ thread Hints "Hints" unread=0
 == talk s2 journal page hash=1d6c00e03ba929b5 lines=21
 == talk s2 people page hash=0832a00fb5bed401 lines=27
 == talk s2 request page hash=4d33a93727192487 lines=0
-== talk s2 chat rows hash=034335b5c49290ca lines=34
+== talk s2 chat rows hash=20a380c47f09bb16 lines=34
 == menus s2 journal page hash=6d02257c773810a2 lines=33
 == menus s2 people page hash=0d8058a26dc75846 lines=41
 == menus s2 request page hash=4d33a93727192487 lines=0
-== menus s2 chat rows hash=b9c75e3a2dabc752 lines=14
+== menus s2 chat rows hash=6901f804ddf4d8f1 lines=14
 == group s2 journal page hash=4d33a93727192487 lines=0
 == group s2 people page hash=4d33a93727192487 lines=0
 == group s2 request page hash=4d33a93727192487 lines=0
@@ -451,11 +451,11 @@ thread Hints "Hints" unread=0
 == board s2 journal page hash=30358c290c606c29 lines=69
 == board s2 people page hash=1f3af41400dc7f5c lines=48
 == board s2 request page hash=4d33a93727192487 lines=0
-== board s2 chat rows hash=9f734e438417f8b4 lines=33
+== board s2 chat rows hash=55842c6c281a80af lines=33
 == boar s2 journal page hash=e12f79f7197e5869 lines=21
 == boar s2 people page hash=5fd767e26c66eaf5 lines=19
 == boar s2 request page hash=4d33a93727192487 lines=0
-== boar s2 chat rows hash=678355d547937601 lines=15
+== boar s2 chat rows hash=28fb96cad3c3361d lines=15
 == uninvited s2 journal page hash=ead7d67206ea0a2c lines=7
 == uninvited s2 people page hash=5a827be816a36aa2 lines=7
 == uninvited s2 request page hash=4d33a93727192487 lines=0
@@ -465,79 +465,79 @@ thread Hints "Hints" unread=0
 == tavern s2 request page hash=4d33a93727192487 lines=0
 == tavern s2 chat rows hash=c5c0c96a021a3521 lines=5
 == neighbour accepted s2 journal page hash=f13c50dfd506de34 lines=6
-== neighbour accepted s2 people page hash=b343b61e3b30bb89 lines=19
+== neighbour accepted s2 people page hash=f050c9529c1d8833 lines=19
 == neighbour accepted s2 request page hash=4d33a93727192487 lines=0
 == neighbour accepted s2 chat rows hash=6d56c27b3521d15d lines=6
 == neighbour refused s2 journal page hash=7320569e808a401d lines=3
-== neighbour refused s2 people page hash=245da41a8e577ae8 lines=18
+== neighbour refused s2 people page hash=49b28e56435e2da2 lines=18
 == neighbour refused s2 request page hash=4d33a93727192487 lines=0
 == neighbour refused s2 chat rows hash=d944cf000afd7e05 lines=3
 == view Out s2 journal page hash=85e724f92656eff6 lines=15
 == view Out s2 people page hash=2b1602326990c79e lines=15
 == view Out s2 request page hash=4d33a93727192487 lines=0
-== view Out s2 chat rows hash=e3f2f52f32acf657 lines=12
+== view Out s2 chat rows hash=03925e8152b05a10 lines=12
 == view Far s2 journal page hash=85e724f92656eff6 lines=15
 == view Far s2 people page hash=2b1602326990c79e lines=15
 == view Far s2 request page hash=4d33a93727192487 lines=0
-== view Far s2 chat rows hash=e3f2f52f32acf657 lines=12
+== view Far s2 chat rows hash=03925e8152b05a10 lines=12
 == view Middle s2 journal page hash=7291182403f73a1d lines=18
 == view Middle s2 people page hash=cdcee9e1b9bcab04 lines=21
 == view Middle s2 request page hash=4d33a93727192487 lines=0
-== view Middle s2 chat rows hash=2f0477e5145aecb8 lines=12
+== view Middle s2 chat rows hash=2f997e2f01bd86f4 lines=12
 == view Near s2 journal page hash=808d5b933efcd3d2 lines=18
-== view Near s2 people page hash=83b2220b7a8dbce5 lines=26
+== view Near s2 people page hash=d20553afa1f1ecc0 lines=26
 == view Near s2 request page hash=4d33a93727192487 lines=0
-== view Near s2 chat rows hash=ab46647d35848db7 lines=12
-== talk s3 journal page hash=c9d6d414c2d3335d lines=37
+== view Near s2 chat rows hash=af925541b5423141 lines=12
+== talk s3 journal page hash=79456bac0f63fe3f lines=37
 == talk s3 people page hash=965e91fa38995133 lines=28
 == talk s3 request page hash=4d33a93727192487 lines=0
-== talk s3 chat rows hash=419689c44f8cf18e lines=37
-== menus s3 journal page hash=da123705dad8683e lines=42
+== talk s3 chat rows hash=743a72bb571616e7 lines=37
+== menus s3 journal page hash=fc6b0bab3466cef4 lines=42
 == menus s3 people page hash=b03427314cd13edd lines=36
 == menus s3 request page hash=4d33a93727192487 lines=0
-== menus s3 chat rows hash=3f3949205b75cffb lines=17
+== menus s3 chat rows hash=c20d17d9aa20eaf9 lines=17
 == group s3 journal page hash=4d33a93727192487 lines=0
 == group s3 people page hash=4d33a93727192487 lines=0
 == group s3 request page hash=4d33a93727192487 lines=0
 == group s3 chat rows hash=d944cf000afd7e05 lines=3
-== board s3 journal page hash=dc2c97273237cf70 lines=69
+== board s3 journal page hash=f7a4cefd3b5a0c9f lines=69
 == board s3 people page hash=a02fde0289183b8d lines=36
 == board s3 request page hash=4d33a93727192487 lines=0
-== board s3 chat rows hash=3f15562e5421125e lines=34
-== boar s3 journal page hash=41ca9c022461430b lines=31
+== board s3 chat rows hash=c5f13e9a559dd33f lines=34
+== boar s3 journal page hash=c7a70d93691d9b62 lines=31
 == boar s3 people page hash=5ba809bdb76cfc11 lines=16
 == boar s3 request page hash=4d33a93727192487 lines=0
-== boar s3 chat rows hash=154c61e07995931c lines=18
+== boar s3 chat rows hash=acb75340da91cdf9 lines=18
 == uninvited s3 journal page hash=430d15ab0cd04ba7 lines=12
 == uninvited s3 people page hash=c5b9f5719c67044b lines=9
 == uninvited s3 request page hash=4d33a93727192487 lines=0
 == uninvited s3 chat rows hash=083fe89c197dda26 lines=6
-== tavern s3 journal page hash=88a0804092478010 lines=28
+== tavern s3 journal page hash=4040783a306a751a lines=28
 == tavern s3 people page hash=5bad082fe302eb1a lines=12
 == tavern s3 request page hash=4d33a93727192487 lines=0
 == tavern s3 chat rows hash=a550bcadd0105c53 lines=5
-== neighbour accepted s3 journal page hash=4a8d624ccda6a330 lines=7
-== neighbour accepted s3 people page hash=e8df27449461aa7d lines=24
+== neighbour accepted s3 journal page hash=54ac24ada2cebc10 lines=6
+== neighbour accepted s3 people page hash=2ccec6541f98c661 lines=19
 == neighbour accepted s3 request page hash=4d33a93727192487 lines=0
-== neighbour accepted s3 chat rows hash=9b3ff3b755452cc3 lines=6
+== neighbour accepted s3 chat rows hash=f7fd518a70bd37b5 lines=6
 == neighbour refused s3 journal page hash=7320569e808a401d lines=3
 == neighbour refused s3 people page hash=bcaa49c4e831483d lines=26
 == neighbour refused s3 request page hash=4d33a93727192487 lines=0
 == neighbour refused s3 chat rows hash=d944cf000afd7e05 lines=3
-== view Out s3 journal page hash=9267bae9feec5ad2 lines=32
+== view Out s3 journal page hash=994f5bf141c796de lines=32
 == view Out s3 people page hash=58d7eaa97fd0f3bd lines=18
 == view Out s3 request page hash=4d33a93727192487 lines=0
-== view Out s3 chat rows hash=4e41f73b3a2fe36a lines=15
-== view Far s3 journal page hash=fe9f12ffcebe1241 lines=25
+== view Out s3 chat rows hash=9ffa8f1a363c1a49 lines=15
+== view Far s3 journal page hash=32a6482f39865a6e lines=25
 == view Far s3 people page hash=5bad082fe302eb1a lines=12
 == view Far s3 request page hash=4d33a93727192487 lines=0
-== view Far s3 chat rows hash=9d8dc52d534e8269 lines=15
+== view Far s3 chat rows hash=4c4182f13756becd lines=15
 == view Middle s3 journal page hash=9e38112f963e5a49 lines=28
 == view Middle s3 people page hash=4a73f9f3aa308062 lines=18
 == view Middle s3 request page hash=4d33a93727192487 lines=0
 == view Middle s3 chat rows hash=6f592af62c385aae lines=15
 == view Near s3 journal page hash=0e0af4075d4118b1 lines=28
-== view Near s3 people page hash=87909ead6b13f0fa lines=35
+== view Near s3 people page hash=45cbe741afc9aedb lines=31
 == view Near s3 request page hash=4d33a93727192487 lines=0
 == view Near s3 chat rows hash=b0c3d6219b05f1e1 lines=15
 == group s122 journal page
@@ -546,6 +546,14 @@ It touched you, day 61; sure |3
 --
 == group s122 people page
 A broad fair-haired stranger in orange |1
+You met them on day 61. |3
+You have not spoken with them. |3
+--
+A slight old balding stranger in blue |1
+You met them on day 61. |3
+You have not spoken with them. |3
+--
+A slight middle-aged balding stranger in teal |1
 You met them on day 61. |3
 You have not spoken with them. |3
 --

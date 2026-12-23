@@ -1181,9 +1181,15 @@ grammar	mem-good-trade	A2	She is a fine weaver.	none
 grammar	mem-people-in	A2	How many people live in the village?	read	AskWh(HowMany)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Town given
 grammar	mem-people-in	A2	How many people work in the mill?	read	AskWh(HowMany)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 theme:n2 place:n3 t:now | n1 En asked | n2 En D Person q:Plural | n3 En D Mill given
 grammar	mem-people-in	A2	How many people live in the city?	read	AskWh(HowMany)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D City given
-grammar	mem-people-here	A2	How many people live here?	read	AskWh(HowMany)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En unknown
+grammar	mem-people-live-here	A2	How many people live here?	read	AskWh(HowMany)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En unknown
+grammar	mem-people-live-here	A2	How many people live around here?	read	AskWh(HowMany)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En unknown
+grammar	mem-people-live-here	A2	How many people live in this town?	read	AskWh(HowMany)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Town given
+grammar	mem-people-are-there	A2	How many people are there in this town?	read	AskWh(HowMany)	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Person q:Plural | n2 En D Town given
+grammar	mem-people-are-there	A2	How many people are there around here?	read	AskWh(HowMany)	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Person q:Plural | n2 En D Town given | n3 En unknown
+grammar	mem-people-are-there	A2	How many people are there in this village?	read	AskWh(HowMany)	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Person q:Plural | n2 En D Town given
 grammar	mem-people-here	A2	How many people work here?	read	AskWh(HowMany)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 theme:n2 t:now | n1 En asked | n2 En D Person q:Plural
 grammar	mem-people-here	A2	How many people sleep here?	read	AskWh(HowMany)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sleep agent:n1 t:now a:state | n1 En asked
+grammar	mem-people-here	A2	How many people eat here?	read	AskWh(HowMany)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Eat agent:n1 theme:n2 t:now | n1 En asked | n2 En D Person q:Plural
 grammar	mem-say-about	A2	What do people say about the smith?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 t:now | n1 En D Person q:Plural | n2 En D Smith given | n3 En asked
 grammar	mem-say-about	A2	What do they say about Ada?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 t:now | n1 En D Person x2 given | n2 En name:0 | n3 En asked | names Ada
 grammar	mem-say-about	A2	What do folks say about the baker?	weak	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 t:now | n1 En unknown | n2 En D Baker given | n3 En asked
@@ -1257,7 +1263,7 @@ grammar	mem-new-bare	A2	New here.	none
 grammar	mem-new-bare	A2	New to this town.	none		
 grammar	mem-one-who	A2	I am the one who called.	none		
 grammar	mem-one-who	A2	I am the one who knocked.	none		
-grammar	mem-one-who	A2	I am the one who asked.	none		
+grammar	mem-one-who	A2	I am the one who came by.	none		
 grammar	mem-preamble	A2	Allow me to introduce myself.	none		
 grammar	mem-preamble	A2	I should introduce myself.	none		
 grammar	mem-preamble	A2	Let me introduce myself.	none		
@@ -1617,6 +1623,13 @@ grammar	pay-back	B1	It goes without saying that I'll pay you back.	none
 grammar	do-not-agree	A2	I disagree.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:now | n1 En speaker | n2 En unknown
 grammar	do-not-agree	A2	That's not what I meant.	none		
 grammar	do-not-agree	A2	That is not what I said.	none		
+grammar	come-down	B1	Couldn't you lower the price?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 neg | n1 En addressee | n2 En D Price given
+grammar	come-down	B1	Can't you go lower?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 neg | n1 En addressee | n2 En unknown
+grammar	come-down	B1	Could you come down a little?	read	Refuse	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+grammar	believe-you	A2	I believe you.	none		
+grammar	believe-you	A2	I believe that.	none		
+grammar	believe-not	A2	I don't believe you.	none		
+grammar	believe-not	A2	I do not believe that.	none		
 grammar	wonder-open	B1	I wonder whether the shop is still open.	none		
 grammar	wonder-open	B1	I wonder if the inn is open.	none		
 grammar	all-right-to-wait	B2	Would it be all right if I waited here?	none		
@@ -1979,6 +1992,9 @@ grammar	what-is-like	A2	What are the wolves like?	none
 grammar	will-it-rain	A2	Will it rain?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Rain
 grammar	will-it-rain	A2	Is it going to snow?	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Go agent:n1 goal:n2 place:n3 t:now | n1 En unknown | n2 En unknown | n3 En unknown
 grammar	will-it-rain	A2	Will it rain tomorrow?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Rain
+grammar	it-may-rain	A2	It might rain.	none		
+grammar	it-may-rain	A2	It could rain tomorrow.	none		
+grammar	it-may-rain	A2	It may snow tomorrow.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 time:n3 t:fut | n1 En unknown | n2 En unknown | n3 En D Tomorrow
 grammar	ans-jobs-asked	A2	Do you have any jobs?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Job q:Plural
 grammar	ans-jobs-asked	A2	Is there any work?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Work | n2 En unknown
 grammar	ans-jobs-asked	A2	Are there some tasks for me?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Work | n2 En unknown

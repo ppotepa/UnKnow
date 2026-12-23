@@ -294,7 +294,7 @@ mod quantity {
         typed(&mut g, "I'll take two loaves");
         assert!(said(&g, "I don't have bread."), "{:?}", lines(&g));
         typed(&mut g, "Do you have zorbleberries?");
-        assert!(said(&g, "What is a zorbleberry?"), "{:?}", lines(&g));
+        assert!(said(&g, "I don't have zorbleberries."), "{:?}", lines(&g));
         assert_eq!((purse(&g), held(&g)), (40, 0));
     }
 

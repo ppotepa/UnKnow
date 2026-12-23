@@ -40,7 +40,7 @@ fn root() -> PathBuf {
 #[test]
 fn the_split_concept_files_make_the_stream_of_the_single_files() {
     let dir = root().join("../../world/packs/core/concepts");
-    check(&dir, &["20-people.txt", "21-people-kin.txt"], 10600, 717, 0xd80f_5c79_7ae8_f473);
+    check(&dir, &["20-people.txt", "21-people-kin.txt"], 10617, 718, 0xcd2f_f13b_afc7_f29c);
     check(&dir, &["30-items.txt", "31-items-home.txt", "32-items-goods.txt"], 16645, 1163, 0x96fa_45a2_e08f_d549);
     check(&dir, &["80-activities.txt", "81-activities-social.txt"], 13274, 971, 0x68c3_7284_3066_65d2);
 }
@@ -109,6 +109,6 @@ fn the_split_meanings_and_hints_make_the_stream_of_the_single_files() {
 #[test]
 fn the_split_golden_tables_make_the_stream_of_the_single_files() {
     let dir = root().join("tests/golden");
-    check(&dir, &["describe.tsv", "describe-2.tsv"], 140194, 990, 0x5784_7640_c668_c3a1);
-    check(&dir, &["roundtrip.tsv", "roundtrip-2.tsv"], 39337, 631, 0xa42d_5d94_6f63_72a0);
+    check(&dir, &["describe.tsv", "describe-2.tsv"], 143539, 1017, 0x46f7_26ca_7a80_97f4);
+    check(&dir, &["roundtrip.tsv", "roundtrip-2.tsv"], 39863, 640, 0xdc52_4461_8a86_c5b5);
 }

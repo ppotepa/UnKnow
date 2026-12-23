@@ -470,6 +470,8 @@ fn beside_the_one_the_leader_told() -> (Game, PersonId, PersonId) {
     let args: Vec<String> = ["--seed", "1", "--living", "on"].iter().map(|a| a.to_string()).collect();
     let mut g = crate::session(&parse_options(&args), false);
     g.hints_on = false;
+    // the switches of the launched game (`--organic all`); a test's own arguments give none
+    g.life.set_organic(town::features::Organic::all());
     g.enable_leader(overmind::leader::Character::from_neuroticism(90));
     for _ in 0..40 {
         g.catch_up_town(86_400);

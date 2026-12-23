@@ -263,5 +263,22 @@ GrammarFile(
             level: A2,
             examples: ["Will it rain?", "Is it going to snow?", "Will it rain tomorrow?"],
         ),
+        Rule(name: "MayFall", alts: ["\"may\"", "\"might\"", "\"could\""]),
+        Construction(
+            name: "it-may-rain",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"it\" MayFall:may Falls:q TIME:t? END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=fut a=state m=may",
+                ignore: ["may"],
+                bind: [(role: "quality", from: "q", read: "Given"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
+                fixed: [(role: "theme", value: "unknown")],
+                direction: Input,
+            ),
+            first: true,
+            level: A2,
+            examples: ["It might rain.", "It could rain tomorrow.", "It may snow tomorrow."],
+        ),
     ],
 )

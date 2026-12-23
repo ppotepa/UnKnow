@@ -175,9 +175,13 @@ fn the_questions_of_the_job_are_read_from_the_event_and_its_asked_role() {
         ("n0 Ev Start agent:n1 time:n2 t:now m:can | n1 En speaker | n2 En asked", Some(When)),
         ("n0 Ev Pay agent:n1 theme:n2 t:now | n1 En unknown | n2 En asked", Some(Pay)),
         ("n0 Ev Do agent:n1 theme:n2 t:now | n1 En speaker | n2 En asked", Some(What)),
+        ("n0 Ev Do agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked", None),
         ("n0 Ev Bring agent:n1 theme:n2 t:now | n1 En speaker | n2 En asked", Some(What)),
         ("n0 Ev Labour agent:n1 beneficiary:n2 t:now | n1 En speaker | n2 En asked", Some(Whom)),
         ("n0 Ev Get agent:n1 theme:n2 instrument:n3 t:now a:state | n1 En speaker | n2 En D Job given | n3 En asked", Some(How)),
+        ("n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:now m:should | n1 En speaker | n2 En asked | n3 En unknown", Some(How)),
+        ("n0 Ev Ask agent:n1 recipient:n2 t:past | n1 En speaker | n2 En asked", None),
+        ("n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En unknown", Some(Needs)),
         ("n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En unknown | n2 En asked", Some(Where)),
         ("n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Well given | n2 En asked", None),
     ];
@@ -200,4 +204,10 @@ fn what_the_offer_holds_is_said_and_what_it_does_not_is_left_to_its_issuer() {
     assert!(held_line(&q, &paid, WorkAsk::Where, reg).is_some());
     assert!(held_line(&q, &unpaid, WorkAsk::Pay, reg).is_none() && held_line(&q, &unpaid, WorkAsk::Where, reg).is_none());
     assert!(held_line(&q, &paid, WorkAsk::When, reg).is_none());
+    // who needs a thing is a question of the offer only for the thing it wants
+    let bread = offer(Origin::Shift, 3, Some(farm), vec![(world::items::Item::Bread, 2)], 4, Channels::BOARD);
+    let needs = |thing: &str| parsed(&format!("n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En {thing}"));
+    for (thing, of_bread, of_help) in [("D Bread given", true, false), ("D Help given", false, true), ("D Iron", false, false), ("unknown", true, true)] {
+        assert_eq!((asked_of(&needs(thing), &bread).is_some(), asked_of(&needs(thing), &unpaid).is_some()), (of_bread, of_help), "{thing}");
+    }
 }

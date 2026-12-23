@@ -334,7 +334,10 @@ pub(super) fn of_with_alternatives(
     let xw = x.and_then(|n| token_of(tree, n)).map(|t| words[t].text.as_str()).unwrap_or("");
     let xc = x.map(|n| tree.nodes[n].sym.as_str()).unwrap_or("");
     let past_l = l_cls.is_some_and(|c| c.feats.contains(&"past"));
-    let tense = if matches!(xw, "did" | "was" | "were" | "had") || (x.is_none() && past_l) {
+    // "I couldn't come.": what one was not able to do lies behind; "could" alone is a chance ("It could rain."), and a question
+    // with it a polite one.
+    let unable = xw == "could" && neg.is_some() && kind == "tell";
+    let tense = if matches!(xw, "did" | "was" | "were" | "had") || unable || (x.is_none() && past_l) {
         PTense::Past
     } else if matches!(xw, "will" | "shall") {
         PTense::Future

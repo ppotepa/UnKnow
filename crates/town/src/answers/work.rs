@@ -5,7 +5,6 @@ use lingua::asked::{Hours, Work};
 use lingua::response::Response;
 use lingua::acts::Act;
 use lingua::marks::{Certainty, Det};
-use lingua::mcl::dict::{self, Rel};
 use lingua::say::{Arg, Np, Say};
 use lingua::speech_plan::SpeechPlan;
 use super::Said;
@@ -21,8 +20,8 @@ fn resolve(a: &Ask, question: Work, id: Option<u32>) -> Option<u32> {
     })
 }
 
-/// Who runs a place: the people of the town the resident knows whose trade the dictionary finds at this kind of place and
-/// who work there (the host at the inn, the keeper at the store). One plan for each; none when the resident knows none.
+/// Who runs a place: the people the resident knows who work there in the trade the pack puts first at such a place (the host
+/// at the inn, the keeper at the store; the cook and the clerk only work there). One plan for each; none when it knows none.
 pub fn owners(a: &Ask, question: Work, site_id: Option<u32>) -> Option<Vec<SpeechPlan>> {
     // "Who runs this inn?" asks for the same people; a keeper at work says so in their own words (`answer`).
     let (Work::Owner(_) | Work::Manager(_)) = question else { return None };
@@ -31,11 +30,10 @@ pub fn owners(a: &Ask, question: Work, site_id: Option<u32>) -> Option<Vec<Speec
     }
     let world = a.g.sim.world();
     let place = world.places.get(resolve(a, question, site_id)? as usize)?;
-    let runs = |trade: &str| crate::concepts::mcl_of_trade(trade).is_some_and(|t| {
-        dict::related(t, Rel::FoundAt).into_iter().any(|c| crate::concepts::place_kinds_of_mcl(c).contains(&place.kind))
-    });
+    let nth = world.places.iter().filter(|p| p.kind == place.kind).position(|p| p.id == place.id)?;
+    let (head, _) = world::roster::workplace(place.kind, nth)?;
     let plans: Vec<SpeechPlan> = world.people.iter()
-        .filter(|p| p.work == place.id && runs(&p.trade) && (p.id == a.me || a.g.soc.minds.relation(a.me, p.id).familiarity > 0))
+        .filter(|p| p.work == place.id && p.trade == head && (p.id == a.me || a.g.soc.minds.relation(a.me, p.id).familiarity > 0))
         .map(|p| {
             let who = if p.id == a.me { Np::Speaker } else { Np::Name(p.name.clone()) };
             Say::new(Act::Assert, Concept::Own).agent(who).thing(Np::Name(place.name.clone())).certainty(Certainty::Sure).register(a.reg).said()

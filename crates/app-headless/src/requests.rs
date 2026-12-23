@@ -66,7 +66,7 @@ fn a_townsperson_takes_up_the_request_does_it_and_is_paid() {
 /// A town of middle characters (so the traits' draw does not decide the scenario) on seed `SEED`.
 /// The first telling loses the species. Only the subsequent
 /// direct answer to a backer's question can establish the contracted deed.
-const SEED: u64 = 127;
+const SEED: u64 = 417;
 
 #[test]
 fn the_hunter_is_asked_which_animal_before_anyone_pays() {

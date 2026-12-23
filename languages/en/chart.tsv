@@ -859,9 +859,15 @@ mem-good-trade	She is a fine weaver.	correct	new	mcl1 Assert sp:speaker ad:addre
 mem-people-in	How many people live in the village?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Town given
 mem-people-in	How many people work in the mill?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Mill given
 mem-people-in	How many people live in the city?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D City given
-mem-people-here	How many people live here?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En unknown
+mem-people-live-here	How many people live here?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Town given
+mem-people-live-here	How many people live around here?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Town given
+mem-people-live-here	How many people live in this town?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Town given
+mem-people-are-there	How many people are there in this town?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Town given
+mem-people-are-there	How many people are there around here?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Town given
+mem-people-are-there	How many people are there in this village?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Town given
 mem-people-here	How many people work here?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 place:n2 t:now a:state | n1 En asked | n2 En unknown
 mem-people-here	How many people sleep here?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sleep agent:n1 place:n2 t:now a:state | n1 En asked | n2 En unknown
+mem-people-here	How many people eat here?	correct	unread	
 mem-say-about	What do people say about the smith?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 t:now | n1 En D Person q:Plural | n2 En D Smith given | n3 En asked
 mem-say-about	What do they say about Ada?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 t:now | n1 En D Person q:Plural | n2 En name:0 | n3 En asked | names Ada
 mem-say-about	What do folks say about the baker?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 t:now | n1 En D Person q:Plural | n2 En D Baker given | n3 En asked
@@ -933,9 +939,9 @@ mem-deed-just-ask	What did I just ask Ada?	correct	new	mcl1 AskWh sp:speaker ad:
 mem-new-bare	new in town	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D New
 mem-new-bare	New here.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D New
 mem-new-bare	New to this town.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D New
-mem-one-who	I am the one who called.	correct	unread	
-mem-one-who	I am the one who knocked.	unread	unread	
-mem-one-who	I am the one who asked.	correct	unread	
+mem-one-who	I am the one who called.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 t:past | n1 En speaker | n2 En unknown
+mem-one-who	I am the one who knocked.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 t:past | n1 En speaker | n2 En unknown
+mem-one-who	I am the one who came by.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 t:past | n1 En speaker | n2 En unknown
 mem-preamble	Allow me to introduce myself.	correct	new	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 mem-preamble	I should introduce myself.	correct	new	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 mem-preamble	Let me introduce myself.	correct	new	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
@@ -1295,6 +1301,13 @@ pay-back	It goes without saying that I'll pay you back.	correct	new	mcl1 Promise
 do-not-agree	I disagree.	correct	differs	mcl1 Deny sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 do-not-agree	That's not what I meant.	correct	new	mcl1 Deny sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 do-not-agree	That is not what I said.	correct	new	mcl1 Deny sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+come-down	Couldn't you lower the price?	correct	new	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+come-down	Can't you go lower?	correct	new	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+come-down	Could you come down a little?	correct	same	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+believe-you	I believe you.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Believe agent:n1 topic:n2 t:now | n1 En speaker | n2 Nx 0+0
+believe-you	I believe that.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Believe agent:n1 topic:n2 t:now | n1 En speaker | n2 Nx 0+0
+believe-not	I don't believe you.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Ev Believe agent:n2 topic:n3 t:now | n2 En speaker | n3 Nx 0+0
+believe-not	I do not believe that.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Ev Believe agent:n2 topic:n3 t:now | n2 En speaker | n3 Nx 0+0
 wonder-open	I wonder whether the shop is still open.	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev BusinessOpen theme:n1 t:now a:state | n1 En D Shop given
 wonder-open	I wonder if the inn is open.	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev BusinessOpen theme:n1 t:now a:state | n1 En D Inn given
 all-right-to-wait	Would it be all right if I waited here?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Stay agent:n1 place:n2 t:now m:may | n1 En speaker | n2 En unknown
@@ -1657,6 +1670,9 @@ what-is-like	What are the wolves like?	correct	new	mcl1 Request sp:speaker ad:ad
 will-it-rain	Will it rain?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:fut a:state | n1 En unknown | n2 En D Rain given
 will-it-rain	Is it going to snow?	correct	unread	
 will-it-rain	Will it rain tomorrow?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:fut a:state | n1 En unknown | n2 En D Tomorrow | n3 En D Rain given
+it-may-rain	It might rain.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:fut a:state m:may | n1 En unknown | n2 En D Rain given
+it-may-rain	It could rain tomorrow.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:fut a:state m:may | n1 En unknown | n2 En D Tomorrow | n3 En D Rain given
+it-may-rain	It may snow tomorrow.	correct	unread	
 ans-jobs-asked	Do you have any jobs?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Work | n2 En unknown
 ans-jobs-asked	Is there any work?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Work | n2 En unknown
 ans-jobs-asked	Are there some tasks for me?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Work | n2 En unknown
@@ -2118,7 +2134,7 @@ modal-statement	He can swim.	correct	same	mcl1 Assert sp:speaker ad:addressee c:
 modal-statement	She will bring bread tomorrow.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:fut | n1 En unknown | n2 En D Bread | n3 En unknown | n4 En D Tomorrow
 modal-statement	They won't lend it.	unread	unread	
 modal-statement	You must see the baker.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:now m:must | n1 En addressee | n2 En D Baker given
-modal-statement	It might rain.	broken	unread	
+modal-statement	It might rain.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:fut a:state m:may | n1 En unknown | n2 En D Rain given
 perfect-statement	I have lost my axe.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lose agent:n1 theme:n2 t:now a:done | n1 En speaker | n2 En D Axe of:n1 given
 progressive-statement	I was walking home.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Walk agent:n1 goal:n2 t:past a:ong | n1 En speaker | n2 En D Home
 progressive-statement	She is baking bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 theme:n2 t:now a:ong | n1 En unknown | n2 En D Bread

@@ -6,7 +6,7 @@ use crate::speeds::Rate;
 
 /// The default run with the current world and speech rules. The historical
 /// digest and its controlled replay are recorded in the architecture plan.
-const BASE_HASH: u64 = 0x4634063dd5817cd7;
+const BASE_HASH: u64 = 0xd7cd_7f6d_b6fc_f8b7;
 
 fn session(extra: &[&str]) -> Game {
     let mut args = vec!["--seed".to_string(), "1".to_string()];

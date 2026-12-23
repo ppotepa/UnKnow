@@ -203,9 +203,11 @@ mod tests {
     fn named_owner_and_manager_questions_bind_the_same_site_for_hours() {
         let (words, refused) = run_script("/seed 1\n/cast keeper\n",
             "Who runs Sarner Goods?\nWho owns Sarner Goods?\nWhen does it open?\nWho runs The Ember Plow?\n/why\n");
-        assert!(!refused && words.matches("shopkeeper at Sarner Goods").count() == 1, "{words}");
-        assert!(words.contains("don't know who owns") && words.contains("Sarner Goods opens at 7:00."), "{words}");
-        assert!(words.contains("don't know who runs") && words.contains("names The Ember Plow"), "{words}");
+        // The one asked keeps the shop; the clerks who work in it do not own it.
+        assert!(!refused && words.matches("I own Sarner Goods.").count() == 2, "{words}");
+        assert!(words.contains("Sarner Goods opens at 7:00.") && !words.contains("Brantham owns"), "{words}");
+        // The keeper does not know the host of the inn, and does not name the cook in the host's place.
+        assert!(words.contains("don't know who owns") && words.contains("names The Ember Plow"), "{words}");
     }
 
     #[test]

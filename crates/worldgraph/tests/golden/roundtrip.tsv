@@ -1,4 +1,4 @@
-# Each thing described from its features, and what the description is understood as: 628 of 629 lead back.
+# Each thing described from its features, and what the description is understood as: 637 of 638 lead back.
 id	description	understood_as	ok
 boar	a big dangerous pig with tusks that has hooves and eats mushrooms and plants	boar	1
 deer	a quick cautious beast with hooves that eats plants and lives in the forest	deer	1
@@ -129,7 +129,7 @@ forager	someone who forages mushrooms and works with a knife	forager	1
 miner	someone who digs and ore	miner	1
 quarryman	someone who cuts stone and works at the quarry	quarryman	1
 merchant	a rich person who hires and sells salt	merchant	1
-peddler	a poor person who travels and barters	peddler	1
+peddler	a poor person who barters and travels	peddler	1
 shopkeeper	someone who works at the shop and sells stores and candles	shopkeeper	1
 moneylender	a greedy person who lends coins	moneylender	1
 clerk	someone who works at the shop and counts the money	clerk	1
@@ -155,6 +155,7 @@ servant	someone who cleans and waits on a rich household	servant	1
 labourer	a strong person who digs and carries	labourer	1
 beggar	a poor person who begs	beggar	1
 child	a small young person who plays and is used for belonging	child	1
+hero	a strong person who fights	hero	1
 orphan	a poor young person who begs	orphan	1
 widow	a woman whose husband died	widow	1
 drunkard	a rude person who drinks ale	drunkard	1
@@ -169,6 +170,7 @@ bandit	a cruel person who attacks and robs	bandit	1
 outlaw	someone who robs and lives in the forest	outlaw	1
 smuggler	a cunning person who smuggles wine	smuggler	1
 hermit	an old person who lives alone and in the forest	hermit	1
+thief	someone who takes what is not theirs, in secret	thief	1
 king	someone who rules the kingdom and owns a crown	king	1
 queen	a woman that lives in a palace and rules	queen	1
 prince	a young person who lives in a palace	prince	1
@@ -186,6 +188,8 @@ wizard	an old wise person with a beard who casts spells	wizard	1
 seer	someone who sees the future	seer	1
 sorcerer	someone who casts spells	sorcerer	1
 necromancer	a wicked person who raises the dead	necromancer	1
+tinker	a poor person who travels	tinker	1
+local_person	one who was born and lives in the place spoken of	local_person	1
 mother	a woman that is someone's parent	aunt	0
 father	the man whose child you are	father	1
 son	the boy who is your child	son	1
@@ -324,7 +328,3 @@ cradle	a wooden thing that is used for babies	cradle	1
 mirror	a costly thing that is used for seeing	mirror	1
 bag	a small cloth thing with a strap that is used for carrying	bag	1
 shelf	a board on the wall to put things on	shelf	1
-counter	a big wooden thing that is used for trading and found at the shop	counter	1
-bench	a big wooden thing that is used for sitting and resting and is found at the square	bench	1
-hearth	the stone place in a house where the fire burns	hearth	1
-crate	a rough wooden thing that is used for storing and carrying	crate	1

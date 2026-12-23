@@ -11,7 +11,8 @@ pub(super) fn work_group(a: &mut Arm) -> Option<Out> {
         Act::Offer | Act::AskIf | Act::Request | Act::Promise if player && tr.intent && c.is_some_and(offers_labour) => Some(labour_offered(a)),
         // "What does it pay?", "Where do I begin?", "How do I get this job?": the facts of the opening told, else whom to ask.
         // "What do I do?" from one who told of their work asks for that back, whatever work was offered since.
-        Act::AskWh(_) | Act::AskIf if player && tr.intent && !own_work_asked(utt.act, c, tr) && message.as_ref().and_then(answers::offers::work_ask).is_some() && offer_in_talk(me, asker, &*a.ctx, g, tr, a.reg).is_some() => Some(job_asked(a)),
+        Act::AskWh(_) | Act::AskIf if player && tr.intent && !own_work_asked(utt.act, c, tr) && message.as_ref().is_some_and(|m| answers::offers::work_ask(m).is_some()
+            && offer_in_talk(me, asker, &*a.ctx, g, tr, a.reg).is_some_and(|op| answers::offers::asked_of(m, &op).is_some())) => Some(job_asked(a)),
         // "Do you speak my language?": the one who understands the question does
         Act::AskIf if player && tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Addressee && !c.neg && matches!(c.thing, Arg::Thing { concept: Concept::SpeakSkill, .. })) =>
             Some(Some((Say::bare(Act::Accept).register(direct(reg)).plan(), None, 2 + slow))),
@@ -381,11 +382,14 @@ pub(super) fn build_status(a: &mut Arm) -> Out {
 
 /// A statement of taking up the work named: "I want that job.", "I will take the job."; what is taken is the offer told.
 fn takes_offer(c: &Content) -> bool {
+    let work = matches!(c.thing, Arg::Thing { concept: Concept::Job | Concept::Work, .. });
+    // "I'll do it.", "I will take it.": the work just told is what "it" is, or the help it was told as.
+    let it = matches!(c.thing, Arg::Unknown | Arg::None | Arg::Thing { concept: Concept::Help, .. });
     c.agent == Arg::Speaker && !c.neg && c.link.is_none() && match c.pred {
-        Concept::Do | Concept::Take | Concept::Want => matches!(c.thing, Arg::Thing { concept: Concept::Job | Concept::Work, .. }),
-        // "I'll do it.", "I will take it.": the work just told is what "it" is, when the reading leaves it unbound.
+        Concept::Do | Concept::Take => work || it,
+        Concept::Want => work,
         _ => false,
-    } || (matches!(c.pred, Concept::Do | Concept::Take) && c.agent == Arg::Speaker && !c.neg && c.link.is_none() && matches!(c.thing, Arg::Unknown | Arg::None))
+    }
 }
 
 pub(super) fn offer_taken(a: &mut Arm) -> Out {
@@ -446,11 +450,12 @@ pub(super) fn job_asked(a: &mut Arm) -> Out {
     let reg = direct(reg);
     // Each question is answered by what the resident holds for it, so that two different questions are never one line.
     let said = match what {
-        WorkAsk::Where | WorkAsk::Pay => answers::offers::held_line(&q, &op, what, reg),
+        WorkAsk::Where | WorkAsk::Pay | WorkAsk::Needs => answers::offers::held_line(&q, &op, what, reg),
         WorkAsk::What => answers::offers::tell_line(&q, &op, reg),
         WorkAsk::Whom => answers::offers::employer_line(&q, &op, reg),
         WorkAsk::How => return ask_whom(me, asker, &op, g, reg, slow),
-        WorkAsk::When => None,
+        // When to come is the issuer's to say.
+        WorkAsk::When => answers::offers::issuer_line(&q, &op, reg),
     };
     // What the resident does not hold, it says it does not know.
     let said = said.or_else(|| Say::of_content(utt.act, c?).not_known().map(|p| SpeechPlan { register: reg, ..p }));

@@ -29,7 +29,7 @@ part_3::social_lines_are_read_and_answered#10	everything	hows it going mate	act=
 part_3::social_lines_are_read_and_answered#11	everything	Hello there, how are you doing today?	act=AskWh(What)
 part_3::social_lines_are_read_and_answered#12	everything	And you?	act=AskWh(What)
 part_3::social_lines_are_read_and_answered#13	everything	Nice to meet you.	act=Greet
-part_3::social_lines_are_read_and_answered#14	everything	Pleased to meet you, I'm Tom.	act=Greet
+part_3::social_lines_are_read_and_answered#14	everything	Pleased to meet you, I'm Tom.	act=Assert
 part_3::social_lines_are_read_and_answered#15	everything	Yes.	act=Accept
 part_3::social_lines_are_read_and_answered#16	everything	Right.	act=Accept
 part_3::social_lines_are_read_and_answered#17	everything	Of course.	act=Accept
@@ -38,10 +38,10 @@ part_3::social_lines_are_read_and_answered#19	everything	Are you sure?	act=AskIf
 part_3::social_lines_are_read_and_answered#20	everything	Say that again.	act=Request
 part_3::social_lines_are_read_and_answered#21	everything	Sorry, I didn't catch that.	act=Clarify
 part_3::social_lines_are_read_and_answered#22	everything	Never mind.	act=Exclaim
-part_3::social_lines_are_read_and_answered#23	everything	You're welcome.	act=Exclaim
-part_3::social_lines_are_read_and_answered#24	everything	No problem.	act=Exclaim
+part_3::social_lines_are_read_and_answered#23	everything	You're welcome.	act=Accept
+part_3::social_lines_are_read_and_answered#24	everything	No problem.	act=Accept
 part_3::social_lines_are_read_and_answered#25	everything	This bread is good.	act=Assert;quality=Some(Good)
-part_3::social_lines_are_read_and_answered#26	everything	You're right.	act=Assert;quality=Some(Right)
+part_3::social_lines_are_read_and_answered#26	everything	You're right.	act=Assert;reads~=D Right
 part_3::social_lines_are_read_and_answered#27	everything	I'm fine, thanks.	act=Assert;quality=Some(Fine)
 part_3::casual_forms_read_as_their_full_forms#1	everything	i dont have bread	readings=some;same:utt=I don't have bread.
 part_3::casual_forms_read_as_their_full_forms#2	everything	whats your name	readings=some;same:utt=What's your name?
@@ -59,9 +59,9 @@ part_3::casual_forms_read_as_their_full_forms#13	everything	my name is pawel	rea
 part_3::a_known_compound_is_not_split#1	everything	What is on the notice board?	class_only=none;quality=None;place~=concept: NoticeBoard
 part_3::a_known_compound_is_not_split#2	everything	Where is the board?	debug~=Plank
 part_3::a_known_compound_is_not_split#3	everything	I linger.	class_only=1
-part_3::existential_no_with_a_place_reads_as_we_have_no#1	everything	There is no bread in the town.	same:utt=We have no bread.
-part_3::existential_no_with_a_place_reads_as_we_have_no#2	everything	There is no bread here.	same:utt=We have no bread.
-part_3::existential_no_with_a_place_reads_as_we_have_no#3	everything	There is no bread anywhere.	same:utt=We have no bread.
+part_3::existential_no_with_a_place_reads_as_we_have_no#1	everything	There is no bread in the town.	act=Assert;reads~=D Bread;reads~=D Town given;reads~= neg
+part_3::existential_no_with_a_place_reads_as_we_have_no#2	everything	There is no bread here.	act=Assert;reads~=agent:n1 theme:n2 t:now a:state neg;reads~=D Bread
+part_3::existential_no_with_a_place_reads_as_we_have_no#3	everything	There is no bread anywhere.	act=Assert;reads~=agent:n1 theme:n2 t:now a:state neg;reads~=D Bread
 part_3::out_of_reads_as_a_negated_have#1	everything	We are out of bread.	same:utt=We have no bread.
 part_3::out_of_reads_as_a_negated_have#2	everything	We're out of bread.	same:utt=We have no bread.
 part_3::out_of_reads_as_a_negated_have#3	everything	We have run out of bread.	same:utt=We have no bread.

@@ -12,6 +12,13 @@ fn says_again(act: Act, c: &Content) -> bool {
     act == Act::Request && c.pred == Concept::Tell && c.agent == Arg::Addressee && c.patient == Arg::Speaker && c.thing == Arg::Third(2)
 }
 
+/// "Why?": the question is about what was said last, whose own "it" was settled when it was said ([`super::moves::why_said`]).
+fn asks_grounds(c: &Content) -> bool {
+    c.frame.as_ref().and_then(|f| f.message.as_ref()).is_some_and(|m| {
+        matches!(m.nodes.first(), Some(crate::mcl::Node::Ev { concept, .. }) if crate::mcl::legend::name_of(*concept) == "Refuse") && m.act == crate::mcl::Act::AskWh
+    })
+}
+
 /// Whether the line is a verdict on "it" or "that" ("That is great.", "It is not your fault."): it remarks on what was just
 /// said or done, so there is nothing to ask "Which one?" about.
 fn a_verdict(act: Act, c: &Content) -> bool {
@@ -46,7 +53,7 @@ pub fn repair(a: &Analysis, offers: &[OpenOffer]) -> Option<Repair> {
     }
     if let Some(c) = c {
         // The empty "it" of an exclamation ("Never mind.", "No harm done.") refers to nothing: it is no referent to ask about.
-        if names_arg(c, |x| matches!(x, Arg::Third(2))) && !read::expletive_it(best.utt.act, c) && best.utt.act != Act::Exclaim && !says_again(best.utt.act, c) && !a_verdict(best.utt.act, c) {
+        if names_arg(c, |x| matches!(x, Arg::Third(2))) && !read::expletive_it(best.utt.act, c) && best.utt.act != Act::Exclaim && !says_again(best.utt.act, c) && !a_verdict(best.utt.act, c) && !asks_grounds(c) {
             return Some(Repair::UnresolvedReferent);
         }
     }

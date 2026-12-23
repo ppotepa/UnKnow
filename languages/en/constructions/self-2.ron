@@ -336,9 +336,16 @@ GrammarFile(
         Construction(name: "mem-people-in", seq: "\"how\" \"many\" \"people\" V(base):L \"in\" MemPlace:p END", means: "none", level: A2,
             meaning: (head: "AskWh @L:verb:base t=now a=state", fixed: [(role: "agent", value: "asked")], bind: [(role: "place", from: "p", read: "Ref(Place)")], direction: Input),
             examples: ["How many people live in the village?", "How many people work in the mill?", "How many people live in the city?"]),
+        // Who live here is asked of the town, wherever it is said.
+        Construction(name: "mem-people-live-here", first: true, seq: "\"how\" \"many\" \"people\" \"live\" OfPlace END", means: "none", level: A2,
+            meaning: (head: "AskWh graph n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Town given", ignore: ["OfPlace"], direction: Input),
+            examples: ["How many people live here?", "How many people live around here?", "How many people live in this town?"]),
+        Construction(name: "mem-people-are-there", first: true, seq: "\"how\" \"many\" \"people\" \"are\" \"there\" OfPlace END", means: "none", level: A2,
+            meaning: (head: "AskWh graph n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Town given", ignore: ["OfPlace"], direction: Input),
+            examples: ["How many people are there in this town?", "How many people are there around here?", "How many people are there in this village?"]),
         Construction(name: "mem-people-here", seq: "\"how\" \"many\" \"people\" V(base):L \"here\" END", means: "none", level: A2,
             meaning: (head: "AskWh @L:verb:base t=now a=state", fixed: [(role: "agent", value: "asked"), (role: "place", value: "unknown")], direction: Input),
-            examples: ["How many people live here?", "How many people work here?", "How many people sleep here?"]),
+            examples: ["How many people work here?", "How many people sleep here?", "How many people eat here?"]),
         Rule(name: "MemAbout", alts: ["PersonName", "\"the\" N"]),
         Construction(name: "mem-say-about", seq: "\"what\" \"do\" MemFolk \"say\" \"about\" MemAbout:o END", means: "none", level: A2,
             meaning: (head: "AskWh graph n0 Ev Say agent:n1 recipient:n2 topic:n3 t:now | n1 En D Person q:Plural | n2 ?o | n3 En asked", ignore: ["MemFolk"], direction: Input),
@@ -451,10 +458,11 @@ GrammarFile(
             // Input: a wording only heard; the answer is said by other rows.
             meaning: (head: "Assert Be t=now a=state", direction: Input, ignore: ["MemWhereNew"], fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc New")]),
             examples: ["new in town", "New here.", "New to this town."]),
-        Construction(name: "mem-one-who", first: true, seq: "\"i\" \"am\" \"the\" \"one\" \"who\" V(past):L END", means: "none", level: A2,
-            // Input: a wording only heard; the answer is said by other rows.
-            meaning: (head: "Assert @L:verb:base t=past", direction: Input, fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")]),
-            examples: ["I am the one who called.", "I am the one who knocked.", "I am the one who asked."]),
+        Rule(name: "MemCaller", alts: ["\"called\"", "\"knocked\"", "\"came\"", "\"came\" \"by\""]),
+        Construction(name: "mem-one-who", first: true, seq: "\"i\" \"am\" \"the\" \"one\" \"who\" MemCaller END", means: "none", level: A2,
+            // Input: a wording only heard; to call at a door is to come.
+            meaning: (head: "Assert Come t=past", direction: Input, ignore: ["MemCaller"], fixed: [(role: "agent", value: "speaker"), (role: "goal", value: "unknown")]),
+            examples: ["I am the one who called.", "I am the one who knocked.", "I am the one who came by."]),
         Rule(name: "MemPreamble", alts: ["\"allow\" \"me\" \"to\" \"introduce\" \"myself\"", "\"let\" \"me\" \"introduce\" \"myself\"", "\"i\" \"should\" \"introduce\" \"myself\"", "\"i\" \"ought\" \"to\" \"introduce\" \"myself\"", "\"may\" \"i\" \"introduce\" \"myself\""]),
         Construction(name: "mem-preamble", first: true, seq: "MemPreamble END", means: "none", level: A2, formula: "a set way of opening an introduction",
             // Input: the words before a name, which the next sentence tells.

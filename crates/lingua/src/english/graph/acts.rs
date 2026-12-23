@@ -174,7 +174,8 @@ pub(super) fn offered(act: mcl::Act, m: &Message) -> mcl::Act {
 }
 
 /// "I won't bring bread.", "I can't pay that.": a deed of the speaker's own that they will not or cannot do is refused, and
-/// what is refused is the deed itself. An ability with no one to serve ("I can't swim.") is only told.
+/// what is refused is the deed itself. An ability with no one to serve ("I can't swim.") is only told, and so is what one
+/// was not able to do ("I couldn't build.").
 pub(super) fn refused(m: &Message) -> Option<Message> {
     let mut out = m.clone();
     let Some(Node::Ev { concept, roles, attrs }) = out.nodes.first_mut() else { return None };
@@ -182,7 +183,8 @@ pub(super) fn refused(m: &Message) -> Option<Message> {
         | "Labour" | "Do" | "Take" | "Aid" | "Tell" | "Accept");
     let will = attrs.modality == mcl::Modality::None && attrs.tense.is_some_and(|t| t.0 == mcl::Tense::Future);
     let own = roles.iter().any(|(r, id)| *r == mcl::Role::Agent && m.nodes.get(usize::from(id.0)) == Some(&Node::En(mcl::Ent::Speaker)));
-    if m.act != mcl::Act::Assert || !deed || !own || !attrs.negative || attrs.aspect.is_some() || !(will || attrs.modality == mcl::Modality::Can) {
+    let past = attrs.tense.is_some_and(|t| t.0 == mcl::Tense::Past);
+    if m.act != mcl::Act::Assert || !deed || !own || past || !attrs.negative || attrs.aspect.is_some() || !(will || attrs.modality == mcl::Modality::Can) {
         return None;
     }
     (attrs.negative, attrs.modality) = (false, mcl::Modality::None);

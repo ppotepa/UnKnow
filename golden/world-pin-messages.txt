@@ -343,12 +343,12 @@ deed Hunt Kind(3) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None |
 deed Hunt Kind(3) Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
 deed Hunt Kind(3) Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
 deed Hunt Kind(3) Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En D Keeper | n3 En L4 | n4 Nu 6
-deed Hunt Unknown None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
-deed Hunt Unknown Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
-deed Hunt Unknown Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
-deed Hunt Unknown Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
-deed Hunt Unknown Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
-deed Hunt Unknown Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 patient:n2 place:n3 time:n4 | n1 En P2 | n2 En unknown | n3 En L4 | n4 Nu 6
+deed Hunt Unknown None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 place:n2 time:n3 | n1 En P2 | n2 En L4 | n3 Nu 6
+deed Hunt Unknown Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 place:n2 time:n3 | n1 En P2 | n2 En L4 | n3 Nu 6
+deed Hunt Unknown Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 place:n2 time:n3 | n1 En P2 | n2 En L4 | n3 Nu 6
+deed Hunt Unknown Fields | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 place:n2 time:n3 | n1 En P2 | n2 En L4 | n3 Nu 6
+deed Hunt Unknown Help | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 place:n2 time:n3 | n1 En P2 | n2 En L4 | n3 Nu 6
+deed Hunt Unknown Work | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 place:n2 time:n3 | n1 En P2 | n2 En L4 | n3 Nu 6
 deed BreakPromise Person(PersonId(3)) None | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
 deed BreakPromise Person(PersonId(3)) Item(8) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6 | n5 Nx 0+0
 deed BreakPromise Person(PersonId(3)) Coins(5) | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BreakPromise agent:n1 recipient:n2 place:n3 time:n4 topic:n5 | n1 En P2 | n2 En P3 | n3 En L4 | n4 Nu 6 | n5 Nx 0+0

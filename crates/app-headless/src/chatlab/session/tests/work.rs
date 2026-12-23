@@ -55,12 +55,12 @@ fn work_is_asked_for_in_every_form_and_gets_the_answer_of_the_plain_question() {
 }
 
 #[test]
-fn a_bare_count_after_a_price_is_priced_and_alone_it_is_asked_about() {
+fn a_bare_count_after_a_price_buys_that_many_and_alone_it_is_asked_about() {
     let mut s = keeper();
     s.apply("How much is a candle?");
     let two = said(&s.apply("Two, please."));
-    assert_eq!(two, ["Two candles cost 20 coins."], "{two:?}");
-    assert_eq!(said(&keeper().apply("Two, please.")), ["Sorry, what do you mean?"]);
+    assert_eq!(two, ["Here you are."], "{two:?}");
+    assert_eq!(said(&keeper().apply("Two, please.")), ["Which item do you mean?"]);
 }
 
 #[test]

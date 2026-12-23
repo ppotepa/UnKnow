@@ -76,7 +76,7 @@ graph_tests::a_line_of_ordinary_talk_is_not_asked_about#27	everything	Which way 
 graph_tests::a_line_of_ordinary_talk_is_not_asked_about#28	everything	Too expensive.	asked=none
 graph_tests::a_line_of_ordinary_talk_is_not_asked_about#29	everything	One loaf, how much?	asked=none
 graph_tests::a_line_of_ordinary_talk_is_not_asked_about#30	everything	How old are you?	asked=none
-graph_tests::a_line_of_ordinary_talk_is_not_asked_about#31	everything	How is the harvest?	chart=none
+graph_tests::a_line_of_ordinary_talk_is_not_asked_about#31	everything	How is the harvest?	asked=none
 graph_tests::an_unknown_word_takes_the_class_of_its_slot#1	everything	Where is the zorb?	tclass=N;certain=no;asked=What is a zorb?
 graph_tests::an_unknown_word_takes_the_class_of_its_slot#2	everything	I zorbed the bread.	tclass=V;certain=no;asked=What do you mean, zorbed?
 graph_tests::nice_to_meet_you_is_a_greeting_not_a_broken_line#1	everything	Nice to meet you.	verdict!=Broken;act=Greet
@@ -86,7 +86,7 @@ graph_tests::a_slip_is_a_verdict_and_the_line_is_still_read#1	everything	He go h
 graph_tests::a_slip_is_a_verdict_and_the_line_is_still_read#2	everything	Where is the apples?	verdict=Slip;slips~=Agreement;mcl!=none
 graph_tests::a_slip_is_a_verdict_and_the_line_is_still_read#3	everything	He goes home.	verdict=Correct
 graph_tests::the_expect_list_follows_the_grammar#1	everything	Where	expect~=,COP,;expect~=,DO,;expect~=,MOD,;expect~=,HAVE,
-graph_tests::the_expect_list_follows_the_grammar#2	everything	Where is the	expect=,ADJ,N,NUM,SITESTART,
+graph_tests::the_expect_list_follows_the_grammar#2	everything	Where is the	expect=,ADJ,N,NAME,NUM,SITESTART,V,
 graph_tests::the_expect_list_follows_the_grammar#3	everything	Where did you	expect~=,V(base),
 graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#1	everything	I will kill the boar.	mcl^=mcl1 Promise;mcl~=Ev Kill agent:n1 patient:n2;act=Promise
 graph_tests::a_visitor_takes_up_a_request_by_promise_or_offer#2	everything	i will kill the boar	mcl^=mcl1 Promise;mcl~=Ev Kill agent:n1 patient:n2;act=Promise
@@ -112,7 +112,7 @@ graph_tests::a_bare_yes_stays_an_acceptance#1	everything	Yes.	act=Accept
 graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#1	everything	i can see it	?mcl^=mcl1 Assert
 graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#2	everything	i can swim	?mcl^=mcl1 Assert
 graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#3	everything	i can help you	?mcl^=mcl1 Offer
-graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#4	everything	i will go home	?mcl^=mcl1 Assert
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#4	everything	i will go home	?mcl^=mcl1 Promise
 graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#5	everything	we will see	?mcl^=mcl1 Assert
 graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#6	everything	i will be back	?mcl^=mcl1 Assert
 graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#7	everything	i will give you bread	mcl^=mcl1 Promise

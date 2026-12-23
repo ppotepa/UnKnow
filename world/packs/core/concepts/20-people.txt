@@ -376,6 +376,7 @@ child
 hero
   is: other_role
   has: strength:strong 60
+  does: fight 80
 
 orphan
   is: other_role

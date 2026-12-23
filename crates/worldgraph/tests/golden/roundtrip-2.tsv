@@ -1,3 +1,7 @@
+counter	a big wooden thing that is used for trading and found at the shop	counter	1
+bench	a big wooden thing that is used for sitting and resting and is found at the square	bench	1
+hearth	the stone place in a house where the fire burns	hearth	1
+crate	a rough wooden thing that is used for storing and carrying	crate	1
 door	a wooden thing with hinges that is used for entering	door	1
 roof	a costly huge thing that is used for shelter and building houses and is made of straw	roof	1
 cart	a costly wooden thing with wheels that is used for carrying and found at the farmstead	cart	1
@@ -23,7 +27,7 @@ crown	a precious golden thing that is worn on the head and belongs to the king	c
 sceptre	a precious golden thing that belongs to the king	sceptre	1
 treasure	a heap of gold and jewels, often hidden or buried	treasure	1
 letter	a writing that is used for sending and telling and is made of paper	letter	1
-notice	a writing that is found at the notice board and made of paper	notice	1
+notice	a writing that is found at the notice board and used for telling	notice	1
 map	a drawing that shows roads, rivers and towns	map	1
 book	a costly writing that is used for learning craft skills and made of paper	book	1
 scroll	a rolled up sheet of old writing	scroll	1
@@ -299,3 +303,8 @@ sacred_grove	a holy place with trees	sacred_grove	1
 barrow	an ancient place that is used for burying	barrow	1
 sunken_city	an ancient place that lies under water	sunken_city	1
 otherworld	a dark magical place	otherworld	1
+menu	a writing that is found at the tavern and made of paper	menu	1
+valley	a place that lies near the hills	valley	1
+dump	a place outside the town where rubbish is thrown away	dump	1
+breakfast	the first meal of the day	breakfast	1
+world	everything there is, all the land and all who live in it	world	1

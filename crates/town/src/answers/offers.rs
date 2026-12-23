@@ -157,12 +157,21 @@ fn lines(q: &Query, op: &Opportunity, need: bool) -> Vec<Say> {
             out.push(Say::new(Act::Assert, Concept::Take).agent(who).thing(job.clone()).verb_group(Some(Tense::Past), None, Modality::None));
         }
     }
-    if op.status == OpportunityStatus::Open && op.issuer != q.asker && op.issuer != q.me {
-        if let Some(issuer) = person(q, op.issuer) {
-            out.push(Say::new(Act::Assert, Concept::Ask).agent(Np::Addressee).patient(issuer).verb_group(None, None, Modality::Should));
-        }
+    if op.status == OpportunityStatus::Open {
+        out.extend(whom_to_ask(q, op));
     }
     out
+}
+
+/// "You should ask Kana.": the one who gives the work, when that is neither of the two who talk.
+fn whom_to_ask(q: &Query, op: &Opportunity) -> Option<Say> {
+    let issuer = (op.issuer != q.asker && op.issuer != q.me).then(|| person(q, op.issuer)).flatten()?;
+    Some(Say::new(Act::Assert, Concept::Ask).agent(Np::Addressee).patient(issuer).verb_group(None, None, Modality::Should))
+}
+
+/// The same as an answer, for what only the issuer can say.
+pub(crate) fn issuer_line(q: &Query, op: &Opportunity, reg: lingua::marks::Register) -> Option<SpeechPlan> {
+    Some(whom_to_ask(q, op)?.certainty(Certainty::Sure).register(reg).plan())
 }
 
 /// The facts of the offers the one asked may tell, as messages bound to the world's ids.
@@ -210,31 +219,57 @@ pub(crate) enum WorkAsk {
     Pay,
     /// "Who do I work for?"
     Whom,
-    /// "How do I get this job?"
+    /// "How do I get this job?", "Who should I ask?"
     How,
+    /// "Who needs it?"
+    Needs,
 }
 
 /// What a message asks of the job told, when it asks of one; read from the typed event and its roles, never from words.
 pub(crate) fn work_ask(m: &Message) -> Option<WorkAsk> {
-    let Some(Node::Ev { concept, .. }) = m.nodes.first() else { return None };
+    let Some(Node::Ev { concept, attrs, .. }) = m.nodes.first() else { return None };
     let asked = |r: Role| matches!(select::role(m, NodeId(0), r), Some(Node::En(Ent::Asked)));
     let job = |r: Role| matches!(select::role(m, NodeId(0), r), Some(Node::En(Ent::Desc { concept, .. }))
         if matches!(lingua::concepts::from_mcl(*concept), Some(Concept::Job | Concept::Work)));
     // "it" of the offer told: nothing else it could be, or the help that was asked for
     let open = matches!(select::role(m, NodeId(0), Role::Theme), Some(Node::En(Ent::Unknown)))
         || matches!(select::role(m, NodeId(0), Role::Theme), Some(Node::En(Ent::Desc { concept, .. })) if lingua::concepts::from_mcl(*concept) == Some(Concept::Help));
+    let speaker = matches!(select::role(m, NodeId(0), Role::Agent), Some(Node::En(Ent::Speaker)));
+    let should = attrs.modality == Modality::Should;
     match lingua::concepts::from_mcl(*concept) {
         Some(Concept::Pay) => Some(WorkAsk::Pay),
         Some(Concept::Start) if asked(Role::Place) => Some(WorkAsk::Where),
         // "Where is it?", "Where is the job?" after the offer
         Some(Concept::Be) if asked(Role::Place) && (job(Role::Theme) || open) => Some(WorkAsk::Where),
         Some(Concept::Start) if asked(Role::Time) => Some(WorkAsk::When),
-        Some(Concept::Do | Concept::Bring) if asked(Role::Theme) => Some(WorkAsk::What),
+        // "What do you do?" asks the one asked for their own work
+        Some(Concept::Do | Concept::Bring) if asked(Role::Theme) && !matches!(select::role(m, NodeId(0), Role::Agent), Some(Node::En(Ent::Addressee))) => Some(WorkAsk::What),
         Some(Concept::WorkV) if [Role::Beneficiary, Role::Recipient, Role::Goal, Role::Source].into_iter().any(asked) => Some(WorkAsk::Whom),
+        // whom the asker is to ask is the way to the job
+        Some(Concept::Ask) if asked(Role::Recipient) && speaker && should => Some(WorkAsk::How),
+        Some(Concept::Need) if asked(Role::Agent) => Some(WorkAsk::Needs),
         // Getting has no concept of its own in the town's table: the event is the reader's `Get`, with the job for its theme.
         None if lingua::mcl::legend::concept("Get") == Some(*concept) && job(Role::Theme) => Some(WorkAsk::How),
         _ => None,
     }
+}
+
+/// What a message asks of this offer: a question of who needs a thing is one of it only when the thing is what the offer
+/// wants, the help of an offer that wants no thing, or an "it" nothing else took.
+pub(crate) fn asked_of(m: &Message, op: &Opportunity) -> Option<WorkAsk> {
+    let what = work_ask(m)?;
+    if what != WorkAsk::Needs {
+        return Some(what);
+    }
+    let same = match select::role(m, NodeId(0), Role::Theme)? {
+        Node::En(Ent::Unknown) => true,
+        Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) => {
+            let kind = lingua::concepts::from_mcl(*concept);
+            op.wants.first().map_or(kind == Some(Concept::Help), |&(item, _)| kind.is_some() && kind == lingua::concepts::from_mcl(crate::concepts::mcl_of_item(item)))
+        }
+        _ => false,
+    };
+    same.then_some(what)
 }
 
 /// Who the work is for, as the offer holds it: where the one who needs the help is, else that they need it.
@@ -256,6 +291,7 @@ pub(crate) fn held_line(q: &Query, op: &Opportunity, what: WorkAsk, reg: lingua:
             let p = op.place?;
             Say::new(Act::Assert, Concept::Be).agent(job).place(Np::site(q.g.sim.world().place(p).name.clone(), p.0))
         }
+        WorkAsk::Needs => need_line(q, op)?,
         WorkAsk::Pay if op.reward > 0 => Say::new(Act::Assert, Concept::Pay).agent(job).coins(op.reward),
         _ => return None,
     };

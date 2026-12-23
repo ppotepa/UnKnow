@@ -31,15 +31,16 @@ fn rung_two_names_who_would_know_and_off_says_i_dont_know() {
 }
 
 #[test]
-fn rung_three_asks_back_once_and_rung_four_says_i_dont_know() {
-    let on = said(ON, "host", &["Who sells books?", "Who sells books?"]);
-    assert_eq!(on, ["Do you want the book?", "I don't know."]);
+fn a_seller_nobody_here_knows_is_said_not_to_be_known() {
+    // the ladder's question back is tested where it is made (`answers/fallback.rs`)
+    let on = said(ON, "host", &["Who sells books?", "Yes."]);
+    assert_eq!(on, ["I don't know who sells books.", "I see."]);
     assert_eq!(said(OFF, "host", &["Who sells books?"]), ["I don't know."]);
 }
 
 #[test]
-fn repair_names_the_unknown_word_and_the_reference() {
-    assert_eq!(said(ON, "keeper", &["Do you have a pen?"]), ["What is a pen?"]);
+fn repair_denies_a_thing_of_the_world_and_names_the_reference() {
+    assert_eq!(said(ON, "keeper", &["Do you have a pen?"]), ["I don't have pens."]);
     assert_eq!(said(ON, "host", &["Can I buy it?"]), ["Which one?"]);
     assert_eq!(said(OFF, "host", &["Can I buy it?"]), ["Which one do you mean?"]);
     assert!(said(OFF, "keeper", &["Do you have a pen?"])[0] != "What is a pen?");
@@ -63,7 +64,7 @@ fn line_1_where_is_the_smith_gives_the_place_or_says_the_town_has_none() {
 
 #[test]
 fn line_2_a_ware_the_town_does_not_keep_is_not_held() {
-    assert_eq!(said(OFF, "keeper", &["Do you sell cheese?"]), ["What is a cheese?"]);
+    assert_eq!(said(OFF, "keeper", &["Do you sell cheese?"]), ["I don't have cheese."]);
     assert_eq!(said(ON, "keeper", &["Do you sell cheese?"]), ["I don't have cheese."]);
 }
 
@@ -74,14 +75,13 @@ fn line_3_a_place_called_by_its_kind_is_placed_from_the_asker() {
 }
 
 #[test]
-fn line_4_really_stands_by_a_statement_and_what_do_you_mean_rewords_a_doubt() {
+fn line_4_really_stands_by_a_statement_and_what_do_you_mean_rewords_it() {
     let lines = ["Where is the inn?", "Really?", "How many people live here?", "Really?", "What do you mean?"];
     let on = said(ON, "host", &lines);
     assert!(on[1].contains("Yes") || on[1].contains("sure"), "{on:?}");
     assert!(on[1].contains("Yes") || !on[1].contains("not sure"), "{on:?}");
-    assert!(on[3].contains("not sure"), "{on:?}");
-    // the doubt put another way: "I am not sure." is "I don't know."
-    assert_eq!(on[4], "I don't know.", "{on:?}");
+    // the people of the town are counted, so nobody doubts the number
+    assert!(on[2].contains("30 people") && on[3].contains("Yes") && on[4].starts_with("Yes") && on[4] != on[3], "{on:?}");
     // with no line of its own to go back to, the resident asks what is meant
     assert_eq!(said(OFF, "host", &["Really?"]), ["I don't know."]);
     assert_eq!(said(ON, "host", &["Really?"]), ["Sorry, what do you mean?"]);
@@ -104,16 +104,6 @@ fn an_unmet_person_keeps_the_given_name_without_revealing_a_trade() {
     assert_eq!(said(ON, "smith", &["Who is Bedre Harlley?"]), ["I don't know Bedre Harlley."]);
     let known = said(ON, "smith", &["Who is Bedre Brantham?"]);
     assert!(known[0].contains("Bedre Brantham") && known[0].contains("builder"), "{known:?}");
-}
-
-#[test]
-fn yes_and_no_answer_the_question_back() {
-    let on = said(ON, "host", &["Who sells books?", "Yes."]);
-    assert_eq!(on, ["Do you want the book?", "I don't have books."]);
-    let closed = said(ON, "host", &["Who sells books?", "No."]);
-    assert!(!closed[1].contains("want") && !closed[1].starts_with("I don't"), "{closed:?}");
-    let off = said(OFF, "host", &["Who sells books?", "Yes."]);
-    assert_eq!(off[1], "I see.");
 }
 
 #[test]

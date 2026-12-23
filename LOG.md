@@ -2,6 +2,13 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-23 - Lingua: the test round after the four readers
+
+Decision 388. New rows: "I believe you.", "Couldn't you lower the price?", "I am the one who called.", "It might rain.", how many people live here (the town, not the shop one stands in). Repaired: "I couldn't come." is past and no refusal; a bare "Why?" after "Which one?"; the questions about a job just told; clerks were named as owners of the shop. The world pack's hero fights.
+Recorded again after reading what moved: the pins of `overmind`, `genesis`, `world`, `app-game`, the profile, the picture digests, the word graph tables and `docs/bench`; most moved with the world change of 2026-12-21 (wood and herbs as wares).
+Measured: on an export of this commit `town` answers and replies 419 passed, 0 failed; `lingua` 1349, `lingua-compiler` 138, `lingua-cli` 99 passed. Earlier the same day, before the last repairs: `town` 1749 passed, `app-game` 695 passed, 0 failed. `lingua-bench` 302 of 302 cases.
+Not checked: `gate.ps1 -Full`, the talks on this build, reading time. Red: a bare "Really?" said first is answered "I don't know."; the hash pins of `app-headless` (affect, weights, probe, an old save) still hold the world before 2026-12-21; `audio` 4, `art` 2, `studio` 1, all older.
+
 ## 2026-12-23 - One signature for a person: figure, flat and solid portrait
 
 Decision 387. The record of a person gives a signature (25 cuts, 9 hats, 9 beards, 7 garments, working clothes by trade, neckwear, weave, trim by the household's worth, family, five sliders of the face, marks of health, hunger, tiredness, cold, weather and work), and the street figure and both portraits are drawn from it. Hair greys in the words and in the pictures alike. The card's picture shows the breast, where the clothes are. "warden" is a guard in the world's legend: a tabard and a helmet.
