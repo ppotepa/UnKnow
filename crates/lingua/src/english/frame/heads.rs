@@ -11,10 +11,19 @@ pub(super) fn count_of(n: u32) -> Result<u16, CountOverflow> {
     u16::try_from(n).map_err(|_| CountOverflow)
 }
 
+/// The words that measure out a ware, and are not the ware.
+const MEASURES: [&str; 14] = ["loaf", "loaves", "sack", "sacks", "bag", "bags", "piece", "pieces", "slice", "slices", "cup", "bowl", "jug", "pound"];
+
 /// A noun group with the qualities said of it: "new neighbour", "good old baker".
 fn described(words: &[String]) -> Option<(crate::mcl::Concept, bool, Vec<crate::mcl::Concept>)> {
     let mut qualities = Vec::new();
     let mut rest = words;
+    // "a loaf of bread", "two sacks of flour": the measure is no thing of its own
+    if let [measure, of, thing, ..] = words {
+        if lower(of) == "of" && lower(thing) != "the" && MEASURES.contains(&lower(measure).as_str()) {
+            rest = &words[2..];
+        }
+    }
     loop {
         if let Some((c, plural)) = noun_concept(rest) {
             return Some((c, plural, qualities));
@@ -155,8 +164,10 @@ pub(super) fn comps_of(rest: &[String], at: usize, be: bool) -> Option<Vec<Comps
         if matches!(t, "this" | "that") && lw.get(k + 1).is_none_or(|n| PREPS.contains(&n.as_str()) || DAY_WORDS.contains(&n.as_str())) {
             return Some(k + 1);
         }
+        let measure = |i: usize| lw.get(i).is_some_and(|w| MEASURES.contains(&w.as_str())) && lw.get(i + 1).is_some_and(|w| w == "of");
         if DETS.contains(&t) || POSS.contains(&t) || numeric {
-            let mut j = k + 1;
+            // "a loaf of bread": the measure and its ware are one group
+            let mut j = if measure(k + 1) { k + 3 } else { k + 1 };
             while j < lw.len() && !PREPS.contains(&lw[j].as_str()) && !DETS.contains(&lw[j].as_str()) && !PRONOUNS.contains(&lw[j].as_str()) && !DAY_WORDS.contains(&lw[j].as_str()) {
                 j += 1;
             }

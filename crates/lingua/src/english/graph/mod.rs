@@ -8,7 +8,6 @@ use std::sync::OnceLock;
 use grammar::{Grammar, Lex, Outcome, Parse, Token};
 
 use super::{Analysis, LanguageContext, Reading};
-use crate::mcl::Message;
 use crate::plan::{Standing, TurnReadings};
 use classes::{classify, has, Word};
 use verdict::{Kind, Slot, Trouble, Verdict};
@@ -29,6 +28,7 @@ mod noted;
 mod search;
 mod shape;
 mod ties;
+mod wish;
 pub mod why;
 pub(in crate::english) mod bind;
 pub use bind::{native, set_native};
@@ -39,6 +39,7 @@ pub(super) use shape::read_first;
 pub(super) use complete::near;
 pub use search::{Alt, Note, Tie, Touch};
 pub(super) use search::Watching;
+#[cfg(test)]
 pub(super) use ties::tie_of;
 #[cfg(test)]
 pub(super) use search::with_budget;

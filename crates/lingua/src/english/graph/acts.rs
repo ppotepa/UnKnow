@@ -16,7 +16,7 @@ pub(super) fn without_modal(m: &Message) -> Message {
 /// The clause with an unknown for each role its verb needs and the line leaves to the listener: from whom a thing is borrowed,
 /// whom one lies to, where one arrives. What is done, given, said or asked is no such role: without it the line is cut short.
 pub(super) fn completed(open: Message, asks: bool) -> Message {
-    let mut m = to_the_person(open, asks);
+    let mut m = the_thing_given(to_the_person(open, asks));
     for _ in 0..3 {
         let whole = Message { act: mcl::Act::AskIf, ..m.clone() }.validate();
         let Err(mcl::Invalid::NeedsRole(_, word)) = whole else { break };
@@ -49,6 +49,23 @@ pub(super) fn completed(open: Message, asks: bool) -> Message {
     m
 }
 
+/// "I will bring bread tomorrow.": of a verb that takes one and a thing, a lone thing is what is given and nobody it is for.
+fn the_thing_given(mut m: Message) -> Message {
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return m };
+    if roles.iter().any(|(r, _)| *r == mcl::Role::Theme) {
+        return m;
+    }
+    let ware = |id: &mcl::NodeId| match m.nodes.get(usize::from(id.0)) {
+        Some(Node::En(mcl::Ent::Desc { concept, .. })) => mcl::legend::get(*concept).is_some_and(|e| matches!(e.class, mcl::legend::Class::Thing | mcl::legend::Class::Material)),
+        _ => false,
+    };
+    let at = roles.iter().position(|(r, id)| matches!(r, mcl::Role::Recipient | mcl::Role::Goal) && ware(id));
+    if let (Some(i), Some(Node::Ev { roles, .. })) = (at, m.nodes.first_mut()) {
+        roles[i].0 = mcl::Role::Theme;
+    }
+    m
+}
+
 /// "What did Kas give you?", "Who told you?": with the thing asked or left open, a person after a verb of giving or telling is
 /// the one who got it.
 fn to_the_person(mut m: Message, asks: bool) -> Message {
@@ -63,6 +80,25 @@ fn to_the_person(mut m: Message, asks: bool) -> Message {
         }
     }
     m
+}
+
+/// "How much will you give me for a hide?": what is given for is the thing, and the sum is what is asked; a thing the line
+/// leaves out is the one spoken of.
+pub(super) fn sum_of(m: &Message) -> Option<Message> {
+    let mut out = m.clone();
+    let id = mcl::NodeId(u8::try_from(m.nodes.len()).ok()?);
+    let Some(Node::Ev { concept, roles, .. }) = out.nodes.first_mut() else { return None };
+    let trade = matches!(mcl::legend::name_of(*concept), "Give" | "Sell" | "Buy");
+    if trade && !roles.iter().any(|(r, _)| *r == mcl::Role::Theme) {
+        match roles.iter_mut().find(|(r, _)| *r == mcl::Role::Purpose) {
+            Some(role) => role.0 = mcl::Role::Theme,
+            None => {
+                roles.push((mcl::Role::Theme, id));
+                out.nodes.push(Node::En(mcl::Ent::Unknown));
+            }
+        }
+    }
+    Some(out)
 }
 
 /// The roles of a question word for a verb, the likeliest first: "where" of a verb that needs a goal asks for the goal.

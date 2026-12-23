@@ -323,21 +323,29 @@ pub(super) fn of_with_alternatives(
 
     let subject_words: Vec<String> = s.map(|n| leaves_of(tree, n).into_iter().map(|(t, _)| word_text(words, t)).collect()).unwrap_or_default();
     let before: Vec<String> = if kind == "order" { vec!["you".to_string()] } else { subject_words.clone() };
-    // The words of every other kid of the root, in order; the end of the line and "please" are left out.
+    // The words of every other kid of the root, in order; the end of the line and "please" are left out. What stands before the
+    // subject ("Tomorrow I'll bring the wood.") is said as after the verb.
     let mut after: Vec<String> = Vec::new();
+    let mut fronted: Vec<String> = Vec::new();
+    let of_amount = kind == "amount";
     for &k in &tree.nodes[0].kids {
-        let labelled = tree.nodes[k].label.as_deref().is_some_and(|l| matches!(l, "w" | "x" | "neg" | "S" | "L" | "strand" | "o"));
-        if labelled {
+        let labelled = tree.nodes[k].label.as_deref().is_some_and(|l| matches!(l, "w" | "x" | "neg" | "S" | "L" | "L2" | "strand" | "o"));
+        // the "to" of "want to" is no word of the deed
+        let mark = kind == "wish" && tree.nodes[k].leaf.as_ref().is_some_and(|l| words[l.token].text == "to" && l.lex.is_none());
+        let counted = of_amount && tree.nodes[k].label.as_deref() == Some("o");
+        if mark || labelled && !counted {
             continue;
         }
         for (t, sym) in leaves_of(tree, k) {
             // "just", "still" and "now" say when or how lately, which the tense of the clause says already
             let light = matches!(sym, "ADV" | "TIME") && matches!(words[t].text.as_str(), "just" | "still" | "also" | "already" | "honestly" | "too" | "now");
-            if !matches!(sym, "END" | "PLEASE") && !light {
-                after.push(word_text(words, t));
+            if !matches!(sym, "END" | "PLEASE") && !light && !(of_amount && words[t].text == "how" || sym == "QUANT") {
+                let ahead = kind == "tell" && s.is_some_and(|s| tree.nodes[k].from < tree.nodes[s].from);
+                if ahead { &mut fronted } else { &mut after }.push(word_text(words, t));
             }
         }
     }
+    after.extend(fronted);
 
     let line_asks = text.ends_with('?');
     let question_word: Option<String> = w.and_then(|n| token_of(tree, n)).map(|t| words[t].text.clone());
@@ -346,11 +354,23 @@ pub(super) fn of_with_alternatives(
     let clause = |before: Vec<String>, after: Vec<String>| Clause {
         line: text.to_string(),
         group: group.clone(),
-        question: kind == "ask" || line_asks,
+        question: matches!(kind, "ask" | "amount") || line_asks,
         command: kind == "order",
         before,
         after,
     };
+
+    if kind == "wish" {
+        let of = kid("o").map(|n| leaves_of(tree, n).into_iter().map(|(t, _)| word_text(words, t)).collect()).unwrap_or_default();
+        let deed = kid("L2").and_then(|n| leaf_cls(words, tree, n)).and_then(|c| c.lemma).ok_or(Fail::NoMeaning)?;
+        let w = super::wish::Wish {
+            line: text, verb: lemma, deed, holder: subject_words, of, after,
+            negative: neg.is_some(), modal: (!xw.is_empty()).then_some(xw), asks: line_asks,
+        };
+        let m = super::wish::message(&w, cx).filter(|m| stands(m, cx)).ok_or(Fail::NoMeaning)?;
+        let no_frame = Frame { tense: None, aspect: None, modality: mcl::Modality::None, act: None, message: None };
+        return Ok(Meaning::Reading(reading_of(&m, &no_frame, words), m));
+    }
 
     // A relational noun such as "owner" names an event role. Read it only when the parsed copula clause supplies
     // both the noun's role and its selected prepositional role.
@@ -397,9 +417,11 @@ pub(super) fn of_with_alternatives(
             need.get_or_insert(word);
         }
         // a question with a question word, or with "do" or "have", leaves its topic to the talk; "Can you tell me" is cut short
-        let open = completed(open, kind == "ask" && (question_word.is_some() || subject_is_wh || xc != "MOD"));
+        let open = completed(open, of_amount || kind == "ask" && (question_word.is_some() || subject_is_wh || xc != "MOD"));
         let mut options: Vec<Message> = Vec::new();
-        if kind == "ask" {
+        if of_amount {
+            options.extend(super::acts::sum_of(&open).and_then(|m| frame::with_asked(&m, mcl::Role::Amount)).filter(|m| stands(m, cx)));
+        } else if kind == "ask" {
             if let Some(wh) = question_word.as_deref() {
                 // one role is asked: the likeliest that the verb takes and the line leaves open
                 options.extend(likeliest(&open, asked_roles(strand_word.as_deref(), wh)).into_iter().find_map(|role| {
@@ -438,7 +460,7 @@ pub(super) fn of_with_alternatives(
         }
         // A question with a question word asks for a role: a word the builder took for something else ("How is the
         // harvest?" with "How" as a name) gives no question and is left unread.
-        let wh_question = kind == "ask" && (question_word.is_some() || subject_is_wh);
+        let wh_question = of_amount || kind == "ask" && (question_word.is_some() || subject_is_wh);
         for m in options {
             if stands(&m, cx) && (!wh_question || m.act == mcl::Act::AskWh) {
                 cands.push((m, f.clone()));
