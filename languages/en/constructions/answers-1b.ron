@@ -34,7 +34,7 @@ GrammarFile(
                 ignore: ["lead", "bed", "when"],
             ),
             level: A2,
-            examples: ["I need a bed for the night.", "I want a room tonight.", "I would like a bed for tonight."],
+            examples: ["I want a bed for tonight.", "I want a room tonight.", "I would like a bed for tonight."],
         ),
         Construction(
             name: "ans-bed-there",

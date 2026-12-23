@@ -139,7 +139,7 @@ fn table() -> Vec<Row> {
         social("What do you mean?", Clarify),
         social("Pardon?", Clarify),
         social("I don't understand.", Clarify),
-        social("Say that again", Clarify),
+        row("Say that again", Request, Some(k(C::Say).ag(U))),
         social("Which one?", Clarify),
         social("What?", Clarify),
         social("Oh!", Exclaim),

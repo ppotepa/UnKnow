@@ -59,7 +59,7 @@ GrammarFile(
                 head: "AskIf Happen t=now",
                 direction: Input,
                 ignore: ["TalkWhen"],
-                fixed: [(role: "theme", value: "unknown")],
+                fixed: [(role: "topic", value: "unknown")],
             ),
             first: true,
             level: A2,
@@ -101,12 +101,10 @@ GrammarFile(
             seq: "HAVE:x \"you\" \"ever\"? \"heard\" OfAbout Np:o END",
             means: "none",
             meaning: (
-                head: "AskIf Hear t=past",
+                head: "AskIf graph n0 Ev Hear agent:n1 theme:n2 t:past | n1 En addressee | n2 ?o",
                 direction: Input,
                 // Input: a resident does not ask it
                 ignore: ["x", "OfAbout"],
-                bind: [(role: "theme", from: "o", read: "Ref")],
-                fixed: [(role: "agent", value: "addressee")],
             ),
             first: true,
             level: A2,

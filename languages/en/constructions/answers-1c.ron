@@ -62,7 +62,7 @@ GrammarFile(
                 ignore: ["ask", "q", "tail"],
             ),
             level: A2,
-            examples: ["Do you have bread?", "Do you stock hammers?", "Do you have some apples for sale?"],
+            examples: ["Do you have any salt?", "Do you stock hammers?", "Do you have some apples for sale?"],
         ),
         Construction(
             name: "ans-stock-there",
@@ -174,68 +174,6 @@ GrammarFile(
             level: A2,
             examples: ["Any bread left?", "Any apples left?", "Any wood left?"],
         ),
-        Rule(name: "AnsOnSale", alts: ["\"for\" \"sale\"", "\"to\" \"sell\"", "\"here\""]),
-        Rule(name: "AnsBuyFrom", alts: ["\"here\"", "\"from\" \"you\""]),
-        Rule(name: "AnsGotHave", alts: ["\"have\" \"you\" \"got\"", "\"do\" \"you\" \"have\""]),
-        Construction(
-            name: "ans-wares-have",
-            seq: "\"what\" AnsGotHave:ask AnsOnSale:tail? END",
-            means: "none",
-            first: true,
-            meaning: (
-                // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "AskWh Sell t=now a=hab",
-                direction: Input,
-                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
-                ignore: ["ask", "tail"],
-            ),
-            level: A2,
-            examples: ["What have you got?", "What do you have for sale?", "What have you got here?"],
-        ),
-        Construction(
-            name: "ans-wares-buy",
-            seq: "\"what\" \"can\" \"i\" \"buy\" AnsBuyFrom:tail? END",
-            means: "none",
-            first: true,
-            meaning: (
-                // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "AskWh Sell t=now a=hab",
-                direction: Input,
-                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
-                ignore: ["tail"],
-            ),
-            level: A2,
-            examples: ["What can I buy?", "What can I buy here?", "What can I buy from you?"],
-        ),
-        Construction(
-            name: "ans-wares-selling",
-            seq: "\"what\" \"are\" \"you\" \"selling\" END",
-            means: "none",
-            first: true,
-            formula: "the set question of a stall",
-            meaning: (
-                head: "AskWh Sell t=now a=hab",
-                direction: Both,
-                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
-            ),
-            level: A2,
-            examples: ["What are you selling?"],
-        ),
-        Construction(
-            name: "ans-wares-for-sale",
-            seq: "\"what\" \"is\" \"for\" \"sale\" \"here\"? END",
-            means: "none",
-            first: true,
-            formula: "the set question of what is on sale",
-            meaning: (
-                // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "AskWh Sell t=now a=hab",
-                direction: Input,
-                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
-            ),
-            level: A2,
-            examples: ["What is for sale?", "What is for sale here?"],
-        ),
         Rule(name: "AnsDoDoes", alts: ["\"do\"", "\"does\""]),
         Rule(name: "AnsPriceOf", alts: ["\"what\" \"is\" \"the\" \"price\" \"of\"", "\"what\" \"are\" \"the\" \"price\" \"of\"", "\"what\" \"is\" \"the\" \"prices\" \"of\"", "\"what\" \"are\" \"the\" \"prices\" \"of\"", "\"price\" \"of\"", "\"the\" \"price\" \"of\"", "\"price\" \"for\""]),
         Rule(name: "AnsWorth", alts: ["\"worth\"", "\"going\" \"for\""]),
@@ -257,7 +195,7 @@ GrammarFile(
                 ignore: ["aux"],
             ),
             level: A2,
-            examples: ["What does the bread cost?", "What do apples cost?", "What does a hammer cost?"],
+            examples: ["What does the bread cost?", "What do candles cost?", "What does a hammer cost?"],
         ),
         Construction(
             name: "ans-price-of",
@@ -273,7 +211,7 @@ GrammarFile(
                 ignore: ["lead"],
             ),
             level: A2,
-            examples: ["What is the price of bread?", "Price of apples?", "The price of a hammer?"],
+            examples: ["What is the price of salt?", "Price of apples?", "The price of a candle?"],
         ),
         Construction(
             name: "ans-price-worth",
@@ -305,7 +243,7 @@ GrammarFile(
                 ignore: ["aux"],
             ),
             level: A2,
-            examples: ["How much does bread cost?", "How much do apples cost?", "How much does a hammer cost?"],
+            examples: ["How much does salt cost?", "How much do candles cost?", "How much does a hammer cost?"],
         ),
         Construction(
             name: "ans-price-you-want",
@@ -352,7 +290,7 @@ GrammarFile(
                 ignore: ["be", "edge"],
             ),
             level: A2,
-            examples: ["How much is the bread?", "How much are apples today?", "How much is a hammer here?"],
+            examples: ["How much is the salt?", "How much are candles today?", "How much is a rope here?"],
         ),
         Construction(
             name: "ans-price-owe",
@@ -444,7 +382,7 @@ GrammarFile(
                 fixed: [(role: "amount", value: "asked")],
             ),
             level: A2,
-            examples: ["How much for the bread?", "How much for a hammer?", "How much for two apples?"],
+            examples: ["How much for the salt?", "How much for a candle?", "How much for two apples?"],
         ),
         Construction(
             name: "ans-price-bare",

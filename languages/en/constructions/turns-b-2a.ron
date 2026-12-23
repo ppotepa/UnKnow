@@ -164,7 +164,7 @@ GrammarFile(
             examples: ["How much is it?"],
         ),
         // Haggling down: the price is asked to come down, by any of the ways of saying it.
-        Rule(name: "Lower", alts: ["\"lower\" \"the\" \"price\"", "\"drop\" \"the\" \"price\"", "\"cut\" \"the\" \"price\"", "\"come\" \"down\"", "\"go\" \"down\"", "\"do\" \"better\"", "\"do\" \"any\" \"better\"", "\"do\" \"it\" \"for\" \"less\"", "\"do\" \"it\" \"cheaper\"", "\"make\" \"it\" \"cheaper\"", "\"take\" \"less\""]),
+        Rule(name: "Lower", alts: ["\"lower\" \"the\" \"price\"", "\"drop\" \"the\" \"price\"", "\"cut\" \"the\" \"price\"", "\"come\" \"down\"", "\"go\" \"down\"", "\"come\" \"lower\"", "\"go\" \"lower\"", "\"do\" \"better\"", "\"do\" \"any\" \"better\"", "\"do\" \"it\" \"for\" \"less\"", "\"do\" \"it\" \"cheaper\"", "\"make\" \"it\" \"cheaper\"", "\"take\" \"less\""]),
         Rule(name: "ABit", alts: ["\"a\" \"bit\"", "\"a\" \"little\""]),
         Construction(
             name: "lower-price",

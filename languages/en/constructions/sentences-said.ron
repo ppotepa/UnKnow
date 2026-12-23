@@ -184,7 +184,7 @@ GrammarFile(
             first: true,
             penalty: 1,
             level: A2,
-            examples: ["I want to learn.", "I would like to read.", "I want to fight."],
+            examples: ["I want to fight.", "I would like to read.", "I want to sleep."],
         ),
         // "Learn" asks for what is learnt: the thing is left unsaid.
         Construction(

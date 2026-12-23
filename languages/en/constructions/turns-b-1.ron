@@ -229,7 +229,7 @@ GrammarFile(
                 bind: [(role: "theme", from: "target", read: "Anaphor(Place)")],
                 fixed: [(role: "quality", value: "asked")],
             ),
-            examples: ["How far is it?"],
+            examples: ["How far is it from here?"],
         ),
         Rule(name: "Walk", alts: ["\"the\" \"walk\"", "\"a\" \"walk\" \"there\""]),
         Construction(

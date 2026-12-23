@@ -96,7 +96,7 @@ GrammarFile(
                 ignore: ["lead"],
             ),
             level: A2,
-            examples: ["Which way to the well?", "What is the best way to the inn?", "Directions to the farm?"],
+            examples: ["Which way to the mill?", "What is the best way to the inn?", "Directions to the farm?"],
         ),
         Construction(
             name: "ans-where-show-way",
@@ -253,6 +253,7 @@ GrammarFile(
             first: true,
             meaning: (
                 head: "AskIf Be t=now a=state",
+                // Input: no run has checked that this wording is good to say.
                 direction: Input,
                 bind: [(role: "theme", from: "X", read: "Ref"), (role: "place", from: "P", read: "Given")],
                 ignore: ["be"],

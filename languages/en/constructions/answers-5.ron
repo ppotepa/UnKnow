@@ -113,7 +113,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 // Input: no resident says it.
-                head: "AskWh graph n0 Ev Be theme:n1 quality:n2 | n1 En D Work of:n3 given | n2 En asked | n3 En addressee",
+                head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Work of:n3 given | n2 En asked | n3 En addressee",
                 direction: Input,
                 ignore: ["trade"],
             ),
@@ -123,7 +123,7 @@ GrammarFile(
         // Work asked of the listener, and work offered by the speaker.
         Construction(
             name: "ans6-make-me",
-            seq: "AskYouTo:ask \"make\" \"me\"? Np:o END",
+            seq: "AskYouTo:ask \"make\" Np:o END",
             means: "none",
             meaning: (
                 // Input: no resident says it.
@@ -132,7 +132,7 @@ GrammarFile(
                 ignore: ["ask"],
             ),
             first: true,
-            examples: ["Can you make me a knife?", "Could you make a table?", "Will you make me a lamp?"],
+            examples: ["Can you make a knife?", "Could you make a table?", "Will you make a lamp?"],
         ),
         Construction(
             name: "ans6-sharpen",
@@ -159,19 +159,18 @@ GrammarFile(
             first: true,
             examples: ["I'll pay you to cut wood.", "I will pay you to carry my sack.", "I'll pay you to mend the roof."],
         ),
-        Rule(name: "Ans6Able", alts: ["\"can\"", "\"could\"", "\"will\""]),
         Construction(
             name: "ans6-start",
-            seq: "\"i\" Ans6Able:aux \"start\" TIME:t END",
+            seq: "\"i\" \"will\" \"start\" TIME:t END",
             means: "none",
             meaning: (
                 // Input: no resident says it.
                 head: "Offer graph n0 Ev Start agent:n1 time:n2 t:fut | n1 En speaker | n2 ?t:Word(Time)",
                 direction: Input,
-                ignore: ["aux"],
+                
             ),
             first: true,
-            examples: ["I can start tomorrow.", "I will start today.", "I could start tonight."],
+            examples: ["I will start today.", "I will start tomorrow.", "I will start tonight."],
         ),
         // Things held out, goods to sell and carrying.
         Construction(
@@ -268,7 +267,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 // Input: no resident says it.
-                head: "AskIf graph n0 Ev Be theme:n1 quality:n2 | n1 ?x:Ref(Place) | n2 En D Far",
+                head: "AskIf graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 ?x:Ref(Place) | n2 En D Far",
                 direction: Input,
                 ignore: ["origin"],
             ),
@@ -295,12 +294,30 @@ GrammarFile(
             means: "none",
             meaning: (
                 // Input: no resident says it.
-                head: "AskWh graph n0 Ev Do agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 ?x:Ref(Place)",
+                head: "AskWh graph n0 Ev Do agent:n1 theme:n2 place:n3 m:can | n1 En speaker | n2 En asked | n3 ?x:Ref(Place)",
                 direction: Input,
                 ignore: ["aux", "at"],
             ),
             first: true,
             examples: ["What can I do at the inn?", "What could I do at the forge?", "What can I do in the shop?"],
+        ),
+        // "Is there a doctor here?": somebody or a place asked after, here. A ware asked after is the stock's.
+        Construction(
+            name: "ans6-is-there-here",
+            seq: "COP:x \"there\" Np:S HereInTown:here END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
+            means: "none",
+            meaning: (
+                // Input: "here" is not named in the message, so it cannot be said back.
+                head: "AskIf Be t=now a=state",
+                ignore: ["x", "here"],
+                bind: [(role: "theme", from: "S", read: "Person|Trade|Animal|Place")],
+                fixed: [(role: "quality", value: "unknown")],
+                direction: Input,
+            ),
+            first: true,
+            level: A2,
+            examples: ["Is there a doctor here?", "Are there wolves around here?", "Is there a smith here?"],
         ),
     ],
 )

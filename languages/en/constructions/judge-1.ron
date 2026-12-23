@@ -15,6 +15,7 @@ GrammarFile(
                 // Input: no row says the message it reads back.
                 head: "Assert Be t=@x? neg=@neg",
                 direction: Input,
+                ignore: ["DegreeWord"],
                 bind: [(role: "theme", from: "p", read: "Anaphor"), (role: "quality", from: "q", read: "Word(Quality)")],
             ),
             first: true,
@@ -202,7 +203,7 @@ GrammarFile(
                 direction: Input,
                 // Input: the plain question of a quality says it
                 ignore: ["DET"],
-                bind: [(role: "theme", from: "p", read: "Anaphor"), (role: "quality", from: "n", read: "Ref(Thing)")],
+                bind: [(role: "theme", from: "p", read: "Anaphor"), (role: "quality", from: "n", read: "Given")],
             ),
             first: true,
             level: A2,

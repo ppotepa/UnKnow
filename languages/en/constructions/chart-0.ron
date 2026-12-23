@@ -115,10 +115,9 @@ GrammarFile(
             means: "none",
             meaning: (
                 // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "AskWh Be t=now a=state",
+                head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Work of:n3 given | n2 En asked | n3 En addressee",
                 direction: Input,
                 ignore: ["COP", "Trade"],
-                fixed: [(role: "theme", value: "desc Work given"), (role: "quality", value: "asked")],
             ),
             first: true,
             level: A2,

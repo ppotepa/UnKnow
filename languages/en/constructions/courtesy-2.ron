@@ -441,12 +441,12 @@ GrammarFile(
         Rule(name: "HowTail", alts: ["\"going\" \"with\" \"you\"", "\"going\"", "\"doing\"", "\"feeling\"", "\"with\" \"you\""]),
         Construction(
             name: "wellbeing-how",
-            seq: "\"how\" HowWho HowTail? TIME:t? END",
-            means: "none",
+            seq: "\"how\" HowWho HowTail? TIME:time? END",
+            means: "condition",
             meaning: (
                 head: "AskWh Be t=now a=state",
                 ignore: ["HowWho", "HowTail"],
-                bind: [(role: "time", from: "t", read: "Word(Time)", opt: true)],
+                bind: [(role: "time", from: "time", read: "Word(Time)", opt: true)],
                 fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "asked")],
                 direction: Both,
             ),

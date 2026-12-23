@@ -167,6 +167,7 @@ GrammarFile(
         Construction(
             name: "do-statement",
             template: (name: "statement", args: ["DO", "base"]),
+            // An adverb changes what is said, so a line with one is left to a reader that keeps it.
             meaning: (
                 // Input: the speaking check has no example of it.
                 head: "Assert @L:verb:base t=@x? neg=@neg",
@@ -207,11 +208,12 @@ GrammarFile(
         ),
         Construction(
             name: "perfect-statement",
+            // An adverb changes what is said, so a line with one is left to a reader that keeps it.
             meaning: (
                 // Input: the speaking check has no example of it.
                 head: "Assert @L:verb:any t=now a=done neg=@neg",
                 direction: Input,
-                ignore: ["o"],
+                ignore: ["o", "x"],
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
                     (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
@@ -225,6 +227,7 @@ GrammarFile(
         ),
         Construction(
             name: "progressive-statement",
+            // An adverb changes what is said, so a line with one is left to a reader that keeps it.
             meaning: (
                 // Input: the speaking check has no example of it.
                 head: "Assert @L:verb:any t=@x a=ong neg=@neg",

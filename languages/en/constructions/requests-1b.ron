@@ -270,7 +270,7 @@ GrammarFile(
             meaning: (
                 head: "Offer @L:verb:base t=now m=can",
                 direction: Both,
-                ignore: ["op"],
+                ignore: ["op", "x"],
                 bind: [(role: "theme", from: "o", read: "Thing|Material"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
                 fixed: [(role: "agent", value: "speaker")],
                 
@@ -283,7 +283,7 @@ GrammarFile(
             seq: "\"i\" CanCould:x \"start\" TIME:t? END",
             means: "none",
             meaning: (
-                head: "Offer Start t=now m=can",
+                head: "Offer Start t=fut",
                 direction: Both,
                 ignore: ["x"],
                 bind: [(role: "time", from: "t", read: "Word(Time)", opt: true)],

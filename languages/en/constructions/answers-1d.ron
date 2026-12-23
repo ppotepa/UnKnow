@@ -90,22 +90,6 @@ GrammarFile(
             examples: ["I am buying bread.", "I am purchasing two apples.", "I am buying a hammer."],
         ),
         Construction(
-            name: "ans-buy-to-purchase",
-            seq: "AnsNeedWant:lead \"to\" \"purchase\" Np:T END",
-            means: "none",
-            first: true,
-            meaning: (
-                // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "Request Buy t=now m=can",
-                direction: Input,
-                bind: [(role: "theme", from: "T", read: "Ref")],
-                fixed: [(role: "agent", value: "speaker")],
-                ignore: ["lead"],
-            ),
-            level: A2,
-            examples: ["I need to purchase wood.", "I want to purchase two apples.", "I would like to purchase a hammer."],
-        ),
-        Construction(
             name: "ans-buy-here-to",
             seq: "\"i\" \"am\" AnsHereGoing:how \"to\" \"buy\" Np:T END",
             means: "none",
@@ -152,40 +136,6 @@ GrammarFile(
             ),
             level: A2,
             examples: ["I will have a loaf of bread.", "I will have a sack of wheat.", "I will have a cup of milk."],
-        ),
-        Rule(name: "AnsPrice", alts: ["\"lower\"", "\"drop\"", "\"cut\""]),
-        Rule(name: "AnsComeGo", alts: ["\"come\"", "\"go\""]),
-        Rule(name: "AnsDownward", alts: ["\"down\"", "\"lower\""]),
-        Rule(name: "AnsABit", alts: ["\"a\" \"bit\"", "\"a\" \"little\""]),
-        Construction(
-            name: "ans-lower-the-price",
-            seq: "AskYouTo:ask AnsPrice:verb \"the\" \"price\" AnsABit:degree? END",
-            means: "none",
-            first: true,
-            meaning: (
-                // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "Refuse Buy",
-                direction: Input,
-                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
-                ignore: ["ask", "verb", "degree"],
-            ),
-            level: A2,
-            examples: ["Can you lower the price?", "Could you drop the price a bit?", "Will you cut the price a little?"],
-        ),
-        Construction(
-            name: "ans-come-down",
-            seq: "AskYouTo:ask AnsComeGo:verb AnsDownward:way AnsABit:degree? END",
-            means: "none",
-            first: true,
-            meaning: (
-                // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "Refuse Buy",
-                direction: Input,
-                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
-                ignore: ["ask", "verb", "way", "degree"],
-            ),
-            level: A2,
-            examples: ["Could you come down a little?", "Can you go down?", "Would you come down a bit?", "Can you go lower?"],
         ),
         Construction(
             name: "ans-do-better",

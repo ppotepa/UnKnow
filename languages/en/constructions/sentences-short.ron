@@ -1,4 +1,4 @@
-// Short follow-ups and broken-off lines (docs/lingua.md 22.22): a fragment says which slot it fills, a line broken off leaves its slot unknown.
+// Short follow-ups (docs/lingua.md 22.22): a fragment says which slot it fills.
 #![enable(implicit_some, unwrap_variant_newtypes)]
 
 GrammarFile(
@@ -78,69 +78,7 @@ GrammarFile(
             level: A2,
             examples: ["Who should I ask?", "Who can I ask?", "Who could we ask?"],
         ),
-        // ---- A line broken off: the row with its slot open, so that just that slot can be asked for.
-        Rule(name: "IWantOpen", alts: ["\"i\" \"want\"", "\"i\" \"would\" \"like\""]),
-        Construction(
-            name: "want-open",
-            // Input: a broken-off or bare line, which the engine does not say.
-            seq: "IWantOpen END",
-            means: "none",
-            meaning: (head: "Assert Want t=now a=state", direction: Input, ignore: ["IWantOpen"], fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")]),
-            first: true,
-            formula: "a wish broken off before the thing",
-            level: A2,
-            examples: ["I want", "I would like", "i want"],
-        ),
-        Construction(
-            name: "need-open",
-            // Input: a broken-off or bare line, which the engine does not say.
-            seq: "IWe \"need\" END",
-            means: "none",
-            meaning: (head: "Assert Need t=now a=state", direction: Input, ignore: ["IWe"], fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")]),
-            first: true,
-            level: A2,
-            examples: ["I need", "We need", "i need"],
-        ),
-        Construction(
-            name: "give-me-open",
-            // Input: a broken-off or bare line, which the engine does not say.
-            seq: "V(base):L \"me\" END",
-            means: "none",
-            meaning: (head: "Request @L:verb:base", direction: Input, fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker"), (role: "theme", value: "unknown")], require: [(at: "L", words: ["give", "sell", "bring", "lend", "show"])]),
-            first: true,
-            level: A2,
-            examples: ["Give me", "Sell me", "Bring me"],
-        ),
-        Construction(
-            name: "where-open",
-            // Input: a broken-off or bare line, which the engine does not say.
-            seq: "\"where\" COP? \"the\"? END",
-            means: "none",
-            meaning: (head: "AskWh Be t=now a=state", direction: Input, ignore: ["COP"], fixed: [(role: "theme", value: "unknown"), (role: "place", value: "asked")]),
-            first: true,
-            level: A2,
-            examples: ["Where is", "Where is the", "Where are the"],
-        ),
-        Construction(
-            name: "who-open",
-            // Input: a broken-off or bare line, which the engine does not say.
-            seq: "\"who\" COP \"the\" END",
-            means: "none",
-            meaning: (head: "AskWh Be t=now a=state", direction: Input, ignore: ["COP"], fixed: [(role: "theme", value: "asked"), (role: "quality", value: "unknown")]),
-            first: true,
-            level: A2,
-            examples: ["Who is the", "Who are the", "Who was the"],
-        ),
-        Rule(name: "WentTo", alts: ["\"went\" \"to\"", "\"am\" \"going\" \"to\"", "\"was\" \"going\" \"to\""]),
-        Construction(
-            name: "went-open",
-            // Input: a broken-off or bare line, which the engine does not say.
-            seq: "IWe WentTo \"the\"? END",
-            means: "none",
-            meaning: (head: "Assert Go t=past", direction: Input, ignore: ["IWe", "WentTo"], fixed: [(role: "agent", value: "speaker"), (role: "goal", value: "unknown")]),
-            first: true,
-            level: A2,
-            examples: ["I went to", "I went to the", "We went to"],
-        ),
+        // A line broken off ("I want", "Where is the") has no row: the chart asks for the missing part ("Want what?") only of a
+        // line no row reads.
     ],
 )

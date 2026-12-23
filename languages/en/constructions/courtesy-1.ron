@@ -432,7 +432,7 @@ GrammarFile(
             seq: "DropIt END",
             means: "none",
             meaning: (
-                head: "Request graph n0 Ev Forget agent:n1 theme:n2 | n1 En addressee | n2 En unknown",
+                head: "Cancel graph n0 En unknown",
                 direction: Input,
                 // Input: a resident does not ask a player to forget
                 ignore: ["DropIt"],

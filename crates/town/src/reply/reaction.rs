@@ -61,7 +61,8 @@ fn is_plain_theft_denial(c: &Content) -> bool {
 fn plain_past_frame(c: &Content) -> bool {
     use lingua::mcl::{Aspect, Modality, Tense};
     let Some(frame) = &c.frame else { return true };
-    matches!(frame.tense, None | Some(Tense::Past))
+    // a clause read with its message says its tense there: none is the present of a habit ("I do not steal it.")
+    (frame.tense == Some(Tense::Past) || frame.tense.is_none() && frame.message.is_none())
         && matches!(frame.aspect, None | Some(Aspect::Done | Aspect::State))
         && frame.modality == Modality::None
 }

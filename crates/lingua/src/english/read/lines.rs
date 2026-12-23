@@ -98,6 +98,7 @@ pub(super) fn finish(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     super::pointed::settle(text, a, cx);
     super::reference::fill(a, cx);
     super::bound::carry(&open, a);
+    super::bound::here(text, a, cx.here);
     a.seq = super::sequence::read(text, a, cx);
 }
 

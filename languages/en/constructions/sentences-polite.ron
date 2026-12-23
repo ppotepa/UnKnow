@@ -94,7 +94,7 @@ GrammarFile(
             examples: ["Do you need anything?", "Do you need something?", "do you need anything"],
         ),
         // Offering a thing asks whether it is wanted: "Would you like some bread?", "Do you want the meat?".
-        Rule(name: "OfferAsk", alts: ["\"would\" \"you\" \"like\"", "\"do\" \"you\" \"want\"", "\"would\" \"you\" \"care\" \"for\"", "\"do\" \"you\" \"fancy\""]),
+        Rule(name: "OfferAsk", alts: ["\"do\" \"you\" \"want\"", "\"would\" \"you\" \"care\" \"for\"", "\"do\" \"you\" \"fancy\""]),
         Construction(
             name: "offer-thing",
             // Input: not tried as a speaker; the engine keeps its own wording of this message.
@@ -102,7 +102,7 @@ GrammarFile(
             means: "none",
             meaning: (head: "AskIf Want t=now a=state", direction: Input, ignore: ["OfferAsk"], bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "addressee")]),
             level: A2,
-            examples: ["Would you like some bread?", "Do you want the meat?", "Do you fancy an apple?"],
+            examples: ["Would you care for some bread?", "Do you want the meat?", "Do you fancy an apple?"],
         ),
         Rule(name: "SpeechOf", alts: ["\"my\" \"language\"", "\"my\" \"tongue\"", "\"english\""]),
         Construction(

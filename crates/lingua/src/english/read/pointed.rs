@@ -37,6 +37,13 @@ fn two_objects(text: &str) -> bool {
     words.windows(2).any(|w| matches!(w[0].t.as_str(), "me" | "you" | "him" | "her" | "them" | "us") && w[1].t == "it")
 }
 
+/// Whether the last doer the line names among the speakers is "we" ("I heard that we need bread."), "let's" being one.
+fn for_us(text: &str) -> bool {
+    let words = tokenize(text);
+    let lets = words.windows(2).any(|w| w[0].t == "let" && w[1].t == "us");
+    lets || words.iter().rev().find(|t| matches!(t.t.as_str(), "i" | "we")).is_some_and(|t| t.t == "we")
+}
+
 /// The pronouns of a line; "that", "this" and "some" count where they stand for a thing and not before one ("Give me that.").
 fn pronouns(text: &str) -> Vec<(u8, bool)> {
     let words: Vec<String> = tokenize(text).into_iter().map(|t| t.t).collect();
@@ -71,6 +78,11 @@ pub(super) fn settle(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         }
         if let [one] = said.as_slice() {
             point_back(c, *one, receives);
+        }
+        // "We need planks.": a message has one speaker; the clause keeps that they speak for more than themself. A deed they
+        // take on is their own.
+        if c.agent == Arg::Speaker && matches!(act, Act::Assert | Act::Propose) && for_us(text) {
+            c.agent = Arg::Third(4);
         }
         // "I will not sell you it.": of two objects the second is the thing, though nothing is by to name it
         if c.thing == Arg::None && c.pred != Concept::Be && two_objects(text) {

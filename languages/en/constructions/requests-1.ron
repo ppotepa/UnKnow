@@ -71,7 +71,7 @@ GrammarFile(
         Rule(name: "Understood", alts: ["\"i\" \"see\"", "\"got\" \"it\"", "\"i\" \"got\" \"it\"", "\"i\" \"get\" \"it\"", "\"i\" \"understand\"", "\"understood\"", "\"i\" \"see\" \"now\"", "\"ah\" \"i\" \"see\"", "\"oh\" \"i\" \"see\"", "\"i\" \"see\" \"what\" \"you\" \"mean\"", "\"i\" \"know\"", "\"makes\" \"sense\"", "\"that\" \"makes\" \"sense\"", "\"fair\" \"enough\"", "\"noted\"", "\"ah\" \"ok\"", "\"ah\" \"okay\"", "IWe \"understand\" GotTail", "IWe \"see\" GotTail"]),
         Rule(name: "GotTail", alts: ["\"now\"", "\"that\"", "\"you\""]),
         // Asking to be told of a person is the question of what is known of them, however it is put.
-        Rule(name: "AboutAsk", alts: ["\"tell\" \"me\" \"about\"", "\"tell\" \"me\" \"more\" \"about\"", "\"what\" \"else\" \"do\" \"you\" \"know\" \"about\"", "\"what\" \"can\" \"you\" \"tell\" \"me\" \"about\""]),
+        Rule(name: "AboutAsk", alts: ["\"tell\" \"me\" \"about\"", "\"tell\" \"me\" \"more\" \"about\"", "\"what\" \"else\" \"do\" \"you\" \"know\" \"about\""] ),
         Rule(name: "ToldOf", alts: ["\"him\"", "\"her\""]),
         Rule(name: "HeShe", alts: ["\"he\"", "\"she\""]),
         Construction(
@@ -80,9 +80,11 @@ GrammarFile(
             seq: "AboutAsk ToldOf:o END",
             means: "none",
             meaning: (
-                head: "AskWh graph n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 ?o:Back(Person) | n4 En asked",
+                head: "Request Tell",
                 direction: Input,
                 ignore: ["AboutAsk"],
+                bind: [(role: "topic", from: "o", read: "Back(Person)")],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
             ),
             first: true,
             level: A2,

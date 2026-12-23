@@ -73,9 +73,10 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     // The same with its casual spellings written out ("wat do u do"): the shape has the words in full, once. A line that reads
     // whole as typed keeps its reading here ("Wher is the forge?": the slip is found and noted below).
     if !clean(&direct) {
-        if let Some(mut a) = super::intents::respelled(text).and_then(|line| shape(&line, cx)) {
+        let read = super::intents::respelled(text).and_then(|line| shape(&line, cx).map(|a| (a, "shape")).or_else(|| super::first::constructions(&line, cx)));
+        if let Some((mut a, name)) = read.filter(|(a, _)| fits(a)) {
             stand_for(text, &mut a);
-            return (a, "shape");
+            return (a, name);
         }
     }
     // The paraphrase classes (`languages/en/paraphrase/intents-*.ron`): a line of a class is read as the class's own line,
@@ -363,23 +364,5 @@ pub(super) fn apply(p: &Peeled, a: &mut Analysis) {
     // and a tag are not lost: they are put on the reading above.
     if p.losses().iter().any(|m| !matches!(m.kind, Kind::Often | Kind::Tag)) {
         hold_back(a);
-    }
-}
-
-#[cfg(test)]
-mod tmp_probe {
-    #[test]
-    fn tmp_probe_paths() {
-        let cx = crate::english::LanguageContext::everything();
-        let line = "Have you got bread?";
-        let show = |a: &crate::english::Analysis| a.readings.iter().map(|r| format!("{:?}", r.utt)).collect::<Vec<_>>();
-        let piece = super::super::lines::analyze_piece(line, &cx);
-        eprintln!("PROBE piece {:?}", show(&piece));
-        let base = super::super::lines::analyze_lines(line, &cx);
-        eprintln!("PROBE lines {:?} unk {:?} unsup {:?}", show(&base), base.unknown, base.unsupported);
-        eprintln!("PROBE class {:?}", crate::english::intents::canonical(line).map(|m| (m.line, m.soft)));
-        let mut a = base.clone();
-        crate::english::frame::improve(line, &mut a, &cx);
-        eprintln!("PROBE improved {:?}", show(&a));
     }
 }

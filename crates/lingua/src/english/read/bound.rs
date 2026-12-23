@@ -35,6 +35,37 @@ pub(super) fn carry(before: &[Option<Slots>], a: &mut Analysis) {
     }
 }
 
+/// Puts the place of the talk where a question about being or coming "here" leaves its place open: a row reads the word and
+/// cannot know the place, which the context gives.
+pub(super) fn here(text: &str, a: &mut Analysis, place: Option<u32>) {
+    let said = text.split(|c: char| !c.is_alphanumeric()).any(|w| w.eq_ignore_ascii_case("here"));
+    let Some(place) = place.filter(|_| said) else { return };
+    for r in a.readings.iter_mut().chain(a.sentences.iter_mut()) {
+        let Some(c) = r.utt.content.as_mut() else { continue };
+        let Some(held) = c.frame.as_mut().and_then(|f| f.message.as_mut()) else { continue };
+        if let Some(m) = at_place(held, place) {
+            **held = m;
+            if c.place == Arg::Unknown {
+                c.place = Arg::None;
+            }
+        }
+    }
+}
+
+/// The question with `place` as the open place or goal of its being or coming; none when it is no such question.
+fn at_place(m: &Message, place: u32) -> Option<Message> {
+    let Node::Ev { concept, roles, .. } = m.nodes.first()? else { return None };
+    let asks = matches!(m.act, crate::mcl::Act::AskIf | crate::mcl::Act::AskWh);
+    if !asks || !matches!(crate::mcl::legend::name_of(*concept), "Be" | "Come") {
+        return None;
+    }
+    let open = |id: &NodeId| m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Unknown));
+    let (_, at) = roles.iter().find(|(r, id)| matches!(r, Role::Place | Role::Goal) && open(id))?;
+    let mut out = m.clone();
+    out.nodes[usize::from(at.0)] = Node::En(Ent::Place(place));
+    out.validate().is_ok().then(|| out.canonical())
+}
+
 fn person(a: &Arg) -> bool {
     match a {
         Arg::Name(_) => true,
@@ -96,6 +127,14 @@ mod tests {
         // the role asked for is left as it is, and a role that somebody fills is not taken
         assert_eq!(ada.nodes[2], Node::En(Ent::Asked));
         assert!(with_person(&ada, 0, &Arg::Name("Bran".into())).is_none());
+    }
+
+    #[test]
+    fn here_is_the_place_of_the_talk_in_a_question_of_being_there() {
+        let m = message("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 t:now a:done | n1 En speaker | n2 En unknown");
+        assert_eq!(at_place(&m, 7).unwrap().nodes[2], Node::En(Ent::Place(7)));
+        let told = message("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En speaker | n2 En unknown");
+        assert!(at_place(&told, 7).is_none(), "a statement keeps what it leaves open");
     }
 
     #[test]

@@ -9,6 +9,7 @@ GrammarFile(
             name: "have-to-statement",
             seq: "Np:S \"have\" \"to\" V:v Rest* END",
             means: "clause tell",
+            // The words after the verb say where and what, which this message does not carry.
             meaning: (
                 // Input: no row says the message it reads back.
                 head: "Assert @v:Movement:base t=now m=must",
@@ -18,6 +19,23 @@ GrammarFile(
             level: B1,
             covers: ["b1.modal.have-to"],
             examples: ["I have to work.", "You have to leave."],
+        ),
+        // "Shall I sell you two loaves?" puts an offer as a question: the deed is offered, not asked after.
+        Construction(
+            name: "offer-shall-i",
+            seq: "\"shall\" \"i\" V(base):L \"you\" Np:o END",
+            means: "none",
+            meaning: (
+                // Input: the message keeps no "shall"; the engine words its own offer.
+                head: "Offer @L:verb:base t=now",
+                direction: Input,
+                bind: [(role: "theme", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+                require: [(at: "L", words: ["sell", "give", "bring"])],
+            ),
+            first: true,
+            level: B1,
+            examples: ["Shall I sell you two loaves?", "Shall I give you a candle?", "Shall I bring you some wood?"],
         ),
     ],
 )

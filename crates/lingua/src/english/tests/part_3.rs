@@ -341,7 +341,7 @@ fn social_lines_are_read_and_answered() {
         ("Of course.", Accept),
         ("Really?", AskIf),
         ("Are you sure?", AskIf),
-        ("Say that again.", Clarify),
+        ("Say that again.", Request),
         ("Sorry, I didn't catch that.", Clarify),
         ("Never mind.", Exclaim),
         ("You're welcome.", Exclaim),

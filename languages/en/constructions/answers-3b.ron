@@ -58,7 +58,7 @@ GrammarFile(
                 
             ),
             level: A2,
-            examples: ["How far is that?", "How far is it?"],
+            examples: ["How far is that?"],
         ),
         Rule(name: "AnsMeasureOf", alts: ["\"a\" \"loaf\" \"of\"", "\"a\" \"sack\" \"of\"", "\"a\" \"jug\" \"of\"", "\"a\" \"glass\" \"of\"", "\"a\" \"cup\" \"of\""]),
         Construction(
@@ -154,7 +154,7 @@ GrammarFile(
             name: "short-yes",
             seq: "SaidYes PRON Aux END",
             means: "none",
-            meaning: (head: "Accept graph n0 En unknown", ignore: ["SaidYes", "PRON", "Aux"], direction: Input),
+            meaning: (head: "Accept graph n0 En unknown", ignore: ["SaidYes", "PRON", "Aux"], direction: Input), // Input: no run has checked that this wording is good to say.
             first: true,
             level: A2,
             examples: ["Yes, I do.", "Yes, it is.", "Yeah, you can.", "Yes, they did."],
@@ -163,7 +163,7 @@ GrammarFile(
             name: "short-no",
             seq: "SaidNo PRON Aux NOT END",
             means: "none",
-            meaning: (head: "Refuse graph n0 En unknown", ignore: ["SaidNo", "PRON", "Aux", "NOT"], direction: Input),
+            meaning: (head: "Refuse graph n0 En unknown", ignore: ["SaidNo", "PRON", "Aux", "NOT"], direction: Input), // Input: no run has checked that this wording is good to say.
             first: true,
             level: A2,
             examples: ["No, I don't.", "No, I am not.", "No, it isn't.", "No, she can't."],

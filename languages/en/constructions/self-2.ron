@@ -311,6 +311,20 @@ GrammarFile(
         Construction(name: "mem-not-do", first: true, penalty: 1, seq: "\"i\" DO:x NOT:n V(base):L END", means: "none", level: A2,
             meaning: (head: "Assert @L:verb:base t=now neg", ignore: ["x", "n"], fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")], direction: Input),
             examples: ["I don't drink.", "I don't hunt.", "I don't sing."]),
+        // Having been here, asked: the place is the one of the talk, which the reader puts in.
+        Rule(name: "MemEarlier", alts: ["\"before\"", "\"earlier\"", "\"already\""]),
+        Construction(name: "mem-been-here", first: true, seq: "\"have\" MemWho:s \"been\" \"here\" MemEarlier? END", means: "none", level: A2,
+            // Input: the place is known by its number only, which has no word.
+            meaning: (head: "AskIf Be t=now a=done", ignore: ["MemEarlier"], bind: [(role: "theme", from: "s", read: "Anaphor")], fixed: [(role: "place", value: "unknown")], direction: Input),
+            examples: ["Have I been here before?", "Have you been here before?", "Have I been here already?"]),
+        Construction(name: "mem-was-here", first: true, seq: "\"was\" MemWho:s \"here\" MemEarlier? END", means: "none", level: A2,
+            // Input: the place is known by its number only, which has no word.
+            meaning: (head: "AskIf Be t=past", ignore: ["MemEarlier"], bind: [(role: "theme", from: "s", read: "Anaphor")], fixed: [(role: "place", value: "unknown")], direction: Input),
+            examples: ["Was I here before?", "Was he here earlier?", "Was Bran here?"]),
+        Construction(name: "mem-when-here", first: true, seq: "\"when\" \"was\" MemWho:s \"last\"? \"here\" END", means: "none", level: A2,
+            // Input: the place is known by its number only, which has no word.
+            meaning: (head: "AskWh Be t=past", bind: [(role: "theme", from: "s", read: "Anaphor")], fixed: [(role: "place", value: "unknown"), (role: "time", value: "asked")], direction: Input),
+            examples: ["When was I last here?", "When was he here?", "When was Bran last here?"]),
         Construction(name: "mem-here-last", seq: "MemWho:s COP:x \"here\" \"last\" N:w END", means: "none", level: A2,
             meaning: (head: "Assert graph n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En speaker | n2 En D Earlier | n3 En unknown", ignore: ["s", "x", "w"], direction: Input),
             examples: ["I was here last week.", "I was here last month.", "I was here last spring."]),
@@ -379,8 +393,8 @@ GrammarFile(
             meaning: (head: "Assert graph n0 Ev Arrive agent:n1 goal:n2 t:now a:done | n1 En speaker | n2 En unknown", direction: Input),
             examples: ["I've come a long way."]),
         Construction(name: "mem-say-again", first: true, seq: "\"say\" ItThatThis \"again\" \"please\"? END", means: "none", level: A2, formula: "a set way of asking to have a line said again",
-            meaning: (head: "Clarify graph n0 En unknown", ignore: ["ItThatThis"], direction: Input),
-            examples: ["Say that again.", "Say it again, please."]),
+            meaning: (head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0", ignore: ["ItThatThis"], direction: Input),
+            examples: ["Say that again.", "Say it again, please.", "Say this again."]),
         Construction(name: "mem-place-named", first: true, seq: "\"what\" \"is\" ThisPlace \"place\" MemNamedW \"here\"? END", means: "none", level: A2, formula: "the name of the place the two stand in",
             meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Place x1 given", ignore: ["ThisPlace", "MemNamedW"], direction: Input),
             examples: ["What is this place called?"]),

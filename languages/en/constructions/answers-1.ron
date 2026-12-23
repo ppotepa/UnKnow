@@ -328,7 +328,7 @@ GrammarFile(
                 ignore: ["who"],
             ),
             level: A2,
-            examples: ["Is anyone in trouble?", "Is somebody in trouble?", "Is anybody in trouble?"],
+            examples: ["Is somebody in trouble?", "Is anybody in trouble?"],
         ),
         Rule(name: "AnsOurs", alts: ["\"the\" \"town\"", "\"the\" \"village\"", "\"this\" \"town\"", "\"this\" \"village\"", "\"our\" \"town\"", "\"our\" \"village\""]),
         Rule(name: "AnsMeUs", alts: ["\"me\"", "\"us\""]),

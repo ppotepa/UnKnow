@@ -12,6 +12,7 @@ GrammarFile(
             means: "none",
             level: A2,
             // asked to say it again: the whole line is wanted
+            // Input: only heard; the words of the line asked for again are the engine's to say.
             meaning: (head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0", direction: Input, ignore: ["PLEASE", "AskYouTo", "ItThatThis"]),
             examples: ["Repeat that.", "Could you repeat it again, please?"],
         ),
@@ -20,6 +21,8 @@ GrammarFile(
             seq: "PLEASE? AskYouTo? PLEASE? \"say\" ItThatThis \"again\" PLEASE? END",
             means: "none",
             level: A2,
+            // Input: a request to hear a line again; the engine has its own wording.
+            meaning: (head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0", direction: Input, ignore: ["PLEASE", "AskYouTo", "ItThatThis"]),
             examples: ["Say that again.", "Can you say it again?"],
         ),
         Construction(
@@ -271,19 +274,6 @@ GrammarFile(
             examples: ["Do you like it here?"],
         ),
         // "My surname is Vale.": a part of a name, heard and not taken for what the speaker is called.
-        Construction(
-            name: "my-surname",
-            seq: "\"my\" \"surname\" \"is\" NAME:n END",
-            means: "none",
-            meaning: (
-                // Input: as a speaker it changes a wording the composer has.
-                head: "Confirm graph n0 En unknown",
-                direction: Input, ignore: ["n"],
-            ),
-            first: true,
-            level: A2,
-            examples: ["My surname is Vale."],
-        ),
         // What one does for pleasure: the question of what one likes.
         Rule(name: "Pastime", alts: ["\"for\" \"fun\"", "\"for\" \"pleasure\"", "\"for\" \"amusement\"", "\"in\" \"your\" \"spare\" \"time\"", "\"in\" \"your\" \"free\" \"time\"", "\"when\" \"you\" \"are\" \"not\" \"working\""]),
         Construction(
@@ -295,7 +285,7 @@ GrammarFile(
                 direction: Input,
                 // Input: a resident asks "What do you like?"
                 ignore: ["Pastime"],
-                fixed: [(role: "agent", value: "addressee"), (role: "patient", value: "asked")],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
             ),
             first: true,
             level: A2,
@@ -311,7 +301,7 @@ GrammarFile(
                 // Input: a resident asks "What do you like?"
                 direction: Input,
                 ignore: ["Hobbies"],
-                fixed: [(role: "agent", value: "addressee"), (role: "patient", value: "asked")],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
             ),
             first: true,
             level: A2,

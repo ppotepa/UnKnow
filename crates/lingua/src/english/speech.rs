@@ -10,7 +10,9 @@ use super::adapt::{self, Lost};
 use super::{Reading, SpeechPlan};
 use crate::mcl::Message;
 
+mod queries;
 mod values;
+pub(super) use self::queries::{age_query, kinship_query, late_query, occupation_query, personal_place_query, sell_query, sleep_place_query, who_are_you_query};
 pub use self::values::joined_values;
 pub(super) use self::values::reducible;
 
@@ -156,115 +158,6 @@ pub fn age_wording_request(plan: &SpeechPlan) -> Option<(Message, u8)> {
     let brevity = age_wording_brevity(plan)?;
     let (message, lost) = said(plan);
     lost.0.is_empty().then_some((message, brevity))
-}
-
-/// A present age query for an explicit speaker or addressee.
-pub(super) fn age_query(subject: &str, copula: &str) -> Option<Reading> {
-    use super::{say::{Np, Say}, Act, Concept, Wh};
-    let subject = match (subject, copula) {
-        ("i", "am") => Np::Speaker,
-        ("you", "are") => Np::Addressee,
-        _ => return None,
-    };
-    let plan = Say::new(Act::AskWh(Wh::HowMany), Concept::Have)
-        .agent(subject)
-        .thing(Np::Bare(Concept::Year))
-        .plan();
-    Some(Reading { utt: plan.utt, confidence: 90, certainty: plan.certainty })
-}
-
-/// A present occupation query for an explicit speaker or addressee.
-pub(super) fn occupation_query(subject: &str) -> Option<Reading> {
-    use super::{say::{Np, Say}, Act, Concept, Wh};
-    let subject = match subject {
-        "i" => Np::Speaker,
-        "you" => Np::Addressee,
-        _ => return None,
-    };
-    let plan = Say::new(Act::AskWh(Wh::What), Concept::Do).agent(subject).thing(Np::Asked).plan();
-    Some(Reading { utt: plan.utt, confidence: 90, certainty: plan.certainty })
-}
-
-/// A present question about a person's family or child.
-pub(super) fn kinship_query(subject: &str, relation: &str) -> Option<Reading> {
-    use super::{say::{Np, Say}, Act, Concept};
-    let subject = match subject {
-        "i" => Np::Speaker,
-        "you" => Np::Addressee,
-        _ => return None,
-    };
-    let relation = match relation {
-        "family" => Concept::Family,
-        "child" => Concept::Child,
-        _ => return None,
-    };
-    let plan = Say::new(Act::AskIf, Concept::Have).agent(subject).thing(Np::A(relation)).plan();
-    Some(Reading { utt: plan.utt, confidence: 90, certainty: plan.certainty })
-}
-
-fn fixed_question(act: super::Act, content: super::Content, confidence: u8) -> Reading {
-    let mut reading = super::read::question_reading((act, content));
-    reading.confidence = confidence;
-    reading
-}
-
-/// A present question about whether the addressee sells a named thing.
-pub(super) fn sell_query(item: super::Concept) -> Reading {
-    use super::{Act, Arg, Concept, Content, Det};
-    let mut content = Content::new(Concept::Sell);
-    content.agent = Arg::Addressee;
-    content.thing = Arg::Thing { concept: item, det: Det::Bare, referent: None };
-    fixed_question(Act::AskIf, content, 92)
-}
-
-/// A question about the current time of day with a dummy subject.
-pub(super) fn late_query() -> Reading {
-    use super::{Act, Arg, Concept, Content, Quality};
-    let mut content = Content::new(Concept::Be);
-    content.agent = Arg::Third(2);
-    content.quality = Some(Quality::Late);
-    fixed_question(Act::AskIf, content, 92)
-}
-
-/// A question asking for the addressee's name.
-pub(super) fn who_are_you_query() -> Reading {
-    use super::{Act, Arg, Concept, Content, Wh};
-    let mut content = Content::new(Concept::Name);
-    content.owner = Arg::Addressee;
-    content.thing = Arg::Asked;
-    content.frame = super::frame::name_frame(true);
-    fixed_question(Act::AskWh(Wh::Who), content, 92)
-}
-
-/// A question about a place where the speaker can or may sleep.
-pub(super) fn sleep_place_query(auxiliary: &str) -> Option<Reading> {
-    use crate::mcl::{Modality, Tense};
-    use super::{say::{Np, Say}, Act, Concept, Wh};
-    let modal = match auxiliary {
-        "can" | "could" => Modality::Can,
-        "may" => Modality::May,
-        _ => return None,
-    };
-    let plan = Say::new(Act::AskWh(Wh::Where), Concept::Sleep)
-        .agent(Np::Speaker)
-        .place(Np::Asked)
-        .verb_group(Some(Tense::Now), None, modal)
-        .plan();
-    Some(Reading { utt: plan.utt, confidence: 92, certainty: plan.certainty })
-}
-
-/// A question about a place in the addressee's routine.
-pub(super) fn personal_place_query(verb: &str) -> Option<Reading> {
-    use super::{say::{Np, Say}, Act, Concept, Wh};
-    let predicate = match verb {
-        "work" => Concept::WorkV,
-        "sleep" => Concept::Sleep,
-        "live" => return super::moves::residence(None).readings.into_iter().next(),
-        _ => return None,
-    };
-    let plan = Say::new(Act::AskWh(Wh::Where), predicate)
-        .agent(Np::Addressee).place(Np::Asked).plan();
-    Some(Reading { utt: plan.utt, confidence: 90, certainty: plan.certainty })
 }
 
 pub use crate::turn_parts::DirectQuestion;

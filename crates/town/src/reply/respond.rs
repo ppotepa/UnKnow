@@ -152,7 +152,10 @@ pub(in crate::reply) fn respond_one(
             return None;
         }
         // A line read whole that leaves a role open ("I can cut wood.") is answered from its message before it is asked about.
-        if let Some(said) = message.as_ref().filter(|_| player && !grudge && known_words).and_then(|m| {
+        // Of a word nobody knows inside a question that is read whole ("Do you know what ... is?") the resident says it does not know.
+        let strange = |m: &lingua::mcl::Message| matches!(m.act, lingua::mcl::Act::AskWh | lingua::mcl::Act::AskIf)
+            && m.nodes.iter().any(|n| matches!(n, lingua::mcl::Node::Nx { len, .. } if *len > 0));
+        if let Some(said) = message.as_ref().filter(|m| player && !grudge && (known_words || strange(m))).and_then(|m| {
             answers::unanswered::answer(&answers::unanswered::Ask { me, asker, now, reg: direct(reg), g, tr, again: tr.again }, m)
         }) {
             return Some(dealing::unanswered_out(tr, said, slow));

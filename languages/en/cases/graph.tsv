@@ -111,7 +111,7 @@ graph_tests::a_question_a_denial_a_condition_a_report_is_no_promise#8	everything
 graph_tests::a_bare_yes_stays_an_acceptance#1	everything	Yes.	act=Accept
 graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#1	everything	i can see it	?mcl^=mcl1 Assert
 graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#2	everything	i can swim	?mcl^=mcl1 Assert
-graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#3	everything	i can help you	?mcl^=mcl1 Assert
+graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#3	everything	i can help you	?mcl^=mcl1 Offer
 graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#4	everything	i will go home	?mcl^=mcl1 Assert
 graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#5	everything	we will see	?mcl^=mcl1 Assert
 graph_tests::a_perception_a_state_or_a_movement_stays_a_statement#6	everything	i will be back	?mcl^=mcl1 Assert

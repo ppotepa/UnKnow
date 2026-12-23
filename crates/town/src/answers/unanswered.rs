@@ -85,6 +85,8 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
         MAct::Request | MAct::Order if asked_of_me && name == "Tell" && matches!(role(Role::Topic), Some(Node::En(Ent::Desc { concept, given: true, .. })) if legend::name_of(*concept) == "Thing") => {
             one(a.again.cloned().unwrap_or_else(|| super::talk::nothing_said(a.reg)))
         }
+        // "Watch out, there are wolves!": what is said to be somewhere is taken in.
+        MAct::Assert if name == "Exist" => one(seen(a)),
         MAct::Request if name == "Forget" => one(Say::bare(Act::Accept).register(a.reg).said()),
         MAct::Request if name == "Say" && is_kind(role(Role::Topic), &["Hope"]) => one(Say::bare(Act::Farewell).register(a.reg).said()),
         MAct::Request if asked_of_me && name == "Tell" => one(dont_know(a)),

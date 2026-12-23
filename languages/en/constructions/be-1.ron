@@ -87,10 +87,9 @@ GrammarFile(
             seq: "COP:x ThatThing:o \"a\" N:q END",
             means: "none",
             meaning: (
-                head: "AskIf Be t=now a=state",
-                ignore: ["x", "o"],
-                bind: [(role: "quality", from: "q", read: "Given")],
-                fixed: [(role: "theme", value: "unknown")],
+                head: "AskIf Be t=@x a=state",
+                ignore: ["x"],
+                bind: [(role: "theme", from: "o", read: "Anaphor"), (role: "quality", from: "q", read: "Given")],
                 direction: Input,
             ),
             first: true,
@@ -139,6 +138,7 @@ GrammarFile(
             meaning: (
                 head: "Thank graph n0 En unknown",
                 direction: Input,
+                ignore: ["o"],
             ),
             first: true,
             level: A2,
@@ -177,7 +177,7 @@ GrammarFile(
             level: A2,
             examples: ["What day of the week is it?", "What day of the week is it today?"],
         ),
-        Rule(name: "ForWhom", alts: ["\"me\"", "\"us\""]),
+        Rule(name: "ForWhom", alts: ["\"us\""]),
         Rule(name: "LoneDet", alts: ["\"the\"", "\"some\""]),
         // "Is there a job for me?": anything there is for the one who asks.
         Construction(
@@ -194,7 +194,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
-            examples: ["Is there a job for me?", "Is there a room for us?", "Is there a bed for me?"],
+            examples: ["Is there a job for us?", "Is there a room for us?", "Is there a bed for us?"],
         ),
         // A ware or a place named alone with "the" or "some": the speaker speaks of it.
         Construction(

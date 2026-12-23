@@ -239,9 +239,9 @@ GrammarFile(
             meaning: (head: "AskWh Born t=past", direction: Input, ignore: ["x"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "time", value: "asked")]),
             examples: ["When were you born?", "When was I born?", "When was she born?"]),
         // Age.
-        Rule(name: "MemYears", alts: ["NUM \"years\"", "NUM \"year\""]),
-        Construction(name: "mem-age-is", first: true, seq: "MemWho:s COP:x MemYears:y \"old\"? END", means: "none", level: A2,
-            meaning: (head: "Assert Be t=now a=state", ignore: ["x"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "theme", from: "y", read: "Lot")], direction: Both),
+        Rule(name: "MemYearWord", alts: ["\"years\"", "\"year\""]),
+        Construction(name: "mem-age-is", first: true, seq: "MemWho:s COP:x NUM:n MemYearWord \"old\"? END", means: "none", level: A2,
+            meaning: (head: "Assert Have t=now a=state", ignore: ["x", "MemYearWord"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "amount", from: "n", read: "Count")], fixed: [(role: "theme", value: "desc Year")], direction: Both),
             examples: ["I am twenty years old.", "He is ten years old.", "You are thirty years."]),
         // What one knows how to do, and how one feels. "I can V" is `offer-can` of requests-1. "I feel well." stays with
         // the older reader (`about_me`): "well" is a place to the lexicon's reader of one word.

@@ -385,7 +385,7 @@ GrammarFile(
                 ignore: ["worker", "job"],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Job")],
             ),
-            examples: ["I need a job.", "I need some work.", "I need paid work."],
+            examples: ["I need a trade.", "I need employment.", "I need paid work."],
         ),
         Construction(
             name: "need-work-bare",
@@ -453,7 +453,7 @@ GrammarFile(
                 ignore: ["agent", "theme"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Help")],
             ),
-            examples: ["Do you need a hand?"],
+            examples: ["Do you need help?"],
         ),
         Construction(
             name: "ask-personal-need",

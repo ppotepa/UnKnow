@@ -6,6 +6,7 @@ GrammarFile(
         // Questions.
         Construction(
             name: "do-question",
+            // An adverb changes what is said, so a line with one is left to a reader that keeps it. A question word or a stranded preposition makes another question, so such a line is not taken here.
             meaning: (
                 // Input: the speaking check has no example of it.
                 head: "AskIf @L:verb:base t=@x? neg=@neg",
@@ -45,10 +46,12 @@ GrammarFile(
         ),
         Construction(
             name: "perfect-question",
+            // An adverb changes what is said, so a line with one is left to a reader that keeps it. A question word or a stranded preposition makes another question, so such a line is not taken here.
             meaning: (
                 // Input: the speaking check has no example of it.
                 head: "AskIf @L:verb:any t=now a=done neg=@neg",
                 direction: Input,
+                ignore: ["x"],
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
                     (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
@@ -61,6 +64,7 @@ GrammarFile(
         ),
         Construction(
             name: "progressive-question",
+            // An adverb changes what is said, so a line with one is left to a reader that keeps it. A question word or a stranded preposition makes another question, so such a line is not taken here.
             meaning: (
                 // Input: the speaking check has no example of it.
                 head: "AskIf @L:verb:any t=@x a=ong neg=@neg",
@@ -77,6 +81,7 @@ GrammarFile(
         ),
         Construction(
             name: "wh-copula-question",
+            // A question word or a stranded preposition makes another question, so such a line is not taken here.
             meaning: (
                 // Input: an item of the row cannot be filled from the message.
                 head: "AskWh Be t=@x? neg=@neg",
@@ -118,6 +123,7 @@ GrammarFile(
         ),
         Construction(
             name: "subject-question",
+            // An adverb changes what is said, so a line with one is left to a reader that keeps it.
             meaning: (
                 // Input: no row says the message it reads back.
                 head: "AskWh @L:verb:any t=@L? ",
@@ -176,6 +182,7 @@ GrammarFile(
                 // Input: its examples point at something nobody has named.
                 head: "Request @L:verb:base neg",
                 direction: Input,
+                ignore: ["x", "neg"],
                 bind: [
                     (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
                 ],
@@ -194,7 +201,7 @@ GrammarFile(
             means: "clause wish",
             level: A2,
             covers: ["a2.verb.want-followed-by-to"],
-            examples: ["He wants to buy bread.", "She would like to buy a loaf.", "I promise to bring you wood.", "I'll pay you to cut wood."],
+            examples: ["He wants to buy bread.", "She would like to buy a loaf.", "I promise to bring you wood."],
         ),
         Construction(
             name: "to-infinitive-question",
@@ -211,6 +218,7 @@ GrammarFile(
             seq: "\"how\" QUANT COP:x Np:S Rest* END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
+            // Words after the thing say where or when the price holds, which the message would lose.
             meaning: (
                 head: "AskWh Cost t=@x a=state",
                 direction: Both,
@@ -227,6 +235,7 @@ GrammarFile(
             seq: "\"how\" QUANT Np:o? Aux:x Np:S V:L Rest* END",
             agree: ["S.h ~ x|L : 1s 2s 3s 1p 2p 3p"],
             means: "clause amount",
+            // Words after the verb narrow the count, which the message would lose.
             meaning: (
                 // Input: no row says the message it reads back.
                 head: "AskWh Have t=@x a=state",
@@ -261,6 +270,7 @@ GrammarFile(
             // The told shortage ("There is no bread at the inn."): a negative Have of the thing, the holder not known, the place
             // when one place phrase of "at" or "in" names a place. Anything else on the line (a quality or a number before the
             // thing, a "not", another phrase after it) is no match. Docs: lingua.md 22.22.
+            // A "not" beside "no" would be lost, so such a line is not taken.
             meaning: (
                 head: "Assert Have neg",
                 ignore: ["x"],

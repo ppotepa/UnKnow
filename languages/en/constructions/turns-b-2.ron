@@ -167,13 +167,14 @@ GrammarFile(
             name: "goods-list",
             seq: "\"what\" Got:ask OnOffer:offer? END",
             means: "wares",
+            first: true,
             meaning: (
                 head: "AskWh Sell t=now a=hab",
                 direction: Both,
                 ignore: ["ask", "offer"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
             ),
-            examples: ["What do you have for sale?", "What have you got?", "What do you have to sell?"],
+            examples: ["What do you have for sale?", "What have you got?", "What do you have to sell?", "What do you have for sale here?", "What have you got here?"],
         ),
         Rule(name: "Selling", alts: ["\"are\" \"you\" \"selling\"", "\"can\" \"i\" \"buy\"", "\"is\" \"for\" \"sale\""]),
         Construction(
@@ -188,7 +189,7 @@ GrammarFile(
                 ignore: ["ask", "offer"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
             ),
-            examples: ["What are you selling?", "What can I buy here?", "What is for sale?"],
+            examples: ["What are you selling?", "What can I buy here?", "What is for sale?", "What can I buy from you?"],
         ),
         // Questions with an overt change of subject and conventional ellipsis.
         Construction(

@@ -328,10 +328,10 @@ GrammarFile(
             seq: "\"what\" \"can\" \"you\" \"tell\" \"me\" \"about\" PRON:o END",
             means: "none",
             meaning: (
-                head: "AskWh Know t=now a=state",
+                head: "Request Tell",
                 direction: Input,
                 bind: [(role: "topic", from: "o", read: "Anaphor")],
-                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
             ),
             first: true,
             level: A2,

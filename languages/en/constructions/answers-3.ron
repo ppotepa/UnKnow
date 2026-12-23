@@ -63,19 +63,6 @@ GrammarFile(
             level: A2,
             examples: ["Huh?"],
         ),
-        Construction(
-            name: "ans-forget-it",
-            seq: "\"forget\" \"it\" END",
-            means: "none",
-            meaning: (
-                // Input: as a speaker it changes a wording the composer has.
-                head: "Exclaim graph n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Fine",
-                direction: Input,
-            ),
-            formula: "a set phrase",
-            level: A2,
-            examples: ["Forget it."],
-        ),
         Rule(name: "AnsHelpCry", alts: ["\"help\"", "\"please\" \"help\"", "\"help\" \"please\""]),
         Construction(
             name: "ans-help-cry",

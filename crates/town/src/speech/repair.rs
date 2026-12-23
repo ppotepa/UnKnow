@@ -64,6 +64,8 @@ fn strange(language: &dyn Tongue, a: &Analysis, by_word: bool) -> Option<(lingua
         lingua::mcl::Act::AskIf | lingua::mcl::Act::Request if (held || is("Buy")) && who(Role::Agent) == Some(Ent::Addressee) => ClarificationStyle::NoStock,
         // "Is there a doctor here?": a thing and nothing said of it, asked whether it is; "Is the barn red?": what it is like.
         lingua::mcl::Act::AskIf if is("Be") && (who(Role::Quality) == Some(Ent::Unknown) || (select::role(&m, ev, Role::Quality).is_none() && who(Role::Place) != Some(Ent::Asked))) => ClarificationStyle::Unknown(Unasked::Exists),
+        // "Is there any porridge?": whether anybody has it
+        lingua::mcl::Act::AskIf if is("Have") && who(Role::Agent) == Some(Ent::Unknown) => ClarificationStyle::Unknown(Unasked::Exists),
         lingua::mcl::Act::AskIf if is("Be") && select::role(&m, ev, Role::Quality).is_some() => ClarificationStyle::Unknown(Unasked::Being),
         lingua::mcl::Act::AskIf | lingua::mcl::Act::Request | lingua::mcl::Act::Assert if (is("Need") || is("Want")) && who(Role::Agent) == Some(Ent::Speaker) => ClarificationStyle::NoStock,
         _ => return None,

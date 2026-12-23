@@ -388,7 +388,7 @@ reserved {
 
     // hearsay
     hearsay_r1: "hearsay", "r1", "Someone told me the mill has flour.", None, 0 => say(Act::Assert).cert(Certainty::Heard);
-    hearsay_r2: "hearsay", "r2", "The trader said he has no wheat.", None, 0 => say(Act::Assert).cert(Certainty::Heard), gap "known gap: reported speech with said gives no reading";
+    hearsay_r2: "hearsay", "r2", "The trader said he has no wheat.", None, 0 => say(Act::Assert).cert(Certainty::Heard);
 
     // promises
     promise_r1: "promise", "r1", "I'm going to bring bread.", None, 0 => say(Act::Promise).pred(Bring).thing(th(Bread)), gap "known gap: going to reads as an assertion with time Later, not as a promise";
@@ -408,7 +408,7 @@ reserved {
     unknown_r2: "unknown word", "r2", "Is there any grunnel left?", None, 0 => say(Act::AskIf).agent(unk()).fix(Fix::Unknown);
 
     // unresolved pronouns
-    pron_r1: "unresolved pronoun", "r1", "Is that for sale?", None, 0 => say(Act::AskIf).thing(third(2)).fix(Fix::Unresolved), gap "known gap: sale is unknown and takes the subject slot, so that is not left unresolved";
+    pron_r1: "unresolved pronoun", "r1", "Is that for sale?", None, 0 => say(Act::AskIf).thing(third(2)).fix(Fix::Unresolved);
     pron_r2: "unresolved pronoun", "r2", "Take it.", None, 0 => say(Act::Request).pred(Take).thing(third(2)).fix(Fix::Unresolved);
 
     // follow-ups after a topic

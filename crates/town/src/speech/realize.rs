@@ -229,7 +229,8 @@ impl Chat {
             let open_promise = self.promised.iter().any(|x| x.me == p.me && x.speaker == p.speaker && !x.fulfilled(gm.living.as_deref()));
             let reply = (direct && !gm.ground().resident(p.speaker)
                 && matches!(plan.utt.act, Act::Assert | Act::Refuse) && (plan.utt.content.is_some() || worded)
-                && !heard.is_some_and(|u| crate::answers::talk::asks(u.act, u.content.as_ref())))
+                // what a statement was met with is no answer that could be given again
+                && !heard.is_some_and(|u| u.act == Act::Assert || crate::answers::talk::asks(u.act, u.content.as_ref())))
                 .then(|| {
                     let mut h = Hash64::new();
                     if let Some(question) = p.heard.readings.first().filter(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_))) {
