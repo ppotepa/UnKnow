@@ -85,8 +85,12 @@ pub(super) fn coverage(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) 
     (r.used, r.lost)
 }
 
-/// The concept itself or the nearest more general one the speaker says.
-fn said_as(c: Concept, cx: &LanguageContext) -> Option<Concept> {
+/// The concept itself or the nearest more general one the speaker says. A concept outside the counted vocabulary
+/// (`Concept::MORE`: "wolf", "steal", "there is") is a word everybody has.
+pub(super) fn said_as(c: Concept, cx: &LanguageContext) -> Option<Concept> {
+    if Concept::MORE.contains(&c) {
+        return Some(c);
+    }
     let mut cur = Some(c);
     while let Some(k) = cur {
         if cx.says.binary_search(&k).is_ok() {

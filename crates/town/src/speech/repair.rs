@@ -55,6 +55,7 @@ fn strange(language: &dyn Tongue, a: &Analysis, by_word: bool) -> Option<(lingua
         Some(Node::En(e)) => Some(e.clone()),
         _ => None,
     };
+    let near = |e: &Ent| matches!(e, Ent::Desc { concept, .. } if legend::concept("Near") == Some(*concept));
     let held = is("Have") || is("Sell");
     let style = match m.act {
         lingua::mcl::Act::AskWh if who(Role::Agent) == Some(Ent::Asked) && held => ClarificationStyle::Unknown(Unasked::Holder { sells: is("Sell") }),
@@ -63,7 +64,7 @@ fn strange(language: &dyn Tongue, a: &Analysis, by_word: bool) -> Option<(lingua
         lingua::mcl::Act::AskWh if is("Cost") => ClarificationStyle::NoStock,
         lingua::mcl::Act::AskIf | lingua::mcl::Act::Request if (held || is("Buy")) && who(Role::Agent) == Some(Ent::Addressee) => ClarificationStyle::NoStock,
         // "Is there a doctor here?": a thing and nothing said of it, asked whether it is; "Is the barn red?": what it is like.
-        lingua::mcl::Act::AskIf if is("Be") && (who(Role::Quality) == Some(Ent::Unknown) || (select::role(&m, ev, Role::Quality).is_none() && who(Role::Place) != Some(Ent::Asked))) => ClarificationStyle::Unknown(Unasked::Exists),
+        lingua::mcl::Act::AskIf if is("Be") && (who(Role::Quality).is_some_and(|q| q == Ent::Unknown || near(&q)) || (select::role(&m, ev, Role::Quality).is_none() && who(Role::Place) != Some(Ent::Asked))) => ClarificationStyle::Unknown(Unasked::Exists),
         // "Is there any porridge?": whether anybody has it
         lingua::mcl::Act::AskIf if is("Have") && who(Role::Agent) == Some(Ent::Unknown) => ClarificationStyle::Unknown(Unasked::Exists),
         lingua::mcl::Act::AskIf if is("Be") && select::role(&m, ev, Role::Quality).is_some() => ClarificationStyle::Unknown(Unasked::Being),
@@ -77,12 +78,14 @@ fn strange(language: &dyn Tongue, a: &Analysis, by_word: bool) -> Option<(lingua
 /// noun bare, worded as the denial of a word of the line. A line that says the noun is denied as it says it ("the barn").
 fn entry_denial(language: &dyn Tongue, surface: &str, key: u32, style: lingua::plan::ClarificationStyle) -> Option<lingua::plan::ClarificationWords> {
     let graph = worldgraph::graph();
-    let lemma = graph.words.noun(graph.by_key(key)?)?;
+    let entry = graph.by_key(key)?;
+    let lemma = graph.words.noun(entry)?;
     let said = surface.to_lowercase();
-    let at = said.match_indices(&lemma.lemma).map(|(at, word)| (at, at + word.len())).find(|&(start, end)| {
+    // "a doctor" and "a healer" are one entry: the word the line has is the one denied
+    let at = graph.words.of(entry).filter(|l| l.pos == lemma.pos).find_map(|l| said.match_indices(&l.lemma).map(|(at, word)| (at, at + word.len())).find(|&(start, end)| {
         let letter = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
         !letter(said[..start].chars().next_back()) && !letter(said[end..].chars().next())
-    });
+    }));
     if let Some((start, end)) = at.filter(|_| said.len() == surface.len()) {
         return language.clarify(surface, lingua::plan::Clarification::Word { start, end, class_only: false }, style);
     }

@@ -49,7 +49,7 @@ fn fear_and_trust_and_likes_meet_the_facts_of_the_resident() {
 fn the_town_and_the_one_asked_are_asked_about() {
     reads(&["Is it safe here?"], "AskIf", "Be", &["Theme", "Quality"]);
     reads(&["What do you know about Yora?", "What can you tell me about the inn?"], "AskWh", "Know", &["Agent", "Topic"]);
-    assert_eq!(read_as("How do you feel?"), read_as("How are you?"));
+    reads(&["How do you feel?"], "AskWh", "Feel", &["Agent", "Quality"]);
     assert_eq!(read_as("Who leads the town?"), read_as("Who is the mayor?"));
     assert_eq!(read_as("What places are there?"), read_as("Tell me about the town."));
 }

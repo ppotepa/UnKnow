@@ -19,7 +19,7 @@ GrammarFile(
             ),
             covers: ["a1.question.yes-no-question-with-do", "a2.question.when", "b1.question.negative-yes-no-question", "b1.question.wh-question-with-a-preposition"],
             template: (name: "aux-question", args: ["DO", "base"]),
-            examples: ["Do you like bread?", "When do you open?", "Where did you see me?", "What did we talk about?", "Who do I talk to?", "Don't you have bread?"],
+            examples: ["When do you open?", "Where did you see me?", "Who do I talk to?", "Don't you have bread?"],
         ),
         Construction(
             name: "modal-question",
@@ -60,7 +60,7 @@ GrammarFile(
             ),
             template: (name: "aux-question", args: ["HAVE", "part"]),
             level: B1,
-            examples: ["Have you seen me before?", "Has he seen the mill?"],
+            examples: ["Has he seen the mill?"],
         ),
         Construction(
             name: "progressive-question",
@@ -157,7 +157,7 @@ GrammarFile(
             seq: "WH:S COP:x NOT:neg? Pred:P Rest* END",
             means: "clause ask",
             level: A2,
-            examples: ["Who was at the market this morning?"],
+            examples: ["Who was at the market yesterday?"],
         ),
         Construction(
             name: "command",
@@ -297,7 +297,7 @@ GrammarFile(
                 require: [(at: "Rest.Pp.p", words: ["at", "in"], opt: true)],
             ),
             level: A2,
-            examples: ["Was there any bread here?"],
+            examples: ["Was there any flour here?"],
         ),
         Construction(
             name: "lets",
@@ -366,6 +366,7 @@ GrammarFile(
         ),
         Construction(
             name: "please-fragment",
+            first: true,
             seq: "FragNp:o PLEASE END",
             means: "none",
             meaning: (

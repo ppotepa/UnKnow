@@ -28,6 +28,7 @@ mod noted;
 mod search;
 mod shape;
 mod tables;
+pub(in crate::english) use tables::tidied;
 mod tidy;
 mod ties;
 mod wish;

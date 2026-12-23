@@ -87,6 +87,11 @@ pub(super) fn constructions(text: &str, cx: &LanguageContext) -> Option<(Analysi
     if !graph_first() {
         return None;
     }
+    if let Some(said) = super::lines::faceless(text) {
+        let (mut a, name) = constructions(said, cx)?;
+        super::lines::with_face(text, &mut a);
+        return Some((a, name));
+    }
     let text = &*super::counted::counted(text);
     let body = text.trim().trim_end_matches(['.', '!', '?']);
     if let Some(read) = super::composed::amended(text, cx).or_else(|| super::reported::reported(text, cx)).or_else(|| super::reported::condition(text, cx)).or_else(|| super::reported::what_if(text, cx)) {
@@ -118,14 +123,6 @@ pub(super) fn constructions(text: &str, cx: &LanguageContext) -> Option<(Analysi
             },
         },
     };
-    // "How are you?" asks whether one is well, in every order: the quality asked of the one addressed is "fine"
-    if body.len() > 4 && body.as_bytes()[..4].eq_ignore_ascii_case(b"how ") {
-        for r in a.readings.iter_mut().chain(a.sentences.iter_mut()).filter(|r| r.utt.act == Act::AskWh(Wh::What)) {
-            if let Some(c) = r.utt.content.as_mut().filter(|c| c.pred == Concept::Be && c.agent == Arg::Addressee && c.quality.is_none() && c.thing == Arg::None && c.place == Arg::None) {
-                c.quality = Some(Quality::Fine);
-            }
-        }
-    }
     super::lines::finish(text, &mut a, cx);
     Some((a, name))
 }

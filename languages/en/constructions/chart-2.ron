@@ -6,6 +6,21 @@ GrammarFile(
     items: [
         // "I have to leave." is an obligation on the one who does the verb's event: a Movement verb, as "must" gives it.
         Construction(
+            name: "supposed-to",
+            seq: "Np:S COP:x NOT:neg? \"supposed\" \"to\" V(base):L Np:o? END",
+            means: "none",
+            meaning: (
+                // Input: the engine says "should".
+                head: "Assert @L:verb:base t=now m=should neg=@neg",
+                direction: Input,
+                ignore: ["x"],
+                bind: [(role: "agent", from: "S", read: "Ref"), (role: "theme", from: "o", read: "Ref", opt: true)],
+            ),
+            first: true,
+            level: B2,
+            examples: ["You are supposed to sell bread.", "I am supposed to help the smith."],
+        ),
+        Construction(
             name: "have-to-statement",
             seq: "Np:S \"have\" \"to\" V:v Rest* END",
             means: "clause tell",

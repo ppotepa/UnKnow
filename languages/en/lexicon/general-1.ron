@@ -429,7 +429,7 @@ General(classes: [
     (
         name: "trade noun", cat: Noun, concept: "Keeper", reading: "Person",
         plain: [
-            "miller", "mason", "butcher", "fisherman", "tanner", "dyer", "plumber", "hunter", "trapper",
+            "mason", "butcher", "fisherman", "tanner", "dyer", "plumber", "trapper",
             "herder", "gardener", "innkeeper", "brewer", "distiller", "boatman", "sailor", "netmaker",
             "ropemaker", "carter", "drover", "ferryman", "carrier", "porter", "courier", "messenger",
             "herbalist", "midwife", "barber", "surgeon", "physician", "apothecary", "healer",

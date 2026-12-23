@@ -8,14 +8,14 @@ GrammarFile(
         Rule(name: "AnsSomeRest", alts: ["\"some\"", "\"something\"", "\"anything\""]),
         Construction(
             name: "ans-buy-unnamed",
-            seq: "AnsAskMay \"buy\" AnsSomeRest? END",
+            seq: "AnsAskMay \"buy\" AnsSomeRest END",
             means: "none",
             meaning: (
                 head: "Request graph n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
                 ignore: ["AnsAskMay", "AnsSomeRest"],
             ),
             level: A2,
-            examples: ["Can I buy some?", "I would like to buy something.", "Can I buy"],
+            examples: ["Can I buy some?", "I would like to buy something.", "May I buy something?"],
         ),
         Construction(
             name: "ans-any",
@@ -67,7 +67,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 // Input: as a speaker it changes a wording the composer has.
-                head: "Farewell graph n0 Ev See agent:n1 theme:n2 time:n3 t:fut | n1 En speaker | n2 En unknown | n3 En D Tomorrow",
+                head: "Farewell graph n0 Ev See agent:n1 theme:n2 time:n3 t:fut | n1 En speaker | n2 En addressee | n3 En D Tomorrow",
                 direction: Input,
             ),
             formula: "a set parting",

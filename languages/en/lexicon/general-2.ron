@@ -330,7 +330,7 @@ General(classes: [
     (
         name: "reptile noun", cat: Noun, concept: "Thing", reading: "Thing",
         plain: [
-            "snake", "lizard", "frog", "toad", "newt", "turtle", "tortoise", "salamander", "adder", "viper",
+            "snake", "lizard", "frog", "toad", "newt", "tortoise", "salamander", "adder", "viper",
             "cobra", "gecko", "iguana", "crocodile", "alligator",
         ],
     ),

@@ -23,7 +23,7 @@ pub(super) fn carry(before: &[Option<Slots>], a: &mut Analysis) {
     for (was, r) in before.iter().zip(a.readings.iter_mut().chain(a.sentences.iter_mut())) {
         let (Some(was), Some(c)) = (was, r.utt.content.as_mut()) else { continue };
         let settled: Vec<(usize, Arg)> = slots(c).into_iter().zip(&was.0).enumerate()
-            .filter(|(_, (now, was))| matches!(was, Arg::Unknown | Arg::Third(_)) && person(now))
+            .filter(|(_, (now, was))| matches!(was, Arg::Unknown | Arg::Third(_) | Arg::Thing { concept: Concept::Thing, .. }) && (person(now) || named_thing(now)))
             .map(|(i, (now, _))| (i, now.clone()))
             .collect();
         let Some(held) = c.frame.as_mut().and_then(|f| f.message.as_mut()) else { continue };
@@ -69,9 +69,19 @@ fn at_place(m: &Message, place: u32) -> Option<Message> {
     out.validate().is_ok().then(|| out.canonical())
 }
 
+/// A thing of a kind, which a message that has only "it" can be told.
+fn named_thing(a: &Arg) -> bool {
+    matches!(a, Arg::Thing { concept, .. } if *concept != Concept::Thing && !crate::english::lexicon::is_person(*concept))
+}
+
+/// "it", as a row writes it: a thing spoken of, and nothing more said of it.
+fn is_it(n: &Node) -> bool {
+    matches!(n, Node::En(Ent::Desc { concept, count: None, qualities, of: None, given: true }) if qualities.is_empty() && crate::mcl::legend::name_of(*concept) == "Thing")
+}
+
 fn person(a: &Arg) -> bool {
     match a {
-        Arg::Name(_) => true,
+        Arg::Name(_) | Arg::Thing { referent: Some(_), .. } => true,
         Arg::Thing { concept, .. } => crate::english::lexicon::is_person(*concept) && *concept != Concept::Person,
         _ => false,
     }
@@ -80,7 +90,9 @@ fn person(a: &Arg) -> bool {
 /// The message with `who` where it holds nobody in particular in the role of the slot; none when it has no such place.
 fn with_person(m: &Message, slot: usize, who: &Arg) -> Option<Message> {
     let Node::Ev { roles, .. } = m.nodes.first()? else { return None };
-    let open = |id: &NodeId| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Unknown)));
+    // a thing with no referent of its own fills an "it" only; what the line leaves unknown stays with the clause
+    let kind_only = matches!(who, Arg::Thing { referent: None, .. }) && !person(who);
+    let open = |id: &NodeId| m.nodes.get(usize::from(id.0)).is_some_and(|n| is_it(n) || (!kind_only && *n == Node::En(Ent::Unknown)));
     let of_role = |wanted: &[Role]| wanted.iter().find_map(|w| roles.iter().find(|(r, id)| r == w && open(id))).map(|(_, id)| *id);
     let at = match slot {
         0 => of_role(&[Role::Agent, Role::Theme]),
@@ -104,6 +116,10 @@ fn with_person(m: &Message, slot: usize, who: &Arg) -> Option<Message> {
             }
             Ent::Name(u8::try_from(k).ok()?)
         }
+        // "Do you like it?": the very one the talk is about, as `frame` gives it
+        Arg::Thing { concept, referent: Some(id), .. } if crate::english::lexicon::is_person(*concept) => Ent::Person(*id),
+        Arg::Thing { concept, referent: Some(id), .. } if crate::english::reference::is_place_concept(*concept) => Ent::Place(*id),
+        Arg::Thing { referent: Some(id), .. } => Ent::Thing(*id),
         Arg::Thing { concept, .. } => {
             Ent::Desc { concept: crate::english::adapt::to_legend(*concept)?, count: None, qualities: Vec::new(), of: None, given: true }
         }
@@ -144,7 +160,7 @@ mod tests {
 
     #[test]
     fn a_thing_is_left_to_the_clause() {
-        assert!(!person(&Arg::Thing { concept: Concept::Bread, det: super::super::Det::The, referent: Some(3) }));
+        assert!(!person(&Arg::Thing { concept: Concept::Bread, det: super::super::Det::The, referent: None }));
         assert!(!person(&Arg::Unknown));
     }
 }

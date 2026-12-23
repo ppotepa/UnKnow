@@ -130,3 +130,4 @@ SoldBy	Wall	Carpenter	a wall is a place in the files; a trade sells items, mater
 UsedFor	Help	Aid	both legend names are the one entry help; an activity is not used for itself
 UsedFor	Wall	Build	a wall is built, not used for building
 UsedFor	Work	Labour	both legend names are the one entry work; an activity is not used for itself
+KindOf	Colour	Thing	a colour is a word for what is seen of a thing; the files have it as an entry with no wider kind

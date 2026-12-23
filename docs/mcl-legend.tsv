@@ -9,7 +9,7 @@ Say	event	agent topic:p [recipient]	english Say; Op::Say
 Ask	event	agent recipient topic:p	english Ask
 Give	event	agent theme recipient [amount]	english Give; Op::Give; Deed::Give
 Take	event	agent theme [source]	english Take; Op::Take; Deed::Take
-Bring	event	agent theme goal|recipient	english Bring
+Bring	event	agent theme goal|recipient [amount]	english Bring
 Borrow	event	agent theme source	english Borrow
 Lend	event	agent theme recipient	english Lend; reply::Deed::Lend
 Buy	event	agent theme [source amount beneficiary]	english Buy
@@ -18,7 +18,7 @@ Pay	event	agent recipient [amount purpose]	english Pay; Op::Pay
 Cost	event	theme amount	english Cost; Price
 Build	event	agent [theme place amount]	english Build; project Road
 Cut	event	agent [theme instrument]	english Cut; Recipe::Saw
-Make	event	agent [theme source instrument beneficiary]	english Make; Recipe::Mill Bake Stew
+Make	event	agent [theme source instrument beneficiary amount]	english Make; Recipe::Mill Bake Stew
 Go	event	agent goal [source time side]	english Go; report::Act::Go
 Come	event	agent goal [source time]	english Come
 Live	event	agent place	english Live
@@ -517,7 +517,7 @@ Forever	time	-	-
 Born	event	agent [place time]	born; docs/lingua.md 22.22
 Guide	event	agent [patient goal place]	guide; docs/lingua.md 22.22
 Drink	event	agent [theme place time]	drink; docs/lingua.md 22.22
-Walk	event	agent [goal place time]	walk; docs/lingua.md 22.22
+Walk	event	agent [goal source place time]	walk; docs/lingua.md 22.22
 Show	event	agent [theme recipient place]	show; docs/lingua.md 22.22
 Repeat	event	agent [theme topic]	repeat; docs/lingua.md 22.22
 Bored	quality	-	new; docs/lingua.md 22.22

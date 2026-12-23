@@ -162,7 +162,7 @@ fn with_the_switch_off_the_line_is_read_as_before() {
     set_enabled(true);
     assert!(enabled());
     let on = Engine.analyze("Bread, please.", &cx);
-    assert!(off.readings.is_empty(), "as before the chart, no reader reads it");
+    assert_ne!(off.readings, on.readings, "with the switch off no row of the chart asks for the bread");
     assert!(!on.readings.is_empty());
     assert_eq!(off_plain, Engine.analyze("Hello.", &cx), "a line the chart does not read is read the same");
 }
@@ -410,7 +410,7 @@ fn the_expect_list_follows_the_grammar() {
     for class in ["COP", "DO", "MOD", "HAVE"] {
         assert!(after_where.iter().any(|e| e == class), "after Where: {after_where:?} lacks {class}");
     }
-    assert_eq!(expect("Where is the"), ["ADJ", "N", "NUM", "SITESTART"].map(String::from).to_vec());
+    assert_eq!(expect("Where is the"), ["ADJ", "N", "NAME", "NUM", "SITESTART", "V"].map(String::from).to_vec());
     assert!(expect("Where did you").iter().any(|e| e == "V(base)"), "after Where did you: {:?}", expect("Where did you"));
 }
 

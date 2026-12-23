@@ -66,6 +66,7 @@ GrammarFile(
         Rule(name: "AnsHelpCry", alts: ["\"help\"", "\"please\" \"help\"", "\"help\" \"please\""]),
         Construction(
             name: "ans-help-cry",
+            first: true,
             seq: "AnsHelpCry END",
             means: "none",
             meaning: (

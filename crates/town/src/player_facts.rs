@@ -177,7 +177,7 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
         }
         // "I came today", "I arrived today": an arrival when no place is given.
         // "I just arrived." has no time word: arriving itself is the news
-        (Act::Assert, Concept::Come | Concept::Arrive) if speaker && matches!(c.place, Arg::None) && (c.time != Time::None || c.pred == Concept::Arrive) => {
+        (Act::Assert, Concept::Come | Concept::Arrive) if speaker && (matches!(c.place, Arg::None) || thing_is(&c.place, &[Concept::Town])) && (c.time != Time::None || c.pred == Concept::Arrive) => {
             out.push(plain(Kind::Arrival, String::new()));
         }
         // "I came by the road", "I came over the mountains", "I've come a long way", "I came from the east road":
@@ -199,7 +199,7 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
             out.push(plain(Kind::State, "well".to_string()));
         }
         // "I'm not well": a state the nearest word of which is "sick" (K1).
-        (Act::Assert, Concept::Be) if c.agent == Arg::Speaker && c.neg && c.quality == Some(Quality::Well) => {
+        (Act::Assert, Concept::Be) if c.agent == Arg::Speaker && c.neg && c.thing == Arg::None && matches!(c.quality, Some(Quality::Well | Quality::Good)) => {
             out.push(plain(Kind::State, "sick".to_string()));
         }
         // "I am 47 years old" as a bare number of the speaker.
@@ -271,7 +271,7 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
             out.push(Said { kind: Kind::Plan, pred: Some(Concept::Go), concept: None, text: String::new(), time: Time::None });
         }
         // "I'm going to the shop", "I will go to the mill", "I will leave tomorrow": a plan of the speaker.
-        (Act::Assert, Concept::Leave | Concept::Stay | Concept::Go) if speaker => {
+        (Act::Assert, Concept::Leave | Concept::Stay | Concept::Go) if speaker && c.frame.as_ref().is_none_or(|f| f.tense != Some(lingua::mcl::Tense::Past)) => {
             out.push(Said { kind: Kind::Plan, pred: Some(c.pred), concept: None, text: String::new(), time: c.time.clone() });
         }
         (Act::Promise, Concept::Leave | Concept::Stay | Concept::Go) if speaker && !matches!(c.thing, Arg::Thing { .. }) => {

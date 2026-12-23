@@ -432,7 +432,7 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
         // a price, a purchase and a sale are of goods, however near a place was named
         let trades = matches!(c.pred, Concept::Cost | Concept::Buy | Concept::Sell | Concept::Pay | Concept::Give | Concept::Take | Concept::Have);
         let of_work = work_nearer && wants_work(c);
-        let remark = act == Act::Assert && c.pred == Concept::Be && c.agent == Arg::Third(2) && c.quality.is_some();
+        let remark = act == Act::Assert && c.pred == Concept::Be && c.agent == Arg::Third(2) && (c.quality.is_some() || (c.thing == Arg::None && c.place == Arg::None));
         // "How do I get there?": the place left open by "there" is the place last spoken of
         let asks_where = c.pred == Concept::Be && c.place == Arg::Asked;
         // "Who works there?": as the place of anything else

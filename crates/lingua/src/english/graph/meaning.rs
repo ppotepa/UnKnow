@@ -192,7 +192,7 @@ fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
     if let Some(plan) = speech::plan_of_heard(m) {
         let mut utt = plan.utt;
         if let Some(c) = utt.content.as_mut() {
-            super::pronoun::point_back(c, words);
+            super::pronoun::point_back(c, words, matches!(utt.act, Act::AskIf | Act::AskWh(_)));
             // "Do you know the time?": the empty "it" of "What time is it?", which the line leaves unsaid
             if utt.act == Act::AskWh(Wh::When) && c.pred == Concept::Be && c.agent == crate::english::Arg::Unknown && c.thing == crate::english::Arg::None {
                 c.agent = crate::english::Arg::Third(2);
@@ -487,7 +487,9 @@ pub(super) fn of_with_alternatives(
                 let favour = Message { act: mcl::Act::Request, ..open.clone() };
                 let ask = Message { act: mcl::Act::AskIf, ..open.clone() };
                 // "Will you bring bread?" asks a favour as "Can you" does.
-                let will_you = xw == "will" && subject_words.len() == 1 && subject_words[0].eq_ignore_ascii_case("you");
+                // "Will you work tomorrow?" asks what the other one's own day holds.
+                let own_day = matches!(open.nodes.first(), Some(Node::Ev { concept, roles, .. }) if mcl::legend::name_of(*concept) == "Labour" && roles.iter().all(|(r, _)| matches!(r, mcl::Role::Agent | mcl::Role::Time | mcl::Role::Place)));
+                let will_you = xw == "will" && subject_words.len() == 1 && subject_words[0].eq_ignore_ascii_case("you") && !own_day;
                 let asked = (group.modal.is_some() || will_you) && asks_a_favour(&favour) && stands(&favour, cx);
                 let worded = [favour.clone(), without_modal(&favour)].into_iter().find(|f| asked && frame::worded_as(f, text));
                 let unworded = asked && (will_you || !frame::worded_as(&ask, text));
@@ -498,7 +500,7 @@ pub(super) fn of_with_alternatives(
                 // "Shall I sell you bread?": a deed for the one addressed that the speaker asks to do is offered.
                 let offered_to = Message { act: mcl::Act::Offer, ..open.clone() };
                 let asks_leave = xw == "shall" && subject_words.len() == 1 && subject_words[0].eq_ignore_ascii_case("i");
-                let offering = (asks_leave && super::acts::serves_addressee(&open) && stands(&offered_to, cx)).then_some(offered_to);
+                let offering = (asks_leave && super::acts::a_service(&open) && stands(&offered_to, cx)).then_some(offered_to);
                 options.push(offering.or(proposed).or(worded).or(unworded.then_some(favour)).unwrap_or(ask));
             }
         } else if kind == "lets" {
@@ -556,7 +558,10 @@ pub(super) fn of_with_alternatives(
         let matches_surface = frame::worded_as(m, text);
         alternatives.extend(cands.iter().filter(|(other, _)| {
             other != m && (!matches_surface || frame::worded_as(other, text))
-        }).map(|(other, frame)| (reading_of(other, frame, words), other.clone())));
+        }).map(|(other, frame)| {
+            let other = super::tables::tidied(other.clone(), words);
+            (reading_of(&other, frame, words), other)
+        }));
     }
     let said = super::tables::tidied(m.clone(), words);
     Ok(Meaning::Reading(reading_of(&said, f, words), said))

@@ -68,7 +68,7 @@ fn her_duck_is_a_noun_or_a_verb() {
     assert!(verb.link.is_some());
     assert_eq!(repair(&a, &[]), Some(Repair::Ambiguous("Do you mean the duck she has, or that you saw her duck?".to_string())));
     // the same for "watch" and another subject
-    assert_eq!(read("Bran heard her drink.").seq.choices.len(), 1);
+    assert_eq!(read("Bran saw her walk.").seq.choices.len(), 1);
     assert!(read("I saw her house.").seq.choices.is_empty());
 }
 

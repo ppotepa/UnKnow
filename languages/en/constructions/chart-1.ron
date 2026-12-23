@@ -162,7 +162,7 @@ GrammarFile(
             means: "clause tell",
             level: A1,
             covers: ["a1.verb.have", "a1.verb.present-simple-third-person", "a2.verb.past-simple", "a2.verb.like-and-dislike", "a2.adverb.frequency-adverb"],
-            examples: ["He eats bread.", "I have bread.", "I went to the farm yesterday.", "I like bread.", "I always eat here."],
+            examples: ["He eats bread.", "I have bread.", "I went to the farm yesterday.", "I always eat here."],
         ),
         Construction(
             name: "do-statement",

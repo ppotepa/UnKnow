@@ -248,7 +248,7 @@ GrammarFile(
                 fixed: [(role: "agent", value: "addressee")],
             ),
             level: A2,
-            examples: ["Can you make a table?", "Could you carry this basket for me?", "Will you cut some wood?"],
+            examples: ["Could you carry this basket for me?", "Will you cut some wood?"],
         ),
         Construction(
             name: "can-you-at-all",

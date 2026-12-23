@@ -133,6 +133,8 @@ FunctionWords(rows: [
     (word: "early", class: "ADV"),
     (word: "late", class: "ADV"),
     (word: "please", class: "PLEASE"),
+    (word: "pls", class: "PLEASE"),
+    (word: "plz", class: "PLEASE"),
     (word: "yes", class: "YES"),
     (word: "no", class: "YES"),
     (word: "yeah", class: "YES"),

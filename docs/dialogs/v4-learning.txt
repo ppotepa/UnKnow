@@ -16,6 +16,6 @@ resident role smith
 say What is a crossbow?
 
 scenario fancy
-say Fancy a drink?
+say Covet a drink?
 say yes
-say Fancy an ale?
+say Covet an ale?

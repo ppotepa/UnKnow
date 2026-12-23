@@ -324,8 +324,8 @@ fn a_different_recipient_or_an_unresolved_time_cannot_supply_a_local_question() 
         "Did I ask you about bread before yesterday?", "Did I ask you about bread earlier?"] {
         assert_eq!(asked(&mut f, line), "I don't remember that.", "{line}");
     }
-    // The reader no longer takes "last" as an adverb of this question: it is refused and asked about, and no record is read out.
-    assert_eq!(asked(&mut f, "What did I last ask you?"), "Sorry, what do you mean?");
+    // Questions about what was asked leave no record of their own, so none is read out.
+    assert_eq!(asked(&mut f, "What did I last ask you?"), "You have not asked me anything yet.");
     assert_eq!(asked(&mut f, "Did I ask you about bread?"), "No, I don't think so.");
     f.life.set_organic(grammar_on());
     assert_eq!(asked(&mut f, "Did I ask about wood?"), "I don't remember that.");

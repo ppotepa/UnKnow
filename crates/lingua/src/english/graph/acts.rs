@@ -133,6 +133,12 @@ pub(super) fn serves_addressee(m: &Message) -> bool {
     roles.iter().any(|(_, id)| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(mcl::Ent::Addressee))))
 }
 
+/// Whether a deed the speaker asks leave for is one done for the other: "Shall I sell you bread?", "Shall I bring wood?".
+pub(super) fn a_service(m: &Message) -> bool {
+    let fetches = matches!(m.nodes.first(), Some(Node::Ev { concept, .. }) if matches!(mcl::legend::name_of(*concept), "Bring" | "Give" | "Repair"));
+    fetches || serves_addressee(m)
+}
+
 /// "Make me a spear.": nothing is made, built or mended out of or into the speaker, so a person standing where the thing
 /// should be is the one the deed is for, and what stands as its source or place is the thing.
 pub(super) fn made_for(m: &mut Message) {
@@ -204,8 +210,8 @@ pub(super) fn promised(m: &Message) -> Option<mcl::Act> {
     let for_you = roles.iter().any(|(r, id)| *r != mcl::Role::Topic && m.nodes.get(usize::from(id.0)) == Some(&Node::En(mcl::Ent::Addressee)));
     let served = matches!(name, "Aid" | "Make" | "Build" | "Repair" | "Bring" | "Do" | "Give" | "Tell");
     // "I can bring wood tomorrow.": an offer with its day set is a promise, and can be kept or broken
-    if matches!(name, "Bring" | "Give") && roles.iter().any(|(r, _)| *r == mcl::Role::Time) && own && !attrs.negative
-        && attrs.aspect.is_none() && attrs.modality == mcl::Modality::Can {
+    if matches!(name, "Bring" | "Give") && (later || roles.iter().any(|(r, _)| *r == mcl::Role::Time)) && own && !attrs.negative
+        && attrs.aspect.is_none() && attrs.modality == mcl::Modality::Can && !roles.iter().any(|(r, _)| *r == mcl::Role::Amount) {
         return Some(mcl::Act::Promise);
     }
     if served && for_you && own && !attrs.negative && attrs.aspect.is_none() && attrs.modality == mcl::Modality::Can {

@@ -76,6 +76,10 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
     if matches!(m.nodes.first(), Some(Node::Op { .. })) {
         return joined(a, m);
     }
+    // "I do not agree.": with what was said, which the line does not repeat
+    if m.act == MAct::Deny && matches!(m.nodes.first(), Some(Node::En(Ent::Unknown))) {
+        return one(seen(a));
+    }
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
     let role = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id): &(Role, NodeId)| m.nodes.get(usize::from(id.0)));
     let name = legend::name_of(*concept);
@@ -87,8 +91,12 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
         }
         // "Watch out, there are wolves!": what is said to be somewhere is taken in.
         MAct::Assert if name == "Exist" => one(seen(a)),
+        // "Watch out, there are wolves nearby.": one who warns is thanked.
+        MAct::Warn => one(Say::bare(Act::Thank).register(a.reg).said()),
         MAct::Request if name == "Forget" => one(Say::bare(Act::Accept).register(a.reg).said()),
         MAct::Request if name == "Say" && is_kind(role(Role::Topic), &["Hope"]) => one(Say::bare(Act::Farewell).register(a.reg).said()),
+        // "Tell me about wolves.": a kind the files of the world tell of is told by its own answer (`kinds.rs`).
+        MAct::Request if asked_of_me && name == "Tell" && a.tr.worldgraph && super::kinds::read_reply(m, a.reg).is_some() => None,
         MAct::Request if asked_of_me && name == "Tell" => one(dont_know(a)),
         MAct::Request if name == "Be" && is_listener(role(Role::Theme)) && is_kind(role(Role::Quality), &["Quiet"]) => {
             one(Say::bare(Act::Accept).register(a.reg).said())
@@ -109,6 +117,8 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
         MAct::AskIf if name == "Like" && asked_of_me && matches!(attrs.tense, Some((Tense::Past, _))) && is_kind(role(Role::Theme), &["Person"]) => {
             one(Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said())
         }
+        // "At the mill.": a word more to what was told before is taken in.
+        MAct::Assert if name == "Be" && matches!(role(Role::Theme), Some(Node::En(Ent::Unknown))) && role(Role::Place).is_some() && role(Role::Quality).is_none() => one(seen(a)),
         // "I don't believe you.", "I learned to bake.": taken in.
         MAct::Assert if by_speaker && matches!(name, "Believe" | "Learn") => one(seen(a)),
         MAct::AskIf | MAct::AskWh if name == "Learn" && asked_of_me => one(dont_know(a)),

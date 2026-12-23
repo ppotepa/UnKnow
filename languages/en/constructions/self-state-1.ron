@@ -242,7 +242,7 @@ GrammarFile(
             level: A2,
             examples: ["Today I am exhausted.", "Tonight I feel worn out.", "Now I am starving."],
         ),
-        Rule(name: "SpareTime", alts: ["\"time\"", "\"some\" \"time\"", "\"spare\" \"time\"", "\"some\" \"spare\" \"time\"", "\"free\" \"time\"", "\"plenty\" \"of\" \"time\"", "\"a\" \"little\" \"time\""]),
+        Rule(name: "SpareTime", alts: ["\"time\"", "\"some\" \"time\"", "\"spare\" \"time\"", "\"some\" \"spare\" \"time\"", "\"free\" \"time\"", "\"some\" \"free\" \"time\"", "\"plenty\" \"of\" \"time\"", "\"a\" \"little\" \"time\""]),
         Construction(
             name: "self-have-time",
             seq: "\"i\" \"have\" SpareTime TIME:t? END",

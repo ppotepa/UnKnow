@@ -15,7 +15,11 @@ fn says_again(act: Act, c: &Content) -> bool {
 /// Whether the line is a verdict on "it" or "that" ("That is great.", "It is not your fault."): it remarks on what was just
 /// said or done, so there is nothing to ask "Which one?" about.
 fn a_verdict(act: Act, c: &Content) -> bool {
-    act == Act::Assert && c.pred == Concept::Be && c.agent == Arg::Third(2) && (c.quality.is_some() || c.neg)
+    // "That is wrong.": the word of the judgement may stand in the message alone
+    let judged = || c.frame.as_ref().and_then(|f| f.message.as_ref()).is_some_and(|m| {
+        matches!(m.nodes.first(), Some(crate::mcl::Node::Ev { roles, .. }) if roles.iter().any(|(r, _)| *r == crate::mcl::Role::Quality))
+    });
+    act == Act::Assert && c.pred == Concept::Be && c.agent == Arg::Third(2) && (c.quality.is_some() || c.neg || judged())
 }
 
 /// What must be repaired before the best reading can be used; none when it is

@@ -8,9 +8,9 @@ fn cx() -> LanguageContext {
     LanguageContext::everything()
 }
 
-/// The form taught by "Fancy a drink?" and "yes", bound to the line it was made of.
+/// The form taught by "Covet a drink?" and "yes", bound to the line it was made of.
 fn taught(cx: &LanguageContext) -> (Hypothesis, Bound) {
-    let guess = hypotheses("Fancy a drink?", cx).into_iter().next().expect("a guess at the new form");
+    let guess = hypotheses("Covet a drink?", cx).into_iter().next().expect("a guess at the new form");
     let bound = guess.bind(cx).expect("the guess binds to a plain question");
     (guess, bound)
 }
@@ -50,7 +50,7 @@ fn a_form_taught_with_one_filler_says_a_new_question_with_another_compatible_fil
         let concept = bound.check(&message).expect("a compatible filler");
         assert_ne!(Some(concept), taught_with, "{line}: the filler is a new one");
         let text = bound.say(&message, &fresh).unwrap_or_else(|e| panic!("{line}: {e:?}"));
-        assert!(text.starts_with("Fancy ") && text.ends_with('?'), "{text}");
+        assert!(text.starts_with("Covet ") && text.ends_with('?'), "{text}");
         // the learned form, read by the listener who holds the rule, is the message again
         let back = plan(&text, &fresh);
         assert_eq!(bound.check(&back), Ok(concept), "{text}");
@@ -139,20 +139,20 @@ fn a_filler_in_the_plural_or_counted_is_a_change_of_quantity() {
 #[test]
 fn a_rule_is_bound_only_to_a_plain_question_without_negation_or_modality() {
     let cx = cx();
-    let rule = |canonical: &str| bind("fancy {x}", canonical, "a drink", &cx);
+    let rule = |canonical: &str| bind("covet {x}", canonical, "a drink", &cx);
     assert!(rule("Do you want {x}?").is_ok());
     assert_eq!(rule("Don't you want {x}?").map(|b| b.event), Err(Reject::Polarity));
     assert!(matches!(rule("Give me {x}.").map(|b| b.event), Err(Reject::Act(_))), "an order is not a plain question");
     // a rule with no slot or two slots, and a group that is no thing, bind nothing
     assert_eq!(rule("Do you want a drink?").map(|b| b.event), Err(Reject::Slot));
     assert_eq!(rule("Do you want {x} and {x}?").map(|b| b.event), Err(Reject::Slot));
-    assert_eq!(bind("fancy {x}", "Do you want {x}?", "", &cx).map(|b| b.event), Err(Reject::Slot));
+    assert_eq!(bind("covet {x}", "Do you want {x}?", "", &cx).map(|b| b.event), Err(Reject::Slot));
 }
 
 #[test]
 fn the_guesses_that_bind_come_with_their_binding_and_the_rule_is_only_text_with_one_slot() {
     let cx = cx();
-    let safe = safe_hypotheses("Fancy a drink?", &cx);
+    let safe = safe_hypotheses("Covet a drink?", &cx);
     assert!(!safe.is_empty(), "the question example binds");
     for (guess, bound) in &safe {
         assert_eq!((&bound.pattern, &bound.canonical), (&guess.pattern, &guess.canonical));
@@ -161,6 +161,6 @@ fn the_guesses_that_bind_come_with_their_binding_and_the_rule_is_only_text_with_
     // a form already learnt is never guessed at again, so none binds
     let mut learnt = cx.clone();
     learnt.learned = vec![(safe[0].0.pattern.clone(), safe[0].0.canonical.clone())];
-    assert!(safe_hypotheses("Fancy an ale?", &learnt).is_empty());
+    assert!(safe_hypotheses("Covet an ale?", &learnt).is_empty());
     set_worldgraph(false);
 }

@@ -8543,9 +8543,9 @@ scenario v4-learning-fancy
 # reject 2 understand
 # reject 3 Do you mean
 resident role farmer
-say Fancy a drink?
+say Covet a drink?
 say yes
-say Fancy an ale?
+say Covet an ale?
 
 # ====================================================================================================
 # v4-memory: v4-memory: what the resident does, and what was just asked, each resting on a named ground.

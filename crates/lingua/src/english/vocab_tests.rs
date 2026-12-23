@@ -164,12 +164,12 @@ fn hear_use_and_wash_are_events() {
 #[test]
 fn walk_wait_keep_drink_and_the_like_are_the_words_of_known_concepts() {
     for (line, concept) in [
-        ("I walked home.", "Ev Go"),
-        ("I walk to the farm.", "Ev Go"),
+        ("I walked home.", "Ev Walk"),
+        ("I walk to the farm.", "Ev Walk"),
         ("The road leads to the mill.", "Ev Go"),
         ("Could we wait here?", "Ev Stay"),
         ("Could you keep my bag?", "Ev Have"),
-        ("I drink water.", "Ev Eat"),
+        ("I drink water.", "Ev Drink"),
         ("I prefer bread.", "Ev Like"),
         ("I was told that the inn serves hot meals.", "Ev Sell"),
         ("Could you spare some bread?", "Ev Give"),

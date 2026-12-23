@@ -95,17 +95,17 @@ GrammarFile(
         // "What jobs are there?" asks what "Is there any work in town?" asks.
         Construction(
             name: "what-things-are-there",
-            seq: "\"what\" N:o \"are\" \"there\" END",
+            seq: "\"what\" N:o COP:x \"there\" END",
             means: "none",
             meaning: (
                 // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Be t=now a=state",
-                direction: Input,
+                direction: Input, ignore: ["x"],
                 bind: [(role: "theme", from: "o", read: "Thing|Material")],
                 fixed: [(role: "place", value: "desc Town given")],
             ),
             level: A2,
-            examples: ["What jobs are there?"],
+            examples: ["What jobs are there?", "What work is there?"],
         ),
         // "How is business?" asks how the work goes, as "How is your work?" does.
         Rule(name: "Trade", alts: ["\"business\"", "\"trade\"", "\"your\" \"work\"", "\"your\" \"business\"", "\"the\" \"work\""]),

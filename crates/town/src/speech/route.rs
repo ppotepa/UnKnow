@@ -357,9 +357,12 @@ impl Chat {
                 let replies = understood && analysis.readings.first().is_some_and(|r| matches!(r.utt.act, Act::Accept | Act::Refuse));
                 // A bare count fills the one open quantity role (no purchase, no unit conversion); with two goods
                 // waiting and none named the resident asks which and nothing is bound.
+                // What this listener caught decides, not what was said: a count or good lost on the way binds nothing.
+                let quantity = Self::heard_quantity(self.tongue(), &u.text, &heard_by[i].1.heard);
+                let counted = quantity.is_some() && topic.is_none() && analysis.readings.first().is_some_and(|r| matches!(r.utt.act, Act::Request | Act::Clarify));
+                let asks = asks && !counted;
                 if !asks {
-                    // What this listener caught decides, not what was said: a count or good lost on the way binds nothing.
-                    if let Some((qty, unit, named)) = Self::heard_quantity(self.tongue(), &u.text, &heard_by[i].1.heard) {
+                    if let Some((qty, unit, named)) = quantity {
                         if let crate::turns::QuantityBinding::Tie(_) = self.turns.bind_quantity(me, u.speaker, qty, unit, named) {
                             self.turns.ask_which(me, u.speaker, now, u.id);
                         }

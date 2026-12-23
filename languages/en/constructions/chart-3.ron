@@ -7,25 +7,6 @@ GrammarFile(
         // ---- A request to mend the talk (`reference::repair_request`): to hear the last line again, or to have it
         // made plainer. "Repeat that.", "Could you say it again, please?"; "What does that mean?".
         Construction(
-            name: "not-heard-repeat",
-            seq: "PLEASE? AskYouTo? PLEASE? \"repeat\" ItThatThis? \"again\"? PLEASE? END",
-            means: "none",
-            level: A2,
-            // asked to say it again: the whole line is wanted
-            // Input: only heard; the words of the line asked for again are the engine's to say.
-            meaning: (head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0", direction: Input, ignore: ["PLEASE", "AskYouTo", "ItThatThis"]),
-            examples: ["Repeat that.", "Could you repeat it again, please?"],
-        ),
-        Construction(
-            name: "not-heard-say-again",
-            seq: "PLEASE? AskYouTo? PLEASE? \"say\" ItThatThis \"again\" PLEASE? END",
-            means: "none",
-            level: A2,
-            // Input: a request to hear a line again; the engine has its own wording.
-            meaning: (head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0", direction: Input, ignore: ["PLEASE", "AskYouTo", "ItThatThis"]),
-            examples: ["Say that again.", "Can you say it again?"],
-        ),
-        Construction(
             name: "not-followed-explain",
             seq: "PLEASE? AskYouTo? PLEASE? \"explain\" ItThatThis? PLEASE? END",
             means: "none",
@@ -307,8 +288,54 @@ GrammarFile(
             level: A2,
             examples: ["Do you have any hobbies?", "Do you have a hobby?", "Do you have any pastimes?"],
         ),
-        // What one likes: asked of the listener and told of oneself. "it" is what the talk is about.
+        // "Do you feel well?": how the one asked is, as "Are you well?" asks.
+        Construction(
+            name: "do-you-feel",
+            seq: "\"do\" \"you\" \"feel\" ADJ:q TIME:t? END",
+            means: "none",
+            meaning: (
+                head: "AskIf Be t=now a=state",
+                direction: Input,
+                // Input: the plain question of being says it
+                bind: [(role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
+                fixed: [(role: "theme", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Do you feel well?", "Do you feel tired?", "Do you feel ill today?"],
+        ),
+        // What one likes, a person first: asked of the listener and told of oneself. "it" is what the talk is about.
         Rule(name: "LikeVerb", alts: ["\"like\"", "\"love\"", "\"enjoy\""]),
+        Construction(
+            name: "do-you-like-person",
+            seq: "DO:x \"you\" LikeVerb:v Np:o END",
+            means: "none",
+            meaning: (
+                head: "AskIf Like t=@x",
+                direction: Both,
+                ignore: ["v"],
+                bind: [(role: "patient", from: "o", read: "Ref(Person)")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Do you like Yora?", "Do you like the mayor?", "Do you love your friend?"],
+        ),
+        Construction(
+            name: "do-you-like-trade",
+            seq: "DO:x \"you\" LikeVerb:v Np:o END",
+            means: "none",
+            meaning: (
+                head: "AskIf Like t=@x",
+                direction: Both,
+                ignore: ["v"],
+                bind: [(role: "patient", from: "o", read: "Ref(Trade)")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Do you like the smith?", "Did you like the baker?", "Do you like the farmer?"],
+        ),
         Construction(
             name: "do-you-like",
             seq: "DO:x \"you\" LikeVerb:v Np:o END",
@@ -317,12 +344,44 @@ GrammarFile(
                 head: "AskIf Like t=@x",
                 direction: Both,
                 ignore: ["v"],
-                bind: [(role: "patient", from: "o", read: "Anaphor")],
+                bind: [(role: "theme", from: "o", read: "Anaphor")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
             first: true,
             level: A2,
             examples: ["Do you like pizza?", "Do you enjoy the inn?", "Did you love the bread?"],
+        ),
+        Construction(
+            name: "i-like-person",
+            seq: "\"i\" LikeVerb:v Np:o END",
+            means: "none",
+            meaning: (
+                head: "Assert Like t=now",
+                direction: Input,
+                // Input: what a player says of their own taste
+                ignore: ["v"],
+                bind: [(role: "patient", from: "o", read: "Ref(Person)")],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["I like Yora.", "I like the mayor.", "I love my friend."],
+        ),
+        Construction(
+            name: "i-like-trade",
+            seq: "\"i\" LikeVerb:v Np:o END",
+            means: "none",
+            meaning: (
+                head: "Assert Like t=now",
+                direction: Input,
+                // Input: what a player says of their own taste
+                ignore: ["v"],
+                bind: [(role: "patient", from: "o", read: "Ref(Trade)")],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["I like the smith.", "I like the baker.", "I like the farmer."],
         ),
         Construction(
             name: "i-like",
@@ -333,7 +392,7 @@ GrammarFile(
                 direction: Input,
                 // Input: what a player says of their own taste
                 ignore: ["v"],
-                bind: [(role: "patient", from: "o", read: "Anaphor")],
+                bind: [(role: "theme", from: "o", read: "Anaphor")],
                 fixed: [(role: "agent", value: "speaker")],
             ),
             first: true,
@@ -362,7 +421,7 @@ GrammarFile(
             seq: "\"fancy\" Np:o END",
             means: "none",
             meaning: (
-                head: "AskIf Want t=now",
+                head: "AskIf Want t=now a=state",
                 direction: Input,
                 // Input: the plain question of want says it
                 bind: [(role: "theme", from: "o", read: "Ref")],

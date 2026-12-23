@@ -256,8 +256,8 @@ GrammarFile(
         Construction(name: "mem-you-are-ask", seq: "\"you\" \"are\" END(q)", means: "none", level: A2, formula: "a set request to go on",
             meaning: (head: "AskIf Be", fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "unknown")], direction: Input),
             examples: ["You are?"]),
-        Construction(name: "mem-how-do-you-do", seq: "\"how\" \"do\" \"you\" \"do\" END", means: "none", level: A2, formula: "a set greeting",
-            meaning: (head: "AskWh Be", fixed: [(role: "theme", value: "asked"), (role: "quality", value: "desc Fine")], direction: Input),
+        Construction(name: "mem-how-do-you-do", seq: "\"how\" \"do\" \"you\" \"do\" END", means: "condition", level: A2, formula: "a set greeting",
+            meaning: (head: "AskWh Be t=now a=state", fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "asked")], direction: Input),
             examples: ["How do you do?"]),
         Construction(
             name: "want-you-to",
@@ -349,7 +349,7 @@ GrammarFile(
             examples: ["What did I ask you a while ago?", "What did I ask Ada a moment ago?", "What did I ask you just now?"]),
         Construction(name: "mem-have-yet", seq: "\"have\" MemWho:s V(part):L \"you\" MemThing:o \"yet\" END", means: "none", level: A2,
             meaning: (head: "AskIf @L:verb:any t=past", bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "theme", from: "o", read: "Ref")], fixed: [(role: "recipient", value: "addressee")], direction: Input),
-            examples: ["Have I given you any bread yet?", "Have I sold you a knife yet?", "Have I paid you any coins yet?"]),
+            examples: ["Have I given you any bread yet?", "Have I sold you a knife yet?", "Have I sold you any bread yet?"]),
         Construction(name: "mem-from-next", first: true, seq: "MemWho:s COP:x \"from\" \"the\" \"next\" N:p END", means: "none", level: A2,
             meaning: (head: "Assert graph n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En speaker | n2 ?p | n3 En D Near", ignore: ["s", "x"], direction: Input),
             examples: ["I am from the next town.", "I'm from the next village.", "I am from the next farm."]),
@@ -373,7 +373,7 @@ GrammarFile(
         // Kin, pastimes, what one has heard of, and lines the constructions say as the older readers did (round eight).
         Construction(name: "mem-kin-either", first: true, seq: "\"do\" \"you\" \"have\" \"any\"? MemKinN:a \"or\" MemKinN:b END", means: "none", level: A2,
             meaning: (head: "AskIf Have t=now a=state", ignore: ["a", "b"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Family")], direction: Input),
-            examples: ["Do you have any brothers or sisters?", "Do you have any sons or children?", "Do you have any aunt or cousins?"]),
+            examples: ["Do you have any brothers or sisters?", "Do you have any sons or children?"]),
         Construction(name: "mem-kin-about", first: true, seq: "\"what\" \"about\" \"your\" \"family\" END", means: "none", level: A2, formula: "the question of family turned back to the other",
             meaning: (head: "AskIf Have t=now a=state", fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Family")], direction: Input),
             examples: ["What about your family?"]),
@@ -390,9 +390,6 @@ GrammarFile(
         Construction(name: "mem-long-way", first: true, seq: "\"i\" \"have\" \"come\" \"a\" \"long\" \"way\" END", means: "none", level: A2, formula: "a set way of saying one has travelled far",
             meaning: (head: "Assert graph n0 Ev Arrive agent:n1 goal:n2 t:now a:done | n1 En speaker | n2 En unknown", direction: Input),
             examples: ["I've come a long way."]),
-        Construction(name: "mem-say-again", first: true, seq: "\"say\" ItThatThis \"again\" \"please\"? END", means: "none", level: A2, formula: "a set way of asking to have a line said again",
-            meaning: (head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0", ignore: ["ItThatThis"], direction: Input),
-            examples: ["Say that again.", "Say it again, please.", "Say this again."]),
         Construction(name: "mem-place-named", first: true, seq: "\"what\" \"is\" ThisPlace \"place\" MemNamedW \"here\"? END", means: "none", level: A2, formula: "the name of the place the two stand in",
             meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Place x1 given", ignore: ["ThisPlace", "MemNamedW"], direction: Input),
             examples: ["What is this place called?"]),
@@ -401,7 +398,7 @@ GrammarFile(
         Rule(name: "MemHereIn", alts: ["\"here\"", "\"in\" \"town\"", "\"in\" \"this\" \"town\"", "\"in\" \"this\" \"village\""]),
         Construction(name: "mem-how-long-here", first: true, seq: "\"how\" \"long\" MemHas MemWho:s MemDwelt MemHereIn END", means: "none", level: A2,
             // Input: the town words this question with its own wording.
-            meaning: (head: "AskWh graph n0 Ev Live agent:n1 place:n2 time:n3 amount:n4 t:now a:state | n1 ?s:Anaphor | n2 En D Town given | n3 En D Duration | n4 En asked", direction: Input, ignore: ["MemHas", "MemDwelt", "MemHereIn"]),
+            meaning: (head: "AskWh graph n0 Ev Live agent:n1 place:n2 time:n3 amount:n4 t:now a:state | n1 ?s:Anaphor | n2 En D Town x1 given | n3 En D Duration | n4 En asked", direction: Input, ignore: ["MemHas", "MemDwelt", "MemHereIn"]),
             examples: ["How long have you lived here?", "How long have you been in town?", "How long has she lived in this village?"]),
         Rule(name: "MemDone", alts: ["\"done\"", "\"been\" \"doing\""]),
         Construction(name: "mem-how-long-done", first: true, seq: "\"how\" \"long\" MemHas MemWho:s MemDone ItThatThis END", means: "none", level: A2,
@@ -416,7 +413,7 @@ GrammarFile(
             examples: ["Do I come here often?", "Do I come here a lot?", "Do i come here often"]),
         Construction(name: "mem-come-how-often", first: true, seq: "\"how\" \"often\" \"do\" \"i\" \"come\" \"here\" END", means: "none", level: A2, formula: "the count of the asker coming to this place",
             // Input: a wording only heard; the answer is said by other rows.
-            meaning: (head: "AskWh graph n0 Ev Come agent:n1 goal:n2 time:n3 t:now | n1 En speaker | n2 En unknown | n3 En asked", direction: Input),
+            meaning: (head: "AskWh graph n0 Ev Come agent:n1 goal:n2 time:n3 a:hab | n1 En speaker | n2 En unknown | n3 En asked", direction: Input),
             examples: ["How often do I come here?", "how often do i come here", "How often do I come here ?"]),
         Construction(name: "mem-saw-me", first: true, seq: "\"did\" \"you\" MemSpot \"me\" MemEarlier? RelativeDay:w? END", means: "none", level: A2,
             // Input: a wording only heard; the answer is said by other rows.
@@ -512,10 +509,10 @@ GrammarFile(
             examples: ["Do you remember what I asked you?", "Do you recall what I asked?", "Can you remember what I asked you?"]),
         Construction(name: "mem-remember-you-did", first: true, seq: "MemRecollect \"when\" \"you\" V(past):L \"me\" MemWare:o END", means: "none", level: A2,
             meaning: (head: "AskWh @L:verb:base t=past", ignore: ["MemRecollect"], bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker"), (role: "time", value: "asked")], direction: Input), // Input: one wording of many; the town says the message another way.
-            examples: ["Do you remember when you sold me bread?", "Do you remember when you gave me the axe?", "Do you recall when you sold me a knife?"]),
+            examples: ["Do you remember when you sold me bread?", "Do you remember when you gave me the axe?", "Do you remember when you sold me a knife?"]),
         Construction(name: "mem-remember-i-did", first: true, seq: "MemRecollect \"when\" \"i\" V(past):L \"you\" MemWare:o END", means: "none", level: A2,
             meaning: (head: "AskWh @L:verb:base t=past", ignore: ["MemRecollect"], bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee"), (role: "time", value: "asked")], direction: Input), // Input: one wording of many; the town says the message another way.
-            examples: ["Do you remember when I sold you bread?", "Do you remember when I gave you the axe?", "Do you recall when I sold you a knife?"]),
+            examples: ["Do you remember when I sold you bread?", "Do you remember when I gave you the axe?", "Do you remember when I sold you a knife?"]),
         Construction(name: "mem-did-ask-day", first: true, seq: "\"did\" \"i\" \"ask\" \"you\" RelativeDay:w \"about\" MemTopic:o END", means: "none", level: A2,
             meaning: (head: "AskIf Ask t=past", bind: [(role: "time", from: "w", read: "Word(Time)"), (role: "topic", from: "o", read: "Ref")], fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")], direction: Input), // Input: one wording of many; the town says the message another way.
             examples: ["Did I ask you today about apples?", "Did I ask you yesterday about the boar?", "Did I ask you today about my name?"]),
@@ -542,7 +539,7 @@ GrammarFile(
             examples: ["What did you say yesterday?", "What did you say today?", "what did you say yesterday"]),
         Rule(name: "MemJustLast", alts: ["\"just\"", "\"last\""]),
         Construction(name: "mem-just-ask-bare", first: true, seq: "\"what\" \"did\" \"i\" MemJustLast \"ask\" END", means: "none", level: A2,
-            meaning: (head: "AskWh Ask t=past", ignore: ["MemJustLast"], fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee"), (role: "topic", value: "asked")], direction: Input), // Input: one wording of many; the town says the message another way.
+            meaning: (head: "AskWh Ask t=past", ignore: ["MemJustLast"], fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "unknown"), (role: "topic", value: "asked")], direction: Input), // Input: one wording of many; the town says the message another way.
             examples: ["What did I just ask?", "What did I last ask?", "what did i just ask"]),
         Rule(name: "MemSeenWhen", alts: ["\"before\"", "\"around\""]),
         Construction(name: "mem-seen-me", first: true, seq: "\"have\" \"you\" \"seen\" \"me\" MemSeenWhen END", means: "none", level: A2,

@@ -230,7 +230,7 @@ impl Chat {
             let reply = (direct && !gm.ground().resident(p.speaker)
                 && matches!(plan.utt.act, Act::Assert | Act::Refuse) && (plan.utt.content.is_some() || worded)
                 // what a statement was met with is no answer that could be given again
-                && !heard.is_some_and(|u| u.act == Act::Assert || crate::answers::talk::asks(u.act, u.content.as_ref())))
+                && !heard.is_some_and(|u| u.act == Act::Assert && !asks_for_work(u) || crate::answers::talk::asks(u.act, u.content.as_ref())))
                 .then(|| {
                     let mut h = Hash64::new();
                     if let Some(question) = p.heard.readings.first().filter(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_))) {
@@ -275,6 +275,11 @@ impl Chat {
         }
         episode
     }
+}
+
+/// "I need a job.": told, and asked all the same.
+fn asks_for_work(u: &Utterance) -> bool {
+    u.content.as_ref().is_some_and(|c| c.pred == Concept::Need && c.agent == Arg::Speaker && matches!(c.thing, Arg::Thing { concept: Concept::Job | Concept::Work, .. }))
 }
 
 /// A line that asks to go on, or for the reason of what was said, is never reproached as a question asked twice.

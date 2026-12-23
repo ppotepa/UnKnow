@@ -12,7 +12,7 @@ GrammarFile(
             first: true,
             formula: "the bare words of taking an offer",
             level: A2,
-            examples: ["Yes, please.", "Please.", "Sure, please."],
+            examples: ["Yes, please.", "Please."],
         ),
         Construction(
             name: "hello-asked",
@@ -30,19 +30,18 @@ GrammarFile(
         Construction(
             name: "time-fragment",
             // Input: a broken-off or bare line, which the engine does not say.
-            seq: "WhatOf? TIME:t END(q)",
+            seq: "WhatOf TIME:t END(q)",
             means: "none",
             meaning: (head: "AskIf Be t=now a=state", direction: Input, ignore: ["WhatOf"], bind: [(role: "time", from: "t", read: "Word(Time)")], fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "unknown")]),
-            first: true,
             level: A2,
-            examples: ["Tomorrow?", "What about tomorrow?", "And today?"],
+            examples: ["What about tomorrow?", "And today?", "How about today?"],
         ),
         Construction(
             name: "place-fragment",
             // Input: a broken-off or bare line, which the engine does not say.
             seq: "PREP:p Np:g END",
             means: "none",
-            meaning: (head: "Assert Be t=now a=state", direction: Input, bind: [(role: "place", from: "g", read: "Ref(Place)")], fixed: [(role: "theme", value: "unknown")], ignore: ["p"], require: [(at: "p", words: ["in", "at", "near", "on", "by"])]),
+            meaning: (head: "Assert Be t=now a=state", direction: Input, bind: [(role: "place", from: "g", read: "Ref(Place)")], fixed: [(role: "theme", value: "unknown")], ignore: ["p"], require: [(at: "p", words: ["in", "at", "near", "on"])]),
             level: A2,
             examples: ["In the forest.", "At the mill.", "Near the well."],
         ),

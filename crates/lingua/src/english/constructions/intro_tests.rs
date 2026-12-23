@@ -51,7 +51,8 @@ fn name_forms_read_as_my_name_is() {
         let got = best(text);
         match (name, got) {
             (Some(name), Some(r)) if r.utt.act == Act::Assert && r.utt.content == Some(name_of_speaker(name)) => {}
-            (None, None) => {}
+            // the lead-in is courtesy and tells nothing
+            (None, Some(r)) if r.utt.act == Act::Greet && r.utt.content.is_none() => {}
             (want, got) => bad.push(format!(
                 "{text:?}\n   got  {:?}\n   want {:?}",
                 got.map(|r| (r.utt.act, r.utt.content)),
@@ -63,9 +64,9 @@ fn name_forms_read_as_my_name_is() {
 }
 
 #[test]
-fn the_lead_in_reads_nothing_and_its_clause_reads_the_name() {
+fn the_lead_in_tells_nothing_and_its_clause_reads_the_name() {
     // Alone, the opening is no fact; before a name clause, the clause's reading comes first.
-    assert!(best("Let me introduce myself.").is_none());
+    assert!(best("Let me introduce myself.").is_some_and(|r| r.utt.act == Act::Greet && r.utt.content.is_none()));
     let r = best("Allow me to introduce myself. I am Mira.").expect("the name clause");
     assert_eq!(r.utt.content, Some(name_of_speaker("Mira")));
 }

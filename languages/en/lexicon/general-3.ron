@@ -428,14 +428,12 @@ General(classes: [
         plain: ["joyful", "delighted", "thrilled", "pleased", "content"],
         own: [
             (word: "miserable", concept: "Sad"),
-            (word: "upset", concept: "Sad"),
             (word: "terrified", concept: "Afraid"),
             (word: "alarmed", concept: "Afraid"),
             (word: "nervous", concept: "Afraid"),
             (word: "annoyed", concept: "Angry"),
             (word: "furious", concept: "Angry"),
             (word: "irritated", concept: "Angry"),
-            (word: "bored", concept: "Tired"),
         ],
     ),
     (
@@ -483,7 +481,7 @@ General(classes: [
     ),
     (
         name: "truth adjective", cat: Adj, concept: "Fine",
-        plain: ["real", "actual", "genuine", "accurate", "exact", "correct"],
+        plain: ["actual", "genuine", "accurate", "exact", "correct"],
         own: [
             (word: "mistaken", concept: "Bad"),
             (word: "untrue", concept: "Bad"),
@@ -494,7 +492,7 @@ General(classes: [
     ),
     (
         name: "usefulness adjective", cat: Adj, concept: "Good",
-        plain: ["useful", "helpful", "valuable", "necessary", "vital"],
+        plain: ["useful", "valuable", "necessary", "vital"],
         own: [
             (word: "worthless", concept: "Bad"),
             (word: "incompetent", concept: "Bad"),

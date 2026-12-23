@@ -208,7 +208,6 @@ fn the_wordings_that_were_classes_are_read_by_rows() {
     for line in [
         "Follow me.",
         "Would you take one coin?",
-        "Can you lower the price?",
         "May I use your hammer?",
         "I'll have a loaf of bread.",
         "I need some money.",

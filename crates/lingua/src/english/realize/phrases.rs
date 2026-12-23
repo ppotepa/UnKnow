@@ -11,17 +11,12 @@ impl<'a> R<'a> {
 
     /// The concept itself or the nearest more general one that can be said.
     pub(super) fn avail(&mut self, c: Concept) -> Option<Concept> {
-        let mut cur = Some(c);
-        while let Some(k) = cur {
-            if self.cx.says.binary_search(&k).is_ok() {
-                if !self.used.contains(&k) {
-                    self.used.push(k);
-                }
-                return Some(k);
-            }
-            cur = lex::general(k);
+        let said = super::old::said_as(c, self.cx)?;
+        // a word everybody has is not one of the counted words that a line teaches
+        if self.cx.says.binary_search(&said).is_ok() && !self.used.contains(&said) {
+            self.used.push(said);
         }
-        None
+        Some(said)
     }
 
     pub(super) fn contract(&self, aux: &str, neg: bool) -> String {

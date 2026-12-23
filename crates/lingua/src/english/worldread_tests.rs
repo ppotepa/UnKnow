@@ -184,11 +184,11 @@ fn reads(line: &str) -> (String, usize, usize) {
 #[test]
 fn a_word_of_an_entry_is_read_as_the_entry_and_not_by_its_class() {
     set_worldgraph(true);
-    // "hunter" and "healer" stand in the table of words known by class, "soldier" and "god" in no table
+    // "tanner" stands in the table of words known by class, "god" in no table
     for (line, word, theme) in [
-        ("I am a hunter.", "entry:hunter", false),
-        ("I am a soldier.", "entry:soldier", false),
-        ("What is a hunter?", "entry:hunter", true),
+        ("I am a tanner.", "entry:tanner", false),
+        ("I am a soldier.", "En D Soldier", false),
+        ("What is a hunter?", "En D Hunter", true),
         // the lexicon gives a peddler a concept, which says more than the entry's word
         ("What is a peddler?", "En D Stallkeeper", true),
         ("What is a god?", "entry:god", true),

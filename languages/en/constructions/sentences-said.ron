@@ -56,27 +56,6 @@ GrammarFile(
             examples: ["He is tall and wears a green coat.", "She is old and sells bread.", "He is poor and needs help."],
         ),
         // What the speaker says they said of somebody.
-        Rule(name: "SaidTold", alts: ["\"said\"", "\"told\" \"you\""]),
-        Construction(
-            name: "i-said-did-not",
-            // Input: not tried as a speaker; the engine keeps its own wording of this message.
-            seq: "\"i\" SaidTold PRON:s DO:x NOT:neg V(base):L Np:o END",
-            means: "none",
-            meaning: (head: "Assert graph n0 Ev Say agent:n1 topic:n2 t:past | n1 En speaker | n2 Ev @L:verb:base agent:n3 theme:n4 t:past neg | n3 ?s:Anaphor | n4 ?o:Anaphor", direction: Input, ignore: ["SaidTold", "x", "neg"]),
-            first: true,
-            level: A2,
-            examples: ["I said he didn't steal it.", "I told you she did not take the axe.", "I said they didn't sell bread."],
-        ),
-        Construction(
-            name: "i-said-did",
-            // Input: not tried as a speaker; the engine keeps its own wording of this message.
-            seq: "\"i\" SaidTold PRON:s V(past):L Np:o END",
-            means: "none",
-            meaning: (head: "Assert graph n0 Ev Say agent:n1 topic:n2 t:past | n1 En speaker | n2 Ev @L:verb:any agent:n3 theme:n4 t:past | n3 ?s:Anaphor | n4 ?o:Anaphor", direction: Input, ignore: ["SaidTold"]),
-            first: true,
-            level: B1,
-            examples: ["I said he stole it.", "I told you she sold the axe.", "I said they took my bread."],
-        ),
         // Things told the listener to do or not to do with the eyes and the feet.
         Rule(name: "Pointed", alts: ["\"this\"", "\"that\"", "\"here\""]),
         Construction(

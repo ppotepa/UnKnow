@@ -40,6 +40,7 @@ trait B: Sized {
     fn qt(self, n: u32) -> Self;
     fn co(self, n: u32) -> Self;
     fn ng(self) -> Self;
+    fn on(self) -> Self;
     fn rs(self, r: Content) -> Self;
 }
 
@@ -78,6 +79,10 @@ impl B for Content {
     }
     fn ng(mut self) -> Self {
         self.neg = true;
+        self
+    }
+    fn on(mut self) -> Self {
+        self.ongoing = true;
         self
     }
     fn rs(mut self, r: Content) -> Self {
@@ -167,8 +172,8 @@ fn table() -> Vec<Row> {
         row("I build roads.", Assert, Some(k(C::Build).ag(S).th(b(C::Road)))),
         row("I cut wood today.", Assert, Some(k(C::Cut).ag(S).th(b(C::Wood)).tm(Time::Today))),
         row("I sleep at the inn.", Assert, Some(k(C::Sleep).ag(S).pl(the(C::Inn)))),
-        row("I'm going to the shop.", Assert, Some(k(C::Go).ag(S).pl(the(C::Shop)))),
-        row("I am cutting wood.", Assert, Some(k(C::Cut).ag(S).th(b(C::Wood)))),
+        row("I'm going to the shop.", Assert, Some(k(C::Go).ag(S).pl(the(C::Shop)).on())),
+        row("I am cutting wood.", Assert, Some(k(C::Cut).ag(S).th(b(C::Wood)).on())),
         row("She works at the farm.", Assert, Some(k(C::WorkV).ag(Arg::Third(1)).pl(the(C::Farm)))),
         row("Ada works at the shop.", Assert, Some(k(C::WorkV).ag(ada.clone()).pl(the(C::Shop)))),
         row("What does Ada do?", AskWh(What), Some(k(C::Do).ag(ada.clone()).th(Arg::Asked))),
@@ -183,7 +188,7 @@ fn table() -> Vec<Row> {
         row("I need help.", Request, Some(k(C::HelpV).ag(U).pa(S))),
         row("I want bread.", Assert, Some(k(C::Want).ag(S).th(b(C::Bread)))),
         row("I need to build a road.", Assert, Some(k(C::Need).ag(S).th(b(C::Build)).pa(a(C::Road)))),
-        row("I want to eat.", Assert, Some(k(C::Want).ag(S).th(b(C::Eat)))),
+        row("I want to eat.", Assert, Some(k(C::Want).ag(S).pa(Arg::Unknown).th(b(C::Eat)))),
         row("What do you need?", AskWh(What), Some(k(C::Need).ag(U).th(Arg::Asked))),
         row("Do you need help?", AskIf, Some(k(C::Need).ag(U).th(b(C::Help)))),
         row("I don't need wood.", Assert, Some(k(C::Need).ag(S).th(b(C::Wood)).ng())),
@@ -219,7 +224,7 @@ fn table() -> Vec<Row> {
         // places
         row("Where is the shop?", AskWh(Where), Some(k(C::Be).ag(the(C::Shop)).pl(Arg::Asked))),
         row("I'm at the inn.", Assert, Some(k(C::Be).ag(S).pl(the(C::Inn)))),
-        row("Are you at home?", AskIf, Some(k(C::Be).ag(U).pl(b(C::Home)))),
+        row("Are you at home?", AskIf, Some(k(C::Be).ag(U).pl(a(C::Home)))),
         row("Come to the farm.", Request, Some(k(C::Come).ag(U).pl(the(C::Farm)))),
         row("Let's go to the forest.", Propose, Some(k(C::Go).ag(WE).pl(the(C::Forest)))),
         row("Where can I find wood?", AskWh(Where), Some(k(C::Find).ag(S).th(b(C::Wood)).pl(Arg::Asked))),
@@ -229,8 +234,8 @@ fn table() -> Vec<Row> {
         // offers
         row("I can sell you bread.", Offer, Some(k(C::Sell).ag(S).pa(U).th(b(C::Bread)))),
         row("I can give you a room.", Offer, Some(k(C::Give).ag(S).pa(U).th(a(C::Room)))),
-        row("I sell bread.", Offer, Some(k(C::Sell).ag(S).th(b(C::Bread)))),
-        row("Would you like some bread?", Offer, Some(k(C::Give).ag(S).pa(U).th(t(C::Bread, Det::Some)))),
+        row("I sell bread.", Assert, Some(k(C::Sell).ag(S).th(b(C::Bread)))),
+        row("Would you like some bread?", Offer, Some(k(C::Give).ag(S).pa(U).th(b(C::Bread)))),
         row("Shall I bring wood?", Offer, Some(k(C::Bring).ag(S).th(b(C::Wood)))),
         row("I can help you.", Offer, Some(k(C::HelpV).ag(S).pa(U))),
         row("I can lend you my axe.", Offer, Some(k(C::Lend).ag(S).pa(U).th(t(C::Axe, Det::My)).ow(S))),
@@ -269,7 +274,7 @@ fn table() -> Vec<Row> {
         row("Bring me wood.", Request, Some(k(C::Bring).ag(U).pa(S).th(b(C::Wood)))),
         row("Tell me the price.", Request, Some(k(C::Tell).ag(U).pa(S).th(the(C::Price)))),
         row("Help me with the roof.", Request, Some(k(C::HelpV).ag(U).pa(S).th(the(C::Roof)))),
-        row("Could I have some water?", Request, Some(k(C::Have).ag(S).th(t(C::Water, Det::Some)))),
+        row("Could I have some water?", Request, Some(k(C::Have).ag(S).th(b(C::Water)))),
         row("Can you sell me two loaves?", Request, Some(k(C::Sell).ag(U).pa(S).th(b(C::Bread)).qt(2))),
         // promises
         row("I can bring wood tomorrow.", Promise, Some(k(C::Bring).ag(S).th(b(C::Wood)).tm(Time::Tomorrow))),
@@ -284,7 +289,7 @@ fn table() -> Vec<Row> {
         row("I won't tell.", Refuse, Some(k(C::Tell).ag(S))),
         // proposals
         row("Why don't we build a road through the forest?", Propose, Some(k(C::Build).ag(WE).th(a(C::Road)).pl(the(C::Forest)))),
-        row("Let's cut some wood.", Propose, Some(k(C::Cut).ag(WE).th(t(C::Wood, Det::Some)))),
+        row("Let's cut some wood.", Propose, Some(k(C::Cut).ag(WE).th(b(C::Wood)))),
         row("Shall we eat?", Propose, Some(k(C::Eat).ag(WE))),
         row("We could build a bridge over the river.", Propose, Some(k(C::Build).ag(WE).th(a(C::Bridge)).pl(the(C::River)))),
         row("How about building a shop?", Propose, Some(k(C::Build).ag(WE).th(a(C::Shop)))),
@@ -300,7 +305,7 @@ fn table() -> Vec<Row> {
         row("Do you have a room?", AskIf, Some(k(C::Have).ag(U).th(a(C::Room)))),
         row("Did you sell the axe?", AskIf, Some(k(C::Sell).ag(U).th(the(C::Axe)))),
         row("Is Ada at the inn?", AskIf, Some(k(C::Be).ag(ada.clone()).pl(the(C::Inn)))),
-        row("Are you coming tomorrow?", AskIf, Some(k(C::Come).ag(U).tm(Time::Tomorrow))),
+        row("Are you coming tomorrow?", AskIf, Some(k(C::Come).ag(U).tm(Time::Tomorrow).on())),
         row("Who told you that?", AskWh(Who), Some(k(C::Tell).ag(Arg::Asked).pa(U).th(IT))),
         row("When can I come?", AskWh(When), Some(k(C::Come).ag(S))),
         row("When do you open the shop?", AskWh(When), Some(k(C::Open).ag(U).th(the(C::Shop)))),
@@ -313,7 +318,7 @@ fn table() -> Vec<Row> {
         row("I don't have bread.", Assert, Some(k(C::Have).ag(S).th(b(C::Bread)).ng())),
         row("I can't build a road.", Refuse, Some(k(C::Build).ag(S).th(a(C::Road)))),
         row("Ada doesn't live here.", Assert, Some(k(C::Live).ag(ada.clone()).ng())),
-        row("You aren't at home.", Assert, Some(k(C::Be).ag(U).pl(b(C::Home)).ng())),
+        row("You aren't at home.", Assert, Some(k(C::Be).ag(U).pl(a(C::Home)).ng())),
         row("There isn't any bread.", Assert, Some(k(C::Be).ag(t(C::Bread, Det::Some)).ng())),
         row("I never take the axe.", Assert, Some(k(C::Take).ag(S).th(the(C::Axe)).ng())),
         row("Don't you have bread?", AskIf, Some(k(C::Have).ag(U).th(b(C::Bread)).ng())),
@@ -482,9 +487,9 @@ fn unsupported_syntax_gives_no_reading() {
     let a = Engine.analyze("quit", &cx);
     assert!(a.readings.is_empty());
     assert!(!a.unknown.is_empty());
+    // a bare thing says no more than that there is such a thing: it asks for nothing
     let a = Engine.analyze("Bread.", &cx);
-    assert!(a.readings.is_empty());
-    assert!(a.unsupported.is_some());
+    assert!(a.readings.iter().all(|r| r.utt.act == Act::Assert && r.utt.content.as_ref().is_some_and(|c| c.pred == C::Exist)));
 }
 
 #[test]
@@ -513,8 +518,7 @@ fn follow_ups_resolve_through_the_context() {
     let cx = with_last(said(Act::Clarify, k(C::Be).th(Arg::Asked)));
     let r = Engine.analyze("bread", &cx);
     assert_eq!(r.readings.first().map(|r| r.utt.act), Some(Act::Assert));
-    assert_eq!(r.readings.first().and_then(|r| r.utt.content.clone()), Some(k(C::Be).th(b(C::Bread))));
-    assert!(Engine.analyze("Bread.", &LanguageContext::everything()).readings.is_empty());
+    assert_eq!(r.readings.first().and_then(|r| r.utt.content.clone()), Some(k(C::Exist).ag(b(C::Bread))));
 
     // "How much is it?" with one thing spoken of
     let mut cx = LanguageContext::everything();

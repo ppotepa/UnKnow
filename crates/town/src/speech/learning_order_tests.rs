@@ -19,7 +19,7 @@ fn d3_a_question_cancelled_before_it_is_said_leaves_no_guess_and_a_yes_teaches_n
     f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
     f.life.set_organic(d3_learning());
     let to = Some(f.host);
-    f.say("Fancy some bread?", Volume::Say, to);
+    f.say("Covet some bread?", Volume::Say, to);
     // Out of the door before the clarifying question is due: it is cancelled, never said.
     f.place_visitor(None, Some(Pos::new(0, 0)));
     assert!(f.wait(15).is_empty());
@@ -41,7 +41,7 @@ fn d3_a_question_that_is_said_keeps_its_guess_and_a_yes_confirms_it() {
     f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
     f.life.set_organic(d3_learning());
     let to = Some(f.host);
-    f.say("Fancy some bread?", Volume::Say, to);
+    f.say("Covet some bread?", Volume::Say, to);
     let spoken = f.wait(15);
     assert_eq!(f.life.chat().counters().cancelled, 0);
     assert!(spoken.iter().any(|s| s.utter.text.starts_with("Do you mean")), "{:?}", spoken.iter().map(|s| s.utter.text.clone()).collect::<Vec<_>>());
@@ -66,7 +66,7 @@ fn d42_a_guest_out_of_range_in_the_same_room_is_not_asked_and_a_later_yes_teache
     let to = Some(f.host);
     let tile = f.host_stand().tile;
     let inn = f.inn;
-    f.say("Fancy some bread?", Volume::Say, to);
+    f.say("Covet some bread?", Volume::Say, to);
     f.place_visitor(Some(inn), Some(Pos::new(tile.x + 7, tile.y)));
     assert!(f.wait(15).is_empty(), "nothing is said to a guest who cannot be reached");
     assert_eq!(f.life.chat().counters().cancelled, 1);
@@ -89,7 +89,7 @@ fn d42_a_guest_at_the_edge_of_a_say_is_still_asked() {
     let to = Some(f.host);
     let tile = f.host_stand().tile;
     let inn = f.inn;
-    f.say("Fancy some bread?", Volume::Say, to);
+    f.say("Covet some bread?", Volume::Say, to);
     f.place_visitor(Some(inn), Some(Pos::new(tile.x + 6, tile.y)));
     let spoken = f.wait(15);
     assert!(spoken.iter().any(|s| s.utter.text.starts_with("Do you mean")), "{:?}", spoken.iter().map(|s| s.utter.text.clone()).collect::<Vec<_>>());
@@ -100,12 +100,12 @@ fn d42_a_guest_at_the_edge_of_a_say_is_still_asked() {
 // heard whole, by a plain yes or no; evidence of a learnt form is shared and counted once for each speech; a word taught is
 // testimony and a name a resident makes is its own entry; a resident says a learnt form at three or six uses and not before.
 
-/// The guess about "Fancy some bread?", asked by the host of the visitor and heard whole: the state the answers below start from.
+/// The guess about "Covet some bread?", asked by the host of the visitor and heard whole: the state the answers below start from.
 fn d5_asked(f: &mut Fix) -> Option<PersonId> {
     f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
     f.life.set_organic(d3_learning());
     let to = Some(f.host);
-    f.say("Fancy some bread?", Volume::Say, to);
+    f.say("Covet some bread?", Volume::Say, to);
     let spoken = f.wait(15);
     assert!(spoken.iter().any(|s| s.utter.text.starts_with("Do you mean")), "{:?}", spoken.iter().map(|s| s.utter.text.clone()).collect::<Vec<_>>());
     assert_eq!(d3_guesses(f), 1, "the delivered question waits for its answer");
@@ -113,7 +113,7 @@ fn d5_asked(f: &mut Fix) -> Option<PersonId> {
 }
 
 fn d5_hyp() -> lingua::learn_kinds::Hypothesis {
-    lingua::learn_kinds::Hypothesis { head: "fancy".into(), pattern: "fancy {x}".into(), canonical: "Do you want {x}?".into(), line: "Do you want a drink?".into(), group: "a drink".into() }
+    lingua::learn_kinds::Hypothesis { head: "covet".into(), pattern: "covet {x}".into(), canonical: "Do you want {x}?".into(), line: "Do you want a drink?".into(), group: "a drink".into() }
 }
 
 /// A talk is open (the visitor greeted the host); a guess is put into it by hand.
@@ -277,17 +277,17 @@ fn d5_an_accepted_reading_is_evidence_of_a_learnt_form_whoever_said_it_and_count
     f.life.set_organic(d3_learning());
     let (host, resident) = (f.host, PersonId(f.visitor.0 + 9));
     let rep = f.life.chat.repertoires.entry(host.0).or_default();
-    assert!(rep.learn_pattern("fancy {x}", "Do you want {x}?", f.visitor.0, 0));
-    let uses = |f: &Fix| f.life.chat.repertoires[&f.host.0].learned_uses("fancy {x}");
+    assert!(rep.learn_pattern("covet {x}", "Do you want {x}?", f.visitor.0, 0));
+    let uses = |f: &Fix| f.life.chat.repertoires[&f.host.0].learned_uses("covet {x}");
     // A resident's accepted line, a player's, and the same speech read again.
-    f.life.chat.note_form_use(&d5_pending(host, resident, 11, "Fancy a drink?", true));
+    f.life.chat.note_form_use(&d5_pending(host, resident, 11, "Covet a drink?", true));
     assert_eq!(uses(&f), Some(1), "a resident's line is evidence too");
-    f.life.chat.note_form_use(&d5_pending(host, resident, 11, "Fancy a drink?", true));
+    f.life.chat.note_form_use(&d5_pending(host, resident, 11, "Covet a drink?", true));
     assert_eq!(uses(&f), Some(1), "the same speech is the same use");
-    f.life.chat.note_form_use(&d5_pending(host, f.visitor, 12, "Fancy a drink?", true));
+    f.life.chat.note_form_use(&d5_pending(host, f.visitor, 12, "Covet a drink?", true));
     assert_eq!(uses(&f), Some(2));
     // A line that was not understood, or that does not use the form, is no evidence of it.
-    f.life.chat.note_form_use(&d5_pending(host, resident, 13, "Fancy a drink?", false));
+    f.life.chat.note_form_use(&d5_pending(host, resident, 13, "Covet a drink?", false));
     f.life.chat.note_form_use(&d5_pending(host, resident, 14, "Is the bread fresh?", true));
     assert_eq!(uses(&f), Some(2));
     assert!(f.life.chat.repertoires[&host.0].own_forms(255).is_empty(), "two uses are not yet enough to say it oneself");
@@ -302,13 +302,13 @@ fn d5_a_resident_says_a_learnt_form_just_at_three_uses_when_curious_and_six_when
     f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
     f.life.set_organic(d3_learning());
     let rep = f.life.chat.repertoires.entry(me.0).or_default();
-    assert!(rep.learn_pattern("fancy {x}", "Do you want {x}?", f.visitor.0, 0));
+    assert!(rep.learn_pattern("covet {x}", "Do you want {x}?", f.visitor.0, 0));
     for n in 1..=at {
         let said = f.life.chat.own_form(me, "Do you want a drink?", f.sim.world());
         assert_eq!(said, None, "after {} uses of {at}", n - 1);
-        f.life.chat.note_form_use(&d5_pending(me, f.visitor, 100 + u64::from(n), "Fancy a drink?", true));
+        f.life.chat.note_form_use(&d5_pending(me, f.visitor, 100 + u64::from(n), "Covet a drink?", true));
     }
-    assert_eq!(f.life.chat.own_form(me, "Do you want a drink?", f.sim.world()), Some("Fancy a drink?".to_string()), "at {at} uses");
+    assert_eq!(f.life.chat.own_form(me, "Do you want a drink?", f.sim.world()), Some("Covet a drink?".to_string()), "at {at} uses");
     // The line it says is read back as the line it replaces, and a line that is no question of that form stays as it was.
     assert_eq!(f.life.chat.own_form(me, "Do you want a drink.", f.sim.world()), None);
     assert_eq!(f.life.chat.own_form(me, "How much is bread?", f.sim.world()), None);

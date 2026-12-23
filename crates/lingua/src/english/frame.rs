@@ -134,6 +134,10 @@ fn noun_concept(words: &[String]) -> Option<(crate::mcl::Concept, bool)> {
 
 fn adjective_concept(w: &str) -> Option<crate::mcl::Concept> {
     let w = lower(w);
+    // "better" has a concept of its own, which says more than a form of "good" does
+    if let Some(c) = entries_for(&w).filter(|e| e.cat == Cat::Adj).find_map(|e| e.concept) {
+        return Some(c);
+    }
     for a in analyse(&w) {
         if a.cat == Cat::Adj {
             if let Some(c) = entries_for(a.lemma).filter(|e| e.cat == Cat::Adj).find_map(|e| e.concept) {

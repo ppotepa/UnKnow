@@ -220,6 +220,20 @@ GrammarFile(
         ),
         Construction(
             name: "ask-condition-today",
+            seq: "\"how\" \"are\" \"you\":person DayNow:time END",
+            means: "condition",
+            meaning: (
+                head: "AskWh Be t=now a=state",
+                direction: Input,
+                // Input: wellbeing-how says it; this row reads it where it is one part of a longer line
+                ignore: ["person"],
+                bind: [(role: "time", from: "time", read: "Word(Time)")],
+                fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "asked")],
+            ),
+            examples: ["How are you today?"],
+        ),
+        Construction(
+            name: "ask-condition-feeling",
             seq: "\"how\" \"are\" \"you\":person \"feeling\":state DayNow:time? END",
             means: "condition",
             meaning: (

@@ -113,7 +113,11 @@ pub(super) fn settle(text: &str, a: &mut Analysis, cx: &LanguageContext) {
             && (c.coins.is_some() && matches!(act, Act::Propose | Act::Request | Act::AskIf) || matches!(said.as_slice(), [(2, _)]));
         if (price || sum) && matches!(c.thing, Arg::None | Arg::Unknown) {
             // with nothing by, the thing is left out, and the records of the talk give it
-            c.thing = thing(cx, &mut ambiguous).unwrap_or(Arg::None);
+            // a sum offered is for the thing whose price stands, whatever else is by: only a price that is asked can be of two
+            let mut two = false;
+            let found = thing(cx, &mut two);
+            c.thing = found.filter(|_| price || !two).unwrap_or(Arg::None);
+            ambiguous |= two && price;
         }
         // "Who told you that?": what was told is a matter and no thing
         let matter = matches!(c.pred, Concept::Tell | Concept::Say) && c.thing == Arg::Third(2);

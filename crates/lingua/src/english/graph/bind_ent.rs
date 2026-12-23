@@ -138,8 +138,14 @@ pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Op
             return Some((Ent::Name(u8::try_from(k).ok()?), Some(Class::Person)));
         }
     }
-    let (ent, class) = group::described(words)?;
-    Some((ent, Some(class)))
+    if let Some((ent, class)) = group::described(words) {
+        return Some((ent, Some(class)));
+    }
+    // "from Bedre Harlley": a name of two words, both written with a capital
+    if words.len() == 2 && words.iter().all(|w| w.cap && !w.cls.iter().any(|c| matches!(c.class, "PRON" | "DET" | "POSS" | "PREP"))) {
+        return Some((money::name(words, names)?, Some(Class::Person)));
+    }
+    None
 }
 
 /// Whether a plural of the concept is a count of things of its kind ("coats"), as the old route reads it.
@@ -528,7 +534,7 @@ mod tests {
 
     /// Lines whose older message is wrong for the line (a time read as a quality): the recipe says it right, and the line is
     /// listed with both messages in `gates/W8-anyverb.tsv`.
-    const OLD_FAULTS: [&str; 1] = ["Where was the baker yesterday?"];
+    const OLD_FAULTS: [&str; 2] = ["Where was the baker yesterday?", "Who was at the market yesterday?"];
 
     /// The message spelled with the certainty of a statement: the reader hears a question's certainty from its act.
     fn same_certainty(m: crate::mcl::Message) -> String {

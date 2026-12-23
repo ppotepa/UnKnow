@@ -12,6 +12,9 @@ pub(super) fn work_group(a: &mut Arm) -> Option<Out> {
         // "What does it pay?", "Where do I begin?", "How do I get this job?": the facts of the opening told, else whom to ask.
         // "What do I do?" from one who told of their work asks for that back, whatever work was offered since.
         Act::AskWh(_) | Act::AskIf if player && tr.intent && !own_work_asked(utt.act, c, tr) && message.as_ref().and_then(answers::offers::work_ask).is_some() && offer_in_talk(me, asker, &*a.ctx, g, tr, a.reg).is_some() => Some(job_asked(a)),
+        // "I would like to buy something.": what there is to buy
+        Act::Request if player && tr.organic && c.is_some_and(|c| c.pred == Concept::Buy && c.agent == Arg::Speaker && c.qty.is_none() && c.coins.is_none()
+            && matches!(c.thing, Arg::Unknown | Arg::Thing { concept: Concept::Thing, .. })) => Some(what_sold_asked(a)),
         // "Three, please." after a price: the price of that count (`speech/repair.rs` lets the line through).
         Act::Request if player && tr.organic && last_quote(g, tr, me, asker).is_some() && names_a_count(utt.act, c) => Some(count_asked(a)),
 

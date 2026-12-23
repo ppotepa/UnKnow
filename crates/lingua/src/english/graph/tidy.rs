@@ -41,7 +41,11 @@ fn event(m: &Message) -> Option<(&'static str, &[(Role, crate::mcl::NodeId)])> {
 /// "Go to the town tomorrow.": tomorrow is when.
 fn time(m: &Message) -> Option<Message> {
     let (_, roles) = event(m)?;
-    let at = roles.iter().position(|(r, id)| matches!(r, Role::Source | Role::Goal | Role::Place | Role::Purpose) && class(m, *id) == Some(legend::Class::Time))?;
+    // "She was at the inn yesterday.": with the place said, a day is no quality of anyone
+    let placed = roles.iter().any(|(r, id)| *r == Role::Place && class(m, *id) != Some(legend::Class::Time));
+    let at = roles.iter().position(|(r, id)| {
+        (matches!(r, Role::Source | Role::Goal | Role::Place | Role::Purpose) || (*r == Role::Quality && placed)) && class(m, *id) == Some(legend::Class::Time)
+    })?;
     renamed(m, at, Role::Time)
 }
 

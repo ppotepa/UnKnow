@@ -134,11 +134,12 @@ GrammarFile(
             seq: "Beware \"there\" COP:x Np:o CloseBy? END",
             means: "none",
             meaning: (
-                head: "Assert Exist t=now",
+                head: "Warn Be",
                 direction: Input,
                 // Input: not tried as a speaker
                 ignore: ["Beware", "x", "CloseBy"],
-                bind: [(role: "agent", from: "o", read: "Ref")],
+                bind: [(role: "theme", from: "o", read: "Ref")],
+                fixed: [(role: "quality", value: "desc Near")],
             ),
             first: true,
             level: A2,

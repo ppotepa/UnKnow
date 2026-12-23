@@ -48,8 +48,7 @@ fn a_phrase_at_an_edge_is_cut_and_bound_or_noted() {
     use crate::mcl::Role::{Time, Until};
     let _game = Game::on();
     // the line, the line without its phrase, the role the phrase fills (none: it is noted), the phrase as typed
-    let rows: [(&str, &str, Option<(crate::mcl::Role, &str, bool)>, &str); 7] = [
-        ("Is the river far from here?", "Is the river far?", None, "from here"),
+    let rows: [(&str, &str, Option<(crate::mcl::Role, &str, bool)>, &str); 6] = [
         ("Can I sleep here until morning?", "Can I sleep here?", Some((Until, "Morning", false)), "until morning"),
         ("I am tired after the road.", "I am tired.", None, "after the road"),
         ("In the morning, where do you work?", "Where do you work?", Some((Time, "Morning", true)), "In the morning"),

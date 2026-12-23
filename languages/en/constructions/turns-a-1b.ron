@@ -45,7 +45,7 @@ GrammarFile(
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
-            examples: ["What if I sold you flour?", "What if I sell you a hide?", "What if I sold you some wool?"],
+            examples: ["What if I sold you flour?", "What if I sell you a hide?", "What if I sold you an axe?"],
         ),
         Construction(
             name: "player-sells",
@@ -62,20 +62,49 @@ GrammarFile(
         ),
         // What the listener would give as buyer, for a ware named, pointed at or left unsaid.
         Rule(name: "BidAsk", alts: ["\"how\" \"much\" \"would\" \"you\" \"pay\"", "\"how\" \"much\" \"will\" \"you\" \"pay\"", "\"how\" \"much\" \"would\" \"you\" \"give\"", "\"how\" \"much\" \"will\" \"you\" \"give\"", "\"what\" \"do\" \"you\" \"pay\"", "\"what\" \"would\" \"you\" \"pay\"", "\"what\" \"would\" \"you\" \"give\""]),
-        Rule(name: "BidFor", alts: ["ForIt", "\"for\" Article? N:item"]),
         Construction(
             name: "buyers-price",
-            seq: "\"and\"? BidAsk:buyer \"me\"? BidFor:goods? END",
+            seq: "\"and\"? BidAsk:buyer \"me\"? \"for\" Article? N:item END",
+            means: "bid-amount",
+            first: true,
+            meaning: (
+                // Input: no row says the message it reads back.
+                head: "AskWh Give",
+                direction: Input,
+                bind: [(role: "theme", from: "item", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker"), (role: "amount", value: "asked")],
+                ignore: ["buyer"],
+            ),
+            examples: ["How much would you give me for bread?", "What would you pay for bread?"],
+        ),
+        Construction(
+            name: "buyers-price-it",
+            seq: "\"and\"? BidAsk:buyer \"me\"? \"for\" ItThatThis:item-ref END",
+            means: "bid-amount",
+            first: true,
+            meaning: (
+                // Input: no row says the message it reads back.
+                head: "AskWh Give",
+                direction: Input,
+                bind: [(role: "theme", from: "item-ref", read: "Anaphor")],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker"), (role: "amount", value: "asked")],
+                ignore: ["buyer"],
+            ),
+            examples: ["And what do you pay for it?", "How much would you give me for that?"],
+        ),
+        Construction(
+            name: "buyers-price-open",
+            seq: "\"and\"? BidAsk:buyer \"me\"? END",
             means: "bid-amount",
             first: true,
             meaning: (
                 // Input: no row says the message it reads back.
                 head: "AskWh Pay",
                 direction: Input,
-                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "unknown"), (role: "amount", value: "asked")],
-                ignore: ["buyer", "goods"],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker"), (role: "amount", value: "asked")],
+                ignore: ["buyer"],
             ),
-            examples: ["How much would you pay?", "How much would you give me for a hide?", "And what do you pay for it?"],
+            examples: ["How much would you pay?"],
         ),
         Rule(name: "ForIt", alts: ["\"for\" ItThatThis:item-ref"]),
         Rule(name: "Measure", alts: ["\"measure\"", "\"measures\""]),
@@ -156,7 +185,7 @@ GrammarFile(
             formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 // Input: said better by story-and-then.
-                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 En D Thing",
                 direction: Input,
             ),
             examples: ["Tell me more."],
@@ -169,7 +198,7 @@ GrammarFile(
             means: "story-next",
             formula: "a fixed phrase that steers the telling of a story",
             meaning: (
-                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 En D Thing",
                 direction: Both,
             ),
             examples: ["And then?"],
@@ -191,7 +220,7 @@ GrammarFile(
             means: "story-next",
             formula: "a fixed phrase that steers the telling of a story",
             meaning: (
-                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 En D Thing",
                 direction: Both,
             ),
             examples: ["Go on."],
@@ -202,7 +231,7 @@ GrammarFile(
             means: "story-next",
             formula: "a fixed phrase that steers the telling of a story",
             meaning: (
-                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 En D Thing",
                 direction: Both,
             ),
             examples: ["What else?"],
@@ -213,7 +242,7 @@ GrammarFile(
             means: "story-next",
             formula: "a fixed phrase that steers the telling of a story",
             meaning: (
-                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 En D Thing",
                 direction: Both,
             ),
             examples: ["Anything else?"],
@@ -224,7 +253,7 @@ GrammarFile(
             means: "story-next",
             formula: "a fixed phrase that steers the telling of a story",
             meaning: (
-                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 En D Thing",
                 direction: Both,
             ),
             examples: ["What more?"],

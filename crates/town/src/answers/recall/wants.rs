@@ -38,7 +38,8 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
     match event {
         // "How often do I come here?", "Do I come here often?": the days the asker was seen at this place.
         "Come" if !assert => {
-            if p(Role::Agent)? != who.asker {
+            // "When should I come?" asks for advice, not for the days one came.
+            if p(Role::Agent)? != who.asker || attrs.modality != lingua::mcl::Modality::None {
                 return None;
             }
             let l = match role_node(m, Role::Goal) {
@@ -206,6 +207,8 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
             let other_node = role_node(m, if event == "Buy" { Role::Source } else { Role::Recipient });
             // "How much did I pay?", "When did I buy bread?": the other side is not said, and it is the one asked.
             let other = match other_node {
+                // "I sold my horse.": told of somebody else, it is news and nothing the two shared
+                None if assert => return None,
                 None => {
                     if agent == who.asker {
                         who.me

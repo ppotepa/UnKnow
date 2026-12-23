@@ -368,6 +368,9 @@ pub(crate) fn ask(q: &Query, question: &Message) -> Vec<Found> {
     if asked_role(question).is_none() && !canon_question && !yes_no {
         return Vec::new();
     }
+    if asks_how_one_is(question) {
+        return Vec::new();
+    }
     let mut found: Vec<Cand> = Vec::new();
     if canon_question {
         believed(q, question, &mut found);
@@ -396,6 +399,15 @@ pub(crate) fn ask(q: &Query, question: &Message) -> Vec<Found> {
     }
     found.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
     found.into_iter().map(|(_, _, _, f)| f).collect()
+}
+
+/// "How are you?", "What are you?": the state and the trade of the one addressed are answered from the body and the work, not by
+/// a trait of theirs.
+fn asks_how_one_is(m: &Message) -> bool {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
+    let is = |role: Role, ent: Ent| roles.iter().any(|(r, id)| *r == role && m.nodes.get(usize::from(id.0)) == Some(&Node::En(ent.clone())));
+    m.act == MAct::AskWh && lingua::mcl::legend::name_of(*concept) == "Be" && attrs.aspect != Some(lingua::mcl::Aspect::Habit)
+        && is(Role::Theme, Ent::Addressee) && is(Role::Quality, Ent::Asked)
 }
 
 /// The plan that says a record to the asker: the ids of the two who talk back to "I" and "you".

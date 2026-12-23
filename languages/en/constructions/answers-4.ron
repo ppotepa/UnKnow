@@ -128,19 +128,6 @@ GrammarFile(
             examples: ["Which do you prefer, salt or grain?", "Which would you prefer, wood or iron?", "Which do you prefer, bread or meat?"],
         ),
         Construction(
-            name: "ans4-is-there-for-me",
-            seq: "COP:x \"there\" Np:S \"for\" \"me\" END",
-            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
-            means: "none",
-            meaning: (
-                head: "AskIf graph n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 ?S",
-                direction: Input, // Input: no run has checked that this wording is good to say.
-                ignore: ["x"],
-            ),
-            level: A2,
-            examples: ["Is there a job for me?", "Is there a room for me?", "Is there a letter for me?"],
-        ),
-        Construction(
             name: "ans4-is-there-in",
             seq: "COP:x \"there\" Np:S \"in\" Np:w END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
@@ -254,8 +241,8 @@ GrammarFile(
             name: "ans4-rather",
             seq: "NUM:m Ans4Sorry Np:o END",
             means: "none",
-            meaning: (head: "Correct graph n0 ?o:Lot", direction: Input, ignore: ["m", "Ans4Sorry"]), // Input: no run has checked that this wording is good to say.
-            level: A2,
+            meaning: (head: "Request Have t=now m=can", bind: [(role: "theme", from: "o", read: "Lot")], fixed: [(role: "agent", value: "speaker")], direction: Input, ignore: ["m", "Ans4Sorry"]), // Input: no run has checked that this wording is good to say.
+            first: true, level: A2,
             examples: ["Two, sorry, three loaves.", "Five, no, six eggs.", "One, rather, two fish."],
         ),
         Construction(
@@ -306,18 +293,6 @@ GrammarFile(
             examples: ["Enjoy your meal.", "Enjoy the feast.", "Enjoy your evening."],
         ),
         Rule(name: "Ans5A", alts: ["\"a\"", "\"an\""]),
-        Construction(
-            name: "ans5-fancy",
-            seq: "\"fancy\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "AskIf graph n0 Ev Want agent:n1 theme:n2 t:now | n1 En addressee | n2 ?o:Entry",
-                direction: Input, // Input: no run has checked that this wording is good to say.
-            ),
-            first: true,
-            level: B1,
-            examples: ["Fancy an ale?", "Fancy a pie?", "Fancy a stew?"],
-        ),
         Construction(
             name: "ans5-me-on-credit",
             seq: "PLEASE? Ans4Gives \"me\" Np:o \"on\" \"credit\" PLEASE? END",

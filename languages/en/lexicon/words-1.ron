@@ -339,7 +339,7 @@ Lexicon(words: [
     (lemma: "drink", cat: Noun, level: A1),
     (lemma: "dream", cat: Noun, level: B1),
     (lemma: "sharpen", cat: Verb, concept: "Cut", level: B1),
-    (lemma: "slice", cat: Verb, concept: "Cut", level: B1),
+    (lemma: "slice", cat: Verb, concept: "Cut", class: Contact, level: B1),
     (lemma: "peddler", cat: Noun, concept: "Stallkeeper", level: B1),
     (lemma: "feed", cat: Verb, concept: "Feed", past: "fed", part: "fed", class: Consumption, level: B1),
     (lemma: "swallow", cat: Verb, class: Consumption, level: B2),

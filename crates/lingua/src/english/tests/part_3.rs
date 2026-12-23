@@ -500,9 +500,9 @@ fn reads_as(line: &str, model: &str) {
 }
 
 #[test]
-fn existential_no_with_a_place_reads_as_we_have_no() {
+fn existential_no_with_a_place_reads_as_i_have_no() {
     for line in ["There is no bread here.", "There is no bread anywhere."] {
-        reads_as(line, "We have no bread.");
+        reads_as(line, "I have no bread.");
     }
 }
 

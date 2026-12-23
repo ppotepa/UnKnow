@@ -545,7 +545,13 @@ fn analyze_after_realize_keeps_the_meaning() {
         // "Where do I find a room?" is heard as what it asks: where one can sleep
         let bed = |c: &Option<Content>, pred: C| c.as_ref().is_some_and(|c| c.pred == pred && c.agent == S && c.place == Arg::Asked);
         let same_content = same_content || (r.text.contains("find a room") && bed(&p.utt.content, C::Find) && bed(&got.utt.content, C::Sleep));
-        if got.utt.act != p.utt.act || !same_content || got.certainty != want_cert || !cue_ok || !a.unknown.is_empty() || a.unsupported.is_some() {
+        // "Would you buy wood?", "Can I give you wood tomorrow?": a request put as a question is heard as the question it is
+        let asked = p.utt.act == Act::Request && got.utt.act == Act::AskIf && r.text.contains('?')
+            // "Shall I sell bread for 8 coins?" names nobody it is offered to; "I think I can sell bread." tells what one thinks
+            || p.utt.act == Act::Offer && (r.text.to_lowercase().contains("shall i") || p.certainty != Certainty::Sure) && matches!(got.utt.act, Act::AskIf | Act::Assert);
+        // "I heard that I will pay you.", "I think I will bring wood.": what one only thinks or was told is no promise given
+        let asked = asked || p.utt.act == Act::Promise && p.certainty != Certainty::Sure && got.utt.act == Act::Assert;
+        if got.utt.act != p.utt.act && !asked || !same_content || got.certainty != want_cert || !cue_ok || !a.unknown.is_empty() || a.unsupported.is_some() {
             return Some(format!(
                 "{:?} {:?} {:?}\n   text {:?}\n   got  {:?} {:?} {:?} cue {:?} unknown {:?} unsup {:?}",
                 p.utt.act, p.utt.content, p.certainty, r.text, got.utt.act, got.utt.content, got.certainty, got.utt.cue, a.unknown, a.unsupported

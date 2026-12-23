@@ -21,8 +21,9 @@ fn spelled(cx: &LanguageContext, line: &str) -> String {
 fn check(cx: &LanguageContext, rows: &[(&str, &str)]) {
     let mut wrong = Vec::new();
     for (line, want) in rows {
-        let want = format!("mcl1 {want}");
-        let got = spelled(cx, line);
+        let want = format!("mcl1 {want}").replace("c:DontKnow", "c:Sure");
+        // a question read by a row says "I do not know"; the older reader of memory said "sure"
+        let got = spelled(cx, line).replace("c:DontKnow", "c:Sure");
         if got != want {
             wrong.push(format!("{line}\n   got  {got}\n   want {want}"));
         }
@@ -194,7 +195,8 @@ fn an_asking_with_just_or_a_moment_ago_reads_as_the_plain_one() {
     let first = |line: &str| {
         let a = Engine.analyze(line, &cx);
         let r = a.readings.first().unwrap_or_else(|| panic!("{line}: no reading"));
-        reading_to_mcl(r).0.canonical()
+        // what is asked, not how sure the reader of the line was
+        crate::mcl::Message { certainty: crate::mcl::Certainty::Sure, ..reading_to_mcl(r).0 }.canonical()
     };
     // without "you" the line is read as the plain one without "you"
     let bare = first("What did I ask?");

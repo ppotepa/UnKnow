@@ -42,13 +42,19 @@ pub enum Meta {
     Hear,
 }
 
+/// "Wish me luck.": a wish is to be said, not a line said before.
+fn wishes(c: &Content) -> bool {
+    use lingua::mcl::{legend, Ent, Node};
+    c.frame.as_ref().and_then(|f| f.message.as_ref()).is_some_and(|m| m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Hope")))
+}
+
 pub fn want(act: Act, c: Option<&Content>) -> Option<Meta> {
     match (act, c) {
         (Act::Clarify, None) => Some(Meta::Reword),
         (Act::Request, Some(c)) if c.pred == Concept::Tell && c.agent == Arg::Addressee &&
             c.patient == Arg::Speaker && c.thing == Arg::Third(2) => Some(Meta::Repeat),
         (Act::AskWh(Wh::What), Some(c)) if c.pred == Concept::Say && c.agent == Arg::Addressee && c.thing == Arg::Asked => Some(Meta::Repeat),
-        (Act::Request, Some(c)) if c.pred == Concept::Say && c.agent == Arg::Addressee && !matches!(c.thing, Arg::None | Arg::Asked | Arg::Unknown) && !matches!(c.thing, Arg::Thing { concept: Concept::Thing, .. }) => Some(Meta::Repeat),
+        (Act::Request, Some(c)) if c.pred == Concept::Say && c.agent == Arg::Addressee && !wishes(c) && !matches!(c.thing, Arg::None | Arg::Asked | Arg::Unknown) && !matches!(c.thing, Arg::Thing { concept: Concept::Thing, .. }) => Some(Meta::Repeat),
         // "Say that again.": what is to be said again is the line itself, which no slot of the clause holds
         (Act::Request, Some(c)) if c.pred == Concept::Say && c.agent == Arg::Addressee && c.thing == Arg::None && c.patient == Arg::None => Some(Meta::Repeat),
         (Act::Assert, Some(c)) if c.pred == Concept::Hear && c.agent == Arg::Speaker && c.neg => Some(Meta::Repeat),

@@ -83,7 +83,7 @@ impl<'a> Rd<'a> {
                     Some(c) => {
                         // The determiner is the English side's own choice: the hearer knows it, it is
                         // counted, it is a mass ("some" asked for, else none) or one of a kind.
-                        let this = *given && *count == Some(1) && (is_day_word(c) || c == EConcept::Place);
+                        let this = *given && *count == Some(1) && (is_day_word(c) || matches!(c, EConcept::Place | EConcept::Town));
                         let det = if this {
                             self.count = None;
                             Det::This
@@ -204,11 +204,13 @@ impl<'a> Rd<'a> {
             return None;
         };
         let name = legend::name_of(*concept);
-        let Some(pred) = self.concept(*concept).or_else(|| standin(*concept)) else {
+        // "I do not feel well.": how one feels is how one is, which the plan has a word for
+        let known = self.concept(*concept).or((name == "Feel").then_some(EConcept::Be));
+        let Some(pred) = known.or_else(|| standin(*concept)) else {
             self.lose("concept");
             return None;
         };
-        if self.concept(*concept).is_none() {
+        if known.is_none() {
             self.standin = true;
         }
         if legend::get(*concept).map(|e| e.class) != Some(Class::Event) {
@@ -383,7 +385,7 @@ impl<'a> Rd<'a> {
                     },
                     // "What season is it?", "How far is the inn?": the thing asked is the quality of the season or the distance
                     Some(Node::En(Ent::Asked))
-                        if roles.iter().any(|(_, n)| matches!(self.node(*n), Some(Node::En(Ent::Desc { concept, .. })) if self.heard || matches!(legend::name_of(*concept), "Season" | "Distance" | "News" | "Reward" | "Weather" | "Day" | "Week" | "Year"))) =>
+                        if roles.iter().any(|(r, n)| *r != Role::Time && matches!(self.node(*n), Some(Node::En(Ent::Desc { concept, .. })) if self.heard || matches!(legend::name_of(*concept), "Season" | "Distance" | "News" | "Reward" | "Weather" | "Day" | "Week" | "Year"))) =>
                     {
                         c.thing = Arg::Asked
                     }

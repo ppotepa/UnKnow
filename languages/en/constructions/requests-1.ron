@@ -12,7 +12,7 @@ GrammarFile(
             seq: "MoreAsk END",
             means: "none",
             meaning: (
-                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 En D Thing",
                 direction: Both,
                 ignore: ["MoreAsk"],
             ),

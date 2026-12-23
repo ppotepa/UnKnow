@@ -157,7 +157,7 @@ GrammarFile(
         Rule(name: "TopicUnit", alts: ["\"jug\" \"of\"", "\"mug\" \"of\"", "\"cup\" \"of\"", "\"loaf\" \"of\"", "\"sack\" \"of\"", "\"bag\" \"of\""]),
         Construction(
             name: "change-topic",
-            seq: "About:link Article:det? TopicUnit:unit? N:topic END(q)",
+            seq: "About:link \"the\"? \"a\"? TopicUnit:unit? N:topic END(q)",
             means: "topic",
             first: true,
             meaning: (
@@ -166,9 +166,9 @@ GrammarFile(
                 direction: Input,
                 bind: [(role: "theme", from: "topic", read: "Thing|Material|Trade|Person")],
                 fixed: [(role: "agent", value: "addressee")],
-                ignore: ["link", "det", "unit"],
+                ignore: ["link", "unit"],
             ),
-            examples: ["And the bread?", "And a jug of ale?", "What about the inn?"],
+            examples: ["And the bread?", "And a cup of water?", "What about the flour?"],
         ),
         Rule(name: "OfThem", alts: ["\"of\" \"them\""]),
         Rule(name: "Total", alts: ["\"all\" OfThem", "\"every\" \"single\" \"one\" OfThem?"]),
@@ -228,7 +228,7 @@ GrammarFile(
         Rule(name: "Cost", alts: ["\"cost\"", "\"be\""]),
         Rule(name: "Quantity", alts: ["\"how\" \"many\"", "\"how\" \"much\""]),
         Rule(name: "Got", alts: ["\"have\" \"you\" \"got\"", "\"do\" \"you\" \"have\"", "\"you\" \"got\"", "\"got\"", "\"have\" \"you\""]),
-        Rule(name: "OnOffer", alts: ["\"for\" \"sale\"", "\"to\" \"sell\"", "\"in\" \"stock\"", "\"available\"", "\"today\"", "\"left\"", "\"here\"", "\"from\" \"you\""]),
+        Rule(name: "OnOffer", alts: ["\"for\" \"sale\"", "\"for\" \"sale\" \"here\"", "\"to\" \"sell\"", "\"in\" \"stock\"", "\"available\"", "\"today\"", "\"left\"", "\"here\"", "\"from\" \"you\""]),
         Rule(name: "Around", alts: ["\"here\"", "\"around\" \"here\"", "\"in\" \"town\""]),
         Construction(
             name: "ask-rate",
@@ -258,7 +258,7 @@ GrammarFile(
             ),
             examples: ["What would a hammer cost?"],
         ),
-        Rule(name: "PriceCountLead", alts: ["\"how\" \"much\" \"for\"", "\"what\" \"about\"", "\"how\" \"about\""]),
+        Rule(name: "PriceCountLead", alts: ["\"how\" \"much\" \"for\"", "\"what\" \"about\""]),
         Construction(
             name: "price-for-count",
             seq: "PriceCountLead:lead NUM:count END(q)",
@@ -271,7 +271,7 @@ GrammarFile(
                 fixed: [(role: "theme", value: "desc Thing given"), (role: "amount", value: "asked")],
                 ignore: ["lead", "count"],
             ),
-            examples: ["How much for three?", "What about three?", "How about five?"],
+            examples: ["How much for three?", "What about three?", "How much for five?"],
         ),
         Rule(name: "Counted", alts: ["NUM:count N:item"]),
         Construction(

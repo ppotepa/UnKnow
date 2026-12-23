@@ -157,7 +157,7 @@ GrammarFile(
                 direction: Input,
             ),
             first: true,
-            examples: ["I'll pay you to cut wood.", "I will pay you to carry my sack.", "I'll pay you to mend the roof."],
+            examples: ["I'll pay you to cut wood.", "I will pay you to carry my wood.", "I'll pay you to mend the roof."],
         ),
         Construction(
             name: "ans6-start",
@@ -231,7 +231,7 @@ GrammarFile(
                 ignore: ["aux", "go"],
             ),
             first: true,
-            examples: ["How do I get to The Ember Plow?", "How can I walk to Sarner Goods?", "How should I go to The Ember Plow?"],
+            examples: ["How do I get to Sarner Goods?", "How can I walk to Sarner Goods?", "How should I go to Sarner Goods?"],
         ),
         Rule(name: "Ans6Kind", alts: ["\"inn\"", "\"shop\"", "\"store\"", "\"tavern\"", "\"forge\"", "\"farm\""]),
         Construction(
@@ -302,22 +302,5 @@ GrammarFile(
             examples: ["What can I do at the inn?", "What could I do at the forge?", "What can we do in the shop?"],
         ),
         // "Is there a doctor here?": somebody or a place asked after, here. A ware asked after is the stock's.
-        Construction(
-            name: "ans6-is-there-here",
-            seq: "COP:x \"there\" Np:S HereInTown:here END",
-            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
-            means: "none",
-            meaning: (
-                // Input: "here" is not named in the message, so it cannot be said back.
-                head: "AskIf Be t=now a=state",
-                ignore: ["x", "here"],
-                bind: [(role: "theme", from: "S", read: "Person|Trade|Animal|Place")],
-                fixed: [(role: "quality", value: "unknown")],
-                direction: Input,
-            ),
-            first: true,
-            level: A2,
-            examples: ["Is there a doctor here?", "Are there wolves around here?", "Is there a smith here?"],
-        ),
     ],
 )

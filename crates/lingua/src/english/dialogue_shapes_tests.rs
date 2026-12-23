@@ -71,7 +71,7 @@ fn a_do_question_with_no_object_is_a_question() {
     reads(&["Do you dream?"], "AskIf", "Dream", &["Agent"]);
     reads(&["Can you sing?"], "AskIf", "Sing", &["Agent"]);
     reads(&["Do you believe me?", "do you believe me"], "AskIf", "Believe", &["Agent", "Topic"]);
-    reads(&["Have you ever been in love?", "have you ever been in love"], "AskIf", "Do", &["Agent"]);
+    reads(&["Have you ever been in love?", "have you ever been in love"], "AskIf", "Like", &["Agent", "Theme"]);
 }
 
 #[test]
@@ -153,7 +153,6 @@ fn a_verb_with_no_event_is_reported_and_the_act_stays() {
     for (line, act, word) in [
         ("Do you trust?", "AskIf", "trust"),
         ("Can you fear?", "AskIf", "fear"),
-        ("Have you ever been in love?", "AskIf", "love"),
         ("Can you trust?", "AskIf", "trust"),
         ("do you trust", "AskIf", "trust"),
     ] {

@@ -22,17 +22,16 @@ GrammarFile(
         Rule(name: "NeedIt", alts: ["\"i\" \"only\"? \"need\" ItThatThis"]),
         Construction(
             name: "brief-loan",
-            seq: "NeedIt:need? LoanLimit:term END",
+            seq: "LoanLimit:term END",
             means: "short-loan",
             meaning: (
                 // Input: no row says the message it reads back.
-                head: "Assert Borrow t=fut",
+                head: "Assert Need t=now a=state",
                 direction: Input,
-                ignore: ["need"],
                 bind: [(role: "until", from: "term.when.time", read: "Word(Time)", opt: true)],
-                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "source", value: "addressee")],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
             ),
-            examples: ["Only until tomorrow.", "Until later.", "I only need it until tomorrow."],
+            examples: ["Only until tomorrow.", "Until later.", "Only until later."],
         ),
         Construction(
             name: "return-date",

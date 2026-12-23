@@ -25,7 +25,7 @@ GrammarFile(
             first: true,
             formula: "the set ways of asking to be shown round",
             level: A2,
-            examples: ["Could you show me around?", "Can you show me around town?", "Will you show me around here?"],
+            examples: ["Could you show me around?", "Will you show me around here?"],
         ),
         // Asking to be led to a place asks where it is, as "show me the way to" does.
         Construction(
@@ -38,7 +38,7 @@ GrammarFile(
             level: A2,
             examples: ["Could you guide me to the inn?", "Can you take me to the mill?", "Will you lead me to the forge?"],
         ),
-        Rule(name: "TellWhat", alts: ["\"a\" \"secret\"", "\"a\" \"story\"", "\"a\" \"tale\"", "\"a\" \"joke\"", "\"something\""]),
+        Rule(name: "TellWhat", alts: ["\"a\" \"secret\"", "\"a\" \"story\"", "\"a\" \"tale\"", "\"a\" \"joke\""]),
         Construction(
             name: "tell-me-one",
             // Input: not tried as a speaker; the engine keeps its own wording of this message.

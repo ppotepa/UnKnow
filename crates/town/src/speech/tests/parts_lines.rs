@@ -32,7 +32,7 @@ fn a_name_and_a_question_are_both_answered() {
 #[test]
 fn what_is_told_is_not_asked_about_when_the_question_after_it_is_answered() {
     // The plain "I see." to the first sentence gives way to the answer to the second.
-    assert_eq!(said("I am a hunter. What do you do?"), "I am a host.");
+    assert_eq!(said("I sell bread. What do you do?"), "I am a host.");
 }
 
 #[test]

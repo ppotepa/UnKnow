@@ -365,9 +365,9 @@ GrammarFile(
             meaning: (head: "Assert graph n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Family of:n3 given | n2 ?p | n3 En speaker", direction: Input, ignore: ["MemFolkKin", "MemIsFrom"]),
             examples: ["My family is from the north.", "My folks come from a small village.", "My people are from the coast."]),
         Rule(name: "MemHomeW", alts: ["\"village\"", "\"town\"", "\"home\""]),
-        Construction(name: "mem-home-away", first: true, seq: "\"my\" MemHomeW \"is\" NUM:k? N:d \"away\" END", means: "none", level: A2,
+        Construction(name: "mem-home-away", first: true, seq: "\"my\" MemHomeW \"is\" DET? NUM:k? N:d \"away\" END", means: "none", level: A2,
             // Input: the distance is not kept, only that it is far.
-            meaning: (head: "Assert graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Home of:n3 given | n2 En D Far | n3 En speaker", direction: Input, ignore: ["MemHomeW", "k", "d"]),
+            meaning: (head: "Assert graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Home of:n3 given | n2 En D Far | n3 En speaker", direction: Input, ignore: ["MemHomeW", "DET", "k", "d"]),
             examples: ["My village is two days away.", "My town is a week away.", "My home is three days away."]),
         Rule(name: "MemNoneThere", alts: ["\"there\" \"is\" \"no\"", "\"there\" \"are\" \"no\"", "\"we\" \"have\" \"no\""]),
         Construction(name: "mem-where-i-come", first: true, seq: "\"where\" \"i\" MemCome \"from\" MemNoneThere N:t END", means: "none", level: A2,
@@ -384,7 +384,7 @@ GrammarFile(
         Construction(name: "mem-surname", first: true, seq: "\"my\" MemSurname \"is\" PersonName:n END", means: "none", level: A2,
             // Input: a wording only heard; the answer is said by other rows.
             meaning: (head: "Assert Have t=now a=state", direction: Input, ignore: ["MemSurname"], bind: [(role: "theme", from: "n", read: "Name")], fixed: [(role: "agent", value: "speaker")]),
-            examples: ["My surname is Vale.", "My last name is Reed.", "My family name is Brown."]),
+            examples: ["My surname is Vale.", "My last name is Reed.", "My family name is Reed."]),
         Rule(name: "MemWouldCall", alts: ["\"would\"", "\"should\"", "\"will\"", "\"can\"", "\"do\""]),
         Construction(name: "mem-name-what-call", first: true, seq: "\"what\" MemWouldCall \"you\" \"call\" \"me\" END", means: "none", level: A2,
             // Input: a wording only heard; the answer is said by other rows.
@@ -392,10 +392,6 @@ GrammarFile(
             examples: ["What would you call me?", "What do you call me?", "What should you call me?"]),
         // A calling the legend counts among people, not trades: listed by word, so that "I am a good man" is no trade.
         Rule(name: "MemCalling", alts: ["DET ADJ* \"miller\"", "DET ADJ* \"soldier\"", "DET ADJ* \"hunter\""]),
-        Construction(name: "mem-calling-is", first: true, seq: "MemWho:s COP:x MemCalling:t END", means: "none", level: A2,
-            // Input: a wording only heard; the answer is said by other rows.
-            meaning: (head: "Assert Be t=@x?", direction: Input, ignore: ["x"], bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "t", read: "Ref(Person)")]),
-            examples: ["I am a soldier.", "I am a good hunter.", "He is a miller."]),
         Construction(name: "mem-calling-work-as", first: true, seq: "MemWho:s MemWorks \"as\" MemCalling:t END", means: "none", level: A2,
             // Input: a wording only heard; the answer is said by other rows.
             meaning: (head: "Assert Be t=now a=state", direction: Input, ignore: ["MemWorks"], bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "t", read: "Ref(Person)")]),
@@ -408,7 +404,7 @@ GrammarFile(
         Rule(name: "MemWhoParentW", alts: ["\"father\"", "\"mother\"", "\"parents\""]),
         Construction(name: "mem-who-parent", first: true, seq: "\"who\" COP:x \"your\" MemWhoParentW END", means: "none", level: A2,
             // Input: a wording only heard; the answer is said by other rows.
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Parent", direction: Input, ignore: ["x", "MemWhoParentW"]),
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Parent of:n3 given | n3 En addressee", direction: Input, ignore: ["x", "MemWhoParentW"]),
             examples: ["Who is your father?", "Who is your mother?", "Who are your parents?"]),
         Rule(name: "MemWhoSiblingW", alts: ["\"brother\"", "\"sister\"", "\"brothers\"", "\"sisters\""]),
         Construction(name: "mem-who-sibling", first: true, seq: "\"who\" COP:x \"your\" MemWhoSiblingW END", means: "none", level: A2,
@@ -420,15 +416,19 @@ GrammarFile(
         Rule(name: "MemDidNotWho", alts: ["\"did\" \"not\" \"i\":a", "\"did\" \"i\":a \"not\"", "\"did\" \"not\" \"you\":a", "\"did\" \"you\":a \"not\"", "\"did\" \"not\" NAME:a", "\"did\" NAME:a \"not\""]),
         Rule(name: "MemFrom", alts: ["\"from\" \"you\":p", "\"from\" \"me\":p", "\"from\" PersonName:p"]),
         Rule(name: "MemWare", alts: ["DET? NUM? N:h", "\"anything\""]),
+        Construction(name: "mem-bought-any", first: true, seq: "MemDidWho:d \"buy\" \"any\" MemFrom:f RelativeDay:w? END", means: "none", level: A2,
+            meaning: (head: "AskIf Buy t=past", bind: [(role: "agent", from: "d.a", read: "Anaphor"), (role: "source", from: "f.p", read: "Anaphor"), (role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "theme", value: "desc Thing")], direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["Did you buy any from me today?", "Did I buy any from Alta?", "Did I buy any from you yesterday?"]),
+        // "any" with no seller said is some of what was spoken of, and not just anything.
+        Construction(name: "mem-bought-any-when", first: true, seq: "MemDidWho:d \"buy\" \"any\" RelativeDay:w END", means: "none", level: A2,
+            meaning: (head: "AskIf Buy t=past", bind: [(role: "agent", from: "d.a", read: "Anaphor"), (role: "time", from: "w", read: "Word(Time)")], fixed: [(role: "theme", value: "unknown")], direction: Input), // Input: the thing is the talk's, not the message's.
+            examples: ["Did you buy any today?", "Did I buy any yesterday?", "Did you buy any yesterday?"]),
         Construction(name: "mem-bought", first: true, seq: "MemDidWho:d \"buy\" MemWare:o MemFrom:f? RelativeDay:w? END", means: "none", level: A2,
             meaning: (head: "AskIf Buy t=past", bind: [(role: "agent", from: "d.a", read: "Anaphor"), (role: "theme", from: "o", read: "Ref"), (role: "source", from: "f.p", read: "Anaphor", opt: true), (role: "time", from: "w", read: "Word(Time)", opt: true)], direction: Input), // Input: one wording of many; the town says the message another way.
             examples: ["Did I buy anything from you?", "Did I buy two loaves from you yesterday?", "Did Alta buy bread from you?"]),
         Construction(name: "mem-bought-not", first: true, seq: "MemDidNotWho:d \"buy\" MemWare:o MemFrom:f? RelativeDay:w? END", means: "none", level: A2,
             meaning: (head: "AskIf Buy t=past neg", bind: [(role: "agent", from: "d.a", read: "Anaphor"), (role: "theme", from: "o", read: "Ref"), (role: "source", from: "f.p", read: "Anaphor", opt: true), (role: "time", from: "w", read: "Word(Time)", opt: true)], direction: Input), // Input: one wording of many; the town says the message another way.
             examples: ["Didn't I buy anything yesterday?", "Did I not buy two loaves from you today?", "Didn't you buy bread from me?"]),
-        Construction(name: "mem-bought-any", first: true, seq: "MemDidWho:d \"buy\" \"any\" MemFrom:f RelativeDay:w? END", means: "none", level: A2,
-            meaning: (head: "AskIf Buy t=past", bind: [(role: "agent", from: "d.a", read: "Anaphor"), (role: "source", from: "f.p", read: "Anaphor"), (role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "theme", value: "desc Thing")], direction: Input), // Input: one wording of many; the town says the message another way.
-            examples: ["Did you buy any from me today?", "Did I buy any from Alta?", "Did I buy any from you yesterday?"]),
         Rule(name: "MemHaveI", alts: ["\"have\" \"i\""]),
         Rule(name: "MemHaveNotI", alts: ["\"have\" \"not\" \"i\"", "\"have\" \"i\" \"not\""]),
         Construction(name: "mem-given-to", first: true, seq: "MemHaveI \"given\" MemWare:o \"to\" \"you\" \"yet\"? END", means: "none", level: A2,

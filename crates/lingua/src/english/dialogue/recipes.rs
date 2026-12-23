@@ -98,7 +98,7 @@ pub(in crate::english) fn turns_with_recipes() -> impl Iterator<Item = (&'static
 pub(super) fn message(construction: usize, tree: &Tree, words: &[Word]) -> Option<Message> {
     let recipe = all().recipes.get(construction)?.as_ref()?;
     match bind::lower(recipe, tree, words) {
-        bind::Lowered::Meaning(m) => Some(m),
+        bind::Lowered::Meaning(m) => Some(crate::english::graph::tidied(m, words)),
         _ => None,
     }
 }

@@ -6,7 +6,17 @@ use crate::mcl::{legend, Ent, Message, Node, Role};
 
 /// The pronoun of a line whose thing the talk does not give: the message has it as unknown, and the content says which word it
 /// was, as the older reader does, so that it is asked for or filled from the talk. Only a line with one such word says which.
-pub(super) fn point_back(c: &mut Content, words: &[Word]) {
+pub(super) fn point_back(c: &mut Content, words: &[Word], asks: bool) {
+    // "I have his axe.": whose it is, by the one word of the line that says it
+    let mut holders = words.iter().filter_map(|w| match w.text.as_str() {
+        "his" => Some(0),
+        "her" | "hers" => Some(1),
+        "their" | "theirs" => Some(3),
+        _ => None,
+    });
+    if let (Arg::Unknown, Some(k), None) = (&c.owner, holders.next(), holders.next()) {
+        c.owner = Arg::Third(k);
+    }
     let open = |x: &Arg| matches!(x, Arg::Unknown | Arg::None);
     // "Who works there?", "Can we go there?": the place spoken of, which is no place of its own in the message. "There is" is no
     // place at all.
@@ -31,6 +41,11 @@ pub(super) fn point_back(c: &mut Content, words: &[Word]) {
     let mut said = words.iter().filter_map(third);
     let (Some(k), None) = (said.next(), said.next()) else { return };
     let has = |said: &[&str]| words.iter().any(|w| said.contains(&w.text.as_str()));
+    // "How much is it?": the thing the question is of is the one spoken of
+    if asks && has(&["it"]) && !has(&["thing"]) && c.thing == (Arg::Thing { concept: Concept::Thing, det: Det::The, referent: None }) {
+        c.thing = Arg::Third(2);
+        return;
+    }
     let slots = if has(&["he", "she"]) && c.agent == Arg::Unknown {
         vec![&mut c.agent]
     } else if has(&["it"]) {

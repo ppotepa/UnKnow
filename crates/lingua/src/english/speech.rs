@@ -336,7 +336,7 @@ pub(super) fn stated_age(clause: &super::Content) -> Option<u8> {
         || clause.patient != Arg::None || clause.place != Arg::None
         || clause.owner != Arg::None || clause.source != Arg::None
         || !matches!(clause.time, Time::None | Time::Now)
-        || !matches!(clause.thing, Arg::Thing { concept: Concept::Year, det: Det::Bare, referent: None })
+        || !matches!(clause.thing, Arg::Thing { concept: Concept::Year, det: Det::Bare | Det::A, referent: None })
         || clause.frame.as_ref().is_some_and(|frame|
             frame.tense.is_some_and(|tense| tense != crate::mcl::Tense::Now)
                 || frame.modality != crate::mcl::Modality::None)

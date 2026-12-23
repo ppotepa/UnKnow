@@ -271,7 +271,8 @@ impl Binding {
 fn bids(turn: &lingua::plan::turn::Turn, sum: u32) -> bool {
     use lingua::mcl::{legend, Act as M, Node};
     let [m] = turn.moves.as_slice() else { return false };
-    m.scope == lingua::plan::turn::Scope::Direct && m.meaning.act == M::Propose
+    // "Would you take three coins?" puts the sum forward in the form of a question
+    matches!(m.scope, lingua::plan::turn::Scope::Direct | lingua::plan::turn::Scope::Asked) && m.meaning.act == M::Propose
         && matches!(m.meaning.nodes.first(), Some(Node::Ev { concept, attrs, .. }) if legend::name_of(*concept) == "Pay" && !attrs.negative)
         && m.meaning.nodes.iter().all(|n| !matches!(n, Node::Nu { n, coins } if !coins || *n != sum))
 }
@@ -289,7 +290,8 @@ pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue
         let c = utt.content.as_ref()?;
         if c.neg || c.link.is_some() || c.agent != Arg::Speaker { return None; }
         let form = crate::speech::default_tongue().form_of(text);
-        let plural = matches!(form, Some(Form::Goods { action: Goods::Take { .. }, .. }));
+        // "I'll take two.": the goods of the count are those of the open quote
+        let plural = matches!(form, Some(Form::TakeCount(_) | Form::Goods { action: Goods::Take { .. }, .. }));
         let resolved = match (utt.act, c.pred, form) {
             (Act::Propose, Concept::Pay, Some(Form::Counter(n) | Form::Goods { action: Goods::ReviseSum, count: Some(n), .. })) =>
                 c.coins == Some(n) && n > 0,
@@ -302,7 +304,7 @@ pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue
         let offered = utt.act == Act::Propose;
         // "How about 2 coins?": the form covers the whole line and says the sum; the goods it is for are those of the one open
         // quote, so that the line does not name them is no gap.
-        if resolved && offered && matches!(dialogue, Dialogue::Take(_)) && (best.is_empty() || best.iter().any(|t| c.coins.is_some_and(|n| bids(t, n)))) {
+        if resolved && offered && (matches!(dialogue, Dialogue::Take(_)) || matches!(c.thing, Arg::Thing { referent: Some(_), .. })) && (best.is_empty() || best.iter().any(|t| c.coins.is_some_and(|n| bids(t, n)))) {
             return Some(Binding::Quote);
         }
         if resolved && best.len() <= 1

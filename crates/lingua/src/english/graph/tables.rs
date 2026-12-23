@@ -52,10 +52,64 @@ pub(super) fn states_rather_than_is_done(construction: &str, tree: &Tree, words:
         && tree.kid(0, "L").and_then(|n| super::meaning::token_of(tree, n)).is_some_and(|t| words[t].cls.iter().any(|c| c.class == "ADJ"))
 }
 
+/// "I can bring bread for 8 coins.": a sum of coins is what the deed is done for, never where it goes or what it is made of.
+fn priced(m: Message) -> Message {
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return m };
+    let coins = |id: &mcl::NodeId| matches!(m.nodes.get(usize::from(id.0)), Some(Node::Nu { coins: true, .. }));
+    let astray = roles.iter().position(|(r, id)| matches!(r, Role::Goal | Role::Source | Role::Instrument | Role::Beneficiary) && coins(id));
+    let (Some(at), false) = (astray, roles.iter().any(|(r, _)| *r == Role::Amount)) else { return m };
+    let mut out = m.clone();
+    // "I can make the axe for 3 coins.": what one can do for a price is offered
+    let own = roles.iter().any(|(r, id)| *r == Role::Agent && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Speaker)));
+    if let (mcl::Act::Assert, true, Some(Node::Ev { attrs, .. })) = (m.act, own, m.nodes.first()) {
+        if attrs.modality == mcl::Modality::Can && !attrs.negative && attrs.aspect.is_none() && m.certainty == mcl::Certainty::Sure {
+            out.act = mcl::Act::Offer;
+        }
+    }
+    if let Some(Node::Ev { roles, .. }) = out.nodes.first_mut() {
+        roles[at].0 = Role::Amount;
+        // "make bread for you for 8 coins": the one it is made for is not what it is made of
+        if let Some(who) = roles.iter().position(|(r, id)| *r == Role::Source && matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Speaker | Ent::Addressee)))) {
+            roles[who].0 = Role::Beneficiary;
+        }
+    }
+    let done = out.canonical();
+    if done.validate().is_ok() {
+        return done;
+    }
+    // a thing brought is brought somewhere: with no place said, it is not known where
+    out.nodes.push(Node::En(Ent::Unknown));
+    let to = mcl::NodeId(u8::try_from(out.nodes.len() - 1).unwrap_or(0));
+    if let Some(Node::Ev { roles, .. }) = out.nodes.first_mut() {
+        roles.push((Role::Goal, to));
+    }
+    let done = out.canonical();
+    if done.validate().is_ok() { done } else { m }
+}
+
+/// "Why don't we go to the workshop?": no reason is asked for, a deed done together is proposed.
+fn proposed(m: Message, words: &[Word]) -> Message {
+    let said = |t: &str| words.iter().any(|w| w.text == t);
+    let Some(Node::Ev { roles, attrs, .. }) = m.nodes.first() else { return m };
+    let own = roles.iter().any(|(r, id)| *r == Role::Agent && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Speaker)));
+    let now = attrs.tense.is_none_or(|t| t.0 == mcl::Tense::Now) && attrs.aspect.is_none();
+    if m.act != mcl::Act::AskWh || !attrs.negative || !own || !now || !said("why") || !said("we") {
+        return m;
+    }
+    let mut out = m.clone();
+    (out.act, out.certainty) = (mcl::Act::Propose, mcl::Certainty::Sure);
+    if let Some(Node::Ev { roles, attrs, .. }) = out.nodes.first_mut() {
+        roles.retain(|(r, _)| *r != Role::Cause);
+        (attrs.negative, attrs.tense) = (false, None);
+    }
+    let out = out.canonical();
+    if out.validate().is_ok() { out } else { m }
+}
+
 /// What the line says over the message a recipe or a clause gave: the attach lines of the package, and "best", which the
 /// lemma reads as plain "good".
-pub(super) fn tidied(m: Message, words: &[Word]) -> Message {
-    let mut m = attached(m, words);
+pub(in crate::english) fn tidied(m: Message, words: &[Word]) -> Message {
+    let mut m = proposed(priced(attached(m, words)), words);
     let best = crate::english::Quality::Best.mcl();
     let good = crate::english::Quality::Good.mcl();
     if let (Some(best), Some(good), true) = (best, good, words.iter().any(|w| w.text == "best")) {

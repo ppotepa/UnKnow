@@ -223,6 +223,9 @@ fn go(text: &str, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
     // only to a reading that asks with a question word.
     let named = whole(direct);
     let first_letter = text.char_indices().find(|(_, c)| c.is_alphabetic()).map(|(i, _)| i);
+    // A line that flags no word is respelled past its first word only where one word of it is strange: a line of words nobody knows
+    // ("zork blat quux.") is no line of slips.
+    let one_strange = words(text).iter().filter(|w| !known(w.text, cx)).count() == 1;
     let slips: Vec<Word<'_>> = words(text)
         .into_iter()
         .filter(|w| {
@@ -230,7 +233,7 @@ fn go(text: &str, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
             let opens = Some(w.span.0) == first_letter;
             // a line the reader cannot read whole may hold a word it neither flags as unknown nor reads as a name ("Waht do you sell?",
             // "I am lokking for work.")
-            let wanted = if named { opens && name_clashes(direct, w.text) } else { direct.unknown.iter().any(|&(s, e)| s <= w.span.0 && w.span.1 <= e) || direct.unknown.is_empty() };
+            let wanted = if named { opens && name_clashes(direct, w.text) } else { direct.unknown.iter().any(|&(s, e)| s <= w.span.0 && w.span.1 <= e) || (direct.unknown.is_empty() && (opens || one_strange)) };
             w.text.chars().count() >= MIN_WORD && !inner_capital && wanted && !known(w.text, cx)
         })
         .take(MAX_WORDS)

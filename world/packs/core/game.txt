@@ -39,9 +39,16 @@ legend Cooper = cooper
 legend Basketmaker = basketmaker
 legend Baker = baker
 legend Helper = helper
+legend Miller = miller
+legend Hunter = hunter
+legend Soldier = soldier
 legend King = king
 legend Family = kin
 legend Brother = brother
+legend Wife = wife
+legend Husband = husband
+legend Son = son
+legend Daughter = daughter
 legend Grandfather = grandfather
 legend Grandmother = grandmother
 legend Spouse = kin:spouse
@@ -54,6 +61,7 @@ legend Boar = boar
 legend Wolf = wolf
 legend Deer = deer
 legend Squirrel = squirrel
+legend Horse = horse
 legend Dragon = dragon
 
 # -- things. What happens, what is done and how someone is are no things: `Thing` is what can be had.
@@ -322,6 +330,8 @@ legend Winter = winter
 legend Monday = monday
 legend Tuesday = tuesday
 legend Wednesday = wednesday
+legend Month = month
+legend Colour = colour
 legend Thursday = thursday
 legend Friday = friday
 legend Saturday = saturday
@@ -335,7 +345,7 @@ in_code legend Trade Wait Earn Stop Get Sing Die Dream Swim Laugh Cry Smile Marr
 in_code legend Good Fine Bad Best Better Ready Interesting Hard High Long Far Near Nearest Free Late Early
 in_code legend Brave Clever Wise Beautiful Pretty Gentle Polite Friendly Lazy Stupid Ugly Foolish
 in_code legend Plural Often Daily Earlier Distance Duration ClockHour
-in_code legend City Hill Miller Soldier Hunter Wife Husband Son Daughter Reason Number Horse Colour Month Forever Born Guide Drink Walk Show Repeat Bored Confused Upset Real
+in_code legend City Hill Reason Number Forever Born Guide Drink Walk Show Repeat Bored Confused Upset Real
 
 # -- what can be held: world::things::Kind
 thing Table = table

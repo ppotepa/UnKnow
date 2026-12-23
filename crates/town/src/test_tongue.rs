@@ -23,6 +23,8 @@ mod for_speaking;
 
 /// English, with no settings of its own.
 pub(crate) fn tongue() -> &'static dyn Tongue {
+    // the switch the game sets once at its start, so that a test alone in its process speaks as the game does
+    crate::answer::old_composer();
     crate::speech::default_tongue()
 }
 

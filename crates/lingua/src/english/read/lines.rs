@@ -36,16 +36,19 @@ pub(super) fn shape(text: &str, cx: &LanguageContext) -> Option<Analysis> {
 
 /// The line without a "please" at its start or its end, or none when it has none or is nothing else.
 fn without_please(text: &str) -> Option<String> {
-    const WORD: &str = "please";
+    ["please", "pls", "plz"].into_iter().find_map(|word| without_word(text, word))
+}
+
+fn without_word(text: &str, word: &str) -> Option<String> {
     let line = text.trim();
     let body = line.trim_end_matches(['.', '!', '?']);
     let mark = &line[body.len()..];
     let edge = |c: char| c == ',' || c == ' ';
-    let is_word = |s: Option<&str>| s.is_some_and(|s| s.eq_ignore_ascii_case(WORD));
-    let rest = if is_word(body.get(..WORD.len())) && body[WORD.len()..].starts_with(edge) {
-        body[WORD.len()..].trim_start_matches(edge)
+    let is_word = |s: Option<&str>| s.is_some_and(|s| s.eq_ignore_ascii_case(word));
+    let rest = if is_word(body.get(..word.len())) && body[word.len()..].starts_with(edge) {
+        body[word.len()..].trim_start_matches(edge)
     } else {
-        let at = body.len().checked_sub(WORD.len())?;
+        let at = body.len().checked_sub(word.len())?;
         if !is_word(body.get(at..)) || !body[..at].ends_with(edge) {
             return None;
         }
@@ -66,14 +69,35 @@ fn as_typed(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     Some(a)
 }
 
+/// The last face of a line.
+fn cue(tokens: &[super::token::Tok]) -> Option<super::super::Cue> {
+    tokens.iter().rev().find_map(|t| match t.k {
+        super::token::TK::Cue(c) => Some(c),
+        _ => None,
+    })
+}
+
+/// "Why don't we go? :)": the line before the face that stands after its last mark, none when no face does.
+pub(super) fn faceless(text: &str) -> Option<&str> {
+    let end = text.rfind(['.', '!', '?'])? + 1;
+    let rest = text[end..].trim();
+    (!rest.is_empty() && !rest.contains(char::is_alphanumeric) && cue(&super::token::tokenize(rest)).is_some()).then(|| &text[..end])
+}
+
+/// Gives the reading of a line without its face to the whole line, with the face as its cue.
+pub(super) fn with_face(text: &str, a: &mut Analysis) {
+    stand_for(text, a);
+    let cue = cue(&super::token::tokenize(text));
+    for r in a.readings.iter_mut().chain(a.sentences.iter_mut()) {
+        r.utt.cue = cue;
+    }
+}
+
 /// What a reading of the constructions has besides its message, when it stands for the whole line: the cue, the time only
 /// where the line says it, the confidence of a line read whole, and the things its pronouns point at.
 pub(super) fn finish(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     let tokens = super::token::tokenize(text);
-    let cue = tokens.iter().rev().find_map(|t| match t.k {
-        super::token::TK::Cue(c) => Some(c),
-        _ => None,
-    });
+    let cue = cue(&tokens);
     let now = tokens.iter().any(|t| t.t == "now");
     let later = tokens.iter().any(|t| t.t == "later");
     for r in a.readings.iter_mut().chain(a.sentences.iter_mut()) {
@@ -94,12 +118,48 @@ pub(super) fn finish(text: &str, a: &mut Analysis, cx: &LanguageContext) {
             r.certainty = Certainty::Sure;
         }
     }
+    well(&tokens, a);
+    moved(a, cx);
     let open = super::bound::before(a);
     super::pointed::settle(text, a, cx);
     super::reference::fill(a, cx);
     super::bound::carry(&open, a);
     super::bound::here(text, a, cx.here);
     a.seq = super::sequence::read(text, a, cx);
+}
+
+/// "What about tomorrow?" after a question asks the same question of another time.
+fn moved(a: &mut Analysis, cx: &LanguageContext) {
+    let Some(last) = cx.last.as_ref().filter(|u| matches!(u.act, Act::AskIf | Act::AskWh(_))) else { return };
+    let Some(asked) = last.content.as_ref() else { return };
+    // "At the farm." after "Where do you live?" says the place that was asked for
+    for r in a.readings.iter_mut().chain(a.sentences.iter_mut()).filter(|r| r.utt.act == Act::Assert && asked.place == Arg::Asked) {
+        let sited = |c: &&Content| c.pred == Concept::Be && c.agent == Arg::Unknown && c.quality.is_none() && c.thing == Arg::None && c.place != Arg::None && !c.neg;
+        if let Some(place) = r.utt.content.as_ref().filter(sited).map(|c| c.place.clone()) {
+            r.utt.content = Some(Content { place, frame: None, ..asked.clone() });
+        }
+    }
+    for r in a.readings.iter_mut().chain(a.sentences.iter_mut()).filter(|r| r.utt.act == Act::AskIf) {
+        let bare = |c: &&Content| c.pred == Concept::Be && c.agent == Arg::Unknown && c.quality.is_none() && c.thing == Arg::None && c.place == Arg::None && c.time != Time::None && !c.neg;
+        if let Some(time) = r.utt.content.as_ref().filter(bare).map(|c| c.time.clone()) {
+            r.utt.act = last.act;
+            r.utt.content = Some(Content { time, frame: None, ..asked.clone() });
+        }
+    }
+}
+
+/// "How are you?" and the "And you?" that turns it back ask whether one is well: the quality asked of the one addressed is
+/// "fine". "What are you?" has the same message and asks for a trade, so the words decide.
+fn well(tokens: &[super::token::Tok], a: &mut Analysis) {
+    let turned = tokens.windows(2).any(|w| w[1].t == "you" && matches!(w[0].t.as_str(), "and" | "about"));
+    if !turned && tokens.first().is_none_or(|t| t.t != "how") {
+        return;
+    }
+    for r in a.readings.iter_mut().chain(a.sentences.iter_mut()).filter(|r| r.utt.act == Act::AskWh(Wh::What)) {
+        if let Some(c) = r.utt.content.as_mut().filter(|c| c.pred == Concept::Be && c.agent == Arg::Addressee && c.quality.is_none() && matches!(c.thing, Arg::None | Arg::Asked) && c.place == Arg::None) {
+            (c.quality, c.thing) = (Some(Quality::Fine), Arg::None);
+        }
+    }
 }
 
 /// The confidence of a line a row covers whole: that of a clean line of the older readers.

@@ -153,13 +153,13 @@ fn often_and_how_often() {
     let often = read(&cx, "Do I come here often?");
     assert_eq!(
         often.spell(),
-        "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 | n1 En speaker | n2 En L7 | n3 En D Often"
+        "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:now | n1 En speaker | n2 En L7 | n3 En D Often"
     );
     assert_eq!(worded(&often), "Do I come there often?");
     let how = read(&cx, "How often do I come here?");
     assert_eq!(
         how.spell(),
-        "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 a:hab | n1 En speaker | n2 En L7 | n3 En asked"
+        "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 time:n3 a:hab | n1 En speaker | n2 En L7 | n3 En asked"
     );
     assert_eq!(worded(&how), "How often do I come there?");
     let daily = read(&cx, "Do I come here every day?");
