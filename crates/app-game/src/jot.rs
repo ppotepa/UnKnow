@@ -126,7 +126,7 @@ impl Game {
     /// Writes a key the game acts on and makes it the scope of what follows.
     pub(crate) fn key_begin(&mut self, key: Key) -> Option<EventId> {
         // While the free line has the keys they are its own (side/say.rs): no key is a world key.
-        // The chronicle has no kind for a sent line (`UtteranceAudit` is a research audit), so none is written.
+        // A sent line is written by `jot_typed`.
         if !self.journal.on || self.typing() || !self.acts_on(key) {
             return None;
         }

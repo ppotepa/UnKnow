@@ -63,6 +63,10 @@ pub struct Journal {
     pub spoken: Vec<(PersonId, PersonId, Claim, String)>,
     /// The event of the player's latest line to each person they talked to (packet LIVE).
     pub talks: Vec<(PersonId, EventId)>,
+    /// Each typed line written: its id, its event and whether it asked something.
+    pub typed: Vec<(u64, EventId, bool)>,
+    /// The event of each reply to the player, by who replied.
+    pub replied: Vec<(PersonId, EventId)>,
 }
 
 impl Journal {

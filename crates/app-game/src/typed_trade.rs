@@ -23,7 +23,7 @@ impl Game {
     pub(crate) fn typed_trade_line(&mut self, to: Option<PersonId>, line: &str) -> bool {
         let open = self.conv.as_ref().filter(|c| c.trade).map(|c| c.who);
         let held = self.conv.as_ref().and_then(|c| c.deal).map(|d| d.item);
-        let Some(keeper) = open.or(to).filter(|&k| k != self.player && k.index() < self.soc.goods.len() && self.is_keeper(k)) else { return false };
+        let Some(keeper) = open.or(to).filter(|&k| k != self.player && k.index() < self.soc.goods.len() && self.is_keeper(k) && !self.life.shuns(k, self.player, self.sim.now())) else { return false };
         let Some(act) = read_line(line, held) else { return false };
         // With the living world on and no window open, the town answers a typed trade line by speech: it quotes, takes
         // the offer and, through `Deed::Sell`, moves the coins and the loaves in the ledger and the things. The window
@@ -174,7 +174,7 @@ impl Game {
     /// who needs someone and gives no terms (channel RUMOUR); "I can do it" or a bare "Deal" after an offer was heard
     /// takes it up through `Life::accept_spoken`, the one acceptance. True when the line was done or answered.
     pub(crate) fn typed_work_line(&mut self, to: Option<PersonId>, line: &str) -> bool {
-        let Some(who) = to.filter(|&p| p != self.player && p.index() < self.soc.goods.len()) else { return false };
+        let Some(who) = to.filter(|&p| p != self.player && p.index() < self.soc.goods.len() && !self.life.shuns(p, self.player, self.sim.now())) else { return false };
         let Some(act) = read_work(line, None) else { return false };
         let open: Vec<(OpportunityId, PersonId, bool)> = self.life.opportunities().all().iter()
             .filter(|s| s.status == OpportunityStatus::Open)

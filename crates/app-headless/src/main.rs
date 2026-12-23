@@ -53,6 +53,7 @@ mod planting;
 mod samples;
 mod help;
 mod runner;
+mod talk_report;
 #[cfg(test)] mod lines_pin;
 
 use town::item_words::ThingWords;
@@ -544,6 +545,9 @@ fn main() -> std::io::Result<()> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|s| s == "dialogs") {
         return dialogs::main(args.split_off(1));
+    }
+    if args.first().is_some_and(|s| s == "talk-report") {
+        return talk_report::main(args.split_off(1));
     }
     if args.first().is_some_and(|s| s == "chat") {
         return chatlab::main(args.split_off(1));

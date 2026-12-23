@@ -201,6 +201,10 @@ impl Game {
         if let Goal::Person(p) = goal {
             for a in town::interaction::available(&self.sim, &self.soc, &self.board, &self.life, self.player, p) {
                 use town::interaction::InteractionKind as K;
+                // One who has turned away from the visitor does not deal: no row that opens a trade.
+                if matches!(a.kind, K::BrowseWares | K::Trade | K::OfferItem) && self.life.shuns(p, self.player, self.sim.now()) {
+                    continue;
+                }
                 let (act, note) = match a.kind {
                     K::BrowseWares => (Act::Browse, if a.count == 1 { "1 item".to_string() } else { format!("{} items", a.count) }),
                     K::Trade => (Act::Trade, String::new()),

@@ -45,6 +45,7 @@ mod interior;
 mod focus;
 mod figures;
 mod jot;
+mod jot_talk;
 mod journal;
 mod known;
 mod claims;

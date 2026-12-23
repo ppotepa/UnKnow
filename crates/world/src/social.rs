@@ -229,7 +229,7 @@ impl About for Gist {
     fn gravity(&self) -> u8 {
         match self.verb {
             "Attack" | "Aid" | "Kill" => 4,
-            "Steal" => 3,
+            "Steal" | "Threaten" | "Harm" | "Burn" => 3,
             "Give" | "BreakPromise" | "Lie" => 2,
             "Insult" => 1,
             _ => 0,

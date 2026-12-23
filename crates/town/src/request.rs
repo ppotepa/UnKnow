@@ -278,6 +278,10 @@ impl Life {
     /// the request, and in each one's memory as the offer made. Gives the
     /// answer and the reward it names.
     pub fn take_up(&mut self, taker: PersonId, with: PersonId, id: u32, ask: u16, cause: Cause, cx: &mut Ctx) -> (Answer, u16) {
+        // One who has turned away from the taker hands out no job.
+        if self.shuns(with, taker, cx.sim.now()) {
+            return (Answer::Decline, 0);
+        }
         if !self.requests.iter().any(|r| r.id == id && r.open() && r.backs(with)) {
             return (Answer::Decline, 0);
         }

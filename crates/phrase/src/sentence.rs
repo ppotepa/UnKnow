@@ -65,6 +65,7 @@ fn lex(v: &str, wide: bool) -> Lex {
         ("Give", true) => lx("present", "to"),
         ("Aid", false) => lx("save", ""),
         ("Aid", true) => lx("rescue", ""),
+        ("Threaten", _) => lx("threaten", ""),
         ("Insult", false) => lx("insult", ""),
         ("Insult", true) => lx("offend", ""),
         ("Lie", false) => lx("lie", "to"),

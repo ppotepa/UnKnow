@@ -164,6 +164,10 @@ impl Game {
                 }
             }
         }
+        // A keeper who has turned away from the visitor offers no trade.
+        if list.contains(&Offer::Trade) && self.keeper(target).is_some_and(|k| self.life.shuns(k, self.player, self.sim.now())) {
+            list.retain(|o| *o != Offer::Trade);
+        }
         if self.group_conversation_here().is_some() {
             list.push(Offer::Listen);
         }

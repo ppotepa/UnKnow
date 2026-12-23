@@ -192,6 +192,11 @@ impl Game {
         // that the menu and the typed sentence reach the same deal; the town's other readers need not take it up.
         if parsed.plain && (self.typed_trade_line(to, &parsed.text) || self.typed_work_line(to, &parsed.text)) {
             self.note_line_claim(Thread::Here, Source::Said, Some(self.player), parsed.text.clone(), None);
+            if self.journal.on {
+                let none = || "-".to_string();
+                let deal = town::trace::Reading { reader: "deal".to_string(), construction: none(), act: none(), root: none(), unknown: none(), asks: false };
+                self.jot_typed(None, to, Volume::Say, &parsed.text, Some(&deal), None);
+            }
             if self.say.history.last().map(String::as_str) != Some(raw) {
                 self.say.history.push(raw.to_string());
                 if self.say.history.len() > HISTORY {
@@ -208,10 +213,23 @@ impl Game {
         let id = self.life.next_line_id();
         let utter = Utter { id, speaker: self.player, from, text: parsed.text.clone(), volume, to };
         self.life.show_offers(self.opportunities());
+        // The reads of the line are kept only while it is said, for the journal.
+        let journal = self.journal.on;
+        if journal {
+            self.life.set_lab(true);
+        }
         let deliveries = {
             let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
             self.life.say(utter, &mut cx)
         };
+        if journal {
+            let reads = self.life.take_lab();
+            self.life.set_lab(false);
+            // The addressee's own read of the line, else the first one.
+            let read = reads.iter().find(|r| r.line == id && Some(r.listener) == to).or_else(|| reads.iter().find(|r| r.line == id)).map(town::trace::reading_of);
+            let reach = to.and_then(|p| deliveries.iter().find(|d| d.listener == p).map(|d| d.reach));
+            self.jot_typed(Some(id), to, volume, &parsed.text, read.as_ref(), reach);
+        }
         let name = to.map(|p| self.known.short_label(self.sim.world(), p));
         let channel = if parsed.plain {
             None
@@ -265,6 +283,7 @@ impl Game {
             }
             let Some(d) = heard.iter().find(|d| d.listener == self.player && d.reach != Reach::OutOfRange) else { continue };
             let text = d.heard.clone();
+            self.jot_reply(&spoken, &text);
             // Per speaker, as `bubbles::hold`: a long reply of one does not delay another.
             let last = self.say.held.iter().filter(|h| h.0 == who).map(|h| h.2).max();
             let due = crate::bubbles::spaced(self.age + crate::bubbles::hold_for(who, &text), last);
