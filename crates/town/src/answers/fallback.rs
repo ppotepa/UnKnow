@@ -240,7 +240,9 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
         }
     }
     // (4) the question itself, under "I don't know"
-    not_known(a, act, c).unwrap_or_else(|| unknown_slot(a, act))
+    // Who a person is, asked by their name: the name is not what is unknown, so no slot is named.
+    let named = act == Act::AskWh(Wh::Who) && [&c.agent, &c.thing, &c.patient].into_iter().any(|x| matches!(x, Arg::Name(_)));
+    not_known(a, act, c).unwrap_or_else(|| if named { dont_know(a) } else { unknown_slot(a, act) })
 }
 
 /// "I don't know the place.": a question whose asked slot nobody fills, and that cannot be said back whole, is
