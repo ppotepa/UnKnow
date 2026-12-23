@@ -39,8 +39,8 @@ fn is_plain_theft_denial(c: &Content) -> bool {
         && c.agent == Arg::Speaker
         && c.neg
         && matches!(c.time, Time::None | Time::Earlier)
-        && matches!(c.thing, Arg::None | Arg::Third(2))
-        && c.patient == Arg::None
+        && matches!(c.thing, Arg::None | Arg::Unknown | Arg::Third(2))
+        && matches!(c.patient, Arg::None | Arg::Unknown)
         && c.owner == Arg::None
         && c.place == Arg::None
         && c.source == Arg::None
@@ -59,7 +59,13 @@ fn is_plain_theft_denial(c: &Content) -> bool {
 /// (modal), "I do not steal it." (present, habit) and "I have been stealing" (progressive) are told from "I did not
 /// steal it." even when `time` is `Time::None`. A clause with no frame (the older parser's reading) has nothing more to say.
 fn plain_past_frame(c: &Content) -> bool {
-    use lingua::mcl::{Aspect, Modality, Tense};
+    use lingua::mcl::{Aspect, Modality, Node, Tense};
+    // A carried message says the tense and modality on its event, where the frame has none ("I do not steal it.").
+    if let Some(Node::Ev { attrs, .. }) = c.frame.as_ref().and_then(|f| f.message.as_ref()).and_then(|m| m.nodes.first()) {
+        if !matches!(attrs.tense, Some((Tense::Past, _))) || attrs.modality != Modality::None {
+            return false;
+        }
+    }
     let Some(frame) = &c.frame else { return true };
     matches!(frame.tense, None | Some(Tense::Past))
         && matches!(frame.aspect, None | Some(Aspect::Done | Aspect::State))

@@ -68,8 +68,10 @@ fn fixed_aliases_match_the_previous_question_readings() {
     for kind in [Alias::PreviousAnswer, Alias::Thanks, Alias::Tired, Alias::Help, Alias::Clock, Alias::Calendar] {
         let expected = Engine.analyze(kind.surface(), &LanguageContext::everything());
         let actual = alias(kind);
-        assert_eq!(actual.readings, expected.readings, "{kind:?}");
-        assert_eq!(actual.sentences, expected.sentences, "{kind:?}");
+        // the same line said, whichever reader read it: how sure the two are may differ
+        let said = |readings: &[super::super::Reading]| readings.iter().map(|r| crate::mcl::implied::fill(super::adapt::reading_to_mcl(r).0).spell()).collect::<Vec<_>>();
+        assert_eq!(said(&actual.readings), said(&expected.readings), "{kind:?}");
+        assert_eq!(said(&actual.sentences), said(&expected.sentences), "{kind:?}");
         assert_eq!(actual.missing, expected.missing, "{kind:?}");
     }
 }

@@ -344,9 +344,11 @@ mod tests {
             assert!(lost.0.is_empty(), "{line}: back {lost:?}");
             let back = plan.unwrap_or_else(|| panic!("{line}: no plan"));
             assert_eq!(back.utt.act, r.utt.act, "{line}");
-            // MCL has no bare plural: "people" comes back with an article
+            // MCL has no bare plural: "people" comes back with an article; and the tense of a construction's verb, which its
+            // content leaves to the frame, comes back as the time
             let bare = |c: Option<Content>| {
                 c.map(|mut c| {
+                    c.time = if c.time == Time::Now { Time::None } else { c.time };
                     if let Arg::Thing { det, .. } = &mut c.agent {
                         *det = Det::Bare;
                     }

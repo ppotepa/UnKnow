@@ -104,6 +104,8 @@ fn punctuation_and_case_do_not_change_the_reading() {
 /// Softeners: politeness wrappers are stripped, an indirect question is read as the direct one.
 #[test]
 fn politeness_wrappers_and_indirect_questions_read_as_the_direct_question() {
+    // the words of talk come off as in the game
+    super::peel::set_peel(true);
     same("Could you please tell me where the inn is?", "Where is the inn?");
     same("Do you happen to know where the well is?", "Where is the well?");
     same("I was wondering where the store is.", "Where is the store?");
@@ -115,6 +117,7 @@ fn politeness_wrappers_and_indirect_questions_read_as_the_direct_question() {
     same("Do you know the time?", "What time is it?");
     same("Any idea where the well is?", "Where is the well?");
     same("Can you tell me how to get to the inn?", "Where is the inn?");
+    super::peel::set_peel(false);
 }
 
 /// The original text is what the line is: spans of a matched line are those of the typed text.

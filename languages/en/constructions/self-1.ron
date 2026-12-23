@@ -131,9 +131,9 @@ GrammarFile(
             meaning: (head: "AskWh Do t=now", ignore: ["MemJobW"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")]),
             examples: ["Tell me about your job.", "Tell me about your work.", "Tell me about your trade."]),
         // The trade as doing: the deed says the work.
-        // "I sell bread." is not here: it is the offer of a ware, which the older reader reads.
         // Work verbs, listed: the lexicon gives them no one class (`semantics/families.ron` spreads them over Make, Sell and
         // others, with verbs that are no work), and `@L:verb:any` alone would take "I like bread." for a trade.
+        // "sell" is not here: "I sell bread." is an offer and the older reader makes it.
         Rule(name: "MemDeed", alts: ["\"bake\"", "\"bakes\"", "\"make\"", "\"makes\"", "\"grow\"", "\"grows\"", "\"sells\"", "\"mend\"", "\"mends\"", "\"repair\"", "\"repairs\"", "\"cut\"", "\"cuts\"", "\"catch\"", "\"catches\"", "\"teach\"", "\"teaches\"", "\"sew\"", "\"sews\"", "\"brew\"", "\"brews\""]),
         Rule(name: "MemWares", alts: ["ADJ* N:h"]),
         Construction(name: "mem-trade-deed", first: true, seq: "MemWho:s MemDeed:L MemWares:o END", means: "none", level: A2,
