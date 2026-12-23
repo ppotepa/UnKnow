@@ -89,7 +89,7 @@ pub fn want(act: Act, c: &Content) -> Option<Req> {
         Concept::Stay if me_asked => Some(Req::Wait),
         Concept::Stay | Concept::Sleep | Concept::Rest if c.agent == Arg::Speaker => Some(Req::Lodge(c.pred)),
         Concept::Open if me_asked && matches!(c.thing, Arg::Thing { .. }) => Some(Req::Open),
-        Concept::Say if me_asked && (c.thing == Arg::None || thing_is(&c.thing, &[Concept::Thing])) => Some(Req::TellMore),
+        Concept::Say if me_asked && (matches!(c.thing, Arg::None | Arg::Unknown) || thing_is(&c.thing, &[Concept::Thing])) => Some(Req::TellMore),
         Concept::Tell if me_asked && thing_is(&c.thing, &[Concept::Thing]) => Some(Req::TellMore),
         Concept::Give if me_asked && (c.thing == Arg::None || thing_is(&c.thing, &[Concept::Coin])) => Some(Req::GiveCoin(Concept::Give)),
         Concept::Leave if me_asked && c.patient == Arg::Speaker => Some(Req::LeaveMe),

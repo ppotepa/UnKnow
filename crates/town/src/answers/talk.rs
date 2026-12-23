@@ -48,7 +48,7 @@ pub fn want(act: Act, c: Option<&Content>) -> Option<Meta> {
         (Act::Request, Some(c)) if c.pred == Concept::Tell && c.agent == Arg::Addressee &&
             c.patient == Arg::Speaker && c.thing == Arg::Third(2) => Some(Meta::Repeat),
         (Act::AskWh(Wh::What), Some(c)) if c.pred == Concept::Say && c.agent == Arg::Addressee && c.thing == Arg::Asked => Some(Meta::Repeat),
-        (Act::Request, Some(c)) if c.pred == Concept::Say && c.agent == Arg::Addressee && !matches!(c.thing, Arg::None | Arg::Asked) && !matches!(c.thing, Arg::Thing { concept: Concept::Thing, .. }) => Some(Meta::Repeat),
+        (Act::Request, Some(c)) if c.pred == Concept::Say && c.agent == Arg::Addressee && !matches!(c.thing, Arg::None | Arg::Asked | Arg::Unknown) && !matches!(c.thing, Arg::Thing { concept: Concept::Thing, .. }) => Some(Meta::Repeat),
         (Act::Assert, Some(c)) if c.pred == Concept::Hear && c.agent == Arg::Speaker && c.neg => Some(Meta::Repeat),
         (Act::AskIf, None) => Some(Meta::Sure),
         (Act::AskIf, Some(c)) if c.pred == Concept::Be && c.agent == Arg::Addressee && c.quality == Some(Quality::Sure) => Some(Meta::Sure),
