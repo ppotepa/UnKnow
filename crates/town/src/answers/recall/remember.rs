@@ -20,6 +20,13 @@ pub(super) fn recall(a: &Ask, w: &Want) -> Found {
             word = Recall::Nothing;
         }
     }
+    if w.first {
+        // Of the records the question admits, the oldest.
+        if let Some(rec) = a.memory.matching(a.me, &cue_of(a, w)).pop() {
+            let word = memory::recall_word(rec.clarity, 1);
+            return Found { word, mem: Some(rec.clone()) };
+        }
+    }
     if word == Recall::Nothing {
         // Of what one would know, no record is a no.
         return Found { word: Recall::No, mem: None };

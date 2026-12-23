@@ -18,7 +18,7 @@ pub fn asks(world: &world::World, me: PersonId, asker: PersonId, m: &Message) ->
 /// Whether this line asks for the latest question the listener remembers from the asker.
 pub(crate) fn asks_last_question(world: &world::World, me: PersonId, asker: PersonId, m: &Message) -> bool {
     query(world, me, asker, m).is_some_and(|w| {
-        w.shape == Shape::Line && w.event == "Ask" && w.wants == Wants::What && w.time.is_none() && w.mentions.is_empty()
+        w.shape == Shape::Line && w.event == "Ask" && w.wants == Wants::What && w.time.is_none() && w.mentions.is_empty() && !w.first
     })
 }
 
@@ -135,7 +135,7 @@ pub(super) fn cue_of(a: &Ask, w: &Want) -> Cue {
             cue.ev = Some(memory::Ev::Heard);
             cue.other = Some(a.asker);
             cue.verb = Some(w.event);
-            if w.event == "Ask" && w.wants == Wants::What && w.time.is_none() && w.mentions.is_empty() {
+            if w.event == "Ask" && w.wants == Wants::What && w.time.is_none() && w.mentions.is_empty() && !w.first {
                 cue.preferred = a.last_question;
             }
         }

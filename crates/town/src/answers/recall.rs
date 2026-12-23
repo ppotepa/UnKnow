@@ -74,8 +74,8 @@ enum Shape {
     Crowd(Crowd),
     /// "Do I owe you anything?".
     Owe,
-    /// "How often do I come here?": the place.
-    Often(u32),
+    /// "How often do I come here?": the place; none when the question says only "here", which is where the one asked is.
+    Often(Option<u32>),
 }
 
 /// What is asked of it.
@@ -122,6 +122,8 @@ struct Want {
     /// The count a statement gives of the goods ("two loaves").
     stated: Option<u16>,
     stated_coins: Option<u32>,
+    /// "What did I ask you first?": the oldest record, not the likeliest.
+    first: bool,
 }
 
 fn node(m: &Message, id: NodeId) -> Option<&Node> {
@@ -229,7 +231,7 @@ fn named_time(n: Option<&Node>) -> Result<Option<Named>, ()> {
 
 /// A want with nothing in it but the shape and what is asked.
 fn plain(shape: Shape, event: &'static str, wants: Wants) -> Want {
-    Want { shape, event, wants, time: None, mentions: Vec::new(), place: None, at: None, by_me: true, assert: false, stated: None, stated_coins: None }
+    Want { shape, event, wants, time: None, mentions: Vec::new(), place: None, at: None, by_me: true, assert: false, stated: None, stated_coins: None, first: false }
 }
 
 mod wants;

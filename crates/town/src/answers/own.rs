@@ -135,7 +135,7 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee && c.quality.is_none() && thing_is(&c.thing, &[
             Concept::Baker, Concept::Smith, Concept::Farmer, Concept::Builder, Concept::Guard, Concept::Trader, Concept::Cook,
             Concept::Keeper, Concept::Host, Concept::Clerk, Concept::Acolyte, Concept::Weaver, Concept::Potter, Concept::Tailor,
-            Concept::Cooper, Concept::Basketmaker, Concept::Newcomer,
+            Concept::Cooper, Concept::Basketmaker, Concept::Newcomer, Concept::Miller, Concept::Soldier, Concept::Hunter,
         ]) => {
             match c.thing {
                 Arg::Thing { concept, .. } => Some(Want::IsTrade(concept)),
@@ -169,7 +169,9 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         {
             Some(if c.ongoing { Want::Doing } else { Want::Trade })
         }
-        (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_)) => {
+        // "Have you ever been in love?" asks of the past: nothing held answers it, and a liking of now is no answer.
+        (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_))
+            && !c.frame.as_ref().and_then(|frame| frame.tense).is_some_and(|tense| tense == lingua::mcl::Tense::Past) => {
             // the reader puts what is liked in the patient or in the thing ("Do you like bread?")
             Some(Want::Likes(match (&c.patient, &c.thing) {
                 (Arg::Thing { concept, .. }, _) | (_, Arg::Thing { concept, .. }) => Some(*concept),

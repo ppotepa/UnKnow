@@ -142,6 +142,16 @@ fn a_kin_word_is_the_kin_the_household_holds() {
 }
 
 #[test]
+fn who_the_parents_are_is_never_denied() {
+    let t = town();
+    for p in t.sim.world().people.iter().take(8) {
+        let parents = format!("{WH} | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Parent");
+        let said = t.ask(p.id, 12, &parents).expect("answered");
+        assert!(!said.contains("don't have"), "{}: {said}", p.name);
+    }
+}
+
+#[test]
 fn friends_are_named_or_refused_and_never_unanswered() {
     let t = town();
     let who = format!("{WH} | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Friend of:n3 given | n3 En addressee");

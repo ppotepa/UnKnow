@@ -212,7 +212,8 @@ pub(super) fn living_asked(a: &mut Arm) -> Out {
 
 pub(super) fn origin_asked(a: &mut Arm) -> Out {
     let Arm { asker, reg, slow, tr, .. } = *a;
-    let dont_know = |reg| not_told(Concept::Home, reg);
+    // Nothing told: a plain not-knowing; naming the slot would say "your house" of where someone is from.
+    let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
     let said = told_origin(tr.facts, reg, dont_know);
     told_ground(tr, &said, asker);
     Some((said, None, 2 + slow))

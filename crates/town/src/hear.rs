@@ -161,7 +161,10 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
     }
     // "He gave Ilse the bread." with no one spoken of: who did it is not known, and a claim about nobody is not held
     let nobody = r.utt.content.as_ref().is_some_and(|c| [&c.agent, &c.patient, &c.thing].iter().any(|a| matches!(a, lingua::say::Arg::Third(_))));
-    if has_loss || nobody {
+    // A gift whose giver the line never names ("He gave" with no one spoken of) is a claim about nobody too.
+    let giverless = r.utt.content.as_ref().is_some_and(|c| c.pred == lingua::concepts::Concept::Give
+        && matches!(c.agent, lingua::say::Arg::Unknown | lingua::say::Arg::None));
+    if has_loss || nobody || giverless {
         return Err(refuse(Why::Lost));
     }
     let mut nodes = m.nodes.clone();

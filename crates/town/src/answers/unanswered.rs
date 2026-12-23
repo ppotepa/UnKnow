@@ -9,12 +9,19 @@
 //!   by the work there is.
 //! - A wish of the listener asked ("Do you want the meat?"): no, except food when hungry.
 //! - "Repeat that" read as a telling of the thing said: the last line again, or that nothing was said.
+//! - Paying: the town takes coins, so a ware offered in payment or a question of how to pay is answered so; nothing
+//!   is given for nothing.
+//! - Two wares wished for in one line: whether each is held.
+//! - What can be done at a public place.
+//! - A question about a word or a thing nobody here knows: "I don't know.", or "No." to having or being it.
+//! - A mood: an insult is denied, a wish of luck is a parting, a mishap excused is thanked for.
 //!
 //! What is asked with a role nobody fills is the ladder's ("I don't know where the boar is.", `fallback`).
 use kernel::{GameTime, PersonId};
 use lingua::acts::Act;
-use lingua::marks::Register;
+use lingua::marks::{Certainty, Register};
 use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, NodeId, Role};
+use world::PlaceKind;
 use lingua::say::{Np, Say};
 use lingua::speech_plan::SpeechPlan;
 use lingua::concepts::Concept;
@@ -48,7 +55,7 @@ fn one(plan: SpeechPlan) -> Option<Answer> {
 }
 
 /// The doings of a speaker that are work, so that one who tells of them hears of the work there is.
-const WORK: [&str; 11] = ["Cut", "Build", "Bring", "Make", "Repair", "Sew", "Dig", "Plant", "Labour", "Aid", "Hunt"];
+const WORK: [&str; 12] = ["Cut", "Build", "Bring", "Make", "Repair", "Sew", "Dig", "Plant", "Labour", "Aid", "Hunt", "Start"];
 /// The other doings of a speaker that are only heard.
 const HEARD: [&str; 4] = ["Pay", "Read", "Sell", "Wash"];
 /// The deeds of making a thing that a resident can be asked for.
@@ -58,6 +65,17 @@ const FOOD: [&str; 6] = ["Bread", "Meal", "Food", "Fish", "Meat", "Apple"];
 
 /// The answer to a line nothing else answered; none for a line this mechanism has no honest answer to.
 pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
+    let asked = matches!(m.act, MAct::AskWh | MAct::AskIf);
+    if asked && m.nodes.iter().any(|n| matches!(n, Node::Nx { len, .. } if *len > 0)) {
+        return one(dont_know(a));
+    }
+    // A line taken back and said again ("Two, sorry, three.") is taken in.
+    if m.act == MAct::Correct {
+        return one(seen(a));
+    }
+    if matches!(m.nodes.first(), Some(Node::Op { .. })) {
+        return joined(a, m);
+    }
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
     let role = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id): &(Role, NodeId)| m.nodes.get(usize::from(id.0)));
     let name = legend::name_of(*concept);
@@ -67,7 +85,35 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
         MAct::Request | MAct::Order if asked_of_me && name == "Tell" && matches!(role(Role::Topic), Some(Node::En(Ent::Desc { concept, given: true, .. })) if legend::name_of(*concept) == "Thing") => {
             one(a.again.cloned().unwrap_or_else(|| super::talk::nothing_said(a.reg)))
         }
-        MAct::Request | MAct::Order if asked_of_me && MAKING.contains(&name) => made(a, *concept, thing_of(role(Role::Theme))?),
+        MAct::Request if name == "Forget" => one(Say::bare(Act::Accept).register(a.reg).said()),
+        MAct::Request if name == "Say" && is_kind(role(Role::Topic), &["Hope"]) => one(Say::bare(Act::Farewell).register(a.reg).said()),
+        MAct::Request if asked_of_me && name == "Tell" => one(dont_know(a)),
+        MAct::Request if name == "Be" && is_listener(role(Role::Theme)) && is_kind(role(Role::Quality), &["Quiet"]) => {
+            one(Say::bare(Act::Accept).register(a.reg).said())
+        }
+        MAct::Assert if is_listener(role(Role::Theme)) && name == "Be" && is_kind(role(Role::Quality), &["Stupid", "Foolish", "Cruel", "Rude"]) => one(refused(a)),
+        MAct::Assert if asked_of_me && attrs.negative && name == "Make" && is_kind(role(Role::Theme), &["Mistake"]) => {
+            one(Say::bare(Act::Thank).register(a.reg).said())
+        }
+        // A thing from a word nobody knows is read as a bare thing that nothing has named before.
+        MAct::AskIf if name == "Have" && is_strange(role(Role::Theme)) => one(refused(a)),
+        MAct::AskIf if name == "Be" && is_listener(role(Role::Theme)) && is_strange(role(Role::Quality)) => one(refused(a)),
+        MAct::AskIf if name == "Hear" && asked_of_me => one(refused(a)),
+        MAct::AskIf if name == "Like" && is_strange(role(Role::Theme).or_else(|| role(Role::Patient))) => one(dont_know(a)),
+        MAct::AskIf if name == "Sleep" && asked_of_me => one(dont_know(a)),
+        MAct::AskWh if name == "Like" && asked_of_me => one(dont_know(a)),
+        MAct::AskWh if name == "Be" && (role(Role::Cause).is_some() || is_strange(role(Role::Theme)) || matches!(role(Role::Theme), Some(Node::En(Ent::Unknown)))) => one(dont_know(a)),
+        MAct::Request | MAct::Order if asked_of_me && MAKING.contains(&name) => match thing_of(role(Role::Theme)) {
+            Some(thing) => made(a, *concept, thing),
+            None => cannot_do(a, *concept),
+        },
+        MAct::Request if by_speaker && name == "Pay" && role(Role::Amount).is_some_and(|n| !matches!(n, Node::Nu { .. })) => one(coins(a)),
+        MAct::Request if matches!(name, "Buy" | "Sell") && matches!(role(Role::Amount), Some(Node::Nu { n: 0, coins: true })) => one(refused(a)),
+        MAct::AskIf if asked_of_me && name == "Bring" => one(refused(a)),
+        MAct::Offer if by_speaker && name == "Give" && matches!(role(Role::Recipient), Some(Node::En(Ent::Addressee))) => {
+            one(Say::bare(Act::Thank).register(a.reg).said())
+        }
+        MAct::AskWh if by_speaker && name == "Do" => doings(a, m, role(Role::Place)?),
         MAct::AskIf if asked_of_me && name == "Want" && !attrs.negative => {
             let food = thing_of(role(Role::Theme)).is_some_and(|c| FOOD.contains(&legend::name_of(c)));
             let hungry = food && Me::of(a.me, a.asker, a.now, a.g).is_some_and(|m| m.hungry());
@@ -75,7 +121,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
         }
         MAct::Offer | MAct::Assert | MAct::Promise | MAct::Refuse if by_speaker && (WORK.contains(&name) || HEARD.contains(&name)) => {
             // "I see.": the line is taken in, whether it is of what one can do, will do or cannot do.
-            let seen = Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Dummy).register(a.reg).plan();
+            let seen = seen(a);
             // One who says they cannot, or will not, is not offered work.
             let able = WORK.contains(&name) && !attrs.negative && m.act != MAct::Refuse && matches!(attrs.modality, Modality::None | Modality::Can);
             let work = able.then(|| crate::reply::work_step(a.me, a.asker, a.g, a.tr, a.reg)).flatten()
@@ -84,6 +130,115 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
         }
         _ => None,
     }
+}
+
+/// "I don't know."
+fn dont_know(a: &Ask) -> SpeechPlan {
+    Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).said()
+}
+
+/// Whether a role names one of these concepts.
+fn is_kind(node: Option<&Node>, names: &[&str]) -> bool {
+    thing_of(node).is_some_and(|c| names.contains(&legend::name_of(c)))
+}
+
+/// A bare thing or animal nothing has named before: what a word nobody here knows is read as.
+fn is_strange(node: Option<&Node>) -> bool {
+    matches!(node, Some(Node::En(Ent::Desc { concept, given: false, .. })) if matches!(legend::name_of(*concept), "Thing" | "Animal"))
+}
+
+fn is_listener(node: Option<&Node>) -> bool {
+    matches!(node, Some(Node::En(Ent::Addressee)))
+}
+
+/// "I see."
+fn seen(a: &Ask) -> SpeechPlan {
+    Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Dummy).register(a.reg).plan()
+}
+
+/// "No."
+fn refused(a: &Ask) -> SpeechPlan {
+    Say::bare(Act::Refuse).register(a.reg).said()
+}
+
+/// What is taken in payment.
+fn coins(a: &Ask) -> SpeechPlan {
+    Say::new(Act::Assert, Concept::Want).agent(Np::Speaker).thing(Np::Bare(Concept::Coin)).register(a.reg).said()
+}
+
+/// A line of events under an operator: paying asked about or offered, and two wares wished for at once.
+fn joined(a: &Ask, m: &Message) -> Option<Answer> {
+    if m.nodes.iter().any(|n| matches!(n, Node::Ev { concept, .. } if legend::name_of(*concept) == "Pay")) {
+        return match m.act {
+            MAct::AskWh => one(coins(a)),
+            MAct::Offer => one(refused(a)),
+            _ => None,
+        };
+    }
+    if m.act == MAct::AskWh && m.nodes.iter().any(|n| matches!(n, Node::Ev { concept, .. } if matches!(legend::name_of(*concept), "Die" | "Happen"))) {
+        return one(dont_know(a));
+    }
+    if !matches!(m.act, MAct::Assert | MAct::Request) {
+        return None;
+    }
+    let mut lines = Vec::new();
+    for node in &m.nodes {
+        let Node::Ev { concept, roles, .. } = node else { continue };
+        if !matches!(legend::name_of(*concept), "Need" | "Buy") {
+            continue;
+        }
+        let role = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id): &(Role, NodeId)| m.nodes.get(usize::from(id.0)));
+        if !matches!(role(Role::Agent), Some(Node::En(Ent::Speaker))) {
+            return None;
+        }
+        let kind = lingua::concepts::from_mcl(thing_of(role(Role::Theme))?)?;
+        let line = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(kind)).register(a.reg);
+        lines.push(if holds(a, kind) { line.said() } else { line.no().said() });
+    }
+    let mut lines = lines.into_iter();
+    let plan = lines.next()?;
+    Some(Answer { plan, more: lines.collect() })
+}
+
+/// What a public place is for, asked by its name or its kind. A place that is not public gets no answer here.
+fn doings(a: &Ask, m: &Message, place: &Node) -> Option<Answer> {
+    let places = &a.g.sim.world().places;
+    let public = |p: &&world::Place| super::place::public(p.kind);
+    let found = match place {
+        Node::En(Ent::Name(k)) => {
+            let name = m.names.get(usize::from(*k))?;
+            let bare = |s: &str| s.to_ascii_lowercase().trim_start_matches("the ").to_string();
+            places.iter().filter(public).find(|p| bare(&p.name) == bare(name))?
+        }
+        Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) => {
+            let kind = match legend::name_of(*concept) {
+                "Inn" => PlaceKind::Tavern,
+                "Shop" => PlaceKind::Store,
+                _ => return None,
+            };
+            places.iter().find(|p| p.kind == kind)?
+        }
+        _ => return None,
+    };
+    let deeds: &[Concept] = match found.kind {
+        PlaceKind::Tavern => &[Concept::Sleep, Concept::Eat],
+        PlaceKind::Store => &[Concept::Buy],
+        _ => return None,
+    };
+    let mut lines = deeds.iter().map(|&deed| Say::new(Act::Offer, deed).agent(Np::Addressee).place(Np::Name(found.name.clone())).register(a.reg).said());
+    let plan = lines.next()?;
+    Some(Answer { plan, more: lines.collect() })
+}
+
+/// Whether the one asked has a ware of the kind at hand.
+fn holds(a: &Ask, kind: Concept) -> bool {
+    crate::reply::kind_for(kind, a.me, a.g, true).is_some_and(|stock| !crate::reply::own_things(a.g, a.me, stock).is_empty())
+}
+
+/// A deed asked of one with no thing named that can be told ("Can you sharpen this?").
+fn cannot_do(a: &Ask, deed: lingua::mcl::Concept) -> Option<Answer> {
+    one(Say::new(Act::Assert, lingua::concepts::from_mcl(deed)?).agent(Np::Speaker).thing(Np::Dummy)
+        .verb_group(None, None, lingua::mcl::Modality::Can).no().register(a.reg).said())
 }
 
 /// The kind a role names.
@@ -97,11 +252,8 @@ fn thing_of(node: Option<&Node>) -> Option<lingua::mcl::Concept> {
 /// "Can you make me a knife?": what the asked one holds, else that they cannot, and whose work it is.
 fn made(a: &Ask, deed: lingua::mcl::Concept, thing: lingua::mcl::Concept) -> Option<Answer> {
     let kind = lingua::concepts::from_mcl(thing)?;
-    if let Some(stock) = crate::reply::kind_for(kind, a.me, a.g, true) {
-        if !crate::reply::own_things(a.g, a.me, stock).is_empty() {
-            let have = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(kind)).register(a.reg).said();
-            return one(have);
-        }
+    if holds(a, kind) {
+        return one(Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(kind)).register(a.reg).said());
     }
     let cannot = Say::new(Act::Assert, lingua::concepts::from_mcl(deed)?).agent(Np::Speaker).thing(Np::A(kind))
         .verb_group(None, None, lingua::mcl::Modality::Can).no().register(a.reg).said();

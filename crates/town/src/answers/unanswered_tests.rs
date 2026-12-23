@@ -55,3 +55,11 @@ fn a_line_about_neither_is_left_alone() {
     let line = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Bread";
     assert!(said(line, None).is_none());
 }
+
+#[test]
+fn paying_is_in_coins_and_two_wares_are_each_told_of() {
+    let goods = "mcl1 Request sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 En D Egg";
+    assert!(said(goods, None).is_some_and(|x| x.0.contains("coin")));
+    let both = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En speaker | n3 En D Bread | n4 Ev Need agent:n2 theme:n5 | n5 En D Lamp";
+    assert!(said(both, None).is_some_and(|x| x.1.len() == 1));
+}

@@ -153,7 +153,8 @@ pub struct PlayerFacts {
 pub fn is_trade(c: Concept) -> bool {
     let table: Vec<Concept> = worldgraph::TRADES.iter().filter_map(|t| crate::concepts::eng_of_trade(t)).collect();
     // The old eight stay trades a visitor can name even where the table words them otherwise.
-    matches!(c, Concept::Baker | Concept::Smith | Concept::Farmer | Concept::Builder | Concept::Guard | Concept::Trader | Concept::Mayor | Concept::Cook)
+    matches!(c, Concept::Baker | Concept::Smith | Concept::Farmer | Concept::Builder | Concept::Guard | Concept::Trader | Concept::Mayor | Concept::Cook
+        | Concept::Miller | Concept::Soldier | Concept::Hunter)
         || (c != Concept::Newcomer && table.contains(&c))
 }
 
@@ -164,7 +165,6 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
     if let Some(n) = name {
         out.push(Said { kind: Kind::Name, pred: None, concept: None, text: n, time: Time::None });
     }
-    eprintln!("DBG {:?} {:?}", r.utt.act, r.utt.content);
     let Some(c) = r.utt.content.as_ref() else { return out };
     let place = place_word;
     let speaker = c.agent == Arg::Speaker && !c.neg;
@@ -193,6 +193,10 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
             if let Some(w) = c.quality.and_then(state_word) {
                 out.push(plain(Kind::State, w.to_string()));
             }
+        }
+        // "I am well": the message says it as "good"; a good smith is no state.
+        (Act::Assert, Concept::Be) if speaker && c.qty.is_none() && c.thing == Arg::None && c.quality == Some(Quality::Good) => {
+            out.push(plain(Kind::State, "well".to_string()));
         }
         // "I'm not well": a state the nearest word of which is "sick" (K1).
         (Act::Assert, Concept::Be) if c.agent == Arg::Speaker && c.neg && c.quality == Some(Quality::Well) => {

@@ -4,6 +4,7 @@
 //! brother, son) is the kin the word is a kind of: by the dictionary's kind relation for a concept, by the world's files
 //! for an entry. The world models no sex, so the answer says the neutral word ("I have a spouse.").
 use lingua::acts::Act;
+use lingua::marks::Certainty;
 use crate::answers::Said;
 use lingua::concepts::Concept;
 use lingua::mcl::{dict, legend, Act as MAct, Ent, Message, Node, Role, Tense};
@@ -135,6 +136,8 @@ fn kin(a: &Ask, me: &Me, which: usize, who: bool) -> Option<SpeechPlan> {
     let say = match (held.first(), who) {
         (Some(p), true) => Say::new(Act::Assert, Concept::Be).agent(Np::Name(world.people[p.index()].name.clone())).thing(Np::A(word)).owner(Np::Speaker),
         (Some(_), false) => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(word)),
+        // Everyone has parents, so a household without one is not knowing who, never "I don't have parents".
+        (None, true) if matches!(kind, Kin::Parent | Kin::Sibling) => Say::bare(Act::Assert).certainty(Certainty::DontKnow),
         (None, _) => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(word)).no(),
     };
     Some(say.register(a.reg).said())

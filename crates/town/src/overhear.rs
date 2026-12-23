@@ -272,10 +272,13 @@ pub fn keep_wide(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) 
     let known = hear::met(l.people, l.minds, l.listener);
     let h = Hearing { listener: l.listener, speaker: l.speaker, trust: l.trust, now: l.now, known: &known, likely: None };
     let text = said.as_deref().unwrap_or(l.heard);
-    let reading = if said.is_none() && clear(first) {
+    let takes = |a: &Analysis| a.readings.first().is_some_and(|r| clause_claim(r, &h, l.speaker, gaps, lost, wide).is_ok());
+    let reading = if said.is_none() && clear(first) && (gaps == 0 || takes(first)) {
         Some(first.clone())
     } else {
-        variants(text).iter().map(|t| read(t)).find(clear)
+        // Of the clear readings through the gaps, the first that makes a claim ("something" for a lost thing), else the first.
+        let found: Vec<Analysis> = variants(text).iter().map(|t| read(t)).filter(clear).collect();
+        found.iter().find(|a| takes(a)).or(found.first()).cloned()
     };
     let Some(reading) = reading else { return Err("lost") };
     // Every clause of the line is kept in the order said (as hear_player keeps a line of the player); a line of
@@ -322,7 +325,9 @@ fn clause_claim(part: &Reading, h: &Hearing, speaker: PersonId, gaps: usize, los
     // A claim that has lost both who and what says nothing.
     let g = *heard.held.claim.gist();
     let said_of = [g.agent != world::Who::Unknown, g.patient != world::Who::Unknown, g.thing != world::Stuff::None];
-    if gaps > 0 && !said_of.iter().any(|&b| b) {
+    // A gift or a sale with neither what nor to whom says nothing, though who did it came through.
+    let handed = g.verb == "Give" || g.verb == "Sell" || g.verb == "Lend";
+    if gaps > 0 && (!said_of.iter().any(|&b| b) || (handed && !said_of[1] && !said_of[2])) {
         return Err("lost");
     }
     // A stock is said with its sign and its amount ("no bread", "three loaves"), the very words a gap may have swallowed: the line

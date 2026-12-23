@@ -255,7 +255,8 @@ pub fn answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
             let plan = if owed == 0 { Say::bare(Act::Refuse).register(reg).said() } else { Say::bare(Act::Accept).certainty(Certainty::Sure).register(reg).said() };
             return Some((plan, Line { text: owe_said(owed), question: None, basis: Default::default() }));
         }
-        Shape::Often(l) => {
+        Shape::Often(at) => {
+            let l = at.or_else(|| a.g.stands.iter().find(|s| s.who == a.me).and_then(|s| s.place).map(|p| p.0))?;
             let days = days_seen(a, l).max(habit_days(a, l));
             let text = crate::speech::default_tongue().often_said(m.act == MAct::AskIf, days, 7);
             let plan = match (m.act, days) {

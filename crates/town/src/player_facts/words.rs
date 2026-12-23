@@ -55,7 +55,7 @@ pub(super) fn state_quality(word: &str) -> Option<Quality> {
 }
 
 /// The relatives a person can say they have.
-pub(super) const KIN: &[Concept] = &[Concept::Child, Concept::Brother, Concept::Spouse, Concept::Sibling];
+pub(super) const KIN: &[Concept] = &[Concept::Child, Concept::Brother, Concept::Spouse, Concept::Sibling, Concept::Wife, Concept::Husband, Concept::Son, Concept::Daughter];
 
 pub(super) fn kin_of(a: &Arg) -> Option<Concept> {
     match a {

@@ -41,13 +41,17 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
             if p(Role::Agent)? != who.asker {
                 return None;
             }
-            let Some(Node::En(Ent::Place(l))) = role_node(m, Role::Goal) else { return None };
+            let l = match role_node(m, Role::Goal) {
+                Some(Node::En(Ent::Place(l))) => Some(*l),
+                Some(Node::En(Ent::Unknown)) => None,
+                _ => return None,
+            };
             let ok = match (m.act, time_node) {
                 (MAct::AskWh, t) => is_asked(t),
                 (MAct::AskIf, Some(Node::En(Ent::Desc { concept, .. }))) => legend::name_of(*concept) == "Often",
                 _ => false,
             };
-            return ok.then(|| plain(Shape::Often(*l), "Come", Wants::Whether));
+            return ok.then(|| plain(Shape::Often(l), "Come", Wants::Whether));
         }
         // "Do I owe you anything?"
         "Owe" if m.act == MAct::AskIf => {
@@ -58,6 +62,10 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
         }
         _ => {}
     }
+    // "What did I ask you first?": the time says which of them, not a day.
+    let first = matches!(event, "Ask" | "Tell")
+        && matches!(time_node, Some(Node::En(Ent::Desc { concept, count: Some(1), .. })) if legend::name_of(*concept) == "Earlier");
+    let time_node = if first { None } else { time_node };
     let asked_time = is_asked(time_node);
     if assert && asked_time {
         return None;
@@ -260,5 +268,5 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
         }
         _ => return None,
     };
-    Some(Want { shape, event: static_name(*concept), wants, time, mentions, place, at, by_me, assert, stated, stated_coins })
+    Some(Want { shape, event: static_name(*concept), wants, time, mentions, place, at, by_me, assert, stated, stated_coins, first })
 }
