@@ -11,7 +11,7 @@
 
 GrammarFile(
     items: [
-        Rule(name: "AskYouTo", alts: ["\"can\" \"you\"", "\"could\" \"you\"", "\"would\" \"you\"", "\"will\" \"you\""]),
+        Rule(name: "AskYouTo", alts: ["\"can\" \"you\" PLEASE?", "\"could\" \"you\" PLEASE?", "\"would\" \"you\" PLEASE?", "\"will\" \"you\" PLEASE?", "\"would\" \"you\" \"be\" \"so\" \"kind\" \"as\" \"to\"", "\"could\" \"you\" \"be\" \"so\" \"kind\" \"as\" \"to\""]),
         Rule(name: "ItThatThis", alts: ["\"that\"", "\"it\"", "\"this\""]),
         Rule(name: "HereInTown", alts: ["\"here\"", "\"around\" \"here\"", "\"in\" \"town\"", "\"in\" \"the\" \"town\"", "\"in\" \"this\" \"town\""]),
         Rule(name: "Greeting", alts: ["\"hi\" \"there\"?", "\"hello\" \"there\"?", "\"hey\" \"there\"?", "\"greetings\"", "\"good\" \"morning\"", "\"good\" \"afternoon\"", "\"good\" \"evening\""]),

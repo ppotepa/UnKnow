@@ -226,7 +226,7 @@ GrammarFile(
                 bind: [
                     (role: "theme", from: "S", read: "Ref"),
                     (role: "quality", from: "P.ADJ", read: "Word(Quality)", opt: true),
-                    (role: "place", from: "P.Pp.o", read: "Place", opt: true),
+                    (role: "place", from: "P.Pp.o", read: "Ref(Place)", opt: true),
                     (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
                 ],
                 require: [(at: "P.Pp.p", words: ["at", "in"], opt: true)],
@@ -324,7 +324,7 @@ GrammarFile(
                 bind: [
                     (role: "theme", from: "S", read: "Anaphor"),
                     (role: "quality", from: "P.ADJ", read: "Word(Quality)", opt: true),
-                    (role: "place", from: "P.Pp.o", read: "Place", opt: true),
+                    (role: "place", from: "P.Pp.o", read: "Ref(Place)", opt: true),
                     (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
                 ],
                 require: [(at: "P.Pp.p", words: ["at", "in"], opt: true)],
@@ -358,7 +358,7 @@ GrammarFile(
             meaning: (
                 head: "AskWh Be t=@x? neg=@neg",
                 bind: [
-                    (role: "place", from: "P.Pp.o", read: "Place", opt: true),
+                    (role: "place", from: "P.Pp.o", read: "Ref(Place)", opt: true),
                     (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
                 ],
                 fixed: [(role: "theme", value: "asked")],
@@ -464,7 +464,7 @@ GrammarFile(
             meaning: (
                 head: "Assert Have neg",
                 ignore: ["x"],
-                bind: [(role: "theme", from: "S.h", read: "Thing|Material"), (role: "place", from: "Rest.Pp.o", read: "Place", opt: true)],
+                bind: [(role: "theme", from: "S.h", read: "Thing|Material"), (role: "place", from: "Rest.Pp.o", read: "Ref(Place)", opt: true)],
                 fixed: [(role: "agent", value: "unknown")],
                 require: [(at: "S.d", words: ["no"]), (at: "Rest.Pp.p", words: ["at", "in"], opt: true)],
                 direction: Input,
@@ -479,7 +479,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskIf Have t=@x",
-                bind: [(role: "theme", from: "S", read: "Thing|Material"), (role: "place", from: "Rest.Pp.o", read: "Place", opt: true)],
+                bind: [(role: "theme", from: "S", read: "Thing|Material"), (role: "place", from: "Rest.Pp.o", read: "Ref(Place)", opt: true)],
                 fixed: [(role: "agent", value: "unknown")],
                 require: [(at: "Rest.Pp.p", words: ["at", "in"], opt: true)],
             ),
