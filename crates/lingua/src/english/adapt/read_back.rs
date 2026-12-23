@@ -83,7 +83,7 @@ impl<'a> Rd<'a> {
                     Some(c) => {
                         // The determiner is the English side's own choice: the hearer knows it, it is
                         // counted, it is a mass ("some" asked for, else none) or one of a kind.
-                        let this = *given && *count == Some(1) && is_day_word(c);
+                        let this = *given && *count == Some(1) && (is_day_word(c) || c == EConcept::Place);
                         let det = if this {
                             self.count = None;
                             Det::This

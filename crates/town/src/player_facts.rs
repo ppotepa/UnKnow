@@ -164,6 +164,7 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
     if let Some(n) = name {
         out.push(Said { kind: Kind::Name, pred: None, concept: None, text: n, time: Time::None });
     }
+    eprintln!("DBG {:?} {:?}", r.utt.act, r.utt.content);
     let Some(c) = r.utt.content.as_ref() else { return out };
     let place = place_word;
     let speaker = c.agent == Arg::Speaker && !c.neg;
@@ -175,7 +176,7 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
             out.push(plain(Kind::Arrival, String::new()));
         }
         // "I came today", "I arrived today": an arrival when no place is given.
-        (Act::Assert, Concept::Come | Concept::Arrive) if speaker && matches!(c.place, Arg::None) && c.time != Time::None => {
+        (Act::Assert, Concept::Come | Concept::Arrive) if speaker && matches!(c.place, Arg::None) && (c.time != Time::None || c.pred == Concept::Arrive) => {
             out.push(plain(Kind::Arrival, String::new()));
         }
         // "I came by the road", "I came over the mountains", "I've come a long way", "I came from the east road":

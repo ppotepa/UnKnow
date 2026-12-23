@@ -78,7 +78,7 @@ impl Bld {
                     (_, Some(c)) => Ent::Desc {
                         concept: c,
                         // "this morning": the one morning that is now.
-                        count: if *det == Det::This && is_day_word(*concept) { Some(1) } else { qty.and_then(|n| u16::try_from(n).ok()) },
+                        count: if *det == Det::This && (is_day_word(*concept) || *concept == crate::english::Concept::Place) { Some(1) } else { qty.and_then(|n| u16::try_from(n).ok()) },
                         qualities: if of.is_none() && !is_open_pronoun(*concept, *det, qty) && is_plural_group(*concept, *det, qty) { plural_quality().into_iter().collect() } else { Vec::new() },
                         of,
                         given: matches!(det, Det::The | Det::This | Det::That | Det::My | Det::Your | Det::His | Det::Her | Det::Their),

@@ -35,7 +35,10 @@ GrammarFile(
             name: "repeat-words",
             seq: "\"sorry\"? You:recipient? Repeat:request \"please\"? END",
             means: "repeat",
-            // no meaning of its own: the older reader reads "say again" (`Say`, nothing as the topic), which is what is asked
+            meaning: (
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
+                ignore: ["recipient", "request"],
+            ),
             examples: ["Could you repeat that?"],
         ),
         // Requests for goods, a price, or a counteroffer.
