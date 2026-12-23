@@ -258,7 +258,7 @@ GrammarFile(
             examples: ["Congratulations.", "Bravo, friend.", "Congrats on that."],
         ),
         Rule(name: "FineShow", alts: ["\"good\"", "\"nice\"", "\"great\"", "\"fine\"", "\"lovely\""]),
-        Rule(name: "ShowWord", alts: ["\"one\"", "\"show\"", "\"going\""]),
+        Rule(name: "ShowWord", alts: ["\"one\"", "\"show\"", "\"going\"", "\"job\"", "\"work\""]),
         Construction(
             name: "praise-show",
             seq: "FineShow ShowWord END",
@@ -269,8 +269,22 @@ GrammarFile(
             ),
             first: true,
             level: A1,
-            examples: ["Nice one.", "Good show.", "Great going."],
+            examples: ["Nice one.", "Good show.", "Great going.", "Good job."],
         ),
+        Construction(
+            name: "greet-welcome",
+            seq: "\"welcome\" WelcomeHere? END",
+            means: "none",
+            meaning: (
+                head: "Greet graph n0 En unknown",
+                ignore: ["WelcomeHere"],
+            ),
+            first: true,
+            level: A1,
+            formula: "a fixed greeting to one who comes",
+            examples: ["Welcome.", "Welcome, friend."],
+        ),
+        Rule(name: "WelcomeHere", alts: ["\"friend\"", "\"mate\"", "\"stranger\"", "\"here\"", "\"to\" \"town\""]),
         Rule(name: "ForYouWord", alts: ["\"good\"", "\"great\"", "\"nice\"", "\"fine\"", "\"fantastic\"", "\"excellent\""]),
         Construction(
             name: "praise-for-you",

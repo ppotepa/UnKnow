@@ -58,6 +58,9 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     if let Some(a) = shape(text, cx) {
         return (a, "shape");
     }
+    if let Some(read) = super::first::constructions(text, cx) {
+        return read;
+    }
     let direct = analyze_plain(text, cx);
     // The same with its casual spellings written out ("wat do u do"): the shape has the words in full, once. A line that reads
     // whole as typed keeps its reading here ("Wher is the forge?": the slip is found and noted below).
@@ -198,7 +201,7 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
 
 /// Whether the first reading is a whole message: nothing of it is lost on the way, and the message is valid. A pronoun whose
 /// thing is not known ("Do you have it?") is no loss of the reader: it is asked for, and a construction knows no more of it.
-fn tells_all(a: &Analysis) -> bool {
+pub(super) fn tells_all(a: &Analysis) -> bool {
     a.readings.first().is_some_and(|r| {
         let (message, lost) = super::adapt::reading_to_mcl(r);
         lost.0.iter().all(|l| *l == "pronoun") && message.validate().is_ok()
@@ -207,7 +210,7 @@ fn tells_all(a: &Analysis) -> bool {
 
 /// Whether the parts of the message are of the kind their roles take: a construction with open phrases may put a price in the place
 /// or a name in the time ("I am a baker from Varn."), and such a reading is no better than one that loses the phrase.
-fn sound(a: &Analysis) -> bool {
+pub(super) fn sound(a: &Analysis) -> bool {
     use crate::mcl::{legend::{self, Class}, Ent, Node, Role};
     a.readings.iter().all(|r| {
         let (m, _) = super::adapt::reading_to_mcl(r);

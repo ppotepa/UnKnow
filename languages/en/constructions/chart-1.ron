@@ -90,6 +90,11 @@ GrammarFile(
             name: "not-followed-get",
             seq: "\"i\" DO NOT \"get\" \"it\" END",
             means: "none",
+            meaning: (
+                head: "Clarify graph n0 En unknown",
+                ignore: ["DO", "NOT"],
+            ),
+            first: true,
             level: A2,
             formula: "a set way of saying a line was not followed",
             examples: ["I don't get it."],

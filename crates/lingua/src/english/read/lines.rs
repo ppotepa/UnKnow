@@ -61,6 +61,13 @@ fn as_typed(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     if !a.readings.iter().all(message) {
         return None;
     }
+    finish(text, &mut a, cx);
+    Some(a)
+}
+
+/// What a reading of the constructions has besides its message, when it stands for the whole line: the cue, the time only
+/// where the line says it, the confidence of a line read whole, and the things its pronouns point at.
+pub(super) fn finish(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     let tokens = super::token::tokenize(text);
     let cue = tokens.iter().rev().find_map(|t| match t.k {
         super::token::TK::Cue(c) => Some(c),
@@ -79,9 +86,8 @@ fn as_typed(text: &str, cx: &LanguageContext) -> Option<Analysis> {
             r.certainty = Certainty::Sure;
         }
     }
-    super::reference::fill(&mut a, cx);
-    a.seq = super::sequence::read(text, &a, cx);
-    Some(a)
+    super::reference::fill(a, cx);
+    a.seq = super::sequence::read(text, a, cx);
 }
 
 /// The confidence of a line a row covers whole: that of a clean line of the older readers.

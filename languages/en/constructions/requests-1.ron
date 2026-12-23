@@ -493,7 +493,7 @@ GrammarFile(
                 ignore: ["op", "NOT"],
                 bind: [(role: "theme", from: "o", read: "Ref", opt: true), (role: "time", from: "t", read: "Word(Time)", opt: true)],
                 fixed: [(role: "agent", value: "speaker")],
-                require: [(at: "x", words: ["can", "could", "will"])],
+                require: [(at: "x", words: ["can", "could", "will"]), (at: "L", words: ["pay", "sell", "buy", "work", "help", "give", "lend", "bring", "come", "wait", "build", "make", "repair", "fix", "go", "do", "take", "tell", "teach", "show", "carry", "stay", "open", "accept", "agree", "promise"])],
             ),
             level: A2,
             examples: ["I cannot pay.", "I can not sell the axe.", "I will not work tomorrow."],

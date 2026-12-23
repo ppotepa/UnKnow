@@ -97,8 +97,16 @@ pub(super) fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) 
         if span.len() == 1 && matches!(lower(&words[span.start]).as_str(), "there" | "here") && span.start >= ns {
             mr = Role::Place;
         }
-        if cost && matches!(node, Node::Nu { .. }) {
+        if (cost || name == "Pay") && matches!(node, Node::Nu { .. }) {
             mr = Role::Amount;
+        }
+        // "I like fish.", "I love this town.": what is liked and is nobody is the thing of the event
+        if name == "Like" && mr == Role::Patient && matches!(&node, Node::En(Ent::Desc { concept, .. }) if legend::get(*concept).is_some_and(|e| !matches!(e.class, Class::Person | Class::Trade | Class::Animal | Class::Relation))) {
+            mr = Role::Theme;
+        }
+        // "tomorrow morning" after "be": a second time says no quality of anyone
+        if be && mr == Role::Quality && taken.contains(&Role::Time) && matches!(&node, Node::En(Ent::Desc { concept, .. }) if legend::get(*concept).is_some_and(|e| e.class == Class::Time)) {
+            return None;
         }
         let open_need = |taken: &[Role]| -> Option<Role> {
             sig.needs.iter().find(|a| !a.iter().any(|r| taken.contains(r))).and_then(|a| a.first().copied())
@@ -112,8 +120,23 @@ pub(super) fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) 
             }
         }
         if !allowed(mr) || taken.contains(&mr) {
-            // the role the verb's patterns did not name: the first that the event needs and has not got, else one it may take
-            mr = open_need(&taken).or_else(|| sig.may.iter().copied().find(|x| !taken.contains(x)))?;
+            // the role the verb's patterns did not name: that of the preposition, else the first that the event needs and has not
+            // got, else one it may take; a time is said by a word of time and an amount by a number, and by nothing else
+            let timed = matches!(&node, Node::En(Ent::Desc { concept, .. }) if legend::get(*concept).is_some_and(|e| e.class == Class::Time));
+            let counted = matches!(node, Node::Nu { .. });
+            let fits = |r: &Role| match r {
+                Role::Time | Role::Until => timed,
+                Role::Amount => counted,
+                Role::Quality => !timed,
+                _ => true,
+            };
+            let free = |r: Role| allowed(r) && !taken.contains(&r);
+            let before = (span.start > ns).then(|| lower(&words[span.start - 1]));
+            mr = match before.as_deref() {
+                Some("from") if free(Role::Source) => Role::Source,
+                Some("from" | "near" | "at" | "in" | "by") if be && free(Role::Place) => Role::Place,
+                _ => open_need(&taken).filter(fits).or_else(|| sig.may.iter().copied().find(|x| !taken.contains(x) && fits(x)))?,
+            };
         }
         taken.push(mr);
         leaves.push(node);
@@ -126,6 +149,24 @@ pub(super) fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) 
             if let Node::En(Ent::Desc { of, .. }) = &mut leaves[at] {
                 *of = Some(id);
             }
+        }
+    }
+    // "I will sell you two loaves.": of two things after the verb, the one that is a person is the one it goes to
+    // "I will pay you four coins.": the amount is the coins, whatever order the two are said in
+    let at_first = |r: Role| roles.iter().position(|(x, _)| *x == r);
+    let coins = roles.iter().position(|(_, id)| matches!(leaves.get(usize::from(id.0).wrapping_sub(1)), Some(Node::Nu { .. })));
+    if let (Some(a), Some(n)) = (at_first(Role::Amount), coins) {
+        if a != n {
+            (roles[a].0, roles[n].0) = (roles[n].0, roles[a].0);
+        }
+    }
+    let kind_of = |id: NodeId| leaves.get(usize::from(id.0).wrapping_sub(1));
+    let someone = |id: NodeId| matches!(kind_of(id), Some(Node::En(Ent::Speaker | Ent::Addressee | Ent::Person(_) | Ent::Name(_))));
+    let something = |id: NodeId| matches!(kind_of(id), Some(Node::En(Ent::Desc { concept, .. })) if legend::get(*concept).is_some_and(|e| e.class != Class::Person));
+    let at = |r: Role| roles.iter().position(|(x, _)| *x == r);
+    if let (Some(t), Some(g)) = (at(Role::Theme), at(Role::Recipient).or_else(|| at(Role::Goal))) {
+        if someone(roles[t].1) && something(roles[g].1) && allowed(Role::Recipient) {
+            (roles[t].0, roles[g].0) = (Role::Recipient, Role::Theme);
         }
     }
     // "Do wolves exist?": a beast in the plural with no number that exists is spoken of as a kind

@@ -29,7 +29,7 @@ fn the_graph_is_not_first_by_default() {
 #[test]
 fn a_line_the_chart_reads_is_taken_by_the_chart_and_never_reaches_the_older_readers() {
     let cx = LanguageContext::everything();
-    let line = "How much is the bread?";
+    let line = "The baker is my friend.";
     assert!(graph::read(line, &cx).is_some(), "the chart reads the line itself");
     let _first = First::on();
     assert_eq!(reader_of(line, &cx), "graph");

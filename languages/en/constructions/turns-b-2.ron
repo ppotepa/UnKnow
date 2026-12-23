@@ -86,7 +86,20 @@ GrammarFile(
         Rule(name: "Bid", alts: ["AskYouTo \"take\"", "AskYouTo \"accept\""]),
         Construction(
             name: "counteroffer",
-            seq: "Bid:recipient CoinSum:price ForIt:goods? END",
+            seq: "Bid:recipient CoinSum:price END",
+            means: "counter",
+            meaning: (
+                head: "Propose Pay",
+                ignore: ["recipient"],
+                bind: [(role: "amount", from: "price", read: "Coins")],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+            ),
+            first: true,
+            examples: ["Would you take three coins?", "Will you accept two coins?"],
+        ),
+        Construction(
+            name: "counteroffer-for",
+            seq: "Bid:recipient CoinSum:price ForIt:goods END",
             means: "counter",
             meaning: (
                 head: "Propose Pay",
@@ -94,7 +107,7 @@ GrammarFile(
                 bind: [(role: "amount", from: "price", read: "Coins")],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
             ),
-            examples: ["Would you take three coins?", "Will you accept two coins for it?", "Could you take 5 coins for that?"],
+            examples: ["Will you accept two coins for it?", "Could you take 5 coins for that?"],
         ),
         Rule(name: "PaySeller", alts: ["\"give\" \"you\":seller", "\"pay\" \"you\":seller?"]),
         Construction(

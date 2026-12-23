@@ -249,8 +249,9 @@ GrammarFile(
         Construction(name: "mem-family-got", first: true, seq: "\"have\" MemWho:s MemGotAny MemHousehold END", means: "none", level: A2,
             meaning: (head: "AskIf Have t=now a=state", ignore: ["MemGotAny", "MemHousehold"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "theme", value: "desc Family")]),
             examples: ["Have you got children?", "Have you got a family?", "Have you got any kids?"]),
+        // Input only: the question is asked of a family, and a resident asks for that by its own name.
         Construction(name: "mem-married-ask", first: true, seq: "COP:x MemWho:s \"married\" END", means: "none", level: A2,
-            meaning: (head: "AskIf Have t=now a=state", ignore: ["x"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "theme", value: "desc Family")], direction: Both),
+            meaning: (head: "AskIf Have t=now a=state", ignore: ["x"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "theme", value: "desc Family")], direction: Input),
             examples: ["Are you married?", "Is she married?", "Am I married?"]),
         // "Is Bedre Brantham married?": a name of two words is asked about as "he" is.
         Rule(name: "MemFullName", alts: ["NAME NAME"]),

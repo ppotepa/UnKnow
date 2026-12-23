@@ -61,25 +61,14 @@ fn fallback(name: &'static str) -> Option<(&'static str, &'static str)> {
     })
 }
 
-/// The readers of a line in their order, and which of them read it: the older order, or with the graph first the chart
-/// (and the dialogue recipes) before it.
+/// The readers of a line in their order, and which of them read it: with the graph first, the constructions read a line that no
+/// record and no first row takes ([`constructions`], called from the older order), and a reader after them is a counted
+/// fallback.
 pub(super) fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static str) {
+    let (a, name) = super::reading::read_older(text, cx);
     if !graph_first() {
-        return super::reading::read_older(text, cx);
+        return (a, name);
     }
-    // A name the listener knows is written as it is held, as the older order does, so the graph reads the same line.
-    let fixed = with_names_written(text, cx);
-    let line = fixed.as_deref().unwrap_or(text);
-    let validated = |a: &Analysis| clean(a) && a.readings.first().is_some_and(|r| r.confidence >= 50);
-    if let Some(mut a) = super::graph::read_with_gaps(line, cx, &[]).filter(validated) {
-        a.seq = super::sequence::read(line, &a, cx);
-        return (a, "graph");
-    }
-    if let Some(mut a) = super::graph::bind::dialogue_read::read(line, cx).filter(validated) {
-        a.seq = super::sequence::read(line, &a, cx);
-        return (a, "dialogue");
-    }
-    let (a, name) = super::reading::read_older(line, cx);
     // a reading that is no older reader's (the chart's own, a fallback counted deeper) keeps its name; a line no reader
     // read ("plain" with no reading) is no use of one
     match fallback(name) {
@@ -89,6 +78,32 @@ pub(super) fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static
         }
         _ => (a, name),
     }
+}
+
+/// The reading the constructions give a line of one sentence, with the switch on: the chart's, else that of the recipes of the
+/// dialogue grammar. Only one that keeps all of the line and has each part in a role of its kind is taken. A bare phrase
+/// ("Bread.") and a line with a comma ("Pleased to meet you, I am Ilka.") are more than one recipe knows: the talk so far, or
+/// a second clause, says the rest.
+pub(super) fn constructions(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'static str)> {
+    let body = text.trim().trim_end_matches(['.', '!', '?']);
+    if !graph_first() || body.contains(['.', '!', '?']) {
+        return None;
+    }
+    let whole = |a: &Analysis| {
+        clean(a) && a.readings.len() == 1 && a.readings[0].confidence >= 50 && super::reading::tells_all(a) && super::reading::sound(a)
+    };
+    let (mut a, name) = match super::graph::read_with_gaps(text, cx, &[]).filter(whole) {
+        Some(a) => (a, "graph"),
+        None if body.contains(',') => return None,
+        None => (super::graph::bind::dialogue_read::read(text, cx).filter(|a| whole(a) && !bare_phrase(a))?, "dialogue"),
+    };
+    super::lines::finish(text, &mut a, cx);
+    Some((a, name))
+}
+
+/// Whether the reading says only that there is a thing: a phrase that stands alone, whose sense the talk so far gives.
+fn bare_phrase(a: &Analysis) -> bool {
+    a.readings.iter().all(|r| r.utt.act == Act::Assert && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Exist))
 }
 
 #[cfg(test)]

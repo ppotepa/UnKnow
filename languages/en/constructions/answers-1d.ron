@@ -265,21 +265,22 @@ GrammarFile(
             examples: ["You will get your wood tomorrow.", "You will have the wheat tomorrow.", "You will get bread tomorrow."],
         ),
         // "Fine, I'll take it.": a word of agreement before taking is read as the plain line reads.
-        Rule(name: "AnsDealWord", alts: ["\"fine\"", "\"deal\"", "\"done\"", "\"alright\"", "\"all\" \"right\"", "\"very\" \"well\"", "\"good\""]),
+        Rule(name: "AnsDealWord", alts: ["\"fine\"", "\"ok\"", "\"okay\"", "\"deal\"", "\"done\"", "\"alright\"", "\"all\" \"right\"", "\"very\" \"well\"", "\"good\""]),
+        Rule(name: "AnsTakeVerb", alts: ["\"take\"", "\"buy\"", "\"have\""]),
         Rule(name: "AnsThing", alts: ["\"it\"", "\"them\"", "\"that\""]),
         Construction(
             name: "ans-take-deal",
-            seq: "AnsDealWord \"i\" \"will\" \"take\" AnsThing:T END",
+            seq: "AnsDealWord \"i\" \"will\" AnsTakeVerb AnsThing:T END",
             means: "none",
             meaning: (
-                head: "Assert Take t=fut",
-                ignore: ["AnsDealWord"],
+                head: "Promise Take t=fut",
+                ignore: ["AnsDealWord", "AnsTakeVerb"],
                 bind: [(role: "theme", from: "T", read: "Anaphor")],
                 fixed: [(role: "agent", value: "speaker")],
             ),
             first: true,
             level: A2,
-            examples: ["Fine, I will take it.", "Deal, I will take them.", "All right, I will take that."],
+            examples: ["Fine, I will take it.", "Deal, I will take them.", "All right, I will take that.", "Ok, I will buy it."],
         ),
         // A lack of a thing, told: who lacks it and what, now or before. "We have no bread.", "We are out of bread.", "The inn has no
         // bread." and "I ran out of bread." are one message with other words in the slots.

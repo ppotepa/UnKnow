@@ -2,8 +2,10 @@
 //! from the words of its slots; the line a construction stands for; or nothing. The slips of a line that is read
 //! all the same are named here too.
 
+use super::acts::{about_the_named, asks_a_favour, counted_coins, offered, promised, told_name, without_modal};
 use super::bind;
-use super::classes::{self, Cls, RelationNoun, Word};
+use super::classes::{Cls, Word};
+use super::relation::{relational_copula, CopulaShape};
 use super::verdict::{Slip, SlipKind};
 use crate::english::{adapt, frame, speech, Act, Concept, Content, Frame, LanguageContext, Reading, Utterance, Wh};
 use crate::english::{Certainty, frame::Clause};
@@ -75,7 +77,7 @@ pub(super) enum Bare {
 
 /// The word of token `i` as a clause reads it: as written when it is capitalised, or the first word of the line
 /// when it is a name; else lower case.
-fn word_text(words: &[Word], i: usize) -> String {
+pub(super) fn word_text(words: &[Word], i: usize) -> String {
     let w = &words[i];
     if w.cap || (i == 0 && frame::is_name(&w.orig)) {
         w.orig.clone()
@@ -85,141 +87,16 @@ fn word_text(words: &[Word], i: usize) -> String {
 }
 
 /// The leaves under node `of` in order: each token with the class (or literal) of the leaf.
-fn leaves_of(tree: &Tree, of: usize) -> Vec<(usize, &str)> {
+pub(super) fn leaves_of(tree: &Tree, of: usize) -> Vec<(usize, &str)> {
     tree.leaves(of)
         .into_iter()
         .filter_map(|i| tree.nodes[i].leaf.as_ref().map(|l| (l.token, tree.nodes[i].sym.as_str())))
         .collect()
 }
 
-/// A relational noun in a parsed noun phrase, taken from the lexical metadata of its head.
-fn relation_in_np(tree: &Tree, words: &[Word], np: usize) -> Option<RelationNoun> {
-    if tree.nodes.get(np)?.sym != "Np" {
-        return None;
-    }
-    let head = tree.kid(np, "h")?;
-    // A qualified relation ("previous owner") needs its qualifier.
-    // Do not discard it and assert current ownership.
-    if ["m", "n", "q"].iter().any(|label| tree.kid(np, label).is_some()) { return None; }
-    let cls = leaf_cls(words, tree, head)?;
-    if cls.class != "N" {
-        return None;
-    }
-    classes::relation_noun(cls.lemma?)
-}
-
-/// The noun phrase selected by a copular predicate, if it is itself a relation noun.
-fn relation_in_pred(tree: &Tree, words: &[Word], pred: usize) -> Option<RelationNoun> {
-    if tree.nodes.get(pred)?.sym != "Pred" {
-        return None;
-    }
-    let np = tree.nodes[pred].kids.iter().copied().find(|&k| tree.nodes[k].sym == "Np")?;
-    relation_in_np(tree, words, np)
-}
-
-struct CopulaShape<'a> {
-    subject: Option<usize>,
-    pred: Option<usize>,
-    question_word: Option<&'a str>,
-    subject_is_wh: bool,
-    kind: &'a str,
-    line_asks: bool,
-}
-
-/// The sole `of` complement in a relation clause. Requiring one parsed PP and no other root-level tail keeps
-/// this relation from swallowing a second complement or an unrelated continuation.
-fn relation_complement(tree: &Tree, words: &[Word], prep: &str) -> Option<Vec<String>> {
-    if tree.kid(0, "strand").is_some() { return None; }
-    let tails: Vec<usize> = tree.nodes[0]
-        .kids
-        .iter()
-        .copied()
-        .filter(|&k| tree.nodes[k].label.is_none() && tree.nodes[k].sym != "END" && tree.nodes[k].sym != "PLEASE")
-        .collect();
-    let [tail] = tails.as_slice() else { return None };
-    if tree.nodes[*tail].sym != "Rest" {
-        return None;
-    }
-    let [pp] = tree.nodes[*tail].kids.as_slice() else { return None };
-    if tree.nodes[*pp].sym != "Pp" {
-        return None;
-    }
-    let [prep_node, np] = tree.nodes[*pp].kids.as_slice() else { return None };
-    if tree.nodes[*prep_node].sym != "PREP"
-        || token_of(tree, *prep_node).is_none_or(|t| words[t].text != prep)
-        || tree.nodes[*np].sym != "Np"
-    {
-        return None;
-    }
-    let words: Vec<String> = leaves_of(tree, *np).into_iter().map(|(t, _)| word_text(words, t)).collect();
-    (!words.is_empty()).then_some(words)
-}
-
-/// A copular relation noun gives an event only when its noun head and prepositional role are both present in the
-/// parse. `Err` means a relation noun was found but this shape is incomplete or unsupported, so the ordinary
-/// copular reading must not collapse it to an unrelated occupation.
-fn relational_copula(
-    tree: &Tree,
-    words: &[Word],
-    group: &VerbGroup,
-    cx: &LanguageContext,
-    shape: CopulaShape<'_>,
-) -> Result<Option<(Message, Frame)>, ()> {
-    let subject_relation = shape.subject.and_then(|n| relation_in_np(tree, words, n));
-    let predicate_relation = shape.pred.and_then(|n| relation_in_pred(tree, words, n));
-    let (relation, before) = match (subject_relation, predicate_relation) {
-        (None, None) => return Ok(None),
-        (Some(_), Some(_)) => return Err(()),
-        (Some(relation), None) => {
-            let Some(wh @ ("who" | "whom")) = shape.question_word else { return Err(()) };
-            if shape.kind != "ask" {
-                return Err(());
-            }
-            (relation, vec![wh.to_string()])
-        }
-        (None, Some(relation)) => {
-            if shape.question_word.is_some() && !shape.subject_is_wh {
-                return Err(());
-            }
-            let before = shape.subject.map(|n| leaves_of(tree, n).into_iter().map(|(t, _)| word_text(words, t)).collect()).unwrap_or_default();
-            (relation, before)
-        }
-    };
-    let after = relation_complement(tree, words, relation.preposition).ok_or(())?;
-    let mut event = group.clone();
-    event.lemma = relation.event;
-    event.perfect = false;
-    event.progressive = false;
-    event.passive = false;
-    let clause = Clause {
-        line: String::new(),
-        group: event.clone(),
-        question: shape.kind == "ask" || shape.line_asks,
-        command: false,
-        before,
-        after,
-    };
-    for frame in frame::frames_of(&event) {
-        let Some(open) = frame::clause_message_open(&clause, &frame, cx) else { continue };
-        let message = if open.act == mcl::Act::AskWh {
-            open
-        } else if clause.question {
-            Message { act: mcl::Act::AskIf, ..open }
-        } else {
-            open
-        };
-        if stands(&message, cx) && matches!(message.nodes.first(), Some(Node::Ev { roles, .. })
-            if roles.iter().any(|(role, _)| *role == relation.head_role)
-                && roles.iter().any(|(role, _)| *role == relation.complement_role)) {
-            return Ok(Some((message, frame)));
-        }
-    }
-    Err(())
-}
-
 /// The class of a leaf node: its reading in the word's classes, by the index the parse gave, else the first of the
 /// same class name.
-fn leaf_cls<'a>(words: &'a [Word], tree: &Tree, n: usize) -> Option<&'a Cls> {
+pub(super) fn leaf_cls<'a>(words: &'a [Word], tree: &Tree, n: usize) -> Option<&'a Cls> {
     let node = tree.nodes.get(n)?;
     let leaf = node.leaf.as_ref()?;
     let w = &words[leaf.token];
@@ -228,7 +105,7 @@ fn leaf_cls<'a>(words: &'a [Word], tree: &Tree, n: usize) -> Option<&'a Cls> {
 }
 
 /// The token of a leaf node.
-fn token_of(tree: &Tree, n: usize) -> Option<usize> {
+pub(super) fn token_of(tree: &Tree, n: usize) -> Option<usize> {
     tree.nodes.get(n)?.leaf.as_ref().map(|l| l.token)
 }
 
@@ -280,34 +157,8 @@ fn wh_of(words: &[Word]) -> Wh {
     }
 }
 
-/// The message with its event as the plain deed asked for: the modal of "Can I buy bread?" is carried by the request itself.
-fn without_modal(m: &Message) -> Message {
-    let mut out = m.clone();
-    if let Some(Node::Ev { attrs, .. }) = out.nodes.first_mut() {
-        attrs.modality = mcl::Modality::None;
-        attrs.tense = None;
-    }
-    out.canonical()
-}
-
-/// Whether an event is a favour for the speaker: the addressee does it, or the speaker does it and the addressee takes no
-/// part in it ("Can I help you?" is an offer, not a request); a negated or an ongoing event asks for no favour.
-fn asks_a_favour(m: &Message) -> bool {
-    let Some(Node::Ev { roles, attrs, .. }) = m.nodes.first() else { return false };
-    if attrs.negative || attrs.aspect.is_some() || roles.len() < 2 {
-        return false;
-    }
-    let at = |id: &mcl::NodeId| m.nodes.get(usize::from(id.0));
-    let Some(agent) = roles.iter().find(|(r, _)| *r == mcl::Role::Agent).and_then(|(_, id)| at(id)) else { return false };
-    match agent {
-        Node::En(mcl::Ent::Addressee) => true,
-        Node::En(mcl::Ent::Speaker) => !roles.iter().any(|(_, id)| matches!(at(id), Some(Node::En(mcl::Ent::Addressee)))),
-        _ => false,
-    }
-}
-
 /// Whether a message is a candidate: valid, and every concept of it known to the listener.
-fn stands(m: &Message, cx: &LanguageContext) -> bool {
+pub(super) fn stands(m: &Message, cx: &LanguageContext) -> bool {
     m.validate().is_ok() && frame::message_known(m, cx)
 }
 
@@ -385,7 +236,10 @@ pub(super) fn of_with_alternatives(
             Err(_) if !kept => return Err(Fail::NoMeaning),
             Ok(Some(recipe)) if (bind::native() || !kept) && !own => {
                 let no_frame = Frame { tense: None, aspect: None, modality: mcl::Modality::None, act: None, message: None };
-                let told = |m: Message| Meaning::Reading(reading_of(&m, &no_frame, words), m);
+                let told = |mut m: Message| {
+                    counted_coins(&mut m);
+                    Meaning::Reading(reading_of(&m, &no_frame, words), m)
+                };
                 if !bind::native() {
                     return Ok(bind::legacy_lack(tree, words).map_or(Meaning::Nothing, told));
                 }
@@ -529,7 +383,7 @@ pub(super) fn of_with_alternatives(
                 rest.extend(after.iter().cloned());
                 if let Some(m) = frame::clause_message_open(&clause(vec![wh.to_string()], rest), &f, cx) {
                     if stands(&m, cx) {
-                        cands.push((m, f.clone()));
+                        cands.push((about_the_named(m), f.clone()));
                     }
                 }
             }
@@ -557,7 +411,11 @@ pub(super) fn of_with_alternatives(
                 let asked = group.modal.is_some() && asks_a_favour(&favour) && stands(&favour, cx);
                 let worded = [favour.clone(), without_modal(&favour)].into_iter().find(|f| asked && frame::worded_as(f, text));
                 let unworded = asked && !frame::worded_as(&ask, text);
-                options.push(worded.or(unworded.then_some(favour)).unwrap_or(ask));
+                // "Shall we build a road?" puts the deed forward.
+                let we = subject_words.len() == 1 && subject_words[0].eq_ignore_ascii_case("we");
+                let shared = Message { act: mcl::Act::Propose, ..open.clone() };
+                let proposed = (xw == "shall" && we && stands(&shared, cx)).then_some(shared);
+                options.push(proposed.or(worded).or(unworded.then_some(favour)).unwrap_or(ask));
             }
         } else if kind == "order" {
             options.push(Message { act: mcl::Act::Request, ..open.clone() });
@@ -565,8 +423,13 @@ pub(super) fn of_with_alternatives(
             options.push(Message { act: mcl::Act::AskIf, ..open.clone() });
         } else {
             // A statement of the speaker's own deed in the future or with "can" promises or offers it (docs/lingua.md 22.14).
-            let up = frame::takes_up(&open).map(|act| Message { act, ..open.clone() }).filter(|m| m.validate().is_ok());
-            options.push(up.unwrap_or_else(|| open.clone()));
+            let act = if group.modal == Some(Modal::Should) && !group.negative && subject_words.len() == 1 && subject_words[0].eq_ignore_ascii_case("we") {
+                Some(mcl::Act::Propose)
+            } else {
+                frame::takes_up(&open).map(|act| offered(act, &open)).or_else(|| promised(&open))
+            };
+            let up = act.map(|act| Message { act, ..open.clone() }).filter(|m| m.validate().is_ok());
+            options.push(up.unwrap_or_else(|| told_name(open.clone())));
         }
         // A question with a question word asks for a role: a word the builder took for something else ("How is the
         // harvest?" with "How" as a name) gives no question and is left unread.

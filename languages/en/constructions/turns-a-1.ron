@@ -303,7 +303,7 @@ GrammarFile(
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
-            examples: ["Do you have any bread?", "Got some apples left?", "Have you got a hammer for sale?"],
+            examples: ["Do you have bread?", "Do you have any bread?", "Got some apples left?", "Have you got a hammer for sale?"],
         ),
         Construction(
             name: "stock-now",

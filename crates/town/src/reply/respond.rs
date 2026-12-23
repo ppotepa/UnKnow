@@ -84,8 +84,13 @@ pub(in crate::reply) fn respond_one(
     };
     // "I see.", "Great.": what was seen is what was just told, so the thing left unsaid is no guess.
     // "I am passing through.": the place not stayed at is the one they are in.
-    let noted = reading.is_some_and(|r| r.utt.content.as_ref().is_some_and(|c| c.agent == Arg::Speaker
-        && ((r.utt.act == Act::Exclaim && c.pred == Concept::See) || (r.utt.act == Act::Assert && c.pred == Concept::Stay))));
+    // "Tell me more.", "What else?": what is to be told is the listener's to choose.
+    let noted = reading.is_some_and(|r| r.utt.content.as_ref().is_some_and(|c| match r.utt.act {
+        Act::Exclaim => c.agent == Arg::Speaker && c.pred == Concept::See,
+        Act::Assert => c.agent == Arg::Speaker && c.pred == Concept::Stay,
+        Act::Request => c.agent == Arg::Addressee && c.pred == Concept::Tell && c.thing == Arg::Unknown,
+        _ => false,
+    }));
     let clear = reading.is_some_and(|r| r.confidence >= 50)
         && (!whole
             || (heard.unknown.is_empty() && heard.unsupported.is_none() && missing(&heard.missing) && !heard.ambiguous_ref))
