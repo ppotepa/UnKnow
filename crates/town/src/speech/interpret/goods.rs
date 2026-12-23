@@ -48,6 +48,15 @@ impl OneTurn<'_> {
                     _ => (lingua::voice::fragment(), Dialogue::WhichItem),
                 }
             }
+            // The reader has picked the thing among those spoken of; a pick that finds none is asked about.
+            Form::PriceSelected => {
+                let picked = analysis.readings.first().and_then(|r| r.utt.content.as_ref()).is_some_and(|c| c.pred == Concept::Cost
+                    && matches!(c.thing, Arg::Thing { concept, .. } if concept != Concept::Thing));
+                if picked && !analysis.ambiguous_ref {
+                    *source = Source::Direct;
+                    (analysis, Dialogue::Ordinary)
+                } else { (lingua::voice::fragment(), Dialogue::WhichItem) }
+            }
             Form::GiveCoins(_) if current.is_none_or(|c| c.open.is_empty()) => {
                 *source = Source::Direct;
                 (analysis, Dialogue::Ordinary)
@@ -67,7 +76,10 @@ impl OneTurn<'_> {
                         _ => (self.chat.tongue().move_goods(Goods::Take { pair: false }, item, Some(u32::from(offer.qty)),
                             Some(offer.thing.0)), Dialogue::Take(offer)),
                     },
-                    _ => (lingua::voice::fragment(), Dialogue::WhichItem),
+                    _ => match form {
+                        Form::TakeCount(n) => self.counted(n),
+                        _ => None,
+                    }.unwrap_or_else(|| (lingua::voice::fragment(), Dialogue::WhichItem)),
                 }
             }
             Form::Goods { action, item, count } => {
@@ -115,5 +127,16 @@ impl OneTurn<'_> {
             }
             _ => unreachable!("routed to its own family of forms"),
         }
+    }
+
+    /// A number alone ("Two.", "Five bags.") with no price open: so many of the goods in talk. To one who buys them it is what
+    /// the speaker has to sell; else it is what the speaker asks for. With no goods in talk there is nothing to count.
+    fn counted(&self, n: u32) -> Option<(Analysis, Dialogue)> {
+        let (action, item) = match self.trading {
+            Anchor::Buyer { item, interested: true, .. } => (Goods::OfferSale, item),
+            _ => (Goods::Request, self.exchange.subject()?),
+        };
+        let candidate = self.chat.tongue().move_goods(action, item, Some(n), None);
+        (self.attention(&candidate) >= TRACK_REFERENCE).then_some((candidate, Dialogue::Ordinary))
     }
 }

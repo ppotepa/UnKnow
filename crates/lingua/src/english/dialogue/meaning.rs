@@ -113,6 +113,7 @@ fn form(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
         "take-single" => Form::TakeSingle,
         "take-count" => Form::TakeCount(count()?),
         "take-selected" => Form::TakeSelected,
+        "price" if has("selection") => Form::PriceSelected,
         "take-named" => {
             let (item, Class::Thing | Class::Material | Class::Animal) = noun("item")? else { return None };
             let count = if has("pair") { Some(2) } else if has("count") { Some(count()?) } else { None };

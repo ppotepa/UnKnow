@@ -267,6 +267,15 @@ impl Binding {
     }
 }
 
+/// Whether a turn is the one move of putting forward `sum` coins.
+fn bids(turn: &lingua::plan::turn::Turn, sum: u32) -> bool {
+    use lingua::mcl::{legend, Act as M, Node};
+    let [m] = turn.moves.as_slice() else { return false };
+    m.scope == lingua::plan::turn::Scope::Direct && m.meaning.act == M::Propose
+        && matches!(m.meaning.nodes.first(), Some(Node::Ev { concept, attrs, .. }) if legend::name_of(*concept) == "Pay" && !attrs.negative)
+        && m.meaning.nodes.iter().all(|n| !matches!(n, Node::Nu { n, coins } if !coins || *n != sum))
+}
+
 pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue: &Dialogue, text: &str) -> Option<Binding> {
     use lingua::mcl::{Act as M, Ent, Node, Role};
     use lingua::plan::turn::{Open, Scope};
@@ -291,6 +300,11 @@ pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue
         // a reading weaker than the first is no second choice, and what a sum is offered for is the lot of the open quote
         let best: Vec<_> = graph.turns.iter().take_while(|t| t.confidence == graph.turns[0].confidence).collect();
         let offered = utt.act == Act::Propose;
+        // "How about 2 coins?": the form covers the whole line and says the sum; the goods it is for are those of the one open
+        // quote, so that the line does not name them is no gap.
+        if resolved && offered && matches!(dialogue, Dialogue::Take(_)) && (best.is_empty() || best.iter().any(|t| c.coins.is_some_and(|n| bids(t, n)))) {
+            return Some(Binding::Quote);
+        }
         if resolved && best.len() <= 1
             && graph.gaps.iter().all(|g| match g {
                 Gap::Conversion(_) => graph.turns.is_empty(),

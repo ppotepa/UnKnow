@@ -125,6 +125,27 @@ fn the_cheaper_one_is_picked_from_the_things_mentioned() {
     assert_eq!(content(&u).thing, thing(Concept::Axe, 2));
 }
 
+/// "I sell bread and grain." lists two things, though the clause of its plan keeps the first: they are counted in the order said.
+#[test]
+fn the_second_of_a_list_is_the_second_said() {
+    use crate::mcl::{Ent, Node, NodeId, Op};
+    let mut k = Content::new(Concept::Sell);
+    k.agent = Arg::Speaker;
+    k.thing = Arg::Thing { concept: Concept::Bread, det: Det::Bare, referent: None };
+    let mut u = say(Act::Assert, k);
+    let mut m = crate::english::adapt::reading_to_mcl(&Reading { utt: u.clone(), confidence: 90, certainty: Certainty::Sure }).0;
+    let theme = m.nodes.iter().position(|n| matches!(n, Node::En(Ent::Desc { .. }))).expect("the bread");
+    let desc = |c: Concept| Node::En(Ent::Desc { concept: c.mcl(), count: None, qualities: Vec::new(), of: None, given: false });
+    let (first, second) = (m.nodes.len() as u8, m.nodes.len() as u8 + 1);
+    m.nodes.extend([desc(Concept::Bread), desc(Concept::Grain)]);
+    m.nodes[theme] = Node::Op { op: Op::And, args: vec![NodeId(first), NodeId(second)] };
+    u.content.as_mut().unwrap().frame = Some(crate::speech_plan::Frame { tense: None, aspect: None, modality: crate::mcl::Modality::None, act: None, message: Some(Box::new(m)) });
+    let cx = after(&[u]);
+    let (u, a) = first("How much is the second one?", &cx);
+    assert!(!a.ambiguous_ref);
+    assert!(matches!(content(&u).thing, Arg::Thing { concept: Concept::Grain, .. }), "{u:?}");
+}
+
 #[test]
 fn a_comparison_that_picks_nothing_keeps_the_repair_question() {
     // nothing mentioned

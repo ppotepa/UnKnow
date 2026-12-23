@@ -141,7 +141,7 @@ impl Chat {
             source = Source::Construction;
             (analysis, reading.dialogue) = match form {
                 Form::Memory { .. } => unreachable!("checked against event reader above"),
-                form @ (Form::Confirmation(_) | Form::Nominal(_) | Form::TakeNamed { .. } | Form::TakeSelected | Form::GiveCoins(_) | Form::CheckPrice(_)
+                form @ (Form::Confirmation(_) | Form::Nominal(_) | Form::TakeNamed { .. } | Form::TakeSelected | Form::PriceSelected | Form::GiveCoins(_) | Form::CheckPrice(_)
             | Form::HighPrice | Form::TakeSingle | Form::Counter(_) | Form::TakeCount(_) | Form::Goods { .. } | Form::Payment(_)
             | Form::LotBid { .. } | Form::BringLot | Form::CanPayLater(_) | Form::Decline { .. } | Form::Topic(_)) =>
                 turn.goods_form(form, analysis, &mut source, &mut reading),

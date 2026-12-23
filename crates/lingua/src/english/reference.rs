@@ -183,6 +183,30 @@ fn collect_clause_mentions(c: &Content, out: &mut Vec<Mention>) {
     }
 }
 
+/// The things a message lists ("I sell bread and grain."), in the order said: the clause of a plan keeps only the first of them.
+fn listed(c: &Content) -> Vec<Mention> {
+    use crate::mcl::{Ent, Message, Node, NodeId, Op, Role};
+    fn walk(m: &Message, id: NodeId, left: u8, out: &mut Vec<Mention>) {
+        let (Some(node), Some(left)) = (m.nodes.get(usize::from(id.0)), left.checked_sub(1)) else { return };
+        match node {
+            Node::Op { op: Op::And, args } => args.iter().for_each(|a| walk(m, *a, left, out)),
+            Node::Ev { roles, .. } => roles.iter().filter(|(r, _)| matches!(r, Role::Theme | Role::Patient)).for_each(|(_, a)| walk(m, *a, left, out)),
+            Node::En(Ent::Desc { concept, count, given, .. }) => {
+                let Some(concept) = crate::concepts::from_mcl(*concept).filter(|c| !is_person_concept(*c) && !is_place_concept(*c)) else { return };
+                let mut thing = mention(Kind::Thing, concept);
+                thing.plural = count.map_or(!*given && !super::lexicon::entry(concept).mass, |n| n > 1);
+                out.push(thing);
+            }
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    if let Some(m) = c.frame.as_ref().and_then(|f| f.message.as_deref()) {
+        walk(m, NodeId(0), 4, &mut out);
+    }
+    if out.len() > 1 { out } else { Vec::new() }
+}
+
 /// The records an utterance makes, in the order of its roles.
 pub fn mentions_of(u: &Utterance) -> Vec<Mention> {
     let mut out = Vec::new();
@@ -193,6 +217,11 @@ pub fn mentions_of(u: &Utterance) -> Vec<Mention> {
     }
     if let Some(c) = &u.content {
         collect_clause_mentions(c, &mut out);
+        for m in listed(c) {
+            if !out.iter().any(|o| same(o, &m)) {
+                out.push(m);
+            }
+        }
     }
     out
 }
@@ -382,7 +411,7 @@ fn comparison(w: &[String]) -> Option<(usize, usize, Pick)> {
     None
 }
 
-/// The things mentioned, oldest first, one for each referent or concept.
+/// The things mentioned, one for each referent or concept: those of the oldest line first, those of one line in the order said.
 fn things(cx: &LanguageContext) -> Vec<&Mention> {
     let mut v: Vec<&Mention> = Vec::new();
     for m in cx.mentions.iter().filter(|m| m.kind == Kind::Thing) {
@@ -390,7 +419,7 @@ fn things(cx: &LanguageContext) -> Vec<&Mention> {
             v.push(m);
         }
     }
-    v.reverse();
+    v.sort_by_key(|m| std::cmp::Reverse(m.ago));
     v
 }
 
