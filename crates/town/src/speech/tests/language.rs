@@ -172,7 +172,7 @@ fn deferred_embedded_preference_keeps_its_topic_and_role_in_both_ports() {
         };
         assert_eq!(*concept, Concept::Bread);
         let Node::Ev { roles, .. } = &meaning.nodes[0] else { panic!("expected a liking question"); };
-        let patient = roles.iter().find(|(role, _)| *role == Role::Patient).unwrap().1;
+        let patient = roles.iter().find(|(role, _)| matches!(role, Role::Patient | Role::Theme)).expect("what is liked").1;
         let patient = &meaning.nodes[usize::from(patient.0)];
         if line.contains("like it") {
             let id = referent.expect("a resolved reference to the bread in the previous exchange");

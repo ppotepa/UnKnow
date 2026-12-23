@@ -96,7 +96,7 @@ fn a_statement_about_the_listener_is_answered_as_its_question_is() {
 #[test]
 fn what_the_host_sells_is_agreed_to_and_what_the_visitor_says_of_themself_is_not_weighed() {
     assert_eq!(alone("You sell bread."), "I know.");
-    for (line, reply) in [("I sell bread.", "Sorry, what do you mean?"), ("I am a baker.", "Just so you know, we don't have bakers.")] {
+    for (line, reply) in [("I sell bread.", "I see."), ("I am a baker.", "Just so you know, we don't have bakers.")] {
         assert_eq!(alone(line), reply, "{line}");
     }
 }

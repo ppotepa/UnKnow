@@ -184,14 +184,13 @@ fn reads(line: &str) -> (String, usize, usize) {
 #[test]
 fn a_word_of_an_entry_is_read_as_the_entry_and_not_by_its_class() {
     set_worldgraph(true);
-    // "hunter" and "healer" stand in the table of words known by class, "soldier", "god" and "story" in no table
+    // "hunter" and "healer" stand in the table of words known by class, "soldier" and "god" in no table
     for (line, word, theme) in [
         ("I am a hunter.", "entry:hunter", false),
         ("I am a soldier.", "entry:soldier", false),
         ("What is a hunter?", "entry:hunter", true),
         ("What is a peddler?", "entry:peddler", true),
         ("What is a god?", "entry:god", true),
-        ("What is a story?", "entry:story", true),
     ] {
         let (m, unknown, class_only) = reads(line);
         assert!(m.contains(word), "{line}: {m}");

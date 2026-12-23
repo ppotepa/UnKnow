@@ -1,0 +1,115 @@
+//! Reported speech and conditions as general clauses: the clause inside is read alone by the constructions, as the
+//! wrapped questions are, and put under the operator the older reader uses (a source of what was said, a denial of the
+//! saying, an "if" over two clauses). The words of saying are listed in the grammar of compositions (complex.ron).
+
+use super::*;
+use crate::english::composition::listed;
+use crate::speech_plan::Link;
+use crate::english::Certainty;
+use crate::mcl::{IfKind, Op};
+
+/// The one statement or other reading of a clause, read alone.
+fn clause(text: &str, cx: &LanguageContext) -> Option<Reading> {
+    let mut line = text.trim().trim_matches(['"', '\u{201c}', '\u{201d}']).to_string();
+    line.get_mut(..1)?.make_ascii_uppercase();
+    if !line.ends_with(['.', '!', '?']) {
+        line.push('.');
+    }
+    let a = super::composed::row(&line, cx)?;
+    let [r] = a.readings.as_slice() else { return None };
+    let mut r = r.clone();
+    let c = r.utt.content.as_mut().filter(|c| c.link.is_none())?;
+    // the message the row kept is that of the clause alone: what is put over it is said from the content
+    if let Some(f) = &mut c.frame {
+        f.message = None;
+    }
+    Some(r)
+}
+
+fn whole(text: &str, mut r: Reading, cx: &LanguageContext) -> (Analysis, &'static str) {
+    r.confidence = r.confidence.max(super::lines::SHAPE_CONFIDENCE);
+    let mut a = Analysis::from_reading(r);
+    a.seq = super::super::sequence::read(text, &a, cx);
+    super::lines::stand_for(text, &mut a);
+    (a, "parts")
+}
+
+/// "She told me you sell bread.", "I didn't say he stole it.", 'He said, "I will buy your grain."'
+pub(super) fn reported(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'static str)> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let low: Vec<String> = words.iter().map(|w| w.trim_matches([',', '.']).to_lowercase()).collect();
+    let is = |rule: &str, w: &str| listed(rule).contains(&w);
+    let at = (1..low.len().min(5)).find(|&i| is("Saying", &low[i]) || is("Hearsay", &low[i]) || is("Guessing", &low[i]))?;
+    let mut subject = &words[..at];
+    let denied = subject.last().is_some_and(|w| is("Negator", &w.to_lowercase()));
+    if denied {
+        subject = &subject[..subject.len() - 1];
+        if subject.last().is_some_and(|w| w.eq_ignore_ascii_case("did")) {
+            subject = &subject[..subject.len() - 1];
+        }
+    }
+    // "Please tell me what time it is.": the bare verb with nobody to say it is asked of the hearer, not reported
+    let bare = is("BareSaying", &low[at]);
+    if bare && !denied && !matches!(subject, [w] if is("Sayer", &w.to_lowercase())) {
+        return None;
+    }
+    let mut rest = at + 1;
+    if low.get(rest).is_some_and(|w| is("Listener", w)) {
+        rest += 1;
+    }
+    if low.get(rest).is_some_and(|w| w == "that") {
+        rest += 1;
+    }
+    let mut r = clause(&words.get(rest..)?.join(" "), cx)?;
+    let holder = holder_of(subject, cx)?;
+    let mut content = r.utt.content.take()?;
+    if denied {
+        // "I didn't say he stole it.": the saying is denied, not what was said
+        content.link = Some(Box::new(Link { op: Op::Says, others: Vec::new(), holder }));
+        let mut denial = Content::new(Concept::Say);
+        denial.link = Some(Box::new(Link { op: Op::Not, others: vec![content], holder: Arg::None }));
+        content = denial;
+        r.certainty = Certainty::Sure;
+    } else {
+        // what one heard has no one to hold it, and what the speaker thinks is the speaker's own word, only less sure
+        let nobody = is("Hearsay", &low[at]) || is("Guessing", &low[at]) && holder == Arg::Speaker;
+        r.certainty = match is("Guessing", &low[at]) {
+            true if holder == Arg::Speaker => Certainty::Think,
+            true => Certainty::Guess,
+            false => Certainty::Heard,
+        };
+        content.source = if nobody { Arg::None } else { holder };
+        // a promise or a request told by the way binds nobody here: it is news of what was said
+        if matches!(r.utt.act, Act::Promise | Act::Request | Act::Offer | Act::Propose) {
+            r.utt.act = Act::Assert;
+        }
+    }
+    r.utt.content = Some(content);
+    Some(whole(text, r, cx))
+}
+
+/// Who said it: the speaker, a pronoun left open, a name, or a thing with its article.
+fn holder_of(words: &[&str], cx: &LanguageContext) -> Option<Arg> {
+    if matches!(words, [w] if listed("Anyone").contains(&w.to_lowercase().as_str())) {
+        return Some(Arg::Unknown);
+    }
+    let words: Vec<String> = words.iter().map(|w| w.to_string()).collect();
+    crate::english::constructions::read::arg_of_words(&words, cx)
+}
+
+/// "If you have bread, I will buy two loaves.": the clause after the comma under the condition before it.
+pub(super) fn condition(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'static str)> {
+    let (first, main) = text.split_once(", ")?;
+    let (word, rest) = first.split_once(' ')?;
+    if !listed("Condition").contains(&word.to_lowercase().as_str()) {
+        return None;
+    }
+    let cond = clause(rest, cx).filter(|r| r.utt.act == Act::Assert)?;
+    let mut r = clause(main, cx)?;
+    let would = main.split_whitespace().any(|w| listed("Would").contains(&w.to_lowercase().as_str()));
+    let mut content = r.utt.content.take()?;
+    let kind = if would { IfKind::Unlikely } else { IfKind::Open };
+    content.link = Some(Box::new(Link { op: Op::If(kind), others: vec![cond.utt.content?], holder: Arg::None }));
+    r.utt.content = Some(content);
+    Some(whole(text, r, cx))
+}

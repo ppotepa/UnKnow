@@ -27,6 +27,19 @@ GrammarFile(
         Rule(name: "Auxiliary", alts: ["COP", "MOD"]),
         Rule(name: "StockCount", alts: ["\"how\" \"many\""]),
         Rule(name: "Embedded", alts: ["StockCount:front N:wares \"you\":subject \"have\":verb", "QuestionWord:front Subject:subject Auxiliary:aux ATOM*", "QuestionWord:front Subject:subject V(fin):verb ATOM*", "Polar:polar Subject:subject Auxiliary:aux ATOM*", "Polar:polar Subject:subject V(fin):verb ATOM*", "\"who\":who V(fin):verb ATOM*"]),
+        // The words of reported speech and of conditions (read/reported.rs).
+        Rule(name: "Saying", alts: ["\"say\"", "\"says\"", "\"said\"", "\"tell\"", "\"tells\"", "\"told\"", "\"write\"", "\"writes\"", "\"wrote\""]),
+        // the verb with no ending, and who may stand before it
+        Rule(name: "BareSaying", alts: ["\"say\"", "\"tell\"", "\"write\"", "\"hear\"", "\"think\"", "\"believe\"", "\"guess\""]),
+        Rule(name: "Sayer", alts: ["\"i\"", "\"we\"", "\"you\"", "\"they\"", "\"people\"", "\"folk\"", "\"some\""]),
+        Rule(name: "Hearsay", alts: ["\"heard\"", "\"hear\""]),
+        Rule(name: "Guessing", alts: ["\"think\"", "\"thinks\"", "\"thought\""]),
+        Rule(name: "Listener", alts: ["\"me\"", "\"us\""]),
+        Rule(name: "Negator", alts: ["\"not\"", "\"didn't\"", "\"never\"", "\"don't\"", "\"doesn't\""]),
+        Rule(name: "Anyone", alts: ["\"they\"", "\"people\"", "\"folk\""]),
+        Rule(name: "Condition", alts: ["\"if\""]),
+        Rule(name: "Would", alts: ["\"would\""]),
+        Rule(name: "Asks", alts: ["\"tell\"", "\"know\"", "\"wonder\"", "\"wondering\"", "\"ask\"", "\"asking\"", "\"asked\"", "\"remember\"", "\"idea\""]),
         Rule(name: "Connector", alts: ["\"and\""]),
         Rule(name: "Join", alts: ["Connector", "END Connector?"]),
         Construction(

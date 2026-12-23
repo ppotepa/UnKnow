@@ -8,7 +8,7 @@ use super::*;
 use std::cell::{Cell, RefCell};
 
 thread_local! {
-    static FIRST: Cell<bool> = const { Cell::new(false) };
+    static FIRST: Cell<bool> = const { Cell::new(true) };
     static FALLBACKS: RefCell<Vec<(&'static str, u32)>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -87,6 +87,9 @@ pub(super) fn constructions(text: &str, cx: &LanguageContext) -> Option<(Analysi
     let body = text.trim().trim_end_matches(['.', '!', '?']);
     if !graph_first() {
         return None;
+    }
+    if let Some(read) = super::reported::reported(text, cx).or_else(|| super::reported::condition(text, cx)) {
+        return Some(read);
     }
     if body.contains(['.', '!', '?']) {
         return super::composed::sentences(text, cx);

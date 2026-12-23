@@ -205,6 +205,9 @@ impl Tongue for English<'_> {
         if let Some(on) = s.implied {
             graph::defaults::set_implied(on);
         }
+        if let Some(on) = s.constructions {
+            super::read::set_graph_first(on);
+        }
     }
     fn switches(&self) -> Switches {
         Switches {
@@ -213,6 +216,7 @@ impl Tongue for English<'_> {
             composer: Some(super::composer_on()),
             frame_only: Some(speech::frame_only()),
             implied: Some(graph::defaults::implied()),
+            constructions: Some(super::read::graph_first()),
         }
     }
     fn with<'a>(&'a self, s: PortSettings<'a>) -> Box<dyn Tongue + 'a> {

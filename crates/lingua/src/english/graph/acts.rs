@@ -133,6 +133,22 @@ pub(super) fn offered(act: mcl::Act, m: &Message) -> mcl::Act {
     if sells && act == mcl::Act::Promise { mcl::Act::Offer } else { act }
 }
 
+/// "I won't bring bread.", "I can't pay that.": a deed of the speaker's own that they will not or cannot do is refused, and
+/// what is refused is the deed itself. An ability with no one to serve ("I can't swim.") is only told.
+pub(super) fn refused(m: &Message) -> Option<Message> {
+    let mut out = m.clone();
+    let Some(Node::Ev { concept, roles, attrs }) = out.nodes.first_mut() else { return None };
+    let deed = matches!(mcl::legend::name_of(*concept), "Kill" | "Hunt" | "Cut" | "Bring" | "Build" | "Make" | "Repair" | "Sell" | "Buy" | "Give" | "Lend" | "Pay"
+        | "Labour" | "Do" | "Take" | "Aid" | "Tell" | "Accept");
+    let will = attrs.modality == mcl::Modality::None && attrs.tense.is_some_and(|t| t.0 == mcl::Tense::Future);
+    let own = roles.iter().any(|(r, id)| *r == mcl::Role::Agent && m.nodes.get(usize::from(id.0)) == Some(&Node::En(mcl::Ent::Speaker)));
+    if m.act != mcl::Act::Assert || !deed || !own || !attrs.negative || attrs.aspect.is_some() || !(will || attrs.modality == mcl::Modality::Can) {
+        return None;
+    }
+    (attrs.negative, attrs.modality) = (false, mcl::Modality::None);
+    Some(Message { act: mcl::Act::Refuse, ..out })
+}
+
 /// The promise of a deed of the speaker's own that no request or trade holds: "I will take it.", "I will go to the mill.",
 /// "I will be there.".
 pub(super) fn promised(m: &Message) -> Option<mcl::Act> {
@@ -143,7 +159,14 @@ pub(super) fn promised(m: &Message) -> Option<mcl::Act> {
     let plain = !attrs.negative && attrs.aspect.is_none() && attrs.modality == mcl::Modality::None;
     let later = attrs.tense.is_some_and(|t| t.0 == mcl::Tense::Future);
     let own = roles.iter().find(|(r, _)| matches!(r, mcl::Role::Agent | mcl::Role::Theme)).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
-    (deed && plain && later && matches!(own, Some(Node::En(mcl::Ent::Speaker)))).then_some(mcl::Act::Promise)
+    let own = matches!(own, Some(Node::En(mcl::Ent::Speaker)));
+    // "I can do it.": of a deed that was spoken of, the ability is an offer; "I can cut wood." only tells one
+    let spoken_of = roles.iter().any(|(r, id)| *r == mcl::Role::Theme
+        && matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(mcl::Ent::Unknown | mcl::Ent::Thing(_) | mcl::Ent::Desc { given: true, .. }))));
+    if name == "Do" && spoken_of && own && !attrs.negative && attrs.aspect.is_none() && attrs.modality == mcl::Modality::Can {
+        return Some(mcl::Act::Offer);
+    }
+    (deed && plain && later && own).then_some(mcl::Act::Promise)
 }
 
 /// "Who is Bran?", "What is a wolf?", "What is your problem?": the question is what the one named, or the kind named, is; the asked thing is what is

@@ -10,6 +10,12 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     if let Some(fixed) = with_names_written(text, cx) {
         return (analyze(&fixed, cx), "names");
     }
+    // With the constructions first, the reader of recall questions keeps only the lines no row says as much of.
+    if super::first::graph_first() {
+        if let Some(read) = over_recall(text, cx) {
+            return read;
+        }
+    }
     // A question or a statement about a talk, a sight or a debt (packet L1, decision 59) is read whole, by its words.
     if let Some(mut a) = super::recall::analysis_in(text, cx.here) {
         a.seq = super::sequence::read(text, &a, cx);
@@ -55,10 +61,10 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         return (a, "lead");
     }
     // A narrow shape of the package (`first yes`) reads a line it covers whole before the older readers do.
-    if let Some(a) = shape(text, cx) {
+    if let Some(a) = shape(text, cx).filter(|a| super::yields::within(a, cx)) {
         return (a, "shape");
     }
-    if let Some(read) = super::first::constructions(text, cx) {
+    if let Some(read) = super::first::constructions(text, cx).filter(|(a, _)| super::yields::within(a, cx)) {
         return read;
     }
     let direct = analyze_plain(text, cx);
@@ -197,6 +203,16 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         }
     }
     (direct, "plain")
+}
+
+/// The constructions' reading of a line the reader of recall questions would take (whole or without its words of talk), when
+/// theirs says no less ([`super::yields::says_as_much`]).
+fn over_recall(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'static str)> {
+    let core = if super::peel::peel_enabled() { super::peel::peel(text, &names_in_reach(cx)).map(|p| p.core) } else { None };
+    let mut old = super::recall::analysis_in(text, cx.here).or_else(|| super::recall::analysis_in(core.as_deref()?, cx.here))?;
+    old.seq = super::sequence::read(text, &old, cx);
+    let (new, name) = shape(text, cx).map(|a| (a, "shape")).or_else(|| super::first::constructions(text, cx))?;
+    (clean(&new) && super::yields::says_as_much(&new, &old)).then_some((new, name))
 }
 
 /// Whether the first reading is a whole message: nothing of it is lost on the way, and the message is valid. A pronoun whose
