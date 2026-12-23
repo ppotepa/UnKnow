@@ -316,8 +316,9 @@ impl<'a> Rd<'a> {
                 }
                 continue;
             }
-            // Where one is, comes from or goes to is not said ("Come here.", "I am passing through."): the older reader has nothing there.
-            if self.heard && matches!(role, Role::Goal | Role::Source | Role::Place) && self.node(*rid) == Some(&Node::En(Ent::Unknown)) {
+            // Where one is, comes from or goes to, or whom one pays, is not said ("Come here.", "I will pay tomorrow."): the older
+            // reader has nothing there.
+            if self.heard && matches!(role, Role::Goal | Role::Source | Role::Place | Role::Recipient) && self.node(*rid) == Some(&Node::En(Ent::Unknown)) {
                 continue;
             }
             let arg = self.thing_arg(*rid, &mut of);
