@@ -285,6 +285,11 @@ pub(super) fn of_with_alternatives(
 
     let kid = |label: &str| tree.kid(0, label);
     let (x, l, s, w, strand, neg) = (kid("x"), kid("L"), kid("S"), kid("w"), kid("strand"), kid("neg"));
+    // `Aux:x` is a rule over one word ("did", "will"): the word is what the clause asks for
+    let x = x.map(|n| match tree.leaves(n).as_slice() {
+        [leaf] => *leaf,
+        _ => n,
+    });
     let l_cls = l.and_then(|n| leaf_cls(words, tree, n));
     if l.is_some() && l_cls.is_none() {
         return Err(Fail::NoMeaning);

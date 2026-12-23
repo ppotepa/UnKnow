@@ -142,5 +142,26 @@ GrammarFile(
             level: A2,
             examples: ["How much is a loaf of bread?", "How much is a sack of wheat?"],
         ),
+        // A yes or a no that repeats the subject and the auxiliary of the question says no more than the yes or the no.
+        Rule(name: "SaidYes", alts: ["\"yes\"", "\"yeah\"", "\"yep\""]),
+        Rule(name: "SaidNo", alts: ["\"no\"", "\"nope\""]),
+        Construction(
+            name: "short-yes",
+            seq: "SaidYes PRON Aux END",
+            means: "none",
+            meaning: (head: "Accept graph n0 En unknown", ignore: ["SaidYes", "PRON", "Aux"], direction: Input),
+            first: true,
+            level: A2,
+            examples: ["Yes, I do.", "Yes, it is.", "Yeah, you can.", "Yes, they did."],
+        ),
+        Construction(
+            name: "short-no",
+            seq: "SaidNo PRON Aux NOT END",
+            means: "none",
+            meaning: (head: "Refuse graph n0 En unknown", ignore: ["SaidNo", "PRON", "Aux", "NOT"], direction: Input),
+            first: true,
+            level: A2,
+            examples: ["No, I don't.", "No, I am not.", "No, it isn't.", "No, she can't."],
+        ),
     ],
 )

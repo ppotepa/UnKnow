@@ -288,16 +288,19 @@ pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue
                 matches!(dialogue, Dialogue::Take(_)),
             _ => false,
         };
-        if resolved && graph.turns.len() <= 1
+        // a reading weaker than the first is no second choice, and what a sum is offered for is the lot of the open quote
+        let best: Vec<_> = graph.turns.iter().take_while(|t| t.confidence == graph.turns[0].confidence).collect();
+        let offered = utt.act == Act::Propose;
+        if resolved && best.len() <= 1
             && graph.gaps.iter().all(|g| match g {
                 Gap::Conversion(_) => graph.turns.is_empty(),
                 Gap::Missing(Role::Theme) => plural || graph.turns.is_empty(),
                 Gap::Unknown(_) => plural,
                 _ => false,
             })
-            && graph.turns.iter().all(|t| matches!(t.moves.as_slice(), [m] if m.proposes()
+            && best.iter().all(|t| matches!(t.moves.as_slice(), [m] if m.proposes()
                 && m.meaning.validate().is_ok() && m.slots.iter().all(|s| s.event.0 == 0 && s.role == Role::Theme
-                    && (s.open == Open::Anaphor || plural && matches!(s.open, Open::Unknown | Open::Missing))))) {
+                    && (s.open == Open::Anaphor || (plural || offered) && matches!(s.open, Open::Unknown | Open::Missing))))) {
             return Some(Binding::Quote);
         }
     }

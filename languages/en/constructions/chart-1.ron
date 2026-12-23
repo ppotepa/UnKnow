@@ -618,7 +618,7 @@ GrammarFile(
             means: "none",
             level: B1,
             covers: ["b1.question.short-answer"],
-            examples: ["Yes, I do.", "It is.", "I can't."],
+            examples: ["I do.", "It is.", "I can't."],
         ),
     ],
 )
