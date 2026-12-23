@@ -6,9 +6,6 @@ use crate::mcl::{legend, Aspect, Ent, Message, Node, Role, Tense};
 /// Whether the listener knows every word the message of a reading needs. A row knows only the grammar: a line with a word the
 /// listener lacks goes to the readers that say which word it was.
 pub(super) fn within(a: &Analysis, cx: &super::LanguageContext) -> bool {
-    if cx.knows.len() >= super::Concept::ALL.len() {
-        return true;
-    }
     let knows = |c: &crate::mcl::Concept| super::adapt::from_legend(*c).is_none_or(|c| super::known(cx, c));
     a.readings.iter().chain(&a.sentences).all(|r| {
         super::adapt::reading_to_mcl(r).0.nodes.iter().all(|n| match n {
@@ -24,6 +21,11 @@ pub(super) fn within(a: &Analysis, cx: &super::LanguageContext) -> bool {
 pub(super) fn says_as_much(new: &Analysis, old: &Analysis) -> bool {
     let (Some(a), Some(b)) = (new.readings.first(), old.readings.first()) else { return false };
     if a.utt.act != b.utt.act || new.readings.len() != 1 || new.seq.messages.len() < old.seq.messages.len() {
+        return false;
+    }
+    // a time the older reading names ("this morning") is named by the new one too
+    let timed = |r: &super::Reading| r.utt.content.as_ref().is_some_and(|c| c.time != super::Time::None);
+    if timed(b) && !timed(a) {
         return false;
     }
     let (a, b) = (super::adapt::reading_to_mcl(a).0, super::adapt::reading_to_mcl(b).0);

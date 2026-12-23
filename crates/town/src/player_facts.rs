@@ -316,7 +316,9 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
         }
         (Act::Assert, Concept::Need) if c.agent == Arg::Speaker && !c.neg => {
             if let Arg::Thing { concept, .. } = &c.thing {
-                out.push(Said { kind: Kind::Need, pred: None, concept: Some(*concept), text: String::new(), time: Time::None });
+                // "I need work." and "I need a job." are one need
+                let concept = if *concept == Concept::Job { Concept::Work } else { *concept };
+                out.push(Said { kind: Kind::Need, pred: None, concept: Some(concept), text: String::new(), time: Time::None });
             }
         }
         (Act::Promise, pred) if c.agent == Arg::Speaker && !c.neg => {

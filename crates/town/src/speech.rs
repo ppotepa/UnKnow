@@ -213,7 +213,7 @@ impl Chat {
 
     pub(crate) fn with_language(language: Box<dyn lingua::bridge::Tongue>) -> Chat {
         // a new chat has no switch on; the reader keeps the switch per thread, so one set by an earlier chat is put down
-        language.apply(&lingua::bridge::Switches { worldgraph: Some(false), peel: Some(false), constructions: Some(false), ..Default::default() });
+        language.apply(&lingua::bridge::Switches { worldgraph: Some(false), peel: Some(false), constructions: Some(true), ..Default::default() });
         Chat {
             language,
             used: false,

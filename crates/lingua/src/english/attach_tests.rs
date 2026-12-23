@@ -182,8 +182,6 @@ fn a_role_already_held_is_not_filled_again_and_is_not_made_a_place() {
 
 #[test]
 fn a_person_and_a_place_take_the_role_the_table_names() {
-    // the table is the older reader's: the constructions, which read first, do not take it
-    super::read::set_graph_first(false);
     let _table = TestTable::set(Families::parse(&format!("{WIDE}attach Buy on person beneficiary\nattach Buy on place site\n")).expect("the text is read"));
     let (m, lost) = read_first("I will buy bread on John.");
     assert!(!lost, "{m:?}");

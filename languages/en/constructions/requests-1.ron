@@ -501,6 +501,22 @@ GrammarFile(
             level: A2,
             examples: ["I cannot pay.", "I can not sell the axe.", "I will not work tomorrow."],
         ),
+        // "I will not sell.", "I cannot buy.": a refusal with its thing left unsaid, any verb.
+        Construction(
+            name: "refuse-bare",
+            seq: "\"i\" MOD:x NOT V(base):L END",
+            means: "none",
+            first: true,
+            meaning: (
+                head: "Refuse @L:verb:base t=now",
+                direction: Input,
+                ignore: ["NOT"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
+                require: [(at: "x", words: ["can", "cannot", "could", "will"]), (at: "L", words: ["sell", "buy", "lend", "teach", "give", "bring", "take", "show", "carry", "make", "repair", "build"])],
+            ),
+            level: A2,
+            examples: ["I will not sell.", "I cannot lend.", "I will not teach."],
+        ),
         // "I will bring it back.": bringing and carrying have someone to go to; the verb of the next row has none.
         Rule(name: "Carry", alts: ["\"bring\"", "\"carry\""]),
         Construction(

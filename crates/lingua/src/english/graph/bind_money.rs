@@ -40,7 +40,8 @@ fn name_index(name: String, names: &mut Vec<String>) -> Option<u8> {
 /// A name of one to three words that all begin with a capital ("Old Tom Miller", "The Ember Plow"): one named entity
 /// with the whole name. A single word that is also a noun of the lexicon stays a noun.
 pub(super) fn name(words: &[Word], names: &mut Vec<String>) -> Option<Ent> {
-    if words.iter().any(|w| !w.cap) || (words.len() == 1 && lexicon::lookup(&words[0].text).noun.is_some()) {
+    // a told name (graph/classes.rs) may be a noun too: "They call me Smith."
+    if words.iter().any(|w| !w.cap) || (words.len() == 1 && !has(&words[0], "TOLD") && lexicon::lookup(&words[0].text).noun.is_some()) {
         return None;
     }
     let name = words.iter().map(|w| w.orig.as_str()).collect::<Vec<_>>().join(" ");

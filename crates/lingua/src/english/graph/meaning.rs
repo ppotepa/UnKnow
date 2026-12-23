@@ -172,6 +172,18 @@ pub(super) fn of_message(m: Message, words: &[Word], cx: &LanguageContext) -> Op
     Some(Meaning::Reading(reading_of(&m, &no_frame, words), m))
 }
 
+/// The force of an act with no deed of its own, which would else be told as a statement: an acceptance, a refusal,
+/// and "Never mind.", which the older readers hear as an exclamation.
+fn bare_act(m: &Message) -> Option<Act> {
+    let [Node::En(_)] = m.nodes.as_slice() else { return None };
+    match m.act {
+        mcl::Act::Accept => Some(Act::Accept),
+        mcl::Act::Refuse | mcl::Act::Deny => Some(Act::Refuse),
+        mcl::Act::Cancel => Some(Act::Exclaim),
+        _ => None,
+    }
+}
+
 /// A checked MCL message as the reading returned by the chart.
 fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
     if let Some(plan) = speech::plan_of_heard(m) {
@@ -187,6 +199,7 @@ fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
         if utt.act == Act::Assert && m.act == mcl::Act::Request && words.last().is_some_and(|w| w.text == "?") {
             utt.act = Act::AskIf;
         }
+        utt.act = bare_act(m).unwrap_or(utt.act);
         // "What is at the board?": the line asks with "what", which the message's asked one does not keep
         if matches!(utt.act, Act::AskWh(_)) && words.first().is_some_and(|w| w.text == "what") {
             if let Some(c) = utt.content.as_mut().filter(|c| c.pred == Concept::Be && c.agent == crate::english::Arg::Asked && c.thing == crate::english::Arg::None && c.place != crate::english::Arg::None) {
@@ -195,9 +208,9 @@ fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
                 utt.act = Act::AskWh(Wh::What);
             }
         }
-        // A bare "No." is heard as the refusal the composer says it for.
-        if m.act == mcl::Act::Deny && matches!(m.nodes.as_slice(), [Node::En(mcl::Ent::Unknown)]) {
-            utt.act = Act::Refuse;
+        // an offer or a proposal put as a question ("Shall I sell you two loaves?") is still the offer the message says
+        if matches!(m.act, mcl::Act::Offer | mcl::Act::Propose) && matches!(utt.act, Act::Assert | Act::AskIf) {
+            utt.act = frame::old_act(m.act);
         }
         return Reading { utt, confidence: 60, certainty: plan.certainty };
     }
@@ -207,9 +220,7 @@ fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
     });
     let mut content = Content::new(event.unwrap_or(Concept::Do));
     content.frame = Some(Frame { message: Some(Box::new(m.clone())), ..f.clone() });
-    let act = if m.act == mcl::Act::AskWh { Act::AskWh(wh_of(words)) } else { frame::old_act(m.act) };
-    // a bare "No." is heard as the refusal the composer says it for
-    let act = if m.act == mcl::Act::Deny && matches!(m.nodes.as_slice(), [Node::En(mcl::Ent::Unknown)]) { Act::Refuse } else { act };
+    let act = if m.act == mcl::Act::AskWh { Act::AskWh(wh_of(words)) } else { bare_act(m).unwrap_or_else(|| frame::old_act(m.act)) };
     Reading {
         utt: Utterance { act, content: Some(content), cue: None },
         confidence: 60,
@@ -245,6 +256,9 @@ pub(super) fn of_with_alternatives(
     // recipe's shape: grammatical, no message. A construction that keeps a `means` besides its recipe (`as`, `age`, `none`)
     // is read by the `means` when the recipe is off, does not match, or does not compile. Conflict, Incomplete and Refused
     // read as no meaning for now.
+    if super::tables::states_rather_than_is_done(&c.name, tree, words) {
+        return Err(Fail::NoMeaning);
+    }
     let kept = !matches!(c.means.trim(), "");
     if !c.semantics.is_empty() {
         // `age` keeps its own reader for the speaker and the addressee, whose years the own-facts reader takes; the recipe of
@@ -262,7 +276,7 @@ pub(super) fn of_with_alternatives(
                     return Ok(bind::legacy_lack(tree, words).map_or(Meaning::Nothing, told));
                 }
                 match bind::lower(recipe, tree, words) {
-                    bind::Lowered::Meaning(m) => return Ok(told(m)),
+                    bind::Lowered::Meaning(m) => return Ok(told(super::tables::tidied(m, words))),
                     bind::Lowered::NoMatch if !kept => return Ok(Meaning::Nothing),
                     _ if !kept => return Err(Fail::NoMeaning),
                     _ => {}
@@ -449,7 +463,8 @@ pub(super) fn of_with_alternatives(
             need.get_or_insert(word);
         }
         // a question with a question word, or with "do" or "have", leaves its topic to the talk; "Can you tell me" is cut short
-        let open = completed(open, of_amount || kind == "ask" && (question_word.is_some() || subject_is_wh || xc != "MOD"));
+        let mut open = completed(super::tidy::tidy(open), of_amount || kind == "ask" && (question_word.is_some() || subject_is_wh || xc != "MOD"));
+        super::pronoun::own_holder(&mut open, &after);
         let mut options: Vec<Message> = Vec::new();
         if of_amount {
             options.extend(super::acts::sum_of(&open).and_then(|m| frame::with_asked(&m, mcl::Role::Amount)).filter(|m| stands(m, cx)));
@@ -473,7 +488,7 @@ pub(super) fn of_with_alternatives(
                 // "Shall we build a road?" puts the deed forward.
                 let we = subject_words.len() == 1 && subject_words[0].eq_ignore_ascii_case("we");
                 let shared = Message { act: mcl::Act::Propose, ..open.clone() };
-                let proposed = (xw == "shall" && we && stands(&shared, cx)).then_some(shared);
+                let proposed = (matches!(xw, "shall" | "should") && we && stands(&shared, cx)).then_some(shared);
                 options.push(proposed.or(worded).or(unworded.then_some(favour)).unwrap_or(ask));
             }
         } else if kind == "lets" {
@@ -484,7 +499,7 @@ pub(super) fn of_with_alternatives(
             options.push(Message { act: mcl::Act::AskIf, ..open.clone() });
         } else {
             // A statement of the speaker's own deed in the future or with "can" promises or offers it (docs/lingua.md 22.14).
-            let act = if group.modal == Some(Modal::Should) && !group.negative && subject_words.len() == 1 && subject_words[0].eq_ignore_ascii_case("we") {
+            let act = if matches!(group.modal, Some(Modal::Should | Modal::Could)) && !group.negative && subject_words.len() == 1 && subject_words[0].eq_ignore_ascii_case("we") {
                 Some(mcl::Act::Propose)
             } else {
                 frame::takes_up(&open).map(|act| offered(act, &open)).or_else(|| promised(&open))
@@ -532,7 +547,8 @@ pub(super) fn of_with_alternatives(
             other != m && (!matches_surface || frame::worded_as(other, text))
         }).map(|(other, frame)| (reading_of(other, frame, words), other.clone())));
     }
-    Ok(Meaning::Reading(reading_of(m, f, words), m.clone()))
+    let said = super::tables::tidied(m.clone(), words);
+    Ok(Meaning::Reading(reading_of(&said, f, words), said))
 }
 
 /// The slips of a line that is read: an agreement of the subject with the verb (the span of the verb, and the words

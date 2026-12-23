@@ -413,7 +413,7 @@ impl Bld {
             .collect();
         let args = match link.op {
             Op::If(_) => others.iter().copied().chain([me]).collect(),
-            Op::Believes | Op::Knows | Op::Says => {
+            Op::Believes | Op::Knows | Op::Says | Op::AsksWhether => {
                 let holder = self.arg(&link.holder, None, None).unwrap_or_else(|| self.push(Node::En(Ent::Unknown)));
                 vec![holder, me]
             }

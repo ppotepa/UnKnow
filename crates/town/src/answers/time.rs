@@ -125,7 +125,8 @@ fn target(act: Act, c: &Content, calendar: bool) -> Option<Target> {
         Act::AskWh(Wh::What) if calendar && c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Year, .. }) => Some(Target::Year),
         // "Is it cold?", "It is cold today.": a quality of the day, said of the weather.
         Act::AskIf | Act::Assert if is_weather(&c.agent) => c.quality.filter(|q| is_sky(*q)).map(Target::Sky),
-        Act::AskIf if it => {
+        // "Is it morning?" with the day as what it is
+        Act::AskIf if it || matches!((&c.agent, &c.thing), (Arg::Thing { concept: Concept::Day, .. }, Arg::Thing { concept, .. }) if is_part(*concept)) => {
             if c.quality == Some(Quality::Late) {
                 return Some(Target::Late);
             }

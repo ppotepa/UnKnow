@@ -324,8 +324,8 @@ fn i_disagree_is_not_accepted() {
 fn a_favour_is_not_refused() {
     let (acts, text) = back_to("Could you do me a favour?");
     assert!(!acts.iter().any(|a| a == "Refuse"), "{acts:?} {text}");
-    assert!(acts.iter().any(|a| a == "Clarify"), "{acts:?} {text}");
-    assert!(text.ends_with("What is a favour?"), "{text}");
+    assert!(acts.iter().any(|a| a.starts_with("AskWh")), "{acts:?} {text}");
+    assert_eq!(text, "What do you need?");
 }
 
 #[test]

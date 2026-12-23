@@ -56,7 +56,8 @@ fn without_please(text: &str) -> Option<String> {
 }
 
 fn as_typed(text: &str, cx: &LanguageContext) -> Option<Analysis> {
-    let mut a = super::graph::read_first(text, cx).or_else(|| super::graph::bind::dialogue_read::read_first(text, cx))?;
+    let open = super::pointed::open(text, cx);
+    let mut a = super::graph::read_first(text, &open).or_else(|| super::graph::bind::dialogue_read::read_first(text, &open))?;
     let message = |r: &Reading| r.utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()).is_none_or(|m| super::frame::message_known(m, cx));
     if !a.readings.iter().all(message) {
         return None;
@@ -74,11 +75,18 @@ pub(super) fn finish(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         _ => None,
     });
     let now = tokens.iter().any(|t| t.t == "now");
+    let later = tokens.iter().any(|t| t.t == "later");
     for r in a.readings.iter_mut().chain(a.sentences.iter_mut()) {
         r.utt.cue = cue;
         // the present tense of a row is no word "now"
-        if let Some(c) = r.utt.content.as_mut().filter(|c| !now && c.time == Time::Now) {
-            c.time = Time::None;
+        if let Some(c) = r.utt.content.as_mut() {
+            c.time = match std::mem::replace(&mut c.time, Time::None) {
+                Time::Now if !now => Time::None,
+                // "Come now.", "I will help you later.": the word the message says by its tense alone
+                Time::None if now => Time::Now,
+                Time::None if later && r.utt.act != Act::Farewell => Time::Later,
+                t => t,
+            };
         }
         r.confidence = r.confidence.max(SHAPE_CONFIDENCE);
         // a question is said for sure by the one who asks it: that they do not know the answer is in its message
@@ -86,6 +94,7 @@ pub(super) fn finish(text: &str, a: &mut Analysis, cx: &LanguageContext) {
             r.certainty = Certainty::Sure;
         }
     }
+    super::pointed::settle(text, a, cx);
     super::reference::fill(a, cx);
     a.seq = super::sequence::read(text, a, cx);
 }

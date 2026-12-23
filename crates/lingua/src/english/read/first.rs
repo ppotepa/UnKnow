@@ -91,17 +91,25 @@ pub(super) fn constructions(text: &str, cx: &LanguageContext) -> Option<(Analysi
     if let Some(read) = super::reported::reported(text, cx).or_else(|| super::reported::condition(text, cx)) {
         return Some(read);
     }
+    if let Some(a) = super::pointed::why(body, cx) {
+        return Some((a, "graph"));
+    }
     if body.contains(['.', '!', '?']) {
         return super::composed::sentences(text, cx);
+    }
+    // how often a thing is done is a mark the older reader puts on the deed ("every day" makes it a habit)
+    if body.len() < text.trim().len() && text.trim().ends_with('?') && super::super::peel::peel_enabled() && super::super::peel::peel(text, &super::names_in_reach(cx)).is_some_and(|p| p.has(Kind::Often)) {
+        return None;
     }
     let whole = |a: &Analysis| {
         clean(a) && a.readings.len() == 1 && a.readings[0].confidence >= 50 && super::reading::tells_all(a) && super::reading::sound(a)
     };
     // a recipe of the dialogue names a turn of talk ("Is this your shop?"), which the general clauses know only as a clause
-    let recipe = || super::graph::bind::dialogue_read::read(text, cx).filter(|a| whole(a) && !bare_phrase(a));
+    let open = super::pointed::open(text, cx);
+    let recipe = || super::graph::bind::dialogue_read::read(text, &open).filter(|a| whole(a) && !bare_phrase(a));
     let (mut a, name) = match if body.contains(',') { None } else { recipe() } {
         Some(a) => (a, "dialogue"),
-        None => match super::graph::read_with_gaps(text, cx, &[]).filter(whole) {
+        None => match super::graph::read_with_gaps(text, &open, &[]).filter(whole) {
             Some(a) => (a, "graph"),
             None => match super::joined::things(text, cx) {
                 Some(a) => return Some((a, "parts")),

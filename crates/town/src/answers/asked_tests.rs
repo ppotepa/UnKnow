@@ -331,10 +331,10 @@ fn repeat_says_the_last_line_again_and_the_reasoned_one_shorter() {
     let p = f.open_person();
     let last = plan_of(Act::Refuse, Say::new(Act::Refuse, Concept::Come).agent(Np::Speaker).because(Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(Quality::Busy)), Certainty::Sure);
     assert_eq!(say(&last), "I won't come because I am busy.");
-    for line in ["What did you say?", "Could you repeat that?"] {
+    for line in ["What did you say?", "Could you repeat that?", "Repeat that."] {
         assert_eq!(talk_says(&f, p, Some(&last), line), "I won't come because I am busy.", "{line}");
     }
-    for line in ["Pardon?", "Repeat that.", "I do not understand."] {
+    for line in ["Pardon?", "I do not understand."] {
         assert_eq!(talk_says(&f, p, Some(&last), line), "I won't come.", "{line}");
     }
     assert_eq!(talk_says(&f, p, None, "Pardon?"), "I didn't say a thing.", "with nothing said there is no line to give back, and that is said");

@@ -64,6 +64,11 @@ pub(super) fn slots_of(message: &Message, source: &Range<usize>, unknown: &[Rang
                 Ent::Asked => (Open::Asked, source.end..source.end),
                 Ent::Unknown => match word {
                     Some(word) => (Open::Unknown, word),
+                    // the message of a construction has a pronoun it cannot settle as unknown: the word says it points back
+                    None if pronouns.get(used).is_some() => {
+                        used += 1;
+                        (Open::Anaphor, pronouns[used - 1].clone())
+                    }
                     None if needed => (Open::Missing, source.end..source.end),
                     None => (Open::Unknown, source.end..source.end),
                 },
