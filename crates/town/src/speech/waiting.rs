@@ -169,7 +169,7 @@ impl Chat {
                 self.convs[ci].members.iter().find(|m| m.who == p.me).map_or(100, |m| m.engagement)
             });
             let debts = self.debts_between(p.me, p.speaker, now, g.living);
-            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), prev_name: self.facts.superseded_name(p.me, p.speaker, p.heard_at), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, said_on: self.convs[ci].last_ground, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: family_trace.as_ref(), dispute: self.convs[ci].dispute.filter(|&(by, to, _)| by == p.me && to == p.speaker).map(|(_, _, source)| source), intent: organic && self.organic.intent, canon: organic && self.organic.canon, norms: organic && self.organic.norms, learning: organic && self.organic.learning, basis: organic && self.organic.basis, worldgraph: organic && self.organic.worldgraph, peel: organic && self.organic.peel, offers: &self.offers, trace: stage_trace.as_ref() };
+            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), prev_name: self.facts.superseded_name(p.me, p.speaker, p.heard_at), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), last_told: self.convs[ci].last_told.filter(|(by, _)| *by == p.me).map(|(_, fp)| fp), last_heard: self.convs[ci].last_heard.filter(|(by, _)| *by == p.me).map(|(_, fp)| fp), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, said_on: self.convs[ci].last_ground, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: family_trace.as_ref(), dispute: self.convs[ci].dispute.filter(|&(by, to, _)| by == p.me && to == p.speaker).map(|(_, _, source)| source), intent: organic && self.organic.intent, canon: organic && self.organic.canon, norms: organic && self.organic.norms, learning: organic && self.organic.learning, basis: organic && self.organic.basis, worldgraph: organic && self.organic.worldgraph, peel: organic && self.organic.peel, offers: &self.offers, trace: stage_trace.as_ref() };
             // Only the reply to the line itself is traced, not the answers owed to its earlier questions.
             let tr_earlier = tr.without_stage_trace();
             let seed = g.sim.world().params.seed;
@@ -225,6 +225,7 @@ impl Chat {
             turn.prepend_answers(&mut earlier);
         }
         let reply::Turn { mut parts, main, print, lies, recalled, loan_ground, .. } = turn;
+        let mut basis = parts[main].basis;
         let deed = parts[main].deed.take();
         let response = parts[main].response.as_ref();
         let revises_price = response.is_some_and(|response| response.revises_price);
@@ -254,7 +255,8 @@ impl Chat {
                     }
                 }
                 said = Some(ask.text);
-                plan = Say::new(Act::Clarify, Concept::Be).thing(Np::Asked).plan();
+                plan = crate::answers::nonanswer::word_unknown();
+                basis = crate::basis::Basis::Inferred("word");
             }
         }
         if self.mode == SpeechMode::Organic {
@@ -401,7 +403,7 @@ impl Chat {
         } else {
             Vec::new()
         };
-        Some((Spoken { utter: line, plan, because: p.because, delivered_parts }, deliveries))
+        Some((Spoken { utter: line, plan, because: p.because, delivered_parts, basis }, deliveries))
     }
 
     /// The prices of the last talk of the pair come back with its topics when it reopens within the day (packet OB).

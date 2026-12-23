@@ -52,7 +52,7 @@ pub(super) fn yes_no_held(a: &mut Arm) -> Out {
     let Arm { me, asker, g, now, reg, slow, tr, c, utt, player, reading, message, .. } = *a;
     let ctx = &mut *a.ctx;
     let rel = g.soc.minds.relation(me, asker);
-    let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
+    let dont_know = |reg| answers::nonanswer::not_known(None, reg);
     let no_answer = |old: SpeechPlan| ladder_or(me, asker, now, reg, g, tr, utt, c, old);
     let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, me);
     let h = crate::hear::Hearing { listener: me, speaker: asker, trust: rel.trust, now, known: &known, likely: None };
@@ -103,7 +103,7 @@ fn kinds_answer(a: &Arm) -> Out {
 pub(super) fn open_question(a: &mut Arm) -> Out {
     let Arm { me, asker, g, now, reg, slow, tr, c, utt, player, reading, message, .. } = *a;
     let ctx = &mut *a.ctx;
-    let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
+    let dont_know = |reg| answers::nonanswer::not_known(None, reg);
     let no_answer = |old: SpeechPlan| ladder_or(me, asker, now, reg, g, tr, utt, c, old);
     if tr.wide_memory {
         if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
@@ -144,7 +144,7 @@ pub(super) fn ability_asked(a: &mut Arm) -> Out {
     let Arm { me, g, reg, slow, tr, c, .. } = *a;
     let c = c?;
     resting_on(tr, crate::basis::Basis::World("stock"));
-    let Arg::Thing { concept, .. } = c.thing else { return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow)) };
+    let Arg::Thing { concept, .. } = c.thing else { return Some((answers::nonanswer::not_followed(None, reg), None, 2 + slow)) };
     let held = kind_for(concept, me, g, tr.organic).is_some_and(|kind| !own_things(g, me, kind).is_empty());
     if !held {
         return Some((no_have(concept, reg), None, 3 + slow));
@@ -157,7 +157,7 @@ pub(super) fn ability_asked(a: &mut Arm) -> Out {
 /// "Could you bring bread?" with no one it is for: the listener asks, and nothing is done or refused before that is said.
 pub(super) fn beneficiary_asked(a: &mut Arm) -> Out {
     let Arm { reg, slow, .. } = *a;
-    Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow))
+    Some((answers::nonanswer::not_followed(None, reg), None, 2 + slow))
 }
 
 pub(super) fn price_told(a: &mut Arm) -> Out {
@@ -192,7 +192,7 @@ pub(super) fn request_not_grounded(a: &mut Arm) -> Out {
         // "Be quiet.", "Keep the change.", "Enjoy your meal.": how the resident is to be, or what is left to them, is heard
         // and needs no doing.
         None if c.is_some_and(|c| c.agent == Arg::Addressee && matches!(c.pred, Concept::Be | Concept::Have | Concept::Like)) => Some((cancelled(reg), None, 2 + slow)),
-        None => Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 3 + slow)),
+        None => Some((answers::nonanswer::not_followed(None, reg), None, 3 + slow)),
     }
 }
 
@@ -248,11 +248,10 @@ pub(super) fn promise_told(_: &mut Arm) -> Out {
 
 pub(super) fn not_understood(a: &mut Arm) -> Out {
     let Arm { reg, slow, w, .. } = *a;
-    let sure = |act, content| plan(act, content, Certainty::Sure, reg);
     if w < 25 {
         None
     } else {
-        Some((sure(Act::Clarify, None), None, 2 + slow))
+        Some((answers::nonanswer::not_followed(None, reg), None, 2 + slow))
     }
 }
 

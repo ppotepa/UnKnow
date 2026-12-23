@@ -206,6 +206,8 @@ mod tests {
             asked: None,
             clarification: None,
             exchange: None,
+            last_told: None,
+            last_heard: None,
             started: at,
             guess: None,
             opens: Vec::new(),

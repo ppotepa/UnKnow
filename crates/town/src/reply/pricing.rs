@@ -31,10 +31,10 @@ pub(super) fn price_after_stock(
 #[allow(clippy::too_many_arguments)]
 pub(super) fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     let organic = tr.organic;
-    let Arg::Thing { concept, .. } = c.thing else { return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow)) };
+    let Arg::Thing { concept, .. } = c.thing else { return Some((answers::nonanswer::not_followed(None, reg), None, 2 + slow)) };
     let Some(kind) = kind_for(concept, me, g, organic) else { return Some((no_have(concept, reg), None, 3 + slow)) };
     if g.living.is_none() {
-        return Some((plan(Act::Assert, None, Certainty::DontKnow, reg), None, 3 + slow));
+        return Some((answers::nonanswer::not_known(None, reg), None, 3 + slow));
     }
     let mine = own_things(g, me, kind);
     if let Some(p) = crate::deceit::lie(me, asker, now, g, &tr.og, kind, concept, &mine, reg) {
@@ -136,7 +136,7 @@ pub(super) fn is_thing_in_focus(c: &Content, id: ThingId, concept: Concept, ctx:
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: QuoteView) -> Option<(SpeechPlan, Option<Deed>, u32)> {
-    let dk = |reg| Some((plan(Act::Assert, None, Certainty::DontKnow, reg), None, 3 + slow));
+    let dk = |reg| Some((answers::nonanswer::not_known(None, reg), None, 3 + slow));
     let Some((id, kind, concept)) = priced(me, c, ctx, g, tr.organic, tr.focus_on) else {
         // A thing the language names and a seller who holds none: "I don't have bread.", as `have` says it.
         if let Arg::Thing { concept, referent: None, .. } = c.thing {
@@ -273,7 +273,7 @@ pub(super) fn requote(me: PersonId, asker: PersonId, count: u32, ctx: &mut Conte
     let (kind, concept, _) = standing(me, asker, &q, g, tr)?;
     ctx.mention(RefKind::Thing(q.thing.0));
     if count == 0 || count > 99 {
-        return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow));
+        return Some((answers::nonanswer::not_followed(None, reg), None, 2 + slow));
     }
     let stock = sale_stock(g, me, kind);
     if stock < count {
@@ -371,7 +371,7 @@ fn joined_wares(goods: &[Concept], reg: Register) -> Option<SpeechPlan> {
 /// is old; nothing believed, "I don't know". The line goes through admission first.
 pub(super) fn stock_answer(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, now: GameTime, reg: Register, slow: u32) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     use crate::admit::{admit, stock_key, Admission, Claim, Intent, SpeakerView};
-    let dk = || Some((plan(Act::Assert, None, Certainty::DontKnow, reg), None, 3 + slow));
+    let dk = || Some((answers::nonanswer::not_known(None, reg), None, 3 + slow));
     let Arg::Thing { concept, .. } = c.thing else { return dk() };
     let Some(kind) = kind_for(concept, me, g, true) else { return Some((no_have(concept, reg), None, 3 + slow)) };
     let key = stock_key(kind, me.0);
@@ -398,7 +398,7 @@ pub(super) fn stock_answer(me: PersonId, c: &Content, ctx: &mut Context, g: &Gro
 #[allow(clippy::too_many_arguments)]
 pub(super) fn unquoted(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: QuoteView) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     let Arg::Thing { concept, .. } = c.thing else {
-        return Some((Say::new(Act::Clarify, Concept::Be).thing(Np::Asked).register(reg).plan(), None, 2 + slow));
+        return Some((answers::nonanswer::word_unknown(), None, 2 + slow));
     };
     let Some(kind) = kind_for(concept, me, g, true) else {
         return Some((no_have(concept, reg), None, 3 + slow));
@@ -426,7 +426,7 @@ pub(super) fn buy(me: PersonId, asker: PersonId, wanted: Option<u32>, ctx: &mut 
     let sell = |act| Say::new(act, Concept::Sell).agent(Np::Speaker).thing(the(concept, Some(q.thing))).register(reg);
     // The count the buyer names, at the unit price of the quote; coins move once, for the lot.
     if tr.organic && wanted.is_some_and(|w| w == 0 || w > 99) {
-        return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow));
+        return Some((answers::nonanswer::not_followed(None, reg), None, 2 + slow));
     }
     let n = if tr.organic { wanted.map_or(q.qty, |w| w as u16) } else { q.qty };
     if tr.organic && stock < u32::from(n) {

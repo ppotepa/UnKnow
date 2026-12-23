@@ -142,6 +142,16 @@ impl Chat {
             let clarity = self.engagement_of(p.me, p.speaker).unwrap_or(100);
             if let Some(m) = crate::memory::heard(p.me, p.speaker, &message, clarity, when, &profile) {
                 questions[i] = matches!(m.msg.act, lingua::mcl::Act::AskIf | lingua::mcl::Act::AskWh | lingua::mcl::Act::Request).then_some(m.fp);
+                // The line now heard, not the earlier question owed an answer.
+                if i == 1 {
+                    let (fp, told) = (m.fp, matches!(m.msg.act, lingua::mcl::Act::Assert | lingua::mcl::Act::Promise));
+                    if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
+                        c.last_heard = Some((p.me, fp));
+                        if told {
+                            c.last_told = Some((p.me, fp));
+                        }
+                    }
+                }
                 self.memory.note(p.me, m);
             }
         }

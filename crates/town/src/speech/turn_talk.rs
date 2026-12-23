@@ -219,7 +219,7 @@ impl Chat {
             };
             self.floor.rest_said(speech);
             self.count_act(&first.utt.act);
-            out.push((Spoken { utter: line, plan: first, because: speech, delivered_parts: Vec::new() }, deliveries));
+            out.push((Spoken { utter: line, plan: first, because: speech, delivered_parts: Vec::new(), basis: crate::basis::Basis::Unset }, deliveries));
         }
         out
     }
@@ -298,6 +298,12 @@ impl Chat {
                     words
                 }
             };
+            // "Another time, perhaps." to one turned away is said for the grudge.
+            let basis = if matches!(it.kind, Kind::Decline) && self.turns.shuns(it.me, it.to, now) {
+                crate::basis::Basis::Inferred("grudge")
+            } else {
+                crate::basis::Basis::Formula
+            };
             let id = self.fresh_id();
             let line = Utter { id, speaker: it.me, from: me_at, text, volume: Volume::Say, to: Some(it.to) };
             let plan = crate::turns::plan_of(it.kind);
@@ -334,7 +340,7 @@ impl Chat {
                 _ => {}
             }
             self.count_act(&plan.utt.act);
-            out.push((Spoken { utter: line, plan, because: it.because, delivered_parts: Vec::new() }, deliveries));
+            out.push((Spoken { utter: line, plan, because: it.because, delivered_parts: Vec::new(), basis }, deliveries));
         }
         out
     }

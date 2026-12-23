@@ -126,7 +126,7 @@ pub fn reply_with(a: &Ask, act: Act, c: Option<&Content>, ladder: bool) -> Optio
                 // the doubt put another way: "I am not sure." becomes "I don't know.", and the other way round
                 let said_not_sure = crate::line::negated(last);
                 return Some(if said_not_sure {
-                    Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(Register::Plain).said()
+                    super::nonanswer::not_known(None, Register::Plain)
                 } else {
                     Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(Quality::Sure).no().register(a.reg).said()
                 });
@@ -153,7 +153,7 @@ pub fn reply_with(a: &Ask, act: Act, c: Option<&Content>, ladder: bool) -> Optio
         }
         Meta::Sure => {
             // with nothing said before it there is nothing to be sure of: what is meant is asked
-            let Some(last) = a.again else { return ladder.then(|| Say::bare(Act::Clarify).register(a.reg).said()) };
+            let Some(last) = a.again else { return ladder.then(|| super::nonanswer::not_followed(None, a.reg)) };
             if last.certainty == Certainty::Sure {
                 Say::bare(Act::Accept).register(a.reg).said()
             } else {

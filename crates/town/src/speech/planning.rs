@@ -39,7 +39,11 @@ impl Chat {
         taught: &mut Option<lingua::response::Response>, told_word: &mut Option<(String, crate::basis::Basis)>,
         framed: &mut Option<(SpeechPlan, crate::basis::Basis)>, said: &mut Option<String>, ctx: &mut Context,
         g2: &Ground<'_>, now: GameTime, tr: &reply::Trade<'_>, seed: u64, mend: Option<&Mended>) -> Option<reply::Turn> {
-        let clarify = |content: bool| if content { Say::new(Act::Clarify, Concept::Be).thing(Np::Asked).plan() } else { Say::bare(Act::Clarify).plan() };
+        let clarify = |content: bool| if content {
+            reply::Turn::of(vec![crate::answers::nonanswer::word_unknown()], 0, None, 0).with_basis(crate::basis::Basis::Inferred("word"))
+        } else {
+            reply::Turn::of(vec![crate::answers::nonanswer::not_followed(None, Register::Plain)], 0, None, 0)
+        };
         match repair {
             // A word taught, or a guess about a new form asked about: a fixed answer, whatever else was unclear.
             _ if taught.is_some() => {
@@ -66,12 +70,12 @@ impl Chat {
             }
             Some(words) => {
                 *said = Some(words.text);
-                Some(reply::Turn::of(vec![clarify(words.clause)], 0, None, 0))
+                Some(clarify(words.clause))
             }
             // The word was asked about already today: never silence, a short line that asks again.
             None if hush => {
                 *said = Some(short_line(&*self.language, seed, p.because, self.organic.repair));
-                Some(reply::Turn::of(vec![clarify(false)], 0, None, 0))
+                Some(clarify(false))
             }
             None if p.looking => Some(reply::Turn::of(vec![looking_plan()], 0, None, 0)),
             None => reply::respond_to(p.dialogue, p.me, &p.heard, ctx, g2, now, p.bias, tr)

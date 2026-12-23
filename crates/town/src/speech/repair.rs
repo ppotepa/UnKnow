@@ -436,7 +436,7 @@ pub(super) fn unanswered(a: &Analysis) -> Option<lingua::speech_plan::SpeechPlan
     let offer = best.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Want && c.agent == Arg::Addressee);
     // "Really?" is about the talk itself: with nothing said before it the question back stands
     let offer = offer || crate::answers::talk::asks(best.utt.act, best.utt.content.as_ref());
-    (story || !offer && matches!(best.utt.act, Act::AskIf | Act::AskWh(_))).then(|| Say::bare(Act::Assert).certainty(lingua::marks::Certainty::DontKnow).plan())
+    (story || !offer && matches!(best.utt.act, Act::AskIf | Act::AskWh(_))).then(|| crate::answers::nonanswer::not_known(None, lingua::marks::Register::Plain))
 }
 
 /// The message of a reading that marks a correction by its act, and none for any other reading.

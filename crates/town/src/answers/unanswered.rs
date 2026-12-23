@@ -19,7 +19,7 @@
 //! What is asked with a role nobody fills is the ladder's ("I don't know where the boar is.", `fallback`).
 use kernel::{GameTime, PersonId};
 use lingua::acts::Act;
-use lingua::marks::{Certainty, Register};
+use lingua::marks::Register;
 use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, NodeId, Role, Tense};
 use world::PlaceKind;
 use lingua::say::{Np, Say};
@@ -70,7 +70,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
     }
     let asked = matches!(m.act, MAct::AskWh | MAct::AskIf);
     if asked && m.nodes.iter().any(|n| matches!(n, Node::Nx { len, .. } if *len > 0)) {
-        return one(dont_know(a));
+        return one(super::nonanswer::word_unknown());
     }
     // A line taken back and said again ("Two, sorry, three.") is taken in.
     if m.act == MAct::Correct {
@@ -198,7 +198,7 @@ fn owners(a: &Ask, m: &Message, theme: &Node) -> Option<Answer> {
 
 /// "I don't know."
 fn dont_know(a: &Ask) -> SpeechPlan {
-    Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).said()
+    super::nonanswer::not_known(None, a.reg)
 }
 
 /// Whether a role names one of these concepts.

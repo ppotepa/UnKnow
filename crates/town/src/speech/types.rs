@@ -63,6 +63,8 @@ pub struct Spoken {
     pub because: u64,
     /// Complete meanings the addressed listener received, collected in lab mode.
     pub delivered_parts: Vec<(usize, lingua::mcl::Message)>,
+    /// What the reply rests on, for the journal.
+    pub basis: crate::basis::Basis,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

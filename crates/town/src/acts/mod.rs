@@ -237,8 +237,8 @@ pub fn reply(heard: &Message, st: &Stance, register: Register) -> Option<Line> {
             ),
             None => bare(Act::Greet, polite),
         },
-        // An explanation (a joined clause) that is not trusted is asked about as a whole: the composer has no question of a "because".
-        Row::Explain if !trusting => bare(Act::Clarify, register),
+        // An explanation (a joined clause) that is not trusted is not spoken of.
+        Row::Explain if !trusting => line(Act::Refuse, Say::new(EAct::Refuse, Concept::Say).agent(Np::Speaker), Register::Polite),
         Row::Report | Row::Recall | Row::Retell | Row::Explain => {
             if trusting { bare(Act::Thank, register) } else { turned(heard, Act::AskIf, register) }
         }

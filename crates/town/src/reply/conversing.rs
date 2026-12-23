@@ -329,11 +329,17 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
                     if let (Family::Known(_), Some((basis, _))) = (question, tr.said_on) {
                         turn.parts[turn.main].basis = basis;
                     }
+                    if answer.basis != crate::basis::Basis::Unset {
+                        turn.parts[turn.main].basis = answer.basis;
+                    } else if matches!(answer.words, Some(R::NoRecord | R::NoReason)) {
+                        turn.parts[turn.main].basis = crate::basis::Basis::Inferred("nothing-held");
+                    }
+                    turn.parts[turn.main].why = answer.why;
                     turn.parts[turn.main].response = answer.words.map(Into::into);
                     return turn;
                 }
                 None if matches!(question, Family::Known(_)) => R::WhichClaim,
-                None => return Turn::one(plan(Act::Assert, None, Certainty::DontKnow, reg), None, latency),
+                None => return Turn::one(answers::nonanswer::not_known(None, reg), None, latency),
             }
         }
         Dialogue::Notice(topic) => {
@@ -397,7 +403,7 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
             let keeper = workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
             return Turn::one(families::choose(AnswerFamily::Exchange, &tr.modes, tr.family_trace, ||
                 Some(answers::buying::answer(me, g, now, direct(reg), willing >= 25 || keeper)))
-                .unwrap_or_else(|| plan(Act::Assert, None, Certainty::DontKnow, reg)), None, latency);
+                .unwrap_or_else(|| answers::nonanswer::not_known(None, reg)), None, latency);
         }
         Dialogue::Invite { .. } if willing < 25 => R::Later,
         Dialogue::Invite { barter: false } => return Turn::one(wares(me, asker, None, g, reg, tr), None, latency),
@@ -422,9 +428,24 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         Dialogue::Lapsed => return Turn::one(lapsed_plan(reg), None, latency),
         // "Name." to "What is your name?": "It is not a name." and the question again, as the main part so that it is kept open.
         Dialogue::NotAName => return super::naming::not_a_name(reg, latency),
-        Dialogue::Unclear | Dialogue::Truth => return Turn::one(Say::bare(Act::Clarify).plan(), None, latency),
+        Dialogue::Unclear | Dialogue::Truth => return Turn::one(answers::nonanswer::not_followed(None, reg), None, latency),
     };
-    let mut turn = Turn::one(response.plan(reg), None, latency);
-    turn.parts[turn.main].response = Some(response.into());
+    // Why nothing is told, for the journal; a grudge declines with the plain refusal.
+    let basis = match &response {
+        R::Decline => Some(if grudge { "grudge" } else { "telling" }),
+        R::CheckWord(_) => Some("word"),
+        R::NoRecord | R::NoReason => Some("nothing-held"),
+        _ => None,
+    };
+    let mut turn = if grudge && matches!(response, R::Decline) {
+        Turn::one(answers::nonanswer::not_told(reg), None, latency)
+    } else {
+        let mut turn = Turn::one(response.plan(reg), None, latency);
+        turn.parts[turn.main].response = Some(response.into());
+        turn
+    };
+    if let Some(basis) = basis {
+        turn.parts[turn.main].basis = crate::basis::Basis::Inferred(basis);
+    }
     turn
 }

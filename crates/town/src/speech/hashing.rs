@@ -50,6 +50,8 @@ impl Chat {
                     h.bytes(e.words.as_bytes());
                     if let Some((fp, line)) = &e.pair { h.u8(0x66).u64(*fp).bytes(line.as_bytes()); }
                 }
+                if let Some((by, fp)) = c.last_told { h.u8(0x74).u32(by.0).u64(fp); }
+                if let Some((by, fp)) = c.last_heard { h.u8(0x75).u32(by.0).u64(fp); }
             }
             if let Some((pred, message)) = &c.follow_topic {
                 h.u8(0x63).u16(*pred as u16).bytes(&message.to_bytes());

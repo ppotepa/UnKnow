@@ -131,7 +131,7 @@ pub fn dont_know(a: &Lad) -> SpeechPlan {
         Some(m) if m.talkative() && a.reg == Register::Plain => Register::Warm,
         _ => a.reg,
     };
-    Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(reg).said()
+    super::nonanswer::not_known(None, reg)
 }
 
 /// A yes-or-no question about an event nothing else answered ("Did I give a loaf?", "Am I buying bread?"): the honest
@@ -169,9 +169,9 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
         // "Really?" with nothing said before it: what is meant is asked
         // a "when" with nothing else stays bare: no one asks "the day" of nothing
         return match act {
-            Act::AskIf => Say::bare(Act::Clarify).register(a.reg).said(),
+            Act::AskIf => super::nonanswer::not_followed(None, a.reg),
             Act::AskWh(Wh::When) => dont_know(a),
-            _ => unknown_slot(a, act),
+            _ => unknown_slot(a, act, None),
         };
     };
     let (name, kind) = topic(c);
@@ -242,15 +242,18 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
     // (4) the question itself, under "I don't know"
     // Who a person is, asked by their name: the name is not what is unknown, so no slot is named.
     let named = act == Act::AskWh(Wh::Who) && [&c.agent, &c.thing, &c.patient].into_iter().any(|x| matches!(x, Arg::Name(_)));
-    not_known(a, act, c).unwrap_or_else(|| if named { dont_know(a) } else { unknown_slot(a, act) })
+    not_known(a, act, c).unwrap_or_else(|| if named { dont_know(a) } else { unknown_slot(a, act, Some(c)) })
 }
 
 /// "I don't know the place.": a question whose asked slot nobody fills, and that cannot be said back whole, is
 /// answered by naming the slot. The bare "I don't know." stands for a question of no slot the language has a word for
 /// (why, how many, what, how).
-pub(crate) fn unknown_slot(a: &Lad, act: Act) -> SpeechPlan {
+pub(crate) fn unknown_slot(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
     let bare = dont_know(a);
     let slot = match act {
+        // "Who owes you money?" asks no name, and "How long ...?" no price.
+        Act::AskWh(Wh::Who) if c.is_some_and(|c| c.agent == Arg::Asked && !matches!(c.pred, Concept::Be | Concept::Name)) => return bare,
+        Act::AskWh(Wh::HowMuch) if !c.is_some_and(|c| c.pred == Concept::Cost) => return bare,
         Act::AskWh(Wh::Who) => Concept::Name,
         Act::AskWh(Wh::Where) => Concept::Place,
         Act::AskWh(Wh::When) => Concept::Day,

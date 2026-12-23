@@ -172,7 +172,7 @@ pub(in crate::reply) fn food_step(me: PersonId, asker: PersonId, ctx: &mut Conte
 }
 
 pub(in crate::reply) fn whose(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32) -> Option<(SpeechPlan, Option<Deed>, u32)> {
-    let unsure = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
+    let unsure = |reg| answers::nonanswer::not_known(None, reg);
     let Arg::Thing { concept, .. } = c.agent else { return Some((unsure(reg), None, 3 + slow)) };
     let found = kind_of(concept).and_then(|k| seen_of(me, k, g).first().copied());
     let (Some(id), Some(l)) = (found, g.living) else { return Some((unsure(reg), None, 3 + slow)) };
@@ -238,7 +238,7 @@ pub(in crate::reply) fn status(me: PersonId, c: &Content, g: &Ground, reg: Regis
 
 pub(in crate::reply) fn road(me: PersonId, c: &Content, g: &Ground, reg: Register, slow: u32, player: bool) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     let late = 6 + slow;
-    let Some(l) = g.living else { return Some((plan(Act::Assert, None, Certainty::DontKnow, reg), None, late)) };
+    let Some(l) = g.living else { return Some((answers::nonanswer::not_known(None, reg), None, late)) };
     let world = g.sim.world();
     let p = world.people.get(me.index())?;
     let entry = |id: kernel::PlaceId| world.places.get(id.index()).map(|x| x.entry);

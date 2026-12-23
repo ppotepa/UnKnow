@@ -72,6 +72,9 @@ pub(super) struct Conv {
     /// One question actually heard by the player, never restored from an earlier episode.
     pub(super) clarification: Option<Clarification>,
     pub(super) exchange: Option<Exchange>,
+    /// The last statement and the last line a resident heard here: who heard it and the record.
+    pub(super) last_told: Option<(PersonId, u64)>,
+    pub(super) last_heard: Option<(PersonId, u64)>,
     /// When the talk began (hashed only with `organic.memory` on): what "before this talk" means to a memory.
     pub(super) started: GameTime,
     /// The meaning guessed for a line of a new form, asked about and waiting for "yes" or "no" (`learning`; in no hash).
@@ -475,6 +478,8 @@ mod tests {
             asked: None,
             clarification: None,
             exchange: None,
+            last_told: None,
+            last_heard: None,
             started: GameTime(at),
             guess: None,
             opens: Vec::new(),

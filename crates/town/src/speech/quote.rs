@@ -19,7 +19,7 @@ impl Chat {
             return false;
         }
         if ambiguous_action {
-            *turn = reply::Turn::of(vec![Say::bare(Act::Clarify).plan()], 0, None, turn.latency);
+            *turn = reply::Turn::of(vec![crate::answers::nonanswer::not_followed(None, lingua::marks::Register::Plain)], 0, None, turn.latency);
         }
         ambiguous_action
     }

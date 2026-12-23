@@ -2,7 +2,7 @@
 //!
 //! What the record does not name is not said: a beast or an unnamed person is "somebody", a side only when recorded,
 //! no winner and no cause. A person the asker does not know by name (and the resident has not met) is "somebody" too.
-//! A clash the account keeps back (`Clash::kept_back`) is refused as `telling.rs` refuses: a bare "I can't say.".
+//! A clash the account keeps back (`Clash::kept_back`) is not told.
 //! The messages are those of rows 46 onward of the contract; the matchers read the event (`Quarrel` or `Attack`) and
 //! who fills agent and patient, so one construction serves all the rows.
 
@@ -48,7 +48,7 @@ pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
         _ => false,
     };
     if (left.is_none() && !open(Role::Agent)) || (right.is_none() && !open(Role::Patient)) {
-        return Reply::of(Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg));
+        return None;
     }
     let fits = |side: &[PersonId], who: Option<PersonId>| who.is_none_or(|p| side.contains(&p));
     let found = conflict::all(&o, memory).into_iter().find(|c| {
@@ -68,9 +68,11 @@ fn certainty(how: How) -> Certainty {
 /// The first of the clashes of the kind asked, said as the record has it; none held is a thought, never a flat "no".
 fn tell(a: &Ask, clash: Option<&Clash>, kind: ClashKind) -> Option<Reply> {
     let concept = match kind { ClashKind::Quarrel => C::Quarrel, ClashKind::Fight => C::Fight, ClashKind::Attack => C::Attack };
-    let Some(c) = clash.filter(|c| c.kept_back.is_none()) else {
-        return Reply::of(Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg));
-    };
+    let c = clash?;
+    if c.kept_back.is_some() {
+        let plan = super::nonanswer::not_told(a.reg);
+        return Some(Reply { plan, source: Some(c.source), words: None, basis: crate::basis::Basis::Inferred("telling"), why: None });
+    }
     let first = |v: &[PersonId]| v.first().map(|&p| disclosed_person(a, p)).unwrap_or(Np::Unknown);
     let mut say = Say::new(Act::Assert, concept).agent(first(&c.sides.0)).patient(first(&c.sides.1))
         .verb_group(Some(Tense::Past), None, Modality::None).certainty(certainty(c.how)).register(a.reg);
@@ -80,7 +82,7 @@ fn tell(a: &Ask, clash: Option<&Clash>, kind: ClashKind) -> Option<Reply> {
     if let Some(t) = when::day_word(c.at.day(), a.now) {
         say = say.time(t);
     }
-    Some(Reply { plan: super::Said::said(say), source: Some(c.source), words: None })
+    Some(Reply { plan: super::Said::said(say), source: Some(c.source), words: None, basis: crate::basis::Basis::Unset, why: None })
 }
 
 /// "What did you quarrel about?" (`Form::DisputeMatter`): `whom` is the one who quarrelled, or none for those of the

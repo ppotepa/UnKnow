@@ -62,10 +62,10 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
                 turn.parts[0].response = answer.words.map(Into::into);
                 turn
             }
-            None => Turn::one(plan(Act::Assert, None, Certainty::DontKnow, reg), None, latency),
+            None => Turn::one(answers::nonanswer::not_known(None, reg), None, latency),
         })
     } else if family.is_some() && (!heard.unknown.is_empty() || !heard.class_only.is_empty() || heard.unsupported.is_some()) {
-        Some(Turn::one(Say::bare(Act::Clarify).plan(), None, 2 + slowness(me, g)))
+        Some(Turn::one(answers::nonanswer::word_unknown(), None, 2 + slowness(me, g)).with_basis(crate::basis::Basis::Inferred("word")))
     } else if family.is_some_and(|family| tr.modes.get(family) != Mode::Selected) {
         let asker = ctx.owner.filter(|&a| a != me)?;
         conversation(dialogue, me, asker, ctx, g, now, bias, &wrapped);

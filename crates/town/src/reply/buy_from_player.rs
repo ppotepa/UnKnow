@@ -8,7 +8,7 @@ use super::*;
 /// price (`ask_for`), and the sale happens only when the asker accepts it.
 #[allow(clippy::too_many_arguments)]
 pub(in crate::reply) fn bring(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
-    let Arg::Thing { concept, .. } = c.thing else { return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow)) };
+    let Arg::Thing { concept, .. } = c.thing else { return Some((answers::nonanswer::not_followed(None, reg), None, 2 + slow)) };
     let Some(kind) = kind_for(concept, me, g, tr.organic) else { return Some((no_have(concept, reg), None, 3 + slow)) };
     let l = g.living?;
     let mine = own_things(g, me, kind);
@@ -161,7 +161,7 @@ pub(in crate::reply) fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ct
         let held = answers::news::tell(&ask, answers::news::Want::News);
         let about = held.utt.content.as_ref().is_some_and(|k| k.place == c.place);
         resting_on(tr, if about { crate::basis::Basis::Inferred("news") } else { crate::basis::Basis::Formula });
-        let mut said = if about { held } else { plan(Act::Assert, None, Certainty::DontKnow, reg) };
+        let mut said = if about { held } else { answers::nonanswer::not_known(None, reg) };
         said.register = direct(reg);
         return Some((said, None, latency + 1));
     }
