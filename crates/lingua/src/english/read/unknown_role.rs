@@ -73,7 +73,7 @@ mod tests {
     fn i_am_42_years_old_reaches_the_age_reader() {
         // before: the older reader's `Be place:unknown` stood and the age was never kept
         let cx = LanguageContext::everything();
-        assert_eq!(super::super::reader_of("I am 42 years old.", &cx), "about");
+        assert_eq!(super::super::reader_of("I am 42 years old.", &cx), "fallback:about");
     }
 
     #[test]

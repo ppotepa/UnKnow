@@ -23,6 +23,11 @@ pub(super) fn says_as_much(new: &Analysis, old: &Analysis) -> bool {
     if a.utt.act != b.utt.act || new.readings.len() != 1 || new.seq.messages.len() < old.seq.messages.len() {
         return false;
     }
+    // a time the older reading names ("this morning") is named by the new one too
+    let timed = |r: &super::Reading| r.utt.content.as_ref().is_some_and(|c| c.time != super::Time::None);
+    if timed(b) && !timed(a) {
+        return false;
+    }
     let (a, b) = (super::adapt::reading_to_mcl(a).0, super::adapt::reading_to_mcl(b).0);
     covers(&a, &b)
 }

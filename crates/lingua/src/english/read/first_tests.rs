@@ -4,7 +4,7 @@ use super::{graph_fallbacks, graph_first, reset_graph_fallbacks, set_graph_first
 use crate::english::read::reader_of;
 use crate::english::{graph, peel, LanguageContext};
 
-/// Switches the graph first on for a test and back off at its end, also when it fails.
+/// Switches the graph first on for a test and back to the default (on) at its end, also when it fails.
 struct First;
 impl First {
     fn on() -> First {
@@ -15,15 +15,15 @@ impl First {
 }
 impl Drop for First {
     fn drop(&mut self) {
-        set_graph_first(false);
+        set_graph_first(true);
         peel::set_peel(false);
         reset_graph_fallbacks();
     }
 }
 
 #[test]
-fn the_graph_is_not_first_by_default() {
-    assert!(!graph_first());
+fn the_graph_is_first_by_default() {
+    assert!(graph_first());
 }
 
 #[test]
@@ -57,9 +57,11 @@ fn a_line_only_an_older_reader_reads_is_a_counted_fallback_named_in_the_trace() 
 fn with_the_switch_off_the_older_order_is_kept_and_nothing_is_counted() {
     let cx = LanguageContext::everything();
     reset_graph_fallbacks();
+    set_graph_first(false);
     let _ = reader_of("Where is the inn?", &cx);
     assert!(!graph_first());
     assert!(graph_fallbacks().is_empty());
+    set_graph_first(true);
 }
 
 #[test]

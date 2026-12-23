@@ -39,12 +39,12 @@ const AS_BEFORE: &[(&str, &str)] = &[
     ("I am tired, right?", "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Tired"),
     ("I am still hungry.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Hungry"),
     ("I am just a farmer.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Farmer"),
-    ("I live here now.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 t:now | n1 En speaker | n2 En unknown"),
+    ("I live here now.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En speaker | n2 En unknown"),
     ("Maybe I am tired.", "mcl1 Assert sp:speaker ad:addressee c:Guess s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Tired"),
     ("Anyway, I am hungry.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Hungry"),
     ("I guess I am tired.", "mcl1 Assert sp:speaker ad:addressee c:Guess s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Tired"),
     ("Of course I am tired.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Tired"),
-    ("Where is the nearest inn?", "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Inn given | n2 En asked | n3 En D Nearest"),
+    ("Where is the nearest inn?", "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Inn q:Nearest given | n2 En asked"),
 ];
 
 #[test]

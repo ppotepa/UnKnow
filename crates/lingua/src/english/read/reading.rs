@@ -213,8 +213,16 @@ fn over_recall(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'static s
     let core = if super::peel::peel_enabled() { super::peel::peel(text, &names_in_reach(cx)).map(|p| p.core) } else { None };
     let mut old = super::recall::analysis_in(text, cx.here).or_else(|| super::recall::analysis_in(core.as_deref()?, cx.here))?;
     old.seq = super::sequence::read(text, &old, cx);
-    let (new, name) = shape(text, cx).map(|a| (a, "shape")).or_else(|| super::first::constructions(text, cx))?;
-    (clean(&new) && super::yields::says_as_much(&new, &old)).then_some((new, name))
+    let says = |read: &(Analysis, &'static str)| clean(&read.0) && super::yields::says_as_much(&read.0, &old);
+    let as_typed = shape(text, cx).map(|a| (a, "shape")).or_else(|| super::first::constructions(text, cx)).filter(says);
+    // "What did I just ask you?": the words of a moment ago say nothing to the reader of recall questions
+    let (new, name) = as_typed.or_else(|| {
+        let bare = [" just now", " a moment ago", " a minute ago", " just"].iter().fold(text.to_string(), |t, w| t.replacen(w, "", 1));
+        let mut read = (bare != text).then(|| shape(&bare, cx).map(|a| (a, "shape")).or_else(|| super::first::constructions(&bare, cx))).flatten()?;
+        stand_for(text, &mut read.0);
+        Some(read).filter(says)
+    })?;
+    Some((new, name))
 }
 
 /// Whether the first reading is a whole message: nothing of it is lost on the way, and the message is valid. A pronoun whose
