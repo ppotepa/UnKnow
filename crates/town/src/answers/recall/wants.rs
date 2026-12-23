@@ -31,7 +31,10 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
         && matches!(role_node(m, Role::Agent), Some(Node::En(Ent::Speaker)))
         && matches!(role_node(m, Role::Recipient), Some(Node::En(Ent::Unknown)))
         && is_asked(role_node(m, Role::Topic));
-    let past = asked_before || matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _)));
+    // "Have you seen Bran?" asks of the past in the perfect: a done deed is one too.
+    let past = asked_before
+        || matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _)))
+        || matches!(attrs.aspect, Some(lingua::mcl::Aspect::Done | lingua::mcl::Aspect::DoneOngoing));
     match event {
         // "How often do I come here?", "Do I come here often?": the days the asker was seen at this place.
         "Come" if !assert => {
@@ -48,7 +51,9 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
         }
         // "Do I owe you anything?"
         "Owe" if m.act == MAct::AskIf => {
-            let ok = p(Role::Agent)? == who.asker && p(Role::Patient)? == who.me;
+            // the one owed is the patient to the recall reader and the recipient to the clause
+            let owed = if role_node(m, Role::Patient).is_some() { Role::Patient } else { Role::Recipient };
+            let ok = p(Role::Agent)? == who.asker && p(owed)? == who.me;
             return ok.then(|| plain(Shape::Owe, "Owe", Wants::Whether));
         }
         _ => {}

@@ -48,6 +48,11 @@ pub(super) fn reported(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'
             subject = &subject[..subject.len() - 1];
         }
     }
+    // "Please tell me what time it is.": the bare verb with nobody to say it is asked of the hearer, not reported
+    let bare = is("BareSaying", &low[at]);
+    if bare && !denied && !matches!(subject, [w] if is("Sayer", &w.to_lowercase())) {
+        return None;
+    }
     let mut rest = at + 1;
     if low.get(rest).is_some_and(|w| is("Listener", w)) {
         rest += 1;
@@ -66,10 +71,14 @@ pub(super) fn reported(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'
         content = denial;
         r.certainty = Certainty::Sure;
     } else {
-        // what people say, and what one heard, has no one to hold it
-        let nobody = is("Hearsay", &low[at]) || matches!(subject, [w] if is("Anyone", &w.to_lowercase()));
+        // what one heard has no one to hold it, and what the speaker thinks is the speaker's own word, only less sure
+        let nobody = is("Hearsay", &low[at]) || is("Guessing", &low[at]) && holder == Arg::Speaker;
         content.source = if nobody { Arg::None } else { holder };
         r.certainty = if is("Guessing", &low[at]) { Certainty::Guess } else { Certainty::Heard };
+        // a promise or a request told by the way binds nobody here: it is news of what was said
+        if matches!(r.utt.act, Act::Promise | Act::Request | Act::Offer | Act::Propose) {
+            r.utt.act = Act::Assert;
+        }
     }
     r.utt.content = Some(content);
     Some(whole(text, r, cx))

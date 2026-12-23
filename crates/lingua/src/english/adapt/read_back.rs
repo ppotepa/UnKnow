@@ -324,7 +324,7 @@ impl<'a> Rd<'a> {
                     Some(Node::Nu { n, coins: true }) => c.coins = Some(*n),
                     Some(Node::Nu { n, coins: false }) => c.qty = Some(*n),
                     Some(Node::En(Ent::Asked)) => {
-                        let how_much = c.pred == EConcept::Cost || roles.iter().any(|(r, n)| *r == Role::Time && matches!(self.node(*n), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Duration"));
+                        let how_much = matches!(c.pred, EConcept::Cost | EConcept::Pay) || roles.iter().any(|(r, n)| *r == Role::Time && matches!(self.node(*n), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Duration"));
                         self.asked = Some(if how_much { Wh::HowMuch } else { Wh::HowMany })
                     }
                     _ => self.lose("role"),

@@ -157,8 +157,9 @@ impl Chat {
         self.organic = o;
         // The graph of the world's concepts is the reader's last resort only with the switch on (`worldgraph`); the reader keeps
         // the switch for the thread it is set on, which is the one the town speaks on.
-        self.language.apply(&Switches { worldgraph: Some(o.worldgraph), peel: Some(o.peel), ..Default::default() });
-        // so are the words of talk (`peel`), taken off before the line is read (set in the same call)
+        self.language.apply(&Switches { worldgraph: Some(o.worldgraph), peel: Some(o.peel), constructions: Some(o.peel), ..Default::default() });
+        // so are the words of talk (`peel`), taken off before the line is read (set in the same call); with them on the
+        // constructions read a line first, and the older readers only what no construction reads
     }
 
     /// The switches of organic talk now set.
