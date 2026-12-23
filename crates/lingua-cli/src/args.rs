@@ -12,6 +12,7 @@ use crate::examples;
 use crate::expect;
 use crate::filters;
 use crate::parse;
+use crate::readers;
 use crate::words;
 use crate::words_add;
 
@@ -34,6 +35,7 @@ pub const USAGE: &str = concat!(
     "       LANG en parse \"SENTENCE\" [--json]   (the package as the tool was built: rebuild after editing the package)\n",
     "       LANG en expect \"PREFIX\" [--json]    (the slots the English grammar opens after it, as the tool was built)\n",
     "       LANG en generate \"MCL\" [--json]     (the English wording of a message, read back: round-trip same|differs)\n",
+    "       LANG en readers FILE (who reads each line of a file, and why no construction does)\n",
     "       LANG en explain \"SENTENCE\" [--json] (the first reading of a line, its gaps, the construction the chart took)\n",
     "       LANG en graph \"SENTENCE\" [--json]   (the MCL graph of a line, one node a line)\n",
     "       LANG test [--construction NAME] [--file REL] [--failing] [--swap] (the package from disk)\n",
@@ -61,6 +63,8 @@ pub enum Command {
     Expect(expect::Request),
     /// `en generate MCL`: the English wording of a message, read back.
     Generate(en_text::Request),
+    /// `en readers FILE`: which reader reads each line of a file, now and with the constructions first.
+    Readers(std::path::PathBuf),
     /// `en explain SENTENCE`: the first reading of a line, its gaps and the construction the chart took.
     Explain(en_text::Request),
     /// `en graph SENTENCE`: the MCL graph of a line, one node a line.
@@ -118,6 +122,7 @@ pub fn parse(argv: &[String]) -> Result<Args, String> {
         "expect" => Command::Expect(expect::parse(options)?),
         "generate" => Command::Generate(en_text::parse("generate", options)?),
         "explain" => Command::Explain(en_text::parse("explain", options)?),
+        "readers" => Command::Readers(readers::parse(options)?),
         "graph" => Command::Graph(en_text::parse("graph", options)?),
         "catalogue" => Command::Catalogue(catalogue::parse(options)?),
         "audit" => Command::Audit(audit::parse(options)?),

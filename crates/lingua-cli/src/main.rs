@@ -13,6 +13,7 @@ mod coverage;
 mod en_text;
 mod examples;
 mod explain;
+mod readers;
 mod expect;
 mod filters;
 mod generate;
@@ -68,6 +69,7 @@ fn run(parsed: args::Args) -> i32 {
         args::Command::Expect(request) => expect::run(&request),
         args::Command::Generate(request) => generate::run(&request),
         args::Command::Explain(request) => explain::run(&request),
+        args::Command::Readers(file) => readers::run(&file),
         args::Command::Graph(request) => graph_line::run(&request),
         args::Command::Catalogue(request) => {
             package::run_on(&dir, request.json(), |package| catalogue::answer(package, &request))
