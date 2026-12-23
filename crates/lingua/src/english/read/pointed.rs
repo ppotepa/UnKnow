@@ -209,9 +209,7 @@ fn point_back(c: &mut Content, (k, doer): (u8, bool), receives: bool) {
 pub(super) fn why(body: &str, cx: &LanguageContext) -> Option<Analysis> {
     let last = cx.last.as_ref().filter(|u| matches!(u.act, Act::Assert | Act::Promise | Act::Request | Act::Refuse))?;
     let content = last.content.clone().filter(|_| body.eq_ignore_ascii_case("why"))?;
-    let utt = Utterance { act: Act::AskWh(Wh::Why), content: Some(content), cue: None };
-    let reading = super::Reading { utt, confidence: 80, certainty: super::Certainty::Sure };
-    Some(Analysis { readings: vec![reading], ..Default::default() })
+    Some(super::super::moves::why_said(content))
 }
 
 /// What "it" stands for in this clause. Where a place is asked about ("Is it far?") the records of the talk say which, and with

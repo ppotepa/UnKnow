@@ -38,11 +38,10 @@ fn form(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
             name: label("patient")?,
             when: if has("today") { super::super::Time::Today } else if has("yesterday") { super::super::Time::Yesterday } else { super::super::Time::Earlier },
         },
-        "named-hours" | "named-opens" | "named-owner" | "named-manager" => Form::NamedWork {
+        "named-hours" | "named-opens" | "named-owner" => Form::NamedWork {
             label: label("label")?,
             query: match spec {
                 "named-owner" => Work::Owner(Concept::Place),
-                "named-manager" => Work::Manager(Concept::Place),
                 _ => Work::Hours { place: Some(Concept::Place),
                     when: if spec == "named-opens" { Hours::Opening } else if has("night") { Hours::Night } else { Hours::Now } },
             },
@@ -170,7 +169,8 @@ fn form(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
         "story-where" => Form::Story(Story::Where),
         "story-again" => Form::Story(Story::Again),
         "story-stop" => Form::Story(Story::Stop),
-        "story-about" => Form::Story(Story::About(noun("item")?.0)),
+        // "Tell me about the inn." asks what the place is (`about-the-place`)
+        "story-about" => Form::Story(Story::About(noun("item").map(|n| n.0).filter(|c| !super::super::reference::is_place_concept(*c))?)),
         "where" => Form::Where,
         "referral" => {
             let (c, Class::Trade) = noun("trade")? else { return None };

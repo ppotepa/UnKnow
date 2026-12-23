@@ -14,7 +14,6 @@ pub(super) mod shape;
 use self::shape::shape;
 pub(super) use self::social::is_weekday;
 use self::social::see_you;
-#[cfg(test)]
 pub(super) use self::social::wellbeing;
 #[cfg(test)]
 pub(super) use self::social::going;

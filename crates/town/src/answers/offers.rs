@@ -220,9 +220,14 @@ pub(crate) fn work_ask(m: &Message) -> Option<WorkAsk> {
     let asked = |r: Role| matches!(select::role(m, NodeId(0), r), Some(Node::En(Ent::Asked)));
     let job = |r: Role| matches!(select::role(m, NodeId(0), r), Some(Node::En(Ent::Desc { concept, .. }))
         if matches!(lingua::concepts::from_mcl(*concept), Some(Concept::Job | Concept::Work)));
+    // "it" of the offer told: nothing else it could be, or the help that was asked for
+    let open = matches!(select::role(m, NodeId(0), Role::Theme), Some(Node::En(Ent::Unknown)))
+        || matches!(select::role(m, NodeId(0), Role::Theme), Some(Node::En(Ent::Desc { concept, .. })) if lingua::concepts::from_mcl(*concept) == Some(Concept::Help));
     match lingua::concepts::from_mcl(*concept) {
         Some(Concept::Pay) => Some(WorkAsk::Pay),
         Some(Concept::Start) if asked(Role::Place) => Some(WorkAsk::Where),
+        // "Where is it?", "Where is the job?" after the offer
+        Some(Concept::Be) if asked(Role::Place) && (job(Role::Theme) || open) => Some(WorkAsk::Where),
         Some(Concept::Start) if asked(Role::Time) => Some(WorkAsk::When),
         Some(Concept::Do | Concept::Bring) if asked(Role::Theme) => Some(WorkAsk::What),
         Some(Concept::WorkV) if [Role::Beneficiary, Role::Recipient, Role::Goal, Role::Source].into_iter().any(asked) => Some(WorkAsk::Whom),

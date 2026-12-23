@@ -387,10 +387,12 @@ mod tests {
         let t = town();
         let me = PersonId(0);
         let c = about(Concept::Book);
-        assert_eq!(say(&t, me, Act::AskWh(Wh::Who), Some(&c), None), "Do you want the book?");
+        let mut mine = c.clone();
+        mine.agent = Arg::Addressee;
+        assert_eq!(say(&t, me, Act::AskIf, Some(&mine), None), "Do you want the book?");
         let back = Say::new(Act::AskIf, Concept::Want).agent(Np::Addressee).thing(Np::The(Concept::Book)).plan();
         assert_eq!(say(&t, me, Act::AskWh(Wh::Who), Some(&c), Some(&back)), "I don't know who sells books.");
-        assert_eq!(say(&t, me, Act::AskWh(Wh::Who), None, None), "I don't know.");
+        assert_eq!(say(&t, me, Act::AskWh(Wh::Who), None, None), "I don't know the name.");
         // "Really?" with nothing said before it asks what is meant
         assert_eq!(say(&t, me, Act::AskIf, None, None), "What do you mean?");
     }

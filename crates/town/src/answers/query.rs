@@ -393,7 +393,9 @@ pub(crate) fn ask(q: &Query, question: &Message) -> Vec<Found> {
     for f in super::offers::facts(q) { if matches(q, question, &f.message) { push(&mut found, 3, f); } }
     if found.is_empty() && q.tr.basis {
         complete::no(q, question, &mut found);
-        if found.is_empty() {
+        // "When should I come?" asks for advice: what is held of a coming or a leaving is no answer to it
+        let advice = matches!(question.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.modality == lingua::mcl::Modality::Should);
+        if found.is_empty() && !advice {
             complete::neighbour(q, question, &mut found);
         }
     }

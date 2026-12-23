@@ -1,32 +1,23 @@
-//! Paraphrase classes (the gap audit, packets 1 and 5): the data in `languages/en/paraphrase/intents-*.ron` says which
-//! wordings of a line mean one thing, and what line the reader already reads for it.
+//! Casual spellings and lead-ins (`languages/en/paraphrase/intents-*.ron`), and the patterns a person's own learnt rules are
+//! written in. A wording is a construction of the grammar, never a row here.
 //!
-//! The file is read once into plain vectors in file order (no hash map, no floats, no clock), and a
-//! line is matched left to right with the first way that fits, so the result is the same on every
-//! run. The words of courtesy that come off a line first ("could you tell me", "please") are the soft section of
-//! `languages/en/discourse/peel.ron` (peel.rs). Four kinds of section:
+//! The file is read once into plain vectors in file order (no hash map, no floats, no clock), and a line is matched left to
+//! right with the first way that fits, so the result is the same on every run. The words of courtesy that come off a line first
+//! ("could you tell me", "please") are the soft section of `languages/en/discourse/peel.ron` (peel.rs). Three kinds of section:
 //!
 //! ```text
 //! [casual]            exact spellings -> words:  whats = what is
 //! [lead]              what repeats an earlier line:  as i said
 //! [words]             @job = job | work | trade        a class of words, used in patterns; the world's files add
 //!                     to some of them (classes.rs)
-//! [intent name]       canonical: What do you do?       the line the reader reads
-//!                     what (is|are) your @job          a pattern of the whole line
-//!                     how do you {x} a living > ...    a pattern with its own canonical line
 //! ```
 //!
-//! A pattern is words, `(a|b|c)` a choice (words of one choice may be several), `[x y]` optional
-//! words, `@class` a class of `[words]`, and `{name}` a slot of one to three words that the
-//! canonical line repeats (`{n}` is one number). The whole line must match. Where several patterns
-//! match, the one with most words of its own wins, then the earlier in the file. A class is used
-//! only where the line as typed has no clean reading, unless it is marked `always` (`[intent job always]`):
-//! those replace a reading the line has, because that reading is a wrong one or one that nothing answers.
+//! A pattern is words, `(a|b|c)` a choice (words of one choice may be several), `[x y]` optional words, `@class` a class of
+//! `[words]`, and `{name}` a slot of one to three words that the learnt line repeats (`{n}` is one number).
 
 use std::sync::OnceLock;
 
 mod canon;
-pub use self::canon::canonical;
 pub use self::canon::respelled;
 
 /// The texts the build writes for the package (`intents.txt`, `intents-2.txt`, `intents-3.txt`), each within the line limit. The text is the
@@ -60,28 +51,6 @@ enum Part {
 }
 
 #[derive(Clone, Debug)]
-struct Pattern {
-    parts: Vec<Part>,
-    /// The canonical line of this row, or none for the intent's own.
-    canonical: Option<String>,
-    /// Words of its own, for the tie between two patterns.
-    weight: usize,
-    /// A row marked `!` is read as its class even where its class is soft: the line as typed has a reading of its own that is
-    /// not the one the row names ("Have you got bread?" is the perfect of "get").
-    always: bool,
-}
-
-#[derive(Clone, Debug)]
-struct Intent {
-    name: String,
-    soft: bool,
-    reads: String,
-    examples: Vec<String>,
-    canonical: String,
-    patterns: Vec<Pattern>,
-}
-
-#[derive(Clone, Debug)]
 struct Soft {
     parts: Vec<Part>,
     before_wh: bool,
@@ -93,18 +62,6 @@ struct Data {
     any: Vec<Soft>,
     end: Vec<Soft>,
     lead: Vec<Soft>,
-    intents: Vec<Intent>,
-}
-
-/// What a class gave for a line.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Matched {
-    /// The class.
-    pub name: String,
-    /// The line the reader reads in its place.
-    pub line: String,
-    /// Whether the class is used only when the line as typed has no clean reading.
-    pub soft: bool,
 }
 
 const WH: &[&str] = &word_list!(INTENTS_WH);
@@ -123,7 +80,6 @@ pub fn has_word(word: &str) -> bool {
     });
     d.casual.iter().any(|(_, v)| v.iter().any(|w| w == word))
         || [&d.start, &d.any, &d.end, &d.lead].iter().any(|rows| rows.iter().any(|r| in_parts(&r.parts)))
-        || d.intents.iter().any(|i| i.patterns.iter().any(|p| in_parts(&p.parts)))
 }
 
 /// The file, with its classes of words as they are written or, with the graph of the world on, filled from it (classes.rs).
@@ -235,7 +191,7 @@ fn pattern(src: &str, classes: &[(String, Vec<Vec<String>>)], casual: &[(String,
 
 /// `more` gives the words of a class beside those its row writes.
 fn parse(src: &str, more: fn(&str) -> Vec<Vec<String>>) -> Data {
-    let mut d = Data { casual: Vec::new(), start: Vec::new(), any: Vec::new(), end: Vec::new(), lead: Vec::new(), intents: Vec::new() };
+    let mut d = Data { casual: Vec::new(), start: Vec::new(), any: Vec::new(), end: Vec::new(), lead: Vec::new() };
     let mut classes: Vec<(String, Vec<Vec<String>>)> = Vec::new();
     let mut section = String::new();
     for raw in src.lines() {
@@ -243,14 +199,8 @@ fn parse(src: &str, more: fn(&str) -> Vec<Vec<String>>) -> Data {
         if line.is_empty() {
             continue;
         }
-        if let Some(h) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')).filter(|h| matches!(*h, "casual" | "words" | "lead") || h.starts_with("intent ")) {
+        if let Some(h) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')).filter(|h| matches!(*h, "casual" | "words" | "lead")) {
             section = h.trim().to_string();
-            if let Some(rest) = section.strip_prefix("intent ") {
-                let mut it = rest.split_whitespace();
-                let name = it.next().unwrap_or("").to_string();
-                let soft = !it.any(|w| w == "always");
-                d.intents.push(Intent { name, soft, reads: String::new(), examples: Vec::new(), canonical: String::new(), patterns: Vec::new() });
-            }
             continue;
         }
         match section.as_str() {
@@ -269,27 +219,6 @@ fn parse(src: &str, more: fn(&str) -> Vec<Vec<String>>) -> Data {
                 let (parts, _) = pattern(line, &classes, &d.casual);
                 d.lead.push(Soft { parts, before_wh: false });
             }
-            s if s.starts_with("intent ") => {
-                let it = d.intents.last_mut().expect("intent");
-                if let Some(c) = line.strip_prefix("canonical:") {
-                    it.canonical = c.trim().to_string();
-                } else if let Some(c) = line.strip_prefix("reads:") {
-                    it.reads = c.trim().to_string();
-                } else if let Some(c) = line.strip_prefix("e:") {
-                    it.examples.push(c.trim().to_string());
-                } else {
-                    let (line, always) = match line.strip_prefix('!') {
-                        Some(rest) => (rest.trim(), true),
-                        None => (line, false),
-                    };
-                    let (p, canon) = match line.split_once('>') {
-                        Some((p, c)) => (p.trim(), Some(c.trim().to_string())),
-                        None => (line, None),
-                    };
-                    let (parts, weight) = pattern(p, &classes, &d.casual);
-                    it.patterns.push(Pattern { parts, canonical: canon, weight, always });
-                }
-            }
             other => panic!("intents.txt: row `{line}` in section `{other}`"),
         }
     }
@@ -302,9 +231,6 @@ fn parse(src: &str, more: fn(&str) -> Vec<Vec<String>>) -> Data {
             super::peel::Place::Any => d.any.push(s),
             super::peel::Place::End => d.end.push(s),
         }
-    }
-    for i in &d.intents {
-        assert!(!i.canonical.is_empty() || i.patterns.iter().all(|p| p.canonical.is_some()), "intents.txt: intent {} has no canonical line", i.name);
     }
     d
 }
@@ -544,21 +470,6 @@ pub fn match_extra(line: &str, rules: &[(String, String)]) -> Option<String> {
         }
     }
     None
-}
-
-/// The names of the classes, in file order (for the tests and the notes).
-pub fn names() -> Vec<&'static str> {
-    data().intents.iter().map(|i| i.name.as_str()).collect()
-}
-
-/// The canonical line of a class, as the file gives it.
-pub fn canonical_of(name: &str) -> Option<&'static str> {
-    data().intents.iter().find(|i| i.name == name).map(|i| i.canonical.as_str())
-}
-
-/// What a class says of its canonical line (act and verb), and the examples it lists.
-pub fn spec(name: &str) -> Option<(&'static str, &'static [String])> {
-    data().intents.iter().find(|i| i.name == name).map(|i| (i.reads.as_str(), i.examples.as_slice()))
 }
 
 /// The line without a lead-in that repeats what was said ("As I said, ..."): what is left of the typed

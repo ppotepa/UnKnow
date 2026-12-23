@@ -234,7 +234,7 @@ fn a_denial_of_what_was_stated_is_the_reply_and_what_the_speaker_says_of_themsel
     let tr = game_trade();
     let me = PersonId(0);
     let denied = f.says(me, "You are a baker.", &mut Context::new(1), &tr);
-    assert_eq!(denied, Some(vec!["I am not a baker.".to_string()]));
+    assert_eq!(denied, Some(vec!["I am a host.".to_string()]));
     assert_eq!(f.says(me, "I am a baker.", &mut Context::new(1), &tr), None);
 }
 

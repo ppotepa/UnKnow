@@ -2,6 +2,14 @@
 
 use super::*;
 
+/// Whether one construction read the whole line, sure of it and with nothing left over or left unsaid ("whether it is open"):
+/// its message goes with the reading.
+fn read_whole(a: &Analysis) -> bool {
+    let sure = |r: &lingua::english::Reading| r.confidence >= 80 && r.utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref())
+        .is_some_and(|m| !m.nodes.contains(&lingua::mcl::Node::En(lingua::mcl::Ent::Unknown)));
+    matches!(a.readings.as_slice(), [r] if sure(r)) && a.unknown.is_empty() && a.class_only.is_empty() && a.unsupported.is_none()
+}
+
 impl Chat {
     pub(super) fn select_turn(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext, graph: &lingua::plan::TurnReadings, base: Analysis,
         question: Option<&Clarification>, addressed: bool, profile: Profile, g: &Ground, now: GameTime) -> Choice {
@@ -22,7 +30,8 @@ impl Chat {
         let refused = graph.standing() == lingua::plan::Standing::Refused;
         // A line of several sentences each read by itself is answered as its parts, not asked about as one coordination that
         // cannot be resolved ("Do you have bread? How much is it?": the second names a thing only the first gives).
-        let in_parts = base.sentences.len() > 1;
+        // So is a line one construction of the package read whole ("I wonder whether the shop is still open.").
+        let stands = base.sentences.len() > 1 || read_whole(&base);
         let mut base = Some(base);
         let mut single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
             self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form, if line == text { base.take() } else { None }, refused)
@@ -50,7 +59,7 @@ impl Chat {
         };
         let preferred = || turns.iter().take_while(|turn| turn.rank() == best.rank());
         if preferred().any(lingua::turn_parts::Turn::is_incomplete) {
-            return if in_parts { single(text, question, None, None, None) } else { unclear() };
+            return if stands { single(text, question, None, None, None) } else { unclear() };
         }
         let eligible = preferred()
             .filter_map(|turn| self.bind_questions(turn, listener, profile, g, |q, site| {
@@ -69,7 +78,7 @@ impl Chat {
             })).collect();
         match select_questions(eligible) {
             Some(choice) => choice,
-            None if in_parts => single(text, question, None, None, None),
+            None if stands => single(text, question, None, None, None),
             None => unclear(),
         }
     }

@@ -243,7 +243,8 @@ pub fn resolve(text: &str, cx: &LanguageContext) -> Option<Analysis> {
         // "Why not?": the reason of the last refusal
         "why not" | "but why not" | "and why not" => {
             return Some(match last_refusal(cx) {
-                Some(u) => reading(Act::AskWh(Wh::Why), u.content, 85),
+                Some(Utterance { content: Some(c), .. }) => super::super::moves::why_said(c),
+                Some(_) => reading(Act::AskWh(Wh::Why), None, 85),
                 // nothing was refused: the bare "Why?" of the parser, which asks about the last claim
                 None => super::read::base("Why?", cx),
             });

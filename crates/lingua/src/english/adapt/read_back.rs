@@ -204,8 +204,8 @@ impl<'a> Rd<'a> {
             return None;
         };
         let name = legend::name_of(*concept);
-        // "I do not feel well.": how one feels is how one is, which the plan has a word for
-        let known = self.concept(*concept).or((name == "Feel").then_some(EConcept::Be));
+        // "I do not feel well.": how a speaker feels is how they are, which the plan has a word for
+        let known = self.concept(*concept).or((self.heard && name == "Feel").then_some(EConcept::Be));
         let Some(pred) = known.or_else(|| standin(*concept)) else {
             self.lose("concept");
             return None;
@@ -238,6 +238,7 @@ impl<'a> Rd<'a> {
         // "Who are you?" (`Be`, the theme asked, the one addressed as what they are) asks the listener's name.
         let is = |role: Role, ent: Ent| roles.iter().any(|(r, n)| *r == role && self.node(*n) == Some(&Node::En(ent.clone())));
         let theme_asked = is(Role::Theme, Ent::Asked);
+        let addressed = is(Role::Theme, Ent::Addressee);
         if name == "Be" && !attrs.negative && matches!(attrs.tense, None | Some((Tense::Now, _))) && roles.len() == 2 && is(Role::Theme, Ent::Asked) && is(Role::Quality, Ent::Addressee) {
             c.pred = EConcept::Name;
             c.owner = Arg::Addressee;
@@ -273,6 +274,11 @@ impl<'a> Rd<'a> {
                 c.thing = Arg::Asked;
                 self.asked = Some(Wh::Who);
                 return Some(c);
+            }
+            // "What's up?": how the one addressed is, the content of "How are you?"
+            if addressed {
+                self.asked = Some(Wh::What);
+                return Some(crate::english::analyze::wellbeing());
             }
         }
         let mut owner: Option<Arg> = None;

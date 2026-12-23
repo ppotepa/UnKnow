@@ -178,7 +178,8 @@ fn the_questions_of_the_job_are_read_from_the_event_and_its_asked_role() {
         ("n0 Ev Bring agent:n1 theme:n2 t:now | n1 En speaker | n2 En asked", Some(What)),
         ("n0 Ev Labour agent:n1 beneficiary:n2 t:now | n1 En speaker | n2 En asked", Some(Whom)),
         ("n0 Ev Get agent:n1 theme:n2 instrument:n3 t:now a:state | n1 En speaker | n2 En D Job given | n3 En asked", Some(How)),
-        ("n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En unknown | n2 En asked", None),
+        ("n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En unknown | n2 En asked", Some(Where)),
+        ("n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Well given | n2 En asked", None),
     ];
     for (text, want) in table {
         assert_eq!(work_ask(&parsed(text)), want, "{text}");

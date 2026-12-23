@@ -9,7 +9,9 @@ use crate::answers::Said as _;
 fn placed(q: &Query, name: &str) -> bool {
     let world = q.g.sim.world();
     // A name is placed by the whole or by any word of it ("Brantham" for Bedre Brantham).
-    let hit = |n: &str| n == name || n.split_whitespace().any(|w| w == name);
+    let hit = |n: &str| n == name || n.split_whitespace().any(|w| w == name)
+        // "Ember Plow" is The Ember Plow (the article of a name may be left out or added, as in `site.rs`)
+        || n.split_once(' ').is_some_and(|(article, rest)| rest == name && crate::speech::default_tongue().is_article(&article.to_lowercase()));
     hit(&world.name)
         || world.people.iter().any(|p| hit(&p.name))
         || world.places.iter().any(|p| hit(&p.name))

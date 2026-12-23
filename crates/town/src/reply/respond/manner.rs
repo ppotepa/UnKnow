@@ -70,7 +70,16 @@ pub(super) fn talk_about_talk(a: &mut Arm) -> Out {
 pub(super) fn request_decided(a: &mut Arm) -> Out {
     let Arm { me, asker, g, now, reg, slow, tr, w, c, utt, .. } = *a;
     let ask = answers::requests::Ask { me, asker, now, reg: direct(reg), g, willing: w };
-    let (said, deed) = answers::requests::reply(&ask, utt.act, c?)?;
+    let (mut said, deed) = answers::requests::reply(&ask, utt.act, c?)?;
+    // "Anything else?" after the same thing was told, or after there was nothing more: there is nothing more.
+    let nothing = lingua::response::Response::NothingMore.plan(direct(reg));
+    let more = c.is_some_and(|c| matches!(c.pred, Concept::Say | Concept::Tell) && matches!(c.thing, Arg::Thing { concept: Concept::Thing, .. }));
+    if more && tr.again.is_some_and(|p| p.utt == said.utt || p.utt == nothing.utt) {
+        said = nothing;
+        if let Some(out) = tr.beside {
+            out.borrow_mut().get_or_insert_with(Default::default).words = Some(lingua::response::Response::NothingMore);
+        }
+    }
     resting_on(tr, crate::basis::Basis::World("request"));
     decided_because(tr, answers::requests::reason_of(&ask, &said));
     Some((said, deed, 3 + slow))

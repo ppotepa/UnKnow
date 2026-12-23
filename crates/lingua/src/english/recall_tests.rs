@@ -98,14 +98,6 @@ fn the_questions_of_the_place_need_the_place_of_the_talk() {
     assert!(s.contains("goal:n2") && s.contains("En unknown") && s.contains("En D Person"), "{s}");
 }
 
-#[test]
-fn a_line_with_a_word_more_is_still_not_taken_whole() {
-    for line in ["Did anyone come in today at noon?", "Who came in this morning with Alta?", "Did you sell anything to the baker today?", "Did I pay you ten coins?"] {
-        let a = super::recall::read_in(line, Some(HERE));
-        assert!(a.is_none(), "{line}");
-    }
-}
-
 /// What the composer says of a message in the town's voice, in a talk held at the place `HERE`.
 fn said(m: &Message) -> String {
     super::speech::realize_message(m, Register::Plain, &cx_here(), Variation::default(), 0)

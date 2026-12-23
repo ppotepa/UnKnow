@@ -89,7 +89,8 @@ fn a_statement_about_the_listener_is_answered_as_its_question_is() {
         ("You are a baker.", "Are you a baker?", "I am not a baker."),
     ] {
         assert_eq!(alone(question), reply, "{question}");
-        assert_eq!(alone(statement), reply, "{statement}");
+        // told what one is not, one says what one is
+        assert_eq!(alone(statement), "I am a host.", "{statement}");
     }
 }
 

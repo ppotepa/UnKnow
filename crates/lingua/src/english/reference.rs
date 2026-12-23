@@ -326,7 +326,7 @@ fn reading(act: Act, content: Option<Content>, confidence: u8) -> Analysis {
 fn last_question(cx: &LanguageContext) -> Option<(Act, Content)> {
     let u = cx.last.as_ref()?;
     matches!(u.act, Act::AskIf | Act::AskWh(_)).then_some(())?;
-    Some((u.act, u.content.clone()?))
+    Some((u.act, borrowed(u.content.clone()?)))
 }
 
 /// The last refusal: the line before, or the newest one recorded.
@@ -335,6 +335,14 @@ fn last_refusal(cx: &LanguageContext) -> Option<Utterance> {
         return Some(u.clone());
     }
     cx.mentions.iter().find(|m| m.kind == Kind::Refusal).and_then(|m| m.said.as_deref().cloned())
+}
+
+/// The content of an earlier line taken for a new one: the message it carried says the earlier act, so it stays behind.
+fn borrowed(mut c: Content) -> Content {
+    if let Some(f) = c.frame.as_mut() {
+        f.message = None;
+    }
+    c
 }
 
 /// What the second person of a question asked of the speaker becomes, turned to the listener: the

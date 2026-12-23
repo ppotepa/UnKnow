@@ -56,10 +56,10 @@ fn the_lines_that_were_answered_part_by_part_still_are() {
         ("Hello, do you sell bread?", "The bread costs 2 coins."),
         ("Thanks. Goodbye.", "You are very welcome. Farewell."),
         ("Sorry, where is the inn?", "The inn is The Ember Plow."),
-        ("I see. And where is the forge?", "The forge is Harlley Joinery."),
+        ("I see. And where is the forge?", "The forge is Venn Forge."),
         ("Hi! How are you today?", "I am well."),
         ("Hello, I am Alex.", "Nice to meet you, Alex. I am Kan Garr."),
-        ("Wina, where is the forge?", "The forge is Harlley Joinery."),
+        ("Wina, where is the forge?", "The forge is Venn Forge."),
         ("Please, tell me your name.", "My name is Kan Garr."),
         ("I am new here. Where can I sleep?", "You can sleep at The Ember Plow."),
     ];
@@ -97,7 +97,7 @@ fn a_line_is_cut_in_the_reader_whoever_hears_it() {
     let acts = |line: &str| lingua::english::Engine.analyze(line, &cx).sentences.iter().map(|s| s.utt.act).collect::<Vec<_>>();
     assert_eq!(acts("Nice to meet you. My name is Alex."), [Act::Greet, Act::Assert]);
     assert_eq!(acts("I am Alex. Who are you?"), [Act::Assert, Act::AskWh(Wh::Who)]);
-    assert_eq!(acts("Thank you, that is all."), [Act::Thank]);
+    assert_eq!(acts("Thank you, that is all."), [Act::Thank, Act::Refuse]);
     assert_eq!(acts("OK, thanks."), [Act::Accept, Act::Thank]);
 }
 

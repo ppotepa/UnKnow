@@ -51,7 +51,7 @@ pub(in crate::reply) fn seeks_work(c: &Content) -> bool {
 
 /// The first open offer of the town's list of work that this resident may tell, as one line with its place and its pay
 /// (answers/offers.rs).
-fn offered_work(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Register) -> Option<SpeechPlan> {
+pub(in crate::reply) fn offered_work(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Register) -> Option<SpeechPlan> {
     let q = answers::query::Query { me, asker, now: g.sim.now(), g, tr };
     let op = answers::offers::first_posted(&q)?;
     answers::offers::tell_line(&q, &op, direct(reg))

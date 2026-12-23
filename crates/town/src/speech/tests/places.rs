@@ -218,13 +218,13 @@ fn ownership_and_hours_retain_the_requested_asset() {
     let mill = asked(&mut f, "Are you the owner of the mill?");
     assert!(mill.contains("owns the mill"), "{mill}");
     let inn = asked(&mut f, "Who is the owner of this inn?");
-    assert!(inn.contains("owns the inn"), "{inn}");
+    assert!(inn.contains("own The Ember Plow"), "{inn}");
     let own = asked(&mut f, "What time does it open?");
     assert!(own.contains("opens at 10:00"), "{own}");
     let other = asked(&mut f, "What about the forge?");
-    assert!(other.contains("forge") && other.contains("open"), "{other}");
+    assert!(other.contains("Forge") && other.contains("open"), "{other}");
     let other = asked(&mut f, "Is it open at night?");
-    assert!(other.contains("forge") && other.contains("open"), "{other}");
+    assert!(other.contains("Forge") && other.contains("shut"), "{other}");
 }
 
 #[test]

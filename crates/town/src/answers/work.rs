@@ -24,7 +24,11 @@ fn resolve(a: &Ask, question: Work, id: Option<u32>) -> Option<u32> {
 /// Who runs a place: the people of the town the resident knows whose trade the dictionary finds at this kind of place and
 /// who work there (the host at the inn, the keeper at the store). One plan for each; none when the resident knows none.
 pub fn owners(a: &Ask, question: Work, site_id: Option<u32>) -> Option<Vec<SpeechPlan>> {
-    let Work::Owner(_) = question else { return None };
+    // "Who runs this inn?" asks for the same people; a keeper at work says so in their own words (`answer`).
+    let (Work::Owner(_) | Work::Manager(_)) = question else { return None };
+    if matches!(question, Work::Manager(_)) && a.g.sim.world().people.get(a.me.index()).is_some_and(|p| p.trade == "keeper") {
+        return None;
+    }
     let world = a.g.sim.world();
     let place = world.places.get(resolve(a, question, site_id)? as usize)?;
     let runs = |trade: &str| crate::concepts::mcl_of_trade(trade).is_some_and(|t| {

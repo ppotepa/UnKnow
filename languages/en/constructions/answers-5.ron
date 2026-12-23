@@ -220,19 +220,6 @@ GrammarFile(
         Rule(name: "Ans6Word", alts: ["NAME", "N", "ADJ", "V"]),
         Rule(name: "Ans6Proper", alts: ["Ans6Word Ans6Word Ans6Word?"]),
         Rule(name: "Ans6HowAux", alts: ["\"do\"", "\"can\"", "\"should\""]),
-        Construction(
-            name: "ans6-way-named",
-            seq: "\"how\" Ans6HowAux:aux \"i\" TravelVerb:go \"to\" Ans6Proper:p END",
-            means: "none",
-            meaning: (
-                // Input: no resident says it.
-                head: "AskWh graph n0 Ev Be theme:n1 place:n2 | n1 ?p:Name | n2 En asked",
-                direction: Input,
-                ignore: ["aux", "go"],
-            ),
-            first: true,
-            examples: ["How do I get to Sarner Goods?", "How can I walk to Sarner Goods?", "How should I go to Sarner Goods?"],
-        ),
         Rule(name: "Ans6Kind", alts: ["\"inn\"", "\"shop\"", "\"store\"", "\"tavern\"", "\"forge\"", "\"farm\""]),
         Construction(
             name: "ans6-where-named",
@@ -246,6 +233,19 @@ GrammarFile(
             ),
             first: true,
             examples: ["Where is the Ember Plow inn?", "Where is Sarner Goods?", "Where is the Ember Plow?"],
+        ),
+        Construction(
+            name: "ans6-way-named",
+            seq: "\"how\" AnsHowAux:aux \"i\" AnsArrive:verb \"the\"? Ans6Proper:p END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "AskWh graph n0 Ev Be theme:n1 place:n2 | n1 ?p:Name | n2 En asked",
+                direction: Input,
+                ignore: ["aux", "verb"],
+            ),
+            first: true,
+            examples: ["How do I get to Sarner Goods?", "How can I walk to The Ember Plow?", "How should I go to Sarner Goods?"],
         ),
         Rule(name: "Ans6FromHere", alts: ["\"from\" \"here\""]),
         Construction(

@@ -87,7 +87,8 @@ impl OneTurn<'_> {
                     (item.is_some() && action != Goods::CheckQuantity) || attention(a) >= TRACK_REFERENCE);
                 match bound {
                     Some(pair) => pair,
-                    None if action == Goods::ReviseSum || action == Goods::ShortLoan => {
+                    // "How much would you give me for a hide?" names its ware: it is asked as it stands, with no trade begun
+                    None if action == Goods::ReviseSum || action == Goods::ShortLoan || (action == Goods::BidAmount && item.is_some()) => {
                         *source = Source::Direct;
                         (analysis, Dialogue::Ordinary)
                     }

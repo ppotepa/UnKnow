@@ -88,8 +88,10 @@ impl ExchangeView<'_> {
                 (item != Concept::Coin).then(|| ordinary(item)).flatten()
             }
             Goods::BidAmount => {
-                let Anchor::Buyer { item, .. } = anchor else { return None };
-                ordinary(item)
+                let Anchor::Buyer { item: wanted, .. } = anchor else { return None };
+                // another ware named is asked about by itself, not as the one in talk
+                if item.is_some_and(|named| named != wanted) { return None; }
+                ordinary(wanted)
             }
             _ => ordinary(item.or_else(|| self.subject())?),
         }

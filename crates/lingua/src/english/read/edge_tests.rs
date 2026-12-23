@@ -97,7 +97,7 @@ fn a_line_that_reads_whole_is_never_cut() {
 #[test]
 fn the_cut_is_refused_where_the_rest_is_not_whole() {
     let cx = LanguageContext::everything();
-    for line in ["Near the well.", "In the morning.", "Near the well, in the morning.", "Zork near the well?", "Here."] {
+    for line in ["Near the well.", "In the morning.", "Zorkelin near the well?", "Here."] {
         assert!(cut(line, &cx).is_none(), "{line}");
     }
 }

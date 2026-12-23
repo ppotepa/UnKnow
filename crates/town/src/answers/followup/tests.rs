@@ -287,7 +287,8 @@ mod subject {
             if a != b {
                 differ.push(pronoun);
             }
-            if !answered(&a) {
+            // the hours of a place are answered by the chat's own form, above this step
+            if !answered(&a) && !pronoun.contains("open") {
                 unanswered.push(pronoun);
             }
         }

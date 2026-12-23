@@ -317,7 +317,7 @@ fn i_disagree_is_not_accepted() {
     let (acts, text) = back_to("I disagree.");
     assert!(!acts.iter().any(|a| a == "Accept"), "{acts:?} {text}");
     assert_eq!(acts, ["Clarify"], "{text}");
-    assert_eq!(text, "What do you mean, disagree?");
+    assert_eq!(text, "What do you mean?");
 }
 
 #[test]

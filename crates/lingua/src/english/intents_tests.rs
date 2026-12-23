@@ -1,4 +1,4 @@
-//! Tests of the paraphrase classes (`languages/en/paraphrase/intents-*.ron`).
+//! Tests of the casual spellings and lead-ins (`languages/en/paraphrase/intents-*.ron`).
 use super::*;
 
 fn cx() -> LanguageContext {
@@ -12,59 +12,6 @@ fn first(line: &str) -> Option<Utterance> {
 fn clean(line: &str) -> bool {
     let a = read::analyze(line, &cx());
     !a.readings.is_empty() && a.unknown.is_empty() && a.unsupported.is_none()
-}
-
-fn kind(u: &Utterance) -> String {
-    format!("{:?} {}", u.act, u.content.as_ref().map(|c| format!("{:?}", c.pred)).unwrap_or("-".into()))
-}
-
-/// A throwaway: `PROBE='line one|line two' cargo test -p lingua intent_probe -- --ignored --nocapture`.
-#[test]
-#[ignore]
-fn intent_probe() {
-    let v = std::env::var("PROBE").unwrap_or_default();
-    for l in v.split('|') {
-        let m = intents::canonical(l);
-        println!("{l:<48} {:?} {:?}", m.as_ref().map(|m| m.name.clone()), m.as_ref().map(|m| m.line.clone()));
-        println!("    {}", first(l).map(|u| format!("{} thing={:?}", kind(&u), u.content.map(|c| c.thing))).unwrap_or("none".into()));
-    }
-}
-
-/// Every wording is a construction of the grammar: the paraphrase files hold spellings and lead-ins only, and no class comes back.
-#[test]
-fn no_wording_is_a_class_of_its_own() {
-    assert_eq!(intents::names(), Vec::<&str>::new(), "write a row of languages/en/constructions instead");
-}
-
-/// A line of no class, and with no spelling to write out, reads exactly as the older reader read it.
-#[test]
-fn a_line_of_no_class_reads_as_before() {
-    let mut seen = 0;
-    // The chart reader is off: this is about the paraphrase layer.
-    super::graph::set_enabled(false);
-    // nor do the rows read first here: this layer is one of the older order, which `analyze_plain` is compared with
-    crate::english::read::set_graph_first(false);
-    let extra = ["I like turtles.", "Can I stay here tonight?", "The baker said the bread is ready."];
-    for l in super::b2c1::DEV.iter().map(|l| l.text).chain(extra) {
-        // a line read whole by the recall of talk ("Why?" asks for the reason of the last refusal) is of a class as well
-        if intents::canonical(l).is_some() || intents::respelled(l).is_some() || super::recall::why_reading(l).is_some() {
-            continue;
-        }
-        // a line that no reader reads whole, read once more without a phrase at its edge, is no line of this test (decision 375)
-        let analysis = read::analyze(l, &cx());
-        if analysis.marks.iter().any(|m| m.kind == super::peel::Kind::Edge) {
-            continue;
-        }
-        // a line the reader parts into a lead and a rest ("Hello there, how are you?") is not the paraphrase layer's
-        if analysis.sentences.len() > 1 {
-            continue;
-        }
-        seen += 1;
-        assert_eq!(analysis, read::analyze_plain(l, &cx()), "{l}");
-    }
-    super::graph::set_enabled(true);
-    crate::english::read::set_graph_first(true);
-    assert!(seen > 100, "only {seen} lines checked");
 }
 
 fn same(typed: &str, plain: &str) {

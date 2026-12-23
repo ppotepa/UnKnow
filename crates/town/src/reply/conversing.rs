@@ -339,11 +339,15 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         Dialogue::Notice(topic) => {
             let seen = mentioned_kinds(ctx, tr);
             let ask = answers::news::Ask { me, asker, now, reg: direct(reg), g, mentioned: &seen };
-            if let Some(plan) = answers::news::another(&ask, topic, tr.reports) {
+            let listed = topic == Notice::NeedWork && offered_work(me, asker, g, tr, reg).is_some();
+            if let Some(plan) = answers::news::another(&ask, topic, tr.reports).filter(|_| !listed) {
                 return Turn::one(plan, None, latency);
             }
             // "I need work." is answered as news_asked answers it: the posted work, else the one who needs a hand.
             if topic == Notice::NeedWork {
+                if let Some(said) = offered_work(me, asker, g, tr, reg) {
+                    return Turn::one(said, None, latency);
+                }
                 if let Some(said) = posted_hands(me, asker, g, tr, reg) {
                     return Turn::one(said, None, latency);
                 }

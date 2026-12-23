@@ -50,7 +50,6 @@ pub use self::unknown_role::{set_unknown_role_unclean, unknown_role_unclean};
 use self::first::read_line;
 pub use self::first::{graph_fallbacks, graph_first, reset_graph_fallbacks, set_graph_first};
 pub use self::reading::is_habit;
-use self::reading::apply;
 
 /// The concept of a noun word of a question: the lexicon's, or one of the legend's that the
 /// lexicon does not carry yet.
@@ -478,30 +477,10 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
         return repaired;
     }
     let a = match parts::by_sentences(text, cx) {
-        Some(a) => return super::constructions::introduced::introduced(text, a, cx),
-        None => super::constructions::introduced::introduced(text, parts::lead_in(text, analyze_line(text, cx), cx), cx),
+        Some(a) => a,
+        None => parts::lead_in(text, analyze_line(text, cx), cx),
     };
-    let Some((why, bare)) = super::recall::why_reading(text) else { return a };
-    // A bare "Why?" keeps the reading it has when that asks why, and gains the message of the cause asked; the other
-    // lines of the question are read whole.
-    let mut a = a;
-    let message = why.utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.clone());
-    if bare && a.readings.first().is_some_and(|r| r.utt.act == Act::AskWh(Wh::Why)) && message.is_some() {
-        let first = &mut a.readings[0];
-        let content = first.utt.content.get_or_insert_with(|| why.utt.content.clone().unwrap_or_else(|| Content::new(Concept::Refuse)));
-        match &mut content.frame {
-            Some(f) => f.message = message,
-            None => content.frame = Some(Frame { tense: None, aspect: None, modality: crate::mcl::Modality::None, act: None, message }),
-        }
-        let first = first.clone();
-        if a.sentences.len() <= 1 {
-            a.sentences = vec![first];
-        }
-    } else {
-        a = Analysis::from_reading(why);
-    }
-    a.seq = super::sequence::read(text, &a, cx);
-    a
+    super::constructions::introduced::introduced(text, a, cx)
 }
 
 fn analyze_line(text: &str, cx: &LanguageContext) -> Analysis {
@@ -522,22 +501,33 @@ fn clean(a: &Analysis) -> bool {
     !a.readings.is_empty() && a.unknown.is_empty() && a.unsupported.is_none()
 }
 
-/// An optional past recall question in which the current listener is the unspoken recipient.
+/// A question about the speaker's own past asking that names nobody asked ("Did I ask about bread?"), as the question of
+/// what this listener was asked. None for any other line, and for one whose words the message leaves out.
 pub fn implicit_recall(text: &str, cx: &LanguageContext) -> Option<Analysis> {
-    let fixed = with_names_written(text, cx);
-    let line = fixed.as_deref().unwrap_or(text);
-    if let Some(mut analysis) = super::recall::implicit_recall(line) {
-        analysis.seq = super::sequence::read(text, &analysis, cx);
-        return Some(analysis);
+    if !super::dialogue::personal_ask(text) {
+        return None;
     }
-    // The same question with words of talk around it: "So what did I ask yesterday then?"
-    let p = if super::peel::peel_enabled() { super::peel::peel(line, &names_in_reach(cx)) } else { None };
-    let p = p.filter(|p| !p.has(Kind::Often) && !p.has(Kind::Tag))?;
-    let mut analysis = super::recall::implicit_recall(&p.core)?;
-    analysis.seq = super::sequence::read(&p.core, &analysis, cx);
-    stand_for(text, &mut analysis);
-    apply(&p, &mut analysis);
-    Some(analysis)
+    let mut a = analyze(text, cx);
+    if !a.marks.is_empty() || a.sentences.len() > 1 || !clean(&a) {
+        return None;
+    }
+    let (mut m, lost) = super::adapt::reading_to_mcl(a.readings.first()?);
+    // "Did I ask him about bread?": the one asked is somebody else
+    let other = a.readings.first()?.utt.content.as_ref().is_some_and(|c| matches!(c.patient, Arg::Third(_)));
+    if other || !lost.0.is_empty() || !super::moves::asks_whoever(&mut m) {
+        return None;
+    }
+    let reading = a.readings.first_mut()?;
+    let content = reading.utt.content.as_mut()?;
+    content.patient = Arg::Addressee;
+    content.frame.as_mut()?.message = Some(Box::new(m));
+    a.readings.truncate(1);
+    let reading = a.readings[0].clone();
+    a.sentences = vec![reading.clone()];
+    if let [only] = a.seq.messages.as_mut_slice() {
+        only.reading = Some(reading);
+    }
+    Some(a)
 }
 
 /// The line read with no class: the reading of a line as typed.

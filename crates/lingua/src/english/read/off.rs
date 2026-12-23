@@ -1,15 +1,10 @@
-//! The older readers one by one switched off (docs/lingua.md 22.24): with the constructions first, those of [`GONE`] read no line,
-//! because every line they read in the last measured round has a row. Their code goes when the next round shows no loss.
-//! `UKNOWN_READERS_OFF` ("recall,peel", or "none") or [`set_readers_off`] names others, to measure with and without them.
+//! The older readers one by one switched off, to measure with and without them (docs/lingua.md 22.24): `UKNOWN_READERS_OFF`
+//! ("peel,lead") or [`set_readers_off`] names them. None is off unless it is named.
 
 use std::cell::Cell;
 
 /// The older readers, by the names the trace gives them.
-const READERS: [&str; 9] = ["recall", "reference", "lead", "class", "peel", "respelled", "about", "worldread", "plain"];
-
-/// The readers that are off unless something else is asked for. `lead` (a lead-in taken off) and `worldread` (a thing told by what it
-/// is, "someone who shapes clay") do what no row does, and stay.
-const GONE: &str = "recall,class,respelled,about";
+const READERS: [&str; 5] = ["reference", "lead", "peel", "worldread", "plain"];
 
 thread_local! {
     /// The readers named to be off, or none when nothing was named.
@@ -20,15 +15,14 @@ fn set_of(names: &str) -> u16 {
     names.split(',').filter_map(|n| READERS.iter().position(|r| *r == n.trim())).fold(0, |set, i| set | 1 << i)
 }
 
-/// Switches off, for this thread, the readers named in `names` (with commas between them) and switches on every other; with
-/// none given the readers of [`GONE`] are off again.
+/// Switches off, for this thread, the readers named in `names` (with commas between them) and switches on every other.
 pub fn set_readers_off(names: Option<&str>) {
     NAMED.with(|o| o.set(names.map(set_of)));
 }
 
-/// Whether the reader of this name is off. Without the constructions first every reader reads, unless it is named.
+/// Whether the reader of this name is off.
 pub(super) fn off(name: &str) -> bool {
-    let set = NAMED.with(Cell::get).unwrap_or_else(|| if super::first::graph_first() { set_of(GONE) } else { 0 });
+    let set = NAMED.with(Cell::get).unwrap_or(0);
     READERS.iter().position(|r| *r == name).is_some_and(|i| set & (1 << i) != 0)
 }
 
@@ -52,13 +46,11 @@ mod tests {
     #[test]
     fn a_reader_that_is_off_reads_nothing_and_a_row_still_does() {
         let cx = LanguageContext::everything();
-        set_readers_off(Some("plain, recall,no such reader"));
-        assert!(off("plain") && off("recall") && !off("peel"));
+        set_readers_off(Some("plain, lead,no such reader"));
+        assert!(off("plain") && off("lead") && !off("peel"));
         let row = analyze("Do you have bread?", &cx);
-        set_readers_off(Some(""));
-        assert!(!off("plain") && !off("recall"));
         set_readers_off(None);
-        assert!(off("recall") && !off("plain"));
+        assert!(!off("plain") && !off("lead"));
         assert!(!row.readings.is_empty(), "a line with a row needs no older reader");
     }
 }

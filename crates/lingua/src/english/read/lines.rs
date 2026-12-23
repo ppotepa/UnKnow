@@ -148,11 +148,10 @@ fn moved(a: &mut Analysis, cx: &LanguageContext) {
     }
 }
 
-/// "How are you?" and the "And you?" that turns it back ask whether one is well: the quality asked of the one addressed is
-/// "fine". "What are you?" has the same message and asks for a trade, so the words decide.
+/// "How are you?", "Are you all right?" and the "And you?" that turns it back ask whether one is well: the quality asked of the
+/// one addressed is "fine". "What are you like?" asks for the character with the same message, so its word decides.
 fn well(tokens: &[super::token::Tok], a: &mut Analysis) {
-    let turned = tokens.windows(2).any(|w| w[1].t == "you" && matches!(w[0].t.as_str(), "and" | "about"));
-    if !turned && tokens.first().is_none_or(|t| t.t != "how") {
+    if tokens.iter().any(|t| t.t == "what") && !tokens.windows(2).any(|w| w[1].t == "you" && w[0].t == "about") {
         return;
     }
     for r in a.readings.iter_mut().chain(a.sentences.iter_mut()).filter(|r| r.utt.act == Act::AskWh(Wh::What)) {
@@ -178,9 +177,6 @@ pub(super) fn stand_for(text: &str, a: &mut Analysis) {
 
 /// A part of a line read by itself: [`analyze_lines`] and the records, with no sequence.
 pub fn analyze_piece(text: &str, cx: &LanguageContext) -> Analysis {
-    if let Some(a) = (!super::off::off("recall")).then(|| super::recall::analysis_in(text, cx.here)).flatten() {
-        return a;
-    }
     let mut a = if cx.mentions.is_empty() {
         analyze_lines(text, cx)
     } else {

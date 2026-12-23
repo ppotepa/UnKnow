@@ -2,6 +2,12 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-23 - Lingua: four older readers removed, everyday lines read
+
+The readers `recall`, `class`, `respelled` and `about` are gone (about 2100 lines). New rows: 17 everyday sentences (`constructions/sentences-everyday.ron`), "Tell me about the inn.", ways to a named place, who keeps a place. Repaired: "Why?" after an answer, "What's up?", a second ware asked of a buyer, the owner named for "this inn", questions behind "I wonder".
+Measured: unit tests of `lingua`, `town`, `lingua-compiler` and `worldgraph` pass, with the pins of `golden/town-*`, `chart.tsv` and `examples.tsv` recorded again after reading what moved. All talks (1028 scenarios, 3252 turns) on the build before the last three repairs: 53 scenarios flagged, 55 before the work; no reply worse among those that changed.
+Not checked: `gate.ps1 -Full`, `check-talk.py` on the last build, reading time, the game in play. 67 lines are read by two first rows whose messages differ (the specific one wins); the test `shape_check` keeps the number from growing.
+
 ## 2026-12-21 - Langpack wave 9: the open items of wave 8
 
 On `lingua/langpack`, three Sonnet and two Haiku workers on their own branches. Done: the legend types an absent topic (`topic:p` on 12 events; a clause holding the asked entity builds the gap as unknown); a counterfactual keeps its past; the four compass places take "in the"; a "do" auxiliary gives the clause its tense; `preserves_plan` compares a world-id thing by its id; a topic fragment follows a filled Have question; the old constructions tool removed (22 files). Pins: `pin_heard` and the said corpus re-recorded, every line judged (`gates/W9-town-pins.tsv`: 0 worse).

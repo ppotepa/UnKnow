@@ -99,7 +99,7 @@ fn english_definitions(files: &[(String, String)]) -> Vec<String> {
         if defines_enum(text, "Act") {
             found.push(format!("english/{name} defines the acts"));
         }
-        if name != "recall.rs" && defines_enum(text, "Wh") {
+        if defines_enum(text, "Wh") {
             found.push(format!("english/{name} defines the question words"));
         }
     }
@@ -128,7 +128,6 @@ fn no_english_file_at_any_depth_defines_a_concept_or_the_acts() {
     let mut more = files.clone();
     more.push(("deep/er/extra.rs".to_string(), "pub enum  Concept{ Bread }".to_string()));
     more.push(("deep/acts.rs".to_string(), "enum\n Act {}".to_string()));
-    more.push(("recall.rs".to_string(), "enum Wh {}".to_string()));
     more.push(("quiet.rs".to_string(), "// enum Concept {}\nconst S: &str = \"enum Act \"; /* enum Wh */ enum Concepts {}".to_string()));
     assert_eq!(english_definitions(&more), vec!["english/deep/er/extra.rs defines a concept enum", "english/deep/acts.rs defines the acts"]);
 }

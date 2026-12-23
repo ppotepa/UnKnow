@@ -184,6 +184,14 @@ pub fn withdrawal() -> Analysis {
     analysis(Act::Assert, Some(c))
 }
 
+/// "Why?", "Why not?": the reason of what the listener has just said or refused. The content is that of the line it points back
+/// to; the message is the question alone, as the row `ask-grounds` has it, for the line's own message says another act.
+pub fn why_said(content: Content) -> Analysis {
+    let past = Attrs { tense: Some((Tense::Past, None)), ..Attrs::NONE };
+    let nodes = vec![event("Refuse", &[(Role::Agent, 1), (Role::Cause, 2)], past), Node::En(Ent::Addressee), Node::En(Ent::Asked)];
+    structured(Act::AskWh(Wh::Why), content, message(mcl::Act::AskWh, nodes))
+}
+
 /// "Why did you walk away?"
 pub fn why_left() -> Analysis {
     let mut c = Content::new(Concept::Leave);
@@ -272,6 +280,24 @@ pub fn roles_repaired(question: &Message, agent_is_listener: bool) -> Option<Ana
 }
 
 pub use crate::voice::fragment;
+
+/// Whether the message asks of the speaker's own past asking without saying who was asked, the topic and the time as they are;
+/// the one addressed is then put there.
+pub fn asks_whoever(m: &mut Message) -> bool {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
+    let at = |r: Role| roles.iter().find(|p| p.0 == r).map(|p| usize::from(p.1.0));
+    let is = |r: Role, e: Ent| at(r).and_then(|i| m.nodes.get(i)) == Some(&Node::En(e));
+    let past = matches!(attrs.tense, Some((Tense::Past, _))) && *concept == Concept::Ask.mcl();
+    let earlier = at(Role::Time).and_then(|i| m.nodes.get(i)).is_some_and(|n| matches!(n, Node::En(Ent::Desc { concept, .. }) if mcl::legend::name_of(*concept) == "Earlier"));
+    let named = is(Role::Topic, Ent::Unknown) || at(Role::Until).is_some() || earlier;
+    if !past || named || !is(Role::Agent, Ent::Speaker) || !(is(Role::Recipient, Ent::Unknown) || is(Role::Recipient, Ent::Addressee)) {
+        return false;
+    }
+    let Some(whom) = at(Role::Recipient) else { return false };
+    m.nodes[whom] = Node::En(Ent::Addressee);
+    *m = m.canonical();
+    m.validate().is_ok()
+}
 
 /// A location question whose topic is the addressee's place of work.
 pub fn work_location() -> Analysis {

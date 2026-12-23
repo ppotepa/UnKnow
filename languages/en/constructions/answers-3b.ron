@@ -7,6 +7,20 @@ GrammarFile(
         Rule(name: "AnsGoAlong", alts: ["\"walk\"", "\"go\""]),
         Rule(name: "AnsSomeRest", alts: ["\"some\"", "\"something\"", "\"anything\""]),
         Construction(
+            name: "ans-buy-something",
+            seq: "AnsAskMay \"buy\" \"something\" END",
+            means: "none",
+            first: true,
+            meaning: (
+                // Input: no resident asks what there is to buy.
+                head: "Request graph n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En D Thing",
+                direction: Input,
+                ignore: ["AnsAskMay"],
+            ),
+            level: A2,
+            examples: ["I would like to buy something.", "May I buy something?"],
+        ),
+        Construction(
             name: "ans-buy-unnamed",
             seq: "AnsAskMay \"buy\" AnsSomeRest END",
             means: "none",
@@ -15,7 +29,7 @@ GrammarFile(
                 ignore: ["AnsAskMay", "AnsSomeRest"],
             ),
             level: A2,
-            examples: ["Can I buy some?", "I would like to buy something.", "May I buy something?"],
+            examples: ["Can I buy some?", "I would like to buy some."],
         ),
         Construction(
             name: "ans-any",

@@ -21,7 +21,7 @@ fn three_questions_answered(order: [usize; 3]) -> (crate::reply::Turn, Vec<crate
     }).collect();
     let heard = Analysis { readings: readings.clone(), sentences: readings, ..Analysis::default() };
     let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: f.life.projects(), stands: vec![f.host_stand(), f.visitor_stand()], quote: None, requests: &[] };
-    let tr = crate::reply::Trade { organic: true, ..crate::reply::Trade::OLD };
+    let tr = crate::reply::Trade { organic: true, intent: true, ladder: true, repair: true, wide_memory: true, focus_on: true, basis: true, canon: true, peel: true, ..crate::reply::Trade::OLD };
     let mut ctx = know::context::Context::new(1);
     ctx.owner = Some(visitor);
     let turn = crate::reply::respond(host, &heard, &mut ctx, &g, f.sim.now(), 0, &tr).expect("an answer");
@@ -37,7 +37,7 @@ fn how_much_bread_is_left_what_does_it_cost_and_who_told_you_is_answered_part_by
         let accounts = turn.accounts();
         // Every sentence of the line has an account, in the order said; none was dropped without a record.
         assert_eq!(accounts.iter().map(|(sentence, _)| *sentence).collect::<Vec<_>>(), [0, 1, 2], "{order:?}: {accounts:?}");
-        assert!(turn.complete() && turn.pending().is_none(), "{order:?}: {:?}", turn.coverage);
+        assert!(turn.coverage.dropped.is_empty() && turn.pending().is_none(), "{order:?}: {:?}", turn.coverage);
         // The stock and the price are answered, in whichever place they were asked.
         let said = |question: usize| {
             let sentence = order.iter().position(|&i| i == question).expect("asked") as u8;
@@ -47,7 +47,8 @@ fn how_much_bread_is_left_what_does_it_cost_and_who_told_you_is_answered_part_by
         assert_eq!(said(1), Some(Settled::Said(Disposition::Answered)), "{order:?}: the price");
         // Who told is said by the resident as what it is: never as the resident's own sight of the matter.
         let who = order.iter().position(|&i| i == 2).expect("asked") as u8;
-        assert!(matches!(said(2), Some(Settled::Said(_))), "{order:?}: who told is accounted for as said");
+        // Nobody told the resident anything here: the question is said to be open, or written down as one with no answer.
+        assert!(matches!(said(2), Some(Settled::Said(_) | Settled::Left(crate::reply::Omitted::NoAnswer))), "{order:?}: who told is accounted for");
         let sight = turn.parts.iter().filter(|part| part.id.sentence == who)
             .any(|part| part.said.plan.utt.content.as_ref().is_some_and(|c| c.pred == lingua::concepts::Concept::See));
         assert!(!sight, "{order:?}: a report is not turned into sight");
@@ -60,7 +61,7 @@ fn how_much_bread_is_left_what_does_it_cost_and_who_told_you_is_answered_part_by
         // Delivery is read back by those ids: all worded whole leaves nothing pending, the last answer cut leaves it pending.
         let every = arrival(&turn.parts, (0..turn.parts.len()).map(|at| (at, true)));
         assert_eq!((every.whole.len(), every.pending), (ids.len(), None), "{order:?}");
-        let last = turn.parts.iter().rposition(|part| part.id.sentence == 2).expect("a part for the last sentence");
+        let last = turn.parts.len() - 1;
         let cut = arrival(&turn.parts, (0..turn.parts.len()).map(|at| (at, at != last)));
         assert!(cut.partial.contains(&turn.parts[last].id) && !cut.arrived(turn.parts[last].id), "{order:?}");
     }

@@ -203,9 +203,7 @@ pub(crate) fn meet(me: PersonId, asker: PersonId, c: &Content, g: &Ground, reg: 
         Offer::Work => crate::reply::work_step(me, asker, g, tr, reg),
         // "I'm cold.": the inn as the place to get warm, when the resident knows it.
         Offer::Shelter => answers::place::known_inn(&ask).map(|inn| {
-            let warm = Say::new(Act::Offer, Concept::Be).agent(lingua::say::Np::Addressee).quality(Quality::Warm).place(lingua::say::Np::Name(inn))
-                .verb_group(None, None, lingua::mcl::Modality::Can);
-            warm.register(reg).plan()
+            Say::new(Act::Assert, Concept::Be).agent(lingua::say::Np::Name(inn)).quality(Quality::Warm).register(reg).plan()
         }),
         Offer::Help => place_of(&ask, &where_is(Concept::Acolyte)).or_else(|| place_of(&ask, &where_is(Concept::Shrine))),
         Offer::Who => welcomed(me, g, reg, tr).or_else(|| who_is_who(me, asker, g, reg)),
@@ -318,7 +316,7 @@ mod tests {
         let inn = t.name(PlaceKind::Tavern);
         assert_eq!(t.said(me, "Today I'm exhausted.", true), format!("You can sleep at {inn}."));
         assert_eq!(t.said(me, "I am hungry.", true), format!("You can eat at {inn}."));
-        assert_eq!(t.said(me, "I am cold.", true), format!("I'm sorry to hear that. You can get warm at {inn}."));
+        assert_eq!(t.said(me, "I am cold.", true), format!("{inn} is warm."));
         assert!(t.said(me, "I am hurt.", true).contains(&t.name(PlaceKind::Shrine)));
         assert!(t.said(me, "I am lost.", true).starts_with("You are "));
         let who = t.said(me, "I am new here.", true);

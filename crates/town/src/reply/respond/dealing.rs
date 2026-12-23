@@ -5,13 +5,16 @@ use super::*;
 /// The lines about work and counts that no other group may take first: they are the meeting of the resident's offers and
 /// open price with a line that the readings give a shape the older groups would answer by hearsay or by asking back.
 pub(super) fn work_group(a: &mut Arm) -> Option<Out> {
-    let Arm { me, asker, g, tr, c, utt, player, message, .. } = *a;
+    let Arm { me, asker, g, tr, c, utt, player, message, reg, slow, .. } = *a;
     match utt.act {
         // "Can I work for you?", "I can work for you.": one who offers their labour seeks work of this resident.
         Act::Offer | Act::AskIf | Act::Request | Act::Promise if player && tr.intent && c.is_some_and(offers_labour) => Some(labour_offered(a)),
         // "What does it pay?", "Where do I begin?", "How do I get this job?": the facts of the opening told, else whom to ask.
         // "What do I do?" from one who told of their work asks for that back, whatever work was offered since.
         Act::AskWh(_) | Act::AskIf if player && tr.intent && !own_work_asked(utt.act, c, tr) && message.as_ref().and_then(answers::offers::work_ask).is_some() && offer_in_talk(me, asker, &*a.ctx, g, tr, a.reg).is_some() => Some(job_asked(a)),
+        // "Do you speak my language?": the one who understands the question does
+        Act::AskIf if player && tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Addressee && !c.neg && matches!(c.thing, Arg::Thing { concept: Concept::SpeakSkill, .. })) =>
+            Some(Some((Say::bare(Act::Accept).register(direct(reg)).plan(), None, 2 + slow))),
         // "I would like to buy something.": what there is to buy
         Act::Request if player && tr.organic && c.is_some_and(|c| c.pred == Concept::Buy && c.agent == Arg::Speaker && c.qty.is_none() && c.coins.is_none()
             && matches!(c.thing, Arg::Unknown | Arg::Thing { concept: Concept::Thing, .. })) => Some(what_sold_asked(a)),

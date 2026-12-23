@@ -25,7 +25,7 @@ pub fn unknown_role_unclean() -> bool {
 /// Whether the best reading is the speaker's own plain statement of one of two shapes, each with a role it could not fill: a kill
 /// ("I killed boar", `Kill patient:unknown`) or an age ("I am 42 years old.", `Be place:unknown` with a number). No other
 /// statement, and no question, is looked at.
-pub(super) fn holds_unknown_role(a: &Analysis, text: &str) -> bool {
+pub(super) fn holds_unknown_role(a: &Analysis) -> bool {
     if !unknown_role_unclean() {
         return false;
     }
@@ -34,8 +34,7 @@ pub(super) fn holds_unknown_role(a: &Analysis, text: &str) -> bool {
     let mine = c.agent == Arg::Speaker || c.thing == Arg::Speaker;
     match c.pred {
         Concept::Kill => c.agent == Arg::Speaker && c.patient == Arg::Unknown,
-        // the number may sit in the quantity or in a noun of the clause: the exact forms of `about_me` decide
-        Concept::Be => mine && c.place == Arg::Unknown && (c.qty.is_some() || super::super::about_me::read_text(text).is_some()),
+        Concept::Be => mine && c.place == Arg::Unknown && c.qty.is_some(),
         _ => false,
     }
 }
@@ -58,13 +57,13 @@ mod tests {
 
     #[test]
     fn a_deed_with_an_unknown_patient_is_not_clean_enough() {
-        assert!(holds_unknown_role(&kill_unknown(), "I killed boar"));
+        assert!(holds_unknown_role(&kill_unknown()));
     }
 
     #[test]
     fn the_switch_off_keeps_the_old_order() {
         set_unknown_role_unclean(false);
-        let held = holds_unknown_role(&kill_unknown(), "I killed boar");
+        let held = holds_unknown_role(&kill_unknown());
         set_unknown_role_unclean(true);
         assert!(!held);
     }

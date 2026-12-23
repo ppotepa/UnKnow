@@ -33,26 +33,11 @@ pub(super) fn row(piece: &str, cx: &LanguageContext) -> Option<Analysis> {
     if with_names_written(piece, cx).is_some() {
         return None;
     }
-    let recalls = !super::off::off("recall");
-    if recalls && (super::super::recall::analysis_in(piece, cx.here).is_some() || super::super::recall::open_buy_needs_recall(piece)) {
-        return remembered(piece, cx);
-    }
-    let p = if super::super::peel::peel_enabled() { super::super::peel::peel(piece, &names_in_reach(cx)) } else { None };
-    let p = p.filter(|p| !p.has(Kind::Often) && !p.has(Kind::Tag));
-    if recalls && p.is_some_and(|p| super::super::recall::analysis_in(&p.core, cx.here).is_some() || super::super::recall::open_buy_needs_recall(&p.core)) {
-        return remembered(piece, cx);
-    }
     if super::super::reference::resolve(piece, cx).is_some() || super::super::intents::lead_rest(piece).is_some() {
         return None;
     }
     let a = super::lines::shape(piece, cx).or_else(|| super::first::constructions(piece, cx).map(|(a, _)| a))?;
     clean(&a).then_some(a)
-}
-
-/// The part the memory's reader takes: read in the whole order, which that reader opens.
-fn remembered(piece: &str, cx: &LanguageContext) -> Option<Analysis> {
-    let (a, name) = super::reading::read_older(piece, cx);
-    (matches!(name, "shape" | "graph" | "dialogue" | "parts" | "recall") && clean(&a)).then_some(a)
 }
 
 /// The reading of a part of a line: a construction's, or that of a bare courtesy.

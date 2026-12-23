@@ -214,12 +214,13 @@ GrammarFile(
         Construction(
             name: "named-manager",
             seq: "\"who\":person Manages:role PublicName:label END",
-            means: "named-manager",
+            means: "named-owner",
             meaning: (
-                head: "AskWh Labour t=now",
-                direction: Both,
+                // Input: said better by named-owner. Who runs a place is who owns it, as in run-site.
+                head: "AskWh Own t=now a=state",
+                direction: Input,
                 ignore: ["person", "role"],
-                bind: [(role: "place", from: "label", read: "Name")],
+                bind: [(role: "theme", from: "label", read: "Name")],
                 fixed: [(role: "agent", value: "asked")],
             ),
             examples: ["Who runs Sarner Goods?"],

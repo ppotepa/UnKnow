@@ -122,7 +122,10 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
         // "I don't believe you.", "I learned to bake.": taken in.
         MAct::Assert if by_speaker && matches!(name, "Believe" | "Learn") => one(seen(a)),
         MAct::AskIf | MAct::AskWh if name == "Learn" && asked_of_me => one(dont_know(a)),
+        // "How long have you done that?": nothing is kept of when a work was begun
+        MAct::AskWh if name == "Do" && asked_of_me && matches!(role(Role::Amount), Some(Node::En(Ent::Asked))) => one(dont_know(a)),
         MAct::AskWh if name == "Like" && asked_of_me => one(dont_know(a)),
+        MAct::AskWh if name == "Own" && matches!(role(Role::Agent), Some(Node::En(Ent::Asked))) => owners(a, m, role(Role::Theme)?),
         MAct::AskWh if name == "Be" && (role(Role::Cause).is_some() || is_strange(role(Role::Theme)) || matches!(role(Role::Theme), Some(Node::En(Ent::Unknown)))) => one(dont_know(a)),
         MAct::Request | MAct::Order if asked_of_me && MAKING.contains(&name) => match thing_of(role(Role::Theme)) {
             Some(thing) => made(a, *concept, thing),
@@ -171,6 +174,22 @@ fn believes(a: &Ask, of_their_word: bool) -> SpeechPlan {
         t if of_their_word && t < 0 => refused(a),
         _ => dont_know(a),
     }
+}
+
+/// "Who runs The Ember Plow?": those who keep the place, meant by its name or its kind; none when no place is meant.
+fn owners(a: &Ask, m: &Message, theme: &Node) -> Option<Answer> {
+    let (kind, site) = match theme {
+        Node::En(Ent::Name(n)) => {
+            let at = super::place::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+            let super::site::Named::One(id) = super::site::named(&at, m.names.get(usize::from(*n))?) else { return None };
+            (Concept::Place, Some(id.0))
+        }
+        Node::En(Ent::Desc { concept, given: true, .. }) => (lingua::concepts::from_mcl(*concept)?, None),
+        _ => return None,
+    };
+    let ask = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, intent: true };
+    let mut plans = super::work::owners(&ask, lingua::asked::Work::Owner(kind), site)?.into_iter();
+    Some(Answer { plan: plans.next()?, more: plans.collect() })
 }
 
 /// "I don't know."

@@ -227,7 +227,7 @@ fn each_row_of_the_traits_says_its_quality_high_and_denies_it_low() {
         assert_eq!(said, if high_holds { format!("I am {word}.") } else { format!("I am not {word}.") }, "{quality} high");
         set_numbers(&mut t, me, 0, 1);
         let said = t.ask(me, 12, &are_you(quality)).expect("answered");
-        assert_eq!(said, if high_holds { format!("I am not {word}.") } else { format!("I am {word}.") }, "{quality} low");
+        assert_eq!(said.trim_start_matches("I think "), if high_holds { format!("I am not {word}.") } else { format!("I am {word}.") }, "{quality} low");
     }
 }
 
@@ -239,8 +239,8 @@ fn an_opposite_of_the_dictionary_follows_its_row() {
     assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref(), Some("I am not cruel."));
     assert_eq!(t.ask(me, 12, &are_you("Stupid")).as_deref(), Some("I am not stupid."));
     set_numbers(&mut t, me, 0, 1);
-    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref(), Some("I am cruel."));
-    assert_eq!(t.ask(me, 12, &are_you("Stupid")).as_deref(), Some("I am stupid."));
+    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref().map(|s| s.trim_start_matches("I think ")), Some("I am cruel."));
+    assert_eq!(t.ask(me, 12, &are_you("Stupid")).as_deref().map(|s| s.trim_start_matches("I think ")), Some("I am stupid."));
 }
 
 #[test]

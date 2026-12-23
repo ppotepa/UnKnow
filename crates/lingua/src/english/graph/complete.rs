@@ -100,6 +100,11 @@ pub(in crate::english) fn near(a: &str, b: &str) -> bool {
     if a.len() < 3 || b.len() < 3 || a.len().abs_diff(b.len()) > 1 || a == b {
         return false;
     }
+    // "proffesion": the letters are right, the wrong one is doubled
+    let single = |w: &[char]| w.iter().enumerate().filter(|(i, c)| *i == 0 || w[i - 1] != **c).map(|(_, c)| *c).collect::<Vec<_>>();
+    if a.len() >= 6 && single(&a) == single(&b) {
+        return true;
+    }
     let i = a.iter().zip(&b).position(|(x, y)| x != y).unwrap_or(a.len().min(b.len()));
     match a.len().cmp(&b.len()) {
         std::cmp::Ordering::Less => a[i..] == b[i + 1..],
