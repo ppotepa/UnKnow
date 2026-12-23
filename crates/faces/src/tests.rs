@@ -9,17 +9,17 @@ fn count(px: &[u8], other: &[u8]) -> usize {
 fn a_portrait_fills_its_size_with_palette_colours_and_repeats() {
     let who = Person::from_seed(7);
     for (shot, w, h) in [(Shot::Bust, 42, 60), (Shot::Bust, 96, 96), (Shot::Face, 12, 12)] {
-        let px = portrait(&who, 7, shot, w, h, Motion::default());
+        let px = portrait(Mode::Flat, &who, 7, shot, w, h, Motion::default());
         assert_eq!(px.len() as i32, w * h);
         assert!(px.iter().all(|&p| p < 128), "no clear pixel and no shadow copy");
-        assert_eq!(px, portrait(&who, 7, shot, w, h, Motion::default()));
+        assert_eq!(px, portrait(Mode::Flat, &who, 7, shot, w, h, Motion::default()));
     }
 }
 
 #[test]
 fn what_the_person_wears_and_feels_shows() {
     let bare = Person { head: HeadWear::Bare, body: BodyWear::Nothing, held: Held::Nothing, mood: Mood::Neutral, hair_style: HairStyle::Short, ..Person::from_seed(3) };
-    let px = portrait(&bare, 3, Shot::Bust, 48, 48, Motion::default());
+    let px = portrait(Mode::Flat, &bare, 3, Shot::Bust, 48, 48, Motion::default());
     let changes = [
         ("a hat", Person { head: HeadWear::Hat, ..bare }, 60),
         ("mail", Person { body: BodyWear::Mail, ..bare }, 60),
@@ -33,10 +33,10 @@ fn what_the_person_wears_and_feels_shows() {
         ("a blink", Person { blink: true, ..bare }, 4),
     ];
     for (name, who, least) in changes {
-        let n = count(&px, &portrait(&who, 3, Shot::Bust, 48, 48, Motion::default()));
+        let n = count(&px, &portrait(Mode::Flat, &who, 3, Shot::Bust, 48, 48, Motion::default()));
         assert!(n >= least, "{name} changes only {n} pixels");
     }
-    assert!(count(&px, &portrait(&bare, 4, Shot::Bust, 48, 48, Motion::default())) > 100, "another seed is another face");
+    assert!(count(&px, &portrait(Mode::Flat, &bare, 4, Shot::Bust, 48, 48, Motion::default())) > 100, "another seed is another face");
 }
 
 #[test]
@@ -58,23 +58,25 @@ fn a_face_blinks_looks_aside_and_speaks_its_words_from_the_clock_alone() {
 #[test]
 fn each_motion_is_a_picture_of_its_own_and_leaves_the_clothes_alone() {
     let who = Person { held: Held::Nothing, ..Person::from_seed(2) };
-    let draw = |motion| portrait(&who, 2, Shot::Bust, 72, 72, motion);
-    let still = draw(Motion::default());
-    let mut seen = vec![still.clone()];
-    for motion in [
-        Motion { lids: 1, ..Motion::default() },
-        Motion { lids: 2, ..Motion::default() },
-        Motion { gaze: 1, ..Motion::default() },
-        Motion { mouth: Mouth::Small, ..Motion::default() },
-        Motion { mouth: Mouth::Open, ..Motion::default() },
-        Motion { mouth: Mouth::Round, ..Motion::default() },
-        Motion { mouth: Mouth::Open, nod: true, ..Motion::default() },
-    ] {
-        let px = draw(motion);
-        assert!(!seen.contains(&px), "{motion:?} looks like another");
-        // A nod moves the shadow of the head on the neck.
-        assert!(motion.nod || px[66 * 72..] == still[66 * 72..], "{motion:?} moves the shoulders");
-        seen.push(px);
+    for mode in [Mode::Flat, Mode::Solid] {
+        let draw = |motion| portrait(mode, &who, 2, Shot::Bust, 72, 72, motion);
+        let still = draw(Motion::default());
+        let mut seen = vec![still.clone()];
+        for motion in [
+            Motion { lids: 1, ..Motion::default() },
+            Motion { lids: 2, ..Motion::default() },
+            Motion { gaze: 1, ..Motion::default() },
+            Motion { mouth: Mouth::Small, ..Motion::default() },
+            Motion { mouth: Mouth::Open, ..Motion::default() },
+            Motion { mouth: Mouth::Round, ..Motion::default() },
+            Motion { mouth: Mouth::Open, nod: true, ..Motion::default() },
+        ] {
+            let px = draw(motion);
+            assert!(!seen.contains(&px), "{mode:?} {motion:?} looks like another");
+            // A nod moves the shadow of the head on the neck.
+            assert!(motion.nod || px[66 * 72..] == still[66 * 72..], "{mode:?} {motion:?} moves the shoulders");
+            seen.push(px);
+        }
+        assert_eq!(draw(Motion::default()), still, "back at rest it is the first picture");
     }
-    assert_eq!(draw(Motion::default()), still, "back at rest it is the first picture");
 }

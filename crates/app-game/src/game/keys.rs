@@ -47,6 +47,12 @@ impl Game {
             }
             return;
         }
+        if key == Key::Portraits {
+            if down {
+                self.portraits = self.portraits.other();
+            }
+            return;
+        }
         if key == Key::Fold {
             if down {
                 self.fold = !self.fold;

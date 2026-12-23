@@ -104,6 +104,13 @@ fn the_minimap_key_toggles_the_panel_and_hide_giving_is_offered_with_a_hide() {
     assert_eq!(crate::minimap::shown(&g), !was, "N did not toggle the minimap");
     g.key(Key::Minimap, true);
     assert_eq!(crate::minimap::shown(&g), was);
+    // L changes the portraits from flat to solid and back.
+    let flat = crate::side::focus::model(&g).portrait;
+    g.key(Key::Portraits, true);
+    g.key(Key::Portraits, false);
+    assert_ne!(crate::side::focus::model(&g).portrait, flat, "L did not change the portrait");
+    g.key(Key::Portraits, true);
+    assert_eq!(crate::side::focus::model(&g).portrait, flat);
     // A person in reach is offered a hide only when the player holds one.
     let who = (0..g.player.0).map(PersonId).find(|&p| g.with_player(p)).expect("someone with the player");
     (g.x, g.y) = g.feet(who);

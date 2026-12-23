@@ -334,10 +334,10 @@ fn the_shadow_takes_the_colour_of_the_ground_beneath() {
 #[test]
 fn the_chat_portrait_is_ten_by_ten_and_clear_of_nothing() {
     let g = game();
-    let c = chip(&of(&g, PersonId(3)), seed_of(PersonId(3)), 10);
+    let c = chip(g.portraits, &of(&g, PersonId(3)), seed_of(PersonId(3)), 10);
     assert_eq!((c.w, c.px.len()), (10, 100));
     assert!(c.px.iter().all(|&p| p != 255));
-    assert_ne!(c, chip(&of(&g, PersonId(4)), seed_of(PersonId(4)), 10));
+    assert_ne!(c, chip(g.portraits, &of(&g, PersonId(4)), seed_of(PersonId(4)), 10));
 }
 
 /// The bust is a square of the size asked for, and what the person holds and wears is on it.
@@ -345,19 +345,19 @@ fn the_chat_portrait_is_ten_by_ten_and_clear_of_nothing() {
 fn the_bust_has_the_size_asked_for_and_shows_what_is_held_and_worn() {
     let mut g = game();
     let me = g.player;
-    let bare = bust(&of(&g, me), seed_of(me), 72, Motion::default());
+    let bare = bust(g.portraits, &of(&g, me), seed_of(me), 72, Motion::default());
     assert_eq!((bare.w, bare.px.len()), (72, 72 * 72));
-    assert_eq!(bust(&of(&g, me), seed_of(me), 48, Motion::default()).px.len(), 48 * 48);
-    assert_eq!(bust(&of(&g, me), seed_of(me), 96, Motion::default()).w, 96);
+    assert_eq!(bust(g.portraits, &of(&g, me), seed_of(me), 48, Motion::default()).px.len(), 48 * 48);
+    assert_eq!(bust(g.portraits, &of(&g, me), seed_of(me), 96, Motion::default()).w, 96);
     let goods = &mut g.soc.goods[me.index()];
     goods.add(Item::Spear, 1);
     goods.wielded = Some(Item::Spear);
-    let armed = bust(&of(&g, me), seed_of(me), 72, Motion::default());
+    let armed = bust(g.portraits, &of(&g, me), seed_of(me), 72, Motion::default());
     assert_ne!(bare, armed, "the spear is on the portrait");
     let goods = &mut g.soc.goods[me.index()];
     goods.add(Item::Jerkin, 1);
     goods.worn = Some(Item::Jerkin);
-    assert_ne!(armed, bust(&of(&g, me), seed_of(me), 72, Motion::default()), "the jerkin is on the portrait");
+    assert_ne!(armed, bust(g.portraits, &of(&g, me), seed_of(me), 72, Motion::default()), "the jerkin is on the portrait");
 }
 
 /// The largest bust is drawn once for its key and kept: the second call draws nothing new, and each size is its own key.
@@ -366,12 +366,12 @@ fn the_96_px_bust_is_cached_by_its_size() {
     let g = game();
     let me = g.player;
     let (_, d0) = cache_state();
-    let a = bust(&of(&g, me), seed_of(me), 96, Motion::default());
+    let a = bust(g.portraits, &of(&g, me), seed_of(me), 96, Motion::default());
     let (n1, d1) = cache_state();
     assert_eq!(d1, d0 + 1, "one draw for the new key");
-    assert_eq!(a, bust(&of(&g, me), seed_of(me), 96, Motion::default()));
+    assert_eq!(a, bust(g.portraits, &of(&g, me), seed_of(me), 96, Motion::default()));
     assert_eq!(cache_state(), (n1, d1), "the same key is not drawn again");
-    bust(&of(&g, me), seed_of(me), 72, Motion::default());
+    bust(g.portraits, &of(&g, me), seed_of(me), 72, Motion::default());
     assert_eq!(cache_state().1, d1 + 1, "another size is another key");
 }
 

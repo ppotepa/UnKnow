@@ -2,11 +2,16 @@
 //! Rows: the card (42x60), the You page (48 and 72 square), the chat's face, the five moods, things in hand, and the motions.
 //! With a line of text as the third argument it writes the frames of that line instead, 96 pixels square, for a film.
 use art::people::{Held, Mood, Person};
-use faces::{Motion, Mouth, Shot, HOLD};
+use faces::{Mode, Motion, Mouth, Shot, HOLD};
 use present::palette::PALETTES;
 
 fn portrait(who: &Person, seed: u64, shot: Shot, w: i32, h: i32) -> Vec<u8> {
-    faces::portrait(who, seed, shot, w, h, Motion::default())
+    faces::portrait(mode(), who, seed, shot, w, h, Motion::default())
+}
+
+/// `FACES_LOOK=solid` draws everything as solid heads.
+fn mode() -> Mode {
+    if std::env::var("FACES_LOOK").is_ok_and(|v| v == "solid") { Mode::Solid } else { Mode::Flat }
 }
 
 const ZOOM: usize = 3;
@@ -44,11 +49,17 @@ fn main() {
     }
     sheet.next();
     for m in [Motion::default(), Motion { lids: 1, ..Motion::default() }, Motion { lids: 2, ..Motion::default() }, Motion { gaze: -1, ..Motion::default() }, Motion { gaze: 1, ..Motion::default() }] {
-        sheet.put(&faces::portrait(&Person::from_seed(first + 1), first + 1, Shot::Bust, 72, 72, m), 72);
+        sheet.put(&faces::portrait(mode(), &Person::from_seed(first + 1), first + 1, Shot::Bust, 72, 72, m), 72);
     }
     for mouth in [Mouth::Shut, Mouth::Small, Mouth::Wide, Mouth::Open, Mouth::Round] {
         for seed in [first + 1, first + 13] {
-            sheet.put(&faces::portrait(&Person::from_seed(seed), seed, Shot::Bust, 72, 72, Motion { mouth, nod: mouth == Mouth::Open, ..Motion::default() }), 72);
+            sheet.put(&faces::portrait(mode(), &Person::from_seed(seed), seed, Shot::Bust, 72, 72, Motion { mouth, nod: mouth == Mouth::Open, ..Motion::default() }), 72);
+        }
+    }
+    sheet.next();
+    for seed in [first + 1, first + 4, first + 7, first + 16] {
+        for wrinkles in [0, 2] {
+            sheet.put(&portrait(&Person { wrinkles, ..Person::from_seed(seed) }, seed, Shot::Bust, 72, 72), 72);
         }
     }
     sheet.next();
@@ -59,7 +70,7 @@ fn main() {
             .map(|k| {
                 let (seed, motion) = (first + k / 10, Motion { mouth: [Mouth::Open, Mouth::Round][k as usize % 2], ..Motion::default() });
                 let start = std::time::Instant::now();
-                faces::portrait(&Person::from_seed(seed), seed, Shot::Bust, w, h, motion);
+                faces::portrait(mode(), &Person::from_seed(seed), seed, Shot::Bust, w, h, motion);
                 start.elapsed()
             })
             .collect();
@@ -88,7 +99,7 @@ fn film(out: &str, first: u64, line: &str) {
             let seed = first + k;
             let since = (beat / 24 == k).then(|| (line, beat % 24 * HOLD));
             let start = std::time::Instant::now();
-            let px = faces::portrait(&Person::from_seed(seed), seed, Shot::Bust, SIDE as i32, SIDE as i32, Motion::at(seed, beat * HOLD, since));
+            let px = faces::portrait(mode(), &Person::from_seed(seed), seed, Shot::Bust, SIDE as i32, SIDE as i32, Motion::at(seed, beat * HOLD, since));
             worst = worst.max(start.elapsed());
             let (cx, cy) = (k as usize % 3 * SIDE, k as usize / 3 * SIDE);
             for (y, line) in px.chunks(SIDE).enumerate() {

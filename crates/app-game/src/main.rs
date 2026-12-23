@@ -140,7 +140,7 @@ fn next_setting(setting: usize) -> usize {
 
 #[path = "main_options.rs"]
 mod options;
-use options::{Options, options, layout_of, args, zoom_of, frame_size, layout, play_script};
+use options::{Options, options, layout_of, args, portraits_of, zoom_of, frame_size, layout, play_script};
 #[cfg(test)]
 use options::{speech_of, living_on, parse_options, switch_of, frame_size_of, default_profile, launch_args};
 
@@ -318,6 +318,7 @@ fn try_play_in(o: &Options, screen: screen::Screen) -> std::io::Result<Game> {
     let mut game = session(o, file.is_some());
     game.screen = screen;
     game.fold = screen.layout != screen::Layout::Side;
+    game.portraits = portraits_of(&args());
     for _ in 0..o.frames {
         game.step();
         if let Some(f) = &mut file {
@@ -413,6 +414,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
     let mut game = session(o, path.is_some());
     game.screen = chosen;
     game.zoom = zoom_of(&args());
+    game.portraits = portraits_of(&args());
     game.side.typewriter.set(args().iter().any(|a| a == "--typewriter"));
     game.fold = chosen.layout != screen::Layout::Side;
     feed(&mut game, &o.keys);

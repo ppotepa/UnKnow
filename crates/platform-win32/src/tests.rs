@@ -193,6 +193,7 @@ fn key_map() {
     assert_eq!(map_vkey(0x4D), Some(Key::Page(6)));
     assert_eq!(map_vkey(0x48), Some(Key::Hints));
     assert_eq!(map_vkey(0x4E), Some(Key::Minimap));
+    assert_eq!(map_vkey(0x4C), Some(Key::Portraits));
     assert_eq!(map_vkey(0x09), Some(Key::Menu));
     assert_eq!(map_vkey(0x5A), Some(Key::Confirm));
     assert_eq!(map_vkey(0x58), Some(Key::Cancel));

@@ -275,7 +275,7 @@ pub(crate) fn author_label(g: &Game, font: &Font, who: PersonId, room: i32) -> S
 fn portrait(p: &mut Painter, g: &Game, who: PersonId, x: i32, y: i32, scale: i32) {
     let side = 10 * scale;
     if met(g, who) || posted_only(g, who) {
-        let chip = crate::figures::chip(&crate::figures::of(g, who), crate::figures::seed_of(who), side);
+        let chip = crate::figures::chip(g.portraits, &crate::figures::of(g, who), crate::figures::seed_of(who), side);
         p.blit(x, y, side, &chip.px, chip.clear);
     } else {
         p.fill(Rect::new(x, y, side, side), pal::GRASS_ALT);
