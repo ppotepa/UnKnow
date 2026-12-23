@@ -70,10 +70,12 @@ mod tests {
     }
 
     #[test]
-    fn i_am_42_years_old_reaches_the_age_reader() {
-        // before: the older reader's `Be place:unknown` stood and the age was never kept
+    fn i_am_42_years_old_tells_the_age() {
+        // before: the older reader's `Be place:unknown` stood and the age was never kept; a row says it now (`mem-age-is`)
         let cx = LanguageContext::everything();
-        assert_eq!(super::super::reader_of("I am 42 years old.", &cx), "fallback:about");
+        assert_eq!(super::super::reader_of("I am 42 years old.", &cx), "shape");
+        let a = super::super::analyze("I am 42 years old.", &cx);
+        assert_eq!(a.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(super::super::super::speech::stated_age), Some(42));
     }
 
     #[test]

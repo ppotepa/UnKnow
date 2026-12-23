@@ -1,14 +1,15 @@
 //! The older readers one by one switched off (docs/lingua.md 22.24): with the constructions first, those of [`GONE`] read no line,
 //! because every line they read in the last measured round has a row. Their code goes when the next round shows no loss.
-//! `UKNOWN_READERS_OFF` ("recall,peel", or "" for none) or [`set_readers_off`] names others, to measure with and without them.
+//! `UKNOWN_READERS_OFF` ("recall,peel", or "none") or [`set_readers_off`] names others, to measure with and without them.
 
 use std::cell::Cell;
 
 /// The older readers, by the names the trace gives them.
 const READERS: [&str; 9] = ["recall", "reference", "lead", "class", "peel", "respelled", "about", "worldread", "plain"];
 
-/// The readers that are off unless something else is asked for.
-const GONE: &str = "recall,class,respelled,about,worldread";
+/// The readers that are off unless something else is asked for. `lead` (a lead-in taken off) and `worldread` (a thing told by what it
+/// is, "someone who shapes clay") do what no row does, and stay.
+const GONE: &str = "recall,class,respelled,about";
 
 thread_local! {
     /// The readers named to be off, or none when nothing was named.
