@@ -62,7 +62,8 @@ pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
         // Packet OF: "Yes." or "No." to the question back of the ladder is its answer, never "I see.".
         Act::Accept | Act::Refuse if tr.ladder && c.is_none() && answers::fallback::asked_question_back(tr.again) && open_quote(g, me, asker).is_none() => Some(answer_back_given(a)),
         Act::Accept => Some(yes_said(a)),
-        Act::Refuse if tr.organic && c.is_none() && open_quote(g, me, asker).is_none() => Some(no_said(a)),
+        // A bare "No." declines what was asked or offered and is taken kindly, a price standing or not.
+        Act::Refuse if tr.organic && c.is_none() => Some(no_said(a)),
         // "Too much": the seller comes down by a bounded step, or holds. Nothing changes hands.
         Act::Refuse if c.is_some_and(|c| c.pred == Concept::Buy) && open_quote(g, me, asker).is_some() => Some(too_much(a)),
         // "How about four": taken at or above the floor, else met halfway or held.

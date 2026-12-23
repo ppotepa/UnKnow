@@ -280,22 +280,6 @@ GrammarFile(
             level: A2,
             examples: ["How long does it take to build a house?", "How long does it take to make bread?", "How long will it take to build a bridge?"],
         ),
-        Construction(
-            name: "do-at-place",
-            seq: "\"what\" \"can\" IWe \"do\" \"at\" Np:g END",
-            means: "none",
-            meaning: (
-                // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "AskWh Do m=can",
-                direction: Input,
-                ignore: ["IWe"],
-                bind: [(role: "place", from: "g", read: "Ref(Place)")],
-                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "asked")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["What can I do at the inn?", "What can I do at the mill?", "What can we do at the mill?"],
-        ),
         // A thing asked for with its number, or by the measure it comes in. Not first: a reading of the turns keeps the sale.
         Rule(name: "CanIHave", alts: ["\"can\" \"i\" \"have\"", "\"could\" \"i\" \"have\"", "\"may\" \"i\" \"have\"", "\"can\" \"i\" \"get\"", "\"i\" \"will\" \"have\""]),
         Rule(name: "Measure", alts: ["\"a\" \"glass\" \"of\"", "\"a\" \"cup\" \"of\"", "\"a\" \"bowl\" \"of\"", "\"a\" \"bit\" \"of\"", "\"some\" \"of\" \"the\""]),

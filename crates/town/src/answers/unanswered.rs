@@ -20,7 +20,7 @@
 use kernel::{GameTime, PersonId};
 use lingua::acts::Act;
 use lingua::marks::{Certainty, Register};
-use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, NodeId, Role};
+use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, NodeId, Role, Tense};
 use world::PlaceKind;
 use lingua::say::{Np, Say};
 use lingua::speech_plan::SpeechPlan;
@@ -103,6 +103,15 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
         MAct::AskIf if name == "Hear" && asked_of_me => one(refused(a)),
         MAct::AskIf if name == "Like" && is_strange(role(Role::Theme).or_else(|| role(Role::Patient))) => one(dont_know(a)),
         MAct::AskIf if name == "Sleep" && asked_of_me => one(dont_know(a)),
+        // "Do you believe me?" turns on the trust held in the asker; "Do you believe that ...?" asks of a thing not known.
+        MAct::AskIf if name == "Believe" && asked_of_me => one(believes(a, matches!(role(Role::Topic), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Tell"))),
+        // "Have you ever been in love?": a matter of one's own that is not told.
+        MAct::AskIf if name == "Like" && asked_of_me && matches!(attrs.tense, Some((Tense::Past, _))) && is_kind(role(Role::Theme), &["Person"]) => {
+            one(Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said())
+        }
+        // "I don't believe you.", "I learned to bake.": taken in.
+        MAct::Assert if by_speaker && matches!(name, "Believe" | "Learn") => one(seen(a)),
+        MAct::AskIf | MAct::AskWh if name == "Learn" && asked_of_me => one(dont_know(a)),
         MAct::AskWh if name == "Like" && asked_of_me => one(dont_know(a)),
         MAct::AskWh if name == "Be" && (role(Role::Cause).is_some() || is_strange(role(Role::Theme)) || matches!(role(Role::Theme), Some(Node::En(Ent::Unknown)))) => one(dont_know(a)),
         MAct::Request | MAct::Order if asked_of_me && MAKING.contains(&name) => match thing_of(role(Role::Theme)) {
@@ -130,7 +139,27 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
                 .filter(|p| p.utt.content.as_ref().is_some_and(|c| !c.neg));
             Some(Answer { plan: seen, more: work.into_iter().collect() })
         }
+        // "Hurry up.", "You can stop there.": taken in.
+        MAct::Request | MAct::Permit if matches!(name, "Run" | "Stop") => one(seen(a)),
+        // An offer or a proposal nothing above takes up is still understood; one with a part left open is asked about.
+        MAct::Offer if !leaves_open(m) => one(seen(a)),
+        MAct::Propose if !leaves_open(m) => one(dont_know(a)),
         _ => None,
+    }
+}
+
+/// Whether a part of the message was left unsaid.
+fn leaves_open(m: &Message) -> bool {
+    m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Unknown)))
+}
+
+/// Whether the asker is believed: what is held of their trustworthiness, and "I don't know." where nothing is held or the
+/// question is not of their own word.
+fn believes(a: &Ask, of_their_word: bool) -> SpeechPlan {
+    match a.g.soc.minds.relation(a.me, a.asker).trust {
+        t if of_their_word && t > 0 => Say::bare(Act::Accept).register(a.reg).said(),
+        t if of_their_word && t < 0 => refused(a),
+        _ => dont_know(a),
     }
 }
 

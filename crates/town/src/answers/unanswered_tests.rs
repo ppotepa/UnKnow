@@ -63,3 +63,11 @@ fn paying_is_in_coins_and_two_wares_are_each_told_of() {
     let both = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En speaker | n3 En D Bread | n4 Ev Need agent:n2 theme:n5 | n5 En D Lamp";
     assert!(said(both, None).is_some_and(|x| x.1.len() == 1));
 }
+
+#[test]
+fn what_is_told_of_belief_and_learning_is_taken_in_and_love_is_not_told() {
+    let learnt = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Learn agent:n1 topic:n2 t:past | n1 En speaker | n2 En D Bread";
+    assert_eq!(said(learnt, None).map(|x| x.0).as_deref(), Some("I see."));
+    let love = "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:past a:done | n1 En addressee | n2 En D Person";
+    assert!(said(love, None).is_some_and(|x| x.0.contains("say")));
+}
