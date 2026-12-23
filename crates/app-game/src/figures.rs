@@ -9,7 +9,7 @@
 
 use art::people::{self, Action, Accessory, Age, BodyWear, Build, Clothing, Facing, FacialHair, HairStyle, HeadWear, Held, Mood, Outfit, Pattern, Person, Posture};
 use art::Cell;
-use faces::Shot;
+use faces::{Motion, Shot};
 use kernel::{PersonId, Unit};
 use pane::model::Portrait;
 use present::canvas::Canvas;
@@ -471,30 +471,40 @@ pub(crate) const CARD: (i32, i32) = (42, 60);
 
 /// A portrait of the `faces` crate, drawn once for a look and a size. What a portrait does not show (the pose of the
 /// body, a load carried, the feet) is left out of its key, so a walk draws nothing again.
-fn portrait(who: &Person, seed: u64, shot: Shot, w: i32, h: i32) -> Portrait {
+fn portrait(who: &Person, seed: u64, shot: Shot, w: i32, h: i32, motion: Motion) -> Portrait {
     let who = Person { action: Action::Idle, breath: false, carrying: false, barefoot: false, ..*who };
-    let text = format!("{shot:?} {seed} {w}x{h} {who:?}");
+    let text = format!("{shot:?} {seed} {w}x{h} {motion:?} {who:?}");
     let draw = || {
         let mut cell = Cell::new(w, h);
-        cell.px = faces::portrait(&who, seed, shot, w, h);
+        cell.px = faces::portrait(&who, seed, shot, w, h, motion);
         cell
     };
     kept(text, draw, |cell| Portrait { w, px: cell.px.clone(), clear: art::CLEAR })
 }
 
-/// The card's picture of a person: head and shoulders with what they wear and hold and what their face shows.
-pub(crate) fn card(who: &Person, seed: u64) -> Portrait {
-    portrait(who, seed, Shot::Bust, CARD.0, CARD.1)
+/// What a person's face does in this frame: it blinks and looks aside, the mouth follows the words of the newest line
+/// they said while it lasts, and the eyes of one who sleeps or lies dead are shut.
+pub(crate) fn motion_of(g: &crate::game::Game, who: PersonId) -> Motion {
+    let asleep = who != g.player && g.sim.bodies()[who.index()].activity == world::Activity::Sleep;
+    if asleep || g.soc.health[who.index()] == 0 {
+        return Motion { lids: 2, ..Motion::default() };
+    }
+    g.side.with_voice(who, |said| Motion::at(seed_of(who), g.anim, said))
 }
 
-/// The face of a person, `side` pixels square: 10 in the chat, larger on the notice board.
+/// The card's picture of a person: head and shoulders with what they wear and hold and what their face shows.
+pub(crate) fn card(who: &Person, seed: u64, motion: Motion) -> Portrait {
+    portrait(who, seed, Shot::Bust, CARD.0, CARD.1, motion)
+}
+
+/// The face of a person, `side` pixels square: 10 in the chat, larger on the notice board. It keeps still.
 pub(crate) fn chip(who: &Person, seed: u64, side: i32) -> Portrait {
-    portrait(who, seed, Shot::Face, side, side)
+    portrait(who, seed, Shot::Face, side, side, Motion::default())
 }
 
 /// The bust of a person, `size` pixels square (48, 72, 96).
-pub(crate) fn bust(who: &Person, seed: u64, size: i32) -> Portrait {
-    portrait(who, seed, Shot::Bust, size, size)
+pub(crate) fn bust(who: &Person, seed: u64, size: i32, motion: Motion) -> Portrait {
+    portrait(who, seed, Shot::Bust, size, size, motion)
 }
 
 #[cfg(test)]
@@ -521,7 +531,7 @@ fn knife_pictures() {
             crate::view::frame(&mut frame, &mut g);
             std::fs::write(format!("{dir}/player-{name}-{w}x{h}.bmp"), crate::shot::bmp(&frame)).unwrap();
             // The card's picture of the player, four times the size, on its own.
-            let card = card(&of(&g, g.player), seed_of(g.player));
+            let card = card(&of(&g, g.player), seed_of(g.player), Motion::default());
             let mut small = platform::Frame::new(CARD.0 as usize * 4, CARD.1 as usize * 4);
             present::palette::apply(&present::palette::PALETTES[0], &mut small);
             for (i, &p) in card.px.iter().enumerate() {

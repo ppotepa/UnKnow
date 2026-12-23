@@ -9,17 +9,17 @@ fn count(px: &[u8], other: &[u8]) -> usize {
 fn a_portrait_fills_its_size_with_palette_colours_and_repeats() {
     let who = Person::from_seed(7);
     for (shot, w, h) in [(Shot::Bust, 42, 60), (Shot::Bust, 96, 96), (Shot::Face, 12, 12)] {
-        let px = portrait(&who, 7, shot, w, h);
+        let px = portrait(&who, 7, shot, w, h, Motion::default());
         assert_eq!(px.len() as i32, w * h);
         assert!(px.iter().all(|&p| p < 128), "no clear pixel and no shadow copy");
-        assert_eq!(px, portrait(&who, 7, shot, w, h));
+        assert_eq!(px, portrait(&who, 7, shot, w, h, Motion::default()));
     }
 }
 
 #[test]
 fn what_the_person_wears_and_feels_shows() {
     let bare = Person { head: HeadWear::Bare, body: BodyWear::Nothing, held: Held::Nothing, mood: Mood::Neutral, hair_style: HairStyle::Short, ..Person::from_seed(3) };
-    let px = portrait(&bare, 3, Shot::Bust, 48, 48);
+    let px = portrait(&bare, 3, Shot::Bust, 48, 48, Motion::default());
     let changes = [
         ("a hat", Person { head: HeadWear::Hat, ..bare }, 60),
         ("mail", Person { body: BodyWear::Mail, ..bare }, 60),
@@ -33,8 +33,48 @@ fn what_the_person_wears_and_feels_shows() {
         ("a blink", Person { blink: true, ..bare }, 4),
     ];
     for (name, who, least) in changes {
-        let n = count(&px, &portrait(&who, 3, Shot::Bust, 48, 48));
+        let n = count(&px, &portrait(&who, 3, Shot::Bust, 48, 48, Motion::default()));
         assert!(n >= least, "{name} changes only {n} pixels");
     }
-    assert!(count(&px, &portrait(&bare, 4, Shot::Bust, 48, 48)) > 100, "another seed is another face");
+    assert!(count(&px, &portrait(&bare, 4, Shot::Bust, 48, 48, Motion::default())) > 100, "another seed is another face");
+}
+
+#[test]
+fn a_face_blinks_looks_aside_and_speaks_its_words_from_the_clock_alone() {
+    let line = "Hello! I sold the bread to Bran.";
+    let speaking: Vec<Motion> = (0..60).map(|b| Motion::at(3, b * HOLD, Some((line, b * HOLD)))).collect();
+    for shape in [Mouth::Shut, Mouth::Small, Mouth::Wide, Mouth::Open, Mouth::Round] {
+        assert!(speaking.iter().any(|m| m.mouth == shape), "{shape:?} is never shown");
+    }
+    assert_eq!(speaking[59].mouth, Mouth::Rest, "the line is over after eight seconds");
+    let idle: Vec<Motion> = (0..600).map(|b| Motion::at(3, b * HOLD, None)).collect();
+    let shut = idle.iter().filter(|m| m.lids == 2).count();
+    assert!((18..=24).contains(&shut), "{shut} blinks in 80 seconds");
+    assert!(idle.iter().any(|m| m.gaze != 0) && idle.iter().all(|m| m.mouth == Mouth::Rest));
+    assert!((0..HOLD).all(|k| Motion::at(3, 40 * HOLD + k, None) == idle[40]), "a picture holds");
+    assert_ne!(idle, (0..600).map(|b| Motion::at(4, b * HOLD, None)).collect::<Vec<_>>(), "two people keep their own time");
+}
+
+#[test]
+fn each_motion_is_a_picture_of_its_own_and_leaves_the_clothes_alone() {
+    let who = Person { held: Held::Nothing, ..Person::from_seed(2) };
+    let draw = |motion| portrait(&who, 2, Shot::Bust, 72, 72, motion);
+    let still = draw(Motion::default());
+    let mut seen = vec![still.clone()];
+    for motion in [
+        Motion { lids: 1, ..Motion::default() },
+        Motion { lids: 2, ..Motion::default() },
+        Motion { gaze: 1, ..Motion::default() },
+        Motion { mouth: Mouth::Small, ..Motion::default() },
+        Motion { mouth: Mouth::Open, ..Motion::default() },
+        Motion { mouth: Mouth::Round, ..Motion::default() },
+        Motion { mouth: Mouth::Open, nod: true, ..Motion::default() },
+    ] {
+        let px = draw(motion);
+        assert!(!seen.contains(&px), "{motion:?} looks like another");
+        // A nod moves the shadow of the head on the neck.
+        assert!(motion.nod || px[66 * 72..] == still[66 * 72..], "{motion:?} moves the shoulders");
+        seen.push(px);
+    }
+    assert_eq!(draw(Motion::default()), still, "back at rest it is the first picture");
 }

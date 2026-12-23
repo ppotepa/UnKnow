@@ -15,6 +15,13 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
+# The portraits are painted in the frame of the game: for speed, not size (measured 2026-12-23).
+[profile.release.package.procedural-characters]
+opt-level = 3
+
+[profile.release.package.faces]
+opt-level = 3
+
 # Offline simulation and validation tools can trade binary size for throughput.
 [profile.bulk]
 inherits = "release"

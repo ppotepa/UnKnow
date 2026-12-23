@@ -65,7 +65,7 @@ pub(crate) fn you(g: &Game) -> YouModel {
         format!("In hand: {}.", held.wielded.map_or("nothing", |i| i.name())),
         format!("Worn on the body: {}.", held.worn.map_or("nothing", |i| i.name())),
     ];
-    YouModel { portrait: figures::bust(&who, figures::seed_of(g.player), YOU_SIZES[size]), size, lines, face: face() }
+    YouModel { portrait: figures::bust(&who, figures::seed_of(g.player), YOU_SIZES[size], figures::motion_of(g, g.player)), size, lines, face: face() }
 }
 
 /// What the book is drawn with: item rows on the things tab, the You page on the self tab; the other tabs get

@@ -3,13 +3,46 @@
 //!
 //! The picture is only shown: nothing of the simulation reads it, so the engine's floating point stays here.
 
+mod motion;
 mod person;
 mod retro;
 
+pub use motion::{Motion, Mouth, HOLD};
+
 use art::cell::{tier, Cell, Pen};
-use art::people::{equip, Held, Person};
+use art::people::{equip, Held, Mood, Person};
 use present::palette::INK;
 use procedural_characters::svg::{Options, Portrait, Style, View};
+use std::cell::RefCell;
+
+/// Drawings built for the last few people. A face that moves is only posed and painted again.
+const BUILT: usize = 4;
+
+thread_local! {
+    static DRAWN: RefCell<Vec<(Person, u64, Portrait)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Runs `f` on the drawing of a person, whatever their face and hands do now.
+fn drawing<R>(who: &Person, seed: u64, f: impl FnOnce(&mut Portrait) -> R) -> R {
+    let still = Person { mood: Mood::Neutral, blink: false, held: Held::Nothing, ..*who };
+    DRAWN.with(|kept| {
+        let mut kept = kept.borrow_mut();
+        let found = kept.iter().position(|(p, s, _)| (p, *s) == (&still, seed));
+        let entry = match found {
+            Some(at) => kept.remove(at),
+            None => {
+                let of = person::of(who, seed);
+                let options = Options { hair: !of.bald, beard: Some(of.person.beard), ..Options::default() };
+                let mut drawn = Portrait::new(&of.person, &options);
+                drawn.set_style(&style(who));
+                kept.truncate(BUILT - 1);
+                (still, seed, drawn)
+            }
+        };
+        kept.insert(0, entry);
+        f(&mut kept[0].2)
+    })
+}
 
 /// What of the person is in the picture.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -20,14 +53,10 @@ pub enum Shot {
     Face,
 }
 
-/// The portrait of a person as palette indexes, `w` by `h`, row by row; every pixel is drawn.
-pub fn portrait(who: &Person, seed: u64, shot: Shot, w: i32, h: i32) -> Vec<u8> {
+/// The portrait of a person as palette indexes, `w` by `h`, row by row; every pixel is drawn. `motion` is what the
+/// face does beside its mood; the default is a still face.
+pub fn portrait(who: &Person, seed: u64, shot: Shot, w: i32, h: i32, motion: Motion) -> Vec<u8> {
     let size = [w.max(1) as usize, h.max(1) as usize];
-    let of = person::of(who, seed);
-    let options = Options { hair: !of.bald, beard: Some(of.person.beard), ..Options::default() };
-    let mut drawn = Portrait::new(&of.person, &options);
-    drawn.set_style(&style(who));
-    drawn.draw(&person::pose(who));
     // The head stands between 60 and 340 across and 60 and 490 down; its middle is at (200, 300).
     let (span, middle) = match shot {
         Shot::Bust => (if h > w { 385.0 } else { 540.0 }, 312.0),
@@ -35,7 +64,11 @@ pub fn portrait(who: &Person, seed: u64, shot: Shot, w: i32, h: i32) -> Vec<u8> 
     };
     let tall = span * size[1] as f64 / size[0] as f64;
     let y = middle - tall / 2.0;
-    let rgba = drawn.paint(&View { x: 200.0 - span / 2.0, y, width: span, size });
+    let pose = motion.apply(person::pose(who), span / size[0] as f64);
+    let rgba = drawing(who, seed, |drawn| {
+        drawn.draw(&pose);
+        drawn.paint(&View { x: 200.0 - span / 2.0, y, width: span, size })
+    });
     let mut px = retro::press(&rgba, size, seed);
     if shot == Shot::Bust {
         if let Some(item) = held(who.held, w) {

@@ -38,7 +38,12 @@ pub(crate) struct State {
     /// The typed-out line: how many lines the record had, how many frames the newest has been
     /// coming, and whether it is complete (a key or a click completes it).
     typing: Cell<(usize, u32, bool)>,
+    /// The newest words of each person who spoke lately, with the steps since: their portrait says them.
+    voices: RefCell<Vec<(PersonId, String, u32)>>,
 }
+
+/// Steps after which a line is over for the portraits, however long it was.
+const VOICE_STEPS: u32 = 1800;
 
 impl Default for State {
     fn default() -> Self {
@@ -52,6 +57,7 @@ impl Default for State {
             typewriter: Cell::new(false),
             // No line is typed out for what was there before the first frame.
             typing: Cell::new((usize::MAX, 0, true)),
+            voices: RefCell::default(),
         }
     }
 }
@@ -85,6 +91,20 @@ impl State {
     pub(crate) fn tick(&self, lines: &crate::lines::Lines) {
         let today = lines.today();
         let (n, frames, done) = self.typing.get();
+        self.voices.borrow_mut().retain_mut(|v| {
+            v.2 += 1;
+            v.2 < VOICE_STEPS
+        });
+        if n < today.len() {
+            for l in &today[n..] {
+                if let (Some(who), Source::Said | Source::Heard) = (l.speaker, l.source) {
+                    let words = if is_call(&l.text) { l.text.split_once(": ").map_or("", |w| w.1) } else { &l.text };
+                    let mut voices = self.voices.borrow_mut();
+                    voices.retain(|v| v.0 != who);
+                    voices.push((who, words.to_string(), 0));
+                }
+            }
+        }
         if today.len() == n {
             self.typing.set((n, frames.saturating_add(1), done));
         } else {
@@ -98,6 +118,12 @@ impl State {
     pub(crate) fn skip(&self) {
         let (n, frames, _) = self.typing.get();
         self.typing.set((n, frames, true));
+    }
+
+    /// Runs `f` on the newest words of `who` and the steps since they came, when they spoke lately.
+    pub(crate) fn with_voice<R>(&self, who: PersonId, f: impl FnOnce(Option<(&str, u64)>) -> R) -> R {
+        let voices = self.voices.borrow();
+        f(voices.iter().find(|v| v.0 == who).map(|v| (v.1.as_str(), u64::from(v.2))))
     }
 
     /// How many letters of the newest line show, when it is being typed out.

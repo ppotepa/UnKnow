@@ -182,14 +182,14 @@ fn yourself(g: &Game) -> Focus {
         title: "You".to_string(),
         lines,
         offers: Vec::new(),
-        portrait: Some(crate::figures::card(&crate::figures::of(g, g.player), crate::figures::seed_of(g.player))),
+        portrait: Some(crate::figures::card(&crate::figures::of(g, g.player), crate::figures::seed_of(g.player), crate::figures::motion_of(g, g.player))),
     }
 }
 
 /// The picture of a person in the ring, as the street shows them; none for anything else.
 fn portrait(g: &Game, t: Target) -> Option<Portrait> {
     let Target::Person(who) = t else { return None };
-    Some(crate::figures::card(&crate::figures::of(g, who), crate::figures::seed_of(who)))
+    Some(crate::figures::card(&crate::figures::of(g, who), crate::figures::seed_of(who), crate::figures::motion_of(g, who)))
 }
 
 #[cfg(test)]
