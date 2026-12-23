@@ -83,8 +83,12 @@ pub(super) fn reported(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'
     } else {
         // what one heard has no one to hold it, and what the speaker thinks is the speaker's own word, only less sure
         let nobody = is("Hearsay", &low[at]) || is("Guessing", &low[at]) && holder == Arg::Speaker;
+        r.certainty = match is("Guessing", &low[at]) {
+            true if holder == Arg::Speaker => Certainty::Think,
+            true => Certainty::Guess,
+            false => Certainty::Heard,
+        };
         content.source = if nobody { Arg::None } else { holder };
-        r.certainty = if is("Guessing", &low[at]) { Certainty::Guess } else { Certainty::Heard };
         // a promise or a request told by the way binds nobody here: it is news of what was said
         if matches!(r.utt.act, Act::Promise | Act::Request | Act::Offer | Act::Propose) {
             r.utt.act = Act::Assert;

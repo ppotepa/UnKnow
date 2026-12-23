@@ -61,10 +61,10 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         return (a, "lead");
     }
     // A narrow shape of the package (`first yes`) reads a line it covers whole before the older readers do.
-    if let Some(a) = shape(text, cx) {
+    if let Some(a) = shape(text, cx).filter(|a| super::yields::within(a, cx)) {
         return (a, "shape");
     }
-    if let Some(read) = super::first::constructions(text, cx) {
+    if let Some(read) = super::first::constructions(text, cx).filter(|(a, _)| super::yields::within(a, cx)) {
         return read;
     }
     let direct = analyze_plain(text, cx);
