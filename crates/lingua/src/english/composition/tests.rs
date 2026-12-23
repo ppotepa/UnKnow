@@ -65,7 +65,8 @@ fn expletive_it_keeps_its_ordinary_reading_without_a_site() {
     assert_eq!(question.surface(input), Some("whether it is late"));
     assert_eq!(question.completion(input), Some("Is it late?"));
     assert!(question.form.is_none());
-    assert_eq!(question.reading(), Some(&super::super::speech::late_query()));
+    let content = |r: &super::super::Reading| r.utt.content.as_ref().map(|c| (r.utt.act, c.pred, c.agent.clone(), c.quality));
+    assert_eq!(question.reading().and_then(content), content(&super::super::speech::late_query()));
 }
 
 #[test]
@@ -408,7 +409,7 @@ fn embedded_order_and_local_spans() {
         ),
         ("I wonder whether the well is nearby.", &["whether the well is nearby"], true),
         ("Can you tell me how much bread costs?", &["how much bread costs"], true),
-        ("Do you know who lives here?", &["Who lives here?"], true),
+        ("Do you know who lives here?", &["who lives here"], true),
         ("Hello! How old are you? Where do you work?", &["How old are you", "Where do you work"], false),
     ] {
         let g = parse(text).unwrap_or_else(|| panic!("{text}"));

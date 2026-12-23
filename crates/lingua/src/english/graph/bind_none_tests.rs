@@ -121,22 +121,24 @@ fn who_runs_it_is_no_message_because_a_pronoun_is_no_thing_of_the_lexicon() {
 }
 
 #[test]
-fn bread_please_is_the_request_to_have_bread_without_a_rewrite_and_two_loaves_keeps_the_line() {
+fn bread_please_is_the_request_to_have_bread_without_a_rewrite_and_so_are_two_loaves() {
     let m = reading("Bread, please.", "please-fragment");
     assert_eq!((m.act, role(&m, Role::Agent)), (Act::Request, Some(Node::En(Ent::Speaker))));
     assert_eq!(by_the_canonical_line("Bread, please.", "Can I have bread?"), Some(m));
-    assert_eq!(read_by("Two loaves, please.", "please-fragment"), Got::Line("Can I have two loaves?".to_string()));
+    let two = reading("Two loaves, please.", "please-fragment");
+    assert!(matches!(role(&two, Role::Theme), Some(Node::En(Ent::Desc { count: Some(2), .. }))), "{}", two.spell());
     let _off = Off::new();
-    assert_eq!(read_by("Bread, please.", "please-fragment"), Got::Line("Can I have bread?".to_string()));
+    assert_eq!(read_by("Bread, please.", "please-fragment"), Got::Nothing, "the row has a meaning of its own and no older line");
 }
 
 #[test]
-fn one_loaf_how_much_keeps_the_line_and_bread_how_much_is_the_cost_question() {
+fn one_loaf_how_much_and_bread_how_much_are_the_cost_question() {
     let m = reading("Bread, how much?", "how-much-fragment");
     assert_eq!((m.act, root_event(&m)), (Act::AskWh, "Cost"));
     assert_eq!(role(&m, Role::Amount), Some(Node::En(Ent::Asked)));
     assert!(matches!(role(&m, Role::Theme), Some(Node::En(Ent::Desc { given: false, .. }))), "no article: not given");
-    assert!(matches!(read_by("One loaf, how much?", "how-much-fragment"), Got::Line(_)));
+    let one = reading("One loaf, how much?", "how-much-fragment");
+    assert!(matches!(role(&one, Role::Theme), Some(Node::En(Ent::Desc { count: Some(1), .. }))), "{}", one.spell());
 }
 
 #[test]

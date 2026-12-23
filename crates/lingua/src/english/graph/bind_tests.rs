@@ -218,7 +218,7 @@ fn a_recipe_for_output_only_is_refused_for_reading() {
 
 #[test]
 fn a_bind_that_is_not_optional_and_finds_nothing_is_incomplete() {
-    let (text, _) = with_line("bind place <- Rest.Pp.o : Place opt", "bind place <- Rest.Pp.o : Place");
+    let (text, _) = with_line("bind place <- Rest.Pp.o : Ref(Place) opt", "bind place <- Rest.Pp.o : Place");
     let g = Grammar::compile(&text).expect("the grammar compiles");
     let c = g.constructions().iter().find(|c| c.name == "there-is").unwrap();
     let r = compile(c).unwrap().unwrap();

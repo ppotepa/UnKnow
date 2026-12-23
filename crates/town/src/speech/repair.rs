@@ -72,10 +72,18 @@ fn strange(language: &dyn Tongue, a: &Analysis, by_word: bool) -> Option<(lingua
 }
 
 /// The denial of an entry of the world's files: its noun, as a count noun said with "a" (so it is told in the plural) or a mass
-/// noun bare, worded as the denial of a word of the line.
-fn entry_denial(language: &dyn Tongue, key: u32, style: lingua::plan::ClarificationStyle) -> Option<lingua::plan::ClarificationWords> {
+/// noun bare, worded as the denial of a word of the line. A line that says the noun is denied as it says it ("the barn").
+fn entry_denial(language: &dyn Tongue, surface: &str, key: u32, style: lingua::plan::ClarificationStyle) -> Option<lingua::plan::ClarificationWords> {
     let graph = worldgraph::graph();
     let lemma = graph.words.noun(graph.by_key(key)?)?;
+    let said = surface.to_lowercase();
+    let at = said.match_indices(&lemma.lemma).map(|(at, word)| (at, at + word.len())).find(|&(start, end)| {
+        let letter = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+        !letter(said[..start].chars().next_back()) && !letter(said[end..].chars().next())
+    });
+    if let Some((start, end)) = at.filter(|_| said.len() == surface.len()) {
+        return language.clarify(surface, lingua::plan::Clarification::Word { start, end, class_only: false }, style);
+    }
     let line = if lemma.mass || lemma.plural_only { lemma.lemma.clone() } else { format!("a {}", lemma.lemma) };
     let start = line.len() - lemma.lemma.len();
     language.clarify(&line, lingua::plan::Clarification::Word { start, end: line.len(), class_only: false }, style)
@@ -298,7 +306,7 @@ impl Chat {
         // A thing of the world's files that no ware stands behind has no word the reader lacks, and is answered the same way.
         if repairing.is_none() && organic && p.dialogue == reply::Dialogue::Ordinary && answerable(language, &p.heard) {
             if let Some((style, Some(key))) = strange(language, &p.heard, false) {
-                if let Some(denial) = entry_denial(language, key, style) {
+                if let Some(denial) = entry_denial(language, surface, key, style) {
                     return RepairRead { repair: Some(denial), hush: false, gap: None, vague: None, word: None };
                 }
             }
@@ -306,7 +314,7 @@ impl Chat {
         let repairing = match repairing {
             Some(r @ (lingua::speech_plan::Repair::UnknownWord(_) | lingua::speech_plan::Repair::ClassWord(_))) if answerable(language, &p.heard) => {
                 let denial = strange(language, &p.heard, true).and_then(|(style, entry)| match entry {
-                    Some(key) => entry_denial(language, key, style),
+                    Some(key) => entry_denial(language, surface, key, style),
                     None => language.clarify(surface, language.clarification(Some(&r)), style),
                 });
                 if denial.is_some() {
