@@ -1,0 +1,3 @@
+[submodule "vendor/procedural-characters"]
+	path = vendor/procedural-characters
+	url = https://github.com/ppotepa/procedural-characters
