@@ -53,3 +53,14 @@ fn a_part_is_said_by_its_first_phrase_for_the_concept() {
     assert_eq!(spoken.phrase("Fresh", concept("New")), Some(["new".to_string(), "here".to_string()].as_slice()));
     assert_eq!(spoken.phrase("Fresh", concept("Old")), None);
 }
+
+#[test]
+fn a_noun_of_an_entry_stays_named() {
+    crate::english::set_worldgraph(true);
+    let named = |text: &str| described(&words(text)).map(|(e, _)| e).filter(|e| matches!(e, Ent::Entry(_) | Ent::Desc { .. }));
+    for text in ["an ale", "cheese", "a healer", "a miller", "a joke", "a game", "a thief", "bandits"] {
+        assert!(named(text).is_some(), "{text} is not read");
+    }
+    assert!(described(&words("a zork")).is_none(), "a word of no entry is not guessed");
+    crate::english::set_worldgraph(false);
+}

@@ -21,6 +21,9 @@ pub(super) enum Reader {
     Word(Class),
     /// `Part(CLASS)`: the phrase of a part stands for a concept, and the concept is of the class ("just arrived": `New`).
     Part(Class),
+    /// `Entry`: a noun that only an entry of the world's files has ("ale"), with or without its article; a noun of the
+    /// legend is not read, so that a row for such words leaves the others to their own reading.
+    Entry,
     /// `Lot`: a number and a noun, the noun counted ("three loaves").
     Lot,
     /// `Anaphor` or `Anaphor(CLASS)`: as `Ref`, and a lone pronoun that points back to the talk ("it", "that", "there")
@@ -53,6 +56,8 @@ pub(super) fn reader_of(token: &str) -> Result<Option<Reader>, String> {
         Ok(Some(Reader::Ref(None)))
     } else if token == "Given" {
         Ok(Some(Reader::Given))
+    } else if token == "Entry" {
+        Ok(Some(Reader::Entry))
     } else if token == "Lot" {
         Ok(Some(Reader::Lot))
     } else if let Some(r) = [("Coins", Reader::Coins), ("Count", Reader::Count), ("Name", Reader::Name), ("Poss", Reader::Poss), ("Held", Reader::Held)].iter().find(|(n, _)| *n == token) {
@@ -255,6 +260,10 @@ pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word],
     match reader {
         Reader::Word(class) => named(w, class).map_or(Read::No, Read::Got),
         Reader::Part(class) => group::part(class, path, tree, words, parts).map_or(Read::No, |c| Read::Got(desc(c, false))),
+        Reader::Entry => match entity(w, names) {
+            Some((ent @ crate::mcl::Ent::Entry(_), _)) => Read::Got(ent),
+            _ => Read::No,
+        },
         Reader::Lot => lot(w).map_or(Read::No, Read::Got),
         Reader::Back(class) => match (w, generic(class)) {
             ([only], Some(concept)) if points_back(only) => Read::Got(desc(concept, true)),

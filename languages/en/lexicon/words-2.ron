@@ -104,7 +104,7 @@ Lexicon(words: [
     (lemma: "light", cat: Noun, level: A2),
     (lemma: "shadow", cat: Noun, level: B1),
     (lemma: "heat", cat: Noun, level: A2),
-    (lemma: "cold", cat: Noun, level: A1),
+    (lemma: "cold", cat: Noun, concept: "Illness", level: A1),
     (lemma: "time", cat: Noun, concept: "Duration", level: A1),
     (lemma: "year", cat: Noun, concept: "Year", game: (order: 2230, gen: "Thing"), level: A1),
     (lemma: "while", cat: Noun, concept: "Duration", level: A2),

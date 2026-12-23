@@ -539,8 +539,7 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
             Capture::Many(_) => return Lowered::NoMatch,
             Capture::One(n) => {
                 let Some(p) = group::phrase(b, tree, words, n) else { return Lowered::NoMatch };
-                let desc = Ent::Desc { concept: p.concept, count: None, qualities: Vec::new(), of: None, given: p.given };
-                push(b.role, Node::En(desc), &mut ents);
+                push(b.role, Node::En(p.ent), &mut ents);
             }
         }
     }
