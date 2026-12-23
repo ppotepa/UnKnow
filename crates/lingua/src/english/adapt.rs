@@ -118,6 +118,10 @@ pub(super) fn quality_concept(q: Quality) -> Option<&'static str> {
 }
 
 fn quality_of(name: &str) -> Option<Quality> {
+    // "Are you sure?", "Really?": the plan has no word for sure, the message names it.
+    if name == "Sure" {
+        return Some(Quality::Sure);
+    }
     Quality::from_mcl(legend::concept(name)?)
 }
 
