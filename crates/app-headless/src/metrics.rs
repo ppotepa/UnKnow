@@ -315,6 +315,17 @@ fn usage_lines(town: &crate::Town, c: town::speech::Counters) {
         let listed: Vec<String> = seen.iter().map(|(name, n)| format!("{name}={n}")).collect();
         println!("usage {label} used={} names: {}", seen.len(), listed.join(" "));
     }
+    println!("usage deeds sales={} loans={} promises={} supports={}", c.sales, c.loans, c.promises, c.supports);
+    // The living world's own changes, counted by the kind of their ledger entry (the trades, meals, making and felling of the
+    // day, which no intent names).
+    if let Some(l) = town.life.living() {
+        let mut names: std::collections::BTreeMap<String, u32> = std::collections::BTreeMap::new();
+        for e in l.ledger.entries() {
+            *names.entry(format!("{e:?}").chars().take_while(|c| c.is_alphanumeric()).collect()).or_default() += 1;
+        }
+        let listed: Vec<String> = names.iter().map(|(n, k)| format!("{n}={k}")).collect();
+        println!("usage ledger used={} names: {}", names.len(), listed.join(" "));
+    }
 }
 
 /// `relations hostile_pairs=<n> fearful_pairs=<n> resentful_pairs=<n>`: how many ordered pairs
