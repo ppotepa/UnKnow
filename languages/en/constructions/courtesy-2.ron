@@ -432,7 +432,7 @@ GrammarFile(
             level: A1,
             examples: ["What time is it?", "What hour is it now?", "What time do you have?"],
         ),
-        Rule(name: "HourLead", alts: ["\"do\" \"you\" \"have\"", "\"do\" \"you\" \"know\"", "\"have\" \"you\" \"got\"", "\"tell\" \"me\"", "\"give\" \"me\"", "\"can\" \"i\" \"have\"", "\"can\" \"i\" \"ask\"", "\"could\" \"i\" \"have\"", "\"could\" \"i\" \"ask\"", "\"what\" \"is\"", "AskYouTo \"tell\" \"me\""]),
+        Rule(name: "HourLead", alts: ["\"would\" \"you\" \"be\" \"so\" \"kind\" \"as\" \"to\" \"tell\" \"me\"", "\"do\" \"you\" \"have\"", "\"do\" \"you\" \"know\"", "\"have\" \"you\" \"got\"", "\"tell\" \"me\"", "\"give\" \"me\"", "\"can\" \"i\" \"have\"", "\"can\" \"i\" \"ask\"", "\"could\" \"i\" \"have\"", "\"could\" \"i\" \"ask\"", "\"what\" \"is\"", "AskYouTo \"tell\" \"me\""]),
         Construction(
             name: "time-the",
             seq: "HourLead? \"the\"? HourNoun HourTail? PLEASE? END",
