@@ -63,16 +63,18 @@ fn thing_is(a: &Arg, concepts: &[Concept]) -> bool {
 }
 
 pub fn want(act: Act, c: &Content) -> Option<Req> {
-    if act != Act::Request || c.neg || stance(act, c) == Some(Stance::Report) {
+    let me_asked = c.agent == Arg::Addressee;
+    // "Will you come with me?" asks the same as "Come with me.": both are answered as a request to come along.
+    let escort = matches!(c.pred, Concept::Come | Concept::Go) && me_asked && (c.thing == Arg::Speaker || c.patient == Arg::Speaker);
+    if c.neg || stance(act, c) == Some(Stance::Report) || !(act == Act::Request || (act == Act::AskIf && escort)) {
         return None;
     }
-    let me_asked = c.agent == Arg::Addressee;
     match c.pred {
         Concept::HelpV if me_asked => Some(Req::Help),
         Concept::Ask if c.agent == Arg::Speaker && c.patient == Arg::Addressee && thing_is(&c.thing, &[Concept::Thing]) => Some(Req::Help),
         Concept::HelpV if c.agent == Arg::Speaker && c.patient == Arg::Addressee => Some(Req::HelpYou),
         Concept::WorkV if c.agent == Arg::Speaker && c.patient == Arg::Addressee => Some(Req::WorkFor),
-        Concept::Come | Concept::Go if me_asked && c.thing == Arg::Speaker => Some(Req::Escort(c.pred)),
+        Concept::Come | Concept::Go if escort => Some(Req::Escort(c.pred)),
         Concept::Stay if me_asked => Some(Req::Wait),
         Concept::Stay | Concept::Sleep | Concept::Rest if c.agent == Arg::Speaker => Some(Req::Lodge(c.pred)),
         Concept::Open if me_asked && matches!(c.thing, Arg::Thing { .. }) => Some(Req::Open),

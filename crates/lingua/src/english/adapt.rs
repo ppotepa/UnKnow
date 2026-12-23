@@ -333,6 +333,15 @@ struct Rd<'a> {
     /// The plan holds no word for a part of the message (an event with no concept of the English side, which stands as the general
     /// `Do`, a kind said as what a thing is, joined statements) and so carries the message beside it.
     standin: bool,
+    /// The plan is a reading and not a line to say: every concept of the English side stands in it, and a person, a trade and
+    /// what is told about stand in the slots the older reader puts them in, where the town's answerers look for them.
+    heard: bool,
+}
+
+impl Rd<'_> {
+    fn concept(&self, c: Concept) -> Option<EConcept> {
+        if self.heard { crate::concepts::from_mcl(c) } else { from_legend(c) }
+    }
 }
 
 /// Whether the plan of a message stands in for part of it (an event with no concept of the English side, joined statements):
@@ -376,8 +385,18 @@ fn plan_act(a: mcl::Act) -> Option<Act> {
 /// No plan for an act the English side has none for, a root that is not an event (or a
 /// negation, a report or a reason of one), an event with no English concept, or an operator.
 pub fn mcl_to_plan(m: &Message) -> (Option<SpeechPlan>, Lost) {
-    let mut rd = Rd { m, lost: Vec::new(), asked: None, count: None, standin: false };
-    let Some(act) = plan_act(m.act).or_else(|| (m.act == mcl::Act::AskWh).then_some(Act::AskWh(Wh::What))) else {
+    to_plan(m, false)
+}
+
+/// A message a construction read, as the reader's own plan of the line ([`Rd::heard`]).
+pub(crate) fn mcl_to_heard(m: &Message) -> Option<SpeechPlan> {
+    to_plan(m, true).0
+}
+
+fn to_plan(m: &Message, heard: bool) -> (Option<SpeechPlan>, Lost) {
+    let mut rd = Rd { m, lost: Vec::new(), asked: None, count: None, standin: false, heard };
+    let order = || (heard && m.act == mcl::Act::Order).then_some(Act::Request);
+    let Some(act) = plan_act(m.act).or_else(|| (m.act == mcl::Act::AskWh).then_some(Act::AskWh(Wh::What))).or_else(order) else {
         return (None, Lost(vec!["act"]));
     };
     if m.act == mcl::Act::Announce || m.act == mcl::Act::Report {

@@ -369,7 +369,7 @@ GrammarFile(
             formula: "the set call to follow",
             meaning: (
                 head: "Request Come",
-                fixed: [(role: "agent", value: "addressee"), (role: "goal", value: "unknown")],
+                fixed: [(role: "agent", value: "addressee"), (role: "goal", value: "speaker")],
             ),
             level: A2,
             examples: ["Follow me."],
@@ -427,7 +427,7 @@ GrammarFile(
                 ignore: ["what"],
             ),
             level: A2,
-            examples: ["Spare a coin?", "Spare some change?", "Spare a coin, friend?"],
+            examples: ["Spare a coin?", "Spare some change?"],
         ),
     ],
 )

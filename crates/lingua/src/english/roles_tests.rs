@@ -302,7 +302,7 @@ fn the_six_questions_are_read_and_spelled_back() {
             let (back, lost_back) = crate::english::adapt::mcl_to_plan(&m);
             let back = back.unwrap_or_else(|| panic!("{l}: no plan back, lost {:?}", lost_back.0));
             let mut want = r.utt.content.clone().unwrap();
-            if want.pred == Concept::Have {
+            if want.pred == Concept::Have && want.patient != Arg::None {
                 want.thing = std::mem::replace(&mut want.patient, Arg::None);
                 if let Arg::Thing { det, .. } = &mut want.thing {
                     *det = Det::A;
