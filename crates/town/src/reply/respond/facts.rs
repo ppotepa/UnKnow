@@ -29,6 +29,13 @@ pub(super) fn itself(a: &mut Arm) -> Option<Out> {
     let you = |role: Role| of(role) == Some(&Node::En(Ent::Addressee));
     match legend::name_of(*concept) {
         // "Do I have a brother?" from one who told of one.
+        // "Is Bedre married?": whether a person named has a family is not known, said as it is of "he".
+        "Have" if message.act == MAct::AskIf && matches!(of(Role::Agent), Some(Node::En(Ent::Name(_))))
+            && matches!(of(Role::Theme), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Family") =>
+        {
+            let Arm { reg, slow, .. } = *a;
+            Some(Some((plan(Act::Assert, None, Certainty::DontKnow, reg), None, 3 + slow)))
+        }
         "Have" if message.act == MAct::AskIf && of(Role::Agent) == Some(&Node::En(Ent::Speaker)) => {
             let theme = of(Role::Theme)?.clone();
             kin_asked(a, &theme)
