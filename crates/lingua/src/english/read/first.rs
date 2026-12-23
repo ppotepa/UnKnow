@@ -8,7 +8,7 @@ use super::*;
 use std::cell::{Cell, RefCell};
 
 thread_local! {
-    static FIRST: Cell<bool> = const { Cell::new(false) };
+    static FIRST: Cell<bool> = const { Cell::new(true) };
     static FALLBACKS: RefCell<Vec<(&'static str, u32)>> = const { RefCell::new(Vec::new()) };
 }
 

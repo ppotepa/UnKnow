@@ -2,7 +2,7 @@
 //! from the words of its slots; the line a construction stands for; or nothing. The slips of a line that is read
 //! all the same are named here too.
 
-use super::acts::{about_the_named, asks_a_favour, completed, counted_coins, likeliest, offered, promised, told_name, without_modal};
+use super::acts::{about_the_named, asks_a_favour, completed, counted_coins, likeliest, offered, promised, refused, told_name, without_modal};
 use super::bind;
 use super::classes::{Cls, Word};
 use super::relation::{relational_copula, CopulaShape};
@@ -475,7 +475,7 @@ pub(super) fn of_with_alternatives(
             } else {
                 frame::takes_up(&open).map(|act| offered(act, &open)).or_else(|| promised(&open))
             };
-            let up = act.map(|act| Message { act, ..open.clone() }).filter(|m| m.validate().is_ok());
+            let up = act.map(|act| Message { act, ..open.clone() }).or_else(|| refused(&open)).filter(|m| m.validate().is_ok());
             options.push(up.unwrap_or_else(|| told_name(open.clone())));
         }
         // A question with a question word asks for a role: a word the builder took for something else ("How is the
