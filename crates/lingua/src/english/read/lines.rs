@@ -91,7 +91,7 @@ pub(super) fn finish(text: &str, a: &mut Analysis, cx: &LanguageContext) {
 }
 
 /// The confidence of a line a row covers whole: that of a clean line of the older readers.
-const SHAPE_CONFIDENCE: u8 = 92;
+pub(super) const SHAPE_CONFIDENCE: u8 = 92;
 
 /// Makes a whole reading of another line stand for `text`: its places are the whole line.
 pub(super) fn stand_for(text: &str, a: &mut Analysis) {

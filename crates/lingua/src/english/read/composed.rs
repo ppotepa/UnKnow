@@ -9,6 +9,10 @@ type Read = Option<(Analysis, &'static str)>;
 
 /// A part that is a courtesy and nothing more, with its act.
 fn bare(piece: &str, cx: &LanguageContext) -> Option<(Analysis, Act)> {
+    // a courtesy is a few words ("Thank you very much."): a longer part is not read to find that out
+    if piece.split_whitespace().count() > 4 {
+        return None;
+    }
     let a = analyze_plain(piece, cx);
     let [r] = a.readings.as_slice() else { return None };
     let act = r.utt.act;
@@ -18,7 +22,7 @@ fn bare(piece: &str, cx: &LanguageContext) -> Option<(Analysis, Act)> {
 
 /// A part read as it would be read alone by a construction (a shape, the chart, a recipe, parts of its own) or by the
 /// memory; a part that only an older reader reads is none.
-fn row(piece: &str, cx: &LanguageContext) -> Option<Analysis> {
+pub(super) fn row(piece: &str, cx: &LanguageContext) -> Option<Analysis> {
     let (a, name) = super::reading::read_older(piece, cx);
     (matches!(name, "shape" | "graph" | "dialogue" | "parts" | "recall") && clean(&a)).then_some(a)
 }
@@ -31,10 +35,15 @@ fn part(piece: &str, cx: &LanguageContext) -> Option<Analysis> {
     row(piece, cx).or_else(|| bare(piece, cx).map(|(a, _)| a))
 }
 
+/// Three words or more, a contraction counting for two: what a clause has at least.
+fn long(piece: &str) -> bool {
+    piece.split_whitespace().count() + usize::from(piece.contains('\'')) >= 3
+}
+
 /// A clause of its own on one side of a join: three words or more (a contraction counts for two), read by a construction
 /// as more than a thing that is there.
 fn clause(piece: &str, cx: &LanguageContext) -> Option<Analysis> {
-    if piece.split_whitespace().count() + usize::from(piece.contains('\'')) < 3 {
+    if !long(piece) {
         return None;
     }
     row(piece, cx)
@@ -63,6 +72,11 @@ pub(super) fn parts(text: &str, cx: &LanguageContext) -> Read {
 
 /// "Do you know where the well is?": the question inside the wrapper is read as the question asked directly.
 fn wrapped(text: &str, cx: &LanguageContext) -> Read {
+    // every asker of the grammar has one of these words: other lines are not parsed for a wrapper
+    let asks = crate::english::composition::listed("Asks");
+    if !text.split(|c: char| !c.is_alphabetic()).any(|w| asks.iter().any(|a| w.eq_ignore_ascii_case(a))) {
+        return None;
+    }
     let asked = crate::english::composition::direct_questions(text)?;
     let mut read = asked.iter().map(|q| row(q, cx)).collect::<Option<Vec<_>>>()?;
     let mut a = match read.len() {
@@ -91,6 +105,8 @@ fn cut(text: &str, cx: &LanguageContext) -> Read {
                 .flatten()
                 .map(|rest| (lead, rest)),
             None if called => part(tail, cx).map(|rest| (Analysis::default(), rest)),
+            // neither a clause nor thanks can stand after it: the head is not read for nothing ("bread and a lamp")
+            None if !long(tail) && (joined || bare(tail, cx).is_none()) => None,
             None => clause(head, cx).and_then(|lead| {
                 let thanks = (!joined).then(|| bare(tail, cx)).flatten().filter(|(_, act)| *act == Act::Thank);
                 match thanks {

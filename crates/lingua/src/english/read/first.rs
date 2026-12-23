@@ -88,6 +88,9 @@ pub(super) fn constructions(text: &str, cx: &LanguageContext) -> Option<(Analysi
     if !graph_first() {
         return None;
     }
+    if let Some(read) = super::reported::reported(text, cx).or_else(|| super::reported::condition(text, cx)) {
+        return Some(read);
+    }
     if body.contains(['.', '!', '?']) {
         return super::composed::sentences(text, cx);
     }
