@@ -75,6 +75,10 @@ impl<'a> Rd<'a> {
                     self.count = None;
                     return Arg::Third(2);
                 }
+                // "I'll take it.": the thing in view, not named again
+                if self.heard && *given && count.is_none() && qualities.is_empty() && of.is_none() && self.concept(*concept) == Some(EConcept::Thing) {
+                    return Arg::Third(2);
+                }
                 match self.concept(*concept) {
                     Some(c) => {
                         // The determiner is the English side's own choice: the hearer knows it, it is
@@ -83,6 +87,10 @@ impl<'a> Rd<'a> {
                         let det = if this {
                             self.count = None;
                             Det::This
+                        } else if self.heard && *given && *det_of == Some(Arg::Speaker) {
+                            Det::My
+                        } else if self.heard && *given && *det_of == Some(Arg::Addressee) {
+                            Det::Your
                         } else if *given {
                             Det::The
                         } else if count.is_some() {
@@ -175,6 +183,9 @@ impl<'a> Rd<'a> {
             return self.lose("role");
         }
         let arg = self.thing_arg(id, &mut ignore);
+        if let (Some(owner), true) = (ignore, self.heard && c.owner == Arg::None) {
+            c.owner = owner;
+        }
         let slot = if c.thing == Arg::None { &mut c.thing } else { &mut c.patient };
         if *slot == Arg::None { *slot = arg } else { self.lose("role") }
     }
@@ -251,6 +262,11 @@ impl<'a> Rd<'a> {
                     }
                     continue;
                 }
+                // "Why are you sad?"
+                Role::Cause if self.heard && self.node(*rid) == Some(&Node::En(Ent::Asked)) => {
+                    self.asked = Some(Wh::Why);
+                    continue;
+                }
                 _ => {
                     self.lose("role");
                     continue;
@@ -308,6 +324,12 @@ impl<'a> Rd<'a> {
             if let (Some(n), Role::Theme) = (self.count, role) {
                 c.qty = Some(u32::from(n));
             }
+            // "I am Tom.": the clause with the predicate Name, whose and what
+            if self.heard && name == "Have" && *role == Role::Theme && matches!(self.node(*rid), Some(Node::En(Ent::Name(_)))) {
+                be_name = Some(self.thing_arg(*rid, &mut of));
+                owner = Some(c.agent.clone());
+                continue;
+            }
             if name == "Have" && *role == Role::Theme && matches!(self.node(*rid), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Name") {
                 have_name = true;
                 if let Some(o) = of.take() {
@@ -354,6 +376,9 @@ impl<'a> Rd<'a> {
             c.pred = EConcept::Name;
             c.thing = said;
             c.agent = Arg::None;
+            if let Some(whose) = owner.take() {
+                c.owner = whose;
+            }
         }
         if have_name {
             // "I have a name" read back as the clause with the predicate Name.

@@ -254,7 +254,7 @@ fn projected_proximity_and_modal_places_keep_the_selected_meanings() {
             "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Inn given | n2 En D Near"),
         ("where can I eat", "where I can eat", Some(Form::Meal(None)), 80,
             "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 t:now | n1 En speaker | n2 En D Food | n3 En asked"),
-        ("where can I sleep tonight", "where I can sleep tonight", None, 92,
+        ("where can I sleep tonight", "where I can sleep tonight", None, 60,
             "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 t:now | n1 En speaker | n2 En asked | n3 En D Today"),
     ] {
         let expected = crate::mcl::Message::parse(meaning).unwrap().canonical();

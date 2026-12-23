@@ -183,6 +183,7 @@ pub(in super::super) fn fronted_roles(wh: &str) -> &'static [Role] {
     match wh {
         "where" => &[Role::Place, Role::Goal, Role::Source],
         "when" => &[Role::Time],
+        "why" => &[Role::Cause],
         "what" => &[Role::Theme, Role::Patient, Role::Topic],
         "who" | "whom" => &[Role::Patient, Role::Recipient, Role::Theme],
         _ => &[],

@@ -92,10 +92,11 @@ pub(super) fn constructions(text: &str, cx: &LanguageContext) -> Option<(Analysi
     let whole = |a: &Analysis| {
         clean(a) && a.readings.len() == 1 && a.readings[0].confidence >= 50 && super::reading::tells_all(a) && super::reading::sound(a)
     };
-    let (mut a, name) = match super::graph::read_with_gaps(text, cx, &[]).filter(whole) {
-        Some(a) => (a, "graph"),
-        None if body.contains(',') => return None,
-        None => (super::graph::bind::dialogue_read::read(text, cx).filter(|a| whole(a) && !bare_phrase(a))?, "dialogue"),
+    // a recipe of the dialogue names a turn of talk ("Is this your shop?"), which the general clauses know only as a clause
+    let recipe = || super::graph::bind::dialogue_read::read(text, cx).filter(|a| whole(a) && !bare_phrase(a));
+    let (mut a, name) = match if body.contains(',') { None } else { recipe() } {
+        Some(a) => (a, "dialogue"),
+        None => (super::graph::read_with_gaps(text, cx, &[]).filter(whole)?, "graph"),
     };
     super::lines::finish(text, &mut a, cx);
     Some((a, name))

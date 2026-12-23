@@ -11,6 +11,29 @@ pub(super) fn count_of(n: u32) -> Result<u16, CountOverflow> {
     u16::try_from(n).map_err(|_| CountOverflow)
 }
 
+/// A noun group with the qualities said of it: "new neighbour", "good old baker".
+fn described(words: &[String]) -> Option<(crate::mcl::Concept, bool, Vec<crate::mcl::Concept>)> {
+    let mut qualities = Vec::new();
+    let mut rest = words;
+    loop {
+        if let Some((c, plural)) = noun_concept(rest) {
+            return Some((c, plural, qualities));
+        }
+        let (first, more) = rest.split_first()?;
+        if more.is_empty() || qualities.len() == 2 {
+            return None;
+        }
+        qualities.push(adjective_concept(first)?);
+        rest = more;
+    }
+}
+
+/// Whether the words are the two names of one ("Oren Vale").
+fn full_name(words: &[String]) -> bool {
+    let capital = |w: &String| w.chars().next().is_some_and(char::is_uppercase) && w.chars().all(|c| c.is_alphabetic() || c == '\'');
+    matches!(words, [first, last] if is_name(first) && capital(last) && !PRONOUNS.contains(&lower(last).as_str()))
+}
+
 /// As [`node_of_n`], and a possessive noun group read too: "my axe" is the axe with the speaker as its
 /// holder, put in `holder` for the caller to place as a node of its own and point `of` at.
 pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<String>, holder: &mut Option<Ent>) -> Option<Node> {
@@ -22,20 +45,20 @@ pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<
             "his" => bound("he", cx),
             _ => Ent::Unknown,
         };
-        let c = match noun_concept(&words[1..]) {
-            Some((c, _)) => c,
+        let (c, qualities) = match described(&words[1..]) {
+            Some((c, _, qualities)) => (c, qualities),
             // an entry the legend names has a holder as any thing has; an entry with a key only has no place for one
             None => match super::super::worldread::read_noun(&words[1..])? {
-                Ent::Desc { concept, .. } => concept,
+                Ent::Desc { concept, .. } => (concept, vec![]),
                 _ => return None,
             },
         };
         *holder = Some(h);
-        return Some(Node::En(Ent::Desc { concept: c, count: None, qualities: vec![], of: None, given: true }));
+        return Some(Node::En(Ent::Desc { concept: c, count: None, qualities, of: None, given: true }));
     }
     // "Market Square", "North Gate": a place named by capitalised words, the last a kind of place
     let label = if lw.first().is_some_and(|s| s == "the") { &words[1..] } else { words };
-    if place_name(label) {
+    if place_name(label) || full_name(words) {
         let name = label.join(" ");
         let k = match names.iter().position(|n| *n == name) {
             Some(k) => k,
@@ -52,6 +75,9 @@ pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<
             "you" => Ent::Addressee,
             "who" | "what" => Ent::Asked,
             "he" | "him" | "she" | "her" | "it" | "there" | "here" => bound(w, cx),
+            // the thing or the matter in sight of both ("Did you hear that?")
+            "this" | "that" => Ent::Unknown,
+            "tonight" => Ent::Desc { concept: legend::concept("Today")?, count: None, qualities: vec![], of: None, given: false },
             "something" | "anything" | "someone" | "somebody" | "anyone" | "anybody" | "they" | "them" => Ent::Unknown,
             _ => {
                 let n = lw[0].parse::<u32>().ok().or_else(|| number_word(&lw[0]));
@@ -99,12 +125,11 @@ pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<
         count = Some(count_of(n).ok()?);
         rest = &rest[1..];
     }
-    let Some((c, plural)) = noun_concept(rest) else {
+    let Some((c, plural, mut qualities)) = described(rest) else {
         // the last resort, with the switch on: the graph of the world's concepts (worldread.rs)
         return super::super::worldread::read_noun(rest).map(Node::En);
     };
     // "apples", "some apples": more than one with no number said (docs/lingua.md 19.6)
-    let mut qualities = vec![];
     if plural && count.is_none() && !given && !matches!(lw[0].as_str(), "a" | "an") && super::super::adapt::from_legend(c).is_some_and(|e| super::super::adapt::is_plural_group(e, super::super::Det::Bare, None)) {
         qualities.extend(super::super::adapt::plural_quality());
     }
@@ -126,6 +151,10 @@ pub(super) fn comps_of(rest: &[String], at: usize, be: bool) -> Option<Vec<Comps
             return Some(k + 1);
         }
         let numeric = lw[k].parse::<u32>().is_ok() || number_word(t).is_some();
+        // "Did you hear that?": the word alone, with no thing after it
+        if matches!(t, "this" | "that") && lw.get(k + 1).is_none_or(|n| PREPS.contains(&n.as_str()) || DAY_WORDS.contains(&n.as_str())) {
+            return Some(k + 1);
+        }
         if DETS.contains(&t) || POSS.contains(&t) || numeric {
             let mut j = k + 1;
             while j < lw.len() && !PREPS.contains(&lw[j].as_str()) && !DETS.contains(&lw[j].as_str()) && !PRONOUNS.contains(&lw[j].as_str()) && !DAY_WORDS.contains(&lw[j].as_str()) {
@@ -138,7 +167,7 @@ pub(super) fn comps_of(rest: &[String], at: usize, be: bool) -> Option<Vec<Comps
         while j < rest.len() && rest[j].chars().next().is_some_and(char::is_uppercase) {
             j += 1;
         }
-        Some(if j > k + 1 && place_name(&rest[k..j]) { j } else { k + 1 })
+        Some(if j > k + 1 && (place_name(&rest[k..j]) || full_name(&rest[k..j])) { j } else { k + 1 })
     };
     while k < lw.len() {
         let t = lw[k].as_str();

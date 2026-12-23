@@ -8,7 +8,13 @@ pub(super) fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) 
         return Some(m);
     }
     // A frequency ("often", "every day") and a "here" or "there" before a word of day are read apart from the verb's patterns.
-    let (peeled, freq) = peel_tail(c);
+    let (mut peeled, freq) = peel_tail(c);
+    // "Can I pay later?": the deed is one to come
+    let ahead = f.modality != crate::mcl::Modality::None || f.tense == Some(Tense::Future);
+    let later = ahead && peeled.after.last().is_some_and(|w| lower(w) == "later");
+    if later {
+        peeled.after.pop();
+    }
     let c = &peeled;
     let lemma = c.group.lemma;
     let feel = lemma == "be" && c.after.len() == 1 && lower(&c.after[0]) == "well";
@@ -221,7 +227,7 @@ pub(super) fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) 
         roles.push((Role::Source, NodeId(leaves.len() as u8)));
     }
     let attrs = Attrs {
-        tense: f.tense.map(|t| (t, None)),
+        tense: if later { Some((Tense::Future, None)) } else { f.tense.map(|t| (t, None)) },
         aspect: f.aspect,
         negative: c.group.negative,
         modality: f.modality,

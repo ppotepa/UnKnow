@@ -28,6 +28,7 @@ mod relation;
 mod noted;
 mod search;
 mod shape;
+mod ties;
 pub mod why;
 pub(in crate::english) mod bind;
 pub use bind::{native, set_native};
@@ -37,7 +38,8 @@ pub use complete::complete;
 pub(super) use shape::read_first;
 pub(super) use complete::near;
 pub use search::{Alt, Note, Tie, Touch};
-pub(super) use search::{tie_of, Watching};
+pub(super) use search::Watching;
+pub(super) use ties::tie_of;
 #[cfg(test)]
 pub(super) use search::with_budget;
 #[allow(unused_imports)]
@@ -45,7 +47,8 @@ pub(crate) use search::{listener_turn, turn, turn_stop};
 pub use search::{set_turn_account, turn_account};
 use noted::{run, run_alternatives};
 pub(in crate::english) use noted::{alternatives_noted, expectation_noted, parse_noted};
-use search::{budget, note, spend, watched};
+use search::{budget, spend, watched};
+use ties::note_ties;
 
 #[cfg(test)]
 mod grammar_text_tests;
@@ -312,27 +315,6 @@ pub(super) fn child_readings(text: &str, cx: &LanguageContext) -> Option<Vec<sup
         found.readings = vec![found.readings.swap_remove(at)];
     }
     Some(found.readings.into_iter().map(|alt| alt.reading).collect())
-}
-
-/// Notes the other readings the chart gives at the cost of the reading `read_with_gaps` takes, and the cause when it
-/// cannot list them all. The reading taken stays the same: only what stood beside it is no longer lost.
-fn note_ties(g: &Grammar, text: &str, words: &[Word], cx: &LanguageContext, winner: &Parse, reading: &Reading, message: &Message) {
-    // a diagnostic: it spends none of the turn's account, so the reading taken is the same with or without a watch
-    search::diagnostic(|| note_ties_in(g, text, words, cx, winner, reading, message));
-}
-
-fn note_ties_in(g: &Grammar, text: &str, words: &[Word], cx: &LanguageContext, winner: &Parse, reading: &Reading, message: &Message) {
-    let out = run_alternatives(g, text, words);
-    let (mut alts, _) = collect(g, &out.parses, words, text, cx, true);
-    alts.retain(|alt| alt.cost == winner.penalty);
-    if !alts.iter().any(|alt| alt.message == *message) {
-        let construction = g.constructions()[winner.construction].name.clone();
-        let first = Alt { construction, cost: winner.penalty, span: span_of(winner, words, text), reading: reading.clone(), message: message.clone() };
-        alts.insert(0, first);
-    }
-    if let Some(tie) = tie_of(text, alts) {
-        note(Note::Tie(tie));
-    }
 }
 
 /// The port's standing on a whole line. The rule is [`TurnReadings::standing`] in `plan`; this name stays for the

@@ -277,7 +277,7 @@ pub(in crate::english) fn with_budget<R>(b: SearchBudget, f: impl FnOnce() -> R)
 }
 
 /// What the readings of one line differ in. Differences of place, time, manner and the like are not listed.
-fn touched(a: &Message, b: &Message) -> Vec<Touch> {
+pub(super) fn touched(a: &Message, b: &Message) -> Vec<Touch> {
     use std::collections::{BTreeMap, BTreeSet};
     type Facts = BTreeMap<(&'static str, &'static str), Vec<[String; 3]>>;
     fn show(m: &Message, id: NodeId, counts: bool, holders: bool, depth: u8) -> String {
@@ -348,22 +348,4 @@ fn touched(a: &Message, b: &Message) -> Vec<Touch> {
     out.sort();
     out.dedup();
     out
-}
-
-/// The tie of readings given at one cost: equal messages are one reading, and none stands for another. None when one
-/// reading is left.
-pub(in crate::english) fn tie_of(line: &str, alts: Vec<Alt>) -> Option<Tie> {
-    let mut distinct: Vec<Alt> = Vec::new();
-    for alt in alts {
-        if !distinct.iter().any(|known| known.message == alt.message) {
-            distinct.push(alt);
-        }
-    }
-    if distinct.len() < 2 {
-        return None;
-    }
-    let mut touches: Vec<Touch> = distinct[1..].iter().flat_map(|alt| touched(&distinct[0].message, &alt.message)).collect();
-    touches.sort();
-    touches.dedup();
-    Some(Tie { line: line.to_string(), alts: distinct, touches })
 }

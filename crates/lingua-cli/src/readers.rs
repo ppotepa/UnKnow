@@ -23,7 +23,7 @@ pub fn text(lines: &str) -> String {
             .readings
             .first()
             .filter(|_| read.unknown.is_empty() && read.unsupported.is_none())
-            .map_or("-".to_string(), |r| lingua::english::adapt::reading_to_mcl(r).0.spell());
+            .map_or("-".to_string(), |r| lingua::english::speech::heard(r).0.spell());
         (reader_of(line, &cx), message)
     };
     // as the game reads

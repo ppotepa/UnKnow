@@ -2,7 +2,7 @@
 //! from the words of its slots; the line a construction stands for; or nothing. The slips of a line that is read
 //! all the same are named here too.
 
-use super::acts::{about_the_named, asks_a_favour, counted_coins, offered, promised, told_name, without_modal};
+use super::acts::{about_the_named, asks_a_favour, completed, counted_coins, likeliest, offered, promised, told_name, without_modal};
 use super::bind;
 use super::classes::{Cls, Word};
 use super::relation::{relational_copula, CopulaShape};
@@ -331,7 +331,9 @@ pub(super) fn of_with_alternatives(
             continue;
         }
         for (t, sym) in leaves_of(tree, k) {
-            if !matches!(sym, "END" | "PLEASE") {
+            // "just", "still" and "now" say when or how lately, which the tense of the clause says already
+            let light = matches!(sym, "ADV" | "TIME") && matches!(words[t].text.as_str(), "just" | "still" | "also" | "already" | "honestly" | "too" | "now");
+            if !matches!(sym, "END" | "PLEASE") && !light {
                 after.push(word_text(words, t));
             }
         }
@@ -394,12 +396,15 @@ pub(super) fn of_with_alternatives(
         if let Err(mcl::Invalid::NeedsRole(_, word)) = (Message { act: mcl::Act::AskIf, ..open.clone() }).validate() {
             need.get_or_insert(word);
         }
+        // a question with a question word, or with "do" or "have", leaves its topic to the talk; "Can you tell me" is cut short
+        let open = completed(open, kind == "ask" && (question_word.is_some() || subject_is_wh || xc != "MOD"));
         let mut options: Vec<Message> = Vec::new();
         if kind == "ask" {
             if let Some(wh) = question_word.as_deref() {
-                for role in asked_roles(strand_word.as_deref(), wh) {
-                    options.extend(frame::with_asked(&open, role));
-                }
+                // one role is asked: the likeliest that the verb takes and the line leaves open
+                options.extend(likeliest(&open, asked_roles(strand_word.as_deref(), wh)).into_iter().find_map(|role| {
+                    frame::with_asked(&open, role).filter(|m| stands(m, cx))
+                }));
             } else if subject_is_wh {
                 options.push(open.clone());
             } else {

@@ -13,6 +13,68 @@ pub(super) fn without_modal(m: &Message) -> Message {
     out.canonical()
 }
 
+/// The clause with an unknown for each role its verb needs and the line leaves to the listener: from whom a thing is borrowed,
+/// whom one lies to, where one arrives. What is done, given, said or asked is no such role: without it the line is cut short.
+pub(super) fn completed(open: Message, asks: bool) -> Message {
+    let mut m = to_the_person(open, asks);
+    for _ in 0..3 {
+        let whole = Message { act: mcl::Act::AskIf, ..m.clone() }.validate();
+        let Err(mcl::Invalid::NeedsRole(_, word)) = whole else { break };
+        let role = match word.split('|').next() {
+            Some("source") => mcl::Role::Source,
+            Some("recipient") => mcl::Role::Recipient,
+            Some("goal") => mcl::Role::Goal,
+            Some("place") => mcl::Role::Place,
+            // "Who told you?", "Did you lie to me?": of what is known from the talk
+            Some("topic") if asks && word == "topic" => mcl::Role::Topic,
+            _ => break,
+        };
+        let Ok(id) = u8::try_from(m.nodes.len()) else { break };
+        let Some(Node::Ev { roles, .. }) = m.nodes.first_mut() else { break };
+        if roles.is_empty() || roles.iter().any(|(r, _)| *r == role) {
+            break;
+        }
+        // "Give me": the one it is for is said, and the thing is what is missing
+        let given = roles.iter().find(|(r, _)| *r == mcl::Role::Theme).map(|(_, id)| usize::from(id.0));
+        let next = mcl::NodeId(id);
+        roles.push((role, next));
+        if role == mcl::Role::Recipient && given.is_some_and(|i| matches!(m.nodes.get(i), Some(Node::En(mcl::Ent::Speaker | mcl::Ent::Addressee)))) {
+            if let Some(Node::Ev { roles, .. }) = m.nodes.first_mut() {
+                roles.pop();
+            }
+            break;
+        }
+        m.nodes.push(Node::En(mcl::Ent::Unknown));
+    }
+    m
+}
+
+/// "What did Kas give you?", "Who told you?": with the thing asked or left open, a person after a verb of giving or telling is
+/// the one who got it.
+fn to_the_person(mut m: Message, asks: bool) -> Message {
+    let person = |id: &mcl::NodeId| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(mcl::Ent::Speaker | mcl::Ent::Addressee | mcl::Ent::Name(_) | mcl::Ent::Person(_))));
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return m };
+    let takes = matches!(mcl::legend::name_of(*concept), "Give" | "Tell" | "Bring" | "Sell" | "Pay" | "Lend" | "Ask");
+    let free = !roles.iter().any(|(r, _)| *r == mcl::Role::Recipient);
+    let at = roles.iter().position(|(r, id)| matches!(r, mcl::Role::Theme | mcl::Role::Topic) && person(id));
+    if let (true, true, true, Some(i)) = (asks, takes, free, at) {
+        if let Some(Node::Ev { roles, .. }) = m.nodes.first_mut() {
+            roles[i].0 = mcl::Role::Recipient;
+        }
+    }
+    m
+}
+
+/// The roles of a question word for a verb, the likeliest first: "where" of a verb that needs a goal asks for the goal.
+pub(super) fn likeliest(m: &Message, roles: Vec<mcl::Role>) -> Vec<mcl::Role> {
+    let Some(Node::Ev { concept, .. }) = m.nodes.first() else { return roles };
+    let goal = mcl::legend::signature(*concept).needs.iter().any(|n| n.contains(&mcl::Role::Goal));
+    if roles.first() == Some(&mcl::Role::Place) && goal && mcl::legend::name_of(*concept) != "Come" {
+        return vec![mcl::Role::Goal, mcl::Role::Place, mcl::Role::Source];
+    }
+    roles
+}
+
 /// Whether an event is a favour for the speaker: the addressee does it, or the speaker does it and the addressee takes no
 /// part in it ("Can I help you?" is an offer, not a request); a negated or an ongoing event asks for no favour.
 pub(super) fn asks_a_favour(m: &Message) -> bool {
@@ -83,11 +145,17 @@ pub(super) fn counted_coins(m: &mut Message) {
     }
 }
 
-/// "I am Tom.": the name one has.
+/// "I am Tom.", "My full name is Oren Vale.": the name one has.
 pub(super) fn told_name(m: Message) -> Message {
     let Some(Node::Ev { roles, attrs, .. }) = m.nodes.first() else { return m };
     let of = |r: mcl::Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| Some((*id, m.nodes.get(usize::from(id.0))?)));
-    let (Some((who, Node::En(mcl::Ent::Speaker))), Some((name, Node::En(mcl::Ent::Name(_))))) = (of(mcl::Role::Theme), of(mcl::Role::Quality)) else { return m };
+    let (Some((theme, who)), Some((name, Node::En(mcl::Ent::Name(_))))) = (of(mcl::Role::Theme), of(mcl::Role::Quality)) else { return m };
+    let who = match who {
+        Node::En(mcl::Ent::Speaker) => theme,
+        Node::En(mcl::Ent::Desc { concept, of: Some(holder), .. })
+            if mcl::legend::name_of(*concept) == "Name" && matches!(m.nodes.get(usize::from(holder.0)), Some(Node::En(mcl::Ent::Speaker))) => *holder,
+        _ => return m,
+    };
     let Some(have) = mcl::legend::concept("Have") else { return m };
     if roles.len() != 2 || attrs.negative {
         return m;
