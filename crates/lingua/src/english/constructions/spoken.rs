@@ -15,7 +15,7 @@
 //! phrases that stands for the concept (22.24).
 
 use super::simple::{Got, B};
-use super::{shape, Kind, Piece, Who};
+use super::{Kind, Piece, Shape, Who};
 use crate::english::compose::Style;
 use crate::english::dialogue;
 use crate::english::graph::{self, bind::{self, Fix, Happening, Slot, Spoken}};
@@ -385,7 +385,8 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
     if only_aux && !be_like && (attrs.modality != crate::mcl::Modality::None || spec.aspect.is_some_and(|a| a != crate::mcl::Aspect::State && a != crate::mcl::Aspect::Ongoing)) {
         return Err("an auxiliary alone cannot carry this modality or aspect".into());
     }
-    let group = b.verb_group(lemma, &group_attrs, spec.negative, &shape(spec.act, "", "", Kind::Statement), false).map_err(|_| "the verb group cannot be built")?;
+    let plain = Shape { act: spec.act, lead: "", bare: "", kind: Kind::Statement, modal: None, future: false, negate: false, we: false };
+    let group = b.verb_group(lemma, &group_attrs, spec.negative, &plain, false).map_err(|_| "the verb group cannot be built")?;
     let said_verb = if aux_at.is_some() || verb_at.is_some() { Some(verb_words(&group, person.clone(), number.clone(), &kind).map_err(|_| "the verb words cannot be built")?) } else { None };
     // The words of the auxiliary and of the verb.
     // `HAVE` with no verb item is the word itself (`Have you got bread?`), agreeing with the subject

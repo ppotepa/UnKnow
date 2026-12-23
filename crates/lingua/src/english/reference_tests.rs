@@ -136,9 +136,9 @@ fn the_second_of_a_list_is_the_second_said() {
     let mut m = crate::english::adapt::reading_to_mcl(&Reading { utt: u.clone(), confidence: 90, certainty: Certainty::Sure }).0;
     let theme = m.nodes.iter().position(|n| matches!(n, Node::En(Ent::Desc { .. }))).expect("the bread");
     let desc = |c: Concept| Node::En(Ent::Desc { concept: c.mcl(), count: None, qualities: Vec::new(), of: None, given: false });
-    let (first, second) = (m.nodes.len() as u8, m.nodes.len() as u8 + 1);
+    let (n_first, n_second) = (m.nodes.len() as u8, m.nodes.len() as u8 + 1);
     m.nodes.extend([desc(Concept::Bread), desc(Concept::Grain)]);
-    m.nodes[theme] = Node::Op { op: Op::And, args: vec![NodeId(first), NodeId(second)] };
+    m.nodes[theme] = Node::Op { op: Op::And, args: vec![NodeId(n_first), NodeId(n_second)] };
     u.content.as_mut().unwrap().frame = Some(crate::speech_plan::Frame { tense: None, aspect: None, modality: crate::mcl::Modality::None, act: None, message: Some(Box::new(m)) });
     let cx = after(&[u]);
     let (u, a) = first("How much is the second one?", &cx);

@@ -288,10 +288,9 @@ GrammarFile(
             first: true,
             examples: ["What can I do at The Ember Plow?", "What could I do in Sarner Goods?", "What can I do at the Ember Plow?"],
         ),
-        Rule(name: "Ans6IWe", alts: ["\"i\"", "\"we\""]),
         Construction(
             name: "ans6-do-at-kind",
-            seq: "\"what\" CanCould:aux Ans6IWe:who \"do\" Ans6At:at Np:x END",
+            seq: "\"what\" CanCould:aux IWe:who \"do\" Ans6At:at Np:x END",
             means: "none",
             meaning: (
                 // Input: no resident says it.
