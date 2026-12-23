@@ -127,6 +127,10 @@ pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<
         if rest.len() == 2 && matches!(lower(&rest[1]).as_str(), "coin" | "coins") {
             return Some(Node::Nu { n, coins: true });
         }
+        // "that one": the thing in view, not a number
+        if rest.len() == 1 && given && n == 1 {
+            return Some(Node::En(Ent::Desc { concept: legend::concept("Thing")?, count: None, qualities: vec![], of: None, given: true }));
+        }
         if rest.len() == 1 {
             return Some(Node::Nu { n, coins: false });
         }

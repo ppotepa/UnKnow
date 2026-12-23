@@ -1,0 +1,155 @@
+// Paying, staying, going along, buying and asking a price: lines the older readers alone read (lane answers). Every row here is read only: none stands before an older row.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        Rule(name: "AnsAskMay", alts: ["\"can\" \"i\"", "\"could\" \"i\"", "\"may\" \"i\""]),
+        Rule(name: "AnsGoAlong", alts: ["\"walk\"", "\"go\""]),
+        Rule(name: "AnsSomeRest", alts: ["\"some\""]),
+        Construction(
+            name: "ans-buy-unnamed",
+            seq: "AnsAskMay \"buy\" AnsSomeRest END",
+            means: "none",
+            meaning: (
+                head: "Request graph n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+                ignore: ["AnsAskMay", "AnsSomeRest"],
+            ),
+            level: A2,
+            examples: ["Can I buy some?", "Could I buy some?"],
+        ),
+        Construction(
+            name: "ans-have-free",
+            seq: "CanIHave Np:o \"for\" \"free\" END",
+            means: "none",
+            meaning: (
+                head: "Request Have",
+                bind: [(role: "theme", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker")],
+                ignore: ["CanIHave"],
+            ),
+            level: A2,
+            examples: ["Can I have some bread for free?", "Can I have it for free?"],
+        ),
+        Construction(
+            name: "ans-have-count",
+            seq: "CanIHave NUM:n END",
+            means: "none",
+            meaning: (
+                head: "Request Have",
+                bind: [(role: "amount", from: "n", read: "Count")],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
+                ignore: ["CanIHave"],
+            ),
+            level: A2,
+            examples: ["Can I have two?", "Could I have three?"],
+        ),
+        Construction(
+            name: "ans-any",
+            seq: "\"any\" N:T END(q)",
+            means: "none",
+            meaning: (
+                head: "AskIf Have",
+                bind: [(role: "theme", from: "T", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            level: A2,
+            examples: ["any bread?", "Any apples?"],
+        ),
+        Construction(
+            name: "ans-how-much",
+            seq: "\"how\" \"much\" END(q)",
+            means: "none",
+            meaning: (
+                head: "AskWh graph n0 Ev Cost theme:n1 amount:n2 | n1 En unknown | n2 En asked",
+            ),
+            formula: "the set short question of a price",
+            level: A2,
+            examples: ["How much?"],
+        ),
+        Rule(name: "AnsFarThing", alts: ["\"that\"", "\"it\""]),
+        Construction(
+            name: "ans-how-far-that",
+            seq: "\"how\" \"far\" \"is\" AnsFarThing END",
+            means: "none",
+            meaning: (
+                head: "AskWh graph n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance given | n2 En unknown | n3 En asked",
+                ignore: ["AnsFarThing"],
+            ),
+            level: A2,
+            examples: ["How far is that?", "How far is it?"],
+        ),
+        Rule(name: "AnsMeasureOf", alts: ["\"a\" \"loaf\" \"of\"", "\"a\" \"sack\" \"of\"", "\"a\" \"jug\" \"of\"", "\"a\" \"glass\" \"of\"", "\"a\" \"cup\" \"of\""]),
+        Construction(
+            name: "ans-see-you",
+            seq: "\"see\" \"you\" \"tomorrow\" END",
+            means: "none",
+            meaning: (
+                head: "Farewell graph n0 Ev See agent:n1 theme:n2 time:n3 t:fut | n1 En speaker | n2 En unknown | n3 En D Tomorrow",
+            ),
+            formula: "a set parting",
+            level: A2,
+            examples: ["See you tomorrow."],
+        ),
+        Construction(
+            name: "ans-like-some",
+            seq: "\"would\" \"you\" \"like\" Np:T END",
+            means: "none",
+            meaning: (
+                head: "Offer Give",
+                bind: [(role: "theme", from: "T", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+            ),
+            level: A2,
+            examples: ["Would you like some bread?", "Would you like an apple?"],
+        ),
+        Construction(
+            name: "ans-go-with",
+            seq: "AskYouTo:ask AnsGoAlong:verb \"with\" \"me\" END",
+            means: "none",
+            meaning: (
+                head: "Request graph n0 Ev Go agent:n1 goal:n2 | n1 En addressee | n2 En unknown",
+                ignore: ["ask", "verb"],
+            ),
+            level: A2,
+            examples: ["Can you walk with me?", "Will you go with me?"],
+        ),
+        Construction(
+            name: "ans-walk-to",
+            seq: "AskYouTo:ask AnsGoAlong:verb \"with\" \"me\" \"to\" Np:P END",
+            means: "none",
+            meaning: (
+                head: "Request Go",
+                bind: [(role: "goal", from: "P", read: "Given")],
+                fixed: [(role: "agent", value: "addressee")],
+                ignore: ["ask", "verb"],
+            ),
+            level: A2,
+            examples: ["Will you go with me to the inn?", "Can you walk with me to the well?"],
+        ),
+        Construction(
+            name: "ans-let-me-buy",
+            seq: "\"let\" \"me\" \"buy\" Np:T END",
+            means: "none",
+            meaning: (
+                head: "Request Buy",
+                bind: [(role: "theme", from: "T", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            level: A2,
+            examples: ["Let me buy a loaf.", "Let me buy an axe."],
+        ),
+        Construction(
+            name: "ans-how-much-measure",
+            seq: "\"how\" \"much\" \"is\" AnsMeasureOf N:T END",
+            means: "none",
+            meaning: (
+                head: "AskWh Cost",
+                bind: [(role: "theme", from: "T", read: "Ref")],
+                fixed: [(role: "amount", value: "asked")],
+                ignore: ["AnsMeasureOf"],
+            ),
+            level: A2,
+            examples: ["How much is a loaf of bread?", "How much is a sack of wheat?"],
+        ),
+    ],
+)

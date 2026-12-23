@@ -82,7 +82,7 @@ pub(super) use self::direct::shifted;
 mod improve;
 pub use self::improve::improve;
 
-const PREPS: [&str; 10] = word_list!(FRAME_PREPS);
+const PREPS: [&str; 12] = word_list!(FRAME_PREPS);
 const DETS: [&str; 7] = word_list!(FRAME_DETS);
 /// The possessive determiners the reader takes as the holder of a thing ("my axe": `Desc.of`, 6L7). "her" is
 /// a pronoun first and is not read as one.

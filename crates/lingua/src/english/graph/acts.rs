@@ -88,8 +88,8 @@ pub(super) fn sum_of(m: &Message) -> Option<Message> {
     let mut out = m.clone();
     let id = mcl::NodeId(u8::try_from(m.nodes.len()).ok()?);
     let Some(Node::Ev { concept, roles, .. }) = out.nodes.first_mut() else { return None };
-    let trade = matches!(mcl::legend::name_of(*concept), "Give" | "Sell" | "Buy");
-    if trade && !roles.iter().any(|(r, _)| *r == mcl::Role::Theme) {
+    let thing = mcl::legend::signature(*concept).needs.iter().any(|n| n.contains(&mcl::Role::Theme));
+    if thing && !roles.iter().any(|(r, _)| *r == mcl::Role::Theme) {
         match roles.iter_mut().find(|(r, _)| *r == mcl::Role::Purpose) {
             Some(role) => role.0 = mcl::Role::Theme,
             None => {

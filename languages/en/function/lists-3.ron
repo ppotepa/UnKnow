@@ -43,7 +43,7 @@ Lists(
         ]),
         (name: "FRAME_PREPS", words: [
             "alongside", "against", "in", "at", "on", "to", "for", "from",
-            "with", "about",
+            "with", "about", "over", "by",
         ]),
         (name: "FRAME_DETS", words: [
             "the", "a", "an", "this", "that", "some", "any",

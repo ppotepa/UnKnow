@@ -24,6 +24,7 @@ GrammarFile(
             name: "not-followed-explain",
             seq: "PLEASE? AskYouTo? PLEASE? \"explain\" ItThatThis? PLEASE? END",
             means: "none",
+            meaning: (head: "Request graph n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En unknown | n3 Nx 0+0", ignore: ["AskYouTo", "ItThatThis"],),
             level: A2,
             examples: ["Explain that, please."],
         ),

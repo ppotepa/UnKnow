@@ -1,0 +1,161 @@
+// Short set answers and requests the older readers alone read (lane answers). Every row here is read only: none stands before an older row.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        Rule(name: "AnsSetAccept", alts: ["\"ok\"", "\"okay\"", "\"alright\"", "\"all\" \"right\"", "\"sure\"", "\"fine\"", "\"of\" \"course\"", "\"deal\"", "\"here\" \"you\" \"are\"", "\"here\" \"you\" \"go\""]),
+        Construction(
+            name: "ans-set-accept",
+            seq: "AnsSetAccept END",
+            means: "none",
+            meaning: (
+                head: "Accept graph n0 En unknown",
+                ignore: ["AnsSetAccept"],
+            ),
+            formula: "a set answer, the words of one list",
+            level: A2,
+            examples: ["Ok.", "Of course.", "Here you are."],
+        ),
+        Rule(name: "AnsSetApologise", alts: ["\"sorry\"", "\"excuse\" \"me\""]),
+        Construction(
+            name: "ans-set-apologise",
+            seq: "AnsSetApologise END(stop)",
+            means: "none",
+            meaning: (
+                head: "Apologise graph n0 En unknown",
+                ignore: ["AnsSetApologise"],
+            ),
+            formula: "a set answer, the words of one list",
+            level: A2,
+            examples: ["Sorry.", "Excuse me."],
+        ),
+        Rule(name: "AnsSetCancel", alts: ["\"never\" \"mind\""]),
+        Construction(
+            name: "ans-set-cancel",
+            seq: "AnsSetCancel END",
+            means: "none",
+            meaning: (
+                head: "Cancel graph n0 En unknown",
+                ignore: ["AnsSetCancel"],
+            ),
+            formula: "a set answer, the words of one list",
+            level: A2,
+            examples: ["Never mind."],
+        ),
+        Rule(name: "AnsSetClarifyH", alts: ["\"huh\""]),
+        Construction(
+            name: "ans-set-huh",
+            seq: "AnsSetClarifyH END",
+            means: "none",
+            meaning: (
+                head: "Clarify graph n0 En unknown",
+                ignore: ["AnsSetClarifyH"],
+            ),
+            formula: "a set answer, the words of one list",
+            level: A2,
+            examples: ["Huh?"],
+        ),
+        Construction(
+            name: "ans-forget-it",
+            seq: "\"forget\" \"it\" END",
+            means: "none",
+            meaning: (
+                head: "Exclaim graph n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Fine",
+            ),
+            formula: "a set phrase",
+            level: A2,
+            examples: ["Forget it."],
+        ),
+        Rule(name: "AnsHelpCry", alts: ["\"help\"", "\"please\" \"help\"", "\"help\" \"please\""]),
+        Construction(
+            name: "ans-help-cry",
+            seq: "AnsHelpCry END",
+            means: "none",
+            meaning: (
+                head: "Request graph n0 Ev Aid agent:n1 recipient:n2 | n1 En addressee | n2 En unknown",
+                ignore: ["AnsHelpCry"],
+            ),
+            formula: "a set call for help",
+            level: A2,
+            examples: ["Help!", "Please help.", "Help, please."],
+        ),
+        Construction(
+            name: "ans-mind-helping",
+            seq: "\"would\" \"you\" \"mind\" \"helping\" \"me\" END",
+            means: "none",
+            meaning: (
+                head: "Request graph n0 Ev Aid agent:n1 recipient:n2 | n1 En addressee | n2 En speaker",
+            ),
+            formula: "a set phrase",
+            level: A2,
+            examples: ["Would you mind helping me?"],
+        ),
+        Construction(
+            name: "ans-favour",
+            seq: "AskYouTo:ask \"do\" \"me\" \"a\" \"favour\" END",
+            means: "none",
+            meaning: (
+                head: "Request graph n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En D Help",
+                ignore: ["ask"],
+            ),
+            formula: "a set phrase",
+            level: A2,
+            examples: ["Can you do me a favour?"],
+        ),
+        Construction(
+            name: "ans-say-something",
+            seq: "\"say\" \"something\" END",
+            means: "none",
+            meaning: (
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
+            ),
+            formula: "a set phrase",
+            level: A2,
+            examples: ["Say something."],
+        ),
+        Construction(
+            name: "ans-keep-change",
+            seq: "\"keep\" \"the\" \"change\" END",
+            means: "none",
+            meaning: (
+                head: "Request graph n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Coin given",
+            ),
+            formula: "a set phrase of paying",
+            level: A2,
+            examples: ["Keep the change."],
+        ),
+        Construction(
+            name: "ans-name-asked",
+            seq: "\"name\" END(q)",
+            means: "none",
+            meaning: (
+                head: "AskIf graph n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Name q:Plural",
+            ),
+            formula: "one word, as asked at a gate",
+            level: A2,
+            examples: ["Name?"],
+        ),
+        Construction(
+            name: "ans-show-have",
+            seq: "\"show\" \"me\" \"what\" \"you\" \"have\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh graph n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+            ),
+            formula: "a set phrase of a buyer",
+            level: A2,
+            examples: ["Show me what you have."],
+        ),
+        Construction(
+            name: "ans-do-for-you",
+            seq: "\"what\" \"can\" \"i\" \"do\" \"for\" \"you\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh graph n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En asked",
+            ),
+            formula: "a set offer of service",
+            level: A2,
+            examples: ["What can I do for you?"],
+        ),
+    ],
+)

@@ -1,7 +1,7 @@
 concept	class	signature	joins	legend version 2
 Be	event	theme quality|place [time]	english Be
 Have	event	agent theme [amount time]	english Have; StateKey has; Own
-Want	event	agent theme|topic	english Want; Mode::Wants
+Want	event	agent theme|topic [amount]	english Want; Mode::Wants
 Need	event	agent theme [amount purpose]	english Need
 Know	event	agent topic:p	english Know
 Tell	event	agent recipient topic:p	english Tell; Op::Tell

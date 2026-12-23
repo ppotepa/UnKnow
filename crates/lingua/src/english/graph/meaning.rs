@@ -322,7 +322,11 @@ pub(super) fn of_with_alternatives(
     };
 
     let subject_words: Vec<String> = s.map(|n| leaves_of(tree, n).into_iter().map(|(t, _)| word_text(words, t)).collect()).unwrap_or_default();
-    let before: Vec<String> = if kind == "order" { vec!["you".to_string()] } else { subject_words.clone() };
+    let before: Vec<String> = match kind {
+        "order" => vec!["you".to_string()],
+        "lets" => vec!["we".to_string()],
+        _ => subject_words.clone(),
+    };
     // The words of every other kid of the root, in order; the end of the line and "please" are left out. What stands before the
     // subject ("Tomorrow I'll bring the wood.") is said as after the verb.
     let mut after: Vec<String> = Vec::new();
@@ -330,8 +334,9 @@ pub(super) fn of_with_alternatives(
     let of_amount = kind == "amount";
     for &k in &tree.nodes[0].kids {
         let labelled = tree.nodes[k].label.as_deref().is_some_and(|l| matches!(l, "w" | "x" | "neg" | "S" | "L" | "L2" | "strand" | "o"));
-        // the "to" of "want to" is no word of the deed
-        let mark = kind == "wish" && tree.nodes[k].leaf.as_ref().is_some_and(|l| words[l.token].text == "to" && l.lex.is_none());
+        // the "to" of "want to" and the "let us" before a deed are no words of it
+        let lead: &[&str] = match kind { "wish" => &["to"], "lets" => &["let", "us", "'s"], _ => &[] };
+        let mark = tree.nodes[k].leaf.as_ref().is_some_and(|l| lead.contains(&words[l.token].text.as_str()) && l.lex.is_none());
         let counted = of_amount && tree.nodes[k].label.as_deref() == Some("o");
         if mark || labelled && !counted {
             continue;
@@ -410,7 +415,11 @@ pub(super) fn of_with_alternatives(
                 }
             }
         }
-        let Some(open) = frame::clause_message_open(&clause(before.clone(), after.clone()), &f, cx) else {
+        // "Open the shop for me.": a favour is for the one who asks it, which the event itself does not say
+        let favour = matches!(after.as_slice(), [_, .., p, me] if p == "for" && me == "me") && (kind == "order" || group.modal.is_some());
+        let open = frame::clause_message_open(&clause(before.clone(), after.clone()), &f, cx)
+            .or_else(|| favour.then(|| frame::clause_message_open(&clause(before.clone(), after[..after.len() - 2].to_vec()), &f, cx)).flatten());
+        let Some(open) = open else {
             continue;
         };
         if let Err(mcl::Invalid::NeedsRole(_, word)) = (Message { act: mcl::Act::AskIf, ..open.clone() }).validate() {
@@ -444,6 +453,8 @@ pub(super) fn of_with_alternatives(
                 let proposed = (xw == "shall" && we && stands(&shared, cx)).then_some(shared);
                 options.push(proposed.or(worded).or(unworded.then_some(favour)).unwrap_or(ask));
             }
+        } else if kind == "lets" {
+            options.push(without_modal(&Message { act: mcl::Act::Propose, ..open.clone() }));
         } else if kind == "order" {
             options.push(Message { act: mcl::Act::Request, ..open.clone() });
         } else if line_asks {

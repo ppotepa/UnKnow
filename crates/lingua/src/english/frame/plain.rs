@@ -130,6 +130,7 @@ pub(super) fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) 
             // got, else one it may take; a time is said by a word of time and an amount by a number, and by nothing else
             let timed = matches!(&node, Node::En(Ent::Desc { concept, .. }) if legend::get(*concept).is_some_and(|e| e.class == Class::Time));
             let counted = matches!(node, Node::Nu { .. });
+            let place = matches!(&node, Node::En(Ent::Desc { concept, .. }) if legend::get(*concept).is_some_and(|e| e.class == Class::Place));
             let fits = |r: &Role| match r {
                 Role::Time | Role::Until => timed,
                 Role::Amount => counted,
@@ -141,6 +142,9 @@ pub(super) fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) 
             mr = match before.as_deref() {
                 Some("from") if free(Role::Source) => Role::Source,
                 Some("from" | "near" | "at" | "in" | "by") if be && free(Role::Place) => Role::Place,
+                // "build a road to the farm", "come over the hills": the way of an event with no such goal, or past a place
+                Some("to") if place && !allowed(Role::Goal) && !allowed(Role::Recipient) && free(Role::Place) => Role::Place,
+                Some("over" | "by") if place && free(Role::Place) => Role::Place,
                 _ => open_need(&taken).filter(fits).or_else(|| sig.may.iter().copied().find(|x| !taken.contains(x) && fits(x)))?,
             };
         }
