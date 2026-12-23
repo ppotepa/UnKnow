@@ -35,7 +35,7 @@ Aid	event	agent recipient [topic]	english HelpV
 Stay	event	agent place [time]	english Stay
 Meet	event	agent patient [place time]	english Meet
 Open	event	agent theme	english Open; Deed::Open; Close is Open under not
-Attack	event	agent patient [instrument side topic]	Op::Wound
+Attack	event	agent [patient instrument side topic]	Op::Wound
 Flee	event	agent source	
 Kill	event	agent patient	
 Hunt	event	agent [patient]	
@@ -524,3 +524,6 @@ Bored	quality	-	new; docs/lingua.md 22.22
 Confused	quality	-	new; docs/lingua.md 22.22
 Upset	quality	-	new; docs/lingua.md 22.22
 Real	quality	-	new; docs/lingua.md 22.22
+Threaten	event	agent patient	threaten; world::social gravity
+Lair	place	[place]	where a beast lives
+End	thing	-	the end of a tale or of a time

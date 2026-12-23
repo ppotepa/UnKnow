@@ -43,6 +43,18 @@ GrammarFile(
             means: "held-where",
             examples: ["Where did you hear that?"],
         ),
+        Construction(
+            name: "source-is-true", formula: "a question whether the line just said is true; its parts have no other reading",
+            seq: "\"is\" ItThatThis \"true\" END",
+            means: "held-how",
+            examples: ["Is it true?", "Is that true?"],
+        ),
+        Construction(
+            name: "source-sure", formula: "a question whether the one addressed is sure of the line just said",
+            seq: "\"are\" \"you\" \"sure\" END",
+            means: "held-how",
+            examples: ["Are you sure?"],
+        ),
         // A denial of what the resident just said is met as a question of where it has it from: it stands by it with its source.
         Construction(name: "denial-you-wrong", formula: "a denial of what was just said, met with its source", seq: "\"you\" \"are\" Untrue END", means: "held-how", examples: ["You are wrong."]),
         Construction(name: "denial-that-wrong", formula: "a denial of what was just said, met with its source", seq: "ItThatThis \"is\" Untrue END", means: "held-how", examples: ["That is wrong."]),

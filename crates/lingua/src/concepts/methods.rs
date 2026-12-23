@@ -15,7 +15,7 @@ impl Concept {
     ];
 
     /// The concepts the reader understands that a villager does not yet say, in order of the enum.
-    pub const MORE: [Concept; 166] = [
+    pub const MORE: [Concept; 168] = [
         Newcomer, Host, Keeper, Clerk, Acolyte, Weaver, Potter, Tailor, Cooper, Basketmaker, Seed, Spade, Spear, Bow,
         Jerkin, Coat, Draught, Tonic, Meat, Hide, Lamp, Shelf, Counter, Barrel, Chest, Bench, Hearth, Altar, Anvil,
         Crate, Bush, Flower, Stores, Iron, Clay, Cloth, Paper, Grain, Shrine, Square, Well, Boar, Wolf, Deer,
@@ -30,7 +30,7 @@ impl Concept {
         Dragon, King, Sea, Capital, Mountains, Legend, Exist, Grandfather, Grandmother, Refuse, East, South, West, Fight,
         Steal,
         Herb,
-        City, Hill, Miller, Soldier, Hunter, Wife, Husband, Son, Daughter, Reason, Number, Horse, Colour, Month,
+        City, Hill, Miller, Soldier, Hunter, Wife, Husband, Son, Daughter, Reason, Number, Horse, Colour, Month, Lair, End,
     ];
 
     /// Every concept: [`Concept::ALL`] and [`Concept::MORE`].
@@ -337,6 +337,8 @@ impl Concept {
             Horse => 511,
             Colour => 512,
             Month => 513,
+            Lair => 526,
+            End => 527,
         })
     }
 }

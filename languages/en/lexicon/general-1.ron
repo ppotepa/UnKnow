@@ -80,9 +80,12 @@ General(classes: [
     (
         name: "frightening verb", cat: Verb, concept: "Frighten", reading: "Do",
         plain: [
-            "terrify", "scare", "alarm", "startle", "unsettle", "threaten", "intimidate", "bully", "menace",
+            "terrify", "scare", "alarm", "startle", "unsettle", "intimidate", "bully", "menace",
             "shock", "horrify", "petrify", "daunt", "unnerve", "spook", "dismay", "appal", "disturb", "haunt",
             "torment", "panic",
+        ],
+        own: [
+            (word: "threaten", concept: "Threaten"),
         ],
     ),
     (

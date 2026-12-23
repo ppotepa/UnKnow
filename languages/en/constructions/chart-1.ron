@@ -115,6 +115,17 @@ GrammarFile(
             formula: "a set way of saying a line was not followed",
             examples: ["I don't get it."],
         ),
+        Construction(
+            name: "not-followed-understand",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"i\" DO NOT \"understand\" Said? END",
+            means: "none",
+            meaning: (head: "Clarify graph n0 En unknown", direction: Input, ignore: ["DO", "NOT", "Said"]),
+            first: true,
+            level: A2,
+            formula: "a set way of saying a line was not understood",
+            examples: ["I don't understand.", "I do not understand you."],
+        ),
         // "run" in the sense of keeping a site (a mill, an inn) asks who owns it. The verb "run" is a verb of motion in the table
         // (one concept to a lemma, so "I run to the inn" stays motion), and the sense of keeping is a construction of its own: the
         // line is read as the ownership question it asks. The thing is "it" or "the" and a noun, so "Who runs this shop?" keeps

@@ -343,3 +343,6 @@ Reason	KindOf	Thing
 Number	KindOf	Thing
 Colour	KindOf	Thing
 Horse	KindOf	Animal
+Lair	KindOf	Place
+End	KindOf	Thing
+Lose	KindOf	Bad

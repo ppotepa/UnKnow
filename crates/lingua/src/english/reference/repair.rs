@@ -16,7 +16,8 @@ pub use crate::mentions::{RepairRequest};
 const NOT_HEARD: [&str; 7] =
     ["ask-again", "not-heard-pardon", "not-heard-sorry", "not-heard-again", "not-heard-missed", "not-heard-repeat", "not-heard-say-again"];
 /// The constructions of the grammar that are a request to have the line made plainer.
-const NOT_FOLLOWED: [&str; 4] = ["not-followed-follow", "not-followed-get", "not-followed-explain", "not-followed-meaning"];
+const NOT_FOLLOWED: [&str; 6] =
+    ["not-followed-follow", "not-followed-get", "not-followed-explain", "not-followed-meaning", "what-do-you-mean", "not-followed-understand"];
 
 /// The request a whole line makes, or none when the chart reads it as no such request. The line is the whole turn: a request
 /// with something else said after it is not one. `cx` is the reader's context; no part of it changes the kind.

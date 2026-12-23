@@ -78,7 +78,8 @@ pub(super) fn described(words: &[Word]) -> Option<(Ent, Class)> {
         _ => (None, before),
     };
     let (count, mut qualities) = between(middle)?;
-    let given = det.is_some_and(|d| ent::definite(&d.text));
+    // "in town" names the one town there is, with no article
+    let given = det.is_some_and(|d| ent::definite(&d.text)) || (det.is_none() && !plural && count.is_none() && class == Class::Place);
     let single = det.is_some_and(|d| matches!(d.text.as_str(), "a" | "an"));
     // a plural noun with no number and no definite article is a plural of its kind (docs/lingua.md 19.6)
     if plural && !given && !single && count.is_none() && ent::counted(concept, class) {

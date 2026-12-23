@@ -18,6 +18,7 @@ Lexicon(words: [
     (lemma: "hate", cat: Noun, level: B1),
     (lemma: "die", cat: Verb, concept: "Die", past: "died", part: "died", ing: "dying", class: Stative, level: A2),
     (lemma: "repeat", cat: Verb, concept: "Repeat", class: Communication, level: A2),
+    (lemma: "pray", cat: Verb, concept: "Pray", class: Communication, level: B1),
     (lemma: "quest", cat: Noun, concept: "Job", level: B1),
     (lemma: "mission", cat: Noun, concept: "Job", level: B1),
     (lemma: "errand", cat: Noun, concept: "Job", level: B2),

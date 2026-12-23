@@ -70,6 +70,7 @@ Lists(
             "little", "mind", "apologies", "appreciate", "forgive", "bless", "luck", "travels",
             "repeat", "catch", "interrupt", "seems", "supposing", "circumstances", "chase", "wonder",
             "gather", "afford", "agree", "meant", "thought", "thinking", "began",
+            "anybody", "everything", "most", "few", "several",
         ]),
         (name: "ONES", words: [
             "zero", "one", "two", "three", "four", "five", "six", "seven",

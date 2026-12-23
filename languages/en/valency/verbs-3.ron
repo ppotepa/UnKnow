@@ -68,6 +68,7 @@ Valency(verbs: [
 (lemma: "hire", class: Labour, patterns: [
     (comps: [Np], roles: [Patient], example: "We hire a guard."),
     (comps: [Np, PpFor], roles: [Patient, Purpose], example: "We hire him for the harvest."),
+    (example: "The mill is hiring."),
 ]),
 (lemma: "employ", class: Labour, patterns: [
     (comps: [Np], roles: [Patient], example: "The baker employs a boy."),

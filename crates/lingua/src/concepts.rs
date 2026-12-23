@@ -330,6 +330,8 @@ pub enum Concept {
     Horse,
     Colour,
     Month,
+    Lair,
+    End,
 }
 
 use Concept::*;

@@ -10,6 +10,7 @@ Valency(verbs: [
     (comps: [Np, That], roles: [Recipient, Topic], example: "I tell her that it is late."),
     (comps: [Np, PpAbout], roles: [Recipient, Topic], example: "I tell her about the war."),
     (comps: [Np, PpTo], roles: [Topic, Recipient], example: "I tell the story to him."),
+    (comps: [Np], roles: [Recipient], example: "She tells me."),
 ]),
 (lemma: "say", class: Communication, patterns: [
     (comps: [That], roles: [Topic], example: "I say that it is late."),
@@ -534,6 +535,7 @@ Valency(verbs: [
 (lemma: "attack", class: Social, patterns: [
     (comps: [Np], roles: [Patient], example: "The wolf attacks the sheep."),
     (comps: [Np, PpWith], roles: [Patient, Instrument], example: "He attacks the beast with a spear."),
+    (example: "The boar attacks at night."),
 ]),
 (lemma: "hunt", class: Labour, patterns: [
     (comps: [Np], roles: [Patient], example: "They hunt deer."),
@@ -545,6 +547,13 @@ Valency(verbs: [
 ]),
 (lemma: "insult", class: Social, patterns: [
     (comps: [Np], roles: [Patient], example: "He insults the guard."),
+]),
+(lemma: "threaten", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "He threatens the guard."),
+]),
+(lemma: "pray", class: Communication, patterns: [
+    (example: "She prays."),
+    (comps: [PpTo], roles: [Theme], example: "She prays to a god."),
 ]),
 (lemma: "quarrel", class: Social, patterns: [
     (comps: [PpWith], roles: [Patient], example: "They quarrel with him."),

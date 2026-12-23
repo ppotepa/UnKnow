@@ -16,6 +16,8 @@ const MAX_CANDIDATES: usize = 8;
 const MIN_FORM: usize = 4;
 /// The shortest word taken for a slip.
 const MIN_WORD: usize = 3;
+/// The shortest word in which one changed letter is taken for a slip.
+const MIN_CHANGED: usize = 5;
 
 /// A word of the line: its bytes and its text.
 struct Word<'t> {
@@ -110,11 +112,14 @@ fn ranks(typed: &str) -> [Vec<String>; 2] {
         let mut v = rest.clone();
         v.remove(at);
         dropped_added_swapped.push(put(v));
-        for c in 'a'..='z' {
-            if c != rest[at] {
-                let mut v = rest.clone();
-                v[at] = c;
-                changed.push(put(v));
+        // a first letter is never a slip, and a short word with one other letter is another word
+        if at > 0 && n >= MIN_CHANGED {
+            for c in 'a'..='z' {
+                if c != rest[at] {
+                    let mut v = rest.clone();
+                    v[at] = c;
+                    changed.push(put(v));
+                }
             }
         }
     }
@@ -214,10 +219,21 @@ pub(super) fn opens_with_slip(text: &str, read: &Analysis, cx: &LanguageContext)
     name_clashes(read, first.text) && !known(first.text, cx) && ranks(first.text).iter().any(|r| !r.is_empty())
 }
 
+/// Whether the line asks what the word itself is ("What is a lair?"): a word asked about is never respelled.
+fn asked_about(direct: &Analysis, target: &Word<'_>) -> bool {
+    let flagged = direct.unknown.iter().any(|&(s, e)| s <= target.span.0 && target.span.1 <= e);
+    flagged && direct.readings.first().is_some_and(|r| r.utt.act == Act::AskWh(Wh::What)
+        && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Be && [&c.agent, &c.thing].into_iter().any(|x| *x == Arg::Unknown)))
+}
+
 /// The line with its words of a slip read as the known forms they are one slip from, or none: no word of it is a slip, or the
 /// candidates of the first rank that reads give readings that differ in meaning.
 /// The analysis stands for the line as typed; each respelled word is a [`Kind::Slip`] mark with its span and the word read.
 fn go(text: &str, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
+    // a word said alone is a name or a word asked about, with nothing around it to tell a slip by
+    if text.split_whitespace().nth(1).is_none() {
+        return None;
+    }
     // A line that reads whole is respelled only where its first word is a capitalised word nobody knows that the reader took
     // for a name, and the line makes that name a thing that is no person ("Wher is the forge?"): that word alone is tried, and
     // only to a reading that asks with a question word.
@@ -239,6 +255,9 @@ fn go(text: &str, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
         .take(MAX_WORDS)
         .collect();
     let target = slips.first()?;
+    if asked_about(direct, target) {
+        return None;
+    }
     for rank in ranks(target.text) {
         let mut found: Vec<(String, Analysis)> = Vec::new();
         for cand in rank {

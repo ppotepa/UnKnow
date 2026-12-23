@@ -46,7 +46,7 @@ pub struct Class {
 /// The harm verbs the packet names. 3L7 holds them in `entry.rs`, but the reader reads only
 /// `lexicon.rs` and this table, so they are written here with their reader concepts.
 /// Words written here and in the entries alike: the harm verbs, and `wish`, which the composer of `Op::Wishes` needs (6L1).
-const EXEMPT: [&str; 5] = ["steal", "attack", "hit", "rob", "wish"];
+const EXEMPT: [&str; 7] = ["steal", "attack", "hit", "rob", "wish", "threaten", "pray"];
 
 // The table, class by class: written by `lingua-compiler` from `languages/en/lexicon/general-*.ron`.
 include!(concat!(env!("OUT_DIR"), "/general_classes.rs"));

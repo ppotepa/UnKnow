@@ -438,6 +438,8 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
         let asks_where = c.pred == Concept::Be && c.place == Arg::Asked;
         // "Who works there?": as the place of anything else
         let spoken_place = matches!(c.place, Arg::Thing { concept: Concept::Place, det: Det::The, referent: None });
+        // "Is it true?" and "Who told you that?" mean what was said, not a thing or a place
+        let of_claim = c.pred == Concept::Be && c.quality == Some(Quality::Right) || matches!(c.pred, Concept::Tell | Concept::Say) && c.thing == Arg::Third(2);
         each_arg(c, &mut |x| match x {
             Arg::Thing { concept: Concept::Place, det: Det::The, referent: None } if (asks_where || spoken_place) && place.is_some() => {
                 if let Some(m) = &place {
@@ -448,8 +450,10 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
                 }
             }
             Arg::Third(2) if of_work => *x = Arg::Thing { concept: Concept::Job, det: Det::The, referent: None },
-            Arg::Third(2) if !expletive => {
-                let place_first = to_place || place_nearer && !trades;
+            Arg::Third(2) if !expletive && !of_claim => {
+                // the room just asked for is what "it" means, though a purchase is mostly of goods
+                let lodging = place.as_ref().is_some_and(|m| m.concept == Concept::Room);
+                let place_first = to_place || place_nearer && (!trades || lodging);
                 match (&thing, &place) {
                     (_, Some(m)) if place_first || thing.is_none() => {
                         if !(remark && place_amb) {
