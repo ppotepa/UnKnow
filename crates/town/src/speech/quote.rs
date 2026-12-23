@@ -7,9 +7,17 @@ impl Chat {
     /// A deed the line did not bind (information only, another deed than the bound one) or an earlier part that acts, turns
     /// the turn into a question. Gives whether it did.
     pub(super) fn admit_turn(&self, p: &Pending, turn: &mut reply::Turn, earlier: &[reply::Turn]) -> bool {
-        let ambiguous_action = turn.deed().is_some_and(|d| p.before.information_only
-            || p.before.binding.is_some_and(|binding| !binding.permits(d, p.before.sale)))
-            || earlier.iter().any(|part| part.deed().is_some() || part.recalled.is_some());
+        // a name told ("My name is Anna, I am a baker.") commits nobody to anything: it is taken in whatever else the line says
+        let acts = |d: &reply::Deed| !matches!(d, reply::Deed::Named);
+        let ambiguous_action = turn.deed().is_some_and(|d| acts(d) && (p.before.information_only
+            || p.before.binding.is_some_and(|binding| !binding.permits(d, p.before.sale))))
+            || earlier.iter().any(|part| part.deed().is_some_and(acts) || part.recalled.is_some());
+        // "I will pay.": a promise with a part left open is heard ("I see.") and binds nobody
+        if let Some(part) = turn.parts.get_mut(turn.main).filter(|part| ambiguous_action && earlier.is_empty()
+            && matches!(part.deed, Some(reply::Deed::Promise { .. })) && part.said.plan.utt.act == Act::Exclaim) {
+            part.deed = None;
+            return false;
+        }
         if ambiguous_action {
             *turn = reply::Turn::of(vec![Say::bare(Act::Clarify).plan()], 0, None, turn.latency);
         }

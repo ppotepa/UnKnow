@@ -18,7 +18,7 @@ fn bare(piece: &str, cx: &LanguageContext) -> Option<(Analysis, Act)> {
 
 /// A part read as it would be read alone by a construction (a shape, the chart, a recipe, parts of its own) or by the
 /// memory; a part that only an older reader reads is none.
-fn row(piece: &str, cx: &LanguageContext) -> Option<Analysis> {
+pub(super) fn row(piece: &str, cx: &LanguageContext) -> Option<Analysis> {
     let (a, name) = super::reading::read_older(piece, cx);
     (matches!(name, "shape" | "graph" | "dialogue" | "parts" | "recall") && clean(&a)).then_some(a)
 }
