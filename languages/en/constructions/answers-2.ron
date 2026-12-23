@@ -225,8 +225,8 @@ GrammarFile(
             first: true,
             meaning: (
                 head: "AskIf Be t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "X", read: "Ref"), (role: "place", from: "P", read: "Given")],
-                fixed: [(role: "quality", value: "desc Near")],
                 ignore: ["be"],
             ),
             level: A2,
