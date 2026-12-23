@@ -217,7 +217,21 @@ GrammarFile(
             level: A2,
             examples: ["How long does it take to get to the inn?", "How long is the walk to get to the well?", "How long does it take to get to the farm?"],
         ),
-        Rule(name: "AnsNearTail", alts: ["\"near\" \"here\"", "\"around\" \"here\"", "\"nearby\"", "\"close\" \"by\"", "\"close\" \"to\" \"here\"", "\"in\" \"town\"", "\"here\"", "\"in\" \"this\" \"town\"", "\"in\" \"the\" \"village\"", "\"near\"", "\"around\""]),
+        Rule(name: "AnsNearTail", alts: ["\"near\" \"here\"", "\"around\" \"here\"", "\"nearby\"", "\"close\" \"by\"", "\"close\" \"to\" \"here\"", "\"here\"", "\"near\"", "\"around\""]),
+        Construction(
+            name: "ans-thing-near",
+            seq: "AnsBe:be Np:X \"near\" \"the\" N:P END",
+            means: "none",
+            first: true,
+            meaning: (
+                head: "AskIf Be t=now a=state",
+                bind: [(role: "theme", from: "X", read: "Ref"), (role: "place", from: "P", read: "Given")],
+                fixed: [(role: "quality", value: "desc Near")],
+                ignore: ["be"],
+            ),
+            level: A2,
+            examples: ["Is your home near the well?", "Is the inn near the mill?", "Is the farm near the river?"],
+        ),
         Construction(
             name: "ans-near",
             seq: "AnsBe:be \"there\" Np:T AnsNearTail:tail END",
@@ -230,7 +244,7 @@ GrammarFile(
                 ignore: ["be", "tail"],
             ),
             level: A2,
-            examples: ["Is there a shop near here?", "Is there an inn around here?", "Are there any apples in town?"],
+            examples: ["Is there a shop near here?", "Is there an inn around here?", "Are there any apples nearby?"],
         ),
     ],
 )
