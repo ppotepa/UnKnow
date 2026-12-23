@@ -182,6 +182,10 @@ impl<'a> Rd<'a> {
             }
             return self.lose("role");
         }
+        // "Go on.": what was being said, not named again
+        if self.heard && matches!(self.node(id), Some(Node::Nx { .. })) {
+            return;
+        }
         let arg = self.thing_arg(id, &mut ignore);
         if let (Some(owner), true) = (ignore, self.heard && c.owner == Arg::None) {
             c.owner = owner;
@@ -217,7 +221,7 @@ impl<'a> Rd<'a> {
         // names the event alone, with no role left open that the hearer would ask about, and carries the message.
         let beyond = |id: &NodeId| matches!(self.node(*id), Some(Node::En(Ent::Entry(_))));
         let asked = roles.iter().find(|(_, id)| self.node(*id) == Some(&Node::En(Ent::Asked))).map(|(r, _)| *r);
-        if self.heard && ((self.standin && asked.is_none()) || roles.iter().any(|(r, id)| *r != Role::Quality && beyond(id))) {
+        if self.heard && ((self.standin && asked.is_none()) || name != "Tell" && roles.iter().any(|(r, id)| *r != Role::Quality && beyond(id))) {
             self.standin = true;
             self.asked = asked.and_then(|r| match r {
                 Role::Place | Role::Goal | Role::Source => Some(Wh::Where),

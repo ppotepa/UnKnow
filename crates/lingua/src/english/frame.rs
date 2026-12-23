@@ -56,7 +56,7 @@ use crate::mcl::legend::{self, Class};
 use crate::mcl::{Attrs, Message, Node, NodeId, Op, Role};
 
 mod conjoined;
-pub(super) use self::conjoined::conjoin;
+pub(super) use self::conjoined::{conjoin, joined_by};
 use self::conjoined::OPENERS;
 use self::conjoined::parity;
 pub(super) use self::conjoined::with_asked;
@@ -212,6 +212,23 @@ pub(super) fn is_name(w: &str) -> bool {
 fn node_of_n(words: &[String], cx: &LanguageContext, names: &mut Vec<String>) -> Option<Node> {
     let mut holder = None;
     node_of_h(words, cx, names, &mut holder).filter(|_| holder.is_none())
+}
+
+/// What a phrase names when it stands alone: a quality (`true`), or a thing or someone named; none for a pronoun or no phrase.
+pub(super) fn names_alone(words: &[String], cx: &LanguageContext) -> Option<bool> {
+    if PRONOUNS.contains(&lower(words.first()?).as_str()) {
+        return None;
+    }
+    if let ([one], Some(_)) = (words, adjective_concept(words.last()?)) {
+        if noun_concept(std::slice::from_ref(one)).is_none() {
+            return Some(true);
+        }
+    }
+    let mut holder = None;
+    match node_of_h(words, cx, &mut Vec::new(), &mut holder)? {
+        Node::En(Ent::Desc { .. } | Ent::Name(_) | Ent::Entry(_) | Ent::Kind(_)) => Some(false),
+        _ => None,
+    }
 }
 
 /// The message of a clause read by its words alone, with the act left open.

@@ -114,7 +114,7 @@ Lexicon(words: [
     (lemma: "minute", cat: Noun, concept: "Duration", level: A1),
     (lemma: "number", cat: Noun, level: A1),
     (lemma: "word", cat: Noun, level: A1),
-    (lemma: "story", cat: Noun, level: A1),
+    (lemma: "story", cat: Noun, concept: "Legend", level: A1),
     (lemma: "song", cat: Noun, level: A1),
     (lemma: "question", cat: Noun, level: A1),
     (lemma: "answer", cat: Noun, level: A1),

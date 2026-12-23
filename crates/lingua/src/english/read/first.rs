@@ -103,7 +103,10 @@ pub(super) fn constructions(text: &str, cx: &LanguageContext) -> Option<(Analysi
         Some(a) => (a, "dialogue"),
         None => match super::graph::read_with_gaps(text, cx, &[]).filter(whole) {
             Some(a) => (a, "graph"),
-            None => return super::composed::parts(text, cx),
+            None => match super::joined::things(text, cx) {
+                Some(a) => return Some((a, "parts")),
+                None => return super::composed::parts(text, cx),
+            },
         },
     };
     super::lines::finish(text, &mut a, cx);

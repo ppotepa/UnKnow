@@ -183,6 +183,10 @@ fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
                 c.agent = crate::english::Arg::Third(2);
             }
         }
+        // "Can you repair my axe?": an ability the plan has no word for is asked after, never told
+        if utt.act == Act::Assert && m.act == mcl::Act::Request && words.last().is_some_and(|w| w.text == "?") {
+            utt.act = Act::AskIf;
+        }
         return Reading { utt, confidence: 60, certainty: plan.certainty };
     }
     let event = m.nodes.iter().find_map(|n| match n {

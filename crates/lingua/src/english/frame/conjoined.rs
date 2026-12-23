@@ -5,11 +5,16 @@ use super::*;
 /// Join validated assertions. Indices in a message are local, including those in its header; names are interned
 /// before who said what is compared. The one checked join of `mcl::graft` (shared header, names interned).
 pub(in super::super) fn conjoin(parts: Vec<mcl::Message>) -> Option<mcl::Message> {
+    joined_by(Op::And, parts)
+}
+
+/// As [`conjoin`], by the joining operator given.
+pub(in super::super) fn joined_by(op: Op, parts: Vec<mcl::Message>) -> Option<mcl::Message> {
     use mcl::graft::{graft, Graft, Header};
     if !(2..=4).contains(&parts.len()) { return None; }
     if parts.iter().any(|part| part.validate().is_err()) { return None; }
     let refs: Vec<&mcl::Message> = parts.iter().collect();
-    graft(&Graft { op: Op::And, holder: None, holder_names: Vec::new(), parts: &refs, header: Header::SharedActless, intern: true, one_speaker: true }).ok()
+    graft(&Graft { op, holder: None, holder_names: Vec::new(), parts: &refs, header: Header::SharedActless, intern: true, one_speaker: true }).ok()
 }
 
 /// The openings the composer puts before a clause.

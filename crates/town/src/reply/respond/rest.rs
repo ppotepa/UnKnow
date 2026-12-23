@@ -189,6 +189,9 @@ pub(super) fn request_not_grounded(a: &mut Arm) -> Out {
         Some(p) => { resting_on(tr, crate::basis::Basis::World("hours")); Some((p, None, 3 + slow)) }
         // A request to part with goods is refused as before; any other that nothing grounds is not understood.
         None if c.is_some_and(|c| matches!(c.pred, Concept::Sell | Concept::Lend | Concept::Give)) => Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow)),
+        // "Be quiet.", "Keep the change.", "Enjoy your meal.": how the resident is to be, or what is left to them, is heard
+        // and needs no doing.
+        None if c.is_some_and(|c| c.agent == Arg::Addressee && matches!(c.pred, Concept::Be | Concept::Have | Concept::Like)) => Some((cancelled(reg), None, 2 + slow)),
         None => Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 3 + slow)),
     }
 }

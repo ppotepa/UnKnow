@@ -152,7 +152,7 @@ fn courtesy_a_greeting_a_thanks_and_the_short_answers_are_acts_with_no_event() {
         ("Hello there, friend.", "greeting", crate::mcl::Act::Greet),
         ("Good night to you.", "farewell", crate::mcl::Act::Farewell),
         ("Thank you.", "gratitude", crate::mcl::Act::Thank),
-        ("Yes, please.", "affirmation", crate::mcl::Act::Confirm),
+        ("Yes, please.", "affirmation", crate::mcl::Act::Accept),
         ("No.", "denial", crate::mcl::Act::Deny),
     ] {
         let m = said(line, construction);
