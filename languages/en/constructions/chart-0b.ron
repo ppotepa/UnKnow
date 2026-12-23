@@ -254,7 +254,7 @@ GrammarFile(
             meaning: (
                 head: "Order Tell",
                 direction: Input,
-                                bind: [(role: "topic", from: "o", read: "Ref")],
+                bind: [(role: "topic", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
             ),
             first: true,
@@ -323,8 +323,13 @@ GrammarFile(
         Construction(
             name: "how-well-know-pronoun",
             seq: "\"how\" \"well\" \"do\" \"you\" \"know\" PRON:o END",
-            means: "as Do you know {o}?",
-            older: "who or what a pronoun stands for is found in the talk by the reference reader",
+            means: "none",
+            meaning: (
+                head: "AskIf Know t=now a=state",
+                direction: Input,
+                bind: [(role: "topic", from: "o", read: "Anaphor")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
             first: true,
             level: A2,
             examples: ["How well do you know him?", "How well do you know her?", "How well do you know it?"],

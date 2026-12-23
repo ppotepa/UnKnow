@@ -180,8 +180,14 @@ GrammarFile(
         Construction(
             name: "what-do-you-think-of-pronoun",
             seq: "\"what\" \"do\" \"you\" \"think\" OfAbout PRON:o END",
-            means: "as Do you like {o}?",
-            older: "who or what a pronoun stands for is found in the talk by the reference reader; no recipe reader does that for him, her and them",
+            means: "none",
+            meaning: (
+                head: "AskIf Like t=now",
+                direction: Input,
+                ignore: ["OfAbout"],
+                bind: [(role: "theme", from: "o", read: "Anaphor")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
             first: true,
             level: B1,
             examples: ["What do you think of him?", "What do you think about her?", "What do you think of them?"],

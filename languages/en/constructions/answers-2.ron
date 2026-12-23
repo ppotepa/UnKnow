@@ -187,7 +187,7 @@ GrammarFile(
                 ignore: ["origin"],
             ),
             level: A2,
-            examples: ["How far is the inn from here?", "How far is the well from here?", "How far is the farm from here?"],
+            examples: ["How far is the inn?", "How far is the well from here?", "How far is the river?"],
         ),
         Construction(
             name: "ans-far-lead",
