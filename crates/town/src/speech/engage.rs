@@ -3,6 +3,15 @@
 
 use super::*;
 
+/// Whether the line says the speaker saw it themselves, naming nothing seen.
+fn saw_it(m: &lingua::mcl::Message) -> bool {
+    use lingua::mcl::{legend, Ent, Node, NodeId, Role, Tense};
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
+    let role = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id): &(Role, NodeId)| m.nodes.get(usize::from(id.0)));
+    m.act == lingua::mcl::Act::Assert && legend::name_of(*concept) == "See" && !attrs.negative && matches!(attrs.tense, Some((Tense::Past, _)))
+        && matches!(role(Role::Agent), Some(Node::En(Ent::Speaker))) && matches!(role(Role::Theme), Some(Node::En(Ent::Unknown)))
+}
+
 /// Whether a line of a visitor opens a talk with a resident as a greeting does (lingua.md 22.20, decision 307): a
 /// greeting, or a statement of the speaker about themselves ("My name is Anna.", "I am tired."), the speaker as
 /// agent or owner. Who answers is decided by the caller, as for a greeting.
@@ -126,7 +135,16 @@ impl Chat {
         for why in refused {
             self.kept.push((listener, Kept::Refused(why)));
         }
+        // "I saw it.": the claim told before is surer, and is kept again.
+        if parts.iter().any(|part| saw_it(&default_tongue().heard(part).0)) {
+            if let Some(claim) = self.last_claim.get_mut(&(listener.0, speaker.0)).filter(|c| c.held.claim.is_deed()) {
+                let confidence = &mut claim.held.confidence.0;
+                *confidence = confidence.saturating_add(kernel::Unit::from_percent(20).0).min(kernel::Unit::from_percent(95).0);
+                self.heard.push((listener, claim.clone()));
+            }
+        }
         for heard in stored {
+            self.last_claim.insert((listener.0, speaker.0), heard.clone());
             self.kept.push((listener, Kept::Stored(Box::new(heard.clone()))));
             self.heard.push((listener, heard));
         }

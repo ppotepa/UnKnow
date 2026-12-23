@@ -99,7 +99,7 @@ pub(super) fn correction(t: &Told, stated: &Message) -> Option<Reaction> {
             let theirs = roles2.iter().find(|(r, _)| r == role).and_then(|(_, o)| filler(t, &found.message, *o));
             if same_event && theirs.is_some_and(|theirs| differs(&mine, &theirs)) {
                 let plan = query::said_plan(&q, &found, t.reg)?;
-                return Some(Reaction { plans: vec![plan], basis: found.basis });
+                return Some(Reaction { plans: vec![plan], basis: found.basis, words: None });
             }
         }
     }

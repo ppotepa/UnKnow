@@ -187,6 +187,8 @@ pub struct Chat {
     bonds: Vec<(PersonId, PersonId, i16, i16, i16)>,
     /// Affronts and kindnesses the listeners took from a line, drained by `Life::say_inner`; in no hash.
     slights: Vec<crate::slight::Felt>,
+    /// The last claim of a visitor each listener kept, `(listener, speaker)`.
+    last_claim: BTreeMap<(u32, u32), crate::hear::Heard>,
     /// Cuts of meat a resident took from a visitor in talk, (giver, taker); the game moves the meat; in no hash.
     meat: Vec<MeatOrder>,
 }
@@ -273,6 +275,7 @@ impl Chat {
             taken_up: Vec::new(),
             bonds: Vec::new(),
             slights: Vec::new(),
+            last_claim: BTreeMap::new(),
             meat: Vec::new(),
         }
     }

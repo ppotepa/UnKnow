@@ -416,6 +416,7 @@ use words::plan;
 
 mod candidates;
 mod murmur;
+mod news;
 mod rank;
 
 pub use rank::{score, terms, CandKind, Candidate, ScoreState, Terms};

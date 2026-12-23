@@ -99,6 +99,8 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
         MAct::Request if name == "Forget" => one(Say::bare(Act::Accept).register(a.reg).said()),
         MAct::Request if name == "Say" && is_kind(role(Role::Topic), &["Hope"]) => one(Say::bare(Act::Farewell).register(a.reg).said()),
         // "Tell me about wolves.": a kind the files of the world tell of is told by its own answer (`kinds.rs`).
+        // "Don't tell anyone."
+        MAct::Request if asked_of_me && name == "Tell" && attrs.negative => one(Say::bare(Act::Accept).register(a.reg).said()),
         MAct::Request if asked_of_me && name == "Tell" && a.tr.worldgraph && super::kinds::read_reply(m, a.reg).is_some() => None,
         MAct::Request if asked_of_me && name == "Tell" => one(dont_know(a)),
         MAct::Request if name == "Be" && is_listener(role(Role::Theme)) && is_kind(role(Role::Quality), &["Quiet"]) => {

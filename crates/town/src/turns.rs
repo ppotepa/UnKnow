@@ -220,6 +220,8 @@ enum Parting {
     Done,
     CanDefer,
     CourtesyOnly,
+    /// Turned away after an affront: no sale and no talk until it runs out or is forgiven.
+    Shunned,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -453,6 +455,23 @@ impl Turns {
         self.end(me, to);
     }
 
+    /// `me` turns away from `to` until `until`.
+    pub fn shun(&mut self, me: PersonId, to: PersonId, until: GameTime) {
+        self.walked.retain(|w| !(w.me == me && w.to == to));
+        self.walked.push(Departure { me, to, until, parting: Parting::Shunned });
+        self.end(me, to);
+    }
+
+    /// Whether `me` has turned away from `to`.
+    pub fn shuns(&self, me: PersonId, to: PersonId, now: GameTime) -> bool {
+        self.walked.iter().any(|w| w.me == me && w.to == to && now < w.until && matches!(w.parting, Parting::Shunned))
+    }
+
+    /// An apology is taken: `me` turns back to `to`.
+    pub fn forgive(&mut self, me: PersonId, to: PersonId) {
+        self.walked.retain(|w| !(w.me == me && w.to == to && matches!(w.parting, Parting::Shunned)));
+    }
+
     pub fn decline_once(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64) {
         self.acknowledge(me, to, now, because, Kind::Decline);
     }
@@ -468,6 +487,7 @@ impl Turns {
             return;
         }
         w.parting = match (w.parting, kind) {
+            (Parting::Shunned, _) => Parting::Shunned,
             (Parting::CanDefer, Kind::Decline) => Parting::CourtesyOnly,
             (_, Kind::Parting { .. }) => Parting::Done,
             (state, _) => state,

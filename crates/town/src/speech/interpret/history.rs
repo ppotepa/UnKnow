@@ -18,7 +18,8 @@ impl OneTurn<'_> {
             // Such a question means nothing without a thing the listener has just told.
             Form::Held(question) if story.is_some_and(|s| s.nearest(now))
                 || current.and_then(|c| c.claim.as_ref()).is_some_and(|c| c.shared(listener, u.speaker) && c.proposition.is_some())
-                || current.is_some_and(|c| c.last_ground.is_some()) => {
+                || current.is_some_and(|c| c.last_ground.is_some())
+                || chat.last_claim(listener, u.speaker).is_some() => {
                 use dialogue::Held;
                 let known = match &question {
                     Held::HowKnow => Some(Known::HowKnow),

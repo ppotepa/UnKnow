@@ -368,6 +368,16 @@ impl Chat {
         std::mem::take(&mut self.slights)
     }
 
+    /// Whether `me` has turned away from `visitor`.
+    pub fn shuns(&self, me: PersonId, visitor: PersonId, now: GameTime) -> bool {
+        self.organic.turns && self.turns.shuns(me, visitor, now)
+    }
+
+    /// The last claim `speaker` made that `listener` kept.
+    pub(crate) fn last_claim(&self, listener: PersonId, speaker: PersonId) -> Option<&crate::hear::Heard> {
+        self.last_claim.get(&(listener.0, speaker.0))
+    }
+
     /// The residents who just said a leave-taking, to be sent on their way (packet OP; empty with `turns` off).
     pub(crate) fn take_gone(&mut self) -> Vec<(PersonId, lingua::response::Leaving)> {
         self.turns.take_gone()

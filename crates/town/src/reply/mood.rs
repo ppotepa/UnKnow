@@ -55,6 +55,11 @@ pub fn willing_toward(me: PersonId, asker: PersonId, g: &Ground) -> u8 {
     }
 }
 
+/// Whether `me` still resents `asker` enough to greet them coldly.
+pub fn cold_toward(me: PersonId, asker: PersonId, g: &Ground) -> bool {
+    g.soc.relation_view(me, asker).is_some_and(|r| percent(r.resentment) >= crate::slight::COLD_RESENTMENT)
+}
+
 /// Resentment (percent) from which `me` bears a grudge against the asker.
 pub const GRUDGE_RESENTMENT: i32 = 60;
 

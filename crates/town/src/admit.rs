@@ -148,6 +148,8 @@ pub enum Intent {
     Figurative,
     Inference(Vec<Premise>),
     Deceive(Motive),
+    /// News of a deed: no state to check; the support is that of the claim the speaker holds.
+    Held(Support),
 }
 
 /// What supports an admitted assertion.
@@ -218,6 +220,7 @@ fn support_of(v: &StateView) -> Support {
 /// own beliefs; the world is never consulted.
 pub fn admit(plan: &SpeechPlan, claim: Option<Claim>, view: &SpeakerView, intent: &Intent) -> Admission {
     if !asserts(plan, intent) { return Admission::Admitted(Support::NotAssertive); }
+    if let Intent::Held(s) = intent { return Admission::Admitted(s.clone()); }
     let Some(claim) = claim else { return Admission::Refused(Reason::NoClaim) };
     let own = view.minds.state(view.who, claim.key, view.now);
     if let Intent::Deceive(motive) = intent {

@@ -28,7 +28,7 @@ use crate::speech::{Ground, Quote};
 
 mod pricing;
 mod lending;
-mod reaction;
+pub(crate) mod reaction;
 mod stock_claim;
 mod conversing;
 pub(crate) mod naming;

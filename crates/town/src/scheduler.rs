@@ -353,6 +353,7 @@ fn hash_cand(h: &mut kernel::Hash64, c: &Candidate) {
             &mut *h
         }
         Intent::Deceive(m) => h.u8(4).u8(*m as u8),
+        Intent::Held(_) => h.u8(5),
     };
     match c.alt_of {
         None => h.u8(0),

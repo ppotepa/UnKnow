@@ -2,11 +2,12 @@
 //! resident's whole dispatch (`reply::dry_answer`: the self model, the goods, the town's facts, the people), on a copy of the
 //! talk and with nothing done. What the answer says is then compared with what was stated, by the things both are about.
 use lingua::mcl::{Concept, Ent, Message, Modality, Node, NodeId, Role, Tense};
-use lingua::speech_plan::{Reading, Utterance};
+use lingua::speech_plan::{Reading, SpeechPlan, Utterance};
 use lingua::acts::Act;
 use lingua::mcl::Act as MAct;
 
 use super::{event, know, negative, Reaction, Told};
+use crate::basis::Basis;
 use know::context::Context;
 
 /// What a clause is about, by what it names: the resident, the visitor, a kind of thing, a name, a world id.
@@ -79,6 +80,20 @@ fn has_no_goods(m: &Message) -> bool {
             Some(Node::En(Ent::Desc { concept, .. })) if lingua::concepts::from_mcl(*concept).is_some_and(|c| crate::answers::fallback::GENERIC.contains(&c))))
 }
 
+/// The statement put to the resident's whole dispatch as the yes-or-no question, on a copy and with nothing done.
+pub(super) fn put_as_question(t: &Told, r: &Reading, ctx: &Context) -> Option<(SpeechPlan, Basis)> {
+    let asked = Reading { utt: Utterance { act: Act::AskIf, ..r.utt.clone() }, ..r.clone() };
+    // The line as analysed, with the question in the place of the statement.
+    let mut heard = t.heard.clone();
+    for part in heard.seq.messages.iter_mut().filter(|part| part.reading.as_ref() == Some(r)) {
+        part.reading = Some(asked.clone());
+    }
+    for reading in heard.readings.iter_mut().chain(heard.sentences.iter_mut()).chain(heard.alternatives.iter_mut()).filter(|x| *x == r) {
+        *reading = asked.clone();
+    }
+    crate::reply::dry_answer(t.me, &heard, &asked, t.whole, ctx, t.g, t.now, t.bias, t.tr)
+}
+
 /// The reaction the dispatch's answer to the statement's question form gives: a denial of what was stated is the reply (the
 /// correction); an affirmation is "I know." for the town and the world, the answer itself for a remark about the listener;
 /// anything else leaves the statement to the later reactions.
@@ -98,16 +113,7 @@ pub(super) fn through_dispatch(t: &Told, r: &Reading, stated: &Message, ctx: &Co
     if negative(stated) || r.utt.act != Act::Assert {
         return None;
     }
-    let asked = Reading { utt: Utterance { act: Act::AskIf, ..r.utt.clone() }, ..r.clone() };
-    // The line as analysed, with the question in the place of the statement.
-    let mut heard = t.heard.clone();
-    for part in heard.seq.messages.iter_mut().filter(|part| part.reading.as_ref() == Some(r)) {
-        part.reading = Some(asked.clone());
-    }
-    for reading in heard.readings.iter_mut().chain(heard.sentences.iter_mut()).chain(heard.alternatives.iter_mut()).filter(|x| *x == r) {
-        *reading = asked.clone();
-    }
-    let (plan, basis) = crate::reply::dry_answer(t.me, &heard, &asked, t.whole, ctx, t.g, t.now, t.bias, t.tr)?;
+    let (plan, basis) = put_as_question(t, r, ctx)?;
     if !matches!(plan.utt.act, Act::Assert | Act::Refuse) {
         return None;
     }
@@ -117,7 +123,7 @@ pub(super) fn through_dispatch(t: &Told, r: &Reading, stated: &Message, ctx: &Co
         _ => None,
     };
     if plan.utt.act == Act::Refuse && plan.utt.content.as_ref().is_some_and(|c| Some(c.pred.mcl()) == stated_concept) {
-        return Some(Reaction { plans: vec![plan], basis });
+        return Some(Reaction { plans: vec![plan], basis, words: None });
     }
     let (said, _) = crate::speech::default_tongue().said(&plan);
     // An answer that says the resident does not know affirms nothing of the line.
@@ -125,7 +131,7 @@ pub(super) fn through_dispatch(t: &Told, r: &Reading, stated: &Message, ctx: &Co
         return None;
     }
     match super::otherwise(stated, &said) {
-        Some(true) => return Some(Reaction { plans: vec![plan], basis }),
+        Some(true) => return Some(Reaction { plans: vec![plan], basis, words: None }),
         Some(false) => return None,
         None => {}
     }
@@ -134,5 +140,5 @@ pub(super) fn through_dispatch(t: &Told, r: &Reading, stated: &Message, ctx: &Co
     // What agrees: the record said back where the answer is of the same kind of event ("I am a shopkeeper."), else "I know.".
     let same_kind = matches!((stated.nodes.first(), said.nodes.first()), (Some(Node::Ev { concept: a, .. }), Some(Node::Ev { concept: b, .. })) if a == b);
     let plans = if denies || (about_listener && same_kind) { vec![plan] } else { vec![know(t.reg)] };
-    Some(Reaction { plans, basis })
+    Some(Reaction { plans, basis, words: None })
 }

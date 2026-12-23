@@ -398,8 +398,9 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
         return said.map(|(p, d, l)| Turn::one(p, d, l));
     }
     let asker = ctx.owner.filter(|&a| a != me)?;
-    // A promise of the player's that no rule takes ("I will go to the mill.") is heard as a thing told.
-    let told = |r: &Reading| r.utt.act == Act::Assert
+    let threat = reading.is_some_and(|r| crate::slight::classify(&crate::speech::default_tongue().heard(r).0, asker, me) == Some(crate::slight::Kind::Threat));
+    // A promise of the player's that no rule takes ("I will go to the mill.") is heard as a thing told, and so is a threat.
+    let told = |r: &Reading| r.utt.act == Act::Assert || threat
         || (tr.intent && r.utt.act == Act::Promise && r.utt.content.as_ref().is_some_and(|c| c.agent == Arg::Speaker));
     let r = reading.filter(|r| told(r) && r.confidence >= 50)?;
     let clear = !whole || (heard.unknown.is_empty() && heard.unsupported.is_none() && heard.missing.is_empty() && !heard.ambiguous_ref);
@@ -442,6 +443,15 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
     // A reaction is for the player only: residents do not acknowledge one another's statements.
     if asker.index() < g.sim.bodies().len() {
         return None;
+    }
+    let told_now = answers::statement::Told { me, asker, now, reg, g, tr, heard, whole, bias };
+    if let Some(said) = answers::statement::told(&told_now, r, ctx) {
+        if let Some(out) = tr.beside {
+            *out.borrow_mut() = Some(answers::families::Beside { words: said.words.clone(), basis: said.basis, ..Default::default() });
+        } else {
+            resting_on(tr, said.basis);
+        }
+        return Some(Turn::of(said.plans, 0, None, 2 + slowness(me, g)).with_basis(said.basis));
     }
     // What is told is weighed for how likely it is (`plausible.rs`); under a fifth it is doubted aloud and not taken in.
     if (tr.canon || tr.norms) && r.utt.act == Act::Assert {

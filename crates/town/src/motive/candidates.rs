@@ -113,7 +113,7 @@ pub(super) type Source = fn(&mut Life, &Gather, &mut Ctx, &mut Vec<Candidate>);
 
 /// The sources in emission order. The order fixes the ids, and so the third key of the ranking; it
 /// is not the rank. The variants source reads what the others appended and stays last.
-pub(super) const SOURCES: [(&str, Source); 8] = [
+pub(super) const SOURCES: [(&str, Source); 9] = [
     ("keep_working", Life::src_keep_working),
     ("needs", Life::src_needs),
     ("customer", Life::src_customer),
@@ -121,6 +121,7 @@ pub(super) const SOURCES: [(&str, Source); 8] = [
     ("greeting", Life::src_greeting),
     ("murmur", Life::src_murmur),
     ("player", Life::src_player),
+    ("news", Life::src_news),
     ("variants", Life::src_variants),
 ];
 
@@ -315,6 +316,13 @@ impl Life {
 
     fn src_murmur(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
         self.murmur_candidates(g.who, &g.me, &g.near, g.working, cx, &mut |c| append(out, c));
+    }
+
+    /// A deed the resident means to tell of or warn of, to one who stands near.
+    fn src_news(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
+        if let Some(c) = self.news_candidate(g.who, &g.near, cx) {
+            append(out, c);
+        }
     }
 
     /// The player's claims about themself (masterplan 4S7): passed on as heard to a liked townsman, said back to

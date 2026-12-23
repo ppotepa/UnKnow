@@ -123,6 +123,9 @@ impl Life {
             self.chat.motives_mut().learn.push(Learn::Told { who: o, teller: who, key, value, at: now });
             cx.soc.minds.note_saw_observe(who, o, key, now);
         }
+        if let (Intent::Held(_), Some(o)) = (&c.intent, to.filter(|&o| received(o))) {
+            self.told_news(who, o, cx);
+        }
         self.open_predictions_for(who, c, now); // L1: what the resident expects of the line
         true
     }

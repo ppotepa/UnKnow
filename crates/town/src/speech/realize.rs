@@ -247,6 +247,7 @@ impl Chat {
                 conv: p.conv,
                 me: p.me,
                 other: p.speaker,
+                cold: crate::reply::cold_toward(p.me, p.speaker, &gm.ground()),
                 now,
                 place: from.place,
                 seed: gm.ground().sim.world().params.seed,

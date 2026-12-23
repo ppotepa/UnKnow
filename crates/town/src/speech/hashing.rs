@@ -212,6 +212,12 @@ impl Chat {
             self.memory.hash_into(h);
             self.impressions.hash_into(h);
         }
+        if !self.last_claim.is_empty() {
+            h.u8(0xC7).u64(self.last_claim.len() as u64);
+            for ((a, b), c) in &self.last_claim {
+                h.u32(*a).u32(*b).u32(u32::from(c.held.confidence.0)).bytes(&c.held.claim.message().to_bytes());
+            }
+        }
         if !self.given_names.is_empty() {
             h.u8(0x4E).u64(self.given_names.len() as u64);
             for ((a, b), n) in &self.given_names {

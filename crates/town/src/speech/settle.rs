@@ -158,6 +158,10 @@ impl Chat {
         if me == buyer {
             return Settled { outcome: DeedOutcome::Rejected, fresh: false, sold: None };
         }
+        // One who has turned away does not sell.
+        if self.turns.shuns(me, buyer, gm.sim.now()) {
+            return Settled { outcome: DeedOutcome::Rejected, fresh: false, sold: None };
+        }
         // The price that stands is this pair's, for this lot, at this quantity and sum, as in `settle_deed`: one withdrawn,
         // changed, said to another or never said sells nothing.
         let ci = self.conv_of(me, buyer);

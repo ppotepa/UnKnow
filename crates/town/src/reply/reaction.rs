@@ -3,7 +3,7 @@
 use super::*;
 
 /// "I am sorry to hear that." (`Bad`) or "I am glad." (`Good`): the acknowledgement of a feeling.
-pub(super) fn acknowledge(quality: lingua::marks::Quality, reg: Register) -> SpeechPlan {
+pub(crate) fn acknowledge(quality: lingua::marks::Quality, reg: Register) -> SpeechPlan {
     Say::new(Act::Exclaim, Concept::Be).agent(Np::Dummy).quality(quality).register(reg).plan()
 }
 

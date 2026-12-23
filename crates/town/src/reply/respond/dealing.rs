@@ -40,6 +40,8 @@ fn own_work_asked(act: Act, c: Option<&Content>, tr: &Trade) -> bool {
 
 pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
     let Arm { me, asker, g, tr, c, utt, player, .. } = *a;
+    // A threat is no promise to take and makes no duty.
+    let threat = a.message.as_ref().is_some_and(|m| crate::slight::classify(m, asker, me) == Some(crate::slight::Kind::Threat));
     match utt.act {
         // "I'll buy the bread.", "Some flour.": the ware the visitor means to buy is priced, so that a yes can close it.
         // "I want to sell my knife.": what the resident would pay for it, or no.
@@ -84,7 +86,7 @@ pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
         Act::Promise if player && open_quote(g, me, asker).is_some() && c.is_some_and(|c| c.agent == Arg::Speaker && c.pred == Concept::Give && !c.neg && c.coins.is_some() && matches!(c.time, Time::None | Time::Now) && matches!(c.patient, Arg::None | Arg::Addressee)) => Some(pay_promised(a)),
         // With norms a promise of any verb the speaker does themselves is taken (it makes a duty, `norms.rs`); an offer to do
         // a posted request is `answers::takeup`'s, above.
-        Act::Promise if c.is_some_and(|c| c.agent == Arg::Speaker && (matches!(c.pred, Concept::Bring | Concept::Give) || (tr.norms && player && !c.neg && c.link.is_none()))) => Some(promise_taken(a)),
+        Act::Promise if c.is_some_and(|c| c.agent == Arg::Speaker && (matches!(c.pred, Concept::Bring | Concept::Give) || (tr.norms && player && !c.neg && c.link.is_none()))) && !threat => Some(promise_taken(a)),
         Act::AskWh(Wh::What) if c.is_some_and(|c| c.pred == Concept::Build && c.patient == Arg::Asked) => Some(build_status(a)),
         // What nothing above takes and would end in "what do you mean?" is answered from its message.
         _ if player && tr.organic => unanswered(a).map(Some),

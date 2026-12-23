@@ -83,6 +83,19 @@ impl Chat {
         if matches!(deed, Some(Deed::Leave)) {
             conv.closed = true;
         }
+        // A threat ends the talk, and the resident turns away until an apology or the next day.
+        let kind = p.heard.readings.first().and_then(|r| crate::slight::classify(&self.language.heard(r).0, p.speaker, p.me));
+        if let Some(shun) = kind.map(|k| crate::slight::row(k).shun).filter(|&s| s > 0 && self.organic.turns) {
+            let cid = self.convs[ci].id;
+            self.convs[ci].closed = true;
+            if self.organic.episodes {
+                self.episodes.left(cid, p.me);
+            }
+            self.turns.shun(p.me, p.speaker, now.plus(shun));
+            self.pending.retain(|q| !(q.me == p.me && q.speaker == p.speaker));
+            self.convs[ci].open.retain(|q| !(q.me == p.me && q.asker == p.speaker));
+            self.convs[ci].quote = self.convs[ci].open.last().copied();
+        }
     }
 
     /// What the resident said, and what it decided and why, is remembered as well (`Organic.basis` with `Organic.memory`):
@@ -214,6 +227,10 @@ impl Chat {
                         } else if !repaired && !worded {
                             self.language.asserted_together(&complete_plans())
                         } else { None };
+                        // What the resident now claims is newer than what the visitor claimed.
+                        if proposition.is_some() {
+                            self.last_claim.remove(&(p.me.0, p.speaker.0));
+                        }
                         Some(interpret::Claim { by: p.me, to: p.speaker, question: remembered, lied, interrupted: false,
                             reminded: false, proposition: proposition.map(Box::new) })
                     } else {

@@ -19,13 +19,14 @@ use kernel::{GameTime, PersonId};
 use know::context::Context;
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::marks::{Register, Time};
-use lingua::mcl::gist::Stance;
+use lingua::marks::{Quality, Register, Time};
+use lingua::mcl::gist::{Gist, Stance};
 use lingua::mcl::rungs::Facet;
 use lingua::mcl::dict::{self, Rel};
 use lingua::mcl::{Act as MAct, Ent, Message, Modality, Node, NodeId, Role, Tense};
 use lingua::say::{Np, Say};
 use lingua::speech_plan::{Analysis, LanguageContext, Reading, SpeechPlan};
+use world::About;
 
 use super::query::{self, Found, Query};
 use super::Said as _;
@@ -52,6 +53,48 @@ pub(crate) struct Told<'a> {
 pub(crate) struct Reaction {
     pub plans: Vec<SpeechPlan>,
     pub basis: Basis,
+    /// The fixed words the first sentence is said with, when the language has them for it.
+    pub words: Option<lingua::response::Response>,
+}
+
+/// What a told line is met with before any doubt or bare acknowledgement: distrust, an affront or praise, news of a third
+/// person, and the speaker's own sorrow or gladness.
+pub(crate) fn told(t: &Told, r: &Reading, ctx: &mut Context) -> Option<Reaction> {
+    let (msg, _) = crate::speech::default_tongue().heard(r);
+    if msg.validate().is_err() {
+        return None;
+    }
+    if distrusts(&msg) {
+        let reply = crate::answers::social::trusts(t.me, t.asker, t.g, t.reg);
+        return Some(Reaction { plans: vec![reply.plan], basis: reply.basis, words: reply.words });
+    }
+    affront::react(t, r, &msg, ctx).or_else(|| third::react(t, r, &msg)).or_else(|| sympathy(t, &msg))
+}
+
+/// "I don't trust you.": the trust of the one addressed, denied by the speaker.
+fn distrusts(m: &Message) -> bool {
+    let Some(Node::Op { op: lingua::mcl::Op::Not, args }) = m.nodes.first() else { return false };
+    let node = |id: &NodeId| m.nodes.get(usize::from(id.0));
+    let Some(Node::Ev { roles, .. }) = args.first().and_then(|id| node(id)) else { return false };
+    let role = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| node(id));
+    let Some(trust) = lingua::mcl::legend::concept("Trust") else { return false };
+    matches!(role(Role::Agent), Some(Node::En(Ent::Speaker)))
+        && matches!(role(Role::Theme), Some(Node::En(Ent::Desc { concept, of: Some(h), .. })) if *concept == trust && matches!(node(h), Some(Node::En(Ent::Addressee))))
+}
+
+/// "I am sorry to hear that." or "I am glad." for what the speaker tells of their own that is bad or good.
+fn sympathy(t: &Told, msg: &Message) -> Option<Reaction> {
+    if msg.act != MAct::Assert || negative(msg) {
+        return None;
+    }
+    // A deed the town judges is no loss or luck of the one who did it.
+    if let Some(Node::Ev { concept, .. }) = msg.nodes.first() {
+        if Gist::new(lingua::mcl::legend::name_of(*concept)).gravity() > 0 {
+            return None;
+        }
+    }
+    let quality = if speaker_side(msg)? { Quality::Good } else { Quality::Bad };
+    Some(Reaction { plans: vec![crate::reply::reaction::acknowledge(quality, t.reg)], basis: Basis::Formula, words: None })
 }
 
 /// The reaction to a told line, or none: then the bare acknowledgement stands.
@@ -115,14 +158,14 @@ fn check(t: &Told, msg: &Message) -> Option<Reaction> {
     // A record that describes its subject otherwise is not the line told: another trade of theirs corrects it, another
     // quality says nothing of it.
     match otherwise(msg, &record.message) {
-        Some(true) => return Some(Reaction { plans: vec![said], basis: record.basis }),
+        Some(true) => return Some(Reaction { plans: vec![said], basis: record.basis, words: None }),
         Some(false) => return None,
         None => {}
     }
     let agrees = negative(&record.message) == negative(msg);
     // A statement about the town or the world that is true is known; one about the listener is confirmed by the record said back.
     let plans = if agrees && !about_listener { vec![know(t.reg)] } else { vec![said] };
-    Some(Reaction { plans, basis: record.basis })
+    Some(Reaction { plans, basis: record.basis, words: None })
 }
 
 /// Whether an answer describes the subject of a told line otherwise than the line did: `Some(true)` when both name a trade,
@@ -151,7 +194,9 @@ fn is_trade(c: lingua::mcl::Concept) -> bool {
     lingua::mcl::legend::get(c).is_some_and(|e| e.class == lingua::mcl::legend::Class::Trade)
 }
 
+mod affront;
 mod correct;
+mod third;
 mod weigh;
 
 /// Which side a concept stands on: good when the dictionary's ladder leads from it to Good, or from its opposite to Bad;
@@ -218,7 +263,7 @@ fn denies(r: &Reaction) -> bool {
     r.plans.first().is_some_and(|p| p.utt.act == Act::Refuse || p.utt.content.as_ref().is_some_and(|c| c.neg))
 }
 
-/// A statement that values the listener or what is theirs: the good side is thanked, the bad side met curtly. The
+/// A statement that values the listener or what is theirs: the good side is thanked, the bad side met with sorrow. The
 /// reply moves nothing by itself (no relation is changed here: that is the engine's own operation, not this reply's).
 fn valued(t: &Told, msg: &Message) -> Option<Reaction> {
     let sides = sides_of(msg, &Ent::Addressee);
@@ -229,9 +274,9 @@ fn valued(t: &Told, msg: &Message) -> Option<Reaction> {
     let plan = if first {
         lingua::response::Response::Appreciate.plan(t.reg)
     } else {
-        Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Dummy).register(Register::Curt).plan()
+        crate::reply::reaction::acknowledge(Quality::Bad, t.reg)
     };
-    Some(Reaction { plans: vec![plan], basis: Basis::Formula })
+    Some(Reaction { plans: vec![plan], basis: Basis::Formula, words: None })
 }
 
 /// "I know.": the statement is held already.
@@ -258,7 +303,7 @@ fn known(t: &Told, r: &Reading, msg: &Message) -> Option<Reaction> {
     let said = |teller: Option<PersonId>, basis: Basis| {
         let mut plans = vec![know(t.reg)];
         plans.extend(teller.and_then(by).map(|np| told_me(t.reg, np)));
-        Some(Reaction { plans, basis })
+        Some(Reaction { plans, basis, words: None })
     };
     // What this very line put into the resident's mind (the town keeps a told line before it is answered) is not yet known.
     let line = t.tr.heard.unwrap_or(t.now);
@@ -306,7 +351,7 @@ fn deed_asked(t: &Told, r: &Reading, msg: &Message, ctx: &mut Context) -> Option
         return None;
     }
     ctx.note_deed_asked(verb);
-    Some(Reaction { plans: vec![plan], basis: Basis::Formula })
+    Some(Reaction { plans: vec![plan], basis: Basis::Formula, words: None })
 }
 
 /// The told deed as the question of one role, said by the resident to the visitor: "you" for who told it, the thing as known.

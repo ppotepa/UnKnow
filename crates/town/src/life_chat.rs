@@ -161,6 +161,11 @@ impl Life {
         self.chat.set_known_names(who);
     }
 
+    /// Whether `me` has turned away from `visitor`: no talk and no sale until the next day or an apology.
+    pub fn shuns(&self, me: PersonId, visitor: PersonId, now: GameTime) -> bool {
+        self.chat.shuns(me, visitor, now)
+    }
+
     /// A fresh id for a line someone is about to say.
     pub fn next_line_id(&mut self) -> u64 {
         self.chat.fresh_id()

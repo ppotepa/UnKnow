@@ -74,36 +74,26 @@ impl Life {
         if asleep(cx.sim, who) {
             return;
         }
-        // In organic speech the legacy tell passes nothing (no motive candidate can carry a
-        // frame, only a state or a need), so it is not done: on meeting, the intent is given up.
-        if let Intent::Tell { to, .. } = plan.intent {
-            if self.organic_speech() {
-                if self.meet(who, to, &plan, cx) {
-                    self.give_up(who, &plan, cx);
+        // In organic speech a telling is a line: the teller goes to the listener; the line is the news candidate
+        // (`Life::news_candidate`) and `Life::told_news` ends the intent once it was caught.
+        if self.organic_speech() {
+            let to = match &plan.intent {
+                Intent::Tell { to, claim } => Some(Some(*to).filter(|&t| cx.soc.minds.held(t, claim).is_none())),
+                Intent::Warn { claim } => Some(cx.soc.minds.kin_of(who).iter().copied().filter(|&k| k.index() < self.folk && !plan.told.contains(&k) && cx.soc.minds.held(k, claim).is_none()).min_by_key(|&k| (steps(cx, who, k), k))),
+                _ => None,
+            };
+            match to {
+                Some(Some(t)) => {
+                    let _ = self.meet(who, t, &plan, cx);
+                    return;
                 }
-                return;
-            }
-        }
-        // Likewise a warning: no motive candidate carries its frame, so no kin can be told. The
-        // warner goes to the nearest kin who does not hold it and gives the warning up on meeting
-        // the first such kin, as the organic tell does; the rest of the kin are not warned in
-        // organic speech (a known limit). When every kin holds the claim already, it is done.
-        if let Intent::Warn { claim } = &plan.intent {
-            if self.organic_speech() {
-                let kin = cx.soc.minds.kin_of(who).iter().copied().filter(|&k| k.index() < self.folk && cx.soc.minds.held(k, claim).is_none()).min_by_key(|&k| (steps(cx, who, k), k));
-                match kin {
-                    Some(k) => {
-                        if self.meet(who, k, &plan, cx) {
-                            self.give_up(who, &plan, cx);
-                        }
-                    }
-                    None => {
-                        self.credit(who, plan.mark, crate::minds::DONE, cx.sim.now().day() as u32);
-                        self.plans[i].remove(0);
-                        cx.sim.end_errand(who);
-                    }
+                Some(None) => {
+                    self.credit(who, plan.mark, crate::minds::DONE, cx.sim.now().day() as u32);
+                    self.plans[i].remove(0);
+                    cx.sim.end_errand(who);
+                    return;
                 }
-                return;
+                None => {}
             }
         }
         let done = match &plan.intent {

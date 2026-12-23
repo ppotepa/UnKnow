@@ -110,14 +110,24 @@ impl Life {
             return (u32::MAX, f.clone());
         }
         let now = cx.sim.now();
+        let news = self.worn_for(a, f, now.0 ^ (b.0 as u64) << 40, now.day() as u32, cx);
+        self.tell_as(a, b, f, news, cause, cx)
+    }
+
+    /// What `a` passes on of `f`: worn by the telling, hearsay more readily.
+    pub(crate) fn worn_for(&self, a: PersonId, f: &Claim, salt: u64, today: u32, cx: &Ctx) -> Claim {
+        let hops = cx.soc.minds.held(a, f).map_or(0, |h| h.hops);
+        let wits = cx.soc.people[a.index()].sheet.attribute(Attribute::Wits).saturating_sub(hops.saturating_mul(2));
+        cx.soc.minds.worn_in_telling_claim(f, wits, know::Draw { seed: self.seed, who: a, salt }, today)
+    }
+
+    /// The telling itself, of `news` as `a` words `f`.
+    pub(crate) fn tell_as(&mut self, a: PersonId, b: PersonId, f: &Claim, news: Claim, cause: Cause, cx: &mut Ctx) -> (u32, Claim) {
+        let now = cx.sim.now();
         let fv = *f.gist();
         let memory = cx.soc.minds.held(a, f);
         let first_hand = memory.as_ref().is_some_and(|h| h.evidence >= world::Evidence::Witnessed);
         let source = memory.as_ref().map_or(Cause::None, |h| Cause::Source(a, Box::new(h.claim.clone())));
-        let hops = memory.as_ref().map_or(0, |h| h.hops);
-        let wits = cx.soc.people[a.index()].sheet.attribute(Attribute::Wits).saturating_sub(hops.saturating_mul(2));
-        let draw = know::Draw { seed: self.seed, who: a, salt: now.0 ^ (b.0 as u64) << 40 };
-        let news = cx.soc.minds.worn_in_telling_claim(f, wits, draw, now.day() as u32);
         let account = cx.soc.minds.account_of_claim(a, f);
         let told = cx.soc.minds.retell_held(a, b, f, &news, now);
         let whole = match account {

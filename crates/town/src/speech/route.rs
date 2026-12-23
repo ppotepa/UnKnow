@@ -174,6 +174,10 @@ impl Chat {
                 && a.unsupported.is_none();
             // A plausible first reading may still need a role or a choice of referent.
             let understood = clear && !blurred && a.missing.is_empty() && !a.ambiguous_ref && a.seq.tie().is_none();
+            // An apology is heard by one who turned away, and answered.
+            if player && addressed && understood && a.readings.first().is_some_and(|r| r.utt.act == Act::Apologize) {
+                self.turns.forgive(s.who, u.speaker);
+            }
             if player && self.organic.turns && self.turns.walking(s.who, u.speaker, now) {
                 // One who has said it must go still answers each line put to it, once and shortly: a thanks or a
                 // farewell with its courtesy, any other line with the acknowledgement of one it cannot stay for.
