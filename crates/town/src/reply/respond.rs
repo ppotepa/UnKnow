@@ -83,7 +83,9 @@ pub(in crate::reply) fn respond_one(
         m.is_empty() || ((finds || closes || counts) && m.iter().all(|r| *r == Thing)) || (offered.is_some() && m.iter().all(|r| matches!(r, Thing | Patient)))
     };
     // "I see.", "Great.": what was seen is what was just told, so the thing left unsaid is no guess.
-    let noted = reading.is_some_and(|r| r.utt.act == Act::Exclaim && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::See && c.agent == Arg::Speaker));
+    // "I am passing through.": the place not stayed at is the one they are in.
+    let noted = reading.is_some_and(|r| r.utt.content.as_ref().is_some_and(|c| c.agent == Arg::Speaker
+        && ((r.utt.act == Act::Exclaim && c.pred == Concept::See) || (r.utt.act == Act::Assert && c.pred == Concept::Stay))));
     let clear = reading.is_some_and(|r| r.confidence >= 50)
         && (!whole
             || (heard.unknown.is_empty() && heard.unsupported.is_none() && missing(&heard.missing) && !heard.ambiguous_ref))
