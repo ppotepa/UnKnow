@@ -104,6 +104,10 @@ fn wrapped(text: &str, cx: &LanguageContext) -> Read {
     if !text.split(|c: char| !c.is_alphabetic()).any(|w| asks.iter().any(|a| w.eq_ignore_ascii_case(a))) {
         return None;
     }
+    // "I wonder whether ..." is a statement about the speaker: the older reader keeps who wonders
+    if text.to_lowercase().starts_with("i wonder") {
+        return None;
+    }
     let asked = crate::english::composition::direct_questions(text)?;
     let mut read = asked.iter().map(|q| row(q, cx)).collect::<Option<Vec<_>>>()?;
     let mut a = match read.len() {
@@ -116,6 +120,10 @@ fn wrapped(text: &str, cx: &LanguageContext) -> Read {
 
 /// A line cut in two: after a lead that is a courtesy or a name, before thanks, or between two clauses.
 fn cut(text: &str, cx: &LanguageContext) -> Read {
+    // a tag makes one question of the statement before it ("..., am I right?"): the older reader says so
+    if super::super::peel::peel(text, &names_in_reach(cx)).is_some_and(|p| p.has(Kind::Tag)) {
+        return None;
+    }
     let commas = text.match_indices(',').map(|(i, _)| (i, i + 1, false));
     let joins = text.match_indices(" and ").map(|(i, w)| (i, i + w.len(), true));
     for (end, from, joined) in commas.chain(joins) {

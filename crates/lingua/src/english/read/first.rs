@@ -94,6 +94,10 @@ pub(super) fn constructions(text: &str, cx: &LanguageContext) -> Option<(Analysi
     if body.contains(['.', '!', '?']) {
         return super::composed::sentences(text, cx);
     }
+    // how often a thing is done is a mark the older reader puts on the deed ("every day" makes it a habit)
+    if body.len() < text.trim().len() && text.trim().ends_with('?') && super::super::peel::peel_enabled() && super::super::peel::peel(text, &super::names_in_reach(cx)).is_some_and(|p| p.has(Kind::Often)) {
+        return None;
+    }
     let whole = |a: &Analysis| {
         clean(a) && a.readings.len() == 1 && a.readings[0].confidence >= 50 && super::reading::tells_all(a) && super::reading::sound(a)
     };

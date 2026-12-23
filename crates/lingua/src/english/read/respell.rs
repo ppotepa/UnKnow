@@ -192,6 +192,13 @@ fn name_clashes(direct: &Analysis, word: &str) -> bool {
         && [&c.thing, &c.patient].iter().any(|a| matches!(a, Arg::Thing { concept, .. } if !lex::is_person(*concept)))
 }
 
+/// Whether the line opens with a slip that was read as a name no thing of the line can be ("Wher is the forge?"): the
+/// word is unknown, a known form is one slip away, and the reading is left to [`slip`].
+pub(super) fn opens_with_slip(text: &str, read: &Analysis, cx: &LanguageContext) -> bool {
+    let Some(first) = words(text).into_iter().next().filter(|w| w.span.0 == 0 && w.text.chars().count() >= MIN_WORD) else { return false };
+    name_clashes(read, first.text) && !known(first.text, cx) && ranks(first.text).iter().any(|r| !r.is_empty())
+}
+
 /// The line with its words of a slip read as the known forms they are one slip from, or none: no word of it is a slip, or the
 /// candidates of the first rank that reads give readings that differ in meaning.
 /// The analysis stands for the line as typed; each respelled word is a [`Kind::Slip`] mark with its span and the word read.
