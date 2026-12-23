@@ -39,7 +39,7 @@ pub(super) fn reported(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'
     let words: Vec<&str> = text.split_whitespace().collect();
     let low: Vec<String> = words.iter().map(|w| w.trim_matches([',', '.']).to_lowercase()).collect();
     let is = |rule: &str, w: &str| listed(rule).contains(&w);
-    let at = (1..low.len().min(5)).find(|&i| is("Saying", &low[i]) || is("Hearsay", &low[i]) || is("Guessing", &low[i]))?;
+    let at = (1..low.len().min(5)).find(|&i| is("Saying", &low[i]) || is("Hearsay", &low[i]) || is("Guessing", &low[i]) || is("Asking", &low[i]))?;
     let mut subject = &words[..at];
     let denied = subject.last().is_some_and(|w| is("Negator", &w.to_lowercase()));
     if denied {
@@ -60,6 +60,14 @@ pub(super) fn reported(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'
     if low.get(rest).is_some_and(|w| w == "that") {
         rest += 1;
     }
+    // "He asked me whether you sell bread.": what was asked is the statement after the word of asking
+    let asked = is("Asking", &low[at]);
+    if asked {
+        if !low.get(rest).is_some_and(|w| is("Polar", w)) {
+            return None;
+        }
+        rest += 1;
+    }
     let mut r = clause(&words.get(rest..)?.join(" "), cx)?;
     let holder = holder_of(subject, cx)?;
     let mut content = r.utt.content.take()?;
@@ -70,6 +78,8 @@ pub(super) fn reported(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'
         denial.link = Some(Box::new(Link { op: Op::Not, others: vec![content], holder: Arg::None }));
         content = denial;
         r.certainty = Certainty::Sure;
+    } else if asked {
+        content.link = Some(Box::new(Link { op: Op::AsksWhether, others: Vec::new(), holder }));
     } else {
         // what one heard has no one to hold it, and what the speaker thinks is the speaker's own word, only less sure
         let nobody = is("Hearsay", &low[at]) || is("Guessing", &low[at]) && holder == Arg::Speaker;
