@@ -61,10 +61,12 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         return (a, "lead");
     }
     // A narrow shape of the package (`first yes`) reads a line it covers whole before the older readers do.
-    if let Some(a) = shape(text, cx).filter(|a| super::yields::within(a, cx)) {
+    // a line that opens with a slip read as a name is left to the respelling ("Wher is the forge?")
+    let fits = |a: &Analysis| super::yields::within(a, cx) && !super::respell::opens_with_slip(text, a, cx);
+    if let Some(a) = shape(text, cx).filter(&fits) {
         return (a, "shape");
     }
-    if let Some(read) = super::first::constructions(text, cx).filter(|(a, _)| super::yields::within(a, cx)) {
+    if let Some(read) = super::first::constructions(text, cx).filter(|(a, _)| fits(a)) {
         return read;
     }
     let direct = analyze_plain(text, cx);
@@ -233,6 +235,8 @@ pub(super) fn sound(a: &Analysis) -> bool {
         m.nodes.iter().all(|n| {
             let Node::Ev { roles, .. } = n else { return true };
             roles.iter().all(|(role, id)| match (role, m.nodes.get(usize::from(id.0))) {
+                // a name is no quality: a name called after the clause is not what the thing is like
+                (Role::Quality, Some(Node::En(Ent::Name(_)))) => false,
                 (Role::Time, Some(Node::En(e))) => !matches!(e, Ent::Name(_) | Ent::Speaker | Ent::Addressee),
                 (Role::Place, Some(Node::En(Ent::Speaker | Ent::Addressee))) => false,
                 (Role::Amount, Some(Node::En(e))) => matches!(e, Ent::Asked | Ent::Unknown | Ent::Desc { .. }),
