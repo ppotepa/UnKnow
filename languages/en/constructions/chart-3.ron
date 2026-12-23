@@ -11,6 +11,8 @@ GrammarFile(
             seq: "PLEASE? AskYouTo? PLEASE? \"repeat\" ItThatThis? \"again\"? PLEASE? END",
             means: "none",
             level: A2,
+            // asked to say it again: the whole line is wanted
+            meaning: (head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0", ignore: ["PLEASE", "AskYouTo", "ItThatThis"]),
             examples: ["Repeat that.", "Could you repeat it again, please?"],
         ),
         Construction(

@@ -338,7 +338,7 @@ GrammarFile(
         ),
         Construction(
             name: "need-work",
-            seq: "\"i\":worker \"need\" WorkQuery:job END(stop)",
+            seq: "\"i\":worker \"need\" PaidWork:job END(stop)",
             means: "need-work",
             meaning: (
                 head: "Assert Need t=now a=state",
@@ -346,6 +346,18 @@ GrammarFile(
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Job")],
             ),
             examples: ["I need a job.", "I need some work.", "I need paid work."],
+        ),
+        Construction(
+            name: "need-work-bare",
+            formula: "the set words for seeking paid work",
+            seq: "\"i\":worker \"need\" \"work\":job END(stop)",
+            means: "need-work",
+            meaning: (
+                head: "Assert Need t=now a=state",
+                ignore: ["worker", "job"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Work")],
+            ),
+            examples: ["I need work."],
         ),
         Construction(
             name: "hire-me",
