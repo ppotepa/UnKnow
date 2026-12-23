@@ -1,5 +1,6 @@
 //! The reading of one line into a plan.
 
+use super::off::off;
 use super::*;
 
 /// The older readers of a line in their order, and which of them read it ([`super::first::read_line`] puts the chart before them
@@ -11,23 +12,24 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         return (analyze(&fixed, cx), "names");
     }
     // With the constructions first, the reader of recall questions keeps only the lines no row says as much of.
-    if super::first::graph_first() {
+    let recalls = !off("recall");
+    if recalls && super::first::graph_first() {
         if let Some(read) = over_recall(text, cx) {
             return read;
         }
     }
     // A question or a statement about a talk, a sight or a debt (packet L1, decision 59) is read whole, by its words.
-    if let Some(mut a) = super::recall::analysis_in(text, cx.here) {
+    if let Some(mut a) = recalls.then(|| super::recall::analysis_in(text, cx.here)).flatten() {
         a.seq = super::sequence::read(text, &a, cx);
         return (a, "recall");
     }
-    if super::recall::open_buy_needs_recall(text) {
+    if recalls && super::recall::open_buy_needs_recall(text) {
         return (Analysis { unsupported: Some((0, text.len())), ..Analysis::default() }, "recall");
     }
     // The line without its words of talk (peel.rs, docs/lingua.md 22.18), with the switch on. The same reader of recall
     // questions reads its core first: "So what did I ask?" is the question "What did I ask?".
     let peeled = if super::peel::peel_enabled() { super::peel::peel(text, &names_in_reach(cx)) } else { None };
-    if let Some(p) = peeled.as_ref().filter(|p| !p.has(Kind::Often) && !p.has(Kind::Tag)) {
+    if let Some(p) = peeled.as_ref().filter(|p| recalls && !p.has(Kind::Often) && !p.has(Kind::Tag)) {
         if let Some(mut a) = super::recall::analysis_in(&p.core, cx.here) {
             a.seq = super::sequence::read(&p.core, &a, cx);
             if clean(&a) && a.class_only.is_empty() {
@@ -41,11 +43,11 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         }
     }
     // A follow-up that points back (packet 5L5) is read against the records first, then the rest.
-    if let Some(a) = super::reference::resolve(text, cx) {
+    if let Some(a) = (!off("reference")).then(|| super::reference::resolve(text, cx)).flatten() {
         return (a, "reference");
     }
     // A lead-in that repeats what was said ("As I said, ...") is dropped; the rest is read, and its places moved back.
-    if let Some(rest) = super::intents::lead_rest(text) {
+    if let Some(rest) = (!off("lead")).then(|| super::intents::lead_rest(text)).flatten() {
         let skip = text.len() - rest.len();
         let mut a = analyze(&rest, cx);
         let shift = |s: &mut (usize, usize)| *s = (s.0 + skip, s.1 + skip);
@@ -69,7 +71,7 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     if let Some(read) = super::first::constructions(text, cx).filter(|(a, _)| fits(a)) {
         return read;
     }
-    let direct = analyze_plain(text, cx);
+    let direct = if off("plain") { super::off::unread(analyze_plain(text, cx), text) } else { analyze_plain(text, cx) };
     // The same with its casual spellings written out ("wat do u do"): the shape has the words in full, once. A line that reads
     // whole as typed keeps its reading here ("Wher is the forge?": the slip is found and noted below).
     if !clean(&direct) {
@@ -82,7 +84,7 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     // The paraphrase classes (`languages/en/paraphrase/intents-*.ron`): a line of a class is read as the class's own line,
     // and the line as typed stays the one that is quoted. A line of no class reads as it did, except
     // that a line the reader could not read is tried once more with its casual spellings written out.
-    let class = super::intents::canonical(text);
+    let class = if off("class") { None } else { super::intents::canonical(text) };
     if let Some(m) = &class {
         // A soft class (a stock or a buying line) reads round a word it does not need: a slip of the hand in that word is
         // mended first, or "I want to buy braed." is read with the word unknown.
@@ -107,10 +109,10 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     if class.is_none() {
         // a line of several sentences is peeled one by one
         let each = if peeled.is_none() && super::peel::peel_enabled() { super::peel::peel_each(text, &names_in_reach(cx)) } else { None };
-        if let Some(a) = peeled.as_ref().or(each.as_ref()).and_then(|p| read_core(text, p, &direct, cx)) {
+        if let Some(a) = peeled.as_ref().or(each.as_ref()).filter(|_| !off("peel")).and_then(|p| read_core(text, p, &direct, cx)) {
             return (a, "peel");
         }
-        if !clean(&direct) {
+        if !clean(&direct) && !off("respelled") {
             if let Some(line) = super::intents::respelled(text) {
                 if let Some(a) = analyze_canonical(text, &line, cx) {
                     return (a, "respelled");
@@ -137,7 +139,7 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     // the readers below run exactly as before.
     let unknown_role = super::unknown_role::holds_unknown_role(&direct, text);
     if unknown_role {
-        if let Some(facts) = super::about_me::read_text(text) {
+        if let Some(facts) = about(text) {
             return (from_facts(facts), "about");
         }
         let ended = super::unknown_role::sentence_end(text);
@@ -192,13 +194,13 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
                 }
             }
         }
-        if let Some(facts) = super::about_me::read_text(text) {
+        if let Some(facts) = about(text) {
             return (from_facts(facts), "about");
         }
     }
     // The graph of the world's concepts (worldread.rs) reads last, and only with its switch on: a line no reader read at all.
     if direct.readings.is_empty() {
-        if let Some((mut a, asked)) = super::worldread::whole_line(text) {
+        if let Some((mut a, asked)) = (!off("worldread")).then(|| super::worldread::whole_line(text)).flatten() {
             if !asked {
                 a.seq = super::sequence::read(text, &a, cx);
             }
@@ -274,6 +276,11 @@ fn says_no_less(a: &Analysis, old: &Analysis) -> bool {
     new.utt.act == old.utt.act && parts(new) >= parts(old) && unknown(&super::adapt::reading_to_mcl(new).0) <= unknown(&held).saturating_sub(pronouns)
 }
 
+/// The facts a line says about its speaker, by the reader of such lines ([`super::about_me::read_text`]).
+fn about(text: &str) -> Option<Vec<(Reading, (usize, usize))>> {
+    if off("about") { None } else { super::about_me::read_text(text) }
+}
+
 /// The analysis of the facts a line says about its speaker ([`super::about_me::read_text`]): one fact is its one reading; a line that
 /// joins several has every one of them in the order said, each as a message with the span of its own words, so that the turn path
 /// keeps one move for each and drops none ("I work as a baker and I was born in Varn").
@@ -293,7 +300,7 @@ fn from_facts(facts: Vec<(Reading, (usize, usize))>) -> Analysis {
 /// unless the core is of a class that replaces readings (`always`) or of a shape read first, or the line asks how often and the reading lost it,
 /// or it is a tag ("..., right?") and the reading is a statement.
 pub(super) fn read_core(text: &str, p: &Peeled, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
-    let class = super::intents::canonical(&p.core);
+    let class = if off("class") { None } else { super::intents::canonical(&p.core) };
     let first = direct.readings.first().map(|r| r.utt.act);
     let asks = matches!(first, Some(Act::AskIf | Act::AskWh(_)));
     let lost_habit = p.has(Kind::Often) && asks && !is_habit(direct);

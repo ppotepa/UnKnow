@@ -231,7 +231,7 @@ GrammarFile(
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
-                // Input: said better by ans-wares-have.
+                // Input: the question of what one sells is said by its own row.
                 head: "AskWh @L:verb:base t=@x?",
                 direction: Input,
                 ignore: ["w"],
@@ -338,12 +338,12 @@ GrammarFile(
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
-                // Input: an item of the row cannot be filled from the message.
-                head: "AskIf Do t=past a=done",
+                // Input: the message says that a person was liked, and the row would say more.
+                head: "AskIf Like t=past a=done",
                 direction: Input,
                 ignore: ["x", "L"],
                 bind: [(role: "agent", from: "S", read: "Anaphor")],
-                fixed: [(role: "theme", value: "unknown")],
+                fixed: [(role: "theme", value: "desc Person")],
             ),
             first: true,
             reports: "L",

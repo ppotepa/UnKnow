@@ -344,6 +344,15 @@ impl<'a> Rd<'a> {
                 match self.node(*rid) {
                     Some(Node::Nu { n, coins: true }) => c.coins = Some(*n),
                     Some(Node::Nu { n, coins: false }) => c.qty = Some(*n),
+                    // How much of a thing is built is how far the work on it has got, which the older plan asks as the one the
+                    // deed is done to ("How goes the road?").
+                    Some(Node::En(Ent::Asked)) if name == "Build" => {
+                        c.patient = Arg::Asked;
+                        if c.agent == Arg::Unknown {
+                            c.agent = Arg::None;
+                        }
+                        self.asked = Some(Wh::What);
+                    }
                     Some(Node::En(Ent::Asked)) => {
                         let how_much = matches!(c.pred, EConcept::Cost | EConcept::Pay) || roles.iter().any(|(r, n)| *r == Role::Time && matches!(self.node(*n), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Duration"));
                         self.asked = Some(if how_much { Wh::HowMuch } else { Wh::HowMany })

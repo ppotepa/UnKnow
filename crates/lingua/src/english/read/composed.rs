@@ -33,12 +33,13 @@ pub(super) fn row(piece: &str, cx: &LanguageContext) -> Option<Analysis> {
     if with_names_written(piece, cx).is_some() {
         return None;
     }
-    if super::super::recall::analysis_in(piece, cx.here).is_some() || super::super::recall::open_buy_needs_recall(piece) {
+    let recalls = !super::off::off("recall");
+    if recalls && (super::super::recall::analysis_in(piece, cx.here).is_some() || super::super::recall::open_buy_needs_recall(piece)) {
         return remembered(piece, cx);
     }
     let p = if super::super::peel::peel_enabled() { super::super::peel::peel(piece, &names_in_reach(cx)) } else { None };
     let p = p.filter(|p| !p.has(Kind::Often) && !p.has(Kind::Tag));
-    if p.is_some_and(|p| super::super::recall::analysis_in(&p.core, cx.here).is_some() || super::super::recall::open_buy_needs_recall(&p.core)) {
+    if recalls && p.is_some_and(|p| super::super::recall::analysis_in(&p.core, cx.here).is_some() || super::super::recall::open_buy_needs_recall(&p.core)) {
         return remembered(piece, cx);
     }
     if super::super::reference::resolve(piece, cx).is_some() || super::super::intents::lead_rest(piece).is_some() {

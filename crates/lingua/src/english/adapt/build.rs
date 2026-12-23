@@ -221,6 +221,9 @@ impl Bld {
             } else if c.pred == EConcept::Look {
                 // "Are you looking for me?": whom one looks for is what the look is for
                 &[Role::Theme]
+            } else if c.pred == EConcept::Build && c.patient == Arg::Asked {
+                // "How goes the road?": how much of it is built
+                &[Role::Amount]
             } else if self.free {
                 &[Role::Recipient, Role::Patient, Role::Goal, Role::Source, Role::Topic]
             } else {

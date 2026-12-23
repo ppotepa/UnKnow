@@ -21,6 +21,24 @@ GrammarFile(
             examples: ["What about the smith?"],
         ),
 
+        // How far a work has got is how much of it is built: a road cannot be had, so it is no goods asked after ("What about the bread?").
+        Rule(name: "RoadWork", alts: ["\"road\"", "\"roads\"", "\"roadwork\""]),
+        Construction(
+            name: "what-about-the-road",
+            // Input: the engine keeps its own wording of this message ("How goes the road?").
+            seq: "\"what\" \"about\" DET ADJ? RoadWork END",
+            means: "none",
+            meaning: (
+                head: "AskWh Build t=now a=state",
+                direction: Input,
+                ignore: ["DET", "ADJ", "RoadWork"],
+                fixed: [(role: "agent", value: "unknown"), (role: "theme", value: "desc Road given"), (role: "amount", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What about the road?", "What about the new road?"],
+        ),
+
         // ---- A task someone gave: the doer of the asking, sending or telling asked.
         Rule(name: "Tasked", alts: ["\"asked\"", "\"sent\""]),
         Construction(

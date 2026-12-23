@@ -156,8 +156,9 @@ mod tests {
     }
 
     /// Lines whose older message is wrong by `docs/mcl-legend.tsv`: the older route reads no message for "close by", and
-    /// takes the newest thing for "Who was that?" though a person is asked (and then says nothing of the tense).
-    const OLD_WRONG: [&str; 2] = ["Is it close by?", "Who was that?"];
+    /// takes the newest thing for "Who was that?" though a person is asked (and then says nothing of the tense). In "Would you
+    /// buy it?" the bread was spoken of, so it is given; the older route says it as bread nobody has named.
+    const OLD_WRONG: [&str; 3] = ["Is it close by?", "Who was that?", "Would you buy it?"];
 
     #[test]
     fn a_pronoun_is_the_entity_the_conversation_names_as_the_older_route_names_it() {

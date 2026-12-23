@@ -228,8 +228,9 @@ fn go(text: &str, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
         .filter(|w| {
             let inner_capital = w.text.chars().enumerate().any(|(i, c)| c.is_uppercase() && (i > 0 || Some(w.span.0) != first_letter));
             let opens = Some(w.span.0) == first_letter;
-            // a line the reader cannot read whole may open with a word it neither flags as unknown nor reads as a name ("Waht do you sell?")
-            let wanted = if named { opens && name_clashes(direct, w.text) } else { direct.unknown.iter().any(|&(s, e)| s <= w.span.0 && w.span.1 <= e) || (opens && direct.unknown.is_empty()) };
+            // a line the reader cannot read whole may hold a word it neither flags as unknown nor reads as a name ("Waht do you sell?",
+            // "I am lokking for work.")
+            let wanted = if named { opens && name_clashes(direct, w.text) } else { direct.unknown.iter().any(|&(s, e)| s <= w.span.0 && w.span.1 <= e) || direct.unknown.is_empty() };
             w.text.chars().count() >= MIN_WORD && !inner_capital && wanted && !known(w.text, cx)
         })
         .take(MAX_WORDS)

@@ -16,7 +16,7 @@ Buy	event	agent theme [source amount beneficiary]	english Buy
 Sell	event	agent theme [recipient amount beneficiary]	english Sell; reply::Deed::Sell
 Pay	event	agent recipient [amount purpose]	english Pay; Op::Pay
 Cost	event	theme amount	english Cost; Price
-Build	event	agent [theme place]	english Build; project Road
+Build	event	agent [theme place amount]	english Build; project Road
 Cut	event	agent [theme instrument]	english Cut; Recipe::Saw
 Make	event	agent [theme source instrument beneficiary]	english Make; Recipe::Mill Bake Stew
 Go	event	agent goal [source time side]	english Go; report::Act::Go

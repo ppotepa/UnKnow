@@ -118,7 +118,7 @@ pub(super) fn stand_for(text: &str, a: &mut Analysis) {
 
 /// A part of a line read by itself: [`analyze_lines`] and the records, with no sequence.
 pub fn analyze_piece(text: &str, cx: &LanguageContext) -> Analysis {
-    if let Some(a) = super::recall::analysis_in(text, cx.here) {
+    if let Some(a) = (!super::off::off("recall")).then(|| super::recall::analysis_in(text, cx.here)).flatten() {
         return a;
     }
     let mut a = if cx.mentions.is_empty() {

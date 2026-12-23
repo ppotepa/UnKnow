@@ -356,7 +356,7 @@ GrammarFile(
             formula: "the bare word of refusal",
             meaning: (
                 // Input: as a speaker it changes a wording the composer has.
-                head: "Deny graph n0 En unknown",
+                head: "Refuse graph n0 En unknown",
                 direction: Input,
             ),
             examples: ["No."],
