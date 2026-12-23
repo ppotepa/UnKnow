@@ -5,10 +5,15 @@ use kernel::{GameTime, PersonId};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::Register;
+use lingua::mcl::{legend, Act as MAct, Ent, Message, Node, NodeId, Op, Role};
 use lingua::say::{Np, Say};
+use lingua::speech_plan::SpeechPlan;
 use world::things::Kind;
 
 use super::{keep, Cx};
+use crate::answers::me::Me;
+use crate::answers::own::Ask;
+use crate::answers::Said as _;
 use crate::reply::{concept_of, kind_of, GOODS};
 use crate::speech::Ground;
 
@@ -31,6 +36,33 @@ pub(crate) fn needs(me: PersonId, item: Concept, g: &Ground, now: GameTime) -> b
 /// The good `me` needs first, in the order of the town's goods; the one told to "What do you need?".
 pub(crate) fn needed(me: PersonId, g: &Ground, now: GameTime) -> Option<Concept> {
     GOODS.into_iter().filter_map(concept_of).find(|&item| needs(me, item, g, now))
+}
+
+/// "What do you want to eat?": food when hungry, else that none is wanted.
+pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
+    if m.act != MAct::AskWh {
+        return None;
+    }
+    let Some(Node::Op { op: Op::Wants, args }) = m.nodes.first() else { return None };
+    let [who, what] = args.as_slice() else { return None };
+    let node = |id: NodeId| m.nodes.get(usize::from(id.0));
+    if !matches!(node(*who), Some(Node::En(Ent::Addressee))) {
+        return None;
+    }
+    let Some(Node::Ev { concept, roles, attrs }) = node(*what) else { return None };
+    let asked = roles.iter().any(|(r, id)| *r == Role::Theme && matches!(node(*id), Some(Node::En(Ent::Asked))));
+    if legend::name_of(*concept) != "Eat" || attrs.negative || !asked {
+        return None;
+    }
+    let me = Me::of(a.me, a.asker, a.now, a.g)?;
+    let want = |thing: Concept| Say::new(Act::Assert, Concept::Want).agent(Np::Speaker).thing(Np::Bare(thing));
+    let say = if me.hungry() {
+        let food = GOODS.into_iter().filter_map(concept_of).find(|&i| crate::motive::hungry_for(a.me, i, a.g).is_some());
+        want(food.unwrap_or(Concept::Food))
+    } else {
+        want(Concept::Food).negated(true)
+    };
+    Some(say.register(a.reg).said())
 }
 
 pub(super) fn add(out: &mut Vec<lingua::mcl::Message>, cx: &Cx) {

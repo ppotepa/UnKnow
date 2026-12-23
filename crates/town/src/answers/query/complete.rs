@@ -25,7 +25,9 @@ fn object_given(question: &Message) -> bool {
 
 pub(super) fn no(q: &Query, question: &Message, found: &mut Vec<Cand>) {
     let Some((concept, _, qattrs)) = event(question) else { return };
-    if question.act != MAct::AskIf || qattrs.negative || !super::selfmodel_complete(concept) || !about_me(question) {
+    // "What are you afraid of?" with no fear held is denied, not left unknown
+    let wh = question.act == MAct::AskWh && lingua::mcl::legend::name_of(concept) == "Frighten" && asked_role(question) == Some(Role::Agent);
+    if !(question.act == MAct::AskIf || wh) || qattrs.negative || !super::selfmodel_complete(concept) || !about_me(question) {
         return;
     }
     if super::super::selfmodel::private(q.me, q.asker, q.now, q.g) {
@@ -41,13 +43,34 @@ pub(super) fn no(q: &Query, question: &Message, found: &mut Vec<Cand>) {
         None if object => return,
         None => {
             let Some(mut denied) = crate::memory::bound(question, q.asker, q.me) else { return };
-            if let Some(Node::Ev { attrs, .. }) = denied.nodes.first_mut() {
+            if wh {
+                if not_afraid(&mut denied).is_none() {
+                    return;
+                }
+            } else if let Some(Node::Ev { attrs, .. }) = denied.nodes.first_mut() {
                 attrs.negative = true;
             }
             denied
         }
     };
     push(found, SELF, Found { message, basis: Basis::SelfModel, certainty: Certainty::Sure });
+}
+
+/// Turns "what frightens me" into "I am not afraid.": the one frightened is, and is not, afraid.
+fn not_afraid(m: &mut Message) -> Option<()> {
+    use lingua::mcl::legend;
+    let (be, afraid) = (legend::concept("Be")?, legend::concept("Afraid")?);
+    let (_, roles, _) = event(m)?;
+    let asked = roles.iter().find(|(r, _)| *r == Role::Agent)?.1;
+    let frightened = roles.iter().find(|(r, _)| matches!(r, Role::Patient | Role::Theme))?.1;
+    *m.nodes.get_mut(usize::from(asked.0))? = Node::En(Ent::Desc { concept: afraid, count: None, qualities: Vec::new(), of: None, given: false });
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first_mut() else { return None };
+    *concept = be;
+    roles.retain(|(_, id)| *id != asked && *id != frightened);
+    roles.extend([(Role::Theme, frightened), (Role::Quality, asked)]);
+    roles.sort_by_key(|(r, _)| *r);
+    attrs.negative = true;
+    Some(())
 }
 
 /// The ends of a clause of being or having: who it is of, and what is said of them, as the entities the roles hold.

@@ -62,17 +62,17 @@ pub(crate) fn may_tell(q: &Query, h: &Held) -> bool {
     as_news || tells(q.g.soc.minds.relation(q.me, q.asker).trust) == Tells::Openly
 }
 
-/// The beliefs of the one asked that are about this town: those it tells the asker, or with `open` all of them.
-fn beliefs<'a>(q: &'a Query, open: bool) -> impl Iterator<Item = &'a Held> + 'a {
+/// The beliefs of the one asked that are about this town or about itself: those it tells the asker, or with `open` all of them.
+pub(crate) fn beliefs<'a>(q: &'a Query, open: bool) -> impl Iterator<Item = &'a Held> + 'a {
     q.g.soc.minds.held_of(q.me).iter().filter(move |h| {
-        !h.claim.beyond() && h.claim.asserts() && (open || may_tell(q, h))
+        (!h.claim.beyond() || h.claim.involves(q.me)) && h.claim.asserts() && (open || may_tell(q, h))
     })
 }
 
-/// Whether the claim is of a time before now: dated (a thing that happened on a day) or a deed. An undated claim is a state or
-/// a standing fact, of now.
+/// Whether the claim is of a time before now: dated (a thing that happened on a day), a deed, or said in the past. Any other
+/// is a state or a standing fact, of now.
 fn past_of(c: &Claim) -> bool {
-    c.day().is_some() || c.is_deed()
+    c.day().is_some() || c.is_deed() || event(c.message()).is_some_and(|(_, _, a)| matches!(a.tense, Some((Tense::Past, _))))
 }
 
 /// Whether the claim may answer a question of this tense: a dated claim answers a past question only, an undated one a
@@ -136,7 +136,7 @@ pub(super) fn named(q: &Query, m: &mut Message) {
 
 /// The record of a belief as it is said: with a tense (a past of a deed, a present of a state) and, when it came by
 /// telling, its teller.
-fn found_of(q: &Query, h: &Held, concept: MConcept) -> Found {
+pub(crate) fn found_of(q: &Query, h: &Held, concept: MConcept) -> Found {
     let mut message = h.claim.message().clone();
     let past = past_of(&h.claim);
     if let Some(Node::Ev { attrs, .. }) = message.nodes.first_mut() {

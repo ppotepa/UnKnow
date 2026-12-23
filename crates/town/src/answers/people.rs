@@ -32,7 +32,9 @@ use world::{Who, Stuff, Moment};
 use crate::speech::Ground;
 
 mod held;
+mod likes;
 pub(crate) use held::{held_node, home_held};
+use likes::{likes, likes_asker};
 
 /// Trust in the asker from which an opinion is told as it is held.
 pub const OPEN_AT: i8 = 40;
@@ -83,6 +85,10 @@ enum Want {
     /// "Do you know the baker?": a kind of person, by trade.
     KnowTrade(Concept),
     Opinion(String),
+    /// "Do you like Fana?"
+    Likes(String),
+    /// "Do you like me?"
+    LikesAsker,
     /// "Who is the smith?": the one of a trade.
     WhoTrade(Concept),
     /// "Who lives here?": the residents of the place the listener stands in.
@@ -152,9 +158,10 @@ fn want(act: Act, c: &Content) -> Option<Want> {
             Arg::Thing { concept, .. } if trade_name(*concept).is_some() => Some(Want::KnowTrade(*concept)),
             _ => None,
         },
-        // "Do you like Kan?": since the verb Like is read, a person asked about is an opinion question.
-        (Act::AskIf, Concept::Like) if c.agent == Arg::Addressee => match &c.patient {
-            Arg::Name(n) => Some(Want::Opinion(n.clone())),
+        // "Do you like Kan?", "Do you like me?": a liking of a person, not an opinion of them.
+        (Act::AskIf, Concept::Like) if c.agent == Arg::Addressee => match (&c.patient, &c.thing) {
+            (Arg::Name(n), _) => Some(Want::Likes(n.clone())),
+            (Arg::Speaker, _) | (_, Arg::Speaker) => Some(Want::LikesAsker),
             _ => None,
         },
         (Act::Request, Concept::Tell) if c.agent == Arg::Addressee && c.patient == Arg::Speaker => match &c.thing {
@@ -480,8 +487,8 @@ pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechP
     let w = want(act, c)?;
     if let Some(again) = ladder {
         let name = match &w {
-            Want::Who(n) | Want::Know(n) | Want::Opinion(n) => Some(n),
-            Want::KnowTrade(_) | Want::WhoTrade(_) | Want::LivesHere | Want::Household | Want::Gossip => None,
+            Want::Who(n) | Want::Know(n) | Want::Opinion(n) | Want::Likes(n) => Some(n),
+            Want::KnowTrade(_) | Want::WhoTrade(_) | Want::LivesHere | Want::Household | Want::Gossip | Want::LikesAsker => None,
         };
         if let Some(n) = name.filter(|n| met(a, n).is_none()) {
             let lad = super::fallback::Lad { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, again };
@@ -494,6 +501,8 @@ pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechP
         Want::Know(n) => do_you_know(a, &n),
         Want::KnowTrade(c) => do_you_know_trade(a, c),
         Want::Opinion(n) => opinion(a, &n),
+        Want::Likes(n) => likes(a, &n),
+        Want::LikesAsker => likes_asker(a),
         Want::WhoTrade(c) => who_has_trade(a, c),
         Want::LivesHere => lives_here(a),
         Want::Household => household(a),

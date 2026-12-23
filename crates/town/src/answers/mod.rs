@@ -49,7 +49,7 @@ pub(crate) mod conflict;
 mod going;
 mod caring;
 mod common;
-mod social;
+pub(crate) mod social;
 pub(crate) mod quarrels;
 pub(crate) mod modes;
 pub(crate) mod sources;

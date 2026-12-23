@@ -6,17 +6,22 @@
 //! answers of `answers::own` then refuse as they always did. The routine of tomorrow is read by `answers::plans`; the
 //! age is worded by `answer::exact_age` and stays with `answers::own`.
 use kernel::{GameTime, PersonId};
-use lingua::say::{Np, Say};
-use lingua::acts::Act;
+use lingua::say::{Arg, Np, Say};
+use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
-use lingua::mcl::Message;
+use lingua::marks::Register;
+use lingua::mcl::{legend, Ent, Message, Node, Role};
+use lingua::speech_plan::Content;
 use world::{Activity, Kin};
 
 use super::me::Me;
+use super::query::{beliefs, found_of, said_plan, Query};
+use crate::basis::Basis;
+use crate::reply::Turn;
 use crate::speech::Ground;
 
 pub(crate) mod fears;
-mod feelings;
+pub(crate) mod feelings;
 mod day;
 mod likes;
 mod habits;
@@ -129,4 +134,35 @@ pub(crate) fn facts(me: PersonId, asker: PersonId, now: GameTime, g: &Ground) ->
 /// none of these.
 pub(crate) fn lived(a: &super::own::Ask, m: &Message, graph_on: bool) -> Option<lingua::speech_plan::SpeechPlan> {
     habits::answer(a, m, graph_on).or_else(|| daily::answer(a, m)).or_else(|| kin::answer(a, m)).or_else(|| traits::answer(a, m))
+        .or_else(|| wants::answer(a, m))
+        .or_else(|| feelings::answer(a, m))
+}
+
+/// "Tell me about your life.": the trade, where it was born, and where it left or how long it has been here.
+pub(crate) fn life(q: &Query, reg: Register) -> Option<Turn> {
+    let own = super::own::Ask { me: q.me, asker: q.asker, now: q.now, reg, g: q.g, intent: q.tr.intent };
+    let mut work = Content::new(Concept::Be);
+    work.agent = Arg::Addressee;
+    work.thing = Arg::Asked;
+    let held = |name: &str| {
+        beliefs(q, false).find_map(|h| {
+            let Some(Node::Ev { concept, roles, .. }) = h.claim.message().nodes.first() else { return None };
+            let mine = roles.iter().any(|(r, id)| matches!(r, Role::Agent | Role::Theme)
+                && matches!(h.claim.message().nodes.get(usize::from(id.0)), Some(Node::En(Ent::Person(p))) if *p == q.me.0));
+            (mine && legend::name_of(*concept) == name).then(|| said_plan(q, &found_of(q, h, *concept), reg)).flatten()
+        })
+    };
+    let parts = [
+        super::own::reply(&own, Act::AskWh(Wh::What), &work),
+        held("Born"),
+        held("Leave").or_else(|| super::own::years(&own)),
+    ];
+    let plans: Vec<_> = parts.into_iter().flatten().collect();
+    if plans.is_empty() {
+        return None;
+    }
+    if let (Some(out), true) = (q.tr.beside, plans.len() > 1) {
+        out.borrow_mut().get_or_insert_with(Default::default).more = plans[1..].iter().cloned().map(|p| (p, Basis::SelfModel)).collect();
+    }
+    Some(Turn::of(plans, 0, None, 0).with_basis(Basis::SelfModel))
 }

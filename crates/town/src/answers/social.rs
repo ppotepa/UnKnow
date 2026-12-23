@@ -10,15 +10,18 @@ use lingua::response::{Leaving, Response};
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept as C;
-use lingua::marks::Certainty;
+use lingua::marks::{Certainty, Register};
+use lingua::speech_plan::SpeechPlan;
 use lingua::mcl::{legend, Aspect, Ent, Modality, Node, Role, Tense};
 
-use super::families::{cannot_say, np_person, np_place, resting, Ask, Event, Reply, Who};
+use super::families::{cannot_say, np_person, np_place, refuse, resting, Ask, Event, Reply, Who};
 use super::opinion::{self, Tells};
 use super::people;
 use super::presence::{self, Waiting};
 use crate::basis::Basis;
 use crate::episodes::Ending;
+use crate::speech::Ground;
+use super::Said as _;
 
 /// How long after it went the cause of its going is still that of its state.
 const GOING: u64 = 30 * GameTime::MINUTE;
@@ -30,7 +33,11 @@ pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
     let agent = e.who(a, Role::Agent);
     // Row 35. Look-alike: "Does Yora trust you?" has a person as agent and is not told.
     if e.is("Have") && agent == Who::Me && trust_of(a, e).is_some() {
-        return trusts(a, trust_of(a, e)?);
+        return match trust_of(a, e)? {
+            Who::Asker => trusts_asker(a),
+            Who::Person(p) => trusts_person(a, p),
+            _ => None,
+        };
     }
     // Row 39. Look-alike: "Do I have to go?" has the asker as agent.
     if e.is("Go") && agent == Who::Me && e.attrs.modality == Modality::Must && e.who(a, Role::Goal) == Who::Other {
@@ -44,14 +51,14 @@ pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
 }
 
 /// The person a "Trust of ..." description names, when the theme is that.
-fn trust_of(a: &Ask, e: &Event) -> Option<PersonId> {
+fn trust_of(a: &Ask, e: &Event) -> Option<Who> {
     let Some(Node::En(Ent::Desc { concept, of: Some(of), .. })) = e.node(Role::Theme) else { return None };
     if legend::name_of(*concept) != "Trust" {
         return None;
     }
     match e.m.nodes.get(usize::from(of.0))? {
         Node::En(ent) => match super::families::who_ent(a, e.m, ent) {
-            Who::Person(p) => Some(p),
+            w @ (Who::Person(_) | Who::Asker) => Some(w),
             _ => None,
         },
         _ => None,
@@ -59,20 +66,41 @@ fn trust_of(a: &Ask, e: &Event) -> Option<PersonId> {
 }
 
 /// Row 35: the resident's own trust in somebody, told openly or not at all, so that a refusal gives no hint.
-fn trusts(a: &Ask, whom: PersonId) -> Option<Reply> {
+fn trusts_person(a: &Ask, whom: PersonId) -> Option<Reply> {
     let r = a.g.soc.minds.relation(a.me, whom);
     if r.familiarity == 0 {
-        return Reply::of(Say::new(Act::Assert, C::Know).agent(Np::Speaker).thing(np_person(a, whom)?).negated(true).register(a.reg));
+        let unknown = Say::new(Act::Assert, C::Know).agent(Np::Speaker).thing(np_person(a, whom)?).negated(true).register(a.reg);
+        return resting(Reply::of(unknown), Basis::Inferred("known"));
     }
     if opinion::of(a.me, whom, a.asker, a.g).tells != Tells::Openly {
-        return cannot_say(a);
+        return refuse(a);
     }
     // Between the two limits it has no view of its own to tell.
     if r.trust.abs() < people::LIKED_AT {
         return Reply::of(Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg));
     }
     let name = a.g.sim.world().people.get(whom.index())?.name.clone();
-    Reply::fixed(a, Response::Trusts { name, yes: r.trust > 0 })
+    resting(Reply::fixed(a, Response::Trusts { name, yes: r.trust > 0 }), Basis::Inferred("people"))
+}
+
+/// The resident's trust in the one it talks with, from the bond: one hardly met is not known, between the limits it has no view.
+pub(crate) fn trusts(me: PersonId, asker: PersonId, g: &Ground, reg: Register) -> Reply {
+    let r = g.soc.minds.relation(me, asker);
+    let reply = |plan: SpeechPlan, words: Option<Response>, basis: Basis| Reply { plan, source: None, words, basis, why: None };
+    if r.familiarity < 10 {
+        let plan = Say::new(Act::Assert, C::Know).agent(Np::Speaker).thing(Np::Addressee).negated(true).register(reg).said();
+        return reply(plan, None, Basis::Inferred("known"));
+    }
+    if r.trust.abs() < people::LIKED_AT {
+        return reply(Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(reg).said(), None, Basis::Inferred("nothing-held"));
+    }
+    let words = Response::TrustsYou { yes: r.trust > 0 };
+    reply(words.plan(reg), Some(words), Basis::Inferred("people"))
+}
+
+/// "Do you trust me?"
+fn trusts_asker(a: &Ask) -> Option<Reply> {
+    Some(trusts(a.me, a.asker, a.g, a.reg))
 }
 
 /// Row 39: due to go now, by the line the engine acts on; else not yet.

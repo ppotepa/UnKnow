@@ -29,8 +29,8 @@ mod beyond;
 mod semantic;
 mod names;
 mod complete;
-use beyond::{believed, forebear_of};
-pub(crate) use beyond::{canon_asked, certainty_of};
+use beyond::{believed, forebear_of, forebear_of_me};
+pub(crate) use beyond::{canon_asked, canon_found, certainty_of};
 /// The one asked, the asker and the moment, with what the town gives to a reply.
 pub(crate) struct Query<'a> {
     pub me: PersonId,
@@ -313,7 +313,8 @@ pub(crate) fn said_plan(q: &Query, f: &Found, reg: Register) -> Option<SpeechPla
         let kind = lingua::mcl::legend::concept(entry.concept)?;
         // A forebear of one who is here is said by kin, not by name: "my grandfather" of the one who answers, else "the
         // grandfather of <that person>".
-        if let (false, Some(who)) = (exists, forebear_of(q, id)) {
+        let forebear = if forebear_of_me(q, id) { Some(q.me) } else { forebear_of(q, id) };
+        if let (false, Some(who)) = (exists, forebear) {
             let of = NodeId(u8::try_from(m.nodes.len()).ok()?);
             m.nodes.push(Node::En(if who == q.me { Ent::Speaker } else if who == q.asker { Ent::Addressee } else { Ent::Person(who.0) }));
             m.nodes[i] = Node::En(Ent::Desc { concept: kind, count: None, qualities: Vec::new(), of: Some(of), given: true });
@@ -347,7 +348,7 @@ pub(crate) fn said_plan(q: &Query, f: &Found, reg: Register) -> Option<SpeechPla
     Some(plan)
 }
 
-pub(crate) use held::{answer, answer_early};
+pub(crate) use held::{answer, answer_early, beliefs, found_of};
 
 /// The best answer of those `keep` lets stand: the same, for a family that reads only some of the sources.
 pub(crate) fn answer_from(q: &Query, question: &Message, reg: Register, keep: impl Fn(&Found) -> bool) -> Option<Turn> {

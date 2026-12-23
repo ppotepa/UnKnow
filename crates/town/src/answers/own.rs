@@ -159,7 +159,6 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         // "Did you sleep well?" asks how it slept; "Do you sleep?" asks whether it does, which the self model answers.
         (Act::AskIf, Concept::Sleep) if c.agent == Arg::Addressee && (c.quality.is_some() || !matches!(c.time, lingua::marks::Time::None | lingua::marks::Time::Now)) => Some(Want::Feel(Feel::SleptWell)),
         (Act::AskIf, Concept::WorkV) if c.agent == Arg::Addressee && c.place == Arg::None => Some(Want::WorksHere),
-        (Act::AskWh(Wh::Where), Concept::Come) if c.agent == Arg::Addressee => Some(Want::Origin),
         (Act::AskIf, Concept::Come) if c.agent == Arg::Addressee && thing_is(&c.place, &[Concept::Town]) => Some(Want::Origin),
         // "What do you usually do?", "What do you do every day?": a habit (only with `peel` on), told as the routine.
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked && !c.ongoing && super::habit::habit_of(c) => Some(Want::Routine),
@@ -170,7 +169,7 @@ fn want(act: Act, c: &Content) -> Option<Want> {
             Some(if c.ongoing { Want::Doing } else { Want::Trade })
         }
         // "Have you ever been in love?" asks of the past: nothing held answers it, and a liking of now is no answer.
-        (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_))
+        (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_)) && c.patient != Arg::Speaker && c.thing != Arg::Speaker
             && !c.frame.as_ref().and_then(|frame| frame.tense).is_some_and(|tense| tense == lingua::mcl::Tense::Past) => {
             // the reader puts what is liked in the patient or in the thing ("Do you like bread?")
             Some(Want::Likes(match (&c.patient, &c.thing) {

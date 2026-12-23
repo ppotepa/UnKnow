@@ -4,6 +4,12 @@ use super::*;
 /// Whether the question is about a kind or an entry of the canon: the message holds a kind, an entry, or a description of a
 /// concept some entry of this world has ("the king", "the sea").
 pub(crate) fn canon_asked(g: &Ground, m: &Message) -> bool {
+    // "Tell me a story." asks for what is told
+    let told = m.act == MAct::Request && event(m).is_some_and(|(c, roles, _)| lingua::mcl::legend::name_of(c) == "Tell"
+        && roles.iter().any(|(r, id)| *r == Role::Agent && matches!(node(m, *id), Some(Node::En(Ent::Addressee)))));
+    if told {
+        return true;
+    }
     if !matches!(m.act, MAct::AskWh | MAct::AskIf) {
         return false;
     }
@@ -78,11 +84,24 @@ pub(super) fn forebear_of(q: &Query, entry: u32) -> Option<PersonId> {
     })
 }
 
+/// Whether the one asked is among those the canon gives the entry as a forebear of.
+pub(super) fn forebear_of_me(q: &Query, entry: u32) -> bool {
+    q.g.sim.world().canon.facts_of(world::canon::Subject::Canon(world::canon::CanonId(entry)))
+        .any(|f| matches!(f.rel, world::canon::Rel::KinOf { who, .. } if who == q.me))
+}
+
+/// A belief of the canon as an answer; none when it names no entry.
+pub(crate) fn canon_found(q: &Query, h: &know::Held) -> Option<Found> {
+    let m = h.claim.message();
+    let id = entry_of(q, m)?;
+    Some(Found { message: m.clone(), basis: Basis::Canon(id), certainty: certainty_of(h) })
+}
+
 /// The order of the loose pass: what one saw of one's own line, another sight, where it lives, what it is, that it is.
 pub(super) fn event_rank(q: &Query, m: &Message) -> u8 {
     let Some((concept, _, _)) = event(m) else { return 9 };
     match lingua::mcl::legend::name_of(concept) {
-        "See" => if agent_entry(m).and_then(|e| forebear_of(q, e)) == Some(q.me) { 0 } else { 1 },
+        "See" => if agent_entry(m).is_some_and(|e| forebear_of_me(q, e)) { 0 } else { 1 },
         "Live" => 2,
         "Be" => 3,
         "Exist" => 4,
@@ -97,16 +116,11 @@ pub(super) fn event_rank(q: &Query, m: &Message) -> u8 {
 pub(super) fn believed(q: &Query, question: &Message, found: &mut Vec<Cand>) {
     let before = found.len();
     for held in q.g.soc.minds.held_of(q.me).iter().filter(|h| h.claim.beyond()) {
-        let message = held.claim.message();
-        if !matches(q, question, message) {
+        if !matches(q, question, held.claim.message()) {
             continue;
         }
-        let Some(id) = entry_of(q, message) else { continue };
-        push(found, CANON, Found {
-            message: message.clone(),
-            basis: Basis::Canon(id),
-            certainty: certainty_of(held),
-        });
+        let Some(f) = canon_found(q, held) else { continue };
+        push(found, CANON, f);
     }
     if found.len() > before {
         return;
@@ -121,13 +135,8 @@ pub(super) fn believed(q: &Query, question: &Message, found: &mut Vec<Cand>) {
         if !about.iter().any(|c| wanted.contains(c)) {
             continue;
         }
-        let Some(id) = entry_of(q, message) else { continue };
-        let certainty = certainty_of(held);
-        let key = event_rank(q, message) * 8 + rank(certainty);
-        found.push((key, CANON, message.spell(), Found {
-            message: message.clone(),
-            basis: Basis::Canon(id),
-            certainty,
-        }));
+        let Some(f) = canon_found(q, held) else { continue };
+        let key = event_rank(q, message) * 8 + rank(f.certainty);
+        found.push((key, CANON, message.spell(), f));
     }
 }
