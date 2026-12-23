@@ -129,13 +129,13 @@ mod tests {
         super::super::first::set_graph_first(true);
         let spell = |line: &str| things(line, &cx).map(|a| crate::english::speech::heard(&a.readings[0]).0.spell());
         let two = spell("I need bread and a lamp.");
-        let three = spell("I have bread, meat and ale.");
+        let three = spell("I have bread, meat and milk.");
         let either = spell("Do you know the smith or the farmer?");
         let how = spell("I am cold and hungry.");
         let clauses = spell("I am Anna and I am a baker.");
         super::super::first::set_graph_first(false);
         assert!(two.is_some_and(|m| m.contains("Op And") && m.contains("Bread") && m.contains("Lamp")));
-        assert!(three.is_some_and(|m| m.contains("Op And") && m.contains("Bread") && m.contains("Meat") && m.contains("ale")));
+        assert!(three.is_some_and(|m| m.contains("Op And") && m.contains("Bread") && m.contains("Meat") && m.contains("Milk")));
         assert!(either.is_some_and(|m| m.contains("Op Or") && m.contains("Smith") && m.contains("Farmer")));
         assert!(how.is_some_and(|m| m.contains("Op And") && m.contains("Cold") && m.contains("Hungry")));
         assert_eq!(clauses, None, "two clauses are no row of things");

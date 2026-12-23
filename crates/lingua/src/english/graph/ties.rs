@@ -42,6 +42,14 @@ fn restated(taken: &Message, other: &Message) -> bool {
     if other.names.len() > 1 && taken.names.contains(&other.names.join(" ")) {
         return true;
     }
+    // "Wait.": to wait is to stay where one is
+    let event = |m: &Message| match m.nodes.first() {
+        Some(Node::Ev { concept, .. }) => mcl::legend::name_of(*concept),
+        _ => "",
+    };
+    if taken.act == other.act && matches!((event(taken), event(other)), ("Wait", "Stay") | ("Stay", "Wait")) {
+        return true;
+    }
     let mut plain = other.clone();
     if let Some(Node::Ev { roles, .. }) = plain.nodes.first_mut() {
         let asked = |id: &mcl::NodeId| other.nodes.get(usize::from(id.0)) == Some(&Node::En(mcl::Ent::Asked));

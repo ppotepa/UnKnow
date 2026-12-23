@@ -430,7 +430,7 @@ pub(super) fn built(kind: &'static str, utt: Utterance, certainty: Certainty, pa
 }
 
 /// The argument a few words are: a pronoun, a name or a noun with "the" or "a".
-pub(super) fn arg_of_words(words: &[String], cx: &LanguageContext) -> Option<Arg> {
+pub(in crate::english) fn arg_of_words(words: &[String], cx: &LanguageContext) -> Option<Arg> {
     read::arg_of_text(words, cx)
 }
 

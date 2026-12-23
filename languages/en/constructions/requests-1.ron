@@ -583,7 +583,6 @@ GrammarFile(
                 fixed: [(role: "agent", value: "addressee")],
             ),
             formula: "the set ways of asking to be waited for",
-            first: true,
             level: A2,
             examples: ["Hold on.", "Wait.", "Wait a moment."],
         ),

@@ -97,6 +97,11 @@ impl Composition {
     }
 }
 
+/// The words a rule of the grammar of compositions lists (the words of saying, of condition).
+pub(crate) fn listed(rule: &str) -> Vec<&'static str> {
+    grammar().grammar.literal_choices(rule).unwrap_or_default()
+}
+
 /// Whether the grammar of compositions (complex.txt) is itself written with the word (a lower-case word such as "both").
 pub(super) fn grammar_has_word(word: &str) -> bool {
     grammar().grammar.has_literal(word)
