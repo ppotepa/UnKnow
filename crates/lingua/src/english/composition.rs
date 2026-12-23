@@ -14,6 +14,7 @@ use std::cell::Cell;
 use std::sync::OnceLock;
 
 mod children;
+mod direct;
 mod expect;
 mod nested;
 mod overflow;
@@ -29,6 +30,7 @@ pub use self::nested::MAX_NESTING;
 pub use crate::turn_parts::{ChildState, Question, Turn};
 use crate::turn_parts::QuestionChild;
 pub(crate) use self::repair::repaired_line;
+pub(crate) use self::direct::direct_questions;
 use self::preferences::polar_preferences;
 use self::preferences::preferred_forms;
 use self::preferences::local_questions;

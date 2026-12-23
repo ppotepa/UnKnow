@@ -39,7 +39,7 @@ fn a_line_the_chart_reads_is_taken_by_the_chart_and_never_reaches_the_older_read
 #[test]
 fn a_line_only_an_older_reader_reads_is_a_counted_fallback_named_in_the_trace() {
     let cx = LanguageContext::everything();
-    let line = "Where is the inn, friend?";
+    let line = "Why not?";
     peel::set_peel(true);
     set_graph_first(false);
     let older = reader_of(line, &cx);
