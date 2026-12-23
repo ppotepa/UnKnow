@@ -71,8 +71,10 @@ fn event_is(c: &Content, name: &str) -> bool {
 
 pub fn want(act: Act, c: &Content) -> Option<Req> {
     let me_asked = c.agent == Arg::Addressee;
-    // "Will you come with me?" asks the same as "Come with me.": both are answered as a request to come along.
-    let escort = matches!(c.pred, Concept::Come | Concept::Go) && me_asked && (c.thing == Arg::Speaker || c.patient == Arg::Speaker);
+    // "Will you come with me?" asks the same as "Come with me.": both are answered as a request to come along. "Come here." and
+    // "Come back." name no goal, and it is the asker.
+    let nowhere = act == Act::Request && c.pred == Concept::Come && c.thing == Arg::None && c.patient == Arg::None && c.place == Arg::None;
+    let escort = matches!(c.pred, Concept::Come | Concept::Go) && me_asked && (c.thing == Arg::Speaker || c.patient == Arg::Speaker || nowhere);
     if c.neg || stance(act, c) == Some(Stance::Report) || !(act == Act::Request || (act == Act::AskIf && escort)) {
         return None;
     }

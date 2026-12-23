@@ -133,7 +133,8 @@ GrammarFile(
         // The trade as doing: the deed says the work.
         // Work verbs, listed: the lexicon gives them no one class (`semantics/families.ron` spreads them over Make, Sell and
         // others, with verbs that are no work), and `@L:verb:any` alone would take "I like bread." for a trade.
-        Rule(name: "MemDeed", alts: ["\"bake\"", "\"bakes\"", "\"make\"", "\"makes\"", "\"grow\"", "\"grows\"", "\"sell\"", "\"sells\"", "\"mend\"", "\"mends\"", "\"repair\"", "\"repairs\"", "\"cut\"", "\"cuts\"", "\"catch\"", "\"catches\"", "\"teach\"", "\"teaches\"", "\"sew\"", "\"sews\"", "\"brew\"", "\"brews\""]),
+        // "sell" is not here: "I sell bread." is an offer and the older reader makes it.
+        Rule(name: "MemDeed", alts: ["\"bake\"", "\"bakes\"", "\"make\"", "\"makes\"", "\"grow\"", "\"grows\"", "\"sells\"", "\"mend\"", "\"mends\"", "\"repair\"", "\"repairs\"", "\"cut\"", "\"cuts\"", "\"catch\"", "\"catches\"", "\"teach\"", "\"teaches\"", "\"sew\"", "\"sews\"", "\"brew\"", "\"brews\""]),
         Rule(name: "MemWares", alts: ["ADJ* N:h"]),
         Construction(name: "mem-trade-deed", first: true, seq: "MemWho:s MemDeed:L MemWares:o END", means: "none", level: A2,
             meaning: (head: "Assert @L:verb:any t=now", bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "theme", from: "o", read: "Ref")], direction: Both),

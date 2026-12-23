@@ -91,8 +91,10 @@ GrammarFile(
             seq: "\"what\" \"is\" HeShe:o \"like\" END",
             means: "none",
             meaning: (
-                head: "AskWh graph n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 ?o:Back(Person) | n4 En asked",
+                head: "Request Tell",
                 direction: Input,
+                bind: [(role: "topic", from: "o", read: "Anaphor(Person)")],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
             ),
             first: true,
             level: A2,

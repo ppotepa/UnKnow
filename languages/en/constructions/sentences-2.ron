@@ -203,17 +203,6 @@ GrammarFile(
         // How long a thing takes, how to get somewhere, what a thing is.
         Rule(name: "HowLong", alts: ["\"how\" \"long\" \"does\" \"it\" \"take\" \"to\"", "\"how\" \"long\" \"will\" \"it\" \"take\" \"to\"", "\"how\" \"long\" \"would\" \"it\" \"take\" \"to\""]),
         Construction(
-            name: "how-far-is-place",
-            seq: "\"how\" \"far\" \"is\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "AskWh graph n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Distance given | n2 ?o:Place | n3 En asked",
-                direction: Both,
-            ),
-            level: A2,
-            examples: ["How far is the river?", "How far is the mill?", "How far is the forest?"],
-        ),
-        Construction(
             name: "stay-for-will",
             seq: "IWe \"will\" \"stay\" Here:h? \"for\" Np:d END",
             means: "none",

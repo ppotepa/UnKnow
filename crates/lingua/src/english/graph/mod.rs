@@ -21,6 +21,7 @@ pub mod verdict;
 mod complete;
 pub(in crate::english) mod defaults;
 mod meaning;
+mod priced;
 mod pronoun;
 mod noted;
 mod search;
@@ -391,6 +392,8 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
                             note_ties(g, text, &words, cx, p, &r, &m);
                         }
                     }
+                    let mut r = r;
+                    priced::fill(&mut r, cx);
                     let mut a = Analysis::from_reading(r);
                     a.marks.extend(bind::degree_marks(&words));
                     return Some(a);
