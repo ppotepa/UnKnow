@@ -155,6 +155,21 @@ GrammarFile(
             covers: ["a1.verb.negation-with-do", "a2.verb.past-simple-negated"],
             examples: ["I don't have bread.", "I didn't eat yesterday."],
         ),
+        // With no thing worked on, what one can do is told, not offered.
+        Construction(
+            name: "can-statement",
+            seq: "\"i\" CanCould:x V(base):L END",
+            means: "none",
+            meaning: (
+                head: "Assert @L:verb:any t=now m=can",
+                direction: Input,
+                ignore: ["x"],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            first: true,
+            level: A1,
+            examples: ["I can swim.", "I could sing.", "I can read."],
+        ),
         Construction(
             name: "modal-statement",
             template: (name: "statement", args: ["MOD", "base"]),

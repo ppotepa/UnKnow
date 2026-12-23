@@ -198,7 +198,9 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
-                direction: Both,
+                // Input only: an asked quality is not the kind of a thing alone ("How are you?", the day), and the message
+                // does not tell them apart.
+                direction: Input,
                 ignore: ["KindWord"],
                 bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "quality", value: "asked")],
