@@ -170,3 +170,16 @@ fn a_sale_seen_from_the_buyer_is_a_purchase_with_no_seller() {
     assert!(text.contains("Ev Buy agent:") && !text.contains("P3") && text.contains("P5") && text.contains("Nu 2c"), "{text}");
     assert!(buy.validate().is_ok(), "{text}");
 }
+
+#[test]
+fn a_question_in_the_perfect_asks_of_the_past() {
+    let pair = Pair { me: PersonId(1), asker: PersonId(2), resolve: &|_| Some(PersonId(3)) };
+    for text in [
+        "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:now a:done | n1 En addressee | n2 En name:0 | names Alta",
+        "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:now a:done | n1 En speaker | n2 En D Wood | n3 En addressee",
+        "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Thing | n3 En addressee",
+    ] {
+        let m = Message::parse(text).unwrap_or_else(|e| panic!("{text}: {e:?}"));
+        assert!(want(pair, &m).is_some(), "{text}");
+    }
+}

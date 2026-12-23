@@ -308,5 +308,8 @@ GrammarFile(
         Construction(name: "mem-have-yet", seq: "\"have\" MemWho:s V(part):L \"you\" MemThing:o \"yet\" END", means: "none", level: A2,
             meaning: (head: "AskIf @L:verb:any t=past a=done", bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "theme", from: "o", read: "Ref")], fixed: [(role: "recipient", value: "addressee")], direction: Input),
             examples: ["Have I given you any bread yet?", "Have I sold you a knife yet?", "Have I paid you any coins yet?"]),
+        Construction(name: "mem-from-next", first: true, seq: "MemWho:s COP:x \"from\" \"the\" \"next\" N:p END", means: "none", level: A2,
+            meaning: (head: "Assert graph n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En speaker | n2 ?p | n3 En D Near", ignore: ["s", "x"], direction: Input),
+            examples: ["I am from the next town.", "I'm from the next village.", "I am from the next farm."]),
     ],
 )
