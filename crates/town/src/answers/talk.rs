@@ -152,7 +152,8 @@ pub fn reply_with(a: &Ask, act: Act, c: Option<&Content>, ladder: bool) -> Optio
             p
         }
         Meta::Sure => {
-            let last = a.again?;
+            // with nothing said before it there is nothing to be sure of: what is meant is asked
+            let Some(last) = a.again else { return ladder.then(|| Say::bare(Act::Clarify).register(a.reg).said()) };
             if last.certainty == Certainty::Sure {
                 Say::bare(Act::Accept).register(a.reg).said()
             } else {

@@ -2,12 +2,19 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-23 - Open work in GitHub issues, the last pins, one state for every worktree
+
+The open work of `HANDOFF.MD` was checked against the engine and the code of the evening and stands as 69 issues under 11 epics in the repository's issues; what was already done was left out. The five worktrees of the fault wave held nothing `main` lacks and were moved forward to it.
+A bare "Really?" said first is answered "Sorry, what do you mean?" (`answers/talk.rs`, `speech/repair.rs`). Recorded again after reading: `chronicle-pin-lines`, `headless-probe`, and the constants of `affect_tests` and `weights`; the notices now offer wood and herbs, and wounds are part of the state.
+Measured on Windows: `town` 1749 passed, 0 failed, 6 ignored; the four recorded pins of `app-headless` pass, and of its tests outside `affect`, `weights`, `probe`, `save`, `requests` and `chatlab` 152 had passed with none failed when this was written, the slowest still running; those six groups passed on the build before (163, and the 4 reds named here).
+Red: `pre_steal_checkpoint_replays_and_upgrades_without_relaxing_current_checks`, a real fault (the old layout cannot be derived since a concept was added after `Steal`), left red with an issue. Not checked: the talks on this build, reading time, `gate.ps1 -Full`.
+
 ## 2026-12-23 - Wounds that heal, scars that stay, a fight that reads
 
 Decision 389, on the owner's word; five workers with disjoint files, the lead made the types and the joins. A blow leaves a wound (kind, place, side, depth) that closes in days, gives its health back and, when heavy, leaves a scar. Residents are dressed under a roof and heal by the hour (`town/src/heal.rs`). The street figure and both portraits show each wound where it sits; the figure limps or holds its side. Five new faces (pain, fear, sadness, shame, weariness) follow the feelings the record already held. The beast in reach is marked before the blow, and a blow it ran from says "miss". The You page names the worst open wound.
 Measured on Windows: `overmind` 185 passed; `town` 1747 passed and 2 pins moved; the engine 47 and 1; `app-game` 704 passed, 0 failed, 13 ignored; `faces` 6; `art` 93 passed and the known `no_crown_has_a_checker` red; `platform` 2, `platform-win32` 30; the save tests of `app-headless` 45 passed and the old checkpoint of another world red. The release game is 7,545,344 bytes (+40 KB); a frame of a talk p95 8.6 to 9.3 ms in 2D, 17.4 to 18.1 ms in 3D over three runs. In 19 worlds a strike at the boar was looked at in the release game: goring, a miss, the wound on the portrait and in words.
 Moved and recorded again after reading: state hashes of worlds where somebody was wounded (the wound is part of the state, and health returns); in the pins read, the counts and hashes of the town's reports stayed as they were.
-Red in `app-headless`: the pins of the affect-off run, the lines of three runs, the probe and the run without weights. They hold older worlds (the count of world lines differs too) and are to be recorded again after reading. The full run of `app-headless` was stopped after 23 minutes with its slow tests open.
+Red in `app-headless`: the pins of the affect-off run, the lines of three runs, the probe and the run without weights. They held the world before wood and herbs were wares, and some moved again with the wounds; recorded again the same evening (entry above). The full run of `app-headless` was stopped after 23 minutes with its slow tests open.
 Not checked: `gate.ps1 -Full`, play by hand in a window. No enemy portrait, no dodge, no fights between people. Saves made before this whose town had a wounded person will be refused, since their state hash differs.
 
 ## 2026-12-23 - Lingua: the test round after the four readers

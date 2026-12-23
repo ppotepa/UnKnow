@@ -42,6 +42,7 @@ mod tests {
     fn no_weights_is_the_run_it_always_was() {
         // Pins taken on the build before this packet (main at 7S5): seeds 1 to 3, 10 days, small town, state on;
         // re-pinned 2026-12-17 after the own lines, the profiles' slips and the composer moved the chat.
+        // re-pinned 2026-12-23: wood and herbs are wares since 2026-12-21, and wounds heal (decision 389)
         // every pin is run before any is compared, so one failing run shows all the new values
         let got: Vec<String> = PINS.iter().map(|(seed, mode, _)| format!("({seed}, Mode::{mode:?}, {:#018x})", run(*seed, Config::with(*mode, false), 10))).collect();
         let want: Vec<String> = PINS.iter().map(|(seed, mode, want)| format!("({seed}, Mode::{mode:?}, {want:#018x})")).collect();
@@ -73,11 +74,11 @@ mod tests {
     }
 
     const PINS: &[(u64, Mode, u64)] = &[
-        (1, Mode::Net, 0x27d968f2cd32669b),
-        (1, Mode::Compare, 0x91416b6cbacdd836),
-        (2, Mode::Net, 0xc3ef1542c03609b5),
-        (2, Mode::Compare, 0xdca052877a4fcd58),
-        (3, Mode::Net, 0x27c48aa298d327da),
-        (3, Mode::Compare, 0x8f2dc8f25ff11a4d),
+        (1, Mode::Net, 0xd1fc179928370b4e),
+        (1, Mode::Compare, 0x09680e0652947002),
+        (2, Mode::Net, 0x1acd5b8e8aa82aa0),
+        (2, Mode::Compare, 0x2e759ea48fbfbcce),
+        (3, Mode::Net, 0xbae8237bfbb13ce2),
+        (3, Mode::Compare, 0x6284f2a4145868d8),
     ];
 }

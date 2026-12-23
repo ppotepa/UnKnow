@@ -1,5 +1,7 @@
 # Handoff: what is left to do
 
+**Since the evening of 2026-12-23 the open work stands in the issues of the GitHub repository, as epics with sub-issues; they win over the lists below.** This file stays as the source of the exact lines and tests in its appendices. Parts 1.3, 1.6 and "Where the work is" describe the morning of that day.
+
 State of 2026-12-23. Two parts: **Part 1, Lingua** (reading and speaking English) and **Part 2, the game world** (everything else: town, trade, work, graphics, combat, interface, minds). The appendices hold the exact lines and tests.
 
 How sure each statement is: *measured* means a run gave the number; *read* means it comes from the code or a document and was not run; *written, not run* means the code exists and nobody has seen it work. The documents in `docs/` lag behind the code in places, so check the code before starting an item.
