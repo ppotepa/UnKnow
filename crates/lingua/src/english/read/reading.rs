@@ -139,8 +139,20 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     // A reading that loses a part of what was said ("What do you know about Yora?" without Yora) gives way to a construction
     // that reads the line whole.
     if usable && !tells_all(&direct) {
-        if let Some(mut a) = super::graph::read_with_gaps(text, cx, &[]).filter(|a| clean(a) && tells_all(a) && a.readings.iter().all(|r| r.confidence >= 50)) {
+        let whole = |a: &Analysis| clean(a) && tells_all(a) && sound(a) && says_no_less(a, &direct) && a.readings.iter().all(|r| r.confidence >= 50);
+        if let Some(mut a) = super::graph::read_with_gaps(text, cx, &[]).filter(whole) {
+            if let Some(old) = direct.readings.first() {
+                a.readings.iter_mut().for_each(|r| (r.utt.cue, r.certainty) = (r.utt.cue.or(old.utt.cue), old.certainty));
+            }
             super::reference::fill(&mut a, cx);
+            a.seq = super::sequence::read(text, &a, cx);
+            return (a, "graph");
+        }
+    }
+    // A construction that reads the line whole has its phrase of place or time in the role it names.
+    if !usable && direct.unknown.is_empty() && direct.class_only.is_empty() && direct.missing.is_empty() {
+        let whole = |a: &Analysis| clean(a) && tells_all(a) && sound(a) && a.readings.iter().all(|r| r.confidence >= 50);
+        if let Some(mut a) = super::graph::read_with_gaps(text, cx, &[]).filter(whole) {
             a.seq = super::sequence::read(text, &a, cx);
             return (a, "graph");
         }
@@ -184,12 +196,50 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     (direct, "plain")
 }
 
-/// Whether the first reading is a whole message: nothing of it is lost on the way, and the message is valid.
+/// Whether the first reading is a whole message: nothing of it is lost on the way, and the message is valid. A pronoun whose
+/// thing is not known ("Do you have it?") is no loss of the reader: it is asked for, and a construction knows no more of it.
 fn tells_all(a: &Analysis) -> bool {
     a.readings.first().is_some_and(|r| {
         let (message, lost) = super::adapt::reading_to_mcl(r);
-        lost.0.is_empty() && message.validate().is_ok()
+        lost.0.iter().all(|l| *l == "pronoun") && message.validate().is_ok()
     })
+}
+
+/// Whether the parts of the message are of the kind their roles take: a construction with open phrases may put a price in the place
+/// or a name in the time ("I am a baker from Varn."), and such a reading is no better than one that loses the phrase.
+fn sound(a: &Analysis) -> bool {
+    use crate::mcl::{legend::{self, Class}, Ent, Node, Role};
+    a.readings.iter().all(|r| {
+        let (m, _) = super::adapt::reading_to_mcl(r);
+        m.nodes.iter().all(|n| {
+            let Node::Ev { roles, .. } = n else { return true };
+            roles.iter().all(|(role, id)| match (role, m.nodes.get(usize::from(id.0))) {
+                (Role::Time, Some(Node::En(e))) => !matches!(e, Ent::Name(_) | Ent::Speaker | Ent::Addressee),
+                (Role::Place, Some(Node::En(Ent::Speaker | Ent::Addressee))) => false,
+                (Role::Amount, Some(Node::En(e))) => matches!(e, Ent::Asked | Ent::Unknown | Ent::Desc { .. }),
+                (Role::Agent | Role::Recipient | Role::Place, Some(Node::Nu { .. })) => false,
+                (Role::Agent | Role::Recipient | Role::Place, Some(Node::En(Ent::Desc { concept, .. }))) => {
+                    legend::entry(*concept).class != Class::Material && !(matches!(role, Role::Recipient) && legend::entry(*concept).class == Class::Thing) && legend::name_of(*concept) != "Coin"
+                }
+                _ => true,
+            })
+        })
+    })
+}
+
+/// Whether a construction's reading keeps what the older reading `old` does say: the act ("I won't build it for you." refuses), as
+/// many parts ("Can you open the shop for me?" has the one it is opened for), and the pronoun it holds ("him"), which a construction
+/// that does not know the person has only as an unknown.
+fn says_no_less(a: &Analysis, old: &Analysis) -> bool {
+    let (Some(new), Some(old)) = (a.readings.first(), old.readings.first()) else { return false };
+    let unknown = |m: &crate::mcl::Message| m.nodes.iter().filter(|n| matches!(n, crate::mcl::Node::En(crate::mcl::Ent::Unknown))).count();
+    let (held, lost) = super::adapt::reading_to_mcl(old);
+    let pronouns = lost.0.iter().filter(|l| **l == "pronoun").count();
+    let parts = |r: &Reading| r.utt.content.as_ref().map_or(0, |c| {
+        [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].into_iter().filter(|a| !matches!(a, super::Arg::None | super::Arg::Unknown)).count()
+            + usize::from(c.qty.is_some()) + usize::from(c.coins.is_some()) + usize::from(c.quality.is_some()) + usize::from(c.time != super::Time::None)
+    });
+    new.utt.act == old.utt.act && parts(new) >= parts(old) && unknown(&super::adapt::reading_to_mcl(new).0) <= unknown(&held).saturating_sub(pronouns)
 }
 
 /// The analysis of the facts a line says about its speaker ([`super::about_me::read_text`]): one fact is its one reading; a line that

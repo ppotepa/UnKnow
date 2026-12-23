@@ -527,7 +527,7 @@ GrammarFile(
         Rule(name: "Wanting", alts: ["\"i\" \"need\"", "\"i\" \"want\"", "\"i\" \"would\" \"like\"", "\"is\" \"there\""]),
         Construction(
             name: "lodging-wanted",
-            seq: "Wanting:wish Article:det Lodging:facility Nightly:time? END",
+            seq: "Wanting:wish Article:det Lodging:facility Nightly:time END",
             means: "sleep-tonight",
             first: true,
             meaning: (

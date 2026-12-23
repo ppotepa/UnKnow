@@ -342,6 +342,16 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
             if let Some(plan) = answers::news::another(&ask, topic, tr.reports) {
                 return Turn::one(plan, None, latency);
             }
+            // "I need work." is answered as news_asked answers it: the posted work, else the one who needs a hand.
+            if topic == Notice::NeedWork {
+                if let Some(said) = posted_hands(me, asker, g, tr, reg) {
+                    return Turn::one(said, None, latency);
+                }
+                if let Some(who) = needs_a_hand(me, asker, g, tr) {
+                    let said = Say::new(Act::Assert, Concept::Need).agent(who).thing(Np::Bare(Concept::Help)).register(direct(reg)).plan();
+                    return Turn::one(said, None, latency);
+                }
+            }
             match topic {
                 Notice::Today => R::NoNewsToday,
                 Notice::News if tr.reports.is_empty() => return Turn::one(answers::news::tell(&ask, answers::news::Want::News), None, latency),

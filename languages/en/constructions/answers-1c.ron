@@ -56,7 +56,7 @@ GrammarFile(
                 ignore: ["ask", "q", "tail"],
             ),
             level: A2,
-            examples: ["Got any bread?", "Have you got a hammer?", "Do you have some apples for sale?"],
+            examples: ["Do you have bread?", "Do you sell hammers?", "Do you have some apples for sale?"],
         ),
         Construction(
             name: "ans-stock-there",

@@ -82,17 +82,19 @@ pub(in crate::reply) fn respond_one(
         use lingua::speech_plan::Role::{Patient, Thing};
         m.is_empty() || ((finds || closes || counts) && m.iter().all(|r| *r == Thing)) || (offered.is_some() && m.iter().all(|r| matches!(r, Thing | Patient)))
     };
+    // "I see.", "Great.": what was seen is what was just told, so the thing left unsaid is no guess.
+    let noted = reading.is_some_and(|r| r.utt.act == Act::Exclaim && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::See && c.agent == Arg::Speaker));
     let clear = reading.is_some_and(|r| r.confidence >= 50)
         && (!whole
             || (heard.unknown.is_empty() && heard.unsupported.is_none() && missing(&heard.missing) && !heard.ambiguous_ref))
         && (whole || offered.is_some()
-            || !reading.and_then(|r| r.utt.content.as_ref()).is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown)));
+            || noted || !reading.and_then(|r| r.utt.content.as_ref()).is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown)));
     // A reading that rests on a word known only by its class, or that has a role of no known thing, never
     // leads to a reply that commits (an acceptance, a refusal, a promise, a fact): it is asked about.
     let committing = |a: Act| matches!(a, Act::Assert | Act::Request | Act::Offer | Act::Propose | Act::Promise | Act::Accept | Act::Refuse | Act::Exclaim | Act::Warn);
     let guessed = reading.is_some_and(|r| {
         let unknown_role = r.utt.content.as_ref().is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown));
-        (whole && !heard.class_only.is_empty() && lingua::acts::rests_on_class(r.utt.act)) || (unknown_role && !closes && !counts && committing(r.utt.act))
+        (whole && !heard.class_only.is_empty() && lingua::acts::rests_on_class(r.utt.act)) || (unknown_role && !noted && !closes && !counts && committing(r.utt.act))
     });
     // A question about what was seen, said, sold or talked of: answered from the memory when it is on. The reading of such a
     // question may leave a role unsaid ("How much did I pay?"): the memory does not need it said, so that is no gap.

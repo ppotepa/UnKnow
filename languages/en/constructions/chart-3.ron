@@ -128,7 +128,7 @@ GrammarFile(
             meaning: (
                 head: "Request Come",
                 ignore: ["AskYouTo", "ComeWith"],
-                fixed: [(role: "agent", value: "addressee"), (role: "goal", value: "unknown")],
+                fixed: [(role: "agent", value: "addressee"), (role: "goal", value: "speaker")],
             ),
             first: true,
             level: A2,
