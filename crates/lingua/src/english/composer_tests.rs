@@ -175,6 +175,33 @@ fn a_name_of_two_words_is_worded_by_the_composer() {
 }
 
 #[test]
+fn a_speaker_who_lacks_a_word_is_worded_by_the_composer() {
+    let mut cx = LanguageContext::everything();
+    cx.says.retain(|c| *c != Concept::Axe);
+    let before = realize::old_realizer_calls();
+    let say = |act: Act, c: Content| {
+        let plan = SpeechPlan { utt: Utterance { act, content: Some(c), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
+        realize::realize_by(&plan, &cx, Variation::default(), 0, true)
+    };
+    // the nearest word the speaker has stands for the one they lack
+    let mut c = Content::new(Concept::Need);
+    c.agent = Arg::Speaker;
+    c.thing = Arg::Thing { concept: Concept::Axe, det: Det::A, referent: None };
+    assert_eq!(say(Act::Assert, c.clone()).text, "I need a tool.");
+    // an offer whose agent cannot be said is the speaker's own
+    c.pred = Concept::Give;
+    c.thing = Arg::Thing { concept: Concept::Bread, det: Det::Bare, referent: None };
+    c.agent = Arg::Thing { concept: Concept::Axe, det: Det::The, referent: None };
+    c.patient = Arg::Addressee;
+    cx.says.retain(|c| *c != Concept::Tool);
+    let offer = SpeechPlan { utt: Utterance { act: Act::Offer, content: Some(c), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
+    let r = realize::realize_by(&offer, &cx, Variation::default(), 0, true);
+    assert!(r.text.starts_with("I can "), "{}", r.text);
+    assert!(r.lost.contains(&crate::speech_plan::Role::Agent), "{:?}", r.lost);
+    assert_eq!(realize::old_realizer_calls(), before);
+}
+
+#[test]
 #[ignore = "a probe"]
 fn probe_names() {
     let cx = LanguageContext::everything();

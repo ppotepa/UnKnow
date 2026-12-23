@@ -85,26 +85,77 @@ pub(super) fn coverage(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) 
     (r.used, r.lost)
 }
 
-/// Whether the speaker can say the concept or a more general one.
-pub(super) fn sayable(c: Concept, cx: &LanguageContext) -> bool {
+/// The concept itself or the nearest more general one the speaker says.
+fn said_as(c: Concept, cx: &LanguageContext) -> Option<Concept> {
     let mut cur = Some(c);
     while let Some(k) = cur {
         if cx.says.binary_search(&k).is_ok() {
-            return true;
+            return Some(k);
         }
         cur = lex::general(k);
     }
-    false
+    None
+}
+
+/// Whether the speaker can say the concept or a more general one.
+pub(super) fn sayable(c: Concept, cx: &LanguageContext) -> bool {
+    said_as(c, cx).is_some()
+}
+
+/// The plan in the speaker's own words: every concept the speaker lacks is the nearest more general one they have
+/// ("an axe" is "a tool"), its message to be made again. None when the speaker has every word as it is.
+pub(super) fn in_own_words(plan: &SpeechPlan, cx: &LanguageContext) -> Option<SpeechPlan> {
+    let mut p = plan.clone();
+    let c = p.utt.content.as_mut()?;
+    own_words(c, cx).then_some(p)
+}
+
+/// Puts the speaker's words in a clause and the clauses under it; true when any was changed.
+fn own_words(c: &mut Content, cx: &LanguageContext) -> bool {
+    // A stand-in for an event with no concept of its own is worded from its message as it is.
+    if c.pred == Concept::Do && c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(super::super::adapt::is_standin) {
+        return false;
+    }
+    let mut changed = false;
+    if let Some(k) = said_as(c.pred, cx).filter(|k| *k != c.pred) {
+        c.pred = k;
+        changed = true;
+    }
+    let named = [&mut c.agent, &mut c.patient, &mut c.thing, &mut c.owner, &mut c.place, &mut c.source];
+    for arg in named.into_iter().chain(c.participants.iter_mut().map(|(_, a)| a)).chain(c.link.iter_mut().map(|l| &mut l.holder)) {
+        if let Arg::Thing { concept, .. } = arg {
+            if let Some(k) = said_as(*concept, cx).filter(|k| *k != *concept) {
+                *concept = k;
+                changed = true;
+            }
+        }
+    }
+    if let Some(r) = c.reason.as_mut() {
+        changed |= own_words(r, cx);
+    }
+    if let Some(l) = c.link.as_mut() {
+        for o in l.others.iter_mut() {
+            changed |= own_words(o, cx);
+        }
+    }
+    if changed {
+        if let Some(f) = c.frame.as_mut() {
+            f.message = None;
+        }
+    }
+    changed
 }
 
 /// The plan with the roles in `lost` left out, its message to be made again from what is left (6L8).
 pub(in crate::english) fn pruned(plan: &SpeechPlan, lost: &[Role]) -> Option<SpeechPlan> {
     let mut p = plan.clone();
+    // An offer or a promise is the speaker's own: with whose else it was left out, the speaker makes it.
+    let own = matches!(p.utt.act, Act::Offer | Act::Promise);
     let c = p.utt.content.as_mut()?;
     for r in lost {
         match r {
             Role::Agent => {
-                c.agent = Arg::None;
+                c.agent = if own { Arg::Speaker } else { Arg::None };
                 c.source = Arg::None;
             }
             Role::Patient => c.patient = Arg::None,
@@ -148,7 +199,8 @@ pub(super) fn realize_inner(plan: &SpeechPlan, cx: &LanguageContext, var: Variat
                 eprintln!("COMPGAP\tlacks {lost:?}\t{:?}\t{}", plan.utt.act, plan.utt.content.as_ref().map(|c| format!("{c:?}").replace("None", "-")).unwrap_or_default());
             }
         } else {
-            match composed(plan, cx, var) {
+            let own = in_own_words(plan, cx);
+            match composed(own.as_ref().unwrap_or(plan), cx, var) {
                 Ok(t) => {
                     note_composer("composed");
                     fresh = Some((t, used, lost));
@@ -167,13 +219,16 @@ pub(super) fn realize_inner(plan: &SpeechPlan, cx: &LanguageContext, var: Variat
     if fresh.is_none() && old_ok && composer {
         let (used, lost) = coverage(plan, cx, var);
         let event_said = plan.utt.content.as_ref().is_some_and(|c| sayable(c.pred, cx));
-        // An offer with no agent says "Someone can give me bread." and is read as a statement: the offer keeps the old realizer.
-        let keeps_agent = plan.utt.act == Act::Offer && lost.contains(&Role::Agent);
-        if !lost.is_empty() && event_said && !keeps_agent {
-            if let Some(Ok(t)) = pruned(plan, &lost).map(|p| composed(&p, cx, var)) {
+        if !lost.is_empty() && event_said {
+            let own = in_own_words(plan, cx);
+            if let Some(Ok(t)) = pruned(own.as_ref().unwrap_or(plan), &lost).map(|p| composed(&p, cx, var)) {
                 note_composer("composed without what the speaker lacks");
                 fresh = Some((t, used, lost));
             }
+        } else if !lost.is_empty() && plan.utt.content.is_some() {
+            // The event itself has no word of the speaker's: there is no line, and every role is reported lost.
+            note_composer("nothing said: the event has no word");
+            fresh = Some((String::new(), used, lost));
         }
     }
     let (mut text, used, lost) = match fresh {
