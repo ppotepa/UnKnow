@@ -92,7 +92,7 @@ pub fn want(act: Act, c: &Content) -> Option<Req> {
         Concept::Say if me_asked && (matches!(c.thing, Arg::None | Arg::Unknown) || thing_is(&c.thing, &[Concept::Thing])) => Some(Req::TellMore),
         Concept::Tell if me_asked && thing_is(&c.thing, &[Concept::Thing]) => Some(Req::TellMore),
         Concept::Give if me_asked && (c.thing == Arg::None || thing_is(&c.thing, &[Concept::Coin])) => Some(Req::GiveCoin(Concept::Give)),
-        Concept::Leave if me_asked && c.patient == Arg::Speaker => Some(Req::LeaveMe),
+        Concept::Leave if me_asked && (c.patient == Arg::Speaker || c.thing == Arg::Speaker) => Some(Req::LeaveMe),
         _ => None,
     }
 }

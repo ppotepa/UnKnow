@@ -24,7 +24,38 @@ pub(in super::super) fn analyze_canonical(text: &str, line: &str, cx: &LanguageC
 ///
 /// The rows know nothing of who listens, so what the older readers do for the listener is done here: a line with a concept the
 /// listener does not have is left to them, which mark the word; "it" and "he" are filled from the talk; and a look is kept.
+///
+/// "Please" before or after a line changes nothing of what it asks: a line no row reads with it is read without it.
 pub(super) fn shape(text: &str, cx: &LanguageContext) -> Option<Analysis> {
+    as_typed(text, cx).or_else(|| {
+        let mut a = as_typed(&without_please(text)?, cx)?;
+        stand_for(text, &mut a);
+        Some(a)
+    })
+}
+
+/// The line without a "please" at its start or its end, or none when it has none or is nothing else.
+fn without_please(text: &str) -> Option<String> {
+    const WORD: &str = "please";
+    let line = text.trim();
+    let body = line.trim_end_matches(['.', '!', '?']);
+    let mark = &line[body.len()..];
+    let edge = |c: char| c == ',' || c == ' ';
+    let is_word = |s: Option<&str>| s.is_some_and(|s| s.eq_ignore_ascii_case(WORD));
+    let rest = if is_word(body.get(..WORD.len())) && body[WORD.len()..].starts_with(edge) {
+        body[WORD.len()..].trim_start_matches(edge)
+    } else {
+        let at = body.len().checked_sub(WORD.len())?;
+        if !is_word(body.get(at..)) || !body[..at].ends_with(edge) {
+            return None;
+        }
+        body[..at].trim_end_matches(edge)
+    };
+    let first = rest.chars().next()?;
+    Some(format!("{}{}{mark}", first.to_uppercase(), &rest[first.len_utf8()..]))
+}
+
+fn as_typed(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     let mut a = super::graph::read_first(text, cx).or_else(|| super::graph::bind::dialogue_read::read_first(text, cx))?;
     let message = |r: &Reading| r.utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()).is_none_or(|m| super::frame::message_known(m, cx));
     if !a.readings.iter().all(message) {
