@@ -26,7 +26,7 @@ pub(in crate::reply) fn held(facts: &[crate::player_facts::Fact], kind: crate::p
 /// "I don't know your name.": the not-knowing of a thing the asker has not told, naming it.
 pub(in crate::reply) fn not_told(slot: Concept, reg: Register) -> SpeechPlan {
     let say = Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::Det(slot, lingua::marks::Det::Your, None)).no();
-    answers::Said::said(say.certainty(Certainty::DontKnow).register(direct(reg)))
+    answers::Said::said(say.register(direct(reg)))
 }
 
 /// "You will bring bread.", from the last promise the asker told; else "I don't know what you promised.".
