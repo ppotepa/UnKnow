@@ -39,7 +39,7 @@ GrammarFile(
         Rule(name: "MemTellNews", alts: ["\"tell\" \"me\" \"the\" \"news\"", "\"give\" \"me\" \"the\" \"news\""]),
         Construction(name: "mem-news-tell", first: true, seq: "MemTellNews END", means: "none", level: A2, formula: "a stock way to ask for the news",
             meaning: (head: "AskWh Be t=now a=state", ignore: ["MemTellNews"], fixed: [(role: "theme", value: "desc News given"), (role: "quality", value: "asked")]),
-            examples: ["Tell me the news.", "Give me the news.", "Tell me the news, friend."]),
+            examples: ["Tell me the news.", "Give me the news."]),
         // What was done, given and promised, and the questions about it.
         Rule(name: "MemThing", alts: ["DET? NUM? N:h"]),
         Rule(name: "MemToOne", alts: ["\"you\"", "\"me\"", "\"him\"", "\"her\""]),
@@ -144,7 +144,7 @@ GrammarFile(
         // Who is in charge here.
         Construction(name: "mem-in-charge", first: true, seq: "\"who\" \"is\" \"in\" \"charge\" \"here\"? END", means: "none", level: A2, formula: "who keeps the site at hand",
             meaning: (head: "AskWh Labour t=now", fixed: [(role: "agent", value: "asked")]),
-            examples: ["Who is in charge?", "Who is in charge here?", "Who is in charge, friend?"]),
+            examples: ["Who is in charge?", "Who is in charge here?"]),
         // What the town is called.
         Rule(name: "MemSettle", alts: ["\"village\"", "\"town\"", "\"place\"", "\"settlement\"", "\"hamlet\""]),
         Construction(name: "mem-town-which", first: true, seq: "DayAsk MemSettle \"is\" \"this\" END", means: "none", level: A2, formula: "the name of the town the two stand in",
@@ -197,7 +197,7 @@ GrammarFile(
             examples: ["Did we talk yesterday?", "Did we speak today?", "Did we talk?"]),
         Construction(name: "mem-we-met", first: true, seq: "\"have\" \"we\" \"met\" \"before\"? END", means: "none", level: A2, formula: "whether the two who talk have met",
             meaning: (head: "AskIf Meet t=past", fixed: [(role: "agent", value: "speaker"), (role: "patient", value: "addressee")]),
-            examples: ["Have we met?", "Have we met before?", "Have we met before, friend?"]),
+            examples: ["Have we met?", "Have we met before?"]),
         Construction(name: "mem-we-quarrel", first: true, seq: "\"did\" \"we\" \"quarrel\" RelativeDay:w? END", means: "none", level: A2,
             meaning: (head: "AskIf Quarrel t=past", bind: [(role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "speaker"), (role: "patient", value: "addressee")]),
             examples: ["Did we quarrel?", "Did we quarrel yesterday?", "Did we quarrel today?"]),

@@ -128,7 +128,7 @@ GrammarFile(
             agree: ["S.h ~ L : 1s 2s 3s 1p 2p 3p"],
             means: "clause tell",
             level: A2,
-            examples: ["I have no bread."],
+            examples: ["She sees no wolf."],
         ),
         Construction(
             name: "simple-statement",

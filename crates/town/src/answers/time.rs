@@ -111,8 +111,12 @@ fn target(act: Act, c: &Content, calendar: bool) -> Option<Target> {
     if c.pred != Concept::Be {
         return None;
     }
+    // The empty "it" of "What time is it?" and "Is it late?": left open, or "it" as the reader of older lines gives it.
+    let it = matches!(c.agent, Arg::Third(2) | Arg::Unknown);
     match act {
-        Act::AskWh(Wh::When) if c.agent == Arg::Third(2) => Some(Target::Part),
+        Act::AskWh(Wh::When) if it && c.thing == Arg::None => Some(Target::Part),
+        // "How is the weather?"
+        Act::AskWh(Wh::What) if c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Weather, .. }) => Some(Target::Weather),
         Act::AskWh(Wh::What) if c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Day, .. }) => Some(Target::Day),
         // 5L3b: "What season is it?"
         Act::AskWh(Wh::What) if c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Season, .. }) => Some(Target::Season),
@@ -121,7 +125,7 @@ fn target(act: Act, c: &Content, calendar: bool) -> Option<Target> {
         Act::AskWh(Wh::What) if calendar && c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Year, .. }) => Some(Target::Year),
         // "Is it cold?", "It is cold today.": a quality of the day, said of the weather.
         Act::AskIf | Act::Assert if is_weather(&c.agent) => c.quality.filter(|q| is_sky(*q)).map(Target::Sky),
-        Act::AskIf if c.agent == Arg::Third(2) => {
+        Act::AskIf if it => {
             if c.quality == Some(Quality::Late) {
                 return Some(Target::Late);
             }

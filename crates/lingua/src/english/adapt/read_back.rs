@@ -260,11 +260,15 @@ impl<'a> Rd<'a> {
                 match self.node(*rid) {
                     Some(Node::En(Ent::Desc { concept: q, .. })) => match quality_of(legend::name_of(*q)) {
                         Some(q) => c.quality = Some(q),
-                        None => self.lose("quality"),
+                        // "Is it winter?", "Is it evening?": a season or a part of the day said after "is" is the thing "it" is
+                        None => match from_legend(*q).filter(|t| name == "Be" && (is_day_word(*t) || matches!(legend::name_of(*q), "Spring" | "Summer" | "Autumn" | "Winter"))) {
+                            Some(t) => c.thing = Arg::Thing { concept: t, det: Det::The, referent: None },
+                            None => self.lose("quality"),
+                        },
                     },
                     // "What season is it?", "How far is the inn?": the thing asked is the quality of the season or the distance
                     Some(Node::En(Ent::Asked))
-                        if roles.iter().any(|(_, n)| matches!(self.node(*n), Some(Node::En(Ent::Desc { concept, .. })) if matches!(legend::name_of(*concept), "Season" | "Distance" | "News" | "Reward"))) =>
+                        if roles.iter().any(|(_, n)| matches!(self.node(*n), Some(Node::En(Ent::Desc { concept, .. })) if matches!(legend::name_of(*concept), "Season" | "Distance" | "News" | "Reward" | "Weather" | "Day" | "Week" | "Year"))) =>
                     {
                         c.thing = Arg::Asked
                     }
