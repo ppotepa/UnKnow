@@ -289,11 +289,9 @@ GrammarFile(
             seq: "KnowAsk OfAbout Np:o END",
             means: "none",
             meaning: (
-                head: "AskWh Know t=now",
+                head: "AskWh graph n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 ?o | n4 En asked",
                 direction: Both,
                 ignore: ["KnowAsk", "OfAbout"],
-                bind: [(role: "topic", from: "o", read: "Ref")],
-                fixed: [(role: "agent", value: "addressee")],
             ),
             first: true,
             level: A2,

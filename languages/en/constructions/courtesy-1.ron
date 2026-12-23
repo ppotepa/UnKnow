@@ -135,7 +135,7 @@ GrammarFile(
         Rule(name: "IWillShort", alts: ["\"i\" \"will\"", "\"ill\""]),
         Rule(name: "SeeVerb", alts: ["\"see\"", "\"catch\"", "\"talk\" \"to\""]),
         Rule(name: "YouShort", alts: ["\"you\"", "\"ya\"", "\"u\""]),
-        Rule(name: "SeeWhen", alts: ["\"later\"", "\"soon\"", "\"around\"", "\"tomorrow\"", "\"then\"", "\"next\" \"time\"", "\"again\"", "\"in\" \"a\" \"bit\"", "\"in\" \"a\" \"while\""]),
+        Rule(name: "SeeWhen", alts: ["\"later\"", "\"soon\"", "\"around\"", "\"then\"", "\"next\" \"time\"", "\"again\"", "\"in\" \"a\" \"bit\"", "\"in\" \"a\" \"while\""]),
         Construction(
             name: "farewell-see",
             seq: "IWillShort? SeeVerb YouShort SeeWhen? END",
@@ -146,7 +146,7 @@ GrammarFile(
             ),
             first: true,
             level: A1,
-            examples: ["See you.", "Catch you later.", "I will see you tomorrow."],
+            examples: ["See you.", "Catch you later.", "I will see you later."],
         ),
         Rule(name: "LaterWord", alts: ["\"later\"", "\"laters\"", "\"so\" \"long\""]),
         Rule(name: "LaterWhom", alts: ["\"then\"", "\"now\"", "\"everyone\"", "\"all\""]),

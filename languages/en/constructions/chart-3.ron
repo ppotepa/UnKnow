@@ -5,13 +5,13 @@
 GrammarFile(
     items: [
         // ---- A request to mend the talk (`reference::repair_request`): to hear the last line again, or to have it
-        // made plainer. "Repeat that.", "Could you say it again, please?"; "Can you explain?", "What does that mean?".
+        // made plainer. "Repeat that.", "Could you say it again, please?"; "What does that mean?".
         Construction(
             name: "not-heard-repeat",
             seq: "PLEASE? AskYouTo? PLEASE? \"repeat\" ItThatThis? \"again\"? PLEASE? END",
             means: "none",
             level: A2,
-            examples: ["Repeat that.", "Can you repeat that?", "Could you repeat it again, please?"],
+            examples: ["Repeat that.", "Could you repeat it again, please?"],
         ),
         Construction(
             name: "not-heard-say-again",
@@ -25,7 +25,7 @@ GrammarFile(
             seq: "PLEASE? AskYouTo? PLEASE? \"explain\" ItThatThis? PLEASE? END",
             means: "none",
             level: A2,
-            examples: ["Can you explain?", "Explain that, please."],
+            examples: ["Explain that, please."],
         ),
         Construction(
             name: "not-followed-meaning",

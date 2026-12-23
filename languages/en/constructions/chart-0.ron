@@ -145,7 +145,22 @@ GrammarFile(
             ),
             first: true,
             level: B1,
-            examples: ["What do you think of the smith?", "What do you think about the baker?", "What do you think of Yora?"],
+            examples: ["What do you think of Yora?", "What do you think of the mayor?", "What do you think about my friend?"],
+        ),
+        Construction(
+            name: "what-do-you-think-of-trade",
+            seq: "\"what\" \"do\" \"you\" \"think\" OfAbout Np:o END",
+            means: "none",
+            meaning: (
+                head: "AskIf Like t=now",
+                direction: Input,
+                ignore: ["OfAbout"],
+                bind: [(role: "patient", from: "o", read: "Ref(Trade)")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            first: true,
+            level: B1,
+            examples: ["What do you think of the smith?", "What do you think about the baker?", "What do you think of the carpenter?"],
         ),
         Construction(
             name: "what-do-you-think-of-thing",
@@ -265,7 +280,7 @@ GrammarFile(
             ),
             first: true,
             level: B1,
-            examples: ["Do you believe in gods?"],
+            examples: ["Do you believe in dragons?"],
         ),
         Construction(
             name: "believe-question",
@@ -353,6 +368,22 @@ GrammarFile(
         // "You got bread?", "Got any bread?": whether the addressee has it, as "Do you have bread?" asks.
         Rule(name: "YouGot", alts: ["\"you\" \"got\"", "\"u\" \"got\""]),
         // Slang, so only read: residents say "Do you have ...?".
+        // With no question mark it is told: stands before the stock question of the answers.
+        Rule(name: "DetNp", alts: ["DET ADJ* N? N", "\"my\" ADJ* N? N", "\"your\" ADJ* N? N"]),
+        Construction(
+            name: "you-got-told",
+            seq: "\"you\" \"got\" DetNp:o END(stop)",
+            means: "none",
+            meaning: (
+                head: "Assert Have t=now a=state",
+                direction: Input,
+                bind: [(role: "theme", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["You got the bread.", "You got my axe.", "You got a letter."],
+        ),
         Construction(
             name: "you-got",
             seq: "YouGot Np:o END(q)",
@@ -513,7 +544,18 @@ GrammarFile(
         // "That is too much." objects to the price, as "That is too expensive." does.
         // A price objected to, however it is put: the price is dear.
         Rule(name: "PriceIs", alts: ["\"that\" COP", "\"it\" COP", "\"that\" \"costs\"", "\"it\" \"costs\""]),
+        Rule(name: "PriceDear", alts: ["\"expensive\"", "\"dear\""]),
         Rule(name: "PriceHigh", alts: ["\"too\" \"much\"", "\"too\"? \"expensive\"", "\"too\"? \"dear\""]),
+        // "That is expensive." objects to the open price as "That is too expensive." does; the older reader finds the thing.
+        Construction(
+            name: "price-is-dear",
+            seq: "PriceIs PriceDear END",
+            means: "as That is too expensive.",
+            older: "the refusal of the open price takes the thing priced from the talk; no recipe reader does",
+            first: true,
+            level: A2,
+            examples: ["That is expensive.", "It is dear.", "That is expensive"],
+        ),
         Construction(
             name: "too-much-price",
             seq: "PriceIs PriceHigh END",
@@ -524,9 +566,8 @@ GrammarFile(
                 ignore: ["PriceIs", "PriceHigh"],
                 fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "desc Dear")],
             ),
-            first: true,
             level: A2,
-            examples: ["That is too much.", "It costs too much.", "That is expensive."],
+            examples: ["That is too much.", "It costs too much.", "That is too expensive."],
         ),
     ],
 )
