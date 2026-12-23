@@ -360,10 +360,12 @@ impl Episodes {
         if t.plain {
             match t.said {
                 Act::Greet if first && !t.met => {
-                    let prior = self.done.get_mut(&(t.me.0, t.other.0));
-                    if let Some(e) = prior.and_then(|l| l.last_mut().map(|e| (e.end, e))).map(|x| x.1) {
-                        let since = t.now.since(e.end);
-                        let how = if day_of(t.now) != day_of(e.end) || since > GameTime::DAY / 2 { Known::Warm } else if since <= GameTime::HOUR { Known::Again } else { Known::Soon };
+                    // the last talk of the two: one that is settled, or one that was closed and is not settled yet
+                    let settled = self.done.get(&(t.me.0, t.other.0)).and_then(|l| l.last()).map(|e| e.end);
+                    let closed = self.drafts.iter().filter(|d| d.conv != t.conv && d.closed && d.me == t.me && d.with == t.other).map(|d| d.last).max();
+                    if let Some(end) = closed.max(settled) {
+                        let since = t.now.since(end);
+                        let how = if day_of(t.now) != day_of(end) || since > GameTime::DAY / 2 { Known::Warm } else if since <= GameTime::HOUR { Known::Again } else { Known::Soon };
                         text = crate::speech::default_tongue().greeting_known(how, t.name, v);
                     }
                     if t.open_promise {
