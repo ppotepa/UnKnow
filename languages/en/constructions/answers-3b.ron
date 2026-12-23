@@ -20,6 +20,17 @@ GrammarFile(
             examples: ["Can I have some bread for free?", "Can I have it for free?"],
         ),
         Construction(
+            name: "ans-buy-unnamed",
+            seq: "AnsAskMay \"buy\" AnsSomeRest END",
+            means: "none",
+            meaning: (
+                head: "Request graph n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+                ignore: ["AnsAskMay", "AnsSomeRest"],
+            ),
+            level: A2,
+            examples: ["Can I buy some?", "Could I buy some?"],
+        ),
+        Construction(
             name: "ans-have-count",
             seq: "CanIHave NUM:n END",
             means: "none",
