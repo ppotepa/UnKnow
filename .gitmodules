@@ -1,3 +1,3 @@
-[submodule "vendor/procedural-characters-rust"]
-	path = vendor/procedural-characters-rust
-	url = https://github.com/ppotepa/procedural-characters-rust
+[submodule "vendor/procedural-characters-frontend"]
+	path = vendor/procedural-characters-frontend
+	url = https://github.com/ppotepa/procedural-characters-frontend
