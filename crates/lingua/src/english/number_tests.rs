@@ -28,7 +28,7 @@ fn here(id: u32) -> LanguageContext {
 }
 
 fn spoken_of(id: u32) -> Mention {
-    Mention { kind: Kind::Place, concept: C::Market, name: None, id: Some(id), coins: None, plural: false, said: None, quality: None }
+    Mention { kind: Kind::Place, concept: C::Market, name: None, id: Some(id), coins: None, plural: false, said: None, quality: None, ago: 0 }
 }
 
 #[test]

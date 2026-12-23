@@ -22,11 +22,38 @@ pub(super) fn bind_open_place(a: &mut Analysis, id: u32) {
     }
 }
 
+/// How many lines ago a place may have been spoken of and still be the one an open question is about: the resident's last line
+/// or the question before it. After a change of topic the place is asked for.
+const STILL_SPOKEN_OF: u8 = 1;
+
 impl OneTurn<'_> {
+    /// The place a form about "it" or "there" leans on: the anchor's, and where the last answer left none ("It is near."), the
+    /// one place the last lines spoke of.
+    fn place_anchor(&self, a: &Analysis) -> Anchor {
+        let last = self.anchored(a);
+        if last.site().is_some() || self.attention(a) < TRACK_REFERENCE { return last; }
+        self.spoken_place().unwrap_or(last)
+    }
+
+    fn spoken_place(&self) -> Option<Anchor> {
+        let near = |m: &&lingua::mentions::Mention| m.kind == lingua::mentions::Kind::Place && m.ago <= STILL_SPOKEN_OF;
+        let mut places = self.cx.mentions.iter().filter(near);
+        let m = places.next()?;
+        if places.any(|o| o.ago == m.ago && o.id != m.id) { return None; }
+        let world = &self.g.sim.world().places;
+        let known = match (m.id, &m.name) {
+            (Some(id), _) => world.iter().find(|p| p.id.0 == id),
+            (None, Some(name)) => world.iter().find(|p| p.name.eq_ignore_ascii_case(name)),
+            _ => None,
+        };
+        let destination = known.map(|p| crate::concepts::eng_of_place_kind(p.kind)).or((m.concept != Concept::Place).then_some(m.concept))?;
+        Some(Anchor::Place { destination, query: Route::Location, id: known.map(|p| p.id.0) })
+    }
+
     pub(super) fn place_form(&self, form: Form, analysis: Analysis, source: &mut Source) -> (Analysis, Dialogue) {
         let OneTurn { current, listener, u, g, now, addressed, native, local_site, .. } = *self;
         let attention = |a: &Analysis| self.attention(a);
-        let bind = |a: &Analysis| self.anchored(a);
+        let bind = |a: &Analysis| self.place_anchor(a);
         match form {
             Form::Residence(reference) => {
                 use dialogue::Residence;
@@ -87,7 +114,8 @@ impl OneTurn<'_> {
             }
             Form::Route { query, destination } => {
                 let projected_local = native && local_site.is_some() && destination.is_none() && query != Route::Continue;
-                let anchor = local_site.unwrap_or_else(|| bind(&analysis));
+                // "And then?" goes on with the question of the anchor; a place alone has none
+                let anchor = local_site.unwrap_or_else(|| if query == Route::Continue { self.anchored(&analysis) } else { bind(&analysis) });
                 let last = match anchor {
                     Anchor::Place { destination, query, .. } => Some((destination, Some(query))),
                     Anchor::Work(work, _) => work.site().map(|place| (place, None)),

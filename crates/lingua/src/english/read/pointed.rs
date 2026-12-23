@@ -106,7 +106,8 @@ pub(super) fn settle(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         // "Who told you that?": what was told is a matter and no thing
         let matter = matches!(c.pred, Concept::Tell | Concept::Say) && c.thing == Arg::Third(2);
         if !super::expletive_it(*act, c) && !matter && holds(c, 2) {
-            if let Some(found) = thing(cx, &mut ambiguous) {
+            let found = place_asked(c, cx, &mut ambiguous);
+            if let Some(found) = found {
                 replace_third(&mut r.utt, 2, &found);
             }
         }
@@ -197,15 +198,32 @@ pub(super) fn why(body: &str, cx: &LanguageContext) -> Option<Analysis> {
     Some(Analysis { readings: vec![reading], ..Default::default() })
 }
 
+/// What "it" stands for in this clause. Where a place is asked about ("Is it far?") the records of the talk say which, and with
+/// no record it is the only place that stands by; anywhere else it is a thing.
+fn place_asked(c: &Content, cx: &LanguageContext, ambiguous: &mut bool) -> Option<Arg> {
+    if !super::super::reference::wants_place(c) {
+        return thing(cx, ambiguous);
+    }
+    if !cx.mentions.is_empty() {
+        return None;
+    }
+    let places: Vec<&Referent> = cx.referents.iter().filter(|r| !r.person && super::super::reference::is_place_concept(r.concept)).collect();
+    match places.as_slice() {
+        [one] => Some(Arg::Thing { concept: one.concept, det: Det::The, referent: Some(one.id) }),
+        _ => thing(cx, ambiguous),
+    }
+}
+
 /// The thing "it" stands for among what stands by: the one there is, or of several the one the last line spoke of; else the
-/// newest, and that is a guess to ask about.
+/// newest, and that is a guess to ask about. A place that stands by is no such thing while the talk has records, which say
+/// whether it is meant.
 fn thing(cx: &LanguageContext, ambiguous: &mut bool) -> Option<Arg> {
     let last = cx.last.as_ref().and_then(|u| u.content.as_ref()).and_then(|c| match &c.thing {
         Arg::Thing { concept, .. } => Some(*concept),
         _ => None,
     });
     let known = |concept: Concept, id: Option<u32>| Arg::Thing { concept, det: Det::The, referent: id };
-    let by: Vec<&Referent> = cx.referents.iter().filter(|r| !r.person).collect();
+    let by: Vec<&Referent> = cx.referents.iter().filter(|r| !r.person && (cx.mentions.is_empty() || !super::super::reference::is_place_concept(r.concept))).collect();
     let spoken: Vec<&&Referent> = by.iter().filter(|r| Some(r.concept) == last).collect();
     match (by.as_slice(), spoken.as_slice()) {
         ([], _) if cx.mentions.is_empty() => last.map(|c| known(c, None)),

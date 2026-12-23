@@ -28,21 +28,31 @@ mod resolve;
 pub use self::resolve::resolve;
 pub use self::resolve::fill;
 pub use self::resolve::needs_mentions;
-pub(super) use self::resolve::replace_third;
+pub(super) use self::resolve::{replace_third, wants_place};
 
 pub use crate::mentions::{Kind, Mention, KEEP};
 
 fn mention(kind: Kind, concept: Concept) -> Mention {
-    Mention { kind, concept, name: None, id: None, coins: None, plural: false, said: None, quality: None }
+    Mention { kind, concept, name: None, id: None, coins: None, plural: false, said: None, quality: None, ago: 0 }
 }
 
 fn is_person_concept(c: Concept) -> bool {
     super::lexicon::is_person(c) && c != Concept::Person
 }
 
-fn is_place_concept(c: Concept) -> bool {
+pub(super) fn is_place_concept(c: Concept) -> bool {
     c != Concept::Place
         && matches!(crate::mcl::legend::get(c.mcl()).map(|e| e.class), Some(crate::mcl::legend::Class::Place))
+}
+
+/// A trade ("a keeper"): who has one also has the work of it, which "it" may stand for.
+fn is_trade(c: Concept) -> bool {
+    matches!(crate::mcl::legend::get(c.mcl()).map(|e| e.class), Some(crate::mcl::legend::Class::Trade))
+}
+
+/// A property of something else, no thing of its own that a later "it" stands for: "What is your name?", "How much does it pay?".
+fn is_property(c: Concept) -> bool {
+    matches!(c, Concept::Name | Concept::Price | Concept::Reward | Concept::Distance)
 }
 
 fn is_time_concept(c: Concept) -> bool {
@@ -206,20 +216,54 @@ fn same(a: &Mention, b: &Mention) -> bool {
     if a.name == b.name {
         return true;
     }
-    a.kind == Kind::Person && a.concept != Concept::Man && (a.name.is_none() || b.name.is_none())
+    // "the smith" and the smith who was named, "the inn" and the inn that was named
+    let named_once = a.name.is_none() || b.name.is_none();
+    named_once && (a.kind == Kind::Person && a.concept != Concept::Man || a.kind == Kind::Place && a.concept != Concept::Place)
+}
+
+/// One record of two of the same: the newer keeps what it says and takes the rest from the older.
+fn joined(mut newer: Mention, older: &Mention) -> Mention {
+    newer.coins = newer.coins.or(older.coins);
+    newer.id = newer.id.or(older.id);
+    newer.name = newer.name.or_else(|| older.name.clone());
+    newer.plural |= older.plural;
+    newer.quality = newer.quality.or(older.quality);
+    newer
+}
+
+/// A record whose name is that of a place or a thing that stands by is a record of it: a clause keeps "The Ember Plow" as a
+/// name only, and does not say that it is the inn.
+fn by_name(mut m: Mention, cx: &LanguageContext) -> Mention {
+    let known = m.name.as_deref().and_then(|n| cx.referents.iter().rev().find(|r| !r.person && r.name.as_deref().is_some_and(|x| x.eq_ignore_ascii_case(n))));
+    if let Some(r) = known {
+        m.kind = if is_place_concept(r.concept) { Kind::Place } else { Kind::Thing };
+        (m.concept, m.id) = (r.concept, Some(r.id));
+    }
+    m
+}
+
+/// The records of the talk, newest first, each thing, place and person once.
+fn known(cx: &LanguageContext) -> Vec<Mention> {
+    let mut out: Vec<Mention> = Vec::new();
+    for m in &cx.mentions {
+        let m = by_name(m.clone(), cx);
+        match out.iter().position(|o| same(o, &m)) {
+            Some(at) => out[at] = joined(out[at].clone(), &m),
+            None => out.push(m),
+        }
+    }
+    out
 }
 
 /// Adds what the utterance mentions to the records, newest first: a thing mentioned again moves to
-/// the front and keeps the price it had when the new mention gives none.
+/// the front and keeps the price it had when the new mention gives none. Every other record is one line older.
 pub fn note(records: &mut Vec<Mention>, u: &Utterance) {
+    for r in records.iter_mut() {
+        r.ago = r.ago.saturating_add(1);
+    }
     for mut m in mentions_of(u).into_iter().rev() {
         if let Some(at) = records.iter().position(|o| same(o, &m)) {
-            let old = records.remove(at);
-            m.coins = m.coins.or(old.coins);
-            m.id = m.id.or(old.id);
-            m.name = m.name.or(old.name);
-            m.plural |= old.plural;
-            m.quality = m.quality.or(old.quality);
+            m = joined(m, &records.remove(at));
         }
         records.insert(0, m);
     }
@@ -408,22 +452,15 @@ fn person_arg_in(m: &Mention, cx: &LanguageContext) -> Arg {
 }
 
 /// Distinct mentions matching `keep`, newest first, scored with integer salience and margin:
-/// one candidate in focus wins; two candidates introduced in the same turn (or unseparated by
-/// the last line) return `ambiguous = true` so the reader asks rather than guessing.
-fn pick_kind(cx: &LanguageContext, keep: impl Fn(&Mention) -> bool) -> (Option<&Mention>, bool) {
-    let mut cands: Vec<&Mention> = Vec::new();
-    for m in cx.mentions.iter().filter(|m| keep(m)) {
-        if !cands.iter().any(|o| same(o, m)) {
-            cands.push(m);
-        }
+/// one candidate in focus wins, and the one of a later line wins over one of an earlier line; two
+/// candidates of the same line return `ambiguous = true` so the reader asks rather than guessing.
+fn pick_kind(cx: &LanguageContext, keep: impl Fn(&Mention) -> bool) -> (Option<Mention>, bool) {
+    let all = known(cx);
+    let cands: Vec<&Mention> = all.iter().filter(|m| keep(m)).collect();
+    if let [] | [_] = cands.as_slice() {
+        return (cands.first().map(|m| (*m).clone()), false);
     }
-    if cands.is_empty() {
-        return (None, false);
-    }
-    if cands.len() == 1 {
-        return (Some(cands[0]), false);
-    }
-    let last_ms = cx.last.as_ref().map(mentions_of).unwrap_or_default();
+    let last_ms: Vec<Mention> = cx.last.as_ref().map(mentions_of).unwrap_or_default().into_iter().map(|m| by_name(m, cx)).collect();
     let denied_in_last = cx
         .last
         .as_ref()
@@ -433,16 +470,18 @@ fn pick_kind(cx: &LanguageContext, keep: impl Fn(&Mention) -> bool) -> (Option<&
         m.kind == Kind::Thing && cands.iter().any(|o| !same(o, m) && o.coins.is_some())
     };
     // Two or more candidates that are particular items of the world (each has its id: things delivered or seen) are all eligible
-    // for a pronoun: the last line speaking of one of them does not choose it (O01.07), so the reader asks which.
+    // for a pronoun: neither the last line speaking of one of them nor its being newer chooses it (O01.07), so the reader asks which.
     let identified = cands.iter().filter(|m| m.id.is_some()).count() >= 2;
     let mut scored: Vec<(i32, usize, &Mention)> = cands
         .iter()
         .enumerate()
         .map(|(idx, &m)| {
-            let recency = 70i32 - (idx as i32 * 4);
-            let mentioned_last = !(identified && m.id.is_some()) && last_ms.iter().any(|lm| keep(lm) && same(lm, m));
+            let item = identified && m.id.is_some() && m.kind == Kind::Thing;
+            let lines = if item { 0 } else { i32::from(m.ago.min(4)) };
+            let recency = 70i32 - (idx as i32 * 4) - lines * 15;
+            let mentioned_last = !item && last_ms.iter().any(|lm| keep(lm) && same(lm, m));
             let in_last = if mentioned_last && denied_in_last && m.kind == Kind::Thing {
-                if has_priced_alt(m) { -20 } else { 0 }
+                if has_priced_alt(m) { -100 } else { 0 }
             } else if mentioned_last {
                 40
             } else {
@@ -453,7 +492,7 @@ fn pick_kind(cx: &LanguageContext, keep: impl Fn(&Mention) -> bool) -> (Option<&
         .collect();
     scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
     let margin = scored[0].0 - scored[1].0;
-    (Some(scored[0].2), margin < 15)
+    (Some(scored[0].2.clone()), margin < 15)
 }
 
 fn price_followup(m: &Mention, amb: bool, cx: &LanguageContext) -> Analysis {

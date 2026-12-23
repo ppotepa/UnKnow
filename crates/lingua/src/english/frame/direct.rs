@@ -137,7 +137,9 @@ pub(super) fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
             flush(&mut word, &mut there);
             let mut at = cx.clone();
             at.here = None;
-            at.mentions.insert(0, super::super::reference::Mention { kind: super::super::reference::Kind::Place, concept: crate::concepts::Concept::Place, name: None, id: Some(id), coins: None, plural: false, said: None, quality: None });
+            // "here" is said of this place, whatever other one was spoken of
+            at.mentions.retain(|m| m.kind != super::super::reference::Kind::Place);
+            at.mentions.insert(0, super::super::reference::Mention { kind: super::super::reference::Kind::Place, concept: crate::concepts::Concept::Place, name: None, id: Some(id), coins: None, plural: false, said: None, quality: None, ago: 0 });
             return direct_text(&there, &at);
         }
     }

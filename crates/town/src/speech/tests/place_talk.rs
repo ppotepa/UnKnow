@@ -24,6 +24,27 @@ fn the_pronoun_and_the_kind_answer_alike() {
     }
 }
 
+/// An answer that does not name the place again ("It is near.") leaves it the place of the talk.
+#[test]
+fn a_place_stays_the_topic_when_the_answer_does_not_name_it() {
+    let said = talk(&["How far is the inn?", "Is it far?", "How far is it from here?", "Is it close?"]);
+    assert!(said.iter().all(|line| !line.contains("Which")), "{said:?}");
+}
+
+/// The place, who works there and who runs it are one topic: "it" is still the place, though its name was said in other lines.
+#[test]
+fn the_name_and_the_kind_of_a_place_are_one_place_to_a_pronoun() {
+    let said = talk(&["Where is the inn?", "How do I get there?", "Who works there?", "Who runs it?", "Is it open now?", "Is it far?", "What can I do there?"]);
+    assert!(said.iter().all(|line| !line.contains("Which")), "{said:?}");
+}
+
+/// "It" after a trade is the work of it.
+#[test]
+fn it_after_a_trade_is_the_work() {
+    let said = talk(&["What do you do?", "Do you like it?"]);
+    assert!(!said[1].contains("Which"), "{said:?}");
+}
+
 /// "It" after a ware is the ware; "there" with no place named asks which place.
 #[test]
 fn it_follows_the_newest_thing_and_there_needs_a_place() {

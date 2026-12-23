@@ -260,7 +260,7 @@ pub fn resolve(text: &str, cx: &LanguageContext) -> Option<Analysis> {
                 (None, _) => pick_kind(cx, |m| m.kind == Kind::Thing),
             };
             if let Some(m) = m {
-                return Some(price_followup(m, amb, cx));
+                return Some(price_followup(&m, amb, cx));
             }
         }
         "how much is that"
@@ -274,7 +274,7 @@ pub fn resolve(text: &str, cx: &LanguageContext) -> Option<Analysis> {
                 (None, _) => pick_kind(cx, |m| m.kind == Kind::Thing),
             };
             if let Some(m) = m {
-                return Some(price_followup(m, amb, cx));
+                return Some(price_followup(&m, amb, cx));
             }
         }
         _ => {}
@@ -378,18 +378,37 @@ pub(in super::super) fn replace_third(u: &mut Utterance, n: u8, with: &Arg) {
     }
 }
 
+/// Whether the clause says of its subject what is said of a place: how far it is, or whether it is open.
+pub(in super::super) fn wants_place(c: &Content) -> bool {
+    c.pred == Concept::Open
+        || c.pred == Concept::Be
+            && (matches!(c.quality, Some(Quality::Far | Quality::Near | Quality::Shut)) || matches!(c.agent, Arg::Thing { concept: Concept::Distance, .. }))
+}
+
+/// Whether the clause says of a thing what is said of work: that one likes it, or that it is hard.
+fn wants_work(c: &Content) -> bool {
+    c.pred == Concept::Like || c.pred == Concept::Be && c.quality == Some(Quality::Hard)
+}
+
 /// Resolves what the parser left as a pronoun or a bare price question, from the records: "it" is
-/// the newest thing (or place, for distance), "he" and "she" the newest person, "they" the newest
-/// plural thing, and "How much?" asks the price of the newest thing. A pronoun with no record
-/// stays. Never replaces what the parser resolved.
+/// the newest thing (or place, for distance, or when the talk came to the place after the thing), the
+/// work of the trade told last ("I am a keeper." "Do you like it?"), "he" and "she" the newest person,
+/// "they" the newest plural thing, and "How much?" asks the price of the newest thing. A pronoun with
+/// no record stays, and so does the "that" of a remark two things fit ("That is great."), which is about
+/// what was said. Never replaces what the parser resolved.
 pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
     if cx.mentions.is_empty() {
         return;
     }
-    let (thing, thing_amb) = pick_kind(cx, |m| m.kind == Kind::Thing);
+    let (thing, thing_amb) = pick_kind(cx, |m| m.kind == Kind::Thing && !is_property(m.concept));
     let (place, place_amb) = pick_kind(cx, |m| m.kind == Kind::Place);
     let (person, person_amb) = pick_kind(cx, |m| m.kind == Kind::Person);
     let (plural, plural_amb) = pick_kind(cx, |m| m.kind == Kind::Thing && m.plural);
+    let ago = |m: &Option<Mention>| m.as_ref().map(|m| m.ago);
+    let nearer = |a: Option<u8>, b: Option<u8>| a.is_some_and(|a| b.is_none_or(|b| a < b));
+    let place_nearer = nearer(ago(&place), ago(&thing));
+    let trade = cx.mentions.iter().find(|m| m.kind == Kind::Person && is_trade(m.concept)).map(|m| m.ago);
+    let work_nearer = nearer(trade, ago(&thing)) && nearer(trade, ago(&place));
 
     let mut used_thing = false;
     let mut used_place = false;
@@ -401,7 +420,7 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
         let Some(c) = &mut u.content else { return };
         // "How much?" after goods
         if act == Act::AskWh(Wh::HowMuch) && c.pred == Concept::Cost && c.thing == Arg::None {
-            if let Some(m) = thing {
+            if let Some(m) = &thing {
                 c.thing = thing_arg_in(m, cx);
                 if track {
                     used_thing = true;
@@ -409,50 +428,45 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
             }
         }
         let expletive = super::read::expletive_it(act, c);
-        let wants_place = (c.pred == Concept::Be
-            && (matches!(c.quality, Some(Quality::Far | Quality::Near | Quality::Shut))
-                || matches!(c.agent, Arg::Thing { concept: Concept::Distance, .. })))
-            || c.pred == Concept::Open;
+        let to_place = wants_place(c);
+        // a price, a purchase and a sale are of goods, however near a place was named
+        let trades = matches!(c.pred, Concept::Cost | Concept::Buy | Concept::Sell | Concept::Pay | Concept::Give | Concept::Take | Concept::Have);
+        let of_work = work_nearer && wants_work(c);
+        let remark = act == Act::Assert && c.pred == Concept::Be && c.agent == Arg::Third(2) && c.quality.is_some();
         // "How do I get there?": the place left open by "there" is the place last spoken of
         let asks_where = c.pred == Concept::Be && c.place == Arg::Asked;
         // "Who works there?": as the place of anything else
         let spoken_place = matches!(c.place, Arg::Thing { concept: Concept::Place, det: Det::The, referent: None });
         each_arg(c, &mut |x| match x {
             Arg::Thing { concept: Concept::Place, det: Det::The, referent: None } if (asks_where || spoken_place) && place.is_some() => {
-                if let Some(m) = place {
+                if let Some(m) = &place {
                     *x = thing_arg_in(m, cx);
                     if track {
                         used_place = true;
                     }
                 }
             }
+            Arg::Third(2) if of_work => *x = Arg::Thing { concept: Concept::Job, det: Det::The, referent: None },
             Arg::Third(2) if !expletive => {
-                if wants_place {
-                    if let Some(m) = place {
-                        *x = thing_arg_in(m, cx);
-                        if track {
-                            used_place = true;
-                        }
-                    } else if let Some(m) = thing {
-                        *x = thing_arg_in(m, cx);
-                        if track {
-                            used_thing = true;
+                let place_first = to_place || place_nearer && !trades;
+                match (&thing, &place) {
+                    (_, Some(m)) if place_first || thing.is_none() => {
+                        if !(remark && place_amb) {
+                            *x = thing_arg_in(m, cx);
+                            used_place |= track;
                         }
                     }
-                } else if let Some(m) = thing {
-                    *x = thing_arg_in(m, cx);
-                    if track {
-                        used_thing = true;
+                    (Some(m), _) => {
+                        if !(remark && thing_amb) {
+                            *x = thing_arg_in(m, cx);
+                            used_thing |= track;
+                        }
                     }
-                } else if let Some(m) = place {
-                    *x = thing_arg_in(m, cx);
-                    if track {
-                        used_place = true;
-                    }
+                    (None, _) => {}
                 }
             }
             Arg::Third(0 | 1) => {
-                if let Some(m) = person {
+                if let Some(m) = &person {
                     *x = person_arg_in(m, cx);
                     if track {
                         used_person = true;
@@ -460,7 +474,7 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
                 }
             }
             Arg::Third(3) => {
-                if let Some(m) = plural {
+                if let Some(m) = &plural {
                     *x = thing_arg_in(m, cx);
                     if track {
                         used_plural = true;

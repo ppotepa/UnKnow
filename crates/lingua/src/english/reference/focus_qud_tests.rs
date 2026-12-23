@@ -105,6 +105,48 @@ fn place_focus_resolves_is_it_far_and_who_works_there() {
     assert_eq!(c2.place, Arg::Thing { concept: Concept::Inn, det: Det::The, referent: None });
 }
 
+/// Two things of different lines are not equally near: the later one is meant. A line that names neither changes nothing.
+#[test]
+fn the_thing_of_the_later_line_is_meant() {
+    let mut cx = LanguageContext::everything();
+    record(&mut cx, "I need bread.");
+    record(&mut cx, "Do you have a knife?");
+    record(&mut cx, "Thank you.");
+    let a = Engine.analyze("Where is it?", &cx);
+    assert!(!a.ambiguous_ref, "{a:?}");
+    assert!(matches!(a.readings[0].utt.content.as_ref().unwrap().agent, Arg::Thing { concept: Concept::Knife, .. }), "{a:?}");
+}
+
+/// The name of a place and its kind are one place, when the name is that of a place that stands by.
+#[test]
+fn a_place_said_by_name_and_by_kind_is_one_place() {
+    let mut cx = LanguageContext::everything();
+    cx.referents = vec![Referent { id: 2, concept: Concept::Inn, person: false, name: Some("The Ember Plow".into()) }];
+    let mut named = Content::new(Concept::WorkV);
+    named.agent = Arg::Name("Hera".into());
+    named.place = Arg::Name("The Ember Plow".into());
+    record(&mut cx, "Where is the inn?");
+    note(&mut cx.mentions, &Utterance { act: Act::Assert, content: Some(named), cue: None });
+    for line in ["Is it far?", "What can I do there?"] {
+        assert!(!Engine.analyze(line, &cx).ambiguous_ref, "{line}");
+    }
+}
+
+/// "It" of liking and of being hard, after a trade, is the work of it; a remark that two things fit stays about what was said.
+#[test]
+fn work_and_remarks_are_no_things_to_ask_about() {
+    let mut cx = LanguageContext::everything();
+    record(&mut cx, "I am a farmer.");
+    let a = Engine.analyze("Do you like it?", &cx);
+    let c = a.readings[0].utt.content.as_ref().unwrap();
+    assert!([&c.patient, &c.thing].iter().any(|x| matches!(x, Arg::Thing { concept: Concept::Job, .. })), "{a:?}");
+
+    let mut cx = LanguageContext::everything();
+    record(&mut cx, "Can I buy bread or meat?");
+    let a = Engine.analyze("That is wrong.", &cx);
+    assert!(!a.ambiguous_ref && repair(&a, &[]).is_none(), "{a:?}");
+}
+
 #[test]
 fn plural_they_and_that_resolve_price_followup() {
     let mut cx = LanguageContext::everything();

@@ -191,6 +191,8 @@ pub struct ViewMention {
     /// The quality said of the thing ("The apple is red."), as the row of the legend that names it; none when none was said.
     /// It tells two things of one concept apart (`the red one`).
     pub quality: Option<crate::mcl::Concept>,
+    /// How many lines were said since the last one that spoke of it; 0 for the last line.
+    pub ago: u8,
     /// The words of a refusal, in the adapter's own form (the adapter keeps what it needs to answer "Why not?").
     pub said: Attachment,
 }

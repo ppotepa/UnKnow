@@ -138,7 +138,7 @@ fn context_of(view: &ListenerView<'_>) -> (LanguageContext, Vec<Loss>) {
             }
             None => None,
         };
-        mentions.push(Mention { kind: kind_of(m.kind), concept: m.concept, name: m.name.clone(), id: m.id, coins: m.coins, plural: m.plural, said, quality });
+        mentions.push(Mention { kind: kind_of(m.kind), concept: m.concept, name: m.name.clone(), id: m.id, coins: m.coins, plural: m.plural, said, quality, ago: m.ago });
     }
     let last = own.and_then(|t| t.last.clone());
     if view.prior.is_some() && last.is_none() {
@@ -188,6 +188,7 @@ pub fn listener_facts(listener: &LanguageContext) -> ListenerFacts {
                 coins: m.coins,
                 plural: m.plural,
                 quality: m.quality.and_then(Quality::mcl),
+                ago: m.ago,
                 said: m.said.as_deref().map_or_else(Attachment::default, |u| Attachment::of(u.clone())),
             })
             .collect(),

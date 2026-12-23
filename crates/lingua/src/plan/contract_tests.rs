@@ -173,7 +173,7 @@ fn a_consumer_of_the_neutral_port_alone_reads_and_the_signature_names_no_english
     let facts = ListenerFacts::default();
     let view = facts.view();
     let referent = ViewReferent { id: 1, concept: None, person: false, name: None };
-    let mention = ViewMention { kind: super::MentionKind::Thing, concept: Concept::Bread, name: None, id: None, coins: None, plural: false, quality: None, said: super::Attachment::default() };
+    let mention = ViewMention { kind: super::MentionKind::Thing, concept: Concept::Bread, name: None, id: None, coins: None, plural: false, quality: None, ago: 0, said: super::Attachment::default() };
     let reading = ListenerReading::default();
     let names = [
         name(&view.knows), name(&view.says), name(&view.referents), name(&view.mentions), name(&view.prior),

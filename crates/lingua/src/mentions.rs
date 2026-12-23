@@ -34,6 +34,9 @@ pub struct Mention {
     /// The quality said of the thing ("The apple is red."): what tells it from another of its concept, for "the red one"
     /// (`resolve_which_one`). None when no quality was said of it.
     pub quality: Option<Quality>,
+    /// How many lines were said since the last one that spoke of it: 0 for the last line. What was spoken of in a later line is
+    /// nearer to a pronoun; two things of one line are equally near.
+    pub ago: u8,
 }
 
 /// How many records a context keeps.

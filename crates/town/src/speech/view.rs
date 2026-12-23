@@ -330,6 +330,7 @@ mod tests {
             plural: false,
             said: None,
             quality: None,
+            ago: 0,
         };
         for over in [0usize, 1] {
             let mut talk = conv(1, HOST, ONE, NOW);

@@ -257,7 +257,7 @@ mod subject {
         let (id, name) = (place.id.0, place.name.clone());
         let refs = vec![Referent { id, concept: Concept::Inn, person: false, name: Some(name.clone()) }];
         let mention = lingua::mentions::Mention { kind: lingua::mentions::Kind::Place, concept: Concept::Inn, name: Some(name.clone()), id: Some(id),
-            coins: None, plural: false, said: None, quality: None };
+            coins: None, plural: false, said: None, quality: None, ago: 0 };
         (name, refs, vec![mention])
     }
 
