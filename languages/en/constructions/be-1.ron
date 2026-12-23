@@ -12,6 +12,7 @@ GrammarFile(
         // "Is there a boar?", "Are there wolves?": a person, a beast, a craft or a place asked after. A ware is is-there's.
         Construction(
             name: "is-there-one",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "COP:x \"there\" Np:S END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
@@ -28,6 +29,7 @@ GrammarFile(
         ),
         Construction(
             name: "is-there-one-somewhere",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "COP:x \"there\" Np:S Pp:w END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
@@ -47,6 +49,7 @@ GrammarFile(
         // "Is there a table free?"
         Construction(
             name: "is-there-one-so",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "COP:x \"there\" Np:S BeState:q END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
@@ -63,6 +66,7 @@ GrammarFile(
         // "Is it still early?", "Is The Ember Plow far?": the states the general row has no quality word for.
         Construction(
             name: "is-it-so",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "COP:x Np:S BeHow:how? BeState:q END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
@@ -79,6 +83,7 @@ GrammarFile(
         // "Is this a town?": what the thing shown is.
         Construction(
             name: "is-this-a",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "COP:x ThatThing:o \"a\" N:q END",
             means: "none",
             meaning: (
@@ -94,6 +99,7 @@ GrammarFile(
         ),
         Construction(
             name: "is-at-work",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "COP:x Np:S \"at\" \"work\" TIME:t? END",
             means: "none",
             meaning: (
@@ -110,6 +116,7 @@ GrammarFile(
         // "There is a dragon in the forest!": who or what beast is somewhere, told.
         Construction(
             name: "someone-is-there",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"there\" COP:x Np:S Pp:w END",
             means: "none",
             meaning: (
@@ -126,6 +133,7 @@ GrammarFile(
         Rule(name: "ThankedFor", alts: ["\"talk\"", "\"chat\"", "\"company\"", "\"advice\""]),
         Construction(
             name: "thanks-for-the",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"thanks\" \"for\" \"the\" ThankedFor:o END",
             means: "none",
             meaning: (
@@ -138,6 +146,7 @@ GrammarFile(
         ),
         Construction(
             name: "how-is-your-day",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"how\" COP:x \"your\" \"day\" \"going\" TIME:t? END",
             means: "none",
             formula: "the stock question after how one fares",
@@ -153,6 +162,7 @@ GrammarFile(
         ),
         Construction(
             name: "day-of-week",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"what\" \"day\" \"of\" \"the\" \"week\" DayIs TIME:t? END",
             means: "none",
             formula: "the long way to ask for the day of the week",
@@ -172,6 +182,7 @@ GrammarFile(
         // "Is there a job for me?": anything there is for the one who asks.
         Construction(
             name: "is-there-for",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "COP:x \"there\" Np:S \"for\" ForWhom:who END",
             means: "none",
             meaning: (
@@ -188,6 +199,7 @@ GrammarFile(
         // A ware or a place named alone with "the" or "some": the speaker speaks of it.
         Construction(
             name: "a-thing-named",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "LoneDet:d N:o END",
             means: "none",
             meaning: (
@@ -202,12 +214,14 @@ GrammarFile(
         Rule(name: "ThatThing", alts: ["\"that\"", "\"this\""]),
         Construction(
             name: "what-about-that",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "\"what\" \"about\" ThatThing:o END",
             means: "none",
             meaning: (
-                head: "AskIf Be t=now a=state",
+                // What is asked is to be told of the thing pointed at; which thing is the slot the talk fills.
+                head: "Request Tell",
                 ignore: ["o"],
-                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "unknown")],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker"), (role: "topic", value: "unknown")],
                 direction: Input,
             ),
             first: true,
@@ -217,6 +231,7 @@ GrammarFile(
         // "What is Bran like?" asks to be told about them, as "Tell me about Bran." does.
         Construction(
             name: "what-is-like",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"what\" COP:x Np:S \"like\" END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
@@ -234,6 +249,7 @@ GrammarFile(
         Rule(name: "Falls", alts: ["\"rain\"", "\"snow\""]),
         Construction(
             name: "will-it-rain",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "RainAsk:ask Falls:q TIME:t? END",
             means: "none",
             meaning: (

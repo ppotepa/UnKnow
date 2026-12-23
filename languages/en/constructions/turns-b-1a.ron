@@ -1,0 +1,293 @@
+// Constructions of the turns, the rest of turns-b-1.ron (workplaces, owners, managers, hours).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        Construction(
+            name: "work-at",
+            seq: "\"do\" \"you\":worker \"work\" WorkPrep Destination:workplace END",
+            means: "work-at",
+            meaning: (
+                head: "AskIf Labour t=now a=hab",
+                direction: Both,
+                ignore: ["worker", "WorkPrep"],
+                bind: [(role: "place", from: "workplace", read: "Ref(Place)")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            examples: ["Do you work at the forge?"],
+        ),
+        Construction(
+            name: "own-workplace",
+            seq: "\"is\" \"this\":here \"your\":owner N:place END",
+            means: "own-place",
+            // Work
+            meaning: (
+                head: "AskIf Own t=now a=state",
+                direction: Both,
+                ignore: ["here", "owner"],
+                bind: [(role: "theme", from: "place", read: "Ref(Place)")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            examples: ["Is this your shop?"],
+        ),
+        Construction(
+            name: "owner-of",
+            seq: "\"are\" \"you\":person \"the\" \"owner\":relation \"of\" WhereTo:site END",
+            means: "own-place",
+            meaning: (
+                // Input: said back, it is read as another message.
+                head: "AskIf Own t=now a=state",
+                direction: Input,
+                bind: [(role: "theme", from: "site", read: "Anaphor(Place)")],
+                fixed: [(role: "agent", value: "addressee")],
+                ignore: ["person", "relation"],
+            ),
+            examples: ["Are you the owner of this inn?"],
+        ),
+        Rule(name: "Owns", alts: ["\"owns\"", "\"is\" \"the\" \"owner\" \"of\"", "\"keeps\""]),
+        Construction(
+            name: "owner-of-what",
+            seq: "\"who\":person Owns:relation WhereTo:site END",
+            means: "owner",
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "AskWh Own t=now a=state",
+                direction: Input,
+                ignore: ["person", "relation"],
+                bind: [(role: "theme", from: "site", read: "Anaphor(Place)")],
+                fixed: [(role: "agent", value: "asked")],
+            ),
+            examples: ["Who is the owner of this inn?"],
+        ),
+        Construction(
+            name: "own-site",
+            seq: "\"do\" \"you\":person \"own\":relation ThisPlace N:place END",
+            means: "own-place",
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "AskIf Own t=now a=state",
+                direction: Input,
+                ignore: ["person", "relation", "ThisPlace"],
+                bind: [(role: "theme", from: "place", read: "Ref(Place)")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            examples: ["Do you own this shop?"],
+        ),
+        Construction(
+            name: "manage-workplace",
+            seq: "\"who\":person Manages:role \"this\" N:place END",
+            means: "manager",
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "AskWh Labour t=now",
+                direction: Input,
+                bind: [(role: "place", from: "place", read: "Place")],
+                fixed: [(role: "agent", value: "asked")],
+                ignore: ["person", "role"],
+            ),
+            examples: ["Who runs this store?", "Who manages this inn?"],
+        ),
+        Rule(name: "Manages", alts: ["\"runs\"", "\"manages\""]),
+        // "run" in the sense of keeping a site (a mill, an inn) is the owner-operator: read as the owner, not the manager.
+        // "this" is left to manage-workplace, so "Who runs this shop?" keeps its manager meaning.
+        Rule(name: "KeptSite", alts: ["\"it\":pronoun", "Article N:place"]),
+        Construction(
+            name: "run-site",
+            seq: "\"who\":person \"runs\" KeptSite:site END",
+            means: "owner",
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "AskWh Own t=now a=state",
+                direction: Input,
+                ignore: ["person"],
+                bind: [(role: "theme", from: "site", read: "Anaphor(Place)")],
+                fixed: [(role: "agent", value: "asked")],
+            ),
+            examples: ["Who runs the inn?", "Who runs it?"],
+        ),
+        Rule(name: "Manager", alts: ["\"boss\"", "\"manager\""]),
+        Construction(
+            name: "manager-here",
+            seq: "\"who\":person \"is\" \"the\" Manager:role \"here\"? END",
+            means: "manager-here",
+            meaning: (
+                head: "AskWh Own t=now a=state",
+                direction: Both,
+                fixed: [(role: "agent", value: "asked"), (role: "theme", value: "desc Place given")],
+                ignore: ["person", "role"],
+            ),
+            examples: ["Who is the boss?"],
+        ),
+        Construction(
+            name: "manager-question",
+            seq: "\"are\" \"you\":worker \"the\" Manager:role \"here\"? END",
+            means: "manager-you",
+            meaning: (
+                // Input: said back, it is read as another message.
+                head: "AskIf Own t=now a=state",
+                direction: Input,
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Place given")],
+                ignore: ["worker", "role"],
+            ),
+            examples: ["Are you the manager?"],
+        ),
+        Construction(
+            name: "supervisor-work-for",
+            seq: "\"who\":person \"do\" \"you\":worker Toil \"for\":role END",
+            means: "supervisor",
+            meaning: (
+                // Input: said better by supervisor.
+                head: "AskWh Labour t=now a=hab",
+                direction: Input,
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+                ignore: ["person", "worker", "role", "Toil"],
+            ),
+            examples: ["Who do you work for?"],
+        ),
+        Construction(
+            name: "supervisor",
+            seq: "\"who\":person \"is\" \"your\":worker Manager:role END",
+            means: "supervisor",
+            meaning: (
+                head: "AskWh Labour t=now a=hab",
+                direction: Both,
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+                ignore: ["person", "worker", "role"],
+            ),
+            examples: ["Who is your boss?"],
+        ),
+        Construction(
+            name: "farm-crop",
+            seq: "\"what\":crop \"do\" \"you\":worker Growing END",
+            means: "crop",
+            meaning: (
+                head: "AskWh Labour t=now",
+                direction: Both,
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+                ignore: ["crop", "worker", "Growing"],
+            ),
+            examples: ["What do you grow?"],
+        ),
+        Rule(name: "NowOrNight", alts: ["\"now\":now", "\"at\" \"night\":night \"too\"?", "\"tonight\":night"]),
+        Construction(
+            name: "opening",
+            seq: "\"is\" Destination:workplace \"open\" NowOrNight:time? END",
+            means: "hours",
+            meaning: (
+                head: "AskIf BusinessOpen t=now a=state",
+                direction: Both,
+                bind: [(role: "theme", from: "workplace", read: "Ref(Place)")],
+                require: [(at: "time", words: ["now"], opt: true)],
+            ),
+            examples: ["Is the shop open now?"],
+        ),
+        Construction(
+            name: "opening-there",
+            seq: "\"is\" \"it\":workplace \"open\" NowOrNight:time? END",
+            means: "hours-there",
+            meaning: (
+                head: "AskIf BusinessOpen t=now a=state",
+                direction: Both,
+                ignore: ["workplace"],
+                fixed: [(role: "theme", value: "unknown")],
+                require: [(at: "time", words: ["now"], opt: true)],
+            ),
+            examples: ["Is it open?"],
+        ),
+        Rule(name: "OpeningTime", alts: ["\"when\"", "\"what\" \"time\""]),
+        Rule(name: "LabelWord", alts: ["NAME", "N", "ADJ", "V"]),
+        Rule(name: "PublicName", alts: ["LabelWord LabelWord LabelWord?", "\"the\" LabelWord LabelWord"]),
+        Construction(
+            name: "named-owner",
+            seq: "\"who\":person Owns:relation PublicName:label END",
+            means: "named-owner",
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "AskWh Own t=now a=state",
+                direction: Input,
+                ignore: ["person", "relation"],
+                bind: [(role: "theme", from: "label", read: "Name")],
+                fixed: [(role: "agent", value: "asked")],
+            ),
+            examples: ["Who owns The Ember Plow?", "Who is the owner of Sarner Goods?"],
+        ),
+        Construction(
+            name: "named-manager",
+            seq: "\"who\":person Manages:role PublicName:label END",
+            means: "named-manager",
+            meaning: (
+                head: "AskWh Labour t=now",
+                direction: Both,
+                ignore: ["person", "role"],
+                bind: [(role: "place", from: "label", read: "Name")],
+                fixed: [(role: "agent", value: "asked")],
+            ),
+            examples: ["Who runs Sarner Goods?"],
+        ),
+        Construction(
+            name: "named-opening",
+            seq: "\"is\" PublicName:label \"open\" NowOrNight:time? END",
+            means: "named-hours",
+            meaning: (
+                head: "AskIf BusinessOpen t=now a=state",
+                direction: Both,
+                bind: [(role: "theme", from: "label", read: "Name")],
+                require: [(at: "time", words: ["now"], opt: true)],
+            ),
+            examples: ["Is The Ember Plow open?"],
+        ),
+        Construction(
+            name: "named-opens-when",
+            seq: "OpeningTime:time \"does\" PublicName:label \"open\" END",
+            means: "named-opens",
+            meaning: (
+                head: "AskWh BusinessOpen t=now",
+                direction: Both,
+                ignore: ["time"],
+                bind: [(role: "theme", from: "label", read: "Name")],
+                fixed: [(role: "time", value: "asked")],
+            ),
+            examples: ["When does Sarner Goods open?"],
+        ),
+        Construction(
+            name: "opens-when",
+            seq: "OpeningTime:time \"does\" WhereTo:workplace \"open\" END",
+            means: "opens-when",
+            meaning: (
+                // Input: its examples point at something nobody has named.
+                head: "AskWh BusinessOpen t=now",
+                direction: Input,
+                ignore: ["time"],
+                bind: [(role: "theme", from: "workplace", read: "Anaphor(Place)")],
+                fixed: [(role: "time", value: "asked")],
+            ),
+            examples: ["What time does it open?"],
+        ),
+        Construction(
+            name: "start-of-work",
+            covers: ["a2.question.when"],
+            seq: "OpeningTime:time \"do\" \"you\":worker \"open\" END",
+            means: "start-of-work",
+            meaning: (
+                head: "AskWh BusinessOpen t=now",
+                direction: Both,
+                ignore: ["time", "worker"],
+                fixed: [(role: "theme", value: "addressee"), (role: "time", value: "asked")],
+            ),
+            examples: ["When do you open?"],
+        ),
+        Construction(
+            name: "personal-hours",
+            seq: "\"are\" \"you\":worker \"open\" NowOrNight:time? END",
+            means: "hours",
+            meaning: (
+                head: "AskIf BusinessOpen t=now a=state",
+                direction: Both,
+                ignore: ["worker"],
+                fixed: [(role: "theme", value: "addressee")],
+                require: [(at: "time", words: ["now"], opt: true)],
+            ),
+            examples: ["Are you open now?"],
+        ),
+    ],
+)

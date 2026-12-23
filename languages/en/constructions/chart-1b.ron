@@ -1,0 +1,419 @@
+// Constructions from grammar.txt, part 1b, read after part 1: the general questions, commands, fragments and short answers.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        // Questions.
+        Construction(
+            name: "do-question",
+            meaning: (
+                // Input: the speaking check has no example of it.
+                head: "AskIf @L:verb:base t=@x? neg=@neg",
+                direction: Input,
+                bind: [
+                    (role: "agent", from: "S", read: "Anaphor"),
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+            ),
+            covers: ["a1.question.yes-no-question-with-do", "a2.question.when", "b1.question.negative-yes-no-question", "b1.question.wh-question-with-a-preposition"],
+            template: (name: "aux-question", args: ["DO", "base"]),
+            examples: ["Do you like bread?", "When do you open?", "Where did you see me?", "What did we talk about?", "Who do I talk to?", "Don't you have bread?"],
+        ),
+        Construction(
+            name: "modal-question",
+            covers: ["a2.modal.can-i-as-a-request", "a2.modal.may-i-for-permission", "b1.modal.shall-i-as-an-offer"],
+            template: (name: "aux-question", args: ["MOD", "base"]),
+            examples: ["Can I open the door?", "Where can I sell apples?", "May I come in?", "Shall I carry it?"],
+        ),
+        // "Have you got bread?" asks about stock, as "Do you have bread?" does: "got" here is no perfect of "get". The recipe is read
+        // only with the native switch on; the other readers keep the perfect, and this stands before it so that a tie goes to it.
+        Construction(
+            name: "have-got-question",
+            seq: "HAVE:x Np:S \"got\" Np:o END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
+            means: "none",
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "AskIf Have",
+                direction: Input,
+                ignore: ["x"],
+                bind: [(role: "agent", from: "S", read: "Ref"), (role: "theme", from: "o", read: "Thing|Material")],
+            ),
+            level: A2,
+            examples: ["Has she got a knife?", "Have they got bread?"],
+        ),
+        Construction(
+            name: "perfect-question",
+            meaning: (
+                // Input: the speaking check has no example of it.
+                head: "AskIf @L:verb:any t=now a=done neg=@neg",
+                direction: Input,
+                bind: [
+                    (role: "agent", from: "S", read: "Anaphor"),
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+            ),
+            template: (name: "aux-question", args: ["HAVE", "part"]),
+            level: B1,
+            examples: ["Have you seen me before?", "Has he seen the mill?"],
+        ),
+        Construction(
+            name: "progressive-question",
+            meaning: (
+                // Input: the speaking check has no example of it.
+                head: "AskIf @L:verb:any t=@x a=ong neg=@neg",
+                direction: Input,
+                bind: [
+                    (role: "agent", from: "S", read: "Anaphor"),
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+            ),
+            template: (name: "aux-question", args: ["COP", "ing"]),
+            level: A2,
+            examples: ["Are you looking for work?", "Where are you going?"],
+        ),
+        Construction(
+            name: "wh-copula-question",
+            meaning: (
+                // Input: an item of the row cannot be filled from the message.
+                head: "AskWh Be t=@x? neg=@neg",
+                direction: Input,
+                bind: [
+                    (role: "theme", from: "S", read: "Ref"),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+                fixed: [(role: "place", value: "asked")],
+                require: [(at: "w", words: ["where"])],
+            ),
+            seq: "WH:w COP:x NOT:neg? Np:S Rest* PREP:strand? END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
+            means: "clause ask",
+            level: A1,
+            covers: ["a1.question.where", "a1.question.what-is-the-name"],
+            examples: ["Where is your axe?", "Who are they?", "What is this?", "Where was Alta this morning?"],
+        ),
+        Construction(
+            name: "copula-question",
+            meaning: (
+                // Input: no row says the message it reads back.
+                head: "AskIf Be t=@x? neg=@neg",
+                direction: Input,
+                bind: [
+                    (role: "theme", from: "S", read: "Anaphor"),
+                    (role: "quality", from: "P.ADJ", read: "Word(Quality)", opt: true),
+                    (role: "place", from: "P.Pp.o", read: "Ref(Place)", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+                require: [(at: "P.Pp.p", words: ["at", "in"], opt: true)],
+            ),
+            seq: "COP:x NOT:neg? Np:S Pred:P Rest* END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
+            means: "clause ask",
+            level: A2,
+            covers: ["a2.question.yes-no-question-with-be-and-an-adjective"],
+            examples: ["Is your house old?", "Are you hungry?", "Was I here yesterday?"],
+        ),
+        Construction(
+            name: "subject-question",
+            meaning: (
+                // Input: no row says the message it reads back.
+                head: "AskWh @L:verb:any t=@L? ",
+                direction: Input,
+                bind: [
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+                fixed: [(role: "agent", value: "asked")],
+                require: [(at: "S", words: ["who"])],
+            ),
+            seq: "WH:S ADV? V(fin):L Rest* END",
+            means: "clause ask",
+            level: A1,
+            covers: ["a1.question.who-as-subject"],
+            examples: ["Who has the axe?", "Who bought bread today?"],
+        ),
+        Construction(
+            name: "subject-copula-question",
+            meaning: (
+                // Input: said back, it is read as another message.
+                head: "AskWh Be t=@x? neg=@neg",
+                direction: Input,
+                bind: [
+                    (role: "place", from: "P.Pp.o", read: "Ref(Place)", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+                fixed: [(role: "theme", value: "asked")],
+                require: [(at: "S", words: ["who"]), (at: "P.Pp.p", words: ["at", "in"])],
+            ),
+            seq: "WH:S COP:x NOT:neg? Pred:P Rest* END",
+            means: "clause ask",
+            level: A2,
+            examples: ["Who was at the market this morning?"],
+        ),
+        Construction(
+            name: "command",
+            meaning: (
+                // Input: no row says the message it reads back.
+                head: "Request @L:verb:base",
+                direction: Input,
+                bind: [
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                ],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            seq: "PLEASE? V(base):L Rest* PLEASE? END",
+            means: "clause order",
+            level: A1,
+            covers: ["a1.verb.imperative-request", "a2.pronoun.object-pronoun"],
+            examples: ["Give me bread.", "Give it to me."],
+        ),
+        Construction(
+            name: "negative-command",
+            meaning: (
+                // Input: its examples point at something nobody has named.
+                head: "Request @L:verb:base neg",
+                direction: Input,
+                bind: [
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                ],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            seq: "PLEASE? DO:x NOT:neg V(base):L Rest* PLEASE? END",
+            means: "clause order",
+            level: A2,
+            examples: ["Don't go there."],
+        ),
+        // Shapes whose meaning the older readers give: the chart vouches for the shape.
+        Construction(
+            name: "to-infinitive-statement",
+            seq: "Np:S MOD:x? NOT:neg? ADV? V:L Np:o? \"to\" V(base):L2 Rest* END",
+            agree: ["S.h ~ x|L : 1s 2s 3s 1p 2p 3p"],
+            means: "clause wish",
+            level: A2,
+            covers: ["a2.verb.want-followed-by-to"],
+            examples: ["He wants to buy bread.", "She would like to buy a loaf.", "I promise to bring you wood.", "I'll pay you to cut wood."],
+        ),
+        Construction(
+            name: "to-infinitive-question",
+            seq: "Aux:x Np:S V(base):L \"to\" V(base):L2 Rest* END",
+            agree: ["S.h ~ x|L : 1s 2s 3s 1p 2p 3p"],
+            means: "none",
+            // Input: its examples point at something nobody has named.
+            meaning: (head: "AskIf @L2:verb:base wants", direction: Input, ignore: ["x", "L"], bind: [(role: "agent", from: "S", read: "Anaphor"), (role: "theme", from: "Rest.Np", read: "Held", opt: true)]),
+            level: A2,
+            examples: ["Does he want to buy my wood?"],
+        ),
+        Construction(
+            name: "how-much-is",
+            seq: "\"how\" QUANT COP:x Np:S Rest* END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
+            means: "none",
+            meaning: (
+                head: "AskWh Cost t=@x a=state",
+                direction: Both,
+                bind: [(role: "theme", from: "S", read: "Thing|Material")],
+                fixed: [(role: "amount", value: "asked")],
+                require: [(at: "QUANT", words: ["much"])],
+            ),
+            level: A1,
+            covers: ["a1.question.how-much-is-the-price"],
+            examples: ["How much is the bread at the mill?"],
+        ),
+        Construction(
+            name: "how-many-do",
+            seq: "\"how\" QUANT Np:o? Aux:x Np:S V:L Rest* END",
+            agree: ["S.h ~ x|L : 1s 2s 3s 1p 2p 3p"],
+            means: "clause amount",
+            meaning: (
+                // Input: no row says the message it reads back.
+                head: "AskWh Have t=@x a=state",
+                direction: Input,
+                bind: [(role: "agent", from: "S", read: "Ref"), (role: "theme", from: "o", read: "Thing|Material", opt: true)],
+                fixed: [(role: "amount", value: "asked")],
+                require: [(at: "QUANT", words: ["many", "much"]), (at: "L", words: ["have"]), (at: "x", words: ["do", "does", "did"])],
+            ),
+            level: A2,
+            examples: ["How many lamps do you have?", "How much do you want?"],
+        ),
+        Construction(
+            name: "what-noun-is-it",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
+            seq: "\"what\" N:n COP:x PRON:S END",
+            means: "none",
+            meaning: (
+                head: "AskWh Be t=@x a=state",
+                ignore: ["S"],
+                bind: [(role: "theme", from: "n", read: "Given")],
+                fixed: [(role: "quality", value: "asked")],
+                direction: Input,
+            ),
+            level: A1,
+            examples: ["What season is it?", "What fish is it?"],
+        ),
+        Construction(
+            name: "there-is",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"there\" COP:x NOT:neg? Np:S Rest* END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
+            // The told shortage ("There is no bread at the inn."): a negative Have of the thing, the holder not known, the place
+            // when one place phrase of "at" or "in" names a place. Anything else on the line (a quality or a number before the
+            // thing, a "not", another phrase after it) is no match. Docs: lingua.md 22.22.
+            meaning: (
+                head: "Assert Have neg",
+                ignore: ["x"],
+                bind: [(role: "theme", from: "S.h", read: "Thing|Material"), (role: "place", from: "Rest.Pp.o", read: "Ref(Place)", opt: true)],
+                fixed: [(role: "agent", value: "unknown")],
+                require: [(at: "S.d", words: ["no"]), (at: "Rest.Pp.p", words: ["at", "in"], opt: true)],
+                direction: Input,
+            ),
+            first: true,
+            level: A2,
+            examples: ["There is no bread at the inn.", "There is no bread in the inn.", "There is no bread."],
+        ),
+        Construction(
+            name: "is-there",
+            seq: "COP:x \"there\" Np:S Rest* END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
+            means: "none",
+            meaning: (
+                // Input: its examples point at something nobody has named.
+                head: "AskIf Have t=@x",
+                direction: Input,
+                bind: [(role: "theme", from: "S", read: "Thing|Material"), (role: "place", from: "Rest.Pp.o", read: "Ref(Place)", opt: true)],
+                fixed: [(role: "agent", value: "unknown")],
+                require: [(at: "Rest.Pp.p", words: ["at", "in"], opt: true)],
+            ),
+            level: A2,
+            examples: ["Was there any bread here?"],
+        ),
+        Construction(
+            name: "lets",
+            seq: "\"let\" \"us\" V(base):L Rest* END",
+            means: "clause lets",
+            level: A2,
+            examples: ["Let's go to the farm."],
+        ),
+        Construction(
+            name: "fronted-time-statement",
+            seq: "TIME:t Np:S MOD:x? NOT:neg? ADV? V:L Rest* END",
+            agree: ["S.h ~ x|L : 1s 2s 3s 1p 2p 3p"],
+            means: "clause tell",
+            level: B1,
+            examples: ["Tomorrow I'll bring the wood."],
+        ),
+        Construction(
+            name: "how-about",
+            seq: "\"how\" \"about\" Np:o END",
+            means: "none",
+            level: A2,
+            examples: ["How about one coin?"],
+        ),
+        Construction(
+            name: "too-much",
+            seq: "\"too\" ADJ END",
+            means: "none",
+            level: A2,
+            examples: ["Too heavy."],
+        ),
+        // Fragments read as a line a reader already reads, and short answers.
+        // A counted thing keeps the line the older reader takes: only the bare group is read by the recipes below.
+        Rule(name: "BareNp", alts: ["DET? ADJ* N? N"]),
+        Rule(name: "CountedNp", alts: ["DET? NUM ADJ* N? N"]),
+        Rule(name: "FragNp", alts: ["BareNp:bare", "CountedNp:counted"]),
+        Construction(
+            name: "how-much-fragment",
+            seq: "FragNp:o \"how\" \"much\" END",
+            means: "none",
+            meaning: (
+                // Input: said back, it is read as another message.
+                head: "AskWh Cost t=now a=state",
+                direction: Input,
+                bind: [(role: "theme", from: "o", read: "Ref")],
+                fixed: [(role: "amount", value: "asked")],
+            ),
+            level: A1,
+            examples: ["One loaf, how much?", "Bread how much?", "Two lamps, how much?"],
+        ),
+        Rule(name: "AgeDegree", alts: ["\"how\" \"old\""]),
+        Construction(
+            name: "how-old",
+            seq: "AgeDegree:degree COP:x Np:S END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
+            means: "age",
+            meaning: (
+                head: "AskWh Have t=@x a=state",
+                direction: Both,
+                ignore: ["degree"],
+                bind: [(role: "agent", from: "S", read: "Ref")],
+                fixed: [(role: "theme", value: "desc Year"), (role: "amount", value: "asked")],
+            ),
+            first: true,
+            level: A1,
+            examples: ["How old are you?"],
+        ),
+        Construction(
+            name: "please-fragment",
+            seq: "FragNp:o PLEASE END",
+            means: "none",
+            meaning: (
+                head: "Request Have t=now m=can",
+                direction: Both,
+                bind: [(role: "theme", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            level: A1,
+            examples: ["Bread, please.", "Two loaves, please.", "A lamp, please."],
+        ),
+        Construction(
+            name: "any-chance",
+            seq: "\"any\" \"chance\" \"of\" Np:o END",
+            means: "none",
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "Request Have t=now m=can",
+                direction: Input,
+                bind: [(role: "theme", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            level: B1,
+            examples: ["Any chance of some bread?", "Any chance of a lamp?", "Any chance of some water?"],
+        ),
+        // A pointer back to an earlier question, before what is said of it: "About the bread you asked, it costs two coins.", "Back to
+        // the price -". The chart vouches for the lead-in; what it points at is read from the line and the open questions
+        // (`reference::back_reference`), never from the words alone. What follows the lead-in is read as a line of its own.
+        Construction(
+            name: "back-reference-about",
+            seq: "\"about\" Np:o YouOrI:a \"asked\" END",
+            means: "none",
+            level: B1,
+            examples: ["About the bread you asked.", "About the price I asked."],
+        ),
+        Construction(
+            name: "back-reference-to",
+            seq: "\"back\" \"to\" Np:o END",
+            means: "none",
+            level: B1,
+            examples: ["Back to the price.", "Back to the bread."],
+        ),
+        // A nominal answer to "Which one?": a quality picks one of the things spoken of. The chart vouches for the shape; what it
+        // picks is read against the pending question (`reference::resolve`), never from the words alone.
+        Construction(
+            name: "which-one-answer",
+            seq: "DET:d ADJ:q \"one\" END",
+            means: "none",
+            level: A1,
+            examples: ["The red one.", "The old one."],
+        ),
+        Construction(
+            name: "short-answer",
+            seq: "YES? PRON:S Aux NOT? END",
+            means: "none",
+            level: B1,
+            covers: ["b1.question.short-answer"],
+            examples: ["I do.", "It is.", "I can't."],
+        ),
+    ],
+)

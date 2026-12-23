@@ -76,5 +76,44 @@ GrammarFile(
             level: A2,
             examples: ["What is the weather like?", "Tell me about the weather.", "How is the weather today?"],
         ),
+        // "It is raining.", "Is it snowing?": the weather going on, the message of "It is rainy."
+        Part(name: "Falling", alts: [
+            (say: "\"raining\"", gives: "Rainy"),
+            (say: "\"pouring\"", gives: "Rainy"),
+            (say: "\"drizzling\"", gives: "Rainy"),
+            (say: "\"snowing\"", gives: "Snowy"),
+        ]),
+        Construction(
+            name: "it-is-falling",
+            seq: "\"it\" COP:x NOT:neg? Falling:q Outdoors? TIME:t? IsNotIt? END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=@x neg=@neg a=state",
+                direction: Input,
+                // Input: a resident says the quality, "It is rainy."
+                ignore: ["Outdoors", "IsNotIt"],
+                bind: [(role: "quality", from: "q", read: "Part(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
+                fixed: [(role: "theme", value: "desc Weather given")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["It is raining.", "It is not snowing today.", "It was pouring outside."],
+        ),
+        Construction(
+            name: "is-it-falling",
+            seq: "COP:x \"it\" Falling:q Outdoors? TIME:t? END",
+            means: "none",
+            meaning: (
+                head: "AskIf Be t=@x a=state",
+                direction: Input,
+                // Input: a resident asks "Is it rainy?"
+                ignore: ["Outdoors"],
+                bind: [(role: "quality", from: "q", read: "Part(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
+                fixed: [(role: "theme", value: "desc Weather given")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Is it raining?", "Is it snowing outside?", "Was it drizzling yesterday?"],
+        ),
     ],
 )

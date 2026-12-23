@@ -548,3 +548,10 @@ fn a_hedged_modal_request_is_left_to_the_request_reader_by_the_graph_first_child
     assert!(favour, "a polite request is no yes/no question of the chart");
     assert!(!question, "a real question is still read by the chart");
 }
+
+#[test]
+fn a_polite_asker_has_a_word_that_opens_the_wrapper() {
+    // the reader of wrapped questions parses only a line with one of these words
+    assert!(listed("Asks").contains(&"telling"));
+    assert_eq!(direct_questions("Would you mind telling me where you live?"), Some(vec!["Where do you live?".to_string()]));
+}

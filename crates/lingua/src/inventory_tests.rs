@@ -169,7 +169,7 @@ fn every_english_concept_maps_to_the_legend_and_back() {
         if matches!(
             e.class,
             K::Thing | K::Place | K::Trade | K::Person | K::Material | K::Animal | K::Time | K::Feeling | K::Relation | K::Need | K::Skill
-        ) && !matches!(e.name, "Often" | "Daily" | "ClockHour")
+        ) && !matches!(e.name, "Often" | "Daily" | "ClockHour" | "Forever")
         {
             assert!(from_mcl(mcl::Concept(i as u16)).is_some(), "{} has no English concept", e.name);
         }
@@ -550,7 +550,7 @@ fn qualities_read_before_a_noun_and_after_is() {
 #[test]
 fn legend_version_and_growth() {
     assert_eq!(mcl::VERSION, 2);
-    assert_eq!(legend::CONCEPTS.len(), 500);
+    assert_eq!(legend::CONCEPTS.len(), 525);
     // The rows of version 1 keep their places.
     assert_eq!(legend::name_of(mcl::Concept(0)), "Be");
     assert_eq!(legend::name_of(mcl::Concept(231)), "LoreSkill");

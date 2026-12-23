@@ -315,6 +315,21 @@ pub enum Concept {
     Steal,
     /// A herb: a small plant that heals or flavours (the item `Herbs`).
     Herb,
+    // Places, people and things a player speaks of that the world may not hold.
+    City,
+    Hill,
+    Miller,
+    Soldier,
+    Hunter,
+    Wife,
+    Husband,
+    Son,
+    Daughter,
+    Reason,
+    Number,
+    Horse,
+    Colour,
+    Month,
 }
 
 use Concept::*;

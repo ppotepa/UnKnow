@@ -1,0 +1,306 @@
+// Dealing, work, places and doings, with exchangeable parts: offers compared, choices of two wares, things asked to be
+// made or mended, work offered and ways asked to a place by its name.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        // Offers compared, and two wares put side by side.
+        Rule(name: "Ans6HaveAsk", alts: ["\"is\" \"there\"", "\"do\" \"you\" \"have\"", "\"have\" \"you\" \"got\""]),
+        Rule(name: "Ans6CheapOne", alts: ["\"a\" \"cheaper\" \"one\"", "\"anything\" \"cheaper\"", "\"something\" \"cheaper\""]),
+        Construction(
+            name: "ans6-any-cheaper",
+            seq: "Ans6HaveAsk:ask Ans6CheapOne:what END",
+            means: "none",
+            meaning: (
+                // Input: what is pointed at is the talk's to say.
+                head: "AskIf graph n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Thing q:Cheap",
+                direction: Input,
+                ignore: ["ask", "what"],
+            ),
+            first: true,
+            examples: ["Is there a cheaper one?", "Do you have anything cheaper?", "Have you got a cheaper one?"],
+        ),
+        Rule(name: "Ans6CanI", alts: ["\"can\" \"i\"", "\"could\" \"i\"", "\"may\" \"i\""]),
+        Construction(
+            name: "ans6-buy-either",
+            seq: "Ans6CanI:ask \"buy\" Np:a \"or\" Np:b END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "Request graph n0 Op Or n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 ?a | n4 Ev Buy agent:n2 theme:n5 | n5 ?b",
+                direction: Input,
+                ignore: ["ask"],
+            ),
+            first: true,
+            examples: ["Can I buy bread or meat?", "Could I buy an axe or a knife?", "May I buy wheat or flour?"],
+        ),
+        Construction(
+            name: "ans6-need-both",
+            seq: "\"i\" \"need\" Np:a \"and\" Np:b END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "Assert graph n0 Op And n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En speaker | n3 ?a | n4 Ev Need agent:n2 theme:n5 | n5 ?b",
+                direction: Input,
+            ),
+            first: true,
+            examples: ["I need bread and a lamp.", "I need a knife and some rope.", "I need flour and salt."],
+        ),
+        Construction(
+            name: "ans6-like-measure",
+            seq: "\"i\" \"would\" \"like\" \"a\" N:measure \"of\" N:item END",
+            means: "none",
+            meaning: (
+                // Input: said better as a counted wish.
+                head: "Request Have",
+                direction: Input,
+                bind: [(role: "theme", from: "item", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker")],
+                ignore: ["measure"],
+            ),
+            first: true,
+            examples: ["I would like a loaf of bread.", "I would like a sack of wheat.", "I'd like a cup of milk."],
+        ),
+        Rule(name: "Ans6Get", alts: ["\"get\"", "\"buy\"", "\"find\""]),
+        Rule(name: "Ans6Some", alts: ["\"some\"", "\"one\"", "\"any\""]),
+        Construction(
+            name: "ans6-where-some",
+            seq: "\"where\" CanCould:aux \"i\" Ans6Get:verb Ans6Some:what END",
+            means: "none",
+            meaning: (
+                // Input: what is pointed at is the talk's to say.
+                head: "AskWh graph n0 Ev Get agent:n1 theme:n2 place:n3 m:can | n1 En speaker | n2 En unknown | n3 En asked",
+                direction: Input,
+                ignore: ["aux", "verb", "what"],
+            ),
+            first: true,
+            examples: ["Where can I get some?", "Where could I buy one?", "Where can I find some?"],
+        ),
+        // Payment, and a sum that is no trade.
+        Rule(name: "Ans6Would", alts: ["\"do\"", "\"would\""]),
+        Rule(name: "Ans6Like", alts: ["\"like\"", "\"want\"", "\"prefer\""]),
+        Construction(
+            name: "ans6-how-paid",
+            seq: "\"how\" Ans6Would:aux \"you\" Ans6Like:verb \"to\" \"be\" \"paid\" END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "AskWh graph n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Pay agent:n3 recipient:n4 amount:n5 | n3 En speaker | n4 En addressee | n5 En asked",
+                direction: Input,
+                ignore: ["aux", "verb"],
+            ),
+            first: true,
+            examples: ["How would you like to be paid?", "How do you want to be paid?", "How would you prefer to be paid?"],
+        ),
+        Rule(name: "Ans6Sign", alts: ["\"plus\"", "\"minus\"", "\"times\""]),
+        Construction(
+            name: "ans6-sum",
+            seq: "\"what\" \"is\" NUM:a Ans6Sign:sign NUM:b END",
+            means: "none",
+            meaning: (
+                // Input: nobody here reckons for a stranger.
+                head: "AskWh graph n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En asked",
+                direction: Input,
+                ignore: ["a", "sign", "b"],
+            ),
+            first: true,
+            examples: ["What is two plus two?", "What is nine minus four?", "What is three times five?"],
+        ),
+        Rule(name: "Ans6TradeWord", alts: ["\"business\"", "\"trade\""]),
+        Construction(
+            name: "ans6-how-business",
+            seq: "\"how\" \"is\" Ans6TradeWord:trade \"today\"? END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "AskWh graph n0 Ev Be theme:n1 quality:n2 | n1 En D Work of:n3 given | n2 En asked | n3 En addressee",
+                direction: Input,
+                ignore: ["trade"],
+            ),
+            first: true,
+            examples: ["How is business today?", "How is trade?", "How is business?"],
+        ),
+        // Work asked of the listener, and work offered by the speaker.
+        Construction(
+            name: "ans6-make-me",
+            seq: "AskYouTo:ask \"make\" \"me\"? Np:o END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "Request graph n0 Ev Make agent:n1 theme:n2 | n1 En addressee | n2 ?o",
+                direction: Input,
+                ignore: ["ask"],
+            ),
+            first: true,
+            examples: ["Can you make me a knife?", "Could you make a table?", "Will you make me a lamp?"],
+        ),
+        Construction(
+            name: "ans6-sharpen",
+            seq: "AskYouTo:ask \"sharpen\" Np:o END",
+            means: "none",
+            meaning: (
+                // Input: said better as mending.
+                head: "Request graph n0 Ev Repair agent:n1 theme:n2 | n1 En addressee | n2 ?o:Anaphor",
+                direction: Input,
+                ignore: ["ask"],
+            ),
+            first: true,
+            examples: ["Can you sharpen this?", "Could you sharpen my axe?", "Will you sharpen the knife?"],
+        ),
+        Construction(
+            name: "ans6-pay-you-to",
+            seq: "\"i\" \"will\" \"pay\" \"you\" \"to\" V(base):L Np:o END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "Offer graph n0 Op SoThat n1 n4 | n1 Ev Pay agent:n2 recipient:n3 t:fut | n2 En speaker | n3 En addressee | n4 Ev @L:verb:base agent:n3 theme:n5 | n5 ?o",
+                direction: Input,
+            ),
+            first: true,
+            examples: ["I'll pay you to cut wood.", "I will pay you to carry my sack.", "I'll pay you to mend the roof."],
+        ),
+        Rule(name: "Ans6Able", alts: ["\"can\"", "\"could\"", "\"will\""]),
+        Construction(
+            name: "ans6-start",
+            seq: "\"i\" Ans6Able:aux \"start\" TIME:t END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "Offer graph n0 Ev Start agent:n1 time:n2 t:fut | n1 En speaker | n2 ?t:Word(Time)",
+                direction: Input,
+                ignore: ["aux"],
+            ),
+            first: true,
+            examples: ["I can start tomorrow.", "I will start today.", "I could start tonight."],
+        ),
+        // Things held out, goods to sell and carrying.
+        Construction(
+            name: "ans6-for-you",
+            seq: "\"here\"? \"this\" \"is\" \"for\" Ans6Them:whom END",
+            means: "none",
+            meaning: (
+                // Input: what is pointed at is the talk's to say.
+                head: "Offer graph n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Thing given | n3 En addressee",
+                direction: Input,
+                ignore: ["whom"],
+            ),
+            first: true,
+            examples: ["Here, this is for you.", "This is for you.", "This is for thee."],
+        ),
+        Rule(name: "Ans6Them", alts: ["\"you\"", "\"thee\""]),
+        Rule(name: "Ans6Came", alts: ["\"came\"", "\"am\" \"here\"", "\"have\" \"come\""]),
+        Rule(name: "Ans6Wares", alts: ["\"my\" \"goods\"", "\"my\" \"wares\"", "\"something\"", "\"a\" \"few\" \"things\""]),
+        Construction(
+            name: "ans6-came-to-sell",
+            seq: "\"i\" Ans6Came:lead \"to\" \"sell\" Ans6Wares:goods END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "Offer graph n0 Ev Sell agent:n1 theme:n2 | n1 En speaker | n2 En D Thing",
+                direction: Input,
+                ignore: ["lead", "goods"],
+            ),
+            first: true,
+            examples: ["I came to sell my goods.", "I am here to sell my wares.", "I have come to sell something."],
+        ),
+        Rule(name: "Ans6WouldYou", alts: ["\"would\" \"you\"", "\"could\" \"you\"", "\"will\" \"you\""]),
+        Construction(
+            name: "ans6-if-bought",
+            seq: "\"if\" \"i\" \"bought\" Np:o Ans6WouldYou:ask \"deliver\" ItThatThis:it END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "AskIf graph n0 Ev Bring agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 ?o:Anaphor | n3 En speaker",
+                direction: Input,
+                ignore: ["ask", "it"],
+            ),
+            first: true,
+            examples: ["If I bought it, would you deliver it?", "If I bought flour, would you deliver it?", "If I bought a table, could you deliver it?"],
+        ),
+        // Places: by their name, by their kind, and what is done there. A name is two or three capitalised words.
+        Rule(name: "Ans6Word", alts: ["NAME", "N", "ADJ", "V"]),
+        Rule(name: "Ans6Proper", alts: ["Ans6Word Ans6Word Ans6Word?"]),
+        Rule(name: "Ans6HowAux", alts: ["\"do\"", "\"can\"", "\"should\""]),
+        Construction(
+            name: "ans6-way-named",
+            seq: "\"how\" Ans6HowAux:aux \"i\" TravelVerb:go \"to\" Ans6Proper:p END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "AskWh graph n0 Ev Be theme:n1 place:n2 | n1 ?p:Name | n2 En asked",
+                direction: Input,
+                ignore: ["aux", "go"],
+            ),
+            first: true,
+            examples: ["How do I get to The Ember Plow?", "How can I walk to Sarner Goods?", "How should I go to The Ember Plow?"],
+        ),
+        Rule(name: "Ans6Kind", alts: ["\"inn\"", "\"shop\"", "\"store\"", "\"tavern\"", "\"forge\"", "\"farm\""]),
+        Construction(
+            name: "ans6-where-named",
+            seq: "\"where\" \"is\" \"the\"? Ans6Proper:p Ans6Kind:kind? END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "AskWh graph n0 Ev Be theme:n1 place:n2 | n1 ?p:Name | n2 En asked",
+                direction: Input,
+                ignore: ["kind"],
+            ),
+            first: true,
+            examples: ["Where is the Ember Plow inn?", "Where is Sarner Goods?", "Where is the Ember Plow?"],
+        ),
+        Rule(name: "Ans6FromHere", alts: ["\"from\" \"here\""]),
+        Construction(
+            name: "ans6-far-named",
+            seq: "\"is\" \"the\"? Ans6Proper:p \"far\" Ans6FromHere:origin? END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "AskIf graph n0 Ev Be theme:n1 quality:n2 | n1 ?p:Name | n2 En D Far",
+                direction: Input,
+                ignore: ["origin"],
+            ),
+            first: true,
+            examples: ["Is The Ember Plow far?", "Is Sarner Goods far from here?", "Is The Ember Plow far from here?"],
+        ),
+        Construction(
+            name: "ans6-far-kind",
+            seq: "\"is\" Np:x \"far\" Ans6FromHere:origin? END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "AskIf graph n0 Ev Be theme:n1 quality:n2 | n1 ?x:Ref(Place) | n2 En D Far",
+                direction: Input,
+                ignore: ["origin"],
+            ),
+            first: true,
+            examples: ["Is the inn far?", "Is the well far from here?", "Is the forge far?"],
+        ),
+        Rule(name: "Ans6At", alts: ["\"at\"", "\"in\""]),
+        Construction(
+            name: "ans6-do-at-named",
+            seq: "\"what\" CanCould:aux \"i\" \"do\" Ans6At:at \"the\"? Ans6Proper:p END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "AskWh graph n0 Ev Do agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 ?p:Name",
+                direction: Input,
+                ignore: ["aux", "at"],
+            ),
+            first: true,
+            examples: ["What can I do at The Ember Plow?", "What could I do in Sarner Goods?", "What can I do at the Ember Plow?"],
+        ),
+        Construction(
+            name: "ans6-do-at-kind",
+            seq: "\"what\" CanCould:aux \"i\" \"do\" Ans6At:at Np:x END",
+            means: "none",
+            meaning: (
+                // Input: no resident says it.
+                head: "AskWh graph n0 Ev Do agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 ?x:Ref(Place)",
+                direction: Input,
+                ignore: ["aux", "at"],
+            ),
+            first: true,
+            examples: ["What can I do at the inn?", "What could I do at the forge?", "What can I do in the shop?"],
+        ),
+    ],
+)

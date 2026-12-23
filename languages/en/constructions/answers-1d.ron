@@ -204,7 +204,7 @@ GrammarFile(
         ),
         Construction(
             name: "ans-make-cheaper",
-            seq: "AskYouTo:ask \"make\" \"it\" \"cheaper\" END",
+            seq: "AskYouTo:ask? \"make\" \"it\" \"cheaper\" END",
             means: "none",
             first: true,
             meaning: (

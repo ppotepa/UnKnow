@@ -3,49 +3,19 @@
 
 GrammarFile(
     items: [
-        Rule(name: "AnsAskMay", alts: ["\"can\" \"i\"", "\"could\" \"i\"", "\"may\" \"i\""]),
+        Rule(name: "AnsAskMay", alts: ["\"can\" \"i\"", "\"could\" \"i\"", "\"may\" \"i\"", "\"i\" \"would\" \"like\" \"to\"", "\"i\" \"want\" \"to\""]),
         Rule(name: "AnsGoAlong", alts: ["\"walk\"", "\"go\""]),
-        Rule(name: "AnsSomeRest", alts: ["\"some\""]),
-        Construction(
-            name: "ans-have-free",
-            seq: "CanIHave Np:o \"for\" \"free\" END",
-            means: "none",
-            meaning: (
-                // Input: an example of it gives no message of its own.
-                head: "Request Have",
-                direction: Input,
-                bind: [(role: "theme", from: "o", read: "Ref")],
-                fixed: [(role: "agent", value: "speaker")],
-                ignore: ["CanIHave"],
-            ),
-            level: A2,
-            examples: ["Can I have some bread for free?", "Can I have it for free?"],
-        ),
+        Rule(name: "AnsSomeRest", alts: ["\"some\"", "\"something\"", "\"anything\""]),
         Construction(
             name: "ans-buy-unnamed",
-            seq: "AnsAskMay \"buy\" AnsSomeRest END",
+            seq: "AnsAskMay \"buy\" AnsSomeRest? END",
             means: "none",
             meaning: (
                 head: "Request graph n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
                 ignore: ["AnsAskMay", "AnsSomeRest"],
             ),
             level: A2,
-            examples: ["Can I buy some?", "Could I buy some?"],
-        ),
-        Construction(
-            name: "ans-have-count",
-            seq: "CanIHave NUM:n END",
-            means: "none",
-            meaning: (
-                // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "Request Have",
-                direction: Input,
-                bind: [(role: "amount", from: "n", read: "Count")],
-                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
-                ignore: ["CanIHave"],
-            ),
-            level: A2,
-            examples: ["Can I have two?", "Could I have three?"],
+            examples: ["Can I buy some?", "I would like to buy something.", "Can I buy"],
         ),
         Construction(
             name: "ans-any",
@@ -77,13 +47,15 @@ GrammarFile(
         Rule(name: "AnsFarThing", alts: ["\"that\"", "\"it\""]),
         Construction(
             name: "ans-how-far-that",
-            seq: "\"how\" \"far\" \"is\" AnsFarThing END",
+            seq: "\"how\" \"far\" \"is\" AnsFarThing:there END",
             means: "none",
             meaning: (
                 // Input: its examples point at something nobody has named.
-                head: "AskWh graph n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance given | n2 En unknown | n3 En asked",
+                head: "AskWh Be t=now a=state",
+                bind: [(role: "theme", from: "there", read: "Anaphor(Place)")],
+                fixed: [(role: "quality", value: "asked")],
                 direction: Input,
-                ignore: ["AnsFarThing"],
+                
             ),
             level: A2,
             examples: ["How far is that?", "How far is it?"],

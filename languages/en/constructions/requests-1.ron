@@ -38,6 +38,7 @@ GrammarFile(
         Rule(name: "HandAsk", alts: ["\"i\" \"need\" \"help\"", "\"i\" \"need\" \"a\" \"hand\"", "\"i\" \"need\" \"some\" \"help\"", "\"i\" \"need\" \"your\" \"help\"", "AskYouTo \"give\" \"me\" \"a\" \"hand\"", "\"give\" \"me\" \"a\" \"hand\""]),
         Construction(
             name: "help-me-hand",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "HandAsk END",
             means: "none",
             meaning: (
@@ -75,6 +76,7 @@ GrammarFile(
         Rule(name: "HeShe", alts: ["\"he\"", "\"she\""]),
         Construction(
             name: "about-them",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "AboutAsk ToldOf:o END",
             means: "none",
             meaning: (
@@ -88,6 +90,7 @@ GrammarFile(
         ),
         Construction(
             name: "what-are-they-like-person",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "\"what\" \"is\" HeShe:o \"like\" END",
             means: "none",
             meaning: (
@@ -102,6 +105,7 @@ GrammarFile(
         ),
         Construction(
             name: "about-a-trade",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "AboutAsk Np:o END",
             means: "none",
             meaning: (
@@ -117,6 +121,7 @@ GrammarFile(
         Rule(name: "Doubt", alts: ["\"really\"", "\"is\" \"that\" \"true\"", "\"is\" \"that\" \"so\"", "\"how\" \"do\" \"you\" \"know\"", "\"how\" \"do\" \"you\" \"know\" \"that\"", "\"who\" \"says\" \"so\""]),
         Construction(
             name: "is-that-so",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "Doubt END",
             means: "none",
             meaning: (
@@ -133,6 +138,7 @@ GrammarFile(
         Rule(name: "Reaction", alts: ["\"great\"", "\"wonderful\"", "\"good\"", "\"excellent\"", "\"nice\"", "\"lovely\"", "\"maybe\"", "\"i\" \"doubt\" \"it\""]),
         Construction(
             name: "a-reaction",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "Reaction END",
             means: "none",
             meaning: (
@@ -164,6 +170,7 @@ GrammarFile(
         Rule(name: "SeeCore", alts: ["\"i\" \"see\"", "\"i\" \"understand\"", "\"i\" \"get\" \"it\"", "\"i\" \"got\" \"it\""]),
         Construction(
             name: "understood-ok",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "OkWord SeeCore END",
             means: "none",
             meaning: (
@@ -181,6 +188,7 @@ GrammarFile(
         Rule(name: "FineWord", alts: ["\"fine\"", "\"good\"", "\"great\"", "\"alright\"", "\"all\" \"right\"", "\"ok\"", "\"okay\"", "\"clear\"", "\"helpful\""]),
         Construction(
             name: "understood-fine",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "ThatSeems FineWord END",
             means: "none",
             meaning: (
@@ -193,447 +201,6 @@ GrammarFile(
             first: true,
             level: A2,
             examples: ["That is fine.", "That sounds good.", "That is helpful."],
-        ),
-        // Where a thing or a person of the town is.
-        Construction(
-            name: "where-is-the",
-            seq: "\"where\" COP:x \"the\" N:o END",
-            agree: ["o ~ x : 1s 2s 3s 1p 2p 3p"],
-            means: "none",
-            meaning: (
-                head: "AskWh Be t=now a=state",
-                direction: Both,
-                ignore: ["x"],
-                bind: [(role: "theme", from: "o", read: "Given")],
-                fixed: [(role: "place", value: "asked")],
-            ),
-            first: true,
-            level: A1,
-            examples: ["Where is the mill?", "Where is the baker?", "Where are the lamps?"],
-        ),
-        Construction(
-            name: "who-is-the",
-            seq: "\"who\" COP:x \"the\" N:o END",
-            agree: ["o ~ x : 1s 2s 3s 1p 2p 3p"],
-            means: "none",
-            meaning: (
-                head: "AskWh Be t=now a=state",
-                direction: Both,
-                ignore: ["x"],
-                bind: [(role: "quality", from: "o", read: "Given")],
-                fixed: [(role: "theme", value: "asked")],
-            ),
-            first: true,
-            level: A1,
-            examples: ["Who is the mayor?", "Who is the smith?", "Who is the baker?"],
-        ),
-        Construction(
-            name: "is-the-thing-so",
-            seq: "COP:x \"the\" N:o ADJ:q END",
-            means: "none",
-            meaning: (
-                head: "AskIf Be t=@x a=state",
-                direction: Both,
-                bind: [(role: "theme", from: "o", read: "Given"), (role: "quality", from: "q", read: "Word(Quality)")],
-            ),
-            first: true,
-            level: A1,
-            examples: ["Is the inn far?", "Is the town safe?", "Was the bread good?"],
-        ),
-        Construction(
-            name: "who-sells",
-            seq: "\"who\" \"sells\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "AskWh Sell t=now",
-                direction: Both,
-                bind: [(role: "theme", from: "o", read: "Ref")],
-                fixed: [(role: "agent", value: "asked")],
-            ),
-            first: true,
-            level: A1,
-            examples: ["Who sells bread?", "Who sells lamps?", "Who sells an axe?"],
-        ),
-        Construction(
-            name: "do-you-sell",
-            seq: "\"do\" \"you\" \"sell\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "AskIf Sell t=now",
-                direction: Both,
-                bind: [(role: "theme", from: "o", read: "Ref")],
-                fixed: [(role: "agent", value: "addressee")],
-            ),
-            first: true,
-            level: A1,
-            examples: ["Do you sell bread?", "Do you sell rope?", "Do you sell old knives?"],
-        ),
-        Construction(
-            name: "what-kind-of-thing",
-            seq: "\"what\" KindWord \"of\" N:o END",
-            means: "none",
-            meaning: (
-                head: "AskWh Be t=now a=state",
-                // Input only: an asked quality is not the kind of a thing alone ("How are you?", the day), and the message
-                // does not tell them apart.
-                direction: Input,
-                ignore: ["KindWord"],
-                bind: [(role: "theme", from: "o", read: "Ref")],
-                fixed: [(role: "quality", value: "asked")],
-            ),
-            level: A2,
-            examples: ["What kind of help?", "What type of bread?", "What kind of bread?"],
-        ),
-        Construction(
-            name: "how-do-you",
-            seq: "\"how\" \"do\" \"you\" V(base):L Np:o END",
-            means: "none",
-            meaning: (
-                head: "AskWh @L:verb:base t=now",
-                direction: Both,
-                bind: [(role: "theme", from: "o", read: "Ref")],
-                fixed: [(role: "agent", value: "addressee"), (role: "instrument", value: "asked")],
-            ),
-            level: A2,
-            examples: ["How do you make bread?", "How do you cut wood?", "How do you make a bowl?"],
-        ),
-        Construction(
-            name: "how-is-it-done",
-            seq: "\"how\" COP ItThatThis:o \"done\" END",
-            means: "none",
-            meaning: (
-                head: "AskWh Make t=now",
-                direction: Both,
-                ignore: ["COP"],
-                bind: [(role: "theme", from: "o", read: "Anaphor")],
-                fixed: [(role: "agent", value: "unknown"), (role: "instrument", value: "asked")],
-            ),
-            level: A2,
-            examples: ["How is it done?", "How is that done?", "How is this done?"],
-        ),
-        Construction(
-            name: "how-is-made",
-            seq: "\"how\" COP Np:o V(part):L END",
-            means: "none",
-            meaning: (
-                head: "AskWh @L:verb:any t=now",
-                direction: Both,
-                ignore: ["COP"],
-                bind: [(role: "theme", from: "o", read: "Ref")],
-                fixed: [(role: "agent", value: "unknown"), (role: "instrument", value: "asked")],
-            ),
-            level: A2,
-            examples: ["How is bread made?", "How is a bowl made?", "How is wood cut?"],
-        ),
-        Rule(name: "TeachVerb", alts: ["\"show\"", "\"teach\""]),
-        Rule(name: "ToDoIt", alts: ["\"to\" \"do\" ItThatThis"]),
-        Construction(
-            name: "show-me-how",
-            seq: "AskYouTo? TeachVerb \"me\" \"how\" ToDoIt? END",
-            means: "none",
-            meaning: (
-                // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "Request graph n0 Ev Teach agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 Ev Do agent:n2 theme:n4 | n4 En unknown",
-                direction: Input,
-                ignore: ["AskYouTo", "TeachVerb", "ToDoIt"],
-            ),
-            level: A2,
-            examples: ["Show me how.", "Can you show me how?", "Can you show me how to do it?"],
-        ),
-        // Asking to be shown the way to a place asks where it is.
-        Construction(
-            name: "request-way-to",
-            seq: "AskYouTo \"show\" \"me\" \"the\" \"way\" \"to\" Np:g END",
-            means: "none",
-            meaning: (
-                head: "AskWh Be t=now a=state",
-                direction: Input,
-                ignore: ["AskYouTo"],
-                bind: [(role: "theme", from: "g", read: "Ref(Place)")],
-                fixed: [(role: "place", value: "asked")],
-            ),
-            level: A2,
-            examples: ["Can you show me the way to the mill?", "Could you show me the way to the inn?", "Will you show me the way to the well?"],
-        ),
-        // "Can you VERB me a thing?": the thing and who gets it. A verb that takes no receiver ("make me a knife") is the next row.
-        // Stands before the row of any verb, which gives the doer a recipient: a made thing has none.
-        Rule(name: "MakeVerb", alts: ["\"make\"", "\"bake\""]),
-        Construction(
-            name: "request-thing-for-me",
-            seq: "AskYouTo MakeVerb \"me\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "Request Make",
-                direction: Input,
-                ignore: ["AskYouTo", "MakeVerb"],
-                bind: [(role: "theme", from: "o", read: "Ref")],
-                fixed: [(role: "agent", value: "addressee"), (role: "beneficiary", value: "speaker")],
-            ),
-            level: A2,
-            examples: ["Can you make me a knife?", "Could you make me a chair?", "Will you make me a table?"],
-        ),
-        Construction(
-            name: "request-me-thing",
-            seq: "AskYouTo V(base):L \"me\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "Request @L:verb:base",
-                direction: Input,
-                ignore: ["AskYouTo"],
-                bind: [(role: "theme", from: "o", read: "Ref")],
-                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
-            ),
-            level: A2,
-            examples: ["Can you show me the road?", "Could you bring me some water?", "Will you lend me an axe?"],
-        ),
-        Construction(
-            name: "request-me",
-            seq: "AskYouTo V(base):L \"me\" END",
-            means: "none",
-            meaning: (
-                head: "Request @L:verb:base",
-                direction: Input,
-                ignore: ["AskYouTo"],
-                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
-            ),
-            level: A2,
-            examples: ["Will you greet me?", "Could you pay me?", "Will you teach me?"],
-        ),
-        Construction(
-            name: "request-me-theme",
-            seq: "AskYouTo V(base):L \"me\" END",
-            means: "none",
-            meaning: (
-                head: "Request @L:verb:base",
-                direction: Input,
-                ignore: ["AskYouTo"],
-                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "speaker")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["Can you follow me?", "Could you take me?", "Will you carry me?"],
-        ),
-        Rule(name: "ForMe", alts: ["\"for\" \"me\""]),
-        Construction(
-            name: "request-thing",
-            seq: "AskYouTo V(base):L Np:o ForMe? END",
-            means: "none",
-            meaning: (
-                // Input: as a speaker it changes a wording the composer has.
-                head: "Request @L:verb:base",
-                direction: Input,
-                ignore: ["AskYouTo", "ForMe"],
-                bind: [(role: "theme", from: "o", read: "Ref")],
-                fixed: [(role: "agent", value: "addressee")],
-            ),
-            level: A2,
-            examples: ["Can you make a table?", "Could you carry this basket for me?", "Will you cut some wood?"],
-        ),
-        Construction(
-            name: "can-you-at-all",
-            seq: "MOD:x \"you\" V(base):L END",
-            means: "none",
-            meaning: (
-                head: "AskIf @L:verb:base t=now m=can",
-                direction: Both,
-                fixed: [(role: "agent", value: "addressee")],
-                require: [(at: "x", words: ["can", "could"])],
-            ),
-            level: A2,
-            examples: ["Can you read?", "Can you cook?", "Could you build?"],
-        ),
-        Construction(
-            name: "offer-can",
-            seq: "Opener:op? \"i\" CanCould:x V(base):L Np:o TIME:t? END",
-            means: "none",
-            meaning: (
-                head: "Offer @L:verb:base t=now m=can",
-                direction: Both,
-                ignore: ["op"],
-                bind: [(role: "theme", from: "o", read: "Thing|Material"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
-                fixed: [(role: "agent", value: "speaker")],
-                
-            ),
-            level: A2,
-            examples: ["I can cut wood.", "I can carry things.", "I could bake bread."],
-        ),
-        Construction(
-            name: "offer-can-start",
-            seq: "\"i\" CanCould:x \"start\" TIME:t? END",
-            means: "none",
-            meaning: (
-                head: "Offer Start t=now m=can",
-                direction: Both,
-                ignore: ["x"],
-                bind: [(role: "time", from: "t", read: "Word(Time)", opt: true)],
-                fixed: [(role: "agent", value: "speaker")],
-            ),
-            level: A2,
-            examples: ["I can start tomorrow.", "I could start today.", "I can start."],
-        ),
-        Construction(
-            name: "promise-will",
-            seq: "Opener:op? \"i\" MOD:x V(base):L Np:o? TIME:t? END",
-            means: "none",
-            meaning: (
-                head: "Promise @L:verb:base t=fut",
-                direction: Both,
-                ignore: ["op"],
-                bind: [(role: "theme", from: "o", read: "Ref", opt: true), (role: "time", from: "t", read: "Word(Time)", opt: true)],
-                fixed: [(role: "agent", value: "speaker")],
-                require: [(at: "x", words: ["will", "shall"])],
-            ),
-            level: A2,
-            examples: ["I will hunt the wolf.", "I will bring some water tomorrow.", "I will leave tomorrow."],
-        ),
-        Construction(
-            name: "refuse-cannot",
-            seq: "Opener:op? \"i\" MOD:x NOT V(base):L Np:o? TIME:t? END",
-            means: "none",
-            meaning: (
-                head: "Refuse @L:verb:base t=now",
-                direction: Both,
-                ignore: ["op", "NOT"],
-                bind: [(role: "theme", from: "o", read: "Ref", opt: true), (role: "time", from: "t", read: "Word(Time)", opt: true)],
-                fixed: [(role: "agent", value: "speaker")],
-                require: [(at: "x", words: ["can", "could", "will"]), (at: "L", words: ["pay", "sell", "buy", "work", "help", "give", "lend", "bring", "come", "wait", "build", "make", "repair", "fix", "go", "do", "take", "tell", "teach", "show", "carry", "stay", "open", "accept", "agree", "promise"])],
-            ),
-            level: A2,
-            examples: ["I cannot pay.", "I can not sell the axe.", "I will not work tomorrow."],
-        ),
-        // "I will not sell.", "I cannot buy.": a refusal with its thing left unsaid, any verb.
-        Construction(
-            name: "refuse-bare",
-            seq: "\"i\" MOD:x NOT V(base):L END",
-            means: "none",
-            first: true,
-            meaning: (
-                head: "Refuse @L:verb:base t=now",
-                direction: Input,
-                ignore: ["NOT"],
-                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
-                require: [(at: "x", words: ["can", "cannot", "could", "will"]), (at: "L", words: ["sell", "buy", "lend", "teach", "give", "bring", "take", "show", "carry", "make", "repair", "build"])],
-            ),
-            level: A2,
-            examples: ["I will not sell.", "I cannot lend.", "I will not teach."],
-        ),
-        // "I have nowhere to go.", "I have nowhere to sleep.": no place for it.
-        Construction(
-            name: "have-nowhere",
-            seq: "\"i\" \"have\" \"nowhere\" \"to\" V(base):L END",
-            means: "none",
-            first: true,
-            meaning: (
-                head: "Assert Need t=now a=state",
-                direction: Input,
-                ignore: ["L"],
-                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Place")],
-            ),
-            level: A2,
-            examples: ["I have nowhere to go.", "I have nowhere to sleep.", "I have nowhere to hide."],
-        ),
-        // "I will bring it back.": bringing and carrying have someone to go to; the verb of the next row has none.
-        Rule(name: "Carry", alts: ["\"bring\"", "\"carry\""]),
-        Construction(
-            name: "will-carry-back",
-            seq: "\"i\" \"will\" Carry Np:o \"back\" TIME:t? END",
-            means: "none",
-            meaning: (
-                head: "Promise Bring t=fut",
-                direction: Input,
-                ignore: ["Carry"],
-                bind: [(role: "theme", from: "o", read: "Anaphor"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
-                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
-            ),
-            level: A2,
-            examples: ["I will bring it back tomorrow.", "I will carry the basket back.", "I will bring your axe back today."],
-        ),
-        Construction(
-            name: "will-bring-back",
-            seq: "\"i\" \"will\" V(base):L Np:o \"back\" TIME:t? END",
-            means: "none",
-            meaning: (
-                head: "Promise @L:verb:base t=fut",
-                direction: Input,
-                bind: [(role: "theme", from: "o", read: "Anaphor"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
-                fixed: [(role: "agent", value: "speaker")],
-            ),
-            level: A2,
-            examples: ["I will take the axe back today.", "I will take it back."],
-        ),
-        Rule(name: "WantAsk", alts: ["\"do\" \"you\" \"want\" \"to\"", "\"would\" \"you\" \"like\" \"to\""]),
-        Construction(
-            name: "want-to-rest",
-            seq: "WantAsk N:n END",
-            means: "none",
-            meaning: (
-                head: "AskIf Want t=now a=state",
-                direction: Input,
-                ignore: ["WantAsk"],
-                bind: [(role: "theme", from: "n", read: "Word(Need)")],
-                fixed: [(role: "agent", value: "addressee")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["Do you want to rest?", "Would you like to rest?", "do you want to rest"],
-        ),
-        Construction(
-            name: "want-to-do",
-            seq: "WantAsk V(base):L Np:o? END",
-            means: "none",
-            meaning: (
-                head: "AskIf @L:verb:base wants",
-                direction: Input,
-                ignore: ["WantAsk"],
-                bind: [(role: "theme", from: "o", read: "Ref", opt: true)],
-                fixed: [(role: "agent", value: "addressee")],
-            ),
-            level: A2,
-            examples: ["Do you want to sleep?", "Would you like to buy some wood?", "Do you want to hunt a boar?"],
-        ),
-        Rule(name: "IWantTo", alts: ["\"i\" \"want\" \"to\"", "\"i\" \"would\" \"like\" \"to\""]),
-        Construction(
-            name: "want-to-do-for-you",
-            seq: "IWantTo V(base):L \"you\" \"back\"? END",
-            means: "none",
-            meaning: (
-                head: "Assert @L:verb:base wants",
-                direction: Input,
-                ignore: ["IWantTo"],
-                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
-            ),
-            level: A2,
-            examples: ["I want to pay you back.", "I would like to help you.", "I want to pay you."],
-        ),
-        Rule(name: "HoldOn", alts: ["\"hold\" \"on\"", "\"wait\"", "\"wait\" \"a\" \"moment\"", "\"wait\" \"a\" \"minute\""]),
-        Construction(
-            name: "wait-a-moment",
-            seq: "HoldOn END",
-            means: "none",
-            meaning: (
-                head: "Request Stay",
-                direction: Both,
-                ignore: ["HoldOn"],
-                fixed: [(role: "agent", value: "addressee")],
-            ),
-            formula: "the set ways of asking to be waited for",
-            level: A2,
-            examples: ["Hold on.", "Wait.", "Wait a moment."],
-        ),
-        Rule(name: "SaidByMe", alts: ["\"me\"", "\"what\" \"i\" \"said\""]),
-        Construction(
-            name: "did-you-hear",
-            seq: "\"did\" \"you\" \"hear\" SaidByMe END",
-            means: "none",
-            meaning: (
-                head: "AskIf Hear t=past",
-                direction: Both,
-                ignore: ["SaidByMe"],
-                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "unknown")],
-            ),
-            formula: "the set ways of asking whether one was heard",
-            level: A2,
-            examples: ["Did you hear me?", "Did you hear what I said?", "did you hear me"],
         ),
     ],
 )

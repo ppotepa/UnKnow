@@ -38,9 +38,10 @@ fn where_can_i_find_asks_where_the_person_is() {
 }
 
 #[test]
-fn an_apology_and_a_wish_read_as_their_plain_forms() {
+fn an_apology_reads_as_its_plain_form_and_a_wish_is_asked_for() {
     assert_eq!(read_as("Pardon me."), read_as("Excuse me."));
-    assert_eq!(act_of("Wish me luck."), act_of("Good luck."));
+    // it asks for the wish that "Good luck." is
+    assert_eq!(act_of("Wish me luck.").as_deref(), Some("Request"));
 }
 
 #[test]

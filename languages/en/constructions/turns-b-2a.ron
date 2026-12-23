@@ -1,0 +1,357 @@
+// Constructions of the turns, the middle of turns-b-2.ron (taking, offering, asking prices).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        // Naming a commodity or comparing the open quotes is different from
+        // pointing at the last price. Mark the selection before binding any stack.
+        Rule(name: "AcceptGoods", alts: ["Agree:answer? \"i\":buyer \"will\" \"take\""]),
+        Construction(
+            name: "take-named",
+            seq: "AcceptGoods:purchase \"the\"? N:item \"please\"? END(stop)",
+            means: "take-named",
+            meaning: (
+                // Input: no row says the message it reads back.
+                head: "Promise Take t=fut",
+                direction: Input,
+                bind: [(role: "theme", from: "item", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker")],
+                ignore: ["purchase"],
+            ),
+            examples: ["I'll take the loaf.", "Fine, I will take bread.", "I'll take apples, please."],
+        ),
+        Construction(
+            name: "take-named-counted",
+            seq: "AcceptGoods:purchase \"the\"? Counted:goods \"please\"? END(stop)",
+            means: "take-named",
+            meaning: (
+                // Input: no row says the message it reads back.
+                head: "Promise Take t=fut",
+                direction: Input,
+                bind: [(role: "theme", from: "goods", read: "Lot")],
+                fixed: [(role: "agent", value: "speaker")],
+                ignore: ["purchase"],
+            ),
+            examples: ["I'll take two loaves.", "I will take 3 apples.", "Fine, I'll take five hammers."],
+        ),
+        Construction(
+            name: "take-named-couple",
+            seq: "AcceptGoods:purchase \"a\" \"couple\":pair \"of\" N:item \"please\"? END(stop)",
+            means: "take-named",
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "Promise Take t=fut",
+                direction: Input,
+                bind: [(role: "theme", from: "item", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker")],
+                ignore: ["purchase", "pair"],
+            ),
+            examples: ["I'll take a couple of loaves.", "I'll take a couple of apples.", "I will take a couple of hammers."],
+        ),
+        // A number alone, or a number of packs: how many of the lot on offer. The thing is left open, for the offer in
+        // talk to fill.
+        Rule(name: "TakeLead", alts: ["AcceptGoods", "CanCould \"i\" \"have\"", "\"may\" \"i\" \"have\"", "\"i\" \"will\" \"have\"", "\"give\" \"me\""]),
+        Rule(name: "TakeUnit", alts: ["\"bags\"", "\"bag\"", "\"sacks\"", "\"sack\"", "\"pieces\"", "\"measures\"", "\"of\" \"them\"", "\"of\" \"those\"", "\"more\""]),
+        Construction(
+            name: "take-count",
+            seq: "TakeLead:purchase? NUM:count TakeUnit:unit? \"please\"? END",
+            means: "take-count",
+            first: true,
+            meaning: (
+                // Input: an open thing has no wording of its own.
+                head: "Request graph n0 Ev Buy agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En unknown | n3 ?count:Count",
+                direction: Input,
+                ignore: ["purchase", "unit"],
+            ),
+            examples: ["Two.", "Five bags.", "Can I have three of them?", "I'll take two."],
+        ),
+        // One of the offers, picked by how it compares with the others or by its place among them.
+        Rule(name: "CheaperWord", alts: ["\"cheaper\"", "\"cheapest\"", "\"less\" \"expensive\""]),
+        Rule(name: "DearerWord", alts: ["\"dearer\"", "\"more\" \"expensive\""]),
+        Rule(name: "WhichOffer", alts: ["\"other\"", "\"first\"", "\"second\"", "\"third\"", "\"last\""]),
+        Construction(
+            name: "take-cheaper",
+            seq: "TakeLead:purchase \"the\" CheaperWord:selection \"one\" \"please\"? END",
+            means: "take-selected",
+            first: true,
+            meaning: (
+                // Input: which offer is meant is the talk's, not the message's.
+                head: "Promise graph n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Thing q:Cheap given",
+                direction: Input,
+                ignore: ["purchase", "selection"],
+            ),
+            examples: ["I'll take the cheaper one.", "Give me the cheapest one, please.", "Can I have the less expensive one?"],
+        ),
+        Construction(
+            name: "take-dearer",
+            seq: "TakeLead:purchase \"the\" DearerWord:selection \"one\" \"please\"? END",
+            means: "take-selected",
+            first: true,
+            meaning: (
+                // Input: which offer is meant is the talk's, not the message's.
+                head: "Promise graph n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Thing q:Dear given",
+                direction: Input,
+                ignore: ["purchase", "selection"],
+            ),
+            examples: ["I'll take the dearer one.", "Give me the more expensive one.", "I will have the dearer one, please."],
+        ),
+        Construction(
+            name: "take-selected",
+            seq: "TakeLead:purchase \"the\" WhichOffer:selection \"one\" \"please\"? END",
+            means: "take-selected",
+            first: true,
+            meaning: (
+                head: "Promise Take t=fut",
+                direction: Both,
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Thing given")],
+                ignore: ["purchase", "selection"],
+            ),
+            examples: ["I'll take the second one.", "Give me the other one.", "Can I have the last one, please?"],
+        ),
+        Construction(
+            name: "price-cheaper",
+            seq: "\"and\"? \"how\" \"much\" \"is\" \"the\" CheaperWord:selection \"one\" END",
+            means: "price",
+            first: true,
+            meaning: (
+                // Input: which offer is meant is the talk's, not the message's.
+                head: "AskWh graph n0 Ev Cost theme:n1 amount:n2 | n1 En D Thing q:Cheap given | n2 En asked",
+                direction: Input,
+                ignore: ["selection"],
+            ),
+            examples: ["How much is the cheaper one?", "And how much is the cheapest one?", "How much is the less expensive one?"],
+        ),
+        Construction(
+            name: "price-selected",
+            seq: "\"and\"? \"how\" \"much\" \"is\" \"the\" WhichOffer:selection \"one\" END",
+            means: "price",
+            first: true,
+            meaning: (
+                // Input: which offer is meant is the talk's, not the message's.
+                head: "AskWh Cost t=now a=state",
+                direction: Input,
+                ignore: ["selection"],
+                fixed: [(role: "theme", value: "desc Thing given"), (role: "amount", value: "asked")],
+            ),
+            examples: ["How much is the second one?", "How much is the other one?", "And how much is the first one?"],
+        ),
+        Construction(
+            name: "offer-coins",
+            seq: "\"i\":buyer \"will\" \"give\" \"you\":seller CoinSum:price END(stop)",
+            means: "give-coins",
+            meaning: (
+                head: "Promise Give t=fut",
+                direction: Both,
+                ignore: ["buyer", "seller"],
+                bind: [(role: "theme", from: "price", read: "Coins")],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+            ),
+            examples: ["I'll give you two coins."],
+        ),
+        Rule(name: "PriceOf", alts: ["\"is\" ItThatThis:item-ref", "\"would\" ItThatThis:item-ref \"cost\"", "\"does\" ItThatThis:item-ref \"cost\""]),
+        Construction(
+            name: "price-of-topic",
+            seq: "\"how\" \"much\" PriceOf:query END",
+            means: "price",
+            meaning: (
+                // Input: an item of the row cannot be filled from the message.
+                head: "AskWh Cost t=now a=state",
+                direction: Input,
+                ignore: ["query"],
+                bind: [(role: "theme", from: "query.item-ref", read: "Back(Thing)")],
+                fixed: [(role: "amount", value: "asked")],
+            ),
+            examples: ["How much is it?"],
+        ),
+        // Haggling down: the price is asked to come down, by any of the ways of saying it.
+        Rule(name: "Lower", alts: ["\"lower\" \"the\" \"price\"", "\"drop\" \"the\" \"price\"", "\"cut\" \"the\" \"price\"", "\"come\" \"down\"", "\"go\" \"down\"", "\"do\" \"better\"", "\"do\" \"any\" \"better\"", "\"do\" \"it\" \"for\" \"less\"", "\"do\" \"it\" \"cheaper\"", "\"make\" \"it\" \"cheaper\"", "\"take\" \"less\""]),
+        Rule(name: "ABit", alts: ["\"a\" \"bit\"", "\"a\" \"little\""]),
+        Construction(
+            name: "lower-price",
+            seq: "AskYouTo:ask Lower:cut ABit:degree? END",
+            means: "high-price",
+            first: true,
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "Refuse Buy",
+                direction: Input,
+                ignore: ["ask", "cut", "degree"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
+            ),
+            examples: ["Can you lower the price?", "Could you come down a little?", "Will you do any better?"],
+        ),
+        // The same asked as a bare command, and by asking whether this is the last word on the price.
+        Rule(name: "Cheapen", alts: ["\"make\" \"it\" \"cheaper\"", "\"lower\" \"your\" \"price\"", "\"lower\" \"the\" \"price\""]),
+        Construction(
+            name: "cheapen",
+            seq: "Cheapen:cut END",
+            means: "high-price",
+            first: true,
+            meaning: (
+                // Input: said better as a question.
+                head: "Refuse Buy",
+                direction: Input,
+                ignore: ["cut"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
+            ),
+            examples: ["Make it cheaper.", "Lower your price.", "Lower the price."],
+        ),
+        Rule(name: "BestWord", alts: ["\"best\"", "\"lowest\"", "\"last\"", "\"final\""]),
+        Rule(name: "PriceNoun", alts: ["\"price\"", "\"offer\""]),
+        Rule(name: "BestAsk", alts: ["\"is\" ItThatThis \"your\"", "\"what\" \"is\" \"your\""]),
+        Construction(
+            name: "best-offer",
+            seq: "BestAsk:ask BestWord:limit PriceNoun:noun END",
+            means: "high-price",
+            first: true,
+            meaning: (
+                // Input: said better as a plain request.
+                head: "Refuse Buy",
+                direction: Input,
+                ignore: ["ask", "limit", "noun"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
+            ),
+            examples: ["Is that your best price?", "Is this your lowest offer?", "What is your final price?"],
+        ),
+        // The price of a ware, with or without "what", "the price of" or "how much".
+        Rule(name: "PriceAux", alts: ["\"would\"", "\"does\"", "\"do\"", "\"will\""]),
+        Rule(name: "PriceCop", alts: ["\"is\"", "\"are\"", "\"would\""]),
+        Rule(name: "PriceEdge", alts: ["\"here\"", "\"today\""]),
+        Rule(name: "PriceAsk", alts: ["\"what\" \"is\" \"the\"", "\"what\" \"are\" \"the\"", "\"the\""]),
+        Rule(name: "PriceLink", alts: ["\"of\"", "\"for\""]),
+        Rule(name: "Charge", alts: ["\"want\"", "\"ask\"", "\"charge\""]),
+        Construction(
+            name: "price-costs",
+            seq: "\"what\" PriceAux:aux Ware:goods \"cost\" END",
+            means: "price",
+            first: true,
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "AskWh Cost t=now a=state",
+                direction: Input,
+                ignore: ["aux"],
+                bind: [(role: "theme", from: "goods", read: "Ref")],
+                fixed: [(role: "amount", value: "asked")],
+            ),
+            examples: ["What does a loaf cost?", "What would the hammer cost?", "What do apples cost?"],
+        ),
+        Construction(
+            name: "price-of-ware",
+            seq: "PriceAsk:ask? \"price\" PriceLink:link Ware:goods END",
+            means: "price",
+            first: true,
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "AskWh Cost t=now a=state",
+                direction: Input,
+                ignore: ["ask", "link"],
+                bind: [(role: "theme", from: "goods", read: "Ref")],
+                fixed: [(role: "amount", value: "asked")],
+            ),
+            examples: ["What is the price of bread?", "The price of a hammer?", "Price for the axe?"],
+        ),
+        Construction(
+            name: "price-how-much",
+            seq: "\"how\" \"much\" PriceCop:cop Ware:goods PriceEdge:edge? END",
+            means: "price",
+            first: true,
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "AskWh Cost t=now a=state",
+                direction: Input,
+                ignore: ["cop", "edge"],
+                bind: [(role: "theme", from: "goods", read: "Ref")],
+                fixed: [(role: "amount", value: "asked")],
+            ),
+            examples: ["How much is the bread?", "How much are apples today?", "How much is a hammer here?"],
+        ),
+        Construction(
+            name: "price-how-much-costs",
+            seq: "\"how\" \"much\" PriceAux:aux Ware:goods \"cost\" END",
+            means: "price",
+            first: true,
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "AskWh Cost t=now a=state",
+                direction: Input,
+                ignore: ["aux"],
+                bind: [(role: "theme", from: "goods", read: "Ref")],
+                fixed: [(role: "amount", value: "asked")],
+            ),
+            examples: ["How much does bread cost?", "How much would a hammer cost?", "How much do apples cost?"],
+        ),
+        Construction(
+            name: "price-you-want",
+            seq: "\"how\" \"much\" PriceAux:aux \"you\":seller Charge:verb \"for\" Ware:goods END",
+            means: "price",
+            first: true,
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "AskWh Cost t=now a=state",
+                direction: Input,
+                ignore: ["aux", "seller", "verb"],
+                bind: [(role: "theme", from: "goods", read: "Ref")],
+                fixed: [(role: "amount", value: "asked")],
+            ),
+            examples: ["How much do you want for the axe?", "How much will you charge for bread?", "How much would you ask for a hammer?"],
+        ),
+        Construction(
+            name: "price-for-ware",
+            seq: "\"how\" \"much\" \"for\" Ware:goods END",
+            means: "price",
+            first: true,
+            meaning: (
+                // Input: as a speaker it changes a wording the composer has.
+                head: "AskWh Cost t=now a=state",
+                direction: Input,
+                bind: [(role: "theme", from: "goods", read: "Ref")],
+                fixed: [(role: "amount", value: "asked")],
+            ),
+            examples: ["How much for the bread?", "How much for a hammer?", "How much for apples?"],
+        ),
+        // Buying, in the wish to and the request to be sold, a counted ware keeping its count.
+        // Offers of delivery and of later payment, and a refusal of a ware.
+        Rule(name: "Carried", alts: ["\"them\"", "\"it\""]),
+        Construction(
+            name: "offer-delivery",
+            seq: "\"i\":seller \"can\" \"bring\" Carried:goods DeferTime:when END(stop)",
+            means: "bring-lot",
+            meaning: (
+                // Input: an item of the row cannot be filled from the message.
+                head: "Offer Bring t=fut m=can",
+                direction: Input,
+                bind: [(role: "time", from: "when.time", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "recipient", value: "addressee")],
+                ignore: ["seller", "goods"],
+            ),
+            examples: ["I can bring them tomorrow.", "I can bring it later.", "I can bring it tomorrow."],
+        ),
+        Construction(
+            name: "defer-amount",
+            seq: "\"i\":buyer \"can\" \"pay\" \"you\":seller? AskedCoins:price DeferTime:when END(stop)",
+            means: "can-pay-later",
+            meaning: (
+                // Input: an item of the row cannot be filled from the message.
+                head: "Offer Pay t=now m=can",
+                direction: Input,
+                bind: [(role: "amount", from: "price", read: "Coins"), (role: "time", from: "when.time", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+                ignore: ["buyer", "seller"],
+            ),
+            examples: ["I can pay three coins tomorrow.", "I can pay you two coins later.", "I can pay 5 coins tomorrow."],
+        ),
+        Construction(
+            name: "refuse-item",
+            seq: "\"i\":buyer \"will\" \"not\":negative Buy Ware:goods \"today\":time? END(stop)",
+            means: "refuse-item",
+            meaning: (
+                head: "Refuse Buy t=fut",
+                direction: Both,
+                ignore: ["buyer", "negative", "Buy"],
+                bind: [(role: "theme", from: "goods", read: "Ref"), (role: "time", from: "time", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            examples: ["I won't buy bread today."],
+        ),
+    ],
+)

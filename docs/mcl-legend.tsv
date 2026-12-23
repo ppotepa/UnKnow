@@ -499,3 +499,28 @@ Brown	quality	-	new; docs/lingua.md 22.22
 Grey	quality	-	new; docs/lingua.md 22.22
 Golden	quality	-	new; docs/lingua.md 22.22
 Wooden	quality	-	new; docs/lingua.md 22.22
+City	place	[place]	english City
+Hill	place	[place]	english Hill
+Miller	person	-	english Miller
+Soldier	person	-	english Soldier
+Hunter	person	-	english Hunter
+Wife	person	-	english Wife
+Husband	person	-	english Husband
+Son	person	-	english Son
+Daughter	person	-	english Daughter
+Reason	thing	[amount holder place]	english Reason
+Number	thing	[amount holder place]	english Number
+Horse	animal	-	english Horse
+Colour	thing	[amount holder place]	english Colour
+Month	time	-	english Month
+Forever	time	-	-
+Born	event	agent [place time]	born; docs/lingua.md 22.22
+Guide	event	agent [patient goal place]	guide; docs/lingua.md 22.22
+Drink	event	agent [theme place time]	drink; docs/lingua.md 22.22
+Walk	event	agent [goal place time]	walk; docs/lingua.md 22.22
+Show	event	agent [theme recipient place]	show; docs/lingua.md 22.22
+Repeat	event	agent [theme topic]	repeat; docs/lingua.md 22.22
+Bored	quality	-	new; docs/lingua.md 22.22
+Confused	quality	-	new; docs/lingua.md 22.22
+Upset	quality	-	new; docs/lingua.md 22.22
+Real	quality	-	new; docs/lingua.md 22.22

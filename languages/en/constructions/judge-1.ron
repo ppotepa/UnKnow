@@ -161,5 +161,115 @@ GrammarFile(
             level: A2,
             examples: ["I am happy to be here.", "I am very glad to be here.", "I am grateful to be here."],
         ),
+        // "Why is the sky blue?": the cause of a quality is asked.
+        Construction(
+            name: "judge-why",
+            seq: "\"why\" COP:x Np:S ADJ:q END",
+            means: "none",
+            meaning: (
+                head: "AskWh graph n0 Ev Be theme:n1 quality:n2 cause:n3 t:now a:state | n1 ?S:Ref | n2 ?q:Quality | n3 En asked",
+                direction: Input,
+                // Input: a resident has no cause to ask after
+                ignore: ["x"],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Why is the sky blue?", "Why is the bread stale?", "Why is the inn quiet?"],
+        ),
+        // "Are you a robot?", "Is this a game?": whether someone or something is a thing of a kind.
+        Construction(
+            name: "judge-are-you-a",
+            seq: "COP:x \"you\" DET N:n END",
+            means: "none",
+            meaning: (
+                head: "AskIf Be t=@x a=state",
+                direction: Input,
+                // Input: the plain question of a quality says it
+                ignore: ["DET"],
+                bind: [(role: "quality", from: "n", read: "Ref(Thing)")],
+                fixed: [(role: "theme", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Are you a robot?", "Are you a key?", "Are you a phone?"],
+        ),
+        Construction(
+            name: "judge-is-this-a",
+            seq: "COP:x ItThatThis:p DET N:n END",
+            means: "none",
+            meaning: (
+                head: "AskIf Be t=@x a=state",
+                direction: Input,
+                // Input: the plain question of a quality says it
+                ignore: ["DET"],
+                bind: [(role: "theme", from: "p", read: "Anaphor"), (role: "quality", from: "n", read: "Ref(Thing)")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Is this a game?", "Is that a joke?", "Was it a knife?"],
+        ),
+        // A name one calls the other: "you are stupid" by another word.
+        Part(name: "Insult", alts: [
+            (say: "\"fool\"", gives: "Stupid"),
+            (say: "\"idiot\"", gives: "Stupid"),
+            (say: "\"moron\"", gives: "Stupid"),
+            (say: "\"dolt\"", gives: "Stupid"),
+            (say: "\"oaf\"", gives: "Stupid"),
+            (say: "\"dunce\"", gives: "Foolish"),
+            (say: "\"brute\"", gives: "Cruel"),
+            (say: "\"boor\"", gives: "Rude"),
+        ]),
+        Construction(
+            name: "judge-you-are-a",
+            seq: "\"you\" COP:x DET DegreeWord? Insult:q END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=@x a=state",
+                direction: Input,
+                // Input: a resident does not call names
+                ignore: ["DET", "DegreeWord"],
+                bind: [(role: "quality", from: "q", read: "Part(Quality)")],
+                fixed: [(role: "theme", value: "addressee")],
+            ),
+            first: true,
+            level: B1,
+            examples: ["You are a fool.", "You are an idiot.", "You were a dunce."],
+        ),
+        Construction(
+            name: "judge-called",
+            seq: "\"you\"? Insult:q END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                direction: Input,
+                // Input: a resident does not call names
+                bind: [(role: "quality", from: "q", read: "Part(Quality)")],
+                fixed: [(role: "theme", value: "addressee")],
+            ),
+            first: true,
+            level: B1,
+            examples: ["Idiot.", "You brute!", "Fool!"],
+        ),
+        Part(name: "Hush", alts: [
+            (say: "\"shut\" \"up\"", gives: "Quiet"),
+            (say: "\"be\" \"quiet\"", gives: "Quiet"),
+            (say: "\"be\" \"silent\"", gives: "Quiet"),
+            (say: "\"hush\"", gives: "Quiet"),
+            (say: "\"quiet\"", gives: "Quiet"),
+            (say: "\"silence\"", gives: "Quiet"),
+        ]),
+        Construction(
+            name: "judge-hush",
+            seq: "Hush:q END",
+            means: "none",
+            meaning: (
+                head: "Request graph n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 ?q:Part(Quality)",
+                direction: Input,
+                // Input: a resident does not order a player to be quiet
+            ),
+            first: true,
+            level: A2,
+            examples: ["Shut up.", "Be quiet.", "Hush!"],
+        ),
     ],
 )

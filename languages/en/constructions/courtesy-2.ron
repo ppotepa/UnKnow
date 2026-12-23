@@ -102,8 +102,8 @@ GrammarFile(
             examples: ["That is very kind of you.", "It is good of you.", "That is most generous of you."],
         ),
         Rule(name: "ThankFor", alts: ["\"thank\" \"you\"", "\"thanks\"", "\"thank\" \"u\"", "\"cheers\""]),
-        Rule(name: "Given2", alts: ["\"help\"", "\"advice\"", "\"tip\"", "\"tips\"", "\"information\"", "\"directions\"", "\"time\""]),
-        Rule(name: "Favour", alts: ["\"telling\" \"me\"", "\"telling\" \"me\" \"know\"", "\"letting\" \"me\"", "\"letting\" \"me\" \"know\"", "\"that\"", "\"everything\"", "\"helping\"", "TheYour Given2"]),
+        Rule(name: "Given2", alts: ["\"help\"", "\"advice\"", "\"tip\"", "\"tips\"", "\"information\"", "\"directions\"", "\"time\"", "\"talk\"", "\"chat\""]),
+        Rule(name: "Favour", alts: ["\"telling\" \"me\"", "\"telling\" \"me\" \"know\"", "\"letting\" \"me\"", "\"letting\" \"me\" \"know\"", "\"that\"", "\"everything\"", "\"helping\"", "TheYour Given2", "\"the\" Given2"]),
         Construction(
             name: "thank-for-favour",
             seq: "ThankFor HowMuch? \"for\" Favour END",

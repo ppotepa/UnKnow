@@ -18,8 +18,9 @@ GrammarFile(
         ),
         Construction(
             name: "ask-buyer-pronoun",
-            seq: "WillBuy:buyer Buy \"it\":pronoun END",
+            seq: "WillBuy:buyer Buy ItThatThis:pronoun END",
             means: "bid",
+            first: true,
             meaning: (
                 // Input: an item of the row cannot be filled from the message.
                 head: "Request Buy",
@@ -28,7 +29,23 @@ GrammarFile(
                 bind: [(role: "theme", from: "pronoun", read: "Back(Thing)")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
-            examples: ["Would you buy it?"],
+            examples: ["Would you buy it?", "Would you like to buy this?", "Do you want to buy that?"],
+        ),
+        Rule(name: "Sold", alts: ["\"sold\"", "\"sell\""]),
+        Construction(
+            name: "bid-if-sold",
+            seq: "\"what\" \"if\" \"i\" Sold:verb \"you\" Ware:goods END",
+            means: "bid",
+            first: true,
+            meaning: (
+                // Input: said better by ask-buyer.
+                head: "AskIf Buy t=now a=hab",
+                direction: Input,
+                ignore: ["verb"],
+                bind: [(role: "theme", from: "goods", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            examples: ["What if I sold you flour?", "What if I sell you a hide?", "What if I sold you some wool?"],
         ),
         Construction(
             name: "player-sells",
@@ -43,10 +60,14 @@ GrammarFile(
             ),
             examples: ["I have wheat to sell."],
         ),
+        // What the listener would give as buyer, for a ware named, pointed at or left unsaid.
+        Rule(name: "BidAsk", alts: ["\"how\" \"much\" \"would\" \"you\" \"pay\"", "\"how\" \"much\" \"will\" \"you\" \"pay\"", "\"how\" \"much\" \"would\" \"you\" \"give\"", "\"how\" \"much\" \"will\" \"you\" \"give\"", "\"what\" \"do\" \"you\" \"pay\"", "\"what\" \"would\" \"you\" \"pay\"", "\"what\" \"would\" \"you\" \"give\""]),
+        Rule(name: "BidFor", alts: ["ForIt", "\"for\" Article? N:item"]),
         Construction(
             name: "buyers-price",
-            seq: "\"how\" \"much\" \"would\" \"you\":buyer \"pay\" ForIt:goods? END",
+            seq: "\"and\"? BidAsk:buyer \"me\"? BidFor:goods? END",
             means: "bid-amount",
+            first: true,
             meaning: (
                 // Input: no row says the message it reads back.
                 head: "AskWh Pay",
@@ -54,7 +75,7 @@ GrammarFile(
                 fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "unknown"), (role: "amount", value: "asked")],
                 ignore: ["buyer", "goods"],
             ),
-            examples: ["How much would you pay?", "How much would you pay for it?"],
+            examples: ["How much would you pay?", "How much would you give me for a hide?", "And what do you pay for it?"],
         ),
         Rule(name: "ForIt", alts: ["\"for\" ItThatThis:item-ref"]),
         Rule(name: "Measure", alts: ["\"measure\"", "\"measures\""]),

@@ -163,7 +163,7 @@ fn how_old_are_you_asks_the_years_of_the_addressee_as_the_older_age_reader_does(
 
 #[test]
 fn the_rows_that_are_not_recipes_still_mean_nothing() {
-    for (line, name) in [("I see.", "i-see"), ("Pardon?", "not-heard-pardon"), ("Too expensive.", "too-much")] {
+    for (line, name) in [("I see.", "i-see"), ("About the bread you asked.", "back-reference-about"), ("Too expensive.", "too-much")] {
         assert_eq!(read_by(line, name), Got::Nothing, "{line}");
     }
 }

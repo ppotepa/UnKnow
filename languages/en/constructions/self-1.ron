@@ -178,14 +178,14 @@ GrammarFile(
             // Input: not yet tried as a speaker: the check says its examples in other words.
             meaning: (head: "Assert Come t=now", direction: Input, ignore: ["MemCome"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Name")], fixed: [(role: "goal", value: "unknown")]),
             examples: ["I come from Varn.", "You come from Ostrel.", "He comes from Varn."]),
-        Construction(name: "mem-come-from-place", seq: "MemWho:s MemCome \"from\" MemPlace:p MemFar? END", means: "none", level: A2,
+        Construction(name: "mem-come-from-place", first: true, seq: "MemWho:s MemCome \"from\" MemPlace:p MemFar? END", means: "none", level: A2,
             // Input: not yet tried as a speaker: the check says its examples in other words.
             meaning: (head: "Assert Come t=now", direction: Input, ignore: ["MemCome", "MemFar"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Ref(Place)")], fixed: [(role: "goal", value: "unknown")]),
             examples: ["I come from a village.", "She comes from the coast.", "I come from a town."]),
         Construction(name: "mem-came-from-name", first: true, seq: "MemWho:s \"came\" \"from\" PersonName:p END", means: "none", level: A2,
             meaning: (head: "Assert Come t=past", bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Name")], fixed: [(role: "goal", value: "unknown")], direction: Both),
             examples: ["I came from Varn.", "He came from Ostrel.", "You came from Varn."]),
-        Construction(name: "mem-came-from-place", seq: "MemWho:s \"came\" \"from\" MemPlace:p MemFar? END", means: "none", level: A2,
+        Construction(name: "mem-came-from-place", first: true, seq: "MemWho:s \"came\" \"from\" MemPlace:p MemFar? END", means: "none", level: A2,
             meaning: (head: "Assert Come t=past", ignore: ["MemFar"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Ref(Place)")], fixed: [(role: "goal", value: "unknown")], direction: Both),
             examples: ["I came from the forest.", "She came from the mountains.", "I came from a village."]),
         Construction(name: "mem-born-in-name", first: true, seq: "MemWho:s COP \"born\" \"in\" PersonName:p END", means: "none", level: A2,
@@ -234,6 +234,10 @@ GrammarFile(
         Construction(name: "mem-where-home", first: true, seq: "\"where\" \"is\" \"your\" \"home\" END", means: "none", level: A2, formula: "the listener's home, asked as such",
             meaning: (head: "AskWh Live t=now a=state", direction: Both, fixed: [(role: "agent", value: "addressee"), (role: "place", value: "asked")]),
             examples: ["Where is your home?"]),
+        Construction(name: "mem-when-born", first: true, seq: "\"when\" COP:x MemWho:s \"born\" END", means: "none", level: A2,
+            // Input: no row says the message it reads back.
+            meaning: (head: "AskWh Born t=past", direction: Input, ignore: ["x"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "time", value: "asked")]),
+            examples: ["When were you born?", "When was I born?", "When was she born?"]),
         // Age.
         Rule(name: "MemYears", alts: ["NUM \"years\"", "NUM \"year\""]),
         Construction(name: "mem-age-is", first: true, seq: "MemWho:s COP:x MemYears:y \"old\"? END", means: "none", level: A2,
@@ -251,6 +255,11 @@ GrammarFile(
             // Input: not yet tried as a speaker: the check says its examples in other words.
             meaning: (head: "Assert Be t=now a=state", direction: Input, bind: [(role: "quality", from: "q", read: "Word(Quality)")], fixed: [(role: "theme", value: "speaker")]),
             examples: ["I feel sick.", "I feel better.", "I feel ill."]),
+        // "I am well.": the health, not the water well the lexicon's one word would give.
+        Construction(name: "mem-state-well", first: true, seq: "\"i\" \"am\" DegreeWord? \"well\" END", means: "none", level: A2,
+            // Input: the message's word for it is "good", which is said back in other words.
+            meaning: (head: "Assert Be t=now a=state", direction: Input, ignore: ["DegreeWord"], fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc Good")]),
+            examples: ["I am well.", "I am very well.", "I'm quite well."]),
         Construction(name: "mem-age-bare", first: true, seq: "MemWho:s COP:x NUM:n END", means: "none", level: A2,
             // Input: not yet tried as a speaker: the check says its examples in other words.
             meaning: (head: "Assert Have t=now a=state", direction: Input, ignore: ["x"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "amount", from: "n", read: "Count")], fixed: [(role: "theme", value: "desc Year")]),
@@ -305,6 +314,11 @@ GrammarFile(
         Construction(name: "mem-kin-is", first: true, seq: "MemWho:s COP:x MemMyKin:k END", means: "none", level: A2,
             meaning: (head: "Assert Be t=@x?", ignore: ["x"], bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "k", read: "Poss")], direction: Both),
             examples: ["He is my brother.", "She is your sister.", "Wina is my sister."]),
+        Rule(name: "MemNamedKin", alts: ["PersonName \"'s\" MemKinN"]),
+        Construction(name: "mem-kin-of-name", first: true, seq: "MemWho:s COP:x MemNamedKin:k END", means: "none", level: A2,
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Be t=@x?", direction: Input, ignore: ["x"], bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "k", read: "Poss")]),
+            examples: ["I am Mira's brother.", "She is Bran's daughter.", "He is Ada's husband."]),
         Construction(name: "mem-kin-is-trade", first: true, seq: "MemMyKin:k COP:x MemTrade:t END", means: "none", level: A2,
             meaning: (head: "Assert Be t=@x?", ignore: ["x"], bind: [(role: "theme", from: "k", read: "Poss"), (role: "quality", from: "t", read: "Ref(Trade)")], direction: Both),
             examples: ["My brother is a smith.", "My sister is a baker.", "Your father was a farmer."]),
@@ -321,5 +335,85 @@ GrammarFile(
             // Input: not yet tried as a speaker: the check says its examples in other words.
             meaning: (head: "Assert Live t=past a=state", direction: Input, bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "place", from: "p", read: "Ref(Place)")]),
             examples: ["I grew up by the river.", "He grew up by the forest.", "You grew up by the coast."]),
+        // The way one came is not the place one is from: a road is a way, told as such.
+        Construction(name: "mem-came-from-road", first: true, seq: "MemWho:s \"came\" \"from\" \"the\" Compass:c \"road\" END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "Assert Come t=past", direction: Input, ignore: ["c"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "source", value: "desc Road given"), (role: "goal", value: "unknown")]),
+            examples: ["I came from the east road.", "He came from the north road.", "You came from the south road."]),
+        // A bare place, as after a comma ("I am Mira, from the coast.").
+        Construction(name: "mem-from-bare", first: true, seq: "\"from\" MemPlace:p END", means: "none", level: A2,
+            // Input: a short line, said whole by the other place rows.
+            meaning: (head: "Assert Come t=now", direction: Input, bind: [(role: "source", from: "p", read: "Ref(Place)")], fixed: [(role: "agent", value: "speaker"), (role: "goal", value: "unknown")]),
+            examples: ["From the coast.", "From the north.", "From a small village."]),
+        Rule(name: "MemHereabout", alts: ["\"around\" \"here\"", "\"round\" \"here\"", "\"these\" \"parts\""]),
+        Construction(name: "mem-from-hereabout", first: true, seq: "MemWho:s COP:x \"from\" MemHereabout END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "Assert Come t=now", direction: Input, ignore: ["x", "MemHereabout"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "source", value: "desc Town given"), (role: "goal", value: "unknown")]),
+            examples: ["I am from around here.", "She is from these parts.", "He is from round here."]),
+        Construction(name: "mem-from-hereabout-ask", first: true, seq: "COP:x MemWho:s \"from\" MemHereabout END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "AskIf Come t=now", direction: Input, ignore: ["x", "MemHereabout"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "source", value: "desc Town given"), (role: "goal", value: "unknown")]),
+            examples: ["Are you from around here?", "Is she from these parts?", "Am I from round here?"]),
+        Rule(name: "MemFolkKin", alts: ["\"family\"", "\"people\"", "\"folks\""]),
+        Rule(name: "MemIsFrom", alts: ["\"is\" \"from\"", "\"are\" \"from\"", "\"comes\" \"from\"", "\"come\" \"from\""]),
+        Construction(name: "mem-family-from-name", first: true, seq: "\"my\" MemFolkKin MemIsFrom PersonName:p END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "Assert graph n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Family of:n3 given | n2 ?p | n3 En speaker", direction: Input, ignore: ["MemFolkKin", "MemIsFrom"]),
+            examples: ["My family is from Varn.", "My folks come from Ostrel.", "My people are from Varn."]),
+        Construction(name: "mem-family-from-place", first: true, seq: "\"my\" MemFolkKin MemIsFrom MemPlace:p END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "Assert graph n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Family of:n3 given | n2 ?p | n3 En speaker", direction: Input, ignore: ["MemFolkKin", "MemIsFrom"]),
+            examples: ["My family is from the north.", "My folks come from a small village.", "My people are from the coast."]),
+        Rule(name: "MemHomeW", alts: ["\"village\"", "\"town\"", "\"home\""]),
+        Construction(name: "mem-home-away", first: true, seq: "\"my\" MemHomeW \"is\" NUM:k? N:d \"away\" END", means: "none", level: A2,
+            // Input: the distance is not kept, only that it is far.
+            meaning: (head: "Assert graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Home of:n3 given | n2 En D Far | n3 En speaker", direction: Input, ignore: ["MemHomeW", "k", "d"]),
+            examples: ["My village is two days away.", "My town is a week away.", "My home is three days away."]),
+        Rule(name: "MemNoneThere", alts: ["\"there\" \"is\" \"no\"", "\"there\" \"are\" \"no\"", "\"we\" \"have\" \"no\""]),
+        Construction(name: "mem-where-i-come", first: true, seq: "\"where\" \"i\" MemCome \"from\" MemNoneThere N:t END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "Assert graph n0 Ev Be theme:n1 place:n2 t:now a:state neg | n1 ?t | n2 En unknown", direction: Input, ignore: ["MemCome", "MemNoneThere"]),
+            examples: ["Where I come from, there is no bread.", "Where I come from, there are no wolves.", "Where I come from, we have no mill."]),
+        Rule(name: "MemAlone", alts: ["\"alone\"", "\"by\" \"myself\"", "\"on\" \"my\" \"own\""]),
+        Construction(name: "mem-live-alone", first: true, seq: "\"i\" \"live\" MemAlone END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "Assert graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Alone", direction: Input, ignore: ["MemAlone"]),
+            examples: ["I live alone.", "I live by myself.", "I live on my own."]),
+        // Names by other words.
+        Rule(name: "MemSurname", alts: ["\"surname\"", "\"last\" \"name\"", "\"family\" \"name\""]),
+        Construction(name: "mem-surname", first: true, seq: "\"my\" MemSurname \"is\" PersonName:n END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "Assert Have t=now a=state", direction: Input, ignore: ["MemSurname"], bind: [(role: "theme", from: "n", read: "Name")], fixed: [(role: "agent", value: "speaker")]),
+            examples: ["My surname is Vale.", "My last name is Reed.", "My family name is Brown."]),
+        Rule(name: "MemWouldCall", alts: ["\"would\"", "\"should\"", "\"will\"", "\"can\"", "\"do\""]),
+        Construction(name: "mem-name-what-call", first: true, seq: "\"what\" MemWouldCall \"you\" \"call\" \"me\" END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En speaker", direction: Input, ignore: ["MemWouldCall"]),
+            examples: ["What would you call me?", "What do you call me?", "What should you call me?"]),
+        // A calling the legend counts among people, not trades: listed by word, so that "I am a good man" is no trade.
+        Rule(name: "MemCalling", alts: ["DET ADJ* \"miller\"", "DET ADJ* \"soldier\"", "DET ADJ* \"hunter\""]),
+        Construction(name: "mem-calling-is", first: true, seq: "MemWho:s COP:x MemCalling:t END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "Assert Be t=@x?", direction: Input, ignore: ["x"], bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "t", read: "Ref(Person)")]),
+            examples: ["I am a soldier.", "I am a good hunter.", "He is a miller."]),
+        Construction(name: "mem-calling-work-as", first: true, seq: "MemWho:s MemWorks \"as\" MemCalling:t END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "Assert Be t=now a=state", direction: Input, ignore: ["MemWorks"], bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "t", read: "Ref(Person)")]),
+            examples: ["I work as a miller.", "She works as a hunter.", "I work as a soldier."]),
+        Construction(name: "mem-calling-used", first: true, seq: "MemWho:s \"used\" \"to\" \"be\" MemCalling:t END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "Assert Be t=past", direction: Input, bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "t", read: "Ref(Person)")]),
+            examples: ["I used to be a soldier.", "He used to be a miller.", "She used to be a hunter."]),
+        // "Who is your father?": the kin of the one asked, by the kind the word names.
+        Rule(name: "MemWhoParentW", alts: ["\"father\"", "\"mother\"", "\"parents\""]),
+        Construction(name: "mem-who-parent", first: true, seq: "\"who\" COP:x \"your\" MemWhoParentW END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Parent", direction: Input, ignore: ["x", "MemWhoParentW"]),
+            examples: ["Who is your father?", "Who is your mother?", "Who are your parents?"]),
+        Rule(name: "MemWhoSiblingW", alts: ["\"brother\"", "\"sister\"", "\"brothers\"", "\"sisters\""]),
+        Construction(name: "mem-who-sibling", first: true, seq: "\"who\" COP:x \"your\" MemWhoSiblingW END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Sibling", direction: Input, ignore: ["x", "MemWhoSiblingW"]),
+            examples: ["Who is your brother?", "Who is your sister?", "Who are your brothers?"]),
     ],
 )

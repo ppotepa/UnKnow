@@ -403,6 +403,7 @@ GrammarFile(
             name: "hire-me",
             seq: "\"are\" \"you\":employer Hiring END",
             means: "hiring-here",
+            first: true,
             meaning: (
                 // Input: no row says the message it reads back.
                 head: "AskIf Hire t=now a=ong",
@@ -416,6 +417,7 @@ GrammarFile(
             name: "hiring",
             seq: "\"is\" SomeOne:agent \"hiring\" END",
             means: "hiring",
+            first: true,
             meaning: (
                 // Input: no row says the message it reads back.
                 head: "AskIf Hire t=now a=ong",
@@ -425,11 +427,26 @@ GrammarFile(
             ),
             examples: ["Is anyone hiring?", "Is somebody hiring?", "Is anybody hiring?"],
         ),
+        Construction(
+            name: "hiring-they",
+            seq: "\"are\" \"they\" \"hiring\" END",
+            means: "hiring",
+            first: true,
+            meaning: (
+                // Input: no row says the message it reads back.
+                head: "AskIf Hire t=now a=ong",
+                direction: Input,
+                fixed: [(role: "agent", value: "desc Person")],
+            ),
+            formula: "the set question about others taking on hands",
+            examples: ["Are they hiring?"],
+        ),
         Rule(name: "Help", alts: ["\"a\" \"hand\"", "\"help\""]),
         Construction(
             name: "ask-personal-help",
             seq: "\"do\" \"you\":agent \"need\" Help:theme END",
             means: "help",
+            first: true,
             meaning: (
                 head: "AskIf Need t=now a=state",
                 direction: Both,

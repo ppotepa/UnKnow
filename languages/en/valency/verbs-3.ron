@@ -139,4 +139,18 @@ Valency(verbs: [
     (comps: [Np, ToInf], roles: [Patient, Topic], example: "She allows him to go."),
     (comps: [Np], roles: [Theme], example: "She allows the visit."),
 ]),
+(lemma: "repeat", class: Communication, patterns: [
+    (comps: [Np], roles: [Theme], example: "I repeat the words."),
+    (example: "I repeat."),
+]),
+(lemma: "guide", class: Motion, patterns: [
+    (comps: [Np], roles: [Patient], example: "She guides him."),
+    (comps: [Np, PpTo], roles: [Patient, Goal], example: "She guides him to the door."),
+]),
+(lemma: "slice", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "I slice the bread."),
+]),
+(lemma: "die", class: Stative, patterns: [
+    (example: "He dies."),
+]),
 ])

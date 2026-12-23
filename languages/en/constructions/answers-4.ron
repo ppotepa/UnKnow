@@ -69,9 +69,11 @@ GrammarFile(
             seq: "AskYouTo? Ans4Do Np:o \"for\" \"less\" END",
             means: "none",
             meaning: (
-                head: "Request graph n0 Ev Be theme:n1 quality:n2 | n1 ?o:Anaphor | n2 En D Cheap",
-                direction: Both,
-                ignore: ["AskYouTo", "Ans4Do"],
+                // Input: the same haggling as the price rows of the turns.
+                head: "Refuse Buy",
+                direction: Input,
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
+                ignore: ["AskYouTo", "Ans4Do", "o"],
             ),
             level: B1,
             examples: ["Can you do it for less?", "Could you make the coat for less?", "Can you do that for less?"],
@@ -86,7 +88,7 @@ GrammarFile(
                 ignore: ["AskYouTo", "Ans4Do"],
             ),
             level: A2,
-            examples: ["Can you do it cheaper?", "Make it cheaper.", "Make the room warmer."],
+            examples: ["Can you do it cheaper?", "Make it softer.", "Make the room warmer."],
         ),
         Construction(
             name: "ans4-want-me-to",

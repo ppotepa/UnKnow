@@ -53,7 +53,7 @@ GrammarFile(
         ),
         Rule(name: "GoodOpen", alts: ["\"good\"", "\"top\" \"of\" \"the\"", "\"fine\""]),
         Rule(name: "DayPart", alts: ["\"morning\"", "\"afternoon\"", "\"evening\"", "\"day\""]),
-        Rule(name: "GreetWhom", alts: ["\"to\" \"you\"", "\"friend\"", "\"everyone\"", "\"all\"", "\"there\"", "\"sir\"", "\"madam\"", "\"miss\""]),
+        Rule(name: "GreetWhom", alts: ["\"to\" \"you\"", "\"to\" \"you\" \"all\"", "\"to\" \"all\"", "\"to\" \"everyone\"", "\"friend\"", "\"everyone\"", "\"all\"", "\"there\"", "\"sir\"", "\"madam\"", "\"miss\""]),
         Construction(
             name: "greet-day",
             seq: "GoodOpen DayPart GreetWhom? END",
@@ -410,6 +410,54 @@ GrammarFile(
             first: true,
             level: A1,
             examples: ["Leave me alone.", "Just leave me be.", "Leave me in peace."],
+        ),
+        Rule(name: "LuckAsked", alts: ["\"luck\"", "\"good\" \"luck\"", "\"well\"", "\"success\""]),
+        Construction(
+            name: "wish-me-luck",
+            seq: "\"wish\" \"me\" LuckAsked:w END",
+            means: "none",
+            meaning: (
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 recipient:n3 | n1 En addressee | n2 En D Hope | n3 En speaker",
+                direction: Input,
+                // Input: a resident does not ask a player for a wish
+                ignore: ["w"],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Wish me luck.", "Wish me well.", "Wish me success."],
+        ),
+        Rule(name: "DropIt", alts: ["\"forget\" \"it\"", "\"forget\" \"that\"", "\"forget\" \"this\"", "\"forget\" \"about\" \"it\"", "\"forget\" \"about\" \"that\"", "\"never\" \"mind\""]),
+        Construction(
+            name: "forget-it",
+            seq: "DropIt END",
+            means: "none",
+            meaning: (
+                head: "Request graph n0 Ev Forget agent:n1 theme:n2 | n1 En addressee | n2 En unknown",
+                direction: Input,
+                // Input: a resident does not ask a player to forget
+                ignore: ["DropIt"],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Forget it.", "Forget about that.", "Never mind."],
+        ),
+        // Words that take the blame off the listener.
+        Rule(name: "BlameWord", alts: ["\"fault\"", "\"mistake\"", "\"blame\""]),
+        Rule(name: "NotToBlame", alts: ["\"it\" \"is\" \"not\" \"your\"", "\"that\" \"is\" \"not\" \"your\"", "\"this\" \"is\" \"not\" \"your\"", "\"it\" \"was\" \"not\" \"your\"", "\"that\" \"was\" \"not\" \"your\""]),
+        Construction(
+            name: "reassure-not-fault",
+            seq: "NotToBlame BlameWord:w END",
+            means: "none",
+            meaning: (
+                head: "Assert Make neg t=now",
+                direction: Input,
+                // Input: not tried as a speaker
+                ignore: ["NotToBlame", "w"],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Mistake")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["It is not your fault.", "That was not your mistake.", "This is not your fault."],
         ),
     ],
 )

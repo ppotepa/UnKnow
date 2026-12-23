@@ -103,6 +103,7 @@ GrammarFile(
         ]),
         Construction(
             name: "anyone-needs-a-hand",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "AnyHelp END",
             means: "none",
             meaning: (
@@ -118,6 +119,7 @@ GrammarFile(
         // "Two cups.", "Just one.": a count after a price, read as "Three, please." is: a request to have that many.
         Construction(
             name: "count-alone",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"just\"? NUM:n END(stop)",
             means: "none",
             meaning: (
@@ -322,6 +324,7 @@ GrammarFile(
         ),
         Construction(
             name: "what-can-you-tell-me-about",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"what\" \"can\" \"you\" \"tell\" \"me\" \"about\" PRON:o END",
             means: "none",
             meaning: (
@@ -339,6 +342,7 @@ GrammarFile(
         Rule(name: "TownHere", alts: ["\"the\" \"town\"", "\"this\" \"town\"", "\"here\"", "\"the\" \"place\"", "\"this\" \"place\""]),
         Construction(
             name: "who-leads-the-town",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"who\" Leads TownHere END",
             means: "none",
             meaning: (
@@ -360,6 +364,7 @@ GrammarFile(
         ]),
         Construction(
             name: "what-is-there-to-see",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"what\" SeeAsk END",
             means: "none",
             meaning: (

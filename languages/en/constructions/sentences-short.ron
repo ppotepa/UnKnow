@@ -1,0 +1,146 @@
+// Short follow-ups and broken-off lines (docs/lingua.md 22.22): a fragment says which slot it fills, a line broken off leaves its slot unknown.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        Construction(
+            name: "yes-please",
+            // Input: a broken-off or bare line, which the engine does not say.
+            seq: "YES? PLEASE END",
+            means: "none",
+            meaning: (head: "Accept graph n0 En unknown", direction: Input, ignore: ["YES", "PLEASE"]),
+            first: true,
+            formula: "the bare words of taking an offer",
+            level: A2,
+            examples: ["Yes, please.", "Please.", "Sure, please."],
+        ),
+        Construction(
+            name: "hello-asked",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "Greeting END(q)",
+            means: "none",
+            meaning: (head: "Greet graph n0 En unknown", direction: Input, ignore: ["Greeting"]),
+            first: true,
+            formula: "a greeting put as a call",
+            level: A2,
+            examples: ["Hello?", "Hi there?", "Good evening?"],
+        ),
+        // A fragment names the one slot it fills; what it is joined to is the talk's business.
+        Rule(name: "WhatOf", alts: ["\"what\" \"about\"", "\"how\" \"about\"", "\"and\""]),
+        Construction(
+            name: "time-fragment",
+            // Input: a broken-off or bare line, which the engine does not say.
+            seq: "WhatOf? TIME:t END(q)",
+            means: "none",
+            meaning: (head: "AskIf Be t=now a=state", direction: Input, ignore: ["WhatOf"], bind: [(role: "time", from: "t", read: "Word(Time)")], fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "unknown")]),
+            first: true,
+            level: A2,
+            examples: ["Tomorrow?", "What about tomorrow?", "And today?"],
+        ),
+        Construction(
+            name: "place-fragment",
+            // Input: a broken-off or bare line, which the engine does not say.
+            seq: "PREP:p Np:g END",
+            means: "none",
+            meaning: (head: "Assert Be t=now a=state", direction: Input, bind: [(role: "place", from: "g", read: "Ref(Place)")], fixed: [(role: "theme", value: "unknown")], ignore: ["p"], require: [(at: "p", words: ["in", "at", "near", "on", "by"])]),
+            level: A2,
+            examples: ["In the forest.", "At the mill.", "Near the well."],
+        ),
+        Rule(name: "AndYou", alts: ["\"and\" \"you\"", "\"what\" \"about\" \"you\"", "\"how\" \"about\" \"you\"", "\"and\" \"yourself\""]),
+        Construction(
+            name: "and-you",
+            // Input: a broken-off or bare line, which the engine does not say.
+            seq: "AndYou END(q)",
+            means: "none",
+            meaning: (head: "AskWh Be t=now a=state", direction: Input, ignore: ["AndYou"], fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "asked")]),
+            first: true,
+            formula: "the set ways of turning a question back",
+            level: A2,
+            examples: ["And you?", "What about you?", "How about you?"],
+        ),
+        Construction(
+            name: "who-would-know",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"who\" MOD:x \"know\" ItThatThis? END",
+            means: "none",
+            meaning: (head: "AskWh Ask t=now m=should", direction: Input, ignore: ["x", "ItThatThis"], fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "asked"), (role: "topic", value: "unknown")], require: [(at: "x", words: ["would", "could", "might", "will", "can", "should"])]),
+            first: true,
+            level: A2,
+            examples: ["Who would know?", "Who might know that?", "Who could know?"],
+        ),
+        Construction(
+            name: "who-should-i-ask",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"who\" MOD:x IWe \"ask\" END",
+            means: "none",
+            meaning: (head: "AskWh Ask t=now m=should", direction: Input, ignore: ["x", "IWe"], fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "asked"), (role: "topic", value: "unknown")], require: [(at: "x", words: ["would", "could", "might", "can", "should", "shall"])]),
+            first: true,
+            level: A2,
+            examples: ["Who should I ask?", "Who can I ask?", "Who could we ask?"],
+        ),
+        // ---- A line broken off: the row with its slot open, so that just that slot can be asked for.
+        Rule(name: "IWantOpen", alts: ["\"i\" \"want\"", "\"i\" \"would\" \"like\""]),
+        Construction(
+            name: "want-open",
+            // Input: a broken-off or bare line, which the engine does not say.
+            seq: "IWantOpen END",
+            means: "none",
+            meaning: (head: "Assert Want t=now a=state", direction: Input, ignore: ["IWantOpen"], fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")]),
+            first: true,
+            formula: "a wish broken off before the thing",
+            level: A2,
+            examples: ["I want", "I would like", "i want"],
+        ),
+        Construction(
+            name: "need-open",
+            // Input: a broken-off or bare line, which the engine does not say.
+            seq: "IWe \"need\" END",
+            means: "none",
+            meaning: (head: "Assert Need t=now a=state", direction: Input, ignore: ["IWe"], fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")]),
+            first: true,
+            level: A2,
+            examples: ["I need", "We need", "i need"],
+        ),
+        Construction(
+            name: "give-me-open",
+            // Input: a broken-off or bare line, which the engine does not say.
+            seq: "V(base):L \"me\" END",
+            means: "none",
+            meaning: (head: "Request @L:verb:base", direction: Input, fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker"), (role: "theme", value: "unknown")], require: [(at: "L", words: ["give", "sell", "bring", "lend", "show"])]),
+            first: true,
+            level: A2,
+            examples: ["Give me", "Sell me", "Bring me"],
+        ),
+        Construction(
+            name: "where-open",
+            // Input: a broken-off or bare line, which the engine does not say.
+            seq: "\"where\" COP? \"the\"? END",
+            means: "none",
+            meaning: (head: "AskWh Be t=now a=state", direction: Input, ignore: ["COP"], fixed: [(role: "theme", value: "unknown"), (role: "place", value: "asked")]),
+            first: true,
+            level: A2,
+            examples: ["Where is", "Where is the", "Where are the"],
+        ),
+        Construction(
+            name: "who-open",
+            // Input: a broken-off or bare line, which the engine does not say.
+            seq: "\"who\" COP \"the\" END",
+            means: "none",
+            meaning: (head: "AskWh Be t=now a=state", direction: Input, ignore: ["COP"], fixed: [(role: "theme", value: "asked"), (role: "quality", value: "unknown")]),
+            first: true,
+            level: A2,
+            examples: ["Who is the", "Who are the", "Who was the"],
+        ),
+        Rule(name: "WentTo", alts: ["\"went\" \"to\"", "\"am\" \"going\" \"to\"", "\"was\" \"going\" \"to\""]),
+        Construction(
+            name: "went-open",
+            // Input: a broken-off or bare line, which the engine does not say.
+            seq: "IWe WentTo \"the\"? END",
+            means: "none",
+            meaning: (head: "Assert Go t=past", direction: Input, ignore: ["IWe", "WentTo"], fixed: [(role: "agent", value: "speaker"), (role: "goal", value: "unknown")]),
+            first: true,
+            level: A2,
+            examples: ["I went to", "I went to the", "We went to"],
+        ),
+    ],
+)

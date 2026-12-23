@@ -1,0 +1,35 @@
+// Mending the talk: a line asked for again, and whether it was understood (docs/lingua.md 22.22).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        Rule(name: "AgainTail", alts: ["\"again\"", "\"once\" \"more\"", "\"one\" \"more\" \"time\""]),
+        Rule(name: "AgainPhrase", alts: ["\"repeat\" ItThatThis? AgainTail?", "\"repeat\" \"yourself\"", "\"say\" ItThatThis AgainTail", "\"tell\" \"me\" AgainTail"]),
+        // "Sorry, could you repeat that?", "Say it once more, please.": the last line wanted again. `reference::repair_request`
+        // names these rows as a request to hear the line again.
+        Construction(
+            name: "ask-again",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"sorry\"? PLEASE? AskYouTo? PLEASE? AgainPhrase PLEASE? END",
+            means: "none",
+            meaning: (head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0", direction: Input, ignore: ["PLEASE", "AskYouTo", "AgainPhrase"]),
+            first: true,
+            formula: "the set ways of asking to hear a line again; no word of them names another kind",
+            level: A2,
+            examples: ["Repeat that.", "Sorry, could you repeat that?", "Can you say it once more, please?"],
+        ),
+        Rule(name: "MeanAsk", alts: ["\"know\" \"what\" \"i\" \"mean\"", "\"get\" \"what\" \"i\" \"mean\"", "\"see\" \"what\" \"i\" \"mean\"", "\"understand\" \"me\"", "\"understand\" \"what\" \"i\" \"said\"", "\"follow\" \"me\" \"here\""]),
+        // "Do you know what I mean?": whether the speaker was understood.
+        Construction(
+            name: "did-you-take-it-in",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "DO? \"you\" MeanAsk END(q)",
+            means: "none",
+            meaning: (head: "AskIf graph n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 Nx 0+0", direction: Input, ignore: ["DO", "MeanAsk"]),
+            first: true,
+            formula: "the set ways of asking to be understood",
+            level: A2,
+            examples: ["Do you know what I mean?", "You understand me?", "Do you see what I mean?"],
+        ),
+    ],
+)

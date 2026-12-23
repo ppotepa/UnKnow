@@ -26,6 +26,7 @@ GrammarFile(
         Rule(name: "HimHer", alts: ["\"him\"", "\"her\""]),
         Construction(
             name: "where-find-them",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "WhereCan IWe \"find\" HimHer END",
             means: "none",
             meaning: (
@@ -112,6 +113,7 @@ GrammarFile(
         // "Where is bread sold?": who sells it, as "Who sells bread?" asks.
         Construction(
             name: "where-is-sold",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"where\" COP N:o \"sold\" END",
             means: "none",
             meaning: (
@@ -125,9 +127,10 @@ GrammarFile(
             level: A2,
             examples: ["Where is bread sold?", "Where are lamps sold?", "Where is rope sold?"],
         ),
-        // "Pardon me.", "Wish me luck.": an apology and a wish, read as "Excuse me." and "Good luck." are.
+        // "Pardon me.": an apology, read as "Excuse me." is.
         Construction(
             name: "pardon-me",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"pardon\" \"me\" END(stop)",
             means: "none",
             meaning: (head: "Apologise graph n0 En unknown", direction: Input),
@@ -135,16 +138,6 @@ GrammarFile(
             first: true,
             level: A1,
             examples: ["Pardon me.", "pardon me."],
-        ),
-        Construction(
-            name: "wish-me-luck",
-            seq: "\"wish\" \"me\" \"luck\" END",
-            means: "none",
-            meaning: (head: "Farewell graph n0 En unknown", direction: Input),
-            formula: "a set phrase asking for good wishes",
-            first: true,
-            level: A1,
-            examples: ["Wish me luck.", "wish me luck", "Wish me luck!"],
         ),
         // "Tell me something new.", "Anything interesting?", "What is new?": as "Any news?".
         Construction(
@@ -196,6 +189,7 @@ GrammarFile(
         Rule(name: "ThanksTail", alts: ["\"thank\" \"you\"", "\"thanks\"", "\"please\""]),
         Construction(
             name: "that-is-all",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "AllDone ThanksTail? END",
             means: "none",
             meaning: (head: "Refuse graph n0 En unknown", direction: Input, ignore: ["AllDone", "ThanksTail"]),
@@ -209,6 +203,7 @@ GrammarFile(
         // "Who keeps the inn?": who runs it.
         Construction(
             name: "who-keeps",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"who\" \"keeps\" Np:o END",
             means: "none",
             meaning: (
@@ -226,6 +221,7 @@ GrammarFile(
         Rule(name: "LikeNp", alts: ["DET N", "N"]),
         Construction(
             name: "what-is-it-like",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "\"what\" \"is\" LikeNp:o \"like\" END",
             means: "none",
             meaning: (
@@ -240,6 +236,7 @@ GrammarFile(
         ),
         Construction(
             name: "what-are-they-like",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "\"what\" \"are\" LikeNp:o \"like\" END",
             means: "none",
             meaning: (
@@ -255,6 +252,7 @@ GrammarFile(
         // "What is there to do in town?": what the speaker can do here ("to see" asks about the town, a row of chart-0a).
         Construction(
             name: "what-is-there-to-do",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"what\" COP \"there\" \"to\" \"do\" HereInTown? END",
             means: "none",
             meaning: (
@@ -270,6 +268,7 @@ GrammarFile(
         // "How well do you know the mayor?", "Do you know the baker well?": whether the addressee knows the person; the degree is not kept.
         Construction(
             name: "how-well-know",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"how\" \"well\" \"do\" \"you\" \"know\" Np:o END",
             means: "none",
             meaning: (
@@ -284,6 +283,7 @@ GrammarFile(
         ),
         Construction(
             name: "know-well",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"do\" \"you\" \"know\" Np:o \"well\" END",
             means: "none",
             meaning: (
@@ -299,6 +299,7 @@ GrammarFile(
         // "How well do you know him?": the person the talk gives.
         Construction(
             name: "how-well-know-pronoun",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
             seq: "\"how\" \"well\" \"do\" \"you\" \"know\" PRON:o END",
             means: "none",
             meaning: (
@@ -339,6 +340,7 @@ GrammarFile(
         Rule(name: "Safety", alts: ["\"safe\":q", "\"dangerous\":q"]),
         Construction(
             name: "safe-to",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "COP \"it\" Safety:s \"to\" V(base):L ADV? Pp? END",
             means: "none",
             meaning: (
@@ -355,6 +357,7 @@ GrammarFile(
         Rule(name: "AdviceAsk", alts: ["\"any\" \"advice\"", "\"what\" \"would\" \"you\" \"do\"", "\"what\" \"would\" \"you\" \"suggest\""]),
         Construction(
             name: "any-advice",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "AdviceAsk END(q)",
             means: "none",
             meaning: (
@@ -371,6 +374,7 @@ GrammarFile(
         // "And the mill, where is that?": the question about the fronted thing.
         Construction(
             name: "fronted-where",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"and\"? \"the\" N:o \"where\" COP \"that\" END",
             means: "none",
             meaning: (
@@ -386,6 +390,7 @@ GrammarFile(
         ),
         Construction(
             name: "fronted-who",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"and\"? \"the\" N:o \"who\" COP \"that\" END",
             means: "none",
             meaning: (
@@ -401,6 +406,7 @@ GrammarFile(
         ),
         Construction(
             name: "fronted-adjective",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"and\"? \"the\" N:o COP \"it\" ADJ:q END(q)",
             means: "none",
             meaning: (

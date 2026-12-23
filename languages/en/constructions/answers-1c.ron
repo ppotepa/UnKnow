@@ -184,7 +184,7 @@ GrammarFile(
             first: true,
             meaning: (
                 // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "AskWh Sell t=now",
+                head: "AskWh Sell t=now a=hab",
                 direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
                 ignore: ["ask", "tail"],
@@ -199,7 +199,7 @@ GrammarFile(
             first: true,
             meaning: (
                 // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "AskWh Sell t=now",
+                head: "AskWh Sell t=now a=hab",
                 direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
                 ignore: ["tail"],
@@ -214,7 +214,7 @@ GrammarFile(
             first: true,
             formula: "the set question of a stall",
             meaning: (
-                head: "AskWh Sell t=now",
+                head: "AskWh Sell t=now a=hab",
                 direction: Both,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
             ),
@@ -229,7 +229,7 @@ GrammarFile(
             formula: "the set question of what is on sale",
             meaning: (
                 // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "AskWh Sell t=now",
+                head: "AskWh Sell t=now a=hab",
                 direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
             ),

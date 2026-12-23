@@ -1,0 +1,227 @@
+// Constructions of the turns, the rest of turns-a-1.ron (loans, thanks, health, news, lodging, buyers).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        // Follow-ups to a loan. Only the decision of a lender can create a loan.
+        Construction(
+            name: "ask-personal-use",
+            seq: "May \"use\" \"yours\":owner \"instead\"? END",
+            means: "borrow",
+            meaning: (
+                head: "Request Use",
+                direction: Both,
+                ignore: ["May", "owner"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
+            ),
+            examples: ["Can I use yours instead?"],
+        ),
+        Rule(name: "DeferTime", alts: ["TIME:time", "\"later\""]),
+        Rule(name: "LoanLimit", alts: ["\"only\"? \"until\" DeferTime:when"]),
+        Rule(name: "Return", alts: ["\"i\" \"can\" \"give\" \"it\" \"back\"", "\"i\" \"will\" \"give\" \"it\" \"back\"", "\"i\" \"will\" \"return\" \"it\""]),
+        Rule(name: "NeedIt", alts: ["\"i\" \"only\"? \"need\" ItThatThis"]),
+        Construction(
+            name: "brief-loan",
+            seq: "NeedIt:need? LoanLimit:term END",
+            means: "short-loan",
+            meaning: (
+                // Input: no row says the message it reads back.
+                head: "Assert Borrow t=fut",
+                direction: Input,
+                ignore: ["need"],
+                bind: [(role: "until", from: "term.when.time", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "source", value: "addressee")],
+            ),
+            examples: ["Only until tomorrow.", "Until later.", "I only need it until tomorrow."],
+        ),
+        Construction(
+            name: "return-date",
+            seq: "Return:commitment DeferTime:when END",
+            means: "short-loan",
+            meaning: (
+                // Input: an item of the row cannot be filled from the message.
+                head: "Promise Give t=fut",
+                direction: Input,
+                bind: [(role: "time", from: "when.time", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "recipient", value: "addressee")],
+                ignore: ["commitment"],
+            ),
+            examples: ["I can give it back tomorrow.", "I will return it later.", "I will give it back tomorrow."],
+        ),
+        Rule(name: "Coins", alts: ["\"coin\"", "\"coins\""]),
+        Rule(name: "CoinSum", alts: ["NUM:count Coins:unit"]),
+        Construction(
+            name: "revise-sum",
+            seq: "About CoinSum:price END(q)",
+            means: "revise-sum",
+            meaning: (
+                head: "Propose Pay",
+                direction: Both,
+                ignore: ["About"],
+                bind: [(role: "amount", from: "price", read: "Coins")],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+            ),
+            examples: ["What about two coins?"],
+        ),
+        Construction(
+            name: "promise-repayment",
+            seq: "\"i\" \"will\" \"pay\" \"you\" \"back\" DeferTime:when END",
+            means: "repay",
+            meaning: (
+                head: "Promise Pay t=fut",
+                direction: Both,
+                bind: [(role: "time", from: "when.time", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+            ),
+            examples: ["I'll pay you back tomorrow.", "I will pay you back later.", "I will pay you back tomorrow."],
+        ),
+        // Closing remarks and short forms of social questions.
+        Rule(name: "Appreciation", alts: ["\"anyway\"", "\"for\" \"the\" \"directions\"", "\"for\" \"showing\" \"the\" \"way\"", "\"for\" \"the\" \"news\"", "\"for\" \"your\" \"time\""]),
+        Construction(
+            name: "thank-for",
+            seq: "Thanking Appreciation:reason END",
+            means: "give-thanks",
+            meaning: (
+                // Input: said better by gratitude.
+                head: "Thank graph n0 En unknown",
+                direction: Input,
+                ignore: ["Thanking", "reason"],
+            ),
+            examples: ["Thanks for the directions."],
+        ),
+        Construction(
+            name: "ask-real-name",
+            seq: "\"is\" ItThatThis \"your\" \"real\" \"name\" END",
+            means: "ask-name",
+            meaning: (
+                head: "AskIf graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En D True | n3 En addressee",
+                direction: Both,
+                ignore: ["ItThatThis"],
+            ),
+            examples: ["Is that your real name?"],
+        ),
+        Construction(
+            name: "ask-condition",
+            seq: "ListenerState:person? \"feeling\" \"better\":comparison \"now\"? END(q)",
+            means: "condition",
+            // People
+            meaning: (
+                head: "AskIf Feel t=now",
+                direction: Both,
+                ignore: ["person", "comparison"],
+                fixed: [(role: "agent", value: "addressee"), (role: "quality", value: "desc Better")],
+            ),
+            examples: ["Feeling better now?"],
+        ),
+        Rule(name: "ListenerState", alts: ["\"are\" \"you\"", "\"you\""]),
+        Construction(
+            name: "confirm-health",
+            seq: "\"are\" \"you\":person \"well\":state DayNow:time? END",
+            means: "condition",
+            meaning: (
+                // Input: no row says the message it reads back.
+                head: "AskIf Be",
+                direction: Input,
+                fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "desc Fine")],
+                ignore: ["person", "state", "time"],
+            ),
+            examples: ["Are you well?"],
+        ),
+        Construction(
+            name: "tired",
+            seq: "\"still\" Weary DayNow? END(q)",
+            means: "ask-tired",
+            meaning: (
+                head: "AskIf Be t=now a=state",
+                ignore: ["Weary", "DayNow"],
+                direction: Both,
+                fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "desc Tired")],
+            ),
+            examples: ["Still tired today?"],
+        ),
+        Construction(
+            name: "repeat-news",
+            seq: "\"anything\" \"else\" Afoot END",
+            means: "more-news",
+            meaning: (
+                // Input: no row says the message it reads back.
+                head: "AskIf Happen",
+                direction: Input,
+                ignore: ["Afoot"],
+                fixed: [(role: "topic", value: "unknown")],
+            ),
+            examples: ["Anything else happening?"],
+        ),
+        Construction(
+            name: "local-news",
+            seq: "\"more\" Talk \"from\" \"town\" END",
+            means: "more-news",
+            meaning: (
+                head: "Request Tell",
+                direction: Both,
+                ignore: ["Talk"],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker"), (role: "topic", value: "desc News")],
+            ),
+            examples: ["More news from town?"],
+        ),
+        Rule(name: "Lodging", alts: ["\"bed\"", "\"room\""]),
+        Rule(name: "Nightly", alts: ["\"for\" \"the\" \"night\"", "\"for\" \"tonight\"", "\"tonight\"", "\"free\""]),
+        Rule(name: "Wanting", alts: ["\"i\" \"need\"", "\"i\" \"want\"", "\"i\" \"would\" \"like\"", "\"is\" \"there\""]),
+        Construction(
+            name: "lodging-wanted",
+            seq: "Wanting:wish Article:det Lodging:facility Nightly:time END",
+            means: "sleep-tonight",
+            first: true,
+            meaning: (
+                // Input: no row says the message it reads back.
+                head: "AskWh Sleep t=now m=can",
+                direction: Input,
+                ignore: ["wish", "det", "facility", "time"],
+                fixed: [(role: "agent", value: "speaker"), (role: "place", value: "asked")],
+            ),
+            examples: ["I need a bed for the night.", "Is there a room free?", "I would like a room tonight."],
+        ),
+        Construction(
+            name: "room",
+            seq: "Article? \"bed\":facility \"tonight\":time END(q)",
+            means: "sleep-tonight",
+            meaning: (
+                head: "AskIf Have t=now a=state",
+                direction: Both,
+                ignore: ["Article", "facility", "time"],
+                fixed: [(role: "agent", value: "unknown"), (role: "theme", value: "desc Bed"), (role: "time", value: "desc Night")],
+            ),
+            examples: ["A bed tonight?"],
+        ),
+        Construction(
+            name: "meal-at",
+            seq: "\"food\":theme \"at\" Destination:site END(q)",
+            means: "meal",
+            meaning: (
+                head: "AskIf Have t=now a=state",
+                direction: Both,
+                ignore: ["theme"],
+                bind: [(role: "place", from: "site", read: "Ref(Place)")],
+                fixed: [(role: "agent", value: "unknown"), (role: "theme", value: "desc Food")],
+            ),
+            examples: ["Food at the inn?"],
+        ),
+        // A proposed sale in the other direction. The addressee is the buyer.
+        Rule(name: "WillBuy", alts: ["\"do\" \"you\"", "\"would\" \"you\"", "\"will\" \"you\"", "Offer"]),
+        Rule(name: "Buy", alts: ["\"buy\"", "\"purchase\""]),
+        Construction(
+            name: "ask-buyer",
+            seq: "WillBuy:buyer Buy Ware:goods END",
+            means: "bid",
+            meaning: (
+                head: "AskIf Buy t=now a=hab",
+                direction: Both,
+                ignore: ["buyer", "Buy"],
+                bind: [(role: "theme", from: "goods", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            examples: ["Do you buy grain?"],
+        ),
+        Rule(name: "OwnedWare", alts: ["\"my\":owner N:item"]),
+    ],
+)

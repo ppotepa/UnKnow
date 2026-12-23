@@ -258,7 +258,7 @@ GrammarFile(
                 head: "AskWh Be t=now a=state",
                 direction: Input,
                 ignore: ["HowLong", "TravelVerb"],
-                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "asked")],
+                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "asked"), (role: "place", value: "desc Place given")],
             ),
             first: true,
             level: A2,

@@ -12,7 +12,7 @@ GrammarFile(
             means: "none",
             level: A2,
             // asked to say it again: the whole line is wanted
-            meaning: (head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0", ignore: ["PLEASE", "AskYouTo", "ItThatThis"]),
+            meaning: (head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0", direction: Input, ignore: ["PLEASE", "AskYouTo", "ItThatThis"]),
             examples: ["Repeat that.", "Could you repeat it again, please?"],
         ),
         Construction(
@@ -120,7 +120,7 @@ GrammarFile(
             examples: ["How big is this town?", "How big is the town?", "How big is that town?"],
         ),
         // "What is your opinion of the smith?", "How do you find the town?": whether the listener likes it.
-        Rule(name: "OpinionAsked", alts: ["\"what\" COP \"your\" \"opinion\" \"of\"", "\"what\" COP \"your\" \"opinion\" \"on\"", "\"how\" \"do\" \"you\" \"find\""]),
+        Rule(name: "OpinionAsked", alts: ["\"what\" COP \"your\" \"opinion\" \"of\"", "\"what\" COP \"your\" \"opinion\" \"on\"", "\"how\" \"do\" \"you\" \"find\"", "\"what\" COP \"your\" \"thoughts\" \"on\"", "\"what\" COP \"your\" \"thoughts\" \"about\"", "\"what\" COP \"your\" \"view\" \"of\"", "\"what\" \"do\" \"you\" \"make\" \"of\""]),
         Construction(
             name: "opinion-of",
             seq: "OpinionAsked Np:o END",
@@ -283,6 +283,104 @@ GrammarFile(
             first: true,
             level: A2,
             examples: ["My surname is Vale."],
+        ),
+        // What one does for pleasure: the question of what one likes.
+        Rule(name: "Pastime", alts: ["\"for\" \"fun\"", "\"for\" \"pleasure\"", "\"for\" \"amusement\"", "\"in\" \"your\" \"spare\" \"time\"", "\"in\" \"your\" \"free\" \"time\"", "\"when\" \"you\" \"are\" \"not\" \"working\""]),
+        Construction(
+            name: "what-for-fun",
+            seq: "\"what\" \"do\" \"you\" \"do\" Pastime END",
+            means: "none",
+            meaning: (
+                head: "AskWh Like t=now",
+                direction: Input,
+                // Input: a resident asks "What do you like?"
+                ignore: ["Pastime"],
+                fixed: [(role: "agent", value: "addressee"), (role: "patient", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What do you do for fun?", "What do you do in your spare time?", "What do you do for pleasure?"],
+        ),
+        Rule(name: "Hobbies", alts: ["\"hobbies\"", "\"pastimes\"", "\"a\" \"hobby\"", "\"a\" \"pastime\"", "\"any\" \"hobbies\"", "\"any\" \"pastimes\""]),
+        Construction(
+            name: "have-hobbies",
+            seq: "\"do\" \"you\" \"have\" Hobbies END",
+            means: "none",
+            meaning: (
+                head: "AskWh Like t=now",
+                // Input: a resident asks "What do you like?"
+                direction: Input,
+                ignore: ["Hobbies"],
+                fixed: [(role: "agent", value: "addressee"), (role: "patient", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Do you have any hobbies?", "Do you have a hobby?", "Do you have any pastimes?"],
+        ),
+        // What one likes: asked of the listener and told of oneself. "it" is what the talk is about.
+        Rule(name: "LikeVerb", alts: ["\"like\"", "\"love\"", "\"enjoy\""]),
+        Construction(
+            name: "do-you-like",
+            seq: "DO:x \"you\" LikeVerb:v Np:o END",
+            means: "none",
+            meaning: (
+                head: "AskIf Like t=@x",
+                direction: Both,
+                ignore: ["v"],
+                bind: [(role: "patient", from: "o", read: "Anaphor")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Do you like pizza?", "Do you enjoy the inn?", "Did you love the bread?"],
+        ),
+        Construction(
+            name: "i-like",
+            seq: "\"i\" LikeVerb:v Np:o END",
+            means: "none",
+            meaning: (
+                head: "Assert Like t=now",
+                direction: Input,
+                // Input: what a player says of their own taste
+                ignore: ["v"],
+                bind: [(role: "patient", from: "o", read: "Anaphor")],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["I like turtles.", "I love fresh bread.", "I enjoy the forest."],
+        ),
+        Rule(name: "FavouriteWord", alts: ["\"favourite\"", "\"favorite\""]),
+        Rule(name: "YourFavourite", alts: ["\"your\" FavouriteWord N"]),
+        Construction(
+            name: "what-favourite",
+            seq: "\"what\" COP:x YourFavourite:S END",
+            means: "none",
+            meaning: (
+                head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 ?S:Ref | n2 En asked",
+                direction: Input,
+                // Input: a question a player asks of a resident
+                ignore: ["x"],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What is your favourite colour?", "What is your favorite food?", "What is your favourite season?"],
+        ),
+        // "Fancy a drink?": an offer of a thing, the message of "Do you want it?".
+        Construction(
+            name: "fancy-thing",
+            seq: "\"fancy\" Np:o END",
+            means: "none",
+            meaning: (
+                head: "AskIf Want t=now",
+                direction: Input,
+                // Input: the plain question of want says it
+                bind: [(role: "theme", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Fancy a drink?", "Fancy a loaf?", "Fancy some water?"],
         ),
     ],
 )

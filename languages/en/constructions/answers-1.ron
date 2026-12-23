@@ -58,7 +58,6 @@ GrammarFile(
         Rule(name: "AnsSeekAux", alts: ["\"can\"", "\"could\"", "\"do\"", "\"would\""]),
         Rule(name: "AnsSeekVerb", alts: ["\"find\"", "\"get\"", "\"look\" \"for\""]),
         Rule(name: "AnsAJob", alts: ["\"work\"", "\"a\" \"job\"", "\"some\" \"work\"", "\"employment\""]),
-        Rule(name: "AnsWho", alts: ["\"anyone\"", "\"anybody\"", "\"you\"", "\"they\""]),
         Rule(name: "AnsBe", alts: ["\"is\"", "\"are\""]),
         Rule(name: "AnsHands", alts: ["\"help\"", "\"workers\"", "\"a\" \"worker\"", "\"hands\""]),
         Rule(name: "AnsLooking", alts: ["\"i\" \"am\"", "\"i\" \"will\" \"be\""]),
@@ -84,21 +83,7 @@ GrammarFile(
             level: A2,
             examples: ["Where can I find work?", "Where could I get a job?", "Where do I look for some work?"],
         ),
-        Construction(
-            name: "ans-work-hiring",
-            seq: "AnsBe:be AnsWho:who \"hiring\" END",
-            means: "none",
-            first: true,
-            meaning: (
-                // Input: no row says the message it reads back.
-                head: "Assert Need t=now a=state",
-                direction: Input,
-                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Work")],
-                ignore: ["be", "who"],
-            ),
-            level: A2,
-            examples: ["Are you hiring?", "Is anyone hiring?", "Are they hiring?"],
-        ),
+        Rule(name: "AnsWho", alts: ["\"anyone\"", "\"anybody\"", "\"you\"", "\"they\""]),
         Construction(
             name: "ans-work-looking-for-help",
             seq: "AnsBe:be AnsWho:who \"looking\" \"for\" AnsHands:what END",
@@ -153,7 +138,7 @@ GrammarFile(
                 // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Need t=now a=state",
                 direction: Input,
-                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Work")],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Job")],
                 ignore: ["what"],
             ),
             level: A2,
@@ -196,9 +181,9 @@ GrammarFile(
             first: true,
             meaning: (
                 // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "Assert Need t=now a=state",
+                head: "AskIf Need t=now a=state",
                 direction: Input,
-                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Work")],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Help")],
                 ignore: ["what"],
             ),
             level: A2,

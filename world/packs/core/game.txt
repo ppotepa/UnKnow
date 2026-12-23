@@ -335,6 +335,7 @@ in_code legend Trade Wait Earn Stop Get Sing Die Dream Swim Laugh Cry Smile Marr
 in_code legend Good Fine Bad Best Better Ready Interesting Hard High Long Far Near Nearest Free Late Early
 in_code legend Brave Clever Wise Beautiful Pretty Gentle Polite Friendly Lazy Stupid Ugly Foolish
 in_code legend Plural Often Daily Earlier Distance Duration ClockHour
+in_code legend City Hill Miller Soldier Hunter Wife Husband Son Daughter Reason Number Horse Colour Month Forever Born Guide Drink Walk Show Repeat Bored Confused Upset Real
 
 # -- what can be held: world::things::Kind
 thing Table = table

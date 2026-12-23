@@ -1,0 +1,233 @@
+// Constructions from grammar.txt, part 0c, read after part 0: what one has, wants, is for and should do; work, prices.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        // "You got bread?", "Got any bread?": whether the addressee has it, as "Do you have bread?" asks.
+        Rule(name: "YouGot", alts: ["\"you\" \"got\"", "\"u\" \"got\""]),
+        // Slang, so only read: residents say "Do you have ...?".
+        // With no question mark it is told: stands before the stock question of the answers.
+        Rule(name: "DetNp", alts: ["DET ADJ* N? N", "\"my\" ADJ* N? N", "\"your\" ADJ* N? N"]),
+        Construction(
+            name: "you-got-told",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
+            seq: "\"you\" \"got\" DetNp:o END(stop)",
+            means: "none",
+            meaning: (
+                head: "Assert Have t=now a=state",
+                direction: Input,
+                bind: [(role: "theme", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["You got the bread.", "You got my axe.", "You got a letter."],
+        ),
+        Construction(
+            name: "you-got",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "YouGot Np:o END(q)",
+            means: "none",
+            meaning: (
+                head: "AskIf Have t=now a=state",
+                direction: Input,
+                ignore: ["YouGot"],
+                bind: [(role: "theme", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["You got bread?", "u got rope?", "You got any salt?"],
+        ),
+        Construction(
+            name: "what-you-got",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"what\" YouGot END",
+            means: "none",
+            meaning: (
+                head: "AskWh Have t=now a=state",
+                direction: Input,
+                ignore: ["YouGot"],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+            ),
+            formula: "slang for asking what one has to offer; no word of it names another kind",
+            level: A2,
+            examples: ["What you got?", "what u got", "What you got?"],
+        ),
+        // "I would like a meal." wants it, as "I want a meal." does.
+        Construction(
+            name: "would-like",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"i\" \"would\" \"like\" Np:o END",
+            means: "none",
+            meaning: (
+                head: "Assert Want t=now a=state",
+                direction: Input,
+                bind: [(role: "theme", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            level: A2,
+            examples: ["I would like a meal.", "I would like some bread.", "I would like a new axe."],
+        ),
+        // "I want that one.", "I'll take this one.": the thing already pointed at.
+        Rule(name: "IWantIt", alts: ["\"i\" \"want\"", "\"i\" \"would\" \"like\"", "\"i\" \"will\" \"take\""]),
+        Construction(
+            name: "want-that-one",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
+            seq: "IWantIt ItThatThis:o \"one\" END",
+            means: "none",
+            meaning: (
+                head: "Assert Want t=now a=state",
+                direction: Input,
+                ignore: ["IWantIt"],
+                bind: [(role: "theme", from: "o", read: "Back(Thing)")],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            level: A2,
+            examples: ["I want that one.", "I would like this one.", "I will take that one."],
+        ),
+        // "Is there anything to eat?" asks for food.
+        // "Is there anything to eat?", "What is there to eat?" ask for food.
+        Rule(name: "EatAsk", alts: ["COP \"there\" \"anything\"", "\"what\" COP \"there\""]),
+        Construction(
+            name: "anything-to-eat",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "EatAsk \"to\" \"eat\" HereInTown? END",
+            means: "none",
+            meaning: (
+                head: "AskIf Have t=now a=state",
+                direction: Input,
+                ignore: ["EatAsk", "HereInTown"],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Food")],
+            ),
+            level: A2,
+            examples: ["Is there anything to eat?", "What is there to eat?", "Is there anything to eat here?"],
+        ),
+        // "What is north of here?": what lies in a direction.
+        Rule(name: "Compass", alts: ["\"north\"", "\"south\"", "\"east\"", "\"west\""]),
+        Construction(
+            name: "what-is-toward",
+            seq: "\"what\" COP Compass:d \"of\" \"here\" END",
+            means: "none",
+            meaning: (
+                // Input: said better by what-lies-toward.
+                head: "AskWh Be t=now a=state",
+                direction: Input,
+                ignore: ["COP"],
+                bind: [(role: "place", from: "d", read: "Ref(Place)")],
+                fixed: [(role: "theme", value: "asked")],
+            ),
+            level: A2,
+            examples: ["What is north of here?"],
+        ),
+        // The purpose and the stuff of a thing: "What is an axe for?", "What is salt used for?", "What is bread made of?".
+        Construction(
+            name: "what-is-for",
+            seq: "\"what\" COP Np:o \"used\"? \"for\" END",
+            means: "none",
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "AskWh Use t=now",
+                direction: Input,
+                ignore: ["COP"],
+                bind: [(role: "theme", from: "o", read: "Thing|Material")],
+                fixed: [(role: "agent", value: "unknown"), (role: "purpose", value: "asked")],
+            ),
+            first: true,
+            level: B1,
+            examples: ["What is an axe for?", "What is salt used for?"],
+        ),
+        Construction(
+            name: "what-is-made-of",
+            seq: "\"what\" COP Np:o \"made\" \"of\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Make t=now",
+                direction: Both,
+                ignore: ["COP"],
+                bind: [(role: "theme", from: "o", read: "Thing|Material")],
+                fixed: [(role: "agent", value: "unknown"), (role: "source", value: "asked")],
+            ),
+            first: true,
+            level: B1,
+            examples: ["What is bread made of?"],
+        ),
+        // "What should I do?", "What should I do first?": advice for the speaker.
+        Rule(name: "Next", alts: ["\"first\"", "\"next\"", "\"now\""]),
+        Construction(
+            name: "what-should-i-do",
+            seq: "\"what\" \"should\" \"i\" \"do\" Next? END",
+            means: "none",
+            meaning: (
+                // Input: said better by any-advice.
+                head: "AskWh Do t=now m=should",
+                direction: Input,
+                ignore: ["Next"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What should I do first?"],
+        ),
+        // Work for the speaker: "Do you have any work for me?" asks whether the town has work, and "Can I work for you?" offers the
+        // speaker's own.
+        // Work for the speaker: whether the town has work.
+        Rule(name: "WorkAsk", alts: [
+            "\"do\" \"you\" \"have\" \"any\"? \"work\" \"for\" \"me\"",
+            "\"do\" \"you\" \"have\" \"a\" \"job\" \"for\" \"me\"",
+            "\"is\" \"there\" \"any\"? \"work\" \"in\" \"town\"",
+        ]),
+        Construction(
+            name: "any-work-for-me",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "WorkAsk END",
+            means: "none",
+            meaning: (
+                head: "AskIf Be t=now a=state",
+                direction: Input,
+                ignore: ["WorkAsk"],
+                fixed: [(role: "theme", value: "desc Work"), (role: "place", value: "desc Town given")],
+            ),
+            formula: "the set ways of asking for work; each says the same and no word of one can be another kind",
+            first: true,
+            level: A2,
+            examples: ["Do you have any work for me?", "Do you have a job for me?", "Is there any work in town?"],
+        ),
+        // "That is too much." objects to the price, as "That is too expensive." does.
+        // A price objected to, however it is put: the price is dear.
+        Rule(name: "PriceIs", alts: ["\"that\" COP", "\"this\" COP", "\"it\" COP", "\"that\" \"costs\"", "\"it\" \"costs\""]),
+        // An objection to the price on the table: the thing priced is the one the talk is about (graph/priced.rs).
+        Rule(name: "PriceDear", alts: ["\"too\" \"much\"", "\"too\" \"expensive\"", "\"too\" \"dear\"", "\"too\" \"steep\"", "\"too\" \"pricey\"", "\"too\" \"high\"", "\"a\" \"little\" \"less\"", "\"a\" \"bit\" \"less\""]),
+        Rule(name: "PriceDearOf", alts: ["\"expensive\"", "\"dear\""]),
+        Construction(
+            name: "price-objection",
+            seq: "PriceIs? PriceDear:how END",
+            means: "none",
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "Refuse Buy",
+                direction: Input,
+                ignore: ["PriceIs", "how"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["That is too much.", "Too steep.", "A little less?"],
+        ),
+        Construction(
+            name: "price-is-dear",
+            seq: "PriceIs PriceDearOf:how END",
+            means: "none",
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "Refuse Buy",
+                direction: Input,
+                ignore: ["PriceIs", "how"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["That is expensive.", "It is dear.", "This is expensive."],
+        ),
+    ],
+)

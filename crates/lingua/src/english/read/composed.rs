@@ -111,8 +111,9 @@ fn wrapped(text: &str, cx: &LanguageContext) -> Read {
     if !text.split(|c: char| !c.is_alphabetic()).any(|w| asks.iter().any(|a| w.eq_ignore_ascii_case(a))) {
         return None;
     }
-    // "I wonder whether ..." is a statement about the speaker: the older reader keeps who wonders
-    if text.to_lowercase().starts_with("i wonder") {
+    // "I wonder whether it will rain." is a statement about the speaker; "I wonder what your name is." asks for the name
+    let low = text.trim_start().to_ascii_lowercase();
+    if ["i wonder whether ", "i wonder if "].iter().any(|open| low.starts_with(open)) {
         return None;
     }
     let asked = crate::english::composition::direct_questions(text)?;

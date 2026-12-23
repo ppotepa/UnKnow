@@ -1,0 +1,223 @@
+// Statements and questions with two parts: a name and an office, two things said at once, reported speech, choices, bidding (docs/lingua.md 22.22).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        // A name and an office told of each other, either way round: "The mayor is Kana.", "Kana is the smith.".
+        Construction(
+            name: "office-is-name",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"the\" N:o COP:x PersonName:n END",
+            means: "none",
+            meaning: (head: "Assert Be t=now a=state", direction: Input, ignore: ["x"], bind: [(role: "theme", from: "n", read: "Name"), (role: "quality", from: "o", read: "Given")]),
+            first: true,
+            level: A1,
+            examples: ["The mayor is Kana.", "The smith is Bran.", "The baker is Yora."],
+        ),
+        Construction(
+            name: "name-is-office",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "PersonName:n COP:x \"the\" N:o END",
+            means: "none",
+            meaning: (head: "Assert Be t=now a=state", direction: Input, ignore: ["x"], bind: [(role: "theme", from: "n", read: "Name"), (role: "quality", from: "o", read: "Given")]),
+            first: true,
+            level: A1,
+            examples: ["Kana is the mayor.", "Bran is the smith.", "Yora is the baker."],
+        ),
+        Construction(
+            name: "are-you-name",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "COP:x \"you\" PersonName:n END(q)",
+            means: "none",
+            meaning: (head: "AskIf Be t=now a=state", direction: Input, ignore: ["x"], bind: [(role: "quality", from: "n", read: "Name")], fixed: [(role: "theme", value: "addressee")]),
+            first: true,
+            level: A1,
+            examples: ["Are you Wina?", "Are you Bran?", "Are you Alta Garr?"],
+        ),
+        // Two things said of one person in one breath.
+        Construction(
+            name: "is-so-and-so",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "PRON:S COP:x ADJ:q \"and\" ADJ:r END",
+            means: "none",
+            meaning: (head: "Assert graph n0 Op And n1 n2 | n1 Ev Be theme:n3 quality:n4 t:now a:state | n2 Ev Be theme:n3 quality:n5 t:now a:state | n3 ?S:Anaphor | n4 ?q:Quality | n5 ?r:Quality", direction: Input, ignore: ["x"]),
+            first: true,
+            level: A2,
+            examples: ["He is tall and strong.", "She is kind and clever.", "It is old and broken."],
+        ),
+        Construction(
+            name: "is-so-and-does",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "PRON:S COP:x ADJ:q \"and\" V(third):L Np:o END",
+            means: "none",
+            meaning: (head: "Assert graph n0 Op And n1 n2 | n1 Ev Be theme:n3 quality:n4 t:now a:state | n2 Ev @L:verb:any agent:n3 theme:n5 t:now | n3 ?S:Anaphor | n4 ?q:Quality | n5 ?o", direction: Input, ignore: ["x"]),
+            first: true,
+            level: A2,
+            examples: ["He is tall and wears a green coat.", "She is old and sells bread.", "He is poor and needs help."],
+        ),
+        // What the speaker says they said of somebody.
+        Rule(name: "SaidTold", alts: ["\"said\"", "\"told\" \"you\""]),
+        Construction(
+            name: "i-said-did-not",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"i\" SaidTold PRON:s DO:x NOT:neg V(base):L Np:o END",
+            means: "none",
+            meaning: (head: "Assert graph n0 Ev Say agent:n1 topic:n2 t:past | n1 En speaker | n2 Ev @L:verb:base agent:n3 theme:n4 t:past neg | n3 ?s:Anaphor | n4 ?o:Anaphor", direction: Input, ignore: ["SaidTold", "x", "neg"]),
+            first: true,
+            level: A2,
+            examples: ["I said he didn't steal it.", "I told you she did not take the axe.", "I said they didn't sell bread."],
+        ),
+        Construction(
+            name: "i-said-did",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"i\" SaidTold PRON:s V(past):L Np:o END",
+            means: "none",
+            meaning: (head: "Assert graph n0 Ev Say agent:n1 topic:n2 t:past | n1 En speaker | n2 Ev @L:verb:any agent:n3 theme:n4 t:past | n3 ?s:Anaphor | n4 ?o:Anaphor", direction: Input, ignore: ["SaidTold"]),
+            first: true,
+            level: B1,
+            examples: ["I said he stole it.", "I told you she sold the axe.", "I said they took my bread."],
+        ),
+        // Things told the listener to do or not to do with the eyes and the feet.
+        Rule(name: "Pointed", alts: ["\"this\"", "\"that\"", "\"here\""]),
+        Construction(
+            name: "look-at-this",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
+            seq: "\"look\" \"at\"? Pointed END",
+            means: "none",
+            meaning: (head: "Request Look", direction: Input, ignore: ["Pointed"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "unknown")]),
+            first: true,
+            level: A2,
+            examples: ["Look at this.", "Look at that.", "Look here."],
+        ),
+        Construction(
+            name: "look-at-thing",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"look\" \"at\" Np:o END",
+            means: "none",
+            meaning: (head: "Request Look", direction: Input, bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "addressee")]),
+            first: true,
+            penalty: 1,
+            level: A2,
+            examples: ["Look at the mill.", "Look at my axe.", "Look at Bran."],
+        ),
+        Rule(name: "Stir", alts: ["\"move\"", "\"budge\"", "\"stir\""]),
+        Construction(
+            name: "do-not-move",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "DO NOT Stir END",
+            means: "none",
+            meaning: (head: "Request Stay", direction: Input, ignore: ["DO", "NOT", "Stir"], fixed: [(role: "agent", value: "addressee"), (role: "place", value: "unknown")]),
+            first: true,
+            formula: "the set ways of bidding one be where one is",
+            level: A2,
+            examples: ["Do not move.", "Don't budge.", "Do not stir."],
+        ),
+        Rule(name: "Still", alts: ["\"stay\"", "\"stay\" \"there\"", "\"stay\" \"put\"", "\"stay\" \"still\"", "\"hold\" \"still\"", "\"keep\" \"still\""]),
+        Construction(
+            name: "stay-there",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "Still END",
+            means: "none",
+            meaning: (head: "Request Stay", direction: Input, ignore: ["Still"], fixed: [(role: "agent", value: "addressee"), (role: "place", value: "unknown")]),
+            first: true,
+            formula: "the set ways of bidding one be where one is",
+            level: A2,
+            examples: ["Stay.", "Stay there.", "Hold still."],
+        ),
+        // Who does a thing that is to come or can be done; the verb and the thing are slots.
+        Construction(
+            name: "who-will-theme",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"who\" MOD:x V(base):L Np:o END",
+            means: "none",
+            meaning: (head: "AskWh @L:verb:base t=fut", direction: Input, ignore: ["x"], bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "asked")], require: [(at: "x", words: ["will", "shall"])]),
+            first: true,
+            level: A2,
+            examples: ["Who will bring the wood?", "Who will sell my axe?", "Who will make bread?"],
+        ),
+        Construction(
+            name: "who-will-patient",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"who\" MOD:x V(base):L Np:o END",
+            means: "none",
+            meaning: (head: "AskWh @L:verb:base t=fut", direction: Input, ignore: ["x"], bind: [(role: "patient", from: "o", read: "Ref")], fixed: [(role: "agent", value: "asked")], require: [(at: "x", words: ["will", "shall"])]),
+            first: true,
+            level: A2,
+            examples: ["Who will kill the boar?", "Who will hunt the wolf?", "Who shall attack the town?"],
+        ),
+        Construction(
+            name: "who-can-theme",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"who\" MOD:x V(base):L Np:o END",
+            means: "none",
+            meaning: (head: "AskWh @L:verb:base t=now m=can", direction: Input, ignore: ["x"], bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "asked")], require: [(at: "x", words: ["can", "could"])]),
+            first: true,
+            level: A2,
+            examples: ["Who can make a table?", "Who can sell bread?", "Who could repair the roof?"],
+        ),
+        Construction(
+            name: "who-can-patient",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"who\" MOD:x V(base):L Np:o END",
+            means: "none",
+            meaning: (head: "AskWh @L:verb:base t=now m=can", direction: Input, ignore: ["x"], bind: [(role: "patient", from: "o", read: "Ref")], fixed: [(role: "agent", value: "asked")], require: [(at: "x", words: ["can", "could"])]),
+            first: true,
+            level: A2,
+            examples: ["Who can kill the boar?", "Who could hunt the wolf?", "Who can kill a deer?"],
+        ),
+        Construction(
+            name: "who-asked-you-to",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"who\" Tasked \"you\" \"to\" V(base):L Np:o END",
+            means: "none",
+            meaning: (head: "AskWh graph n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En asked | n2 En addressee | n3 Ev @L:verb:base agent:n2 theme:n4 | n4 ?o", direction: Input, ignore: ["Tasked"]),
+            first: true,
+            level: A2,
+            examples: ["Who asked you to bring the bread?", "Who sent you to sell my axe?", "Who asked you to build a wall?"],
+        ),
+        Construction(
+            name: "want-to-bare",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "IWantTo V(base):L END",
+            means: "none",
+            meaning: (head: "Assert @L:verb:base wants", direction: Input, ignore: ["IWantTo"], fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")]),
+            first: true,
+            penalty: 1,
+            level: A2,
+            examples: ["I want to learn.", "I would like to read.", "I want to fight."],
+        ),
+        // "Learn" asks for what is learnt: the thing is left unsaid.
+        Construction(
+            name: "want-to-learn",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "IWantTo \"learn\" END",
+            means: "none",
+            meaning: (head: "Assert graph n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Learn agent:n1 topic:n3 | n3 Nx 0+0", direction: Input, ignore: ["IWantTo"]),
+            first: true,
+            level: A2,
+            examples: ["I want to learn.", "I would like to learn.", "i want to learn"],
+        ),
+        // A choice between two: "Do you know the smith or the farmer?", "Do you sell bread or fish?".
+        Construction(
+            name: "know-this-or-that",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
+            seq: "DoDid \"you\" \"know\" Np:a \"or\" Np:b END",
+            means: "none",
+            meaning: (head: "AskIf graph n0 Op Or n1 n2 | n1 Ev Know agent:n3 topic:n4 t:now a:state | n2 Ev Know agent:n3 topic:n5 t:now a:state | n3 En addressee | n4 ?a | n5 ?b", direction: Input, ignore: ["DoDid"]),
+            first: true,
+            level: A2,
+            examples: ["Do you know the smith or the farmer?", "Do you know Yora or Bran?", "Did you know the mill or the inn?"],
+        ),
+        Construction(
+            name: "this-or-that",
+            // Input: what is pointed at is not named in the message, so it cannot be said back.
+            seq: "DoDid \"you\" V(base):L Np:a \"or\" Np:b END",
+            means: "none",
+            meaning: (head: "AskIf graph n0 Op Or n1 n2 | n1 Ev @L:verb:base agent:n3 theme:n4 t:now | n2 Ev @L:verb:base agent:n3 theme:n5 t:now | n3 En addressee | n4 ?a | n5 ?b", direction: Input, ignore: ["DoDid"]),
+            first: true,
+            penalty: 1,
+            level: A2,
+            examples: ["Do you sell bread or fish?", "Do you have an axe or a saw?", "Do you want water or milk?"],
+        ),
+    ],
+)

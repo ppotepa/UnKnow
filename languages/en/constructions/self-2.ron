@@ -184,7 +184,7 @@ GrammarFile(
         Rule(name: "MemSettled", alts: ["\"village\"", "\"town\"", "\"settlement\"", "\"hamlet\""]),
         Rule(name: "MemNamedW", alts: ["\"named\"", "\"called\""]),
         Construction(name: "mem-town-named", seq: "\"what\" \"is\" ThisPlace MemSettled MemNamedW \"here\"? END", means: "none", level: A2, formula: "the name of the town the two stand in",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", ignore: ["ThisPlace", "MemSettled", "MemNamedW"]),
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", ignore: ["ThisPlace", "MemSettled", "MemNamedW"], direction: Both),
             examples: ["What is this town called?", "What is the village named?", "What is this hamlet called here?"]),
         Rule(name: "MemWhereWe", alts: ["\"where\" \"are\" \"we\"", "\"what\" \"place\" \"are\" \"we\""]),
         Rule(name: "MemNowHere", alts: ["\"now\"", "\"here\"", "\"at\""]),
@@ -274,7 +274,7 @@ GrammarFile(
         Rule(name: "MemNameTail", alts: ["DET ADJ* N", "DET ADJ* N \"from\" NAME", "NAME DET? N", "\"by\" \"the\" \"way\"", "\"and\" \"you\"", "\"what\" \"is\" \"up\"", "\"whats\" \"up\"", "NAME \"'s\" N"]),
         Rule(name: "MemAnyName", alts: ["NAME", "ADJ", "N"]),
         Rule(name: "MemWayHere", alts: ["\"walked\"", "\"came\"", "\"rode\"", "\"travelled\"", "\"sailed\""]),
-        Construction(name: "mem-name-apposed", seq: "\"i\" COP:x PersonName:n MemNameTail END", means: "none", level: A2,
+        Construction(name: "mem-name-apposed", first: true, seq: "\"i\" COP:x PersonName:n MemNameTail END", means: "none", level: A2,
             meaning: (head: "Assert Have t=now a=state", ignore: ["x", "MemNameTail"], bind: [(role: "theme", from: "n", read: "Name")], fixed: [(role: "agent", value: "speaker")], direction: Input),
             examples: ["I am Bran, a miller.", "I'm Ada, the new weaver.", "I'm Wina, by the way."]),
         Construction(name: "mem-they-call", seq: "\"they\" \"call\" \"me\" MemAnyName:n END", means: "none", level: A2,
@@ -283,9 +283,11 @@ GrammarFile(
         Construction(name: "mem-which-name", seq: "\"my\" ADJ:q \"name\" \"is\" PersonName:n END", means: "none", level: A2,
             meaning: (head: "Assert Have t=now a=state", ignore: ["q"], bind: [(role: "theme", from: "n", read: "Name")], fixed: [(role: "agent", value: "speaker")], direction: Input),
             examples: ["My first name is Ada.", "My full name is Bran Reed.", "My real name is Wina."]),
-        Construction(name: "mem-travel-from", seq: "MemWho:s MemWayHere \"here\" \"from\" PersonName:p END", means: "none", level: A2,
-            meaning: (head: "Assert Come t=past", ignore: ["MemWayHere"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Name")], fixed: [(role: "goal", value: "unknown")], direction: Input),
-            examples: ["I walked here from Ostrel.", "He rode here from Varn.", "I travelled here from Ada."]),
+        Rule(name: "MemOrigin", alts: ["PersonName", "MemPlace"]),
+        Rule(name: "MemWith", alts: ["\"with\" \"my\" N"]),
+        Construction(name: "mem-travel-from", first: true, seq: "MemWho:s MemWayHere \"here\" \"from\" MemOrigin:p MemWith? END", means: "none", level: A2,
+            meaning: (head: "Assert Come t=past", ignore: ["MemWayHere", "MemWith"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Ref(Place)")], fixed: [(role: "goal", value: "unknown")], direction: Input),
+            examples: ["I walked here from Ostrel.", "He rode here from Varn.", "I came here from the north with my cart."]),
         // Accounts of oneself and questions of them, each with a slot (round five).
         Rule(name: "MemGoal", alts: ["PersonName", "MemPlace"]),
         Construction(name: "mem-on-way", seq: "MemWho:s COP:x \"on\" \"my\" \"way\" \"to\" PersonName:p END", means: "none", level: A2,
@@ -303,7 +305,7 @@ GrammarFile(
             meaning: (head: "Assert Have t=now a=state", ignore: ["x", "p"], fixed: [(role: "agent", value: "speaker")], bind: [(role: "theme", from: "o", read: "Ref")], direction: Input),
             examples: ["I have a letter for the baker.", "I have bread for the smith.", "I have news from the mill."]),
         Rule(name: "MemMine", alts: ["\"my\" N"]),
-        Construction(name: "mem-my-deed", seq: "\"i\" V(past):L MemMine:o END", means: "none", level: A2,
+        Construction(name: "mem-my-deed", first: true, seq: "\"i\" V(past):L MemMine:o END", means: "none", level: A2,
             meaning: (head: "Assert @L:verb:any t=past", fixed: [(role: "agent", value: "speaker")], bind: [(role: "theme", from: "o", read: "Ref")], direction: Input),
             examples: ["I sold my knife.", "I lost my axe.", "I sold my cart."]),
         Construction(name: "mem-not-do", first: true, penalty: 1, seq: "\"i\" DO:x NOT:n V(base):L END", means: "none", level: A2,
@@ -313,7 +315,7 @@ GrammarFile(
             meaning: (head: "Assert graph n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En speaker | n2 En D Earlier | n3 En unknown", ignore: ["s", "x", "w"], direction: Input),
             examples: ["I was here last week.", "I was here last month.", "I was here last spring."]),
         Rule(name: "MemGoodOne", alts: ["DET ADJ N"]),
-        Construction(name: "mem-good-trade", seq: "MemWho:s COP:x MemGoodOne:t END", means: "none", level: A2,
+        Construction(name: "mem-good-trade", first: true, seq: "MemWho:s COP:x MemGoodOne:t END", means: "none", level: A2,
             meaning: (head: "Assert Be t=@x?", ignore: ["x"], bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "t", read: "Ref(Trade)")], direction: Input),
             examples: ["I am a good smith.", "I am a poor farmer.", "She is a fine weaver."]),
         Construction(name: "mem-people-in", seq: "\"how\" \"many\" \"people\" V(base):L \"in\" MemPlace:p END", means: "none", level: A2,
@@ -327,7 +329,7 @@ GrammarFile(
             meaning: (head: "AskWh graph n0 Ev Say agent:n1 recipient:n2 topic:n3 t:now | n1 En D Person q:Plural | n2 ?o | n3 En asked", ignore: ["MemFolk"], direction: Input),
             examples: ["What do people say about the smith?", "What do they say about Ada?", "What do folks say about the baker?"]),
         Rule(name: "MemAgo", alts: ["\"a\" \"moment\" \"ago\"", "\"a\" \"while\" \"ago\"", "\"just\" \"now\""]),
-        Construction(name: "mem-did-i-ago", seq: "\"what\" \"did\" \"i\" \"ask\" MemToWhom:r MemAgo END", means: "none", level: A2,
+        Construction(name: "mem-did-i-ago", first: true, seq: "\"what\" \"did\" \"i\" \"ask\" MemToWhom:r MemAgo END", means: "none", level: A2,
             meaning: (head: "AskWh Ask t=past", ignore: ["MemAgo"], bind: [(role: "recipient", from: "r", read: "Anaphor")], fixed: [(role: "agent", value: "speaker"), (role: "topic", value: "asked")], direction: Input),
             examples: ["What did I ask you a while ago?", "What did I ask Ada a moment ago?", "What did I ask you just now?"]),
         Construction(name: "mem-have-yet", seq: "\"have\" MemWho:s V(part):L \"you\" MemThing:o \"yet\" END", means: "none", level: A2,
@@ -370,7 +372,7 @@ GrammarFile(
         Construction(name: "mem-heard-of", first: true, seq: "\"have\" \"you\" \"ever\"? \"heard\" \"of\" Np:o END", means: "none", level: A2,
             meaning: (head: "AskIf graph n0 Ev Hear agent:n1 theme:n2 t:past | n1 En addressee | n2 ?o", direction: Input),
             examples: ["Have you heard of dragons?", "Have you ever heard of the king?", "Have you heard of the mill?"]),
-        Construction(name: "mem-left-last", seq: "\"i\" \"left\" MemMine:o \"last\" N:w END", means: "none", level: A2,
+        Construction(name: "mem-left-last", first: true, seq: "\"i\" \"left\" MemMine:o \"last\" N:w END", means: "none", level: A2,
             meaning: (head: "Assert Leave t=past", ignore: ["w"], bind: [(role: "source", from: "o", read: "Ref")], fixed: [(role: "agent", value: "speaker")], direction: Input),
             examples: ["I left my home last month.", "I left my village last year.", "I left my shop last week."]),
         Construction(name: "mem-long-way", first: true, seq: "\"i\" \"have\" \"come\" \"a\" \"long\" \"way\" END", means: "none", level: A2, formula: "a set way of saying one has travelled far",
@@ -382,5 +384,72 @@ GrammarFile(
         Construction(name: "mem-place-named", first: true, seq: "\"what\" \"is\" ThisPlace \"place\" MemNamedW \"here\"? END", means: "none", level: A2, formula: "the name of the place the two stand in",
             meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Place x1 given", ignore: ["ThisPlace", "MemNamedW"], direction: Input),
             examples: ["What is this place called?"]),
+        // How long one has lived or been here, and done a thing.
+        Rule(name: "MemDwelt", alts: ["\"lived\"", "\"been\""]),
+        Rule(name: "MemHereIn", alts: ["\"here\"", "\"in\" \"town\"", "\"in\" \"this\" \"town\"", "\"in\" \"this\" \"village\""]),
+        Construction(name: "mem-how-long-here", first: true, seq: "\"how\" \"long\" MemHas MemWho:s MemDwelt MemHereIn END", means: "none", level: A2,
+            // Input: the town words this question with its own wording.
+            meaning: (head: "AskWh graph n0 Ev Live agent:n1 place:n2 time:n3 amount:n4 t:now a:state | n1 ?s:Anaphor | n2 En D Town given | n3 En D Duration | n4 En asked", direction: Input, ignore: ["MemHas", "MemDwelt", "MemHereIn"]),
+            examples: ["How long have you lived here?", "How long have you been in town?", "How long has she lived in this village?"]),
+        Rule(name: "MemDone", alts: ["\"done\"", "\"been\" \"doing\""]),
+        Construction(name: "mem-how-long-done", first: true, seq: "\"how\" \"long\" MemHas MemWho:s MemDone ItThatThis END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "AskWh graph n0 Ev Do agent:n1 theme:n2 time:n3 amount:n4 t:now a:state | n1 ?s:Anaphor | n2 En unknown | n3 En D Duration | n4 En asked", direction: Input, ignore: ["MemHas", "MemDone", "ItThatThis"]),
+            examples: ["How long have you done that?", "How long have you been doing this?", "How long has he done that?"]),
+        // How often the one asking comes, and whether the one asked saw them.
+        Rule(name: "MemOften", alts: ["\"often\"", "\"a\" \"lot\""]),
+        Construction(name: "mem-come-often", first: true, seq: "\"do\" \"i\" \"come\" \"here\" MemOften END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "AskIf graph n0 Ev Come agent:n1 goal:n2 time:n3 t:now | n1 En speaker | n2 En unknown | n3 En D Often", direction: Input, ignore: ["MemOften"]),
+            examples: ["Do I come here often?", "Do I come here a lot?", "Do i come here often"]),
+        Construction(name: "mem-come-how-often", first: true, seq: "\"how\" \"often\" \"do\" \"i\" \"come\" \"here\" END", means: "none", level: A2, formula: "the count of the asker coming to this place",
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "AskWh graph n0 Ev Come agent:n1 goal:n2 time:n3 t:now | n1 En speaker | n2 En unknown | n3 En asked", direction: Input),
+            examples: ["How often do I come here?", "how often do i come here", "How often do I come here ?"]),
+        Construction(name: "mem-saw-me", first: true, seq: "\"did\" \"you\" \"see\" \"me\" RelativeDay:w? END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "AskIf See t=past", direction: Input, bind: [(role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "speaker")]),
+            examples: ["Did you see me?", "Did you see me today?", "Did you see me yesterday?"]),
+        Construction(name: "mem-saw-me-morning", first: true, seq: "\"did\" \"you\" MemSpot \"me\" \"this\" \"morning\" END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "AskIf graph n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Morning x1 given", direction: Input, ignore: ["MemSpot"]),
+            examples: ["Did you see me this morning?", "Did you spot me this morning?", "Did you notice me this morning?"]),
+        Construction(name: "mem-saw-me-evening", first: true, seq: "\"did\" \"you\" MemSpot \"me\" \"this\" \"evening\" END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "AskIf graph n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Evening x1 given", direction: Input, ignore: ["MemSpot"]),
+            examples: ["Did you see me this evening?", "Did you spot me this evening?", "Did you notice me this evening?"]),
+        Rule(name: "MemSpot", alts: ["\"see\"", "\"spot\"", "\"notice\""]),
+        // What people say of the one asking.
+        Construction(name: "mem-say-about-me", first: true, seq: "\"what\" \"do\" MemFolk \"say\" \"about\" \"me\" END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "AskWh graph n0 Ev Say agent:n1 topic:n2 t:now | n1 En D Person q:Plural | n2 En speaker", direction: Input, ignore: ["MemFolk"]),
+            examples: ["What do people say about me?", "What do they say about me?", "What do folks say about me?"]),
+        // The first thing asked or told, and the one just before.
+        Construction(name: "mem-deed-first-ask", first: true, seq: "\"what\" \"did\" \"i\" \"ask\" MemToWhom:r \"first\" END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "AskWh graph n0 Ev Ask agent:n1 recipient:n2 topic:n3 time:n4 t:past | n1 En speaker | n2 ?r:Anaphor | n3 En asked | n4 En D Earlier x1", direction: Input),
+            examples: ["What did I ask you first?", "What did I ask him first?", "What did I ask Wina first?"]),
+        Construction(name: "mem-deed-first-tell", first: true, seq: "\"what\" \"did\" \"i\" \"tell\" MemToWhom:r \"first\" END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "AskWh graph n0 Ev Tell agent:n1 recipient:n2 topic:n3 time:n4 t:past | n1 En speaker | n2 ?r:Anaphor | n3 En asked | n4 En D Earlier x1", direction: Input),
+            examples: ["What did I tell you first?", "What did I tell him first?", "What did I tell Wina first?"]),
+        Construction(name: "mem-deed-just-ask", first: true, seq: "\"what\" \"did\" \"i\" \"just\" \"ask\" MemToWhom:r END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "AskWh Ask t=past", direction: Input, bind: [(role: "recipient", from: "r", read: "Anaphor")], fixed: [(role: "agent", value: "speaker"), (role: "topic", value: "asked")]),
+            examples: ["What did I just ask you?", "What did I just ask him?", "What did I just ask Ada?"]),
+        // Lines of a life.
+        Construction(name: "mem-new-bare", first: true, seq: "\"new\" MemWhereNew END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "Assert Be t=now a=state", direction: Input, ignore: ["MemWhereNew"], fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc New")]),
+            examples: ["new in town", "New here.", "New to this town."]),
+        Construction(name: "mem-one-who", first: true, seq: "\"i\" \"am\" \"the\" \"one\" \"who\" V(past):L END", means: "none", level: A2,
+            // Input: a wording only heard; the answer is said by other rows.
+            meaning: (head: "Assert @L:verb:base t=past", direction: Input, fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")]),
+            examples: ["I am the one who called.", "I am the one who knocked.", "I am the one who asked."]),
+        Rule(name: "MemPreamble", alts: ["\"allow\" \"me\" \"to\" \"introduce\" \"myself\"", "\"let\" \"me\" \"introduce\" \"myself\"", "\"i\" \"should\" \"introduce\" \"myself\"", "\"i\" \"ought\" \"to\" \"introduce\" \"myself\"", "\"may\" \"i\" \"introduce\" \"myself\""]),
+        Construction(name: "mem-preamble", first: true, seq: "MemPreamble END", means: "none", level: A2, formula: "a set way of opening an introduction",
+            // Input: the words before a name, which the next sentence tells.
+            meaning: (head: "Greet graph n0 En unknown", direction: Input, ignore: ["MemPreamble"]),
+            examples: ["Allow me to introduce myself.", "I should introduce myself.", "Let me introduce myself."]),
     ],
 )

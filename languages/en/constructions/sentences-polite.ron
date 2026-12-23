@@ -1,0 +1,130 @@
+// Polite asking and offering round a verb or a thing: being led, told, given a drink, offered something (docs/lingua.md 22.22).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        Rule(name: "GuideVerb", alts: ["\"guide\"", "\"lead\"", "\"escort\"", "\"direct\"", "\"take\""]),
+        Construction(
+            name: "guide-me",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "AskYouTo GuideVerb \"me\" END",
+            means: "none",
+            meaning: (head: "Request Aid t=now m=can", direction: Input, ignore: ["AskYouTo", "GuideVerb"], fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")]),
+            first: true,
+            penalty: 1,
+            formula: "the set ways of asking to be led",
+            level: A2,
+            examples: ["Could you guide me?", "Can you lead me?", "Will you escort me?"],
+        ),
+        Construction(
+            name: "show-around",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "AskYouTo \"show\" \"me\" \"around\" HereInTown? END",
+            means: "none",
+            meaning: (head: "Request Aid t=now m=can", direction: Input, ignore: ["AskYouTo", "HereInTown"], fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")]),
+            first: true,
+            formula: "the set ways of asking to be shown round",
+            level: A2,
+            examples: ["Could you show me around?", "Can you show me around town?", "Will you show me around here?"],
+        ),
+        // Asking to be led to a place asks where it is, as "show me the way to" does.
+        Construction(
+            name: "guide-me-to",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "AskYouTo GuideVerb \"me\" \"to\" Np:g END",
+            means: "none",
+            meaning: (head: "AskWh Be t=now a=state", direction: Input, ignore: ["AskYouTo", "GuideVerb"], bind: [(role: "theme", from: "g", read: "Ref(Place)")], fixed: [(role: "place", value: "asked")]),
+            first: true,
+            level: A2,
+            examples: ["Could you guide me to the inn?", "Can you take me to the mill?", "Will you lead me to the forge?"],
+        ),
+        Rule(name: "TellWhat", alts: ["\"a\" \"secret\"", "\"a\" \"story\"", "\"a\" \"tale\"", "\"a\" \"joke\"", "\"something\""]),
+        Construction(
+            name: "tell-me-one",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "AskYouTo? \"tell\" \"me\" TellWhat END",
+            means: "none",
+            meaning: (head: "Request graph n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 Nx 0+0", direction: Input, ignore: ["AskYouTo", "TellWhat"]),
+            first: true,
+            level: A2,
+            examples: ["Can you tell me a secret?", "Tell me a story.", "Could you tell me a joke?"],
+        ),
+        Rule(name: "ADrink", alts: ["\"a\" \"drink\"", "\"something\" \"to\" \"drink\"", "\"a\" \"sip\" \"of\" \"something\""]),
+        Rule(name: "ABite", alts: ["\"something\" \"to\" \"eat\"", "\"a\" \"bite\" \"to\" \"eat\"", "\"a\" \"bite\""]),
+        Construction(
+            name: "can-i-have-a-drink",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "CanIHave ADrink END",
+            means: "none",
+            meaning: (head: "Request Have t=now", direction: Input, ignore: ["CanIHave", "ADrink"], fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Water")]),
+            first: true,
+            level: A2,
+            examples: ["Could I have a drink?", "Can I get something to drink?", "May I have a drink?"],
+        ),
+        Construction(
+            name: "can-i-have-a-bite",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "CanIHave ABite END",
+            means: "none",
+            meaning: (head: "Request Have t=now", direction: Input, ignore: ["CanIHave", "ABite"], fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Food")]),
+            first: true,
+            level: A2,
+            examples: ["Could I have a bite to eat?", "Can I get something to eat?", "May I have a bite?"],
+        ),
+        Rule(name: "AnyThing", alts: ["\"anything\"", "\"something\""]),
+        Rule(name: "WantAny", alts: ["\"do\" \"you\" \"want\"", "\"would\" \"you\" \"like\""]),
+        Construction(
+            name: "do-you-want-anything",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "WantAny AnyThing END",
+            means: "none",
+            meaning: (head: "AskIf Want t=now a=state", direction: Input, ignore: ["WantAny", "AnyThing"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Thing")]),
+            first: true,
+            level: A2,
+            examples: ["Do you want anything?", "Would you like something?", "Would you like anything?"],
+        ),
+        Construction(
+            name: "do-you-need-anything",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"do\" \"you\" \"need\" AnyThing END",
+            means: "none",
+            meaning: (head: "AskIf Need t=now a=state", direction: Input, ignore: ["AnyThing"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Thing")]),
+            formula: "a fixed offer of help",
+            level: A2,
+            examples: ["Do you need anything?", "Do you need something?", "do you need anything"],
+        ),
+        // Offering a thing asks whether it is wanted: "Would you like some bread?", "Do you want the meat?".
+        Rule(name: "OfferAsk", alts: ["\"would\" \"you\" \"like\"", "\"do\" \"you\" \"want\"", "\"would\" \"you\" \"care\" \"for\"", "\"do\" \"you\" \"fancy\""]),
+        Construction(
+            name: "offer-thing",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "OfferAsk Np:o END",
+            means: "none",
+            meaning: (head: "AskIf Want t=now a=state", direction: Input, ignore: ["OfferAsk"], bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "addressee")]),
+            level: A2,
+            examples: ["Would you like some bread?", "Do you want the meat?", "Do you fancy an apple?"],
+        ),
+        Rule(name: "SpeechOf", alts: ["\"my\" \"language\"", "\"my\" \"tongue\"", "\"english\""]),
+        Construction(
+            name: "do-you-speak",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "DO \"you\" \"speak\" SpeechOf END",
+            means: "none",
+            meaning: (head: "AskIf Have t=now a=state", direction: Input, ignore: ["DO", "SpeechOf"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc SpeakSkill")]),
+            first: true,
+            level: A2,
+            examples: ["Do you speak my language?", "Do you speak my tongue?", "Do you speak English?"],
+        ),
+        Construction(
+            name: "are-you-lying-to-me",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "COP:x \"you\" \"lying\" \"to\" \"me\" END",
+            means: "none",
+            meaning: (head: "AskIf graph n0 Ev Lie agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 Ev Be theme:n4 quality:n5 | n4 En unknown | n5 En unknown", direction: Input, ignore: ["x"]),
+            first: true,
+            formula: "a fixed charge put as a question",
+            level: A2,
+            examples: ["Are you lying to me?", "Were you lying to me?", "are you lying to me"],
+        ),
+    ],
+)

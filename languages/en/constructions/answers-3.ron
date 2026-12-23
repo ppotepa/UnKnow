@@ -104,19 +104,6 @@ GrammarFile(
             examples: ["Would you mind helping me?"],
         ),
         Construction(
-            name: "ans-favour",
-            seq: "AskYouTo:ask \"do\" \"me\" \"a\" \"favour\" END",
-            means: "none",
-            meaning: (
-                head: "Request graph n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En D Help",
-                direction: Both,
-                ignore: ["ask"],
-            ),
-            formula: "a set phrase",
-            level: A2,
-            examples: ["Can you do me a favour?"],
-        ),
-        Construction(
             name: "ans-keep-change",
             seq: "\"keep\" \"the\" \"change\" END",
             means: "none",

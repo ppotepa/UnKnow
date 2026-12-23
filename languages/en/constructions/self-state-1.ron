@@ -211,5 +211,107 @@ GrammarFile(
             level: B1,
             examples: ["I got caught in the rain.", "I am caught in the rain.", "I got caught in the rain today."],
         ),
+        // "I am cold and hungry.": two states told at once, the message of the two sentences joined.
+        Construction(
+            name: "self-two-states",
+            seq: "\"i\" SelfBe DegreeWord:d1? ADJ:q \"and\" DegreeWord:d2? ADJ:r END",
+            means: "none",
+            meaning: (
+                head: "Assert graph n0 Op And n1 n2 | n1 Ev Be theme:n3 quality:n4 t:now a:state | n2 Ev Be theme:n3 quality:n5 t:now a:state | n3 En speaker | n4 ?q:Quality | n5 ?r:Quality",
+                direction: Input,
+                // Input: a resident says one state at a time
+                ignore: ["SelfBe", "d1", "d2"],
+            ),
+            first: true,
+            level: A2,
+            examples: ["I am cold and hungry.", "I am very tired and wet.", "I feel sad and so alone."],
+        ),
+        Construction(
+            name: "self-state-fronted",
+            seq: "TIME:t \"i\" SelfBe DegreeWord? Utterly? OwnState:q END",
+            means: "none",
+            meaning: (
+                head: "Assert Be",
+                direction: Input,
+                // Input: a resident says the plain adjective
+                ignore: ["SelfBe", "DegreeWord", "Utterly"],
+                bind: [(role: "quality", from: "q", read: "Part(Quality)"), (role: "time", from: "t", read: "Word(Time)")],
+                fixed: [(role: "theme", value: "speaker")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Today I am exhausted.", "Tonight I feel worn out.", "Now I am starving."],
+        ),
+        Rule(name: "SpareTime", alts: ["\"time\"", "\"some\" \"time\"", "\"spare\" \"time\"", "\"some\" \"spare\" \"time\"", "\"free\" \"time\"", "\"plenty\" \"of\" \"time\"", "\"a\" \"little\" \"time\""]),
+        Construction(
+            name: "self-have-time",
+            seq: "\"i\" \"have\" SpareTime TIME:t? END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                direction: Input,
+                // Input: a resident says "I am free."
+                ignore: ["SpareTime"],
+                bind: [(role: "time", from: "t", read: "Word(Time)", opt: true)],
+                fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc Free")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["I have time.", "I have some spare time.", "I have plenty of time today."],
+        ),
+        Construction(
+            name: "self-ask-time",
+            seq: "DO:x \"you\" \"have\" SpareTime TIME:t? END",
+            means: "none",
+            meaning: (
+                head: "AskIf Be t=@x a=state",
+                direction: Input,
+                // Input: a resident asks "Are you free?"
+                ignore: ["SpareTime"],
+                bind: [(role: "time", from: "t", read: "Word(Time)", opt: true)],
+                fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "desc Free")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Do you have time?", "Do you have some free time?", "Did you have time yesterday?"],
+        ),
+        Rule(name: "SleptAsk", alts: ["\"have\" \"you\" \"had\" \"enough\" \"sleep\"", "\"have\" \"you\" \"slept\" \"enough\"", "\"did\" \"you\" \"get\" \"enough\" \"sleep\"", "\"did\" \"you\" \"sleep\" \"enough\"", "\"did\" \"you\" \"sleep\" \"well\"", "\"have\" \"you\" \"slept\" \"well\""]),
+        Construction(
+            name: "asked-slept",
+            seq: "SleptAsk TIME:t? END",
+            means: "none",
+            meaning: (
+                head: "AskIf Sleep t=past",
+                direction: Input,
+                // Input: a question a player asks of a resident
+                ignore: ["SleptAsk"],
+                bind: [(role: "time", from: "t", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Have you had enough sleep?", "Did you sleep well today?", "Have you slept enough?"],
+        ),
+        // "I am well too.": how one is, told in return.
+        Part(name: "WellState", alts: [
+            (say: "\"well\"", gives: "Fine"), (say: "\"fine\"", gives: "Fine"), (say: "\"good\"", gives: "Good"),
+            (say: "\"okay\"", gives: "Fine"), (say: "\"ok\"", gives: "Fine"), (say: "\"alright\"", gives: "Fine"),
+        ]),
+        Construction(
+            name: "self-well-too",
+            seq: "\"i\" \"am\" DegreeWord? WellState:q \"too\" END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                direction: Input,
+                // Input: a resident says the plain statement
+                ignore: ["DegreeWord"],
+                bind: [(role: "quality", from: "q", read: "Part(Quality)")],
+                fixed: [(role: "theme", value: "speaker")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["I am well too.", "I am fine too.", "I am very good too."],
+        ),
     ],
 )
