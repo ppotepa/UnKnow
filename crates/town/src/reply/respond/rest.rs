@@ -37,6 +37,8 @@ pub(super) fn rest_group(a: &mut Arm) -> Option<Out> {
         // resident says they did not understand it (F5c step 3): nothing is refused for no reason.
         Act::Request if tr.organic && w >= 25 => Some(request_not_grounded(a)),
         Act::Request if w >= 25 => Some(request_refused(a)),
+        // "I see.", "Great.": a word on what was told is closed with one, never asked about.
+        Act::Exclaim if tr.organic && c.is_some_and(|c| c.pred == Concept::See && c.agent == Arg::Speaker) => Some(Some((cancelled(reg), None, 2 + slow))),
         Act::Assert if c.is_some_and(|c| c.pred == Concept::Name) => Some(name_told(a)),
         Act::Assert | Act::Exclaim | Act::Warn if tr.organic => Some(told_nothing(a)),
         // Packet O7: a promise of the speaker that nothing above takes ("I will go to the mill.") is heard as any told thing.
