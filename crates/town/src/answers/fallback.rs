@@ -167,7 +167,7 @@ pub fn far_referral(a: &Lad, c: &Content) -> Option<SpeechPlan> {
 pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
     let Some(c) = c else {
         // "Really?" with nothing said before it: what is meant is asked
-        return if act == Act::AskIf { Say::bare(Act::Clarify).register(a.reg).said() } else { unknown_slot(a, act) };
+        return if act == Act::AskIf { Say::bare(Act::Clarify).register(a.reg).said() } else { dont_know(a) };
     };
     let (name, kind) = topic(c);
     // (1) a named person, asked where they are: where they were last seen, as far as it is held. Where they were seen
