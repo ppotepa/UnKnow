@@ -415,5 +415,61 @@ GrammarFile(
             // Input: a wording only heard; the answer is said by other rows.
             meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Sibling", direction: Input, ignore: ["x", "MemWhoSiblingW"]),
             examples: ["Who is your brother?", "Who is your sister?", "Who are your brothers?"]),
+        // What passed between the two, asked and told: who, the goods, the other party and the day are parts of one line.
+        Rule(name: "MemDidWho", alts: ["\"did\" \"i\":a", "\"did\" \"you\":a", "\"did\" NAME:a"]),
+        Rule(name: "MemDidNotWho", alts: ["\"did\" \"not\" \"i\":a", "\"did\" \"i\":a \"not\"", "\"did\" \"not\" \"you\":a", "\"did\" \"you\":a \"not\"", "\"did\" \"not\" NAME:a", "\"did\" NAME:a \"not\""]),
+        Rule(name: "MemFrom", alts: ["\"from\" \"you\":p", "\"from\" \"me\":p", "\"from\" PersonName:p"]),
+        Rule(name: "MemWare", alts: ["DET? NUM? N:h", "\"anything\""]),
+        Construction(name: "mem-bought", first: true, seq: "MemDidWho:d \"buy\" MemWare:o MemFrom:f? RelativeDay:w? END", means: "none", level: A2,
+            meaning: (head: "AskIf Buy t=past", bind: [(role: "agent", from: "d.a", read: "Anaphor"), (role: "theme", from: "o", read: "Ref"), (role: "source", from: "f.p", read: "Anaphor", opt: true), (role: "time", from: "w", read: "Word(Time)", opt: true)], direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["Did I buy anything from you?", "Did I buy two loaves from you yesterday?", "Did Alta buy bread from you?"]),
+        Construction(name: "mem-bought-not", first: true, seq: "MemDidNotWho:d \"buy\" MemWare:o MemFrom:f? RelativeDay:w? END", means: "none", level: A2,
+            meaning: (head: "AskIf Buy t=past neg", bind: [(role: "agent", from: "d.a", read: "Anaphor"), (role: "theme", from: "o", read: "Ref"), (role: "source", from: "f.p", read: "Anaphor", opt: true), (role: "time", from: "w", read: "Word(Time)", opt: true)], direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["Didn't I buy anything yesterday?", "Did I not buy two loaves from you today?", "Didn't you buy bread from me?"]),
+        Construction(name: "mem-bought-any", first: true, seq: "MemDidWho:d \"buy\" \"any\" MemFrom:f RelativeDay:w? END", means: "none", level: A2,
+            meaning: (head: "AskIf Buy t=past", bind: [(role: "agent", from: "d.a", read: "Anaphor"), (role: "source", from: "f.p", read: "Anaphor"), (role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "theme", value: "desc Thing")], direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["Did you buy any from me today?", "Did I buy any from Alta?", "Did I buy any from you yesterday?"]),
+        Rule(name: "MemHaveI", alts: ["\"have\" \"i\""]),
+        Rule(name: "MemHaveNotI", alts: ["\"have\" \"not\" \"i\"", "\"have\" \"i\" \"not\""]),
+        Construction(name: "mem-given-to", first: true, seq: "MemHaveI \"given\" MemWare:o \"to\" \"you\" \"yet\"? END", means: "none", level: A2,
+            meaning: (head: "AskIf Give t=past", ignore: ["MemHaveI"], bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")], direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["Have I given any wood to you yet?", "Have I given the bread to you?", "Have I given two loaves to you yet?"]),
+        Construction(name: "mem-given-anything", first: true, seq: "MemHaveI \"given\" \"you\" \"anything\" \"yet\"? END", means: "none", level: A2,
+            meaning: (head: "AskIf Give t=past", ignore: ["MemHaveI"], fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee"), (role: "theme", value: "desc Thing")], direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["Have I given you anything yet?", "Have I given you anything?", "have i given you anything yet"]),
+        Construction(name: "mem-given-not", first: true, seq: "MemHaveNotI \"given\" \"you\" MemWare:o \"yet\"? END", means: "none", level: A2,
+            meaning: (head: "AskIf Give t=past neg", ignore: ["MemHaveNotI"], bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")], direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["Have I not given you any wood yet?", "Haven't I given you any bread yet?", "Haven't I given you the axe?"]),
+        Construction(name: "mem-not-given-yet", first: true, seq: "\"i\" \"have\" \"not\" \"given\" \"you\" MemWare:o \"yet\" END", means: "none", level: A2,
+            meaning: (head: "Assert Give t=past neg", bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")], direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["I haven't given you any wood yet.", "I have not given you the bread yet.", "I haven't given you anything yet."]),
+        Rule(name: "MemAnySold", alts: ["\"anything\"", "\"something\""]),
+        Construction(name: "mem-sold-any", first: true, seq: "\"did\" \"you\" \"sell\" MemAnySold RelativeDay:w? END", means: "none", level: A2,
+            meaning: (head: "AskIf Sell t=past", ignore: ["MemAnySold"], bind: [(role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Thing")], direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["Did you sell anything today?", "Did you sell something yesterday?", "Did you sell anything?"]),
+        Construction(name: "mem-what-you-sold", first: true, seq: "\"what\" \"did\" \"you\" \"sell\" RelativeDay:w? END", means: "none", level: A2,
+            meaning: (head: "AskWh Sell t=past", bind: [(role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")], direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["What did you sell today?", "What did you sell yesterday?", "What did you sell?"]),
+        Construction(name: "mem-who-you-saw", first: true, seq: "\"who\" \"did\" \"you\" \"see\" RelativeDay:w? END", means: "none", level: A2,
+            meaning: (head: "AskWh See t=past", bind: [(role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")], direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["Who did you see today?", "Who did you see yesterday?", "Who did you see?"]),
+        Rule(name: "MemComer", alts: ["\"i\"", "\"anyone\"", "\"someone\"", "\"a\" \"person\"", "NAME"]),
+        Rule(name: "MemCameIn", alts: ["\"in\"", "\"here\""]),
+        Construction(name: "mem-did-come", first: true, seq: "\"did\" MemComer:c \"come\" MemCameIn RelativeDay:w? END", means: "none", level: A2,
+            meaning: (head: "AskIf Come t=past", ignore: ["MemCameIn"], bind: [(role: "agent", from: "c", read: "Anaphor"), (role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "goal", value: "unknown")], direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["Did I come here yesterday?", "Did anyone come in today?", "Did a person come here today?"]),
+        Construction(name: "mem-who-came", first: true, seq: "\"who\" \"came\" MemCameIn RelativeDay:w? END", means: "none", level: A2,
+            meaning: (head: "AskWh Come t=past", ignore: ["MemCameIn"], bind: [(role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "asked"), (role: "goal", value: "unknown")], direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["Who came in today?", "Who came here yesterday?", "Who came in?"]),
+        Construction(name: "mem-who-came-morning", first: true, seq: "\"who\" \"came\" MemCameIn \"this\" \"morning\" END", means: "none", level: A2,
+            meaning: (head: "AskWh graph n0 Ev Come agent:n1 goal:n2 time:n3 t:past | n1 En asked | n2 En unknown | n3 En D Morning x1 given", ignore: ["MemCameIn"], direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["Who came in this morning?", "Who came here this morning?", "who came in this morning"]),
+        Rule(name: "MemThePlace", alts: ["\"the\" N"]),
+        Construction(name: "mem-who-was-at", first: true, seq: "\"who\" \"was\" \"at\" MemThePlace:p \"this\" \"morning\" END", means: "none", level: A2,
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En asked | n2 ?p | n3 En D Morning x1 given", direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["Who was at the market this morning?", "Who was at the well this morning?", "Who was at the mill this morning?"]),
+        Construction(name: "mem-saw-you-at", first: true, seq: "\"i\" \"saw\" \"you\" \"at\" MemThePlace:p \"this\" \"morning\" END", means: "none", level: A2,
+            meaning: (head: "Assert graph n0 Ev See agent:n1 theme:n2 place:n3 time:n4 t:past | n1 En speaker | n2 En addressee | n3 ?p | n4 En D Morning x1 given", direction: Input), // Input: one wording of many; the town says the message another way.
+            examples: ["I saw you at the well this morning.", "I saw you at the market this morning.", "I saw you at the mill this morning."]),
     ],
 )
