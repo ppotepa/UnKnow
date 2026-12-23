@@ -30,21 +30,24 @@ fn pieces(text: &str) -> Vec<Piece> {
     out
 }
 
-/// What the words name alone: a quality (`true`), or a thing or someone; none for anything else.
-fn kind(words: &[Piece], cx: &LanguageContext) -> Option<bool> {
-    let inner = words.split_last()?.1;
+/// Whether the words can stand in a row of qualities (`quality`), or else in one of things and of people. A word can do both
+/// ("cold").
+fn fits(words: &[Piece], quality: bool, cx: &LanguageContext) -> bool {
+    let Some((_, inner)) = words.split_last() else { return false };
     if inner.iter().any(|p| p.comma) {
-        return None;
+        return false;
+    }
+    if let (true, [one]) = (quality, words) {
+        return crate::english::frame::names_quality(&one.word);
     }
     let own: Vec<String> = words.iter().map(|p| p.word.clone()).collect();
-    crate::english::frame::names_alone(&own, cx)
+    crate::english::frame::names_alone(&own, cx) == Some(quality)
 }
 
-/// The row of phrases around the joining word at `join`, as ranges of words, the first first.
-fn row(words: &[Piece], join: usize, cx: &LanguageContext) -> Option<Vec<std::ops::Range<usize>>> {
-    let last = (join + 2..=words.len().min(join + 1 + WORDS)).rev().find(|&to| kind(&words[join + 1..to], cx).is_some())?;
-    let quality = kind(&words[join + 1..last], cx)?;
-    let before = |end: usize| (end.saturating_sub(WORDS)..end).find(|&from| kind(&words[from..end], cx) == Some(quality)).map(|from| from..end);
+/// The row of phrases of one sort around the joining word at `join`, as ranges of words, the first first.
+fn row(words: &[Piece], join: usize, quality: bool, cx: &LanguageContext) -> Option<Vec<std::ops::Range<usize>>> {
+    let last = (join + 2..=words.len().min(join + 1 + WORDS)).rev().find(|&to| fits(&words[join + 1..to], quality, cx))?;
+    let before = |end: usize| (end.saturating_sub(WORDS)..end).find(|&from| fits(&words[from..end], quality, cx)).map(|from| from..end);
     let mut out = vec![join + 1..last, before(join)?];
     while out.len() < PHRASES {
         let from = out.last()?.start;
@@ -64,12 +67,13 @@ fn row(words: &[Piece], join: usize, cx: &LanguageContext) -> Option<Vec<std::op
 /// readings differ in that place only.
 pub(super) fn things(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     let words = pieces(text);
-    for (join, op) in words.iter().enumerate().filter_map(|(i, p)| match p.word.as_str() {
+    let joins = words.iter().enumerate().filter_map(|(i, p)| match p.word.as_str() {
         "and" if i > 0 => Some((i, Op::And)),
         "or" if i > 0 => Some((i, Op::Or)),
         _ => None,
-    }) {
-        let Some(row) = row(&words, join, cx) else { continue };
+    });
+    for (join, op, quality) in joins.flat_map(|(i, op)| [(i, op, false), (i, op, true)]) {
+        let Some(row) = row(&words, join, quality, cx) else { continue };
         let (from, to) = (words[row.first()?.start].span.0, words[row.last()?.end - 1].span.1);
         let alone = |r: &std::ops::Range<usize>| {
             let line = format!("{}{}{}", &text[..from], &text[words[r.start].span.0..words[r.end - 1].span.1], &text[to..]);

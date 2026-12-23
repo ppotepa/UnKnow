@@ -112,7 +112,7 @@ pub(super) fn settle(text: &str, a: &mut Analysis, cx: &LanguageContext) {
 /// "The smith is who?" ask the same: who is asked about is the one the question is of.
 fn identity(act: Act, c: &mut Content) {
     // "Is there bread at the inn?": that there is one, and nobody in particular who has it
-    if c.pred == Concept::Have && c.agent == Arg::Unknown && matches!(act, Act::AskIf | Act::Assert) && matches!(c.thing, Arg::Thing { .. }) && c.owner == Arg::None {
+    if c.pred == Concept::Have && c.agent == Arg::Unknown && act == Act::AskIf && matches!(c.thing, Arg::Thing { .. }) && c.owner == Arg::None {
         (c.pred, c.frame) = (Concept::Be, None);
         c.agent = std::mem::replace(&mut c.thing, Arg::None);
         return;

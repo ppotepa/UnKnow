@@ -116,42 +116,6 @@ GrammarFile(
             level: A2,
             examples: ["Where is bread sold?", "Where are lamps sold?", "Where is rope sold?"],
         ),
-        // "I need bread and a lamp.", "Do you sell bread and cheese?": two things joined as one role, the message of the writer's
-        // joined role (`Plans::joined_values`): the same event twice, differing in the one role.
-        
-        Construction(
-            name: "i-need-two",
-            seq: "\"i\" \"need\" Np:a \"and\" Np:b END",
-            means: "none",
-            meaning: (
-                head: "Assert graph n0 Op And n1 n2 | n1 Ev Need agent:n3 theme:n4 t:now a:state | n2 Ev Need agent:n3 theme:n5 t:now a:state | n3 En speaker | n4 ?a | n5 ?b",
-            ),
-            first: true,
-            level: B1,
-            examples: ["I need bread and a lamp."],
-        ),
-        Construction(
-            name: "i-want-two",
-            seq: "\"i\" \"want\" Np:a \"and\" Np:b END",
-            means: "none",
-            meaning: (
-                head: "Assert graph n0 Op And n1 n2 | n1 Ev Want agent:n3 theme:n4 t:now a:state | n2 Ev Want agent:n3 theme:n5 t:now a:state | n3 En speaker | n4 ?a | n5 ?b",
-            ),
-            first: true,
-            level: B1,
-            examples: ["I want a lamp and rope."],
-        ),
-        Construction(
-            name: "do-you-sell-two",
-            seq: "\"do\" \"you\" \"sell\" Np:a \"and\" Np:b END",
-            means: "none",
-            meaning: (
-                head: "AskIf graph n0 Op And n1 n2 | n1 Ev Sell agent:n3 theme:n4 t:now | n2 Ev Sell agent:n3 theme:n5 t:now | n3 En addressee | n4 ?a | n5 ?b",
-            ),
-            first: true,
-            level: B1,
-            examples: ["Do you sell bread and meat?"],
-        ),
         // "Pardon me.", "Wish me luck.": an apology and a wish, read as "Excuse me." and "Good luck." are.
         Construction(
             name: "pardon-me",

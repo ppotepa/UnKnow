@@ -214,6 +214,11 @@ fn node_of_n(words: &[String], cx: &LanguageContext, names: &mut Vec<String>) ->
     node_of_h(words, cx, names, &mut holder).filter(|_| holder.is_none())
 }
 
+/// Whether the word can name a quality, also when it names a thing too ("cold").
+pub(super) fn names_quality(word: &str) -> bool {
+    adjective_concept(word).is_some()
+}
+
 /// What a phrase names when it stands alone: a quality (`true`), or a thing or someone named; none for a pronoun or no phrase.
 pub(super) fn names_alone(words: &[String], cx: &LanguageContext) -> Option<bool> {
     if PRONOUNS.contains(&lower(words.first()?).as_str()) {
