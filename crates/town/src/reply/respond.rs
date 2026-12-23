@@ -112,7 +112,7 @@ pub(in crate::reply) fn respond_one(
     });
     let recalled = match (tr.organic, tr.memory, message.as_ref().filter(|_| followed.is_none())) {
         (true, Some(memory), Some(message)) => {
-            let ask = answers::recall::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg, g, memory, since: tr.since, last_question: tr.last_question, basis: tr.basis, said: tr.again.is_some() };
+            let ask = answers::recall::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg, g, memory, since: tr.since, last_question: tr.last_question, basis: tr.basis, said: tr.again.is_some(), last_told: tr.last_told, last_heard: tr.last_heard };
             answers::recall::answer(&ask, message)
         }
         _ => None,
@@ -137,14 +137,23 @@ pub(in crate::reply) fn respond_one(
     let lived = message.as_ref().filter(|_| player && tr.basis && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none() && family.is_none())
         .and_then(|m| answers::selfmodel::lived(&answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: tr.intent }, m, tr.worldgraph));
     let clear = (clear && !guessed) || ((followed.is_some() || lived.is_some() || recalled.is_some() || family.is_some() || plans.is_some() || habit.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
-    ctx.mention(RefKind::Person(asker));
     // A keeper in their own shop, with the asker standing there, is addressed: they always answer.
     let keeper = tr.organic && workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
     if tr.listening.is_some_and(|l| l < 50) && !heard.unknown.is_empty() {
         if w < 25 && !keeper {
             return None;
         }
-        return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow));
+        resting_on(tr, crate::basis::Basis::Inferred("word"));
+        return Some((answers::nonanswer::word_unknown(), None, 2 + slow));
+    }
+    // A request to be told of the king or a tale is the open question, answered before the line is asked about.
+    if let Some(m) = message.as_ref().filter(|m| player && tr.basis && tr.canon && !grudge && known_words
+        && m.act == lingua::mcl::Act::Request && tr.modes.get(AnswerFamily::Canon) == Mode::Selected && answers::query::canon_asked(g, m))
+    {
+        let q = answers::query::Query { me, asker, now, g, tr };
+        if let Some(turn) = answers::canon::reply(&q, m, direct(reg), &[]) {
+            return canon_out(tr, turn, slow);
+        }
     }
     if !clear {
         // Of several sentences, one that cannot be read is passed over: the others are answered.
@@ -160,7 +169,7 @@ pub(in crate::reply) fn respond_one(
         }) {
             return Some(dealing::unanswered_out(tr, said, slow));
         }
-        return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow));
+        return Some((answers::nonanswer::not_followed(None, reg), None, 2 + slow));
     }
     // Both sides of a past transaction can have the same roles as a
     // present bid. A supported event reading has already resolved them.
@@ -173,6 +182,7 @@ pub(in crate::reply) fn respond_one(
         return Some((answer, None, 2 + slow));
     }
     if let Some(answer) = plans {
+        resting_on(tr, crate::basis::Basis::SelfModel);
         return Some((answer, None, 2 + slow));
     }
     if let Some(answer) = habit {
@@ -188,6 +198,9 @@ pub(in crate::reply) fn respond_one(
         return Some((answer.plan, None, 2 + slow));
     }
     if let Some(answer) = lived {
+        if answer.utt.act == Act::Refuse || answers::own::refused(&answer) {
+            decided_because(tr, answers::own::refusal_reason(me, asker, g, true));
+        }
         resting_on(tr, crate::basis::Basis::SelfModel);
         return Some((answer, None, 2 + slow));
     }
@@ -213,16 +226,26 @@ pub(in crate::reply) fn respond_one(
         && reading.is_some_and(|r| answers::canon::asks(r.utt.act, r.utt.content.as_ref())))
     {
         let q = answers::query::Query { me, asker, now, g, tr };
-        if let Some(turn) = answers::canon::reply(&q, m, direct(reg)) {
-            resting_on(tr, turn.parts[turn.main].basis);
-            // What the canon says after its main sentence ("My grandfather saw a dragon.") goes beside the plan.
-            if let Some(out) = tr.beside {
-                let more: Vec<_> = turn.parts.iter().skip(turn.main + 1).map(|part| (part.said.plan.clone(), part.basis)).collect();
-                if !more.is_empty() {
-                    out.borrow_mut().get_or_insert_with(Default::default).more = more;
-                }
-            }
-            return Some((turn.plan().clone(), None, 3 + slow));
+        if let Some(turn) = answers::canon::reply(&q, m, direct(reg), &[]) {
+            return canon_out(tr, turn, slow);
+        }
+    }
+    // What was done to the one asked: "Did I insult you?", "What happened to you?".
+    if let Some(m) = message.as_ref().filter(|_| player && tr.basis && !grudge) {
+        let q = answers::query::Query { me, asker, now, g, tr };
+        if let Some(turn) = answers::telling::befell(&q, m, direct(reg), &[]) {
+            return canon_out(tr, turn, slow);
+        }
+    }
+    if let Some(m) = message.as_ref().filter(|_| player && !grudge) {
+        if let Some(out) = supposed_asked(tr, m, me, asker, now, g, reg, slow) {
+            return out;
+        }
+    }
+    if player && tr.basis && !grudge && message.as_ref().is_some_and(asks_of_life) {
+        let q = answers::query::Query { me, asker, now, g, tr };
+        if let Some(turn) = answers::selfmodel::life(&q, direct(reg)) {
+            return canon_out(tr, turn, slow);
         }
     }
     let decided = reading.is_some_and(|r| {
@@ -272,6 +295,59 @@ pub(in crate::reply) fn respond_one(
         return done;
     }
     rest::rest_group(&mut arm).flatten()
+}
+
+/// A turn of the query as the reply: its main part, the others beside it.
+fn canon_out(tr: &Trade, turn: Turn, slow: u32) -> Out {
+    resting_on(tr, turn.parts[turn.main].basis);
+    // What is said after the main sentence ("My grandfather saw a dragon.") goes beside the plan.
+    if let Some(out) = tr.beside {
+        let more: Vec<_> = turn.parts.iter().skip(turn.main + 1).map(|part| (part.said.plan.clone(), part.basis)).collect();
+        if !more.is_empty() {
+            out.borrow_mut().get_or_insert_with(Default::default).more = more;
+        }
+    }
+    Some((turn.plan().clone(), None, 3 + slow))
+}
+
+/// "What will you give me if I kill it?": the pay of the job; goods on a condition are said when it comes.
+#[allow(clippy::too_many_arguments)]
+fn supposed_asked(tr: &Trade, m: &lingua::mcl::Message, me: PersonId, asker: PersonId, now: GameTime, g: &Ground, reg: Register, slow: u32) -> Option<Out> {
+    use lingua::mcl::{legend, Act as MAct, Ent, Node, NodeId, Op, Role};
+    if !matches!(m.act, MAct::AskWh | MAct::AskIf) {
+        return None;
+    }
+    let at = |id: NodeId| m.nodes.get(usize::from(id.0));
+    let Some(Node::Op { op: Op::If(_), args }) = m.nodes.first() else { return None };
+    let [condition, deed] = args.as_slice() else { return None };
+    let Some(Node::Ev { concept, roles, .. }) = at(*deed) else { return None };
+    let role = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| at(*id));
+    if legend::name_of(*concept) != "Give" || role(Role::Agent) != Some(&Node::En(Ent::Addressee)) {
+        return None;
+    }
+    if role(Role::Theme) == Some(&Node::En(Ent::Asked)) {
+        if !matches!(at(*condition), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Kill") {
+            return None;
+        }
+        let ask = answers::news::Ask { me, asker, now, reg: direct(reg), g, mentioned: &[] };
+        let said = answers::news::pay_asked(&ask)?;
+        resting_on(tr, crate::basis::Basis::World("requests"));
+        return Some(Some((said, None, 2 + slow)));
+    }
+    let words = lingua::response::Response::WhenItComes;
+    let said = words.plan(reg);
+    if let Some(out) = tr.beside {
+        out.borrow_mut().get_or_insert_with(Default::default).words = Some(words);
+    }
+    Some(Some((said, None, 2 + slow)))
+}
+
+/// "Tell me about yourself.": what is the one asked like.
+fn asks_of_life(m: &lingua::mcl::Message) -> bool {
+    use lingua::mcl::{legend, Act as MAct, Ent, Node, Role};
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return false };
+    let is = |role: Role, ent: Ent| roles.iter().any(|(r, id)| *r == role && m.nodes.get(usize::from(id.0)) == Some(&Node::En(ent.clone())));
+    m.act == MAct::AskWh && legend::name_of(*concept) == "Be" && is(Role::Theme, Ent::Asked) && is(Role::Quality, Ent::Addressee)
 }
 
 /// A question with no ready answer climbs the ladder (answers/fallback.rs) when it is on; off, it is `old`.

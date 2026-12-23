@@ -331,7 +331,7 @@ fn lives_here(a: &Ask) -> SpeechPlan {
 /// "Who lives with you?": the names of the household, or that one lives alone; kept back as other matters of kin are.
 fn household(a: &Ask) -> SpeechPlan {
     let own = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, intent: false };
-    super::own::housemates(&own).map_or_else(|| lingua::response::Response::Decline.plan(a.reg), |names| lingua::response::Response::Housemates(names).plan(a.reg))
+    super::own::housemates(&own).map_or_else(|| crate::answers::nonanswer::not_told(a.reg), |names| lingua::response::Response::Housemates(names).plan(a.reg))
 }
 
 fn do_you_know(a: &Ask, name: &str) -> SpeechPlan {

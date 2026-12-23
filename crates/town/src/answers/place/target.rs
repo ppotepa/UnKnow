@@ -54,6 +54,14 @@ pub(super) fn target_of(arg: &Arg) -> Option<Target> {
     }
 }
 
+/// The name of the first event of the line's message.
+fn event_of(c: &Content) -> Option<&'static str> {
+    c.frame.as_ref()?.message.as_deref()?.nodes.iter().find_map(|n| match n {
+        lingua::mcl::Node::Ev { concept, .. } => Some(lingua::mcl::legend::name_of(*concept)),
+        _ => None,
+    })
+}
+
 /// What the question wants, when it is one of this file's.
 pub(super) fn target(act: Act, c: &Content) -> Option<Target> {
     match act {
@@ -64,6 +72,7 @@ pub(super) fn target(act: Act, c: &Content) -> Option<Target> {
                 if c.time == Time::Tonight { Time::Tonight } else { Time::None }
             )),
             Concept::Eat if c.agent == Arg::Speaker => Some(Target::Eat(None)),
+            Concept::Do if c.agent == Arg::Speaker && event_of(c) == Some("Drink") => Some(Target::Drink),
             Concept::Find if c.agent == Arg::Speaker => target_of(&c.patient).or_else(|| target_of(&c.thing)),
             _ => None,
         },

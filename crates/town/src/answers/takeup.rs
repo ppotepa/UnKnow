@@ -184,7 +184,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
     let Some(r) = one else {
         // Not one request that is plainly meant: say what is open, or that nothing is known of.
         let ask = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
-        let plan = super::news::request_work(&ask).unwrap_or_else(|| Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).plan());
+        let plan = super::news::request_work(&ask).unwrap_or_else(|| crate::answers::nonanswer::not_known(None, a.reg));
         return Some((plan, None));
     };
     if !r.may_offer(a.asker, today) {
@@ -270,7 +270,7 @@ pub fn reply_posted(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     let kind = posted(act, c)?;
     let mine: Vec<&Request> = a.g.requests.iter().filter(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim)).collect();
     let ask = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
-    let dont = || Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).plan();
+    let dont = || crate::answers::nonanswer::not_known(None, a.reg);
     match kind {
         Posted::Did => {
             if mine.iter().any(|r| r.author == a.me) {
@@ -285,7 +285,7 @@ pub fn reply_posted(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
             let r = match (talked.as_slice(), mine.as_slice()) {
                 ([r], _) => **r,
                 (_, [r]) => *r,
-                _ => return Some(dont()),
+                _ => return super::news::pay_asked(&ask).or_else(|| Some(dont())),
             };
             let k = Say::new(Act::Assert, Concept::Pay).agent(Np::The(Concept::Job)).coins(u32::from(r.reward()));
             Some(k.certainty(Certainty::Sure).register(a.reg).said())

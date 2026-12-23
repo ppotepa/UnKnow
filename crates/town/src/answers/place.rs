@@ -68,6 +68,8 @@ enum Target {
     Person(String),
     Sleep(Time),
     Eat(Option<Concept>),
+    /// "Where can I get a drink?"
+    Drink,
     /// "How far is the inn?", "Is the inn far?": the distance from the asker to a kind of place.
     Distance(Arg),
 }
@@ -353,6 +355,12 @@ fn told(a: &Ask, t: Target, ladder: bool) -> Told {
     let world = g.sim.world();
     let known = known_places(a);
     match t {
+        Target::Drink => {
+            let inn = nearest(a, &known, |p| p.kind == PlaceKind::Tavern)?;
+            let mut m = lingua::mcl::Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Drink agent:n1 place:n2 t:now m:can | n1 En addressee | n2 En name:0 | names Inn").ok()?;
+            *m.names.first_mut()? = inn.name.clone();
+            crate::speech::default_tongue().plan_of(&m, a.reg)
+        }
         Target::Here => {
             let k = match at(g, a.me).and_then(|s| s.place).and_then(|p| world.places.get(p.index())) {
                 Some(p) => where_content(Np::Addressee, p),
@@ -497,9 +505,7 @@ pub(super) fn trade_where(a: &Ask, concept: Concept, trades: &[&str]) -> SpeechP
             let mut k = Content::new(Concept::Be);
             k.agent = Arg::Thing { concept, det: Det::The, referent: None };
             k.place = Arg::Asked;
-            Say::of_content(Act::AskWh(Wh::Where), &k).not_known()
-                .map(|p| SpeechPlan { register: a.reg, ..p })
-                .unwrap_or_else(|| Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).said())
+            crate::answers::nonanswer::not_known(Some(Say::of_content(Act::AskWh(Wh::Where), &k)), a.reg)
         }
     }
 }
@@ -515,7 +521,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
 pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: bool) -> Option<SpeechPlan> {
     let t = target(act, c)?;
     // What the asker may do is offered ("You can sleep at ..."; `doing`); the rest is asserted.
-    Some(told(a, t, ladder).unwrap_or_else(|| Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).said()))
+    Some(told(a, t, ladder).unwrap_or_else(|| crate::answers::nonanswer::not_known(None, a.reg)))
 }
 
 #[cfg(test)]

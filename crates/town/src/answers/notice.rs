@@ -50,7 +50,7 @@ pub(crate) fn board_where(a: &Ask, said: &SpeechPlan) -> Option<SpeechPlan> {
     let pa = super::place::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
     let known = super::place::known_places(&pa);
     let square = a.g.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Square && known.contains(&p.id))?;
-    Some(Say::new(Act::Assert, Concept::Be).agent(Np::The(Concept::NoticeBoard)).thing(Np::Name(square.name.clone())).certainty(Certainty::Sure).register(a.reg).plan())
+    Some(Say::new(Act::Assert, Concept::Be).agent(Np::The(Concept::NoticeBoard)).place(Np::Name(square.name.clone())).certainty(Certainty::Sure).register(a.reg).plan())
 }
 
 #[cfg(test)]

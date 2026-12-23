@@ -283,8 +283,8 @@ pub(super) fn why_answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
             (R::NoReason.plan(reg), Line { text: R::NoReason.words(), question: None, basis: crate::basis::Basis::Formula })
         }
         None => {
-            let plan = Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(reg).said();
-            (plan, Line { text: "Why what?".to_string(), question: None, basis: crate::basis::Basis::Formula })
+            let plan = crate::answers::nonanswer::not_known(None, reg);
+            (plan, Line { text: "Why what?".to_string(), question: None, basis: crate::basis::Basis::Inferred("nothing-held") })
         }
     })
 }
@@ -358,7 +358,7 @@ pub fn answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
     } else {
         match (yes_no, word) {
             (true, Recall::No) => Say::bare(Act::Refuse).register(reg).said(),
-            (_, Recall::No | Recall::Nothing) => Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(reg).said(),
+            (_, Recall::No | Recall::Nothing) => crate::answers::nonanswer::not_known(None, reg),
             (true, _) => Say::bare(Act::Accept).certainty(certainty).register(reg).said(),
             _ => Say::bare(Act::Assert).certainty(certainty).register(reg).said(),
         }
@@ -370,6 +370,7 @@ pub fn answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
     // A line said back from a record rests on that record.
     let basis = match (question, source) {
         (Some(fp), _) | (None, Some(fp)) if a.basis => crate::basis::Basis::Mem(fp),
+        _ if a.basis && plan.certainty == Certainty::DontKnow => crate::basis::Basis::Inferred("nothing-held"),
         _ => Default::default(),
     };
     Some((plan, Line { text, question, basis }))

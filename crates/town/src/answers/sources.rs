@@ -73,6 +73,10 @@ fn withhold(a: &Ask) -> Option<Reply> {
 /// own memory, a claim it told, or the ground the last part it said rests on (`Trade::said_on`). `None` only when the last
 /// thing said was none of these, so there is nothing to ask about.
 pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
+    // "Is it true?" after the visitor's own claim: they told it.
+    if a.tr.claimed {
+        return by_teller(a, question, Np::Addressee, false);
+    }
     let from_story = a.tr.recent.last().filter(|_| !a.tr.aside).copied();
     // The part just said rests on a memory: the story's, else the one the part names.
     let source = from_story.or_else(|| match a.tr.said_on? {

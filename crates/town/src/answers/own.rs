@@ -515,7 +515,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     Some(match want(act, c)? {
         Want::Trade => trade(a),
         Want::Routine => routine(a).into_iter().next().unwrap_or_else(|| {
-            Say::bare(Act::Assert).certainty(lingua::marks::Certainty::DontKnow).register(a.reg).said()
+            crate::answers::nonanswer::not_known(None, a.reg)
         }),
         Want::Home => at(a, Concept::Live, Np::Name(world.place(p.home).name.clone())),
         Want::Sleep => at(a, Concept::Sleep, Np::Name(world.place(p.home).name.clone())),
@@ -534,7 +534,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
                 people.next().is_some_and(|person| person.id == a.me) && people.next().is_none()
             } else { false };
             if own && matches!(c.time, lingua::marks::Time::None | lingua::marks::Time::Now) { age(a, None)? }
-            else { Say::bare(Act::Assert).certainty(lingua::marks::Certainty::DontKnow).register(a.reg).said() }
+            else { crate::answers::nonanswer::not_known(None, a.reg) }
         }
         Want::Origin => origin(a)?,
         Want::Family(child) => household(a, if child { Household::Children } else { Household::Family })?,

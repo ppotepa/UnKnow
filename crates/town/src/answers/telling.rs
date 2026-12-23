@@ -8,12 +8,15 @@ use kernel::{GameTime, PersonId};
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::marks::Certainty;
+use lingua::marks::{Certainty, Register};
 use lingua::speech_plan::SpeechPlan;
-use lingua::mcl::{Ent, Modality, Node, Role, Tense};
+use lingua::mcl::{Act as MAct, Ent, Message, Modality, Node, Role, Tense};
 
 use super::day::{self, Withheld};
 use super::own::Ask;
+use super::query::{self, Query};
+use crate::basis::Basis;
+use crate::reply::Turn;
 use super::when;
 use crate::memory::{Kind, Mem, Memory};
 
@@ -153,6 +156,86 @@ pub(crate) fn about(a: &Ask<'_>, memory: &Memory, source: u64, point: Point) -> 
             Answer::Told(say.said_plan())
         }
     }
+}
+
+/// The key of a told part: the meaning of its message.
+pub(crate) fn key_of(plan: &SpeechPlan) -> Option<u64> {
+    crate::line::message(plan).and_then(crate::episodes::meaning_key)
+}
+
+/// A deed asked after that was done to the one asked.
+struct Done {
+    concept: lingua::mcl::Concept,
+    /// "What happened to you?": any deed answers.
+    any: bool,
+}
+
+/// What a question about the past of the one asked asks after, when it is what was done to them.
+fn done_asked(m: &Message) -> Option<Done> {
+    if !matches!(m.act, MAct::AskIf | MAct::AskWh) {
+        return None;
+    }
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    if !matches!(attrs.tense, Some((Tense::Past, _))) {
+        return None;
+    }
+    let me = |role: Role| roles.iter().any(|(r, id)| *r == role && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Addressee)));
+    let name = lingua::mcl::legend::name_of(*concept);
+    let any = (name == "Happen" && (me(Role::Place) || me(Role::Patient))) || (name == "Do" && (me(Role::Recipient) || me(Role::Goal) || me(Role::Patient)));
+    (any || me(Role::Patient)).then_some(Done { concept: *concept, any })
+}
+
+/// A line that asks to be told of something: "Tell me ...", "What do you know about ...", what befell the one asked.
+pub(crate) fn open(m: &Message) -> bool {
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return false };
+    let you = roles.iter().any(|(r, id)| *r == Role::Agent && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Addressee)));
+    let asks = match lingua::mcl::legend::name_of(*concept) {
+        "Tell" => m.act == MAct::Request,
+        "Know" => matches!(m.act, MAct::AskIf | MAct::AskWh),
+        _ => false,
+    };
+    (you && asks) || done_asked(m).is_some()
+}
+
+/// The next parts of a telling begun with `m`, those in `told` left out.
+pub(crate) fn more(q: &Query, m: &Message, told: &[u64], reg: Register) -> Option<Turn> {
+    super::canon::reply(q, m, reg, told).or_else(|| befell(q, m, reg, told))
+}
+
+/// What was done to the one asked: its beliefs of deeds done to it, newest first, at most three.
+pub(crate) fn befell(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Option<Turn> {
+    let asked = done_asked(m)?;
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return None };
+    let world = q.g.sim.world();
+    // The doer the question names: a person, a name nobody has (Some(None)), or left open (None).
+    let doer = roles.iter().find(|(r, _)| *r == Role::Agent).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    let named: Option<Option<PersonId>> = match doer {
+        Some(Node::En(Ent::Speaker)) => Some(Some(q.asker)),
+        Some(Node::En(Ent::Person(p))) => Some(Some(PersonId(*p))),
+        Some(Node::En(Ent::Name(i))) => Some(m.names.get(usize::from(*i)).and_then(|n| world.people.iter()
+            .find(|p| p.name == *n || p.name.split_whitespace().next() == Some(n.as_str())).map(|p| p.id))),
+        _ => None,
+    };
+    let mut hits: Vec<&know::Held> = query::beliefs(q, false).filter(|h| {
+        let c = &h.claim;
+        c.is_deed() && c.done_to() == Some(q.me) && c.doer() != Some(q.me)
+            && (asked.any || matches!(c.message().nodes.first(), Some(Node::Ev { concept, .. }) if *concept == asked.concept))
+            && named.is_none_or(|who| who.is_some() && c.doer() == who)
+    }).collect();
+    hits.sort_by(|x, y| y.claim.day().cmp(&x.claim.day()).then_with(|| x.claim.message().spell().cmp(&y.claim.message().spell())));
+    let parts: Vec<(SpeechPlan, Basis)> = hits.into_iter().filter_map(|h| {
+        let Some(Node::Ev { concept, .. }) = h.claim.message().nodes.first() else { return None };
+        let mut f = query::found_of(q, h, *concept);
+        if let Some(t) = h.claim.day().and_then(|d| when::day_word(u64::from(d), q.now)) {
+            let _ = day::set_time(&mut f.message, &t);
+        }
+        query::said_plan(q, &f, reg).map(|plan| (plan, f.basis))
+    }).filter(|(plan, _)| key_of(plan).is_none_or(|k| !told.contains(&k))).take(crate::reply::PARTS).collect();
+    if parts.is_empty() {
+        return (m.act == MAct::AskIf && told.is_empty())
+            .then(|| super::canon::turn(vec![(Say::bare(Act::Refuse).register(reg).said_plan(), Basis::Inferred("own-past"))]));
+    }
+    Some(super::canon::turn(parts))
 }
 
 /// `Say` to plan, through the same `Said` that every answer uses (a message the legend cannot hold is dropped).

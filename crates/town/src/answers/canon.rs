@@ -30,7 +30,8 @@ fn canonical(a: &Arg) -> bool {
 /// True for a question that names a thing of the canon: "Who is the king?", "Where is the sea?", "Do dragons exist?",
 /// "Have you heard of dragons?". Only a first look; `query::canon_asked` binds it to this world's canon.
 pub(crate) fn asks(act: Act, c: Option<&Content>) -> bool {
-    matches!(act, Act::AskWh(_) | Act::AskIf)
+    let told = act == Act::Request && c.is_some_and(|c| c.pred == Concept::Tell && c.agent == Arg::Addressee);
+    (matches!(act, Act::AskWh(_) | Act::AskIf) || told)
         && c.is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].into_iter().any(canonical))
 }
 
@@ -55,7 +56,7 @@ fn kind_of(m: &Message) -> Option<Concept> {
 }
 
 /// The parts of a turn, each resting on its own ground; the first is the main one.
-fn turn(parts: Vec<(SpeechPlan, Basis)>) -> Turn {
+pub(super) fn turn(parts: Vec<(SpeechPlan, Basis)>) -> Turn {
     let mut turn = Turn::of(parts.iter().map(|(plan, _)| plan.clone()).collect(), 0, None, 0);
     for (part, (_, basis)) in turn.parts.iter_mut().zip(parts) {
         part.basis = basis;
@@ -96,10 +97,39 @@ fn never_heard(m: &Message, reg: Register) -> Option<SpeechPlan> {
     Some(plan)
 }
 
+/// The parts of the first legend held, in the order of the tale; one who holds only a beginning says so.
+fn tale(q: &Query, reg: Register, told: &[u64]) -> Option<Turn> {
+    let canon = &q.g.sim.world().canon;
+    let mut held: Vec<(u32, usize, &know::Held)> = q.g.soc.minds.held_of(q.me).iter().filter(|h| h.claim.beyond() && h.claim.asserts())
+        .filter_map(|h| crate::canon_claims::tale_part(canon, h.claim.message()).map(|(legend, at)| (legend.0, at, h))).collect();
+    held.sort_by_key(|(legend, at, _)| (*legend, *at));
+    let legend = held.first()?.0;
+    held.retain(|(l, _, _)| *l == legend);
+    let whole = canon.tale_of(world::canon::CanonId(legend)).is_some_and(|t| held.len() >= t.facts.len());
+    let unsaid = |p: &SpeechPlan| super::telling::key_of(p).is_none_or(|k| !told.contains(&k));
+    let mut parts: Vec<(SpeechPlan, Basis)> = held.iter().filter_map(|(_, _, h)| query::canon_found(q, h))
+        .filter_map(|f| query::said_plan(q, &f, reg).map(|p| (p, f.basis)))
+        .filter(|(p, _)| unsaid(p)).collect();
+    let ends = parts.len() < crate::reply::PARTS;
+    parts.truncate(crate::reply::PARTS);
+    if ends && !whole {
+        let end = end_not_known(reg);
+        if unsaid(&end) {
+            parts.push((end, Basis::Inferred("nothing-held")));
+        }
+    }
+    (!parts.is_empty()).then(|| turn(parts))
+}
+
+/// "I don't know the end."
+fn end_not_known(reg: Register) -> SpeechPlan {
+    Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::The(Concept::End)).no().register(reg).said()
+}
+
 /// The answer from the beliefs of the canon, or none when the resident holds nothing that answers. It may be a turn of two
 /// parts, the main one first (a sight asked after: "I have never seen a dragon." and then the tale held; a king that is, whose
 /// name is not held); `respond_one` of `reply.rs` passes one plan only, so that arm says the main part today.
-pub(crate) fn reply(q: &Query, m: &Message, reg: Register) -> Option<Turn> {
+pub(crate) fn reply(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Option<Turn> {
     if !q.tr.canon {
         return None;
     }
@@ -115,6 +145,15 @@ pub(crate) fn reply(q: &Query, m: &Message, reg: Register) -> Option<Turn> {
             parts.push(plan);
         }
         return Some(turn(parts));
+    }
+    // "Tell me about the king.", "What do you know about dragons?", "Tell me a legend.": as much as is held, the surest first.
+    if matches!(root_name(m), Some("Tell" | "Know")) {
+        if kind_of(m) == Some(Concept::Legend) {
+            return tale(q, reg, told);
+        }
+        let parts: Vec<(SpeechPlan, Basis)> = found.iter().filter_map(|f| said(f).map(|p| (p, f.basis)))
+            .filter(|(p, _)| super::telling::key_of(p).is_none_or(|k| !told.contains(&k))).take(crate::reply::PARTS).collect();
+        return (!parts.is_empty()).then(|| turn(parts));
     }
     match found.first() {
         Some(f) => {

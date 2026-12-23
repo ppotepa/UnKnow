@@ -41,6 +41,7 @@ pub(super) fn itself(a: &mut Arm) -> Option<Out> {
             && matches!(of(Role::Theme), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Family") =>
         {
             let Arm { reg, slow, .. } = *a;
+            resting_on(a.tr, crate::basis::Basis::Inferred("nothing-held"));
             Some(Some((plan(Act::Assert, None, Certainty::DontKnow, reg), None, 3 + slow)))
         }
         "Have" if message.act == MAct::AskIf && of(Role::Agent) == Some(&Node::En(Ent::Speaker)) => {
@@ -166,6 +167,15 @@ fn who_asked(a: &mut Arm) -> Option<Out> {
     Some(Some((said, None, 2 + slow)))
 }
 
+/// What was told rests on the telling; a slot nobody filled rests on nothing.
+fn slot_ground(tr: &Trade, said: &SpeechPlan, asker: PersonId) {
+    if said.certainty == Certainty::DontKnow {
+        resting_on(tr, crate::basis::Basis::Inferred("nothing-held"));
+    } else {
+        told_ground(tr, said, asker);
+    }
+}
+
 /// A name held rests on the telling; one not held on nothing.
 fn name_ground(tr: &Trade, said: &SpeechPlan, asker: PersonId) {
     if held(tr.facts, crate::player_facts::Kind::Name).is_some() {
@@ -251,7 +261,7 @@ pub(super) fn living_asked(a: &mut Arm) -> Out {
         }
     }
     let said = told_trade(tr.facts, reg, dont_know);
-    told_ground(tr, &said, asker);
+    slot_ground(tr, &said, asker);
     Some((said, None, 2 + slow))
 }
 
@@ -260,7 +270,7 @@ pub(super) fn origin_asked(a: &mut Arm) -> Out {
     // Nothing told: a plain not-knowing; naming the slot would say "your house" of where someone is from.
     let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
     let said = told_origin(tr.facts, reg, dont_know);
-    told_ground(tr, &said, asker);
+    slot_ground(tr, &said, asker);
     Some((said, None, 2 + slow))
 }
 
@@ -268,7 +278,7 @@ pub(super) fn purpose_asked(a: &mut Arm) -> Out {
     let Arm { asker, reg, slow, tr, .. } = *a;
     let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
     let said = told_purpose(tr.facts, reg, dont_know);
-    told_ground(tr, &said, asker);
+    slot_ground(tr, &said, asker);
     Some((said, None, 2 + slow))
 }
 
@@ -276,7 +286,7 @@ pub(super) fn age_asked(a: &mut Arm) -> Out {
     let Arm { asker, reg, slow, tr, .. } = *a;
     let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
     let said = told_age(tr.facts, reg, dont_know);
-    told_ground(tr, &said, asker);
+    slot_ground(tr, &said, asker);
     Some((said, None, 2 + slow))
 }
 

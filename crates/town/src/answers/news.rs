@@ -99,7 +99,7 @@ pub fn want(act: Act, c: &Content) -> Option<Want> {
         (Act::AskWh(Wh::What), Concept::Be) if !c.neg && c.agent == Arg::Asked && is_thing(&c.place, &[Concept::NoticeBoard]) => Some(Want::Board),
         // "Is there any news?", "Is there work?", "Is there any work here?".
         (Act::AskIf, Concept::Be) if !c.neg && c.thing == Arg::None && c.quality.is_none() => {
-            if is_thing(&c.agent, &[Concept::News]) {
+            if is_thing(&c.agent, &[Concept::News, Concept::Trouble, Concept::Boar]) {
                 Some(Want::News)
             } else if is_thing(&c.agent, &[Concept::Work, Concept::Job]) {
                 Some(Want::Work)
@@ -365,7 +365,7 @@ pub(crate) fn job_pay(a: &Ask, said: &SpeechPlan) -> Option<SpeechPlan> {
     if line != *said || mood(&line) != mood(said) || said.utt.content.as_ref().is_none_or(|c| c.pred != Concept::Kill) {
         return None;
     }
-    Some(Say::new(Act::Assert, Concept::Pay).agent(Np::The(Concept::Job)).coins(u32::from(r.reward())).certainty(Certainty::Sure).register(a.reg).said())
+    pay_asked(a)
 }
 
 /// The parts of a turn that say the work of a request, resting on the belief that is its wish (`Basis::Held`, by the key of the
@@ -509,6 +509,9 @@ pub fn tell(a: &Ask, w: Want) -> SpeechPlan {
     };
     plan.unwrap_or_else(|| nothing(a.reg))
 }
+
+mod pay;
+pub(crate) use pay::{deed_asked, pay_asked};
 
 #[cfg(test)]
 mod tests;

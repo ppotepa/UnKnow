@@ -92,7 +92,7 @@ impl Answered {
 }
 
 fn unknown(reg: Register) -> SpeechPlan {
-    Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(reg).said()
+    crate::answers::nonanswer::not_known(None, reg)
 }
 
 fn sure(s: Say, reg: Register) -> SpeechPlan {

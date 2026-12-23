@@ -215,7 +215,7 @@ fn day_of(now: GameTime, t: &Time) -> Option<GameTime> {
 /// day that is not known. A question that finds the quality false is followed by the day's weather (`sky_more`).
 fn sky(seed: u64, a: &Ask, q: Quality, t: &Time, told: bool) -> SpeechPlan {
     let Some(day) = day_of(a.now, t) else {
-        return Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).said();
+        return crate::answers::nonanswer::not_known(None, a.reg);
     };
     let held = day_qualities(weather_of(seed, day.day(), day.season()), day.season());
     let yes = held.contains(&q);
@@ -262,9 +262,12 @@ pub fn reply_in(seed: u64, a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan>
             Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(text))
         }
         Target::Day => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(format!("day {}", super::when::displayed_day(now.day())))),
+        // The weather of the day asked: a day that has not come is not known.
         Target::Weather => {
-            let q = weather_quality(weather_of(seed, now.day(), now.season()), now.season());
-            Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).quality(q)
+            let Some(day) = day_of(now, &c.time) else { return Some(crate::answers::nonanswer::not_known(None, a.reg)) };
+            let q = weather_quality(weather_of(seed, day.day(), day.season()), day.season());
+            let say = Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).quality(q);
+            if c.time == Time::Yesterday { say.time(Time::Yesterday) } else { say }
         }
     };
     Some(say.certainty(Certainty::Sure).register(a.reg).said())

@@ -74,6 +74,14 @@ fn day_named(m: &Message) -> Option<Time> {
     if [Role::Time, Role::Quality].into_iter().any(|r| desc_name(m, r) == Some("Tomorrow")) {
         return Some(Time::Tomorrow);
     }
+    let past = matches!(m.nodes.first(), Some(Node::Ev { attrs, .. }) if matches!(attrs.tense, Some((Tense::Past, _))));
+    let named = |name| !past && [Role::Time, Role::Quality].into_iter().any(|r| desc_name(m, r) == Some(name));
+    if named("Night") {
+        return Some(Time::Tonight);
+    }
+    if named("Today") {
+        return Some(Time::Today);
+    }
     let day = [Role::Time, Role::Quality].into_iter().find_map(|r| desc_concept(m, r))?;
     let day = lingua::concepts::from_mcl(day).filter(|c| when::weekday_index(*c).is_some())?;
     Some(Time::Weekday(day))

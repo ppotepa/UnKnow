@@ -75,13 +75,19 @@ pub(super) fn who_asked(a: &mut Arm) -> Out {
         }
     }
     let mut said = answers::people::reply_with(&ask, utt.act, c?, tr.ladder.then_some(tr.again))?;
-    said.register = direct(reg);
+    // What is kept back is worded politely whatever the manner.
+    let declined = said == answers::nonanswer::not_told(reg);
+    if !declined {
+        said.register = direct(reg);
+    }
     // What the old arm says of people rests on what the one asked holds of them: told, else not known at all.
     let nothing_held = c.is_some_and(|k| answers::people::gossip_empty(&ask, utt.act, k));
     if said.utt.act == Act::Refuse {
         decided_because(tr, answers::own::refusal_reason(me, asker, g, false));
     }
-    resting_on(tr, if nothing_held {
+    resting_on(tr, if declined {
+        crate::basis::Basis::Inferred("telling")
+    } else if nothing_held {
         crate::basis::Basis::Inferred("nothing-held")
     } else if said.certainty == Certainty::DontKnow || said.utt.act == Act::Refuse {
         crate::basis::Basis::Formula
@@ -96,7 +102,7 @@ pub(super) fn time_asked(a: &mut Arm) -> Out {
     let ask = answers::time::Ask { now, reg, calendar: tr.intent };
     let mut said = answers::time::reply_in(g.sim.world().params.seed, &ask, utt.act, c?)?;
     said.register = direct(reg);
-    resting_on(tr, crate::basis::Basis::World("calendar"));
+    resting_on(tr, if said.certainty == Certainty::DontKnow { crate::basis::Basis::Inferred("nothing-held") } else { crate::basis::Basis::World("calendar") });
     // A "no" about the weather is followed by the weather as it is.
     if let (Some(out), Some(more)) = (tr.beside, answers::time::sky_more(g.sim.world().params.seed, &ask, utt.act, c?)) {
         out.borrow_mut().get_or_insert_with(Default::default).more = vec![(more, crate::basis::Basis::World("calendar"))];
@@ -109,7 +115,7 @@ pub(super) fn own_asked(a: &mut Arm) -> Out {
     let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
     let mut said = answers::own::reply(&ask, utt.act, c?)?;
     said.register = direct(reg);
-    resting_on(tr, crate::basis::Basis::SelfModel);
+    resting_on(tr, if said.certainty == Certainty::DontKnow { crate::basis::Basis::Inferred("nothing-held") } else { crate::basis::Basis::SelfModel });
     if answers::own::refused(&said) {
         decided_because(tr, answers::own::refusal_reason(me, asker, g, true));
     }
@@ -153,5 +159,16 @@ pub(super) fn news_asked(a: &mut Arm) -> Out {
     }
     said.register = direct(reg);
     resting_on(tr, if said.certainty == Certainty::DontKnow { crate::basis::Basis::Formula } else { crate::basis::Basis::Inferred("news") });
+    // One who adds to what is asked tells a second piece of news.
+    if player && said.utt.act == Act::Assert && said.certainty != Certainty::DontKnow
+        && answers::news::want(utt.act, content) == Some(answers::news::Want::News)
+        && tr.listening.is_none_or(|l| l >= 60) && crate::idiolect::bearing_toward(me, asker, g).adds >= 60
+    {
+        let told_ids: Vec<u64> = tr.reports.iter().copied().chain([answers::news::report_id(&said)]).collect();
+        if let (Some(mut next), Some(out)) = (answers::news::another(&ask, lingua::asked::Notice::More, &told_ids), tr.beside) {
+            next.register = direct(reg);
+            out.borrow_mut().get_or_insert_with(Default::default).more.push((next, crate::basis::Basis::Inferred("news")));
+        }
+    }
     Some((said, None, 3 + slow))
 }
