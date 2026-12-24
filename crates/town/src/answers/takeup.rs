@@ -36,6 +36,8 @@ enum Named {
     Deed,
     /// "I can do it": only the request in talk.
     It,
+    /// "I can kill it": the kill asked by the request in talk.
+    Slay,
 }
 
 /// The offer read: how it names the request, and the coins said. A sum put to one who backs the request in talk
@@ -48,6 +50,7 @@ fn offer(act: Act, c: &Content) -> Option<(Named, Option<u32>)> {
     let beast = is_beast;
     match c.pred {
         Concept::Kill if act != Act::Propose && (beast(&c.patient) || beast(&c.thing)) => Some((Named::Deed, c.coins)),
+        Concept::Kill if act != Act::Propose && matches!(c.patient, Arg::Unknown | Arg::Third(2)) => Some((Named::Slay, c.coins)),
         Concept::Do if act != Act::Propose && c.patient == Arg::None => Some((Named::It, c.coins)),
         // A sum: only the request in talk can be meant (`counters_a_request` checks there is one).
         Concept::Pay if act == Act::Propose && c.coins.is_some() => Some((Named::It, c.coins)),
@@ -57,7 +60,13 @@ fn offer(act: Act, c: &Content) -> Option<(Named, Option<u32>)> {
 
 /// True when the line is an offer to do a request, which this file answers.
 pub fn asks(act: Act, c: &Content) -> bool {
-    act != Act::Propose && offer(act, c).is_some()
+    act != Act::Propose && offer(act, c).is_some_and(|(named, _)| named != Named::Slay)
+}
+
+/// "I can kill it for you.": "it" is the beast of the one request in talk, or the line is left to others.
+pub fn slays_in_talk(a: &Ask, act: Act, c: &Content) -> bool {
+    offer(act, c).is_some_and(|(named, _)| named == Named::Slay)
+        && a.g.requests.iter().any(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim) && kills_beast(r) && in_talk(a, r))
 }
 
 /// True when the line is a sum put as a counter ("Make it fifteen."): the reader's `Propose` of a payment.
@@ -169,31 +178,57 @@ pub fn accept(a: &Ask) -> Option<(SpeechPlan, Deed)> {
 /// The answer to an offer to do a request, and the deed that writes the terms.
 pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>)> {
     let (named, said) = offer(act, c)?;
-    let today = a.now.day() as u32;
     let mine: Vec<&Request> = a.g.requests.iter().filter(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim)).collect();
     let talked = |r: &Request| in_talk(a, r);
     let found: Vec<&Request> = match named {
         Named::Deed => mine.iter().copied().filter(|r| kills_beast(r)).collect(),
         Named::It => mine.iter().copied().filter(|r| talked(r)).collect(),
+        Named::Slay => mine.iter().copied().filter(|r| kills_beast(r) && talked(r)).collect(),
     };
     let one = match (named, found.as_slice(), mine.as_slice()) {
         (Named::Deed, [r], _) => Some(*r),
         (Named::It, [r], [_]) => Some(*r),
+        (Named::Slay, [r], _) => Some(*r),
         _ => None,
     };
     let Some(r) = one else {
         // Not one request that is plainly meant: say what is open, or that nothing is known of.
         let ask = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
-        let plan = super::news::request_work(&ask).unwrap_or_else(|| match named {
+        let plan = super::news::work_request(&ask).map(|r| super::news::work_line(&ask, r)).unwrap_or_else(|| match named {
             // "I'll do it." with no request open: the word is taken, and nothing is owed.
             Named::It => Say::bare(Act::Accept).certainty(Certainty::Sure).register(a.reg).said(),
-            Named::Deed => crate::answers::nonanswer::not_known(None, a.reg),
+            Named::Deed | Named::Slay => crate::answers::nonanswer::not_known(None, a.reg),
         });
         return Some((plan, None));
     };
+    Some(terms(a, r, said))
+}
+
+/// "I will take the job.": the request `id` is taken up with one who backs it, however the talk named it.
+pub(crate) fn take(a: &Ask, id: u32) -> Option<(SpeechPlan, Option<Deed>)> {
+    let r = a.g.requests.iter().find(|r| r.id == id && r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim))?;
+    let (said, deed) = terms(a, r, None);
+    Some((said, deed))
+}
+
+/// The one open request this resident backs, when there is just one.
+pub(crate) fn sole_backed(me: PersonId, g: &Ground) -> Option<u32> {
+    let mut mine = g.requests.iter().filter(|r| r.open() && r.backs(me) && !r.beast_gone(g.sim));
+    let r = mine.next()?;
+    mine.next().is_none().then_some(r.id)
+}
+
+/// The answer to one who offers to do `r`, for the coins said or the posted reward.
+fn terms(a: &Ask, r: &Request, said: Option<u32>) -> (SpeechPlan, Option<Deed>) {
+    // Agreed with this resident already: the agreement is said again, nothing is written.
+    if let Some(t) = r.terms_of(a.asker).filter(|t| t.answer == Answer::Agree && t.with == a.me) {
+        let k = Say::new(Act::Promise, Concept::Pay).agent(Np::Speaker).patient(Np::Addressee).coins(u32::from(t.reward));
+        return (k.certainty(Certainty::Sure).register(a.reg).said(), None);
+    }
+    let today = a.now.day() as u32;
     if !r.may_offer(a.asker, today) {
         let k = Say::new(Act::Assert, Concept::Ask).agent(Np::Addressee).patient(Np::Speaker).time(Time::Today).verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None);
-        return Some((k.certainty(Certainty::Sure).register(a.reg).said(), None));
+        return (k.certainty(Certainty::Sure).register(a.reg).said(), None);
     }
     let ask = said.map_or(r.reward(), |n| n.min(u32::from(u16::MAX)) as u16);
     let seed = a.g.sim.world().params.seed;
@@ -214,7 +249,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
         _ => Say::new(Act::Refuse, Concept::HelpV).agent(Np::Speaker),
     };
     let deed = Deed::TakeUp { id: r.id, ask, answer, reward };
-    Some((say.certainty(Certainty::Sure).register(a.reg).said(), Some(deed)))
+    (say.certainty(Certainty::Sure).register(a.reg).said(), Some(deed))
 }
 
 
@@ -259,7 +294,7 @@ fn posted(act: Act, c: &Content) -> Option<Posted> {
     match act {
         Act::AskIf if c.pred == Concept::Post && c.agent == Arg::Addressee && is_thing(&c.thing, Concept::Notice) => Some(Posted::Did),
         Act::AskWh(lingua::acts::Wh::What) if c.pred == Concept::Be && is_thing(&c.agent, Concept::Reward) && c.thing == Arg::Asked => Some(Posted::Reward),
-        Act::AskWh(lingua::acts::Wh::HowMuch) if c.pred == Concept::Pay && c.agent == Arg::Addressee && matches!(c.thing, Arg::None | Arg::Unknown | Arg::Asked) => Some(Posted::Reward),
+        Act::AskWh(lingua::acts::Wh::HowMuch) if c.pred == Concept::Pay && (c.agent == Arg::Addressee || is_thing(&c.agent, Concept::Town)) && matches!(c.thing, Arg::None | Arg::Unknown | Arg::Asked) => Some(Posted::Reward),
         _ => None,
     }
 }
@@ -290,7 +325,17 @@ pub fn reply_posted(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
             let r = match (talked.as_slice(), mine.as_slice()) {
                 ([r], _) => **r,
                 (_, [r]) => *r,
-                _ => return super::news::pay_asked(&ask).or_else(|| Some(lingua::response::Response::WhichJob.plan(a.reg))),
+                // With none backed, a yes-or-no question is not met with "Which job?".
+                (_, []) if act == Act::AskIf => return Some(dont()),
+                _ => return super::news::pay_asked(&ask).or_else(|| Some(if mine.is_empty() && is_thing(&c.agent, Concept::Town) {
+                    // No request is open: there is no reward to name, and no job to ask which.
+                    Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::A(Concept::Reward)).no().register(a.reg).said()
+                } else if mine.is_empty() {
+                    // with no job spoken of none is asked about: the need is the work, else there is none
+                    super::news::own_need(&ask).unwrap_or_else(|| Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Work)).no().register(a.reg).said())
+                } else {
+                    lingua::response::Response::WhichJob.plan(a.reg)
+                })),
             };
             let k = Say::new(Act::Assert, Concept::Pay).agent(Np::The(Concept::Job)).coins(u32::from(r.reward()));
             Some(k.certainty(Certainty::Sure).register(a.reg).said())

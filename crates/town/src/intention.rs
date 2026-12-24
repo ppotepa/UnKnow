@@ -308,6 +308,16 @@ fn fact(cond: Cond, facts: &Facts) -> bool {
 /// rule applies.
 pub(crate) fn meant(r: &Reading, me: PersonId, asker: PersonId, g: &Ground, tr: &reply::Trade) -> Option<Reading> {
     let tongue = crate::speech::default_tongue();
+    // A reason given changes nothing of what is meant: "I need a cup because ..." is meant as "I need a cup.".
+    let bare = r.utt.content.as_ref().filter(|c| c.reason.is_some() || c.link.as_deref().is_some_and(|l| l.op == lingua::mcl::Op::Because)).map(|c| {
+        let mut own = c.clone();
+        own.reason = None;
+        own.link = None;
+        let mut part = r.clone();
+        part.utt.content = Some(own);
+        part
+    });
+    let r = bare.as_ref().unwrap_or(r);
     let (m, _) = tongue.heard(r);
     let facts = Facts { sells_theme: sells_theme(r, me, asker, g, tr), lends_theme: lends_theme(r, me, g) };
     let (_, out) = intended(&m, &facts)?;

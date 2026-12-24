@@ -173,7 +173,19 @@ pub(crate) fn found_of(q: &Query, h: &Held, concept: MConcept) -> Found {
             Basis::Held(hash.finish())
         }
     };
-    Found { message, basis, certainty: super::certainty_of(h) }
+    let own = basis == Basis::Told(q.asker);
+    if own {
+        untimed(&mut message);
+    }
+    Found { message, basis, certainty: if own { Certainty::Sure } else { super::certainty_of(h) } }
+}
+
+fn untimed(m: &mut Message) {
+    if let Some(Node::Ev { attrs, .. }) = m.nodes.first_mut() {
+        if matches!(attrs.tense, Some((Tense::Now, _))) {
+            attrs.tense = None;
+        }
+    }
 }
 
 /// The beliefs that answer role for role.
@@ -255,6 +267,11 @@ fn about(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
         return;
     }
     let asked = asked_role(question);
+    // "Who is the richest person?": what is held of persons does not say which of them is the most
+    let is_of = |role: Role| event(question).and_then(|(_, roles, _)| roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| node(question, *id)));
+    if matches!(is_of(Role::Theme), Some(Node::En(Ent::Asked))) && matches!(is_of(Role::Quality), Some(Node::En(Ent::Desc { qualities, .. })) if !qualities.is_empty()) {
+        return;
+    }
     for h in beliefs(q, open) {
         let record = h.claim.message();
         let Some((concept, rroles, _)) = event(record) else { continue };
@@ -298,6 +315,7 @@ fn fact_message(f: &Fact) -> Option<Message> {
         FactKind::Trade if f.said.concept.is_none() => return crate::player_facts::clause_message(&f.said),
         FactKind::Trade => say(Concept::Do).agent(me).thing(Np::A(f.said.concept?)),
         // where one comes from is the source of the coming, as the reader gives it ("Where am I from?")
+        FactKind::Origin if f.said.pred == Some(Concept::Live) => say(Concept::Live).agent(me).place(crate::player_facts::origin_np(&f.said)?),
         FactKind::Origin => return crate::player_facts::coming_from(me, crate::player_facts::origin_np(&f.said)?),
         FactKind::Kin if f.said.text.is_empty() => say(Concept::Have).agent(me).thing(Np::A(f.said.concept?)),
         FactKind::Age => say(Concept::Have).agent(me).thing(Np::Bare(Concept::Year)).qty(f.said.text.parse().ok()?),
@@ -317,6 +335,8 @@ fn fact_message(f: &Fact) -> Option<Message> {
         }
         // a deed told with any verb is its own clause
         FactKind::Deed => return crate::player_facts::clause_message(&f.said),
+        // what was told of theirs or of another toward them is its own clause too
+        FactKind::About => return crate::player_facts::clause_message(&f.said),
         _ => return None,
     };
     s.lossless().then(|| s.message())
@@ -333,7 +353,9 @@ fn visitor(q: &Query, question: &Message, found: &mut Vec<Cand>) {
         if !fits || !told_by(q, &mut message, fact.teller) {
             continue;
         }
-        push(found, VISITOR, Found { message, basis: Basis::Told(fact.teller), certainty: certainty_by(fact.percent) });
+        // that it was told is sure to the one who told it, and it is said with no "now"
+        let certainty = if fact.teller == q.asker { untimed(&mut message); Certainty::Sure } else { certainty_by(fact.percent) };
+        push(found, VISITOR, Found { message, basis: Basis::Told(fact.teller), certainty });
     }
 }
 

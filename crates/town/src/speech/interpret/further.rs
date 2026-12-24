@@ -43,7 +43,10 @@ impl OneTurn<'_> {
             Form::Condition { query, today } => (self.chat.tongue().move_condition(query, today), Dialogue::Condition(query)),
             Form::Daypart(part) => (self.chat.tongue().move_daypart(part), Dialogue::Ordinary),
             Form::Origin => (self.chat.tongue().move_origin(), Dialogue::Ordinary),
-            Form::TradeRole(trade) => (self.chat.tongue().move_who_has_trade(trade), Dialogue::Ordinary),
+            Form::TradeRole(trade) => match super::carried::again(self.current.and_then(|c| c.asked.as_ref()), trade, &analysis) {
+                Some(whole) => (whole, Dialogue::Ordinary),
+                None => (self.chat.tongue().move_who_has_trade(trade), Dialogue::Ordinary),
+            },
             Form::Kin(Kin::Residence) if matches!(bind(&analysis), Anchor::AbsentKin(_)) => {
                 let Anchor::AbsentKin(subject) = preceding else { unreachable!() };
                 (lingua::voice::fragment(), Dialogue::AbsentKin(subject))

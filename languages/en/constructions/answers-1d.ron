@@ -263,7 +263,7 @@ GrammarFile(
                 head: "Promise Take t=fut",
                 direction: Input,
                 ignore: ["AnsDealWord", "AnsTakeVerb"],
-                bind: [(role: "theme", from: "T", read: "Anaphor")],
+                bind: [(role: "theme", from: "T", read: "Back(Thing)")],
                 fixed: [(role: "agent", value: "speaker")],
             ),
             first: true,

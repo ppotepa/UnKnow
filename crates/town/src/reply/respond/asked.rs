@@ -4,6 +4,11 @@ use super::*;
 
 pub(super) fn asked_group(a: &mut Arm) -> Option<Out> {
     let Arm { tr, c, utt, .. } = *a;
+    if tr.organic {
+        if let Some(done) = office_asked(a) {
+            return Some(done);
+        }
+    }
     // Where one comes from and what one does, asked by one who told it: what they told last answers, before the
     // records of every telling (`facts.rs`).
     if tr.organic {
@@ -14,6 +19,14 @@ pub(super) fn asked_group(a: &mut Arm) -> Option<Out> {
     if tr.organic {
         if let Some(done) = town_asked(a) {
             return Some(done);
+        }
+    }
+    // "Where is the boar?": where the newest deed held of it was done.
+    if tr.organic && utt.act == Act::AskWh(Wh::Where) && c.is_some_and(|c| c.pred == Concept::Be && !c.neg && matches!(c.agent, Arg::Thing { concept: Concept::Boar, .. })) {
+        let ask = answers::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: direct(a.reg), g: a.g, mentioned: &[] };
+        if let Some((said, key)) = answers::news::whereabouts(&ask) {
+            resting_on(tr, crate::basis::Basis::Held(key));
+            return Some(Some((said, None, 3 + a.slow)));
         }
     }
     match utt.act {
@@ -32,6 +45,35 @@ pub(super) fn asked_group(a: &mut Arm) -> Option<Out> {
         Act::AskWh(Wh::What | Wh::Who) | Act::AskIf if tr.organic && answers::news::asks(utt.act, c) => Some(news_asked(a)),
         _ => None,
     }
+}
+
+/// "What do you think of the mayor?", "Do you like the mayor?", "Do you know the mayor?": the office is the one who holds it.
+fn office_asked(a: &mut Arm) -> Option<Out> {
+    let Arm { me, asker, g, now, reg, slow, tr, c, utt, .. } = *a;
+    let c = c?;
+    let told = utt.act == Act::Request && c.pred == Concept::Tell;
+    if !(told || utt.act == Act::AskIf && matches!(c.pred, Concept::Like | Concept::Know)) || c.agent != Arg::Addressee
+        || ![&c.thing, &c.patient].into_iter().any(|x| matches!(x, Arg::Thing { concept: Concept::Mayor, .. }))
+    {
+        return None;
+    }
+    let q = answers::query::Query { me, asker, now, g, tr };
+    let holder = answers::townmodel::leader(&q).filter(|&w| w != me && w != asker)?;
+    let name = g.sim.world().people.get(holder.index())?.name.clone();
+    let mut named = c.clone();
+    if told {
+        named.thing = Arg::Name(name);
+    } else {
+        named.patient = Arg::Name(name);
+        named.thing = Arg::None;
+    }
+    let ask = answers::people::Ask { me, asker, now, reg, g };
+    let mut said = answers::people::reply_with(&ask, utt.act, &named, tr.ladder.then_some(tr.again))?;
+    if said != answers::nonanswer::not_told(reg) {
+        said.register = direct(reg);
+    }
+    resting_on(tr, crate::basis::Basis::Inferred("people"));
+    Some(Some((said, None, 3 + slow)))
 }
 
 /// The town as any resident knows it (answers/townmodel.rs): its places, trades, leader and people.
@@ -155,7 +197,8 @@ pub(super) fn news_asked(a: &mut Arm) -> Out {
         said = lingua::response::Response::NoJobs.plan(reg);
     }
     if tr.ladder && said.certainty == Certainty::DontKnow && content.pred == Concept::Need {
-        said = answers::fallback::nobody_needs(reg);
+        // "Who needs help?": the one asked counts itself when it is short of something.
+        said = answers::news::own_need(&ask).unwrap_or_else(|| answers::fallback::nobody_needs(reg));
     }
     said.register = direct(reg);
     resting_on(tr, if said.certainty == Certainty::DontKnow { crate::basis::Basis::Formula } else { crate::basis::Basis::Inferred("news") });

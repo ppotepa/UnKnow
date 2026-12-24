@@ -135,6 +135,9 @@ pub fn household(a: &Ask, q: Household) -> Option<SpeechPlan> {
                 have().thing(Np::A(Concept::Parent)).said()
             } else if has(Kin::Sibling) {
                 have().thing(Np::A(Concept::Sibling)).said()
+            } else if let Some(elder) = crate::answers::selfmodel::ties::elder(a) {
+                let had = have().thing(Np::A(Concept::Parent));
+                if elder.dead { had.verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).said() } else { had.said() }
             } else {
                 no_family(a.reg)?
             }

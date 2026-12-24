@@ -54,6 +54,7 @@ Valency(verbs: [
     (comps: [Np, Np2], roles: [Recipient, Amount], example: "I pay him five coins."),
     (comps: [PpFor], roles: [Purpose], example: "I pay for the bread."),
     (comps: [Np, PpTo], roles: [Amount, Recipient], example: "I pay five coins to the baker."),
+    (comps: [Np, PpFor], roles: [Recipient, Purpose], example: "I pay the baker for the bread."),
 ]),
 (lemma: "offer", class: Transfer, patterns: [
     (comps: [Np, Np2], roles: [Recipient, Theme], example: "He offers her a seat."),

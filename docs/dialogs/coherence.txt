@@ -101,3 +101,92 @@ trouble boar 2
 request kill-boar 13
 say Is there any trouble?
 say Is there any work?
+
+scenario g-business
+resident role keeper
+say How's business?
+
+scenario g-way
+resident role keeper
+say How do I get to the inn?
+
+scenario g-price
+resident role keeper
+say How much for a basket?
+
+scenario g-sell
+resident role keeper
+say I have some hides to sell.
+
+scenario g-person
+resident role keeper
+say Do you know the smith?
+
+scenario g-news
+resident role keeper
+say What's new?
+
+scenario g-age
+resident role keeper
+say How old are you?
+
+scenario g-opening
+resident role keeper
+say When does the inn open?
+
+scenario g-follow
+resident role keeper
+say Follow me.
+
+scenario g-count
+resident role keeper
+say How many people live here?
+
+scenario g-arrived
+resident role keeper
+say When did you come here?
+
+scenario g-cold
+resident role keeper
+say I'm cold.
+
+scenario w-kin
+resident role keeper
+say Do you have family?
+say Where is your father?
+say Is your father alive?
+
+scenario w-forgive
+resident role keeper
+say You are a fool.
+say I'm sorry.
+
+scenario w-debt
+resident role keeper
+say Do I owe you anything?
+say Do you owe me anything?
+
+scenario w-invite
+resident role keeper
+say Come to the inn with me.
+
+scenario w-would
+resident role keeper
+say Would you leave this town?
+
+scenario w-boar-job
+resident role keeper
+trouble boar 2
+request kill-boar 13
+say Do you have work?
+say I will take the job.
+say How much does it pay?
+
+scenario w-told
+resident role keeper
+say My name is Ben.
+say What is my name?
+say I come from the capital.
+say Where do I come from?
+say I am a hunter.
+say What do I do?

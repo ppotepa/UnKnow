@@ -71,8 +71,24 @@ impl Living {
     /// close it again, as the shop's keeper does (packet W9: the bread bought for the household was
     /// shut in the home chest and nobody ate it). Gives `Some(true)` when the meal came from home.
     pub(super) fn eat_own(&mut self, world: &World, p: &world::Person) -> Option<bool> {
+        let found = self.own_food(p)?;
+        let at_home = matches!(self.things.root(found), At::Room(pl, _) if pl == p.home);
+        let closed = self.closed_around(found).unwrap_or_default();
+        for &c in &closed {
+            let _ = self.things.set_open(c, true);
+        }
+        let one = self.take_one(found, p.id);
+        for &c in &closed {
+            let _ = self.things.set_open(c, false);
+        }
+        self.ledger.eat(world, &mut self.things, p.id, one?).ok().map(|_| at_home)
+    }
+
+    /// The food `p` holds, or what lies at home or at work and is theirs to take (a closed chest of their home does not
+    /// hide it).
+    fn own_food(&self, p: &world::Person) -> Option<ThingId> {
         let work = self.job[p.id.index()];
-        let found = self.things.ids().into_iter().find(|&id| {
+        self.things.ids().into_iter().find(|&id| {
             let Some(t) = self.things.get(id) else { return false };
             if !edible(t.kind) {
                 return false;
@@ -90,28 +106,11 @@ impl Living {
                 }
                 _ => false,
             }
-        })?;
-        let at_home = matches!(self.things.root(found), At::Room(pl, _) if pl == p.home);
-        let closed = self.closed_around(found).unwrap_or_default();
-        for &c in &closed {
-            let _ = self.things.set_open(c, true);
-        }
-        let one = self.take_one(found, p.id);
-        for &c in &closed {
-            let _ = self.things.set_open(c, false);
-        }
-        self.ledger.eat(world, &mut self.things, p.id, one?).ok().map(|_| at_home)
+        })
     }
 
-    pub(super) fn buy_meal(&mut self, world: &World, p: &world::Person, day: u32) -> bool {
-        match self.buy_food(world, p, day) {
-            Some(bought) => self.ledger.eat(world, &mut self.things, p.id, bought).is_ok(),
-            None => false,
-        }
-    }
-
-    /// Buys one food thing at the nearest tavern counter; it is then in the buyer's hands.
-    pub(super) fn buy_food(&mut self, world: &World, p: &world::Person, day: u32) -> Option<ThingId> {
+    /// The food for sale to `p` on the nearest tavern counter, with its seller; none without the price.
+    fn food_for_sale(&self, world: &World, p: &world::Person) -> Option<(ThingId, PersonId)> {
         if self.ledger.coins(Account::Person(p.id)) < PRICE {
             return None;
         }
@@ -132,7 +131,25 @@ impl Living {
                 best = Some((d, id, seller));
             }
         }
-        let (_, item, seller) = best?;
+        best.map(|(_, item, seller)| (item, seller))
+    }
+
+    /// What `p` can eat from: its own food, else what it can buy at a counter.
+    pub(crate) fn meal_kind(&self, world: &World, p: &world::Person) -> Option<Kind> {
+        let found = self.own_food(p).or_else(|| self.food_for_sale(world, p).map(|(item, _)| item))?;
+        self.things.get(found).map(|t| t.kind)
+    }
+
+    pub(super) fn buy_meal(&mut self, world: &World, p: &world::Person, day: u32) -> bool {
+        match self.buy_food(world, p, day) {
+            Some(bought) => self.ledger.eat(world, &mut self.things, p.id, bought).is_ok(),
+            None => false,
+        }
+    }
+
+    /// Buys one food thing at the nearest tavern counter; it is then in the buyer's hands.
+    pub(super) fn buy_food(&mut self, world: &World, p: &world::Person, day: u32) -> Option<ThingId> {
+        let (item, seller) = self.food_for_sale(world, p)?;
         self.ledger.sell(world, &mut self.things, item, 1, seller, p.id, PRICE, day).ok()?;
         self.things.held_by(p.id).into_iter().find(|&i| self.things.get(i).is_some_and(|t| edible(t.kind)))
     }

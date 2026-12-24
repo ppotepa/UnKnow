@@ -77,6 +77,11 @@ pub(super) fn acknowledgement(c: Option<&Content>, reg: Register) -> SpeechPlan 
     }
 }
 
+/// Whether a line tells of the past: its hooks answer what goes on now.
+pub(crate) fn in_the_past(c: &Content) -> bool {
+    matches!(c.time, Time::Earlier | Time::Yesterday) || c.frame.as_ref().is_some_and(|f| f.tense == Some(lingua::mcl::Tense::Past))
+}
+
 /// What is said to an understood statement of the player's: an acknowledgement, and where the world
 /// offers a next step, one clause more. Never silence.
 #[allow(clippy::too_many_arguments)]
@@ -132,6 +137,16 @@ pub(super) fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mu
             _ => {}
         }
     }
+    // One of the speaker's own kin sought: who that is is not held.
+    if let Some(c) = own.filter(|c| matches!(c.pred, Concept::Look | Concept::Find) && !crate::reply::reaction::in_the_past(c)) {
+        if let Some(kin) = [&c.thing, &c.patient].into_iter().find_map(|x| match x {
+            Arg::Thing { concept, .. } if lingua::mcl::dict::is_a(concept.mcl(), Concept::Family.mcl()) || lingua::mcl::dict::is_a(concept.mcl(), Concept::Sibling.mcl())
+                || matches!(concept, Concept::Spouse | Concept::Child | Concept::Parent) => Some(*concept),
+            _ => None,
+        }) {
+            plans.push(Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Det(kin, Det::Your, None)).no().register(reg).plan());
+        }
+    }
     if bare_ack && plans.len() > 1 {
         plans.remove(0);
     }
@@ -141,6 +156,7 @@ pub(super) fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mu
     for part in turn.parts.iter_mut().filter(|part| part.said.plan.utt.act == Act::Assert) {
         part.basis = match part.said.plan.utt.content.as_ref().map(|k| (k.pred, k.agent == Arg::Speaker)) {
             Some((Concept::Need, _)) => crate::basis::Basis::World("needs"),
+            Some((Concept::Know, true)) => crate::basis::Basis::Inferred("nothing-held"),
             Some((Concept::Have, true)) => crate::basis::Basis::World("routine"),
             Some((Concept::Have, false)) => crate::basis::Basis::World("stock"),
             Some((Concept::Cost, _)) => crate::basis::Basis::World("prices"),

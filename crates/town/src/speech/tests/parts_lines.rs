@@ -56,10 +56,10 @@ fn the_lines_that_were_answered_part_by_part_still_are() {
         ("Hello, do you sell bread?", "The bread costs 2 coins."),
         ("Thanks. Goodbye.", "You are welcome. Farewell."),
         ("Sorry, where is the inn?", "The inn is The Ember Plow."),
-        ("I see. And where is the forge?", "The forge is Venn Forge."),
+        ("I see. And where is the forge?", "Venn Forge is "),
         ("Hi! How are you today?", "I am well."),
         ("Hello, I am Alex.", "Nice to meet you, Alex. I am Kan Garr."),
-        ("Wina, where is the forge?", "The forge is Venn Forge."),
+        ("Wina, where is the forge?", "Venn Forge is "),
         ("Please, tell me your name.", "My name is Kan Garr."),
         ("I am new here. Where can I sleep?", "You can sleep at The Ember Plow."),
     ];

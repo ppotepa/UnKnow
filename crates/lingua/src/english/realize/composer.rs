@@ -183,6 +183,10 @@ fn worded(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, question: Opt
             *text = with_opener(w, text);
         }
     }
+    // a line of its own begins with a capital
+    if let Ok(text) = out.as_mut() {
+        *text = cap_first(text);
+    }
     if out.is_err() && std::env::var_os("UKNOWN_COMPOSER_LOG").is_some() {
         eprintln!("COMPMSG\t{:?}\t{:?} {:?}\t{:?}\t{:?}", out, message.act, message.certainty, message.nodes, message.names);
     }
@@ -193,6 +197,11 @@ fn worded(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, question: Opt
 /// word is never a name ("I" and the function words); a name keeps its capital. The filler is never a sentence of
 /// its own.
 pub(super) fn with_opener(w: &str, text: &str) -> String {
+    format!("{}, {}", cap_first(w), after_opener(text))
+}
+
+/// `text` as it goes on after an opener ("As I said, ...", "Well, ..."): only "I" and a name keep their capital.
+pub(in super::super) fn after_opener(text: &str) -> String {
     let first = text.split(|c: char| !c.is_alphabetic() && c != '\'').next().unwrap_or("");
     // A word of the lexicon or a function word is a common word and loses its capital after the filler; "I" and any word the
     // lexicon does not hold (a name) keep it.
@@ -205,13 +214,10 @@ pub(super) fn with_opener(w: &str, text: &str) -> String {
     let named = second.chars().next().is_some_and(char::is_uppercase) && second != "I" && !second.starts_with("I'");
     let plain = first != "I" && !first.starts_with("I'") && !named && (classed || known.noun.is_some() || known.verb.is_some() || super::super::lexicon::is_function(&lower));
     let mut chars = text.chars();
-    let head = cap_first(w);
-    if plain {
-        let low: String = chars.next().map(|f| f.to_lowercase().chain(chars).collect()).unwrap_or_default();
-        format!("{head}, {low}")
-    } else {
-        format!("{head}, {text}")
+    if !plain {
+        return text.to_string();
     }
+    chars.next().map(|f| f.to_lowercase().chain(chars).collect()).unwrap_or_default()
 }
 
 /// The text of a turn with the speaker's hesitation before its first sentence: a statement only (not a question,

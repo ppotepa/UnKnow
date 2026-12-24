@@ -82,7 +82,18 @@ pub(crate) fn purchase(m: &Message, unread: bool) -> Option<Purchase> {
             attrs.tense = None;
         }
     }
-    if legend::name_of(concept) != "Buy" || !crate::speech::default_tongue().immediate_transaction(&asked_event) {
+    // "Do you take hides?": one who takes a ware in buys it. Coins taken are a way of paying, not a ware.
+    let takes = legend::name_of(concept) == "Take"
+        && matches!(&asked_event, Node::Ev { attrs, .. } if !attrs.negative && attrs.aspect != Some(lingua::mcl::Aspect::Done) && !matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _))))
+        && matches!(select::role(m, event, Role::Theme), Some(Node::En(Ent::Desc { concept: c, .. }))
+            if *c != lingua::concepts::Concept::Coin.mcl() && lingua::concepts::from_mcl(*c).is_some_and(crate::answers::fallback::can_be_had))
+        && [Role::Place, Role::Goal, Role::Recipient].into_iter().all(|r| select::role(m, event, r).is_none());
+    if takes {
+        if let Node::Ev { concept, .. } = &mut asked_event {
+            *concept = legend::concept("Buy")?;
+        }
+    }
+    if !(takes || legend::name_of(concept) == "Buy") || !crate::speech::default_tongue().immediate_transaction(&asked_event) {
         return None;
     }
     let role = |r: Role| select::role(m, event, r);

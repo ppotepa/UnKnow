@@ -222,6 +222,13 @@ pub(in crate::reply) fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut 
                 left.push((sentence, Omitted::OverBudget));
                 continue;
             }
+            // "I'm fine, thanks.": thanks beside a word on how one is thanks for the asking, not for a thing given
+            if r.utt.act == Act::Thank && r.utt.content.is_none() && sentences.iter().any(|o| o.utt.act == Act::Assert
+                && o.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Be && c.agent == lingua::say::Arg::Speaker && !c.neg && c.quality.is_some()))
+            {
+                left.push((sentence, Omitted::Redundant));
+                continue;
+            }
             let Some(part) = reply_to(me, heard, Some(r), joined, ctx, g, now, bias, tr) else {
                 left.push((sentence, Omitted::NoAnswer));
                 continue;
@@ -234,7 +241,10 @@ pub(in crate::reply) fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut 
             parts.push((sentence, part));
         }
         let parts = settle_parts(parts, &mut left);
-        return join_sentence_answers_of(parts, left);
+        // A request is never met with silence: with no part of it answered, the line is answered as a whole.
+        if !parts.is_empty() || !sentences.iter().any(|r| r.utt.act == Act::Request) {
+            return join_sentence_answers_of(parts, left);
+        }
     }
     reply_to(me, heard, heard.readings.first(), true, ctx, g, now, bias, tr)
 }

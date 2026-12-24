@@ -216,6 +216,7 @@ legend Trouble = trouble
 
 # -- how someone is and what is felt
 legend Hungry = hungry
+legend Thirsty = thirsty
 legend Hunger = hungry
 legend Tired = tired
 legend Ill = sick
@@ -404,6 +405,9 @@ trade keeper = shopkeeper
 trade clerk = clerk
 trade warden = guard
 trade acolyte = acolyte
+# who in this town answers to a role no trade is named by
+stands priest = acolyte
+stands healer = acolyte
 trade smith = blacksmith
 trade carpenter = carpenter
 trade farmer = farmer

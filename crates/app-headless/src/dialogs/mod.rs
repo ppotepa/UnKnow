@@ -60,7 +60,7 @@ pub fn build_town(profile: &str, seed: u64, small: bool, edit: Option<&dyn Fn(&m
         Some(w) => town::organic::SpeechMode::parse(w).ok_or("unknown --speech")?,
     };
     let params = if small { world::Params { seed, size: 44, people: 16, ..world::Params::default() } } else { world::Params { seed, ..world::Params::default() } };
-    let setup = RunSetup { days: 1, capture_choices: false, group_conversations: false, minds };
+    let setup = RunSetup { days: 1, capture_choices: false, group_conversations: false, minds, middle: false };
     let mut town = Town::start_edited(&params, crate::journal::Journal::off(), None, None, None, setup, edit).map_err(io)?;
     if affect {
         town.enable_affect();

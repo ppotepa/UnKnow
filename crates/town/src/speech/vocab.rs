@@ -210,6 +210,13 @@ impl Chat {
                 mentions = m.to_vec();
             }
         }
+        // A priced ware is what "it" may mean only while wares are still what the talk last spoke of: once a later line
+        // names another thing (a boar), the pronoun is that thing's.
+        let thing = |m: &&lingua::mentions::Mention| m.kind == lingua::mentions::Kind::Thing;
+        let newest = mentions.iter().filter(thing).map(|m| m.ago).min();
+        if newest.is_some_and(|n| !mentions.iter().filter(thing).any(|m| m.ago == n && reply::kind_of(m.concept).is_some())) {
+            refs.retain(|r| r.person || reply::kind_of(r.concept).is_none());
+        }
         // Where the line is said, for "here": the place the listener stands in (only while the memory is on).
         let here = if self.organic.memory { g.stands.iter().find(|s| s.who == listener).and_then(|s| s.place).map(|l| l.0) } else { None };
         // What the listener was taught of the language (with `learning`): ways of asking, and words that are kinds of known things.

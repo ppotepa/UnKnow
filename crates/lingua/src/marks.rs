@@ -34,6 +34,8 @@ pub enum Time {
     Tonight,
     Tomorrow,
     Yesterday,
+    /// Two to seven days before now.
+    Ago(u8),
     Day(u32),
     /// A day of the week: "on Monday" (the concept is one of `Monday`..`Sunday`).
     Weekday(Concept),
@@ -41,6 +43,14 @@ pub enum Time {
     /// Before now, no day given: "earlier", "last week", "last year".
     Earlier,
     Until(Box<Time>),
+}
+
+/// The words for a past day up to a week back.
+pub const AGO: [&str; 6] = ["two days ago", "three days ago", "four days ago", "five days ago", "six days ago", "seven days ago"];
+
+/// The words of `Time::Ago(n)`; none outside two to seven.
+pub fn ago_words(n: u32) -> Option<&'static str> {
+    AGO.get(n.checked_sub(2)? as usize).copied()
 }
 
 /// The part of the day, for greetings and farewells.

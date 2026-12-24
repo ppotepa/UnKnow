@@ -23,10 +23,15 @@ pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
     }
     let agent = e.who(a, mcl_role::AGENT);
     // Look-alike of 1 to 3: "Where is Yora going?" has a third person as agent and is not these rows.
-    if e.is("Go") && agent == Who::Me && !e.has(mcl_role::THEME) && e.attrs.modality == Modality::None {
+    // what was done and what is done as a habit are the resident's life and round, not where it walks now
+    if e.is("Go") && agent == Who::Me && !e.has(mcl_role::THEME) && e.attrs.modality == Modality::None && !e.past() && e.attrs.aspect != Some(lingua::mcl::Aspect::Habit) {
         return going(a, e);
     }
     // Look-alike of 4: "Where did Yora see me?" has a third person as agent.
+    let done = e.past() || e.attrs.aspect == Some(lingua::mcl::Aspect::Done);
+    if e.is("See") && agent == Who::Me && done && e.m.act == lingua::mcl::Act::AskIf && !e.has(mcl_role::PLACE) {
+        return seen_asked(a, e);
+    }
     if e.is("See") && agent == Who::Me && e.past() {
         return last_seen(a, e);
     }
@@ -161,6 +166,47 @@ fn last_seen(a: &Ask, e: &Event) -> Option<Reply> {
     Reply::of(s)
 }
 
+/// "Have you seen the hunter today?": from its own sights of that person, or of the one of that trade it knows; else no.
+fn not_known_day(a: &Ask) -> Option<Reply> {
+    Reply::of(Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg))
+}
+
+fn seen_asked(a: &Ask, e: &Event) -> Option<Reply> {
+    let whom = match e.who(a, mcl_role::THEME) {
+        Who::Person(p) => p,
+        Who::Kind(c) => {
+            let trades = crate::concepts::trades_of_mcl(c);
+            a.g.sim.world().people.iter()
+                .find(|p| p.id != a.me && trades.contains(&p.trade.as_str()) && a.g.soc.minds.relation(a.me, p.id).familiarity > 0)?.id
+        }
+        _ => return None,
+    };
+    // the day asked: today or yesterday; of another day, or with no memory or no sight of that day, it is not known
+    let day = match e.node(lingua::mcl::Role::Time) {
+        None => None,
+        Some(lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept, .. })) => match lingua::mcl::legend::name_of(*concept) {
+            "Today" => Some(a.now.day()),
+            "Yesterday" => Some(a.now.day().checked_sub(1)?),
+            _ => return not_known_day(a),
+        },
+        _ => return not_known_day(a),
+    };
+    let Some(memory) = a.memory else { return not_known_day(a) };
+    let Some(Seen::Remembered { place, at, .. }) = movement::remembered(a.me, whom, memory, a.now) else {
+        return if day.is_none() { Reply::of(Say::bare(Act::Refuse).register(a.reg)) } else { not_known_day(a) };
+    };
+    if day.is_some_and(|d| d != at.day()) {
+        return not_known_day(a);
+    }
+    let mut s = Say::new(Act::Assert, C::See).agent(Np::Speaker).thing(np_person(a, whom)?).register(a.reg);
+    if let Some(p) = place {
+        s = s.place(np_place(a, kernel::PlaceId(p.0))?);
+    }
+    if let Some(t) = when::day_word(at.day(), a.now) {
+        s = s.time(t);
+    }
+    Reply::of(s)
+}
 /// Row 5: is the person here, as the resident sees it now. Seeing is not knowing: "I can't see Yora" is not "no".
 fn is_here(a: &Ask, e: &Event) -> Option<Reply> {
     let Who::Person(whom) = e.who(a, mcl_role::THEME) else { return None };

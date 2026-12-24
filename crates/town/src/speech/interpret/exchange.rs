@@ -49,6 +49,11 @@ impl ExchangeView<'_> {
         (!rival).then_some(first.concept)
     }
 
+    /// The thing spoken of last, whether the town trades it or not.
+    pub(super) fn spoken_of(&self) -> Option<Concept> {
+        self.cx.mentions.iter().find(|m| m.kind == lingua::mentions::Kind::Thing && m.concept != Concept::Thing).map(|m| m.concept)
+    }
+
     pub(super) fn focused(&self) -> Option<(Quote, Concept)> {
         let pair = self.offer()?;
         (self.current?.open.len() == 1).then_some(pair)

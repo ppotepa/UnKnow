@@ -83,6 +83,8 @@ pub(super) fn word_question(line: &str, span: (usize, usize), w: &str) -> String
     let before = line.get(..span.0).and_then(|b| b.split_whitespace().next_back()).map(str::to_lowercase);
     match before.as_deref() {
         Some("the") => asked(),
+        // many of them have no "a" before them: "your wares"
+        Some("my" | "your" | "his" | "her" | "our" | "their") if is_plural(w) => asked(),
         Some("a" | "an" | "my" | "your" | "his" | "her" | "our" | "their") => super::noun_repair_question(w).unwrap_or_else(|| {
             let article = if w.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
             if w.contains(' ') { asked() } else { format!("What is {article} {w}?") }
@@ -105,6 +107,11 @@ fn cap(s: &str) -> String {
     c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
 }
 
+/// "yours", "mine": a holder said alone, which names no thing.
+fn is_possessive(w: &str) -> bool {
+    crate::english::graph::classes::classify(w).first().is_some_and(|x| x.cls.iter().any(|c| matches!(c.class, "POSS" | "PRON")))
+}
+
 /// What was caught of a line with words lost ("..."): "The bakery, you said?"
 fn half_heard(line: &str) -> Option<String> {
     if !line.contains("...") {
@@ -116,8 +123,14 @@ fn half_heard(line: &str) -> Option<String> {
     if let Some(w) = caught {
         return Some(format!("{} {}, you said?", cap(&clean(w[0])), clean(w[1])));
     }
-    let best = words.iter().map(|w| clean(w)).filter(|w| w.len() > 3).max_by_key(|w| w.len())?;
-    Some(format!("{}, you said?", cap(&best)))
+    // only a thing or a name is said back: a noun of the lexicon, or a capital on a word it does not hold
+    let named = |w: &&&str| {
+        let word = clean(w);
+        let held = super::lexicon::lookup(&word);
+        word.len() > 3 && (held.noun.is_some() || w.starts_with(char::is_uppercase) && words.first() != Some(*w) && held.verb.is_none() && !super::repair_word_is_non_noun(&word, false))
+    };
+    let best = words.iter().filter(named).map(|w| clean(w)).max_by_key(|w| w.len());
+    Some(best.map_or_else(|| "Pardon?".to_string(), |w| format!("{}, you said?", cap(&w))))
 }
 
 /// The pronoun of a person in the line, when the reference that could not be settled is one.
@@ -153,6 +166,10 @@ pub(super) fn wording(line: &str, request: Clarification<'_>, style: Clarificati
             let Clarification::Word { start, end, .. } = request else { return None };
             let goods = counted(line, (start, end));
             if goods.is_empty() { return None; }
+            // only a thing is known of: "any trusted", "any yours" are no English
+            if super::repair_word_is_non_noun(&word(line, (start, end)), false) || is_possessive(&word(line, (start, end))) {
+                return None;
+            }
             let g = group(line, (start, end))?;
             let text = match asked {
                 Unasked::Holder { sells: true } => format!("I don't know who sells {goods}."),
@@ -254,7 +271,8 @@ mod tests {
         assert_eq!(repair(Some(&Repair::AmbiguousReferent), "Is he here?", false, 0).unwrap().0, "Who?");
         assert_eq!(repair(None, "Do you sell the ... at the bakery?", false, 0).unwrap().0, "The bakery, you said?");
         assert_eq!(repair(None, "Do you sell bread?", false, 0), None);
-        assert_eq!(half_heard("Bran stole ... from ..."), Some("Stole, you said?".to_string()));
+        assert_eq!(half_heard("They stole ... from ..."), Some("Pardon?".to_string()));
+        assert_eq!(half_heard("Did you sell the timber ... or ..."), Some("The timber, you said?".to_string()));
     }
 }
 

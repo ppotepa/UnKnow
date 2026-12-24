@@ -24,8 +24,33 @@ pub(super) fn states(me: &Me) -> [(Quality, bool); 6] {
     ]
 }
 
+/// "What's wrong?": its own trouble now, a state it is in or a good it is short of, else nothing much.
+fn trouble(a: &Ask, m: &Message) -> Option<SpeechPlan> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    let bad = matches!(at(Role::Quality), Some(Node::En(Ent::Desc { concept, .. }))
+        if legend::name_of(*concept) == "Trouble" || legend::concept("Bad").is_some_and(|b| lingua::mcl::dict::is_a(*concept, b)));
+    if m.act != MAct::AskWh || attrs.negative || !bad || roles.len() != 2 || legend::name_of(*concept) != "Be" || !matches!(at(Role::Theme), Some(Node::En(Ent::Asked))) {
+        return None;
+    }
+    let me = Me::of(a.me, a.asker, a.now, a.g)?;
+    if me.reserved() && me.familiarity < 25 {
+        return Some(crate::answers::own::refuse_kin(a));
+    }
+    if let Some((quality, _)) = states(&me).into_iter().find(|&(q, holds)| holds && q != Quality::Happy) {
+        return Some(Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(quality).register(a.reg).said());
+    }
+    Some(match super::wants::needed(a.me, a.g, a.now) {
+        Some(item) => Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(item)).register(a.reg).said(),
+        None => crate::answers::news::nothing_much(a.reg),
+    })
+}
+
 /// "Are you angry with me?": from the resentment held against the asker and the bond, not the mood alone.
 pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
+    if let Some(plan) = trouble(a, m) {
+        return Some(plan);
+    }
     if m.act != MAct::AskIf {
         return None;
     }

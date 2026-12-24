@@ -104,7 +104,9 @@ fn hunger_and_thirst_name_the_inn_and_the_price_of_bread() {
     let f = fx();
     let me = f.sim.world().people[0].id;
     let inn = f.inn_name();
-    for state in ["hungry", "thirsty"] {
+    let drink = f.react(me, &[fact(Kind::State, None, None, "thirsty")]).expect("where to drink");
+    assert!(drink.contains(&inn) && drink.contains("drink"), "{drink}");
+    for state in ["hungry"] {
         let said = f.react(me, &[fact(Kind::State, None, None, state)]).expect("the inn and bread");
         assert!(said.contains(&inn), "{state}: {said}");
         assert!(said.to_lowercase().contains("bread") && said.contains(&Item::Bread.base().to_string()), "{state}: {said}");

@@ -53,6 +53,39 @@ pub(super) fn here(text: &str, a: &mut Analysis, place: Option<u32>) {
     }
 }
 
+/// Puts the place an earlier clause named where a later one ends in "there" and leaves its place open.
+pub(super) fn there(text: &str, earlier: &[crate::speech_plan::Reading], a: &mut Analysis) {
+    if !text.trim_end().trim_end_matches(['.', '!', '?']).to_lowercase().ends_with(" there") {
+        return;
+    }
+    let named = |p: &Arg| matches!(p, Arg::Thing { concept, .. } if *concept != Concept::Place);
+    let Some(place) = earlier.iter().rev().find_map(|r| r.utt.content.as_ref().map(|c| c.place.clone()).filter(named)) else { return };
+    let open = |p: &Arg| matches!(p, Arg::None | Arg::Unknown | Arg::Thing { concept: Concept::Place, referent: None, .. });
+    for r in a.readings.iter_mut().chain(a.sentences.iter_mut()) {
+        let Some(c) = r.utt.content.as_mut().filter(|c| open(&c.place)) else { continue };
+        c.place = place.clone();
+        let Some(held) = c.frame.as_mut().and_then(|f| f.message.as_mut()) else { continue };
+        if let Some(m) = named_place(held, &place) {
+            **held = m;
+        }
+    }
+}
+
+/// The message with its open place or goal said as `place`; none when it has none.
+fn named_place(m: &Message, place: &Arg) -> Option<Message> {
+    let Node::Ev { roles, .. } = m.nodes.first()? else { return None };
+    let Arg::Thing { concept, referent, .. } = place else { return None };
+    let ent = match referent {
+        Some(id) => Ent::Place(*id),
+        None => Ent::Desc { concept: crate::english::adapt::to_legend(*concept)?, count: None, qualities: Vec::new(), of: None, given: true },
+    };
+    let open = |id: &NodeId| m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Unknown));
+    let (_, at) = roles.iter().find(|(r, id)| matches!(r, Role::Place | Role::Goal) && open(id))?;
+    let mut out = m.clone();
+    out.nodes[usize::from(at.0)] = Node::En(ent);
+    out.validate().is_ok().then(|| out.canonical())
+}
+
 /// The message with `place` as the open place or goal of a coming, or of a being asked about; none when it is no such message.
 fn at_place(m: &Message, place: u32) -> Option<Message> {
     let Node::Ev { concept, roles, .. } = m.nodes.first()? else { return None };

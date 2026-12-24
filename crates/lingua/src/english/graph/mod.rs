@@ -19,9 +19,11 @@ pub(crate) use self::classes::classed;
 pub mod verdict;
 
 mod acts;
+mod by_recipe;
 mod complete;
 pub(in crate::english) mod defaults;
 mod meaning;
+mod means;
 mod priced;
 mod pronoun;
 mod relation;
@@ -32,6 +34,7 @@ mod tables;
 pub(in crate::english) use tables::tidied;
 mod tidy;
 mod ties;
+mod trouble;
 mod wish;
 pub mod why;
 pub(in crate::english) mod bind;
@@ -39,6 +42,7 @@ pub use bind::{native, set_native};
 pub(crate) use bind::generic;
 
 pub use complete::complete;
+pub use trouble::trouble;
 pub(super) use shape::read_first;
 pub(super) use complete::near;
 pub use search::{Alt, Note, Tie, Touch};
@@ -244,7 +248,10 @@ fn collect(g: &Grammar, parses: &[Parse], words: &[Word], text: &str, cx: &Langu
     let mut rank = None;
     let mut rewrite = false;
     let mut alts: Vec<Alt> = Vec::new();
-    for parse in parses {
+    // where the clause of a row bound the line, the older reader of the row is not asked about its other trees
+    let bound: Vec<bool> = parses.iter().map(|p| by_recipe::bound(g, p, words, cx)).collect();
+    let rows: Vec<usize> = parses.iter().zip(&bound).filter(|(_, b)| **b).map(|(p, _)| p.construction).collect();
+    for (parse, _) in parses.iter().zip(&bound).filter(|(p, b)| **b || !rows.contains(&p.construction)) {
         if rank.is_some_and(|rank| rank != parse.penalty) {
             break;
         }
@@ -346,7 +353,7 @@ pub fn measure(text: &str) -> Option<(SearchWork, SearchWork)> {
 }
 
 /// The spans of the line's words a parse reads as words the construction itself is written with ("runs" of "Who runs the mill?").
-fn written(p: &grammar::Parse, words: &[Word]) -> Vec<(usize, usize)> {
+fn written(p: &Parse, words: &[Word]) -> Vec<(usize, usize)> {
     p.tree.nodes.iter().filter_map(|n| n.leaf.as_ref()).filter(|l| l.lex.is_none() && !l.unknown).map(|l| words[l.token].span).collect()
 }
 
@@ -366,7 +373,8 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
         let out = run(g, text, &words).outcome;
         for p in &out.parses {
             let own = written(p, &words);
-            let gaps: Vec<_> = unknown.iter().filter(|span| !own.contains(span)).collect();
+            let bound = by_recipe::bound(g, p, &words, cx);
+            let gaps: Vec<_> = unknown.iter().filter(|span| !bound && !own.contains(span)).collect();
             let required = match gaps.as_slice() {
                 [] => None,
                 [&(start, end)] => match text.get(start..end).and_then(|w| classes::relation_noun(&w.to_ascii_lowercase())) {
@@ -378,8 +386,9 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
             match meaning::of(g, p, &words, text, cx) {
                 Ok(meaning::Meaning::Reading(r, m)) => {
                     // The chart reads prepositions with no table: a phrase the table gives a role the deed's view cannot
-                    // carry is not read as a place here, as the older parser does not read it (docs/lingua.md section 21).
-                    if super::attach::declared_unsaid(&m, text, 0).is_some() { continue; }
+                    // carry is not read as a place here, as the older parser does not read it (docs/lingua.md section 21). A clause
+                    // the valency bound has every phrase in its role.
+                    if !bound && super::attach::declared_unsaid(&m, text, 0).is_some() { continue; }
                     if let Some(rel) = required {
                         let Some(crate::mcl::Node::Ev { concept, roles, .. }) = m.nodes.first() else { continue };
                         if !crate::mcl::legend::name_of(*concept).eq_ignore_ascii_case(rel.event)
@@ -409,111 +418,6 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
         None
     })
     .flatten()
-}
-
-/// What is wrong with a line, given how it was heard. A line that its best reading (of confidence 50 or more) gives
-/// as a formula (no content), or a line the formula table lists ("Nice to meet you.": the reader gives it a meeting,
-/// and the chart has no frame for it), is not wrong; a line a parse reads is not wrong; otherwise the chart names the
-/// open slot or the word that stops it. The meanings are made with the whole vocabulary, as the reader knows it.
-pub fn trouble(text: &str, heard: &Analysis) -> Option<Trouble> {
-    if heard.readings.first().is_some_and(|r| r.confidence >= 50 && (r.utt.content.is_none() || super::formula::formula(text).is_some())) {
-        return None;
-    }
-    let words = classify(text);
-    if content_words(&words) > MAX_WORDS {
-        return None;
-    }
-    let cx = LanguageContext::everything();
-    with_grammar(|g| {
-        let found = run(g, text, &words);
-        // A search that was cut short says nothing about the line: it is not blamed for it.
-        if found.cause.is_some() {
-            return None;
-        }
-        let out = found.outcome;
-        if out.parses.is_empty() {
-            return unfinished(&words, &out);
-        }
-        let mut unknown = None;
-        let mut needs = None;
-        for p in &out.parses {
-            match meaning::of(g, p, &words, text, &cx) {
-                // a shape read first vouches for a line only by reading it: where its recipe does not fit the words it says nothing
-                Ok(meaning::Meaning::Nothing) if shape::is_first(g, p.construction) => {}
-                Ok(_) => return None,
-                Err(meaning::Fail::Unknown { token, class }) => {
-                    unknown.get_or_insert((token, class));
-                }
-                // Only a verb that is not said without an object, with nothing after it, is a line cut short: other roles
-                // left unsaid are how people talk ("Can I borrow an axe?", "I ate.").
-                Err(meaning::Fail::Needs { verb, need, bare, obj }) => {
-                    if obj && bare != meaning::Bare::No {
-                        needs.get_or_insert((verb, need, bare == meaning::Bare::Nothing));
-                    }
-                }
-                Err(meaning::Fail::NoMeaning) => {}
-                // Readings that differ in meaning are a tie for the caller, not trouble of the line.
-                Err(meaning::Fail::Conflict(_)) => {}
-            }
-        }
-        // A word is asked about only when the reader does not know it either and it is the only one: the chart's own
-        // table is smaller than the vocabulary ("or", "much"), and a line of noise is not one word to explain.
-        if let Some((token, class)) = unknown {
-            let span = words[token].span;
-            // Two letters are a particle or a slip of the hand ("Hurry up"), not a word to explain.
-            let only = heard.unknown.len() == 1 && heard.unknown[0] == span && span.1 - span.0 > 2;
-            return only.then_some(Trouble { kind: Kind::Unknown { span, class }, certain: false });
-        }
-        let (verb, need, certain) = needs?;
-        Some(Trouble {
-            kind: Kind::Open { slot: Slot::Complement, said: said_of(&words), verb: Some(verb.to_string()), need: Some(need.to_string()) },
-            certain,
-        })
-    })
-    .flatten()
-}
-
-/// The trouble of a line that no parse completes: a word the parse does not expect (not certain), or a line that
-/// stops at an open slot after at least two words, one of them a verb or an operator (certain).
-fn unfinished(words: &[Word], out: &Outcome) -> Option<Trouble> {
-    let k = out.furthest;
-    let at_end = k >= words.len() || has(&words[k], "END");
-    if !at_end {
-        return Some(Trouble { kind: Kind::Unexpected { span: words[k].span, expected: out.expected.clone() }, certain: false });
-    }
-    let said: Vec<&Word> = words[..k.min(words.len())].iter().filter(|w| !has(w, "END")).collect();
-    let operator = said.iter().any(|w| ["COP", "DO", "MOD", "HAVE", "V"].iter().any(|c| has(w, c)));
-    if said.len() < 2 || !operator {
-        return None;
-    }
-    let last = said.last()?;
-    // In an order a preposition is most often the verb's particle ("Go on", "Let me in"), and the line is whole.
-    let particle = said.first().is_some_and(|w| has(w, "V")) && !matches!(last.text.as_str(), "to" | "from");
-    // "Some", "this" and "that" stand alone ("Can I buy some?"); an article or "my" waits for its noun.
-    let determiner = matches!(last.text.as_str(), "the" | "a" | "an" | "every") || has(last, "POSS");
-    let slot = if has(last, "PREP") {
-        if particle { Slot::Other } else { Slot::AfterPrep }
-    } else if determiner && out.expected.iter().any(|e| e == "N") {
-        Slot::Noun
-    } else {
-        let labelled = |l: &str| out.open.iter().any(|o| o.label.as_deref() == Some(l));
-        if labelled("S") {
-            Slot::Subject
-        } else if labelled("P") {
-            Slot::Predicate
-        } else if labelled("L") {
-            Slot::Verb
-        } else {
-            Slot::Other
-        }
-    };
-    if slot == Slot::Other {
-        return None;
-    }
-    Some(Trouble {
-        kind: Kind::Open { slot, said: said.iter().map(|w| w.orig.clone()).collect(), verb: None, need: None },
-        certain: true,
-    })
 }
 
 /// Everything the grammar says of a line.

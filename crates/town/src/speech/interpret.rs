@@ -4,6 +4,7 @@ use lingua::asked as dialogue;
 use lingua::asked::{Form, Goods, Kin, Notice, Payment, Personal, Route};
 use reply::{Dialogue, Family, Known};
 
+mod carried;
 mod completed;
 mod exchange;
 mod further;

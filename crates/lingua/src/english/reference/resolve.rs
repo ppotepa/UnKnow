@@ -410,7 +410,8 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
     let talks = |n: &str| [&cx.speaker_name, &cx.addressee_name].into_iter().flatten()
         .any(|t| t.eq_ignore_ascii_case(n) || t.split_whitespace().next().is_some_and(|first| first.eq_ignore_ascii_case(n)));
     let (person, person_amb) = pick_kind(cx, |m| m.kind == Kind::Person && m.ago <= PERSON_REACH
-        && (m.name.is_some() || m.id.is_some() || is_trade(m.concept))
+        // one of the speaker's kin, spoken of by the word ("my sister ... her name"), is a person too
+        && (m.name.is_some() || m.id.is_some() || is_trade(m.concept) || matches!(m.concept, Concept::Family | Concept::Spouse | Concept::Child | Concept::Parent | Concept::Sibling))
         && !m.name.as_deref().is_some_and(|n| talks(n)));
     let (plural, plural_amb) = pick_kind(cx, |m| m.kind == Kind::Thing && m.plural);
     let ago = |m: &Option<Mention>| m.as_ref().map(|m| m.ago);
@@ -447,7 +448,9 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
         // "Who works there?": as the place of anything else
         let spoken_place = matches!(c.place, Arg::Thing { concept: Concept::Place, det: Det::The, referent: None });
         // "Is it true?" and "Who told you that?" mean what was said, not a thing or a place
-        let of_claim = c.pred == Concept::Be && c.quality == Some(Quality::Right) || matches!(c.pred, Concept::Tell | Concept::Say) && c.thing == Arg::Third(2);
+        let of_claim = c.pred == Concept::Be && c.quality == Some(Quality::Right) || matches!(c.pred, Concept::Tell | Concept::Say) && c.thing == Arg::Third(2)
+            // "Who did it?", "I didn't do it.": what one does is a deed, never a place or a thing
+            || c.pred == Concept::Do && c.thing == Arg::Third(2);
         each_arg(c, &mut |x| match x {
             Arg::Thing { concept: Concept::Place, det: Det::The, referent: None } if (asks_where || spoken_place) && place.is_some() => {
                 if let Some(m) = &place {

@@ -64,7 +64,7 @@ impl Session {
     fn build(params: &Params, opts: &Options, without: &[Without], fixture: Option<&str>, echo: bool) -> io::Result<Session> {
         let mut opts = opts.clone();
         opts.living |= opts.visitor || params.scenario == Scenario::Road;
-        let setup = RunSetup { days: 1, capture_choices: true, group_conversations: opts.group, minds: opts.minds()? };
+        let setup = RunSetup { days: 1, capture_choices: true, group_conversations: opts.group, minds: opts.minds()?, middle: false };
         let mut town = match fixture {
             Some(word) => {
                 let (with_player, far) = parse_fixture(word).ok_or_else(|| io::Error::other(format!("unknown fixture {word:?}")))?;

@@ -7,16 +7,7 @@ mod response;
 
 pub use crate::response::{Asked, Known, Leaving, Range, Recall, Response};
 
-fn lower_first(s: &str) -> String {
-    // Only a word that is capital for starting the sentence; a name stays as it is.
-    const PLAIN: [&str; 32] = ["The", "A", "An", "This", "That", "There", "It", "He", "She", "We", "They", "You", "No", "Yes", "Not", "Nobody", "Nothing", "Sorry", "Well", "Head", "Here", "Some", "My", "Your", "Our", "His", "Her", "Their", "Many", "Good", "Hello", "Hi"];
-    let first = s.split(|c: char| !c.is_alphabetic()).next().unwrap_or("");
-    let mut cs = s.chars();
-    match cs.next() {
-        Some(a) if PLAIN.contains(&first) => a.to_lowercase().chain(cs).collect(),
-        _ => s.to_string(),
-    }
-}
+use super::realize::after_opener as lower_first;
 
 /// `text`, a question's answer, with the lead-in of an earlier asking. `v` picks the wording (`v % n`, n the
 /// wordings of `how`); wording 0 is the first wording of each state. Every wording reads back as the line.

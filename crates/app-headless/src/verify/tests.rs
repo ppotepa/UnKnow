@@ -19,7 +19,7 @@ fn with_file(contents: &str, check: impl FnOnce(&str)) {
 fn make_run(params: world::Params, days: u32, group_conversations: bool) -> (String, super::super::run_record::Receipt) {
     let path = path();
     let file = File::create_new(&path).unwrap();
-    let setup = super::super::RunSetup { days, capture_choices: false, group_conversations, minds: None };
+    let setup = super::super::RunSetup { days, capture_choices: false, group_conversations, minds: None, middle: false };
     let mut run = super::super::Town::start(&params, super::super::Journal::off(), None, None, Some(file), setup).unwrap();
     run.run_days(days);
     let receipt = run.end().unwrap().unwrap();

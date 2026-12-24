@@ -61,7 +61,8 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     let place = person.routine.iter().find(|x| x.activity == *activity).map(|x| x.place).or(everyone.then_some(person.home));
     // "What do you eat?": what the town's books last have it eat; a line the books say nothing to is left to the other answers.
     if s.name == "Eat" && asked((s.role)(Role::Theme)) {
-        if let Some(food) = last_eaten(a) {
+        // what the town's books last have it eat, else what it has to eat from
+        if let Some(food) = last_eaten(a).or_else(|| a.g.living.and_then(|l| l.meal_kind(a.g.sim.world(), person)).and_then(crate::reply::concept_of)) {
             return Some(Say::new(Act::Assert, pred).agent(Np::Speaker).thing(Np::Bare(food)).register(a.reg).said());
         }
         // The books name no meal and no place answers "what": the plain don't-know of its own doing.
@@ -111,8 +112,12 @@ fn business(a: &Ask, m: &Message) -> Option<SpeechPlan> {
         _ => None,
     };
     let how_work = m.act == MAct::AskWh && matches!(name(at(Role::Theme)), Some("Work" | "Job")) && asked(at(Role::Quality));
-    let long_day = m.act == MAct::AskIf && name(at(Role::Theme)) == Some("Day") && matches!(name(at(Role::Quality)), Some("Long"));
-    if !(how_work || long_day) {
+    let long_day = m.act == MAct::AskIf && name(at(Role::Theme)) == Some("Day") && matches!(name(at(Role::Quality)), Some("Long" | "Busy"));
+    // "Is your work hard?": its own work, whatever is asked of it, is answered with how the work goes
+    let own_work = m.act == MAct::AskIf && !matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _))) && at(Role::Quality).is_some() && matches!(at(Role::Theme),
+        Some(Node::En(Ent::Desc { concept, of: Some(o), .. }))
+            if matches!(legend::name_of(*concept), "Work" | "Job") && m.nodes.get(usize::from(o.0)) == Some(&Node::En(Ent::Addressee)));
+    if !(how_work || long_day || own_work) {
         return None;
     }
     let me = Me::of(a.me, a.asker, a.now, a.g)?;

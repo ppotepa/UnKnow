@@ -104,6 +104,27 @@ pub(in crate::reply) fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ct
         && matches!(c.thing, Arg::Thing { concept, .. } if answers::fallback::GENERIC.contains(&concept) && !lingua::mcl::dict::is_a(concept.mcl(), Concept::Work.mcl())) {
         return Some((ask_need(direct(reg)), None, latency));
     }
+    // "I'm scared.": what frightens them is asked.
+    if c.pred == Concept::Be && c.agent == Arg::Speaker && !c.neg && c.link.is_none() && !crate::reply::reaction::in_the_past(c)
+        && c.quality == Some(lingua::marks::Quality::Afraid)
+    {
+        let asked = Say::new(Act::AskWh(Wh::What), Concept::Frighten).agent(Np::Asked).patient(Np::Addressee).register(direct(reg)).plan();
+        return Some((asked, None, latency));
+    }
+    // "I can't find the inn.": a need of the way, answered as "Where is the inn?".
+    if c.pred == Concept::Find && c.agent == Arg::Speaker && c.neg && c.link.is_none() && !crate::reply::reaction::in_the_past(c)
+        && matches!(c.thing, Arg::Thing { .. })
+    {
+        let mut k = Content::new(Concept::Be);
+        k.agent = c.thing.clone();
+        k.place = Arg::Asked;
+        let ask = answers::place::Ask { me, asker, now: g.sim.now(), reg, g };
+        if let Some(mut said) = answers::place::reply(&ask, Act::AskWh(Wh::Where), &k).filter(|p| p.certainty != Certainty::DontKnow) {
+            resting_on(tr, crate::basis::Basis::Inferred("place"));
+            said.register = direct(reg);
+            return Some((said, None, latency + 1));
+        }
+    }
     // "I'd like to buy two loaves": the thing wanted is the patient, and the thing is the act of buying.
     // "I want you to buy bread" is another's purchase, and no order of the speaker's.
     if c.pred == Concept::Want && c.agent == Arg::Speaker && !c.neg && is_thing(&c.thing, Concept::Buy) && matches!(c.patient, Arg::Thing { .. })

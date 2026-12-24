@@ -28,6 +28,7 @@ pub enum Prep {
     To,
     For,
     About,
+    Near,
     From,
     With,
     OnTheSideOf,

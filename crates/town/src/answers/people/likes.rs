@@ -19,7 +19,7 @@ pub(super) fn likes_asker(a: &Ask) -> SpeechPlan {
 }
 
 /// "Do you like Fana?": a liking is told as far as the trust in the asker allows.
-pub(super) fn likes(a: &Ask, name: &str) -> SpeechPlan {
+pub(crate) fn likes(a: &Ask, name: &str) -> SpeechPlan {
     let Some(who) = met(a, name) else { return strange(a, name) };
     let subject = a.g.sim.world().people[who.index()].name.clone();
     let open = tells(a.g.soc.minds.relation(a.me, a.asker).trust);

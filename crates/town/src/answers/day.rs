@@ -33,6 +33,14 @@ impl Day {
 
 pub(crate) fn request(message: &mcl::Message) -> Option<Day> {
     let Node::Ev { concept, roles, attrs } = message.nodes.first()? else { return None };
+    // "What happened yesterday?": what the one asked did that day is what it knows of it
+    if message.act == mcl::Act::AskWh && legend::name_of(*concept) == "Happen" && !attrs.negative && matches!(attrs.tense, Some((Tense::Past, _)))
+        // of nobody and no place in particular
+        && roles.iter().all(|(role, id)| *role == Role::Time || *role == Role::Theme && matches!(message.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Asked))))
+        && roles.iter().any(|(role, id)| *role == Role::Time && matches!(message.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Yesterday"))
+    {
+        return Some(Day::Yesterday);
+    }
     if message.act != mcl::Act::AskWh || legend::name_of(*concept) != "Do" || attrs.negative
         || attrs.modality != Modality::None || !matches!(attrs.tense, Some((Tense::Past, _)))
     {
@@ -45,6 +53,8 @@ pub(crate) fn request(message: &mcl::Message) -> Option<Day> {
     match argument(Role::Time)? {
         Node::En(Ent::Desc { concept, .. }) => match legend::name_of(*concept) {
             "Today" => Some(Day::Today),
+            // the morning and the evening asked in the past are parts of today
+            "Morning" | "Evening" => Some(Day::Today),
             "Yesterday" => Some(Day::Yesterday),
             _ => None,
         },
@@ -267,7 +277,7 @@ fn event_row(a: &Ask<'_>, m: &Mem, time: &Time) -> Option<((String, Vec<u32>), S
 }
 
 /// The day of the account in the message, as the words of the answer name it, and the past tense.
-pub(super) fn set_time(msg: &mut mcl::Message, time: &Time) -> Option<()> {
+pub(crate) fn set_time(msg: &mut mcl::Message, time: &Time) -> Option<()> {
     let day = |name: &str| {
         let concept = legend::concept(name)?;
         Some(Node::En(Ent::Desc { concept, count: None, qualities: Vec::new(), of: None, given: false }))
@@ -398,6 +408,7 @@ fn arrived(place: &Place, register: Register, time: Time) -> SpeechPlan {
 
 #[cfg(test)]
 mod tests {
+    use lingua::mcl::Message;
     use super::*;
     use crate::memory::Profile;
     use lingua::speech_plan::LanguageContext;
@@ -506,5 +517,11 @@ mod tests {
         let Node::Ev { attrs, .. } = &mut message.nodes[0] else { panic!("expected an action") };
         attrs.tense = Some((Tense::Now, None));
         assert!(request(&message).is_none());
+    }
+
+    #[test]
+    fn what_happened_at_a_place_is_not_the_day_of_the_one_asked() {
+        let line = "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen theme:n1 time:n2 place:n3 t:past | n1 En asked | n2 En D Yesterday | n3 En D Mill given";
+        assert!(request(&Message::parse(line).expect("a message")).is_none());
     }
 }

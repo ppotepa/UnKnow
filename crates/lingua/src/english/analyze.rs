@@ -237,7 +237,7 @@ pub(super) fn generic_kind(a: &Arg) -> Option<super::families::Kind> {
 
 const BE: [&str; 8] = word_list!(ANALYZE_BE);
 const IGNORE: [&str; 11] = word_list!(ANALYZE_IGNORE);
-const PREPS: [&str; 19] = word_list!(ANALYZE_PREPS);
+const PREPS: [&str; 20] = word_list!(ANALYZE_PREPS);
 const STOP: [&str; 9] = word_list!(ANALYZE_STOP);
 const PRONOUNS: [&str; 17] = word_list!(ANALYZE_PRONOUNS);
 const DETS: [&str; 13] = word_list!(ANALYZE_DETS);

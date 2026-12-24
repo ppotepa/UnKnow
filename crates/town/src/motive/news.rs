@@ -74,6 +74,10 @@ impl Life {
         m.certainty = MCertainty::Sure;
         m.speaker = Ent::Speaker;
         m.addressee = Ent::Addressee;
+        // The day is said as an answer says it ("today", "yesterday"), not as its number.
+        if let Some(t) = claim.day().and_then(|d| crate::answers::when::day_word(u64::from(d), cx.sim.now())) {
+            let _ = crate::answers::day::set_time(&mut m, &t);
+        }
         let p = match self.news_plans.get(&who.0) {
             Some((of, p)) if *of == m => p.clone(),
             _ => {

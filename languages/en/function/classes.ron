@@ -100,6 +100,7 @@ FunctionWords(rows: [
     (word: "over", class: "PREP"),
     (word: "under", class: "PREP"),
     (word: "behind", class: "PREP"),
+        (word: "beyond", class: "PREP"),
     (word: "beside", class: "PREP"),
     (word: "across", class: "PREP"),
     (word: "around", class: "PREP"),

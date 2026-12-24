@@ -60,6 +60,8 @@ enum Want {
     Doing,
     /// "What do you like?", "Do you like bread?": likes, which the world does not model.
     Likes(Option<Concept>),
+    /// "Do you like her?" of one named only by a trade.
+    LikesOne(Concept),
     /// "How long have you lived here?": the arrival, which the world does not model.
     Years,
     /// "How long have you worked here?": every year since the arrival was a working one.
@@ -177,6 +179,7 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         {
             Some(if c.ongoing { Want::Doing } else { Want::Trade })
         }
+        (Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && trade::one_of_trade(c).is_some() => Some(Want::LikesOne(trade::one_of_trade(c)?)),
         // "Have you ever been in love?" asks of the past: nothing held answers it, and a liking of now is no answer.
         (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_)) && c.patient != Arg::Speaker && c.thing != Arg::Speaker
             && !c.frame.as_ref().and_then(|frame| frame.tense).is_some_and(|tense| tense == lingua::mcl::Tense::Past) => {
@@ -479,6 +482,7 @@ fn no_family(reg: Register) -> Option<SpeechPlan> {
 
 mod family;
 mod trade;
+pub(crate) use trade::opinion_of_trade;
 #[allow(unused_imports)]
 pub use family::*;
 
@@ -532,6 +536,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
         Want::Sleep => at(a, Concept::Sleep, Np::Name(world.place(p.home).name.clone())),
         Want::Workplace => at(a, Concept::WorkV, Np::Name(world.place(p.work).name.clone())),
         Want::Likes(asked) => likes(a, asked)?,
+        Want::LikesOne(c) => trade::opinion_of_one(a, c)?,
         Want::Years => years(a)?,
         Want::YearsWorked => years_worked(a)?,
         Want::Doing => doing(a)?,

@@ -123,4 +123,4 @@ yesno surface opens: item
 yesno stacks: object
 band value from coins: cheap 0-1 30, dear 30-499 40, precious 500- 90
 
-list legend thing item material trade place beast kin doing
+list legend thing item material trade place beast kin doing stands

@@ -146,11 +146,22 @@ pub fn amend(earlier: &Message, fix: &Message, wrong: Option<&Message>) -> Amend
                 [n] => leaf(n),
                 _ => None,
             });
+            // The role a question asks for is what it wants to know: no filler replaces it.
+            let stands = |n: &Node| !matches!(n, Node::En(Ent::Asked));
             let mut hits = rows.iter().filter(|(_, old)| match &taken_back {
                 Some(w) => old == w,
-                None => fitted(old, &new).is_some(),
+                None => stands(old) && fitted(old, &new).is_some(),
             });
-            let (Some((r, old)), None) = (hits.next(), hits.next()) else { return Amend::Ask };
+            let (r, old) = match (hits.next(), hits.next()) {
+                (Some(hit), None) => hit,
+                // A thing of another kind ("the smith" after the inn): the one thing the question names, when it names one.
+                (None, _) if taken_back.is_none() => {
+                    let mut named = rows.iter().filter(|(_, o)| stands(o) && matches!(o, Node::En(e) if !matches!(e, Ent::Unknown | Ent::Speaker | Ent::Addressee)));
+                    let (Some(only), None) = (named.next(), named.next()) else { return Amend::Ask };
+                    only
+                }
+                _ => return Amend::Ask,
+            };
             let put = if taken_back.is_some() { new } else { fitted(old, &new).unwrap_or(new) };
             edits.push((*r, put));
         }
@@ -244,5 +255,13 @@ mod tests {
         for role in [Role::Agent, Role::Theme] {
             assert_eq!(before.iter().find(|(r, _)| *r == role), after.iter().find(|(r, _)| *r == role));
         }
+    }
+
+    #[test]
+    fn a_thing_of_another_kind_takes_the_place_of_the_one_the_question_names() {
+        let asked = msg("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Inn given | n2 En asked");
+        let smith = Node::En(Ent::Desc { concept: legend::concept("Smith").unwrap(), count: None, qualities: Vec::new(), of: None, given: true });
+        let Amend::Changed(m) = amend(&asked, &fragment(smith), None) else { panic!("no change") };
+        assert!(m.spell().contains("Smith") && !m.spell().contains("Inn") && m.spell().contains("asked"));
     }
 }

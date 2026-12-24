@@ -84,6 +84,8 @@ impl Chat {
         let attention = |a: &Analysis| turn.attention(a);
         let mut reading = Reading::default();
         let mut source = Source::Direct;
+        // What the line itself said, before a form stands in for it.
+        let said = message(&base).map(|m| m.act);
         let mut analysis = base;
 
         // A past speech event calls for participants even when an older
@@ -180,6 +182,18 @@ impl Chat {
                 super::place::bind_open_place(&mut analysis, id);
             }
         }
+        if let Anchor::NoStock { item, .. } = preceding {
+            if let Some(whole) = super::carried::who_sells(item, &analysis) {
+                analysis = whole;
+                reading.dialogue = Dialogue::Ordinary;
+            }
+        }
+        // "Too much.", "Ok fine." after a price that was not given: there is one thing in the talk and no price to
+        // take or to better, so the word is acknowledged and no item is asked.
+        if matches!(preceding, Anchor::NoStock { .. }) && reading.dialogue == Dialogue::WhichItem
+            && matches!(said, Some(lingua::mcl::Act::Refuse | lingua::mcl::Act::Accept)) {
+            reading.dialogue = Dialogue::Withdraw;
+        }
         // What the line left open on purpose is settled here as open: nothing said before may fill it,
         // and it is no gap to ask about.
         if reading.dialogue == Dialogue::Ordinary {
@@ -197,6 +211,17 @@ impl Chat {
                 }),
                 _ => None,
             };
+            // "Where is the inn?" however it was opened: the way there, not the name of the place.
+            let bound = bound.or_else(|| match analysis.sentences.as_slice() {
+                [r] if !unread && r.utt.act == Act::AskWh(lingua::acts::Wh::Where) => r.utt.content.as_ref()
+                    .filter(|c| c.pred == Concept::Be && !c.neg && c.owner == Arg::None)
+                    .and_then(|c| [&c.agent, &c.thing].into_iter().find_map(|x| match x {
+                        Arg::Thing { concept, .. } if crate::answers::place::is_place_kind(*concept) => Some(*concept),
+                        _ => None,
+                    }))
+                    .map(|destination| Dialogue::Route { destination, query: lingua::asked::Route::Location }),
+                _ => None,
+            });
             if let Some(bound) = bound {
                 analysis.missing.clear();
                 reading.dialogue = bound;

@@ -93,3 +93,44 @@ fn an_open_request_the_listener_backs_is_left_to_the_older_answer() {
     r.by = None;
     assert!(report(&sim, &soc, &[r], AUTHOR, asker, true).is_none());
 }
+
+#[test]
+fn one_asked_will_you_pay_me_answers_from_the_paid_request() {
+    let (sim, soc) = up();
+    let requests = [request(AUTHOR, true)];
+    let projects = crate::project::Projects::new();
+    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: &requests };
+    // the one who did it asks its author
+    let a = Ask { me: AUTHOR, asker: AUTHOR, now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g, again: None };
+    let plan = pay_reply(&a).expect("a backer answers");
+    let content = plan.utt.content.expect("a deed");
+    assert_eq!((content.pred, content.frame.and_then(|f| f.tense)), (Concept::Pay, Some(lingua::mcl::Tense::Past)));
+}
+
+#[test]
+fn a_closed_job_nobody_of_these_took_is_not_asked_for_pay() {
+    let (sim, soc) = up();
+    let mut closed = request(THIRD, true);
+    closed.terms.clear();
+    let requests = [closed];
+    let projects = crate::project::Projects::new();
+    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: &requests };
+    let a = Ask { me: AUTHOR, asker: BACKER, now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g, again: None };
+    let mut c = Content::new(Concept::Pay);
+    c.agent = Arg::Addressee;
+    c.patient = Arg::Speaker;
+    assert!(!asks_pay(&a, Act::AskIf, &c));
+}
+
+#[test]
+fn a_board_with_a_job_of_the_askers_own_is_not_called_empty() {
+    let (sim, soc) = up();
+    let mut open = request(THIRD, false);
+    (open.done, open.by, open.terms) = (None, None, Vec::new());
+    let requests = [open];
+    let projects = crate::project::Projects::new();
+    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: &requests };
+    let m = lingua::mcl::Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 topic:n2 t:now | n1 En D NoticeBoard given | n2 En asked").expect("a message");
+    let a = crate::answers::own::Ask { me: THIRD, asker: AUTHOR, now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g, intent: true };
+    assert!(crate::answers::posted::answer(&a, &m).is_none());
+}

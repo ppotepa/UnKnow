@@ -89,6 +89,8 @@ pub fn asks(act: Act, c: Option<&Content>) -> bool {
     c.is_some_and(|c| target(act, c).is_some())
 }
 
+mod beside;
+pub(crate) use beside::{beside, toward};
 mod town;
 pub(crate) use self::town::holdings;
 pub(crate) use town::reply as town_reply;
@@ -97,7 +99,7 @@ fn at(g: &Ground, who: PersonId) -> Option<world::things::Stand> {
     g.stands.iter().find(|s| s.who == who).copied()
 }
 
-pub(super) fn dist(a: world::Pos, b: world::Pos) -> i32 {
+pub(crate) fn dist(a: world::Pos, b: world::Pos) -> i32 {
     (a.x - b.x).abs().max((a.y - b.y).abs())
 }
 
@@ -273,6 +275,11 @@ mod routes;
 #[allow(unused_imports)]
 pub(crate) use routes::*;
 
+/// Whether a concept is a kind of place the town can show the way to.
+pub(crate) fn is_place_kind(c: Concept) -> bool {
+    kinds_of(c).is_some()
+}
+
 fn where_content(subject: Np, place: &Place) -> Say {
     Say::new(Act::Assert, Concept::Be).agent(subject).place(Np::Name(place.name.clone()))
 }
@@ -344,10 +351,14 @@ pub(super) fn person(a: &Ask, name: &str) -> Told {
     let time = match day {
         Some(d) if d == today => Time::Today,
         Some(d) if d.saturating_add(1) == today => Time::Yesterday,
-        Some(d) => Time::Day(d),
-        None => Time::None,
+        _ => Time::None,
     };
     Some(where_content(subject, place).time(time).certainty(certainty).register(a.reg).said())
+}
+
+/// "I'm thirsty.": where one can drink.
+pub(crate) fn drink(a: &Ask) -> Option<SpeechPlan> {
+    told(a, Target::Drink, false).map(Into::into)
 }
 
 fn told(a: &Ask, t: Target, ladder: bool) -> Told {

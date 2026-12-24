@@ -24,7 +24,7 @@ fn unbound(c: &Cls) -> bool {
 
 /// Whether a lone word points back to the talk: a pronoun of the third person or a word of place that stands for a place
 /// ("it", "that", "there"), by the classes of the grammar and not by a list of words.
-pub(super) fn points_back(w: &Word) -> bool {
+pub(in crate::english::graph) fn points_back(w: &Word) -> bool {
     !w.cls.iter().any(unbound)
         && (w.cls.iter().any(|c| (c.class == "PRON" && (c.feats.contains(&"3s") || c.feats.contains(&"3p"))) || c.class == "THERE")
             // the object forms carry no person in the classes, and point back as "he" and "she" do
@@ -50,7 +50,25 @@ pub(super) fn denies(tree: &Tree, words: &[Word]) -> bool {
         .filter_map(|l| token_of(tree, l)).any(|t| words[t].cls.iter().any(|c| c.class == "PRON" && c.feats.contains(&"none")))
 }
 
+impl Form {
+    /// Whether a form the morphology gives is one the view takes.
+    pub(super) fn is(self, said: morph::Features) -> bool {
+        match (said, self) {
+            (morph::Features::Verb(_), Form::Any) => true,
+            (morph::Features::Verb(morph::VForm::Base), Form::Base) => true,
+            (morph::Features::Verb(morph::VForm::Past | morph::VForm::Participle), Form::Past) => true,
+            _ => false,
+        }
+    }
+}
+
 impl View {
+    /// The lemmas the verb at the path is a form of, in the form the view takes.
+    pub(in crate::english::graph) fn verbs(&self, tree: &Tree, words: &[Word]) -> Vec<&'static str> {
+        let Found::Words([verb]) = words_at(&self.path, tree, words) else { return Vec::new() };
+        morph::analyse(&verb.text).into_iter().filter(|reading| reading.cat == morph::Cat::Verb && self.form.is(reading.features)).map(|reading| reading.lemma).collect()
+    }
+
     /// The role the valency of the verb at the path gives a lone object, when it is another than the theme and every pattern of one
     /// noun group alone agrees on it ("kill the boar": the patient; "help him": the recipient). For the family of any verb only.
     pub(in crate::english::graph) fn object_role(&self, tree: &Tree, words: &[Word]) -> Option<Role> {

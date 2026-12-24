@@ -100,7 +100,7 @@ pub fn want(act: Act, c: &Content) -> Option<Want> {
         // "What is on the notice board?": the thing asked is on the board.
         (Act::AskWh(Wh::What), Concept::Be) if !c.neg && c.agent == Arg::Asked && is_thing(&c.place, &[Concept::NoticeBoard]) => Some(Want::Board),
         // "Is there any news?", "Is there work?", "Is there any work here?".
-        (Act::AskIf, Concept::Be) if !c.neg && c.thing == Arg::None && c.quality.is_none() => {
+        (Act::AskIf, Concept::Be) if !c.neg && c.thing == Arg::None && c.quality.is_none_or(|q| q == lingua::marks::Quality::Near) => {
             if is_thing(&c.agent, &[Concept::News]) {
                 Some(Want::News)
             } else if let Arg::Thing { concept: what @ (Concept::Trouble | Concept::Boar), .. } = c.agent {
@@ -273,6 +273,10 @@ fn event_as(a: &Ask, f: &Gist, view: bool, from: bool) -> Option<Say> {
         }
         _ => return None,
     }
+    // What the beast still does today is said as going on.
+    if f.verb == "Ruin" && a.g.sim.trouble().is_some() && time_of(a, f.time) == Some(Time::Today) {
+        k = k.verb_group(Some(lingua::mcl::Tense::Now), Some(lingua::mcl::Aspect::Ongoing), lingua::mcl::Modality::None);
+    }
     if let Some(p) = place_of(a, f.place) {
         k = k.place(p);
     }
@@ -337,7 +341,7 @@ fn job(a: &Ask, f: &Gist) -> Option<Say> {
 /// realizer has no word yet for the deed itself ("kill the boar": `Kill` and `Boar` are among the
 /// concepts only read), so the line says the need and the pay, as `need` says a need of the town.
 pub(crate) fn request_work(a: &Ask) -> Option<SpeechPlan> {
-    work_request(a).map(|r| work_line(a, r))
+    work_request(a).map(|r| work_line(a, r)).or_else(|| own_need(a))
 }
 
 /// The request `request_work` speaks of: the first open one the listener backs whose cause stands.
@@ -417,7 +421,7 @@ fn nothing(reg: Register) -> SpeechPlan {
 }
 
 /// "Nothing much.": no news held.
-fn nothing_much(reg: Register) -> SpeechPlan {
+pub(crate) fn nothing_much(reg: Register) -> SpeechPlan {
     Say::bare(Act::Assert).certainty(Certainty::Sure).register(reg).said()
 }
 
@@ -464,6 +468,14 @@ fn told_line(a: &Ask, h: &know::Held, k: Say) -> SpeechPlan {
         Some(t) => k.said_by(t).certainty(Certainty::Sure).register(a.reg).said(),
         None => k.certainty(c).register(a.reg).said(),
     }
+}
+
+/// The claim behind a report of this talk, by the report's id.
+pub(crate) fn claim_reported(a: &Ask, id: u64) -> Option<know::claim::Claim> {
+    let makers: [fn(&Ask, &Gist) -> Option<Say>; 3] = [event, job, need];
+    a.g.soc.minds.held_of(a.me).iter()
+        .find(|h| makers.iter().any(|make| made(a, h, *make).is_some_and(|k| report_id(&told_line(a, h, k)) == id)))
+        .map(|h| h.claim.clone())
 }
 
 /// The claim a told line was about: the one held now that would be told with the same meaning.
@@ -516,8 +528,11 @@ pub fn tell(a: &Ask, w: Want) -> SpeechPlan {
 }
 
 mod alarm;
+mod need;
+pub(crate) use need::{need_price, own_need};
 mod pay;
 pub(crate) use pay::{deed_asked, pay_asked};
+pub(crate) use alarm::whereabouts;
 
 #[cfg(test)]
 mod tests;

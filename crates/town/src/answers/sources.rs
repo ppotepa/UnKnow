@@ -77,6 +77,24 @@ pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
     if a.tr.claimed {
         return by_teller(a, question, Np::Addressee, false);
     }
+    // The news line just said names its own ground.
+    if a.tr.recent.is_empty() && matches!(a.tr.said_on, Some((Basis::Inferred("news"), _))) {
+        if let Some(reply) = own_line(a, question) {
+            return Some(reply);
+        }
+    }
+    // A report of this talk is still what is asked about while nothing said after it rests on a ground of its own.
+    if a.tr.recent.is_empty() && matches!(a.tr.said_on, None | Some((Basis::Inferred("news"), _))) {
+        let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
+        if let Some(claim) = a.tr.reports.last().and_then(|&id| super::news::claim_reported(&news, id)) {
+            return match question {
+                Known::WhoSays => who_says(a, &claim),
+                Known::SameSay(whom) => same_as(a, whom, &claim),
+                Known::WhoElse => who_else(a, &claim),
+                Known::HowKnow | Known::Saw | Known::Heard => how_known(a, &claim),
+            };
+        }
+    }
     let from_story = a.tr.recent.last().filter(|_| !a.tr.aside).copied();
     // The part just said rests on a memory: the story's, else the one the part names.
     let source = from_story.or_else(|| match a.tr.said_on? {
@@ -115,10 +133,43 @@ pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
     }
 }
 
+/// What the line just said says of its ground: the one it quotes is the teller, a deed it has a part in was seen by the
+/// speaker, and a line that states nothing has nobody behind it.
+fn own_line(a: &Ask, question: Known) -> Option<Reply> {
+    // The news told last, while its ground still stands; else the line said last.
+    let news = a.tr.news.filter(|_| matches!(a.tr.said_on, Some((Basis::Inferred("news"), _))));
+    let m = crate::line::message(news.or(a.tr.again)?)?;
+    match m.nodes.first()? {
+        Node::Op { op: Op::Says, args } => {
+            let Some(Node::En(Ent::Name(k))) = args.first().and_then(|id| m.nodes.get(usize::from(id.0))) else { return None };
+            let name = m.names.get(usize::from(*k))?;
+            let who = a.g.sim.world().people.iter().find(|p| p.name == *name)?.id;
+            by_teller(a, question, teller(a, who), false)
+        }
+        // "Fana told me about it.": what was told rests on the teller, never on the resident's own sight
+        Node::Ev { concept, roles, .. } if matches!(lingua::mcl::legend::name_of(*concept), "Tell" | "Say") => {
+            let agent = roles.iter().find(|(r, _)| *r == lingua::mcl::Role::Agent).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+            let who = match agent {
+                Some(Node::En(Ent::Name(k))) => m.names.get(usize::from(*k)).and_then(|n| a.g.sim.world().people.iter().find(|p| p.name == *n)).map(|p| p.id),
+                Some(Node::En(Ent::Person(p))) => Some(PersonId(*p)),
+                _ => None,
+            };
+            match who {
+                Some(who) => by_teller(a, question, teller(a, who), false),
+                None => resting(cannot_say(a), Basis::Inferred("nothing-held")),
+            }
+        }
+        Node::Ev { roles, .. } if roles.iter().any(|(_, id)| m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Speaker))) => {
+            Reply::fixed(a, Response::WasThere)
+        }
+        Node::En(_) => resting(cannot_say(a), Basis::Inferred("nothing-held")),
+        _ => None,
+    }
+}
 /// What a source question gets when the resident was told by `who`, or heard it around (`heard`, no teller named): the teller.
 /// To "Did you see it?" it is the answer too: the one who told it is the one who saw it, not the resident.
 fn by_teller(a: &Ask, _question: Known, who: Np, _heard: bool) -> Option<Reply> {
-    Reply::of(says(a, who, true))
+    Reply::of(says(a, who, true)).map(|r| Reply { plan: super::telling::past(r.plan), ..r })
 }
 
 /// A teller as the answer says them: "you" for the asker, a name for a person met, else somebody.

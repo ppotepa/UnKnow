@@ -133,7 +133,15 @@ pub(crate) fn reply(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Opti
     if !q.tr.canon {
         return None;
     }
-    let found: Vec<query::Found> = query::ask(q, m).into_iter().filter(|f| matches!(f.basis, Basis::Canon(_))).collect();
+    let mut found: Vec<query::Found> = query::ask(q, m).into_iter().filter(|f| matches!(f.basis, Basis::Canon(_))).collect();
+    // What is held twice, surer and less sure, is said once: the surest comes first.
+    let mut seen: Vec<(Vec<lingua::mcl::Node>, Vec<String>)> = Vec::new();
+    found.retain(|f| {
+        let of = (f.message.nodes.clone(), f.message.names.clone());
+        let new = !seen.contains(&of);
+        seen.push(of);
+        new
+    });
     let when = query::asked_role(m) == Some(Role::Time);
     let said = |f: &query::Found| if when { query::said_plan(q, f, reg) } else { query::said_unasked(q, f, reg) };
     // "Have you ever seen a dragon?": what one saw is said; else that one has not, and the tale when it is held.

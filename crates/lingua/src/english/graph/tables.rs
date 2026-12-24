@@ -8,7 +8,7 @@ use grammar::Tree;
 use crate::mcl::{self, Ent, Message, Node, Role};
 
 /// The kind of what fills a role, as the older reader names the kind of a preposition's child.
-fn kind_of(node: &Node) -> Option<Kind> {
+pub(super) fn kind_of(node: &Node) -> Option<Kind> {
     use mcl::legend::Class;
     match node {
         Node::En(Ent::Name(_) | Ent::Person(_) | Ent::Speaker | Ent::Addressee) => Some(Kind::Person),

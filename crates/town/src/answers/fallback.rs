@@ -174,6 +174,17 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
             _ => unknown_slot(a, act, None),
         };
     };
+    // a question of which is the most cannot be said back: the bare not-known
+    let ranked = c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(|m| m.nodes.iter()
+        .any(|n| matches!(n, lingua::mcl::Node::En(lingua::mcl::Ent::Desc { qualities, .. }) if !qualities.is_empty()))
+        && m.nodes.iter().any(|n| matches!(n, lingua::mcl::Node::En(lingua::mcl::Ent::Asked))));
+    if ranked {
+        return dont_know(a);
+    }
+    // "When should I go?": the time is the speaker's own to pick, and no day is asked after.
+    if act == Act::AskWh(Wh::When) && c.agent == Arg::Speaker && c.pred == Concept::Go && !crate::reply::reaction::in_the_past(c) {
+        return dont_know(a);
+    }
     let (name, kind) = topic(c);
     // (1) a named person, asked where they are: where they were last seen, as far as it is held. Where they were seen
     // answers no other question about them ("Does she have family?", "Where does he live?").
@@ -252,7 +263,7 @@ pub(crate) fn unknown_slot(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan
     let bare = dont_know(a);
     let slot = match act {
         // "Who owes you money?" asks no name, and "How long ...?" no price.
-        Act::AskWh(Wh::Who) if c.is_some_and(|c| c.agent == Arg::Asked && !matches!(c.pred, Concept::Be | Concept::Name)) => return bare,
+        Act::AskWh(Wh::Who) if c.is_some_and(|c| !matches!(c.pred, Concept::Be | Concept::Name)) => return bare,
         Act::AskWh(Wh::HowMuch) if !c.is_some_and(|c| c.pred == Concept::Cost) => return bare,
         Act::AskWh(Wh::Who) => Concept::Name,
         Act::AskWh(Wh::Where) => Concept::Place,
@@ -271,7 +282,8 @@ fn referable(act: Act, c: &Content) -> bool {
     let unread = c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(|m| m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Unknown))));
     match act {
         Act::AskWh(Wh::Why | Wh::When) => false,
-        Act::AskWh(_) => true,
+        // who or what is at a place is seen there, not known by a trade
+        Act::AskWh(_) => !(c.pred == Concept::Be && matches!(c.place, Arg::Thing { .. } | Arg::Name(_))),
         Act::AskIf => !unread && c.quality.is_none() && c.pred != Concept::Want,
         Act::Request => true,
         _ => false,

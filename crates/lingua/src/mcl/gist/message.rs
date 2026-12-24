@@ -47,7 +47,8 @@ pub(super) fn value(f: &Gist, fr: Facet, b: &mut B) -> Option<NodeId> {
                 of: None,
                 given: false,
             }))),
-            Site::InTown => Some(b.push(Node::En(plain("Town")))),
+            // the town of the talk is the one both know
+            Site::InTown => Some(b.push(Node::En(Ent::Desc { concept: cn("Town"), count: None, qualities: Vec::new(), of: None, given: true }))),
             Site::Wild(n) => Some(b.push(Node::En(Ent::Desc {
                 concept: cn("Place"),
                 count: Some(u16::from(n)),

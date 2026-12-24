@@ -191,6 +191,10 @@ impl<'a> R<'a> {
                 self.avail(Concept::Yesterday)?;
                 "yesterday".into()
             }
+            Time::Ago(n) => {
+                self.avail(Concept::Day)?;
+                crate::marks::ago_words(u32::from(*n))?.into()
+            }
             Time::Weekday(w) => {
                 self.avail(*w)?;
                 let word = lex::noun_word(*w, false);

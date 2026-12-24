@@ -12,9 +12,9 @@ impl Chat {
         let ambiguous_action = turn.deed().is_some_and(|d| acts(d) && (p.before.information_only
             || p.before.binding.is_some_and(|binding| !binding.permits(d, p.before.sale))))
             || earlier.iter().any(|part| part.deed().is_some_and(acts) || part.recalled.is_some());
-        // "I will pay.": a promise with a part left open is heard ("I see.") and binds nobody
+        // "I will pay.": a promise with a part left open is heard or agreed to, and binds nobody
         if let Some(part) = turn.parts.get_mut(turn.main).filter(|part| ambiguous_action && earlier.is_empty()
-            && matches!(part.deed, Some(reply::Deed::Promise { .. })) && part.said.plan.utt.act == Act::Exclaim) {
+            && matches!(part.deed, Some(reply::Deed::Promise { .. })) && matches!(part.said.plan.utt.act, Act::Exclaim | Act::Accept)) {
             part.deed = None;
             return false;
         }

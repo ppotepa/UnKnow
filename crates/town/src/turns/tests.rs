@@ -394,3 +394,12 @@ fn a_bare_yes_or_no_answers_the_oldest_role_only() {
     assert_eq!(x.items().len(), 1, "an unclear line closes nothing; the open Bread role is kept in its return");
     assert_eq!(x.items()[0].open.len(), 1);
 }
+
+#[test]
+fn a_question_of_what_was_meant_is_not_returned_to() {
+    let mut x = Turns::default();
+    x.asked(ME, YOU, t(0), 5, "Which item do you mean?", None, (20, 40));
+    x.meant(ME, YOU);
+    x.heard_by(ME, YOU, true, t(5));
+    assert!(x.items().is_empty(), "{:?}", x.items());
+}

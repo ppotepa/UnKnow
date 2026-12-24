@@ -282,7 +282,14 @@ impl<'a> P<'a> {
     pub(super) fn time_core(&mut self) -> Option<Time> {
         let w = self.w.get(self.i)?.clone();
         let lead = |c: Concept| w.nn.is_some_and(|(k, _)| k == c);
-        let t = if lead(Concept::Today) {
+        // "three days ago"
+        let ago = w.num.filter(|n| (2..=7).contains(n)).filter(|_| {
+            self.w.get(self.i + 1).and_then(|x| x.nn).is_some_and(|(k, _)| k == Concept::Day) && self.w.get(self.i + 2).is_some_and(|x| x.t == "ago")
+        });
+        let t = if let Some(n) = ago {
+            self.i += 2;
+            Time::Ago(n as u8)
+        } else if lead(Concept::Today) {
             Time::Today
         } else if lead(Concept::Tomorrow) {
             Time::Tomorrow
@@ -513,7 +520,11 @@ impl<'a> P<'a> {
                 c.patient = arg;
             }
             "for" => {
-                if is_person_arg(&arg) && c.patient == Arg::None {
+                // of a deed that can harm, the one it is done for is never the one it is done to
+                let may = crate::mcl::legend::signature(c.pred.mcl()).may;
+                if is_person_arg(&arg) && may.contains(&crate::mcl::Role::Patient) && may.contains(&crate::mcl::Role::Beneficiary) {
+                    c.participants.push((crate::mcl::Role::Beneficiary, arg));
+                } else if is_person_arg(&arg) && c.patient == Arg::None {
                     c.patient = arg;
                 } else if c.thing == Arg::None {
                     c.thing = arg;

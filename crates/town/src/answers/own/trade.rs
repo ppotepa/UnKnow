@@ -4,6 +4,7 @@ use super::Ask;
 use crate::answers::people;
 use lingua::acts::Act;
 use lingua::concepts::Concept;
+use lingua::marks::Det;
 use lingua::say::Arg;
 use lingua::speech_plan::{Content, SpeechPlan};
 
@@ -22,11 +23,30 @@ fn known_of(a: &Ask, c: Concept) -> Option<String> {
 }
 
 /// The resident's opinion of the person it knows of the trade `c`, or none when it knows nobody of it.
-pub(super) fn opinion_of_trade(a: &Ask, c: Concept) -> Option<SpeechPlan> {
+pub(crate) fn opinion_of_trade(a: &Ask, c: Concept) -> Option<SpeechPlan> {
     let name = known_of(a, c)?;
     let mut content = Content::new(Concept::Like);
     content.agent = Arg::Addressee;
     content.patient = Arg::Name(name);
     let asked = people::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
     people::reply_with(&asked, Act::AskIf, &content, None)
+}
+
+/// The trade one definite person is named by ("the smith"), which is that person and never the trade.
+pub(super) fn one_of_trade(c: &Content) -> Option<Concept> {
+    [&c.patient, &c.thing].into_iter().find_map(|a| match a {
+        Arg::Thing { concept, det: Det::The, .. } if !crate::concepts::trades_of_mcl(concept.mcl()).is_empty() => Some(*concept),
+        _ => None,
+    })
+}
+
+/// The liking of the one of that trade the resident knows, else that it knows none.
+pub(super) fn opinion_of_one(a: &Ask, c: Concept) -> Option<SpeechPlan> {
+    opinion_of_trade(a, c).or_else(|| {
+        let mut know = Content::new(Concept::Know);
+        know.agent = Arg::Addressee;
+        know.patient = Arg::Thing { concept: c, det: Det::The, referent: None };
+        let asked = people::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+        people::reply_with(&asked, Act::AskIf, &know, None)
+    })
 }

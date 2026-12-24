@@ -56,7 +56,7 @@ fn desc_name(m: &Message, role: Role) -> Option<&'static str> {
 
 /// The part of the day the line names ("tomorrow morning": the reader gives it as the time, or as a quality of the
 /// tomorrow), if any.
-fn part_of(m: &Message) -> Option<(u16, u16)> {
+pub(crate) fn part_of(m: &Message) -> Option<(u16, u16)> {
     [Role::Time, Role::Quality].into_iter().find_map(|r| desc_name(m, r).and_then(part_range))
 }
 
@@ -70,13 +70,17 @@ fn desc_concept(m: &Message, role: Role) -> Option<lingua::mcl::Concept> {
 }
 
 /// The day the line names: tomorrow, or a day of the week (the Time role of the legend), said back as it was named.
-fn day_named(m: &Message) -> Option<Time> {
+pub(crate) fn day_named(m: &Message) -> Option<Time> {
     if [Role::Time, Role::Quality].into_iter().any(|r| desc_name(m, r) == Some("Tomorrow")) {
         return Some(Time::Tomorrow);
     }
     let past = matches!(m.nodes.first(), Some(Node::Ev { attrs, .. }) if matches!(attrs.tense, Some((Tense::Past, _))));
     let named = |name| !past && [Role::Time, Role::Quality].into_iter().any(|r| desc_name(m, r) == Some(name));
-    if named("Night") {
+    let ahead = matches!(m.nodes.first(), Some(Node::Ev { attrs, .. }) if matches!(attrs.tense, Some((Tense::Future, _))));
+    if ahead && (named("Morning") || named("Afternoon")) {
+        return Some(Time::Today);
+    }
+    if named("Night") || (ahead && named("Evening")) {
         return Some(Time::Tonight);
     }
     if named("Today") {
@@ -101,7 +105,12 @@ pub(crate) fn asks(m: &Message) -> bool {
     let asked = |n: Option<&Node>| matches!(n, Some(Node::En(Ent::Asked)));
     match legend::name_of(*concept) {
         "Do" => m.act == MAct::AskWh && matches!(who(Role::Agent), Some(Node::En(Ent::Addressee))) && asked(who(Role::Theme)),
-        "Be" => m.act == MAct::AskWh && matches!(who(Role::Theme), Some(Node::En(Ent::Addressee))) && asked(who(Role::Place)),
+        // "Where will you be?", and "Will you be here?": where the routine has them then is the answer to both.
+        "Be" => matches!(who(Role::Theme), Some(Node::En(Ent::Addressee)))
+            && match m.act {
+                MAct::AskWh => asked(who(Role::Place)),
+                _ => who(Role::Place).is_some() && who(Role::Quality).is_none(),
+            },
         "Labour" => matches!(who(Role::Agent), Some(Node::En(Ent::Addressee))),
         _ => false,
     }
@@ -180,7 +189,9 @@ pub(crate) fn reply(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     if !asks(m) {
         return None;
     }
-    let say = promised(a).or_else(|| to_give_back(a, a.tr.debts)).or_else(|| routine(a, m));
+    let being = matches!(m.nodes.first(), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Be");
+    // a question of where one will be is not answered by a deed or a debt
+    let say = if being { routine(a, m) } else { promised(a).or_else(|| to_give_back(a, a.tr.debts)).or_else(|| routine(a, m)) };
     Some(match say {
         Some(s) => s.certainty(Certainty::Sure).register(a.reg).said(),
         None => Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).said(),

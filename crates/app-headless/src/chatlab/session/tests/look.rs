@@ -41,12 +41,14 @@ fn heard_lists_the_listeners_or_says_it_cannot() {
 }
 
 #[test]
-fn trouble_and_request_say_that_the_town_does_not_expose_them() {
+fn trouble_starts_and_ends_and_a_request_needs_a_resident_known_by_name() {
     let mut s = Session::new(Scene::default()).unwrap();
-    for line in ["/trouble boar", "/request kill-boar Anna"] {
-        let events = s.apply(line);
-        assert!(events.iter().any(|e| matches!(e, Event::Info(t) if t.contains("not exposed by town"))), "{line}: {events:?}");
-    }
+    let started = s.apply("/trouble boar");
+    assert!(started.iter().any(|e| matches!(e, Event::Info(t) if t.starts_with("trouble boar: on since d") && t.contains(" sev 2 lair "))), "{started:?}");
+    let unknown = s.apply("/request kill-boar Anna");
+    assert!(unknown.iter().any(|e| matches!(e, Event::Err(t) if t == "no one standing by or spoken with is named \"Anna\"")), "{unknown:?}");
+    let ended = s.apply("/trouble end");
+    assert!(ended.iter().any(|e| matches!(e, Event::Info(t) if t == "trouble: ended")), "{ended:?}");
     assert!(s.apply("/trouble wolf").iter().any(is_err));
     assert!(s.apply("/request kill-boar").iter().any(is_err));
 }

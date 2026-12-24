@@ -33,7 +33,8 @@ impl Town {
     /// What `me` says to `asker`'s line, on day `day`.
     fn ask(&self, me: PersonId, asker: PersonId, line: &str, day: u32) -> String {
         let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
-        let analysis = tongue().analyze(line, &LanguageContext::everything());
+        let here = self.stands.iter().find(|s| s.who == me).and_then(|s| s.place).map(|p| p.0);
+        let analysis = tongue().analyze(line, &LanguageContext { here, ..LanguageContext::everything() });
         let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
         let a = Ask { me, asker, now: GameTime(u64::from(day) * 86_400 + 40_000), reg: Register::Plain, g: &g };
         match r.utt.content.as_ref().and_then(|c| reply(&a, r.utt.act, c)) {
@@ -263,7 +264,8 @@ fn who_lives_here_names_a_resident_of_the_place() {
     assert!(said.contains(&expected.name) && said.contains(&place), "{said}");
     // A listener who stands at no place is told that nobody is known there.
     t.stands.iter_mut().find(|s| s.who == me).expect("the listener stands somewhere").place = None;
-    assert_eq!(t.ask(me, asker, "Who lives here?", 1), "Nobody lives.");
+    let nowhere = t.ask(me, asker, "Who lives here?", 1);
+    assert!(nowhere.contains("Which place"), "{nowhere}");
 }
 
 #[test]
@@ -294,4 +296,19 @@ fn three_villagers_are_asked() {
         let (who, know, op) = (t.ask(me, asker, &format!("Who is {f}?"), 1), t.ask(me, asker, &format!("Do you know {f}?"), 1), t.ask(me, asker, &format!("Tell me about {f}."), 1));
         println!("{}: Who is {f}? -> {who} | Do you know {f}? -> {know} | Tell me about {f}. -> {op}", t.first(me));
     }
+}
+
+#[test]
+fn a_family_the_rule_of_telling_keeps_back_is_refused_not_unknown() {
+    let mut t = town();
+    let (me, asker, tom) = trio(&t);
+    t.set(me, asker, 10, 0, -90);
+    t.set(me, tom, 20, 0, 0);
+    let home = t.sim.world().people[tom.index()].home;
+    t.hold(me, Gist::new("Live").agent(Who::Person(tom)).at(world::Site::At(home)), 90);
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let a = Ask { me, asker, now: GameTime(86_400 + 40_000), reg: Register::Plain, g: &g };
+    let name = t.first(tom);
+    let said = tongue().realize(&held::family(&a, &name, Concept::Family), &LanguageContext::everything()).text;
+    assert!(!said.contains("know"), "{said}");
 }

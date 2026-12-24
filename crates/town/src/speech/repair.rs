@@ -57,6 +57,10 @@ fn strange(language: &dyn Tongue, a: &Analysis, by_word: bool) -> Option<(lingua
     };
     let near = |e: &Ent| matches!(e, Ent::Desc { concept, .. } if legend::concept("Near") == Some(*concept));
     let held = is("Have") || is("Sell");
+    // "Is this yours?": with neither end known nothing was caught to deny; it is asked back
+    if m.act == lingua::mcl::Act::AskIf && is("Be") && who(Role::Theme) == Some(Ent::Unknown) && who(Role::Quality) == Some(Ent::Unknown) {
+        return None;
+    }
     let style = match m.act {
         lingua::mcl::Act::AskWh if who(Role::Agent) == Some(Ent::Asked) && held => ClarificationStyle::Unknown(Unasked::Holder { sells: is("Sell") }),
         // Where it is: an event of being somewhere or of finding, buying, selling or having, never of coming from or making.
@@ -305,12 +309,22 @@ impl Chat {
         let day = now.day() as u32;
         use lingua::plan::{ClarificationStyle, ClarificationWords};
         let language = &*self.language;
-        let repairing = if organic && p.dialogue == reply::Dialogue::Ordinary { language.repair(&p.heard, &reply::open_offers(&open, &g2)) } else { None };
+        // "I didn't do it." names no deed to ask after: which one would be no question to a denial.
+        let denies_nothing = p.heard.readings.first().is_some_and(|r| r.utt.act == Act::Assert && r.utt.content.as_ref()
+            .is_some_and(|c| c.neg && c.pred == Concept::Do && c.agent == Arg::Speaker))
+            // "Who posted it?": the board answers what is posted, and whether anything is (`answers/posted.rs`)
+            || p.heard.readings.first().is_some_and(|r| matches!(r.utt.act, Act::AskWh(_)) && r.utt.content.as_ref()
+                .is_some_and(|c| c.pred == Concept::Post && c.agent == Arg::Asked))
+            // "I can do it.": the work just told is what "it" is (`dealing::takes_offer`), and which one is no question
+            || p.heard.readings.first().is_some_and(|r| matches!(r.utt.act, Act::Assert | Act::Offer | Act::Promise) && r.utt.content.as_ref()
+                .is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Speaker && !c.neg && !crate::reply::reaction::in_the_past(c)));
+        let repairing = if organic && p.dialogue == reply::Dialogue::Ordinary && !denies_nothing { language.repair(&p.heard, &reply::open_offers(&open, &g2)) } else { None };
         // A line read whole is answered by what it asks. The question about its lacking word waits as the reply of last resort.
         let mut word = None;
         // A thing of the world's files that no ware stands behind has no word the reader lacks, and is answered the same way.
         if repairing.is_none() && organic && p.dialogue == reply::Dialogue::Ordinary && answerable(language, &p.heard) {
-            if let Some((style, Some(key))) = strange(language, &p.heard, false) {
+            // a role someone of the town answers to ("the priest") is answered by who that is, not denied
+            if let Some((style, Some(key))) = strange(language, &p.heard, false).filter(|(_, key)| key.is_none_or(|k| crate::answers::roles::stand_in(g, k).is_none())) {
                 if let Some(denial) = entry_denial(language, surface, key, style) {
                     return RepairRead { repair: Some(denial), hush: false, gap: None, vague: None, word: None };
                 }

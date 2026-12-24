@@ -1,0 +1,177 @@
+//! What a resident adds to a told line that nothing before took up (overmind.md 19, C5 and C8): its own tie to the one
+//! spoken of, a question about the one thing the line leaves open, or a word on a remark. Character and bond decide
+//! whether it adds anything.
+
+use know::context::Context;
+use lingua::acts::Act;
+use lingua::marks::Quality;
+use lingua::mcl::gist::{Gist, Stance};
+use lingua::mcl::rungs::Facet;
+use lingua::mcl::{dict, legend, Ent, Message, Node, NodeId, Role, Tense};
+use lingua::speech_plan::{LanguageContext, Reading, SpeechPlan};
+
+use super::{event, is_trade, negative, side, Reaction, Told};
+use crate::basis::Basis;
+use crate::idiolect::{bearing_toward, Talk, Warmth};
+
+/// Whether the one told says something of its own to this listener.
+pub(super) fn forthcoming(t: &Told) -> bool {
+    let b = bearing_toward(t.me, t.asker, t.g);
+    b.talk != Talk::Terse && b.warmth != Warmth::Cold
+}
+
+fn node<'a>(m: &'a Message, roles: &[(Role, NodeId)], role: Role) -> Option<&'a Node> {
+    roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| m.nodes.get(usize::from(id.0)))
+}
+
+/// "The smith is my friend.": what the one told thinks of the person spoken of.
+pub(super) fn tie(t: &Told, m: &Message) -> Option<Reaction> {
+    if !forthcoming(t) || negative(m) {
+        return None;
+    }
+    let (roles, _) = event(m)?;
+    let people = &t.g.sim.world().people;
+    let name = [Role::Theme, Role::Patient].into_iter().find_map(|r| match node(m, roles, r)? {
+        Node::En(Ent::Name(k)) => m.names.get(usize::from(*k)).cloned(),
+        Node::En(Ent::Desc { concept, of: None, .. }) if is_trade(*concept) => people.iter()
+            .find(|p| p.id != t.me && p.id != t.asker && crate::concepts::mcl_of_trade(&p.trade) == Some(*concept))
+            .map(|p| p.name.clone()),
+        _ => None,
+    })?;
+    let ask = crate::answers::people::Ask { me: t.me, asker: t.asker, now: t.now, reg: t.reg, g: t.g };
+    let plan = crate::answers::people::likes(&ask, &name);
+    // nobody asked: a liking that would be refused is left unsaid
+    (plan.utt.act != Act::Refuse).then(|| Reaction { plans: vec![plan], basis: Basis::Inferred("bond"), words: None })
+}
+
+/// A question of the resident's own, once in a talk for its verb; none when it cannot be worded.
+fn put(t: &Told, question: &Message, verb: lingua::mcl::Concept, ctx: &mut Context) -> Option<Reaction> {
+    if ctx.deed_asked(verb) {
+        return None;
+    }
+    let tongue = crate::speech::default_tongue();
+    let plan: SpeechPlan = tongue.plan_of(question, crate::reply::direct(t.reg))?;
+    if tongue.realize(&plan, &LanguageContext::everything()).text.trim().is_empty() {
+        return None;
+    }
+    ctx.note_deed_asked(verb);
+    Some(Reaction { plans: vec![plan], basis: Basis::Formula, words: None })
+}
+
+/// What the speaker says of themself with one thing left open: where they work at their trade, where their kin or
+/// their home is.
+pub(super) fn asked_back(t: &Told, m: &Message, ctx: &mut Context) -> Option<Reaction> {
+    if negative(m) || !bearing_toward(t.me, t.asker, t.g).asks {
+        return None;
+    }
+    let (roles, attrs) = event(m)?;
+    let Some(Node::Ev { concept, .. }) = m.nodes.first() else { return None };
+    let name = legend::name_of(*concept);
+    let person = legend::concept("Person")?;
+    let present = attrs.tense.is_none_or(|(tense, _)| tense == Tense::Now);
+    let speaker = |r: Role| matches!(node(m, roles, r), Some(Node::En(Ent::Speaker)));
+    let mine = |n: Option<&Node>| matches!(n, Some(Node::En(Ent::Desc { of: Some(h), .. })) if matches!(m.nodes.get(usize::from(h.0)), Some(Node::En(Ent::Speaker))));
+    let kin = |r: Role| match node(m, roles, r) {
+        Some(Node::En(Ent::Desc { concept, .. })) if dict::is_a(*concept, person) => Some(*concept),
+        _ => None,
+    };
+    let trade = present && name == "Be" && speaker(Role::Theme)
+        && matches!(node(m, roles, Role::Quality), Some(Node::En(Ent::Desc { concept, .. })) if is_trade(*concept));
+    let relative = if !present {
+        None
+    } else if (name == "Have" && speaker(Role::Agent)) || (name == "Be" && mine(node(m, roles, Role::Theme))) {
+        kin(Role::Theme)
+    } else {
+        None
+    };
+    let origin = name == "Come" && speaker(Role::Agent) && matches!(node(m, roles, Role::Source), Some(n) if !matches!(n, Node::En(Ent::Name(_))));
+    let nodes = if trade {
+        "n0 Ev Labour agent:n1 place:n2 t:now a:state | n1 En addressee | n2 En asked".to_string()
+    } else {
+        let of = match relative {
+            Some(c) => legend::name_of(c),
+            None if origin => "Home",
+            None => return None,
+        };
+        format!("n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D {of} of:n3 given | n2 En asked | n3 En addressee")
+    };
+    let question = Message::parse(&format!("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | {nodes}")).ok()?.canonical();
+    question.validate().ok()?;
+    let Some(Node::Ev { concept: verb, .. }) = question.nodes.first() else { return None };
+    put(t, &question, *verb, ctx)
+}
+
+/// "It's a nice day.", "That's a good price.": a remark on a thing with one side is met with the same side.
+pub(super) fn remark(t: &Told, m: &Message) -> Option<Reaction> {
+    if !forthcoming(t) {
+        return None;
+    }
+    let (roles, attrs) = event(m)?;
+    if !matches!(m.nodes.first(), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Be") {
+        return None;
+    }
+    let Node::En(Ent::Desc { concept: theme, .. }) = node(m, roles, Role::Theme)? else { return None };
+    if legend::concept("Person").is_some_and(|p| dict::is_a(*theme, p)) {
+        return None;
+    }
+    let good = match node(m, roles, Role::Quality)? {
+        Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) => side(*concept)?,
+        _ => return None,
+    };
+    let quality = if good != attrs.negative { Quality::Good } else { Quality::Bad };
+    Some(Reaction { plans: vec![crate::reply::reaction::acknowledge(quality, t.reg)], basis: Basis::Formula, words: None })
+}
+
+/// Rule 3: a past deed the resident did not know of is asked about: where it was done, or who did it.
+pub(super) fn deed_asked(t: &Told, r: &Reading, msg: &Message, ctx: &mut Context) -> Option<Reaction> {
+    let (roles, attrs) = event(msg)?;
+    if attrs.negative || !matches!(attrs.tense, Some((Tense::Past, _))) {
+        return None;
+    }
+    let doer = roles.iter().find(|(role, _)| *role == Role::Agent).and_then(|(_, id)| msg.nodes.get(usize::from(id.0)));
+    if !matches!(doer, Some(Node::En(Ent::Speaker))) {
+        return None;
+    }
+    let people = &t.g.sim.world().people;
+    let met = crate::hear::met(people, &t.g.soc.minds, t.me);
+    let hearing = crate::hear::Hearing { listener: t.me, speaker: t.asker, trust: 0, now: t.now, known: &met, likely: None };
+    let claim = crate::hear::normalise_with(r, &hearing, t.tr.wide_memory, 100).ok()?.held.claim;
+    let role = match claim.question().gist().mode {
+        Stance::Asks(Facet::Place) => Role::Place,
+        Stance::Asks(Facet::Agent) => Role::Agent,
+        _ => return None,
+    };
+    // Once in a talk: a question of this kind of deed was put, answered or not (the talk's own derived state).
+    let verb = match msg.nodes.first() {
+        Some(Node::Ev { concept, .. }) => *concept,
+        _ => return None,
+    };
+    let question = said_question(msg, role)?;
+    put(t, &question, verb, ctx)
+}
+
+/// The told deed as the question of one role, said by the resident to the visitor: "you" for who told it, the thing as known.
+fn said_question(told: &Message, role: Role) -> Option<Message> {
+    let mut m = told.clone();
+    for n in &mut m.nodes {
+        if let Node::En(e) = n {
+            match e {
+                Ent::Speaker => *e = Ent::Addressee,
+                Ent::Addressee => *e = Ent::Speaker,
+                Ent::Desc { given, .. } => *given = true,
+                _ => {}
+            }
+        }
+    }
+    let asked = NodeId(u8::try_from(m.nodes.len()).ok()?);
+    m.nodes.push(Node::En(Ent::Asked));
+    let Some(Node::Ev { roles, .. }) = m.nodes.first_mut() else { return None };
+    // Only what names the deed stays (the doer, the verb, the thing); the time the visitor gave does not ride along.
+    roles.retain(|(r, _)| *r != role && !matches!(r, Role::Time | Role::Until));
+    roles.push((role, asked));
+    m.act = lingua::mcl::Act::AskWh;
+    m.certainty = lingua::mcl::Certainty::Sure;
+    let m = m.canonical();
+    m.validate().ok()?;
+    Some(m)
+}

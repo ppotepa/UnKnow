@@ -8,7 +8,7 @@ GrammarFile(
         Rule(name: "AcceptGoods", alts: ["Agree:answer? \"i\":buyer \"will\" \"take\""]),
         Construction(
             name: "take-named",
-            seq: "AcceptGoods:purchase \"the\"? N:item \"please\"? END(stop)",
+            seq: "AcceptGoods:purchase Article? N:item \"please\"? END(stop)",
             means: "take-named",
             meaning: (
                 // Input: no row says the message it reads back.
@@ -18,7 +18,7 @@ GrammarFile(
                 fixed: [(role: "agent", value: "speaker")],
                 ignore: ["purchase"],
             ),
-            examples: ["I'll take the loaf.", "Fine, I will take bread.", "I'll take apples, please."],
+            examples: ["I'll take a candle.", "I'll take the loaf.", "Fine, I will take bread.", "I'll take apples, please."],
         ),
         Construction(
             name: "take-named-counted",
@@ -148,6 +148,22 @@ GrammarFile(
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
             ),
             examples: ["I'll give you two coins."],
+        ),
+        // Coins held out with "here": a handing over now.
+        Construction(
+            name: "here-are-coins",
+            seq: "\"here\" COP:x \"your\" CoinSum:price END(stop)",
+            means: "give-coins",
+            meaning: (
+                // Input: what is said in answer is the town's own.
+                head: "Assert Give t=now",
+                direction: Input,
+                ignore: ["x"],
+                bind: [(role: "theme", from: "price", read: "Coins")],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+            ),
+            first: true,
+            examples: ["Here are your 2 coins.", "Here is your coin."],
         ),
         Rule(name: "PriceOf", alts: ["\"is\" ItThatThis:item-ref", "\"would\" ItThatThis:item-ref \"cost\"", "\"does\" ItThatThis:item-ref \"cost\""]),
         Construction(

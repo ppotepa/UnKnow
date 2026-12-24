@@ -48,10 +48,12 @@ pub(crate) struct Ask<'a> {
 pub(crate) struct Answer {
     pub plan: SpeechPlan,
     pub more: Vec<SpeechPlan>,
+    /// The words of the answer, where the plan alone would be worded as something else ("Agreed." is for a deal).
+    pub words: Option<lingua::response::Response>,
 }
 
 fn one(plan: SpeechPlan) -> Option<Answer> {
-    Some(Answer { plan, more: Vec::new() })
+    Some(Answer { plan, more: Vec::new(), words: None })
 }
 
 /// The doings of a speaker that are work, so that one who tells of them hears of the work there is.
@@ -75,6 +77,10 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
     // A line taken back and said again ("Two, sorry, three.") is taken in.
     if m.act == MAct::Correct {
         return one(seen(a));
+    }
+    // a question word with nothing to ask about: a question back
+    if m.act == MAct::AskWh && matches!(m.nodes.first(), Some(Node::En(Ent::Asked))) {
+        return one(super::nonanswer::not_followed(None, a.reg));
     }
     if matches!(m.nodes.first(), Some(Node::Op { .. })) {
         return joined(a, m);
@@ -154,15 +160,35 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
             let able = WORK.contains(&name) && !attrs.negative && m.act != MAct::Refuse && matches!(attrs.modality, Modality::None | Modality::Can);
             let work = able.then(|| crate::reply::work_step(a.me, a.asker, a.g, a.tr, a.reg)).flatten()
                 .filter(|p| p.utt.content.as_ref().is_some_and(|c| !c.neg));
-            Some(Answer { plan: seen, more: work.into_iter().collect() })
+            Some(Answer { plan: seen, more: work.into_iter().collect(), words: None })
         }
-        // "Hurry up.", "You can stop there.": taken in.
-        MAct::Request | MAct::Permit if matches!(name, "Run" | "Stop") => one(seen(a)),
+        // "Can you forgive me?": by the grudge held, the same measure as "Are you angry with me?".
+        MAct::Request | MAct::AskIf if asked_of_me && name == "Forgive" => {
+            let resent = a.g.soc.relation_view(a.me, a.asker).map_or(0, |r| i32::from(r.resentment.0) * 100 / 65_535);
+            one(if resent >= crate::slight::COLD_RESENTMENT { refused(a) } else { fine(a) })
+        }
+        // "I won't do it again.": a promise to refrain is accepted; nothing is asked back.
+        MAct::Refuse if by_speaker && name == "Do" => one(fine(a)),
+        // "Hurry up.", "Stop.", "Don't go there.", "Look at the mill.": nothing is to be fetched, and it is agreed to.
+        MAct::Request | MAct::Permit if matches!(name, "Run" | "Stop") => {
+            let words = lingua::response::Response::Agreed;
+            Some(Answer { plan: words.plan(a.reg), more: Vec::new(), words: Some(words) })
+        }
+        // "Look at this." points at nothing that is there to see: only a thing named is looked at.
+        MAct::Request if asked_of_me && (attrs.negative || name == "Start" && !leaves_open(m)
+            || name == "Look" && matches!(role(Role::Theme), Some(Node::En(Ent::Desc { .. })))) => {
+            one(Say::bare(Act::Accept).register(a.reg).said())
+        }
         // An offer or a proposal nothing above takes up is still understood; one with a part left open is asked about.
         MAct::Offer if !leaves_open(m) => one(seen(a)),
         // "Let's talk about something else.": agreed; the topic is the visitor's to pick.
         MAct::Propose if name == "Talk" => one(Say::bare(Act::Accept).register(a.reg).said()),
         MAct::Propose if !leaves_open(m) => one(dont_know(a)),
+        // "I didn't do it." with no deed in talk: a denial of nothing is taken in.
+        MAct::Assert | MAct::Deny if by_speaker && attrs.negative && name == "Do" && matches!(role(Role::Theme), None | Some(Node::En(Ent::Unknown))) => one(seen(a)),
+        // "You work hard.": a remark of nothing but what the one spoken to does, read whole, is taken in. What names a thing
+        // ("You sell bread.") is weighed by the statement rules.
+        MAct::Assert if asked_of_me && !leaves_open(m) && m.nodes.len() == 2 => one(seen(a)),
         _ => None,
     }
 }
@@ -195,7 +221,7 @@ fn owners(a: &Ask, m: &Message, theme: &Node) -> Option<Answer> {
     };
     let ask = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, intent: true };
     let mut plans = super::work::owners(&ask, lingua::asked::Work::Owner(kind), site)?.into_iter();
-    Some(Answer { plan: plans.next()?, more: plans.collect() })
+    Some(Answer { plan: plans.next()?, more: plans.collect(), words: None })
 }
 
 /// "I don't know."
@@ -220,6 +246,11 @@ fn is_listener(node: Option<&Node>) -> bool {
 /// "I see."
 fn seen(a: &Ask) -> SpeechPlan {
     Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Dummy).register(a.reg).plan()
+}
+
+/// "That is all right."
+fn fine(a: &Ask) -> SpeechPlan {
+    Say::new(Act::Exclaim, Concept::Be).agent(Np::Dummy).quality(lingua::marks::Quality::Fine).register(a.reg).plan()
 }
 
 /// "No."
@@ -276,7 +307,7 @@ fn joined(a: &Ask, m: &Message) -> Option<Answer> {
     }
     let mut lines = lines.into_iter();
     let plan = lines.next()?;
-    Some(Answer { plan, more: lines.collect() })
+    Some(Answer { plan, more: lines.collect(), words: None })
 }
 
 /// What a public place is for, asked by its name or its kind. A place that is not public gets no answer here.
@@ -306,7 +337,7 @@ fn doings(a: &Ask, m: &Message, place: &Node) -> Option<Answer> {
     };
     let mut lines = deeds.iter().map(|&deed| Say::new(Act::Offer, deed).agent(Np::Addressee).place(Np::Name(found.name.clone())).register(a.reg).said());
     let plan = lines.next()?;
-    Some(Answer { plan, more: lines.collect() })
+    Some(Answer { plan, more: lines.collect(), words: None })
 }
 
 /// Whether the one asked has a ware of the kind at hand.
@@ -336,7 +367,7 @@ fn made(a: &Ask, deed: lingua::mcl::Concept, thing: lingua::mcl::Concept) -> Opt
     }
     let cannot = Say::new(Act::Assert, lingua::concepts::from_mcl(deed)?).agent(Np::Speaker).thing(Np::A(kind))
         .verb_group(None, None, lingua::mcl::Modality::Can).no().register(a.reg).said();
-    Some(Answer { plan: cannot, more: maker(a, thing).into_iter().collect() })
+    Some(Answer { plan: cannot, more: maker(a, thing).into_iter().collect(), words: None })
 }
 
 /// "The smith makes knives.": who of the town, or what trade, makes a thing, when the graph names one other than the asked.

@@ -124,7 +124,9 @@ fn target(act: Act, c: &Content, calendar: bool) -> Option<Target> {
         Act::AskWh(Wh::What) if calendar && c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Week, .. }) => Some(Target::Weekday),
         Act::AskWh(Wh::What) if calendar && c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Year, .. }) => Some(Target::Year),
         // "Is it cold?", "It is cold today.": a quality of the day, said of the weather.
-        Act::AskIf | Act::Assert if is_weather(&c.agent) => c.quality.filter(|q| is_sky(*q)).map(Target::Sky),
+        Act::AskIf | Act::Assert if is_weather(&c.agent)
+            || matches!(c.agent, Arg::Thing { concept: Concept::Day, .. }) && c.thing == Arg::None && c.quality.is_some_and(is_sky) =>
+            c.quality.filter(|q| is_sky(*q)).map(Target::Sky),
         // "Is it morning?" with the day as what it is
         Act::AskIf if it || matches!((&c.agent, &c.thing), (Arg::Thing { concept: Concept::Day, .. }, Arg::Thing { concept, .. }) if is_part(*concept)) => {
             if c.quality == Some(Quality::Late) {
@@ -247,7 +249,9 @@ pub fn sky_more(seed: u64, a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan>
 /// that has no world to hand).
 pub fn reply_in(seed: u64, a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     let t = target(act, c, a.calendar)?;
-    let now = a.now;
+    // The calendar is known a day ahead: "What day is tomorrow?" (the weather is not).
+    let ahead = c.time == Time::Tomorrow && matches!(t, Target::Day | Target::Weekday);
+    let now = if ahead { GameTime(a.now.0 + GameTime::DAY) } else { a.now };
     let say = match t {
         Target::Sky(q) => return Some(sky(seed, a, q, &c.time, act == Act::Assert)),
         Target::Part => the(part(now)),

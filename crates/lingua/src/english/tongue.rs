@@ -8,13 +8,13 @@ use crate::asked::Form;
 use crate::bridge::{Lines, Plans, PortSettings, Reader, Switches, Tongue, Words};
 use crate::concepts::Concept;
 use crate::mcl::answer::Manner;
-use crate::mcl::{Message, Node};
+use crate::mcl::{Certainty, Message, Node};
 use crate::mentions::{BackReference, RepairRequest};
 use crate::plan::{Clarification, ListenerFacts, ListenerReading, TurnReadings};
 use crate::response::Response;
 use crate::say::Say;
 use crate::speech_plan::{Analysis, LanguageContext, Lost, OpenOffer, Reading, Realization, Repair, SpeechPlan};
-use crate::verdict::Trouble;
+use crate::verdict::{Kind, Trouble};
 use crate::voice::{Gap, NounForm, Style, Variation, VerbForm, Vocative, Who};
 
 mod for_answers;
@@ -120,7 +120,11 @@ impl Reader for English<'_> {
         if a.readings.first().is_some_and(|r| analyze::says_own_name(&r.utt)) {
             return None;
         }
-        read::trouble_by_sentences(text).unwrap_or_else(|| graph::trouble(text, a))
+        // A line read as what one heard, thinks or guesses is whole: the chart, which does not take the words of the
+        // report off, cannot call it cut off.
+        let reported = a.readings.first().is_some_and(|r| r.confidence >= 80 && r.utt.content.is_some() && r.certainty != Certainty::Sure)
+            && a.unknown.is_empty() && a.missing.is_empty() && a.unsupported.is_none();
+        read::trouble_by_sentences(text).unwrap_or_else(|| graph::trouble(text, a)).filter(|t| !(reported && matches!(t.kind, Kind::Open { .. })))
     }
     fn immediate_transaction(&self, event: &Node) -> bool {
         families::families().immediate_transaction(event)
@@ -224,5 +228,26 @@ impl Tongue for English<'_> {
     }
     fn with<'a>(&'a self, s: PortSettings<'a>) -> Box<dyn Tongue + 'a> {
         Box::new(English::new(s.cx).with_variation(s.var).with_told_days(s.told_days))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_was_heard_is_not_judged_cut_off() {
+        let line = "I heard there is a dragon.";
+        let a = super::super::read::analyze(line, &LanguageContext::everything());
+        assert!(!matches!(English::without_settings().trouble(line, &a), Some(Trouble { kind: Kind::Open { .. }, .. })));
+    }
+
+    #[test]
+    fn a_word_of_the_legend_is_no_unknown_word() {
+        for line in ["Paul threatened me.", "The stranger threatened me at Sarner Goods earlier."] {
+            let a = super::super::read::analyze(line, &LanguageContext::everything());
+            let t = English::without_settings().trouble(line, &a);
+            assert!(!matches!(t, Some(Trouble { kind: Kind::Unknown { .. }, .. })), "{line}: {t:?}");
+        }
     }
 }

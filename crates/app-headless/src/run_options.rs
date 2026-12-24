@@ -112,6 +112,7 @@ pub(super) struct Options {
     pub(super) speech_metrics: bool,
     pub(super) probing: bool,
     pub(super) swap: bool,
+    pub(super) middle: bool,
     pub(super) player_script: bool,
     pub(super) plant_rumour: Option<(u32, u32)>,
     pub(super) plant_false: Option<(u32, u32)>,
@@ -190,6 +191,8 @@ impl Options {
         args.retain(|a| a != "--probe");
         let swap = args.iter().any(|a| a == "--swap-starts");
         args.retain(|a| a != "--swap-starts");
+        let middle = args.iter().any(|a| a == "--middle");
+        args.retain(|a| a != "--middle");
         let script = take_word(&mut args, "--script")?;
         let player_script = match take_word(&mut args, "--player-script")?.as_deref() {
             None => false,
@@ -265,7 +268,7 @@ impl Options {
             params, days, log_path, record_path, record_run_path, train_log_path, weights_path, leader_word,
             remove_person, newcomer, integration_word, script, resume, speech_log_path, predict_log_path,
             pairs_path, events_path, fixture_word, retain, timing, lingua_choose, speech_metrics,
-            probing, swap, player_script, plant_rumour, plant_false, memory_cap, minds, scenario,
+            probing, swap, middle, player_script, plant_rumour, plant_false, memory_cap, minds, scenario,
             save_at, without, fixture, opts,
         })
     }

@@ -106,6 +106,15 @@ fn owes_me(a: &Ask, who: PersonId, coins: u16, h: &know::Held) -> Option<Reply> 
     Some(Reply { plan, source: None, words: None, basis: Basis::Held(key.finish()), why: None })
 }
 
+/// "anyone": a person nobody is meant by.
+fn anyone(n: Option<&Node>) -> bool {
+    match n {
+        Some(Node::En(Ent::Unknown)) => true,
+        Some(Node::En(Ent::Desc { concept, of: None, given: false, .. })) => legend::name_of(*concept) == "Person",
+        _ => false,
+    }
+}
+
 /// Rows 10 and 11. A debt between two others is not told, whoever asks.
 fn owing(a: &Ask, e: &Event) -> Option<Reply> {
     let (agent, to) = (e.who(a, Role::Agent), e.who(a, Role::Recipient));
@@ -135,6 +144,16 @@ fn owing(a: &Ask, e: &Event) -> Option<Reply> {
             };
             let Some((who, coins, h)) = owed_held(a, by) else {
                 return if by.is_some() { resting(cannot_say(a), Basis::Inferred("nothing-held")) } else { None };
+            };
+            if tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
+                return refuse(a);
+            }
+            owes_me(a, who, coins, h)
+        }
+        // "Does anyone owe you money?"
+        (_, Who::Me) if e.m.act == lingua::mcl::Act::AskIf && anyone(e.node(Role::Agent)) => {
+            let Some((who, coins, h)) = owed_held(a, None) else {
+                return Reply::of(Say::bare(Act::Refuse).register(a.reg));
             };
             if tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
                 return refuse(a);

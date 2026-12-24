@@ -151,6 +151,7 @@ pub(crate) fn span(time: &Time, heard: GameTime) -> Result<Span, NotATime> {
         Time::Tonight => part_span(Part::Night, night_of(heard).ok_or(NotATime::BeforeTheWorld)?),
         Time::Tomorrow => day_span(today.checked_add(1).ok_or(NotATime::TooFar)?),
         Time::Yesterday => day_span(today.checked_sub(1).ok_or(NotATime::BeforeTheWorld)?),
+        Time::Ago(n) => day_span(today.checked_sub(u64::from(*n)).ok_or(NotATime::BeforeTheWorld)?),
         Time::Day(n) => day_span(u64::from(*n)),
         // "On Monday": the coming one, today counted.
         Time::Weekday(c) => {

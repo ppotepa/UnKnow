@@ -157,6 +157,10 @@ impl Bld {
                 attrs.tense = Some((Tense::Past, None));
                 day(self, "Earlier", roles);
             }
+            Time::Ago(n) => {
+                attrs.tense = Some((Tense::Past, None));
+                roles.push((Role::Time, self.push(Node::En(super::days_ago(*n)))));
+            }
             // "until tomorrow" (6L8): the inner time in the until role
             Time::Until(inner) => {
                 let (mut inner_roles, mut inner_attrs) = (Vec::new(), Attrs::NONE);

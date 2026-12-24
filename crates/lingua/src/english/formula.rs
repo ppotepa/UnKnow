@@ -87,7 +87,7 @@ pub const TABLE: &[Formula] = &[
     f("catch you later", Kind::Farewell, Does::Act(Act::Farewell)),
     f("I have to go", Kind::Farewell, Does::Act(Act::Farewell)),
     f("have a nice day", Kind::Farewell, Does::Act(Act::Farewell)),
-    f("good luck", Kind::Farewell, Does::Act(Act::Farewell)),
+    f("good luck", Kind::Compliment, Does::Act(Act::Praise)),
     // Thanks
     f("thanks", Kind::Thanks, Does::Act(Act::Thank)),
     f("thank you", Kind::Thanks, Does::Act(Act::Thank)),

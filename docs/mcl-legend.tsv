@@ -16,15 +16,15 @@ Buy	event	agent theme [source amount beneficiary]	english Buy
 Sell	event	agent theme [recipient amount beneficiary]	english Sell; reply::Deed::Sell
 Pay	event	agent recipient [amount purpose]	english Pay; Op::Pay
 Cost	event	theme amount	english Cost; Price
-Build	event	agent [theme place amount]	english Build; project Road
-Cut	event	agent [theme instrument]	english Cut; Recipe::Saw
+Build	event	agent [theme place amount beneficiary]	english Build; project Road
+Cut	event	agent [theme instrument beneficiary]	english Cut; Recipe::Saw
 Make	event	agent [theme source instrument beneficiary amount]	english Make; Recipe::Mill Bake Stew
 Go	event	agent goal [source time side]	english Go; report::Act::Go
 Come	event	agent goal [source time]	english Come
 Live	event	agent place	english Live
 Do	event	agent theme	english Do
 Own	event	agent theme	english Own; Have
-Find	event	agent theme [place]	english Find
+Find	event	agent theme [place beneficiary]	english Find
 Look	event	agent theme|place	english Look
 Eat	event	agent theme	english Eat; Op::Use on food
 Sleep	event	agent [place time]	english Sleep
@@ -37,8 +37,8 @@ Meet	event	agent patient [place time]	english Meet
 Open	event	agent theme	english Open; Deed::Open; Close is Open under not
 Attack	event	agent [patient instrument side topic]	Op::Wound
 Flee	event	agent source	
-Kill	event	agent patient	
-Hunt	event	agent [patient]	
+Kill	event	agent patient [beneficiary]	
+Hunt	event	agent [patient beneficiary]	
 Steal	event	agent theme source	
 Insult	event	agent patient	Social::Insult
 Lie	event	agent recipient [topic:p]	admit::Intent::Deceive
@@ -373,7 +373,7 @@ Smile	event	agent [recipient place time]	to smile; smile; docs/lingua.md 22.22
 Marry	event	agent patient [place time]	to wed; marry; docs/lingua.md 22.22
 Ride	event	agent [theme goal place time]	to ride; ride; docs/lingua.md 22.22
 Wear	event	agent theme [place time]	to have on; wear; docs/lingua.md 22.22
-Repair	event	agent theme [instrument place time]	to mend; fix, mend; docs/lingua.md 22.22
+Repair	event	agent theme [instrument place time beneficiary]	to mend; fix, mend; docs/lingua.md 22.22
 Hate	event	agent patient|theme|topic	to feel hatred; hate; docs/lingua.md 22.22
 Teach	event	agent [theme recipient patient topic]	to teach; teach; docs/lingua.md 22.22
 Heal	event	agent [patient theme]	to heal; heal, cure; docs/lingua.md 22.22
@@ -390,7 +390,7 @@ Return	event	agent [goal recipient theme place time]	return; docs/lingua.md 22.2
 Enter	event	agent [goal place time]	enter; docs/lingua.md 22.22
 Follow	event	agent [goal theme place time]	follow; docs/lingua.md 22.22
 Save	event	agent [recipient theme place time]	save; docs/lingua.md 22.22
-Watch	event	agent [theme topic place time]	watch; docs/lingua.md 22.22
+Watch	event	agent [theme topic place time beneficiary]	watch; docs/lingua.md 22.22
 Smell	event	agent [quality theme place time]	smell; docs/lingua.md 22.22
 Taste	event	agent [quality theme place time]	taste; docs/lingua.md 22.22
 Touch	event	agent [patient place time]	touch; docs/lingua.md 22.22
@@ -426,7 +426,7 @@ Count	event	agent [theme place time]	count; docs/lingua.md 22.22
 Pray	event	agent [theme place time]	pray; docs/lingua.md 22.22
 Play	event	agent [theme place time]	play; docs/lingua.md 22.22
 Dance	event	agent [theme place time]	dance; docs/lingua.md 22.22
-Protect	event	agent [theme place time]	protect; docs/lingua.md 22.22
+Protect	event	agent [theme place time beneficiary]	protect; docs/lingua.md 22.22
 Harm	event	agent [theme place time]	harm; docs/lingua.md 22.22
 Conceal	event	agent [theme place time]	conceal; docs/lingua.md 22.22
 Reap	event	agent [theme place time]	reap; docs/lingua.md 22.22
@@ -527,3 +527,4 @@ Real	quality	-	new; docs/lingua.md 22.22
 Threaten	event	agent patient	threaten; world::social gravity
 Lair	place	[place]	where a beast lives
 End	thing	-	the end of a tale or of a time
+Thirsty	quality	-	thirst felt

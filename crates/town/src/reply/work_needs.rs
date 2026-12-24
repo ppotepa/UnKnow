@@ -92,23 +92,18 @@ pub(in crate::reply) fn offer_in_talk(me: PersonId, asker: PersonId, ctx: &Conte
 pub(in crate::reply) fn take_offer(me: PersonId, asker: PersonId, op: &crate::opportunity::Opportunity, g: &Ground, tr: &Trade, reg: Register, slow: u32) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     use crate::opportunity::Origin;
     let now = g.sim.now();
-    if op.issuer == me {
-        match op.origin {
-            Origin::Request(_) => {
-                let mut k = Content::new(Concept::Do);
-                k.agent = Arg::Speaker;
-                let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
-                let (said, deed) = answers::takeup::reply(&ask, Act::Promise, &k)?;
-                return Some((said, deed, 3 + slow));
-            }
-            Origin::Spoken(_) => {
-                if crate::opportunity::can_accept_at(op, asker, now).is_err() {
-                    return Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow));
-                }
-                return Some((plan(Act::Accept, None, Certainty::Sure, reg), Some(Deed::TakeOffer { id: op.id.0 }), 3 + slow));
-            }
-            _ => {}
+    // Any backer of a request agrees to a taker itself, however the talk named the work.
+    if let Origin::Request(rid) = op.origin {
+        let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
+        if let Some((said, deed)) = answers::takeup::take(&ask, rid) {
+            return Some((said, deed, 3 + slow));
         }
+    }
+    if op.issuer == me && matches!(op.origin, Origin::Spoken(_)) {
+        if crate::opportunity::can_accept_at(op, asker, now).is_err() {
+            return Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow));
+        }
+        return Some((plan(Act::Accept, None, Certainty::Sure, reg), Some(Deed::TakeOffer { id: op.id.0 }), 3 + slow));
     }
     ask_whom(me, asker, op, g, reg, slow)
 }

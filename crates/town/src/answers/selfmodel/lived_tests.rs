@@ -343,3 +343,11 @@ fn what_it_eats_is_never_a_place() {
         assert!(!said.contains(" at "), "{said}");
     }
 }
+
+#[test]
+fn loneliness_is_answered_from_kin_and_friends() {
+    let t = town();
+    let me = t.who("keeper").expect("a keeper");
+    let said = t.ask(me, 12, &format!("{IF} | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Alone"));
+    assert!(said.as_ref().is_some_and(|s| !s.contains("don't know")), "{said:?}");
+}

@@ -335,8 +335,8 @@ Hill	KindOf	Place
 Miller	KindOf	Person
 Soldier	KindOf	Person
 Hunter	KindOf	Person
-Wife	KindOf	Person
-Husband	KindOf	Person
+Wife	KindOf	Spouse
+Husband	KindOf	Spouse
 Son	KindOf	Person
 Daughter	KindOf	Person
 Reason	KindOf	Thing

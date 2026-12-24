@@ -372,3 +372,27 @@ fn an_ok_is_never_thanked() {
     assert!(seen.contains(&(false, "I see.".to_string())));
     assert!(seen.iter().all(|(refused, s)| s == "I see." || (*refused && s == "No harm done.")), "{seen:?}");
 }
+
+#[test]
+fn company_and_invitations_are_decided() {
+    let f = fx();
+    let p = f.open_person();
+    let g = f.ground();
+    for line in ["Let's go to the well.", "Can I walk with you?", "Will you come to the inn tonight?"] {
+        let read = crate::test_tongue::tongue().analyze(line, &lingua::speech_plan::LanguageContext::everything());
+        let m = crate::speech::default_tongue().heard(&read.readings[0]).0;
+        let a = requests::Ask { me: p, asker: f.player(), now: f.at(12), reg: Register::Plain, g: &g, willing: 60 };
+        let said = crate::answers::company::reply(&a, &m).unwrap_or_else(|| panic!("no decision: {line}"));
+        assert!(matches!(said.plan.utt.act, Act::Accept | Act::Refuse), "{line}: {:?}", said.plan.utt.act);
+    }
+    for line in ["Could you kill a boar?", "Would you leave this town?"] {
+        let read = crate::test_tongue::tongue().analyze(line, &lingua::speech_plan::LanguageContext::everything());
+        let m = crate::speech::default_tongue().heard(&read.readings[0]).0;
+        let a = requests::Ask { me: p, asker: f.player(), now: f.at(12), reg: Register::Plain, g: &g, willing: 60 };
+        let said = crate::answers::company::reply(&a, &m).unwrap_or_else(|| panic!("no decision: {line}"));
+        assert!(matches!(said.plan.utt.act, Act::Assert | Act::Refuse), "{line}: {:?}", said.plan.utt.act);
+    }
+    let read = crate::test_tongue::tongue().analyze("I give you 2 coins.", &lingua::speech_plan::LanguageContext::everything());
+    let m = crate::speech::default_tongue().heard(&read.readings[0]).0;
+    assert!(crate::answers::company::unowed(&m, false, Register::Plain).is_some(), "{}", m.spell());
+}

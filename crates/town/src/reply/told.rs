@@ -88,7 +88,11 @@ pub(in crate::reply) fn told_origin(facts: &[crate::player_facts::Fact], reg: Re
         return answers::Said::said(Say::new(Act::Assert, Concept::Be).agent(Np::Addressee).quality(lingua::marks::Quality::New).register(direct(reg)));
     }
     let place = last.and_then(|f| crate::player_facts::origin_np(&f.said));
-    let said = place.and_then(|place| crate::player_facts::coming_from(Np::Addressee, place));
+    // where one lives is told with its own event, not as an origin
+    let said = place.and_then(|place| match last.and_then(|f| f.said.pred) {
+        Some(Concept::Live) => Some(Say::new(Act::Assert, Concept::Live).agent(Np::Addressee).place(place).message()),
+        _ => crate::player_facts::coming_from(Np::Addressee, place),
+    });
     let plan = said.and_then(|m| crate::speech::default_tongue().plan_of(&m, direct(reg))).map(|mut plan| {
         if let Some(f) = last {
             plan.certainty = doubt(f);

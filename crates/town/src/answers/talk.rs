@@ -77,6 +77,15 @@ pub fn asks_attention(act: Act, c: Option<&Content>) -> bool {
     matches!((act, c), (Act::AskIf, Some(c)) if c.pred == Concept::Hear && c.agent == Arg::Addressee && !c.neg)
 }
 
+/// "Do you understand me?": the reader gives it as knowing what was just said, an empty span.
+pub fn asks_understood(m: &lingua::mcl::Message) -> bool {
+    use lingua::mcl::{legend, Act as MAct, Ent, Node, Role};
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    m.act == MAct::AskIf && !attrs.negative && legend::name_of(*concept) == "Know"
+        && at(Role::Agent) == Some(&Node::En(Ent::Addressee)) && matches!(at(Role::Topic), Some(Node::Nx { len: 0, .. }))
+}
+
 /// The true answer from the listening level; under it, the cause the body holds.
 pub fn attention(a: &Ask, listening: Option<u8>) -> (SpeechPlan, crate::basis::Basis) {
     use crate::basis::Basis;
@@ -169,9 +178,15 @@ pub fn reply_with(a: &Ask, act: Act, c: Option<&Content>, ladder: bool) -> Optio
         Meta::Reword => {
             let mut p = a.again.filter(|p| !matches!(p.utt.act, Act::Clarify))?.clone();
             if let Some(c) = p.utt.content.as_mut() {
-                c.reason = None;
-                // The worded message (`frame`) carries the reason too: the realizer then words the plan from its fields.
-                c.frame = None;
+                // The worded message (`frame`) carries the reason too: with one to leave out, the plan is worded from its fields.
+                if c.reason.take().is_some() {
+                    c.frame = None;
+                }
+                // "I said that I didn't say a thing." is, in plainer words, what was reported.
+                if c.neg && c.pred == Concept::Say && c.link.as_deref().is_some_and(|l| l.op == lingua::mcl::Op::Says) {
+                    c.link = None;
+                    c.frame = None;
+                }
             }
             p.register = Register::Plain;
             p

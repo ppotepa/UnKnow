@@ -4,6 +4,8 @@
 use super::names::first_name;
 use super::Event;
 
+mod asked_back;
+mod gaps;
 mod lines;
 mod look;
 mod parity;

@@ -17,6 +17,7 @@ pub(super) fn manner_group(a: &mut Arm) -> Option<Out> {
         // who has not thanked, they are taken in with a nod (the arm of last resort).
         Act::Accept if tr.organic && tr.again.is_some_and(|p| p.utt.act == Act::Thank) => Some(None),
         Act::AskIf if tr.organic && answers::talk::asks_attention(utt.act, c) => Some(attention_asked(a)),
+        Act::AskIf if tr.organic && a.message.as_ref().is_some_and(answers::talk::asks_understood) => Some(understood_asked(a)),
         // Organic: the talk about the talk, "Repeat that.", "Are you sure?": from the last line said (answers/talk.rs).
         _ if tr.organic && answers::talk::asks(utt.act, c) && answers::talk::reply_with(&answers::talk::Ask { me, asker, now, reg, g, again: tr.again }, utt.act, c, tr.ladder).is_some() => Some(talk_about_talk(a)),
         // Organic: requests and commands decided from the state of the one asked, with a reason (answers/requests.rs).
@@ -95,10 +96,11 @@ pub(super) fn request_decided(a: &mut Arm) -> Out {
 }
 
 pub(super) fn how_are_you(a: &mut Arm) -> Out {
-    let Arm { me, g, now, reg, slow, tr, w, .. } = *a;
-    if w < 25 {
+    let Arm { me, g, now, reg, slow, tr, w, player, .. } = *a;
+    if w < 25 && !player {
         return None;
     }
+    let reg = if w < 25 { Register::Curt } else { reg };
     resting_on(tr, crate::basis::Basis::SelfModel);
     asks_after(a, direct(reg));
     Some((how_i_am(me, g, now, reg), None, 2 + slow))
@@ -124,6 +126,15 @@ pub(super) fn say_why(a: &Arm, said: &SpeechPlan, why: Option<&Message>) {
         || !crate::idiolect::bearing_toward(me, asker, g).explains { return; }
     let (Some(out), Some(plan)) = (tr.beside, why.and_then(|m| crate::speech::default_tongue().plan_of(m, direct(reg)))) else { return };
     out.borrow_mut().get_or_insert_with(Default::default).more.push((plan, crate::basis::Basis::SelfModel));
+}
+
+/// Yes when the line before was followed; no after one that was asked about.
+pub(super) fn understood_asked(a: &mut Arm) -> Out {
+    let Arm { reg, slow, tr, .. } = *a;
+    let lost = tr.again.is_some_and(|p| p.utt.act == Act::Clarify);
+    resting_on(tr, crate::basis::Basis::Inferred("listening"));
+    let reg = if reg == Register::Curt { Register::Plain } else { reg };
+    Some((plan(if lost { Act::Refuse } else { Act::Accept }, None, Certainty::Sure, reg), None, 1 + slow))
 }
 
 pub(super) fn attention_asked(a: &mut Arm) -> Out {

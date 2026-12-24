@@ -20,12 +20,11 @@ use know::context::Context;
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Quality, Register, Time};
-use lingua::mcl::gist::{Gist, Stance};
-use lingua::mcl::rungs::Facet;
+use lingua::mcl::gist::Gist;
 use lingua::mcl::dict::{self, Rel};
 use lingua::mcl::{Act as MAct, Ent, Message, Modality, Node, NodeId, Role, Tense};
 use lingua::say::{Np, Say};
-use lingua::speech_plan::{Analysis, LanguageContext, Reading, SpeechPlan};
+use lingua::speech_plan::{Analysis, Reading, SpeechPlan};
 use world::About;
 
 use super::query::{self, Found, Query};
@@ -70,9 +69,26 @@ pub(crate) fn told(t: &Told, r: &Reading, ctx: &mut Context) -> Option<Reaction>
     }
     affront::react(t, r, &msg, ctx)
         .or_else(|| third::react(t, r, &msg))
+        .or_else(|| debt_told(t, &msg))
         .or_else(|| witnessed(t, &msg))
         .or_else(|| bid_on_condition(t, &msg))
         .or_else(|| sympathy(t, &msg))
+}
+
+/// "I owe you 2 coins.": the resident keeps its own ledger; a debt it does not hold is denied.
+fn debt_told(t: &Told, m: &Message) -> Option<Reaction> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let is = |r: Role, e: Ent| roles.iter().any(|(x, id)| *x == r && m.nodes.get(usize::from(id.0)) == Some(&Node::En(e.clone())));
+    if m.act != MAct::Assert || attrs.negative || matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _))) || lingua::mcl::legend::name_of(*concept) != "Owe"
+        || !is(Role::Agent, Ent::Speaker) || !is(Role::Recipient, Ent::Addressee)
+    {
+        return None;
+    }
+    if t.tr.debts.iter().any(|d| d.by == t.asker && d.to == t.me && d.state != crate::answers::families::DebtState::Kept) {
+        return Some(Reaction { plans: vec![know(t.reg)], basis: Basis::Formula, words: None });
+    }
+    let words = lingua::response::Response::NothingOwed { mine: false };
+    Some(Reaction { plans: vec![words.plan(t.reg)], basis: Basis::Formula, words: Some(words) })
 }
 
 /// "I saw it.": the claim the speaker told before is believed the more for it.
@@ -107,13 +123,24 @@ fn distrusts(m: &Message) -> bool {
         && matches!(role(Role::Theme), Some(Node::En(Ent::Desc { concept, of: Some(h), .. })) if *concept == trust && matches!(node(h), Some(Node::En(Ent::Addressee))))
 }
 
+/// Whether what the line's event takes is a person: one named, or of a kind of person.
+fn lost_someone(m: &Message) -> bool {
+    let Some(person) = lingua::mcl::legend::concept("Person") else { return false };
+    let Some((roles, _)) = event(m) else { return false };
+    roles.iter().filter(|(r, _)| matches!(r, Role::Theme | Role::Patient)).any(|(_, id)| match m.nodes.get(usize::from(id.0)) {
+        Some(Node::En(Ent::Name(_) | Ent::Person(_))) => true,
+        Some(Node::En(Ent::Desc { concept, .. })) => dict::is_a(*concept, person),
+        _ => false,
+    })
+}
+
 /// "I am sorry to hear that." or "I am glad." for what the speaker tells of their own that is bad or good.
 fn sympathy(t: &Told, msg: &Message) -> Option<Reaction> {
     if msg.act != MAct::Assert || negative(msg) {
         return None;
     }
-    // A loss is left to the older reaction, which is as sorry and asks where it was lost.
-    if matches!(msg.nodes.first(), Some(Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Lose") {
+    // A thing lost is left to the older reaction, which is as sorry and asks where; a person lost is only mourned.
+    if matches!(msg.nodes.first(), Some(Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Lose") && !lost_someone(msg) {
         return None;
     }
     // A deed the town judges is no loss or luck of the one who did it.
@@ -136,12 +163,55 @@ pub(crate) fn react(t: &Told, r: &Reading, ctx: &mut Context) -> Option<Reaction
     let weighed = || check(t, &msg).or_else(|| weigh::through_dispatch(t, r, &msg, ctx)).or_else(|| correct::correction(t, &msg));
     // A statement that values the listener: a good side is thanked, whatever the self model holds of it (a compliment is never
     // echoed or denied); a bad side is weighed as its question and only a denial of it stands, else it is met curtly.
-    let reaction = match listener_side(&msg) {
-        Some(true) => valued(t, &msg).or_else(weighed),
-        Some(false) => weighed().filter(denies).or_else(|| valued(t, &msg)),
+    let mine = of_my_work(t, &msg);
+    let reaction = match listener_side(&mine) {
+        Some(true) => valued(t, &mine).or_else(weighed),
+        Some(false) => weighed().filter(denies).or_else(|| valued(t, &mine)),
         None => weighed(),
     };
-    reaction.or_else(|| known(t, r, &msg)).or_else(|| deed_asked(t, r, &msg, ctx)).or_else(|| news_heard(t, &msg))
+    reaction.or_else(|| known(t, r, &msg)).or_else(|| short_of(t, &msg)).or_else(|| uptake::tie(t, &msg))
+        .or_else(|| uptake::deed_asked(t, r, &msg, ctx)).or_else(|| uptake::asked_back(t, &msg, ctx))
+        .or_else(|| news_heard(t, &msg)).or_else(|| uptake::remark(t, &msg))
+}
+
+/// "Nice shop." said where the listener works: the place spoken of as known is theirs.
+fn of_my_work(t: &Told, msg: &Message) -> Message {
+    let mut out = msg.clone();
+    let Some(work) = t.g.sim.world().people.get(t.me.index()).map(|p| p.work) else { return out };
+    let Ok(holder) = u8::try_from(out.nodes.len()) else { return out };
+    let at = super::place::Ask { me: t.me, asker: t.asker, now: t.now, reg: t.reg, g: t.g };
+    // only what is said of a quality is praise or blame ("I was here yesterday." speaks of no one's place)
+    if !event(msg).is_some_and(|(roles, _)| roles.iter().any(|(r, _)| *r == Role::Quality)) {
+        return out;
+    }
+    let Some(place) = lingua::mcl::legend::concept("Place") else { return out };
+    // only a place: a ware sold there is not spoken of as theirs
+    let found = out.nodes.iter().position(|n| matches!(n, Node::En(Ent::Desc { concept, of: None, given: true, .. })
+        if dict::is_a(*concept, place) && lingua::concepts::from_mcl(*concept).is_some_and(|c| super::place::meant(&at,
+            &lingua::say::Arg::Thing { concept: c, det: lingua::marks::Det::The, referent: None }) == Some(work))));
+    if let Some(i) = found {
+        if let Node::En(Ent::Desc { of, .. }) = &mut out.nodes[i] {
+            *of = Some(NodeId(holder));
+        }
+        out.nodes.push(Node::En(Ent::Addressee));
+    }
+    out
+}
+
+/// "We are out of bread.": a ware said to be lacking is met with whether the one told has it.
+fn short_of(t: &Told, msg: &Message) -> Option<Reaction> {
+    let (roles, attrs) = event(msg)?;
+    let past = matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _)));
+    if !attrs.negative || past || !matches!(msg.nodes.first(), Some(Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Have") {
+        return None;
+    }
+    let (_, theme) = roles.iter().find(|(r, _)| *r == Role::Theme)?;
+    let Some(Node::En(Ent::Desc { concept, .. })) = msg.nodes.get(usize::from(theme.0)) else { return None };
+    let ware = lingua::concepts::from_mcl(*concept)?;
+    let stock = crate::reply::kind_for(ware, t.me, t.g, true)?;
+    let line = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(ware)).register(t.reg);
+    let line = if crate::reply::own_things(t.g, t.me, stock).is_empty() { line.no() } else { line };
+    Some(Reaction { plans: vec![line.said()], basis: Basis::World("stock"), words: None })
 }
 
 pub(super) fn event(m: &Message) -> Option<(&Vec<(Role, NodeId)>, &lingua::mcl::Attrs)> {
@@ -226,6 +296,7 @@ fn is_trade(c: lingua::mcl::Concept) -> bool {
 mod affront;
 mod correct;
 mod third;
+mod uptake;
 mod weigh;
 
 /// Which side a concept stands on: good when the dictionary's ladder leads from it to Good, or from its opposite to Bad;
@@ -349,71 +420,12 @@ fn known(t: &Told, r: &Reading, msg: &Message) -> Option<Reaction> {
 /// What the speaker only heard and the listener holds nothing of is news to them.
 fn news_heard(t: &Told, msg: &Message) -> Option<Reaction> {
     let words = lingua::response::Response::Learnt;
-    (msg.certainty == lingua::mcl::Certainty::Heard)
+    // A sight of the speaker's own that nothing held covers is news as much as what they only heard.
+    let saw = matches!(msg.nodes.first(), Some(Node::Ev { concept, roles, attrs }) if lingua::mcl::legend::name_of(*concept) == "See"
+        && !attrs.negative && matches!(attrs.tense, Some((Tense::Past, _)))
+        && roles.iter().any(|(x, id)| *x == Role::Agent && msg.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Speaker))));
+    (msg.certainty == lingua::mcl::Certainty::Heard || (saw && uptake::forthcoming(t)))
         .then(|| Reaction { plans: vec![words.plan(t.reg)], basis: Basis::Told(t.asker), words: Some(words) })
-}
-
-/// Rule 3: a past deed the resident did not know of is asked about: where it was done, or who did it.
-fn deed_asked(t: &Told, r: &Reading, msg: &Message, ctx: &mut Context) -> Option<Reaction> {
-    let (roles, attrs) = event(msg)?;
-    if attrs.negative || !matches!(attrs.tense, Some((Tense::Past, _))) {
-        return None;
-    }
-    let doer = roles.iter().find(|(role, _)| *role == Role::Agent).and_then(|(_, id)| msg.nodes.get(usize::from(id.0)));
-    if !matches!(doer, Some(Node::En(Ent::Speaker))) {
-        return None;
-    }
-    let people = &t.g.sim.world().people;
-    let met = crate::hear::met(people, &t.g.soc.minds, t.me);
-    let hearing = crate::hear::Hearing { listener: t.me, speaker: t.asker, trust: 0, now: t.now, known: &met, likely: None };
-    let claim = crate::hear::normalise_with(r, &hearing, t.tr.wide_memory, 100).ok()?.held.claim;
-    let role = match claim.question().gist().mode {
-        Stance::Asks(Facet::Place) => Role::Place,
-        Stance::Asks(Facet::Agent) => Role::Agent,
-        _ => return None,
-    };
-    // Once in a talk: a question of this kind of deed was put, answered or not (the talk's own derived state).
-    let verb = match msg.nodes.first() {
-        Some(Node::Ev { concept, .. }) => *concept,
-        _ => return None,
-    };
-    if ctx.deed_asked(verb) {
-        return None;
-    }
-    let question = said_question(msg, role)?;
-    let tongue = crate::speech::default_tongue();
-    let plan = tongue.plan_of(&question, crate::reply::direct(t.reg))?;
-    if tongue.realize(&plan, &LanguageContext::everything()).text.trim().is_empty() {
-        return None;
-    }
-    ctx.note_deed_asked(verb);
-    Some(Reaction { plans: vec![plan], basis: Basis::Formula, words: None })
-}
-
-/// The told deed as the question of one role, said by the resident to the visitor: "you" for who told it, the thing as known.
-fn said_question(told: &Message, role: Role) -> Option<Message> {
-    let mut m = told.clone();
-    for n in &mut m.nodes {
-        if let Node::En(e) = n {
-            match e {
-                Ent::Speaker => *e = Ent::Addressee,
-                Ent::Addressee => *e = Ent::Speaker,
-                Ent::Desc { given, .. } => *given = true,
-                _ => {}
-            }
-        }
-    }
-    let asked = NodeId(u8::try_from(m.nodes.len()).ok()?);
-    m.nodes.push(Node::En(Ent::Asked));
-    let Some(Node::Ev { roles, .. }) = m.nodes.first_mut() else { return None };
-    // Only what names the deed stays (the doer, the verb, the thing); the time the visitor gave does not ride along.
-    roles.retain(|(r, _)| *r != role && !matches!(r, Role::Time | Role::Until));
-    roles.push((role, asked));
-    m.act = MAct::AskWh;
-    m.certainty = lingua::mcl::Certainty::Sure;
-    let m = m.canonical();
-    m.validate().ok()?;
-    Some(m)
 }
 
 #[cfg(test)]

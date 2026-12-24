@@ -7,6 +7,16 @@ pub(crate) fn canon_asked(g: &Ground, m: &Message) -> bool {
     // "Tell me a story." asks for what is told
     let told = m.act == MAct::Request && event(m).is_some_and(|(c, roles, _)| lingua::mcl::legend::name_of(c) == "Tell"
         && roles.iter().any(|(r, id)| *r == Role::Agent && matches!(node(m, *id), Some(Node::En(Ent::Addressee)))));
+    // "this town" is the one they stand in, told by the place answers, not a tale
+    // what is told of it or asked of how it is: the town is the topic of the telling, or what the question is about
+    let here = event(m).is_some_and(|(c, roles, _)| {
+        let about = if told { Role::Topic } else { Role::Theme };
+        (told || lingua::mcl::legend::name_of(c) == "Be") && roles.iter().any(|(r, id)| *r == about
+            && matches!(node(m, *id), Some(Node::En(Ent::Desc { concept, given: true, .. })) if *concept == lingua::concepts::Concept::Town.mcl()))
+    });
+    if here {
+        return false;
+    }
     if told {
         return true;
     }
@@ -125,8 +135,8 @@ pub(super) fn believed(q: &Query, question: &Message, found: &mut Vec<Cand>) {
     if found.len() > before {
         return;
     }
-    // Who did a thing, or how long, is not answered by another belief about the same kind.
-    if matches!(asked_role(question), Some(Role::Agent | Role::Amount)) {
+    // Who did a thing, how long or why, is not answered by another belief about the same kind.
+    if matches!(asked_role(question), Some(Role::Agent | Role::Amount | Role::Cause)) {
         return;
     }
     let wanted = concepts_named(q, question, false);
@@ -142,5 +152,18 @@ pub(super) fn believed(q: &Query, question: &Message, found: &mut Vec<Cand>) {
         let Some(f) = canon_found(q, held) else { continue };
         let key = event_rank(q, message) * 8 + rank(f.certainty);
         found.push((key, CANON, message.spell(), f));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_legend_of_this_town_is_a_tale_and_the_town_itself_is_not() {
+        let f = crate::graph_view::fixture::fx();
+        let tell = |topic: &str| Message::parse(&format!("mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:now | n1 En addressee | n2 En speaker | n3 {topic}")).expect("a message");
+        assert!(canon_asked(&f.ground(), &tell("En D Legend")));
+        assert!(!canon_asked(&f.ground(), &tell("En D Town given")));
     }
 }

@@ -54,17 +54,14 @@ pub(super) fn noun(word: &str) -> Option<(Concept, bool)> {
 }
 
 /// The number and the qualities that stand between a determiner and its noun ("two old" of "the two old loaves"): at most one
-/// number, first, then adjectives that name a quality in their plain form. None when a word is anything else.
+/// number, first, then adjectives that name a quality, one of them in a degree. None when a word is anything else.
 fn between(words: &[Word]) -> Option<(Option<u16>, Vec<Concept>)> {
     let number = |w: &Word| lexicon::number_word(&w.text).or_else(|| w.text.parse::<u32>().ok()).and_then(|n| u16::try_from(n).ok()).filter(|n| *n > 0);
     let (count, rest) = match words.split_first() {
         Some((first, rest)) if number(first).is_some() => (number(first), rest),
         _ => (None, words),
     };
-    let qualities = rest
-        .iter()
-        .map(|w| ent::quality_of(&w.text, Class::Quality).filter(|(_, degree)| degree.is_none()).map(|(c, _)| c))
-        .collect::<Option<Vec<Concept>>>()?;
+    let qualities = super::degree::before_noun(rest)?;
     Some((count, qualities))
 }
 

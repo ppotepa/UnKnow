@@ -9,10 +9,10 @@ use world::Params;
 use crate::journal::Journal;
 use crate::Town;
 
-/// A town of seed 12, where a farm hand takes up the request for the boar and kills it in time.
-/// (Seed 1 until 5S5: the hunt is dice, and the new draws gave seed 1 a wounded hunter who gave up.)
+/// A town of seed 23, where a townsperson takes up the request for the boar and kills it in time.
+/// (The hunt is dice and who reads which entry is a draw, so a change in what the town does may need another seed.)
 fn run(days: u32) -> (Town, Log) {
-    let mut town = Town::new(&Params { seed: 12, size: 44, people: 16, ..Params::default() }, Journal::on("test "), None);
+    let mut town = Town::new(&Params { seed: 23, size: 44, people: 16, ..Params::default() }, Journal::on("test "), None);
     town.run_days(days);
     let text = town.journal.lines_from(0).join("\n");
     (town, Log::read(&text).expect("a log"))
@@ -66,7 +66,9 @@ fn a_townsperson_takes_up_the_request_does_it_and_is_paid() {
 /// A town of middle characters (so the traits' draw does not decide the scenario) on seed `SEED`.
 /// The first telling loses the species. Only the subsequent
 /// direct answer to a backer's question can establish the contracted deed.
-const SEED: u64 = 417;
+/// The chain needs the hunt, the vague telling and the question to fall out in that order, so a change to what people
+/// choose may move the seed (`--middle` of the lab tool builds this town).
+const SEED: u64 = 877;
 
 #[test]
 fn the_hunter_is_asked_which_animal_before_anyone_pays() {

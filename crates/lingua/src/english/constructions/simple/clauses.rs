@@ -43,7 +43,8 @@ impl<'a> B<'a> {
         };
         let season = asked == [Role::Quality] && describes(theme_node, &["Season"]);
         let distance = asked == [Role::Quality] && describes(theme_node, &["Distance"]);
-        let duration = asked == [Role::Amount] && describes(get(Role::Time), &["Duration"]);
+        let (coins, takes) = self.had(concept_name, theme_node, get(Role::Amount), get(Role::Agent));
+        let duration = asked == [Role::Amount] && (takes || describes(get(Role::Time), &["Duration"]));
         let asked_word: &'static str = if season {
             "?season"
         } else if distance {
@@ -80,6 +81,8 @@ impl<'a> B<'a> {
         let kind_quality = concept_name == "Be" && get(Role::Quality).is_some_and(|q| matches!(self.node(q), Some(Node::En(Ent::Kind(_) | Ent::Entry(_)))));
         let lemma: &'static str = if be_like {
             "be"
+        } else if takes {
+            "take"
         } else {
             verb_lemma(*concept).ok_or(Gap::NoWord(*concept))?
         };
@@ -184,9 +187,10 @@ impl<'a> B<'a> {
         let mut has_second_noun = false;
         for r in Role::ALL {
             let Some(n) = get(r) else { continue };
-            if r == subject_role || (name_theme && matches!(r, Role::Agent | Role::Theme)) || ((season || distance) && r == Role::Theme) || (passive && r == Role::Agent) {
+            if r == subject_role || (name_theme && matches!(r, Role::Agent | Role::Theme)) || ((season || distance) && r == Role::Theme) || (passive && r == Role::Agent) || ((coins || takes) && r == Role::Theme) {
                 continue;
             }
+            let r = if coins && r == Role::Amount { Role::Theme } else { r };
             // What is believed or learnt is an event: the verb's that-clause ("I believe that the bread is ready.")
             if r == Role::Topic && !be_like && matches!(self.node(n), Some(Node::Ev { .. })) && takes_that(lemma, r) {
                 let mut inner = self.clause(n, false, &assert_shape()?)?;
@@ -290,6 +294,18 @@ impl<'a> B<'a> {
                                 adjuncts.push((AdjunctKind::Place, Arg::Adj(if here { "here" } else { "there" })));
                             }
                         }
+                        // the town both know: "in town"
+                        Some(Node::En(Ent::Desc { concept, of: None, given: true, qualities, count: None }))
+                            if r == Role::Place && qualities.is_empty() && legend::name_of(*concept) == "Town" => adjuncts.push((AdjunctKind::Place, Arg::Adj("in town"))),
+                        // "a place near X" is said by its preposition: "near Paskham Farm"
+                        Some(Node::En(Ent::Desc { concept, qualities, of: Some(x), .. }))
+                            if legend::name_of(*concept) == "Place" && qualities.iter().any(|q| legend::name_of(*q) == "Near")
+                                && matches!(self.node(*x), Some(Node::En(e @ Ent::Place(_))) if (self.who.name)(e).is_some()) =>
+                        {
+                            if let Some(label) = self.node(*x).and_then(|n| match n { Node::En(e) => (self.who.name)(e), _ => None }) {
+                                args.push((Function::Prep(Prep::Near), named_arg(label)));
+                            }
+                        }
                         // where something is, when the message names no place: away from the talk, "there"
                         Some(Node::En(Ent::Unknown)) if r == Role::Place && be_like && matches!(got, Got::Skip) => adjuncts.push((AdjunctKind::Place, Arg::Adj("there"))),
                         _ => match got {
@@ -390,7 +406,7 @@ impl<'a> B<'a> {
             args.push((Function::Complement, Arg::Adj("born")));
         }
         // A present that is said of this moment and of no state: "They don't bring me wood now."
-        if super::super::voice::current().is_some() && matches!(attrs.tense, Some((MTense::Now, _))) && attrs.aspect.is_none() && !matches!(concept_name, "Like" | "Sell") && get(Role::Time).is_none() && !command && matches!(attrs.modality, Modality::None) {
+        if super::super::voice::current().is_some() && matches!(attrs.tense, Some((MTense::Now, _))) && attrs.aspect.is_none() && !crate::mcl::implied::is_state(*concept) && !matches!(concept_name, "Like" | "Sell" | "Miss" | "Pray") && get(Role::Time).is_none() && !command && matches!(attrs.modality, Modality::None) {
             adjuncts.push((AdjunctKind::Time, Arg::Adj("now")));
         }
         if let Some(a) = recipient {
@@ -419,6 +435,9 @@ impl<'a> B<'a> {
                 }
             }
         }
+        if concept_name == "Be" {
+            self.said_of_it(theme_node, &mut args);
+        }
         // A family or a spouse stays singular even under negation.
         let kin_whole = describes(theme_node, &["Family", "Spouse"]);
         // A deed that was not done ("I did not post a notice.") is no lack: only what is lacked now is said in the plural.
@@ -445,7 +464,7 @@ impl<'a> B<'a> {
         // The verb group.
         let mut verb = self.verb_group(lemma, attrs, negative, shape, command)?;
         verb.passive = passive;
-        if duration {
+        if duration && !takes {
             // "How long have you lived in this town?"
             if verb.tense == Tense::Present {
                 verb.perfect = true;

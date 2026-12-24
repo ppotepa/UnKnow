@@ -117,7 +117,8 @@ fn arrival(a: &Ask) -> Option<SpeechPlan> {
 /// Fine or well: gladness. Not well, sad or angry: sympathy. Busy: a word of the visitor's time. Old or young: no line.
 fn state(a: &Ask, s: &Said) -> Option<SpeechPlan> {
     match s.text.trim().to_lowercase().as_str() {
-        "hungry" | "thirsty" => {
+        "thirsty" => place::drink(&place::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g }),
+        "hungry" => {
             let inn = inn(a)?;
             Some(inn_is(inn).link(Op::And, vec![bread_costs()], None).register(a.reg).said())
         }
@@ -181,7 +182,8 @@ fn where_person(a: &Ask, name: &str) -> Option<SpeechPlan> {
 /// A skill: a job that needs it, when one is posted (the open request the resident backs); else "Good to know.".
 fn skill(a: &Ask) -> Option<SpeechPlan> {
     let na = news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
-    Some(news::request_work(&na).unwrap_or_else(|| Say::new(Act::Exclaim, Concept::Be).agent(Np::Third(2)).quality(Quality::Good).register(a.reg).said()))
+    // only a posted job needs a skill: one's own need is told to whom asks for work
+    Some(news::work_request(&na).map(|r| news::work_line(&na, r)).unwrap_or_else(|| Say::new(Act::Exclaim, Concept::Be).agent(Np::Third(2)).quality(Quality::Good).register(a.reg).said()))
 }
 
 /// A plan: leaving or going is a farewell ("Goodbye."), staying is the inn to sleep at; any other plan gives no line.

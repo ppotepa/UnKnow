@@ -6,7 +6,7 @@
 use lingua::acts::Act;
 use crate::answers::Said;
 use lingua::concepts::Concept;
-use lingua::mcl::{dict, legend, Act as MAct, Ent, Message, Node, Role, Tense};
+use lingua::mcl::{NodeId, dict, legend, Act as MAct, Ent, Message, Node, Role, Tense};
 use lingua::say::{Np, Say};
 use lingua::speech_plan::SpeechPlan;
 use world::Kin;
@@ -26,7 +26,7 @@ const KINDS: [(Kin, &str, &str, Concept); 4] = [
 ];
 
 /// The kin a node of the line names: a concept the dictionary puts under the kin, or an entry of the world's files that has it.
-fn kin_of(n: &Node) -> Option<usize> {
+pub(super) fn kin_of(n: &Node) -> Option<usize> {
     match n {
         Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) => {
             KINDS.iter().position(|(_, name, ..)| legend::concept(name).is_some_and(|k| dict::is_a(*concept, k)))
@@ -47,11 +47,15 @@ fn is_friend(n: &Node) -> bool {
 
 /// What a line asks of the one asked: whether it has a kind of person, or who they are.
 enum Of {
+    /// "Is Alta your friend?": the one the line names, a node of the message.
+    One(NodeId),
     Friends,
     /// "Who do you like?": the persons it likes.
     Likes,
     /// "Who don't you like?"
     Dislikes,
+    /// "Who should I avoid?": the one it likes least.
+    Avoid,
     Kin(usize),
 }
 
@@ -67,10 +71,18 @@ fn asks(m: &Message) -> Option<(Of, bool)> {
     }
     let neg = attrs.negative;
     let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
-    let kind = |n: &Node| if is_friend(n) { Some(Of::Friends) } else { kin_of(n).map(Of::Kin) };
+    // "my friend" is the asker's: only a kind with no owner, or the addressee's, is asked of the one who answers
+    let theirs = |n: &Node| matches!(n, Node::En(Ent::Desc { of: Some(o), .. }) if m.nodes.get(usize::from(o.0)) != Some(&Node::En(Ent::Addressee)));
+    let kind = |n: &Node| if theirs(n) { None } else if is_friend(n) { Some(Of::Friends) } else { kin_of(n).map(Of::Kin) };
     match (m.act, legend::name_of(*concept)) {
+        // "Is Alta your friend?"
+        (MAct::AskIf, "Be") if !neg && matches!(at(Role::Quality), Some(n) if is_friend(n) && !theirs(n)) => {
+            roles.iter().find(|(r, _)| *r == Role::Theme).map(|(_, id)| (Of::One(*id), false))
+        }
         // "Do you have friends?", "Do you have a wife?"
         (MAct::AskIf, "Have") if !neg && matches!(at(Role::Agent), Some(Node::En(Ent::Addressee))) => Some((kind(at(Role::Theme)?)?, false)),
+        // "How many children do you have?": answered as whether it has any, with the number when more than one
+        (MAct::AskWh, "Have") if !neg && asked(at(Role::Amount)) && matches!(at(Role::Agent), Some(Node::En(Ent::Addressee))) => Some((kind(at(Role::Theme)?)?, false)),
         // "Who are your friends?", "Who is your husband?": the kind is the quality of the one asked after.
         (MAct::AskWh, "Be") if !neg && matches!(at(Role::Theme), Some(Node::En(Ent::Asked))) => Some((kind(at(Role::Quality)?)?, true)),
         // the same with the kind as the theme: the friends of the one asked are who is asked
@@ -78,6 +90,7 @@ fn asks(m: &Message) -> Option<(Of, bool)> {
         // "Who are your friends?" as the reader gives it: the friends of the one asked, had, with the person asked after.
         (MAct::AskWh, "Have") if !neg && asked(at(Role::Theme)) && matches!(at(Role::Agent), Some(n) if is_friend(n)) => Some((Of::Friends, true)),
         // "Who do you like?"
+        (MAct::AskWh, "Avoid") if !neg && asked(at(Role::Patient)) && matches!(at(Role::Agent), Some(Node::En(Ent::Speaker))) => Some((Of::Avoid, true)),
         (MAct::AskWh, "Like") if !neg && asked(at(Role::Patient)) && matches!(at(Role::Agent), Some(Node::En(Ent::Addressee))) => Some((Of::Likes, true)),
         // "Who don't you like?"
         (MAct::AskWh, "Like") if neg && asked(at(Role::Patient)) && matches!(at(Role::Agent), Some(Node::En(Ent::Addressee))) => Some((Of::Dislikes, true)),
@@ -86,7 +99,7 @@ fn asks(m: &Message) -> Option<(Of, bool)> {
 }
 
 /// The people it counts as friends, the most liked first: those it likes from the bar `LIKED_AT` (at most three).
-fn liked(a: &Ask) -> Vec<kernel::PersonId> {
+pub(super) fn liked(a: &Ask) -> Vec<kernel::PersonId> {
     let world = a.g.sim.world();
     let mut known: Vec<(i8, kernel::PersonId)> = world.people.iter()
         .filter(|p| p.id != a.me && p.id != a.asker)
@@ -150,6 +163,25 @@ fn dislikes(a: &Ask, me: &Me) -> Option<SpeechPlan> {
     Some(say.register(a.reg).said())
 }
 
+/// The one it holds against, said as its own dislike; with none, not known.
+fn avoid(a: &Ask, me: &Me) -> Option<SpeechPlan> {
+    let world = a.g.sim.world();
+    let least = world.people.iter()
+        .filter(|p| p.id != a.me && p.id != a.asker)
+        .map(|p| (a.g.soc.minds.relation(a.me, p.id), p.id))
+        .filter(|(r, _)| r.familiarity > 0 && r.liking <= -LIKED_AT)
+        .map(|(r, p)| (r.liking, p))
+        .min();
+    // what is held of another is kept back from one it does not tell; with nothing held it is not known
+    if least.is_some() && ((me.reserved() && me.familiarity < 25) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly) {
+        return Some(crate::answers::nonanswer::not_told(a.reg));
+    }
+    Some(match least {
+        Some((_, p)) => Say::new(Act::Assert, Concept::Like).agent(Np::Speaker).patient(Np::Name(world.people[p.index()].name.clone())).negated(true).register(a.reg).said(),
+        None => crate::answers::nonanswer::not_known(None, a.reg),
+    })
+}
+
 fn kin(a: &Ask, me: &Me, which: usize, who: bool) -> Option<SpeechPlan> {
     if let Some(p) = withhold(a, me) {
         return Some(p);
@@ -160,22 +192,50 @@ fn kin(a: &Ask, me: &Me, which: usize, who: bool) -> Option<SpeechPlan> {
     let held: Vec<kernel::PersonId> = bio.kin.iter().filter(|(_, k)| *k == kind).map(|(p, _)| *p).collect();
     let say = match (held.first(), who) {
         (Some(p), true) => Say::new(Act::Assert, Concept::Be).agent(Np::Name(world.people[p.index()].name.clone())).thing(Np::A(word)).owner(Np::Speaker),
+        (Some(_), false) if held.len() > 1 => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(word)).qty(u32::try_from(held.len()).unwrap_or(u32::MAX)),
         (Some(_), false) => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(word)),
+        (None, false) if kind == Kin::Parent && super::ties::elder(a).is_some() => {
+            let have = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(word));
+            if super::ties::elder(a).is_some_and(|e| e.dead) { have.verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None) } else { have }
+        }
         // Everyone has parents, so a household without one says nothing of who: what is held of them answers.
         (None, true) if matches!(kind, Kin::Parent | Kin::Sibling) => return None,
+        (None, _) if kind == Kin::Spouse => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(word)).no(),
         (None, _) => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(word)).no(),
     };
     Some(say.register(a.reg).said())
 }
 
+fn one(a: &Ask, m: &Message, id: NodeId) -> Option<SpeechPlan> {
+    let world = a.g.sim.world();
+    let p = match m.nodes.get(usize::from(id.0))? {
+        Node::En(Ent::Person(p)) => kernel::PersonId(*p),
+        Node::En(Ent::Name(k)) => {
+            let name = m.names.get(usize::from(*k))?;
+            world.people.iter().find(|p| p.name == *name || p.name.split_whitespace().next() == Some(name.as_str()))?.id
+        }
+        _ => return None,
+    };
+    let name = Np::Name(world.people.get(p.index())?.name.clone());
+    let openly = tells(a.g.soc.minds.relation(a.me, a.asker).trust) == Tells::Openly;
+    let say = if openly && liked(a).contains(&p) {
+        Say::new(Act::Assert, Concept::Be).agent(name).thing(Np::A(Concept::Friend)).owner(Np::Speaker)
+    } else {
+        let known = a.g.soc.minds.relation(a.me, p).familiarity > 0;
+        Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(name).negated(!known)
+    };
+    Some(say.register(a.reg).said())
+}
 /// The answer to a question of this file's, or none when the line is not one.
 pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     let (what, who) = asks(m)?;
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
     match what {
+        Of::One(id) => one(a, m, id),
         Of::Friends => friends(a, &me, who),
         Of::Likes => likes(a, &me),
         Of::Dislikes => dislikes(a, &me),
+        Of::Avoid => avoid(a, &me),
         Of::Kin(which) => kin(a, &me, which, who),
     }
 }

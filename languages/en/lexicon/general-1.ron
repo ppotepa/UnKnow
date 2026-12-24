@@ -299,8 +299,6 @@ General(classes: [
             "encourage", "reassure",
         ],
         own: [
-            (word: "defend", concept: "Protect"),
-            (word: "protect", concept: "Protect"),
         ],
     ),
     (

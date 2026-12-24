@@ -37,7 +37,8 @@ pub(super) fn by_sentences(text: &str, cx: &LanguageContext) -> Option<Analysis>
     let mut told = cx.clone();
     for &(from, to) in &spans {
         let piece = text.get(from..to)?;
-        let a = analyze(piece, &told);
+        let mut a = analyze(piece, &told);
+        super::bound::there(piece, &out.sentences, &mut a);
         for r in &a.sentences {
             super::super::reference::note(&mut told.mentions, &r.utt);
         }
@@ -116,15 +117,20 @@ pub fn trouble_by_sentences(text: &str) -> Option<Option<crate::verdict::Trouble
 /// A line whose pieces around a comma are each a clause that reads alone, when the line does not read whole: "I need a room, how
 /// much is it?" is a statement and a question. The first piece is answered; a second piece that reads nothing is let go. A comma
 /// inside one clause (a list, a name called, "If you can, help me.") leaves a piece that does not read alone, and the line stays whole.
-fn clause_pair(text: &str, comma: usize, whole: Analysis, lead: Analysis, rest: Analysis) -> Analysis {
+fn clause_pair(text: &str, comma: usize, from: usize, whole: Analysis, lead: Analysis, rest: Analysis) -> Analysis {
     let clause = matches!(lead.sentences.as_slice(), [r] if r.confidence >= 50 && r.utt.content.is_some() && !social(r.utt.act))
         && lead.unknown.is_empty() && lead.unsupported.is_none() && lead.missing.is_empty() && !lead.ambiguous_ref;
-    let reads = rest.sentences.iter().all(|r| r.confidence >= 50) && rest.unsupported.is_none();
-    if whole.unsupported.is_none() || !reads {
+    // a rest that reads nothing at all, with every word known ("..., what I told you."), is let go after a head that is a clause
+    let let_go = clause && rest.sentences.is_empty() && rest.readings.is_empty() && rest.unknown.is_empty();
+    let reads = let_go || rest.sentences.iter().all(|r| r.confidence >= 50) && rest.unsupported.is_none();
+    // a second clause after "but" that the whole line's reading left out is a part of its own
+    let dropped = clause && from > comma + 1 && rest.sentences.len() == 1 && rest.sentences[0].utt.content.is_some()
+        && matches!((whole.sentences.as_slice(), lead.sentences.as_slice()), ([w], [l]) if w.utt.content == l.utt.content);
+    if (whole.unsupported.is_none() && !dropped) || !reads {
         return whole;
     }
     if clause {
-        return assemble(text, comma + 1, whole, lead, rest);
+        return assemble(text, from, whole, lead, rest);
     }
     // "That looks good, how much is it?": a head that reads nothing before a rest that asks or does something. The rest is a part of
     // its own; the head is the part of the line that is not understood.
@@ -138,7 +144,7 @@ fn clause_pair(text: &str, comma: usize, whole: Analysis, lead: Analysis, rest: 
     let head = &text[..comma];
     let unread = (head.len() - head.trim_start().len(), head.trim_end().len());
     let lead = Analysis { seq: lead.seq, ..Analysis::default() };
-    let mut out = assemble(text, comma + 1, whole, lead, rest);
+    let mut out = assemble(text, from, whole, lead, rest);
     out.unsupported = Some(unread);
     out
 }
@@ -170,11 +176,14 @@ pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Anal
         return whole;
     }
     let lead = analyze(head, cx);
-    let alone = matches!(lead.sentences.as_slice(), [r] if social(r.utt.act) && r.utt.content.is_none() && r.confidence >= 50)
+    // a formula said as an exclamation ("Never mind", "Oh well") is a part of its own though it holds a clause
+    let alone = matches!(lead.sentences.as_slice(), [r] if social(r.utt.act) && (r.utt.content.is_none() || r.utt.act == Act::Exclaim) && r.confidence >= 50)
         && lead.unknown.is_empty() && lead.unsupported.is_none();
-    let rest = analyze(tail, cx);
+    // "..., but nobody was there.": the second clause is read without the word that joins it
+    let from = if tail.trim_start().starts_with("but ") { text.len() - tail.trim_start().len() + 4 } else { comma + 1 };
+    let rest = analyze(&text[from..], cx);
     if !alone {
-        return clause_pair(text, comma, whole, lead, rest);
+        return clause_pair(text, comma, from, whole, lead, rest);
     }
     let thanks = |r: &Reading| matches!(r.utt.act, Act::Thank | Act::Greet) && r.utt.content.is_none();
     // A rest that read nothing is no courtesy: an empty list of sentences is not "all courtesies".
@@ -194,12 +203,13 @@ pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Anal
     if !cut {
         return whole;
     }
-    assemble(text, comma + 1, whole, lead, rest)
+    assemble(text, from, whole, lead, rest)
 }
 
 /// The analysis of a line cut at `from` (just after a comma) into its lead and its rest, each read by itself.
-pub(super) fn assemble(text: &str, from: usize, whole: Analysis, lead: Analysis, rest: Analysis) -> Analysis {
+pub(super) fn assemble(text: &str, from: usize, whole: Analysis, lead: Analysis, mut rest: Analysis) -> Analysis {
     let tail = &text[from..];
+    super::bound::there(tail, &lead.sentences, &mut rest);
     let shift = |s: &(usize, usize)| (s.0 + from, s.1 + from);
     let mut out = Analysis::default();
     out.sentences = lead.sentences.clone();

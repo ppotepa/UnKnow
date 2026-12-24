@@ -12,8 +12,10 @@ mod facts;
 mod dealing;
 mod confirm;
 mod rest;
+mod work_need;
 
 pub use entry::*;
+use work_need::respond_one;
 
 use super::*;
 
@@ -41,7 +43,7 @@ pub(super) struct Arm<'a, 'g, 't> {
 pub(super) type Out = Option<(SpeechPlan, Option<Deed>, u32)>;
 
 #[allow(clippy::too_many_arguments)]
-pub(in crate::reply) fn respond_one(
+fn answer_one(
     me: PersonId,
     heard: &Analysis,
     reading: Option<&Reading>,
@@ -72,15 +74,19 @@ pub(in crate::reply) fn respond_one(
     let closes = player && open_quote(g, me, asker).is_some() && reading.is_some_and(|r| {
         r.utt.act == Act::Promise && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Take && !c.neg && c.qty.is_some() && matches!(c.thing, Arg::None | Arg::Unknown))
     });
-    // "Three, please." with a price open: the count is for that price, the thing is no gap (`dealing::work_group`).
-    let counts = player && tr.organic && dealing::last_quote(g, tr, me, asker).is_some() && reading.is_some_and(|r| names_a_count(r.utt.act, r.utt.content.as_ref()));
+    // "Three, please." or "another one": the count is for the price open or the ware of the talk, the thing is no gap.
+    let counts = player && tr.organic && (dealing::last_quote(g, tr, me, asker).is_some() || dealing::ware_focused(ctx, me, g).is_some()) && reading.is_some_and(|r| names_a_count(r.utt.act, r.utt.content.as_ref()));
     // "Do you want to buy something?": goods left open are no gap, the answer asks for them or names its own.
     let message = reading.map(|r| crate::speech::default_tongue().heard(r).0);
     let offered = message.as_ref().filter(|_| player)
         .and_then(|m| answers::buying::asked(m, !heard.unknown.is_empty() || !heard.class_only.is_empty()));
+    // "Will you pay me now?" of a job: the sum left unsaid is the job's, no gap
+    let pays = player && reading.is_some_and(|r| r.utt.content.as_ref().is_some_and(|c| {
+        answers::takeup_done::asks_pay(&answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again }, r.utt.act, c)
+    }));
     let missing = |m: &[lingua::speech_plan::Role]| {
         use lingua::speech_plan::Role::{Patient, Thing};
-        m.is_empty() || ((finds || closes || counts) && m.iter().all(|r| *r == Thing)) || (offered.is_some() && m.iter().all(|r| matches!(r, Thing | Patient)))
+        m.is_empty() || (pays && m.iter().all(|r| *r == Thing)) || ((finds || closes || counts) && m.iter().all(|r| *r == Thing)) || (offered.is_some() && m.iter().all(|r| matches!(r, Thing | Patient)))
     };
     // "I see.", "Great.": what was seen is what was just told, so the thing left unsaid is no guess.
     // "I am passing through.": the place not stayed at is the one they are in.
@@ -91,8 +97,10 @@ pub(in crate::reply) fn respond_one(
         Act::Request => c.agent == Arg::Addressee && c.pred == Concept::Tell && c.thing == Arg::Unknown,
         _ => false,
     }));
+    // Thanks and an apology are met whole, whatever word in them is not known ("Thank you for forgiving me.").
+    let formula = reading.is_some_and(|r| r.confidence >= 50 && r.utt.content.is_none() && matches!(r.utt.act, Act::Thank | Act::Apologize));
     let clear = reading.is_some_and(|r| r.confidence >= 50)
-        && (!whole
+        && (!whole || formula
             || (heard.unknown.is_empty() && heard.unsupported.is_none() && missing(&heard.missing) && !heard.ambiguous_ref))
         && (whole || offered.is_some()
             || noted || !reading.and_then(|r| r.utt.content.as_ref()).is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown)));
@@ -108,7 +116,7 @@ pub(in crate::reply) fn respond_one(
     // A follow-up that leans on the line this resident said last ("Where?", "Who told you?") is answered from that line
     // (answers/followup.rs), before the memory is asked.
     let followed = message.as_ref().filter(|_| player && tr.organic && !grudge).and_then(|m| {
-        answers::followup::answer(&answers::followup::Ask { asker, reg: direct(reg), name_of: &|p| g.sim.world().people.get(p as usize).map(|x| x.name.clone()), again: tr.again }, reading.map(|r| r.utt.act), reading.and_then(|r| r.utt.content.as_ref()), Some(m))
+        answers::followup::answer(&answers::followup::Ask { asker, reg: direct(reg), name_of: &|p| g.sim.world().people.get(p as usize).map(|x| x.name.clone()), again: tr.again, news: tr.news }, reading.map(|r| r.utt.act), reading.and_then(|r| r.utt.content.as_ref()), Some(m))
     });
     let recalled = match (tr.organic, tr.memory, message.as_ref().filter(|_| followed.is_none())) {
         (true, Some(memory), Some(message)) => {
@@ -135,11 +143,20 @@ pub(in crate::reply) fn respond_one(
     // The resident's own life asked in a yes-or-no question or of the day (answers/selfmodel: its doings, its day, its friends
     // and kin): always answered from what it holds.
     let lived = message.as_ref().filter(|_| player && tr.basis && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none() && family.is_none())
-        .and_then(|m| answers::selfmodel::lived(&answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: tr.intent }, m, tr.worldgraph));
-    let clear = (clear && !guessed) || ((followed.is_some() || lived.is_some() || recalled.is_some() || family.is_some() || plans.is_some() || habit.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
+        .and_then(|m| {
+            let kin = answers::selfmodel::them_as_kin(m, tr.again);
+            answers::selfmodel::lived(&answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: tr.intent }, kin.as_ref().unwrap_or(m), tr.worldgraph)
+        });
+    // The board and the town's roles: what anyone here can tell.
+    let around = message.as_ref().filter(|_| player && tr.basis && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none() && family.is_none() && lived.is_none())
+        .and_then(|m| {
+            let ask = answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: tr.intent };
+            answers::posted::answer(&ask, m).or_else(|| answers::roles::answer(&ask, m))
+        });
+    let clear = (clear && !guessed) || ((followed.is_some() || lived.is_some() || around.is_some() || recalled.is_some() || family.is_some() || plans.is_some() || habit.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
     // A keeper in their own shop, with the asker standing there, is addressed: they always answer.
     let keeper = tr.organic && workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
-    if tr.listening.is_some_and(|l| l < 50) && !heard.unknown.is_empty() {
+    if !formula && tr.listening.is_some_and(|l| l < 50) && !heard.unknown.is_empty() {
         if w < 25 && !keeper {
             return None;
         }
@@ -153,6 +170,41 @@ pub(in crate::reply) fn respond_one(
         let q = answers::query::Query { me, asker, now, g, tr };
         if let Some(turn) = answers::canon::reply(&q, m, direct(reg), &[]) {
             return canon_out(tr, turn, slow);
+        }
+    }
+    // "Which way is north?": a place known that way is pointed to.
+    if let Some(words) = message.as_ref().filter(|_| player && !grudge && known_words)
+        .and_then(|m| answers::place::toward(&answers::place::Ask { me, asker, now, reg: direct(reg), g }, m))
+    {
+        let said = words.plan(reg);
+        if let Some(out) = tr.beside {
+            out.borrow_mut().get_or_insert_with(Default::default).words = Some(words);
+        }
+        resting_on(tr, crate::basis::Basis::World("places"));
+        return Some((said, None, 2 + slow));
+    }
+    // "Which is cheaper, a cup or a candle?": two things known, compared.
+    if let Some(p) = message.as_ref().filter(|_| player && tr.basis && !grudge && known_words).and_then(|m| super::compare::compared(me, asker, m, g, direct(reg), tr)) {
+        resting_on(tr, crate::basis::Basis::World("stock"));
+        return Some((p, None, 2 + slow));
+    }
+    // An invitation, a proposal, company wished for (answers/company.rs): before the line is doubted or refused as unread.
+    if let Some(m) = message.as_ref().filter(|_| player && tr.intent && !grudge && known_words && reading.is_some_and(|r| r.confidence >= 50)) {
+        let ask = answers::requests::Ask { me, asker, now, reg: direct(reg), g, willing: w };
+        let owed = open_quote(g, me, asker).is_some()
+            || tr.debts.iter().any(|d| d.by == asker && d.to == me && d.state != answers::families::DebtState::Kept);
+        if let Some(said) = answers::company::reply(&ask, m).or_else(|| answers::company::unowed(m, owed, direct(reg))) {
+            resting_on(tr, crate::basis::Basis::SelfModel);
+            if let Some(out) = tr.beside {
+                let more = said.more.into_iter().map(|plan| (plan, crate::basis::Basis::SelfModel)).collect();
+                *out.borrow_mut() = Some(answers::families::Beside { words: said.words, basis: crate::basis::Basis::SelfModel, more, ..Default::default() });
+            }
+            return Some((said.plan, None, 2 + slow));
+        }
+    }
+    if let Some(m) = message.as_ref().filter(|_| player && !grudge && known_words && reading.is_some_and(|r| r.confidence >= 50)) {
+        if let Some(out) = supposed_asked(tr, m, me, asker, now, g, reg, slow) {
+            return out;
         }
     }
     if !clear {
@@ -205,6 +257,10 @@ pub(in crate::reply) fn respond_one(
         }
         return Some((answer.plan, None, 2 + slow));
     }
+    if let Some(answer) = around {
+        resting_on(tr, crate::basis::Basis::World("town"));
+        return Some((answer, None, 2 + slow));
+    }
     if let Some(answer) = lived {
         if answer.utt.act == Act::Refuse || answers::own::refused(&answer) {
             decided_because(tr, answers::own::refusal_reason(me, asker, g, true));
@@ -241,13 +297,8 @@ pub(in crate::reply) fn respond_one(
     // What was done to the one asked: "Did I insult you?", "What happened to you?".
     if let Some(m) = message.as_ref().filter(|_| player && tr.basis && !grudge) {
         let q = answers::query::Query { me, asker, now, g, tr };
-        if let Some(turn) = answers::telling::befell(&q, m, direct(reg), &[]) {
+        if let Some(turn) = answers::telling::befell(&q, m, direct(reg), &[]).or_else(|| answers::telling::unseen(&q, m, direct(reg))) {
             return canon_out(tr, turn, slow);
-        }
-    }
-    if let Some(m) = message.as_ref().filter(|_| player && !grudge) {
-        if let Some(out) = supposed_asked(tr, m, me, asker, now, g, reg, slow) {
-            return out;
         }
     }
     if player && tr.basis && !grudge && message.as_ref().is_some_and(asks_of_life) {
@@ -321,8 +372,8 @@ fn canon_out(tr: &Trade, turn: Turn, slow: u32) -> Out {
 /// "What will you give me if I kill it?": the pay of the job; goods on a condition are said when it comes.
 #[allow(clippy::too_many_arguments)]
 fn supposed_asked(tr: &Trade, m: &lingua::mcl::Message, me: PersonId, asker: PersonId, now: GameTime, g: &Ground, reg: Register, slow: u32) -> Option<Out> {
-    use lingua::mcl::{legend, Act as MAct, Ent, Node, NodeId, Op, Role};
-    if !matches!(m.act, MAct::AskWh | MAct::AskIf) {
+    use lingua::mcl::{legend, Act as MAct, Ent, Modality, Node, NodeId, Op, Role, Tense};
+    if !matches!(m.act, MAct::AskWh | MAct::AskIf | MAct::Request) {
         return None;
     }
     let at = |id: NodeId| m.nodes.get(usize::from(id.0));
@@ -330,7 +381,48 @@ fn supposed_asked(tr: &Trade, m: &lingua::mcl::Message, me: PersonId, asker: Per
     let [condition, deed] = args.as_slice() else { return None };
     let Some(Node::Ev { concept, roles, .. }) = at(*deed) else { return None };
     let role = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| at(*id));
-    if legend::name_of(*concept) != "Give" || role(Role::Agent) != Some(&Node::En(Ent::Addressee)) {
+    let by_me = role(Role::Agent) == Some(&Node::En(Ent::Addressee));
+    // "What if I don't pay?": unpaid is unsold. Of any other "what would happen" nothing is held, and no news answers it.
+    if legend::name_of(*concept) == "Happen" {
+        // "What if I take three?" is a count offered, which the trade answers
+        if matches!(at(*condition), Some(Node::Ev { concept, .. }) if matches!(legend::name_of(*concept), "Take" | "Buy")) {
+            return None;
+        }
+        let unpaid = matches!(at(*condition), Some(Node::Ev { concept, roles, attrs }) if legend::name_of(*concept) == "Pay" && attrs.negative
+            && roles.iter().any(|(r, id)| *r == Role::Agent && at(*id) == Some(&Node::En(Ent::Speaker))));
+        let said = if unpaid {
+            crate::answers::Said::said(Say::new(Act::Assert, Concept::Sell).agent(Np::Speaker).thing(Np::Dummy)
+                .verb_group(Some(Tense::Future), None, Modality::None).no().register(direct(reg)))
+        } else {
+            answers::nonanswer::not_known(None, reg)
+        };
+        resting_on(tr, crate::basis::Basis::SelfModel);
+        return Some(Some((said, None, 2 + slow)));
+    }
+    // "What would you do if the boar came?": a beast is met as the resident dares.
+    if legend::name_of(*concept) == "Do" && by_me && role(Role::Theme) == Some(&Node::En(Ent::Asked)) {
+        let beast = legend::concept("Animal").is_some_and(|animal| matches!(at(*condition), Some(Node::Ev { roles, .. })
+            if roles.iter().any(|(_, id)| matches!(at(*id), Some(Node::En(Ent::Desc { concept, .. })) if lingua::mcl::dict::is_a(*concept, animal)))));
+        if !beast {
+            return None;
+        }
+        let bold = g.sim.world().people.get(me.index()).is_some_and(|p| p.character.risk >= crate::slight::BOLD_RISK);
+        let say = Say::new(Act::Assert, Concept::Fight).agent(Np::Speaker).verb_group(Some(Tense::Future), None, Modality::None);
+        let said = crate::answers::Said::said(if bold { say } else { say.no() }.register(direct(reg)));
+        resting_on(tr, crate::basis::Basis::SelfModel);
+        return Some(Some((said, None, 2 + slow)));
+    }
+    if legend::name_of(*concept) == "Tell" && by_me {
+        // "... would you tell me?": a condition binds nobody.
+        let words = lingua::response::Response::WhenItComes;
+        let said = words.plan(reg);
+        if let Some(out) = tr.beside {
+            out.borrow_mut().get_or_insert_with(Default::default).words = Some(words);
+        }
+        resting_on(tr, crate::basis::Basis::Formula);
+        return Some(Some((said, None, 2 + slow)));
+    }
+    if !matches!(legend::name_of(*concept), "Give" | "Bring" | "Pay" | "Sell") || !by_me {
         return None;
     }
     if role(Role::Theme) == Some(&Node::En(Ent::Asked)) {

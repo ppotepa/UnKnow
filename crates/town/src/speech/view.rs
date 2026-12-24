@@ -194,6 +194,7 @@ mod tests {
             last_said: None,
             last_parts: None,
             last_ground: None,
+            told_news: None,
             forms: Vec::new(),
             locations: Vec::new(),
             anchor: Anchor::None,

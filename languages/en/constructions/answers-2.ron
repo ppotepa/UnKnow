@@ -194,6 +194,23 @@ GrammarFile(
             level: A2,
             examples: ["I am looking for the inn.", "I need to get to the well.", "I am trying to find the farm."],
         ),
+        // "I am looking for the smith." asks where the smith is, as the search for a place does.
+        Construction(
+            name: "ans-where-seek-trade",
+            seq: "AnsSeekPlace:lead \"the\" Np:P END",
+            means: "none",
+            first: true,
+            meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
+                head: "AskWh Be t=now a=state",
+                direction: Input,
+                bind: [(role: "theme", from: "P", read: "Ref(Trade)")],
+                fixed: [(role: "place", value: "asked")],
+                ignore: ["lead"],
+            ),
+            level: A2,
+            examples: ["I am looking for the smith.", "I need to find the baker."],
+        ),
         Rule(name: "AnsFarLead", alts: ["\"how\" \"far\" \"is\" \"it\" \"to\"", "\"how\" \"far\" \"away\" \"is\" \"it\" \"to\"", "\"how\" \"far\" \"to\""]),
         Rule(name: "AnsLong", alts: ["\"does\" \"it\" \"take\"", "\"will\" \"it\" \"take\"", "\"would\" \"it\" \"take\"", "\"is\" \"the\" \"walk\""]),
         Rule(name: "AnsFromHere", alts: ["\"from\" \"here\""]),

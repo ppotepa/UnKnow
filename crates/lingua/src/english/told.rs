@@ -42,6 +42,7 @@ pub(super) fn retold(message: &Message, days: u16) -> Message {
         let Node::Ev { roles, attrs, .. } = &out.nodes[i] else { continue };
         let time: Option<NodeId> = roles.iter().find(|(r, _)| *r == Role::Time).map(|(_, n)| *n);
         let named = time.and_then(|n| match out.nodes.get(usize::from(n.0)) {
+            Some(Node::En(Ent::Desc { concept, count: Some(n), .. })) if legend::name_of(*concept) == "Earlier" => Some(-i32::from(*n)),
             Some(Node::En(Ent::Desc { concept, .. })) => day_of(legend::name_of(*concept)),
             _ => None,
         });

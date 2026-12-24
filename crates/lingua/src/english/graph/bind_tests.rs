@@ -78,7 +78,7 @@ fn with_line(from: &str, to: &str) -> (String, usize) {
 
 #[test]
 fn a_literal_with_a_label_is_an_item_of_the_seq_and_a_literal_with_none_is_not() {
-    let names = seq_names(r#""i":seller "have" "some"? N:item "to" "sell" "today":time? END"#);
+    let names = source::seq_names(r#""i":seller "have" "some"? N:item "to" "sell" "today":time? END"#);
     assert!(names.contains(&"seller".to_string()) && names.contains(&"time".to_string()), "{names:?}");
     assert!(names.contains(&"item".to_string()) && names.contains(&"N".to_string()));
     assert!(!names.iter().any(|n| n == "have" || n == "\"have\"" || n == "some"), "{names:?}");

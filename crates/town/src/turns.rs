@@ -134,6 +134,8 @@ pub enum Slot {
     Answer,
     /// A count of the topic's good ("How many bags of flour?").
     Quantity,
+    /// What the listener meant ("Which item do you mean?"): prompted and closed, never come back to.
+    Meaning,
 }
 
 /// One thing the resident's question still waits for, with the good it is about.

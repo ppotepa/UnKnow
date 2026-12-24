@@ -13,7 +13,7 @@ fn names(_: u32) -> Option<String> {
 }
 
 fn ask(again: &SpeechPlan) -> Ask<'_> {
-    Ask { asker: PersonId(9), reg: Register::Plain, name_of: &names, again: Some(again) }
+    Ask { asker: PersonId(9), reg: Register::Plain, name_of: &names, again: Some(again), news: None }
 }
 
 /// "Fana Haskley said that Vad Venner helped Fana Haskley at Venn Joinery earlier."

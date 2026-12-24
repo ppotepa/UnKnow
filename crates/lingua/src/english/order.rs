@@ -392,6 +392,7 @@ fn prep_word(p: &Prep) -> &'static str {
         Prep::To => "to",
         Prep::For => "for",
         Prep::About => "about",
+        Prep::Near => "near",
         Prep::From => "from",
         Prep::With => "with",
         Prep::At => "at",

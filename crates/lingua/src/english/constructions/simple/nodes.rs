@@ -207,12 +207,50 @@ impl<'a> B<'a> {
     }
 
     /// The time of a clause as an adjunct, if it says anything.
+    /// Whether a thing had goes unsaid: coins the amount counts ("I have 37 coins."), and the length of what
+    /// is no person, which takes it ("The job takes ...").
+    pub(in super::super) fn had(&self, concept: &str, theme: Option<NodeId>, amount: Option<NodeId>, agent: Option<NodeId>) -> (bool, bool) {
+        let kind = |n: Option<NodeId>| match n.and_then(|n| self.node(n)) {
+            Some(Node::En(Ent::Desc { concept, .. })) => Some(*concept),
+            _ => None,
+        };
+        let Some(theme) = kind(theme).filter(|_| concept == "Have") else { return (false, false) };
+        let coins = legend::name_of(theme) == "Coin" && matches!(amount.and_then(|n| self.node(n)), Some(Node::Nu { coins: true, .. }));
+        let takes = legend::name_of(theme) == "Duration" && kind(agent).is_some_and(|a| !legend::concept("Person").is_some_and(|p| crate::mcl::dict::is_a(a, p)));
+        (coins, takes)
+    }
+
+    /// "It is a good evening.": a part of the day or the weather with a quality is said of "it".
+    pub(in super::super) fn said_of_it(&self, theme: Option<NodeId>, args: &mut [(Function, Arg)]) {
+        let Some(Node::En(Ent::Desc { concept, of: None, .. })) = theme.map(|t| self.node(t)).unwrap_or(None) else { return };
+        let weather = legend::concept("Weather").is_some_and(|w| crate::mcl::dict::is_a(*concept, w));
+        let day = legend::concept("Day").is_some_and(|d| *concept != d && crate::mcl::dict::is_a(*concept, d));
+        if !(day || weather) || !args.iter().any(|(f, a)| *f == Function::Complement && matches!(a, Arg::Adj(_))) {
+            return;
+        }
+        let Some(noun) = args.iter().find_map(|(f, a)| match a { Arg::Noun(g) if *f == Function::Subject => Some(g.clone()), _ => None }) else { return };
+        for (f, a) in args.iter_mut() {
+            match (f, &a) {
+                (Function::Subject, _) => *a = pronoun_arg(Pronoun { person: Person::Third, number: Number::Singular, case: Case::Subject, sex: None }),
+                (Function::Complement, Arg::Adj(q)) => {
+                    let det = if weather { Det::None } else { Det::A };
+                    *a = Arg::Noun(NounGroup { det, adjectives: vec![*q], ..noun.clone() });
+                }
+                _ => {}
+            }
+        }
+    }
+
     pub(in super::super) fn time(&self, id: NodeId) -> Result<Option<Arg>, Gap> {
         match self.node(id) {
             Some(Node::En(Ent::Asked)) => Ok(Some(placeholder())),
             Some(Node::En(Ent::Unknown) | Node::Nx { .. }) => Ok(None),
             Some(Node::En(Ent::Desc { concept, count, given, .. })) => {
                 let name = legend::name_of(*concept);
+                // "three days ago": an earlier time with a count of days
+                if let (true, Some(n)) = (name == "Earlier", count) {
+                    return Ok(crate::marks::ago_words(u32::from(*n)).map(Arg::Adj));
+                }
                 if name == "ClockHour" {
                     let Some(hour @ 0..=24) = count else { return Err(Gap::Unsupported("an invalid clock hour")); };
                     return Ok(Some(Arg::ClockHour { hour: *hour as u8, until: false }));
@@ -245,6 +283,7 @@ pub(super) fn said_slot(f: &Function) -> Said {
             Prep::To => "to",
             Prep::For => "for",
             Prep::About => "about",
+            Prep::Near => "near",
             Prep::From => "from",
             Prep::With => "with",
             Prep::At => "at",

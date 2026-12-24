@@ -31,3 +31,34 @@ pub(crate) fn held_node<'a>(g: &'a Ground<'a>, me: PersonId, who: PersonId, even
         })
         .max_by_key(|(h, _)| h.confidence.0)
 }
+
+/// What is held of the family of a person: who else is held to live in their home (of the family as a whole only, as a
+/// shared home names no kind of kin), else that their family is not known.
+pub(super) fn family(a: &Ask, name: &str, kin: lingua::concepts::Concept) -> lingua::speech_plan::SpeechPlan {
+    use crate::answers::Said as _;
+    use lingua::acts::Act;
+    use lingua::concepts::Concept;
+    use lingua::say::{Np, Say};
+    let Some(who) = super::met(a, name) else { return super::strange(a, name) };
+    let world = a.g.sim.world();
+    let held_home = |p: PersonId| home_held(a, p).and_then(|h| match h.claim.gist().place {
+        lingua::mcl::gist::Site::At(pl) => Some(pl),
+        _ => None,
+    });
+    let open = super::tells(a.g.soc.minds.relation(a.me, a.asker).trust) != super::Tells::Not;
+    // what the rule of telling keeps back is refused, not unknown
+    if !open && kin == Concept::Family && held_home(who).is_some() {
+        return crate::answers::nonanswer::not_told(a.reg);
+    }
+    if let Some(home) = held_home(who).filter(|_| kin == Concept::Family) {
+        let other = world.people.iter().find(|p| p.id != who && p.id != a.asker
+            && if p.id == a.me { p.home == home } else { held_home(p.id) == Some(home) });
+        if let Some(p) = other {
+            let agent = if p.id == a.me { Np::Speaker } else { Np::Name(p.name.clone()) };
+            return Say::new(Act::Assert, Concept::Live).agent(agent).place(Np::Name(world.place(home).name.clone()))
+                .certainty(lingua::marks::Certainty::Think).register(a.reg).said();
+        }
+    }
+    let subject = world.people[who.index()].name.clone();
+    Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::The(kin)).owner(Np::Name(subject)).no().register(a.reg).said()
+}

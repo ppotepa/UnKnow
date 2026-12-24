@@ -127,6 +127,28 @@ pub(super) fn asks_a_favour(m: &Message) -> bool {
     }
 }
 
+/// To work, at a time or a place and for no one named, is what one's own day holds: "Will you work tomorrow?" asks no favour.
+pub(super) fn own_day(m: &Message) -> bool {
+    matches!(m.nodes.first(), Some(Node::Ev { concept, roles, .. }) if mcl::legend::name_of(*concept) == "Labour"
+        && roles.iter().all(|(r, _)| matches!(r, mcl::Role::Agent | mcl::Role::Time | mcl::Role::Place)))
+}
+
+/// "Can you mend the axe near the door?": a deed the addressee does for the speaker is asked for; a state is only asked about
+/// ("Can I trust him?").
+pub(super) fn favour(m: Message) -> Message {
+    // leave is asked to be somewhere ("Can I sleep here?")
+    let placed = matches!(m.nodes.first(), Some(Node::Ev { roles, .. }) if roles.iter().any(|(r, _)| *r == mcl::Role::Place));
+    // nor is what one must or should do ("Must I pay for it?")
+    // and to have a thing ("Can I have it?"); how one stands to another is no thing ("Can I trust him?")
+    let related = |id: &mcl::NodeId| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(mcl::Ent::Desc { concept, .. })) if mcl::legend::get(*concept).is_some_and(|e| e.class == mcl::legend::Class::Relation));
+    let had = matches!(m.nodes.first(), Some(Node::Ev { concept, roles, .. }) if mcl::legend::name_of(*concept) == "Have" && !roles.iter().any(|(_, id)| related(id)));
+    let state = matches!(m.nodes.first(), Some(Node::Ev { concept, attrs, .. })
+        if mcl::implied::is_state(*concept) && !placed && !had || matches!(attrs.modality, mcl::Modality::Must | mcl::Modality::Should));
+    let asked = Message { act: mcl::Act::Request, certainty: mcl::Certainty::Sure, ..m.clone() };
+    let foretold = own_day(&m) && matches!(m.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.modality == mcl::Modality::None);
+    if !state && !foretold && asks_a_favour(&asked) && asked.validate().is_ok() { asked } else { m }
+}
+
 /// Whether the one addressed has a part in the deed ("sell you bread").
 pub(super) fn serves_addressee(m: &Message) -> bool {
     let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return false };
@@ -168,7 +190,7 @@ pub(super) fn foreseen(m: &Message) -> Option<Message> {
 }
 
 /// The act of a deed taken up, where a sale to the addressee is offered to them ("I will sell you flour.").
-pub(super) fn offered(act: mcl::Act, m: &Message) -> mcl::Act {
+fn offered(act: mcl::Act, m: &Message) -> mcl::Act {
     let sells = matches!(m.nodes.first(), Some(Node::Ev { concept, .. }) if mcl::legend::name_of(*concept) == "Sell");
     if sells && act == mcl::Act::Promise { mcl::Act::Offer } else { act }
 }
@@ -176,7 +198,7 @@ pub(super) fn offered(act: mcl::Act, m: &Message) -> mcl::Act {
 /// "I won't bring bread.", "I can't pay that.": a deed of the speaker's own that they will not or cannot do is refused, and
 /// what is refused is the deed itself. An ability with no one to serve ("I can't swim.") is only told, and so is what one
 /// was not able to do ("I couldn't build.").
-pub(super) fn refused(m: &Message) -> Option<Message> {
+fn refused(m: &Message) -> Option<Message> {
     let mut out = m.clone();
     let Some(Node::Ev { concept, roles, attrs }) = out.nodes.first_mut() else { return None };
     let deed = matches!(mcl::legend::name_of(*concept), "Kill" | "Hunt" | "Cut" | "Bring" | "Build" | "Make" | "Repair" | "Sell" | "Buy" | "Give" | "Lend" | "Pay"
@@ -193,11 +215,11 @@ pub(super) fn refused(m: &Message) -> Option<Message> {
 
 /// The promise of a deed of the speaker's own that no request or trade holds: "I will take it.", "I will go to the mill.",
 /// "I will be there.".
-pub(super) fn promised(m: &Message) -> Option<mcl::Act> {
+fn promised(m: &Message) -> Option<mcl::Act> {
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
     let name = mcl::legend::name_of(*concept);
     let place = roles.iter().any(|(r, _)| *r == mcl::Role::Place);
-    let deed = matches!(name, "Take" | "Do" | "Go" | "Come" | "Aid" | "Stay" | "Wait" | "Return") || (name == "Be" && place);
+    let deed = matches!(name, "Take" | "Do" | "Go" | "Come" | "Aid" | "Stay" | "Wait" | "Return" | "Talk" | "Tell" | "Ask" | "Sleep") || (name == "Be" && place);
     let plain = !attrs.negative && attrs.aspect.is_none() && attrs.modality == mcl::Modality::None;
     let later = attrs.tense.is_some_and(|t| t.0 == mcl::Tense::Future);
     let own = roles.iter().find(|(r, _)| matches!(r, mcl::Role::Agent | mcl::Role::Theme)).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
@@ -220,6 +242,20 @@ pub(super) fn promised(m: &Message) -> Option<mcl::Act> {
         return Some(mcl::Act::Offer);
     }
     (deed && plain && later && own).then_some(mcl::Act::Promise)
+}
+
+/// A statement of the speaker's own deed in the future or with "can" promises, offers or refuses it (docs/lingua.md 22.14), and "we
+/// should ..." proposes it: the statement with that act; none when it only tells. `modal` is the modal of the clause and `who` its
+/// subject.
+pub(super) fn taken_up(open: &Message, modal: &str, who: &[String]) -> Option<Message> {
+    let denied = matches!(open.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.negative);
+    let act = if matches!(modal, "should" | "could") && !denied && who.len() == 1 && who[0].eq_ignore_ascii_case("we") {
+        Some(mcl::Act::Propose)
+    } else {
+        // "I can bring wood tomorrow.": the day set makes the offer a promise
+        promised(open).filter(|act| *act == mcl::Act::Promise).or_else(|| crate::english::frame::takes_up(open).map(|act| offered(act, open))).or_else(|| promised(open))
+    };
+    act.map(|act| Message { act, ..open.clone() }).or_else(|| refused(open)).filter(|m| m.validate().is_ok())
 }
 
 /// "Who is Bran?", "What is a wolf?", "What is your problem?": the question is what the one named, or the kind named, is; the asked thing is what is
@@ -276,4 +312,16 @@ pub(super) fn told_name(m: Message) -> Message {
     let mut out = m.clone();
     out.nodes[0] = event;
     out.canonical()
+}
+
+/// The force of an act with no deed of its own, which would else be told as a statement: an acceptance, a refusal,
+/// and "Never mind.", which the older readers hear as an exclamation.
+pub(super) fn bare_act(m: &Message) -> Option<crate::english::Act> {
+    let [Node::En(_)] = m.nodes.as_slice() else { return None };
+    match m.act {
+        mcl::Act::Accept => Some(crate::english::Act::Accept),
+        mcl::Act::Refuse | mcl::Act::Deny => Some(crate::english::Act::Refuse),
+        mcl::Act::Cancel => Some(crate::english::Act::Exclaim),
+        _ => None,
+    }
 }

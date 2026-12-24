@@ -71,3 +71,31 @@ fn what_is_told_of_belief_and_learning_is_taken_in_and_love_is_not_told() {
     let love = "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:past a:done | n1 En addressee | n2 En D Person";
     assert!(said(love, None).is_some_and(|x| x.0.contains("say")));
 }
+
+#[test]
+fn a_request_with_nothing_to_fetch_is_agreed_to() {
+    for line in [
+        "mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Run agent:n1 | n1 En addressee",
+        "mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Start agent:n1 | n1 En addressee",
+        "mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Stop agent:n1 | n1 En addressee",
+    ] {
+        let (plan, _) = said(line, None).expect(line);
+        assert!(plan != "I see." && !plan.ends_with('?'), "{line}: {plan}");
+    }
+}
+
+#[test]
+fn a_remark_about_the_listener_is_taken_in() {
+    let (plan, _) = said("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 | n1 En addressee", None).expect("a reaction");
+    assert!(!plan.ends_with('?'), "{plan}");
+}
+
+#[test]
+fn forgiveness_and_a_promise_to_refrain_are_met() {
+    for line in [
+        "mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Forgive agent:n1 patient:n2 | n1 En addressee | n2 En speaker",
+        "mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 | n1 En speaker",
+    ] {
+        assert_eq!(said(line, None).expect(line).0, "No harm done.", "{line}");
+    }
+}

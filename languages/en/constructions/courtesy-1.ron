@@ -275,13 +275,41 @@ GrammarFile(
             means: "none",
             meaning: (
                 // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "Farewell graph n0 En unknown",
+                head: "Praise graph n0 En unknown",
                 direction: Input,
                 ignore: ["WishYou", "LuckLead", "LuckTail"],
             ),
             first: true,
             level: A1,
             examples: ["Good luck.", "Best of luck with that.", "I wish you good luck."],
+        ),
+        // "Take care of yourself." is a parting, not an order.
+        Construction(
+            name: "take-care-of-yourself",
+            seq: "\"take\" \"care\" \"of\" \"yourself\" END",
+            means: "none",
+            formula: "the fixed words of parting",
+            meaning: (
+                head: "Farewell graph n0 En unknown",
+                direction: Input,
+            ),
+            first: true,
+            level: A2,
+            examples: ["Take care of yourself."],
+        ),
+        // A word of making up asks what "Can you forgive me?" asks.
+        Construction(
+            name: "are-we-good",
+            seq: "\"are\" \"we\" \"good\" \"now\"? END",
+            means: "none",
+            formula: "the set words of making up",
+            meaning: (
+                head: "Request graph n0 Ev Forgive agent:n1 patient:n2 | n1 En addressee | n2 En speaker",
+                direction: Input,
+            ),
+            first: true,
+            level: B1,
+            examples: ["Are we good now?"],
         ),
         Rule(name: "WellWish", alts: ["\"all\" \"the\" \"best\"", "\"best\" \"wishes\"", "\"good\" \"fortune\"", "\"fair\" \"winds\"", "\"happy\" \"travels\"", "\"bon\" \"voyage\"", "\"sleep\" \"well\"", "\"sleep\" \"tight\"", "\"sweet\" \"dreams\"", "\"rest\" \"well\"", "\"rest\" \"easy\""]),
         Construction(

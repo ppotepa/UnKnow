@@ -25,7 +25,7 @@ Lists(
         ]),
         (name: "ANALYZE_PREPS", words: [
             "against", "alongside", "to", "for", "from", "with", "about", "at",
-            "in", "on", "near", "through", "under", "over", "into", "behind",
+            "in", "on", "near", "through", "under", "over", "into", "behind", "beyond",
             "beside", "across", "by",
         ]),
         (name: "ANALYZE_STOP", words: [

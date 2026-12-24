@@ -95,3 +95,95 @@ fn a_named_beast_under_a_condition_stays_in_the_message() {
     let m = crate::english::adapt::reading_to_mcl(r).0;
     assert!(m.spell().contains("patient:") && m.spell().contains("D Boar"), "{}", m.spell());
 }
+
+#[test]
+fn a_formula_before_a_comma_is_a_part_of_its_own() {
+    let a = crate::english::read::analyze("Never mind, I'll come back later.", &LanguageContext::everything());
+    let said: Vec<String> = a.readings.iter().map(|r| crate::english::adapt::reading_to_mcl(r).0.spell()).collect();
+    assert!(said.iter().any(|m| m.contains("Return")), "{said:?}");
+}
+
+#[test]
+fn what_one_did_is_never_the_place_spoken_of() {
+    let mut cx = LanguageContext::everything();
+    let said = crate::english::read::analyze("I went to the mill.", &cx);
+    crate::english::reference::note(&mut cx.mentions, &said.readings.first().expect("a reading").utt);
+    let asked = crate::english::read::analyze("Who did it?", &cx);
+    let c = asked.readings.first().and_then(|r| r.utt.content.as_ref()).expect("a clause");
+    assert!(!matches!(c.thing, crate::english::Arg::Thing { .. }), "{:?}", c.thing);
+}
+
+#[test]
+fn the_one_a_deed_is_done_for_is_never_its_patient() {
+    for line in ["I will kill the boar for you.", "I can kill the boar for you.", "I can kill it for you."] {
+        let a = crate::english::read::analyze(line, &LanguageContext::everything());
+        let m = crate::english::adapt::reading_to_mcl(a.readings.first().expect("a reading")).0.spell();
+        assert!(m.contains("beneficiary:"), "{line}: {m}");
+        assert!(a.readings.first().and_then(|r| r.utt.content.as_ref()).is_some_and(|c| c.patient != crate::english::Arg::Addressee), "{line}: {m}");
+    }
+}
+
+#[test]
+fn there_in_a_second_clause_is_the_place_of_the_first() {
+    for line in ["I was at the inn, but nobody was there.", "I was at the inn. Nobody was there."] {
+        let a = crate::english::read::analyze(line, &LanguageContext::everything());
+        let said: Vec<String> = a.sentences.iter().map(|r| crate::english::adapt::reading_to_mcl(r).0.spell()).collect();
+        assert_eq!(said.len(), 2, "{line}: {said:?}");
+        assert!(said[1].contains("D Inn"), "{line}: {said:?}");
+    }
+}
+
+#[test]
+fn a_day_a_few_days_back_is_said_and_read() {
+    let a = crate::english::read::analyze("I was at the inn three days ago.", &LanguageContext::everything());
+    let r = a.sentences.first().or_else(|| a.readings.first()).expect("read");
+    assert_eq!(r.utt.content.as_ref().map(|c| c.time.clone()), Some(crate::marks::Time::Ago(3)));
+    let said = crate::english::adapt::reading_to_mcl(r).0.spell();
+    assert!(said.contains("Earlier x3"), "{said}");
+}
+
+
+#[test]
+fn a_near_place_the_town_a_day_back_and_a_fine_evening_are_worded() {
+    use crate::english::constructions::{say, Who};
+    use crate::mcl::{Ent, Message};
+    let head = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None";
+    let name = |e: &Ent| matches!(e, Ent::Place(_)).then(|| "Paskham Farm".to_string());
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &|_| None, name: &name };
+    let said = |body: &str| {
+        let m = Message::parse(&format!("{head} | {body}")).unwrap_or_else(|e| panic!("{body}: {e:?}"));
+        say(&m, &who, crate::english::compose::Style { contract: true }).unwrap_or_else(|g| panic!("{body}: {g:?}"))
+    };
+    for (body, line) in [
+        ("n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Boar given | n2 En D Place of:n3 q:Near | n3 En L4", "The boar is near Paskham Farm."),
+        ("n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Boar given | n2 En D Town given", "The boar is in town."),
+        ("n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En speaker | n2 En D Inn given | n3 En D Earlier x3 given", "I was at the inn three days ago."),
+        ("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Evening given | n2 En D Good", "It's a good evening."),
+        ("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Morning given | n2 En D Good", "It's a good morning."),
+    ] {
+        assert_eq!(said(body), line);
+        let back = crate::english::read::analyze(line, &LanguageContext::everything());
+        assert!(!back.sentences.is_empty() || !back.readings.is_empty(), "{line}");
+    }
+}
+
+#[test]
+fn coins_had_and_the_time_a_job_takes_are_worded() {
+    use crate::english::constructions::{say, Who};
+    use crate::mcl::{Ent, Message};
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &|_| None, name: &|_| None };
+    let mut out = Vec::new();
+    for body in [
+        "Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En D Coin | n3 Nu 37c",
+        "Assert sp:speaker ad:addressee c:DontKnow s:None | n0 Op Not n1 | n1 Op Knows n2 n3 | n2 En speaker | n3 Op AsksFor.amount n2 n4 | n4 Ev Have agent:n5 theme:n6 amount:n7 t:now a:state | n5 En D Job given | n6 En D Duration | n7 En unknown",
+        "AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 t:now | n1 En D Job given | n2 En D Duration | n3 En asked",
+    ] {
+        let m = Message::parse(&format!("mcl1 {body}")).unwrap_or_else(|e| panic!("{e:?}"));
+        out.push(format!("{:?}", say(&m, &who, crate::english::compose::Style { contract: true })));
+    }
+    assert_eq!(out, [
+        "Ok(\"I have 37 coins.\")",
+        "Ok(\"I don't know how long the job takes.\")",
+        "Ok(\"How long does the job take?\")",
+    ]);
+}

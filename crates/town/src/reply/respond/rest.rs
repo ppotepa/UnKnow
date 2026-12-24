@@ -39,7 +39,7 @@ pub(super) fn rest_group(a: &mut Arm) -> Option<Out> {
         Act::Request if w >= 25 => Some(request_refused(a)),
         // "I see.", "Great.": a word on what was told is closed with one, never asked about.
         Act::Exclaim if tr.organic && c.is_some_and(|c| c.pred == Concept::See && c.agent == Arg::Speaker) => Some(Some((cancelled(Register::Plain), None, 2 + slow))),
-        Act::Assert if c.is_some_and(|c| c.pred == Concept::Name) => Some(name_told(a)),
+        Act::Assert if c.is_some_and(|c| c.pred == Concept::Name && matches!(c.owner, Arg::Speaker | Arg::None)) => Some(name_told(a)),
         Act::Assert | Act::Exclaim | Act::Warn if tr.organic => Some(told_nothing(a)),
         // Packet O7: a promise of the speaker that nothing above takes ("I will go to the mill.") is heard as any told thing.
         Act::Promise if tr.organic && tr.intent && c.is_some_and(|c| c.agent == Arg::Speaker) => Some(promise_told(a)),
@@ -102,9 +102,9 @@ fn kinds_answer(a: &Arm) -> Out {
 
 pub(super) fn open_question(a: &mut Arm) -> Out {
     let Arm { me, asker, g, now, reg, slow, tr, c, utt, player, reading, message, .. } = *a;
+    let no_answer = |old: SpeechPlan| ladder_or(me, asker, now, reg, g, tr, utt, c, old);
     let ctx = &mut *a.ctx;
     let dont_know = |reg| answers::nonanswer::not_known(None, reg);
-    let no_answer = |old: SpeechPlan| ladder_or(me, asker, now, reg, g, tr, utt, c, old);
     if tr.wide_memory {
         if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
             resting_on(tr, crate::basis::Basis::Inferred("combined"));
@@ -125,6 +125,12 @@ pub(super) fn open_question(a: &mut Arm) -> Out {
             resting_on(tr, basis);
             return Some((p, None, 3 + slow));
         }
+    }
+    // "What is near the well?": the nearest other place the resident knows.
+    let at = answers::place::Ask { me, asker, now, reg: direct(reg), g };
+    if let Some(p) = message.as_ref().filter(|_| player).and_then(|m| answers::place::beside(&at, m)) {
+        resting_on(tr, crate::basis::Basis::World("places"));
+        return Some((p, None, 3 + slow));
     }
     if let Some(done) = kinds_answer(a) {
         return Some(done);

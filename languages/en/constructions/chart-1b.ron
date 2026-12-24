@@ -6,19 +6,13 @@ GrammarFile(
         // Questions.
         Construction(
             name: "do-question",
-            // An adverb changes what is said, so a line with one is left to a reader that keeps it. A question word or a stranded preposition makes another question, so such a line is not taken here.
             meaning: (
                 // Input: the speaking check has no example of it.
-                head: "AskIf @L:verb:base t=@x? neg=@neg",
+                head: "AskIf @L:verb:base t=@x? neg=@neg clause",
                 direction: Input,
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
-                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
-                    (role: "place", from: "Rest.Pp.o", read: "Ref(Place)", opt: true),
-                    (role: "place", from: "Rest.THERE", read: "Anaphor", opt: true),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
                 ],
-                require: [(at: "Rest.Pp.p", words: ["in", "at", "from"], opt: true)],
             ),
             covers: ["a1.question.yes-no-question-with-do", "a2.question.when", "b1.question.negative-yes-no-question", "b1.question.wh-question-with-a-preposition"],
             template: (name: "aux-question", args: ["DO", "base"]),
@@ -44,25 +38,63 @@ GrammarFile(
             name: "modal-question",
             covers: ["a2.modal.can-i-as-a-request", "a2.modal.may-i-for-permission", "b1.modal.shall-i-as-an-offer"],
             template: (name: "aux-question", args: ["MOD", "base"]),
-            // One head says one act: whether someone else can. A request ("Can I ...?"), an offer ("Shall I ...?") and a question
-            // word are left to the clause reader.
+            // A deed the addressee may do for the speaker, or the speaker for themself, is asked for ("Can I ...?"); any other is asked
+            // about, with a question word who, what, where, when or why. "Shall" and "would" are left to the `means`.
             meaning: (
                 // Input: the speaking check has no example of it.
-                head: "AskIf @L:verb:base t=now m=can neg=@neg clause",
+                head: "AskIf @L:verb:base m=@x neg=@neg clause",
                 direction: Input,
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
-                    (role: "theme", from: "Rest.Np", read: "Anaphor", opt: true),
-                    (role: "place", from: "Rest.Pp.o", read: "Ref(Place)", opt: true),
-                    (role: "place", from: "Rest.THERE", read: "Anaphor", opt: true),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
                 ],
-                require: [(at: "Rest.Pp.p", words: ["in", "at", "from"], opt: true), (at: "x", words: ["can"]), (at: "S", words: ["he", "she", "it", "they"])],
             ),
-            examples: ["Can I open the door?", "Where can I sell apples?", "May I come in?", "Shall I carry it?", "Can he swim?"],
+            examples: ["Can I open the door?", "Where can I sell apples?", "May I come in?", "Shall I carry it?", "Can he swim?", "Can I trust him?", "Will he come back tomorrow?", "Who can they trust?", "Where can he sleep?"],
         ),
         // "Have you got bread?" asks about stock, as "Do you have bread?" does: "got" here is no perfect of "get". The recipe is read
         // only with the native switch on; the other readers keep the perfect, and this stands before it so that a tie goes to it.
+        // How long a thing is done: the amount of the time it takes.
+        Construction(
+            name: "how-long-did-question",
+            seq: "\"how\" \"long\" DO:x NOT:neg? Np:S V(base):L Rest* END",
+            means: "none",
+            meaning: (
+                // Input: the speaking check has no example of it.
+                head: "AskWh @L:verb:base t=@x? neg=@neg clause",
+                direction: Input,
+                bind: [(role: "agent", from: "S", read: "Anaphor")],
+                fixed: [(role: "time", value: "desc Duration"), (role: "amount", value: "asked")],
+            ),
+            level: B1,
+            examples: ["How long did you wait?", "How long did he work at the mill?"],
+        ),
+        Construction(
+            name: "how-long-will-question",
+            seq: "\"how\" \"long\" MOD:x NOT:neg? Np:S V(base):L Rest* END",
+            means: "none",
+            meaning: (
+                // Input: the speaking check has no example of it.
+                head: "AskWh @L:verb:base m=@x neg=@neg clause",
+                direction: Input,
+                bind: [(role: "agent", from: "S", read: "Anaphor")],
+                fixed: [(role: "time", value: "desc Duration"), (role: "amount", value: "asked")],
+            ),
+            level: B1,
+            examples: ["How long will you stay?", "How long can he work?"],
+        ),
+        Construction(
+            name: "how-long-have-question",
+            seq: "\"how\" \"long\" HAVE:x NOT:neg? Np:S V(part):L Rest* END",
+            means: "none",
+            meaning: (
+                // Input: the speaking check has no example of it.
+                head: "AskWh @L:verb:any t=now a=done neg=@neg clause",
+                direction: Input, ignore: ["x"],
+                bind: [(role: "agent", from: "S", read: "Anaphor")],
+                fixed: [(role: "time", value: "desc Duration"), (role: "amount", value: "asked")],
+            ),
+            level: B1,
+            examples: ["How long have you had this shop?"],
+        ),
         Construction(
             name: "have-got-question",
             seq: "HAVE:x Np:S \"got\" Np:o END",
@@ -80,20 +112,14 @@ GrammarFile(
         ),
         Construction(
             name: "perfect-question",
-            // An adverb changes what is said, so a line with one is left to a reader that keeps it. A question word or a stranded preposition makes another question, so such a line is not taken here.
             meaning: (
                 // Input: the speaking check has no example of it.
-                head: "AskIf @L:verb:any t=now a=done neg=@neg",
+                head: "AskIf @L:verb:any t=now a=done neg=@neg clause",
                 direction: Input,
                 ignore: ["x"],
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
-                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
-                    (role: "place", from: "Rest.Pp.o", read: "Ref(Place)", opt: true),
-                    (role: "place", from: "Rest.THERE", read: "Anaphor", opt: true),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
                 ],
-                require: [(at: "Rest.Pp.p", words: ["in", "at", "from"], opt: true)],
             ),
             template: (name: "aux-question", args: ["HAVE", "part"]),
             level: B1,
@@ -105,19 +131,13 @@ GrammarFile(
             examples: ["What is that house?"]),
         Construction(
             name: "progressive-question",
-            // An adverb changes what is said, so a line with one is left to a reader that keeps it. A question word or a stranded preposition makes another question, so such a line is not taken here.
             meaning: (
                 // Input: the speaking check has no example of it.
-                head: "AskIf @L:verb:any t=@x a=ong neg=@neg",
+                head: "AskIf @L:verb:any t=@x a=ong neg=@neg clause",
                 direction: Input,
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
-                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
-                    (role: "place", from: "Rest.Pp.o", read: "Ref(Place)", opt: true),
-                    (role: "place", from: "Rest.THERE", read: "Anaphor", opt: true),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
                 ],
-                require: [(at: "Rest.Pp.p", words: ["in", "at", "from"], opt: true)],
             ),
             template: (name: "aux-question", args: ["COP", "ing"]),
             level: A2,
@@ -125,17 +145,13 @@ GrammarFile(
         ),
         Construction(
             name: "wh-copula-question",
-            // A question word or a stranded preposition makes another question, so such a line is not taken here.
             meaning: (
                 // Input: an item of the row cannot be filled from the message.
-                head: "AskWh Be t=@x? neg=@neg",
+                head: "AskWh Be t=@x? neg=@neg clause",
                 direction: Input,
                 bind: [
-                    (role: "theme", from: "S", read: "Ref"),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                    (role: "theme", from: "S", read: "Anaphor"),
                 ],
-                fixed: [(role: "place", value: "asked")],
-                require: [(at: "w", words: ["where"])],
             ),
             seq: "WH:w COP:x NOT:neg? Np:S Rest* PREP:strand? END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
@@ -152,15 +168,11 @@ GrammarFile(
             name: "copula-question",
             meaning: (
                 // Input: no row says the message it reads back.
-                head: "AskIf Be t=@x? neg=@neg",
+                head: "AskIf Be t=@x? neg=@neg clause",
                 direction: Input,
                 bind: [
                     (role: "theme", from: "S", read: "Anaphor"),
-                    (role: "quality", from: "P.ADJ", read: "Word(Quality)", opt: true),
-                    (role: "place", from: "P.Pp.o", read: "Ref(Place)", opt: true),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
                 ],
-                require: [(at: "P.Pp.p", words: ["at", "in"], opt: true)],
             ),
             seq: "COP:x NOT:neg? Np:S Pred:P Rest* END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
@@ -169,27 +181,22 @@ GrammarFile(
             covers: ["a2.question.yes-no-question-with-be-and-an-adjective"],
             examples: ["Is your house old?", "Are you hungry?", "Was I here yesterday?"],
         ),
-        Construction(name: "passive-question", seq: "COP:x NOT:neg? Np:S \"ever\"? V(part):L TIME:t? END", agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"], means: "none", level: B1,
-            meaning: (head: "AskIf @L:verb:any t=@x? neg=@neg clause", direction: Input, bind: [(role: "theme", from: "S", read: "Anaphor"), (role: "time", from: "t", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "unknown")]),
+        Construction(name: "passive-question", seq: "COP:x NOT:neg? Np:S \"ever\"? V(part):L Rest* END", agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"], means: "none", level: B1,
+            meaning: (head: "AskIf @L:verb:any t=@x? neg=@neg clause", direction: Input, bind: [(role: "theme", from: "S", read: "Anaphor")], fixed: [(role: "agent", value: "unknown")]),
             examples: ["Were you attacked?", "Were you ever attacked?", "Was the wall built yesterday?"]),
-        Construction(name: "passive-perfect-question", seq: "HAVE:x NOT:neg? Np:S \"ever\"? \"been\" V(part):L TIME:t? END", agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"], means: "none", level: B1,
-            meaning: (head: "AskIf @L:verb:any t=past neg=@neg clause", direction: Input, ignore: ["x"], bind: [(role: "theme", from: "S", read: "Anaphor"), (role: "time", from: "t", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "unknown")]),
+        Construction(name: "passive-perfect-question", seq: "HAVE:x NOT:neg? Np:S \"ever\"? \"been\" V(part):L Rest* END", agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"], means: "none", level: B1,
+            meaning: (head: "AskIf @L:verb:any t=past neg=@neg clause", direction: Input, ignore: ["x"], bind: [(role: "theme", from: "S", read: "Anaphor")], fixed: [(role: "agent", value: "unknown")]),
             examples: ["Have you ever been attacked?", "Have you been attacked?"]),
         Construction(
             name: "subject-question",
-            // An adverb changes what is said, so a line with one is left to a reader that keeps it.
             meaning: (
                 // Input: no row says the message it reads back.
-                head: "AskWh @L:verb:any t=@L? ",
+                head: "AskWh @L:verb:any t=@L? clause",
                 direction: Input,
                 bind: [
-                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
-                    (role: "place", from: "Rest.Pp.o", read: "Ref(Place)", opt: true),
-                    (role: "place", from: "Rest.THERE", read: "Anaphor", opt: true),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
                 ],
                 fixed: [(role: "agent", value: "asked")],
-                require: [(at: "Rest.Pp.p", words: ["in", "at", "from"], opt: true), (at: "S", words: ["who"])],
+                require: [(at: "S", words: ["who", "what", "which"])],
             ),
             seq: "WH:S \"else\"? ADV? V(fin):L Rest* END",
             means: "clause ask",
@@ -197,18 +204,20 @@ GrammarFile(
             covers: ["a1.question.who-as-subject"],
             examples: ["Who has the axe?", "Who bought bread today?"],
         ),
+        // "Who is older, you or the smith?": which of two is so, asked as one or the other.
+        Construction(name: "which-of-two", seq: "WH:w COP Deg? ADJ:b Np:o \"or\" Np:o2 END", means: "none", level: B1,
+            meaning: (head: "AskIf graph n0 Op Or n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 ?o:Anaphor | n3 ?b:Quality | n4 Ev Be theme:n5 quality:n3 t:now a:state | n5 ?o2:Anaphor", direction: Input, ignore: ["COP", "Deg"], require: [(at: "w", words: ["who", "which", "what"])]),
+            examples: ["Who is older, you or the smith?", "Which is more expensive, bread or meat?"]),
         Construction(
             name: "subject-copula-question",
             meaning: (
                 // Input: said back, it is read as another message.
-                head: "AskWh Be t=@x? neg=@neg",
+                head: "AskWh Be t=@x? neg=@neg clause",
                 direction: Input,
                 bind: [
-                    (role: "place", from: "P.Pp.o", read: "Ref(Place)", opt: true),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
                 ],
                 fixed: [(role: "theme", value: "asked")],
-                require: [(at: "S", words: ["who"]), (at: "P.Pp.p", words: ["at", "in"])],
+                require: [(at: "S", words: ["who", "what"])],
             ),
             seq: "WH:S COP:x NOT:neg? Pred:P Rest* END",
             means: "clause ask",
@@ -219,10 +228,9 @@ GrammarFile(
             name: "command",
             meaning: (
                 // Input: no row says the message it reads back.
-                head: "Request @L:verb:base",
+                head: "Request @L:verb:base clause",
                 direction: Input,
                 bind: [
-                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
                 ],
                 fixed: [(role: "agent", value: "addressee")],
             ),
@@ -236,11 +244,10 @@ GrammarFile(
             name: "negative-command",
             meaning: (
                 // Input: its examples point at something nobody has named.
-                head: "Request @L:verb:base neg",
+                head: "Request @L:verb:base neg clause",
                 direction: Input,
                 ignore: ["x", "neg"],
                 bind: [
-                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
                 ],
                 fixed: [(role: "agent", value: "addressee")],
             ),
@@ -359,18 +366,14 @@ GrammarFile(
             name: "lets",
             seq: "\"let\" \"us\" V(base):L Rest* END",
             means: "clause lets",
-            // A place to go to, a phrase with another preposition and an adverb are left to the clause reader.
             meaning: (
                 // Input: the speaking check has no example of it.
                 head: "Propose @L:verb:base clause",
                 direction: Input,
                 bind: [
-                    (role: "theme", from: "Rest.Np", read: "Anaphor", opt: true),
-                    (role: "topic", from: "Rest.Pp.o", read: "Ref", opt: true),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
                 ],
                 fixed: [(role: "agent", value: "speaker")],
-                require: [(at: "Rest.Pp.p", words: ["about"], opt: true), (at: "END", words: [".", ""])],
+                require: [(at: "END", words: [".", ""])],
             ),
             level: A2,
             examples: ["Let's go to the farm.", "Let's talk about the boar."],
@@ -387,7 +390,6 @@ GrammarFile(
                 direction: Input,
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
-                    (role: "theme", from: "Rest.Np", read: "Anaphor", opt: true),
                     (role: "time", from: "t", read: "Word(Time)"),
                 ],
                 require: [(at: "END", words: [".", ""])],

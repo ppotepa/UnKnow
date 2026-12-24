@@ -136,6 +136,14 @@ pub(super) fn is_thing_in_focus(c: &Content, id: ThingId, concept: Concept, ctx:
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: QuoteView) -> Option<(SpeechPlan, Option<Deed>, u32)> {
+    // A night at the inn is no ware: sleeping there is free, and what the world holds is where that is.
+    if c.pred == Concept::Cost && matches!(c.thing, Arg::Thing { concept: Concept::Room, .. }) {
+        let at = answers::place::Ask { me, asker, now: g.sim.now(), reg, g };
+        if let Some(inn) = answers::place::known_inn(&at) {
+            let said = Say::new(Act::Offer, Concept::Sleep).agent(Np::Addressee).place(Np::Name(inn)).register(direct(reg));
+            return Some((answers::Said::said(said), None, 3 + slow));
+        }
+    }
     let dk = |reg| Some((answers::nonanswer::not_known(None, reg), None, 3 + slow));
     let Some((id, kind, concept)) = priced(me, c, ctx, g, tr.organic, tr.focus_on) else {
         // A thing the language names and a seller who holds none: "I don't have bread.", as `have` says it.

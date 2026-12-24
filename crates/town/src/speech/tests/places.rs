@@ -340,7 +340,7 @@ fn a_slip_of_the_hand_gets_the_answer_to_the_question_typed_right() {
     let mut f = at_the_counter(1);
     f.life.set_organic(conversation_on());
     let slip = asked(&mut f, "Wher is the inn?");
-    assert!(slip.contains("inn") && !slip.contains("mean") && !slip.contains("certain") && !slip.contains("Wher"), "{slip}");
+    assert!(slip.contains("Ember Plow") && !slip.contains("mean") && !slip.contains("certain") && !slip.contains("Wher"), "{slip}");
     let mut g = at_the_counter(1);
     g.life.set_organic(conversation_on());
     let right = asked(&mut g, "Where is the inn?");

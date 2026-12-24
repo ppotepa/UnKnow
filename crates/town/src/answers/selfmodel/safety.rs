@@ -26,15 +26,42 @@ fn lately_in_town(gist: &world::Gist, today: u32) -> bool {
     near && recent
 }
 
-pub(super) fn add(out: &mut Vec<lingua::mcl::Message>, cx: &Cx) {
-    let today = cx.now.day() as u32;
-    let unsafe_here = cx.g.soc.minds.held_of(cx.me).iter().any(|h| {
+/// The deed or beast held that makes the town unsafe now: the surest of the days of the news.
+fn threat<'a>(me: kernel::PersonId, now: kernel::GameTime, g: &'a crate::speech::Ground) -> Option<&'a know::Held> {
+    let today = now.day() as u32;
+    g.soc.minds.held_of(me).iter().filter(|h| {
         let gist = h.claim.gist();
         let sure_enough = u32::from(h.confidence.0) * 100 / 65_535 >= THINK_AT;
         let harm = gist.mode == world::Stance::Fact && h.claim.gravity() >= HARM_GRAVITY && h.claim.wrong();
         let beast = harm_by(h).and_then(|code| super::fears::danger_of_code(code)).is_some_and(|d| d >= DANGEROUS_AT);
         sure_enough && (harm || beast) && lately_in_town(gist, today)
-    });
+    }).max_by_key(|h| h.confidence.0)
+}
+
+/// "Is the town safe at night?", "Is it dangerous here?": the same thought at any hour, followed by nothing it does not hold.
+pub(super) fn answer(a: &crate::answers::own::Ask, m: &lingua::mcl::Message) -> Option<lingua::speech_plan::SpeechPlan> {
+    use lingua::mcl::{legend, Act as MAct, Ent, Node, Role};
+    use crate::answers::Said as _;
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    let named = |r: Role| match at(r) {
+        Some(Node::En(Ent::Desc { concept, .. })) => Some(legend::name_of(*concept)),
+        _ => None,
+    };
+    if m.act != MAct::AskIf || attrs.negative || legend::name_of(*concept) != "Be" || named(Role::Theme) != Some("Town") {
+        return None;
+    }
+    let (quality, when_safe) = match named(Role::Quality)? {
+        "Safe" => (Quality::Safe, true),
+        "Dangerous" => (Quality::Dangerous, false),
+        _ => return None,
+    };
+    let safe = threat(a.me, a.now, a.g).is_none();
+    Some(Say::new(Act::Assert, Concept::Be).agent(Np::The(Concept::Town)).quality(quality)
+        .negated(safe != when_safe).certainty(Certainty::Think).register(a.reg).said())
+}
+
+pub(super) fn add(out: &mut Vec<lingua::mcl::Message>, cx: &Cx) {
     let safe = Say::new(Act::Assert, Concept::Be).agent(Np::The(Concept::Town)).quality(Quality::Safe).certainty(Certainty::Think);
-    keep(out, safe.negated(unsafe_here), cx.me, cx.asker);
+    keep(out, safe.negated(threat(cx.me, cx.now, cx.g).is_some()), cx.me, cx.asker);
 }

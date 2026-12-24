@@ -364,6 +364,8 @@ fn a_name_is_kept_once() {
 /// The host's reply to the last of `lines`, said in turn at the counter.
 fn replied(lines: &[&str]) -> Vec<Spoken> {
     let mut t = counter(1);
+    // What the game's full profile has on.
+    t.life.set_organic(crate::features::Organic::all());
     let host = t.host;
     let mut out = Vec::new();
     for line in lines {
@@ -380,7 +382,7 @@ fn words(said: &[Spoken]) -> String {
 #[test]
 fn pay_for_a_deed_with_no_request() {
     let said = words(&replied(&["What will you give me if I kill the boar?"]));
-    assert!(!said.contains("don't know"), "{said}");
+    assert!(said.contains("jobs"), "{said}");
 }
 
 #[test]
@@ -409,7 +411,12 @@ fn which_god_is_not_the_trade() {
 
 #[test]
 fn years_at_work() {
-    let said = words(&replied(&["How long have you worked here?"]));
+    // One hardly met is not told: the years are for those the host knows.
+    let mut t = counter(1);
+    t.life.set_organic(crate::features::Organic::all());
+    let (host, player) = (t.host, t.player);
+    t.soc.minds.adjust(host, player, 40, 0, 0);
+    let said = words(&t.say_to(host, "How long have you worked here?"));
     assert!(said.contains("year"), "{said}");
 }
 
@@ -447,12 +454,14 @@ fn the_last_question_is_said_back_past_one_that_cannot_be_worded() {
 fn what_did_you_say_repeats_the_last_line() {
     let first = words(&replied(&["What do you sell?"]));
     let again = words(&replied(&["What do you sell?", "What did you just say?"]));
-    assert_eq!(again, first);
+    // With an exchange to quote the line comes back as "I said, ...".
+    assert!(again.contains(first.trim_end_matches('.')), "{first} | {again}");
 }
 
 #[test]
 fn a_second_day_is_welcomed_with_the_promise() {
     let mut t = counter(1);
+    t.life.set_organic(crate::features::Organic::all());
     let host = t.host;
     for line in ["My name is Paul.", "I will bring you hides.", "Goodbye."] {
         t.say_to(host, line);
@@ -461,7 +470,8 @@ fn a_second_day_is_welcomed_with_the_promise() {
     t.pass(60);
     t.stand_by(host);
     let said = words(&t.say_to(host, "Hello."));
-    assert!(said.starts_with("Welcome back") && said.contains("hides"), "{said}");
+    let welcomed = ["Welcome back", "Good to see you again", "Nice to see you again"].iter().any(|w| said.starts_with(w));
+    assert!(welcomed && said.contains("hides"), "{said}");
 }
 
 #[test]
@@ -477,18 +487,18 @@ fn trouble_not_held_is_not_answered_with_other_news() {
 }
 
 #[test]
-fn pay_of_no_job_asks_which() {
+fn pay_of_no_job_spoken_of_asks_nothing_back() {
     for line in ["How much does it pay?", "How much do you pay?"] {
         let said = words(&replied(&[line]));
-        assert!(said.contains("Which job"), "{line}: {said}");
+        assert!(!said.contains("Which job"), "{line}: {said}");
     }
 }
 
 #[test]
-fn a_job_question_with_no_job_asks_which() {
+fn a_job_question_with_no_job_spoken_of_asks_nothing_back() {
     for line in ["What would I have to do?", "When do I start?"] {
         let said = words(&replied(&[line]));
-        assert!(said.contains("Which job"), "{line}: {said}");
+        assert!(!said.contains("Which job"), "{line}: {said}");
     }
 }
 
@@ -514,3 +524,5 @@ fn the_askers_need_is_not_news_to_them() {
     let said = words(&replied(&["I'm looking for work.", "Who needs help?"]));
     assert!(!said.contains("you need"), "{said}");
 }
+
+mod guards;

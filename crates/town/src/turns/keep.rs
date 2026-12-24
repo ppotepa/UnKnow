@@ -21,7 +21,7 @@ impl Turns {
                     h.u8(0);
                 }
                 // Only a set that is more than the one topic above changes the digest.
-                if i.open.len() > 1 || i.open.iter().any(|r| r.slot == Slot::Quantity) {
+                if i.open.len() > 1 || i.open.iter().any(|r| r.slot != Slot::Answer) {
                     h.u8(0x52).u64(i.open.len() as u64);
                     for r in &i.open {
                         h.u8(r.slot as u8);

@@ -182,6 +182,11 @@ pub(super) fn desc(concept: Concept) -> Ent {
 }
 
 /// One given night is the current night in the time construction.
+/// "three days ago": that many days, earlier than now.
+pub(super) fn days_ago(n: u8) -> Ent {
+    Ent::Desc { concept: EConcept::Earlier.mcl(), count: Some(u16::from(n)), qualities: Vec::new(), of: None, given: true }
+}
+
 pub(super) fn tonight() -> Ent {
     Ent::Desc { concept: EConcept::Night.mcl(), count: Some(1), qualities: Vec::new(), of: None, given: true }
 }

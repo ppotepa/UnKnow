@@ -196,6 +196,8 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
                 out.push(plain(Kind::State, w.to_string()));
             }
         }
+        // Thirst has a concept of its own and no quality in the words of a clause.
+        (Act::Assert, Concept::Be) if speaker && !c.neg && says_now(c) && thirsty(c) => out.push(plain(Kind::State, "thirsty".to_string())),
         // "I am well": the message says it as "good"; a good smith is no state.
         (Act::Assert, Concept::Be) if speaker && c.qty.is_none() && c.thing == Arg::None && c.quality == Some(Quality::Good) => {
             out.push(plain(Kind::State, "well".to_string()));
@@ -314,7 +316,7 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
         // "I come from X", "I live in X", "I grew up by the river".
         (Act::Assert, Concept::Come | Concept::Live) if c.agent == Arg::Speaker && !c.neg => {
             if let Some(p) = place(&c.place) {
-                out.push(Said { kind: Kind::Origin, pred: None, concept: None, text: p, time: Time::None });
+                out.push(Said { kind: Kind::Origin, pred: (c.pred == Concept::Live).then_some(Concept::Live), concept: None, text: p, time: Time::None });
             }
         }
         // "I build houses": the trade of building, which is the builder (K1). The worldgraph table has no English
@@ -357,6 +359,12 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
     out.extend(clause::deed(r));
     out.extend(clause::about(r));
     out
+}
+
+fn thirsty(c: &lingua::speech_plan::Content) -> bool {
+    use lingua::mcl::{legend, Ent, Node};
+    c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(|m| m.nodes.iter()
+        .any(|n| matches!(n, Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Thirsty")))
 }
 
 /// Whether a clause speaks of the time of the line: no time said, or now or today, and no frame that puts it in the past or

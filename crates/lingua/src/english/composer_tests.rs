@@ -25,6 +25,11 @@ fn composer_says_the_lines_of_the_town() {
             "Can you bring me some wood?" | "Can you bring me some timber?" => said == "Can you bring me some wood?",
             "They don't bring me wood now." | "They don't bring me timber now." => said == "Someone doesn't bring me wood.",
             "I am well." => said == "I am well.",
+            // a part of the day with a quality is said of "it"
+            "This morning is good." => said == "It is a good morning.",
+            "This evening is good." => said == "It is a good evening.",
+            "This morning is fine." => said == "It is a fine morning.",
+            "This evening is fine." => said == "It is a fine evening.",
             _ => false,
         };
         if new.as_deref() != Ok(old.as_str()) && !new.as_deref().is_ok_and(better) {

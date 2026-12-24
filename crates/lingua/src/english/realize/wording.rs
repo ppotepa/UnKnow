@@ -89,16 +89,7 @@ pub fn marker_count(text: &str) -> usize {
     n + rest.split(|c: char| !c.is_alphabetic()).filter(|w| matches!(*w, "really" | "indeed")).count()
 }
 
-pub(super) fn lower_first(s: &str) -> String {
-    let keep = s.starts_with("I ") || s.starts_with("I'") || s.chars().next().is_none_or(|c| !c.is_uppercase());
-    let first = s.split([' ', ',']).next().unwrap_or("");
-    let name_like = !["The", "This", "That", "There", "It", "They", "We", "A", "An", "Can", "Could", "Would", "Will", "Good", "Hello", "Hey", "Greetings", "Someone", "Bring", "What", "Nice"].contains(&first);
-    if keep || name_like {
-        return s.to_string();
-    }
-    let mut ch = s.chars();
-    ch.next().map(|f| f.to_lowercase().chain(ch).collect()).unwrap_or_default()
-}
+pub(super) use super::composer::after_opener as lower_first;
 
 /// Other clauses with the meaning of a stock statement ("the inn has four pieces of wood").
 pub(super) fn stock_clauses(clause: &str) -> Vec<String> {

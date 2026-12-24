@@ -29,7 +29,6 @@ General(classes: [
             (word: "thicket", concept: "Forest"),
             (word: "hedge", concept: "Forest"),
             (word: "chapel", concept: "Shrine"),
-            (word: "temple", concept: "Shrine"),
             (word: "abbey", concept: "Shrine"),
             (word: "monastery", concept: "Shrine"),
             (word: "cathedral", concept: "Shrine"),
@@ -512,7 +511,7 @@ General(classes: [
         plain: [
             "difficulty", "crime", "theft", "robbery", "murder", "violence", "feud", "dispute", "argument",
             "hardship", "misfortune", "disaster", "catastrophe", "calamity", "wound", "injury", "bruise",
-            "scar", "burn", "wreck", "ruin", "defeat", "loss", "punishment", "sentence",
+            "scar", "burn", "wreck", "ruin", "defeat", "punishment", "sentence",
         ],
     ),
     (

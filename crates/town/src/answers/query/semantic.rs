@@ -82,6 +82,14 @@ pub(super) fn agrees(q: &Query, asked: &Who, held: &Who) -> bool {
     }
 }
 
+/// Whether a record says of its subject every quality an open question asks for ("the richest person").
+fn qualified(asked: &Ent, held: &Ent) -> bool {
+    match asked {
+        Ent::Desc { qualities, .. } if !qualities.is_empty() => matches!(held, Ent::Desc { qualities: q, .. } if qualities.iter().all(|x| q.contains(x))),
+        _ => true,
+    }
+}
+
 /// The roles that say where an event is, comes from or goes to: the legend's signature of the event orders them.
 fn place_class(r: Role) -> bool {
     matches!(r, Role::Place | Role::Source | Role::Goal)
@@ -133,8 +141,10 @@ pub(super) fn roles_agree(q: &Query, question: &Message, record: &Message, used:
             (asked, held) if (open_slot(asked) && question.act == MAct::AskIf) || matches!(asked, Node::En(Ent::Asked)) => filled(q, record, held),
             (Node::En(Ent::Unknown), _) => true,
             (_, None) => false,
-            (Node::En(a), Some(Node::En(b))) => agrees(q, &who(q, question, a), &who(q, record, b)),
+            (Node::En(a), Some(Node::En(b))) => (question.act != MAct::AskWh || qualified(a, b)) && agrees(q, &who(q, question, a), &who(q, record, b)),
             (Node::Nu { n, coins }, Some(Node::Nu { n: m, coins: c })) => n == m && coins == c,
+            // money asked for is any sum of coins
+            (Node::En(Ent::Desc { concept, .. }), Some(Node::Nu { coins: true, .. })) => *concept == lingua::concepts::Concept::Coin.mcl(),
             // any other node (an empty proposition, an operator) agrees when it is the same
             (a, Some(b)) => a == b,
         };

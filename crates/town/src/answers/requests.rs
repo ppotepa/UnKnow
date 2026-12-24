@@ -211,7 +211,7 @@ pub(crate) fn because(cause: Cause, me: &Me, work: &str) -> Option<Say> {
 }
 
 /// The first cause of the request that holds, as the reason of a refusal of `pred`; none when none holds.
-fn refusal(a: &Ask, req: Req, pred: Concept, me: &Me) -> Option<SpeechPlan> {
+pub(super) fn refusal(a: &Ask, req: Req, pred: Concept, me: &Me) -> Option<SpeechPlan> {
     let world = a.g.sim.world();
     let work = world.people.get(a.me.index()).map(|p| world.place(p.work).name.clone()).unwrap_or_default();
     // Of the causes that hold, the strongest, or the next one by a seeded draw: a person has several reasons at once.
@@ -295,7 +295,14 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
             }
         },
         // A bed is not let on a word: the town's beds are the winter offers, so what is said is what is held.
-        Req::Lodge(_) => (said(Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Room)).no()), None),
+        Req::Lodge(pred) => {
+            let at = super::place::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+            // To sleep, asked of one who does not work at the inn: where one can is told, "there" bound or not.
+            match super::place::known_inn(&at).filter(|inn| pred == Concept::Sleep && world.place(p.work).name != *inn) {
+                Some(inn) => (said(Say::new(Act::Offer, Concept::Sleep).agent(Np::Addressee).place(Np::Name(inn))), None),
+                None => (said(Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Room)).no()), None),
+            }
+        }
         Req::Open => {
             let thing = match &c.thing {
                 Arg::Thing { concept, .. } => *concept,

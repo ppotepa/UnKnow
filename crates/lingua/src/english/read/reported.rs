@@ -193,6 +193,11 @@ pub(super) fn condition(text: &str, cx: &LanguageContext) -> Option<(Analysis, &
     let would = main.split_whitespace().any(|w| listed("Would").contains(&w.to_lowercase().as_str()));
     let mut content = r.utt.content.take()?;
     let kind = if would { IfKind::Unlikely } else { IfKind::Open };
+    // "What would you do if ...?" asks what the one spoken to would do, where the bare line asks advice
+    if content.agent == Arg::Speaker && main.split_whitespace().any(|w| w.eq_ignore_ascii_case("you")) {
+        content.agent = Arg::Addressee;
+        content.frame = None;
+    }
     content.link = Some(Box::new(Link { op: Op::If(kind), others: vec![cond.utt.content?], holder: Arg::None }));
     r.utt.content = Some(content);
     Some(whole(text, r, cx))

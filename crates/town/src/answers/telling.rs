@@ -56,7 +56,7 @@ fn it_was(a: &Ask<'_>) -> Say {
 }
 
 /// A plan whose message says the event happened (past), even when a day word set another tense.
-fn past(mut plan: SpeechPlan) -> SpeechPlan {
+pub(super) fn past(mut plan: SpeechPlan) -> SpeechPlan {
     if let Some(Node::Ev { attrs, .. }) = plan.utt.content.as_mut()
         .and_then(|content| content.frame.as_mut())
         .and_then(|frame| frame.message.as_mut())
@@ -202,6 +202,27 @@ pub(crate) fn more(q: &Query, m: &Message, told: &[u64], reg: Register) -> Optio
     super::canon::reply(q, m, reg, told).or_else(|| befell(q, m, reg, told))
 }
 
+/// "Have you seen the boar?": its own sight, which it knows. A thing heard of and never seen is "No."; with nothing
+/// held of it at all the question goes on to the other answers.
+pub(crate) fn unseen(q: &Query, m: &Message, reg: Register) -> Option<Turn> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    if m.act != MAct::AskIf || attrs.negative || lingua::mcl::legend::name_of(*concept) != "See" {
+        return None;
+    }
+    let role = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    if role(Role::Agent) != Some(&Node::En(Ent::Addressee)) {
+        return None;
+    }
+    let Some(Node::En(Ent::Desc { concept: thing, .. } | Ent::Kind(thing))) = role(Role::Theme) else { return None };
+    let mut held = query::beliefs(q, true)
+        .filter(|h| h.claim.message().nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { concept: c, .. } | Ent::Kind(c)) if c == thing)))
+        .peekable();
+    held.peek()?;
+    if held.any(|h| h.evidence >= world::Evidence::Witnessed) {
+        return None;
+    }
+    Some(super::canon::turn(vec![(Say::bare(Act::Refuse).register(reg).said_plan(), Basis::Inferred("own-past"))]))
+}
 /// What was done to the one asked: its beliefs of deeds done to it, newest first, at most three.
 pub(crate) fn befell(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Option<Turn> {
     let asked = done_asked(m)?;

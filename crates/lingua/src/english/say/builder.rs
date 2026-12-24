@@ -234,6 +234,10 @@ impl B {
                 attrs.tense = Some((Tense::Past, None));
                 day(self, "Earlier");
             }
+            Time::Ago(n) => {
+                attrs.tense = Some((Tense::Past, None));
+                roles.push((Role::Time, self.push(Node::En(super::super::adapt::days_ago(*n)))));
+            }
             // "until tomorrow": the inner time, in the until role (6L8); it sets no tense of its own
             Time::Until(inner) => {
                 let (mut inner_roles, mut inner_attrs) = (Vec::new(), Attrs::NONE);

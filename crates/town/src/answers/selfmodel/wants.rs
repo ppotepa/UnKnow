@@ -58,19 +58,73 @@ fn bring_wanted(a: &Ask, m: &Message) -> Option<SpeechPlan> {
         None | Some(Concept::Thing) => needed(a.me, a.g, a.now),
         Some(c) => needs(a.me, c, a.g, a.now).then_some(c),
     };
+    let ask = crate::answers::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
     Some(match item {
-        Some(item) => Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(item)).register(a.reg).said(),
+        // the need and what it would pay, to one who offers to bring it
+        Some(item) => crate::answers::news::own_need(&ask)
+            .unwrap_or_else(|| Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(item)).register(a.reg).said()),
         None => Say::bare(Act::Refuse).register(a.reg).said(),
     })
+}
+
+/// "How much timber do you need?": its own need has an amount, what it lacks.
+fn amount_wanted(a: &Ask, m: &Message) -> Option<SpeechPlan> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    if legend::name_of(*concept) != "Need" || attrs.negative || matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _))) || at(Role::Agent) != Some(&Node::En(Ent::Addressee)) || at(Role::Amount) != Some(&Node::En(Ent::Asked)) {
+        return None;
+    }
+    let Some(Node::En(Ent::Desc { concept: thing, .. })) = at(Role::Theme) else { return None };
+    let item = lingua::concepts::from_mcl(*thing)?;
+    if !needs(a.me, item, a.g, a.now) {
+        return None;
+    }
+    // a tool a project asks for is one; of a good its workplace lacks, what is missing
+    let lacks = crate::motive::needed_kind(a.me, item, a.g, a.now).map_or(1, |(_, n)| n);
+    Some(Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(item)).qty(lacks).register(a.reg).said())
+}
+
+/// "Do you need any help in the shop?": help asked of where the listener works or stands is help asked of them.
+fn help_wanted(a: &Ask, m: &Message) -> Option<SpeechPlan> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    let help = matches!(at(Role::Theme), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Help");
+    if legend::name_of(*concept) != "Need" || attrs.negative || !help || !matches!(at(Role::Agent), Some(Node::En(Ent::Addressee))) {
+        return None;
+    }
+    let named = match at(Role::Place) {
+        None => None,
+        Some(Node::En(Ent::Place(p))) => Some(kernel::PlaceId(*p)),
+        Some(Node::En(Ent::Desc { concept, .. })) => {
+            let pa = crate::answers::place::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+            let arg = lingua::say::Arg::Thing { concept: lingua::concepts::from_mcl(*concept)?, det: lingua::marks::Det::The, referent: None };
+            Some(crate::answers::place::meant(&pa, &arg)?)
+        }
+        _ => return None,
+    };
+    let work = a.g.sim.world().people.get(a.me.index())?.work;
+    let stands = a.g.stands.iter().find(|s| s.who == a.me).and_then(|s| s.place);
+    if named.is_some_and(|p| p != work && Some(p) != stands) {
+        return None;
+    }
+    if let Some(item) = needed(a.me, a.g, a.now) {
+        return Some(Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(item)).register(a.reg).said());
+    }
+    let ask = crate::answers::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
+    crate::answers::news::request_work(&ask)
+        .or_else(|| Some(Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(Concept::Help)).negated(true).register(a.reg).said()))
 }
 
 /// "What do you want to eat?": food when hungry, else that none is wanted.
 pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     if m.act == MAct::AskIf {
-        return bring_wanted(a, m);
+        return bring_wanted(a, m).or_else(|| help_wanted(a, m));
     }
     if m.act != MAct::AskWh {
         return None;
+    }
+    if let Some(said) = amount_wanted(a, m) {
+        return Some(said);
     }
     let Some(Node::Op { op: Op::Wants, args }) = m.nodes.first() else { return None };
     let [who, what] = args.as_slice() else { return None };

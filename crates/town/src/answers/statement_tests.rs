@@ -91,7 +91,7 @@ fn a_deed_told_is_asked_about_once_and_never_twice_in_a_talk() {
 fn a_state_a_kin_or_a_time_told_asks_nothing_about_a_deed() {
     let f = fx();
     let mut ctx = Context::new(1);
-    for line in ["I have a brother.", "I have time.", "I am tired."] {
+    for line in ["I have time.", "I am tired."] {
         assert_eq!(f.says(PersonId(0), line, &mut ctx, &Trade::OLD), None, "{line}");
     }
 }
@@ -235,7 +235,8 @@ fn a_denial_of_what_was_stated_is_the_reply_and_what_the_speaker_says_of_themsel
     let me = PersonId(0);
     let denied = f.says(me, "You are a baker.", &mut Context::new(1), &tr);
     assert_eq!(denied, Some(vec!["I am a host.".to_string()]));
-    assert_eq!(f.says(me, "I am a baker.", &mut Context::new(1), &tr), None);
+    // no verdict on it: only the one question of one who asks
+    assert_eq!(f.says(me, "I am a baker.", &mut Context::new(1), &tr), Some(vec!["Where do you work?".to_string()]));
 }
 
 #[test]
@@ -252,4 +253,25 @@ fn a_lie_told_while_the_question_is_answered_dry_is_kept_off_the_turn() {
         let _ = crate::reply::dry_answer(PersonId(0), &heard, &r, true, &ctx, &g, now(), 0, &tr);
     }
     assert!(lies.borrow().is_empty(), "a lie of the dry run reached the turn");
+}
+
+#[test]
+fn a_ware_said_to_be_lacking_is_met_with_what_is_held() {
+    let f = fx();
+    let mut ctx = Context::new(1);
+    let said = f.says(PersonId(0), "There is no bread here.", &mut ctx, &Trade::OLD).expect("a reaction");
+    assert_eq!(said, ["I don't have bread."]);
+}
+
+#[test]
+fn a_trade_or_a_kin_told_is_asked_about_by_one_who_asks() {
+    let f = fx();
+    let everyone = 0..f.sim.world().people.len() as u32;
+    let asks = |p: PersonId| crate::idiolect::bearing_toward(p, f.visitor(), &f.ground()).asks;
+    let ask = everyone.clone().map(PersonId).find(|&p| asks(p)).expect("one who asks");
+    for (line, asked) in [("I am a baker.", "Where do you work?"), ("I have a brother.", "Where is your brother?"), ("I come from a village.", "Where is your home?")] {
+        assert_eq!(f.says(ask, line, &mut Context::new(1), &Trade::OLD), Some(vec![asked.to_string()]), "{line}");
+    }
+    let keeps_quiet = everyone.map(PersonId).find(|&p| !asks(p)).expect("one who does not ask");
+    assert_eq!(f.says(keeps_quiet, "I have a brother.", &mut Context::new(1), &Trade::OLD), None);
 }

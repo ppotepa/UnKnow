@@ -83,15 +83,22 @@ impl OneTurn<'_> {
                 }
             }
             Form::Goods { action, item, count } => {
+                // "What do you pay?" asks of pay and names no ware.
+                let pay = analysis.readings.first().and_then(|r| r.utt.content.as_ref()).is_some_and(|c| c.pred == Concept::Pay);
                 let bound = exchange.bind(action, item, count).filter(|(a, _)|
                     (item.is_some() && action != Goods::CheckQuantity) || attention(a) >= TRACK_REFERENCE);
                 match bound {
                     Some(pair) => pair,
                     // "How much would you give me for a hide?" names its ware: it is asked as it stands, with no trade begun
-                    None if action == Goods::ReviseSum || action == Goods::ShortLoan || (action == Goods::BidAmount && item.is_some()) => {
+                    None if action == Goods::ReviseSum || action == Goods::ShortLoan || (action == Goods::BidAmount && (item.is_some() || pay)) => {
                         *source = Source::Direct;
                         (analysis, Dialogue::Ordinary)
                     }
+                    // "How much will you pay for it?" with no trade begun: "it" is the thing spoken of last.
+                    None if action == Goods::BidAmount => match exchange.spoken_of() {
+                        Some(concept) => (self.chat.tongue().move_goods(action, concept, None, None), Dialogue::Ordinary),
+                        None => (lingua::voice::fragment(), Dialogue::WhichItem),
+                    },
                     None => (lingua::voice::fragment(), Dialogue::WhichItem),
                 }
             }

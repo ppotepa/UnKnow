@@ -34,7 +34,8 @@ use crate::speech::Ground;
 mod held;
 mod likes;
 pub(crate) use held::{held_node, home_held};
-use likes::{likes, likes_asker};
+pub(crate) use likes::likes;
+use likes::likes_asker;
 
 /// Trust in the asker from which an opinion is told as it is held.
 pub const OPEN_AT: i8 = 40;
@@ -91,12 +92,14 @@ enum Want {
     LikesAsker,
     /// "Who is the smith?": the one of a trade.
     WhoTrade(Concept),
-    /// "Who lives here?": the residents of the place the listener stands in.
-    LivesHere,
+    /// "Who lives here?", "Who lives at the well?": the residents of the place meant.
+    LivesAt(Arg),
     /// "Who lives with you?": the listener's household.
     Household,
     /// "What do people say about me?", "What have you heard about me?": what others told of the asker.
     Gossip,
+    /// "Does Alta have a family?": the kin of a named person, or of their family as a whole.
+    Kin(String, Concept),
 }
 
 /// Whether a line asks after what is said of the speaker: "What do people say about me?" (a say, with others as the agent) or
@@ -148,9 +151,16 @@ fn want(act: Act, c: &Content) -> Option<Want> {
             _ => None,
         },
         (Act::AskWh(Wh::Who), Concept::Live) if c.agent == Arg::Asked && [&c.place, &c.patient, &c.thing].into_iter().any(|x| *x == Arg::Addressee) => Some(Want::Household),
-        (Act::AskWh(Wh::Who), Concept::Live) if c.agent == Arg::Asked => Some(Want::LivesHere),
+        (Act::AskWh(Wh::Who), Concept::Live) if c.agent == Arg::Asked => Some(Want::LivesAt(c.place.clone())),
         (Act::AskIf, Concept::Meet) if c.agent == Arg::Addressee && c.time == Time::Earlier && !c.neg => match &c.patient {
             Arg::Name(name) => Some(Want::Know(name.clone())),
+            _ => None,
+        },
+        (Act::AskIf, Concept::Have) => match (&c.agent, [&c.thing, &c.patient].into_iter().find_map(|x| match x {
+            Arg::Thing { concept: k @ (Concept::Family | Concept::Spouse | Concept::Child | Concept::Parent | Concept::Sibling), .. } => Some(*k),
+            _ => None,
+        })) {
+            (Arg::Name(n), Some(kin)) => Some(Want::Kin(n.clone(), kin)),
             _ => None,
         },
         (Act::AskIf, Concept::Know) if c.agent == Arg::Addressee => match &c.patient {
@@ -300,11 +310,25 @@ fn who_has_trade(a: &Ask, c: Concept) -> SpeechPlan {
     }
 }
 
-/// "Who lives here?": the residents whose home, as the listener holds it, is the place it stands in. The lowest id is named, the
+/// "Who lives here?": the residents whose home, as the listener holds it, is the place meant. The lowest id is named, the
 /// listener only when no one else lives there; at a house nobody held is not knowing, elsewhere "nobody".
-fn lives_here(a: &Ask) -> SpeechPlan {
+fn lives_at(a: &Ask, asked: &Arg) -> SpeechPlan {
     let world = a.g.sim.world();
-    let place = a.g.stands.iter().find(|s| s.who == a.me).and_then(|s| s.place);
+    let stands = a.g.stands.iter().find(|s| s.who == a.me).and_then(|s| s.place);
+    let place = match asked {
+        // "there" with nothing bound to it names no place
+        Arg::Unknown => return lingua::english::say::which_of(Concept::Place, a.reg),
+        // with nowhere stood in there is no "here" to mean
+        Arg::None if stands.is_none() => return lingua::english::say::which_of(Concept::Place, a.reg),
+        Arg::None => stands,
+        _ => {
+            let at = super::place::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+            match super::place::meant(&at, asked) {
+                Some(p) => Some(p),
+                None => return crate::answers::nonanswer::not_known(None, a.reg),
+            }
+        }
+    };
     let lives = |p: &world::Person, pl: kernel::PlaceId| {
         if p.id == a.me {
             p.home == pl
@@ -489,8 +513,8 @@ pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechP
     let w = want(act, c)?;
     if let Some(again) = ladder {
         let name = match &w {
-            Want::Who(n) | Want::Know(n) | Want::Opinion(n) | Want::Likes(n) => Some(n),
-            Want::KnowTrade(_) | Want::WhoTrade(_) | Want::LivesHere | Want::Household | Want::Gossip | Want::LikesAsker => None,
+            Want::Who(n) | Want::Know(n) | Want::Opinion(n) | Want::Likes(n) | Want::Kin(n, _) => Some(n),
+            Want::KnowTrade(_) | Want::WhoTrade(_) | Want::LivesAt(_) | Want::Household | Want::Gossip | Want::LikesAsker => None,
         };
         if let Some(n) = name.filter(|n| met(a, n).is_none()) {
             let lad = super::fallback::Lad { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, again };
@@ -506,8 +530,9 @@ pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechP
         Want::Likes(n) => likes(a, &n),
         Want::LikesAsker => likes_asker(a),
         Want::WhoTrade(c) => who_has_trade(a, c),
-        Want::LivesHere => lives_here(a),
+        Want::LivesAt(place) => lives_at(a, &place),
         Want::Household => household(a),
+        Want::Kin(n, kin) => held::family(a, &n, kin),
         Want::Gossip => gossip(a),
     })
 }

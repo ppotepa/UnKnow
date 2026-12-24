@@ -40,7 +40,7 @@ pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
         return match trust_of(a, e)? {
             Who::Asker => trusts_asker(a),
             Who::Person(p) => trusts_person(a, p),
-            _ => None,
+            _ => Reply::of(Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg)),
         };
     }
     // Row 39. Look-alike: "Do I have to go?" has the asker as agent.
@@ -61,6 +61,12 @@ fn trust_of(a: &Ask, e: &Event) -> Option<Who> {
         return None;
     }
     match e.m.nodes.get(usize::from(of.0))? {
+    // "the mayor" is the one who holds the office
+    Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Mayor" => {
+        let q = super::query::Query { me: a.me, asker: a.asker, now: a.now, g: a.g, tr: a.tr };
+        // with no mayor known it is not known whom it trusts
+            Some(super::townmodel::leader(&q).filter(|&p| p != a.me && p != a.asker).map_or(Who::Me, Who::Person))
+    }
         Node::En(ent) => match super::families::who_ent(a, e.m, ent) {
             w @ (Who::Person(_) | Who::Asker) => Some(w),
             _ => None,

@@ -26,12 +26,14 @@ Valency(verbs: [
 (lemma: "speak", class: Communication, patterns: [
     (comps: [PpTo], roles: [Recipient], example: "He speaks to her."),
     (comps: [PpAbout], roles: [Topic], example: "He speaks about the war."),
+    (comps: [PpTo, PpAbout], roles: [Recipient, Topic], example: "He speaks to her about the war."),
     (example: "He speaks."),
 ]),
 (lemma: "talk", class: Communication, patterns: [
     (comps: [PpTo], roles: [Recipient], example: "We talk to the mayor."),
     (comps: [PpAbout], roles: [Topic], example: "We talk about the winter."),
     (comps: [PpWith], roles: [Recipient], example: "We talk with him."),
+    (comps: [PpTo, PpAbout], roles: [Recipient, Topic], example: "We talk to the mayor about the road."),
 ]),
 (lemma: "call", class: Communication, patterns: [
     (comps: [Np], roles: [Patient], example: "I call the guard."),

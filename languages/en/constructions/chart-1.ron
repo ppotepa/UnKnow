@@ -6,10 +6,15 @@
 GrammarFile(
     items: [
         Rule(name: "SiteName", alts: ["SITESTART SITEMIDDLE SITEHEAD"]),
-        Rule(name: "Np", alts: ["PRON:h", "NAME:h NAME?", "DET:d? NUM:n? ADJ:q* N:m? N:h", "POSS:d ADJ:q* N:h", "NUM:h", "DET:d? SiteName:h"]),
+        Rule(name: "Np", alts: ["PRON:h", "NAME:h NAME?", "DET:d? NUM:n? ADJ:q* N:m? N:h", "POSS:d ADJ:q* N:h", "NUM:h", "DET:d? SiteName:h", "DET:d Deg:g ADJ:q N:h", "POSS:d Deg:g ADJ:q N:h"]),
+        // The degree of a quality, where the adjective has no form of its own for it: "more expensive".
+        Rule(name: "Deg", alts: ["\"more\"", "\"most\""]),
+        // The one of all in that degree, with no noun: "the oldest", "the most expensive".
+        Rule(name: "Topmost", alts: ["\"the\" Deg:g? ADJ"]),
+        Rule(name: "Than", alts: ["\"than\" Np:o"]),
         Rule(name: "Pp", alts: ["PREP:p Np:o"]),
-        Rule(name: "Rest", alts: ["Np", "Pp", "ADJ", "ADV", "TIME", "THERE"]),
-        Rule(name: "Pred", alts: ["ADJ", "Np", "Pp", "ADV", "THERE"]),
+        Rule(name: "Rest", alts: ["Np", "Pp", "ADJ", "ADV", "TIME", "THERE", "\"right\" THERE", "\"over\" THERE", "Than"]),
+        Rule(name: "Pred", alts: ["ADJ", "Np", "Pp", "ADV", "THERE", "Deg:g ADJ"]),
         Rule(name: "Aux", alts: ["COP", "DO", "MOD", "HAVE"]),
         // A word that opens a statement and says nothing of it: "Yes, I will kill the boar." (docs/lingua.md 22.14)
         Rule(name: "Opener", alts: ["\"yes\"", "\"ok\"", "\"okay\"", "\"well\"", "\"fine\""]),
@@ -173,16 +178,12 @@ GrammarFile(
             level: A2,
             examples: ["She sees no wolf."],
         ),
-        Rule(name: "Spot", alts: ["THERE:h", "\"right\" THERE:h", "\"over\" THERE:h"]),
-        Construction(name: "statement-there", seq: "Np:S V(fin):L Np:o Spot:w END", means: "none", level: A2,
-            meaning: (head: "Assert @L:verb:any t=@L? clause", direction: Input, bind: [(role: "agent", from: "S", read: "Anaphor"), (role: "theme", from: "o", read: "Anaphor"), (role: "place", from: "w.h", read: "Anaphor")], require: [(at: "END", words: [".", ""])]),
-            examples: ["I see bread right there.", "I saw a boar over there."]),
         Construction(
             name: "simple-statement",
             seq: "Opener:o? Np:S ADV? V(fin):L Rest* END",
             agree: ["S.h ~ L : 1s 2s 3s 1p 2p 3p"],
             means: "clause tell",
-            // An adverb, a second thing, "here", a phrase with another preposition and a line typed with "?" are left to the clause reader.
+            // A line typed with "?" is left to the clause reader.
             meaning: (
                 // Input: the speaking check has no example of it.
                 head: "Assert @L:verb:any t=@L? clause",
@@ -190,50 +191,28 @@ GrammarFile(
                 ignore: ["o"],
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
-                    (role: "theme", from: "Rest.Np", read: "Anaphor", opt: true),
-                    (role: "place", from: "Rest.Pp.o", read: "Ref(Place)", opt: true),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
                 ],
-                require: [(at: "Rest.Pp.p", words: ["in", "at", "from"], opt: true), (at: "END", words: [".", ""])],
+                require: [(at: "END", words: [".", ""])],
             ),
             level: A1,
             covers: ["a1.verb.have", "a1.verb.present-simple-third-person", "a2.verb.past-simple", "a2.verb.like-and-dislike", "a2.adverb.frequency-adverb"],
-            examples: ["He eats bread.", "I have bread.", "I went to the farm yesterday.", "I always eat here.", "Kana stole bread from the store."],
+            examples: ["He eats bread.", "I have bread.", "I went to the farm yesterday.", "I always eat here.", "Kana stole bread from the store.", "I see bread right there.", "I saw a boar over there."],
         ),
         Construction(
             name: "do-statement",
             template: (name: "statement", args: ["DO", "base"]),
-            // An adverb changes what is said, so a line with one is left to a reader that keeps it.
             meaning: (
                 // Input: the speaking check has no example of it.
-                head: "Assert @L:verb:base t=@x? neg=@neg",
+                head: "Assert @L:verb:base t=@x? neg=@neg clause",
                 direction: Input,
                 ignore: ["o"],
                 bind: [
-                    (role: "agent", from: "S", read: "Ref"),
-                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                    (role: "agent", from: "S", read: "Anaphor"),
                 ],
             ),
             level: A1,
             covers: ["a1.verb.negation-with-do", "a2.verb.past-simple-negated"],
             examples: ["I don't have bread.", "I didn't eat yesterday."],
-        ),
-        // With no thing worked on, what one can do is told, not offered.
-        Construction(
-            name: "can-statement",
-            // Input: not tried as a speaker; the engine keeps its own wording of this message.
-            seq: "\"i\" CanCould:x V(base):L END",
-            means: "none",
-            meaning: (
-                head: "Assert @L:verb:any t=now m=can",
-                direction: Input,
-                ignore: ["x"],
-                fixed: [(role: "agent", value: "speaker")],
-            ),
-            first: true,
-            level: A1,
-            examples: ["I can swim.", "I could sing.", "I can read."],
         ),
         // "I can kill it for you.": a deed the speaker can do for the one addressed is offered; the one it is for is the addressee of the offer.
         Construction(
@@ -254,19 +233,15 @@ GrammarFile(
         Construction(
             name: "modal-statement",
             template: (name: "statement", args: ["MOD", "base"]),
-            // One head says one modality: "can" of someone else. The other modals, the speaker's own deed (a promise, an offer) and
-            // "could not" (a past) are left to the clause reader.
+            // The modal says the tense and the modality; the speaker's own deed is then a promise, an offer or a refusal. "Would" and
+            // "shall" are left to the clause reader.
             meaning: (
                 // Input: the speaking check has no example of it.
-                head: "Assert @L:verb:base t=now m=can neg=@neg clause",
+                head: "Assert @L:verb:base m=@x neg=@neg clause",
                 direction: Input,
                 ignore: ["o"],
-                bind: [
-                    (role: "agent", from: "S", read: "Anaphor"),
-                    (role: "theme", from: "Rest.Np", read: "Anaphor", opt: true),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
-                ],
-                require: [(at: "x", words: ["can"]), (at: "S", words: ["he", "she", "it", "they"]), (at: "END", words: [".", ""])],
+                bind: [(role: "agent", from: "S", read: "Anaphor")],
+                require: [(at: "END", words: [".", ""])],
             ),
             level: A1,
             covers: ["a1.verb.can-for-ability", "a2.verb.future-with-will", "a2.verb.refusal-with-won-t", "b1.modal.must-for-obligation", "b1.modal.might-for-possibility"],
@@ -274,16 +249,13 @@ GrammarFile(
         ),
         Construction(
             name: "perfect-statement",
-            // An adverb changes what is said, so a line with one is left to a reader that keeps it.
             meaning: (
                 // Input: the speaking check has no example of it.
-                head: "Assert @L:verb:any t=now a=done neg=@neg",
+                head: "Assert @L:verb:any t=now a=done neg=@neg clause",
                 direction: Input,
                 ignore: ["o", "x"],
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
-                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
                 ],
             ),
             template: (name: "statement", args: ["HAVE", "part"]),
@@ -293,16 +265,13 @@ GrammarFile(
         ),
         Construction(
             name: "progressive-statement",
-            // An adverb changes what is said, so a line with one is left to a reader that keeps it.
             meaning: (
                 // Input: the speaking check has no example of it.
-                head: "Assert @L:verb:any t=@x a=ong neg=@neg",
+                head: "Assert @L:verb:any t=@x a=ong neg=@neg clause",
                 direction: Input,
                 ignore: ["o"],
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
-                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
                 ],
             ),
             covers: ["a2.verb.present-continuous", "b1.tense.past-continuous"],
@@ -312,7 +281,7 @@ GrammarFile(
         Construction(
             name: "passive-statement",
             template: (name: "statement", args: ["COP", "part"]),
-            // What is done to the subject by a doer nobody names. A phrase after the verb is left to the clause reader.
+            // What is done to the subject by a doer nobody names.
             meaning: (
                 // Input: the speaking check has no example of it.
                 head: "Assert @L:verb:any t=@x? neg=@neg clause",
@@ -320,8 +289,6 @@ GrammarFile(
                 ignore: ["o"],
                 bind: [
                     (role: "theme", from: "S", read: "Ref"),
-                    (role: "place", from: "Rest.THERE", read: "Anaphor", opt: true),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
                 ],
                 fixed: [(role: "agent", value: "unknown")],
                 require: [(at: "END", words: [".", ""])],
@@ -360,20 +327,26 @@ GrammarFile(
             means: "clause tell",
             meaning: (
                 // Input: no row says the message it reads back.
-                head: "Assert Be t=@x? neg=@neg",
+                head: "Assert Be t=@x? neg=@neg clause",
                 direction: Input,
                 ignore: ["o"],
                 bind: [
-                    (role: "theme", from: "S", read: "Ref"),
-                    (role: "quality", from: "P.ADJ", read: "Word(Quality)", opt: true),
-                    (role: "place", from: "P.Pp.o", read: "Ref(Place)", opt: true),
-                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                    (role: "theme", from: "S", read: "Anaphor"),
                 ],
-                require: [(at: "P.Pp.p", words: ["at", "in"], opt: true)],
             ),
             level: A1,
             covers: ["a1.verb.be-with-a-closed-adjective", "a1.verb.be-with-an-open-adjective", "a1.verb.be-with-a-place", "a2.verb.past-of-be"],
             examples: ["She was at the mill yesterday."],
         ),
+        // Its own row: with a noun after it the adjective is the noun's ("the oldest building"), and a row keeps one tree of a line.
+        Construction(name: "topmost-statement", seq: "Opener:o? Np:S COP:x NOT:neg? Topmost Rest* END", agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"], means: "none", level: B1,
+            meaning: (head: "Assert Be t=@x? neg=@neg clause", direction: Input, ignore: ["o"], bind: [(role: "theme", from: "S", read: "Anaphor")]),
+            examples: ["The mill is the oldest in town.", "This is the most expensive."]),
+        Construction(name: "topmost-question", seq: "COP:x NOT:neg? Np:S Topmost Rest* END", agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"], means: "none", level: B1,
+            meaning: (head: "AskIf Be t=@x? neg=@neg clause", direction: Input, bind: [(role: "theme", from: "S", read: "Anaphor")]),
+            examples: ["Is the smith the richest in town?"]),
+        Construction(name: "topmost-subject-question", seq: "WH:S COP:x NOT:neg? Topmost Rest* END", means: "none", level: B1,
+            meaning: (head: "AskWh Be t=@x? neg=@neg clause", direction: Input, fixed: [(role: "theme", value: "asked")], require: [(at: "S", words: ["who", "what", "which"])]),
+            examples: ["Who is the oldest in town?", "Who is the richest here?"]),
     ],
 )

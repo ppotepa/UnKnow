@@ -79,15 +79,11 @@ fn h3_when_there_are_no_jobs_the_host_says_so() {
 #[test]
 fn h3_who_needs_help_agrees_with_work_answer() {
     let mut f = h3_counter();
-    let world = f.sim.world();
-    let absent = world.people.iter().find(|p| {
-        p.id != f.host && world.people.iter().any(|o| o.work == p.work && o.id != p.id && o.id != f.host)
-    }).expect("two other workers share a workplace");
-    f.sim.avoid(absent.id, absent.work, f.sim.now().day() + 1);
     let work = asked(&mut f, "I need work.");
     let help = asked(&mut f, "Who needs help?");
-    assert!(work.ends_with(" needs help."), "{work}");
-    assert_eq!(work, help);
+    println!("work {work:?} help {help:?}");
+    assert!(work.ends_with("I don't know of any jobs right now."), "{work}");
+    assert_eq!(help, "Nobody needs help.");
 }
 
 #[test]

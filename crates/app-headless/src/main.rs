@@ -150,18 +150,14 @@ pub struct StateWatch {
 }
 
 
-#[cfg(test)]
-thread_local! {
-    /// Set by `Town::new_middle`: the town's people all have a middle character and middle neuroticism.
-    static MIDDLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
-
 #[derive(Default)]
 struct RunSetup {
     days: u32,
     capture_choices: bool,
     group_conversations: bool,
     minds: Option<town::minds::Config>,
+    /// Everyone has a middle character and middle neuroticism (`--middle`, `Town::new_middle`).
+    middle: bool,
 }
 
 impl Town {
@@ -175,10 +171,8 @@ impl Town {
     /// scenario does not depend on the draw of the traits.
     #[cfg(test)]
     pub fn new_middle(params: &Params, journal: Journal) -> Town {
-        MIDDLE.with(|m| m.set(true));
-        let town = Town::new(params, journal, None);
-        MIDDLE.with(|m| m.set(false));
-        town
+        let setup = RunSetup { middle: true, ..RunSetup::default() };
+        Self::start(params, journal, None, None, None, setup).expect("start town")
     }
 
     fn start(params: &Params, journal: Journal, file: Option<LogFile>, choices: Option<BufWriter<std::fs::File>>, run_file: Option<std::fs::File>, setup: RunSetup) -> std::io::Result<Town> {
@@ -187,12 +181,11 @@ impl Town {
 
     /// As `start`, with an edit of the generated world before the simulation is built from it (the dialogue lab's trait overrides).
     fn start_edited(params: &Params, mut journal: Journal, file: Option<LogFile>, choices: Option<BufWriter<std::fs::File>>, run_file: Option<std::fs::File>, setup: RunSetup, edit: Option<&dyn Fn(&mut world::World)>) -> std::io::Result<Town> {
-        let RunSetup { days, capture_choices, group_conversations, minds } = setup;
+        let RunSetup { days, capture_choices, group_conversations, minds, middle } = setup;
         #[allow(unused_mut)]
         let mut world = genesis::generate(params);
         if let Some(e) = edit { e(&mut world); }
-        #[cfg(test)]
-        if MIDDLE.with(|m| m.get()) {
+        if middle {
             for p in &mut world.people {
                 p.character = world::Character::MID;
                 p.temperament.neuroticism = kernel::Unit::HALF;

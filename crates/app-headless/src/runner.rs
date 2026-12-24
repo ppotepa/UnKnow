@@ -30,7 +30,7 @@ fn simulate(options: run_options::Options) -> std::io::Result<()> {
         params, days, log_path, record_path, record_run_path, train_log_path, leader_word,
         remove_person, newcomer, integration_word, script, speech_log_path, predict_log_path,
         pairs_path, events_path, retain, timing, lingua_choose, speech_metrics, player_script,
-        plant_rumour, plant_false, memory_cap, minds, without, fixture, opts, ..
+        plant_rumour, plant_false, memory_cap, minds, without, fixture, opts, middle, ..
     } = options;
     let mut file = log_path.as_deref().map(LogFile::create).transpose()?;
     // Each export owns its file. Refuse to mix separate runs or overwrite an alias of the log.
@@ -38,7 +38,7 @@ fn simulate(options: run_options::Options) -> std::io::Result<()> {
     let run_choices = record_run_path.map(std::fs::File::create_new).transpose()?;
     if let Some(output) = &mut file { output.retain = retain; }
     let journal = if file.is_some() { Journal::on(&format!("days:{days} headless ")) } else { Journal::off() };
-    let setup = RunSetup { days, capture_choices: false, group_conversations: opts.group, minds };
+    let setup = RunSetup { days, capture_choices: false, group_conversations: opts.group, minds, middle };
     let mut town = match fixture {
         Some((with_player, far)) => Town::from_flour(town::fixtures::flour_with(with_player, params.seed, far), params.seed, journal, file, minds, choices, false),
         None => Town::start(&params, journal, file, choices, run_choices, setup)?,

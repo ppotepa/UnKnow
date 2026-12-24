@@ -42,6 +42,30 @@ pub fn owners(a: &Ask, question: Work, site_id: Option<u32>) -> Option<Vec<Speec
     (!plans.is_empty()).then_some(plans)
 }
 
+/// "When do you close?", "When does the shop close?": the hour public access ends at the place meant.
+pub(crate) fn closing(a: &Ask, m: &lingua::mcl::Message) -> Option<SpeechPlan> {
+    use lingua::mcl::{legend, Act as MAct, Ent, Message, Node, Role};
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    if m.act != MAct::AskWh || attrs.negative || legend::name_of(*concept) != "Close" || !matches!(at(Role::Time), Some(Node::En(Ent::Asked))) {
+        return None;
+    }
+    let world = a.g.sim.world();
+    let site = match at(Role::Agent).or_else(|| at(Role::Theme))? {
+        Node::En(Ent::Addressee) => world.people.get(a.me.index())?.work,
+        Node::En(Ent::Place(p)) => kernel::PlaceId(*p),
+        Node::En(Ent::Desc { concept, .. }) => {
+            let pa = super::place::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+            let arg = Arg::Thing { concept: lingua::concepts::from_mcl(*concept)?, det: Det::The, referent: None };
+            super::place::meant(&pa, &arg)?
+        }
+        _ => return None,
+    };
+    let (_, closes) = crate::public_hours(world, a.g.soc, site)?;
+    let line = format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev BusinessClose theme:n1 time:n2 a:hab | n1 En L{} | n2 En D ClockHour x{closes}", site.0);
+    crate::speech::default_tongue().plan_of(&Message::parse(&line).ok()?, a.reg)
+}
+
 pub fn answer(a: &Ask, question: Work, site_id: Option<u32>) -> Option<Response> {
     let world = a.g.sim.world();
     let person = world.people.get(a.me.index())?;

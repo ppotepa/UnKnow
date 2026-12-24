@@ -298,15 +298,13 @@ fn hunger_and_a_grudge_and_the_hour_give_their_own_reasons() {
 }
 
 #[test]
-fn a_topic_cut_off_by_another_line_is_returned_to_once() {
+fn a_question_of_what_was_meant_is_not_put_again_after_another_line() {
     let mut t = counter(true);
     let a = t.say("Can I have some?", 8);
     assert_eq!(texts(&a), ["Which one do you mean?"]);
     let b = t.say("Where is the shrine?", 40);
-    let t_ = texts(&b);
-    assert!(t_.len() >= 2 && t_.last().is_some_and(|l| l.starts_with("Anyway, ") && l.ends_with("which one do you mean?")), "{b:?}");
     let c = t.pass(200);
-    assert!(c.iter().all(|x| !x.1.starts_with("Anyway")), "once: {c:?}");
+    assert!(b.iter().chain(&c).all(|x| !x.1.starts_with("Anyway")), "{b:?}{c:?}");
 }
 
 #[test]
@@ -412,11 +410,11 @@ fn nothing_of_turns_is_kept_or_said_with_the_switch_off() {
 }
 
 #[test]
-fn a_topic_is_returned_to_also_after_the_prompt_was_said() {
+fn a_question_of_what_was_meant_is_prompted_and_then_left() {
     let mut t = counter(true);
     let a = t.say("Can I have some?", 400);
     assert_eq!(texts(&a), ["Which one do you mean?", "Well?"]);
     let b = t.say("Where is the shrine?", 5);
     let b2 = t.pass(60);
-    assert!(texts(&b2).last().is_some_and(|l| l.starts_with("Anyway, ")), "{b:?}{b2:?}");
+    assert!(b.iter().chain(&b2).all(|x| !x.1.starts_with("Anyway")), "{b:?}{b2:?}");
 }

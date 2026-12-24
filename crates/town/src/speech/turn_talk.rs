@@ -85,6 +85,10 @@ impl Chat {
                 }
             }
             self.turns_asked(line, Some(plan), now, g);
+            let need_asked = matches!(plan.utt.act, Act::AskWh(_)) && plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Need && c.thing == Arg::Asked);
+            if plan.utt.act == Act::Clarify || need_asked {
+                self.turns.meant(p.me, p.speaker);
+            }
         }
         let closed = self.convs.iter().any(|c| c.id == p.conv && c.closed) || plan.utt.act == Act::Farewell;
         if closed {

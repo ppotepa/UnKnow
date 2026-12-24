@@ -25,6 +25,8 @@ pub struct Ask<'a> {
     pub name_of: &'a dyn Fn(u32) -> Option<String>,
     /// The last line this resident said in this talk, as the plan that was worded.
     pub again: Option<&'a SpeechPlan>,
+    /// The news told last in this talk: what "When was that?" is about after other lines.
+    pub news: Option<&'a SpeechPlan>,
 }
 
 /// What a follow-up asks about the line said last.
@@ -68,6 +70,26 @@ pub fn want_message(m: &Message) -> Option<Follow> {
     }
 }
 
+/// "When was that?", "Where was that?": a past question of the time or place of "that", with nothing else said of it.
+fn of_that(m: &Message) -> Option<Role> {
+    if m.act != MAct::AskWh {
+        return None;
+    }
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    if legend::name_of(*concept) != "Be" || !matches!(attrs.tense, Some((Tense::Past, _))) {
+        return None;
+    }
+    let mut asked = None;
+    for (role, id) in roles {
+        match node(m, *id)? {
+            Node::En(Ent::Asked) if matches!(role, Role::Time | Role::Place) => asked = Some(*role),
+            Node::En(Ent::Unknown) => {}
+            Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Thing" => {}
+            _ => return None,
+        }
+    }
+    asked
+}
 /// The follow-up a typed reading is, in the plan's own form (what `story()` makes of "When was that?").
 pub fn want_content(act: Act, c: Option<&Content>) -> Option<Follow> {
     let Act::AskWh(wh) = act else { return None };
@@ -259,6 +281,14 @@ fn source_of(a: &Ask, plan: &SpeechPlan, t: &Told) -> Option<SpeechPlan> {
 /// The answer to a follow-up, from the line this resident said last. None when the last line is no event told, when the
 /// question is not a follow-up, or when the event is a state ("The smith is Alta Garr."): the older arms answer those.
 pub fn answer(a: &Ask, act: Option<Act>, c: Option<&Content>, m: Option<&Message>) -> Option<SpeechPlan> {
+    if let (Some(role), Some(news)) = (m.and_then(of_that), a.news) {
+        let t = told(said_message(news)?)?;
+        t.teller?;
+        return match filler(&t, role) {
+            Some(_) => restated(&t, role, a.reg),
+            None => not_known(news, Follow::Role(role), a.reg),
+        };
+    }
     let follow = m.and_then(want_message).or_else(|| want_content(act?, c))?;
     let plan = a.again?;
     let msg = said_message(plan)?;

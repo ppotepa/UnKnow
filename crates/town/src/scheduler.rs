@@ -400,6 +400,7 @@ fn hash_time(h: &mut kernel::Hash64, t: &lingua::marks::Time) {
         Time::Tonight => h.u8(3),
         Time::Tomorrow => h.u8(4),
         Time::Yesterday => h.u8(5),
+        Time::Ago(n) => h.u8(11).u32(u32::from(*n)),
         Time::Day(d) => h.u8(6).u32(*d),
         Time::Weekday(c) => h.u8(7).u16(*c as u16),
         Time::Later => h.u8(8),

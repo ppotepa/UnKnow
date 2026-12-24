@@ -544,7 +544,7 @@ The owner's measure of the town's speech (decision 390). Whatever a resident say
 
 **One path.** Every reply goes the same way, and each step leaves its mark in the trace: read the line (`speech/interpret`: the message, its references bound), ask the sources in a fixed order (`answers/query.rs`), decide what may be told (`query/held.rs`, `answers/people.rs`), choose (an answer, a refusal, a not-known or a question back, and what to add), set the manner from character and state, word it, and keep it on both sides (`memory`, `episodes.rs`, `player_facts.rs`, `hear.rs`). An answer that skips a step, as an arm of `reply/respond` that matches a concept by name and never asks the stores does, is a defect of this contract.
 
-**Mechanisms (decisions 391 to 398; written 2026-12-23 in four lanes, compiled 2026-12-24).**
+**Mechanisms (decisions 391 to 398 and 407 to 409; written 2026-12-23 and 2026-12-24).**
 
 | Rule | Mechanism | Where |
 |---|---|---|
@@ -556,6 +556,11 @@ The owner's measure of the town's speech (decision 390). Whatever a resident say
 | C4 | One store for the visitor's name and what they told of their own | `player_facts.rs` |
 | C2, C6 | Tales and a life story in the canon, told in parts | `world/src/canon.rs`, `answers/canon.rs`, `answers/telling.rs` |
 | C5 | A first-hand claim is told to another resident as a spoken line | `motive/news.rs` |
+| C1, C2 | An unmet need of a good is the work a resident has for a visitor, said with what it would pay (decision 407) | `answers/news/need.rs` |
+| C1, C8 | An invitation or a proposal is decided from the routine and refused with its reason | `answers/company.rs` |
+| C2, C10 | Questions about the board and its notices are answered from the request book | `answers/posted.rs`, `answers/takeup.rs` |
+| C1 | Kin, faith, ties and the resident's own life are asked of its own stores | `answers/selfmodel/` (`ties.rs`, `faith.rs`, `asked_life.rs`) |
+| C9 | A hook takes only its own line (decision 408); the question before is carried by a short line, a new topic or a correction (decision 409, being built) | `know/src/context/amend.rs`, `speech/interpret/further.rs` |
 
 **State (2026-12-24).** Measured once in the chat lab after the wave compiled: release engine, profile `full`, seed 1, the town of the game; the same scripts as before the wave, graded by the coordinator. The tests of the workspace are not green (LOG, 2026-12-24).
 

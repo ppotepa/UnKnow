@@ -10,6 +10,9 @@ pub(super) fn own_told_asked(a: &mut Arm) -> Option<Out> {
     if let Some(out) = about_asked(a) {
         return Some(out);
     }
+    if let Some(out) = sought_asked(a) {
+        return Some(out);
+    }
     let message = a.message.as_ref().filter(|m| m.act == MAct::AskWh)?;
     let Some(Node::Ev { concept, roles, .. }) = message.nodes.first() else { return None };
     let is = |role: Role, ent: Ent| roles.iter().any(|(r, id)| *r == role && message.nodes.get(usize::from(id.0)) == Some(&Node::En(ent.clone())));
@@ -19,6 +22,39 @@ pub(super) fn own_told_asked(a: &mut Arm) -> Option<Out> {
         "Do" if !of_the_past(message) && is(Role::Agent, Ent::Speaker) && is(Role::Theme, Ent::Asked) && told(Kind::Trade) => Some(living_asked(a)),
         _ => None,
     }
+}
+
+/// "Where is my sister?", and "Where should I look?" after a search was told: what is not known is where the one sought is.
+fn sought_asked(a: &mut Arm) -> Option<Out> {
+    use crate::player_facts::Kind;
+    use lingua::mcl::{legend, Act as MAct, Ent, Message, Node, Role};
+    let m = a.message.as_ref().filter(|m| m.act == MAct::AskWh)?;
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    if !matches!(at(Role::Place), Some(Node::En(Ent::Asked))) {
+        return None;
+    }
+    let sought = match legend::name_of(*concept) {
+        "Be" => match at(Role::Theme) {
+            Some(Node::En(Ent::Desc { concept, of: Some(o), .. })) if m.nodes.get(usize::from(o.0)) == Some(&Node::En(Ent::Speaker)) => *concept,
+            _ => return None,
+        },
+        "Look" if at(Role::Theme).is_none() && matches!(at(Role::Agent), Some(Node::En(Ent::Speaker))) => a.tr.facts.iter()
+            .filter(|f| f.said.kind == Kind::Purpose && f.said.concept.is_some())
+            .max_by_key(|f| f.acquired)?
+            .said.concept?.mcl(),
+        _ => return None,
+    };
+    // only a person is someone's to be looked for this way
+    if !matches!(legend::get(sought).map(|e| e.class), Some(legend::Class::Person)) {
+        return None;
+    }
+    let line = format!("mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 Op Not n1 | n1 Op Knows n2 n3 | n2 En speaker | n3 Op AsksFor.place n2 n4 | n4 Ev Be theme:n5 place:n6 t:now a:state | n5 En D {} of:n7 given | n6 En unknown | n7 En addressee", legend::name_of(sought));
+    let Arm { reg, slow, .. } = *a;
+    let said = Message::parse(&line).ok().and_then(|m| crate::speech::default_tongue().plan_of(&m, reg))
+        .map_or_else(|| answers::nonanswer::not_known(None, reg), |p| SpeechPlan { certainty: Certainty::DontKnow, ..p });
+    resting_on(a.tr, crate::basis::Basis::Inferred("nothing-held"));
+    Some(Some((said, None, 3 + slow)))
 }
 
 /// Questions about the one asked that the reader gives in other shapes than the older arms take, by the message of the
@@ -64,6 +100,9 @@ pub(super) fn itself(a: &mut Arm) -> Option<Out> {
         // "Who are your neighbours?": whoever lives in the nearest home that is not one's own, by the doors of the two.
         // "What do you know about me?": the reader keeps "me" in the clause, not in the message.
         "Know" if message.act == MAct::AskWh && a.utt.content.as_ref().is_some_and(|c| c.agent == Arg::Addressee && c.patient == Arg::Speaker) => me_asked(a),
+        // "What did I tell you about myself?": the telling asked after is of the teller.
+        "Tell" if message.act == MAct::AskWh && of(Role::Agent) == Some(&Node::En(Ent::Speaker))
+            && of(Role::Theme) == Some(&Node::En(Ent::Asked)) && of(Role::Topic) == Some(&Node::En(Ent::Speaker)) => me_asked(a),
         "Have" if message.act == MAct::AskWh && matches!(of(Role::Agent), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Neighbour") => neighbour_asked(a),
         _ => None,
     }
@@ -96,7 +135,9 @@ fn about_asked(a: &mut Arm) -> Option<Out> {
     let mut held: Vec<&crate::player_facts::Fact> = tr.facts.iter().filter(|f| f.said.kind == Kind::About && f.percent >= 30).collect();
     held.sort_by(|x, y| y.acquired.0.cmp(&x.acquired.0));
     let fact = held.into_iter().find(|f| crate::player_facts::clause_message(&f.said).is_some_and(|m| match m.nodes.first() {
-        Some(Node::Ev { concept, roles, .. }) => concept == qc && mine(&m, roles) == Some(asked)
+        Some(Node::Ev { concept, roles, .. }) => concept == qc && mine(&m, roles).is_some_and(|(r, k)| k == asked.1
+                // of "be", what is mine stands on either side: "the smith is my friend" answers "who is my friend"
+                && (r == asked.0 || lingua::mcl::legend::name_of(*qc) == "Be" && matches!((r, asked.0), (Role::Quality, Role::Theme) | (Role::Theme, Role::Quality))))
             && qroles.iter().all(|(r, id)| q.nodes.get(usize::from(id.0)) != Some(&Node::En(Ent::Asked)) || roles.iter().any(|(x, _)| x == r)),
         _ => false,
     }))?;
@@ -206,6 +247,7 @@ pub(super) fn facts_group(a: &mut Arm) -> Option<Out> {
         Act::AskWh(Wh::What | Wh::Who) if tr.organic && c.is_some_and(|c| c.pred == Concept::Name && c.owner == Arg::Speaker) => Some(name_asked(a)),
         // "What do I do for a living?": the trade the asker told.
         Act::AskWh(Wh::What) if tr.organic && !a.message.as_ref().is_some_and(of_the_past) && !a.message.as_ref().is_some_and(of_what_can)
+            && !a.message.as_ref().is_some_and(|m| matches!(m.nodes.first(), Some(lingua::mcl::Node::Op { .. })))
             && c.is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Speaker && c.thing == Arg::Asked) => Some(living_asked(a)),
         // "Where am I from?", "Where do I come from?": the origin the asker told (decision 307).
         Act::AskWh(Wh::Where) if tr.organic && c.is_some_and(|c| matches!(c.pred, Concept::Come | Concept::Live) && c.agent == Arg::Speaker) => Some(origin_asked(a)),

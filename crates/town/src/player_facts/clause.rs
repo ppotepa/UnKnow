@@ -135,15 +135,21 @@ pub(super) fn about(r: &Reading) -> Option<Said> {
         return None;
     }
     let Node::Ev { concept, roles, .. } = m.nodes.first()? else { return None };
-    let kind = [Role::Agent, Role::Theme].into_iter().find_map(|role| match ent(&m, roles, role) {
+    // what is told of one of theirs ("my friend"), or of what a third person does toward them ("Kana owes me")
+    let kind = [Role::Agent, Role::Theme, Role::Quality].into_iter().find_map(|role| match ent(&m, roles, role) {
         Some(Ent::Desc { concept: k, of: Some(o), .. }) if m.nodes.get(usize::from(o.0)) == Some(&Node::En(Ent::Speaker)) => Some(*k),
         _ => None,
-    })?;
-    // The name has its own fact (`Kind::Name`): kept once.
-    if legend::name_of(kind) == "Name" {
+    });
+    let toward = [Role::Recipient, Role::Patient].into_iter().any(|r| matches!(ent(&m, roles, r), Some(Ent::Speaker)))
+        && matches!(ent(&m, roles, Role::Agent), Some(Ent::Name(_) | Ent::Person(_) | Ent::Desc { .. }));
+    if kind.is_none() && !toward {
         return None;
     }
-    Some(Said { kind: Kind::About, pred: lingua::concepts::from_mcl(*concept), concept: lingua::concepts::from_mcl(kind), text: m.spell(), time: Time::None })
+    // The name has its own fact (`Kind::Name`): kept once.
+    if kind.is_some_and(|k| legend::name_of(k) == "Name") {
+        return None;
+    }
+    Some(Said { kind: Kind::About, pred: lingua::concepts::from_mcl(*concept), concept: kind.and_then(lingua::concepts::from_mcl), text: m.spell(), time: Time::None })
 }
 
 /// The origin a clause tells of when it gives no name and no place word.

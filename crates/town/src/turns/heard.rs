@@ -92,6 +92,15 @@ impl Turns {
         }
     }
 
+    /// The question just asked only asked what the listener meant: a later line has moved on from it.
+    pub fn meant(&mut self, me: PersonId, to: PersonId) {
+        for i in self.items.iter_mut().filter(|i| i.me == me && i.to == to && i.expectation.is_some()) {
+            for r in &mut i.open {
+                r.slot = Slot::Meaning;
+            }
+        }
+    }
+
     /// The selected resident heard this player turn. Other pairs keep their questions.
     pub fn heard_by(&mut self, me: PersonId, speaker: PersonId, asks: bool, now: GameTime) {
         self.heard_on(me, speaker, asks, None, now);
@@ -140,7 +149,7 @@ impl Turns {
                 Expectation::AnswerUntil(end) => {
                     // The closing survives a delivered prompt. Only it can schedule
                     // a return, and only while the original question is open.
-                    if i.kind == Kind::Close && now < end {
+                    if i.kind == Kind::Close && now < end && i.open.iter().all(|r| r.slot != Slot::Meaning) {
                         let until = Expectation::ReturnUntil(now.plus(RUN_GAP));
                         let mut open = i.open.clone();
                         for r in &mut open {
