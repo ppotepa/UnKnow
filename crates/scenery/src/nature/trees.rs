@@ -1,10 +1,12 @@
 //! The kinds of tree: broad crowns (oak, apple), birch and pine.
-use super::{bark, bend, blade, clump, leaf_mats, limb, rand3, roots, season, snow_mat, sphere, times, tree_range, tri, twigs};
+use super::{bark, bend, blade_on, clump, leaf_axes, leaf_mats, Lean, limb, rand3, roots, season, snow_mat, sphere, times, tree_range, tri, twigs};
 use crate::kinds::{Choice, Kind};
 use solid::math::{add, cross, len, mix, mixv, mul, noise, round, sub, unit, whole, TAU, V3};
 use solid::{BallOpt, Draw, Kit, Stuff, TubeOpt, Val};
 
 const G: &str = "nature";
+/// Under this height a body walks: the leaves of a broad crown that a lighter make enlarges stay above it.
+const HEAD: f64 = 1.65;
 
 /// The limb of a crown: its direction and the clumps it leads to.
 struct End {
@@ -20,6 +22,8 @@ fn broad(k: &mut Kit, d: &Val, r: &mut Draw, sort: &str) {
     let (old, full, wide) = (d.n("age") / 100.0, d.n("leaves") / 100.0, d.n("spread") / 100.0);
     let when = d.s("season");
     let winter = when == "winter";
+    let mut lighter = Lean::of(d);
+    lighter.head = HEAD;
     let wood = bark(k, sort);
     let snow = winter.then(|| snow_mat(k));
     let thick = h * if apple { 0.034 } else { 0.03 } * (0.6 + 0.8 * old);
@@ -34,8 +38,9 @@ fn broad(k: &mut Kit, d: &Val, r: &mut Draw, sort: &str) {
     let bx = r.within(-0.6, 0.6) * thick;
     let bz = r.within(-0.6, 0.6) * thick;
     let trunk = [[0.0, -0.0, 0.0], [0.0, thick * 1.1, 0.0], add(mixv([0.0; 3], top, 0.55), [bx, 0.0, bz]), top];
-    k.tube("wood", wood, &trunk, &[thick * 1.55, thick * 1.08, thick * 0.95, thick * 0.9], TubeOpt { sides: 11, cap: false });
-    roots(k, r, wood, thick, if apple { 4 } else { 6 });
+    let sides = if lighter.full() { 11 } else { 6 };
+    k.tube("wood", wood, &trunk, &[thick * 1.55, thick * 1.08, thick * 0.95, thick * 0.9], TubeOpt { sides, cap: false });
+    roots(k, r, wood, thick, if apple { 4 } else { 6 }, &lighter);
     // clumps over the shell of the crown (spread evenly, then jolted), a few within
     let n = round(if apple { 24.0 } else { 34.0 } * (0.75 + 0.5 * wide)) as usize;
     let mut spots = Vec::with_capacity(n);
@@ -81,7 +86,7 @@ fn broad(k: &mut Kit, d: &Val, r: &mut Draw, sort: &str) {
         let tip = mixv(top, mid, 0.78);
         let path = bend(r, add(top, [0.0, -thick * 0.7, 0.0]), tip, 5, if apple { 0.16 } else { 0.11 }, if apple { 0.04 } else { 0.09 });
         let r0 = thick * (0.34 + 0.06 * (e.of.len() as f64).min(6.0));
-        limb(k, wood, &path, r0, r0 * 0.34, 7, snow);
+        limb(k, wood, &path, r0, r0 * 0.34, 7, snow, &lighter);
         for &p in &e.of {
             let (mut j, mut near) = (1, 1e9);
             for (i, at) in path.iter().enumerate().skip(1) {
@@ -93,10 +98,10 @@ fn broad(k: &mut Kit, d: &Val, r: &mut Draw, sort: &str) {
             }
             let t = r0 * mix(1.0, 0.34, j as f64 / (path.len() - 1) as f64) * 0.7;
             let br = bend(r, path[j], p, 3, 0.14, 0.08);
-            limb(k, wood, &br, t, thick * 0.07, 5, snow);
+            limb(k, wood, &br, t, thick * 0.07, 5, snow, &lighter);
             if winter {
-                twigs(k, r, wood, p, unit(sub(p, path[j])), cs * 1.35, if apple { 5 } else { 6 }, thick * 0.075, snow);
-                twigs(k, r, wood, br[2], unit(sub(br[2], br[1])), cs, 2, thick * 0.08, snow);
+                twigs(k, r, wood, p, unit(sub(p, path[j])), cs * 1.35, if apple { 5 } else { 6 }, thick * 0.075, snow, &mut lighter);
+                twigs(k, r, wood, br[2], unit(sub(br[2], br[1])), cs, 2, thick * 0.08, snow, &mut lighter);
             }
         }
     }
@@ -122,14 +127,14 @@ fn broad(k: &mut Kit, d: &Val, r: &mut Draw, sort: &str) {
         let set = sets[whole(r.next() * sets.len() as f64) as usize];
         let c = cs * r.within(0.85, 1.25);
         let count = round(per * r.within(0.82, 1.1));
-        clump(k, r, p, [c * 1.08, c * 0.76, c * 1.08], count, l, set, crown, ry0);
+        clump(k, r, p, [c * 1.08, c * 0.76, c * 1.08], count, l, set, crown, ry0, &mut lighter);
     }
     // a few clumps about the middle, so that one does not see straight through the heart of the crown
     for i in 0..4 {
         let x = r.within(-0.35, 0.35) * rx0;
         let y = r.within(-0.25, 0.35) * ry0;
         let z = r.within(-0.35, 0.35) * rx0;
-        clump(k, r, add(crown, [x, y, z]), [cs * 1.1, cs * 0.8, cs * 1.1], round(per * 0.4), l * 1.25, sets[i % sets.len()], crown, ry0);
+        clump(k, r, add(crown, [x, y, z]), [cs * 1.1, cs * 0.8, cs * 1.1], round(per * 0.4), l * 1.25, sets[i % sets.len()], crown, ry0, &mut lighter);
     }
     if !apple {
         return;
@@ -147,7 +152,10 @@ fn broad(k: &mut Kit, d: &Val, r: &mut Draw, sort: &str) {
                     let n = unit(add(add(q, mul(rand3(r), 0.5)), [0.0, 0.5, 0.0]));
                     let mat = if r.is(0.8) { m } else { w[whole(r.next() * 3.0) as usize] };
                     let at = add(o, mul(rand3(r), 0.1));
-                    blade(k, "leaves", mat, at, n, n, 0.11, 0.11, r);
+                    let axes = leaf_axes(n, r);
+                    if let Some((longer, wider)) = lighter.leaf(false) {
+                        blade_on(k, "leaves", mat, at, axes, n, 0.11 * longer, 0.11 * wider);
+                    }
                 }
                 j += 1.0;
             }
@@ -155,7 +163,14 @@ fn broad(k: &mut Kit, d: &Val, r: &mut Draw, sort: &str) {
         return;
     }
     let skin = [k.mat(if when == "autumn" { "#ad3a2a" } else { "#bf5136" }, Stuff::Cloth, None), k.mat("#c99a34", Stuff::Cloth, None)];
-    let fruit = |k: &mut Kit, p: V3, m: usize| k.ball("fruit", m, p, [0.064; 3], BallOpt { rows: 3, sides: 6, ..BallOpt::default() });
+    // a lighter make shows every other fruit, a little larger and rounder by less
+    let (rows, sides, size) = if lighter.full() { (3, 6, 0.064) } else { (2, 4, 0.085) };
+    let part = if lighter.full() { 1.0 } else { 0.5 };
+    let mut fruit = |k: &mut Kit, p: V3, m: usize| {
+        if lighter.keeps(part) {
+            k.ball("fruit", m, p, [size; 3], BallOpt { rows, sides, ..BallOpt::default() });
+        }
+    };
     for _ in 0..if when == "autumn" { 90 } else { 60 } {
         let p = spots[whole(r.next() * spots.len() as f64) as usize];
         let q = unit(add(sphere(r), [0.0, -0.1, 0.55]));
@@ -187,6 +202,7 @@ fn birch(k: &mut Kit, d: &Val, r: &mut Draw) {
     let winter = d.s("season") == "winter";
     let wood = bark(k, "birch");
     let snow = winter.then(|| snow_mat(k));
+    let mut lighter = Lean::of(d);
     let dk = k.mat("#514439", Stuff::Bark, None);
     let thick0 = h * 0.016 * (0.7 + 0.7 * old);
     let stems = if r.is(0.35) { 2 } else { 1 };
@@ -195,7 +211,7 @@ fn birch(k: &mut Kit, d: &Val, r: &mut Draw) {
     let lean = d.n("lean");
     let crown = [la.cos() * lean / 200.0 * h, h * 0.66, la.sin() * lean / 300.0 * h];
     let mut clumps = Vec::new();
-    roots(k, r, wood, thick0 * 1.05, 4);
+    roots(k, r, wood, thick0 * 1.05, 4, &lighter);
     for s in 0..stems {
         let side = if stems > 1 {
             if s != 0 {
@@ -213,7 +229,8 @@ fn birch(k: &mut Kit, d: &Val, r: &mut Draw) {
         let path = bend(r, [side * thick0 * 0.7, 0.0, 0.0], top, 8, 0.035, 0.0);
         let mut rs: Vec<f64> = (0..path.len()).map(|i| mix(thick0 * if s != 0 { 0.85 } else { 1.0 }, 0.012, (i as f64 / 8.0).powf(1.1))).collect();
         rs[0] *= 1.45;
-        k.tube("wood", wood, &path, &rs, TubeOpt { sides: 9, cap: false });
+        let sides = if lighter.full() { 9 } else { 5 };
+        k.tube("wood", wood, &path, &rs, TubeOpt { sides, cap: false });
         let at = |t: f64| {
             let i = (whole(t * 8.0) as usize).min(7);
             mixv(path[i], path[i + 1], t * 8.0 - i as f64)
@@ -228,7 +245,7 @@ fn birch(k: &mut Kit, d: &Val, r: &mut Draw) {
             let to = add(from, [a.cos() * l, l * r.within(0.35, 0.8), a.sin() * l]);
             let br = bend(r, from, to, 4, 0.09, 0.16);
             let thick = (thick0 * (1.0 - t) * 0.6).max(0.012);
-            limb(k, if t > 0.6 { dk } else { wood }, &br, thick, 0.007, 4, snow);
+            limb(k, if t > 0.6 { dk } else { wood }, &br, thick, 0.007, 4, snow, &lighter);
             clumps.push(Tuft { p: br[4], o: unit(sub(br[4], br[3])), s: 1.0 });
             clumps.push(Tuft { p: br[2], o: [0.0, 1.0, 0.0], s: 0.7 });
         }
@@ -238,12 +255,12 @@ fn birch(k: &mut Kit, d: &Val, r: &mut Draw) {
     let c_size = h * 0.062 * (0.8 + 0.45 * wide);
     for c in &clumps {
         if winter {
-            twigs(k, r, dk, c.p, add(c.o, [0.0, -0.7, 0.0]), c_size * 2.1 * c.s, 4, 0.008, snow);
+            twigs(k, r, dk, c.p, add(c.o, [0.0, -0.7, 0.0]), c_size * 2.1 * c.s, 4, 0.008, snow, &mut lighter);
             continue;
         }
         let set = sets[whole(r.next() * sets.len() as f64) as usize];
         let m = round((40.0 + 215.0 * full) * c.s);
-        clump(k, r, add(c.p, [0.0, -c_size * 0.35, 0.0]), [c_size * 0.95 * c.s, c_size * 1.5 * c.s, c_size * 0.95 * c.s], m, 0.09, set, crown, h * 0.33);
+        clump(k, r, add(c.p, [0.0, -c_size * 0.35, 0.0]), [c_size * 0.95 * c.s, c_size * 1.5 * c.s, c_size * 0.95 * c.s], m, 0.09, set, crown, h * 0.33, &mut lighter);
         // sprays that hang under the clump
         for _ in 0..2 {
             let x = r.within(-c_size, c_size);
@@ -258,7 +275,10 @@ fn birch(k: &mut Kit, d: &Val, r: &mut Draw) {
                 let o = unit([p[0] - crown[0], 0.4, p[2] - crown[2]]);
                 let mat = set[if r.is(0.3) { 0 } else { 1 }];
                 let flat = rand3(r);
-                blade(k, "leaves", mat, p, flat, o, 0.095, 0.07, r);
+                let axes = leaf_axes(flat, r);
+                if let Some((longer, wider)) = lighter.leaf(false) {
+                    blade_on(k, "leaves", mat, p, axes, o, 0.095 * longer, 0.07 * wider);
+                }
             }
         }
     }
@@ -295,8 +315,10 @@ fn pine(k: &mut Kit, d: &Val, r: &mut Draw) {
     let axis = |t: f64| [lx * t * t, h * t, lz * t * t];
     let trunk = [0.0, 0.04, 0.15, 0.4, 0.6, 0.8, 0.99].map(axis);
     let radii = [thick0 * 1.5, thick0 * 1.08, thick0 * 0.95, thick0 * 0.75, thick0 * 0.55, thick0 * 0.33, 0.02];
-    k.tube("wood", wood, &trunk, &radii, TubeOpt { sides: 10, cap: false });
-    roots(k, r, wood, thick0, 5);
+    let mut lighter = Lean::of(d);
+    let sides = if lighter.full() { 10 } else { 5 };
+    k.tube("wood", wood, &trunk, &radii, TubeOpt { sides, cap: false });
+    roots(k, r, wood, thick0, 5, &lighter);
     let low = r.within(0.17, 0.27) + old * 0.08;
     let tiers = round(mix(10.0, 13.0, (h - 3.0) / 9.0)) as i64;
     let sz = (h / 8.0).powf(0.6);
@@ -307,7 +329,9 @@ fn pine(k: &mut Kit, d: &Val, r: &mut Draw) {
         let a = r.next() * TAU;
         let f = axis(t);
         let tip = add(f, [a.cos() * thick0 * 2.6, -thick0 * 0.3, a.sin() * thick0 * 2.6]);
-        k.tube("wood", wood, &[f, tip], &[thick0 * 0.16, 0.008], TubeOpt { sides: 4, cap: false });
+        if lighter.full() {
+            k.tube("wood", wood, &[f, tip], &[thick0 * 0.16, 0.008], TubeOpt { sides: 4, cap: false });
+        }
     }
     let mut a = r.next() * TAU;
     for i in 0..tiers {
@@ -324,7 +348,10 @@ fn pine(k: &mut Kit, d: &Val, r: &mut Draw) {
             let droop = r.within(0.2, 0.42) * (1.0 - u * 0.8);
             let along = |s: f64| add(f, [dir[0] * l * s, l * (0.16 * s - droop * (s * 2.2).sin() + (s - 0.65).max(0.0) * 0.5 * droop + u * 0.35 * s), dir[2] * l * s]);
             let path = [0.0, 0.3, 0.6, 0.85].map(along);
-            limb(k, wood, &path, (thick0 * (1.0 - t) * 0.55).max(0.012), 0.006, 4, snow);
+            // the needles hide the boughs: a lighter make leaves them out, but not their snow
+            if lighter.full() {
+                limb(k, wood, &path, (thick0 * (1.0 - t) * 0.55).max(0.012), 0.006, 4, snow, &lighter);
+            }
             let steps = round(l / (0.2 * sz) * (0.55 + 0.6 * full)).max(3.0) as usize;
             for q in 0..steps {
                 let s = mix(0.18, 0.98, (q as f64 + 0.5) / steps as f64);
@@ -343,10 +370,14 @@ fn pine(k: &mut Kit, d: &Val, r: &mut Draw) {
                     let way = add(mul(side, e), mul(dir, r.within(0.25, 0.8)));
                     let g = unit(add(way, [0.0, r.within(-0.3, 0.05), 0.0]));
                     let long = w * r.within(0.8, 1.25);
-                    spray(k, p, g, unit(cross(g, [0.0, 1.0, 0.0])), long, w * 0.27, unit(add(nrm, mul(side, e * 0.35))), mat);
+                    if let Some((longer, wider)) = lighter.leaf(false) {
+                        spray(k, p, g, unit(cross(g, [0.0, 1.0, 0.0])), long * longer, w * 0.27 * wider, unit(add(nrm, mul(side, e * 0.35))), mat);
+                    }
                 }
                 let g = unit(add(dir, [0.0, r.within(-0.15, 0.2), 0.0]));
-                spray(k, add(p, [0.0, 0.03, 0.0]), g, side, w * 0.85, w * 0.34, nrm, mat);
+                if let Some((longer, wider)) = lighter.leaf(false) {
+                    spray(k, add(p, [0.0, 0.03, 0.0]), g, side, w * 0.85 * longer, w * 0.34 * wider, nrm, mat);
+                }
                 if let Some(snow) = snow {
                     if s > 0.3 && r.is(0.75) {
                         let g = unit(add(dir, [0.0, r.within(-0.1, 0.12), 0.0]));
@@ -362,7 +393,9 @@ fn pine(k: &mut Kit, d: &Val, r: &mut Draw) {
                     let x = r.within(-0.3, 0.3);
                     let z = r.within(-0.3, 0.3);
                     let way = unit(add(mul(dir, 0.4), [x, -1.0, z]));
-                    spray(k, add(p, [0.0, -0.01, 0.0]), way, side, w * 0.55, w * 0.22, unit(add(dir, [0.0, -0.1, 0.0])), tint[0]);
+                    if let Some((longer, wider)) = lighter.leaf(true) {
+                        spray(k, add(p, [0.0, -0.01, 0.0]), way, side, w * 0.55 * longer, w * 0.22 * wider, unit(add(dir, [0.0, -0.1, 0.0])), tint[0]);
+                    }
                 }
             }
             spray(k, along(0.96), unit(add(dir, [0.0, 0.25, 0.0])), side, 0.22 * sz, 0.08 * sz, [0.0, 1.0, 0.0], tint[2]);
