@@ -494,6 +494,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 415 | A not-known keeps the question (2026-12-24; adds to 393): the embedded question of "I don't know …" has the roles and the open role of the question asked, in the order of a statement ("I do not know who the miller is."). |
 | 416 | A purchase stated is an order (2026-12-24): "I will buy a loaf of bread." said to the one who sells it takes the path of "I will take …"; an offer of a price is not an order. |
 | 417 | The figure in the street is the engine's (2026-12-24, the owner): the jointed figure of the character engine replaces the layered one, which is deleted with its category in `art`; `art` keeps the description of a person. The body has the measured proportions of grown people and of children by their age, set by build, shoulders and hips. A walk goes by the ground passed, a body turns by eighths, one action passes into the next, and at most four new figures are drawn in a frame. [gameplay.md](gameplay.md) section 2 |
+| 418 | The town lives before the game (2026-12-24, the owner): the game's first day is to follow sixty days the town lived without the player, in place of a drawn past, and the player counts from day 1. Not everybody knows everything: what a resident knows comes from what they lived and were told. `scripts/town_life.py` lets a town live and reports it. Not built: the start itself. Measured first: [overmind.md](overmind.md), "The town before the game" |
 
 ## 5. Open questions for the owner
 
