@@ -26,7 +26,7 @@ function materials(k,d,P,rnd){const rich=P.rich,wear=P.wear,dirty=c=>hex(c).map(
   M.slabs=[.82,.96,1.08].map(f=>k.mat(tone(stoneC,f),'stone',TEX.rough({size:.16,much:.18})));M.under=k.mat('#3b3129','earth');
   M.snow=k.mat('#bcc6d0','plaster',TEX.rough({size:.35,much:.07}));
   M.iron=k.mat('#46423f','metal');M.dark=k.mat('#3a302a','wood');
-  const coat=rnd.of(PAINT),painted=rich>.55||rich>.25&&rnd.is(.55);M.door=[0,1,2].map(i=>k.mat(dirty(tone(painted?coat:'#7c5c3e',.92+i*.08)),'wood',TEX.wood({grain:painted?.5:1.3,seed:i*9})));
+  const coat=rnd.of(PAINT),painted=rich>.55||rich>.25&&rnd.is(.55);M.painted=painted;M.door=[0,1,2].map(i=>k.mat(dirty(tone(painted?coat:'#7c5c3e',.92+i*.08)),'wood',TEX.wood({grain:painted?.5:1.3,seed:i*9})));
   const shut=rich>.35&&rnd.is(.75)?rnd.of(PAINT):'#80664a';M.shutter=[0,1].map(i=>k.mat(dirty(tone(shut,.95+i*.1)),'wood',TEX.wood({grain:.8,seed:i*4})));
   M.frame=k.mat(rich>.55?dirty('#c9bda2'):tone(beam,1.15),'wood',TEX.wood({grain:.6}));
   // panes: the warm ones are lit at night, the others dark
@@ -148,14 +148,9 @@ function doorAt(k,c,h){const {M,rnd,rich,proud,trade,wear}=c,{x0,x1,y0,y1}=h,w=x
   for(const x of[x0-.065,x1+.065])if(stoneFrame){for(let y=y0,i=0;y<y1-.05;i++){const s=Math.min(y1-y,.3+rnd()*.12),o=(i&1)*.08;slab(k,'door stone',M.cut,x-.075-(x<x0?o:0),x+.075+(x>x1?o:0),y+.008,y+s-.008,-.1,z+.008);y+=s;}}else timber(k,'door post',M.beam,x,y0,x,y1,.14,z+.008,z+.12);
   timber(k,'door head',stoneFrame?M.cut:M.beam2,x0-.2,y1+.085,x1+.2,y1+.085,.19,z+.028,.17);
   if(rich>.6){slab(k,'hood',M.beam,x0-.22,x1+.22,y1+.2,y1+.27,-.02,z+.2);if(c.season==='winter')heap(k,c,(x0+x1)/2,y1+.27,proud+.1,w*.62,.1,.13);for(const x of[x0-.1,x1+.1])k.beam('hood brace',M.beam2,[x,y1-.15,proud],[x,y1+.2,z+.17],.06,.07);}
-  // leaves of boards with iron across them
-  const leaf=(hinge,dir,lw,open)=>k.at([hinge,y0+.015,open>10?.0:-.07],open*-dir,()=>{const n=Math.max(3,Math.round(lw/.2)),hh=y1-y0-.03;
-    for(let i=0;i<n;i++){const a=dir*(i*lw/n+.004),b=dir*((i+1)*lw/n-.004),gap=rnd()*.03*wear*(1-rich);slab(k,'door board',M.door[rnd()*3|0],Math.min(a,b),Math.max(a,b),gap,hh-rnd()*.012,-.03,.018+(i&1)*.006);}
-    for(const y of[.28,hh-.34]){slab(k,'band',M.iron,Math.min(0,dir*lw*.86),Math.max(0,dir*lw*.86),y,y+.065,-.042,.036);for(let q=.14;q<lw*.86;q+=c.walls==='log'?.36:.19)k.box('nail',M.iron,[dir*q,y+.015,.04],[.035,.035,.012]);}
-    if(rich<.35&&wear>.45)k.at([dir*lw*.45,.75,.03],[0,0,9*dir],()=>slab(k,'patch',M.boards,-.26,.26,0,.2,0,.016));
-    const ring=[];for(let i=0;i<=8;i++){const g=i/8*TAU;ring.push([dir*(lw-.13)+Math.sin(g)*.055,1.02+Math.cos(g)*.055,.05]);}k.tube('handle',M.iron,ring,.012,{sides:5,cap:false});});
-  if(wide){leaf(x0+.01,1,w/2-.02,112);leaf(x1-.01,-1,w/2-.02,100+rnd()*25);}
-  else leaf(x0+.012,1,w-.024,trade==='tavern'&&rnd.is(.4)?-48:rnd.is(.1)?-22:0);
+  // the leaves are things of their own (see doorParts); their draws are still taken here, so that the rest of the house stays as it was
+  for(let i=wide?2:1,n=Math.max(3,Math.round((wide?w/2-.02:w-.024)/.2));i>0;i--)for(let q=0;q<n*3;q++)rnd();
+  if(wide)rnd();else if(!(trade==='tavern'&&rnd.is(.4)))rnd();
   slab(k,'threshold',M.cut,x0-.02,x1+.02,y0-.06,y0+.018,-c.wall-.02,proud+.09);
   // steps down to the street
   const n=Math.max(1,Math.round(y0/.17));for(let i=0;i<n;i++){const top=y0-i*y0/n-.012,out=.3+i*.29,half=w/2+.18+i*.07+rnd()*.05;if(top<.04)break;slab(k,'step',i&1?M.foot:M.cut,(x0+x1)/2-half,(x0+x1)/2+half+rnd()*.06,0,top,proud,proud+out);if(c.season==='winter')for(const s of[-1,1])heap(k,c,(x0+x1)/2+s*(half-.13),top,proud+out-.15,.15,.07,.13);}}
@@ -262,7 +257,42 @@ function house(k,d,rnd){const P=housePlan(d),M=materials(k,d,P,rnd),{rich,wear,w
 function forgeYard(k,c,door,P,base){const {M,rnd,proud}=c,coal=k.mat('#3d3936','stone'),x=door.x0-.55;if(x-.4<-P.w/2)return;
   for(let i=0;i<14;i++){const r=.07+rnd()*.07,a=rnd()*TAU,q=rnd()*.3;k.ball('coal',coal,[x+Math.sin(a)*q,r*.6+(.3-q)*.4,proud+.45+Math.cos(a)*q*.7],r,{rows:3,sides:5,bump:v=>.75+.5*noise(v[0]*3+i,v[2]*3)});}
   for(let i=0;i<5;i++){const bx=door.x1+.2+i*.07;if(bx>P.w/2-.1)break;k.beam('bar iron',M.iron,[bx+rnd()*.05,0,proud+.3+rnd()*.12],[bx,1.3+rnd()*.5,proud+.04],.028,.028);}}
-kindOf('house',{label:'House',group:'houses',...HOUSE,make:house});
+// ---------------------------------------------------------------- a door: one leaf that turns on its hinge
+// The origin is the foot of the hinge. House and gate leaves open inward (away from +z), a shed's outward: none cuts its frame, wall or step.
+const SWING={house:92,shed:-100,gate:95};
+function door(k,d,rnd){const dir=d.hinge==='right'?-1:1,lw=d.wide,h=d.high,wear=d.wear??.35,rich=d.rich??.45,style=d.style,
+    coats=d.coats||[0,1,2].map(i=>tone('#7c5c3e',.92+i*.08)),wood=coats.map((c,i)=>k.mat(c,'wood',TEX.wood({grain:d.grain??1.3,seed:i*9}))),iron=k.mat('#46423f','metal'),dark=k.mat(tone(coats[0],.7),'wood',TEX.wood({seed:5}));
+  const X=(a,b)=>[Math.min(dir*a,dir*b),Math.max(dir*a,dir*b)],plank=(name,m,a,b,y0,y1,z0,z1)=>{const [p,q]=X(a,b);slab(k,name,m,p,q,y0,y1,z0,z1);};
+  // knuckles of the hinges, on the axis
+  const knuckle=(y,z)=>k.tube('hinge',iron,[[0,y,z],[0,y+.11,z]],.011,{sides:6});
+  k.tag(style==='gate'?'':'front',()=>k.at([0,0,0],dir*(SWING[style]??92)*(d.open||0),()=>{
+    const n=Math.max(style==='house'?3:4,Math.round(lw/(style==='gate'?.22:.2)));
+    if(style==='shed'){for(let i=0;i<n;i++)plank('door board',wood[i%3],i*lw/n+.004,(i+1)*lw/n-.004,rnd()*.03,h-rnd()*.03,-.057,-.027);
+      for(const y of[.25,h-.3]){plank('door rail',dark,.02,lw-.03,y,y+.09,-.03,0);knuckle(y-.01,-.012);}
+      k.beam('door brace',dark,[dir*.06,.33,-.014],[dir*(lw-.08),h-.3,-.014],.07,.028,{up:[0,0,1]});k.box('latch',iron,[dir*(lw-.1),h*.52,-.012],[.12,.035,.03]);
+      k.box('latch',iron,[dir*(lw-.12),h*.52,-.065],[.04,.12,.02]);return;}
+    if(style==='gate'){for(let i=0;i<n;i++){const a=i*lw/n+.01,b=(i+1)*lw/n+.002,y=h+Math.sin((i+.5)/n*Math.PI/2)*.3-rnd()*.04,m=wood[rnd()*3|0];
+        plank('leaf board',m,a,b,rnd()*.05*wear,y,.036,.091+(i&1)*.007);
+        for(const [z,s] of[[.086,1],[.046,-1]]){const [p,q]=X(a,b);k.face('leaf tip',dark,[[s>0?p:q,y-.005,z],[s>0?q:p,y-.005,z],[(p+q)/2,y+.08,z]]);}}
+      for(const y of[.28,h-.3]){plank('leaf rail',dark,0,lw-.02,y,y+.13,0,.038);plank('band',iron,0,lw*.8,y+.03,y+.1,.096,.114);knuckle(y+.01,.012);}
+      k.beam('leaf brace',dark,[dir*.08,.4,.021],[dir*(lw-.12),h-.3,.021],.11,.03,{up:[0,0,1]});
+      k.box('latch',iron,[dir*(lw-.14),1.15,.104],[.22,.05,.02]);k.box('latch',iron,[dir*(lw-.14),1.15,.024],[.06,.12,.03]);return;}
+    // the house's door: upright boards, iron straps and a ring outside, ledges, a brace and a wooden latch inside
+    for(let i=0;i<n;i++){const gap=rnd()*.03*wear*(1-rich),m=wood[rnd()*3|0];plank('door board',m,i*lw/n+.004,(i+1)*lw/n-.004,gap,h-rnd()*.012,.02,.068+(i&1)*.006);}
+    const rails=[.28,h-.34];
+    for(const y of rails){plank('ledge',dark,.02,lw-.03,y-.02,y+.085,0,.022);plank('band',iron,0,lw*.86,y,y+.065,.062,.086);for(let q=.14;q<lw*.86;q+=d.nails??.19)k.box('nail',iron,[dir*q,y+.015,.09],[.035,.035,.012]);knuckle(y-.025,.012);}
+    k.beam('brace',dark,[dir*.07,rails[0]+.09,.01],[dir*(lw-.1),rails[1]-.03,.01],.1,.02,{up:[0,0,1]});
+    plank('latch',dark,lw-.28,lw-.02,1.04,1.09,-.008,.022);plank('latch',iron,lw-.11,lw-.07,1,1.15,-.012,.022);
+    if(rich<.35&&wear>.45)k.at([dir*lw*.45,.75,.08],[0,0,9*dir],()=>slab(k,'patch',dark,-.26,.26,0,.2,0,.016));
+    const ring=[];for(let i=0;i<=8;i++){const g=i/8*TAU;ring.push([dir*(lw-.13)+Math.sin(g)*.055,1.02+Math.cos(g)*.055,.09]);}k.tube('handle',iron,ring,.012,{sides:5,cap:false});k.box('handle',iron,[dir*(lw-.13),1.055,.078],[.05,.05,.024]);}));}
+kindOf('door',{label:'Door',group:'parts',range:{wide:['Width',1,.6,2.3,.01],high:['Height',1.96,1.3,2.8,.01],open:['Open',0,0,1,.05]},
+  choose:{hinge:['Hung on the','left',['left','right']],style:['Make','house',['house','shed','gate']]},make:door});
+// The leaves of a house's doorway, in the house's metres. A smithy stands open unless told otherwise.
+function doorParts(t){const d={...plainOf('house'),...t},P=housePlan(d),k=new Kit(),M=materials(k,d,P,drawing(d.seed||1)),h=P.sides.front[0].holes.find(q=>q.what==='door'),wide=h.kind==='wide',w=h.x1-h.x0;
+  const one=(name,x,lw,hinge)=>({kind:'door',name,at:[x,h.y0+.022,P.d/2-.12],turn:0,seed:(d.seed||1)*13+(hinge==='left'?1:2),wide:+lw.toFixed(3),high:+(h.y1-h.y0-.04).toFixed(3),hinge,style:'house',open:t.open??(d.trade==='smith'?1:0),
+    coats:M.door.map(i=>k.mats[i].c.map(v=>Math.round(v))),grain:M.painted?.5:1.3,wear:P.wear,rich:P.rich,nails:d.walls==='log'?.36:.19});
+  return wide?[one('door',h.x0+.012,w/2-.02,'left'),one('door right',h.x1-.012,w/2-.02,'right')]:[one('door',h.x0+.012,w-.024,'left')];}
+kindOf('house',{label:'House',group:'houses',...HOUSE,range:{...HOUSE.range,open:['Door open',0,0,1,.05]},make:house,parts:doorParts});
 // ---------------------------------------------------------------- a shed: a lean-to of boards, high at the back
 function shed(k,d,rnd){const w=d.wide,dp=d.deep,wear=d.age/100,front=d.high,back=d.high+dp*.34,e=.28,
     wood=[0,1,2].map(i=>k.mat(tone(['#866a4c','#77624d','#8d7a62'][i],1-wear*.08),'wood',TEX.wood({grain:1.5,seed:i*7}))),post=k.mat('#5a4a3a','wood',TEX.wood()),iron=k.mat('#46423f','metal'),earth=k.mat('#75634c','earth',TEX.rough({size:.15,much:.2})),stone=k.mat('#8f877a','stone',TEX.rough({size:.1,much:.15})),ends=k.mat('#b39268','wood',TEX.rough({size:.03,much:.2})),
@@ -277,7 +307,8 @@ function shed(k,d,rnd){const w=d.wide,dp=d.deep,wear=d.age/100,front=d.high,back
   for(const s of[-1,1]){const x=s*(w/2+.045);k.beam('rail',post,[x,.5,z0],[x,.5,z1],.035,.1);k.beam('rail',post,[x,.55,z0+.05],[x,topAt(z1)-.3,z1-.05],.028,.09);}
   if(d.front==='door'){const dw=Math.min(1,w-.7),h=front-.2;
     boards(x0,w,(a,b,l,hh,m,j)=>{for(const [p,q] of[[a,Math.min(b,-dw/2-.02)],[Math.max(a,dw/2+.02),b]])if(q-p>.03)slab(k,'board',m,p,q,l,hh,z1+j,z1+.03+j);},()=>front-.08);
-    k.at([-dw/2,.04,z1+.04],-(rnd()<wear?22:4),()=>{const n=4;for(let i=0;i<n;i++)slab(k,'door board',wood[i%3],i*dw/n+.004,(i+1)*dw/n-.004,rnd()*.03,h-rnd()*.03,-.015,.015);for(const y of[.25,h-.3])slab(k,'door rail',post,.02,dw-.03,y,y+.09,.012,.042);k.beam('door brace',post,[.06,.33,.028],[dw-.08,h-.3,.028],.07,.028,{up:[0,0,1]});k.box('latch',iron,[dw-.1,h*.52,.055],[.12,.035,.03]);});}
+    slab(k,'door head',post,-dw/2-.06,dw/2+.06,h+.05,front-.08,z1-.01,z1+.034);
+    for(let i=0;i<9;i++)rnd();} // the leaf is its own thing (shedParts); the draws stay
   else{ // open: firewood stacked at the back
     const r=.075;for(let row=0;row<6;row++)for(let x=x0+.18+(row&1)*r;x<x0+w*.62;x+=r*2.02){if(row>2&&rnd.is(.18*(row-2)))continue;const y=.04+r+row*r*1.76,l=.42+rnd()*.14,m=wood[rnd()*3|0],rr=r*(.85+rnd()*.14);k.tube('wood',m,[[x,y,z0+.04],[x,y,z0+.04+l]],rr,{sides:7,cap:false});k.face('wood end',ends,Array.from({length:7},(_,i)=>[x+Math.sin(i/7*TAU)*rr,y+Math.cos(i/7*TAU)*rr,z0+.04+l]));}
     k.lathe('block',post,[w*.26,.04,.1],[[.2,0],[.17,.36],[0,.37]],{sides:10});}
@@ -285,7 +316,10 @@ function shed(k,d,rnd){const w=d.wide,dp=d.deep,wear=d.age/100,front=d.high,back
   const at=(u,a)=>[u,topAt(z0-e)+lift-a*sin-sag*Math.sin(Math.PI*clamp((u-x0)/w,0,1))*.6,z0-e+a*cos];
   roofSlope(k,{at,n,u0:x0-.22,u1:x1+.22,L,mats:M,rnd,moss:wear,worn:wear,t:d.roof==='thatch'?.2:.06});
   for(let u=x0+.2;u<x1;u+=.6)k.beam('rafter',post,add(at(u,.05),mul(n,-.045)),add(at(u,L-.08),mul(n,-.045)),.07,.09,{up:n});}
-kindOf('shed',{label:'Shed',group:'houses',range:{wide:['Width',2.6,1.6,5,.1],deep:['Depth',1.8,1.2,3.5,.1],high:['Height at the front',2,1.7,2.8,.05],age:['Age and wear',45,0,100,1]},
+function shedParts(t){const d={...plainOf('shed'),...t};if(d.front!=='door')return [];const dw=Math.min(1,d.wide-.7),wear=d.age/100;
+  return [{kind:'door',name:'door',at:[-dw/2,.04,d.deep/2+.082],turn:0,seed:(d.seed||1)*13+3,wide:dw,high:+(d.high-.2).toFixed(3),hinge:'left',style:'shed',open:t.open??0,
+    coats:['#866a4c','#77624d','#8d7a62'].map(c=>tone(c,1-wear*.08).map(v=>Math.round(v))),grain:1.5,wear}];}
+kindOf('shed',{parts:shedParts,label:'Shed',group:'houses',range:{open:['Door open',0,0,1,.05],wide:['Width',2.6,1.6,5,.1],deep:['Depth',1.8,1.2,3.5,.1],high:['Height at the front',2,1.7,2.8,.05],age:['Age and wear',45,0,100,1]},
   choose:{season:['Season','summer',['summer','autumn','winter','spring']],front:['Front','open',['open','door']],roof:['Roof','shingles',['shingles','thatch','tiles','slate']]},make:shed});
 // ---------------------------------------------------------------- a gateway of the town's fence: two posts, two leaves and a little roof
 function gate(k,d,rnd){const w=d.wide,h=d.high,wear=d.age/100,stone=d.posts==='stone',px=w/2+(stone?.27:.14),
@@ -295,15 +329,15 @@ function gate(k,d,rnd){const w=d.wide,h=d.high,wear=d.age/100,stone=d.posts==='s
     else{k.beam('post',post,[x,0,0],[x+(rnd()-.5)*.04*wear,h+.12,0],.26,.26,{up:[0,0,1]});slab(k,'base',cut,x-.2,x+.2,0,.2,-.2,.2);}}
   const top=h+(stone?.12:.1),half=px+(stone?.34:.3);
   slab(k,'lintel',post,-half,half,top,top+.22,-.15,.15);for(const s of[-1,1]){const x=s*(w/2-.02);k.beam('brace',post,[x,h-.62,0],[x-s*.55,h+.14,0],.12,.14,{up:[0,0,1]});}
-  // the leaves stand open inward
-  const lw=w/2-.02,lh=Math.min(h-.95,2.4);for(const s of[-1,1]){const open=d.open*(.9+rnd()*.2);k.at([s*w/2,.07,0],s*-open,()=>{const n=Math.max(4,Math.round(lw/.22));for(let i=0;i<n;i++){const a=-s*(i*lw/n+.01),b=-s*((i+1)*lw/n+.002),x=(i+.5)/n,y=lh+Math.sin(x*Math.PI/2)*.3-rnd()*.04;
-        slab(k,'leaf board',wood[rnd()*3|0],Math.min(a,b),Math.max(a,b),rnd()*.05*wear,y,-.03,.025+(i&1)*.007);k.face('leaf tip',post,[[a,y-.005,.02],[b,y-.005,.02],[(a+b)/2,y+.08,.02]]);k.face('leaf tip',post,[[b,y-.005,-.02],[a,y-.005,-.02],[(a+b)/2,y+.08,-.02]]);}
-      for(const y of[.28,lh-.3]){slab(k,'leaf rail',post,Math.min(0,-s*(lw-.02)),Math.max(0,-s*(lw-.02)),y,y+.13,-.066,-.028);slab(k,'band',iron,Math.min(0,-s*lw*.8),Math.max(0,-s*lw*.8),y+.03,y+.1,.03,.048);}
-      k.beam('leaf brace',post,[-s*.08,.4,-.045],[-s*(lw-.12),lh-.3,-.045],.11,.03,{up:[0,0,1]});});}
+  // the leaves are their own things (gateParts); the draws stay
+  for(let s=0,n=Math.max(4,Math.round((w/2-.02)/.22));s<2;s++)for(let i=0;i<n*3+1;i++)rnd();
   const M=roofMats(k,d.roof,d,rnd),pitch=38*RAD,H=.55,cos=Math.cos(pitch),sin=Math.sin(pitch),ridge=top+.22+H*Math.tan(pitch),L=H/cos,sag=wear*.05,ends=half+.14;
   for(const s of[1,-1]){const n=[0,cos,s*sin],at=(u,a)=>[u,ridge-a*sin-sag*Math.sin(Math.PI*clamp((u+ends)/(2*ends),0,1)),s*a*cos];roofSlope(k,{at,n,u0:-ends,u1:ends,L,mats:M,rnd,moss:wear*(s<0?1:.5),worn:wear,t:d.roof==='thatch'?.16:.05});}
   k.tube('ridge',M.ridge,[[-ends,ridge+.07-sag*.1,0],[0,ridge+.07-sag,0],[ends,ridge+.07-sag*.1,0]],d.roof==='thatch'?.14:.075,{sides:8});
   for(const s of[-1,1]){const x=s*(half-.06);k.face('gable',wood[1],[[x,top+.22,H-.02],[x,top+.22,-H+.02],[x,ridge-sag*.4,0]]);k.beam('king post',post,[x+s*.02,top+.2,0],[x+s*.02,ridge-.06,0],.09,.09,{up:[0,0,1]});}}
-kindOf('gate',{label:'Gate',group:'houses',range:{wide:['Opening',3,2.2,4.5,.1],high:['Height',3,2.6,4,.1],open:['How far open (degrees)',35,0,110,5],age:['Age and wear',40,0,100,1]},
+function gateParts(t){const d={...plainOf('gate'),...t},wear=d.age/100,lw=d.wide/2-.02,lh=Math.min(d.high-.95,2.4);
+  return [-1,1].map(s=>({kind:'door',name:s<0?'left leaf':'right leaf',at:[s*d.wide/2,.07,-.066],turn:0,seed:(d.seed||1)*13+4+(s>0),wide:+lw.toFixed(3),high:+lh.toFixed(3),hinge:s<0?'left':'right',style:'gate',open:d.open,
+    coats:['#806548','#725e4b','#877058'].map(c=>tone(c,1-wear*.08).map(v=>Math.round(v))),grain:1.4,wear}));}
+kindOf('gate',{parts:gateParts,label:'Gate',group:'houses',range:{wide:['Opening',3,2.2,4.5,.1],high:['Height',3,2.6,4,.1],open:['Open',.35,0,1,.05],age:['Age and wear',40,0,100,1]},
   choose:{season:['Season','summer',['summer','autumn','winter','spring']],posts:['Posts','timber',['timber','stone']],roof:['Roof','shingles',['shingles','tiles','thatch','slate']]},make:gate});
 })();

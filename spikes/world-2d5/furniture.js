@@ -4,6 +4,8 @@
 const G='furniture';
 // a choice as the kit wants it: the first named is the usual one, naming it twice makes it likelier in a list
 const pick=(label,...v)=>[label,v[0],[...new Set(v)]];
+// settings that change in play: how far open, and whether alight
+const OPEN=['Open',0,0,1,.05],LIT=['Lit','yes',['yes','no']],FLICKER=['Flicker',0,0,7,1];
 const wd=(k,c,o={})=>k.mat(c,'wood',TEX.wood(o));
 const OAK=['#80593a','#66462f','#96714a','#5e4334','#9c7a52','#855a38'];
 // some chests and cupboards were painted once, in quiet colours
@@ -26,16 +28,36 @@ function cover(k,name,m,{hw,top,z0,z1,drop,seed,rows=8,cols=18,wr=.018}){const s
     if(o<=0)return [a,top+(noise(a*5+seed,z*5)-.5)*wr*2-end*drop*.55,z+end*.03];
     const fold=Math.sin(z*17+seed+side)*.022*Math.min(1,o/.12);return [side*(hw+.012+Math.min(o,.04)*.5+fold),top-o-end*drop*.3+(noise(z*6+seed,side)-.5)*.02,z+end*.02];},{out:[0,1,0]});}
 // A flame: a bent drop that only shines, never throws a shadow.
-function flame(k,m,x,y,z,h,w,r){const lean=r.in(-.25,.25),ph=r()*6;k.sheet('flame',m,5,5,(s,t)=>{const rad=w*Math.sin(Math.PI*Math.min(.98,s*.72+.14))*(1-s*s*.8),a=t*TAU,sw=Math.sin(s*5+ph)*w*.5*s;return [x+Math.sin(a)*rad+lean*h*s*s+sw,y+h*s,z+Math.cos(a)*rad*.7];},{closed:true,uv:(s,t)=>[t,s]});}
+// An unlit flame still takes its two draws, so that nothing else changes with it. flicker 0..7: eight shapes that follow one another round.
+function flame(k,m,x,y,z,h,w,r,lit=true,flicker=0){const lean=r.in(-.25,.25),ph=r()*6,p=(flicker||0)/8*TAU,H=h*(1+.2*Math.sin(p+ph)+.1*Math.sin(2*p+ph*2.3)),bend=lean+.16*Math.sin(p+ph*1.7);
+  if(lit)k.sheet('flame',m,5,5,(s,t)=>{const rad=w*Math.sin(Math.PI*Math.min(.98,s*.72+.14))*(1-s*s*.8)*(1+.22*Math.sin(s*7-p+ph)*s),a=t*TAU,sw=Math.sin(s*5+ph-p)*w*.75*s;return [x+Math.sin(a)*rad+bend*H*s*s+sw,y+H*s,z+Math.cos(a)*rad*.7];},{closed:true,uv:(s,t)=>[t,s]});}
 const fireMats=k=>({hot:k.mat('#ffb44a','glow',null,{glow:.85,always:true}),red:k.mat('#d2552a','glow',null,{glow:.75,always:true}),yellow:k.mat('#ffd878','glow',null,{glow:1,always:true}),ember:k.mat('#8a2c1c','glow',null,{glow:.55,always:true}),char:k.mat('#2e2522','bark',TEX.rough({size:.05,much:.25}))});
 // A bed of fire: ash, embers, crossed logs and flames.
 function candleAt(k,x,y,z,r){const F=fireMats(k),h=r.in(.09,.15);k.lathe('holder',iron(k),[x,y,z],[[0,0],[.06,0],[.065,.014],[.018,.02],[.022,.04],[0,.04]],{sides:8});k.lathe('candle',cloth(k,'#ddd0aa'),[x,y+.036,z],[[.019,0],[.017,h],[0,h+.008]],{sides:7});flame(k,F.yellow,x,y+.042+h,z,.075,.019,r);k.lamp([x,y+h+.2,z],{color:[1.25,.84,.46],reach:5.4,strength:1.15,when:'always'});}
-function fire(k,r,y,z,wide,much=1){const F=fireMats(k),bark=k.mat('#5d432f','bark',TEX.rough({size:.06,much:.2}));
-  soft(k,'ash',F.char,[0,y,z],[wide*.48,.045,.17],r()*9,4,12);
-  for(let i=0;i<9;i++)k.ball('ember',i%3?F.ember:F.red,[r.in(-wide*.38,wide*.38),y+.04,z+r.in(-.1,.13)],[r.in(.025,.05),.025,r.in(.025,.045)],{rows:3,sides:6});
-  for(let i=0;i<3;i++){const a=r.in(-.35,.35)+(i-1)*.5,l=wide*r.in(.6,.78),dx=Math.cos(a)*l/2,dz=Math.sin(a)*l/2*.5,yy=y+.07+i*.045,c=[(i-1)*.05,yy,z+(i-1)*.02];stick(k,'log',bark,[c[0]-dx,yy,c[2]-dz],[c[0]+dx,yy+r.in(-.02,.05),c[2]+dz],.042,.036);}
-  for(let i=0;i<7;i++){const x=(i-3)*wide*.09+r.in(-.03,.03),h=(.34-Math.abs(i-3)*.05)*r.in(.7,1.15)*much;flame(k,i%2?F.hot:F.red,x,y+.08,z+r.in(-.06,.04),h,r.in(.035,.06),r);}
-  for(let i=0;i<3;i++)flame(k,F.yellow,(i-1)*.08,y+.1,z+.055,r.in(.12,.2)*much,.028,r);}
+// ---- a fire: what lives in a hearth, a forge or a bread oven. The masonry round it is background (fire is a part of its own).
+// Flames, embers that glow stronger and weaker, logs, ash and the kettle over them; unlit: ash, logs and the kettle.
+const LAMPS={hearth:[[[0,.48,.35],[1.4,.74,.32],7,1.7],[[0,1.01,1.15],[1.15,.7,.4],6.5,.65]],forge:[[[0,.39,.34],[1.4,.66,.26],6.5,1.6],[[0,.52,1.15],[1.15,.62,.3],5,.45]],oven:[[[0,.2,.297],[1.4,.72,.3],6,1.5],[[0,.55,.872],[1.1,.66,.34],5,.45]]};
+function fireMake(k,d,r){const F=fireMats(k),lit=d.lit!=='no',p=d.flicker/8*TAU,of=d.of,wide=d.wide,much=d.much,
+    glow=(i)=>{const v=Math.sin(p+i*2.4)+.5*Math.sin(2*p+i*4.1);return !lit?F.char:v>.55?F.hot:v>-.35?F.red:F.ember;},
+    tongue=(m,x,y,z,h,w)=>flame(k,m,x,y,z,h,w,r,lit,d.flicker);
+  if(of==='oven'){for(let i=0;i<8;i++)k.ball('ember',glow(i),[r.in(-.14,.14),0,r.in(-.008,.012)],[.04,.028,.025],{rows:3,sides:6});
+    for(let i=0;i<4;i++)tongue(i%2?F.hot:F.yellow,(i-1.5)*.07,0,-.005,r.in(.08,.17),.028);}
+  else{const bark=k.mat('#5d432f','bark',TEX.rough({size:.06,much:.2}));
+    soft(k,'ash',F.char,[0,0,0],[wide*.48,.045,.17],r()*9,4,12);
+    for(let i=0;i<9;i++)k.ball('ember',glow(i),[r.in(-wide*.38,wide*.38),.04,r.in(-.1,.13)],[r.in(.025,.05),.025,r.in(.025,.045)],{rows:3,sides:6});
+    for(let i=0;i<3;i++){const a=r.in(-.35,.35)+(i-1)*.5,l=wide*r.in(.6,.78),dx=Math.cos(a)*l/2,dz=Math.sin(a)*l/2*.5,yy=.07+i*.045,c=[(i-1)*.05,yy,(i-1)*.02];stick(k,'log',bark,[c[0]-dx,yy,c[2]-dz],[c[0]+dx,yy+r.in(-.02,.05),c[2]+dz],.042,.036);}
+    for(let i=0;i<7;i++){const x=(i-3)*wide*.09+r.in(-.03,.03),h=(.34-Math.abs(i-3)*.05)*r.in(.7,1.15)*much;tongue(i%2?F.hot:F.red,x,.08,r.in(-.06,.04),h,r.in(.035,.06));}
+    for(let i=0;i<3;i++)tongue(F.yellow,(i-1)*.08,.1,.055,r.in(.12,.2)*much,.028);
+    // tongues that part from the others, rise and are gone
+    if(lit)for(let i=0;i<3;i++){const t=((d.flicker+i*3)%8)/8,x=(i-1)*wide*.14+Math.sin(t*5+i)*.03;tongue(i%2?F.yellow:F.hot,x,.2+.24*t*much,0,.11*(1-t)+.02,.024*(1-t)+.006);}}
+  if(d.pot==='yes'){const px=d.px||0,pot=k.mat('#41434a','metal'),fe=iron(k),ky=.29,z=.09;
+    k.tube('bail',fe,[[px-.13,ky+.2,z],[px-.08,ky+.29,z],[px,ky+.315,z],[px+.08,ky+.29,z],[px+.13,ky+.2,z]],.008,{sides:5});
+    k.lathe('kettle',pot,[px,ky,z],[[0,0],[.08,.01],[.14,.06],[.155,.13],[.13,.2],[.14,.23],[.12,.235],[.06,.26],[0,.265]],{sides:14});}
+  if(lit)for(const [at,color,reach,strength] of LAMPS[of])k.lamp(at,{color,reach,strength,when:'always'});}
+kindOf('fire',{label:'Fire',group:'parts',range:{wide:['Width',.8,.3,1.6,.02],much:['Height of the flames',1,.4,1.3,.05],flicker:FLICKER},choose:{lit:LIT,of:pick('In a','hearth','hearth','forge','oven'),pot:pick('Kettle','no','no','yes')},make:fireMake});
+const firePart=(t,at,more)=>({kind:'fire',name:'fire',at,turn:0,seed:(t.seed||1)*7+2,lit:t.lit??'yes',flicker:t.flicker??0,...more});
+// which side of the hearth the crane stands on
+const craneSide=seed=>hash((seed||1)*5.7+1.3)<.5?1:-1;
 
 kindOf('table',{label:'Table',group:G,range:{long:['Length',1.5,.8,2.8,.1],wide:['Width',.8,.55,1.1,.05],wealth:['Wealth',40,0,100,1]},choose:{light:pick('Candle','none','candle'),legs:pick('Legs','trestle','trestle','legs'),laid:pick('On it','supper','supper','bare','work','bread','cloth')},
 make(k,d,r){const m=oak(k,r),dk=wd(k,'#5c4231',{grain:1,seed:4}),L=d.long,D=d.wide,H=.76,th=.068-d.wealth*.00025;
@@ -109,18 +131,38 @@ kindOf('bed',{label:'Bed',group:G,range:{wealth:['Wealth',45,0,100,1]},choose:{w
       k.box('tie',band,[x*(hw+.05),.82,z*(L/2-.12)],[.05,.05,.2*n+.04]);}}
 }});
 
-kindOf('chest',{label:'Chest',group:G,range:{long:['Length',1,.6,1.5,.05],wealth:['Wealth',45,0,100,1]},choose:{lid:pick('Lid','domed','domed','flat')},make(k,d,r){const m=r.is(.3)?wd(k,r.of(PAINT),{grain:.8,seed:r()*9}):oak(k,r),fe=r.is(.6)?iron(k):k.mat('#3c3a3a','metal'),L=d.long,D=.48,H=r.in(.37,.48),rise=r.in(.1,.21),straps=r.of([[-.32,.32],[-.36,0,.36],[-.24,.24]]);
+kindOf('chest',{label:'Chest',group:G,range:{long:['Length',1,.6,1.5,.05],wealth:['Wealth',45,0,100,1],open:OPEN},choose:{lid:pick('Lid','domed','domed','flat')},make(k,d,r){const m=r.is(.3)?wd(k,r.of(PAINT),{grain:.8,seed:r()*9}):oak(k,r),fe=r.is(.6)?iron(k):k.mat('#3c3a3a','metal'),L=d.long,D=.48,H=r.in(.37,.48),rise=r.in(.1,.21),straps=r.of([[-.32,.32],[-.36,0,.36],[-.24,.24]]);
   for(const x of[-1,1])for(const z of[-1,1])k.box('foot',m,[x*(L/2-.05),0,z*(D/2-.05)],[.09,.07,.09]);
-  for(let i=0;i<3;i++)k.box('body',m,[0,.06+i*(H-.06)/3,0],[L-.04+r.in(-.006,.006),(H-.06)/3-.006,D-.04],{shift:r()*9});k.box('core',wd(k,'#4a3526'),[0,.07,0],[L-.07,H-.09,D-.07]);
-  if(d.lid==='domed'){const R=D/2+.005,arc=(t)=>{const a=(t-.5)*Math.PI;return [Math.sin(a)*R,Math.cos(a)*rise];};
+  // hollow: courses of boards on four sides round a floor; behind them a darker lining that shows in the gaps
+  const core=wd(k,'#4a3526');k.box('bottom',core,[0,.06,0],[L-.07,.04,D-.07]);
+  for(let i=0;i<3;i++){const y=.06+i*(H-.06)/3,h=(H-.06)/3-.006,w=L-.04+r.in(-.006,.006),s0=r()*9;for(const s of[-1,1]){k.box('body',m,[0,y,s*(D/2-.035)],[w,h,.03],{shift:s0});k.box('body',m,[s*(w/2-.015),y,0],[.03,h,D-.1],{shift:s0+s});}}
+  for(const s of[-1,1]){k.box('core',core,[0,.07,s*(D/2-.058)],[L-.07,H-.09,.016]);k.box('core',core,[s*(L/2-.058),.07,0],[.016,H-.09,D-.132]);}
+  if(d.open>0)chestLoad(k,d,drawing((d.seed||1)*13+5),L,D,H);
+  // the lid and all that is fixed to it turn about the back edge of the body
+  // (chests stand at walls, so the hinge arms bring the lid forward as it rises: it never goes more than 2 cm behind the back)
+  const hy=H+.006,hz=-D/2,th=d.open*80,c=Math.cos(th*RAD),sn=Math.sin(th*RAD),slide=Math.max(0,d.lid==='domed'?Math.hypot((D/2+.015)*c,(rise+.012)*sn)-(D/2+.015)*c-.015:.062*sn-.015),
+    lid=fn=>k.at([0,hy,hz+slide],[-th,0,0],()=>k.at([0,-hy,-hz],0,fn));
+  lid(()=>{if(d.lid==='domed'){const R=D/2+.005,arc=(t)=>{const a=(t-.5)*Math.PI;return [Math.sin(a)*R,Math.cos(a)*rise];};
     k.sheet('lid',m,1,10,(s,t)=>{const [z,y]=arc(t);return [(s-.5)*L,H+.005+y,z];},{out:[0,1,0]});
     for(const s of[-1,1])k.face('end',m,Array.from({length:11},(_,i)=>{const [z,y]=arc(s>0?1-i/10:i/10);return [s*L/2,H+.005+y,z];}));
     k.face('under',m,[[-L/2,H+.005,-R],[L/2,H+.005,-R],[L/2,H+.005,R],[-L/2,H+.005,R]]);
     for(const x of straps)k.sheet('band',fe,1,10,(s,t)=>{const [z,y]=arc(t);return [x*L+(s-.5)*.05,H+.016+y,z*1.045];},{out:[0,1,0]});}
-  else{planks(k,'lid',m,[0,H+.006,0],[L,.05,D],3,r,{jit:.005});for(const x of straps)k.box('band',fe,[x*L,H+.056,0],[.05,.012,D+.02]);}
+  else{planks(k,'lid',m,[0,H+.006,0],[L,.05,D],3,r,{jit:.005});for(const x of straps)k.box('band',fe,[x*L,H+.056,0],[.05,.012,D+.02]);}});
+  // hinge knuckles at the back
+  for(const x of straps){k.tube('hinge',fe,[[x*L-.035,hy,hz],[x*L+.035,hy,hz]],.011,{sides:6});if(slide>.005){k.beam('hinge',fe,[x*L,hy,hz],[x*L,hy,hz+slide],.04,.012);k.tube('hinge',fe,[[x*L-.028,hy,hz+slide],[x*L+.028,hy,hz+slide]],.01,{sides:6});}}
   for(const x of straps){k.box('strap',fe,[x*L,.07,D/2-.014],[.05,H-.07,.012]);for(const y of[.14,H-.14])k.box('nail',fe,[x*L,y,D/2-.005],[.02,.02,.012]);}
   k.box('lock',k.mat(d.wealth>65?'#b8964c':'#5b5c62','metal'),[0,H-.1,D/2+.004],[.1,.11,.018]);
   for(const s of[-1,1])k.tube('handle',fe,[[s*(L/2-.02),.3,-.07],[s*(L/2+.035),.26,-.05],[s*(L/2+.035),.26,.05],[s*(L/2-.02),.3,.07]],.012,{sides:5});}});
+
+// What lies in a chest: the richer the house, the more and the finer.
+function chestLoad(k,d,r,L,D,H){const rich=d.wealth>65,poor=d.wealth<34,y=.1,w=L-.14,dp=D-.15,dyes=['#8e4c42','#4c6584','#a4813f','#5c7050','#c9bb98','#6c4f6e'];
+  const stack=(x,n,colour)=>{let h=y;for(let j=0;j<n;j++){const t=r.in(.04,.065);k.box('linen',cloth(k,colour||r.of(dyes)),[x+r.in(-.015,.015),h,r.in(-.015,.015)],[w*.3+r.in(-.02,.02),t-.004,dp-.03],{turn:r.in(-4,4)});h+=t-.004;}return h;};
+  if(poor){soft(k,'rags',cloth(k,'#8d7b5e'),[-w*.18,y+.05,0],[w*.28,.075,dp*.45],r()*9,5,10,.35);k.box('rags',cloth(k,'#6e5c48'),[w*.22,y,0],[w*.34,.05,dp*.8],{turn:r.in(-10,10)});k.lathe('bowl',wd(k,'#8a6a44'),[w*.25,y+.048,0],[[0,0],[.045,0],[.075,.045],[.065,.045],[0,.015]],{sides:9});return;}
+  const top=stack(-w*.3,rich?5:3,rich?null:'#c9bb98');stack(.02,rich?4:2);
+  if(rich){const gold=k.mat('#d8b252','metal',TEX.rough({size:.012,much:.4})),silver=k.mat('#b9bcc0','metal');
+    k.box('coffer',wd(k,'#5a3424'),[w*.32,y,0],[w*.3,.1,dp*.85]);for(let i=0;i<40;i++){const x=w*.32+r.in(-.4,.4)*w*.27,z=r.in(-.38,.38)*dp;k.lathe('coin',i%4?gold:silver,[x,y+.098+r()*.035*(1-Math.abs(z)/dp),z],[[0,0],[.019,0],[.019,.006],[0,.007]],{sides:7});}
+    goodsOn(k,'jug',[-w*.3,top,0],r.in(-60,60),r,{tall:.2,glaze:'blue'});}
+  else{goodsOn(k,'book',[w*.3,y,0],r.in(-15,15),r,{size:.85});goodsOn(k,'bottle',[w*.34,y+.06,.02],r()*360,r,{tall:.22,sort:'clay'});soft(k,'purse',cloth(k,'#7a5a3a'),[w*.2,y+.1,.05],[.055,.045,.05],3,4,8,.3);}}
 
 kindOf('shelf',{label:'Shelf',group:G,range:{long:['Length',1.1,.6,2,.1],rows:['Boards',3,2,4,1]},choose:{load:pick('Load','crockery','crockery','books','stores','tools','cloth','bread')},make(k,d,r){const m=oak(k,r),dk=wd(k,'#5a4030'),L=d.long,n=Math.round(d.rows),D=.3,top=.55+n*.4;
   for(const s of[-1,1]){const x=s*(L/2-.04);k.beam('post',dk,[x,0,-.1],[x+r.in(-.008,.008),top+.04,-.1],.06,.06);k.beam('post',dk,[x,0,.1],[x,.6,.1],.05,.05);}
@@ -138,27 +180,44 @@ kindOf('shelf',{label:'Shelf',group:G,range:{long:['Length',1.1,.6,2,.1],rows:['
       x+=w+r.in(.005,.04);}}
 }});
 
-kindOf('cupboard',{label:'Cupboard',group:G,range:{long:['Width',1,.7,1.6,.05],tall:['Height',1.75,1.1,2.1,.05],wealth:['Wealth',50,0,100,1]},choose:{},make(k,d,r){const m=r.is(.3)?wd(k,r.of(PAINT),{grain:.7,seed:r()*9}):oak(k,r),dk=wd(k,r.of(['#543b2b','#4a3428','#66462f']),{seed:2}),fe=iron(k),L=d.long,H=d.tall,D=.45,rich=d.wealth>60,split=r.in(.36,.55);
+kindOf('cupboard',{label:'Cupboard',group:G,range:{long:['Width',1,.7,1.6,.05],tall:['Height',1.75,1.1,2.1,.05],wealth:['Wealth',50,0,100,1],open:OPEN},choose:{},make(k,d,r){const m=r.is(.3)?wd(k,r.of(PAINT),{grain:.7,seed:r()*9}):oak(k,r),dk=wd(k,r.of(['#543b2b','#4a3428','#66462f']),{seed:2}),fe=iron(k),L=d.long,H=d.tall,D=.45,rich=d.wealth>60,split=r.in(.36,.55);
   for(const x of[-1,1])for(const z of[-1,1])k.box('foot',dk,[x*(L/2-.05),0,z*(D/2-.05)],[.08,.1,.08]);
-  k.box('body',dk,[0,.1,-.012],[L-.02,H-.18,D-.05]);k.box('plinth',m,[0,.09,0],[L+.03,.07,D+.02]);k.box('cornice',m,[0,H-.09,0],[L+.08,.055,D+.05]);k.box('crown',dk,[0,H-.035,0],[L+.13,.035,D+.08]);
+  for(const s of[-1,1])k.box('body',dk,[s*(L/2-.025),.1,-.012],[.03,H-.18,D-.05]);for(const y of[.1,H-.115])k.box('body',dk,[0,y,-.012],[L-.08,.035,D-.05]);k.box('plinth',m,[0,.09,0],[L+.03,.07,D+.02]);k.box('cornice',m,[0,H-.09,0],[L+.08,.055,D+.05]);k.box('crown',dk,[0,H-.035,0],[L+.13,.035,D+.08]);
   for(let i=0,n=Math.round(L/.2),w=(L-.04)/n;i<n;i++)k.box('back',m,[-L/2+.02+w*(i+.5),.14,-D/2+.004],[w-.012,H-.25,.016],{shift:r()*9});
   const mid=.2+(H-.3)*split,w=(L-.14)/2,z=D/2-.02;
-  for(const [y0,y1] of[[.18,mid-.04],[mid+.03,H-.11]]){for(const s of[-1,1]){const x=s*(w/2+.008);k.box('door',m,[x,y0,z-.015],[w,y1-y0,.028],{shift:r()*9});
+  if(d.open>0)cupboardLoad(k,d,drawing((d.seed||1)*13+7),L,D,H,mid);
+  for(const [y0,y1] of[[.18,mid-.04],[mid+.03,H-.11]]){for(const s of[-1,1]){const x=s*(w/2+.008),hx=s*(w+.008),hz=z+.009;
+      // each door turns about its outer front edge and takes what is fixed to it along
+      k.at([hx,0,hz],s*d.open*95,()=>k.at([-hx,0,-hz],0,()=>{k.box('door',m,[x,y0,z-.015],[w,y1-y0,.028],{shift:r()*9});
         const pw=w-.11,ph=y1-y0-.13;for(const e of[-1,1]){k.box('frame',dk,[x+e*(pw/2+.012),y0+.05,z+.002],[.022,ph+.03,.016]);k.box('frame',dk,[x,y0+.055+(e>0?ph:0),z+.003],[pw+.02,.022,.016]);}
         if(rich)frust(k,'panel',m,y0+.11,y1-.12,[pw*.55,.02,z+.006],[pw*.55,.02,z+.006],x);
         k.lathe('knob',fe,[s*.04,(y0+y1)/2-.015,z+.012],[[0,0],[.022,.008],[.022,.024],[0,.032]],{sides:8});
-        for(const e of[y0+.07,y1-.09])k.box('hinge',fe,[x+s*(w/2-.05),e,z+.004],[.09,.022,.012]);}
+        for(const e of[y0+.07,y1-.09])k.box('hinge',fe,[x+s*(w/2-.05),e,z+.004],[.09,.022,.012]);}));}
     for(const x of[-L/2+.035,0,L/2-.035])k.box('stile',dk,[x,y0,z-.02],[x?.05:.012,y1-y0,.03]);}
   k.box('rail',dk,[0,mid-.035,z-.006],[L-.02,.06,.03]);
   if(H<1.6){goodsOn(k,'jug',[-L*.25,H,0],30,r);goodsOn(k,'plate',[L*.1,H,0],0,r);goodsOn(k,'bottle',[L*.33,H,0],0,r);}else if(r.is(.6))goodsOn(k,r.of(['jug','bottle','book']),[r.in(-.3,.3)*L,H,0],r()*360,r);}});
 
-kindOf('hearth',{label:'Hearth',group:G,range:{wide:['Width',1.4,1,1.8,.05],high:['Up to the ceiling',2.6,2.2,3.2,.05],wealth:['Wealth',45,0,100,1]},choose:{hood:pick('Hood','plaster','plaster','stone'),meets:pick('Above','own hood','chimney of the house')},make(k,d,r){
+// Shelves and crockery behind the cupboard's doors; a poor house has little.
+function cupboardLoad(k,d,r,L,D,H,mid){const rich=d.wealth>60,poor=d.wealth<34,m=wd(k,'#8a6a48',{seed:9}),in_=wd(k,'#6a4e38',{seed:4}),lo=.135,up=mid+.025;
+  k.box('lining',in_,[0,.135,-D/2+.02],[L-.08,H-.25,.01]);k.box('shelf',m,[0,mid-.022,-.02],[L-.07,.03,D-.08]);
+  const shelves=[[lo,mid-.022],[up,up+(H-.115-up)*.5],[up+(H-.115-up)*.5+.025,H-.115]];k.box('shelf',m,[0,shelves[1][1],-.02],[L-.07,.025,D-.08]);
+  // cheap pots of its own: a shelf full of goods would be too many triangles
+  const clay=['#9a6a46','#5f6a5a','#b39a74','#53677a'].map(c=>k.mat(rich?blendc(c,'#b8bcc0',.25):c,'stone'));
+  for(const [y0,y1] of shelves){const room=y1-y0;for(let x=-L/2+.18;x<L/2-.13;x+=r.in(.2,.28)){if(poor&&r.is(.55))continue;const p=[x,y0,r.in(-.02,.08)],t=r()*4|0,m=r.of(clay),h=Math.min(r.in(.13,.24),room-.05);
+    if(t===0){k.lathe('jug',m,p,[[0,0],[.05,0],[.08,h*.4],[.035,h*.75],[.047,h],[0,h*.96]],{sides:9});k.tube('handle',m,[add(p,[.04,h*.9,0]),add(p,[.1,h*.68,0]),add(p,[.065,h*.4,0])],.01,{sides:4,cap:false});}
+    else if(t===1)k.lathe('crock',m,p,[[0,0],[.06,0],[.085,h*.3],[.065,h*.6],[.074,h*.66],[0,h*.7]],{sides:9});
+    else if(t===2){const c=cloth(k,r.of(['#c9bb98','#8e4c42','#4c6584','#a4813f']));for(let j=0;j<(rich?3:2)&&j*.04<room-.05;j++)k.box('fold',c,add(p,[0,j*.04,0]),[.15,.036,.2],{turn:r.in(-4,4)});}
+    else for(let j=0;j<(rich?4:2);j++)k.lathe('plate',m,add(p,[0,j*.014,0]),[[0,0],[.06,0],[.092,.018],[.078,.018],[0,.008]],{sides:11});}}}
+
+kindOf('hearth',{parts:t=>{const open=(t.wide??1.4)-.44;return [firePart(t,[0,.14,-.05],{of:'hearth',wide:+(open*.88).toFixed(2),much:1,pot:'yes',px:+(craneSide(t.seed)*open*.2).toFixed(3)})];},label:'Hearth',group:G,range:{wide:['Width',1.4,1,1.8,.05],high:['Up to the ceiling',2.6,2.2,3.2,.05],wealth:['Wealth',45,0,100,1]},choose:{lit:LIT,hood:pick('Hood','plaster','plaster','stone'),meets:pick('Above','own hood','chimney of the house')},make(k,d,r){
   const W=d.wide,D=.68,H=d.high,rich=d.wealth>65,tint=r.of(['#8d8478','#948779','#857f76','#968474']),stones=[0,1,2].map(i=>k.mat(blendc(tint,i===0?'#6e6a66':i===1?'#a89880':'#8a7a70',.4),'stone',TEX.rough({size:.09,much:.16,seed:i*3}))),
-    soot=k.mat('#3b302a','stone',TEX.stone({long:.26,high:.13,uneven:.14})),m=oak(k,r),dk=wd(k,'#4c3629'),fe=iron(k),plast=k.mat(d.hood==='stone'?'#8b8378':r.of(['#c2b294','#b79a78','#a9a08e','#bd9a7c']),'plaster',d.hood==='stone'?TEX.stone({long:.34,high:.2,uneven:.12}):TEX.plaster({stains:1.6}));
+    soot=k.mat('#2b2320','stone',TEX.rough({size:.07,much:.2,seed:7})),m=oak(k,r),dk=wd(k,'#4c3629'),fe=iron(k),plast=k.mat(d.hood==='stone'?'#8b8378':r.of(['#c2b294','#b79a78','#a9a08e','#bd9a7c']),'plaster',d.hood==='stone'?TEX.stone({long:.34,high:.2,uneven:.12}):TEX.plaster({stains:1.6}));
   const st=()=>r.of(stones),open=W-.44,back=-D/2,built=d.meets==='chimney of the house',pier=k.mat(tint,'stone',TEX.stone({long:.3,high:.2,gap:.016,ragged:.3,uneven:.13,seed:r()*9}));
   // the hearthstone: flags side by side, proud of the jambs
   for(let x=-W/2-.04,i=0;x<W/2+.03;i++){const w=Math.min(r.in(.26,.46),W/2+.04-x);k.box('flag',st(),[x+w/2,0,.05],[w-.012,.13+r.in(-.008,.008),D+.1],{taper:.985});x+=w;}
   k.box('back',soot,[0,.12,back+.06],[open+.06,1.05,.09]);
+  // the cheeks inside are black with soot
+  for(const s of[-1,1])k.box('cheek',soot,[s*(open/2-.008),.125,back+.1+(D-.2)/2],[.02,1.012,D-.2]);
   for(const s of[-1,1])k.box('jamb',pier,[s*(W/2-.11),.125,back+.02+(D-.1)/2],[.235,1.015,D-.1],{shift:s*3});
   const lin=r.is(.35),tw=r.in(.44,.7);
   if(lin)k.box('lintel',pier,[0,1.135,0],[W+.1,.175,D-.04],{taper:[1,.98]});else k.box('lintel',dk,[0,1.135,0],[W+.1,.175,D-.04],{turn:r.in(-.5,.5),taper:[.99,.97]});
@@ -172,25 +231,22 @@ kindOf('hearth',{label:'Hearth',group:G,range:{wide:['Width',1.4,1,1.8,.05],high
     frust(k,'hood',plast,1.36,H-.004,[W+.02,D-.16,back+(D-.16)/2+.015],[W*tw,.34,back+.17+.015]);
     if(H-1.36>.7){const y=1.36+(H-1.36)*.55,t=.55;k.box('band',dk,[0,y,back+(D-.16)*(1-t)/2+.17*t+.015],[mix(W+.02,W*tw,t)+.05,.07,mix(D-.16,.34,t)+.05]);}
     const hz=back+(D-.16)+.05;goodsOn(k,'jug',[-W*.4,1.36,hz],40,r);k.lathe('crock',k.mat('#8a6a4c','stone'),[W*.38,1.36,hz],[[0,0],[.055,0],[.075,.07],[.045,.13],[.058,.15],[0,.15]],{sides:9});if(rich)goodsOn(k,'mug',[W*.16,1.36,hz+.02],r()*360,r);}
-  fire(k,r,.14,-.05,open*.88,1);
   for(const s of[-1,1]){const x=s*open*.3;k.beam('dog',fe,[x,.19,-.2],[x,.19,.18],.025,.025);k.beam('dog',fe,[x,.13,.17],[x,.34,.19],.028,.028);k.ball('knob',fe,[x,.36,.19],.028,{rows:4,sides:7});}
   // the crane with the kettle, swung to one side of the flames
-  const s=r.is(.5)?1:-1,px=s*(open/2-.05),kx=s*open*.2;
+  const s=craneSide(d.seed),px=s*(open/2-.05),kx=s*open*.2;
   k.beam('crane',fe,[px,.14,-.18],[px,1.04,-.18],.032,.032);k.beam('arm',fe,[px,.98,-.18],[kx,.99,.04],.026,.026);k.beam('brace',fe,[px,.74,-.18],[mix(px,kx,.6),.97,-.05],.018,.018);
-  k.tube('chain',fe,[[kx,.98,.04],[kx,.74,.04]],.008,{sides:5});const ky=.43,pot=k.mat('#41434a','metal');
-  k.tube('bail',fe,[[kx-.13,ky+.2,.04],[kx-.08,ky+.29,.04],[kx,ky+.315,.04],[kx+.08,ky+.29,.04],[kx+.13,ky+.2,.04]],.008,{sides:5});
-  k.lathe('kettle',pot,[kx,ky,.04],[[0,0],[.08,.01],[.14,.06],[.155,.13],[.13,.2],[.14,.23],[.12,.235],[.06,.26],[0,.265]],{sides:14});
+  k.tube('chain',fe,[[kx,.98,.04],[kx,.74,.04]],.008,{sides:5});
   // fire irons leaning on the front of a jamb
   const tx=-s*(W/2-.11);stick(k,'poker',fe,[tx+s*.04,.14,.42],[tx,.98,D/2-.07],.011);stick(k,'peel',fe,[tx-s*.06,.14,.41],[tx-s*.03,.88,D/2-.07],.01);k.box('blade',fe,[tx-s*.06,.135,.42],[.09,.13,.012]);
-  k.lamp([0,.62,.3],{color:[1.4,.74,.32],reach:7,strength:1.7,when:'always'});
-  k.lamp([0,1.15,1.1],{color:[1.15,.7,.4],reach:6.5,strength:.65,when:'always'});}});
+}});
 
-kindOf('forge',{label:'Forge',group:G,range:{wide:['Width',1.35,1,1.7,.05],high:['Up to the ceiling',2.6,2.2,3.2,.05]},choose:{bellows:pick('Bellows','left','left','right'),meets:pick('Above','own hood','chimney of the house')},make(k,d,r){
+kindOf('forge',{parts:t=>[firePart(t,[0,.73,0],{of:'forge',wide:+((t.wide??1.35)*.46).toFixed(2),much:.75})],label:'Forge',group:G,range:{wide:['Width',1.35,1,1.7,.05],high:['Up to the ceiling',2.6,2.2,3.2,.05]},choose:{lit:LIT,bellows:pick('Bellows','left','left','right'),meets:pick('Above','own hood','chimney of the house')},make(k,d,r){
   const W=d.wide,H=d.high,D=.8,brick=k.mat(r.of(['#94583f','#8c6250','#7f6a5c']),'stone',TEX.stone({long:.24,high:.085,gap:.012,ragged:.2,uneven:.14})),stone=k.mat('#827a70','stone',TEX.rough({size:.1,much:.18})),fe=iron(k),m=oak(k,r),lea=k.mat('#6a4430','leather',TEX.rough({size:.12,much:.12})),soot=k.mat('#4a3e37','stone',TEX.rough({size:.25,much:.2}));
   k.box('base',brick,[0,0,0],[W,.7,D]);k.box('arch',soot,[0,.06,D/2-.02],[W*.36,.36,.06]);
   for(const [x,z,w,dp] of[[0,D/2-.05,W+.06,.13],[0,-D/2+.07,W+.06,.15],[-W/2+.04,0,.13,D-.2],[W/2-.04,0,.13,D-.2]])k.box('rim',stone,[x,.7,z],[w,.1,dp],{taper:.98});
   k.box('bed',soot,[0,.7,0],[W-.2,.03,D-.22]);
-  fire(k,r,.73,0,W*.46,.75);
+  // cold coal heaped round the fire's place
+  for(let i=0;i<14;i++){const e=r.is(.5)?1:-1;k.ball('coal',soot,[e*r.in(W*.2,W*.36),.735,r.in(-D*.3,D*.3)],r.in(.025,.05),{rows:3,sides:5});}
   const built=d.meets==='chimney of the house';
   k.box('screen',brick,[0,.8,-D/2+.07],[W*.86,built?.734:.62,.13]);
   if(!built){
@@ -205,8 +261,7 @@ kindOf('forge',{label:'Forge',group:G,range:{wide:['Width',1.35,1,1.7,.05],high:
   for(const [a,b,c,e] of[[.675,.635,.7,.66],[.76,.9,.785,.925]]){const A=rim(a,b,1.06),B=rim(c,e,1.06);k.face('board',wood,B);k.face('board',wood,A.slice().reverse());for(let i=0;i<shape.length;i++){const j=(i+1)%shape.length;k.face('edge',wood,[A[i],A[j],B[j],B[i]]);}}
   stick(k,'nose',fe,[x0+s*.09,.735,0],[s*W*.34,.76,0],.03,.022);stick(k,'handle',m,[x0+s*.58,.9,0],[x0+s*.86,1.0,0],.022);
   for(let i=0;i<3;i++){const x=-s*(W*.27+i*.075);for(const e of[-1,1])k.tube('tongs',fe,[[x+e*.018,.0,D/2+.09],[x-e*.008,.56,D/2+.03],[x+e*.02,.79,D/2+.03]],.009,{sides:5});}
-  k.box('hook',fe,[-s*W*.34,.72,D/2+.015],[.24,.03,.03]);
-  k.lamp([0,1.12,.34],{color:[1.4,.66,.26],reach:6.5,strength:1.6,when:'always'});k.lamp([0,1.25,1.15],{color:[1.15,.62,.3],reach:5,strength:.45,when:'always'});}});
+  k.box('hook',fe,[-s*W*.34,.72,D/2+.015],[.24,.03,.03]);}});
 
 kindOf('anvil',{label:'Anvil',group:G,range:{big:['Size',1,.8,1.3,.05]},make(k,d,r){const bark=k.mat('#6a4c34','bark',TEX.rough({size:.07,much:.25})),ring=k.mat('#9a7750','wood',(u,w,q)=>{q.l+=Math.sin(Math.hypot(q.x%9,q.z%9)*120)*.02;}),fe=k.mat('#6a6e76','metal',TEX.rough({size:.08,much:.07})),dk=iron(k),b=d.big,H=.46,R=.23*b;
   k.lathe('stump',bark,[0,0,0],[[R*1.16,0],[R*1.02,.07],[R*.96,H*.6],[R,H],[R,H]],{sides:13});k.lathe('cut',ring,[0,H,0],[[R,0],[0,.008]],{sides:13});
@@ -215,8 +270,8 @@ kindOf('anvil',{label:'Anvil',group:G,range:{big:['Size',1,.8,1.3,.05]},make(k,d
     k.box('face',fe,[.01*b,.19*b,0],[.38*b,.075*b,.135*b]);k.tube('horn',fe,[[.19*b,.227*b,0],[.29*b,.235*b,0],[.4*b,.252*b,0]],[.065*b,.038*b,.004],{sides:9});k.box('heel',fe,[-.22*b,.214*b,0],[.09*b,.05*b,.11*b]);
     stick(k,'haft',wd(k,'#8a6a44'),[-.12,.265*b+.02,.1],[.08,.265*b+.02,-.06],.017);k.box('hammer',dk,[.08,.265*b,-.06],[.06,.06,.12],{turn:-50});});}});
 
-kindOf('oven',{label:'Bread oven',group:G,range:{wide:['Width',1.4,1.1,1.8,.05],high:['Up to the ceiling',2.6,2.2,3.2,.05]},choose:{clay:pick('Make','clay','clay','brick'),meets:pick('Above','own flue','chimney of the house')},make(k,d,r){
-  const W=d.wide,H=d.high,D=.95,stone=k.mat('#877e72','stone',TEX.stone({long:.3,high:.17,uneven:.18,gap:.022})),dome=d.clay==='clay'?k.mat(r.of(['#ad7c58','#b0906c','#9c7254']),'plaster',TEX.plaster({stains:2})):k.mat('#96563d','stone',TEX.stone({long:.2,high:.085,gap:.012,uneven:.14})),brick=k.mat('#8a4e38','stone',TEX.rough({size:.06,much:.2})),soot=k.mat('#32241e','stone'),m=oak(k,r),F=fireMats(k);
+kindOf('oven',{parts:t=>[firePart(t,[0,.75,.95*.43-.03],{of:'oven'})],label:'Bread oven',group:G,range:{wide:['Width',1.4,1.1,1.8,.05],high:['Up to the ceiling',2.6,2.2,3.2,.05]},choose:{lit:LIT,clay:pick('Make','clay','clay','brick'),meets:pick('Above','own flue','chimney of the house')},make(k,d,r){
+  const W=d.wide,H=d.high,D=.95,stone=k.mat('#877e72','stone',TEX.stone({long:.3,high:.17,uneven:.18,gap:.022})),dome=d.clay==='clay'?k.mat(r.of(['#ad7c58','#b0906c','#9c7254']),'plaster',TEX.plaster({stains:2})):k.mat('#96563d','stone',TEX.stone({long:.2,high:.085,gap:.012,uneven:.14})),brick=k.mat('#8a4e38','stone',TEX.rough({size:.06,much:.2})),soot=k.mat('#32241e','stone'),m=oak(k,r);
   k.box('base',stone,[0,0,0],[W,.66,D]);k.box('cave',soot,[0,.08,D/2-.025],[W*.3,.34,.065]);
   const bark=k.mat('#5d432f','bark',TEX.rough({size:.06,much:.2}));for(let i=0;i<5;i++){const x=(i%3-1)*.11+(i>2?.055:0),y=.135+(i>2?.085:0);stick(k,'log',bark,[x,y,D/2-.16],[x+r.in(-.02,.02),y,D/2+r.in(.04,.09)],.048,.046);}
   k.box('slab',m,[0,.66,.02],[W+.08,.07,D+.08]);
@@ -225,12 +280,9 @@ kindOf('oven',{label:'Bread oven',group:G,range:{wide:['Width',1.4,1.1,1.8,.05],
   const z=D*.43-.02,R=.23;k.sheet('mouth',soot,1,10,(s,t)=>{const a=(t-.5)*Math.PI;return [Math.sin(a)*R*s,.74+Math.cos(a)*R*1.05*s,z-.03];});
   for(let i=0;i<9;i++){const a=(i/8-.5)*Math.PI*1.04;k.at([Math.sin(a)*(R+.045),.775+Math.cos(a)*(R+.045)*1.05-.045,z-.06],[0,0,-a/RAD],()=>k.box('voussoir',brick,[0,0,0],[.092,.105,.17+r.in(-.01,.01)]));}
   for(const s of[-1,1])k.box('jamb',brick,[s*(R+.045),.73,z-.06],[.1,.07,.17]);
-  for(let i=0;i<8;i++)k.ball('ember',i%2?F.ember:F.red,[r.in(-.14,.14),.75,z-.01+r.in(-.008,.012)],[.04,.028,.025],{rows:3,sides:6});
-  for(let i=0;i<4;i++)flame(k,i%2?F.hot:F.yellow,(i-1.5)*.07,.75,z-.015,r.in(.08,.17),.028,r);
   if(d.meets==='chimney of the house')k.box('flue',dome,[0,1.24,-.2],[.36,.294,.32]);else{k.box('flue',dome,[0,1.3,-.2],[.36,H-1.304,.32]);k.box('collar',m,[0,1.62,-.2],[.4,.07,.36]);}
   const x=(r.is(.5)?1:-1)*(W/2+.07);stick(k,'peel',m,[x,.02,.3],[x*.93,1.6,-.12],.02);k.at([x,0,.3],[-14,0,0],()=>k.box('blade',m,[0,0,0],[.02,.32,.24]));
-  for(let i=0;i<3;i++)goodsOn(k,'loaf',[(i-1)*.27+(W*.3)*(i===1?.0:(i?1:-1))*.3,.73,D/2-.05],r.in(-30,30),r);
-  k.lamp([0,.95,D/2+.2],{color:[1.4,.72,.3],reach:6,strength:1.5,when:'always'});k.lamp([0,1.3,1.25],{color:[1.1,.66,.34],reach:5,strength:.45,when:'always'});}});
+  for(let i=0;i<3;i++)goodsOn(k,'loaf',[(i-1)*.27+(W*.3)*(i===1?.0:(i?1:-1))*.3,.73,D/2-.05],r.in(-30,30),r);}});
 
 kindOf('counter',{label:'Counter',group:G,range:{long:['Length',1.8,1,3,.1]},choose:{wares:pick('Wares','tavern','tavern','food','cloth','goods'),light:pick('Candle','none','candle')},make(k,d,r){const m=oak(k,r),dk=wd(k,'#54392a',{seed:5}),L=d.long,H=1.02,D=.56;
   for(const x of[-L/2+.05,0,L/2-.05])for(const z of[-D/2+.08,D/2-.09])k.box('post',dk,[x,0,z],[.09,H-.06,.09]);
@@ -289,12 +341,12 @@ kindOf('rug',{label:'Rug',group:G,range:{long:['Length',1.8,1,2.8,.1],wide:['Wid
   k.sheet('rug',m,12,8,(s,t)=>pt(s,t,.012),{uv:(s,t)=>[s*L,t*W],out:[0,1,0]});
   for(const s of[0,1])for(let i=0;i<22;i++){const p=pt(s,(i+.5)/22,.007);k.beam('fringe',b,p,[p[0]+(s?1:-1)*r.in(.05,.09),.005,p[2]+r.in(-.015,.015)],.012,.006);}}});
 
-kindOf('candles',{label:'Ring of candles',group:G,range:{high:['Ceiling',2.6,2.3,3.2,.05],count:['Candles',6,3,8,1]},choose:{ring:pick('Ring','iron','iron','wood')},make(k,d,r){const fe=iron(k),m=d.ring==='iron'?fe:wd(k,'#5c4231'),H=d.high,R=.36,y=H-.52,n=Math.round(d.count),wax=cloth(k,'#ddd0aa'),F=fireMats(k);
+kindOf('candles',{label:'Ring of candles',group:G,range:{flicker:FLICKER,high:['Ceiling',2.6,2.3,3.2,.05],count:['Candles',6,3,8,1]},choose:{lit:LIT,ring:pick('Ring','iron','iron','wood')},make(k,d,r){const fe=iron(k),m=d.ring==='iron'?fe:wd(k,'#5c4231'),H=d.high,R=.36,y=H-.52,n=Math.round(d.count),wax=cloth(k,'#ddd0aa'),F=fireMats(k);
   k.lathe('rose',wd(k,'#54392a'),[0,H-.04,0],[[0,0],[.08,0],[.1,.04],[0,.04]],{sides:10});
   k.tube('ring',m,Array.from({length:25},(_,i)=>[Math.sin(i/24*TAU)*R,y,Math.cos(i/24*TAU)*R]),d.ring==='iron'?.018:.032,{sides:7,cap:false});
   k.tube('chain',fe,[[0,H-.03,0],[0,H-.2,0]],.011,{sides:5});for(let i=0;i<3;i++){const a=i/3*TAU+.5;k.tube('chain',fe,[[0,H-.19,0],[Math.sin(a)*R*.55,y+.15,Math.cos(a)*R*.55],[Math.sin(a)*R,y+.012,Math.cos(a)*R]],.008,{sides:5});}
-  for(let i=0;i<n;i++){const a=i/n*TAU,x=Math.sin(a)*R,z=Math.cos(a)*R,h=r.in(.07,.14);k.lathe('cup',fe,[x,y+.015,z],[[0,0],[.042,.008],[.048,.025],[.02,.02],[0,.02]],{sides:8});k.lathe('candle',wax,[x,y+.03,z],[[.018,0],[.017,h],[0,h+.008]],{sides:7});flame(k,F.yellow,x,y+.035+h,z,.065,.017,r);}
-  k.lamp([0,y+.16,0],{color:[1.25,.86,.48],reach:7,strength:1.5,when:'always'});}});
+  for(let i=0;i<n;i++){const a=i/n*TAU,x=Math.sin(a)*R,z=Math.cos(a)*R,h=r.in(.07,.14);k.lathe('cup',fe,[x,y+.015,z],[[0,0],[.042,.008],[.048,.025],[.02,.02],[0,.02]],{sides:8});k.lathe('candle',wax,[x,y+.03,z],[[.018,0],[.017,h],[0,h+.008]],{sides:7});flame(k,F.yellow,x,y+.035+h,z,.065,.017,r,d.lit!=='no',d.flicker);}
+  if(d.lit!=='no')k.lamp([0,y+.16,0],{color:[1.25,.86,.48],reach:7,strength:1.5,when:'always'});}});
 
 kindOf('ladderIn',{label:'Ladder stair',group:G,range:{high:['Up to',2.6,2,3.4,.05],wide:['Width',.72,.55,1,.02]},choose:{rail:pick('Rail','rope','rope','none')},make(k,d,r){const m=oak(k,r),dk=wd(k,'#54392a'),H=d.high,W=d.wide,run=H*.48,n=Math.round(H/.25),zAt=y=>run/2-y/H*run;
   for(const s of[-1,1])k.beam('stringer',dk,[s*W/2,.06,zAt(.06)],[s*W/2,H-.04,zAt(H-.04)],.05,.14);
@@ -305,12 +357,12 @@ kindOf('ladderIn',{label:'Ladder stair',group:G,range:{high:['Up to',2.6,2,3.4,.
 const wallThing=(name,label,range,choose,make)=>kindOf(name,{label,group:G,range,choose:{on:pick('Stands','alone','on a wall'),...choose},make(k,d,r){
   if(d.on==='alone'){const m=wd(k,'#6a503a',{seed:7}),w=(d.long??.6)+.2;for(const s of[-1,1])k.box('post',m,[s*w/2,0,-.05],[.07,2.12,.07]);for(let i=0;i<9;i++)k.box('board',m,[0,.6+i*.165,-.045],[w,.158,.028],{shift:r()*9});}
   make(k,d,r);}});
-wallThing('wallLamp','Wall lantern',{high:['Height',1.8,1.5,2.1,.05]},{},(k,d,r)=>{const fe=iron(k),F=fireMats(k),y=d.high,z=.17;
+wallThing('wallLamp','Wall lantern',{flicker:FLICKER,high:['Height',1.8,1.5,2.1,.05]},{lit:LIT},(k,d,r)=>{const fe=iron(k),F=fireMats(k),y=d.high,z=.17;
   k.box('plate',fe,[0,y-.02,.012],[.09,.3,.02]);k.tube('arm',fe,[[0,y+.02,.02],[0,y+.2,.06],[0,y+.23,z],[0,y+.17,z]],.011,{sides:5});k.beam('stay',fe,[0,y+.02,.02],[0,y+.19,.1],.012,.012);
   k.lathe('cap',fe,[0,y+.08,z],[[0,0],[.095,0],[.02,.07],[0,.085]],{sides:8});k.lathe('foot',fe,[0,y-.14,z],[[0,0],[.045,.01],[.075,.035],[0,.04]],{sides:8});
   for(let i=0;i<4;i++){const a=(i+.5)*Math.PI/2;stick(k,'bar',fe,[Math.sin(a)*.066,y-.1,z+Math.cos(a)*.066],[Math.sin(a)*.078,y+.08,z+Math.cos(a)*.078],.007,.007,4);}
-  k.lathe('wax',cloth(k,'#ddd0aa'),[0,y-.1,z],[[.02,0],[.018,.07],[0,.075]],{sides:7});flame(k,F.yellow,0,y-.025,z,.08,.026,r);
-  k.lamp([0,y,z+.16],{color:[1.28,.82,.42],reach:6.8,strength:1.45,when:'always'});});
+  k.lathe('wax',cloth(k,'#ddd0aa'),[0,y-.1,z],[[.02,0],[.018,.07],[0,.075]],{sides:7});flame(k,F.yellow,0,y-.025,z,.08,.026,r,d.lit!=='no',d.flicker);
+  if(d.lit!=='no')k.lamp([0,y,z+.16],{color:[1.28,.82,.42],reach:6.8,strength:1.45,when:'always'});});
 
 wallThing('pegs','Pegs',{long:['Length',1,.5,1.6,.05]},{hung:pick('Hung there','coats','coats','tools','herbs','onions','pans')},(k,d,r)=>{const m=oak(k,r),fe=iron(k),L=d.long,h=d.hung,y=h==='herbs'||h==='onions'?2.02:h==='coats'?1.72:1.68,n=Math.max(2,Math.round(L/(h==='coats'?.42:h==='pans'?.3:h==='onions'?.34:.24)));
   k.box('rail',m,[0,y-.035,.02],[L,.07,.035]);

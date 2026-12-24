@@ -113,15 +113,15 @@ good('plate','Plate',{wide:['Width',.26,.18,.4,.01],deep:['Depth',.025,.015,.06,
     const [c,hi,w]={bread:['#c4944f',.7,1],meat:['#8a4a36',.45,.8],egg:['#ded2b4',.55,.75],greens:['#718048',.45,1]}[what];k.ball('food',M(k,c,'leather',skin(i,.24,.012),what),add(p,[0,s*hi*.55,0]),[s*w,s*hi,s*.8],{rows:5,sides:8,bump:v=>1+(noise(v[0]*4+i,v[2]*4)-.5)*.35});}});
 
 // ---- candle: a dish or stick, wax with runs down it, a wick and its flame
-good('candle','Candle',{tall:['Candle height',.16,.05,.3,.01],drips:['Wax runs',4,0,8,1],thick:['Thickness',.04,.025,.07,.005]},{holder:['Holder',null,['any','dish','stick']],flame:['Flame',null,['lit','out']]},(k,r,d)=>{
-  const hold=d.holder==='any'?r.of(['dish','stick']):d.holder,H=d.tall,R=d.thick/2,metal=M(k,r.of(['#9a7c46','#6d6a64','#8a6a3e']),'metal',null,'stick'+hold),wax=M(k,'#dccb9d','leather',skin(2,.08,.02),'wax'+d.flame,d.flame==='lit'?{glow:.4,always:true}:{});
+good('candle','Candle',{tall:['Candle height',.16,.05,.3,.01],drips:['Wax runs',4,0,8,1],flicker:['Flicker',0,0,7,1],thick:['Thickness',.04,.025,.07,.005]},{holder:['Holder',null,['any','dish','stick']],lit:['Lit',null,['yes','no']]},(k,r,d)=>{
+  const hold=d.holder==='any'?r.of(['dish','stick']):d.holder,H=d.tall,R=d.thick/2,metal=M(k,r.of(['#9a7c46','#6d6a64','#8a6a3e']),'metal',null,'stick'+hold),wax=M(k,'#dccb9d','leather',skin(2,.08,.02),'wax'+d.lit,d.lit!=='no'?{glow:.4,always:true}:{});
   let y=.012;
   if(hold==='dish'){k.lathe('dish',metal,[0,0,0],[[0,0],[.062,0],[.075,.012],[.07,.016],[.055,.008],[0,.008]],{sides:14});handle(k,metal,.07,.002,.022,.03,.005);y=.008;}
   else{k.lathe('stick',metal,[0,0,0],[[0,0],[.06,0],[.055,.012],[.016,.03],[.011,.07],[.022,.085],[.011,.1],[.014,.13],[.036,.145],[.033,.152],[0,.15]],{sides:14});y=.15;}
   k.lathe('wax',wax,[0,y,0],[[R,0],[R*.96,H*.9],[R*1.02,H],[R*.7,H*1.0],[0,H*.95]],{sides:12});
   for(let i=0;i<d.drips;i++){const a=r()*TAU,l=H*r.in(.15,.75),x=Math.sin(a)*R,z=Math.cos(a)*R;k.tube('run',wax,[[x*.85,y+H*1.0,z*.85],[x*1.04,y+H-l*.5,z*1.04],[x*1.1,y+H-l,z*1.1]],[R*.14,R*.17,R*.28],{sides:5});}
   k.tube('wick',M(k,'#2e2620','cloth',null,'wick'),[[0,y+H*.95,0],[.001,y+H+.008,0],[.005,y+H+.013,0]],.0018,{sides:4});
-  if(d.flame==='lit'){const lean=r.in(-.004,.004);k.tube('flame',M(k,'#f3b64c','glow',null,'flame',{glow:1,always:true}),[[0,y+H+.01,0],[0,y+H+.022,0],[lean*.6,y+H+.038,0],[lean*1.6,y+H+.058,0]],[.003,.01,.007,.0005],{sides:8});
+  if(d.lit!=='no'){const p=(d.flicker||0)/8*TAU,lean=r.in(-.004,.004)+.004*Math.sin(p),up=.007*Math.sin(p*2+1);k.tube('flame',M(k,'#f3b64c','glow',null,'flame',{glow:1,always:true}),[[0,y+H+.01,0],[0,y+H+.022,0],[lean*.6,y+H+.038+up*.4,0],[lean*1.6,y+H+.058+up,0]],[.003,.01,.007,.0005],{sides:8});
     k.lamp([0,y+H+.035,0],{when:'always',reach:3,strength:.8});}});
 
 // ---- books lying one on another: covers around a block of pages, a round spine with raised bands

@@ -294,7 +294,7 @@ thing('cart','Cart',{long:['Length',1.7,1.3,2.3,.05],wheels:['Wheel size',.55,.4
     else for(let i=0;i<18;i++)k.tube('chaff',straw(k),[[r.in(-.4,.4),fy+.006,r.in(-L/2+.1,L/2-.1)],[r.in(-.4,.4),fy+.008,r.in(-L/2+.1,L/2-.1)*.9]].map((p,j,a)=>j?add(a[0],mul(unit(sub(p,a[0])),.11)):p),.004,{sides:3,cap:false});});});
 
 // ---------------------------------------------------------------- lantern on a post
-thing('lantern','Lantern post',{tall:['Height',2.5,1.8,3.2,.05],arm:['Arm',.45,.3,.7,.02],size:['Lantern size',1,.7,1.4,.05]},{post:['Post',null,['oak','dark','stone footed']],shape:['Glass',null,['square','round']]},(k,d,r)=>{
+thing('lantern','Lantern post',{flicker:['Flicker',0,0,7,1],tall:['Height',2.5,1.8,3.2,.05],arm:['Arm',.45,.3,.7,.02],size:['Lantern size',1,.7,1.4,.05]},{lit:['Lit',null,['yes','no']],post:['Post',null,['oak','dark','stone footed']],shape:['Glass',null,['square','round']]},(k,d,r)=>{
   const H=d.tall*r.in(.96,1.04),A=d.arm*r.in(.9,1.12),s=d.size*r.in(.94,1.06),w=wood(k,blendc(WOODS[d.post==='oak'?'oak':'dark'],r.is(.5)?'#857c6c':'#4a3624',r.in(0,.4)),.3),ir=iron(k),yaw=r.in(-5,5),lx=A,top=H-.12,h=.27*s,half=.095*s,y0=top-.1-h-.05*s;
   k.at([0,0,0],yaw,()=>{
     k.beam('post',w,[0,0,0],[r.in(-.012,.012),H,0],.11,.11,{up:[0,0,1]});onTop(k,r,d.season,[0,H+.048,0],.08,.08,.05);k.box('cap',w,[0,H,0],[.15,.05,.15],{taper:.4});
@@ -305,12 +305,12 @@ thing('lantern','Lantern post',{tall:['Height',2.5,1.8,3.2,.05],arm:['Arm',.45,.
     k.tube('hook',ir,[[lx,top,0],[lx,top-.1,0]],.008,{sides:5});
     k.at([lx,y0,0],r.in(-20,20),()=>{const sides=d.shape==='round'?8:4,pt=(i,rr,y)=>{const a=(i+.5)/sides*TAU;return [Math.sin(a)*rr,y,Math.cos(a)*rr];},R0=half*(sides===4?1.1:.95),R1=R0*1.22;
       k.lathe('base',ir,[0,0,0],[[0,-.025*s],[.02*s,-.02*s],[R0*1.15,0],[R0*1.15,.022*s],[0,.022*s]],{sides:8});
-      const glass=M(k,'#e8b860','glow',(u,v,q)=>{q.l+=(noise(u*25,v*25)-.5)*.16;},'glass',{glow:.75});
+      const lit=d.lit!=='no',glass=M(k,lit?'#e8b860':'#6f6a58',lit?'glow':'glass',(u,v,q)=>{q.l+=(noise(u*25,v*25)-.5)*.16;},'glass',lit?{glow:.75}:{});
       for(let i=0;i<sides;i++){k.face('glass',glass,[pt(i,R0*.93,.022*s),pt(i+1,R0*.93,.022*s),pt(i+1,R1*.93,h),pt(i,R1*.93,h)]);k.beam('rib',ir,pt(i,R0,.02*s),pt(i,R1,h),.016*s,.016*s);k.beam('ledge',ir,pt(i,R1,h),pt(i+1,R1,h),.018*s,.018*s);}
       k.lathe('hat',ir,[0,h,0],[[0,.004],[R1*1.32,0],[R1*.55,.07*s],[R1*.2,.085*s],[R1*.22,.11*s],[0,.125*s]],{sides:8});
       onRound(k,r,d.season,[0,h+.04*s,0],R1*1.1);k.tube('ring',ir,[[0,h+.11*s,0],[0,h+.155*s,0]],.008,{sides:5});
       k.tube('candle',M(k,'#dccb9d','leather',null,'wax'),[[0,.022*s,0],[0,.09*s,0]],.022*s,{sides:7});
-      k.tube('flame',M(k,'#ffd27a','glow',null,'flame',{glow:1}),[[0,.095*s,0],[0,.125*s,0],[.003,.175*s,0]],[.008,.022*s,.001],{sides:7});
+      if(!lit)return;const p=d.flicker/8*TAU,lx2=.006*Math.sin(p),tall=1+.16*Math.sin(p*2+1);k.tube('flame',M(k,'#ffd27a','glow',null,'flame',{glow:1}),[[0,.095*s,0],[lx2*.4,(.095+.03*tall)*s,0],[.003+lx2,(.095+.08*tall)*s,0]],[.008,.022*s,.001],{sides:7});
       // the light is just outside the glass, so that its own frame does not shut it in
       k.lamp([0,-.06,0],{reach:7,strength:1.15,when:'night'});});});});
 

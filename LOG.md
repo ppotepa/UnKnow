@@ -2,6 +2,12 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-24 · The mock-up of the world: background and live renderers, palettes, things to use
+
+On the owner's word (decision 435, extended). In `spikes/world-2d5` each view, from above and in a room, has a background renderer and a live one, each with its own style out of ten ready ones; a room starts as "Old prerender" with pixel art people, the street as pixel art. All that can be used (doors, chests, cupboards, lamps, fire, wares) is drawn live with the people and stands out by a slider. Palettes are real (ten, or made from the scene, skin kept) for all, for a view or for a renderer. Rooms have 4 to 6 set cameras with zones and hard cuts; a door has a scene of its own. Flames move without the background being drawn again. The coordinator wrote the renderer, five workers the finish, palettes, things to use, cameras and the page. The game itself is unchanged.
+Checked, one run each on a busy machine: `node check.mjs` 0 faults; `node check-styles.mjs`, every style control changes the picture (two that did not were removed or limited); the page in a headless browser at 1600 by 900: no error, 291 controls used, five window sizes without scrolling or cut text, door, chest and hearth used, three cuts while following a person, settings written and read give the same picture. Measured there: first sharp picture 2.3 s after loading, a frame with moving people 24 to 47 ms on the street and 26 to 100 ms in a room, a cut to a camera drawn before under 10 ms; a sharp room background took 2.3 to 3.5 s before the last speed-up and was not measured after it.
+Not checked: times on a quiet machine; every room by day and by night; the cameras were tested on 40 houses by numbers, 12 of them looked at. Known weak: a camera by the fire only in about 23 of 40 houses, some furniture looms close to a low camera, "Few facets" is weak as a background.
+
 ## 2026-12-24 · A mock-up of the world in 2.5D
 
 On the owner's word (decision 435). `spikes/world-2d5/index.html`, a page without a server: six scenes, houses with furnished rooms and set cameras, trees, ground, things of the street, sun, lamps, weather and seasons, together with the people of `spikes/rig-2d5`. The coordinator wrote the renderer, five workers the houses, nature, street things, rooms and the page. The game itself is unchanged.
