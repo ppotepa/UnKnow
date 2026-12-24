@@ -177,7 +177,7 @@ impl Chat {
             let profile = crate::memory::Profile::of(person);
             for b in gm.stands.iter().filter(|b| b.who != a.who) {
                 let distance = gap(a, b);
-                if !sight.sees(a, b) || (a.place.is_none() && distance > i32::from(profile.sight_tiles)) {
+                if (a.place.is_none() && distance > i32::from(profile.sight_tiles)) || !sight.sees(a, b) {
                     continue;
                 }
                 let arrival = self.memory.saw(a.who, b.who);

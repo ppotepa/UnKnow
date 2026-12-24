@@ -454,8 +454,7 @@ impl Life {
             if rel.liking < 10 && rel.familiarity < 30 {
                 continue;
             }
-            // A line is read once: every look goes over the same lines again.
-            let Some(concept) = self.news_plans.wanted(&text, || wanted_in(&text)) else { continue };
+            let Some((concept, true)) = self.news_plans.about(&text) else { continue };
             for &kind in kinds_for(concept) {
                 // The resident sees what it carries.
                 let n = self.living.as_ref().map_or(0, |l| admit::world_stock(cx.sim.world(), &l.things, kind, Holder::Person(who)));
@@ -484,17 +483,17 @@ impl Life {
     }
 }
 
-/// The thing a heard line asks for, if it asks for one.
-fn wanted_in(text: &str) -> Option<Concept> {
+/// The thing a line is about, by the first of its readings, and whether the line asks for it. Ask `Wordings::about`,
+/// which keeps the answer.
+pub(super) fn about(text: &str) -> Option<(Concept, bool)> {
     let a = crate::speech::default_tongue().analyze(text, &LanguageContext::everything());
     let r = a.readings.first().filter(|r| r.confidence >= 50)?;
-    let wants = match r.utt.act {
+    let c = r.utt.content.as_ref()?;
+    let Arg::Thing { concept, .. } = &c.thing else { return None };
+    let asks = match r.utt.act {
         Act::Request => true,
-        Act::Assert => r.utt.content.as_ref().is_some_and(|c| matches!(c.pred, Concept::Need | Concept::Want) && c.agent == Arg::Speaker),
+        Act::Assert => matches!(c.pred, Concept::Need | Concept::Want) && c.agent == Arg::Speaker,
         _ => false,
     };
-    match r.utt.content.as_ref()?.thing {
-        Arg::Thing { concept, .. } if wants => Some(concept),
-        _ => None,
-    }
+    Some((*concept, asks))
 }

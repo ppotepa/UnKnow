@@ -21,17 +21,25 @@ fn t14_shortage_motivates_a_request_stock_does_not() {
     assert!(stocked.soc.minds.state(stocked.cook, key, stocked.sim.now()).and_then(|v| v.value).is_some_and(|n| n >= 2));
 }
 
-/// Packet 2S8: with the food taken away, hunger is felt (tension rises), said (requests for bread) and acted on, more than in the stocked town of the same seed.
+/// Packet 2S8: with the food taken away, the lack is felt (the tension of who feels it rises), said (requests for bread) and acted
+/// on, more than in the stocked town of the same seed. The tension is looked at where the lack is felt: the sum of a whole
+/// town after days is moved far more by its quarrels.
 #[test]
 fn a_shortage_is_felt_and_spoken_of() {
     let count = |f: &Fix, pred: &dyn Fn(&crate::organic::SpeechEmission) -> bool| f.life.chat().emissions().iter().filter(|e| pred(e)).count();
-    let tension = |f: &Fix| -> u32 { (0..f.sim.world().people.len()).map(|i| u32::from(f.sim.tension(PersonId(i as u32)).irritability.0)).sum() };
-    let (short, fed) = (world(&[Without::Food], 4 * 1440), world(&[], 4 * 1440));
+    let (mut short, mut fed) = (world(&[Without::Food], 4 * 1440), world(&[], 4 * 1440));
     let (ts, tf) = (short.life.chat().motives().tally(), fed.life.chat().motives().tally());
     assert!(ts.felt > tf.felt, "the shortage is felt on more person-days: {} against {}", ts.felt, tf.felt);
-    assert!(tension(&short) > tension(&fed), "irritability {} against {}", tension(&short), tension(&fed));
     let asks = |e: &crate::organic::SpeechEmission| matches!(e.motive, Some(Motive::Hunger | Motive::Shortage(_))) && e.target != SpeechTarget::Open;
     assert!(count(&short, &asks) > count(&fed, &asks), "more is asked for");
+    let rise = |f: &mut Fix| -> i32 {
+        let anxiety = |f: &Fix| -> i32 { (0..f.sim.world().people.len()).map(|i| i32::from(f.sim.tension(PersonId(i as u32)).anxiety.0)).sum() };
+        let before = anxiety(f);
+        f.life.feel_shortages(&mut Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board });
+        anxiety(f) - before
+    };
+    let (rs, rf) = (rise(&mut short), rise(&mut fed));
+    assert!(rs > rf, "anxiety rises by {rs} against {rf}");
     assert!(crate::drive::hunger_need(0) == 0 && crate::drive::hunger_need(100) == 100 && crate::drive::felt_food(10, 80) > 60);
 }
 

@@ -275,8 +275,16 @@ pub fn keep_wide(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) 
         Some(first.clone())
     } else {
         // Of the clear readings through the gaps, the first that makes a claim ("something" for a lost thing), else the first.
-        let found: Vec<Analysis> = variants(text).iter().map(|t| read(t)).filter(clear).collect();
-        found.iter().find(|a| takes(a)).or(found.first()).cloned()
+        // Read one by one: a reading is dear, and what comes after the one taken is not asked for.
+        let mut first = None;
+        let taken = variants(text).iter().map(|t| read(t)).filter(clear).find_map(|a| {
+            if takes(&a) {
+                return Some(a);
+            }
+            first.get_or_insert(a);
+            None
+        });
+        taken.or(first)
     };
     let Some(reading) = reading else { return Err("lost") };
     // Every clause of the line is kept in the order said (as hear_player keeps a line of the player); a line of

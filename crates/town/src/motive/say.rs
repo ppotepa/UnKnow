@@ -6,24 +6,15 @@ impl Life {
     /// The thing a resident cares about in a line it overheard (not said to it), if any: a thing its
     /// work is short of, or one it holds that someone it likes asks for. This is what makes it
     /// join the talk. Nothing is cared about in a line that was not heard whole.
-    pub(crate) fn cared_topic(&self, who: PersonId, from: PersonId, text: &str, cx: &Ctx) -> Option<Concept> {
+    pub(crate) fn cared_topic(&mut self, who: PersonId, from: PersonId, text: &str, cx: &Ctx) -> Option<Concept> {
         if text.contains("...") {
             return None;
         }
         let now = cx.sim.now();
-        let a = crate::speech::default_tongue().analyze(text, &LanguageContext::everything());
-        let r = a.readings.first().filter(|r| r.confidence >= 50)?;
-        let c = r.utt.content.as_ref()?;
-        let Arg::Thing { concept, .. } = &c.thing else { return None };
-        let concept = *concept;
+        let (concept, asked) = self.news_plans.about(text)?;
         let living = self.living.as_ref()?;
         let work = cx.sim.world().people.get(who.index())?.work;
         let lacks = shortages(who, work, living, &cx.soc.minds, now);
-        let asked = match r.utt.act {
-            Act::Request => true,
-            Act::Assert => matches!(c.pred, Concept::Need | Concept::Want) && c.agent == Arg::Speaker,
-            _ => false,
-        };
         let liked = cx.soc.minds.relation(who, from).liking >= 10;
         kinds_for(concept)
             .iter()
