@@ -2,6 +2,9 @@
 //!
 //! The origin is the foot of the hinge. House and gate leaves open inward (away from +z), a shed's outward: none cuts
 //! its frame, wall or step.
+//!
+//! A fourth make, `inner`, is the lighter door between two rooms (`inside`). It is not among the choices: the mock-up
+//! has no such door, and its list is compared with ours.
 use super::materials::materials;
 use super::parts::{slab, tone};
 use crate::kinds::{plain_of, range, Choice, Kind};
@@ -82,7 +85,7 @@ fn door(k: &mut Kit, d: &Val, rnd: &mut Draw) {
     let iron = k.mat("#46423f", Stuff::Metal, None);
     let dark = k.mat(tone(coats[0], 0.7), Stuff::Wood, t::wood(Wood { seed: 5.0, ..Wood::default() }));
     let leaf = Leaf { d, dir, wide: lw, high: h, wear, rich, wood, iron, dark };
-    let tag = if style == "gate" { "" } else { "front" };
+    let tag = if matches!(style, "gate" | "inner") { "" } else { "front" };
     let turn = dir * swing(style) * d.n("open");
     k.tag(tag, |k| {
         k.at([0.0, 0.0, 0.0], Turn::Y(turn), |k| {
@@ -90,6 +93,7 @@ fn door(k: &mut Kit, d: &Val, rnd: &mut Draw) {
             match style {
                 "shed" => shed_leaf(k, &leaf, rnd, n),
                 "gate" => gate_leaf(k, &leaf, rnd, n),
+                "inner" => inner_leaf(k, &leaf, rnd, n),
                 _ => house_leaf(k, &leaf, rnd, n),
             }
         });
@@ -136,6 +140,32 @@ fn gate_leaf(k: &mut Kit, l: &Leaf, rnd: &mut Draw, n: i64) {
     l.brace(k, "leaf brace", [dir * 0.08, 0.4, 0.021], [dir * (lw - 0.12), h - 0.3, 0.021], 0.11, 0.03);
     l.latch(k, "latch", [dir * (lw - 0.14), 1.15, 0.104], [0.22, 0.05, 0.02]);
     l.latch(k, "latch", [dir * (lw - 0.14), 1.15, 0.024], [0.06, 0.12, 0.03]);
+}
+
+/// A door between two rooms: thinner boards, short straps, two ledges and a brace behind, a wooden latch on both sides.
+fn inner_leaf(k: &mut Kit, l: &Leaf, rnd: &mut Draw, n: i64) {
+    let (dir, lw, h) = (l.dir, l.wide, l.high);
+    for i in 0..n {
+        let gap = rnd.next() * 0.014 * (0.3 + l.wear);
+        let m = *rnd.of(&l.wood);
+        let top = h - rnd.next() * 0.01;
+        l.plank(k, "door board", m, i as f64 * lw / n as f64 + 0.003, (i + 1) as f64 * lw / n as f64 - 0.003, gap, top, 0.012, 0.038 + (i & 1) as f64 * 0.003);
+    }
+    let rails = [0.2, h - 0.32];
+    for y in rails {
+        l.plank(k, "ledge", l.dark, 0.03, lw - 0.04, y, y + 0.1, -0.012, 0.014);
+        l.plank(k, "band", l.iron, 0.0, lw * 0.6, y + 0.03, y + 0.065, 0.034, 0.046);
+        for q in [0.12, 0.3, 0.5] {
+            l.latch(k, "nail", [dir * lw * q, y + 0.036, 0.049], [0.022, 0.022, 0.008]);
+        }
+        l.knuckle(k, y - 0.01, 0.008);
+    }
+    l.brace(k, "brace", [dir * 0.07, rails[0] + 0.1, 0.002], [dir * (lw - 0.1), rails[1], 0.002], 0.085, 0.022);
+    let y = (h * 0.52).min(1.02);
+    for (z0, z1) in [(-0.018, 0.014), (0.036, 0.058)] {
+        l.plank(k, "latch", l.dark, lw - 0.24, lw - 0.02, y, y + 0.045, z0, z1);
+        l.plank(k, "handle", l.dark, lw - 0.13, lw - 0.1, y + 0.07, y + 0.2, z0 - if z0 < 0.0 { 0.02 } else { 0.0 }, z1 + if z0 < 0.0 { 0.0 } else { 0.02 });
+    }
 }
 
 /// The house's door: upright boards, iron straps and a ring outside, ledges, a brace and a wooden latch inside.

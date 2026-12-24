@@ -7,12 +7,12 @@ mod dressing;
 mod gable;
 mod gate;
 mod house;
-mod materials;
+pub(crate) mod materials;
 mod openings;
-mod parts;
+pub(crate) mod parts;
 mod shed;
 mod signs;
-mod walls;
+pub(crate) mod walls;
 
 pub use door::{door_parts, door_parts_with};
 pub use gate::gate_parts;

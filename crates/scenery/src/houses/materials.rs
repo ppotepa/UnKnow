@@ -15,11 +15,11 @@ const PAINT: [&str; 9] = ["#5f7760", "#8a574a", "#56687c", "#96803f", "#6d5a6e",
 const BLOOM: [&str; 5] = ["#b8574f", "#d2a24c", "#b77f9a", "#d8cfc0", "#8b7bb0"];
 
 /// Stone courses: row r, stone n runs between two uneven joints (the drawing and the standing stones share them).
-pub(super) const COURSE: f64 = 0.25;
+pub(crate) const COURSE: f64 = 0.25;
 /// Length of a stone of a course.
-pub(super) const STONE_LONG: f64 = 0.44;
+pub(crate) const STONE_LONG: f64 = 0.44;
 /// Where stone n of row r begins and ends.
-pub(super) fn stone_span(r: i64, n: i64) -> [f64; 2] {
+pub(crate) fn stone_span(r: i64, n: i64) -> [f64; 2] {
     [0, 1].map(|i| {
         let s = (n + i) as f64;
         (s + (r & 1) as f64 * 0.5 + (hash(s * 7.3 + r as f64 * 13.1) - 0.5) * 0.55) * STONE_LONG
@@ -74,7 +74,7 @@ fn came(diamond: bool, lead: usize) -> Tex {
 
 /// The materials of one house.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Materials {
+pub(crate) struct Materials {
     pub beam: usize,
     pub beam2: usize,
     pub carve: usize,
@@ -117,7 +117,7 @@ fn rough(size: f64, much: f64) -> Tex {
 }
 
 /// Makes the materials of a house, drawing its colours.
-pub(super) fn materials(k: &mut Kit, d: &Val, p: &Plan, rnd: &mut Draw) -> Materials {
+pub(crate) fn materials(k: &mut Kit, d: &Val, p: &Plan, rnd: &mut Draw) -> Materials {
     let (rich, wear) = (p.rich, p.wear);
     let dirty = |c: [f64; 3]| {
         let to = [122.0, 110.0, 92.0];
