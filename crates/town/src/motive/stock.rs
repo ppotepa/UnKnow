@@ -2,14 +2,15 @@
 
 use super::*;
 
-/// A resident at its own workplace sees what lies there; that is how it comes to believe it.
-pub(super) fn perceive(who: PersonId, work: PlaceId, living: &Living, minds: &mut know::Minds, now: GameTime, stock: Option<&Stock>) {
+/// A resident at its own workplace sees what lies there; that is how it comes to believe it. A matter of the place:
+/// whoever works there knows what its store room and its cellar hold.
+pub(super) fn perceive(who: PersonId, work: PlaceId, world: &world::World, living: &Living, minds: &mut know::Minds, now: GameTime, stock: Option<&Stock>) {
     let kinds = [Stuff::Flour, Stuff::Grain, Stuff::Wood];
     for k in kinds {
         // What lies at the place and what the resident carries is at hand alike.
         let n = match stock {
             Some(s) => s.of(k, Holder::Place(work)) + s.of(k, Holder::Person(who)),
-            None => admit::world_stock(&living.things, k, Holder::Place(work)) + admit::world_stock(&living.things, k, Holder::Person(who)),
+            None => admit::world_stock(world, &living.things, k, Holder::Place(work)) + admit::world_stock(world, &living.things, k, Holder::Person(who)),
         };
         let key = place_key(k, work);
         minds.observe_state(who, key, n, now, now, Stability::Mutable);
@@ -28,15 +29,17 @@ pub(crate) struct Stock {
 impl Stock {
     pub(super) const KINDS: [Stuff; 3] = [Stuff::Flour, Stuff::Grain, Stuff::Wood];
 
-    pub(super) fn count(things: &world::things::Things) -> Stock {
+    pub(super) fn count(world: &world::World, things: &world::things::Things) -> Stock {
         let mut s = Stock { held: BTreeMap::new(), room: BTreeMap::new() };
         for id in things.ids() {
             let Some(t) = things.get(id) else { continue };
             let Some(k) = Self::KINDS.iter().position(|&k| k == t.kind) else { continue };
             let (map, key) = match things.root(id) {
                 world::things::At::Held(p) => (&mut s.held, p.0),
-                world::things::At::Room(r, _) => (&mut s.room, r.0),
-                _ => continue,
+                at => match crate::handle::place_at(world, at) {
+                    Some(place) => (&mut s.room, place.0),
+                    None => continue,
+                },
             };
             map.entry(key).or_insert([0; 3])[k] += u32::from(t.qty);
         }
@@ -53,26 +56,26 @@ impl Stock {
     }
 }
 
-/// The stands ordered by place and column, so that who stands within hearing of one is found by
+/// The stands ordered by place, level and column, so that who stands within hearing of one is found by
 /// a range of columns, not by looking at everybody.
 pub(crate) struct Grid {
     pub(super) v: Vec<(u64, i32, usize)>,
 }
 
 impl Grid {
-    pub(super) fn key(place: Option<PlaceId>) -> u64 {
-        place.map_or(0, |p| u64::from(p.0) + 1)
+    pub(super) fn key(s: &Stand) -> u64 {
+        s.place.map_or(0, |p| (u64::from(p.0) + 1) << 8 | u64::from(s.level as u8))
     }
 
     pub(super) fn build(stands: &[Stand]) -> Grid {
-        let mut v: Vec<(u64, i32, usize)> = stands.iter().enumerate().map(|(i, s)| (Self::key(s.place), s.tile.x, i)).collect();
+        let mut v: Vec<(u64, i32, usize)> = stands.iter().enumerate().map(|(i, s)| (Self::key(s), s.tile().x, i)).collect();
         v.sort_unstable();
         Grid { v }
     }
 
-    /// The indexes of the stands in the same place within `NEAR` columns of `me`.
+    /// The indexes of the stands on the same level of the same place within `NEAR` columns of `me`.
     pub(super) fn column(&self, me: &Stand) -> impl Iterator<Item = usize> + '_ {
-        let (k, mx) = (Self::key(me.place), me.tile.x);
+        let (k, mx) = (Self::key(me), me.tile().x);
         let lo = self.v.partition_point(|&(p, x, _)| (p, x) < (k, mx - NEAR));
         self.v[lo..].iter().take_while(move |&&(p, x, _)| p == k && x <= mx + NEAR).map(|&(_, _, i)| i)
     }
@@ -119,7 +122,7 @@ pub(crate) fn hungry_for(me: PersonId, concept: Concept, g: &Ground) -> Option<S
     if world.place(here).kind != PlaceKind::Tavern || world.people.get(me.index())?.work == here {
         return None;
     }
-    let food = admit::world_stock(&l.things, Stuff::Loaf, Holder::Person(me)) + admit::world_stock(&l.things, Stuff::Stew, Holder::Person(me));
+    let food = admit::world_stock(world, &l.things, Stuff::Loaf, Holder::Person(me)) + admit::world_stock(world, &l.things, Stuff::Stew, Holder::Person(me));
     (food == 0).then_some(Stuff::Loaf)
 }
 /// The resident believes `o` knows what it holds of `kind` (from seeing or hearing it say so), and
@@ -128,11 +131,7 @@ pub(crate) fn knows_and_trusted(minds: &know::Minds, who: PersonId, o: PersonId,
     minds.believes_knows(who, o, person_key(kind, o)).is_some() && minds.trust(who, o, TrustDomain::StockReport).estimate().0 >= Fx::from_ratio(2, 5)
 }
 
-pub(super) fn tile_gap(a: &Stand, b: &Stand) -> i32 {
-    (a.tile.x - b.tile.x).abs().max((a.tile.y - b.tile.y).abs())
-}
-
-/// Whether a said line from `a` carries to `b`.
-pub(super) fn within(a: &Stand, b: &Stand) -> bool {
-    a.place == b.place && tile_gap(a, b) <= NEAR
+/// Whether a said line from `a` carries to `b`: they are together (`Sight::sees`) and no more than `NEAR` tiles apart.
+pub(super) fn within(sight: &Sight, a: &Stand, b: &Stand) -> bool {
+    sight.together(a, b, NEAR)
 }

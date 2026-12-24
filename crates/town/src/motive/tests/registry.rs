@@ -19,12 +19,13 @@ fn direct(life: &mut Life, who: PersonId, me: &Stand, stands: &[Stand], grid: &G
         let keep = Candidate { kind: CandKind::KeepWorking, ..out[0].clone() };
         append(&mut out, keep);
     }
+    let sight = Sight::of(cx.sim.world(), stands);
     let mut near: Vec<(i32, PersonId)> = grid
         .column(me)
         .map(|i| &stands[i])
-        .filter(|s| s.who != who && within(me, s))
+        .filter(|s| s.who != who && within(&sight, me, s))
         .filter(|s| s.who.index() >= life.folk || !asleep(cx.sim, s.who))
-        .map(|s| (tile_gap(me, s), s.who))
+        .map(|s| (gap(me, s), s.who))
         .collect();
     near.sort();
     let world = cx.sim.world();

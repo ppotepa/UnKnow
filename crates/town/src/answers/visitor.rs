@@ -97,7 +97,7 @@ fn origin(a: &Ask, s: &Said) -> Option<SpeechPlan> {
     let name = s.text.trim();
     match world.places.iter().find(|p| p.name.eq_ignore_ascii_case(name)) {
         Some(p) => {
-            let near = a.g.stands.iter().find(|st| st.who == a.me).is_some_and(|st| place::dist(st.tile, p.entry) <= place::NEAR);
+            let near = a.g.stands.iter().find(|st| st.who == a.me).is_some_and(|st| place::dist(st.tile(), p.entry) <= place::NEAR);
             let range = if near { Quality::Near } else { Quality::Far };
             Some(Say::new(Act::Assert, Concept::Be).agent(Np::Name(p.name.clone())).quality(range).register(a.reg).said())
         }

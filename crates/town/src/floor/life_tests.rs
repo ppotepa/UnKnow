@@ -35,12 +35,12 @@ impl Fix {
         life.set_without(&[Without::Food]);
         life.set_speech_mode(SpeechMode::Organic);
         for _ in 0..(24 * 60) {
-            if sim.bodies()[cook.index()].inside == Some(inn) && sim.bodies()[cook.index()].activity == Activity::Work {
+            if sim.bodies()[cook.index()].inside() == Some(inn) && sim.bodies()[cook.index()].activity == Activity::Work {
                 break;
             }
             sim.advance(60);
         }
-        assert_eq!(sim.bodies()[cook.index()].inside, Some(inn), "the cook reaches the inn");
+        assert_eq!(sim.bodies()[cook.index()].inside(), Some(inn), "the cook reaches the inn");
         Fix { sim, soc, board, life, inn, cook }
     }
 
@@ -60,7 +60,7 @@ impl Fix {
     fn visitors(&mut self, n: u32) -> Vec<PersonId> {
         let at = self.stand(self.cook);
         let base = self.sim.world().people.len() as u32;
-        let v: Vec<Stand> = (0..n).map(|i| Stand { who: PersonId(base + i), place: at.place, tile: world::Pos::new(at.tile.x + 1 + i as i32, at.tile.y) }).collect();
+        let v: Vec<Stand> = (0..n).map(|i| Stand { who: PersonId(base + i), ..at }).collect();
         self.life.set_visitors(v.clone(), 0);
         v.iter().map(|s| s.who).collect()
     }
@@ -97,15 +97,17 @@ fn t38_one_audible_turn_per_group_with_fair_credit() {
         f.sim.send(o, Goal::Place(inn), until);
     }
     for _ in 0..240 {
-        if others.iter().all(|&o| f.sim.bodies()[o.index()].inside == Some(inn)) {
+        if others.iter().all(|&o| f.sim.bodies()[o.index()].inside() == Some(inn)) {
             break;
         }
         f.run(1);
     }
-    assert!(others.iter().all(|&o| f.sim.bodies()[o.index()].inside == Some(inn)), "three more reach the inn");
+    assert!(others.iter().all(|&o| f.sim.bodies()[o.index()].inside() == Some(inn)), "three more reach the inn");
     let four: Vec<PersonId> = std::iter::once(cook).chain(others.iter().copied()).collect();
     let stands: Vec<Stand> = four.iter().map(|&w| f.stand(w)).collect();
-    assert!(stands.iter().all(|s| four.iter().all(|&o| close(s, &f.stand(o)))), "they stand within hearing of each other: {stands:?}");
+    let about = crate::speech::resident_stands(&f.sim);
+    let sight = Sight::of(f.sim.world(), &about);
+    assert!(stands.iter().all(|s| four.iter().all(|&o| close(&sight, s, &f.stand(o)))), "they stand within hearing of each other: {stands:?}");
     let start = f.life.chat().emissions().len();
     let talk = cand(CandKind::ExpressNeed, Some(Act::Assert), 60);
     // Two hours: every minute each of the three wants a word, in the same order every time.

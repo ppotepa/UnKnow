@@ -6,10 +6,11 @@
 //! shop may be out of sight. Nothing here changes a world, a mind or a conversation. P32 wires them.
 #![allow(dead_code)] // P32 wires these; until then nothing calls them.
 
-use kernel::{GameTime, PersonId, PlaceId};
-use world::things::{check, At, Lot, Operation, Owner, Reason, Stand, Stock, ThingId};
+use kernel::{PersonId, PlaceId};
+use world::things::{check, reachable, At, Lot, Operation, Owner, Reason, Stand, Stock, ThingId};
 
 use crate::handle;
+use crate::sight::{storey, Storey};
 use crate::speech::Ground;
 
 /// One of the three answers. Unknown is what the engine's rules do not settle for this resident.
@@ -33,9 +34,12 @@ pub(crate) struct Reach {
     pub seen: Answer,
     pub near: Answer,
     pub allowed: Answer,
+    /// The level a thing is on against the asker's, when both are in one building: upstairs, downstairs, in the cellar.
+    /// For a line to word.
+    pub storey: Option<Storey>,
 }
 
-const UNKNOWN: Reach = Reach { seen: Answer::Unknown, near: Answer::Unknown, allowed: Answer::Unknown };
+const UNKNOWN: Reach = Reach { seen: Answer::Unknown, near: Answer::Unknown, allowed: Answer::Unknown, storey: None };
 
 fn yes(b: bool) -> Answer {
     if b {
@@ -45,21 +49,20 @@ fn yes(b: bool) -> Answer {
     }
 }
 
-/// Whether the resident is in sight of a thing: `handle::visible` (handle.rs:143), which runs `seen` (handle.rs:120).
-/// The root of the thing must be in the resident's place (`root_seen`, handle.rs:108, at any distance indoors) or
-/// outdoors within 4 tiles (`SIGHT_OUTDOORS`, handle.rs:90); a thing held is seen when held by the resident, or by
-/// someone in the same place within 2 tiles (`SIGHT_HELD`, handle.rs:91). A thing inside a closed container is not
-/// seen (handle.rs:120-135, `is_closed` at handle.rs:103). A thing the store does not hold is not seen. This is the
+/// Whether the resident is in sight of a thing: `handle::visible`, which runs `seen`. The root of the thing must be on
+/// the resident's level of the building and in sight (`root_seen`, at any distance indoors) or outdoors within 4 tiles
+/// (`SIGHT_OUTDOORS`); a thing held is seen when held by the resident, or by someone seen within 2 tiles
+/// (`SIGHT_HELD`). A thing inside a closed container is not seen (`seen`, `is_closed`). A thing the store does not hold is not seen. This is the
 /// rule for things; the rule for people is the witness rule (speech.rs:3188-3197), and the two sight distances differ.
 fn seen_thing(me: PersonId, id: ThingId, g: &Ground, me_stand: Stand) -> Answer {
     let Some(l) = g.living else { return Answer::Unknown };
     let others: Vec<Stand> = g.stands.iter().filter(|o| o.who != me).copied().collect();
-    yes(handle::visible(&l.things, &me_stand, &others).iter().any(|(t, _)| *t == id))
+    yes(handle::visible(g.sim.world(), &l.things, &me_stand, &others).iter().any(|(t, _)| *t == id))
 }
 
-/// Whether `allowed` for a taken thing: `world::things::check` with a Take (things.rs:933-973; `grip`, things.rs:807-849,
-/// which refuses a thing it is not held by, not reachable, not the actor's by ownership (`may_take`, things.rs:757-763),
-/// hidden in a closed container (`hidden_by`, things.rs:766), or in the wrong quantity). The reach test inside
+/// Whether `allowed` for a taken thing: `world::things::check` with a Take (`grip`,
+/// which refuses a thing it is not held by, not reachable, not the actor's by ownership (`may_take`),
+/// hidden in a closed container (`hidden_by`), or in the wrong quantity). The reach test inside
 /// `grip` is set aside: the stand is placed where the thing lies, so reach cannot refuse it. A thing owned by a place
 /// is takable only by one who is in that place (`may_take` reads the actor's place), so that is tested first from where
 /// the resident really stands. A thing held by someone else is refused as not held by the resident (`NotYours`).
@@ -74,8 +77,7 @@ fn allowed_take(me: PersonId, id: ThingId, g: &Ground, me_stand: Stand) -> Answe
     let stand = match l.things.root(id) {
         At::Held(h) if h == me => me_stand,
         At::Held(_) => return Answer::No,
-        At::Room(pl, p) => Stand { who: me, place: Some(pl), tile: p },
-        At::Tile(p) => Stand { who: me, place: None, tile: p },
+        At::Floor { .. } | At::Tile(_) => handle::at_lot(&l.things, me, id),
         At::In(_) | At::On(_) => return Answer::Unknown,
     };
     let stock = Stock { things: &l.things, holds: &[] };
@@ -107,32 +109,54 @@ fn place_reach(me_stand: Stand, p: PlaceId, g: &Ground) -> Reach {
     } else if inside_other {
         Answer::No
     } else {
-        let d = (me_stand.tile.x - place.entry.x).abs().max((me_stand.tile.y - place.entry.y).abs());
+        let d = super::place::dist(me_stand.tile(), place.entry);
         yes(d <= handle::REACH)
     };
-    Reach { seen, near, allowed: Answer::Unknown }
+    Reach { seen, near, allowed: Answer::Unknown, storey: None }
+}
+
+/// The level of a thing against the level the asker is on, when both are in one building.
+fn thing_storey(asker: PersonId, id: ThingId, g: &Ground) -> Option<Storey> {
+    let things = &g.living?.things;
+    things.get(id)?;
+    match things.root(id) {
+        At::Floor { place, level, .. } => {
+            let from = g.stands.iter().find(|s| s.who == asker)?;
+            (from.place == Some(place)).then(|| storey(from.level, level))
+        }
+        At::Held(who) => person_storey(asker, who, g),
+        _ => None,
+    }
+}
+
+/// The level somebody is on against the level the asker is on, when both are in one building.
+pub(crate) fn person_storey(asker: PersonId, who: PersonId, g: &Ground) -> Option<Storey> {
+    let stand = |p: PersonId| g.stands.iter().find(|s| s.who == p);
+    let (from, to) = (stand(asker)?, stand(who)?);
+    (from.place.is_some() && from.place == to.place).then(|| storey(from.level, to.level))
 }
 
 /// The three answers for `me` about a thing or a place. Each answer is read from its own rule; see the functions above
 /// for the rule each one rests on. Unknown for all three when the resident has no stand, or no town is held (no
-/// `Living`) for a thing. `now` is kept for the common signature: the engine's clock is the sim's (`g.sim.now()`).
-pub(crate) fn reach(me: PersonId, target: Target, g: &Ground, _now: GameTime) -> Reach {
+/// `Living`) for a thing.
+pub(crate) fn reach(me: PersonId, asker: PersonId, target: Target, g: &Ground) -> Reach {
     let Some(me_stand) = g.stands.iter().find(|s| s.who == me).copied() else { return UNKNOWN };
     match target {
         Target::Thing(id) => Reach {
             seen: seen_thing(me, id, g, me_stand),
             near: match g.living {
-                Some(l) => yes(handle::reachable(&l.things, &me_stand, id)),
+                Some(l) => yes(l.things.get(id).is_some() && reachable(g.sim.world(), &l.things, &me_stand, id)),
                 None => Answer::Unknown,
             },
             allowed: allowed_take(me, id, g, me_stand),
+            storey: thing_storey(asker, id, g),
         },
         Target::Place(p) => place_reach(me_stand, p, g),
     }
 }
 
-/// Whether a thing is shut, only when the resident sees it: a container of the kind `openable` (a barrel or a chest,
-/// things.rs:124 and :129) with `open` false (`is_closed`, handle.rs:103). Doors and gates are not answered: their state is
+/// Whether a thing is shut, only when the resident sees it: a container of the kind `openable` (a barrel or a chest)
+/// with `open` false (`handle::is_closed`). Doors and gates are not answered: their state is
 /// not in the town. A door's state is app-game's (`g.used.shut`, `hours_shut`, objects.rs:111-112). A gate's is the
 /// world's terrain tile (`GateOpen`, objects.rs:116), which a Target does not address; the smallest change is a
 /// `Target::Tile` read from the world map when seen. A place has no shut state in the town, so it is None.

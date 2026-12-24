@@ -87,7 +87,7 @@ fn two_projected_questions_cannot_make_a_loan() {
         ("I wonder if I can borrow your axe.", 0),
     ] {
         let mut f = at_the_counter(7);
-        f.place_visitor(Some(f.inn), None);
+        f.visitor_beside();
         f.life.set_organic(conversation_on());
         let (who, visitor) = (f.host, f.visitor);
         let l = f.things();
@@ -168,10 +168,10 @@ fn a_negative_stock_answer_displaces_the_previous_price() {
 fn a_private_closed_chest_is_not_a_sale_lot_but_the_inns_own_chest_is() {
     let mut f = at_the_counter(1);
     let (me, inn) = (f.host, f.inn);
-    let mut stand = f.host_stand();
-    stand.place = Some(inn);
+    let stand = f.host_stand();
+    let spot = floor_under(&stand);
     let l = f.things();
-    let chest = l.things.spawn(Kind::Chest, At::Room(inn, stand.tile), 1, Owner::Person(me)).unwrap();
+    let chest = l.things.spawn(Kind::Chest, spot, 1, Owner::Person(me)).unwrap();
     let loaves = l.things.spawn(Kind::Loaf, At::In(chest), 4, Owner::Person(me)).unwrap();
     let stocked = |f: &Fix| {
         let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects,

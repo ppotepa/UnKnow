@@ -71,8 +71,8 @@ impl Living {
     /// close it again, as the shop's keeper does (packet W9: the bread bought for the household was
     /// shut in the home chest and nobody ate it). Gives `Some(true)` when the meal came from home.
     pub(super) fn eat_own(&mut self, world: &World, p: &world::Person) -> Option<bool> {
-        let found = self.own_food(p)?;
-        let at_home = matches!(self.things.root(found), At::Room(pl, _) if pl == p.home);
+        let found = self.own_food(world, p)?;
+        let at_home = lies_at(world, &self.things, found) == Some(p.home);
         let closed = self.closed_around(found).unwrap_or_default();
         for &c in &closed {
             let _ = self.things.set_open(c, true);
@@ -85,8 +85,8 @@ impl Living {
     }
 
     /// The food `p` holds, or what lies at home or at work and is theirs to take (a closed chest of their home does not
-    /// hide it).
-    fn own_food(&self, p: &world::Person) -> Option<ThingId> {
+    /// hide it). A matter of the place: in the course of the day they go to it, in whatever room or cellar it lies.
+    fn own_food(&self, world: &World, p: &world::Person) -> Option<ThingId> {
         let work = self.job[p.id.index()];
         self.things.ids().into_iter().find(|&id| {
             let Some(t) = self.things.get(id) else { return false };
@@ -94,9 +94,11 @@ impl Living {
                 return false;
             }
             let Some(closed) = self.closed_around(id) else { return false };
-            match self.things.root(id) {
-                At::Held(w) => w == p.id && closed.is_empty(),
-                At::Room(pl, _) if pl == p.home || pl == work => {
+            if let At::Held(w) = self.things.root(id) {
+                return w == p.id && closed.is_empty();
+            }
+            match lies_at(world, &self.things, id) {
+                Some(pl) if pl == p.home || pl == work => {
                     (closed.is_empty() || pl == p.home)
                         && match t.owner {
                             Owner::Person(o) => o == p.id,
@@ -123,7 +125,7 @@ impl Living {
             if !edible(t.kind) || seller == p.id {
                 continue;
             }
-            let At::Room(pl, _) = self.things.root(id) else { continue };
+            let Some(pl) = lies_at(world, &self.things, id) else { continue };
             let kind = world.place(pl).kind;
             if !matches!(kind, PlaceKind::Tavern | PlaceKind::Store | PlaceKind::Square) {
                 continue;
@@ -138,7 +140,7 @@ impl Living {
 
     /// What `p` can eat from: its own food, else what it can buy at a counter.
     pub(crate) fn meal_kind(&self, world: &World, p: &world::Person) -> Option<Kind> {
-        let found = self.own_food(p).or_else(|| self.food_for_sale(world, p, false).map(|(item, _)| item))?;
+        let found = self.own_food(world, p).or_else(|| self.food_for_sale(world, p, false).map(|(item, _)| item))?;
         self.things.get(found).map(|t| t.kind)
     }
 
@@ -165,10 +167,10 @@ impl Living {
             return;
         }
         let residents = world.people.iter().filter(|q| q.home == p.home).count() as u32;
-        let Some(chest) = self.find_at(Kind::Chest, p.home) else { return };
-        let at_home = |l: &Living| l.total_at(Kind::Loaf, p.home) + l.total_at(Kind::Stew, p.home);
+        let Some(chest) = self.find_at(world, Kind::Chest, p.home) else { return };
+        let at_home = |l: &Living| l.total_at(world, Kind::Loaf, p.home) + l.total_at(world, Kind::Stew, p.home);
         let shops = self.shops(world);
-        let on_sale = |l: &Living| l.ovens.iter().copied().chain(shops.iter().map(|s| s.0)).map(|t| l.for_sale(t)).sum::<u32>();
+        let on_sale = |l: &Living| l.ovens.iter().copied().chain(shops.iter().map(|s| s.0)).map(|t| l.for_sale(world, t)).sum::<u32>();
         if at_home(self) >= residents || on_sale(self) <= world.people.len() as u32 {
             return;
         }
@@ -209,30 +211,30 @@ impl Living {
         true
     }
 
-    pub(super) fn find_at(&self, kind: Kind, place: PlaceId) -> Option<ThingId> {
+    pub(super) fn find_at(&self, world: &World, kind: Kind, place: PlaceId) -> Option<ThingId> {
         self.things.ids().into_iter().find(|&id| {
-            self.things.get(id).is_some_and(|t| t.kind == kind) && matches!(self.things.root(id), At::Room(p, _) if p == place)
+            self.things.get(id).is_some_and(|t| t.kind == kind) && lies_at(world, &self.things, id) == Some(place)
         })
     }
 
-    pub(super) fn total_at(&self, kind: Kind, place: PlaceId) -> u32 {
+    pub(super) fn total_at(&self, world: &World, kind: Kind, place: PlaceId) -> u32 {
         self.things
             .ids()
             .into_iter()
             .filter_map(|id| self.things.get(id))
-            .filter(|t| t.kind == kind && matches!(self.things.root(t.id), At::Room(p, _) if p == place))
+            .filter(|t| t.kind == kind && lies_at(world, &self.things, t.id) == Some(place))
             .map(|t| t.qty as u32)
             .sum()
     }
 
     /// Food lying on a surface of an inn or a shop: the only food that can be bought there (a loaf in the
     /// barrel is not for sale, packet W9), and owned by a person: `buy_food` buys only from one.
-    pub(super) fn for_sale(&self, tavern: PlaceId) -> u32 {
+    pub(super) fn for_sale(&self, world: &World, tavern: PlaceId) -> u32 {
         self.things
             .ids()
             .into_iter()
             .filter_map(|id| self.things.get(id))
-            .filter(|t| edible(t.kind) && matches!(t.owner, Owner::Person(_)) && matches!(t.at, At::On(_)) && matches!(self.things.root(t.id), At::Room(p, _) if p == tavern))
+            .filter(|t| edible(t.kind) && matches!(t.owner, Owner::Person(_)) && matches!(t.at, At::On(_)) && lies_at(world, &self.things, t.id) == Some(tavern))
             .map(|t| u32::from(t.qty))
             .sum()
     }

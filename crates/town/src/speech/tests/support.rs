@@ -38,7 +38,7 @@ pub(super) fn organic_yard() -> (Fix, [PersonId; 3]) {
     let mut f = Fix::new();
     f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
     let base = f.visitor.0;
-    let at = |i: u32, x: i32| Stand { who: PersonId(base + i), place: None, tile: Pos::new(-900 + x, -900) };
+    let at = |i: u32, x: i32| Stand::outdoors(PersonId(base + i), Pos::new(-900 + x, -900));
     f.life.set_visitors(vec![at(0, 0), at(1, 2), at(2, 5), at(3, 9)], 0);
     (f, [PersonId(base + 1), PersonId(base + 2), PersonId(base + 3)])
 }
@@ -103,11 +103,11 @@ pub(super) fn variant_chat(f: &mut Fix) -> (Chat, [PersonId; 3], Stand, Vec<Stan
         .collect();
     let (a, b, far) = (awake[0], awake[1], awake[2]);
     let mut stands: Vec<Stand> = (0..f.sim.bodies().len() as u32)
-        .map(|i| Stand { who: PersonId(i), place: None, tile: Pos::new(80 + i as i32 * 20, 80) })
+        .map(|i| Stand::outdoors(PersonId(i), Pos::new(80 + i as i32 * 20, 80)))
         .collect();
-    stands[a.index()].tile = Pos::new(11, 10);
-    stands[b.index()].tile = Pos::new(12, 10);
-    let me = Stand { who: f.visitor, place: None, tile: Pos::new(10, 10) };
+    stands[a.index()] = Stand::outdoors(a, Pos::new(11, 10));
+    stands[b.index()] = Stand::outdoors(b, Pos::new(12, 10));
+    let me = Stand::outdoors(f.visitor, Pos::new(10, 10));
     stands.push(me);
     let all: Vec<Concept> = Concept::ALL.to_vec();
     let mut chat = Chat::new();
@@ -131,14 +131,15 @@ pub(super) fn crowd_at(f: &mut Fix, n: usize, idle: bool) -> Vec<PersonId> {
     for _ in 0..(3 * 24 * 60) {
         f.sim.advance(60);
         let stands = resident_stands(&f.sim);
+        let sight = Sight::of(f.sim.world(), &stands);
         let awake = |p: PersonId| {
             let a = f.sim.bodies()[p.index()].activity;
             a != world::Activity::Sleep && !(idle && a == world::Activity::Work)
         };
         for a in &stands {
-            let near: Vec<&Stand> = stands.iter().filter(|b| b.who != a.who && b.place == a.place && crate::floor::close(a, b) && awake(b.who)).collect();
+            let near: Vec<&Stand> = stands.iter().filter(|b| b.who != a.who && b.place == a.place && crate::floor::close(&sight, a, b) && awake(b.who)).collect();
             if awake(a.who) && near.len() + 1 >= n {
-                f.life.set_visitors(vec![Stand { who: f.visitor, place: a.place, tile: a.tile }], 0);
+                f.life.set_visitors(vec![Stand { who: f.visitor, ..*a }], 0);
                 let mut who: Vec<PersonId> = near.iter().map(|b| b.who).collect();
                 who.push(a.who);
                 return who;
@@ -161,7 +162,7 @@ pub(super) fn at_the_counter(seed: u64) -> Fix {
     let mut f = Fix::seeded(seed);
     f.life.set_speech_mode(SpeechMode::Organic);
     let at = f.host_stand();
-    f.life.set_visitors(vec![Stand { who: f.visitor, place: at.place, tile: Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+    f.life.set_visitors(vec![Stand { who: f.visitor, ..at }], 0);
     f
 }
 
@@ -197,7 +198,7 @@ pub(super) const TRADE_SEVEN: [&str; 7] = [
 ];
 
 /// Two idle residents near one another in the open, away from any workplace of theirs, with the
-/// visitor standing one step in front of the first one.
+/// visitor standing half a tile in front of the first one.
 pub(super) fn open_pair(seed: u64) -> Option<(Fix, PersonId, PersonId)> {
     let mut f = Fix::seeded(seed);
     f.life.set_speech_mode(SpeechMode::Organic);
@@ -214,7 +215,7 @@ pub(super) fn open_pair(seed: u64) -> Option<(Fix, PersonId, PersonId)> {
         sim::Facing::Down => (0, 1),
         sim::Facing::Up => (0, -1),
     };
-    f.life.set_visitors(vec![Stand { who: f.visitor, place: a.place, tile: Pos::new(a.tile.x + dx, a.tile.y + dy) }], 0);
+    f.life.set_visitors(vec![Stand { who: f.visitor, x: a.x + dx * UNIT / 2, y: a.y + dy * UNIT / 2, ..a }], 0);
     Some((f, a.who, b.who))
 }
 
@@ -375,7 +376,7 @@ pub(super) fn next_day(f: &mut Fix) -> (u32, Option<kernel::PlaceId>) {
     f.sim.advance(86_400);
     let _ = f.wait(1);
     let at = f.host_stand();
-    f.life.set_visitors(vec![Stand { who: f.visitor, place: at.place, tile: Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+    f.life.set_visitors(vec![Stand { who: f.visitor, ..at }], 0);
     (f.sim.now().day() as u32, at.place)
 }
 

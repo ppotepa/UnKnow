@@ -11,6 +11,7 @@
 
 use kernel::{GameTime, PersonId, PlaceId, Unit};
 use overmind::{Moment, Note, Op, Persona, Society};
+use world::built::{Building, Cell, FINE};
 use world::items::Item;
 use world::things::{check, Lot, Operation, Reason, Stand, Stock, Things};
 use world::{Map, Params, Place, PlaceKind, Pos, Sheet, Skill, Temperament, Tension, Tile, World};
@@ -19,6 +20,9 @@ const YOU: PersonId = PersonId(0);
 const EDDA: PersonId = PersonId(1);
 const STORE: PlaceId = PlaceId(0);
 const INN: PlaceId = PlaceId(1);
+/// The north-west tiles of the two, each the sample house of six tiles by four.
+const STORE_AT: Pos = Pos::new(4, 4);
+const INN_AT: Pos = Pos::new(10, 4);
 const NOW: GameTime = GameTime(12 * GameTime::HOUR);
 
 fn persona() -> Persona {
@@ -35,15 +39,15 @@ fn society() -> Society {
     soc.stores = vec![STORE];
     soc}
 
-/// A town with a store (place 0, door at (5, 7)) and an inn (place 1, door at (11, 7)).
+/// A town with a store (place 0, the tile before its door (5, 8)) and an inn (place 1, (11, 8)).
 fn town() -> World {
     let place = |id: u32, kind: PlaceKind, corner: Pos, entry: Pos| Place {
         id: PlaceId(id),
         kind,
         name: format!("place {id}"),
         corner,
-        width: 3,
-        height: 3,
+        width: 6,
+        height: 4,
         entry,
         indoor: true,
     };
@@ -51,12 +55,12 @@ fn town() -> World {
         params: Params::default(),
         name: "test".to_string(),
         map: Map::new(16, Tile::Grass),
-        places: vec![place(0, PlaceKind::Store, Pos::new(4, 4), Pos::new(5, 7)), place(1, PlaceKind::Tavern, Pos::new(10, 4), Pos::new(11, 7))],
+        places: vec![place(0, PlaceKind::Store, STORE_AT, Pos::new(5, 8)), place(1, PlaceKind::Tavern, INN_AT, Pos::new(11, 8))],
         people: Vec::new(),
         bios: Vec::new(),
         lair: None,
         wild: Vec::new(),
-        built: Vec::new(),
+        built: vec![Building::sample(STORE, STORE_AT), Building::sample(INN, INN_AT)],
         canon: Default::default(),
     }
 }
@@ -73,9 +77,22 @@ struct Case {
     allowed: bool,
 }
 
-/// `YOU` standing in the inn, one tile from the door.
-fn in_inn(x: i32, y: i32) -> Stand {
-    Stand { who: YOU, place: Some(INN), tile: Pos::new(x, y) }
+/// Somebody on the ground floor of the inn, on the middle of a cell (four to a tile) counted from its corner. The shop
+/// room is cells 1 to 13 by 1 to 14.
+fn inn(who: PersonId, x: i32, y: i32) -> Stand {
+    let (x, y) = Cell::new(INN_AT.x * FINE + x, INN_AT.y * FINE + y).middle();
+    Stand::inside(who, INN, 0, x, y)
+}
+
+/// `YOU` standing in the inn, before its counter.
+fn in_inn() -> Stand {
+    inn(YOU, 4, 9)
+}
+
+/// `YOU` standing in the store, by its door.
+fn in_store() -> Stand {
+    let (x, y) = Cell::new(STORE_AT.x * FINE + 7, STORE_AT.y * FINE + 13).middle();
+    Stand::inside(YOU, STORE, 0, x, y)
 }
 
 /// Runs `check` and `apply` on one case. Returns the verdict and what `apply` gave.
@@ -100,8 +117,8 @@ fn agreeing() -> Vec<Case> {
         Case {
             name: "give one bread to a neighbour in reach",
             holds: &[(BREAD, 2)],
-            who: in_inn(3, 3),
-            others: vec![Stand { who: EDDA, place: Some(INN), tile: Pos::new(4, 3) }],
+            who: in_inn(),
+            others: vec![inn(EDDA, 8, 9)],
             op: Operation::Give(Lot::Count(BREAD, 1), EDDA),
             act: Op::Give { from: YOU, to: EDDA, item: BREAD, n: 1 },
             allowed: true,
@@ -109,8 +126,8 @@ fn agreeing() -> Vec<Case> {
         Case {
             name: "give bread not held",
             holds: &[],
-            who: in_inn(3, 3),
-            others: vec![Stand { who: EDDA, place: Some(INN), tile: Pos::new(4, 3) }],
+            who: in_inn(),
+            others: vec![inn(EDDA, 8, 9)],
             op: Operation::Give(Lot::Count(BREAD, 1), EDDA),
             act: Op::Give { from: YOU, to: EDDA, item: BREAD, n: 1 },
             allowed: false,
@@ -118,8 +135,8 @@ fn agreeing() -> Vec<Case> {
         Case {
             name: "give two bread with one held",
             holds: &[(BREAD, 1)],
-            who: in_inn(3, 3),
-            others: vec![Stand { who: EDDA, place: Some(INN), tile: Pos::new(4, 3) }],
+            who: in_inn(),
+            others: vec![inn(EDDA, 8, 9)],
             op: Operation::Give(Lot::Count(BREAD, 2), EDDA),
             act: Op::Give { from: YOU, to: EDDA, item: BREAD, n: 2 },
             allowed: false,
@@ -127,8 +144,8 @@ fn agreeing() -> Vec<Case> {
         Case {
             name: "give to oneself",
             holds: &[(BREAD, 1)],
-            who: in_inn(3, 3),
-            others: vec![Stand { who: YOU, place: Some(INN), tile: Pos::new(3, 3) }],
+            who: in_inn(),
+            others: vec![in_inn()],
             op: Operation::Give(Lot::Count(BREAD, 1), YOU),
             act: Op::Give { from: YOU, to: YOU, item: BREAD, n: 1 },
             allowed: false,
@@ -137,7 +154,7 @@ fn agreeing() -> Vec<Case> {
         Case {
             name: "store two meat inside the store",
             holds: &[(Item::Meat, 2)],
-            who: Stand { who: YOU, place: Some(STORE), tile: Pos::new(5, 6) },
+            who: in_store(),
             others: Vec::new(),
             op: Operation::Store(Lot::Count(Item::Meat, 2), STORE),
             act: Op::Store { from: YOU, item: Item::Meat, n: 2, at: STORE },
@@ -146,7 +163,7 @@ fn agreeing() -> Vec<Case> {
         Case {
             name: "store one meat one step outside the door",
             holds: &[(Item::Meat, 1)],
-            who: Stand { who: YOU, place: None, tile: Pos::new(5, 8) },
+            who: Stand::outdoors(YOU, Pos::new(5, 9)),
             others: Vec::new(),
             op: Operation::Store(Lot::Count(Item::Meat, 1), STORE),
             act: Op::Store { from: YOU, item: Item::Meat, n: 1, at: STORE },
@@ -155,7 +172,7 @@ fn agreeing() -> Vec<Case> {
         Case {
             name: "store two meat with one held",
             holds: &[(Item::Meat, 1)],
-            who: Stand { who: YOU, place: Some(STORE), tile: Pos::new(5, 6) },
+            who: in_store(),
             others: Vec::new(),
             op: Operation::Store(Lot::Count(Item::Meat, 2), STORE),
             act: Op::Store { from: YOU, item: Item::Meat, n: 2, at: STORE },
@@ -164,7 +181,7 @@ fn agreeing() -> Vec<Case> {
         Case {
             name: "store meat not held",
             holds: &[],
-            who: Stand { who: YOU, place: Some(STORE), tile: Pos::new(5, 6) },
+            who: in_store(),
             others: Vec::new(),
             op: Operation::Store(Lot::Count(Item::Meat, 1), STORE),
             act: Op::Store { from: YOU, item: Item::Meat, n: 1, at: STORE },
@@ -173,7 +190,7 @@ fn agreeing() -> Vec<Case> {
         Case {
             name: "store none of the meat held",
             holds: &[(Item::Meat, 1)],
-            who: Stand { who: YOU, place: Some(STORE), tile: Pos::new(5, 6) },
+            who: in_store(),
             others: Vec::new(),
             op: Operation::Store(Lot::Count(Item::Meat, 0), STORE),
             act: Op::Store { from: YOU, item: Item::Meat, n: 0, at: STORE },
@@ -183,7 +200,7 @@ fn agreeing() -> Vec<Case> {
         Case {
             name: "eat a loaf of bread held",
             holds: &[(BREAD, 1)],
-            who: in_inn(3, 3),
+            who: in_inn(),
             others: Vec::new(),
             op: Operation::Use(Lot::Count(BREAD, 1)),
             act: Op::Use { who: YOU, item: BREAD },
@@ -192,7 +209,7 @@ fn agreeing() -> Vec<Case> {
         Case {
             name: "drink a draught held",
             holds: &[(Item::Draught, 1)],
-            who: in_inn(3, 3),
+            who: in_inn(),
             others: Vec::new(),
             op: Operation::Use(Lot::Count(Item::Draught, 1)),
             act: Op::Use { who: YOU, item: Item::Draught },
@@ -201,7 +218,7 @@ fn agreeing() -> Vec<Case> {
         Case {
             name: "eat bread not held",
             holds: &[],
-            who: in_inn(3, 3),
+            who: in_inn(),
             others: Vec::new(),
             op: Operation::Use(Lot::Count(BREAD, 1)),
             act: Op::Use { who: YOU, item: BREAD },
@@ -210,7 +227,7 @@ fn agreeing() -> Vec<Case> {
         Case {
             name: "use hide, which is goods",
             holds: &[(Item::Hide, 1)],
-            who: in_inn(3, 3),
+            who: in_inn(),
             others: Vec::new(),
             op: Operation::Use(Lot::Count(Item::Hide, 1)),
             act: Op::Use { who: YOU, item: Item::Hide },
@@ -220,7 +237,7 @@ fn agreeing() -> Vec<Case> {
         Case {
             name: "take two meat already in hand",
             holds: &[(Item::Meat, 2)],
-            who: in_inn(3, 3),
+            who: in_inn(),
             others: Vec::new(),
             op: Operation::Take(Lot::Count(Item::Meat, 2)),
             act: Op::Take { who: YOU, item: Item::Meat, n: 2 },
@@ -229,7 +246,7 @@ fn agreeing() -> Vec<Case> {
         Case {
             name: "take none",
             holds: &[(Item::Meat, 1)],
-            who: in_inn(3, 3),
+            who: in_inn(),
             others: Vec::new(),
             op: Operation::Take(Lot::Count(Item::Meat, 0)),
             act: Op::Take { who: YOU, item: Item::Meat, n: 0 },
@@ -264,8 +281,8 @@ fn give_to_a_receiver_out_of_reach_is_done_by_apply_only() {
     let c = Case {
         name: "give one bread to a receiver four tiles away",
         holds: &[(Item::Bread, 1)],
-        who: in_inn(3, 3),
-        others: vec![Stand { who: EDDA, place: Some(INN), tile: Pos::new(7, 3) }],
+        who: in_inn(),
+        others: vec![inn(EDDA, 20, 9)],
         op: Operation::Give(Lot::Count(Item::Bread, 1), EDDA),
         act: Op::Give { from: YOU, to: EDDA, item: Item::Bread, n: 1 },
         allowed: true,
@@ -281,8 +298,8 @@ fn give_of_zero_is_refused_by_both() {
     let c = Case {
         name: "give zero bread to a neighbour in reach",
         holds: &[(Item::Bread, 1)],
-        who: in_inn(3, 3),
-        others: vec![Stand { who: EDDA, place: Some(INN), tile: Pos::new(4, 3) }],
+        who: in_inn(),
+        others: vec![inn(EDDA, 8, 9)],
         op: Operation::Give(Lot::Count(Item::Bread, 0), EDDA),
         act: Op::Give { from: YOU, to: EDDA, item: Item::Bread, n: 0 },
         allowed: false,
@@ -300,7 +317,7 @@ fn store_away_from_the_door_is_done_by_apply_only() {
     let c = Case {
         name: "store two meat twenty tiles from the door",
         holds: &[(Item::Meat, 2)],
-        who: Stand { who: YOU, place: None, tile: Pos::new(20, 20) },
+        who: Stand::outdoors(YOU, Pos::new(20, 20)),
         others: Vec::new(),
         op: Operation::Store(Lot::Count(Item::Meat, 2), STORE),
         act: Op::Store { from: YOU, item: Item::Meat, n: 2, at: STORE },
@@ -318,7 +335,7 @@ fn store_into_an_inn_is_refused_by_both() {
     let c = Case {
         name: "store one meat inside the inn",
         holds: &[(Item::Meat, 1)],
-        who: Stand { who: YOU, place: Some(INN), tile: Pos::new(11, 6) },
+        who: in_inn(),
         others: Vec::new(),
         op: Operation::Store(Lot::Count(Item::Meat, 1), INN),
         act: Op::Store { from: YOU, item: Item::Meat, n: 1, at: INN },
@@ -340,7 +357,7 @@ fn equip_of_a_weapon_is_done_by_both() {
     let c = Case {
         name: "use a knife held",
         holds: &[(Item::Knife, 1)],
-        who: in_inn(3, 3),
+        who: in_inn(),
         others: Vec::new(),
         op: Operation::Equip(Lot::Count(Item::Knife, 1)),
         act: Op::Use { who: YOU, item: Item::Knife },
@@ -360,7 +377,7 @@ fn take_from_the_land_is_done_by_both() {
     let c = Case {
         name: "take one meat from the land, none in hand",
         holds: &[],
-        who: in_inn(3, 3),
+        who: in_inn(),
         others: Vec::new(),
         op: Operation::Take(Lot::Count(Item::Meat, 1)),
         act: Op::Take { who: YOU, item: Item::Meat, n: 1 },
@@ -379,7 +396,7 @@ fn take_of_five_is_refused_by_both() {
     let c = Case {
         name: "take five meat already in hand",
         holds: &[(Item::Meat, 5)],
-        who: in_inn(3, 3),
+        who: in_inn(),
         others: Vec::new(),
         op: Operation::Take(Lot::Count(Item::Meat, 5)),
         act: Op::Take { who: YOU, item: Item::Meat, n: 5 },

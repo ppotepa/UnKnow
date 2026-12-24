@@ -36,6 +36,7 @@ use crate::handle::Stand;
 use crate::living::Living;
 use crate::motive::{Candidate, Motive};
 use crate::project::{Projects, State};
+use crate::sight::{gap, Sight};
 use crate::speech::{Ground, Quote};
 
 /// How near, in tiles, someone must stand to be a `near` record (as `motive::NEAR`).
@@ -296,9 +297,10 @@ fn build_with(i: &Input) -> (Context, u64) {
     // near: within hearing, awake, not the one faced
     let mut near: Vec<(i32, PersonId)> = Vec::new();
     if let Some(s) = stand {
+        let sight = Sight::of(world, i.stands);
         for o in i.stands.iter().filter(|o| o.who != me && Some(o.who) != i.facing) {
-            let d = (o.tile.x - s.tile.x).abs().max((o.tile.y - s.tile.y).abs());
-            if d <= NEAR_TILES && !asleep(o.who) {
+            let d = gap(o, s);
+            if sight.together(o, s, NEAR_TILES) && !asleep(o.who) {
                 near.push((d, o.who));
             }
         }
@@ -312,11 +314,9 @@ fn build_with(i: &Input) -> (Context, u64) {
     if let Some(l) = i.living {
         for q in i.quotes.iter().filter(|q| q.me == me) {
             if l.things.get(q.thing).is_some() {
-                let holder = l.things.root(q.thing);
-                let holder = match holder {
+                let holder = match l.things.root(q.thing) {
                     world::things::At::Held(p) => Some(person_ent(p)),
-                    world::things::At::Room(p, _) => Some(Ent::Place(p.0)),
-                    _ => None,
+                    at => crate::handle::place_at(world, at).map(|p| Ent::Place(p.0)),
                 };
                 push(&mut by, 100, Record::Thing { thing: Ent::Thing(q.thing.0), amount: u32::from(q.qty), holder, price: Some(q.coins) });
             }

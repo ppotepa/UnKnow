@@ -190,7 +190,7 @@ pub(super) fn reply_where_to_rest(
     }
     let known = known_places_of(me, g);
     let world = g.sim.world();
-    let from = g.stands.iter().find(|s| s.who == me).map(|s| s.tile);
+    let from = g.stands.iter().find(|s| s.who == me).map(|s| s.tile());
     let dist = |a: world::Pos, b: world::Pos| (a.x - b.x).abs().max((a.y - b.y).abs());
     let inn = known
         .iter()

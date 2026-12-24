@@ -6,8 +6,9 @@
 
 use kernel::{GameTime, PersonId, PlaceId};
 use lingua::concepts::Concept;
-use world::things::{At, Kind};
+use world::things::Kind;
 
+use crate::handle::lies_at;
 use crate::ledger::Account;
 use crate::reply::{self, Trade};
 use crate::speech::Ground;
@@ -76,14 +77,13 @@ pub(crate) enum Wares {
 /// The most goods `reply::wares` names.
 const WARES: usize = 3;
 
-/// Whether a workplace is one that sells: its room has a counter or a shelf, the surfaces on which the town
-/// lays out what is sold (`Living::furnish` puts the tavern's loaves on its counter and the store's goods on its
-/// shelves; no other place has either). A trade's name is not read. This is the fixture of the room, which the
+/// Whether a workplace is one that sells: a counter stands there, as in a tavern, a store and at the stall on the
+/// square, and in no other place. A trade's name is not read. This is the furniture of the place, which the
 /// one who works there knows, and not its stock.
 pub(crate) fn sells_at(g: &Ground, work: PlaceId) -> bool {
     let Some(l) = g.living else { return false };
     l.things.ids().into_iter().filter_map(|id| l.things.get(id).map(|t| (id, t.kind)))
-        .any(|(id, kind)| matches!(kind, Kind::Counter | Kind::Shelf) && matches!(l.things.root(id), At::Room(p, _) if p == work))
+        .any(|(id, kind)| kind == Kind::Counter && lies_at(g.sim.world(), &l.things, id) == Some(work))
 }
 
 /// What `me` would sell to `asker` now, asked about the place `at` (`None`: where the resident stands).

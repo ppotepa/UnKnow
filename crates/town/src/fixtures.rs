@@ -14,9 +14,8 @@ use kernel::{GameTime, PersonId, PlaceId, Unit};
 use know::state::Stability;
 use overmind::{Persona, Society};
 use sim::Sim;
-use world::rooms;
 use world::things::{At, Kind, Owner};
-use world::{Activity, Params, PlaceKind, Pos, Sheet, Skill, Slot, Temperament, World};
+use world::{Activity, Params, PlaceKind, Sheet, Skill, Slot, Temperament, World};
 
 use crate::handle::Stand;
 use crate::ledger::Recipe;
@@ -182,8 +181,7 @@ pub fn flour_with(with_player: bool, seed: u64, far: bool) -> Flour {
     let start = sim.now();
     let at_min = |m: u32| start.plus(u64::from(m) * GameTime::MINUTE);
     let room = |world: &World, place: PlaceId, n: usize| {
-        let spots = rooms::lay(world, place).spots;
-        At::Room(place, spots[n % spots.len().max(1)])
+        crate::living::loose(world, place, n)
     };
     // The history is played with the town's own meetings off, so that nothing is heard that
     // this module did not stage; they are on again from the scene's first moment.
@@ -194,7 +192,7 @@ pub fn flour_with(with_player: bool, seed: u64, far: bool) -> Flour {
     let see = |soc: &mut Society, who: PersonId, key, value: i32, minute: u32| {
         soc.minds.observe_state(who, key, value, at_min(minute), at_min(minute), Stability::Mutable);
     };
-    let inn_stock = |living: &Living, kind| crate::admit::world_stock(&living.things, kind, crate::admit::Holder::Place(at.inn));
+    let inn_stock = |world: &World, living: &Living, kind| crate::admit::world_stock(world, &living.things, kind, crate::admit::Holder::Place(at.inn));
 
     // 06:10 A load of wood comes to the inn.
     advance_to(&mut sim, start, DELIVERY);
@@ -208,7 +206,7 @@ pub fn flour_with(with_player: bool, seed: u64, far: bool) -> Flour {
     // 06:30 The keeper looks over the inn's stores.
     advance_to(&mut sim, start, KEEPER_LOOKS);
     for kind in [STAPLE, Kind::Grain, Kind::Wood] {
-        see(&mut soc, KEEPER, place_key(kind, at.inn), inn_stock(&living, kind), KEEPER_LOOKS);
+        see(&mut soc, KEEPER, place_key(kind, at.inn), inn_stock(sim.world(), &living, kind), KEEPER_LOOKS);
     }
 
     // 07:00 In the square the farmer buys flour from the stranger, in front of the gossip.
@@ -228,7 +226,7 @@ pub fn flour_with(with_player: bool, seed: u64, far: bool) -> Flour {
 
     // 08:00 The keeper works: mills grain, stews, bakes with the flour; everything is used up.
     advance_to(&mut sim, start, COOKING);
-    let barrels: Vec<_> = living.things.ids().into_iter().filter(|&i| living.things.get(i).is_some_and(|t| t.kind == Kind::Barrel && root_place(&living, i) == Some(at.inn))).collect();
+    let barrels: Vec<_> = living.things.ids().into_iter().filter(|&i| living.things.get(i).is_some_and(|t| t.kind == Kind::Barrel && root_place(sim.world(), &living, i) == Some(at.inn))).collect();
     for &b in &barrels {
         let _ = living.things.set_open(b, true);
     }
@@ -241,10 +239,10 @@ pub fn flour_with(with_player: bool, seed: u64, far: bool) -> Flour {
     cook(&mut living, Recipe::Mill, USED);
     cook(&mut living, Recipe::Stew, 2);
     cook(&mut living, Recipe::Bake, USED);
-    let counter = living.things.ids().into_iter().find(|&i| living.things.get(i).is_some_and(|t| t.kind == Kind::Counter && root_place(&living, i) == Some(at.inn)));
+    let counter = living.things.ids().into_iter().find(|&i| living.things.get(i).is_some_and(|t| t.kind == Kind::Counter && root_place(sim.world(), &living, i) == Some(at.inn)));
     for id in living.things.ids() {
         let Some(t) = living.things.get(id).copied() else { continue };
-        if matches!(t.kind, Kind::Loaf | Kind::Stew) && root_place(&living, id) == Some(at.inn) && matches!(t.at, At::In(_)) {
+        if matches!(t.kind, Kind::Loaf | Kind::Stew) && root_place(sim.world(), &living, id) == Some(at.inn) && matches!(t.at, At::In(_)) {
             if let Some(c) = counter {
                 let _ = living.things.move_to(id, At::On(c));
             }
@@ -258,13 +256,13 @@ pub fn flour_with(with_player: bool, seed: u64, far: bool) -> Flour {
     // 08:30 The keeper sees what is left.
     advance_to(&mut sim, start, KEEPER_SEES_RESULT);
     for kind in [STAPLE, Kind::Grain, Kind::Wood] {
-        see(&mut soc, KEEPER, place_key(kind, at.inn), inn_stock(&living, kind), KEEPER_SEES_RESULT);
+        see(&mut soc, KEEPER, place_key(kind, at.inn), inn_stock(sim.world(), &living, kind), KEEPER_SEES_RESULT);
     }
 
     // The next day, shortly before noon, the keeper looks again.
     advance_to(&mut sim, start, KEEPER_SEES_NOW);
     for kind in [STAPLE, Kind::Grain, Kind::Wood] {
-        see(&mut soc, KEEPER, place_key(kind, at.inn), inn_stock(&living, kind), KEEPER_SEES_NOW);
+        see(&mut soc, KEEPER, place_key(kind, at.inn), inn_stock(sim.world(), &living, kind), KEEPER_SEES_NOW);
     }
     advance_to(&mut sim, start, NOON2);
     let mut dropped = Vec::new();
@@ -285,17 +283,15 @@ pub fn flour_with(with_player: bool, seed: u64, far: bool) -> Flour {
     life.adopt_ledger(&mut soc);
     let player = with_player.then_some(PLAYER);
     if let Some(who) = player {
-        let tile = sim.world().place(at.inn).entry;
-        life.set_visitors(vec![Stand { who, place: Some(at.inn), tile: Pos::new(tile.x, tile.y) }], 20);
+        // The player stands just inside the inn's door.
+        let (x, y) = sim.world().building(at.inn).map_or((0, 0), |b| b.door.middle());
+        life.set_visitors(vec![Stand::inside(who, at.inn, 0, x, y)], 20);
     }
     Flour { sim, soc, board, life, at, player }
 }
 
-fn root_place(living: &Living, id: world::things::ThingId) -> Option<PlaceId> {
-    match living.things.root(id) {
-        At::Room(p, _) => Some(p),
-        _ => None,
-    }
+fn root_place(world: &World, living: &Living, id: world::things::ThingId) -> Option<PlaceId> {
+    crate::handle::lies_at(world, &living.things, id)
 }
 
 #[cfg(test)]
@@ -321,7 +317,7 @@ mod tests {
         }
         assert_eq!(place(CHILD), Some(f.at.child_home));
         assert_eq!(place(SMITH), Some(f.at.forge));
-        let near = |a: PersonId, b: PersonId| (stands[a.index()].tile.x - stands[b.index()].tile.x).abs().max((stands[a.index()].tile.y - stands[b.index()].tile.y).abs());
+        let near = |a: PersonId, b: PersonId| crate::sight::gap(&stands[a.index()], &stands[b.index()]);
         assert!(near(KEEPER, FARMER) <= 5);
         assert!(f.life.living().is_some());
         assert_eq!(f.life.living().unwrap().reconcile(), Ok(()));
@@ -374,7 +370,7 @@ mod tests {
         assert_eq!(v.evidence, Evidence::Witnessed);
         assert!(now.since(v.held_at) <= 30 * GameTime::MINUTE);
         // And it is true.
-        assert_eq!(world_stock(&f.life.living().unwrap().things, STAPLE, Holder::Place(f.at.inn)), 0);
+        assert_eq!(world_stock(f.sim.world(), &f.life.living().unwrap().things, STAPLE, Holder::Place(f.at.inn)), 0);
         // The child has no belief about the staple anywhere; nor has the smith.
         for who in [CHILD, SMITH] {
             assert!(found.iter().all(|e| e.0 != who.0), "{who:?}");

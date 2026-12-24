@@ -230,7 +230,7 @@ fn t20_scheduled_answer_cancelled_when_speaker_leaves() {
         f.life.set_visitors(vec![v], 0);
         let (cook, now) = (f.cook, f.sim.now());
         let work = f.sim.world().person(cook).work;
-        perceive(cook, work, f.life.living().expect("living"), &mut f.soc.minds, now, None);
+        perceive(cook, work, f.sim.world(), f.life.living().expect("living"), &mut f.soc.minds, now, None);
         let c = ask_of(&f, CandKind::Answer, v.who);
         let id = schedule(&mut f, c, 120);
         (f, v, id)
@@ -244,7 +244,7 @@ fn t20_scheduled_answer_cancelled_when_speaker_leaves() {
     assert_eq!(f.cook_lines().len(), 1);
     // The listener walks out of hearing before it is due: the line is not said.
     let (mut f, v, id) = make();
-    let far = Stand { who: v.who, place: None, tile: Pos::new(-900, -900) };
+    let far = Stand::outdoors(v.who, Pos::new(-900, -900));
     f.life.set_visitors(vec![far], 0);
     f.run(4);
     assert!(f.cook_lines().is_empty(), "{:?}", f.cook_lines());
@@ -269,7 +269,7 @@ fn t21_others_continue_when_player_leaves() {
         let c = ask_of(&f, CandKind::ExpressNeed, player.who);
         let id = schedule(&mut f, c, 120);
         // The player leaves; the other stays or not.
-        let gone = Stand { who: player.who, place: None, tile: Pos::new(-900, -900) };
+        let gone = Stand::outdoors(player.who, Pos::new(-900, -900));
         f.life.set_visitors(if keep_other { vec![gone, other] } else { vec![gone] }, 0);
         f.run(4);
         (f, other, id)

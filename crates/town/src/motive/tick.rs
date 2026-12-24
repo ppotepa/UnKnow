@@ -24,7 +24,7 @@ impl Life {
         self.settle_spoken(&stands, cx);
         self.release_due(&stands, cx);
         self.floor_look(cx);
-        let stock = self.living.as_ref().map(|l| Stock::count(&l.things));
+        let stock = self.living.as_ref().map(|l| Stock::count(cx.sim.world(), &l.things));
         let grid = Grid::build(&stands);
         if now.hour() == FEEL_HOUR && now.minute() == 0 {
             self.feel_shortages(cx);
@@ -33,7 +33,7 @@ impl Life {
         for i in 0..self.folk {
             let who = PersonId(i as u32);
             if let (Some(a), Some(w)) = (self.attention.as_mut(), woken.as_ref()) {
-                let tile = stands.get(i).map_or(a.focus(), |s| s.tile);
+                let tile = stands.get(i).map_or(a.focus(), |s| s.tile());
                 let in_talk = self.wait.as_ref().is_some_and(|t| t.who == who);
                 if !a.attends(who, tile, in_talk, now, w[i]) {
                     // The turn is not taken; what the resident perceived since it last spoke is still settled.
@@ -78,13 +78,14 @@ impl Life {
             return;
         }
         let heard: Vec<&Stand> = self.chat.motives().last_said.iter().filter(|(_, &t)| now.since(t) <= LOOK).filter_map(|(&id, _)| stands.get(id as usize)).collect();
+        let sight = Sight::of(cx.sim.world(), stands);
         for (i, slot) in w.iter_mut().enumerate() {
             if *slot {
                 continue;
             }
             let who = PersonId(i as u32);
             let me = stands.get(i);
-            *slot = cx.sim.tension(who).level() >= a.config().tense || me.is_some_and(|m| heard.iter().any(|s| s.who != who && within(s, m)));
+            *slot = cx.sim.tension(who).level() >= a.config().tense || me.is_some_and(|m| heard.iter().any(|s| s.who != who && within(&sight, s, m)));
         }
     }
 
@@ -137,7 +138,7 @@ impl Life {
             let who = PersonId(i as u32);
             if let Some(e) = cx.sim.errand(who) {
                 let asked = self.chat.motives().by_motive.get(&(who.0, Motive::Hunger.slot())).map(|&t| now.since(t));
-                let inside = matches!(e.goal, sim::Goal::Place(p) if cx.sim.bodies()[i].inside == Some(p));
+                let inside = matches!(e.goal, sim::Goal::Place(p) if cx.sim.bodies()[i].inside() == Some(p));
                 if tagged(e.until) && (e.until.0 <= now.0 + 2 * GameTime::MINUTE || (inside && asked.is_some_and(|s| (VISIT_AFTER..VISIT_GAP).contains(&s)))) {
                     end.push(who);
                 }
@@ -173,8 +174,8 @@ impl Life {
             let from = world.place(work).entry;
             let Some(&inn) = inns.iter().filter(|&&p| !cx.sim.avoids(who, p)).min_by_key(|&&p| (from.steps_to(world.place(p).entry), p.0)) else { continue };
             // It carries no food already, and the inn has bread on its counter.
-            let food = admit::world_stock(&l.things, Stuff::Loaf, Holder::Person(who)) + admit::world_stock(&l.things, Stuff::Stew, Holder::Person(who));
-            if food > 0 || admit::world_stock(&l.things, Stuff::Loaf, Holder::Place(inn)) + admit::world_stock(&l.things, Stuff::Stew, Holder::Place(inn)) < 2 {
+            let food = admit::world_stock(world, &l.things, Stuff::Loaf, Holder::Person(who)) + admit::world_stock(world, &l.things, Stuff::Stew, Holder::Person(who));
+            if food > 0 || admit::world_stock(world, &l.things, Stuff::Loaf, Holder::Place(inn)) + admit::world_stock(world, &l.things, Stuff::Stew, Holder::Place(inn)) < 2 {
                 continue;
             }
             send.push((who, inn));
@@ -210,7 +211,7 @@ impl Life {
         let awake = |p: PersonId| p.index() >= folk || !asleep(cx.sim, p);
         let place = |p: PersonId| stands.iter().find(|s| s.who == p).copied();
         let near = |a: PersonId, b: PersonId| match (place(a), place(b)) {
-            (Some(x), Some(y)) => x.place == y.place && (x.tile.x - y.tile.x).abs().max((x.tile.y - y.tile.y).abs()) <= SIGHT_TILES,
+            (Some(x), Some(y)) => Sight::of(cx.sim.world(), stands).together(&x, &y, SIGHT_TILES),
             _ => false,
         };
         let seen = self.chat.motives_mut().spoken_mut().settle(now, living, &awake, &near);
@@ -249,17 +250,17 @@ impl Life {
                     let Some(living) = self.living.as_ref() else { continue };
                     if buyer.index() < self.folk {
                         let work = cx.sim.world().person(buyer).work;
-                        perceive(buyer, work, living, &mut cx.soc.minds, now, None);
+                        perceive(buyer, work, cx.sim.world(), living, &mut cx.soc.minds, now, None);
                     }
                     for who in [buyer, seller].into_iter().filter(|w| w.index() < self.folk) {
-                        let n = admit::world_stock(&living.things, kind, Holder::Person(who));
+                        let n = admit::world_stock(cx.sim.world(), &living.things, kind, Holder::Person(who));
                         cx.soc.minds.observe_state(who, person_key(kind, who), n, now, now, Stability::Mutable);
                         cx.soc.minds.resolve_reports(who, person_key(kind, who), now);
                     }
                     // The buyer saw what the seller held before handing it over: what was said of
                     // that stock is checked against it.
                     if buyer.index() < self.folk {
-                        let was = admit::world_stock(&living.things, kind, Holder::Person(seller)) + if carried { qty as i32 } else { 0 };
+                        let was = admit::world_stock(cx.sim.world(), &living.things, kind, Holder::Person(seller)) + if carried { qty as i32 } else { 0 };
                         let key = person_key(kind, seller);
                         cx.soc.minds.observe_state(buyer, key, was, now, now, Stability::Mutable);
                         cx.soc.minds.resolve_reports(buyer, key, now);

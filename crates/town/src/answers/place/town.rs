@@ -114,7 +114,7 @@ fn sure(s: Say, reg: Register) -> SpeechPlan {
 
 /// The place of the kind nearest to where the one asked stands (the lowest id when they stand nowhere).
 fn nearest_of<'w>(q: &Query, places: Vec<&'w world::Place>) -> Option<&'w world::Place> {
-    let from = at(q.g, q.me).map(|s| s.tile);
+    let from = at(q.g, q.me).map(|s| s.tile());
     places.into_iter().min_by_key(|p| (from.map_or(0, |t| dist(t, p.entry)), p.id))
 }
 

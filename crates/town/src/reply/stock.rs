@@ -9,11 +9,12 @@ pub fn workplace(world: &world::World, stands: &[Stand], me: PersonId) -> Option
     (world.people.get(me.index())?.work == at).then_some(at)
 }
 
-/// True when `t` is the workplace's stock for a resident there: kept in the place's room and
-/// owned by the place, or laid out on a surface of the room by someone else who works there.
+/// True when `t` is the workplace's stock for a resident there: kept in the place's building and
+/// owned by the place, or laid out on a surface of it by someone else who works there. A matter of the place: the
+/// keeper fetches from the cellar what they sell at the counter.
 pub(in crate::reply) fn place_stock(l: &crate::living::Living, world: &world::World, work: PlaceId, t: &world::things::Thing) -> bool {
     use world::things::At;
-    if !matches!(l.things.root(t.id), At::Room(r, _) if r == work) {
+    if handle::lies_at(world, &l.things, t.id) != Some(work) {
         return false;
     }
     match t.owner {
@@ -49,7 +50,7 @@ pub(crate) fn in_stock(g: &Ground, me: PersonId, id: ThingId, qty: u16) -> bool 
     // Match the respective delivery paths in sell_from_place and Ledger::sell.
     let stand = match t.owner {
         Owner::Place(place) => {
-            if workplace(world, &g.stands, me) != Some(place) || !matches!(l.things.root(id), At::Room(p, _) if p == place) {
+            if workplace(world, &g.stands, me) != Some(place) || handle::lies_at(world, &l.things, id) != Some(place) {
                 return false;
             }
             let Some(stand) = g.stands.iter().find(|s| s.who == me) else { return false };
@@ -70,7 +71,7 @@ pub(in crate::reply) fn sale_lots(g: &Ground, me: PersonId, kind: Kind) -> Vec<(
 /// The lots of a kind that are for sale: those the trade rules and flat prices serve (bread, grain, flour) as they
 /// are, and any other good only when it lies on a counter or a shelf of the seller's workplace, owned by the place,
 /// the seller or a co-worker of the seller (what the town lays out to be sold, as `answers::exchange::sells_at`
-/// reads the room): the bowls on a tavern's tables, a notebook of a regular and a bench's tools are not offered.
+/// reads the place): the bowls on a tavern's tables, a notebook of a regular and a bench's tools are not offered.
 pub(in crate::reply) fn shelf_lots(g: &Ground, me: PersonId, kind: Kind) -> Vec<(ThingId, u16)> {
     let mut lots = sale_lots(g, me, kind);
     if item_of(kind).is_none() && !matches!(kind, Kind::Grain | Kind::Flour) {
@@ -83,7 +84,7 @@ pub(in crate::reply) fn sale_stock(g: &Ground, me: PersonId, kind: Kind) -> u32 
     shelf_lots(g, me, kind).into_iter().map(|(_, quantity)| u32::from(quantity)).sum()
 }
 
-/// Whether a lot lies on a counter or shelf of the room `me` works in, and belongs to the place, to `me` or to
+/// Whether a lot lies on a counter or shelf of the place `me` works at, and belongs to the place, to `me` or to
 /// someone who works there.
 pub(in crate::reply) fn laid_out(g: &Ground, me: PersonId, id: ThingId) -> bool {
     use world::things::At;
@@ -97,7 +98,7 @@ pub(in crate::reply) fn laid_out(g: &Ground, me: PersonId, id: ThingId) -> bool 
         Owner::Person(o) => o == me || world.people.get(o.index()).is_some_and(|p| p.work == work),
         Owner::Nobody => false,
     };
-    on_sales_surface && owned && matches!(l.things.root(id), At::Room(r, _) if r == work)
+    on_sales_surface && owned && handle::lies_at(world, &l.things, id) == Some(work)
 }
 
 /// Whether a sale of `qty` of lot `thing` can be carried out: the lot is there for the whole count, or the count is
@@ -179,7 +180,7 @@ pub fn sell_lots(l: &mut crate::living::Living, world: &world::World, stands: &[
 }
 
 /// What `me` holds or owns of a kind, with the quantities, in id order. A resident at their
-/// own workplace also counts what the place owns and keeps in its room.
+/// own workplace also counts what the place owns and keeps, on every level.
 pub fn own_things(g: &Ground, me: PersonId, kind: Kind) -> Vec<(ThingId, u16)> {
     let Some(l) = g.living else { return Vec::new() };
     let work = workplace(g.sim.world(), &g.stands, me);
@@ -193,14 +194,15 @@ pub fn own_things(g: &Ground, me: PersonId, kind: Kind) -> Vec<(ThingId, u16)> {
 }
 
 /// A sale of goods the place owns, by a resident working there and standing inside: the goods go
-/// to the buyer and the coins to the place's own account, not to the worker. All or nothing.
+/// to the buyer and the coins to the place's own account, not to the worker. All or nothing. The keeper needs no lot
+/// within reach (`world::things::check` lets them take their place's stock from anywhere in it): they bring it.
 #[allow(clippy::too_many_arguments)]
 pub fn sell_from_place(l: &mut crate::living::Living, world: &world::World, stands: &[Stand], thing: ThingId, qty: u16, me: PersonId, buyer: PersonId, coins: u32, why: u32) -> bool {
     use crate::ledger::Account;
     use world::things::{At, Lot, Operation};
     let Some(t) = l.things.get(thing).copied() else { return false };
     let (Owner::Place(place), Some(work)) = (t.owner, workplace(world, stands, me)) else { return false };
-    if place != work || !matches!(l.things.root(thing), At::Room(r, _) if r == work) || qty == 0 || qty > t.qty {
+    if place != work || handle::lies_at(world, &l.things, thing) != Some(work) || qty == 0 || qty > t.qty {
         return false;
     }
     // The lot is checked first, by the one validator, as a take by the seller where they stand.
@@ -225,7 +227,7 @@ pub fn sell_from_place(l: &mut crate::living::Living, world: &world::World, stan
 pub(in crate::reply) fn seen_of(me: PersonId, kind: Kind, g: &Ground) -> Vec<ThingId> {
     let (Some(l), Some(s)) = (g.living, g.stands.iter().find(|s| s.who == me)) else { return Vec::new() };
     let others: Vec<Stand> = g.stands.iter().filter(|o| o.who != me).copied().collect();
-    handle::visible(&l.things, s, &others)
+    handle::visible(g.sim.world(), &l.things, s, &others)
         .into_iter()
         .filter(|(id, _)| l.things.get(*id).is_some_and(|t| t.kind == kind))
         .map(|(id, _)| id)

@@ -76,7 +76,7 @@ fn speech_into_empty_space_gets_no_answer_and_whisper_is_private() {
     let mut f = Fix::new();
     f.sim.advance(2 * 3600);
     // Nobody is addressed and nobody is engaged: nothing answers.
-    f.place_visitor(None, Some(Pos::new(0, 0)));
+    f.visitor_out(Pos::new(0, 0));
     let d = f.say("Hello, is anyone here?", Volume::Call, None);
     assert!(d.iter().all(|d| d.reach != Reach::Responding));
     assert!(f.wait(30).is_empty());
@@ -87,11 +87,11 @@ fn speech_into_empty_space_gets_no_answer_and_whisper_is_private() {
         .collect();
     let (a, b) = (awake[0], awake[1]);
     let mut stands: Vec<Stand> = (0..f.sim.bodies().len() as u32)
-        .map(|i| Stand { who: PersonId(i), place: None, tile: Pos::new(80 + i as i32 * 20, 80) })
+        .map(|i| Stand::outdoors(PersonId(i), Pos::new(80 + i as i32 * 20, 80)))
         .collect();
-    stands[a.index()].tile = Pos::new(11, 10);
-    stands[b.index()].tile = Pos::new(12, 10);
-    let me = Stand { who: f.visitor, place: None, tile: Pos::new(10, 10) };
+    stands[a.index()] = Stand::outdoors(a, Pos::new(11, 10));
+    stands[b.index()] = Stand::outdoors(b, Pos::new(12, 10));
+    let me = Stand::outdoors(f.visitor, Pos::new(10, 10));
     stands.push(me);
     let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living(), projects: f.life.projects(), stands, quote: None, requests: &[] };
     let mut chat = Chat::new();
@@ -194,7 +194,7 @@ fn the_eight_lines_at_the_inn_get_grounded_answers() {
         l.things.set_owner(axe, Owner::Person(host)).unwrap();
         axe
     };
-    f.place_visitor(Some(f.inn), None);
+    f.visitor_beside();
     let (_, s) = f.ask_host("Can I borrow your axe until tomorrow?");
     assert_eq!(only(s).plan.utt.act, Act::Refuse);
     assert_eq!(f.things().things.get(axe).unwrap().at, At::Held(host));
@@ -248,7 +248,7 @@ fn a_pending_reply_is_cancelled_when_the_asker_walks_away() {
     let d = f.say("Do you have bread?", Volume::Say, to);
     assert_eq!(d.iter().find(|d| d.listener == f.host).unwrap().reach, Reach::Responding);
     // Out of the door before the answer is due.
-    f.place_visitor(None, Some(Pos::new(0, 0)));
+    f.visitor_out(Pos::new(0, 0));
     assert!(f.wait(15).is_empty());
     assert_eq!(f.life.chat().counters().cancelled, 1);
     assert_eq!(f.life.chat().counters().replies, 0);
@@ -297,7 +297,7 @@ fn the_same_script_gives_the_same_hash_and_silence_changes_nothing() {
 fn t08_hello_into_empty_space_one_emission_no_delivery() {
     let mut f = Fix::new();
     f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
-    f.place_visitor(None, Some(Pos::new(-900, -900)));
+    f.visitor_out(Pos::new(-900, -900));
     let d = f.say("Hello", Volume::Call, None);
     assert_eq!(f.life.chat().emissions().len(), 1);
     assert!(f.life.chat().heard_log().is_empty());
@@ -340,12 +340,11 @@ fn t10_whisper_overheard_only_within_reach() {
 fn t11_a_speaker_indoors_is_not_heard_outside() {
     let mut f = Fix::new();
     f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
-    let tile = f.host_stand().tile;
-    let inn = f.inn;
-    f.place_visitor(Some(inn), Some(tile));
+    let tile = f.host_stand().tile();
+    f.visitor_beside();
     let outside = PersonId(f.visitor.0 + 1);
     let mut v = f.life.chat().visitors().to_vec();
-    v.push(Stand { who: outside, place: None, tile });
+    v.push(Stand::outdoors(outside, tile));
     f.life.set_visitors(v, 0);
     f.say("Is anyone there?", Volume::Call, None);
     assert!(heard_by(&f, outside).is_empty(), "no door state yet: another place is walled off");
@@ -417,8 +416,7 @@ fn in_a_crowd_at_most_two_answer_a_greeting_and_the_same_seed_gives_the_same_lin
 fn far_people_stay_silent_to_a_greeting() {
     let mut f = Fix::new();
     f.life.set_speech_mode(SpeechMode::Organic);
-    let at = f.host_stand();
-    f.life.set_visitors(vec![Stand { who: f.visitor, place: at.place, tile: Pos::new(at.tile.x + 9, at.tile.y) }], 0);
+    f.visitor_elsewhere();
     f.say("Hello", Volume::Say, None);
     assert!(f.wait(30).iter().all(|s| s.utter.to != Some(f.visitor)));
 }
@@ -434,13 +432,14 @@ fn someone_in_a_group_may_ask_whether_they_are_the_one_looked_for() {
         let stands = resident_stands(&f.sim);
         let mine: Vec<Stand> = crowd.iter().take(3).map(|p| stands[p.index()]).collect();
         let now = f.sim.now();
+        let sight = Sight::of(f.sim.world(), &mine);
         let hearers = [mine[1].who, mine[2].who];
-        f.life.chat.floor_mut().note_turn(1, &mine[0], Some(mine[1].who), &hearers, &mine, 2, now);
-        f.life.chat.floor_mut().note_turn(2, &mine[1], Some(mine[2].who), &[mine[0].who, mine[2].who], &mine, 2, now);
+        f.life.chat.floor_mut().note_turn(1, &mine[0], Some(mine[1].who), &hearers, &sight, 2, now);
+        f.life.chat.floor_mut().note_turn(2, &mine[1], Some(mine[2].who), &[mine[0].who, mine[2].who], &sight, 2, now);
         f.life.set_known_names(Vec::new());
         assert!(f.life.chat.floor.group_of(mine[2].who).is_some());
         for k in 0..6 {
-            f.life.set_visitors(vec![Stand { who: f.visitor, place: mine[0].place, tile: mine[0].tile }], 0);
+            f.life.set_visitors(vec![Stand { who: f.visitor, ..mine[0] }], 0);
             f.say(&format!("Hello{}", ".".repeat(k)), Volume::Say, None);
             for s in f.wait(30) {
                 if s.utter.to == Some(f.visitor) && s.utter.text.to_lowercase().contains("looking for me") {
@@ -463,9 +462,9 @@ fn a_whisper_to_someone_is_heard_by_no_one_else() {
     // A third body stands beside the speaker.
     let base = f.visitor.0;
     f.life.set_visitors(vec![
-        Stand { who: PersonId(base), place: None, tile: Pos::new(-900, -900) },
-        Stand { who: PersonId(base + 1), place: None, tile: Pos::new(-899, -900) },
-        Stand { who: PersonId(base + 2), place: None, tile: Pos::new(-900, -899) },
+        Stand::outdoors(PersonId(base), Pos::new(-900, -900)),
+        Stand::outdoors(PersonId(base + 1), Pos::new(-899, -900)),
+        Stand::outdoors(PersonId(base + 2), Pos::new(-900, -899)),
     ], 0);
     let d = f.say("psst", Volume::Whisper, Some(PersonId(base + 1)));
     let _ = addressee;

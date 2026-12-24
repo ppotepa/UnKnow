@@ -39,16 +39,16 @@ impl Scene {
         life.set_living(&sim);
         life.one_purse(&mut soc);
         for _ in 0..(24 * 60) {
-            if sim.bodies()[host.index()].inside == Some(inn) {
+            if sim.bodies()[host.index()].inside() == Some(inn) {
                 break;
             }
             sim.advance(60);
         }
-        assert_eq!(sim.bodies()[host.index()].inside, Some(inn), "the host reaches the inn");
+        assert_eq!(sim.bodies()[host.index()].inside(), Some(inn), "the host reaches the inn");
         life.set_speech_mode(SpeechMode::Organic);
         life.set_organic(crate::features::Organic { grammar: true, intent: true, learning: true, worldgraph, ..Default::default() });
-        let tile = resident_stands(&sim)[host.index()].tile;
-        life.set_visitors(vec![Stand { who: visitor, place: Some(inn), tile }], 50);
+        let at = resident_stands(&sim)[host.index()];
+        life.set_visitors(vec![Stand { who: visitor, ..at }], 50);
         Scene { sim, soc, board, life, host, visitor }
     }
 

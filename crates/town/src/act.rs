@@ -215,7 +215,7 @@ impl Life {
         let square = cx.sim.world().places.iter().find(|p| p.kind == PlaceKind::Square).map(|p| p.id);
         let Some(square) = square else { return true };
         let arrived = !b.moving && cx.sim.bound_for(who) == Some(square);
-        if b.inside.is_none() && (here.steps_to(cx.board.at) <= AT_BOARD || arrived) {
+        if b.inside().is_none() && (here.steps_to(cx.board.at) <= AT_BOARD || arrived) {
             return true;
         }
         self.set_out(who, Goal::Place(square), plan, cx);

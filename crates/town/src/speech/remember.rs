@@ -158,7 +158,7 @@ impl Chat {
         questions
     }
 
-    /// Each awake resident notes everyone else in sight, once a game minute: in the same place, or both outdoors within
+    /// Each awake resident notes everyone else in sight, once a game minute: seen on one level of a building, or both outdoors within
     /// the resident's sight. A record is one per person, place and day; `n` counts arrivals into sight.
     pub(super) fn remember_sights(&mut self, now: GameTime, gm: &GroundMut) {
         if !self.memory.begin_pass(now.0 / 60) {
@@ -168,6 +168,7 @@ impl Chat {
         let world = gm.sim.world();
         let bodies = gm.sim.bodies();
         let when = Self::memory_when(now);
+        let sight = gm.sight();
         for a in gm.stands.iter().filter(|s| s.who.index() < bodies.len()) {
             if bodies[a.who.index()].activity == world::Activity::Sleep {
                 continue;
@@ -175,13 +176,8 @@ impl Chat {
             let Some(person) = world.people.get(a.who.index()) else { continue };
             let profile = crate::memory::Profile::of(person);
             for b in gm.stands.iter().filter(|b| b.who != a.who) {
-                let distance = (a.tile.x - b.tile.x).abs().max((a.tile.y - b.tile.y).abs());
-                let near = match (a.place, b.place) {
-                    (Some(x), Some(y)) => x == y,
-                    (None, None) => distance <= i32::from(profile.sight_tiles),
-                    _ => false,
-                };
-                if !near {
+                let distance = gap(a, b);
+                if !sight.sees(a, b) || (a.place.is_none() && distance > i32::from(profile.sight_tiles)) {
                     continue;
                 }
                 let arrival = self.memory.saw(a.who, b.who);

@@ -26,7 +26,7 @@ fn town() -> Town {
     let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
     let soc = Society::from_world(sim.world(), persona, sim.now());
     let mut stands = resident_stands(&sim);
-    stands.push(Stand { who: visitor, place: None, tile: Pos::new(0, 0) });
+    stands.push(Stand::outdoors(visitor, Pos::new(0, 0)));
     Town { sim, soc, projects: Projects::new(), stands, visitor }
 }
 
@@ -226,7 +226,7 @@ fn answers_come_from_knowledge_not_the_world() {
 fn ask_from(t: &mut Town, asker: PersonId, tile: Option<Pos>, me: PersonId, line: &str) -> String {
     t.stands.retain(|s| s.who != asker);
     if let Some(tile) = tile {
-        t.stands.push(Stand { who: asker, place: None, tile });
+        t.stands.push(Stand::outdoors(asker, tile));
     }
     let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let analysis = tongue().analyze(line, &LanguageContext::everything());
@@ -290,8 +290,7 @@ fn route_reports_the_bearing_to_the_place_door() {
     let origin = Pos::new(shop.entry.x + 5, shop.entry.y - 3);
     let v = t.visitor;
     let stand = t.stands.iter_mut().find(|s| s.who == v).expect("the visitor");
-    stand.place = None;
-    stand.tile = origin;
+    *stand = Stand::outdoors(stand.who, origin);
 
     let route = route_for(&t, PersonId(0), v, Concept::Shop, false).expect("known shop");
     let target = t.sim.world().places.iter().find(|p| p.name == route.name).expect("route's place");
@@ -300,8 +299,7 @@ fn route_reports_the_bearing_to_the_place_door() {
     assert_ne!((route.dx, route.dy), (0, 0));
 
     let stand = t.stands.iter_mut().find(|s| s.who == v).expect("the visitor");
-    stand.place = Some(target.id);
-    stand.tile = target.entry;
+    *stand = Stand { place: Some(target.id), ..Stand::outdoors(stand.who, target.entry) };
     let here = route_for(&t, PersonId(0), v, Concept::Shop, false).expect("shop where the asker stands");
     assert!(here.here);
     assert_eq!((here.dx, here.dy), (0, 0));
@@ -316,8 +314,7 @@ fn route_from_home_uses_the_residents_home_door() {
     let asker = t.visitor;
     let shop = t.place(PlaceKind::Store).clone();
     let stand = t.stands.iter_mut().find(|s| s.who == asker).expect("the visitor");
-    stand.place = Some(shop.id);
-    stand.tile = shop.entry;
+    *stand = Stand { place: Some(shop.id), ..Stand::outdoors(stand.who, shop.entry) };
 
     let route = route_for(&t, me, asker, Concept::Shop, true).expect("known shop from home");
     let target = t.sim.world().places.iter().find(|p| p.name == route.name).expect("route's place");
@@ -342,8 +339,7 @@ fn a_forge_route_leads_to_a_known_smith_not_the_nearest_joinery() {
     assert!(carpenter_name.ends_with("Joinery"));
     t.soc.minds.adjust(me, smith.id, 20, 0, 0);
     let stand = t.stands.iter_mut().find(|s| s.who == asker).expect("the visitor");
-    stand.place = Some(carpenter_work);
-    stand.tile = carpenter_door;
+    *stand = Stand { place: Some(carpenter_work), ..Stand::outdoors(stand.who, carpenter_door) };
 
     let route = route_for(&t, me, asker, Concept::Forge, false).expect("known smith's forge");
     assert_eq!(route.name, smith_name);
@@ -398,8 +394,7 @@ fn of_two_workshops_the_way_leads_to_the_nearer() {
     t.soc.minds.adjust(me, smith_id, 20, 0, 0);
     for (door, place, expected) in [(carpenter_door, carpenter_work, &carpenter_name), (smith_door, smith_work, &smith_name)] {
         let stand = t.stands.iter_mut().find(|s| s.who == asker).expect("the visitor");
-        stand.place = Some(place);
-        stand.tile = door;
+        *stand = Stand { place: Some(place), ..Stand::outdoors(stand.who, door) };
         let route = route_for(&t, me, asker, Concept::Workshop, false).expect("a workshop");
         assert_eq!(&route.name, expected, "the nearer workshop from its own door");
     }

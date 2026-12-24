@@ -23,10 +23,10 @@ use lingua::bridge::{PortSettings, Switches, Tongue};
 use overmind::Society;
 use sim::Sim;
 use world::things::{At, ThingId};
-use world::Pos;
 
 use crate::delivery::{self, Topology};
 use crate::handle::{self, Stand};
+use crate::sight::{gap, Sight};
 use crate::organic::{self, HeardSpeech, SpeechEmission, SpeechId, SpeechMode, SpeechTarget};
 use crate::living::Living;
 use crate::project::Projects;

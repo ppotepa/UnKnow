@@ -38,7 +38,7 @@ fn counter(seed: u64) -> Town {
     life.one_purse(&mut soc);
     life.set_speech_mode(crate::organic::SpeechMode::Organic);
     for _ in 0..(24 * 60) {
-        if sim.bodies()[host.index()].inside == Some(inn) {
+        if sim.bodies()[host.index()].inside() == Some(inn) {
             break;
         }
         sim.advance(60);
@@ -52,7 +52,7 @@ impl Town {
     /// The player two tiles from `who`, where `who` stands now.
     fn stand_by(&mut self, who: PersonId) {
         let at = crate::speech::resident_stands(&self.sim)[who.index()];
-        self.life.set_visitors(vec![Stand { who: self.player, place: at.place, tile: world::Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+        self.life.set_visitors(vec![Stand { who: self.player, ..at }], 0);
     }
 
     /// Lets `seconds` pass and returns what was said, with the speaker and the one it was said to.
@@ -173,7 +173,7 @@ fn pair_near(t: &mut Town, idle: bool) -> (PersonId, PersonId) {
         for a in 0..16usize {
             for b in 0..16usize {
                 if a != b && (!idle || t.sim.bodies()[a].activity != world::Activity::Work) && st[a].place.is_some() && st[a].place == st[b].place {
-                    let d = (st[a].tile.x - st[b].tile.x).abs().max((st[a].tile.y - st[b].tile.y).abs());
+                    let d = crate::sight::gap(&st[a], &st[b]);
                     if d <= 3 {
                         return (PersonId(a as u32), PersonId(b as u32));
                     }

@@ -123,9 +123,9 @@ fn a_partly_audible_reply_defers_once_without_teaching_a_fact() {
     let mut f = at_the_counter(1);
     f.life.set_organic(crate::features::Organic { turns: true, ..grammar_on() });
     let at = f.host_stand();
-    f.place_visitor(at.place, Some(Pos::new(at.tile.x + 5, at.tile.y)));
+    f.visitor_off(2);
     f.life.chat.turns.asked(f.host, f.visitor, f.sim.now(), 12, "Do you want bread?", Some(Concept::Bread), (20, 40));
-    let delivered = f.say(LONG, Volume::Say, Some(f.host));
+    let delivered = f.say(LONG, Volume::Whisper, Some(f.host));
     let d = delivered.iter().find(|d| d.listener == f.host).unwrap();
     assert!(d.heard.contains("...") && d.heard.chars().any(char::is_alphabetic), "{d:?}");
     assert!(!d.understood);
@@ -133,7 +133,7 @@ fn a_partly_audible_reply_defers_once_without_teaching_a_fact() {
     assert_eq!(pending.len(), 1);
     assert_eq!(pending[0].kind, crate::turns::Kind::Return);
     assert_eq!(pending[0].topic, Some(Concept::Bread));
-    f.place_visitor(at.place, Some(at.tile));
+    f.life.set_visitors(vec![Stand { who: f.visitor, ..at }], 50);
     f.say("Yes.", Volume::Say, Some(f.host));
     assert!(f.life.chat.turns.items().iter().all(|i| i.me != f.host));
 }
@@ -297,7 +297,7 @@ fn a_bare_answer_after_the_question_expired_completes_nothing_and_the_question_i
     // Six minutes: past the wait for an answer, inside the life of the talk.
     f.sim.advance(6 * 60);
     let at = f.host_stand();
-    f.life.set_visitors(vec![Stand { who: f.visitor, place: at.place, tile: Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+    f.life.set_visitors(vec![Stand { who: f.visitor, ..at }], 0);
     let before = have_lines(&f);
     let _ = asked(&mut f, "Bread.");
     assert!(f.life.chat.convs.iter().all(|c| c.opens.is_empty()), "an expired question is dropped, not answered");

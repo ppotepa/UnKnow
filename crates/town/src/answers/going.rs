@@ -235,7 +235,7 @@ fn target_of(a: &Ask, who: &Who) -> Option<Target> {
             let kind = crate::reply::kind_of(lingua::concepts::from_mcl(*c)?)?;
             let l = a.g.living?;
             let ids: Vec<ThingId> = l.things.ids().into_iter().filter(|&id| l.things.get(id).is_some_and(|t| t.kind == kind)).collect();
-            let seen = ids.iter().copied().find(|&id| reach::reach(a.me, Target::Thing(id), a.g, a.now).seen == Answer::Yes);
+            let seen = ids.iter().copied().find(|&id| reach::reach(a.me, a.asker, Target::Thing(id), a.g).seen == Answer::Yes);
             seen.or_else(|| ids.first().copied()).map(Target::Thing)
         }
         _ => None,
@@ -260,7 +260,7 @@ fn subject(a: &Ask, e: &Event) -> Option<(Target, Np)> {
 /// Row 6: only the seeing answer.
 fn can_see(a: &Ask, e: &Event) -> Option<Reply> {
     let (target, np) = subject(a, e)?;
-    let r = reach::reach(a.me, target, a.g, a.now);
+    let r = reach::reach(a.me, a.asker, target, a.g);
     let can = |s: Say| s.verb_group(None, None, Modality::Can).register(a.reg);
     match r.seen {
         Answer::Yes => Reply::of(can(Say::new(Act::Assert, C::See).agent(Np::Speaker).thing(np))),
@@ -272,7 +272,7 @@ fn can_see(a: &Ask, e: &Event) -> Option<Reply> {
 /// Row 7: only the reach answer. It is not leave: "May I take the axe?" stays a request.
 fn can_reach(a: &Ask, e: &Event) -> Option<Reply> {
     let (target, np) = subject(a, e)?;
-    let r = reach::reach(a.me, target, a.g, a.now);
+    let r = reach::reach(a.me, a.asker, target, a.g);
     let can = |s: Say| s.verb_group(None, None, Modality::Can).register(a.reg);
     match r.near {
         Answer::Yes => Reply::of(can(Say::new(Act::Assert, C::Take).agent(Np::Speaker).thing(np))),

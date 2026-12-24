@@ -56,11 +56,12 @@ pub enum SpeechTarget {
     SelfTalk,
 }
 
-/// Where a line was said: the tile, and the room when indoors.
+/// Where a line was said: the tile, and the building and its level when indoors.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct SpeechPlace {
     pub tile: Pos,
     pub room: Option<PlaceId>,
+    pub level: i8,
 }
 
 /// The longest surface an emission keeps, in characters.

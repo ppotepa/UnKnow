@@ -22,7 +22,7 @@ fn setup_town() -> (Sim, Society, Projects, Vec<Stand>, PersonId) {
     };
     let soc = Society::from_world(sim.world(), persona, sim.now());
     let mut stands = resident_stands(&sim);
-    stands.push(Stand { who: player, place: None, tile: Pos::new(0, 0) });
+    stands.push(Stand::outdoors(player, Pos::new(0, 0)));
     (sim, soc, Projects::new(), stands, player)
 }
 

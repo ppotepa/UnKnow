@@ -65,6 +65,13 @@ impl Level {
         self.fixtures.iter().enumerate().filter(move |(_, f)| f.kind == kind)
     }
 
+    /// The fixture whose floor holds a position, as an index into `fixtures`; what lies underfoot, a rug, only when
+    /// nothing stands there.
+    pub fn fixture_at(&self, x: i32, y: i32) -> Option<usize> {
+        let here = |way: bool| self.fixtures.iter().position(|f| f.kind.in_the_way() == way && f.floor.holds(x, y));
+        here(true).or_else(|| here(false))
+    }
+
     /// The first fixture of a kind that the straight line between two positions crosses. A fixture that one of the
     /// two is on, or that the line only touches, is not between them.
     pub fn fixture_between(&self, kind: FixtureKind, a: (i32, i32), b: (i32, i32)) -> Option<usize> {
@@ -108,6 +115,17 @@ impl Building {
     pub fn room_at(&self, nr: i8, x: i32, y: i32) -> Option<(&Level, usize)> {
         let level = self.level(nr)?;
         Some((level, level.room_at(x, y)?))
+    }
+
+    /// The cells of a room where something can lie on the floor and be in nobody's way: free, not the place of a
+    /// station, not the end of a link. Row by row from the north-west; for a tile of `tile_cm` centimetres.
+    pub fn spare_cells(&self, nr: i8, room: usize, tile_cm: i32) -> Vec<Cell> {
+        let Some(level) = self.level(nr) else { return Vec::new() };
+        let Some(floor) = level.rooms.get(room).map(|r| r.cells) else { return Vec::new() };
+        let lattice = level.lattice(tile_cm);
+        let used = |c: Cell| level.stations.iter().any(|s| s.stand == c || Cell::of(s.rest.0, s.rest.1) == c) || self.links_of(nr).any(|(here, _, _)| here == c);
+        let cells = (floor.y0..floor.y1).flat_map(|y| (floor.x0..floor.x1).map(move |x| Cell::new(x, y)));
+        cells.filter(|&c| lattice.free(c) && !used(c)).collect()
     }
 
     /// Whether two positions, each a level with `x` and `y`, see each other (see `Level::sees`). Nobody sees from

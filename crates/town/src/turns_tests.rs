@@ -61,7 +61,7 @@ impl Town {
     /// Waits until the host is at work in the inn and puts the player by the host.
     fn go_to_the_host(&mut self) {
         for _ in 0..(24 * 60) {
-            if self.sim.bodies()[self.host.index()].inside == Some(self.inn) {
+            if self.sim.bodies()[self.host.index()].inside() == Some(self.inn) {
                 break;
             }
             self.sim.advance(60);
@@ -71,7 +71,7 @@ impl Town {
 
     fn stand_by_the_host(&mut self) {
         let at = crate::speech::resident_stands(&self.sim)[self.host.index()];
-        self.life.set_visitors(vec![Stand { who: self.player, place: at.place, tile: world::Pos::new(at.tile.x + 2, at.tile.y) }], 50);
+        self.life.set_visitors(vec![Stand { who: self.player, ..at }], 50);
     }
 
     /// Lets `seconds` pass, a second at a time; the lines the host says to the player, with the second.
@@ -153,7 +153,7 @@ fn with_the_switch_off_the_resident_says_nothing_of_its_own() {
 fn the_player_walking_away_ends_the_waiting() {
     let mut t = counter(true);
     t.say("Can I have some?", 8);
-    t.life.set_visitors(vec![Stand { who: t.player, place: None, tile: world::Pos::new(0, 0) }], 0);
+    t.life.set_visitors(vec![Stand::outdoors(t.player, world::Pos::new(0, 0))], 0);
     assert!(t.pass(120).is_empty());
 }
 
@@ -333,7 +333,7 @@ fn two_residents_never_talk_over_one_another() {
     let pair = loop {
         t.sim.advance(300);
         let stands = crate::speech::resident_stands(&t.sim);
-        let close = |x: &Stand, y: &Stand| x.place.is_some() && x.place == y.place && (x.tile.x - y.tile.x).abs().max((x.tile.y - y.tile.y).abs()) <= 3;
+        let close = |x: &Stand, y: &Stand| x.place.is_some() && crate::sight::Sight::of(t.sim.world(), &stands).together(x, y, 3);
         let awake = |x: &Stand| t.sim.bodies()[x.who.index()].activity != world::Activity::Sleep;
         let found = stands.iter().find_map(|x| stands.iter().find(|y| y.who.0 > x.who.0 && close(x, y) && awake(x) && awake(y)).map(|y| (*x, *y)));
         if let Some(p) = found {
@@ -342,7 +342,7 @@ fn two_residents_never_talk_over_one_another() {
         assert!(t.sim.now().0 < 3 * GameTime::DAY, "two residents never stood together");
     };
     let (host, other) = (pair.0.who, pair.1.who);
-    t.life.set_visitors(vec![Stand { who: player, place: pair.0.place, tile: world::Pos::new(pair.0.tile.x + 1, pair.0.tile.y) }], 50);
+    t.life.set_visitors(vec![Stand { who: player, ..pair.0 }], 50);
     // One line is said so that the chat is in use.
     let id = t.life.chat.fresh_id();
     let from = t.life.chat().visitors()[0];
@@ -377,7 +377,7 @@ fn a_talk_where_the_resident_never_spoke_still_leaves_an_episode() {
     let u = Utter { id, speaker: player, from, text: "How much is the bread?".into(), volume: Volume::Say, to: Some(host) };
     let mut cx = Ctx { sim: &mut t.sim, soc: &mut t.soc, board: &mut t.board };
     t.life.say(u, &mut cx);
-    t.life.set_visitors(vec![Stand { who: player, place: None, tile: world::Pos::new(0, 0) }], 50);
+    t.life.set_visitors(vec![Stand::outdoors(player, world::Pos::new(0, 0))], 50);
     assert!(t.pass(10).is_empty(), "the host did not answer");
     t.skip(11 * 60);
     t.say("Hello.", 10);

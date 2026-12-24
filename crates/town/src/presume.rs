@@ -19,6 +19,7 @@ use lingua::speech_plan::SpeechPlan;
 use world::things::{At, Kind, Owner, ThingId};
 
 use crate::deceit::{in_sight, Og};
+use crate::handle;
 use crate::speech::Ground;
 
 /// The kinds anyone knows a trade deals in: no one asks how it is known that a smith has a hammer.
@@ -45,7 +46,7 @@ fn personal(g: &Ground, me: PersonId, id: ThingId) -> bool {
         return false;
     }
     let work = crate::reply::workplace(g.sim.world(), &g.stands, me);
-    !matches!(l.things.root(id), At::Room(r, _) if Some(r) == work)
+    work.is_none() || handle::lies_at(g.sim.world(), &l.things, id) != work
 }
 
 /// What the asker could not have known, as the plan of the challenge, or `None` when it could have.

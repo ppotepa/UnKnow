@@ -7,18 +7,16 @@ use crate::organic::SpeechId;
 use crate::speech::{Delivery, Reach};
 
 impl Scene {
-    /// The player says a line in a room where each of `near` stands `tiles` from the player; everyone else is far away in
-    /// another room. Gives the id of the line and what became of it for each listener.
+    /// The player says a line in the open where each of `near` stands `tiles` from the player; everyone else is far
+    /// away. Gives the id of the line and what became of it for each listener.
     fn said_to_room(&mut self, text: &str, volume: Volume, to: Option<PersonId>, near: &[(PersonId, i32)]) -> (u64, Vec<Delivery>) {
-        let room = Some(kernel::PlaceId(0));
         let mut stands = crate::speech::resident_stands(&self.sim);
         for s in stands.iter_mut() {
-            s.place = Some(kernel::PlaceId(1));
-            s.tile = Pos::new(40, 40);
+            *s = Stand::outdoors(s.who, Pos::new(40, 40));
         }
-        let from = Stand { who: self.player, place: room, tile: Pos::new(10, 10) };
+        let from = Stand::outdoors(self.player, Pos::new(10, 10));
         for &(who, tiles) in near {
-            stands[who.index()] = Stand { who, place: room, tile: Pos::new(10 + tiles, 10) };
+            stands[who.index()] = Stand::outdoors(who, Pos::new(10 + tiles, 10));
         }
         stands.push(from);
         let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands, quote: None, requests: &[] };

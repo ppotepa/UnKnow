@@ -13,7 +13,7 @@ fn coins(f: &fixtures::Flour, who: PersonId) -> u32 {
 }
 
 fn flour_of(f: &fixtures::Flour, who: PersonId) -> i32 {
-    admit::world_stock(&f.life.living().expect("living").things, Stuff::Flour, Holder::Person(who))
+    admit::world_stock(f.sim.world(), &f.life.living().expect("living").things, Stuff::Flour, Holder::Person(who))
 }
 
 #[test]

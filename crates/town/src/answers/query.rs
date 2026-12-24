@@ -443,7 +443,7 @@ mod tests {
         let mut soc = Society::from_world(sim.world(), persona, sim.now());
         soc.minds.cap_held(0);
         let mut stands = resident_stands(&sim);
-        stands.push(Stand { who: PersonId(sim.world().people.len() as u32), place: None, tile: Pos::new(0, 0) });
+        stands.push(Stand::outdoors(PersonId(sim.world().people.len() as u32), Pos::new(0, 0)));
         let ids: Vec<PersonId> = sim.world().people.iter().map(|p| p.id).collect();
         let want = know::claim::Claim::from_gist(&world::Gist::new("Kill").patient(world::Who::Beast(world::beast::BOAR)));
         let terms = vec![Terms { taker: ids[2], with: ids[0], reward: 13, day: 70, mark: 0, answer: Answer::Agree }];

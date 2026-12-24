@@ -171,7 +171,7 @@ impl Chat {
                 self.floor.end_thread(speech, CloseWhy::Exit);
                 continue;
             };
-            if !resident || !free || hearing(&me_at, &to_at, Volume::Say, true).is_none() || hearing(&to_at, &me_at, Volume::Say, true).is_none() {
+            if !resident || !free || hearing(&gm.sight(), &me_at, &to_at, Volume::Say, true).is_none() || hearing(&gm.sight(), &to_at, &me_at, Volume::Say, true).is_none() {
                 self.floor.end_thread(speech, CloseWhy::Exit);
                 continue;
             }
@@ -255,7 +255,7 @@ impl Chat {
             };
             let (Some(me_at), Some(to_at)) = (me_at, to_at) else { continue };
             // The other has gone out of hearing: nothing is said into the air.
-            if !resident || hearing(&me_at, &to_at, Volume::Say, true).is_none() || hearing(&to_at, &me_at, Volume::Say, true).is_none() {
+            if !resident || hearing(&gm.sight(), &me_at, &to_at, Volume::Say, true).is_none() || hearing(&gm.sight(), &to_at, &me_at, Volume::Say, true).is_none() {
                 // One of the two went out of hearing: the line is dropped, and so is every thread of the pair.
                 self.floor.close_pair(it.me, it.to, None, crate::floor::CloseWhy::Exit);
                 continue;

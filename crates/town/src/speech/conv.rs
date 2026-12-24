@@ -435,7 +435,7 @@ impl Chat {
                 let g = gm.ground();
                 (g.stands.iter().find(|s| s.who == w.me).copied(), g.stands.iter().find(|s| s.who == w.speaker).copied())
             };
-            let near = matches!((me_at, from_at), (Some(a), Some(b)) if hearing(&a, &b, Volume::Say, true).is_some());
+            let near = matches!((me_at, from_at), (Some(a), Some(b)) if hearing(&gm.sight(), &a, &b, Volume::Say, true).is_some());
             if near {
                 continue;
             }

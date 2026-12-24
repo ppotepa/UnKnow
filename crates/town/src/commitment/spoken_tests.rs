@@ -43,10 +43,8 @@ impl Fix {
     fn stands(&self) -> Vec<Stand> {
         let mut s = crate::speech::resident_stands(&self.sim);
         let at = s[self.a.index()];
-        s[self.near.index()] = Stand { who: self.near, place: at.place, tile: at.tile };
-        let mut away = at;
-        away.tile.x += 40;
-        s[self.far.index()] = Stand { who: self.far, place: at.place, tile: away.tile };
+        s[self.near.index()] = Stand { who: self.near, ..at };
+        s[self.far.index()] = Stand { who: self.far, x: at.x + 40 * world::built::UNIT, ..at };
         s
     }
 

@@ -57,9 +57,9 @@ impl Living {
         for id in self.things.ids() {
             let Some(t) = self.things.get(id).copied() else { continue };
             let Some((_, life, _)) = row(t.kind).filter(|r| r.1 > 0) else { continue };
-            let in_use = match self.things.root(id) {
-                At::Held(who) => t.kind == Kind::Hammer && t.owner == Owner::Person(who),
-                At::Room(pl, _) => WARES.contains(&t.kind) && matches!(t.owner, Owner::Person(_)) && world.people.iter().any(|p| p.home == pl),
+            let in_use = match (self.things.root(id), lies_at(world, &self.things, id)) {
+                (At::Held(who), _) => t.kind == Kind::Hammer && t.owner == Owner::Person(who),
+                (_, Some(pl)) => WARES.contains(&t.kind) && matches!(t.owner, Owner::Person(_)) && world.people.iter().any(|p| p.home == pl),
                 _ => false,
             };
             if !in_use {
@@ -110,7 +110,7 @@ impl Living {
         let shop = self.job.get(maker.index()).copied()?;
         let wood = self.things.ids().into_iter().find(|&i| {
             self.things.get(i).is_some_and(|t| t.kind == Kind::Wood && t.owner == Owner::Place(shop))
-                && matches!(self.things.root(i), At::Room(p, _) if p == shop)
+                && lies_at(world, &self.things, i) == Some(shop)
         });
         world.places.get(shop.index())?;
         self.ledger.craft(&mut self.things, maker, wood, kind, at, owner).ok()
@@ -120,14 +120,14 @@ impl Living {
     fn restock_wares(&mut self, world: &World, day: u32) {
         let Some((store, keeper)) = self.shops(world).into_iter().find(|&(s, _)| world.place(s).kind == PlaceKind::Store) else { return };
         for kind in WARES {
-            let have = self.total_at(kind, store);
+            let have = self.total_at(world, kind, store);
             let Some(maker) = self.maker_of(world, kind) else { continue };
             let cost = price_of_new(kind) / 2;
             for _ in have..WARE_STOCK {
                 if maker != keeper && self.ledger.coins(Account::Person(keeper)) < cost {
                     break;
                 }
-                let spots: Vec<At> = self.surfaces(store).into_iter().map(At::On).collect();
+                let spots: Vec<At> = self.surfaces(world, store).into_iter().map(At::On).collect();
                 let owner = Owner::Person(keeper);
                 if !spots.into_iter().any(|at| self.craft(world, maker, kind, at, owner).is_some()) {
                     break;
@@ -147,14 +147,14 @@ impl Living {
             if !self.is_resident(p.id) || p.id == keeper || world.people.iter().find(|q| q.home == p.home && self.is_resident(q.id)).map(|q| q.id) != Some(p.id) {
                 continue;
             }
-            let Some(chest) = self.find_at(Kind::Chest, p.home) else { continue };
+            let Some(chest) = self.find_at(world, Kind::Chest, p.home) else { continue };
             for kind in WARES {
-                if self.total_at(kind, p.home) > 0 || self.ledger.coins(Account::Person(p.id)) < price_of_new(kind) {
+                if self.total_at(world, kind, p.home) > 0 || self.ledger.coins(Account::Person(p.id)) < price_of_new(kind) {
                     continue;
                 }
                 let found = self.things.ids().into_iter().find(|&i| {
                     self.things.get(i).is_some_and(|t| t.kind == kind && t.owner == Owner::Person(keeper))
-                        && matches!(self.things.root(i), At::Room(pl, _) if pl == store)
+                        && lies_at(world, &self.things, i) == Some(store)
                 });
                 let Some(item) = found else { continue };
                 if self.ledger.sell(world, &mut self.things, item, 1, keeper, p.id, price_of_new(kind), day).is_err() {

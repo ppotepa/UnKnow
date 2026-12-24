@@ -51,12 +51,12 @@ impl Fix {
         life.set_without(without);
         life.set_speech_mode(SpeechMode::Organic);
         for _ in 0..(24 * 60) {
-            if sim.bodies()[cook.index()].inside == Some(inn) && sim.bodies()[cook.index()].activity == Activity::Work {
+            if sim.bodies()[cook.index()].inside() == Some(inn) && sim.bodies()[cook.index()].activity == Activity::Work {
                 break;
             }
             sim.advance(60);
         }
-        assert_eq!(sim.bodies()[cook.index()].inside, Some(inn), "the cook reaches the inn");
+        assert_eq!(sim.bodies()[cook.index()].inside(), Some(inn), "the cook reaches the inn");
         let mut f = Fix { sim, soc, board, life, inn, cook, other };
         f.stand_beside_cook();
         f
@@ -66,7 +66,7 @@ impl Fix {
     fn stand_beside_cook(&mut self) {
         let at = crate::speech::resident_stands(&self.sim)[self.cook.index()];
         let v = PersonId(self.sim.world().people.len() as u32);
-        self.life.set_visitors(vec![Stand { who: v, place: at.place, tile: at.tile }], 0);
+        self.life.set_visitors(vec![Stand { who: v, ..at }], 0);
     }
 
     fn run(&mut self, minutes: u32) {
@@ -119,7 +119,7 @@ fn folk(f: &Fix) -> u32 {
 /// A visitor standing `dx` tiles from the cook, in the cook's room.
 fn visitor_at(f: &Fix, n: u32, dx: i32) -> Stand {
     let at = crate::speech::resident_stands(&f.sim)[f.cook.index()];
-    Stand { who: PersonId(folk(f) + n), place: at.place, tile: Pos::new(at.tile.x + dx, at.tile.y) }
+    crate::sight::off(f.sim.world(), at, PersonId(folk(f) + n), dx)
 }
 
 fn first_ask(f: &Fix) -> Option<crate::organic::SpeechEmission> {
@@ -192,7 +192,7 @@ fn cook_mutters(f: &Fix) -> Vec<(Option<Motive>, String)> {
 fn candidates_beside(f: &mut Fix, who: PersonId, other: PersonId) -> Vec<Candidate> {
     let mut stands = f.life.chat_stands(&f.sim);
     let at = stands[who.index()];
-    stands[other.index()] = Stand { who: other, place: at.place, tile: at.tile };
+    stands[other.index()] = Stand { who: other, ..at };
     let grid = Grid::build(&stands);
     let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
     f.life.candidates(who, &at, &stands, &grid, false, true, &mut cx)

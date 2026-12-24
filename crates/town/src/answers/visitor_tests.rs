@@ -27,7 +27,7 @@ fn fx() -> Fx {
     let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
     let soc = Society::from_world(sim.world(), persona, sim.now());
     let mut stands = resident_stands(&sim);
-    stands.push(Stand { who: PersonId(sim.world().people.len() as u32), place: None, tile: Pos::new(0, 0) });
+    stands.push(Stand::outdoors(PersonId(sim.world().people.len() as u32), Pos::new(0, 0)));
     Fx { sim, soc, projects: Projects::new(), stands }
 }
 

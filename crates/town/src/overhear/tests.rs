@@ -34,7 +34,10 @@ struct Scene {
 
 impl Scene {
     fn new(seed: u64, on: bool) -> Scene {
-        let world = genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() });
+        Scene::of(genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() }), on)
+    }
+
+    fn of(world: world::World, on: bool) -> Scene {
         let mut sim = Sim::new(world);
         sim.advance(6 * 3600);
         let mut soc = Society::from_world(sim.world(), persona(), sim.now());
@@ -55,18 +58,16 @@ impl Scene {
         self.sim.world().people[who.index()].name.split_whitespace().next().unwrap().to_string()
     }
 
-    /// Everyone in one room: `a` at the origin, `b` one tile off, the player `at` tiles from `b` on the far side;
-    /// the rest are far away in another room.
+    /// Everyone in the open: `a` at the origin, `b` one tile off, the player `at` tiles from `b` on the far side;
+    /// the rest are far away.
     fn say(&mut self, text: &str, volume: Volume, to: Option<PersonId>, at: i32) -> Vec<(PersonId, Held)> {
-        let room = Some(kernel::PlaceId(0));
         let mut stands = crate::speech::resident_stands(&self.sim);
         for s in stands.iter_mut() {
-            s.place = Some(kernel::PlaceId(1));
-            s.tile = Pos::new(40, 40);
+            *s = Stand::outdoors(s.who, Pos::new(40, 40));
         }
-        stands[self.a.index()] = Stand { who: self.a, place: room, tile: Pos::new(10, 10) };
-        stands[self.b.index()] = Stand { who: self.b, place: room, tile: Pos::new(11, 10) };
-        let from = Stand { who: self.player, place: room, tile: Pos::new(11 + at, 10) };
+        stands[self.a.index()] = Stand::outdoors(self.a, Pos::new(10, 10));
+        stands[self.b.index()] = Stand::outdoors(self.b, Pos::new(11, 10));
+        let from = Stand::outdoors(self.player, Pos::new(11 + at, 10));
         stands.push(from);
         let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands, quote: None, requests: &[] };
         let id = self.next;
@@ -85,19 +86,17 @@ impl Scene {
         (0..16u32).map(PersonId).filter(|p| self.sim.bodies()[p.index()].activity != Activity::Sleep).collect()
     }
 
-    /// The resident `a` says a line aloud (to `to`); `near` stand in the same room within a few tiles,
+    /// The resident `a` says a line aloud (to `to`); `near` stand within a few tiles,
     /// everyone else is far. Returns what residents kept of it.
     fn resident_line(&mut self, text: &str, to: Option<PersonId>, near: &[PersonId]) -> Vec<(PersonId, Held)> {
-        let room = Some(kernel::PlaceId(0));
         let mut stands = crate::speech::resident_stands(&self.sim);
         for s in stands.iter_mut() {
-            s.place = Some(kernel::PlaceId(1));
-            s.tile = Pos::new(40, 40);
+            *s = Stand::outdoors(s.who, Pos::new(40, 40));
         }
-        let from = Stand { who: self.a, place: room, tile: Pos::new(10, 10) };
+        let from = Stand::outdoors(self.a, Pos::new(10, 10));
         stands[self.a.index()] = from;
         for (i, n) in near.iter().enumerate() {
-            stands[n.index()] = Stand { who: *n, place: room, tile: Pos::new(11 + (i as i32 % 3), 10 + (i as i32 / 3)) };
+            stands[n.index()] = Stand::outdoors(*n, Pos::new(11 + (i as i32 % 3), 10 + (i as i32 / 3)));
         }
         let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands, quote: None, requests: &[] };
         let id = self.next;
@@ -321,12 +320,15 @@ fn a_name_half_heard_may_be_taken_for_one_that_sounds_alike() {
 
 #[test]
 fn crowd_and_work_cost_clarity_and_ears_differ_by_person() {
-    let at = |who: u32, x: i32| Stand { who: PersonId(who), place: Some(kernel::PlaceId(0)), tile: Pos::new(x, 0) };
+    let at = |who: u32, x: i32| Stand::outdoors(PersonId(who), Pos::new(x, 0));
+    fn open(stands: &[Stand]) -> Sight<'_> {
+        Sight { built: &[], stands }
+    }
     let listener = at(1, 0);
-    let alone = noise(&listener, PersonId(0), &[at(0, 3), listener], false);
+    let alone = noise(&listener, PersonId(0), &open(&[at(0, 3), listener]), false);
     let crowd: Vec<Stand> = (2..12).map(|w| at(w, 1)).chain([at(0, 3), listener]).collect();
-    let busy = noise(&listener, PersonId(0), &crowd, false);
-    let working = noise(&listener, PersonId(0), &crowd, true);
+    let busy = noise(&listener, PersonId(0), &open(&crowd), false);
+    let working = noise(&listener, PersonId(0), &open(&crowd), true);
     assert_eq!(alone, Unit::ZERO);
     assert!(busy > alone && working > busy);
     assert!(working.0 <= Unit::ONE.0 / 4, "never more than a quarter");
@@ -474,3 +476,4 @@ fn one_who_joins_after_a_residents_claim_keeps_nothing_of_it_and_the_one_who_was
 }
 
 mod rooms;
+mod walls;

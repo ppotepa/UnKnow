@@ -215,7 +215,7 @@ impl Needs {
             let r = &mut self.rest[i];
             *r = if b.activity == Activity::Sleep { r.saturating_sub(REST_FALL * hours) } else { (*r + REST_RISE * hours).min(FULL) };
             let c = &mut self.cold[i];
-            *c = if b.inside.is_some() { c.saturating_sub(COLD_FALL * hours) } else { (*c + COLD_RISE[season] * hours).min(FULL) };
+            *c = if b.inside().is_some() { c.saturating_sub(COLD_FALL * hours) } else { (*c + COLD_RISE[season] * hours).min(FULL) };
         }
     }
 

@@ -24,7 +24,7 @@ impl Life {
             let who = PersonId(i as u32);
             let care = match cx.sim.bodies().get(i) {
                 Some(b) => {
-                    if b.inside.is_some() {
+                    if b.inside().is_some() {
                         cx.soc.wounds[i].dress();
                     }
                     let hungry = self.living.as_ref().is_some_and(|l| l.is_resident(who) && l.hunger(who) >= HUNGRY);

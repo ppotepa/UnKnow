@@ -25,7 +25,9 @@ use lingua::acts::Act;
 use lingua::marks::Certainty;
 use lingua::speech_plan::SpeechPlan;
 use world::things::{At, Kind, Things};
-use world::Evidence;
+use world::{Evidence, World};
+
+use crate::handle::lies_at;
 
 /// Base of the state kinds used for stock: `STOCK_BASE + kind of thing`.
 pub const STOCK_BASE: u16 = 0x0100;
@@ -44,16 +46,16 @@ pub enum Holder {
 
 /// What is true now in a snapshot of the things: how many of `kind` the
 /// holder has, counting what lies in their containers. The caller passes the
-/// snapshot that is the reference time. Read only.
-pub fn world_stock(things: &Things, kind: Kind, holder: Holder) -> i32 {
+/// snapshot that is the reference time. Read only. What a place has is a matter of the
+/// place: all that lies in its building, on every level, or on its ground.
+pub fn world_stock(world: &World, things: &Things, kind: Kind, holder: Holder) -> i32 {
     let mut n = 0u32;
     for id in things.ids() {
         let Some(t) = things.get(id) else { continue };
         if t.kind != kind { continue; }
-        let mine = match (things.root(id), holder) {
-            (At::Held(p), Holder::Person(h)) => p == h,
-            (At::Room(r, _), Holder::Place(h)) => r == h,
-            _ => false,
+        let mine = match holder {
+            Holder::Person(h) => things.root(id) == At::Held(h),
+            Holder::Place(h) => lies_at(world, things, id) == Some(h),
         };
         if mine { n += u32::from(t.qty); }
     }
@@ -480,10 +482,11 @@ mod tests {
     #[test]
     fn stock_adapter_reads_the_world_and_the_line_is_one_line() {
         use world::things::Owner;
+        let w = genesis::generate(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() });
         let mut t = Things::new();
         t.spawn(Kind::Loaf, At::Held(MERCHANT), 7, Owner::Person(MERCHANT)).unwrap();
-        assert_eq!(world_stock(&t, Kind::Loaf, Holder::Person(MERCHANT)), 7);
-        assert_eq!(world_stock(&t, Kind::Loaf, Holder::Person(BAKER)), 0);
+        assert_eq!(world_stock(&w, &t, Kind::Loaf, Holder::Person(MERCHANT)), 7);
+        assert_eq!(world_stock(&w, &t, Kind::Loaf, Holder::Person(BAKER)), 0);
         let m = merchant_saw_ten();
         let tags = audit(&say_ten(), ten(), Truth::of(7), &view(&m, at(13, 0)), &Intent::Sincere);
         let line = tags.line(MERCHANT);

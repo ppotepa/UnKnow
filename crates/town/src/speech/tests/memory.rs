@@ -46,7 +46,7 @@ fn news_after_a_witnessed_deed_requires_the_residents_evidence() {
         let recipient = others.next().unwrap();
         let now = f.sim.now();
         let meaning = world::social::deed_message("Attack", actor, &edit::person(recipient.0), &Val::Absent, f.inn, now.day() as u32);
-        let mut deed = world::Deed::new(meaning.clone(), f.host_stand().tile);
+        let mut deed = world::Deed::new(meaning.clone(), f.host_stand().tile());
         deed.event = Some(kernel::EventId(17));
         let pre_event = (f.soc.minds.clone(), f.life.chat.memory.clone());
         let witness = know::Onlooker { who: f.host, steps: 0, senses: 100, busy: false };
@@ -160,12 +160,11 @@ fn a_blurred_line_enters_nothing() {
     let (_, name) = met_pair(&mut f);
     let (host, visitor) = (f.host, f.visitor);
     let text = format!("I gave {name} the bread yesterday.");
-    // Further and further off, until the host hears the line with words lost: that line is not kept.
+    // Whispered further and further off, until the host hears the line with words lost: that line is not kept.
     let mut blurred = false;
-    for d in 1..=12 {
-        let at = f.host_stand().tile;
-        f.place_visitor(Some(f.inn), Some(Pos::new(at.x + d, at.y)));
-        let out = say_from(&mut f, visitor, &text, Volume::Say, Some(host));
+    for d in 1..=2 {
+        f.visitor_off(d);
+        let out = say_from(&mut f, visitor, &text, Volume::Whisper, Some(host));
         let heard = out.iter().find(|x| x.listener == host).map(|x| x.heard.clone()).unwrap_or_default();
         if !heard.is_empty() && heard != text {
             blurred = true;
@@ -241,11 +240,11 @@ fn a_visitor_in_the_hosts_place_is_one_sight_record_and_walking_out_and_back_is_
     assert!(first[0].first < first[0].last, "{:?}", first[0]);
     assert_eq!((first[0].n, first[0].ev), (1, crate::memory::Ev::Saw));
     assert!(first[0].msg.spell().contains(&format!("En L{}", f.inn.0)));
-    f.place_visitor(None, Some(Pos::new(200, 200)));
+    f.visitor_out(Pos::new(200, 200));
     f.wait(180);
     assert_eq!(sights(&f)[0].n, 1);
     let at = f.host_stand();
-    f.life.set_visitors(vec![Stand { who: f.visitor, place: at.place, tile: Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+    f.life.set_visitors(vec![Stand { who: f.visitor, ..at }], 0);
     f.wait(180);
     let again = sights(&f);
     assert_eq!(again.len(), 1);
@@ -293,10 +292,10 @@ fn a_resident_who_saw_the_visitor_says_so_and_one_who_never_did_says_no() {
     let mut g = Fix::seeded(1);
     g.life.set_speech_mode(SpeechMode::Organic);
     g.life.set_organic(memory_on());
-    g.place_visitor(None, Some(Pos::new(200, 200)));
+    g.visitor_out(Pos::new(200, 200));
     g.wait(240);
     let at = g.host_stand();
-    g.life.set_visitors(vec![Stand { who: g.visitor, place: at.place, tile: Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+    g.life.set_visitors(vec![Stand { who: g.visitor, ..at }], 0);
     let said = asked(&mut g, "Did you see me this morning?");
     assert_eq!(said, "No, I don't think so.", "{said}");
 }
@@ -338,23 +337,23 @@ fn when_and_where_the_host_saw_the_visitor_are_said_from_the_sight_and_a_record_
     let mut g = Fix::seeded(1);
     g.life.set_speech_mode(SpeechMode::Organic);
     g.life.set_organic(memory_on());
-    g.place_visitor(None, Some(Pos::new(200, 200)));
+    g.visitor_out(Pos::new(200, 200));
     g.wait(240);
     let now = g.sim.now();
     let p = host_profile(&g);
     let sight = crate::memory::sight(g.host, g.visitor, None, 1, true, when(now.day() as u32, (now.second_of_day() / 60) as u16 - 90), &p).unwrap();
     g.life.chat.memory_mut().note(g.host, sight);
     let at = g.host_stand();
-    g.life.set_visitors(vec![Stand { who: g.visitor, place: at.place, tile: Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+    g.life.set_visitors(vec![Stand { who: g.visitor, ..at }], 0);
     assert_eq!(asked(&mut g, "Where did you see me?"), "This morning.");
     // Never seen: no false memory, and the time is not made up.
     let mut h = Fix::seeded(1);
     h.life.set_speech_mode(SpeechMode::Organic);
     h.life.set_organic(memory_on());
-    h.place_visitor(None, Some(Pos::new(200, 200)));
+    h.visitor_out(Pos::new(200, 200));
     h.wait(240);
     let at = h.host_stand();
-    h.life.set_visitors(vec![Stand { who: h.visitor, place: at.place, tile: Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+    h.life.set_visitors(vec![Stand { who: h.visitor, ..at }], 0);
     assert_eq!(asked(&mut h, "Where did you see me?"), "I don't remember.");
     assert_eq!(asked(&mut h, "Have you seen me before?"), "No, I don't think so.");
 }

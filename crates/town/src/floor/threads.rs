@@ -304,7 +304,7 @@ impl Floor {
 
     /// Once a look: a thread whose two are no longer within hearing ends; one that waited too long expires; a suspended one
     /// whose floor is free again is taken up (`resume`), awake being what `awake` says. Returns what was taken up.
-    pub fn tend_threads(&mut self, stands: &[Stand], now: GameTime, awake: &dyn Fn(PersonId) -> bool) -> Vec<Resumed> {
+    pub fn tend_threads(&mut self, sight: &Sight, now: GameTime, awake: &dyn Fn(PersonId) -> bool) -> Vec<Resumed> {
         let mut back = Vec::new();
         let ids: Vec<u64> = self.threads.iter().map(|t| t.speech).collect();
         for id in ids {
@@ -322,13 +322,13 @@ impl Floor {
                 end(self, CloseWhy::Expired);
                 continue;
             }
-            let (a, b) = (stands.iter().find(|s| s.who == t.by), stands.iter().find(|s| s.who == t.to));
-            let near = matches!((a, b), (Some(x), Some(y)) if close(x, y));
+            let (a, b) = (sight.stands.iter().find(|s| s.who == t.by), sight.stands.iter().find(|s| s.who == t.to));
+            let near = matches!((a, b), (Some(x), Some(y)) if close(sight, x, y));
             if !near {
                 end(self, CloseWhy::Exit);
                 continue;
             }
-            if matches!(t.state, ThreadState::Suspended { .. }) && a.is_some_and(|x| self.busy_until(x, stands, now).is_none()) {
+            if matches!(t.state, ThreadState::Suspended { .. }) && a.is_some_and(|x| self.busy_until(x, sight, now).is_none()) {
                 let check = Recheck { near, awake: awake(t.by) && awake(t.to), needed: true };
                 back.extend(self.resume(id, now, check));
             }

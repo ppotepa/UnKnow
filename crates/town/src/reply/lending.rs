@@ -22,7 +22,7 @@ pub(super) fn borrow(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Conte
         return Some((lend.plan(), None, late));
     }
     let (Some(me_at), Some(asker_at)) = (g.stands.iter().find(|s| s.who == me), g.stands.iter().find(|s| s.who == asker)) else { return None };
-    if me_at.place != asker_at.place || tiles(me_at, asker_at) > 1 {
+    if !world::things::hands_meet(g.sim.world(), me_at, asker_at) {
         return Some((Say::new(Act::Request, Concept::Come).agent(Np::Addressee).register(reg).plan(), None, late));
     }
     let until_day = day_of(&c.time, today);

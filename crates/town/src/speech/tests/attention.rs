@@ -182,7 +182,7 @@ fn attention_to_a_gift_requires_a_successful_transfer_to_the_listener() {
 #[test]
 fn attention_to_a_loan_ends_on_return_and_only_the_lender_remembers_the_outcome() {
     let mut f = at_the_counter(7);
-    f.place_visitor(Some(f.inn), None);
+    f.visitor_beside();
     f.life.set_organic(crate::features::Organic { listening: true, ..memory_on() });
     let (who, other) = (f.host, f.visitor);
     let l = f.things();
@@ -426,16 +426,17 @@ fn an_open_apology_is_answered_after_insults() {
     let host = f.host;
     for line in ["You are a liar.", "You are a thief."] {
         // The visitor stays beside the host, who may step away from the counter.
-        let place = f.sim.bodies()[host.index()].inside;
-        f.place_visitor(place, None);
+        f.visitor_beside();
         f.say(line, Volume::Say, Some(host));
         f.wait(14);
     }
-    let place = f.sim.bodies()[host.index()].inside;
-    f.place_visitor(place, None);
+    f.visitor_beside();
     // The fixture's patient host does not take leave by itself: the parting is made as turns makes it.
     let until = f.sim.now().plus(300);
     f.life.chat.turns.walk_on(host, f.visitor, until, lingua::response::Leaving::Grudge);
+    // The one spoken to stops for the talk, as `Life::hold_talk` makes them.
+    let at = f.visitor_stand();
+    f.sim.hold(host, at.x, at.y);
     f.say("I am sorry.", Volume::Say, None);
     assert!(f.wait(14).iter().any(|s| s.utter.speaker == host));
 }

@@ -32,7 +32,7 @@ impl Ledger {
                     break;
                 }
                 let t = things.get(id).copied().ok_or(No::Missing(kind))?;
-                if t.kind != kind || !usable(things, id, by, at) {
+                if t.kind != kind || !usable(world, things, id, by, at) {
                     continue;
                 }
                 let reserved = plan.iter().find(|p| p.0 == id).map_or(0, |p| p.1);
@@ -58,7 +58,7 @@ impl Ledger {
             Some(k) => Some(
                 ids.iter()
                     .copied()
-                    .find(|&id| !plan.iter().any(|p| p.0 == id) && things.get(id).is_some_and(|t| t.kind == k && t.condition > 0) && usable(things, id, by, at))
+                    .find(|&id| !plan.iter().any(|p| p.0 == id) && things.get(id).is_some_and(|t| t.kind == k && t.condition > 0) && usable(world, things, id, by, at))
                     .ok_or(No::NoTool)?,
             ),
         };

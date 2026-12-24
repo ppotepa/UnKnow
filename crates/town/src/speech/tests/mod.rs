@@ -5,8 +5,9 @@ use crate::{Board, Ctx, Life};
 use kernel::Unit;
 use lingua::marks::Certainty;
 use overmind::Persona;
+use world::built::UNIT;
 use world::things::{Kind, Owner};
-use world::{Params, PlaceKind, Sheet, Skill, Temperament};
+use world::{Params, PlaceKind, Pos, Sheet, Skill, Temperament};
 
 mod attention;
 mod introduction;
@@ -81,14 +82,14 @@ impl Fix {
         life.one_purse(&mut soc);
         // Wait until the host is at work in the inn.
         for _ in 0..(24 * 60) {
-            if sim.bodies()[host.index()].inside == Some(inn) {
+            if sim.bodies()[host.index()].inside() == Some(inn) {
                 break;
             }
             sim.advance(60);
         }
-        assert_eq!(sim.bodies()[host.index()].inside, Some(inn), "the host reaches the inn");
+        assert_eq!(sim.bodies()[host.index()].inside(), Some(inn), "the host reaches the inn");
         let mut f = Fix { sim, soc, board, life, inn, host, visitor };
-        f.place_visitor(Some(inn), None);
+        f.visitor_beside();
         f
     }
 
@@ -96,10 +97,26 @@ impl Fix {
         speech_stand(&self.sim, self.host)
     }
 
-    /// The visitor stands at a place, by default where the host stands.
-    fn place_visitor(&mut self, place: Option<kernel::PlaceId>, tile: Option<Pos>) {
-        let tile = tile.unwrap_or(self.host_stand().tile);
-        self.life.set_visitors(vec![Stand { who: self.visitor, place, tile }], 50);
+    /// The visitor stands where the host stands.
+    fn visitor_beside(&mut self) {
+        self.life.set_visitors(vec![Stand { who: self.visitor, ..self.host_stand() }], 50);
+    }
+
+    /// The visitor stands out of doors on a tile.
+    fn visitor_out(&mut self, tile: Pos) {
+        self.life.set_visitors(vec![Stand::outdoors(self.visitor, tile)], 50);
+    }
+
+    /// The visitor stands so many tiles from the host, in sight.
+    fn visitor_off(&mut self, tiles: i32) {
+        let there = crate::sight::off(self.sim.world(), self.host_stand(), self.visitor, tiles);
+        self.life.set_visitors(vec![there], 50);
+    }
+
+    /// The visitor is in the same building, on another level.
+    fn visitor_elsewhere(&mut self) {
+        let there = crate::sight::elsewhere(self.sim.world(), self.host_stand(), self.visitor);
+        self.life.set_visitors(vec![there], 50);
     }
 
     fn visitor_stand(&self) -> Stand {
@@ -197,6 +214,11 @@ fn share(mode: crate::minds::Mode, mask: mind::Mask) -> (u32, u32, u32) {
         moved += u32::from(note.is_some_and(|n| n.net != 0 || n.delay != 0));
     }
     (changed, lines, moved)
+}
+
+/// The spot on the floor somebody in a building stands on.
+fn floor_under(s: &Stand) -> At {
+    At::Floor { place: s.place.expect("in a building"), level: s.level, x: s.x, y: s.y }
 }
 
 fn speech_stand(sim: &Sim, who: PersonId) -> Stand {

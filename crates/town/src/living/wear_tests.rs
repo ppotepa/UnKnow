@@ -21,9 +21,9 @@ fn a_loaf_bought_at_the_store_moves_coins_to_the_keeper() {
     let (w, mut l, store, keeper, _) = traded(1);
     l.ledger.mint(Account::Person(keeper), 20, 0);
     l.stock_shops(&w, 1);
-    assert!(l.for_sale(store) > 0, "the store has bread");
+    assert!(l.for_sale(&w, store) > 0, "the store has bread");
     let buyer = w.people.iter().find(|p| p.id != keeper && p.trade != "host").unwrap();
-    let item = l.surfaces(store).into_iter().flat_map(|s| l.things.contents(s)).find(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Loaf)).unwrap();
+    let item = l.surfaces(&w, store).into_iter().flat_map(|s| l.things.contents(s)).find(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Loaf)).unwrap();
     let before = l.ledger.coins(Account::Person(keeper));
     l.ledger.sell(&w, &mut l.things, item, 1, keeper, buyer.id, PRICE, 1).unwrap();
     assert_eq!(l.ledger.coins(Account::Person(keeper)), before + PRICE);

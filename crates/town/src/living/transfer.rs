@@ -1,8 +1,9 @@
 //! The real transfer of goods between places (packet 6S11): what a hand carries to a lacking place.
 
-use super::{Living, ThingId};
+use super::setup::{loose, LOOSE_WOOD};
+use super::{lies_at, Living, ThingId};
 use kernel::PlaceId;
-use world::things::{At, Kind, Owner};
+use world::things::{Kind, Owner};
 use world::World;
 
 impl Living {
@@ -13,7 +14,8 @@ impl Living {
     /// from its stacks in the order of their ids. The place with the most to spare gives, the lower
     /// place id on a tie; it gives what it can spare, up to `qty`, so a place that can spare less
     /// than asked gives that much. Returns how many moved, 0 when no place can spare any (or a move
-    /// failed: nothing is then moved and the ledger is not touched).
+    /// failed: nothing is then moved and the ledger is not touched). A matter of the places: whoever runs the errand
+    /// goes to where the goods lie, and sets them down where the goods of `to` are kept (`loose`).
     pub fn transfer_goods(&mut self, world: &World, kind: Kind, qty: u16, to: PlaceId, keep: u16) -> u16 {
         self.transfer(world, kind, qty, to, keep).0
     }
@@ -26,8 +28,7 @@ impl Living {
         if qty == 0 || world.places.get(to.index()).is_none() {
             return (0, None);
         }
-        let spots = world::rooms::lay(world, to).spots;
-        let Some(&pos) = spots.get(4 % spots.len().max(1)) else { return (0, None) };
+        let at = loose(world, to, LOOSE_WOOD);
         // The stacks of the kind each place holds as its own, places in the order they first appear.
         let mut sources: Vec<(PlaceId, u32, Vec<ThingId>)> = Vec::new();
         for id in self.things.ids() {
@@ -35,7 +36,7 @@ impl Living {
             if t.kind != kind || !t.kind.info().stacks {
                 continue;
             }
-            let (Owner::Place(src), At::Room(root, _)) = (t.owner, self.things.root(id)) else { continue };
+            let (Owner::Place(src), Some(root)) = (t.owner, lies_at(world, &self.things, id)) else { continue };
             if src != root || src == to || !self.may_spare(world, src) {
                 continue;
             }
@@ -53,7 +54,6 @@ impl Living {
         let Some((src, total, stacks)) = best else { return (0, None) };
         let mut left = u32::from(qty).min(spare_of(*total));
         let snap = self.things.clone();
-        let at = At::Room(to, pos);
         let mut moves: Vec<(ThingId, u16)> = Vec::new();
         for &id in stacks {
             if left == 0 {

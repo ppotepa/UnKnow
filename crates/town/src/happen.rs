@@ -132,7 +132,7 @@ impl Life {
         let sim = &*cx.sim;
         (0..self.folk as u32)
             .map(PersonId)
-            .filter(|&p| p != victim && sim.bodies()[p.index()].inside.is_none() && !crate::asleep(sim, p))
+            .filter(|&p| p != victim && sim.bodies()[p.index()].inside().is_none() && !crate::asleep(sim, p))
             .filter_map(|p| {
                 let b = sim.bodies()[p.index()];
                 let steps = Pos::new(b.x.div_euclid(256), b.y.div_euclid(256)).steps_to(at);

@@ -411,7 +411,8 @@ use trace::Turn;
 pub use words::{concept_of, have_plan, need_plan, person_key, place_key, planned_need};
 pub(crate) use stock::{hungry_for, knows_and_trusted, needed_kind, shortages, Grid, Stock};
 #[allow(unused_imports)]
-use stock::{perceive, tile_gap, within};
+use stock::{perceive, within};
+use crate::sight::{gap, Sight};
 #[allow(unused_imports)]
 use words::{believed, daypart, kinds_for};
 #[cfg(test)]

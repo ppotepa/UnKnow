@@ -205,7 +205,7 @@ pub(crate) fn known_places(a: &Ask) -> Vec<PlaceId> {
 /// The nearest of the known places that satisfy `ok`, from where `me` stands (the lowest id when
 /// they stand nowhere the town can say).
 fn nearest<'w>(a: &Ask<'w>, known: &[PlaceId], ok: impl Fn(&Place) -> bool) -> Option<&'w Place> {
-    nearest_from(a, known, at(a.g, a.me).map(|s| s.tile), ok)
+    nearest_from(a, known, at(a.g, a.me).map(|s| s.tile()), ok)
 }
 
 /// The nearest known place from an explicit origin tile (the lowest id when it is absent).
@@ -316,9 +316,9 @@ pub(super) fn person(a: &Ask, name: &str) -> Told {
     }
     let world = g.sim.world();
     let subject = Np::Name(world.people.get(who.index())?.name.clone());
-    // Seen now: in the same place and within sight (or both out of doors).
+    // Seen now: together on one level of a building, or both out of doors, and near enough.
     if let (Some(me), Some(them)) = (at(g, a.me), at(g, who)) {
-        if me.place == them.place && dist(me.tile, them.tile) <= SIGHT {
+        if g.sight().together(&me, &them, SIGHT) {
             let k = match them.place.and_then(|p| world.places.get(p.index())) {
                 Some(p) => where_content(subject, p),
                 None => Say::new(Act::Assert, Concept::Be).agent(subject).place(the(Concept::Town)),
@@ -400,7 +400,7 @@ fn told(a: &Ask, t: Target, ladder: bool) -> Told {
             // A place that is called by its kind ("The Well") is not named again: where it stands is said.
             if ladder && p.name.to_lowercase().trim_start_matches("the ") == format!("{concept:?}").to_lowercase() {
                 let s = Say::new(Act::Assert, Concept::Be).agent(the(concept));
-                return match at(g, a.asker).map(|s| dist(s.tile, p.entry)) {
+                return match at(g, a.asker).map(|s| dist(s.tile(), p.entry)) {
                     Some(t) if t <= NEAR => sure(a, s.quality(Quality::Near)),
                     Some(t) if t <= WALK => sure(a, s.thing(Np::Name("a short walk".to_string()))),
                     Some(_) => sure(a, s.quality(Quality::Far)),
@@ -430,7 +430,7 @@ fn told(a: &Ask, t: Target, ladder: bool) -> Told {
                 }
                 _ => return None,
             };
-            let from = at(g, a.asker)?.tile;
+            let from = at(g, a.asker)?.tile();
             let tiles = dist(from, p.entry);
             // "Is there an inn nearby?" names the place that is there; "Is the inn near?" says "it"
             // (`Np::Third(2)` is lossy: that plan keeps no message and goes the adapter's way)
@@ -483,7 +483,7 @@ fn by_name(a: &Ask, name: &str, distance: bool) -> Told {
         Named::One(id) => {
             let p = world.places.get(id.index())?;
             let s = Say::new(Act::Assert, Concept::Be).agent(Np::Name(p.name.clone()));
-            match at(a.g, a.asker).map(|st| dist(st.tile, p.entry)) {
+            match at(a.g, a.asker).map(|st| dist(st.tile(), p.entry)) {
                 Some(t) if t <= NEAR => sure(a, s.quality(Quality::Near)),
                 Some(t) if t <= WALK => sure(a, s.thing(Np::Name("a short walk".to_string()))),
                 Some(_) => sure(a, s.quality(Quality::Far)),
@@ -503,7 +503,7 @@ pub(super) fn trade_where(a: &Ask, concept: Concept, trades: &[&str]) -> SpeechP
     let world = a.g.sim.world();
     let works = known_trade_works(a, trades);
     let known = if has_wide_claims(a) { Some(known_places(a)) } else { None };
-    let from = at(a.g, a.me).map(|s| s.tile);
+    let from = at(a.g, a.me).map(|s| s.tile());
     let best = world
         .places
         .iter()

@@ -11,10 +11,7 @@ fn bare(world: &World) -> Living {
     // Through the ledger (a spoil entry), so that `reconcile` still balances.
     for id in l.things.ids() {
         let Some(t) = l.things.get(id).copied() else { continue };
-        let kept = match l.things.root(id) {
-            At::Room(p, _) => world.places.get(p.index()).is_some_and(|pl| matches!(pl.kind, PlaceKind::Home | PlaceKind::Farm)),
-            _ => false,
-        };
+        let kept = lies_at(world, &l.things, id).is_some_and(|p| world.places.get(p.index()).is_some_and(|pl| matches!(pl.kind, PlaceKind::Home | PlaceKind::Farm)));
         if t.kind == Kind::Grain && kept {
             l.ledger.discard(&mut l.things, id, t.qty).unwrap();
         }
@@ -23,8 +20,7 @@ fn bare(world: &World) -> Living {
 }
 
 pub(super) fn put_grain(l: &mut Living, world: &World, p: PlaceId, qty: u16, spot: usize) {
-    let spots = world::rooms::lay(world, p).spots;
-    l.ledger.import(&mut l.things, Kind::Grain, qty, At::Room(p, spots[spot % spots.len()]), Owner::Place(p)).unwrap();
+    l.ledger.import(&mut l.things, Kind::Grain, qty, crate::living::loose(world, p, spot), Owner::Place(p)).unwrap();
 }
 
 pub(super) fn places(world: &World, kind: PlaceKind) -> Vec<PlaceId> {
@@ -40,12 +36,12 @@ fn the_reserve_is_the_places_not_a_stacks() {
         for (i, &q) in stacks.iter().enumerate() {
             put_grain(&mut l, &world, homes[0], q, i);
         }
-        let (src0, dst0, all0) = (grain_in(&l, homes[0]), grain_in(&l, tavern), l.things.total(Kind::Grain));
+        let (src0, dst0, all0) = (grain_in(&world, &l, homes[0]), grain_in(&world, &l, tavern), l.things.total(Kind::Grain));
         assert_eq!(src0, 8);
         // The home holds 8 and keeps 4: it spares 4 however the 8 are stacked.
         assert_eq!(l.transfer_goods(&world, Kind::Grain, 8, tavern, 4), 4, "stacks {stacks:?}");
-        assert_eq!(grain_in(&l, homes[0]), 4, "the reserve stays: stacks {stacks:?}");
-        assert_eq!(grain_in(&l, tavern), dst0 + 4, "the inn gains what the source lost");
+        assert_eq!(grain_in(&world, &l, homes[0]), 4, "the reserve stays: stacks {stacks:?}");
+        assert_eq!(grain_in(&world, &l, tavern), dst0 + 4, "the inn gains what the source lost");
         assert_eq!(l.things.total(Kind::Grain), all0, "nothing made or lost");
         l.reconcile().unwrap();
     }
@@ -58,11 +54,11 @@ fn a_place_gives_no_more_than_it_can_spare_and_no_more_than_asked() {
     let mut l = bare(&world);
     put_grain(&mut l, &world, homes[0], 6, 0);
     assert_eq!(l.transfer_goods(&world, Kind::Grain, 8, tavern, 4), 2, "partial: only the two above the reserve");
-    assert_eq!(grain_in(&l, homes[0]), 4);
+    assert_eq!(grain_in(&world, &l, homes[0]), 4);
     assert_eq!(l.transfer_goods(&world, Kind::Grain, 8, tavern, 4), 0, "the reserve is not touched on a second ask");
     put_grain(&mut l, &world, homes[1], 20, 0);
     assert_eq!(l.transfer_goods(&world, Kind::Grain, 3, tavern, 4), 3, "no more than asked");
-    assert_eq!(grain_in(&l, homes[1]), 17);
+    assert_eq!(grain_in(&world, &l, homes[1]), 17);
     l.reconcile().unwrap();
 }
 
@@ -75,10 +71,10 @@ fn the_place_with_the_most_to_spare_gives_and_the_lower_id_wins_a_tie() {
     put_grain(&mut l, &world, a, 8, 0);
     put_grain(&mut l, &world, b, 8, 0);
     assert_eq!(l.transfer_goods(&world, Kind::Grain, 8, tavern, 4), 4);
-    assert_eq!((grain_in(&l, a), grain_in(&l, b)), (4, 8), "a tie: the lower place id gives");
+    assert_eq!((grain_in(&world, &l, a), grain_in(&world, &l, b)), (4, 8), "a tie: the lower place id gives");
     put_grain(&mut l, &world, b, 4, 1);
     assert_eq!(l.transfer_goods(&world, Kind::Grain, 8, tavern, 4), 8, "b holds 12 in two stacks: it spares 8");
-    assert_eq!((grain_in(&l, a), grain_in(&l, b)), (4, 4));
+    assert_eq!((grain_in(&world, &l, a), grain_in(&world, &l, b)), (4, 4));
     l.reconcile().unwrap();
 }
 
@@ -94,13 +90,13 @@ fn a_paid_delivery_is_not_repeated_on_the_next_day() {
         put_grain(l, &world, homes[0], 4, 0);
         put_grain(l, &world, homes[0], 4, 1);
     }
-    let before = grain_in(life.living().unwrap(), tavern);
+    let before = grain_in(&world, life.living().unwrap(), tavern);
     chain.run_errands(&world, &mut life, 0);
     chain.run_errands(&world, &mut life, 2);
     let l = life.living().unwrap();
     assert_eq!(chain.carried, 4, "the 4 above the reserve of the two stacks");
-    assert_eq!(grain_in(l, tavern), before + 4);
-    assert_eq!(grain_in(l, homes[0]), 4);
+    assert_eq!(grain_in(&world, l, tavern), before + 4);
+    assert_eq!(grain_in(&world, l, homes[0]), 4);
     assert!(chain.log.iter().any(|e| e.1 == Event::Done { task: id, who: hand }));
     // The next morning `Chain::day` completes the task before it runs the errands; nothing is carried again, and the
     // source keeps its reserve.
@@ -109,8 +105,8 @@ fn a_paid_delivery_is_not_repeated_on_the_next_day() {
     chain.run_errands(&world, &mut life, 4);
     let l = life.living().unwrap();
     assert_eq!(chain.carried, 4);
-    assert_eq!(grain_in(l, tavern), before + 4);
-    assert_eq!(grain_in(l, homes[0]), 4);
+    assert_eq!(grain_in(&world, l, tavern), before + 4);
+    assert_eq!(grain_in(&world, l, homes[0]), 4);
     assert_eq!(chain.log.iter().filter(|e| e.1 == Event::Done { task: id, who: hand }).count(), 1);
 }
 
@@ -276,7 +272,7 @@ pub(super) fn waiting_errand(stacks: &[u16]) -> (Chain, Life, World, PersonId, u
         // Through the ledger (a spoil entry), so that `reconcile` still balances.
         for id in l.things.ids() {
             let Some(t) = l.things.get(id).copied() else { continue };
-            let kept = matches!(l.things.root(id), At::Room(p, _) if world.places.get(p.index()).is_some_and(|pl| matches!(pl.kind, PlaceKind::Home | PlaceKind::Farm)));
+            let kept = lies_at(&world, &l.things, id).is_some_and(|p| world.places.get(p.index()).is_some_and(|pl| matches!(pl.kind, PlaceKind::Home | PlaceKind::Farm)));
             if t.kind == Kind::Grain && kept {
                 l.ledger.discard(&mut l.things, id, t.qty).unwrap();
             }
@@ -312,7 +308,7 @@ fn a_generic_food_alert_keeps_the_real_good_amount_site_and_beneficiary() {
     }
     let (people_before, tavern_before, loaves_before) = {
         let l = life.living().unwrap();
-        (held_by_people(l, Kind::Grain), grain_in(l, tavern), l.things.total(Kind::Loaf))
+        (held_by_people(l, Kind::Grain), grain_in(&world, l, tavern), l.things.total(Kind::Loaf))
     };
     chain.run_errands(&world, &mut life, 1);
     let e = chain.errands.iter().find(|e| e.task == id).copied().expect("the hand has an errand");
@@ -325,7 +321,7 @@ fn a_generic_food_alert_keeps_the_real_good_amount_site_and_beneficiary() {
     assert_eq!((d.goods, d.requested, d.moved, d.hand, d.lack), (Some((Kind::Grain, tavern)), 8, 8, hand, Some(LackFrom::Generic)));
     assert_eq!(d.from, Some(homes[0]), "the place that gave");
     let l = life.living().unwrap();
-    assert_eq!(grain_in(l, tavern), tavern_before + 8, "the tavern gained what moved");
+    assert_eq!(grain_in(&world, l, tavern), tavern_before + 8, "the tavern gained what moved");
     assert_eq!(held_by_people(l, Kind::Grain), people_before, "no person's grain changed: the teller got nothing");
     assert_eq!(l.things.total(Kind::Loaf), loaves_before, "no loaf was made or carried for a line about bread");
     assert!(chain.log.iter().any(|e| e.1 == Event::Done { task: id, who: hand }));
@@ -353,7 +349,7 @@ fn a_lack_a_worker_named_is_recorded_as_named_with_the_workplace_of_the_worker()
 fn a_partial_move_is_recorded_as_partial_and_the_moved_quantity_is_never_asked_again() {
     let (mut chain, mut life, world, hand, id) = waiting_errand(&[6]);
     let tavern = places(&world, PlaceKind::Tavern)[0];
-    let before = grain_in(life.living().unwrap(), tavern);
+    let before = grain_in(&world, life.living().unwrap(), tavern);
     chain.run_errands(&world, &mut life, 0);
     chain.run_errands(&world, &mut life, 2);
     let d = *chain.deliveries_of(id).next().expect("one try");
@@ -372,7 +368,7 @@ fn a_partial_move_is_recorded_as_partial_and_the_moved_quantity_is_never_asked_a
     assert_eq!(chain.deliveries_of(id).count(), 1, "no second try for a task whose hand has moved");
     assert_eq!(chain.moved_for(id), 2);
     let l = life.living().unwrap();
-    assert_eq!(grain_in(l, tavern), before + 2, "only the two that moved");
+    assert_eq!(grain_in(&world, l, tavern), before + 2, "only the two that moved");
     assert_eq!(l.ledger.moved_between_places(d.entries.0, d.entries.1), 2, "the ledger holds the same two");
     l.reconcile().unwrap();
 }
@@ -414,14 +410,13 @@ fn a_try_with_nothing_to_spare_is_a_record_of_no_move_and_the_next_try_lands_onc
 fn a_transfer_that_cannot_move_leaves_the_goods_and_the_books_as_they_were() {
     let Run { world, .. } = run(2, 0, false);
     let (homes, tavern) = (places(&world, PlaceKind::Home), places(&world, PlaceKind::Tavern)[0]);
-    let spots = world::rooms::lay(&world, homes[1]).spots;
     let owner = world.people[0].id;
     let missing = PlaceId(world.places.len() as u32);
     let mut l = bare(&world);
     put_grain(&mut l, &world, homes[0], 4, 0);
-    l.ledger.import(&mut l.things, Kind::Grain, 20, At::Room(homes[1], spots[0]), Owner::Person(owner)).unwrap();
+    l.ledger.import(&mut l.things, Kind::Grain, 20, crate::living::loose(&world, homes[1], 0), Owner::Person(owner)).unwrap();
     put_grain(&mut l, &world, tavern, 12, 0);
-    let (entries, grain, home, mine) = (l.ledger.entries().len(), l.things.total(Kind::Grain), grain_in(&l, homes[0]), held_by_people(&l, Kind::Grain));
+    let (entries, grain, home, mine) = (l.ledger.entries().len(), l.things.total(Kind::Grain), grain_in(&world, &l, homes[0]), held_by_people(&l, Kind::Grain));
     let cases: [(&str, Kind, u16, PlaceId); 5] = [
         ("a destination the world lacks", Kind::Grain, 8, missing),
         ("a kind that is not stacked", Kind::Axe, 1, tavern),
@@ -433,7 +428,7 @@ fn a_transfer_that_cannot_move_leaves_the_goods_and_the_books_as_they_were() {
         let (n, from) = l.transfer(&world, kind, qty, to, 4);
         assert_eq!((n, from), (0, None), "{why}");
         assert_eq!(l.ledger.entries().len(), entries, "{why}: an entry was written");
-        assert_eq!((l.things.total(Kind::Grain), grain_in(&l, homes[0]), held_by_people(&l, Kind::Grain)), (grain, home, mine), "{why}: goods moved");
+        assert_eq!((l.things.total(Kind::Grain), grain_in(&world, &l, homes[0]), held_by_people(&l, Kind::Grain)), (grain, home, mine), "{why}: goods moved");
     }
     l.reconcile().unwrap();
 }
@@ -444,16 +439,16 @@ fn a_transfer_that_cannot_move_leaves_the_goods_and_the_books_as_they_were() {
 fn a_move_conserves_the_goods_across_owners_and_the_ledger_entries_match_the_record() {
     let (mut chain, mut life, world, _, id) = waiting_errand(&[8, 8, 8]);
     let (homes, tavern) = (places(&world, PlaceKind::Home), places(&world, PlaceKind::Tavern)[0]);
-    let before: Vec<u32> = homes.iter().map(|&h| grain_in(life.living().unwrap(), h)).collect();
-    let (all, gain) = (life.living().unwrap().things.total(Kind::Grain), grain_in(life.living().unwrap(), tavern));
+    let before: Vec<u32> = homes.iter().map(|&h| grain_in(&world, life.living().unwrap(), h)).collect();
+    let (all, gain) = (life.living().unwrap().things.total(Kind::Grain), grain_in(&world, life.living().unwrap(), tavern));
     chain.run_errands(&world, &mut life, 0);
     chain.run_errands(&world, &mut life, 2);
     let d = *chain.deliveries_of(id).next().unwrap();
     let l = life.living().unwrap();
-    let lost: u32 = homes.iter().zip(&before).map(|(&h, &b)| b - grain_in(l, h)).sum();
+    let lost: u32 = homes.iter().zip(&before).map(|(&h, &b)| b - grain_in(&world, l, h)).sum();
     assert!(d.moved > 0, "something moved: {d:?}");
     assert_eq!(u32::from(d.moved), lost, "the homes lost what the record says moved");
-    assert_eq!(grain_in(l, tavern) - gain, lost, "and the tavern gained exactly that");
+    assert_eq!(grain_in(&world, l, tavern) - gain, lost, "and the tavern gained exactly that");
     assert_eq!(l.things.total(Kind::Grain), all, "nothing made or lost");
     assert_eq!(l.ledger.moved_between_places(d.entries.0, d.entries.1), lost);
     assert!(d.entries.1 > d.entries.0, "a try that moved wrote entries");

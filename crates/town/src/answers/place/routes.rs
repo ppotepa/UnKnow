@@ -13,7 +13,7 @@ pub(super) fn origin(a: &Ask, from_home: bool) -> Option<(world::Pos, Option<Pla
         return Some((world.places.get(home.index())?.entry, Some(home)));
     }
     let stand = at(a.g, a.asker)?;
-    Some((stand.tile, stand.place))
+    Some((stand.tile(), stand.place))
 }
 
 pub(super) fn bearing(place: &Place, (origin, inside): (world::Pos, Option<PlaceId>)) -> Route {

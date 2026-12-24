@@ -26,7 +26,7 @@ impl Life {
         let work = cx.sim.world().person(who).work;
         if let Some(l) = self.living.as_ref() {
             if me.place == Some(work) {
-                perceive(who, work, l, &mut cx.soc.minds, now, stock);
+                perceive(who, work, cx.sim.world(), l, &mut cx.soc.minds, now, stock);
             }
         }
         let heads_on = self.minds.as_ref().is_some_and(|m| m.heads_on(who));
@@ -264,7 +264,7 @@ impl Life {
             f.unknown(at::AVAILABLE)
         };
         match stands.iter().find(|s| s.who == o) {
-            Some(t) if within(me, t) => f.set(at::NEARNESS, Fx::from_ratio(NEAR + 1 - tile_gap(me, t), NEAR + 1)),
+            Some(t) if within(&Sight::of(cx.sim.world(), stands), me, t) => f.set(at::NEARNESS, Fx::from_ratio(NEAR + 1 - gap(me, t), NEAR + 1)),
             _ => f.unknown(at::NEARNESS),
         }
     }
@@ -277,13 +277,14 @@ impl Life {
         let me = stands.iter().find(|s| s.who == who).copied();
         let present = me.is_some() && !asleep(cx.sim, who);
         let free = cx.sim.errand(who).is_none() && cx.sim.bodies()[who.index()].activity != Activity::Errand;
+        let sight = Sight::of(cx.sim.world(), stands);
         let hearers: Vec<PersonId> = match me {
             Some(m) => {
                 let mut v: Vec<(i32, PersonId)> = stands
                     .iter()
-                    .filter(|s| s.who != who && within(&m, s))
+                    .filter(|s| s.who != who && within(&sight, &m, s))
                     .filter(|s| s.who.index() >= self.folk || !asleep(cx.sim, s.who))
-                    .map(|s| (tile_gap(&m, s), s.who))
+                    .map(|s| (gap(&m, s), s.who))
                     .collect();
                 v.sort();
                 v.into_iter().map(|(_, w)| w).collect()

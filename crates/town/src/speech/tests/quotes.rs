@@ -8,13 +8,13 @@ fn a_resident_quotes_and_sells_the_places_stock_only_while_working_there_inside(
     // The counter's loaves belong to the place itself.
     let loaf = {
         let l = f.things();
-        let loaf = l.things.ids().into_iter().find(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Loaf && matches!(l.things.root(i), At::Room(p, _) if p == inn))).unwrap();
+        let loaf = l.things.ids().into_iter().find(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Loaf && l.things.get(i).is_some_and(|t| matches!(t.at, At::On(_))))).unwrap();
         l.things.set_owner(loaf, Owner::Place(inn)).unwrap();
         loaf
     };
     let qty = f.things().things.get(loaf).unwrap().qty;
     let mut stands = resident_stands(&f.sim);
-    stands.push(Stand { who: visitor, place: Some(inn), tile: stands[host.index()].tile });
+    stands.push(Stand { who: visitor, ..stands[host.index()] });
     let stock = |f: &mut Fix, stands: &[Stand], who: PersonId| {
         let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects, stands: stands.to_vec(), quote: None, requests: &[] };
         crate::reply::own_things(&g, who, Kind::Loaf).iter().map(|m| u32::from(m.1)).sum::<u32>()
@@ -58,11 +58,11 @@ fn two_listeners_with_different_words_understand_one_line_differently() {
         .collect();
     let (a, b) = (awake[0], awake[1]);
     let mut stands: Vec<Stand> = (0..f.sim.bodies().len() as u32)
-        .map(|i| Stand { who: PersonId(i), place: None, tile: Pos::new(80 + i as i32 * 20, 80) })
+        .map(|i| Stand::outdoors(PersonId(i), Pos::new(80 + i as i32 * 20, 80)))
         .collect();
-    stands[a.index()].tile = Pos::new(11, 10);
-    stands[b.index()].tile = Pos::new(12, 10);
-    let me = Stand { who: f.visitor, place: None, tile: Pos::new(10, 10) };
+    stands[a.index()] = Stand::outdoors(a, Pos::new(11, 10));
+    stands[b.index()] = Stand::outdoors(b, Pos::new(12, 10));
+    let me = Stand::outdoors(f.visitor, Pos::new(10, 10));
     stands.push(me);
     let all: Vec<Concept> = Concept::ALL.to_vec();
     let without: Vec<Concept> = all.iter().copied().filter(|c| *c != Concept::Axe).collect();
@@ -380,8 +380,8 @@ fn answer_owed_to_another_survives_a_new_line() {
     let f = Fix::new();
     let (a, b) = (PersonId(0), PersonId(1));
     let stands = vec![
-        Stand { who: a, place: None, tile: Pos::new(11, 10) },
-        Stand { who: b, place: None, tile: Pos::new(12, 10) },
+        Stand::outdoors(a, Pos::new(11, 10)),
+        Stand::outdoors(b, Pos::new(12, 10)),
     ];
     let all: Vec<Concept> = Concept::ALL.to_vec();
     let run = |mode: SpeechMode| {

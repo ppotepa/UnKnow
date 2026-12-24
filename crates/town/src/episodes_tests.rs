@@ -44,13 +44,13 @@ impl Town {
     /// Waits until the host is at work in the inn and puts the player by the host.
     fn go_to_the_host(&mut self) {
         for _ in 0..(24 * 60) {
-            if self.sim.bodies()[self.host.index()].inside == Some(self.inn) {
+            if self.sim.bodies()[self.host.index()].inside() == Some(self.inn) {
                 break;
             }
             self.sim.advance(60);
         }
         let at = crate::speech::resident_stands(&self.sim)[self.host.index()];
-        self.life.set_visitors(vec![Stand { who: self.player, place: at.place, tile: world::Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+        self.life.set_visitors(vec![Stand { who: self.player, ..at }], 0);
     }
 
     fn pass(&mut self, seconds: u32) -> Vec<Spoken> {

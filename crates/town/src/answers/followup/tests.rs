@@ -150,7 +150,7 @@ mod subject {
         let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
         let soc = Society::from_world(sim.world(), persona, sim.now());
         let mut stands = crate::speech::resident_stands(&sim);
-        stands.push(Stand { who: asker, place: None, tile: Pos::new(0, 0) });
+        stands.push(Stand::outdoors(asker, Pos::new(0, 0)));
         let projects = crate::project::Projects::new();
         let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands, quote: None, requests: &[] };
         let cx = LanguageContext { referents, mentions: mentioned, ..LanguageContext::everything() };
@@ -174,7 +174,7 @@ mod subject {
         let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
         let soc = Society::from_world(sim.world(), persona, sim.now());
         let mut stands = crate::speech::resident_stands(&sim);
-        stands.push(Stand { who: asker, place: None, tile: Pos::new(0, 0) });
+        stands.push(Stand::outdoors(asker, Pos::new(0, 0)));
         let projects = crate::project::Projects::new();
         let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands, quote: None, requests: &[] };
         let reading = lingua::speech_plan::Reading { utt: lingua::speech_plan::Utterance { act, content: Some(c), cue: None }, confidence: 92, certainty: lingua::marks::Certainty::Sure };

@@ -90,7 +90,7 @@ pub fn family_homes(a: &Ask, q: Household) -> Option<Vec<(String, u32)>> {
 /// Kin need not live together, or be at home right now.
 pub(crate) fn family_distance(a: &Ask, q: Household) -> Option<i32> {
     let asker = a.g.stands.iter().find(|s| s.who == a.asker)?;
-    relatives(a, q)?.iter().map(|person| super::super::place::dist(asker.tile, person.door)).min()
+    relatives(a, q)?.iter().map(|person| super::super::place::dist(asker.tile(), person.door)).min()
 }
 
 /// Kin questions are answered from `Bio::kin`, not inferred from housemates.
