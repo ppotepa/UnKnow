@@ -6,7 +6,7 @@ use kernel::{GameTime, PersonId};
 
 /// Emissions per two-hour window from 06:00, stepping like the native loop.
 fn windows(params: Params, until_hour: u32) -> Vec<u64> {
-    let mut g = Game::start(&params, 32, journal::Journal::off());
+    let mut g = Game::start(&params, journal::Journal::off());
     let args: Vec<String> = "--living on --speech organic --research".split(' ').map(String::from).collect();
     research_options(&args).expect("the options parse").apply(&mut g, params.seed);
     g.enable_living();
@@ -340,7 +340,6 @@ fn a_plain_line_with_no_addressee_is_answered_by_the_one_person_near() {
         free(&g, p) && (0..g.player.0).map(PersonId).all(|q| q == p || g.sim.bodies()[q.index()].inside().is_some() || g.tile_of(q).steps_to(g.tile_of(p)) > 8)
     }).expect("someone is alone outdoors at noon");
     g.stand_where(alone);
-    g.sim.set_player(g.player_tile());
     let heard = typed_and_after(&mut g, "What is your name?");
     let name = g.sim.world().person(alone).name.split(' ').next().unwrap().to_string();
     assert!(heard.iter().any(|(p, t)| *p == alone && t.contains(&name)), "{alone:?} {name} {heard:?}");

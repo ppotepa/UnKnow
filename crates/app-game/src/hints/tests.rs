@@ -254,7 +254,7 @@ fn a_card_is_held_while_offers_are_open_and_keeps_its_frames() {
 fn the_strip_names_only_keys_that_work() {
     let mut g = noon();
     // Nobody and nothing in reach: no E, no T.
-    g.stand_on(Pos::new(0, 0));
+    g.stand_on(world::Pos::new(0, 0));
     let keys = |g: &Game| strip_pairs(g).into_iter().map(|p| p.0).collect::<Vec<_>>();
     if g.target().is_none() {
         assert!(!keys(&g).contains(&"E") && !keys(&g).contains(&"T"));
@@ -314,7 +314,7 @@ fn organic_noon() -> Game {
 fn in_organic_play_the_strip_always_says_t_chat_and_the_stranger_card_says_chat() {
     let mut g = organic_noon();
     assert!(g.typed_talk());
-    g.stand_on(Pos::new(-1000, -1000));
+    g.stand_on(world::Pos::new(-1000, -1000));
     assert!(g.nearest().is_none());
     assert!(strip_pairs(&g).contains(&("T", "chat")), "{:?}", strip_pairs(&g));
     assert!(!strip_pairs(&g).contains(&("T", "talk")));
@@ -328,7 +328,7 @@ fn in_organic_play_the_strip_always_says_t_chat_and_the_stranger_card_says_chat(
 fn with_old_speech_the_strip_says_t_talk_only_in_reach() {
     let mut g = noon();
     assert!(!g.typed_talk());
-    g.stand_on(Pos::new(-1000, -1000));
+    g.stand_on(world::Pos::new(-1000, -1000));
     assert!(!strip_pairs(&g).contains(&("T", "talk")));
     in_the_ring(&mut g);
     assert!(strip_pairs(&g).contains(&("T", "talk")));

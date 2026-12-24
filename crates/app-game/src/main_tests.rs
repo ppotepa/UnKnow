@@ -5,7 +5,7 @@ fn keyed() -> u64 {
     let o = Options { seed: 1, scale: 2, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false, keys: String::new(), board: 8, at: String::new(), record: None, log: None, no_log: false, demo: None, group_conversations: false, scenario: None, no_trial: false, living: None, road: false };
     let mut g = session(&o, false);
     let at = g.board.at;
-    g.stand_on(Pos::new(at.x, at.y + 1));
+    g.stand_on(world::Pos::new(at.x, at.y + 1));
     feed(&mut g, "Z,Z,Z,Down,Z,X,D:40,S:20,Tab,Down,X,F4,Wait:300,F4,A:30");
     g.hash()
 }
@@ -170,7 +170,7 @@ fn attention_follows_the_player_step_by_step() {
     assert!(g.life.attention().is_none(), "off unless asked");
     g.enable_attention();
     let start = g.life.attention().unwrap().focus();
-    let to = Pos::new(g.player_tile().x + 6, g.player_tile().y);
+    let to = world::Pos::new(g.player_tile().x + 6, g.player_tile().y);
     g.stand_on(to);
     g.step();
     let now = g.life.attention().unwrap().focus();

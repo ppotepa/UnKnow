@@ -15,7 +15,7 @@ const DEMO: Params = Params { seed: 1, size: 44, people: 16, scenario: world::Sc
 
 /// The demo town at noon, with a chronicle kept.
 fn noon() -> Game {
-    let mut g = Game::start(&DEMO, 32, Journal::on("test"));
+    let mut g = Game::start(&DEMO, Journal::on("test"));
     g.sim.advance(6 * 3600);
     g.prejot();
     g

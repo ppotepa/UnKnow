@@ -14,7 +14,7 @@ pub(super) fn emission(id: u64, speaker: PersonId, surface: &str, volume: Volume
         speaker,
         target: SpeechTarget::Open,
         at: GameTime(0),
-        place: SpeechPlace { tile: Pos::new(0, 0), room: None },
+        place: SpeechPlace { tile: Pos::new(0, 0), room: None, level: 0 },
         surface: surface.to_string(),
         volume,
         duration: 1,

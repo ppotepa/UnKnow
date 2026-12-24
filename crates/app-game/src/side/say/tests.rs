@@ -219,7 +219,7 @@ pub(super) fn beside_someone() -> (Game, PersonId) {
     g.hints_on = false;
     let a = (0..g.player.0).map(PersonId).find(|&p| g.sim.bodies()[p.index()].inside().is_none()).expect("nobody is outdoors");
     let at = g.tile_of(a);
-    g.stand_on(Pos::new(at.x + 1, at.y));
+    g.stand_on(world::Pos::new(at.x + 1, at.y));
     (g, a)
 }
 
@@ -341,7 +341,7 @@ fn the_box_opened_on_a_person_shows_them_on_the_head_and_the_card() {
     assert_eq!(head_of(&g), format!("To {}:", first_name(&g, a)));
     assert_eq!(crate::side::focus::target(&g), Some(crate::game::Target::Person(a)), "the card shows the person talked to");
     // A person who walked out of reach is no longer who the line is for.
-    g.stand_on(Pos::new(g.player_tile().x + slash::REACH_TILES + 3, g.player_tile().y));
+    g.stand_on(world::Pos::new(g.player_tile().x + slash::REACH_TILES + 3, g.player_tile().y));
     assert!(!slash::in_reach(&g, a));
     assert_eq!(addressee(&g), None);
     assert_ne!(crate::side::focus::target(&g), Some(crate::game::Target::Person(a)));
@@ -473,7 +473,7 @@ fn beside_the_one_the_leader_told() -> (Game, PersonId, PersonId) {
         let told = g.chain.as_ref().unwrap().issued.iter().find(|i| g.sim.bodies()[i.to.index()].inside().is_none()).copied();
         if let Some(i) = told {
             let at = g.tile_of(i.to);
-            g.stand_on(Pos::new(at.x + 1, at.y));
+            g.stand_on(world::Pos::new(at.x + 1, at.y));
                     g.known.introduce(i.to, How::Greeted, 0);
             return (g, i.to, i.by);
         }
@@ -562,7 +562,7 @@ fn a_resident_knows_who_the_mayor_is_on_the_first_day() {
         .find(|p| g.sim.bodies()[p.index()].inside().is_none() && g.sim.bodies()[p.index()].activity != world::Activity::Sleep)
         .expect("someone is awake outdoors at noon");
     let at = g.tile_of(who);
-    g.stand_on(Pos::new(at.x + 1, at.y));
+    g.stand_on(world::Pos::new(at.x + 1, at.y));
     g.known.introduce(who, How::Greeted, 0);
     let said = said_back(&mut g, who, "Who is the mayor?");
     assert!(said.iter().any(|t| t.ends_with("is the mayor.") || t == "I am the mayor."), "{said:?}");

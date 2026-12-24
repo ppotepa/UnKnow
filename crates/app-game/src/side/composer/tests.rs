@@ -80,7 +80,7 @@ fn a_group_talk_gives_the_same_state_at_two_frame_sizes() {
     };
     // As the group conversation's own test plays it: listen, join, address, share, leave.
     let run = |s: Screen| {
-        let mut g = Game::start(&world::Params { seed: 122, size: 44, people: 16, ..world::Params::default() }, 32, crate::journal::Journal::off());
+        let mut g = Game::start(&world::Params { seed: 122, size: 44, people: 16, ..world::Params::default() }, crate::journal::Journal::off());
         g.life.enable_group_conversations();
         g.catch_up_town(6 * 3600 + 70 * 60);
         g.place_player("board");

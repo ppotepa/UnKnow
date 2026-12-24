@@ -49,7 +49,6 @@ fn choose(g: &mut Game, wanted: impl Fn(&str) -> bool) {
 /// Puts the player on a tile.
 fn stand(g: &mut Game, at: Pos) {
     g.stand_on(at);
-    g.sim.set_player(at);
 }
 
 /// Lets `minutes` of game time pass, a minute a frame.

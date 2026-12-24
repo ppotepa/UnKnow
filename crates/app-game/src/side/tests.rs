@@ -396,7 +396,7 @@ fn a_person_whose_name_is_not_known_is_worded_by_what_can_be_seen() {
 #[test]
 fn with_nothing_in_the_ring_the_card_shows_the_character() {
     let mut g = noon();
-    g.stand_on(Pos::new(-1000, -1000));
+    g.stand_on(world::Pos::new(-1000, -1000));
     assert_eq!(g.target(), None);
     let card = focus::model(&g);
     assert_eq!(card.title, "You");
@@ -488,7 +488,7 @@ fn the_status_day_counts_from_the_start_in_a_normal_run_and_in_a_demo() {
     assert_eq!(status::model(&g).day, 1);
     g.sim.advance(86_400);
     assert_eq!(status::model(&g).day, 2);
-    g.stand_on(Pos::new(-1000, -1000));
+    g.stand_on(world::Pos::new(-1000, -1000));
     assert!(focus::model(&g).lines.iter().any(|l| l.contains("bell rings at 20:00")));
 }
 

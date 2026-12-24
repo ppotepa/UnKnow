@@ -365,7 +365,6 @@ fn beside_named() -> (Game, PersonId, String) {
     let mut g = noon();
     g.enable_living();
     let who = somebody(&mut g);
-    g.sim.set_player(g.player_tile());
     g.known.introduce(who, How::Greeted, 0);
     let first = g.sim.world().person(who).name.split(' ').next().unwrap().to_string();
     (g, who, first)
