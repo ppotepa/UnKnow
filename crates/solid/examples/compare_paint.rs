@@ -7,10 +7,8 @@
 //! takes (build with `--release` for that). Exit code 1 when a case differs.
 use solid::fixtures::{read_json, Bin};
 use solid::layer::{Layer, BODY};
-use solid::math::V3;
 use solid::paint::{self, Drawn, Streak, Toned};
-use solid::view::{Glow, Pictures};
-use solid::{yard, Area, Camera, Finish, Finishing, Frame, Kit, Light, Material, Moment, PointFinish, PointPalette, Shade, Show, Sight, Stuff, Style, Styles, Take, Val, View, Weather, World};
+use solid::{yard, Area, Camera, Kit, Light, Material, Moment, Shade, Show, Sight, Stuff, Style, Styles, Take, Val, View, Weather, World};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -105,26 +103,6 @@ fn apart(a: f64, b: f64) -> f64 {
     }
 }
 
-/// The finish of this crate, for the cases whose shadows go through one.
-struct Ends(Finish);
-impl PointFinish for Ends {
-    fn at(&self, col: &[f32], c: &mut V3, x: usize, y: usize) {
-        self.0.at(col, c, x, y);
-    }
-    fn glow(&self) -> Option<&[f32]> {
-        None
-    }
-}
-struct Finisher;
-impl Finishing for Finisher {
-    fn finish(&self, style: &Style, col: &[f32], cols: usize, rows: usize, _: Option<Glow>, weight: f64) -> Option<Box<dyn PointFinish>> {
-        Some(Box::new(Ends(Finish::new(style, col, cols, rows, Frame { weight, ..Frame::default() }))))
-    }
-    fn palette(&self, _: &Val, _: Option<&Pictures>) -> Option<Box<dyn PointPalette>> {
-        None
-    }
-}
-
 /// Who walks in the yard: the walker, and a flame that throws no shadow.
 fn movers(m: &Val) -> Arc<World> {
     let ([x, z], mut w) = (m.at("stand").row(), World::new());
@@ -140,7 +118,7 @@ fn moment(c: &Val) -> Moment {
 }
 /// A view of the yard as a case describes it.
 fn view_of(c: &Val, world: &Arc<World>, still: &Val, live: &Val, [w, h]: [usize; 2]) -> View {
-    let set = Styles { still: Style::read(still), live: Style::read(live), fine: still.is("draw", "fine"), stand_out: c.n("standOut"), ..Styles::default() };
+    let set = Styles { still: Style::read(still), live: Style::read(live), stand_out: c.n("standOut"), ..Styles::default() };
     let hide = c.at("hide").list().iter().filter_map(Val::text).map(String::from).collect();
     let mut v = View::new(w, h);
     v.styled(&set, c.at("rough").truthy()).set_world(Arc::clone(world), &moment(c), &Show { hide, inside: c.at("inside").truthy(), ..Show::default() });
@@ -226,7 +204,6 @@ fn scene_case(b: &mut Bench, c: &Val, bin: &Bin, maps: &mut Maps, world: &Arc<Wo
     let slot = |stage: &str, name: &str| c.at("stages").at(stage).at(name).clone();
     let (f32s, i32s, u8s) = (|s: &str, n: &str| bin.f32s(&slot(s, n)), |s: &str, n: &str| bin.i32s(&slot(s, n)), |s: &str, n: &str| bin.u8s(&slot(s, n)));
     let mut v = view_of(c, world, c.at("styles").at("still"), c.at("styles").at("live"), [c.n("W") as usize, c.n("H") as usize]);
-    v.finishing = Some(Box::new(Finisher));
     v.draw(None);
     let s = &mut v.sight;
     maps.load(&mut s.sun_map, c.at("sunMap"))?;
