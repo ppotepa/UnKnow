@@ -1,9 +1,10 @@
 // The first fixtures: the shared arithmetic, every kind of thing as a solid, and the yard seen through a lens.
-//   node fixtures.mjs OUT [math] [kinds] [yard]      (no names: all of them)
+//   node fixtures.mjs OUT [--small] [math] [kinds] [yard]      (no names: all of them; --small: 3 seeds of each kind only)
 // Compare with `cargo run -p solid --example compare_yard -- OUT` and `cargo run -p scenery --example compare -- OUT`.
 import {run} from './fixtures-lib.mjs';
-const [,, OUT, ...names]=process.argv;if(!OUT){console.error('usage: node fixtures.mjs OUT [math] [kinds] [yard]');process.exit(2);}
+const [,, OUT, ...rest]=process.argv,small=rest.includes('--small'),names=rest.filter(a=>a!=='--small');if(!OUT){console.error('usage: node fixtures.mjs OUT [math] [kinds] [yard]');process.exit(2);}
 run(String.raw`
+const SMALL=${small};
 if(wants('math')){const out=[];
   for(let i=0;i<4000;i++){const n=i<2000?i*.37-200:hash(i)*2e5-1e5;out.push(['hash',n,hash(n)]);}
   for(let i=0;i<4000;i++){const x=hash(i*1.1)*400-200,y=hash(i*2.3+5)*400-200;out.push(['noise',x,y,noise(x,y)]);}
@@ -14,9 +15,9 @@ if(wants('math')){const out=[];
 
 if(wants('kinds')){const dir=path.join(OUT,'kinds');fs.mkdirSync(dir,{recursive:true});let total=0;const list=[];
   for(const K of Object.values(KINDS_OF)){const plain=plainOf(K.name),ds=[];
-    for(let s=1;s<=12;s++)ds.push({...plain,seed:s});
-    for(const c in K.choose)for(const v of K.choose[c][2])if(v!==plain[c])for(const s of[1,2])ds.push({...plain,[c]:v,seed:s});
-    for(const c in K.range)for(const v of[K.range[c][2],K.range[c][3]])if(v!==plain[c])ds.push({...plain,[c]:v,seed:1});
+    for(let s=1;s<=(SMALL?3:12);s++)ds.push({...plain,seed:s});
+    for(const c in SMALL?{}:K.choose)for(const v of K.choose[c][2])if(v!==plain[c])for(const s of[1,2])ds.push({...plain,[c]:v,seed:s});
+    for(const c in SMALL?{}:K.range)for(const v of[K.range[c][2],K.range[c][3]])if(v!==plain[c])ds.push({...plain,[c]:v,seed:1});
     const b=bin(path.join(dir,K.name+'.bin')),cases=[];
     ds.forEach((d,n)=>{const k=new Kit();try{K.make(k,d,drawing(d.seed||1));}catch(e){cases.push({d,error:e.message});return;}cases.push({d,...meshOf(k,b,'c'+n),...(K.parts?{partsOf:K.parts(d)}:{})});});
     b.done();fs.writeFileSync(path.join(dir,K.name+'.json'),JSON.stringify({kind:K.name,group:K.group,label:K.label,range:K.range,choose:K.choose,parts:!!K.parts,bareParts:K.parts?[1,2,3].map(s=>K.parts({kind:K.name,seed:s})):null,cases}));total+=cases.length;list.push(K.name);}

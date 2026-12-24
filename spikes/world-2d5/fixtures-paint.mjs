@@ -1,10 +1,11 @@
 // The painter: its small functions on a few thousand inputs each, and the yard painted in every look, with someone walking
 // in it and wind in its leaves. What lies before the painter is compared by fixtures-scene.mjs.
-//   node fixtures-paint.mjs OUT [small] [looks]      (no names: both)
+//   node fixtures-paint.mjs OUT [--small] [small] [looks]      (no names: both; --small: each look once)
 // Compare with `cargo run -p solid --example compare_paint -- SCENE OUT`, SCENE the folder fixtures-scene.mjs wrote.
 import {run} from './fixtures-lib.mjs';
-const [,, OUT, ...names]=process.argv;if(!OUT){console.error('usage: node fixtures-paint.mjs OUT [small] [looks]');process.exit(2);}
+const [,, OUT, ...rest]=process.argv,small=rest.includes('--small'),names=rest.filter(a=>a!=='--small');if(!OUT){console.error('usage: node fixtures-paint.mjs OUT [small] [looks]');process.exit(2);}
 run(String.raw`
+const SMALL=${small};
 const dir=path.join(OUT,'paint');fs.mkdirSync(dir,{recursive:true});
 const save=(name,x)=>fs.writeFileSync(path.join(dir,name+'.json'),JSON.stringify(x)),styled=x=>({...WORLD_PLAIN,...x});
 
@@ -40,13 +41,13 @@ if(wants('looks')){const W=160,H=100,F=yardWorld(),kw=new Kit();walker(kw);const
     'all in light':{inTones:1,fill:.4,contrast:1.6,rim:.8,shine:2,texture:1.7},facets:{facets:.6,wobble:.7},'no corners':{corners:0,cast:0},'deep corners':{corners:1.5,cast:1.5,blur:3},'pen on points':{hatch:1.6,hatchHue:1,paper:1},'fine and soft':{draw:'fine',samples:2,blur:1.6,edges:'all'},'large points':{lines:40,samples:3}};
   const looks={};for(const k in WORLD_LOOKS)looks['look '+k]=worldLook(k);for(const k in MORE)looks[k]=styled(MORE[k]);
   const cases=[],b=bin(path.join(dir,'looks.bin')),places=Object.keys(PLACES);let n=0;
-  for(const name in looks)for(let i=0;i<(name.startsWith('look')?3:2);i++){const place=places[(n+i*(i===2?1:2)+(i===2?2:0))%places.length],[cam,hour,weather,[x,z]]=PLACES[place],style=looks[name],standOut=[0,.35,1][(n+i)%3],camera=YARD_CAMERAS[cam],inside=!!camera.eye,hide=cam==='room'?['roof']:[];
+  for(const name in looks)for(let i=0;i<(SMALL?1:name.startsWith('look')?3:2);i++){const place=places[(n+i*(i===2?1:2)+(i===2?2:0))%places.length],[cam,hour,weather,[x,z]]=PLACES[place],style=looks[name],standOut=[0,.35,1][(n+i)%3],camera=YARD_CAMERAS[cam],inside=!!camera.eye,hide=cam==='room'?['roof']:[];
       const V=new View(W,H),A=V.still,B=V.live,at='c'+cases.length+'.',keep=(k,a)=>b.put(at+k,a.slice());V.styled({still:style,live:style,standOut,palettes:[null,null]});V.setWorld(F,{hour,weather},{hide,inside});V.look(camera);V.draw(null);
       // colours as light gives them: the finish is compared elsewhere
       for(const L of[A,B]){L.finish=null;L.develop(L.base);L.out.set(L.base);}
       const c={name:name+', '+place,camera,hour,weather,inside,hide,standOut,style,wind:.9,clock:1.3+n,stand:[x,z],turn:35+n*40,scale:1,still:keep('still',A.raw),live:keep('live',B.raw)};
       V.wind=c.wind;V.drawLive(null,c.clock);c.sway=keep('sway',A.out);
       V.drawLive(new World().take(kw,{at:[x,0,z],turn:c.turn,scale:1,thing:0}).take(ks,{at:[x+.35,.8,z+.1],quiet:true,thing:1,part:'flame'}),c.clock);c.stillOut=keep('stillOut',A.out);c.liveOut=keep('liveOut',B.out);cases.push(c);
-      if(i+1===(name.startsWith('look')?3:2))n++;}
+      if(i+1===(SMALL?1:name.startsWith('look')?3:2))n++;}
   b.done();save('looks',cases);console.log('looks',cases.length,'cases');}
 `,OUT,names);

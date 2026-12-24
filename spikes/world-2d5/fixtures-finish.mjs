@@ -1,9 +1,10 @@
 // Fixtures of the finish, the palettes, the styles and the looks.
-//   node fixtures-finish.mjs OUT [styles] [finish] [palettes]      (no names: all of them)
+//   node fixtures-finish.mjs OUT [--small] [styles] [finish] [palettes]      (no names: all of them; --small: four pictures, fewer palettes)
 // Compare with `cargo run -p solid --example compare_finish -- OUT`.
 import {run} from './fixtures-lib.mjs';
-const [,, OUT, ...names]=process.argv;if(!OUT){console.error('usage: node fixtures-finish.mjs OUT [styles] [finish] [palettes]');process.exit(2);}
+const [,, OUT, ...rest]=process.argv,small=rest.includes('--small'),names=rest.filter(a=>a!=='--small');if(!OUT){console.error('usage: node fixtures-finish.mjs OUT [styles] [finish] [palettes]');process.exit(2);}
 run(String.raw`
+const SMALL=${small};
 const save=(name,x)=>fs.writeFileSync(path.join(OUT,name+'.json'),JSON.stringify(x)),copy=x=>structuredClone(x),IDS=Object.keys(RENDERERS);
 
 if(wants('styles')){const cases=[];
@@ -62,7 +63,7 @@ if(wants('finish')){const b=bin(path.join(OUT,'finish.bin')),pics=written(b),cas
     ['a part',{bloom:.7,vignette:.8,noise:.6,warmth:.3},{offX:300,offY:210,fullW:1200,fullH:800}],['half weight',{vignette:.9,deep:.8,warmth:.7,noise:.2},{weight:.5}],['no weight',{vignette:.9,deep:.8,warmth:.7},{weight:0}]];
   const add=(pic,name,x,opts={},live=null)=>{const p=picture(pic),style=styled(x);let glow=null;if(live){const A=picture(live.from),f=finishOf(styled(live.style),A.col,A.W,A.H,{}),s=live.standOut;glow=f.glow&&s<.95?{map:f.glow.map((v,i)=>v*.45*(1-s)),W:A.W,H:A.H}:null;}
     const f=finishOf(style,p.col,p.W,p.H,{...opts,glow});cases.push({name:pic+', '+name,pic,style,weight:opts.weight??1,off:[opts.offX||0,opts.offY||0],full:[opts.fullW||p.W,opts.fullH||p.H],live,out:b.put('out.'+cases.length,developed(layer(p,f)))});};
-  for(const pic in PICS)for(const [name,x,opts] of SETS)add(pic,name,x,opts);
+  for(const pic of SMALL?['town','face','lamps','holes']:Object.keys(PICS))for(const [name,x,opts] of SETS)add(pic,name,x,opts);
   for(const pic of['walkers','face','night','town'])for(const from of['lamps','town','night'])for(const standOut of[0,.5,.95])add(pic,'light of '+from+', stands out '+standOut,{vignette:.5,deep:.3,warmth:.4,bloom:.5},{weight:1-standOut},{from,style:{bloom:1.1},standOut});
   b.done();save('finish',{pics,cases});console.log('finish',Object.keys(pics).length,'pictures,',cases.length,'cases');}
 
@@ -70,7 +71,7 @@ if(wants('palettes')){const b=bin(path.join(OUT,'palettes.bin')),pics=written(b)
   // what a palette can be made from: pictures after their finish, and skins
   const see=(name,list,style,skins)=>{const layers=list.map(n=>{const p=picture(n);return layer(p,finishOf(styled(style),p.col,p.W,p.H,{}));}),pictures=seenIn(layers,null).pictures;seen[name]={pictures:pictures.map((p,i)=>b.put('seen.'+name+'.'+i,p)),skins};return {pictures,skins};};
   const SKINS=[[217,162,124],[176,118,84],[120,76,54],[240,200,170]],SEEN={earth:see('earth',['earth'],{},[]),face:see('face',['face','blocks'],{warmth:.4},SKINS),town:see('town',['town','walkers'],{bloom:.8,saturation:1.2},SKINS.slice(0,1)),wheel:see('wheel',['wheel','lamps','night'],{},SKINS),grit:see('grit',['grit'],{},[]),flat:see('flat',['flat'],{},[]),nothing:{pictures:[],skins:[]}};seen.nothing={pictures:[],skins:[]};
-  const add=(name,set,from,over,style={})=>{const P=makePalette(set,SEEN[from]||{});const c={name,set,seen:from||'nothing',style:styled(style),none:!P,pictures:[]};if(P){c.colours=P.colours.flat();c.skin=P.skin;c.strip=paletteStrip(P);
+  let asked=0;const add=(name,set,from,over,style={})=>{if(SMALL&&asked++%5&&name!=='none')return;const P=makePalette(set,SEEN[from]||{});const c={name,set,seen:from||'nothing',style:styled(style),none:!P,pictures:[]};if(P){c.colours=P.colours.flat();c.skin=P.skin;c.strip=paletteStrip(P);
       // in this order, one after the other: a table that is half full must answer the same
       for(const pic of over)for(const skin of[true,false]){const p=picture(pic),q=skin?p:{...p,col:keepSkin(p.col)};c.pictures.push({pic,skin,out:b.put('out.'+cases.length+'.'+c.pictures.length,developed(layer(q,finishOf(c.style,p.col,p.W,p.H,{}),P)))});}}cases.push(c);};
   const own=n=>Array.from({length:n},(_,i)=>'#'+[1.7,2.9,4.3].map((k,j)=>Math.floor(hash(i*k+j)*256).toString(16).padStart(2,'0')).join(''));

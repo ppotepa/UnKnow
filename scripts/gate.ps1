@@ -365,6 +365,7 @@ function Invoke-Full {
     # The probe is behind a feature no workspace command turns on: it stopped compiling twice unseen (found 2026-12-24).
     Invoke-Step 'check app-game --features probe' @('check', '-p', 'app-game', '--features', 'probe')
     Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
+    Invoke-Tool 'solid check' ((Get-Process -Id $PID).Path) @('-NoProfile', '-File', 'scripts/solid_check.ps1', '-NoSlot', '-Target', $dir)
     Invoke-LineAndLayerChecks @()
     Invoke-V4Suites
     Say "   -Full does not run: $((Get-FullGaps) -join '; '); -Fast runs the ones a change calls for"
