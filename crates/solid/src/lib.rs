@@ -30,10 +30,14 @@ pub mod world;
 pub mod yard;
 
 pub use fill::{Fill, Near, Scratch, Touched};
+pub use finish::{Finish, Frame, Glow};
 pub use json::Val;
 pub use kit::{BallOpt, BeamOpt, BoxMats, BoxOpt, Hole, Kit, LatheOpt, More, SheetOpt, TubeOpt, Turn, WallMats};
 pub use lens::{Camera, Lens};
+pub use looks::Look;
 pub use math::{Draw, M3, V3};
 pub use mesh::{Hit, Lamp, Material, Mesh, Stuff, Tex, When};
+pub use palette::{Palette, PaletteChoice, PaletteUse, Seen};
 pub use style::{Drawing, Edges, Style};
+pub use styles::{palette_for, style_for, wrong_styling, LayerKind, Renderer, Styling, ViewKind};
 pub use world::{Lump, Take, World};
