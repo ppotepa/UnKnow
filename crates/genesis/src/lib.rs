@@ -1,6 +1,7 @@
 //! Generation of one locality: land, settlement and people, all from a seed.
 #![forbid(unsafe_code)]
 
+pub mod built;
 mod folk;
 mod geometry;
 pub use folk::{STALL_KEEPER, STORE_KEEPER};
@@ -89,6 +90,7 @@ fn prototype(params: &Params) -> World {
     let people = folk::people_in(seed, &land.places, &sizes, &families, true);
     let bios = folk::bios(seed, &people);
     let mut world = World { params: params.clone(), name, map: land.map, places: land.places, people, bios, lair: land.lair, wild: land.wild, built: Vec::new(), canon: Default::default() };
+    world.built = built::raise(&world);
     world.canon = canon::generate(params, &world);
     world
 }
@@ -96,7 +98,11 @@ fn prototype(params: &Params) -> World {
 /// Generates a locality. The same parameters always give the same world.
 pub fn generate(params: &Params) -> World {
     let mut world = match params.scenario {
-        Scenario::Town => town(params),
+        Scenario::Town => {
+            let mut world = town(params);
+            world.built = built::raise(&world);
+            world
+        }
         Scenario::Road => road::generate(params),
         Scenario::Towns => towns::generate(params),
     };
@@ -104,6 +110,7 @@ pub fn generate(params: &Params) -> World {
     world
 }
 
+/// A town with its land and people and no building raised yet (`towns` first sets two of them side by side).
 pub(crate) fn town(params: &Params) -> World {
     let seed = params.seed;
     let size = params.size.max(40);

@@ -1,11 +1,10 @@
 //! The seed suite: fifty generated towns, each checked against the invariants of
-//! the generator and the rooms. A failure names its seed and the tile or place
+//! the generator and the buildings. A failure names its seed and the tile or place
 //! where the fault is. Tests only: nothing here changes the generator or the world.
 
 use std::collections::VecDeque;
 
 use genesis::generate;
-use world::rooms::{self, Furn};
 use world::{Map, Params, PlaceKind, Pos, Tile, World};
 
 const SEEDS: std::ops::RangeInclusive<u64> = 1..=50;
@@ -123,55 +122,10 @@ fn no_walkable_tile_is_cut_off() {
 }
 
 #[test]
-fn furniture_stays_inside_its_room_and_off_the_doorstep() {
-    over_seeds(SEEDS, |seed| {
-        let w = town(seed);
-        for p in w.places.iter().filter(|p| p.indoor) {
-            let room = rooms::lay(&w, p.id);
-            let doorstep = Pos::new(room.door, room.h - 2);
-            for (i, &(f, at)) in room.furniture.iter().enumerate() {
-                let inside = at.x >= 1 && at.y >= 1 && at.x <= room.w - 2 && at.y <= room.h - 2;
-                if !inside {
-                    return Err(format!("{f:?} outside the room of {}, at tile {},{}", p.name, at.x, at.y));
-                }
-                if at == doorstep {
-                    return Err(format!("{f:?} on the doorstep of {}, at tile {},{}", p.name, at.x, at.y));
-                }
-                if room.furniture[..i].iter().any(|&(_, q)| q == at) {
-                    return Err(format!("two pieces on one tile in {}, at tile {},{}", p.name, at.x, at.y));
-                }
-            }
-        }
-        Ok(())
-    });
-}
-
-#[test]
-fn every_room_spot_is_reachable() {
-    over_seeds(SEEDS, |seed| {
-        let w = town(seed);
-        for p in w.places.iter().filter(|p| p.indoor) {
-            let room = rooms::lay(&w, p.id);
-            let door = Pos::new(room.door, room.h - 1);
-            let walk = |q: Pos| q == door || (q.x >= 1 && q.y >= 1 && q.x < room.w - 1 && q.y < room.h - 1 && !room.furniture.iter().any(|&(_, f)| f == q));
-            let reached = Reached::from(door, room.w, room.h, walk);
-            for (i, &spot) in room.spots.iter().enumerate() {
-                if p.kind == PlaceKind::Tavern && i == 0 {
-                    // The keeper's spot is sealed (audit W6): the keeper is reached across the counter instead.
-                    let counter = Pos::new(spot.x, spot.y + 1);
-                    if !room.furniture.contains(&(Furn::Counter, counter)) {
-                        return Err(format!("no counter below the keeper's spot of {}, at tile {},{}", p.name, spot.x, spot.y));
-                    }
-                    let across = Pos::new(spot.x, spot.y + 2);
-                    if !reached.has(across) {
-                        return Err(format!("the tile across the counter from the keeper of {} is cut off, at tile {},{}", p.name, across.x, across.y));
-                    }
-                } else if !reached.has(spot) {
-                    return Err(format!("spot {i} of {} cannot be reached, at tile {},{}", p.name, spot.x, spot.y));
-                }
-            }
-        }
-        Ok(())
+fn every_building_is_sound() {
+    over_seeds(SEEDS, |seed| match genesis::built::check::check_world(&town(seed)) {
+        faults if faults.is_empty() => Ok(()),
+        faults => Err(faults.join("; ")),
     });
 }
 

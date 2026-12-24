@@ -99,7 +99,9 @@ pub fn generate(params: &Params) -> World {
     let name = format!("{} and {}", a.name, b.name);
     let params = Params { seed, size: MAP_SIZE, people: people.len() as u16, scenario: world::Scenario::Towns, tile_cm: params.tile_cm };
     let bios = crate::folk::bios(seed, &people);
-    World { params, name, map, places, people, bios, lair, wild, built: Vec::new(), canon: Default::default() }
+    let mut world = World { params, name, map, places, people, bios, lair, wild, built: Vec::new(), canon: Default::default() };
+    world.built = crate::built::raise(&world);
+    world
 }
 
 fn paste(into: &mut Map, from: &Map, off: Pos) {
