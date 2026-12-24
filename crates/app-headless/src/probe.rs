@@ -16,11 +16,10 @@
 
 use kernel::{GameTime, PersonId};
 use town::culture::{Norm, Register, SpeechAct as Act, NORMS};
-use town::handle::Stand;
 use town::speech::{Spoken, Utter, Volume};
 use town::Ctx;
 use world::things::{At, Kind};
-use world::{Params, Pos};
+use world::Params;
 
 use crate::journal::Journal;
 use crate::{Tally, Town};
@@ -114,8 +113,8 @@ fn wait_at_home(town: &mut Town, who: PersonId) -> bool {
     let mut tally = Tally::default();
     for _ in 0..24 * 60 {
         let b = &town.sim.bodies()[who.index()];
-        let alone = !town.sim.bodies().iter().enumerate().any(|(i, o)| i != who.index() && o.inside == Some(home));
-        if b.inside == Some(home) && alone && b.activity != world::Activity::Sleep {
+        let alone = !town.sim.bodies().iter().enumerate().any(|(i, o)| i != who.index() && o.inside() == Some(home));
+        if b.inside() == Some(home) && alone && b.activity != world::Activity::Sleep {
             return true;
         }
         town.advance(60, &mut tally).expect("advance without a file");
@@ -142,9 +141,8 @@ fn judge(said: &[Spoken], who: PersonId) -> (Answer, Option<Register>) {
 fn one(setup: &Setup, who: PersonId) -> Row {
     let mut town = setup.build();
     let alone = wait_at_home(&mut town, who);
-    let body = town.sim.bodies()[who.index()];
     let visitor = PersonId(town.sim.world().people.len() as u32);
-    let stand = Stand { who: visitor, place: body.inside, tile: Pos::new(body.x.div_euclid(256), body.y.div_euclid(256)) };
+    let stand = crate::spot::with(&town, who, visitor);
     town.life.set_visitors(vec![stand], PURSE);
     let tool = tool_of(&town, who);
     let mut row = Row { loc: 0, alone, answers: [Answer::Silent; 4], register: None };

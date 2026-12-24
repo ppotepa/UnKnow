@@ -207,7 +207,7 @@ impl Stage {
             .or_else(|| town.sim.world().places.first())
             .map(|p| p.name.clone())
             .unwrap_or_default();
-        let mut stand = Stand { who: visitor, place: None, tile: Pos::new(0, 0) };
+        let mut stand = Stand::outdoors(visitor, Pos::new(0, 0));
         stand_at(town, &mut stand, &start);
         town.life.set_visitors(vec![stand], PURSE);
         let day_start = town.sim.now().day() * GameTime::DAY;
@@ -338,12 +338,14 @@ fn stand_at(town: &Town, stand: &mut Stand, name: &str) -> bool {
     let Some(p) = kind.and_then(|k| places.iter().find(|p| p.kind == k)).or(by_name) else {
         return false;
     };
-    let among = town.sim.bodies().iter().position(|b| b.inside == Some(p.id));
-    let tile = match among {
-        Some(i) => Pos::new(town.sim.bodies()[i].x.div_euclid(256), town.sim.bodies()[i].y.div_euclid(256)),
-        None => p.entry,
+    // Beside somebody who is in it, one on the ground floor first; in an empty building where a visitor would stand.
+    let bodies = town.sim.bodies();
+    let inside = |i: &usize| bodies[*i].inside() == Some(p.id);
+    let among = (0..bodies.len()).filter(inside).min_by_key(|&i| (bodies[i].floor.level() != 0, i));
+    *stand = match among {
+        Some(i) => crate::spot::with(town, PersonId(i as u32), stand.who),
+        None => crate::spot::visit(town.sim.world(), p, stand.who),
     };
-    *stand = Stand { who: stand.who, place: p.indoor.then_some(p.id), tile };
     true
 }
 
@@ -354,7 +356,7 @@ fn present(town: &Town, stand: &Stand, names: &[String]) -> String {
         .bodies()
         .iter()
         .enumerate()
-        .filter(|(_, b)| stand.place.is_some() && b.inside == stand.place)
+        .filter(|(_, b)| stand.place.is_some() && b.inside() == stand.place)
         .map(|(i, _)| names[i].as_str())
         .collect();
     here.join(", ")

@@ -19,7 +19,7 @@ fn a_delivered_repair_survives_save_and_accepts_one_completion() {
         let start = at(0, 12, 0, 0);
         s.advance_to(start);
         let tavern = s.town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id);
-        let Some(who) = s.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else { continue };
+        let Some(who) = s.town.sim.bodies().iter().position(|b| b.inside().is_some() && b.inside() == tavern) else { continue };
         let name = s.town.sim.world().people[who].name.clone();
         let host = kernel::PersonId(who as u32);
         let visitor = kernel::PersonId(s.town.sim.world().people.len() as u32);

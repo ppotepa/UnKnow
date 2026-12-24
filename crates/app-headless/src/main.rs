@@ -32,6 +32,7 @@ mod run_record;
 mod run_options;
 mod run_setup;
 mod sample_rng;
+mod spot;
 mod chat_script;
 mod player_script;
 mod metrics;

@@ -267,7 +267,7 @@ impl Journal {
     /// The line of a snapshot for one person as the simulation holds them: where they are and their tension.
     pub fn body_line(&self, sim: &Sim, who: PersonId) -> String {
         let b = sim.bodies()[who.index()];
-        let at = b.inside.map_or_else(|| format!("out:{},{}", b.x.div_euclid(256), b.y.div_euclid(256)), |p| format!("in:p{}", p.0));
+        let at = b.inside().map_or_else(|| format!("out:{},{}", b.x.div_euclid(256), b.y.div_euclid(256)), |p| format!("in:p{}", p.0));
         let t = sim.tension(who);
         format!("{} {} tension:{}/{}/{}", self.name(who), at, pct(t.anxiety), pct(t.irritability), pct(t.suspicion))
     }

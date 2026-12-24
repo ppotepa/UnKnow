@@ -1,6 +1,7 @@
 use super::*;
 use crate::journal::Journal;
-use world::Params;
+use world::things::At;
+use world::{Params, Pos};
 
 fn living(seed: u64) -> Town {
     let mut t = Town::new(&Params { seed, ..Params::default() }, Journal::off(), None);

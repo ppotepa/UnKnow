@@ -18,6 +18,7 @@ mod publish;
 mod resume_equals;
 mod spread;
 mod tamper;
+mod tile_width;
 
 fn opts(will: &str, learn: &str, affect: bool, visitor: bool) -> Options {
     Options { will: will.into(), learn: learn.into(), affect, living: false, group: false, culture: false, visitor, speech: false, features: Default::default() }

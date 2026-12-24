@@ -147,10 +147,10 @@ fn report_run(mut town: Town, options: ReportOptions) -> std::io::Result<()> {
         }
         // The run starts at 06:00, so six hours in is noon.
         advance_logged(&mut town, 6 * 3600, &mut tally, &mut speech_logs)?;
-        let outdoors = town.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
+        let outdoors = town.sim.bodies().iter().filter(|b| b.inside().is_none()).count();
         // Seven and a half hours later it is 19:30, when people are out for the evening.
         advance_logged(&mut town, 27_000, &mut tally, &mut speech_logs)?;
-        let evening = town.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
+        let evening = town.sim.bodies().iter().filter(|b| b.inside().is_none()).count();
         advance_logged(&mut town, 18 * 3600 - 27_000, &mut tally, &mut speech_logs)?;
         if let Some(n) = memory_cap { town.soc.minds.cap_held(n); }
         for (planted, rumour) in [(plant_rumour, true), (plant_false, false)] {
