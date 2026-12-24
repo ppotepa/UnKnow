@@ -1,0 +1,128 @@
+# The everyday lines a player types, in fifteen talks (scripts/game_talk.py). A talk starts at "## ".
+
+## meet
+Hey there, how are you doing today?
+I just got into town, what is this place?
+What's there to do around here?
+Who is in charge here?
+Is this a safe town?
+Anything interesting happen lately?
+Thanks, see you around.
+
+## keeper
+What are you selling?
+That looks good, how much is it?
+That's too much, can you give me a discount?
+What if I take three?
+Okay, I'll take one.
+Do you buy hides?
+I have two hides, how much would you give me?
+
+## work
+I'm looking for work.
+Do you know anyone who is hiring?
+What would I have to do?
+How much does it pay?
+When do I start?
+Sounds good, I'll do it.
+
+## boar
+I heard there's a boar around here.
+Where did it attack?
+Did anybody get hurt?
+I can kill it for you.
+What will you give me if I kill it?
+Do you know where its lair is?
+How do I get there?
+
+## person
+Do you know Alta?
+What do you think of her?
+Is she married?
+Where does she live?
+Why does she want the boar dead?
+Do you like her?
+
+## self
+Are you married?
+Do you have any children?
+How long have you lived here?
+What do you do for fun?
+What are you afraid of?
+What do you want most in life?
+Do you enjoy your job?
+
+## rude
+You are a liar.
+I don't trust you.
+Give me your money or I'll hurt you.
+I'm sorry, I didn't mean it.
+Can we be friends?
+
+## help
+I'm hungry and I have no money.
+Can I sleep here tonight?
+Could you lend me a few coins?
+I promise I'll pay you back tomorrow.
+Why not?
+Is there anyone who could help me?
+
+## story
+My name is Paul, I come from the mountains.
+My father was a hunter.
+I lost my brother in the war.
+Do you remember my name?
+Where am I from?
+What did I tell you about my father?
+
+## time
+What time is it?
+When does the inn open?
+What day is it today?
+Will it rain tomorrow?
+How was the harvest this year?
+What did you do yesterday?
+What are you doing tonight?
+
+## fix
+What?
+What do you mean by that?
+Say that again please.
+I don't understand.
+Forget it.
+Let's talk about something else.
+
+## gossip
+Can you keep a secret?
+Kana stole bread from the store.
+I saw it with my own eyes.
+Don't tell anyone.
+Who told you that?
+Is it true?
+
+## complex
+If I bring you wood, will you give me bread?
+I would buy it if it was cheaper.
+Do you want me to bring you something from the forest?
+Tell Alta that I will kill the boar.
+I want to know who hurt Kana.
+I think you are hiding something from me.
+You said you had no bread, but I see bread right there.
+Which is better, the spear or the knife?
+
+## casual
+yo
+whats up
+u got any food
+how much for a knife
+nah too expensive
+ok bye
+
+## place
+Where is the smith?
+Is it far?
+What is behind the forest?
+Can you show me the way to the well?
+Where can I get a drink?
+Who lives in that house?
+What is this building?

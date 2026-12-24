@@ -1,0 +1,170 @@
+# line<TAB>reply, names as N and numbers as #<TAB>fit | empty (honest, says nothing) | wrong. Read by scripts/game_talk.py.
+Anything interesting happen lately?	N helped me at The Ember Plow yesterday.	fit
+Are you married?	I am married.	fit
+Are you married?	I am not married.	fit
+Are you married?	I don't know you.	wrong
+Can I sleep here tonight?	You can sleep at The Ember Plow.	fit
+Can we be friends?	I don't know if I like you.	fit
+Can you keep a secret?	Yes.	fit
+Can you show me the way to the well?	Head west from here to the well.	fit
+Could you lend me a few coins?	I won't lend you # coins.	fit
+Did anybody get hurt?	No idea if a person was hurt.	empty
+Do you buy hides?	No, I'm not looking to buy anything right now.	fit
+Do you enjoy your job?	It is work.	fit
+Do you have any children?	As I said, I don't know you.	wrong
+Do you have any children?	Hm, I don't have kids.	fit
+Do you have any children?	I don't have children.	fit
+Do you have any children?	I have a child.	fit
+Do you have any children?	I told you already: I don't know you.	wrong
+Do you have any children?	Well, I don't have children.	fit
+Do you know Alta?	I don't know N.	wrong
+Do you know anyone who is hiring?	I haven't heard of anyone hiring.	fit
+Do you know where its lair is?	I do not know the place.	empty
+Do you like her?	I told you already: I don't know N.	empty
+Do you remember my name?	Your name is Paul.	fit
+Do you want me to bring you something from the forest?	I need timber. I can pay # coins for timber.	fit
+Don't tell anyone.	Yes.	empty
+Forget it.	Yes.	empty
+Give me your money or I'll hurt you.	Another time, perhaps.	fit
+Hey there, how are you doing today?	Hey. I am well.	fit
+How do I get there?	I don't know the way to the lair.	fit
+How long have you lived here?	I don't know you.	wrong
+How long have you lived here?	I have lived in town for # years.	fit
+How long have you lived here?	I have lived in town for a year.	fit
+How much does it pay?	The job pays # coins.	fit
+How old are you?	I am # years old.	fit
+How old are you?	I am # years old. ... is ...	fit
+How old are you?	I am #.	fit
+How old are you?	I do not know you.	wrong
+How old are you?	I don't know you.	wrong
+How was the harvest this year?	Ask the farmer.	fit
+I can kill it for you.	What do you mean?	wrong
+I don't trust you.	Another time, perhaps.	fit
+I don't understand.	Hello.	empty
+I have two hides, how much would you give me?	I can't offer you anything for your hides.	fit
+I heard there's a boar around here.	I did not know that. I will remember it.	wrong
+I just got into town, what is this place?	The village is Dunmere.	fit
+I lost my brother in the war.	I am sorry to hear that.	fit
+I promise I'll pay you back tomorrow.	All right.	fit
+I saw it with my own eyes.	I believe you.	fit
+I think you are hiding something from me.	I see.	empty
+I want to know who hurt Kana.	I do not know.	empty
+I would buy it if it was cheaper.	Which # do you mean?	empty
+I'm hungry and I have no money.	You can eat at The Ember Plow.	fit
+I'm looking for work.	Someone should kill the boar. The job pays # coins. The board is at Market Square.	fit
+I'm sorry, I didn't mean it.	Never mind.	fit
+If I bring you wood, will you give me bread?	We'll talk about it when it comes to that.	empty
+Is it far?	The workshop is nearby, to the northwest.	fit
+Is it true?	Which part of what I said do you mean?	empty
+Is she married?	I don't know.	empty
+Is there anyone who could help me?	I do not know who helps you.	empty
+Is this a safe town?	I think the village is safe.	fit
+Kana stole bread from the store.	Who told you that?	fit
+Let's talk about something else.	Yes.	empty
+My father was a hunter.	I see.	empty
+My name is Paul, I come from the mountains.	Nice to meet you, Paul. I am N.	fit
+Okay, I'll take one.	It costs # coins.	fit
+Say that again please.	Hello.	fit
+Sounds good, I'll do it.	You should ask N. The job pays # coins.	fit
+Tell Alta that I will kill the boar.	I can't help because I am working.	fit
+Thanks, see you around.	See you.	fit
+That looks good, how much is it?	Which #?	empty
+That's too much, can you give me a discount?	Which #?	empty
+What are you afraid of?	I do not know what frightens me.	empty
+What are you doing tonight?	I will be at the N house tonight.	fit
+What are you selling?	I sell baskets, candles and cups.	fit
+What day is it today?	It is Friday, the # day of autumn.	fit
+What did I tell you about my father?	You told me that your parent was a hunter.	fit
+What did you do yesterday?	I worked at Sarner Goods yesterday.	fit
+What do you do for fun?	I do not know you.	wrong
+What do you do for fun?	I don't know you.	wrong
+What do you do for fun?	I like bread.	wrong
+What do you do for fun?	I like milk.	wrong
+What do you do for fun?	I like milk. I am busy right now.	wrong
+What do you do for fun?	I like rain.	wrong
+What do you do for fun?	I like salt.	wrong
+What do you do for fun?	I like wheat.	wrong
+What do you do?	I am a builder.	fit
+What do you do?	I am a clerk.	fit
+What do you do?	I am a cook.	fit
+What do you do?	I am a farmer.	fit
+What do you do?	I am a potter.	fit
+What do you do?	I am a shopkeeper.	fit
+What do you do?	I am a smith.	fit
+What do you do?	I am a trader.	fit
+What do you do?	I am a warden.	fit
+What do you do?	I am an acolyte.	fit
+What do you do?	Well, I am a host.	fit
+What do you mean by that?	Hello.	wrong
+What do you think of her?	I told you already: I don't know N.	empty
+What do you want most in life?	I want timber.	empty
+What if I take three?	I only have #.	fit
+What is behind the forest?	I do not know what is in the forest.	empty
+What is this building?	The place is Sarner Goods.	fit
+What time is it?	It is the day.	wrong
+What will you give me if I kill it?	I don't know of any jobs right now.	wrong
+What would I have to do?	Someone should kill the boar.	fit
+What's there to do around here?	Someone should kill the boar.	fit
+What?	Hey.	fit
+When do I start?	You should ask N.	fit
+When does the inn open?	The Ember Plow opens at #.	fit
+Where am I from?	You come from the mountains.	fit
+Where can I get a drink?	You can drink at The Ember Plow.	fit
+Where did it attack?	I do not know where the boar attacked.	empty
+Where do you live?	Er, I live at the N house.	fit
+Where do you live?	I live at the N house.	fit
+Where do you live?	Well, I live at the N house.	fit
+Where does N live?	Another time, perhaps.	wrong
+Where does N live?	Er, I believe N lives at the N house.	fit
+Where does N live?	I believe N lives at the N house.	fit
+Where does N live?	I do not know where N lives.	wrong
+Where does N live?	I don't know where N lives.	wrong
+Where does N live?	I don't know where N lives. ... is ...	wrong
+Where does N live?	I think N lives at the N house.	fit
+Where does N live?	N lives at the N house.	fit
+Where does N live?	Well, I believe N lives at the N house.	fit
+Where does N live?	Well, I don't know where N lives.	wrong
+Where does she live?	I do not know where N lives.	empty
+Where is the smith?	The smith is at Venn Forge.	fit
+Which is better, the spear or the knife?	I do not know.	empty
+Who is N?	A farmer.	fit
+Who is N?	Another time, perhaps.	wrong
+Who is N?	Er, I don't know N.	wrong
+Who is N?	I do not know N.	wrong
+Who is N?	I don't know N.	wrong
+Who is N?	N is a builder.	fit
+Who is N?	N is a clerk.	fit
+Who is N?	N is a farmer.	fit
+Who is N?	N is the acolyte.	fit
+Who is N?	N is the builder.	fit
+Who is N?	N is the clerk.	fit
+Who is N?	N is the cook.	fit
+Who is N?	N is the guard.	fit
+Who is N?	N is the host.	fit
+Who is N?	N is the potter.	fit
+Who is N?	N is the shopkeeper.	fit
+Who is N?	N is the smith.	fit
+Who is N?	N is the smith. I am busy right now.	fit
+Who is N?	N is the trader.	fit
+Who is N?	N is the warden.	fit
+Who is N?	The builder.	fit
+Who is N?	The cook.	fit
+Who is N?	The host.	fit
+Who is N?	The potter.	fit
+Who is N?	The shopkeeper.	fit
+Who is N?	Well, I don't know N.	wrong
+Who is N?	Well, N is a farmer.	fit
+Who is in charge here?	N is the mayor.	fit
+Who lives in that house?	I don't know.	empty
+Who told you that?	You told me about it.	fit
+Why does she want the boar dead?	I do not know.	empty
+Why not?	Because I don't lend coins.	fit
+Will it rain tomorrow?	I don't know.	empty
+You are a liar.	No. I have nothing more to say to you.	fit
+You said you had no bread, but I see bread right there.	I see.	empty
+how much for a knife	I don't have knives.	fit
+nah too expensive	I see.	empty
+ok bye	See you.	fit
+u got any food	I don't have food.	fit
+whats up	I am well.	fit
+yo	Hey.	fit
