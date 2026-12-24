@@ -1,64 +1,64 @@
 //! A building from the inside: the level the watcher is on as a world of solids, seen by the set camera of the part of
-//! the room they stand in. Its still pictures are drawn in parts and kept while the watcher is in the building.
+//! the room they stand in. The still pictures are drawn on the painter's thread (`maker`), those of the cameras near by
+//! ahead; here the finished ones are kept, one is shown, and what moves is drawn over it.
 
 mod cameras;
 mod furnish;
 mod level;
-mod stage;
+mod maker;
+mod rooms;
 
 use crate::frame::Frame;
-use crate::plan::{house_of, House, Town};
-use crate::{Floor, Lying, Moment, Part, Pick, Scene, Spot};
-use cameras::{shot_at, shots, Shot};
-use level::{Level, States, What, BASE};
-use solid::{Styles, Styling, ViewKind, World, V3};
-use stage::Stage;
-use std::sync::Arc;
-use std::time::{Duration, Instant};
-use world::built::Cell;
+use crate::plan::Town;
+use crate::worker::Spares;
+use crate::{Floor, Lying, Moment, Part, Pick, Scene, Spot, Work};
+use cameras::shot_at;
 use kernel::PlaceId;
+use level::{States, What, BASE};
+use maker::{alike, Answer, Drawn, Name, Want, Who};
+pub(crate) use maker::{Maker, Wish as InsideWish};
+use rooms::{lying_on, Room, Rooms};
+use solid::{Styles, Styling, ViewKind, World, V3};
+use std::sync::mpsc::{channel, Receiver};
+use std::sync::Arc;
+use world::built::Cell;
 
-/// So many pictures are kept, on so many stages.
-const PICTURES: usize = 12;
-const STAGES: usize = 4;
+/// So many pictures are kept, and of so many cameras nearest to the watcher they are drawn ahead.
+const PICTURES: usize = 9;
+const NEAR: usize = 5;
 /// A change of the hour by less does not ask for another picture.
 const QUARTER: f64 = 0.25;
-/// So many levels are kept ready.
-const LEVELS: usize = 6;
 
-/// A level with its cameras.
-struct Room {
-    level: Arc<Level>,
-    shots: Vec<Shot>,
-}
-/// A picture that is asked for.
+/// Where somebody stands in a building, and the light they are in.
 #[derive(Clone, Copy, PartialEq, Debug)]
-struct Wish {
+struct Stand {
     place: PlaceId,
     nr: i8,
-    shot: usize,
+    cell: Cell,
+    /// The camera, once those of the level are known.
+    shot: Option<usize>,
     light: solid::Moment,
 }
 
 /// The scene of a building.
 pub(crate) struct Inside {
-    town: Arc<Town>,
-    styles: Styles,
+    styles: Arc<Styles>,
     size: (usize, usize),
-    lying: Vec<Lying>,
-    states: States,
-    houses: Vec<Arc<House>>,
-    rooms: Vec<Room>,
-    /// The one shown last is the last.
-    stages: Vec<Stage>,
-    now: Option<Wish>,
-    ahead: Option<Wish>,
-    /// The picture shown until the present one is drawn: its stage's level, light and still word, and its shot.
-    shown: Option<(Wish, String)>,
-    clock: u64,
+    threads: usize,
+    lying: Arc<Vec<Lying>>,
+    states: Arc<States>,
+    rooms: Rooms,
+    /// The finished pictures, the one asked for last at the end.
+    pictures: Vec<Drawn>,
+    now: Option<Stand>,
+    ahead: Option<Stand>,
+    /// The picture that was drawn last is the last picture.
+    shown: Option<Name>,
+    answers: Receiver<Answer>,
+    got: u64,
+    asked: Option<Arc<InsideWish>>,
+    spares: Spares,
     frame: Vec<u8>,
-    /// What the last picture is asked with, and the level it shows.
-    last: Option<(Frame, Arc<Level>)>,
 }
 
 /// Whether two hours are nearer than a quarter to each other.
@@ -68,233 +68,254 @@ fn near(a: f64, b: f64) -> bool {
 }
 
 impl Inside {
-    pub fn new(town: Arc<Town>, mut styling: Styling) -> Inside {
-        let styles = Styles::of(&mut styling, ViewKind::Room);
-        Inside { town, styles, size: (0, 0), lying: Vec::new(), states: States::new(), houses: Vec::new(), rooms: Vec::new(), stages: Vec::new(), now: None, ahead: None, shown: None, clock: 0, frame: Vec::new(), last: None }
-    }
-    /// The level of a building with its cameras, made when it is first asked for.
-    fn room(&mut self, place: PlaceId, nr: i8) -> Option<&Room> {
-        if let Some(i) = self.rooms.iter().position(|r| r.level.place == place && r.level.nr == nr) {
-            let r = self.rooms.remove(i);
-            self.rooms.push(r);
-            return self.rooms.last();
-        }
-        let house = match self.houses.iter().find(|h| h.place == place) {
-            Some(h) => h.clone(),
-            None => {
-                let h = Arc::new(house_of(&self.town, place)?);
-                if self.houses.len() >= LEVELS {
-                    self.houses.remove(0);
-                }
-                self.houses.push(h.clone());
-                h
-            }
+    /// The scene, and who draws for it on the painter's thread.
+    pub fn new(town: Arc<Town>, mut styling: Styling) -> (Inside, Maker) {
+        let (send, answers) = channel();
+        let spares = Spares::default();
+        let maker = Maker::new(town.clone(), send, spares.clone());
+        let inside = Inside {
+            styles: Arc::new(Styles::of(&mut styling, ViewKind::Room)),
+            size: (0, 0),
+            threads: 1,
+            lying: Arc::default(),
+            states: Arc::default(),
+            rooms: Rooms::new(town),
+            pictures: Vec::new(),
+            now: None,
+            ahead: None,
+            shown: None,
+            answers,
+            got: 0,
+            asked: None,
+            spares,
+            frame: Vec::new(),
         };
-        let level = Level::new(&self.town, house, nr, &self.lying)?;
-        let shots = shots(&self.town, &level);
-        if self.rooms.len() >= LEVELS {
-            self.rooms.remove(0);
-        }
-        self.rooms.push(Room { level: Arc::new(level), shots });
-        self.rooms.last()
+        (inside, maker)
     }
     /// The light a moment is shown in: that of a picture there is, when the hour is near enough.
     fn light(&self, moment: &Moment) -> solid::Moment {
         let m = moment.light();
         let same = |l: &solid::Moment| l.weather == m.weather && l.haze == m.haze && near(l.hour, m.hour);
         let now = self.now.map(|w| w.light).into_iter().chain(self.ahead.map(|w| w.light));
-        now.chain(self.stages.iter().map(|s| s.moment)).find(|l| same(l)).unwrap_or(m)
+        now.chain(self.pictures.iter().map(|p| p.name.light)).find(same).unwrap_or(m)
     }
-    /// The picture a watcher at a spot sees.
-    fn wish(&mut self, eye: Spot, moment: &Moment) -> Option<Wish> {
+    /// Where a watcher at a spot stands.
+    fn stand(&self, eye: Spot, moment: &Moment) -> Option<Stand> {
         let Floor::In { place, level: nr } = eye.floor else { return None };
+        self.rooms.town.level(place, nr)?;
         // under the ground it is always night
         let light = if nr < 0 { solid::Moment { hour: 0.0, ..solid::Moment::default() } } else { self.light(moment) };
-        let before = self.now.filter(|w| w.place == place && w.nr == nr).map(|w| w.shot);
-        let shot = shot_at(&self.room(place, nr)?.shots, Cell::of(eye.x, eye.y), before)?;
-        Some(Wish { place, nr, shot, light })
+        let before = self.now.filter(|w| w.place == place && w.nr == nr).and_then(|w| w.shot);
+        let cell = Cell::of(eye.x, eye.y);
+        let shot = self.rooms.find(place, nr).and_then(|r| shot_at(&r.shots, cell, before));
+        Some(Stand { place, nr, cell, shot, light })
     }
-    /// The stage a picture belongs to, if it was begun; it must have this still word.
-    fn stage(&self, wish: &Wish, still: &str) -> Option<usize> {
-        let light = |s: &Stage| s.moment == wish.light || solid::Light::of(&s.moment) == solid::Light::of(&wish.light) && s.moment.weather == wish.light.weather;
-        self.stages.iter().position(|s| s.level.place == wish.place && s.level.nr == wish.nr && s.still == still && light(s))
+    /// The name of the picture that somebody would see; `None` until what stands on their level is known.
+    fn name(&self, s: &Stand) -> Option<Name> {
+        let room = self.rooms.find(s.place, s.nr).filter(|r| r.lying == lying_on(&self.lying, s.place, s.nr))?;
+        Some(Name { place: s.place, nr: s.nr, shot: s.shot?, light: s.light, still: room.level.still_key(&self.states) })
     }
-    fn still(&self, wish: &Wish) -> Option<String> {
-        let r = self.rooms.iter().find(|r| r.level.place == wish.place && r.level.nr == wish.nr)?;
-        Some(r.level.still_key(&self.states))
+    fn have(&self, s: &Stand) -> Option<usize> {
+        let name = self.name(s)?;
+        self.pictures.iter().position(|p| p.name.is(&name))
     }
-    /// How much of a picture is drawn.
-    fn done(&self, wish: &Wish) -> f64 {
-        let stage = self.still(wish).and_then(|still| self.stage(wish, &still));
-        stage.map_or(0.0, |i| self.stages[i].done(wish.shot))
+    /// The picture to show: the one wanted, else the last one of its camera, else the one that is shown.
+    fn best(&self) -> Option<usize> {
+        let of = |s: &Stand| self.have(s).or_else(|| self.pictures.iter().rposition(|p| (p.name.place, p.name.nr, Some(p.name.shot)) == (s.place, s.nr, s.shot)));
+        let shown = || self.shown.as_ref().and_then(|n| self.pictures.iter().position(|p| p.name.is(n)));
+        self.now.as_ref().and_then(of).or_else(shown)
     }
-    /// Draws on at a picture until the time is over.
-    fn draw_on(&mut self, wish: &Wish, until: Instant) -> f64 {
-        self.clock += 1;
-        let (size, clock) = (self.size, self.clock);
-        if size.0 * size.1 == 0 || self.room(wish.place, wish.nr).is_none() {
-            return 0.0;
+    /// What should be drawn, the first thing first.
+    fn wants(&self) -> Vec<Want> {
+        let of = |s: &Stand| Want { place: s.place, nr: s.nr, who: s.shot.map_or(Who::At(s.cell), Who::Shot), light: s.light };
+        let mut out: Vec<Want> = self.now.iter().chain(&self.ahead).map(of).collect();
+        // then the cameras whose zones are the nearest
+        if let Some((s, room)) = self.now.as_ref().and_then(|s| Some((s, self.rooms.find(s.place, s.nr)?))) {
+            let far = |n: usize| {
+                let (z, c) = (&room.shots[n].zone, s.cell);
+                (z.x0 - c.x).max(c.x - z.x1 + 1).max(0) + (z.y0 - c.y).max(c.y - z.y1 + 1).max(0)
+            };
+            let mut all: Vec<usize> = (0..room.shots.len()).filter(|n| Some(*n) != s.shot).collect();
+            all.sort_by_key(|n| far(*n));
+            out.extend(all.into_iter().take(NEAR).map(|n| Want { who: Who::Shot(n), ..of(s) }));
         }
-        let Some(still) = self.still(wish) else { return 0.0 };
-        let Some(room) = self.rooms.iter().find(|r| r.level.place == wish.place && r.level.nr == wish.nr) else { return 0.0 };
-        let Some(camera) = room.shots.get(wish.shot).map(|s| s.camera.clone()) else { return 0.0 };
-        let i = match self.stage(wish, &still) {
-            Some(i) => i,
-            None => {
-                let stage = Stage::new(room.level.clone(), &self.states, wish.light, size);
-                self.make_room();
-                self.stages.push(stage);
-                self.stages.len() - 1
-            }
-        };
-        let s = &mut self.stages[i];
-        if s.done(wish.shot) >= 1.0 {
-            return 1.0;
-        }
-        s.show(wish.shot, &camera, &self.styles, clock);
-        let done = s.work(until);
-        self.forget();
-        done
+        out
     }
-    /// The stage of the picture that is shown.
-    fn shown_at(&self) -> Option<usize> {
-        self.shown.as_ref().and_then(|(wish, still)| self.stage(wish, still))
-    }
-    /// Lets the stage go that was used the longest ago when there are too many; not the one that is shown.
-    fn make_room(&mut self) {
-        while self.stages.len() >= STAGES {
-            let keep = self.shown_at();
-            let last = |s: &Stage| s.last();
-            let Some(i) = (0..self.stages.len()).filter(|i| Some(*i) != keep).min_by_key(|i| last(&self.stages[*i])) else { return };
-            self.stages.remove(i);
-        }
-    }
-    /// Lets the pictures go that were asked for the longest ago when there are too many.
+    /// Lets pictures go: those of other lights of a camera, and the oldest when there are too many. What would be asked
+    /// for again at once is kept.
     fn forget(&mut self) {
-        while self.stages.iter().map(Stage::len).sum::<usize>() > PICTURES {
-            let keep = self.shown_at();
-            let shot = self.shown.as_ref().map(|(w, _)| w.shot);
-            let oldest = self.stages.iter().enumerate().filter_map(|(i, s)| s.oldest(shot.filter(|_| keep == Some(i))).map(|(used, shot)| (used, i, shot))).min();
-            let Some((_, i, shot)) = oldest else { return };
-            self.stages[i].drop_shot(shot);
-            if self.stages[i].len() == 0 {
-                self.stages.remove(i);
+        let (shown, wants) = (self.best(), self.wants());
+        let keep = |p: &Name| self.shown.as_ref().is_some_and(|n| n.is(p));
+        let wanted = |p: &Name| wants.iter().any(|w| (w.place, w.nr, w.who) == (p.place, p.nr, Who::Shot(p.shot)));
+        let mut n = 0;
+        let mut gone = Vec::new();
+        for i in 0..self.pictures.len() {
+            let name = &self.pictures[i].name;
+            let newer = self.pictures[i + 1..].iter().any(|p| (p.name.place, p.name.nr, p.name.shot) == (name.place, name.nr, name.shot));
+            if !keep(name) && Some(i) != shown && (newer || self.pictures.len() - n > PICTURES && !wanted(name)) {
+                gone.push(i);
+                n += 1;
             }
         }
+        for i in gone.into_iter().rev() {
+            let old = self.pictures.remove(i);
+            self.spares.put(old.view);
+        }
+    }
+    /// The present level, made here when the painter has not yet.
+    fn room(&mut self, place: PlaceId, nr: i8) -> Option<Arc<Room>> {
+        self.rooms.make(place, nr, lying_on(&self.lying, place, nr))
     }
     /// The cameras of a level: the room, its zone and the camera of each.
     pub fn cameras(&mut self, place: PlaceId, nr: i8) -> Vec<crate::Set> {
         let shots = self.room(place, nr).map(|r| r.shots.clone()).unwrap_or_default();
-        shots.into_iter().map(|s| crate::Set { room: s.room, zone: s.zone, camera: s.camera }).collect()
+        shots.iter().map(|s| crate::Set { room: s.room, zone: s.zone, camera: s.camera.clone() }).collect()
     }
     /// The still world of a level with everything shut.
     pub fn world(&mut self, place: PlaceId, nr: i8) -> Option<World> {
-        let level = self.room(place, nr)?.level.clone();
-        Some(level.still(&self.states))
+        Some(self.room(place, nr)?.level.still(&self.states))
     }
     /// What a thing of the world that `world` gave is.
     pub fn named(&mut self, place: PlaceId, nr: i8, thing: i32) -> Option<Pick> {
         self.room(place, nr)?.level.pick(thing, "")
     }
+    /// About how many bytes the pictures take; the maps of the light are shared by those of a level, and counted once.
+    pub fn bytes(&self) -> usize {
+        let mut levels: Vec<&Name> = Vec::new();
+        let mut sum = 0;
+        for p in &self.pictures {
+            let [layers, maps] = p.view.bytes();
+            let near = p.view.sight.near_map.key.len() * 4;
+            sum += layers + near;
+            if !levels.iter().any(|n| (n.place, n.nr) == (p.name.place, p.name.nr) && alike(&n.light, &p.name.light)) {
+                levels.push(&p.name);
+                sum += maps - near;
+            }
+        }
+        sum
+    }
+    /// Whether the last picture was that of the present camera, in whatever light.
+    pub fn shows(&self) -> bool {
+        self.shown.as_ref().zip(self.now.as_ref()).is_some_and(|(n, s)| (n.place, n.nr, Some(n.shot)) == (s.place, s.nr, s.shot))
+    }
+    /// The last picture and what it is asked with.
+    fn last(&self) -> Option<(&Drawn, Frame<'_>)> {
+        let shown = self.shown.as_ref()?;
+        let p = self.pictures.iter().find(|p| p.name.is(shown))?;
+        Some((p, Frame::of(&p.view)))
+    }
 }
 
 impl Scene for Inside {
-    fn size(&mut self, w: usize, h: usize, _threads: usize) {
+    fn size(&mut self, w: usize, h: usize, threads: usize) {
+        self.threads = threads;
         if self.size != (w, h) {
             self.size = (w, h);
-            self.stages.clear();
-            (self.shown, self.last) = (None, None);
+            (self.shown, self.asked) = (None, None);
+            self.pictures.clear();
             self.frame = vec![0; w * h * 4];
         }
     }
     fn lay(&mut self, things: &[Lying]) {
-        if self.lying == things {
-            return;
-        }
-        self.lying = things.to_vec();
-        for r in &mut self.rooms {
-            let mut level = (*r.level).clone();
-            level.lay(&self.town, things);
-            r.level = Arc::new(level);
+        if *self.lying != things {
+            self.lying = Arc::new(things.to_vec());
         }
     }
     fn part(&mut self, part: Part, open: f64, burning: bool) {
-        self.states.insert(part, (open.clamp(0.0, 1.0), burning));
+        let state = (open.clamp(0.0, 1.0), burning);
+        if self.states.get(&part) != Some(&state) {
+            Arc::make_mut(&mut self.states).insert(part, state);
+        }
     }
     fn watch(&mut self, eye: Spot, moment: &Moment) -> bool {
-        let wish = self.wish(eye, moment);
-        // a building that is left takes its pictures along, but for the one still on the screen
-        if let Some(w) = wish.filter(|w| self.now.is_some_and(|n| n.place != w.place)) {
-            let shown = self.shown_at();
-            let mut n = 0;
-            self.stages.retain(|s| {
-                n += 1;
-                s.level.place == w.place || shown == Some(n - 1)
-            });
-        }
-        let cut = match (self.now, wish) {
-            (Some(a), Some(b)) => (a.place, a.nr, a.shot) != (b.place, b.nr, b.shot),
+        let stand = self.stand(eye, moment);
+        let cut = match (self.now, stand) {
+            // that the cameras of the level have become known is no cut
+            (Some(a), Some(b)) => (a.place, a.nr) != (b.place, b.nr) || a.shot.is_some() && a.shot != b.shot,
             (a, b) => a.is_some() != b.is_some(),
         };
-        self.now = wish;
-        if self.ahead == wish {
+        self.now = stand;
+        if self.ahead.zip(stand).is_some_and(|(a, b)| (a.place, a.nr) == (b.place, b.nr)) {
             self.ahead = None;
         }
         cut
     }
     fn leave(&mut self) {
         if let Some(gone) = self.now.take() {
-            self.stages.retain(|s| s.level.place != gone.place);
-            (self.shown, self.last) = (None, None);
+            let (out, keep) = std::mem::take(&mut self.pictures).into_iter().partition(|p| p.name.place == gone.place);
+            self.pictures = keep;
+            Vec::into_iter(out).for_each(|p| self.spares.put(p.view));
+            self.shown = None;
         }
     }
     fn prepare(&mut self, eye: Spot, moment: &Moment) {
-        self.ahead = self.wish(eye, moment);
+        self.ahead = self.stand(eye, moment);
     }
     fn ready(&self) -> f64 {
-        self.now.map_or(0.0, |w| self.done(&w))
+        let done = self.now.as_ref().is_some_and(|s| self.have(s).is_some());
+        f64::from(u8::from(done))
     }
-    fn work(&mut self, budget_ms: f64) -> f64 {
-        let until = Instant::now() + Duration::from_secs_f64(budget_ms.max(0.0) / 1000.0);
-        let done = self.now.map_or(0.0, |w| self.draw_on(&w, until));
-        if let Some(w) = self.ahead.filter(|_| (done >= 1.0 || self.now.is_none()) && Instant::now() < until) {
-            if self.draw_on(&w, until) >= 1.0 {
-                self.ahead = None;
+    fn waits(&self) -> bool {
+        self.ahead.as_ref().is_some_and(|s| self.have(s).is_none())
+    }
+    fn take(&mut self, _hurry: bool) {
+        let mut news = false;
+        for answer in self.answers.try_iter() {
+            (self.got, news) = (self.got + 1, true);
+            match answer {
+                Answer::Room(room) => self.rooms.keep(room),
+                // one drawn for another size is late
+                Answer::Drawn(d) if (d.view.bw, d.view.bh) == self.size => self.pictures.push(*d),
+                Answer::Drawn(_) => {}
             }
         }
-        done
-    }
-    fn draw(&mut self, folk: Option<Arc<World>>, clock: f64) -> &[u8] {
-        if let Some((w, still)) = self.now.and_then(|w| Some((w, self.still(&w)?))) {
-            if self.stage(&w, &still).is_some_and(|i| self.stages[i].done(w.shot) >= 1.0) {
-                self.shown = Some((w, still));
-            }
+        if !news {
+            return;
         }
-        let Some(i) = self.shown_at() else {
+        // the cameras of a level may have become known
+        for s in [&mut self.now, &mut self.ahead].into_iter().flatten().filter(|s| s.shot.is_none()) {
+            s.shot = self.rooms.find(s.place, s.nr).and_then(|r| shot_at(&r.shots, s.cell, None));
+        }
+        self.forget();
+    }
+    fn wish(&mut self) -> Option<Work> {
+        if self.size.0 * self.size.1 == 0 || self.now.is_none() && self.ahead.is_none() {
+            return None;
+        }
+        let wants = self.wants();
+        let same = |w: &InsideWish| w.got == self.got && w.wants == wants && w.size == self.size && w.threads == crate::shared(self.threads)[0] && Arc::ptr_eq(&w.lying, &self.lying) && w.states == self.states;
+        if self.asked.as_deref().is_some_and(same) {
+            return None;
+        }
+        let have = self.pictures.iter().map(|p| p.name.clone()).collect();
+        let wish = Arc::new(InsideWish { got: self.got, size: self.size, styles: self.styles.clone(), threads: crate::shared(self.threads)[0], lying: self.lying.clone(), states: self.states.clone(), have, wants });
+        self.asked = Some(wish.clone());
+        Some(Work::Inside(wish))
+    }
+    fn draw(&mut self, folk: Option<Arc<World>>, clock: f64, threads: usize) -> &[u8] {
+        let Some(i) = self.best() else {
             // nothing is drawn yet
             self.frame.fill(0);
-            self.last = None;
+            self.shown = None;
             return &self.frame;
         };
-        let shot = self.shown.as_ref().map_or(0, |(w, _)| w.shot);
-        self.clock += 1;
-        let s = &mut self.stages[i];
-        if s.done(shot) < 1.0 {
-            return &self.frame;
-        }
-        s.show(shot, &solid::Camera::default(), &self.styles, self.clock);
+        // the one shown last is the last to go
+        let mut p = self.pictures.remove(i);
+        self.shown = Some(p.name.clone());
         // the people come first: they get the shadows of the lamps
         let mut movers = folk.map_or_else(World::new, Arc::unwrap_or_clone);
-        s.level.live(&self.states, clock, &mut movers);
-        self.frame = s.draw(movers, clock);
-        self.last = Some((Frame::of(&s.view), s.level.clone()));
+        p.level.live(&self.states, clock, &mut movers);
+        p.view.threads(threads).draw_live(Some(Arc::new(movers)), clock);
+        p.view.compose_into(&mut self.frame);
+        self.pictures.push(p);
         &self.frame
     }
     fn see(&self, p: V3) -> Option<[f64; 2]> {
-        self.last.as_ref()?.0.see(p)
+        self.last()?.1.see(p)
     }
     fn pick(&self, x: f64, y: f64) -> Option<Pick> {
-        let (frame, level) = self.last.as_ref()?;
+        let (drawn, frame) = self.last()?;
+        let (level, town) = (&drawn.level, &self.rooms.town);
         let hit = frame.at(x, y)?;
         if hit.moving && hit.thing < BASE {
             return u32::try_from(hit.thing).ok().map(Pick::Person);
@@ -303,14 +324,14 @@ impl Scene for Inside {
             // a floor is where the line of sight meets its height
             let floor = level.house.floor(level.nr);
             let on = hit.ground || level.is_shell(hit.thing) && (hit.place[1] - floor).abs() < 0.06;
-            let (x, y) = self.town.units(frame.floor_at(x, y, floor).filter(|_| on)?);
+            let (x, y) = town.units(frame.floor_at(x, y, floor).filter(|_| on)?);
             let c = Cell::of(x, y);
-            let plan = self.town.level(level.place, level.nr)?;
+            let plan = town.level(level.place, level.nr)?;
             plan.floor(c).then_some(Pick::Floor(Spot { floor: Floor::In { place: level.place, level: level.nr }, x, y }))
         })
     }
     fn runs(&self, pick: &Pick) -> Vec<(u32, u32, u32)> {
-        let Some((frame, level)) = &self.last else { return Vec::new() };
+        let Some((Drawn { level, .. }, frame)) = self.last() else { return Vec::new() };
         frame.runs(|thing, part, moving| match pick {
             Pick::Person(id) => moving && thing < BASE && u32::try_from(thing) == Ok(*id),
             // a thing with all its parts, or one of its parts

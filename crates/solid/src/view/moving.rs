@@ -85,6 +85,7 @@ impl View {
             return self;
         }
         self.restore();
+        self.leaves_shown();
         if self.wind > 0.0 {
             paint::sway(&mut self.still, &self.sight, clock, self.wind);
         }
@@ -136,7 +137,7 @@ impl View {
     }
 
     /// Nothing moves any more: the maps the lamps had of it go back to be used again.
-    fn forget_movers(&mut self) {
+    pub(super) fn forget_movers(&mut self) {
         self.sight.movers = None;
         for l in &mut self.sight.lamps {
             self.spare.append(&mut l.live);

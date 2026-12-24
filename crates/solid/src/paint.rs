@@ -17,12 +17,14 @@ mod lines;
 mod lit;
 mod marks;
 mod painter;
+pub(crate) mod plain;
 mod sky;
 mod surface;
 #[cfg(test)]
 mod tests;
 mod tones;
 
+pub use lit::Known;
 pub use marks::{banded, bayer, hatched, marked, strokes, Drawn};
 pub use sky::{falling, sky_into, Falling, Streak};
 pub use tones::{ramp, Toned, Tones};
@@ -93,26 +95,32 @@ pub fn shade(layer: &mut Layer, sight: &Sight, area: Area) {
 pub fn body_paint(layer: &mut Layer, sight: &Sight, area: Area) {
     moved(layer, sight, &[], &[area]);
 }
+/// What a layer keeps of the light of one point.
+type Kept = Option<Box<Known>>;
 /// `shade` for some boxes, then `body_paint` for others. Neither reads what it writes, and no two points hang together.
 pub(crate) fn moved(layer: &mut Layer, sight: &Sight, shaded: &[Area], bodies: &[Area]) {
     let all = || shaded.iter().chain(bodies);
     let (Some(from), Some(to)) = (all().map(|a| a[1]).min(), all().map(|a| a[3]).max()) else { return };
     let points = all().map(|a| (a[2] + 1 - a[0]) * (a[3] + 1 - a[1])).sum();
-    let threads = crew::worth(layer.threads, points, 4000);
+    let threads = crew::worth(layer.threads, points, 1500);
     let (some, w) = (crew::rows_of(threads, to + 1 - from), layer.cols);
     let mut out = std::mem::take(&mut layer.out);
+    let mut known = std::mem::take(&mut layer.known);
+    known.resize(w * layer.rows, None);
     let on: &Layer = layer;
     // only how much light is left counts in a shadow, so it needs no soft edges
     let (quick, painter) = (Painter::new(on, sight, true), Painter::new(on, sight, false));
-    let jobs = out.as_chunks_mut::<4>().0[from * w..(to + 1) * w].chunks_mut(some * w).enumerate().collect();
-    crew::each(threads, jobs, Desk::default, |desk, (n, out): (usize, &mut [[u8; 4]])| {
+    let rows = from * w..(to + 1) * w;
+    let jobs = out.as_chunks_mut::<4>().0[rows.clone()].chunks_mut(some * w).zip(known[rows].chunks_mut(some * w)).enumerate().collect();
+    crew::each(threads, jobs, Desk::default, |desk, (n, (out, known)): (usize, (&mut [[u8; 4]], &mut [Kept]))| {
         let y0 = from + n * some;
         let end = y0 + out.len() / w;
         let rows = |a: &Area| a[1].max(y0)..(a[3] + 1).min(end);
         for area in shaded {
             for y in rows(area) {
                 for x in area[0]..=area[2] {
-                    shade_point(&quick, x, y, &mut out[(y - y0) * w + x]);
+                    let i = (y - y0) * w + x;
+                    shade_point(&quick, x, y, &mut known[i], &mut out[i]);
                 }
             }
         }
@@ -124,9 +132,9 @@ pub(crate) fn moved(layer: &mut Layer, sight: &Sight, shaded: &[Area], bodies: &
             }
         }
     });
-    layer.out = out;
+    (layer.out, layer.known) = (out, known);
 }
-fn shade_point(painter: &Painter, x: usize, y: usize, out: &mut [u8; 4]) {
+fn shade_point(painter: &Painter, x: usize, y: usize, known: &mut Kept, out: &mut [u8; 4]) {
     let layer = painter.layer;
     let i = y * layer.cols + x;
     let bits = layer.mask[i] & !BODY;
@@ -135,7 +143,7 @@ fn shade_point(painter: &Painter, x: usize, y: usize, out: &mut [u8; 4]) {
     }
     let p = &layer.colours()[i * 4..i * 4 + 4];
     let mut c = [p[0], p[1], p[2]].map(f64::from);
-    if p[3] != 0.0 && painter.less(x, y, bits, &mut c) {
+    if p[3] != 0.0 && painter.less(x, y, bits, known, &mut c) {
         layer.show(&mut c, x, y, p[3] == SKIN);
         out[..3].copy_from_slice(&c.map(byte));
     }
@@ -175,6 +183,7 @@ pub fn sway(layer: &mut Layer, sight: &Sight, clock: f64, wind: f64) {
         }
         list
     });
+    let [layer_x, layer_y] = layer.first;
     let metre = layer.t.s / f as f64;
     let big = clamp(metre * 0.03 * wind, 0.0, 2.4) + wind * 0.55;
     let threads = crew::worth(layer.threads, leaves.len(), 3000);
@@ -188,7 +197,7 @@ pub fn sway(layer: &mut Layer, sight: &Sight, clock: f64, wind: f64) {
     crew::each(threads, jobs.filter(|job| !job.1.is_empty()).collect(), || (), |_, (from, leaves, out)| {
         for &i in leaves {
             let i = i as usize;
-            let (u, v) = ((i % w) as f64 / metre, (i / w) as f64 / metre);
+            let (u, v) = (((i % w) as i64 + layer_x) as f64 / metre, ((i / w) as i64 + layer_y) as f64 / metre);
             let g = (u * 0.8 + v * 0.5 - clock * 1.7).sin() * 0.6 + (u * 5.1 - v * 4.3 + clock * 3.9).sin() * 0.5;
             let down = round((u * 4.7 + v * 6.1 + clock * 3.1).sin() * big * 0.45) as isize * w as isize;
             let j = i.checked_add_signed(round(g * big) as isize + down).filter(|&j| leafy.get(j) == Some(&1)).unwrap_or(i);

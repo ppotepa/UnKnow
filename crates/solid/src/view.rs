@@ -16,7 +16,7 @@
 //! same room costs only the picture. The styles and the size must be set on both.
 use crate::crew;
 use crate::fill::{Near, Scratch};
-use crate::layer::{Layer, P0};
+use crate::layer::{Area, Layer, P0};
 use crate::lens::Camera;
 use crate::light::{Light, LitLamp, Moment};
 use crate::math::{clamp, fixed, mix, V3};
@@ -29,9 +29,11 @@ use crate::world::World;
 use std::sync::Arc;
 
 mod areas;
+mod backdrop;
 mod moving;
 mod parts;
 mod pictures;
+mod part;
 mod seen;
 pub mod sight;
 #[cfg(test)]
@@ -39,8 +41,9 @@ mod alike;
 #[cfg(test)]
 mod tests;
 
+pub use backdrop::Cutting;
+pub use part::Held;
 pub use parts::{Parts, Work};
-pub use pictures::Picture;
 pub use seen::seen_in;
 pub use sight::Sight;
 
@@ -135,6 +138,10 @@ pub struct View {
     /// Maps of those who move, kept to be used again.
     spare: Vec<Shade>,
     scratch: Scratch,
+    /// This view draws windows of a wider picture (`hold`).
+    held: Option<Held>,
+    /// What is seen of a view made of cuttings: only there the wind blows (`show`).
+    shown: Option<Area>,
     /// Told the name of each step of the work when it ends: for whoever measures (`examples/speed.rs`).
     pub watch: Option<fn(&'static str)>,
 }
@@ -181,6 +188,8 @@ impl View {
             near_for: None,
             spare: Vec::new(),
             scratch: Scratch::default(),
+            held: None,
+            shown: None,
             watch: None,
         }
     }
@@ -243,7 +252,7 @@ impl View {
         s.light = light;
         s.inside = show.inside;
         let n = if self.rough { 1024 } else { 2048 };
-        if s.sun_map.n != n {
+        if self.held.is_none() && s.sun_map.n != n {
             s.sun_map = Shade::new(n);
         }
         let (mut lo, mut hi) = if world.bare() { ([-5.0, 0.0, -5.0], [5.0, 3.0, 5.0]) } else { (world.lo, world.hi) };
@@ -256,16 +265,19 @@ impl View {
         }
         let solid = unshaded(&world, &self.hidden);
         for (map, dir, step) in [(&mut s.sun_map, light.dir, "map of the sun"), (&mut s.sky_map, [0.0, 1.0, 1e-4], "map of the sky")] {
-            let before = map.t.clone();
-            map.fit(dir, lo, hi);
-            if !kept || map.t != before {
+            let before = (map.t.clone(), map.n);
+            match &self.held {
+                None => map.fit(dir, lo, hi),
+                Some(h) => map.over(dir, h.at, if step == "map of the sky" { part::SKY } else { h.metre }, h.lo, h.hi),
+            };
+            if !kept || (&map.t, map.n) != (&before.0, before.1) {
                 map.draw(threads, &world, &world.lumps, &solid, None, &mut self.scratch);
             }
             self.watch.inspect(|w| w(step));
         }
         let window = light.day * moment.weather.sky();
         let mut old = std::mem::take(&mut s.lamps);
-        for l in &world.lamps {
+        for l in world.lamps.iter().filter(|l| self.held.as_ref().is_none_or(|h| h.near(l))) {
             let k = match l.when {
                 When::Always => l.strength * mix(0.45, 1.0, light.night),
                 When::Day if show.inside && window > 0.03 => l.strength * window,
@@ -287,7 +299,8 @@ impl View {
         };
         // first each lamp takes the maps it had, then the others take what is left to draw on
         let mut anew = Vec::new();
-        for l in s.lamps.iter_mut().take(most) {
+        let strong = |l: &LitLamp| self.held.as_ref().is_none_or(|h| l.lamp.strength * l.lamp.reach >= h.least);
+        for l in s.lamps.iter_mut().filter(|l| strong(l)).take(most) {
             let mine = |o: &LitLamp| kept && o.lamp.p == l.lamp.p && o.lamp.reach == l.lamp.reach && o.lamp.when == l.lamp.when && o.maps.first().is_some_and(|m| m.n == points(l));
             match old.iter().position(mine) {
                 Some(i) => l.maps = old.swap_remove(i).maps,
@@ -320,7 +333,7 @@ impl View {
     fn sharpen(&mut self) {
         let (s, t) = (&mut self.sight, &self.still.t);
         s.near_used = false;
-        if self.maps_rough || s.light.sun[0] < 0.03 {
+        if self.held.is_some() || self.maps_rough || s.light.sun[0] < 0.03 {
             return;
         }
         let a = t.at;

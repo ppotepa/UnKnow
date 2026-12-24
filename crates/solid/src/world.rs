@@ -186,6 +186,28 @@ impl World {
         }
         self
     }
+    /// Takes in all that another world has, as if each of its things had been taken in here one after another: so the
+    /// parts of a large world can be made on several threads.
+    pub fn append(&mut self, o: World) -> &mut World {
+        let (n0, t0, m0, p0, k0) = (self.nv(), self.nt(), self.mats.len(), self.part_tag.len(), self.patches.len());
+        self.v.extend_from_slice(&o.v);
+        self.i.extend(o.i.iter().map(|i| i + n0 as u32));
+        self.tm.extend(o.tm.iter().map(|m| m + m0 as u16));
+        self.tp.extend(o.tp.iter().map(|p| p + p0 as u16));
+        self.mats.extend(o.mats.into_iter().map(|m| Material { base: m.base + m0, ..m }));
+        self.part_tag.extend(o.part_tag);
+        self.lamps.extend(o.lamps);
+        self.patches.extend(o.patches.into_iter().map(|p| Patch { t0: p.t0 + t0, t1: p.t1 + t0, v0: p.v0 + n0, v1: p.v1 + n0, ..p }));
+        self.lumps.extend(o.lumps.into_iter().map(|l| Lump { t0: l.t0 + t0, t1: l.t1 + t0, v0: l.v0 + n0, v1: l.v1 + n0, p0: l.p0 + k0, p1: l.p1 + k0, ..l }));
+        if o.use_from < usize::MAX {
+            self.use_from = self.use_from.min(o.use_from + t0);
+        }
+        for a in 0..3 {
+            self.lo[a] = self.lo[a].min(o.lo[a]);
+            self.hi[a] = self.hi[a].max(o.hi[a]);
+        }
+        self
+    }
     fn patch(&self, t0: usize, t1: usize) -> Patch {
         let mut p = Patch { t0, t1, v0: usize::MAX, v1: 0, lo: [FAR; 3], hi: [-FAR; 3] };
         for n in self.i[t0 * 3..t1 * 3].iter().map(|&n| n as usize) {

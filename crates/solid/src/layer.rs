@@ -7,11 +7,14 @@
 use crate::finish::{self, Finish};
 use crate::lens::Lens;
 use crate::math::V3;
-use crate::paint::Tones;
+use crate::paint::{Known, Tones};
 use crate::palette::Palette;
 use crate::style::Style;
 
 mod steps;
+mod window;
+
+pub use window::Window;
 
 /// Ids from here on are triangles of what moves: the triangle's number in the world of movers is `id - P0`.
 pub const P0: i32 = 1 << 28;
@@ -97,8 +100,13 @@ pub struct Layer {
     pub leaves: Option<Vec<u32>>,
     /// u8, `cols` by `rows`: 1 where a point shows leaves. Written by `sway`.
     pub leafy: Vec<u8>,
+    /// What is known of the light of the points that a shadow of those who move has crossed; empty until then. Written
+    /// by the painter, forgotten when the layer is painted anew.
+    pub known: Vec<Option<Box<Known>>>,
     /// What the painter keeps between calls. Written by `paint::prepare`.
     pub tones: Tones,
+    /// The place of the first point in the picture this layer is a window of. Written by `window`; else 0, 0.
+    pub first: [i64; 2],
     /// The finish at work (`finish`). Written by `View::colours`.
     pub finish: Option<Finish>,
     /// The palette at work (`palette`). Written by `View::colours`.
@@ -141,7 +149,9 @@ impl Layer {
             bodies: Vec::new(),
             leaves: None,
             leafy: Vec::new(),
+            known: Vec::new(),
             tones: Tones::default(),
+            first: [0; 2],
             finish: None,
             palette: None,
             threads: 1,

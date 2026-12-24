@@ -4,6 +4,9 @@ use crate::crew;
 use crate::math::{clamp, mix, V3};
 use crate::mesh::{Material, Stuff};
 use crate::whole::round;
+use std::collections::HashMap;
+use std::mem::discriminant;
+use std::sync::Arc;
 
 /// Steps from dark to bright.
 const TONES: usize = 160;
@@ -42,7 +45,8 @@ pub struct Toned {
     c: V3,
     kind: Stuff,
     shade: f64,
-    colours: Box<[[f32; 3]]>,
+    /// One list for all materials of one colour and kind.
+    colours: Arc<[[f32; 3]]>,
 }
 impl Toned {
     /// Works out the tones of a material (`tonesOf`).
@@ -71,9 +75,17 @@ pub(super) fn keep(threads: usize, kept: &mut Vec<Toned>, mats: &[Material], sha
     if kept.len() == mats.len() && kept.iter().zip(mats).all(|(t, m)| t.fits(m, shade)) {
         return;
     }
-    let mut old = std::mem::take(kept).into_iter();
-    let mut all: Vec<Option<Toned>> = mats.iter().map(|m| old.next().filter(|t| t.fits(m, shade))).collect();
-    let some: Vec<_> = all.iter_mut().zip(mats).filter(|(t, _)| t.is_none()).collect();
-    crew::each(crew::worth(threads, some.len(), 10), some, || (), |_, (to, m)| *to = Some(Toned::of(m, shade)));
-    kept.extend(all.into_iter().flatten());
+    // a world has thousands of materials and a few hundred colours
+    let key = |c: V3, kind: Stuff| (c.map(f64::to_bits), discriminant(&kind));
+    let mut known: HashMap<_, Option<Toned>> = kept.drain(..).filter(|t| t.shade == shade).map(|t| (key(t.c, t.kind), Some(t))).collect();
+    let mut some = Vec::new();
+    for m in mats {
+        known.entry(key(m.c, m.kind)).or_insert_with(|| {
+            some.push((m, None));
+            None
+        });
+    }
+    crew::each(crew::worth(threads, some.len(), 10), some.iter_mut().collect(), || (), |_, (m, to)| *to = Some(Toned::of(m, shade)));
+    known.extend(some.into_iter().map(|(m, t)| (key(m.c, m.kind), t)));
+    kept.extend(mats.iter().filter_map(|m| known.get(&key(m.c, m.kind))?.clone()));
 }

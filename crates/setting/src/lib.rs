@@ -8,8 +8,11 @@
 //! World coordinates, in metres: `x` east, `y` up, `z` south. A position of the map in units (1/256 of a tile) is
 //! `[x * m, height of the floor, y * m]` with `m` the metres of a unit.
 //!
+//! What stands still is drawn on a thread of its own (`worker`), which lives as long as the `Setting`. The game's thread
+//! only lays finished pictures and draws what moves over them.
+//!
 //! `plan` turns a building into a house, `inside` shows a level of it, `street` shows the map, `things` the loose
-//! things, `frame` answers about a finished picture. The same world and the same calls give the same picture.
+//! things, `frame` answers about a finished picture of a level. The same world and the same calls give the same picture.
 
 pub mod frame;
 mod inside;
@@ -17,13 +20,19 @@ pub mod plan;
 mod solids;
 mod street;
 mod things;
+mod worker;
 pub use street::Times;
 
 use kernel::PlaceId;
 use plan::Town;
 use solid::{Styling, Weather, World as Solids};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
+use worker::{Work, Worker};
 use world::Pos;
+
+/// With at least so many milliseconds `Setting::work` waits for the picture (tools and tests); no frame has them.
+const PATIENT: f64 = 16.0;
 
 /// Where something is: on the street, or on a level of a building.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -143,6 +152,12 @@ pub struct Set {
     pub camera: solid::Camera,
 }
 
+/// How many of these threads draw what stands still, and how many of them what moves meanwhile.
+pub(crate) fn shared(threads: usize) -> [usize; 2] {
+    let live = (threads / 2).max(1);
+    [threads.saturating_sub(live).max(1), live]
+}
+
 /// One of the two ways the world is shown: a building from the inside, or the street. `Setting` asks the one the
 /// watcher is in; both are told what lies where and which parts move.
 pub(crate) trait Scene {
@@ -160,10 +175,14 @@ pub(crate) trait Scene {
     fn prepare(&mut self, eye: Spot, moment: &Moment);
     /// How much of the still picture of the present camera is drawn, 0 to 1.
     fn ready(&self) -> f64;
-    /// Draws on for about so many milliseconds; gives `ready`.
-    fn work(&mut self, budget_ms: f64) -> f64;
-    /// The picture with the people, four bytes a point.
-    fn draw(&mut self, folk: Option<Arc<Solids>>, clock: f64) -> &[u8];
+    /// Whether what `prepare` asked for is not drawn yet.
+    fn waits(&self) -> bool;
+    /// Takes over what the painter's thread has finished. `hurry`: nobody watches, so nothing changes little by little.
+    fn take(&mut self, hurry: bool);
+    /// What should be drawn, when that has changed since the last time.
+    fn wish(&mut self) -> Option<Work>;
+    /// The picture with the people, four bytes a point; on so many threads.
+    fn draw(&mut self, folk: Option<Arc<Solids>>, clock: f64, threads: usize) -> &[u8];
     /// Where a place of the world (metres) is on the last picture.
     fn see(&self, p: solid::V3) -> Option<[f64; 2]>;
     /// What a point of the last picture shows.
@@ -177,6 +196,9 @@ pub struct Setting {
     town: Arc<Town>,
     inside: inside::Inside,
     street: street::Street,
+    worker: Worker,
+    /// The most threads at work at once.
+    threads: usize,
     /// Where the watcher is.
     eye: Option<Spot>,
 }
@@ -184,7 +206,9 @@ impl Setting {
     /// Copies what it needs of the world; the styling is the game's style file read by `solid::Styling::read`.
     pub fn new(world: &world::World, styling: Styling) -> Setting {
         let town = Arc::new(Town::of(world));
-        Setting { inside: inside::Inside::new(town.clone(), styling.clone()), street: street::Street::new(town.clone(), styling), town, eye: None }
+        let (inside, rooms) = inside::Inside::new(town.clone(), styling.clone());
+        let (street, pieces) = street::Street::new(town.clone(), styling);
+        Setting { inside, street, worker: Worker::new(pieces, rooms), threads: 1, town, eye: None }
     }
     fn now(&self) -> &dyn Scene {
         match self.eye {
@@ -202,8 +226,10 @@ impl Setting {
         self.at(self.eye.map_or(Floor::Out, |e| e.floor))
     }
 
-    /// Sets the size of the picture and how many threads may draw it.
+    /// Sets the size of the picture and how many threads may draw it, all together: a third of them, four at most, draw
+    /// what moves on the game's thread, the others what stands still.
     pub fn size(&mut self, w: usize, h: usize, threads: usize) {
+        self.threads = threads;
         self.inside.size(w, h, threads);
         self.street.size(w, h, threads);
     }
@@ -233,40 +259,69 @@ impl Setting {
             Floor::In { .. } => self.street.leave(),
         }
         let turned = self.now_mut().watch(eye, moment);
+        self.post();
         Change { cut: turned || before != Some(eye.floor), passage }
+    }
+    /// Tells the painter's thread what is wanted now. What was prepared comes first: a scene of a door plays meanwhile.
+    fn post(&mut self) {
+        let indoors = matches!(self.eye, Some(Spot { floor: Floor::In { .. }, .. }));
+        let first = if self.inside.waits() { true } else { indoors && !self.street.waits() };
+        self.worker.post(self.street.wish().into_iter().chain(self.inside.wish()), first);
     }
     /// How long the steps of the last pictures of the street took.
     pub fn street_times(&self) -> Times {
         self.street.times()
     }
+    /// How many pieces of the street in the last picture were not drawn yet; indoors 1 when it was not the present
+    /// camera's. The game should not show such a picture.
+    pub fn gaps(&self) -> usize {
+        match self.eye {
+            Some(Spot { floor: Floor::In { .. }, .. }) => usize::from(!self.inside.shows()),
+            _ => self.street.gaps(),
+        }
+    }
+    /// About how many bytes the pictures and their worlds take: those of the street and those of the insides.
+    pub fn bytes(&self) -> [usize; 2] {
+        [self.street.bytes(), self.inside.bytes()]
+    }
     /// How much of the still picture of the present camera is drawn, 0 to 1. Until it is 1, `draw` shows the picture
-    /// before it.
+    /// before it: the same place in the light before, or the camera before.
     pub fn ready(&self) -> f64 {
         self.now().ready()
     }
-    /// Draws on for about so many milliseconds on the calling thread (one step may take longer): first the present
-    /// camera, then what `prepare` asked for, indoors and out. Gives `ready`.
+    /// Takes over what the painter's thread has finished and tells it what is wanted next, in far less than a
+    /// millisecond; call it every frame. Only with a budget longer than a frame it waits for the present picture and for
+    /// what `prepare` asked for, up to that time. Gives `ready`.
+    ///
+    /// # Panics
+    /// When the painter's thread has ended by a fault.
     pub fn work(&mut self, budget_ms: f64) -> f64 {
-        let from = std::time::Instant::now();
-        let now = self.eye.map_or(Floor::Out, |e| e.floor);
-        let done = self.now_mut().work(budget_ms);
-        let left = budget_ms - from.elapsed().as_secs_f64() * 1000.0;
-        if done >= 1.0 && left > 0.0 {
-            match now {
-                Floor::Out => self.inside.work(left),
-                Floor::In { .. } => self.street.work(left),
-            };
+        let hurry = budget_ms > PATIENT;
+        let until = Instant::now() + Duration::from_secs_f64(budget_ms.max(0.0) / 1000.0);
+        loop {
+            assert!(self.worker.lives(), "the painter's thread has ended");
+            self.street.take(hurry);
+            self.inside.take(hurry);
+            self.post();
+            let done = self.ready();
+            let waits = done < 1.0 || self.inside.waits() || self.street.waits();
+            if !hurry || !waits || Instant::now() >= until {
+                return done;
+            }
+            std::thread::sleep(Duration::from_micros(500));
         }
-        done
     }
-    /// Asks for the picture ahead that a watcher at `eye` will see: during a scene of a door or of stairs.
+    /// Asks for the picture ahead that a watcher at `eye` will see: call it when a scene of a door or of stairs begins,
+    /// or earlier. It comes before everything else.
     pub fn prepare(&mut self, eye: Spot, moment: &Moment) {
         self.at(eye.floor).prepare(eye, moment);
+        self.post();
     }
     /// The picture: red, green, blue and opacity, `w * h * 4` bytes, with the people: `thing` of a part of their world
     /// is the person's number. `clock` in seconds, for flames and wind.
     pub fn draw(&mut self, folk: Option<Arc<Solids>>, clock: f64) -> &[u8] {
-        self.now_mut().draw(folk, clock)
+        let threads = if self.worker.idle() { self.threads } else { shared(self.threads)[1] };
+        self.now_mut().draw(folk, clock, threads)
     }
     /// Where a point of the world is on the last picture; `up_cm` above the floor (a head, a hand). `None` when it is
     /// not in view or on another floor.

@@ -1,6 +1,7 @@
 //! What a layer needs to colour its points in the style at work (`Layer.painter` of `paint.js`): `point` gives the
 //! colour of a point and how much it covers, `less` a colour without the light that those who move take away.
 use super::lines::Desk;
+use super::lit::Known;
 use super::marks::{banded, bayer, marked, strokes};
 use super::sky::sky_into;
 use super::surface::{Side, Tint};
@@ -11,6 +12,7 @@ use crate::mesh::{Hit, Stuff};
 use crate::shade::Shade;
 use crate::style::{Drawing, Edges, Style};
 use crate::view::Sight;
+use crate::world::Lump;
 
 /// The colour of ink.
 pub(super) const LINE: V3 = [18.0, 14.0, 20.0];
@@ -48,6 +50,20 @@ pub(super) struct Painter<'a> {
     turns: [[f64; 2]; 16],
     /// How thick the air is where the picture is flat and has no distance.
     air: f64,
+    /// Where each of those who move touches the floor; empty unless `quick`.
+    feet: Vec<Foot>,
+}
+
+/// Where one who moves stands: the height of the floor, the middle, and how far round it the floor is darker.
+struct Foot {
+    floor: f64,
+    mid: [f64; 2],
+    wide: [f64; 2],
+}
+impl Foot {
+    fn of(l: &Lump) -> Foot {
+        Foot { floor: l.lo[1], mid: [0, 2].map(|a| (l.lo[a] + l.hi[a]) / 2.0), wide: [0, 2].map(|a| (l.hi[a] - l.lo[a]) * 0.42 + 0.05) }
+    }
 }
 
 /// A point's nearest place: what light, corners and lines are asked for.
@@ -105,6 +121,7 @@ impl<'a> Painter<'a> {
             from: if live { sight.world.use_from.min(P0 as usize) as i32 } else { 0 },
             rim_line: if live && style.edges != Edges::None { style.outline } else { 0.0 },
             air: thick(0.0, light.fog, true),
+            feet: sight.movers.iter().filter(|_| quick).flat_map(|m| m.lumps.iter().filter(|l| !l.quiet).map(Foot::of)).collect(),
             turns: std::array::from_fn(|n| turned(n as f64 / 16.0 * TAU)),
         }
     }
@@ -132,6 +149,14 @@ impl<'a> Painter<'a> {
         } else {
             self.turns[bayer(x, y) as usize]
         }
+    }
+
+    /// The slope and the material of what stands still at a finer point, the `o`-th of the layer.
+    pub fn slope_at(&self, px: usize, py: usize, o: usize) -> Option<(V3, Stuff)> {
+        let l = self.layer;
+        let t = usize::try_from(l.ids[o]).ok()?;
+        let spot = self.read(&self.still, t, l.t.place(px as f64 + 0.5, py as f64 + 0.5, f64::from(l.key[o])));
+        Some((spot.slope, self.still.tint(spot.m).m.kind))
     }
 
     /// The colour of a point into `c`, 0 to 255; gives how much it covers: 0 to 255, `SKIN` for skin. At 0 the colour
@@ -340,27 +365,26 @@ impl<'a> Painter<'a> {
     }
 
     /// A colour of the still picture without the light that those who move take away at a point of the layer. `bits`:
-    /// what its mask says may lie there. False when nothing is taken.
-    pub fn less(&self, x: usize, y: usize, bits: u8, c: &mut V3) -> bool {
+    /// what its mask says may lie there; `known`: what is kept of the light of this point. False when nothing is taken.
+    pub fn less(&self, x: usize, y: usize, bits: u8, known: &mut Option<Box<Known>>, c: &mut V3) -> bool {
         let (l, sight) = (self.layer, self.sight);
         let f = l.k * l.q;
         let (px, py) = (x * f + (f >> 1), y * f + (f >> 1));
         let j = py * l.w + px;
         let id = l.ids[j];
-        let Some(movers) = &self.movers else { return false };
-        if !(self.from..P0).contains(&id) {
+        if self.movers.is_none() || !(self.from..P0).contains(&id) {
             return false;
         }
         let at = l.t.place(px as f64 + 0.5, py as f64 + 0.5, f64::from(l.key[j]));
         let mut k = 1.0;
         if bits & CONTACT != 0 {
-            for lump in movers.world.lumps.iter().filter(|lump| !lump.quiet) {
-                let dy = at[1] - lump.lo[1];
-                if !(-0.12..=0.12).contains(&dy) {
+            for f in &self.feet {
+                let (dy, dx, dz) = (at[1] - f.floor, at[0] - f.mid[0], at[2] - f.mid[1]);
+                // from one and a quarter times its width on it darkens nothing
+                if !(-0.12..=0.12).contains(&dy) || dx.abs() > f.wide[0] * 1.26 || dz.abs() > f.wide[1] * 1.26 {
                     continue;
                 }
-                let off = |a: usize| (at[a] - (lump.lo[a] + lump.hi[a]) / 2.0) / ((lump.hi[a] - lump.lo[a]) * 0.42 + 0.05);
-                let (a, b) = (off(0), off(2));
+                let (a, b) = (dx / f.wide[0], dz / f.wide[1]);
                 k *= 1.0 - 0.42 * self.style.corners.min(1.0) * (1.0 - step(0.35, 1.25, (a * a + b * b).sqrt()));
             }
         }
@@ -373,8 +397,11 @@ impl<'a> Painter<'a> {
             *c = c.map(|v| v * k);
             return true;
         }
-        let spot = self.read(&self.still, id as usize, at);
-        let lit = self.light_at(at, spot.slope, self.still.tint(spot.m).leafy(), self.spin_at(x, y));
+        let known = known.get_or_insert_with(|| {
+            let spot = self.read(&self.still, id as usize, at);
+            Box::new(self.known(at, spot.slope, self.still.tint(spot.m).leafy(), self.spin_at(x, y)))
+        });
+        let lit = self.light_with(at, known);
         *c = std::array::from_fn(|n| {
             let before = soft_top(lit.without[n]);
             c[n] * (k * (soft_top(lit.now[n]) / if before == 0.0 { 1.0 } else { before }))
