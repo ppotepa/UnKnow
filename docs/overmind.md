@@ -715,3 +715,49 @@ The game's first day is to follow sixty days the town lived without the player (
 - **Cost.** About five seconds a lived day on one thread, so sixty days take five minutes. The headless save is a replay, not a state: a lived town cannot be loaded yet.
 
 **Missing, in this order:** events with a doer, one they are done to, a thing, a cause and a consequence in the world and in bonds; news that goes from mouth to mouth and not through the board, so that people know different things; a memory that keeps the weighty past longer than twelve days; then the start of the game from a lived town.
+
+## The town that lives (design, 2026-12-24, decisions 422 to 433)
+
+Goal: a resident says what it has lived, and the game starts in a town that has lived sixty days. Rules 1 to 5 are about the talk with the player, 6 to 11 about the town, 12 about the start.
+
+1. **What a resident keeps to itself (422).** Three matters: *plain* (age, home, trade, years in the town, marriage, children, birthplace, likings, pastime), *feeling* (mood, fears, troubles), *people* (friends, dislikes, debts, trust). Plain matters are told to everyone, by a reserved resident in few words. The other two keep the gate of reserve, familiarity and trust. One function decides: `answers::me::Me::keeps`.
+2. **Everybody knows everybody (423).** In a town of up to 40 people each resident knows of each other one their name, trade, workplace, home and household. How close they are is drawn from kinship, work and shared years. Someone who came this year is unknown until met.
+3. **A line is weighed first (424).** "I did not know that." is said only when no belief, memory or notice covers the line. A part of the line that was left open ("around here") does not keep a belief from covering it. What is held beyond the line is added: "I know. It ruined the fields yesterday."
+4. **What a word points at (425).** One order for a ware: the one with an open price, the last one named, the only one on the counter. With several and none named the resident gives their prices and does not ask which.
+5. **A life of one's own (426).** Everybody has a pastime, from trade and character. The time of day is told as people tell it. A promise not to tell is kept: the claim is not passed on. "What do you mean by that?" gets who or what was meant.
+6. **A deed has a doer (427).** `sim` says that something happened at a place and an hour. The town picks the deed, the doer, the one done to, the thing and the cause from what the minds and the ledger hold (hunger, an empty purse, a grudge, a broken tool), and carries it out: goods move, a bond changes, the one done to and the witnesses remember. A doer nobody saw stays unknown to all but the doer.
+7. **News goes by mouth (428).** A resident passes on what it did, saw or was told, up to five mouths; hearsay is said as hearsay. The board prints what somebody who knows of it reported, and requests, work and goods. A quarrel is not on the board.
+8. **Residents speak of people and deeds (429).** Beside need, body and stock, a resident tells one it is not at odds with what it knows of a third person, and the other answers as it answers the player.
+9. **A bond goes both ways (430).** An ordinary talk brings two people a little closer, once a day; so do a shared shift and a meal in company. Two who quarrelled make up when they meet calm again, sooner in one household.
+10. **More than an inn (431).** Food is sold at the store and the stall too. Tools wear out and are bought from who makes them. A hunt takes evenings, each one surer than the last, and a wound puts it off.
+11. **Memory by weight (432).** The weight of a claim (its gravity, its feeling, whether it touches oneself or one's own) sets how long it stays. What everybody sees daily of a townsman (home, trade) does not fade.
+12. **The start (433).** A new game lets the town live sixty days in the quiet mode: people meet, act, pass news on and forget as in the game, and no sentence is worded. The player's first day is day 1.
+
+**Numbers** (one place in code for each row):
+
+| What | Value |
+|---|---|
+| Familiarity of two townspeople, before kinship and work | 28 + 2 for each shared year, at most 50 |
+| Calm talk, once a day for a pair | familiarity +1, liking +1; +2 when both are warm |
+| Shift or meal together, once a day | familiarity +1, liking +1 |
+| Making up, at a calm meeting | from the next day in one household or workplace, from the third day for others; gives back half of what the quarrel took |
+| Weight under 20 (weather, stock) | forgotten after 4 days |
+| Weight 20 to 39 (an insult, a quarrel, a feeling) | 12 days |
+| Weight 40 to 69 (a theft, a loss, a debt) | 60 days, source kept |
+| Weight 70 and more (an attack, a death) | kept |
+| Touches oneself or one's own | weight +20 |
+| Finding the beast on an evening | 1 in 4, 2 in 4, 3 in 4, then sure |
+
+**How it is judged** (three seeds, sixty days, and the 97 everyday lines in the game's town):
+
+| Measure | 2026-12-24 | Wanted |
+|---|---|---|
+| Residents who refuse a plain question | 7 of 15 | 0 |
+| Empty replies in the 97 lines | 31 | 10 or fewer |
+| Replies that fit in the 97 lines | 56 | 75 or more |
+| Deeds with a doer or a doer known to be unknown | 0 | all |
+| Knowledge that came from a person | 1 to 4 % | 40 % or more |
+| Lines about people and deeds | 0 to 3 % | 25 % or more |
+| Mean liking of known people after 60 days, against the start | -28 (one resident, seed 1) | within 5 (the whole town) |
+| Sales by the host | over 99 % | 60 % or less |
+| Start of a new game | none | 10 s or less |

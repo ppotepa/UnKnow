@@ -495,6 +495,18 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 416 | A purchase stated is an order (2026-12-24): "I will buy a loaf of bread." said to the one who sells it takes the path of "I will take …"; an offer of a price is not an order. |
 | 417 | The figure in the street is the engine's (2026-12-24, the owner): the jointed figure of the character engine replaces the layered one, which is deleted with its category in `art`; `art` keeps the description of a person. The body has the measured proportions of grown people and of children by their age, set by build, shoulders and hips. A walk goes by the ground passed, a body turns by eighths, one action passes into the next, and at most four new figures are drawn in a frame. [gameplay.md](gameplay.md) section 2 |
 | 418 | The town lives before the game (2026-12-24, the owner): the game's first day is to follow sixty days the town lived without the player, in place of a drawn past, and the player counts from day 1. Not everybody knows everything: what a resident knows comes from what they lived and were told. `scripts/town_life.py` lets a town live and reports it. Not built: the start itself. Measured first: [overmind.md](overmind.md), "The town before the game" |
+| 422 | What a resident keeps to itself (2026-12-24, the owner): plain matters (age, home, trade, years here, marriage, children, birthplace, likings, pastime) are told to everyone; feelings and people keep the gate of reserve, familiarity and trust. One function decides (`Me::keeps`). |
+| 423 | Everybody knows everybody in a small town (2026-12-24, the owner; adds to 418): name, trade, workplace, home and household of each townsman; how close they are is drawn; a newcomer is unknown until met. |
+| 424 | A told line is weighed before it is news (2026-12-24): "I did not know that." only when no belief, memory or notice covers it; a part left open does not hinder the match; what is held beyond the line is added. |
+| 425 | One order for the ware a word points at (2026-12-24): open price, last named, only one on the counter; with several and none named the prices are told. |
+| 426 | A life of one's own (2026-12-24): a pastime from trade and character; the time of day as people tell it; a promise not to tell is kept. |
+| 427 | A deed has a doer (2026-12-24, the owner): `sim` gives the place and the hour, the town picks deed, doer, one done to, thing and cause from minds and ledger and carries it out; a doer nobody saw stays unknown. |
+| 428 | News goes by mouth (2026-12-24, the owner; adds to 398): hearsay is passed on as hearsay, up to five mouths; the board prints what was reported to it and no quarrels. |
+| 429 | Residents speak of people and deeds (2026-12-24, the owner), and answer each other on the path they answer the player. |
+| 430 | A bond goes both ways (2026-12-24): a calm talk, a shift and a meal together bring two people closer once a day; a quarrel is made up. |
+| 431 | More than an inn (2026-12-24): food at the store and the stall, tools that wear out and are bought from their maker, a hunt that grows surer each evening and is put off by a wound. |
+| 432 | Memory by weight (2026-12-24, the owner): the weight of a claim sets how long it stays (4, 12, 60 days, for good); home and trade of a townsman do not fade. |
+| 433 | The game starts after sixty lived days (2026-12-24, the owner; carries out 418): the town lives them in a quiet mode without wording sentences; the player's first day is day 1. |
 
 ## 5. Open questions for the owner
 
