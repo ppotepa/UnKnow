@@ -156,22 +156,22 @@ fn style() -> Style {
 }
 
 thread_local! {
-    static STYLE: Style = style();
+    pub(crate) static STYLE: Style = style();
     static PAINTER: RefCell<Painter> = RefCell::new(Painter::default());
 }
 
 /// A person of the game as the engine's figure takes them.
-struct Known {
-    person: fp::Person,
-    feel: Feelings,
+pub(crate) struct Known {
+    pub(crate) person: fp::Person,
+    pub(crate) feel: Feelings,
 }
 
 impl Known {
-    fn new(who: &people::Person, seed: u64) -> Known {
+    pub(crate) fn new(who: &people::Person, seed: u64) -> Known {
         Known { person: person_of(who, seed), feel: feelings_of(who) }
     }
 
-    fn actor<'a>(&'a self, style: &'a Style, action: Action) -> Actor<'a> {
+    pub(crate) fn actor<'a>(&'a self, style: &'a Style, action: Action) -> Actor<'a> {
         Actor {
             talk: action == Action::Talk,
             // the tree that is felled stands in the world already
@@ -181,7 +181,7 @@ impl Known {
     }
 
     /// The person in a moment, and the seconds that go with it.
-    fn at<'a>(&'a self, style: &'a Style, moment: Moment) -> (Actor<'a>, f64) {
+    pub(crate) fn at<'a>(&'a self, style: &'a Style, moment: Moment) -> (Actor<'a>, f64) {
         let mut who = self.actor(style, moment.action);
         let n = f64::from(moment.picture);
         let cycle = who.action.time() / tempo_of(&who);

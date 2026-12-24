@@ -1,0 +1,172 @@
+use super::pose::Pose;
+use super::*;
+use crate::figure::Moment;
+use art::people::{Action, Person, ACTIONS};
+
+const PEOPLE: u64 = 12;
+
+fn folk_of() -> Vec<Known> {
+    (0..PEOPLE).map(|i| Known::new(&Person::from_seed(i * 7 + 1), i)).collect()
+}
+
+fn stance(action: Action) -> Stance {
+    Stance::at(0, action)
+}
+
+fn shown<'a>(id: u32, who: &'a Known, action: Action) -> Shown<'a> {
+    Shown { id, who, stance: stance(action), at: [f64::from(id) * 2.0, 0.0, 0.0], turn: 30.0, passed: 0.0, clock: 0.7, hauls: false, with: None }
+}
+
+/// Every stance: each action, a load, a passing, and two together.
+fn stances(known: &[Known]) -> Vec<Vec<Shown<'_>>> {
+    let all = |f: &dyn Fn(u32, &mut Shown)| -> Vec<Shown<'_>> {
+        known.iter().enumerate().map(|(i, who)| {
+            let mut one = shown(i as u32, who, Action::Idle);
+            f(i as u32, &mut one);
+            one
+        }).collect()
+    };
+    let mut out: Vec<Vec<Shown>> = ACTIONS.iter().map(|&a| all(&|_, one| one.stance = stance(a))).collect();
+    out.push(all(&|_, one| one.hauls = true));
+    out.push(all(&|_, one| one.stance.from = Some((Moment { action: Action::Walk, picture: 0 }, 5))));
+    for action in [Action::Talk, Action::Walk] {
+        out.push(all(&|i, one| {
+            one.stance = stance(action);
+            let bond = Bond { familiarity: 60.0, liking: 40.0, ..Bond::default() };
+            one.with = Some(With { id: i ^ 1, bond });
+        }));
+    }
+    out
+}
+
+fn lying(action: Action) -> bool {
+    matches!(action, Action::Sleep | Action::Death)
+}
+
+/// The corners of one person of a world.
+fn corners(world: &solid::World, id: u32) -> impl Iterator<Item = [f64; 3]> + '_ {
+    let lump = world.lumps.iter().find(|l| l.thing == id as i32).expect("everyone is in the world");
+    (lump.v0..lump.v1).map(|n| [0, 1, 2].map(|a| f64::from(world.v[n * 8 + a])))
+}
+
+#[test]
+fn every_stance_is_the_librarys_mesh_on_the_floor() {
+    let known = folk_of();
+    let (mut lowest, mut striding) = (0.0_f64, 0.0_f64);
+    for people in stances(&known) {
+        let mut crowd = Crowd::new();
+        let folk = crowd.folk(&people, usize::MAX);
+        assert_eq!(folk.anchors.len(), people.len());
+        for (one, anchors) in people.iter().zip(&folk.anchors) {
+            let lump = folk.world.lumps.iter().find(|l| l.thing == one.id as i32).unwrap();
+            let (scene, _) = crowd.last[&one.id].spec.scene();
+            assert_eq!(lump.t1 - lump.t0, scene.triangles.len());
+            let low = corners(&folk.world, one.id).map(|p| p[1]).fold(f64::MAX, f64::min);
+            assert_eq!(anchors.id, one.id);
+            for a in 0..3 {
+                assert!(anchors.head[a] >= lump.lo[a] - 0.02 && anchors.head[a] <= lump.hi[a] + 0.02, "head outside: {:?}", one.stance.now.action);
+            }
+            assert!(anchors.top >= anchors.head[1]);
+            if !lying(one.stance.now.action) {
+                if crowd.last[&one.id].spec.strides() {
+                    striding = striding.min(low);
+                } else {
+                    // what is dug out of the ground lies in it
+                    let of_body = |p: usize| folk.world.part_tag[p] != "earth";
+                    let low = (lump.t0..lump.t1)
+                        .filter(|&t| of_body(usize::from(folk.world.tp[t])))
+                        .flat_map(|t| (0..3).map(move |c| t * 3 + c))
+                        .map(|c| f64::from(folk.world.v[folk.world.i[c] as usize * 8 + 1]))
+                        .fold(f64::MAX, f64::min);
+                    lowest = lowest.min(low);
+                    assert!(low > -0.01, "under the floor by {low}: {:?} of {}", one.stance.now.action, one.id);
+                }
+                assert!(anchors.head[1] > anchors.chest[1], "{:?} of {}: head {} chest {}", one.stance.now.action, one.id, anchors.head[1], anchors.chest[1]);
+            }
+        }
+    }
+    println!("lowest corner: {lowest:.4} m standing, {striding:.4} m walking or running");
+}
+
+#[test]
+fn the_same_people_give_the_same_world_and_nobody_is_missing() {
+    let known = folk_of();
+    let people: Vec<Shown> = known.iter().enumerate().map(|(i, who)| shown(i as u32, who, Action::Talk)).collect();
+    let (a, b) = (Crowd::new().folk(&people, usize::MAX), Crowd::new().folk(&people, usize::MAX));
+    assert_eq!((&a.world.v, &a.world.i, &a.world.tm, &a.world.tp), (&b.world.v, &b.world.i, &b.world.tm, &b.world.tp));
+    assert_eq!(a.anchors, b.anchors);
+    let mut crowd = Crowd::new();
+    assert_eq!(crowd.folk(&people, 0).world.lumps.len(), people.len(), "the first call with no budget");
+    let later: Vec<Shown> = people.iter().map(|p| Shown { clock: p.clock + 0.9, stance: stance(Action::Hammer), ..shown(p.id, p.who, Action::Hammer) }).collect();
+    let before = crowd.poses.len();
+    assert_eq!(crowd.folk(&later, 0).world.lumps.len(), people.len());
+    assert_eq!(crowd.poses.len(), before, "nothing new is built without a budget");
+    assert_eq!(crowd.folk(&later, 3).world.lumps.len(), people.len());
+    assert_eq!(crowd.poses.len(), before + 3);
+}
+
+#[test]
+fn no_more_poses_are_kept_than_asked_for() {
+    let known = folk_of();
+    let people: Vec<Shown> = known.iter().enumerate().map(|(i, who)| shown(i as u32, who, Action::Idle)).collect();
+    let mut crowd = Crowd::new();
+    crowd.kept = 5;
+    assert_eq!(crowd.folk(&people, usize::MAX).world.lumps.len(), people.len());
+    assert_eq!(crowd.poses.len(), 5);
+}
+
+#[test]
+fn a_foot_that_carries_the_weight_stays_where_it_stands() {
+    let known = folk_of();
+    for (i, who) in known.iter().enumerate().take(6) {
+        for (action, hauls) in [(Action::Walk, false), (Action::Run, false), (Action::Walk, true)] {
+            let mut crowd = Crowd::new();
+            let (mut before, mut most, mut down) = (None::<[([f64; 3], bool); 2]>, 0.0_f64, 0);
+            for step in 0..=200 {
+                let passed = f64::from(step) * 0.05;
+                let turn = 40.0_f64;
+                let (s, c) = turn.to_radians().sin_cos();
+                let one = Shown { passed, turn, hauls, at: [s * passed, 0.0, c * passed], ..shown(i as u32, who, action) };
+                let spec = pose::Spec::new(&one, None);
+                let offset = spec.offset;
+                crowd.folk(std::slice::from_ref(&one), usize::MAX);
+                let pose = &crowd.last[&one.id];
+                let at = [one.at[0] + s * offset, 0.0, one.at[2] + c * offset];
+                let now = pose.tread.map(|(p, down)| (Pose::put(p, at, turn), down));
+                for side in 0..2 {
+                    if let Some(before) = before.filter(|b| b[side].1 && now[side].1) {
+                        let (a, b) = (before[side].0, now[side].0);
+                        most = most.max((a[0] - b[0]).hypot(a[2] - b[2]));
+                        down += 1;
+                    }
+                }
+                before = Some(now);
+            }
+            assert!(down > 40, "{action:?}: a foot was down in two steps only {down} times");
+            assert!(most < 0.015, "{action:?} of {i}, load {hauls}: a standing foot moved {most} m");
+        }
+    }
+}
+
+#[test]
+fn skin_and_faces_come_over() {
+    let known = folk_of();
+    let folk = Crowd::new().folk(&[shown(0, &known[0], Action::Idle)], usize::MAX);
+    let world = &folk.world;
+    assert!(world.mats.iter().any(|m| m.kind == solid::Stuff::Skin));
+    assert!(world.part_tag.iter().any(|p| p == "head"));
+    // a drawing gives the same answer on a thread that did not build the pose
+    let mats = world.mats.clone();
+    let sample = |mats: &[solid::Material]| -> Vec<(usize, u64)> {
+        mats.iter().filter_map(|m| m.tex.as_ref()).flat_map(|tex| {
+            (0..40).map(|k| {
+                let mut hit = solid::Hit { m: 0, l: 0.0, px: 0.01, x: 0.0, y: 0.0, z: 0.0 };
+                tex(f64::from(k) * 9.0 - 180.0, f64::from(k) / 40.0, &mut hit);
+                (hit.m, hit.l.to_bits())
+            }).collect::<Vec<_>>()
+        }).collect()
+    };
+    let here = sample(&mats);
+    assert!(!here.is_empty());
+    assert_eq!(std::thread::spawn(move || sample(&mats)).join().unwrap(), here);
+}
