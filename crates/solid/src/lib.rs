@@ -39,6 +39,7 @@ pub use light::{Light, LitLamp, Moment, Weather};
 pub use looks::Look;
 pub use math::{Draw, M3, V3};
 pub use mesh::{Hit, Lamp, Material, Mesh, Stuff, Tex, When};
+pub use paint::{Falling, Streak};
 pub use palette::{Palette, PaletteChoice, PaletteUse, Seen};
 pub use shade::Shade;
 pub use style::{Drawing, Edges, Style};
