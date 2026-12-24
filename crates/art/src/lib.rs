@@ -44,7 +44,6 @@ pub mod buildings;
 pub mod cache;
 pub mod cell;
 pub mod effects;
-pub mod furniture;
 pub mod ground;
 pub mod interface;
 pub mod paper;
