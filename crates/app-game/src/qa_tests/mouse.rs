@@ -11,6 +11,7 @@ fn mouse_game(seed: u64, (w, h): (i32, i32)) -> Game {
     let mut g = crate::session(&crate::parse_options(&args(&["--seed", &seed.to_string()])), false);
     g.screen = Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
     g.sim.advance(6 * 3600);
+    crate::view::settle(&mut g);
     g
 }
 
@@ -43,9 +44,8 @@ pub(crate) fn things_in_view(g: &Game) -> Vec<(crate::pointer::Goal, (i32, i32))
     let mut out: Vec<(crate::pointer::Goal, (i32, i32))> = Vec::new();
     for y in (v.y..v.y + v.h).step_by(4) {
         for x in (v.x..v.x + v.w).step_by(4) {
-            let Some((wx, wy)) = g.to_world(x, y) else { continue };
-            let goal = g.hit(wx, wy);
-            if !matches!(goal, crate::pointer::Goal::Tile(_)) && !out.iter().any(|o| o.0 == goal) {
+            let Some(goal) = crate::view::project::pick(g, x, y) else { continue };
+            if !matches!(goal, crate::pointer::Goal::Tile(_) | crate::pointer::Goal::Cell(..)) && !out.iter().any(|o| o.0 == goal) {
                 out.push((goal, (x, y)));
             }
         }
@@ -123,12 +123,13 @@ mod slow {
             let into = |g: &mut Game| {
                 for &id in &places {
                     g.enter(id);
-                    if g.room.is_some() {
+                    if g.indoors() {
                         break;
                     }
                 }
                 g.toast = None;
                 g.step();
+                crate::view::settle(g);
             };
             let mut room = mouse_game(seed, (960, 540));
             into(&mut room);

@@ -111,7 +111,7 @@ mod tests {
     use world::Params;
 
     fn at(w: i32, h: i32, layout: Layout, hidden: bool) -> Game {
-        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
         g.sim.advance(6 * 3600);
         g.screen = Screen::from_table_at(crate::screen::TABLE, w, h).unwrap().shaped(layout).viewed(hidden);
         g

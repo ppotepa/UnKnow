@@ -296,7 +296,7 @@ mod tests {
     }
 
     fn game() -> Game {
-        Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32)
+        Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() })
     }
 
     fn got(shared: &Arc<Mutex<Shared>>) -> String {

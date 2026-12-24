@@ -315,7 +315,7 @@ mod tests {
 
     #[test]
     fn normal_keys_listen_join_address_share_and_leave() {
-        let mut game = Game::start(&Params { seed: 122, size: 44, people: 16, ..Params::default() }, 32, crate::journal::Journal::off());
+        let mut game = Game::start(&Params { seed: 122, size: 44, people: 16, ..Params::default() }, crate::journal::Journal::off());
         game.life.enable_group_conversations();
         game.catch_up_town(6 * 3600 + 70 * 60);
         game.place_player("board");
@@ -387,7 +387,7 @@ mod claim_tests {
     /// A claim that only a covering belief holds is refused; the exact claim is not (13.5 loss 3).
     #[test]
     fn share_refuses_a_claim_that_only_a_covering_belief_holds() {
-        let mut game = Game::start(&Params { seed: 122, size: 44, people: 16, ..Params::default() }, 32, crate::journal::Journal::off());
+        let mut game = Game::start(&Params { seed: 122, size: 44, people: 16, ..Params::default() }, crate::journal::Journal::off());
         game.life.enable_group_conversations();
         game.catch_up_town(6 * 3600 + 70 * 60);
         game.place_player("board");

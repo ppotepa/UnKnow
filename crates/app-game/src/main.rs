@@ -6,8 +6,6 @@ mod beasts;
 mod board;
 mod board_screen;
 mod bench;
-/// The look of a building from who lives and works in it (decision 346 for houses).
-mod facade;
 mod combat;
 mod payoff;
 mod book;
@@ -33,15 +31,10 @@ mod qa_tests;
 mod mouse_tests;
 #[cfg(test)]
 mod probe_mouse_tests;
-#[cfg(test)]
-mod collision_tests;
-#[cfg(test)]
-mod layer_tests;
 mod hover;
 mod minimap;
 mod input_batch;
 mod objects;
-mod interior;
 mod focus;
 mod figures;
 mod jot;
@@ -78,7 +71,7 @@ mod stage6e;
 mod organic_tests;
 #[cfg(test)]
 mod pin;
-mod room;
+mod doors;
 mod request;
 mod tasks;
 mod scribe;
@@ -95,8 +88,6 @@ mod speeds;
 mod devview;
 #[cfg(test)]
 mod speeds_tests;
-#[cfg(test)]
-mod draw_bench;
 #[cfg(test)]
 mod type_tests;
 
@@ -369,10 +360,10 @@ fn shoot(o: &Options, path: &str) -> bool {
     if !bench::run(&args(), &mut game, &mut frame) {
         return false;
     }
-    draw_frame(&mut frame, &mut game);
+    view::still(&mut frame, &mut game);
     // Beside the image, the numbers a reader of the image is not shown.
     let mood = game.sim.mood();
-    let outdoors = game.sim.bodies().iter().filter(|b| b.inside.is_none()).count();
+    let outdoors = game.sim.bodies().iter().filter(|b| b.inside().is_none()).count();
     let facts = format!(
         "level {} anxiety {} irritability {} suspicion {} outdoors {}\n",
         mood.level().0, mood.anxiety.0, mood.irritability.0, mood.suspicion.0, outdoors
@@ -470,7 +461,10 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
             }
         }
         let stepped_from = clock.micros();
-        game.step();
+        // In the dark of a passage the game waits for the next picture; what was typed and held stays.
+        if !view::waiting(&game) {
+            game.step();
+        }
         let step_us = clock.micros() - stepped_from;
         print_log(&mut game, o.dev);
         keep_records(&mut game, &o.record)?;

@@ -391,7 +391,7 @@ mod tests {
     fn the_claim_forms_note_the_same_lines_as_the_frame_forms() {
         use world::{Who};
         let params = world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() };
-        let (mut a, mut b) = (Game::new(&params, 32), Game::new(&params, 32));
+        let (mut a, mut b) = (Game::new(&params), Game::new(&params));
         let frames = [
             Some(world::Gist::new("Attack").agent(Who::Person(PersonId(1))).patient(Who::Person(PersonId(2)))),
             Some(world::social::asks_feeling(PersonId(1), PersonId(2))),

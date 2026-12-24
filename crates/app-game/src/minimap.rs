@@ -103,7 +103,7 @@ mod tests {
     use super::*;
 
     fn game() -> Game {
-        Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32)
+        Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() })
     }
 
     #[test]

@@ -37,7 +37,7 @@ fn perceive(g: &Game, who: PersonId, said: &str, words: &str, clarity: u16, seen
 fn stand(g: &mut Game, from: PersonId, dx: i32, dy: i32) {
     let at = g.tile_of(from);
     let p = Pos::new(at.x + dx, at.y + dy);
-    (g.x, g.y) = (p.x * g.tile + g.tile / 2, p.y * g.tile + g.tile * 3 / 4);
+    g.stand_on(p);
 }
 
 /// The boxes and text of what is drawn over heads now.
@@ -53,6 +53,7 @@ fn spot(g: &mut Game, a: PersonId, shown: impl Fn(&Layout) -> bool) {
     cands.sort_by_key(|&(dx, dy)| (dx.abs() + dy.abs(), dx, dy));
     for (dx, dy) in cands {
         stand(g, a, dx, dy);
+        crate::view::settle(g);
         if shown(&laid_out(g)) {
             return;
         }

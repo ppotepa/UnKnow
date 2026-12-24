@@ -6,7 +6,6 @@ use super::*;
 pub(super) struct Options {
     pub(super) seed: u64,
     pub(super) scale: u32,
-    pub(super) tile: i32,
     /// Stop after this many frames. Zero means run until closed.
     pub(super) frames: u64,
     /// Palette to start with, or `AUTO` to follow the hour of the game.
@@ -75,7 +74,6 @@ pub(super) fn parse_options(args: &[String]) -> Options {
     let mut o = Options {
         seed: 1,
         scale: 2,
-        tile: 64,
         frames: 0,
         palette: AUTO,
         shot: None,
@@ -125,7 +123,6 @@ pub(super) fn parse_options(args: &[String]) -> Options {
             },
             "--seed" => o.seed = value,
             "--scale" => o.scale = value.clamp(1, 8) as u32,
-            "--tile" => o.tile = (value.clamp(32, 96) as i32) & !1,
             "--frames" => o.frames = value,
             // `--size WxH` is the frame's size, read by `frame_size_of`.
             "--size" if !args[i + 1].contains('x') => o.size = value.clamp(40, 128) as u16,

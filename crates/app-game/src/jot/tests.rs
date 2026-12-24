@@ -10,7 +10,7 @@ use world::{beast, Evidence, Params, Who, Stuff, Moment, Site};
 const DEMO: Params = Params { seed: 2, size: 44, people: 16, scenario: world::Scenario::Town, tile_cm: world::TILE_CM };
 
 fn noon() -> Game {
-    let mut g = Game::start(&DEMO, 32, Journal::on("test"));
+    let mut g = Game::start(&DEMO, Journal::on("test"));
     g.sim.advance(6 * 3600);
     g.prejot();
     g

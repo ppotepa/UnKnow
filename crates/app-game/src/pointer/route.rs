@@ -1,13 +1,14 @@
 //! The walk a click begins: the click on the world, the goal, the route and the arrival.
 
 use super::*;
+use world::built::{units_of_tile, FixtureKind, UNIT};
 
 impl Game {
     /// A click on the street or in the room: walk to what is under it.
     pub(super) fn click_world(&mut self, x: i32, y: i32) {
-        let Some((wx, wy)) = self.to_world(x, y) else { return };
-        let goal = self.hit(wx, wy);
-        self.go_then(goal, None);
+        if let Some(goal) = crate::view::project::pick(self, x, y) {
+            self.go_then(goal, None);
+        }
     }
 
     /// Walks to a goal and acts there: at once when the player is there already. `then` none is
@@ -22,7 +23,7 @@ impl Game {
         if self.arrived(goal) {
             self.arrive(goal, then);
         } else if let Some(path) = self.plan(goal) {
-            let route = Route { goal, path, planned: self.age, indoors: self.room.is_some(), last: (self.x, self.y), still: 0, then };
+            let route = Route { goal, path, planned: self.age, place: self.room_place(), last: (self.x, self.y), still: 0, then };
             self.pointer.route = Some(route);
         } else {
             self.fail(goal, then.is_some().then_some("There is no way there."));
@@ -31,7 +32,7 @@ impl Game {
 
     /// An act that did not happen: its mark says so, and a line when there is one to say.
     pub(super) fn fail(&mut self, goal: Goal, why: Option<&str>) {
-        if matches!(goal, Goal::Tile(_)) {
+        if matches!(goal, Goal::Tile(_) | Goal::Cell(..)) {
             return;
         }
         if let Some(why) = why {
@@ -40,32 +41,58 @@ impl Game {
         self.pointer.ended = Some(crate::pointer::Ended { goal, ok: false, until: self.age + ENDED_FRAMES });
     }
 
-    /// The tile a walk heads for, and how many steps from it still count as there.
-    pub(super) fn goal_tile(&self, goal: Goal) -> Option<(Pos, u32)> {
+    /// The tile of the street a walk heads for, and how many steps from it still count as there.
+    fn goal_tile(&self, goal: Goal) -> Option<(Pos, u32)> {
         Some(match goal {
             Goal::Person(p) => (self.tile_of(p), 1),
             Goal::Beast(i) => (self.beasts.get(i)?.at, 1),
-            Goal::Door(id) => {
-                let e = self.sim.world().place(id).entry;
-                (Pos::new(e.x, e.y + 1), 0)
-            }
+            Goal::Door(id) => (self.sim.world().building(id)?.step, 0),
             Goal::Board => (self.board.at, 1),
-            Goal::Exit => (self.room.as_ref()?.door_tile(), 0),
             Goal::Tile(p) => (p, 0),
             Goal::Thing(p) => (p, 1),
+            Goal::Exit | Goal::Cell(..) | Goal::Fixture(_) => return None,
         })
     }
 
-    /// True when the player is where the walk was for.
-    pub(super) fn arrived(&self, goal: Goal) -> bool {
-        let here = self.player_tile();
+    /// The cells of the building a walk may end on, the best first.
+    fn goal_cells(&self, goal: Goal) -> Vec<(i8, Cell)> {
+        let Some(b) = self.building() else { return Vec::new() };
         match goal {
+            Goal::Exit => vec![(0, b.door)],
+            Goal::Cell(level, c) => vec![(level, c)],
             Goal::Person(p) => {
-                let (px, py) = self.feet(p);
-                self.with_player(p) && (px - self.x).abs().max((py - self.y).abs()) <= self.tile * 2
+                let body = &self.sim.bodies()[p.index()];
+                let level = body.floor.level();
+                self.cell_near(level, (body.x, body.y), 2 * i64::from(UNIT)).map(|c| (level, c)).into_iter().collect()
             }
-            Goal::Beast(i) => self.beasts.get(i).is_some_and(|b| b.alive && b.at.steps_to(here) <= 1) && self.room.is_none(),
-            _ => self.goal_tile(goal).is_some_and(|(t, slack)| t.steps_to(here) <= slack),
+            Goal::Fixture(at) => {
+                let Some((level, f)) = b.level(at.level).and_then(|l| Some((l, l.fixtures.get(at.nr)?))) else { return Vec::new() };
+                if matches!(f.kind, FixtureKind::Stairs | FixtureKind::Hatch) {
+                    let ends = b.links_of(at.level).map(|l| l.0);
+                    return ends.min_by_key(|c| f.floor.apart2(c.middle().0, c.middle().1)).map(|c| (at.level, c)).into_iter().collect();
+                }
+                let used = level.stations.iter().filter(|s| usize::from(s.fixture) == at.nr).map(|s| (at.level, s.stand));
+                let mid = ((f.floor.x0 + f.floor.x1) / 2, (f.floor.y0 + f.floor.y1) / 2);
+                used.chain(self.cell_near(at.level, mid, 3 * i64::from(UNIT)).map(|c| (at.level, c))).collect()
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// True when the player is where the walk was for.
+    pub(crate) fn arrived(&self, goal: Goal) -> bool {
+        let here = (self.floor.level(), Cell::of(self.x, self.y));
+        match goal {
+            Goal::Person(p) => self.close_by(p).is_some(),
+            Goal::Exit => self.at_way_out(),
+            Goal::Cell(level, c) => self.indoors() && here == (level, c),
+            Goal::Fixture(at) => match self.fixture(at).map(|f| f.kind) {
+                Some(FixtureKind::Stairs | FixtureKind::Hatch) => self.goal_cells(goal).contains(&here),
+                _ => self.by_fixture(at),
+            },
+            _ if self.indoors() => false,
+            Goal::Beast(i) => self.beasts.get(i).is_some_and(|b| b.alive && b.at.steps_to(self.player_tile()) <= 1),
+            _ => self.goal_tile(goal).is_some_and(|(t, slack)| t.steps_to(self.player_tile()) <= slack),
         }
     }
 
@@ -80,9 +107,10 @@ impl Game {
             Goal::Door(id) => Target::Door(id),
             Goal::Board => Target::Board,
             Goal::Exit => Target::Exit,
-            Goal::Thing(p) if self.room.is_none() && world.map.get(p) == world::Tile::Stall && self.keeper(Target::Stall(p)).is_some() => Target::Stall(p),
+            Goal::Thing(p) if world.map.get(p) == world::Tile::Stall && self.keeper(Target::Stall(p)).is_some() => Target::Stall(p),
             Goal::Thing(p) if crate::objects::object_of(self, goal).is_some() => Target::Object(p),
-            Goal::Thing(_) | Goal::Tile(_) => return None,
+            Goal::Fixture(f) if crate::objects::object_of(self, goal).is_some() => Target::Fixture(f),
+            Goal::Thing(_) | Goal::Tile(_) | Goal::Cell(..) | Goal::Fixture(_) => return None,
         })
     }
 
@@ -90,9 +118,9 @@ impl Game {
     /// a look at a thing, else nothing. The probe's `click` answers with the same rule.
     pub(crate) fn left_click_act(&self, goal: Goal) -> LeftClick {
         match self.target_of(goal) {
-            Some(t) if !matches!(t, Target::Object(_)) && !self.offers(t).is_empty() => LeftClick::List(t),
+            Some(t) if !matches!(t, Target::Object(_) | Target::Fixture(_)) && !self.offers(t).is_empty() => LeftClick::List(t),
             _ if matches!(goal, Goal::Person(_)) && self.typed_talk() => LeftClick::Chat,
-            _ if matches!(goal, Goal::Thing(_)) => LeftClick::Look,
+            _ if matches!(goal, Goal::Thing(_) | Goal::Fixture(_)) => LeftClick::Look,
             _ => LeftClick::Nothing,
         }
     }
@@ -100,11 +128,16 @@ impl Game {
     /// The player is there: what was asked for is done (a left click opens what the place
     /// offers, or looks at what offers nothing), and the thing's mark says how it went.
     pub(super) fn arrive(&mut self, goal: Goal, then: Option<Act>) {
-        if matches!(goal, Goal::Tile(_)) {
+        if matches!(goal, Goal::Tile(_) | Goal::Cell(..)) {
             return;
         }
         self.held = [false; 4];
         self.walked = 0;
+        // Who walks up to stairs or to an open hatch goes on over them.
+        let over = matches!(goal, Goal::Fixture(at) if self.fixture(at).is_some_and(|f| matches!(f.kind, FixtureKind::Stairs | FixtureKind::Hatch)));
+        if over && then.is_none() && self.go_over() {
+            return;
+        }
         let ok = match then {
             Some(act) => self.perform(goal, act),
             None => match self.left_click_act(goal) {
@@ -189,7 +222,7 @@ impl Game {
     /// The rows of a thing's menu with the note shown beside each ("6 items"). A person's rows come from
     /// `town::interaction::available`: the base rows, and browse, trade, work and offer when they exist.
     pub(crate) fn menu_lines(&self, goal: Goal) -> Vec<(Act, bool, String)> {
-        if matches!(goal, Goal::Tile(_)) {
+        if matches!(goal, Goal::Tile(_) | Goal::Cell(..)) {
             return Vec::new();
         }
         // A person's menu starts with Talk (the typed line, greeted), then Look.
@@ -258,8 +291,7 @@ impl Game {
     /// Opens the menu of the thing under the pointer. False when nothing there offers anything.
     pub(super) fn open_menu(&mut self) -> bool {
         let (x, y) = (self.pointer.x, self.pointer.y);
-        let Some((wx, wy)) = self.to_world(x, y) else { return false };
-        let goal = self.hit(wx, wy);
+        let Some(goal) = crate::view::project::pick(self, x, y) else { return false };
         let lines = self.menu_lines(goal);
         if lines.is_empty() {
             return false;
@@ -283,14 +315,19 @@ impl Game {
         self.go_then(menu.goal, Some(act));
     }
 
-    /// True when the player's feet may stand on a tile, outdoors or in the room.
-    pub(super) fn passable(&self, p: Pos) -> bool {
-        self.standable(p)
+    /// What to walk to reach the goal, nearest first and the start left out: over the tiles of the street, or over the
+    /// cells and the stairs of the building the player is in.
+    pub(crate) fn plan(&mut self, goal: Goal) -> Option<Vec<Step>> {
+        if self.indoors() {
+            let way = self.goal_cells(goal).into_iter().find_map(|to| self.way_inside(to))?;
+            return Some(way.into_iter().map(|(level, c)| (level, c.middle().0, c.middle().1)).collect());
+        }
+        let way = self.plan_tiles(goal)?;
+        Some(way.into_iter().map(|p| (0, units_of_tile(p).0, units_of_tile(p).1)).collect())
     }
 
-    /// The tiles to walk, nearest first and the start left out, to reach the
-    /// goal; found by breadth first search over walkable tiles.
-    pub(crate) fn plan(&self, goal: Goal) -> Option<Vec<Pos>> {
+    /// The tiles to walk on the street, found by breadth first search over walkable tiles.
+    fn plan_tiles(&self, goal: Goal) -> Option<Vec<Pos>> {
         let start = self.player_tile();
         let (target, slack) = self.goal_tile(goal)?;
         let mut parent: HashMap<Pos, Pos> = HashMap::new();
@@ -310,7 +347,7 @@ impl Game {
             for (dx, dy) in [(0, -1), (0, 1), (-1, 0), (1, 0)] {
                 let next = Pos::new(p.x + dx, p.y + dy);
                 let far = (next.x - start.x).abs() > SEARCH || (next.y - start.y).abs() > SEARCH;
-                if !far && !parent.contains_key(&next) && self.passable(next) {
+                if !far && !parent.contains_key(&next) && self.standable(next) {
                     parent.insert(next, p);
                     queue.push_back(next);
                 }
@@ -319,12 +356,20 @@ impl Game {
         None
     }
 
+    /// True when the player is on the tile or the cell of a step.
+    fn on_step(&self, (level, x, y): Step) -> bool {
+        match self.indoors() {
+            true => (level, Cell::of(x, y)) == (self.floor.level(), Cell::of(self.x, self.y)),
+            false => self.player_tile() == Pos::new(x.div_euclid(UNIT), y.div_euclid(UNIT)),
+        }
+    }
+
     /// One frame of a walk begun by a click: holds the direction keys toward
-    /// the next tile of the path, or acts on arrival.
+    /// the next step of the path, or acts on arrival.
     pub(crate) fn follow_route(&mut self) {
         let Some(mut r) = self.pointer.route.take() else { return };
         self.held = [false; 4];
-        if r.indoors != self.room.is_some() {
+        if r.place != self.room_place() {
             return;
         }
         if self.arrived(r.goal) {
@@ -332,8 +377,7 @@ impl Game {
         }
         r.still = if (self.x, self.y) == r.last { r.still + 1 } else { 0 };
         r.last = (self.x, self.y);
-        let here = self.player_tile();
-        while r.path.first() == Some(&here) {
+        while r.path.first().is_some_and(|&s| self.on_step(s)) {
             r.path.remove(0);
         }
         if r.path.is_empty() || self.age >= r.planned + REPLAN {
@@ -345,10 +389,17 @@ impl Game {
         if r.still >= STUCK {
             return self.fail(r.goal, None);
         }
-        if let Some(next) = r.path.first() {
-            let dead = self.walk_speed();
-            let (dx, dy) = (next.x * self.tile + self.tile / 2 - self.x, next.y * self.tile + self.tile * 3 / 4 - self.y);
-            self.held = [dy < -dead, dy > dead, dx < -dead, dx > dead];
+        if let Some(&(level, x, y)) = r.path.first() {
+            if level != self.floor.level() {
+                // The next step is the other end of the stairs the player stands at.
+                if !self.go_over() {
+                    return self.fail(r.goal, None);
+                }
+            } else {
+                let dead = self.walk_speed();
+                let (dx, dy) = (x - self.x, y - self.y);
+                self.held = [dy < -dead, dy > dead, dx < -dead, dx > dead];
+            }
         }
         self.pointer.route = Some(r);
     }

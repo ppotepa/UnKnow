@@ -34,6 +34,7 @@ use world::{Activity, Pos, Tension, World};
 use path::{center, hash_floor, hash_pos, tile_of, Pathfinder};
 
 pub use errand::{Errand, Goal};
+pub use floors::{Floors, Node};
 pub use hold::Call;
 
 /// The day on which the calendar starts, so that deeds can be dated before it.

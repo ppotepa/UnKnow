@@ -3,6 +3,8 @@
 //! marks of a thing from hidden to done, the prompt beside the figure, and (ignored, for the
 //! eye) the pictures of every state.
 
+use crate::view::project;
+use world::built::UNIT;
 use crate::game::{Game, Target};
 use crate::hover::{self, Mark, Piece};
 use pane::Role;
@@ -42,8 +44,12 @@ fn stand_away(g: &mut Game, thing: Pos, gap: u32) -> Option<Goal> {
                 continue;
             }
             g.place_player(&format!("{},{}", at.x, at.y));
-            if g.player_tile() == at && g.plan(goal).is_some() && on_screen(g, thing).is_some() {
-                g.step();
+            if g.player_tile() != at || g.plan(goal).is_none() {
+                continue;
+            }
+            g.step();
+            crate::view::settle(g);
+            if on_screen(g, thing).is_some() {
                 return Some(goal);
             }
         }
@@ -51,10 +57,9 @@ fn stand_away(g: &mut Game, thing: Pos, gap: u32) -> Option<Goal> {
     None
 }
 
-/// The pixel of the middle of a tile on the frame, when it is in the world.
+/// A pixel of the frame that shows a thing of the street.
 fn on_screen(g: &Game, p: Pos) -> Option<(i32, i32)> {
-    let (x, y) = g.on_frame((p.x * g.tile + g.tile / 2, p.y * g.tile + g.tile / 2));
-    g.screen.world.contains(x, y).then_some((x, y))
+    g.pixel_of(Goal::Thing(p))
 }
 
 /// The hover card names a person as the focus card does: the same title, and its first letter a
@@ -62,9 +67,9 @@ fn on_screen(g: &Game, p: Pos) -> Option<(i32, i32)> {
 #[test]
 fn the_hover_card_names_a_person_as_the_focus_card_does() {
     let g = game(1, (960, 540));
-    let who = (0..g.player.0).map(kernel::PersonId).find(|p| g.sim.bodies()[p.index()].inside.is_none()).expect("somebody outdoors");
+    let who = (0..g.player.0).map(kernel::PersonId).find(|p| g.sim.bodies()[p.index()].inside().is_none()).expect("somebody outdoors");
     let goal = Goal::Person(who);
-    let (label, _) = hover::under(&g, goal).expect("a label");
+    let label = hover::label(&g, goal).expect("a label");
     let title = crate::side::focus::title(&g, Target::Person(who));
     assert_eq!(label, title, "the hover names the person as the focus card's title does");
     let head = hover::capital(&label);
@@ -86,7 +91,7 @@ fn shut_door(g: &mut Game) -> kernel::PlaceId {
 /// A pixel of the world with nothing to act on under it.
 fn bare(g: &Game) -> (i32, i32) {
     let v = g.screen.world;
-    (v.x..v.x + v.w).rev().step_by(8).flat_map(|x| (v.y..v.y + v.h - 24).rev().step_by(8).map(move |y| (x, y))).find(|&(x, y)| g.to_world(x, y).is_some_and(|(wx, wy)| matches!(g.hit(wx, wy), Goal::Tile(_)))).expect("bare ground")
+    (v.x..v.x + v.w).rev().step_by(8).flat_map(|x| (v.y..v.y + v.h - 24).rev().step_by(8).map(move |y| (x, y))).find(|&(x, y)| matches!(crate::view::project::pick(g, x, y), Some(Goal::Tile(_)))).expect("bare ground")
 }
 
 fn settle(g: &mut Game) {
@@ -116,8 +121,12 @@ fn a_hover_gives_every_thing_in_view_a_card() {
             for (goal, (x, y)) in things {
                 g.word(Word::Move(x, y));
                 assert_eq!(hover::hovered(&g), Some(goal), "seed {seed}: the pointer over {goal:?}");
-                let (label, rect) = hover::under(&g, goal).expect("a label");
-                assert!(!label.is_empty() && rect.2 > 0 && rect.3 > 0, "{goal:?}");
+                let label = hover::label(&g, goal).expect("a label");
+                assert!(!label.is_empty(), "{goal:?}");
+                // What the edge of the picture cuts may have its foot and its top out of it.
+                let (v, t) = (g.screen.world, 2 * project::tile_px(&g));
+                let whole = (v.x + t..v.x + v.w - t).contains(&x) && (v.y + t..v.y + v.h - t).contains(&y);
+                assert!(!whole || matches!(goal, Goal::Door(_)) || project::box_of(&g, goal).is_some(), "seed {seed}: {goal:?} at {x},{y} has a box");
                 assert!(!hover::about(&g, goal).is_empty(), "seed {seed}: {goal:?} has a line of its card");
                 assert!(hover::look(&g, goal).starts_with(&hover::capital(&label)), "{goal:?}");
                 assert!(hover::actionable(&g), "{goal:?}: the pointer is a hand");
@@ -172,7 +181,7 @@ fn a_left_click_on_a_far_well_walks_up_first_then_looks() {
             assert_eq!(toast(&g), "", "nothing is said before the player is there");
             settle(&mut g);
             assert_ne!(g.player_tile(), start);
-            assert!(g.player_tile().steps_to(at) <= 1, "the player walked up to it");
+            assert!(g.player_tile().steps_to(at) <= 1, "seed {seed}: the player walked up to the {kind:?} at {at:?}, not to {:?}: {:?}", g.player_tile(), g.pointer.ended);
             let want = if kind == Tile::Well { "A well. The water is cold." } else { "A tree. Its bark is rough." };
             assert_eq!(toast(&g), want, "seed {seed}");
             assert_eq!(g.pointer.ended.map(|e| (e.goal, e.ok)), Some((goal, true)));
@@ -227,7 +236,6 @@ fn an_available_mark_fades_in_and_a_done_mark_fades_out() {
     let well = tiles_of(&g, Tile::Well)[0];
     stand_away(&mut g, well, 1).expect("a way");
     { let b = bare(&g); g.word(Word::Move(b.0, b.1)); };
-    let (cx, cy) = g.camera();
     let shot = |g: &Game| {
         let mut frame = crate::screen::test_frame();
         present::palette::apply(&present::palette::PALETTES[0], &mut frame);
@@ -235,7 +243,8 @@ fn an_available_mark_fades_in_and_a_done_mark_fades_out() {
         frame.pixels
     };
     // The pixels of the sign over the well, counted at each stage of its fade.
-    let area = (well.x * g.tile - cx - 4, well.y * g.tile - cy - 30, g.tile + 8, 30);
+    let (x, y, w, _) = project::box_of(&g, Goal::Thing(well)).expect("the well is in the picture");
+    let area = (x - 4, y - 34, w + 8, 30);
     let ink = |g: &Game| {
         let px = shot(g);
         let px = &px;
@@ -264,6 +273,7 @@ fn a_menu_is_dimmed_where_a_row_cannot_be_done_and_a_key_or_a_second_click_close
     assert!(rows.iter().any(|(a, can)| matches!(a, crate::pointer::Act::Do(_)) && !can), "{rows:?}");
     assert_eq!(rows[0], (crate::pointer::Act::Look, true));
     // A key puts the menu away.
+    crate::view::settle(&mut g);
     let things = crate::qa_tests::things_in_view(&g);
     let (goal, at) = things[0];
     g.word(Word::Move(at.0, at.1));
@@ -288,6 +298,7 @@ fn the_menu_and_the_marks_are_in_no_hash() {
     let mut a = game(1, (960, 540));
     let mut b = game(1, (960, 540));
     for g in [&mut a, &mut b] {
+        crate::view::settle(g);
         let things = crate::qa_tests::things_in_view(g);
         let (_, at) = things[0];
         g.word(Word::Move(at.0, at.1));
@@ -368,15 +379,16 @@ fn the_prompt_stands_beside_the_figure_and_never_over_the_players_head_or_a_bubb
         let mut tried = 0;
         for i in 0..g.player.0 {
             let who = kernel::PersonId(i);
-            if g.sim.bodies()[who.index()].inside.is_some() {
+            if g.sim.bodies()[who.index()].inside().is_some() {
                 continue;
             }
             let (fx, fy) = g.feet(who);
-            (g.x, g.y) = (fx + g.tile * 3 / 4, fy);
+            g.teleport(sim::Floor::Out, fx + UNIT * 3 / 4, fy);
             if g.target() != Some(Target::Person(who)) {
                 continue;
             }
             g.step();
+            crate::view::settle(&mut g);
             let mut frame = platform::Frame::new(size.0 as usize, size.1 as usize);
             let bubbles = crate::bubbles::rects(&present::canvas::Canvas::new(&mut frame), &g);
             let v = crate::winter_view::strip_area(&g);
@@ -451,13 +463,15 @@ fn mouse_pictures() {
         g.pointer.ended = None;
         // Selected: a person's menu, with the ring prompt beside them.
         let mut p = game(1, size);
-        let who = (0..p.player.0).map(kernel::PersonId).find(|&w| p.sim.bodies()[w.index()].inside.is_none()).unwrap();
-        (p.x, p.y) = p.feet(who);
-        p.x += p.tile * 2 / 3;
+        let who = (0..p.player.0).map(kernel::PersonId).find(|&w| p.sim.bodies()[w.index()].inside().is_none()).unwrap();
+        p.stand_where(who);
+        let (x, y) = p.feet(who);
+        p.teleport(sim::Floor::Out, x + UNIT * 2 / 3, y);
         for _ in 0..3 {
             p.step();
         }
-        let (px, py) = p.on_frame((p.feet(who).0, p.feet(who).1 - p.tile / 2));
+        crate::view::settle(&mut p);
+        let (px, py) = project::spot_px(&p, p.spot_of(who), 90).unwrap();
         p.word(Word::Move(px, py));
         snap(&p, "ring-prompt-and-hover-person");
         p.word(Word::RClick);
@@ -468,6 +482,7 @@ fn mouse_pictures() {
         let entry = d.sim.world().place(shut).entry;
         d.place_player(&format!("{},{}", entry.x, entry.y + 4));
         d.step();
+        crate::view::settle(&mut d);
         let at = on_screen(&d, entry).unwrap();
         d.word(Word::Move(at.0, at.1));
         d.word(Word::RClick);
@@ -529,10 +544,9 @@ fn choosing_trade_opens_the_trade_window() {
     use crate::pointer::Act;
     let mut g = game(1, (960, 540));
     // A keeper out of doors: one inside a shop cannot be reached from the street.
-    let keeper = (0..g.player.0).map(kernel::PersonId).find(|&p| g.is_keeper(p) && g.sim.bodies()[p.index()].inside.is_none()).expect("a keeper out of doors");
+    let keeper = (0..g.player.0).map(kernel::PersonId).find(|&p| g.is_keeper(p) && g.sim.bodies()[p.index()].inside().is_none()).expect("a keeper out of doors");
     let (x, y) = g.feet(keeper);
-    (g.x, g.y) = (x, y + g.tile);
-    g.sim.set_player(g.player_tile());
+    g.teleport(g.sim.bodies()[keeper.index()].floor, x, y + UNIT);
     g.go_then(Goal::Person(keeper), Some(Act::Trade));
     for _ in 0..900 {
         if g.pointer.route.is_none() {
@@ -550,7 +564,7 @@ fn alt_marks_show_only_known_facts() {
     let mut g = game(1, (960, 540));
     let keeper = a_keeper(&g).expect("a keeper in the town");
     let (x, y) = g.feet(keeper);
-    (g.x, g.y) = (x, y + g.tile);
+    g.teleport(g.sim.bodies()[keeper.index()].floor, x, y + UNIT);
     g.known = Default::default();
     assert!(hover::alt_marks_of(&g).is_empty(), "off: no marks");
     g.set_alt_marks(true);

@@ -12,19 +12,18 @@ use world::{Evidence, Gist, Stance, Params, Who};
 
 /// The demo town at noon.
 fn noon() -> Game {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     g.sim.advance(6 * 3600);
     g
 }
 
 fn outdoors(g: &Game) -> Vec<PersonId> {
-    (0..g.player.0).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside.is_none()).collect()
+    (0..g.player.0).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside().is_none()).collect()
 }
 
 /// Stands the player on a person, so that they are in reach.
 fn stand_by(g: &mut Game, who: PersonId) {
-    let (x, y) = g.feet(who);
-    (g.x, g.y) = (x, y);
+    g.stand_where(who);
 }
 
 fn belief(claim: Gist, how: Evidence, teller: Option<PersonId>, g: &Game) -> Belief {
@@ -213,15 +212,13 @@ fn worn_beliefs_show_as_worn_and_newest_come_first() {
 
 /// The screen position of a person's body, to click on.
 fn on_screen(g: &Game, who: PersonId) -> (i32, i32) {
-    let (fx, fy) = g.feet(who);
-    g.on_frame((fx, fy - g.tile / 2))
+    crate::view::project::spot_px(g, g.spot_of(who), 90).expect("the person is in the picture")
 }
 
 #[test]
 fn a_click_on_a_person_walks_there_and_opens_the_offer() {
     let mut g = noon();
     let who = outdoors(&g)[0];
-    let (x, y) = g.feet(who);
     // Put the player a few tiles away on walkable ground, in sight on the screen.
     let spot = (-1..=1).flat_map(|dx| (3..=5).map(move |dy| (dx, dy))).find_map(|(dx, dy)| {
         let t = g.tile_of(who);
@@ -229,9 +226,8 @@ fn a_click_on_a_person_walks_there_and_opens_the_offer() {
         g.sim.world().map.walkable(p).then_some(p)
     });
     let Some(p) = spot else { return };
-    g.x = p.x * g.tile + g.tile / 2;
-    g.y = p.y * g.tile + g.tile * 3 / 4;
-    let _ = (x, y);
+    g.stand_on(p);
+    crate::view::settle(&mut g);
     let (sx, sy) = on_screen(&g, who);
     g.word(Word::Click(sx, sy));
     for _ in 0..400 {
@@ -272,7 +268,7 @@ fn a_click_on_a_menu_row_chooses_it_and_a_right_click_goes_back() {
 fn the_same_keys_and_clicks_give_the_same_chronicle_twice() {
     let play = || {
         let o = Options {
-            seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false,
+            seed: 1, scale: 2,  frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false,
             keys: String::new(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log: None, no_log: false, demo: None, group_conversations: false, scenario: None, no_trial: false, living: None, road: false,
         };
         let mut g = crate::session(&o, true);

@@ -221,7 +221,7 @@ impl Game {
             }
             Key::Dev3 => {
                 self.journal.awaits("shock", self.journal.cause());
-                self.sim.shock(ShockKind::Fright, self.spot(), Unit::from_percent(80));
+                self.sim.shock(ShockKind::Fright, self.street_tile(), Unit::from_percent(80));
             }
             Key::Dev4 => self.pace = if self.pace == 1 { 60 } else { 1 },
             _ => {}

@@ -4,7 +4,7 @@ use kernel::PersonId;
 use world::Params;
 
 fn game() -> Game {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     g.sim.advance(6 * 3600);
     g.screen = crate::screen::Screen::from_table(crate::screen::TABLE).unwrap();
     g

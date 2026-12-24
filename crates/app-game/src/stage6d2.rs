@@ -11,7 +11,7 @@ use world::items::Item;
 /// The town of seed 3 at noon of the first day, with its chronicle kept.
 fn noon3() -> Game {
     let o = Options {
-        seed: 3, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false,
+        seed: 3, scale: 2,  frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false,
         keys: String::new(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log: None, no_log: false, demo: None, group_conversations: false, scenario: None, no_trial: false, living: None, road: false,
     };
     crate::session_old(&o, true)
@@ -54,8 +54,7 @@ fn last(log: &Log, kind: Kind, wanted: impl Fn(&str) -> bool) -> Option<&Event> 
 
 /// Stands the player on a person, so that they are in reach.
 fn stand_by(g: &mut Game, who: PersonId) {
-    let (x, y) = g.feet(who);
-    (g.x, g.y) = (x, y);
+    g.stand_where(who);
 }
 
 /// The town's open request for the boar, once someone has walked to the board with it.

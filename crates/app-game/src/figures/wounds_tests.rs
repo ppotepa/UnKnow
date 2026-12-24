@@ -8,7 +8,7 @@ use art::people::{Healing, HurtPart};
 use overmind::wounds::{Care, Part, Wound};
 
 fn town(seed: u64) -> Game {
-    Game::new(&world::Params { seed, size: 64, people: 30, ..world::Params::default() }, 32)
+    Game::new(&world::Params { seed, size: 64, people: 30, ..world::Params::default() })
 }
 
 fn residents(g: &Game) -> impl Iterator<Item = PersonId> + '_ {

@@ -1,0 +1,345 @@
+//! The world of a session as it is drawn: the picture of `setting`, told in each frame where the watcher is, what lies
+//! where, which doors stand open and which fires burn, with the people of the frame as solids in it. The game does not
+//! know of it: nothing here is part of its state, and no rule reads it.
+
+use crate::figures::Folk;
+use crate::game::{spot_on, Fix, Game};
+use kernel::{PersonId, PlaceId};
+use present::lighting::{hearth_state, Fire, RoomKind};
+use setting::{Lies, Lying, Moment, Part, Passage, Season, Setting, Spot};
+use sim::Floor;
+use std::collections::BTreeMap;
+use std::time::{Duration, Instant};
+use world::built::{Building, FixtureKind, OpeningKind, UNIT};
+use world::items::Item;
+use world::things::{At, Kind, ThingId, Things};
+use world::PlaceKind;
+
+/// The style of the drawing, as the workshop of the pictures wrote it.
+const STYLE: &str = include_str!("../world-style.json");
+/// Picture points a tile takes across, as `setting` draws the street.
+pub(crate) const TILE_POINTS: i32 = 64;
+/// Milliseconds of drawing ahead in one frame of play, and in one of a dark scene, when nothing moves.
+const SPARE: f64 = 5.0;
+const DARK: f64 = 12.0;
+/// How long the dark of a passage lasts at least.
+const PASSAGE: Duration = Duration::from_millis(250);
+/// Frames between two looks at what lies in the world.
+const LAID_EVERY: u64 = 15;
+/// The first number of what the player dropped, above every thing of the town.
+const DROPPED: u32 = 0x4000_0000;
+/// How near a doorway somebody opens its door, in units.
+const DOOR_REACH: i32 = UNIT * 3 / 4;
+/// Steps a leaf takes to open.
+const LEAF: u8 = 12;
+/// How near a door the picture behind it is asked for, in units.
+const AHEAD: i32 = 3 * UNIT;
+
+/// The dark between two pictures: a door or stairs were passed, or there is no picture yet.
+#[derive(Clone, Copy)]
+pub(crate) struct Passing {
+    pub since: Instant,
+    /// None at the start and after a change of size.
+    pub through: Option<Passage>,
+}
+
+/// The world as it is drawn.
+pub(crate) struct Stage {
+    pub(super) setting: Setting,
+    folk: Folk,
+    size: (usize, usize),
+    /// What the plan was made of; another map (a tree felled, a gate swung) needs another one.
+    map: u64,
+    /// How far each leaf and lid stands open, in twelfths, and whether a fire burns.
+    parts: BTreeMap<Part, (u8, bool)>,
+    /// The frame and the floor what lies about was last read at.
+    laid: Option<(u64, Floor, usize)>,
+    pub(super) passing: Option<Passing>,
+    /// The picture, 0x00RRGGBB a point.
+    rgb: Vec<u32>,
+}
+
+/// A number for the map as it is drawn.
+fn mark_of(map: &world::Map) -> u64 {
+    let mut h = 0xCBF2_9CE4_8422_2325u64;
+    for y in 0..map.size() {
+        for x in 0..map.size() {
+            h = (h ^ map.get(world::Pos::new(x, y)) as u64).wrapping_mul(0x0000_0100_0000_01B3);
+        }
+    }
+    h
+}
+
+/// The light of the game's minute.
+pub(crate) fn moment(g: &Game) -> Moment {
+    let now = g.sim.now();
+    let weather = match g.sim.weather() {
+        sim::weather::Weather::Clear => "clear",
+        sim::weather::Weather::Cloudy => "cloudy",
+        sim::weather::Weather::Rain => "rain",
+        sim::weather::Weather::Snow => "snow",
+        sim::weather::Weather::Fog => "fog",
+    };
+    let season = match now.season() {
+        kernel::time::Season::Spring => Season::Spring,
+        kernel::time::Season::Summer => Season::Summer,
+        kernel::time::Season::Autumn => Season::Autumn,
+        kernel::time::Season::Winter => Season::Winter,
+    };
+    Moment { hour: f64::from(now.hour()) + f64::from(now.minute()) / 60.0, weather: solid::Weather::named(weather).unwrap_or(solid::Weather::ALL[0]), season, day: now.day() as u32 }
+}
+
+/// Whether the fires of a building burn now.
+fn burns(g: &Game, place: PlaceId) -> bool {
+    let kind = match g.sim.world().place(place).kind {
+        PlaceKind::Home | PlaceKind::Farm => RoomKind::Home,
+        PlaceKind::Tavern => RoomKind::Tavern,
+        PlaceKind::Workshop => RoomKind::Workshop,
+        PlaceKind::Shrine => RoomKind::Shrine,
+        PlaceKind::Store | PlaceKind::Square | PlaceKind::Well => RoomKind::Store,
+    };
+    let now = g.sim.now();
+    let open = crate::doors::hours(g, place).map_or((0, 0), |(a, b)| (u32::from(a) * 60, u32::from(b) * 60));
+    let fire = hearth_state(g.sim.world().params.seed, place.0, kind, now.day(), now.hour() * 60 + now.minute(), open);
+    matches!(fire, Some(Fire::Hearth | Fire::Forge))
+}
+
+/// The thing of the town that shows an item the player dropped.
+fn shown_as(item: Item) -> Kind {
+    match item {
+        Item::Knife => Kind::Saw,
+        Item::Spear | Item::Bow => Kind::Spade,
+        Item::Jerkin | Item::Coat | Item::Hide => Kind::Basket,
+        Item::Draught | Item::Tonic => Kind::Cup,
+        Item::Bread => Kind::Loaf,
+        Item::Meat => Kind::Stew,
+        Item::Wood => Kind::Wood,
+        Item::Herbs => Kind::Seed,
+    }
+}
+
+/// Whether a kind is furniture: the plan of the building shows it.
+fn furniture(kind: Kind) -> bool {
+    matches!(kind, Kind::Table | Kind::Shelf | Kind::Counter | Kind::Barrel | Kind::Chest)
+}
+
+/// The fixture a thing at a position stands for.
+fn fixture_under(g: &Game, at: At) -> Option<Fix> {
+    let At::Floor { place, level, x, y } = at else { return None };
+    let nr = g.sim.world().building(place)?.level(level)?.fixture_at(x, y)?;
+    Some(Fix { place, level, nr })
+}
+
+/// Where a thing of the town lies in the picture; none for what is in a hand, in a closed box, or furniture.
+fn lies(g: &Game, things: &Things, id: ThingId) -> Option<Lies> {
+    let t = things.get(id)?;
+    match t.at {
+        At::Tile(p) => Some(Lies::Tile(p)),
+        At::Floor { .. } if furniture(t.kind) => None,
+        At::Floor { place, level, x, y } => Some(Lies::Floor(spot_on(Floor::In { place, level }, x, y))),
+        At::On(under) => {
+            let on = things.get(under)?;
+            match fixture_under(g, on.at).filter(|_| furniture(on.kind)) {
+                Some(f) => Some(Lies::OnFixture { place: f.place, level: f.level, fixture: f.nr }),
+                None => Some(Lies::OnThing(under.0)),
+            }
+        }
+        At::In(_) | At::Held(_) => None,
+    }
+}
+
+/// All loose things of the world.
+fn lying(g: &Game) -> Vec<Lying> {
+    let mut out = Vec::new();
+    if let Some(living) = g.life.living() {
+        let things = &living.things;
+        for id in things.ids() {
+            if let (Some(t), Some(lies)) = (things.get(id), lies(g, things, id)) {
+                out.push(Lying { id: id.0, kind: t.kind, count: u32::from(t.qty), lies });
+            }
+        }
+    }
+    for (i, d) in g.ground.iter().enumerate() {
+        out.push(Lying { id: DROPPED + i as u32, kind: shown_as(d.item), count: 1, lies: Lies::Floor(spot_on(d.floor, d.x, d.y)) });
+    }
+    out
+}
+
+/// The number in `Game::ground` of a thing of the picture the player dropped.
+pub(crate) fn dropped(id: u32) -> Option<usize> {
+    id.checked_sub(DROPPED).map(|i| i as usize)
+}
+
+impl Stage {
+    fn new(g: &Game) -> Stage {
+        let styling = solid::Val::parse(STYLE).ok().and_then(|v| solid::Styling::read(&v).ok()).unwrap_or_else(solid::looks::start);
+        let world = g.sim.world();
+        Stage {
+            setting: Setting::new(world, styling),
+            folk: Folk::default(),
+            size: (0, 0),
+            map: mark_of(&world.map),
+            parts: BTreeMap::new(),
+            laid: None,
+            passing: None,
+            rgb: Vec::new(),
+        }
+    }
+
+    /// The stage of a session, made at its first frame and anew when the map is another one.
+    pub(super) fn of(g: &mut Game) -> Box<Stage> {
+        let map = mark_of(&g.sim.world().map);
+        match g.stage.take() {
+            Some(stage) if stage.map == map => stage,
+            Some(old) => Box::new(Stage { folk: old.folk, ..Stage::new(g) }),
+            None => Box::new(Stage::new(g)),
+        }
+    }
+
+    /// Tells the picture of this frame's world: its size, the watcher, what lies where, the doors and the fires.
+    pub(super) fn tell(&mut self, g: &Game) {
+        let v = g.view();
+        let size = (v.w.max(1) as usize, v.h.max(1) as usize);
+        if self.size != size {
+            self.size = size;
+            self.setting.size(size.0, size.1, 1);
+            self.passing = Some(Passing { since: Instant::now(), through: None });
+        }
+        if self.laid.is_none_or(|(at, floor, n)| g.anim < at || g.anim >= at + LAID_EVERY || floor != g.floor || n != g.ground.len()) {
+            self.laid = Some((g.anim, g.floor, g.ground.len()));
+            self.setting.lay(&lying(g));
+        }
+        self.parts(g);
+        let moment = moment(g);
+        let change = self.setting.watch(g.spot(), &moment);
+        if change.passage.is_some() {
+            self.passing = Some(Passing { since: Instant::now(), through: change.passage });
+        }
+        if let Some(eye) = ahead(g) {
+            self.setting.prepare(eye, &moment);
+        }
+    }
+
+    /// Doors open to who comes to them, lids as the town and the player left them, fires by the hour.
+    fn parts(&mut self, g: &Game) {
+        let mut want: BTreeMap<Part, (bool, bool)> = BTreeMap::new();
+        let world = g.sim.world();
+        let near = |floor: Floor, (x, y): (i32, i32), at: (i32, i32)| floor == g.floor && (x - at.0).abs().max((y - at.1).abs()) <= DOOR_REACH;
+        let comes = |floor: Floor, at: (i32, i32)| near(g.floor, (g.x, g.y), at) || (floor == g.floor && g.sim.bodies().iter().any(|b| near(b.floor, (b.x, b.y), at)));
+        match (g.floor, g.building()) {
+            (Floor::In { place, level }, Some(b)) => {
+                let Some(l) = b.level(level) else { return };
+                for (opening, o) in l.openings.iter().enumerate().filter(|(_, o)| o.kind == OpeningKind::Door) {
+                    let r = o.cells.in_units();
+                    let at = ((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2);
+                    want.insert(Part::Door { place, level, opening }, (comes(g.floor, at), false));
+                }
+                let burning = burns(g, place);
+                for (fixture, f) in l.fixtures.iter().enumerate() {
+                    let open = match f.kind {
+                        FixtureKind::Hatch => g.used.hatches.contains(&place),
+                        FixtureKind::Chest => {
+                            let thing = crate::objects::thing_of(g, Fix { place, level, nr: fixture });
+                            thing.and_then(|id| g.life.living()?.things.get(id)).is_some_and(|t| t.open)
+                        }
+                        FixtureKind::Hearth | FixtureKind::Oven | FixtureKind::Forge => false,
+                        _ => continue,
+                    };
+                    want.insert(Part::Fixture { place, level, fixture }, (open, burning));
+                }
+            }
+            _ => {
+                let here = g.player_tile();
+                for b in world.built.iter().filter(|b| b.step.steps_to(here) <= 24) {
+                    if let Some(opening) = outer_door(b) {
+                        let at = world::built::units_of_tile(b.step);
+                        want.insert(Part::Door { place: b.place, level: 0, opening }, (comes(Floor::Out, at), false));
+                    }
+                }
+            }
+        }
+        for (part, (open, burning)) in want {
+            // until something is said a leaf is shut and a fire burns
+            let (at, was) = self.parts.get(&part).copied().unwrap_or((0, true));
+            let to = if open { (at + 1).min(LEAF) } else { at.saturating_sub(1) };
+            if (to, burning) != (at, was) || !self.parts.contains_key(&part) {
+                self.parts.insert(part, (to, burning));
+                self.setting.part(part, f64::from(to) / f64::from(LEAF), burning);
+            }
+        }
+    }
+
+    /// True while the dark of a passage lasts.
+    pub(super) fn dark(&mut self) -> bool {
+        if self.passing.is_some_and(|p| self.setting.ready() >= 1.0 && (p.through.is_none() || p.since.elapsed() >= PASSAGE)) {
+            self.passing = None;
+        }
+        self.passing.is_some()
+    }
+
+    /// Draws on at the pictures of this place and the next.
+    pub(super) fn work(&mut self) {
+        self.setting.work(if self.passing.is_some() { DARK } else { SPARE });
+    }
+
+    /// Draws until the picture of the present camera is whole.
+    pub(super) fn finish(&mut self) {
+        while self.setting.ready() < 1.0 {
+            self.setting.work(1000.0);
+        }
+        self.passing = None;
+    }
+
+    /// The picture of this frame with the people in it.
+    pub(super) fn paint(&mut self, g: &Game) {
+        let (w, h) = self.size;
+        let across = |n: usize, points: i32| n as i32 / points / 2 + 3;
+        let people = self.folk.solids(g, &self.setting, (across(w, TILE_POINTS), across(h, TILE_POINTS * 7 / 10)));
+        let picture = self.setting.draw(Some(people), g.anim as f64 / 60.0);
+        self.rgb.clear();
+        self.rgb.extend(picture.as_chunks::<4>().0.iter().map(|p| u32::from(p[0]) << 16 | u32::from(p[1]) << 8 | u32::from(p[2])));
+        self.rgb.resize(w * h, 0);
+    }
+
+    /// Paints the dark instead.
+    pub(super) fn night(&mut self) {
+        self.rgb.resize(self.size.0 * self.size.1, 0);
+        if let Some(passing) = self.passing {
+            super::dark::paint(&mut self.rgb, self.size.0, passing);
+        }
+    }
+
+    /// The picture as it was last painted.
+    pub(super) fn picture(&self) -> super::compose::Picture<'_> {
+        super::compose::Picture { rgb: &self.rgb, wide: self.size.0 }
+    }
+
+    /// How high over their feet the top of a person is, in centimetres, as they were last drawn.
+    pub(super) fn top_cm(&self, who: PersonId, spot: Spot) -> Option<i32> {
+        self.folk.top_cm(&self.setting, who, spot)
+    }
+}
+
+/// The outer door of a building: its number among the openings of the ground floor.
+pub(crate) fn outer_door(b: &Building) -> Option<usize> {
+    let (x, y) = b.door.middle();
+    b.level(0)?.doorway_at(x, y)
+}
+
+/// The spot beyond the door or the stairs the player comes near to: its picture is drawn ahead.
+fn ahead(g: &Game) -> Option<Spot> {
+    let far = |(x, y): (i32, i32)| (x - g.x).abs().max((y - g.y).abs());
+    let Floor::In { place, level } = g.floor else {
+        let world = g.sim.world();
+        let b = world.built.iter().filter(|b| far(world::built::units_of_tile(b.step)) <= AHEAD && g.public_open(b.place)).min_by_key(|b| far(world::built::units_of_tile(b.step)))?;
+        let (x, y) = b.door.middle();
+        return Some(spot_on(Floor::In { place: b.place, level: 0 }, x, y));
+    };
+    let b = g.building()?;
+    let link = b.links_of(level).filter(|l| far(l.0.middle()) <= AHEAD).min_by_key(|l| far(l.0.middle()));
+    if let Some((_, (to, c), _)) = link {
+        let (x, y) = c.middle();
+        return Some(spot_on(Floor::In { place, level: to }, x, y));
+    }
+    (level == 0 && far(b.door.middle()) <= AHEAD).then(|| crate::game::spot_of_tile(b.step))
+}

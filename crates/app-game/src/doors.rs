@@ -1,6 +1,5 @@
-//! Rooms: the inside of a building, laid out from its kind and the seed, with
-//! the people the simulation holds there standing at seeded spots. The player
-//! enters by a door, which may be shut, and entering a home uninvited is a deed.
+//! The doors of the town: which stand open to the player and when, going in and out, and what comes of walking into a
+//! home nobody asked them into.
 
 use crate::claims;
 use crate::game::Game;
@@ -9,44 +8,8 @@ use kernel::rng::stream;
 use kernel::{draw_below, GameTime, PersonId, PlaceId};
 use know::Onlooker;
 use overmind::{Bond, Op};
-use world::{Attribute, PlaceKind, Pos, World};
-
-pub use world::rooms::Furn;
-
-/// One room: its size in tiles with the walls, the door's column in the
-/// bottom wall, the furniture, and where people stand, the keeper's first.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Room {
-    pub place: PlaceId,
-    pub w: i32,
-    pub h: i32,
-    pub door: i32,
-    pub things: Vec<(Furn, Pos)>,
-    pub spots: Vec<Pos>,
-}
-
-impl Room {
-    /// Lays out the room of a place from its kind and the seed (`world::rooms::lay`).
-    pub fn lay(world: &World, place: PlaceId) -> Room {
-        let l = world::rooms::lay(world, place);
-        Room { place, w: l.w, h: l.h, door: l.door, things: l.furniture, spots: l.spots }
-    }
-
-    /// The door tile, in the bottom wall.
-    pub fn door_tile(&self) -> Pos {
-        Pos::new(self.door, self.h - 1)
-    }
-
-    /// The furniture on a tile.
-    pub fn thing(&self, p: Pos) -> Option<Furn> {
-        self.things.iter().find(|t| t.1 == p).map(|t| t.0)
-    }
-
-    /// True for a floor tile free of furniture, or the door.
-    pub fn walkable(&self, p: Pos) -> bool {
-        p == self.door_tile() || ((1..self.w - 1).contains(&p.x) && (1..self.h - 1).contains(&p.y) && self.thing(p).is_none())
-    }
-}
+use world::built::FixtureKind;
+use world::{Attribute, PlaceKind};
 
 /// The hours a public place is open, from the hour to before the hour. The
 /// store follows its keeper's routine, as the board says; a home is never open.
@@ -55,36 +18,6 @@ pub fn hours(g: &Game, place: PlaceId) -> Option<(u8, u8)> {
 }
 
 impl Game {
-    /// The place whose room the player is in.
-    pub fn room_place(&self) -> Option<PlaceId> {
-        self.room.as_ref().map(|r| r.place)
-    }
-
-    /// True when a person is where the player is: in the same room, or both outdoors.
-    pub fn with_player(&self, who: PersonId) -> bool {
-        self.sim.bodies()[who.index()].inside == self.room_place()
-    }
-
-    /// Where a person stands in the player's room: the keepers of the place
-    /// first, then the others by id, each at the first free spot from a seeded start.
-    pub fn seat(&self, who: PersonId) -> Option<Pos> {
-        let room = self.room.as_ref()?;
-        let world = self.sim.world();
-        let mut inside: Vec<PersonId> = (0..self.player.0).map(PersonId).filter(|&p| self.sim.bodies()[p.index()].inside == Some(room.place)).collect();
-        inside.sort_by_key(|&p| (world.person(p).work != room.place, p));
-        let n = room.spots.len();
-        let mut taken = vec![false; n];
-        for (k, &p) in inside.iter().enumerate() {
-            let start = if k == 0 && world.person(p).work == room.place { 0 } else { 1 + draw_below(world.params.seed, stream::TERRAIN, 0x5345_4154, p.0 as u64, room.place.0 as u64, n as u32 - 1) as usize };
-            let i = (0..n).map(|j| (start + j) % n).find(|&i| !taken[i]).unwrap_or(k % n);
-            taken[i] = true;
-            if p == who {
-                return Some(room.spots[i]);
-            }
-        }
-        None
-    }
-
     /// True for a public place that is open at this hour; a home never is.
     pub fn public_open(&self, place: PlaceId) -> bool {
         let hour = self.sim.now().hour() as u8;
@@ -106,26 +39,17 @@ impl Game {
         (!self.public_open(place)).then(|| format!("{} is shut. Open from {open} to {close}.", self.sim.world().place(place).name))
     }
 
-    /// E with nothing else in reach, in a room: the table, counter or shelf the player stands
+    /// E with nothing else in reach, in a building: the table, counter or shelf the player stands
     /// against and faces. Facing bare floor says nothing of a counter beside them. A counter
     /// with nobody who works there inside says so, once; a toast says one thing in one line.
     pub(crate) fn act_facing(&mut self) -> bool {
         if !self.say.on {
             return false;
         }
-        let Some(room) = self.room.as_ref() else { return false };
-        let here = self.player_tile();
-        let (dx, dy) = match self.facing {
-            sim::Facing::Up => (0, -1),
-            sim::Facing::Down => (0, 1),
-            sim::Facing::Left => (-1, 0),
-            sim::Facing::Right => (1, 0),
-        };
-        let at = Pos::new(here.x + dx, here.y + dy);
-        let place = room.place;
-        let Some(f) = room.thing(at).filter(|f| matches!(f, Furn::Table | Furn::Counter | Furn::Shelf)) else { return false };
-        let kept = self.inside(place).iter().any(|&p| self.sim.world().person(p).work == place);
-        let text = if f == Furn::Counter && !kept { Some("Nobody is at the counter.".to_string()) } else { crate::side::say::look_at(self, f, at) };
+        let Some(at) = self.fixture_ahead() else { return false };
+        let kind = self.fixture(at).map(|f| f.kind);
+        let kept = self.inside(at.place).iter().any(|&p| self.sim.world().person(p).work == at.place);
+        let text = if kind == Some(FixtureKind::Counter) && !kept { Some("Nobody is at the counter.".to_string()) } else { crate::side::say::look_at(self, at) };
         match text {
             Some(text) => {
                 if self.toast.as_ref().is_none_or(|t| t.0 != text) {
@@ -152,27 +76,27 @@ impl Game {
         }
     }
 
-    /// Puts the player inside a room, one step in from its door.
+    /// The player steps over the threshold: they stand in the outer doorway, looking in.
     fn go_in(&mut self, place: PlaceId) {
-        self.outside = (self.x, self.y);
-        let room = Room::lay(self.sim.world(), place);
-        let at = Pos::new(room.door, room.h - 2);
-        self.room = Some(room);
-        self.x = at.x * self.tile + self.tile / 2;
-        self.y = at.y * self.tile + self.tile * 3 / 4;
-        self.facing = sim::Facing::Up;
+        self.put_in(place);
+        if let Some(b) = self.building() {
+            let (door, step) = (b.door.tile(), b.step);
+            self.facing = crate::game::facing_of((door.x - step.x, door.y - step.y), sim::Facing::Up);
+        }
         self.bubbles.clear();
     }
 
-    /// The player steps out of the room, back before its door.
+    /// The player steps out of the building, onto the street before its door.
     pub fn leave(&mut self) {
-        if let Some(room) = self.room.take() {
-            let cause = self.journal.cause();
-            self.jot_go(self.player, false, room.place, cause);
-            (self.x, self.y) = self.outside;
-            self.facing = sim::Facing::Down;
-            self.bubbles.clear();
+        let Some(place) = self.room_place() else { return };
+        let cause = self.journal.cause();
+        self.jot_go(self.player, false, place, cause);
+        if let Some(b) = self.building() {
+            let (door, step) = (b.door.tile(), b.step);
+            self.facing = crate::game::facing_of((step.x - door.x, step.y - door.y), sim::Facing::Down);
         }
+        self.stand_on(self.street_tile());
+        self.bubbles.clear();
     }
 
     /// True when someone inside a home likes the player well enough to let them in.
@@ -182,7 +106,7 @@ impl Game {
 
     /// The people inside a place, by id.
     pub fn inside(&self, place: PlaceId) -> Vec<PersonId> {
-        (0..self.player.0).map(PersonId).filter(|&p| self.sim.bodies()[p.index()].inside == Some(place)).collect()
+        (0..self.player.0).map(PersonId).filter(|&p| self.sim.bodies()[p.index()].inside() == Some(place)).collect()
     }
 
     /// Walking into a home uninvited: whoever is inside sees it, takes it as an
@@ -244,9 +168,6 @@ impl Game {
         // The host has dressed what is still open.
         while self.soc.wounds[me].dress() {}
         let entry = self.sim.world().place(tavern).entry;
-        self.x = entry.x * self.tile + self.tile / 2;
-        self.y = (entry.y + 1) * self.tile + self.tile * 3 / 4;
-        self.sim.set_player(entry);
         self.go_in(tavern);
         let fell = self.journal.cause();
         let Some(host) = host else { return };
@@ -271,61 +192,3 @@ impl Game {
     }
 }
 
-/// Moves the squirrels about their clearings: every ten game minutes each live
-/// one hops to a wild tile within two steps of its home, chosen by the seed.
-pub fn roam(g: &mut Game) {
-    let now = g.sim.now();
-    if now.0 % (10 * GameTime::MINUTE) >= g.pace as u64 {
-        return;
-    }
-    let world = g.sim.world();
-    for i in 0..g.beasts.len() {
-        let c = g.beasts[i];
-        if !c.alive || c.beast != overmind::Beast::Squirrel {
-            continue;
-        }
-        // A squirrel keeps to a free tile: not one another live beast (or the player) stands on.
-        let here = g.player_tile();
-        let near: Vec<Pos> = world.wild.iter().copied().filter(|&p| p.steps_to(c.home) <= 2 && p != here && free_of_beasts(&g.beasts, i, p)).collect();
-        if !near.is_empty() {
-            g.beasts[i].at = near[draw_below(world.params.seed, stream::TERRAIN, 0x524F_414D, i as u64, now.0 / 600, near.len() as u32) as usize];
-        }
-    }
-}
-
-/// True when no live beast but `me` stands on `p`.
-pub(crate) fn free_of_beasts(beasts: &[crate::wild::Creature], me: usize, p: Pos) -> bool {
-    beasts.iter().enumerate().all(|(k, b)| k == me || !b.alive || b.at != p)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use kernel::hash::Hash64;
-
-    /// The digest of every place's layout on seeds 1 to 8.
-    fn layouts() -> u64 {
-        let mut h = Hash64::new();
-        for seed in 1..=8u64 {
-            let world = genesis::generate(&world::Params { seed, ..world::Params::default() });
-            for p in &world.places {
-                let r = Room::lay(&world, p.id);
-                h.u32(p.id.0).i32(r.w).i32(r.h).i32(r.door).u32(r.things.len() as u32);
-                for &(f, at) in &r.things {
-                    h.u8(f as u8).i32(at.x).i32(at.y);
-                }
-                h.u32(r.spots.len() as u32);
-                for s in &r.spots {
-                    h.i32(s.x).i32(s.y);
-                }
-            }
-        }
-        h.finish()
-    }
-
-    #[test]
-    fn layouts_are_pinned() {
-        assert_eq!(layouts(), PINNED, "the drawn rooms changed");
-    }
-    const PINNED: u64 = 14164359587160498721;
-}

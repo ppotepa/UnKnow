@@ -6,7 +6,7 @@ use kernel::{GameTime, PersonId};
 
 /// Emissions per two-hour window from 06:00, stepping like the native loop.
 fn windows(params: Params, until_hour: u32) -> Vec<u64> {
-    let mut g = Game::start(&params, 32, journal::Journal::off());
+    let mut g = Game::start(&params, journal::Journal::off());
     let args: Vec<String> = "--living on --speech organic --research".split(' ').map(String::from).collect();
     research_options(&args).expect("the options parse").apply(&mut g, params.seed);
     g.enable_living();
@@ -89,7 +89,7 @@ fn enter(g: &mut Game, name: &str) {
     // The player walks up to the one who keeps the place, as a buyer does: decision 364 gives a line to the one
     // walked up to when the talk's partner is farther than the nearest reach.
     if let Some(keeper) = (0..g.player.0).map(PersonId).find(|&p| g.sim.world().person(p).work == id && g.with_player(p)) {
-        (g.x, g.y) = g.feet(keeper);
+        g.stand_where(keeper);
     }
 }
 
@@ -335,12 +335,11 @@ fn typed_and_after(g: &mut Game, text: &str) -> Vec<(PersonId, String)> {
 fn a_plain_line_with_no_addressee_is_answered_by_the_one_person_near() {
     let mut g = launched();
     // Someone awake outdoors with nobody else within eight tiles.
-    let free = |g: &Game, p: PersonId| g.sim.bodies()[p.index()].inside.is_none() && g.sim.bodies()[p.index()].activity != world::Activity::Sleep;
+    let free = |g: &Game, p: PersonId| g.sim.bodies()[p.index()].inside().is_none() && g.sim.bodies()[p.index()].activity != world::Activity::Sleep;
     let alone = (0..g.player.0).map(PersonId).find(|&p| {
-        free(&g, p) && (0..g.player.0).map(PersonId).all(|q| q == p || g.sim.bodies()[q.index()].inside.is_some() || g.tile_of(q).steps_to(g.tile_of(p)) > 8)
+        free(&g, p) && (0..g.player.0).map(PersonId).all(|q| q == p || g.sim.bodies()[q.index()].inside().is_some() || g.tile_of(q).steps_to(g.tile_of(p)) > 8)
     }).expect("someone is alone outdoors at noon");
-    (g.x, g.y) = g.feet(alone);
-    g.sim.set_player(g.player_tile());
+    g.stand_where(alone);
     let heard = typed_and_after(&mut g, "What is your name?");
     let name = g.sim.world().person(alone).name.split(' ').next().unwrap().to_string();
     assert!(heard.iter().any(|(p, t)| *p == alone && t.contains(&name)), "{alone:?} {name} {heard:?}");

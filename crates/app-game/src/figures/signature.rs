@@ -6,7 +6,7 @@
 //! same `world::Look`, so a cut is picked only among those of the look's kind: short, long, balding or covered.
 
 use art::people::{Accessory, Age, Bearing, BodyWear, Build, Cut, Dirt, FacialHair, Garment, Gear, Healing, Held, Hurt, HurtKind, HurtPart, Marks, Mood, Outfit, Pattern, Person, Shape};
-use kernel::{PersonId, Unit};
+use kernel::PersonId;
 use overmind::wounds;
 use present::palette as pal;
 use world::items::{Holdings, Item};
@@ -62,7 +62,6 @@ pub(crate) struct Facts<'a> {
     pub trade: &'a str,
     /// What each of the household is worth, on the mean.
     pub estate: u32,
-    pub sociability: Unit,
     /// What their life leaves on them now.
     pub marks: Marks,
     /// The one the family takes its face from; None for a person without kin.
@@ -70,9 +69,9 @@ pub(crate) struct Facts<'a> {
 }
 
 impl Default for Facts<'_> {
-    /// A person of whom nothing but the look is known: middling, healthy, of middling sociability.
+    /// A person of whom nothing but the look is known: middling, healthy.
     fn default() -> Self {
-        Facts { trade: "", estate: 60, sociability: Unit(32_768), marks: Marks::default(), family: None }
+        Facts { trade: "", estate: 60, marks: Marks::default(), family: None }
     }
 }
 
@@ -408,11 +407,11 @@ fn marks_of(g: &crate::game::Game, who: PersonId) -> Marks {
     let (tired, cold) = g.life.kept_needs().map_or((0, 0), |n| (n.rest(who), n.cold(who)));
     let hunger = g.life.living().map_or(0, |l| l.hunger(who));
     let (outside, trade) = if who == g.player {
-        (g.room.is_none(), None)
+        (!g.indoors(), None)
     } else {
         let body = &g.sim.bodies()[who.index()];
         let trade = (body.activity == world::Activity::Work).then(|| g.sim.world().person(who).trade.as_str());
-        (body.inside.is_none(), trade)
+        (body.inside().is_none(), trade)
     };
     let sky = g.sim.weather();
     let dirt = trade.and_then(dirt_of);
@@ -440,7 +439,7 @@ pub(super) fn facts_of(g: &crate::game::Game, who: PersonId) -> Facts<'_> {
     }
     let w = g.sim.world();
     let p = w.person(who);
-    Facts { trade: &p.trade, estate, sociability: p.temperament.sociability, marks, family: family_of(w, who) }
+    Facts { trade: &p.trade, estate, marks, family: family_of(w, who) }
 }
 
 /// The description of a person of the game, the player included: their record, and the expression their feelings show

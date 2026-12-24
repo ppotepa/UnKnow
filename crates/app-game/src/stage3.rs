@@ -12,16 +12,14 @@ use world::{About, Evidence, Gist, Params, PlaceKind, Pos, Who, Skill};
 
 /// The demo town at noon of the first day.
 fn noon() -> Game {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     g.sim.advance(6 * 3600);
     g
 }
 
 /// Puts the player on a tile.
 fn stand(g: &mut Game, at: Pos) {
-    g.x = at.x * g.tile + g.tile / 2;
-    g.y = at.y * g.tile + g.tile * 3 / 4;
-    g.sim.set_player(at);
+    g.stand_on(at);
 }
 
 /// Lets `minutes` of game time pass, a minute a frame.
@@ -56,7 +54,7 @@ fn kill_boar(g: &mut Game) {
 
 /// The first `n` people outdoors in the town, out of the wild.
 fn outdoors(g: &Game, n: usize) -> Vec<PersonId> {
-    (0..g.player.0).map(PersonId).filter(|&p| g.sim.bodies()[p.index()].inside.is_none() && !g.sim.world().in_wild(g.tile_of(p))).take(n).collect()
+    (0..g.player.0).map(PersonId).filter(|&p| g.sim.bodies()[p.index()].inside().is_none() && !g.sim.world().in_wild(g.tile_of(p))).take(n).collect()
 }
 
 /// The people other than the player who hold a claim, with their evidence.
@@ -70,7 +68,7 @@ fn hunt(g: &Game) -> Gist {
 
 #[test]
 fn at_the_start_the_board_names_the_boar_and_strain_is_raised() {
-    let g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     let first = &g.board.notes[0];
     assert!(first.claim.as_ref().is_some_and(|c| c.gist() == &world::social::incident(incident::BOAR, c.gist().spot().unwrap(), c.gist().day().unwrap())), "{:?}", g.board.notes);
     assert!(first.text.contains("boar"), "{}", first.text);
@@ -78,9 +76,9 @@ fn at_the_start_the_board_names_the_boar_and_strain_is_raised() {
     let news = g.board.notes.iter().filter(|n| n.section == town::Section::News).count();
     assert_eq!(g.board.shown(town::Section::News).len(), news.min(crate::board::DEFAULT_SIZE));
     // The same town with its trouble ended at once has less strain three days on.
-    let mut calm = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let mut calm = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     calm.sim.end_trouble();
-    let mut troubled = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let mut troubled = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     for g in [&mut calm, &mut troubled] {
         g.sim.advance(3 * 24 * 3600);
     }
@@ -192,9 +190,9 @@ fn meat_to_the_store_and_meat_to_a_household_warm_different_people() {
 fn haggles(charm: u8) -> u32 {
     let mut taken = 0;
     for seed in 1..=10 {
-        let base = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() }, 32);
+        let base = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() });
         for k in (0..base.player.0).map(PersonId).filter(|&p| base.is_keeper(p)) {
-            let mut g = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() }, 32);
+            let mut g = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() });
             g.sim.advance(6 * 3600);
             g.soc.people[g.player.index()].sheet.skills[Skill::Charm as usize] = charm;
             let Some((item, _)) = g.soc.goods[k.index()].items().into_iter().find(|&(i, _)| g.price_of(k, i, false).is_some()) else { continue };

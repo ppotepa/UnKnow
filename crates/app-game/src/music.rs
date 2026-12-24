@@ -278,7 +278,7 @@ pub fn situation(g: &crate::game::Game, last: kernel::GameTime) -> Situation {
     let now = g.sim.now();
     let world = g.sim.world();
     Situation {
-        in_tavern: g.room.as_ref().is_some_and(|r| world.place(r.place).kind == world::PlaceKind::Tavern),
+        in_tavern: g.room_place().is_some_and(|p| world.place(p).kind == world::PlaceKind::Tavern),
         hour: ((now.0 % GameTime::DAY) / GameTime::HOUR) as u8,
         tension: g.sim.mood().level().0,
         fright: g.player_tension.anxiety.0 >= FRIGHT_ANXIETY,

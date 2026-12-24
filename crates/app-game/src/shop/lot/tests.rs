@@ -6,7 +6,7 @@ use world::Params;
 
 /// The demo town at noon and its stall keeper, holding exactly `stock` and no household.
 fn market(stock: &[(Item, u16)]) -> (Game, PersonId) {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     g.sim.advance(6 * 3600);
     let keeper = (0..16).map(PersonId).find(|&p| g.soc.trades[p.index()] == genesis::STALL_KEEPER).expect("a stall keeper");
     g.soc.minds.set_kin(keeper, Vec::new());

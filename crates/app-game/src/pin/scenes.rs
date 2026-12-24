@@ -43,7 +43,7 @@ pub(super) fn scene_view(p: &mut Pins, seed: u64, want: Band, whole: bool) {
                     continue;
                 }
                 let (px, py) = (at.x + dx, at.y + dy);
-                (g.x, g.y) = (px * g.tile + g.tile / 2, py * g.tile + g.tile * 3 / 4);
+                g.stand_on(Pos::new(px, py));
                 if g.band(&probe) == want {
                     staged = true;
                     break 'find;

@@ -176,7 +176,7 @@ fn the_same_keys_at_the_same_frames_give_the_same_talk_with_or_without_a_chronic
 #[test]
 fn a_group_talk_holds_nobody_and_its_choosing_time_passes_at_the_talks_pace() {
     use crate::game::Offer;
-    let mut g = Game::start(&world::Params { seed: 122, size: 44, people: 16, ..world::Params::default() }, 32, crate::journal::Journal::off());
+    let mut g = Game::start(&world::Params { seed: 122, size: 44, people: 16, ..world::Params::default() }, crate::journal::Journal::off());
     g.life.enable_group_conversations();
     g.catch_up_town(6 * 3600 + 70 * 60);
     g.place_player("board");

@@ -57,8 +57,8 @@ fn scripted_screens() -> Vec<(String, Game)> {
     let mut out = vec![("the street".to_string(), new_game((960, 540)))];
     {
         let mut g = new_game((960, 540));
-        let who = (0..g.player.0).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside.is_none()).expect("somebody outdoors");
-        (g.x, g.y) = g.feet(who);
+        let who = (0..g.player.0).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside().is_none()).expect("somebody outdoors");
+        g.stand_where(who);
         out.push(("a villager's card".to_string(), g));
     }
     for tab in 0..7 {
@@ -73,8 +73,8 @@ fn scripted_screens() -> Vec<(String, Game)> {
     }
     {
         let mut g = new_game((960, 540));
-        let who = (0..g.player.0).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside.is_none()).expect("somebody outdoors");
-        (g.x, g.y) = g.feet(who);
+        let who = (0..g.player.0).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside().is_none()).expect("somebody outdoors");
+        g.stand_where(who);
         g.begin_talk(who);
         out.push(("a talk".to_string(), g));
     }
@@ -82,8 +82,8 @@ fn scripted_screens() -> Vec<(String, Game)> {
         // The talk's menu in the old speech: the groups of acts, from Ask to Leave.
         let mut g = new_game((960, 540));
         g.life.set_speech_mode(town::organic::SpeechMode::Old);
-        let who = (0..g.player.0).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside.is_none()).expect("somebody outdoors");
-        (g.x, g.y) = g.feet(who);
+        let who = (0..g.player.0).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside().is_none()).expect("somebody outdoors");
+        g.stand_where(who);
         g.begin_talk(who);
         out.push(("a talk's menu".to_string(), g));
     }

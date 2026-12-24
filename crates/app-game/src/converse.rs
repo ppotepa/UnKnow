@@ -225,9 +225,9 @@ impl Game {
         // The one greeted stops, turns to the player and waits (packet LIVE). A trade waits
         // as it always has.
         if !trade && self.conv.as_ref().is_some_and(|c| c.who == who && c.stage != Stage::Over) {
-            let (player, at) = (self.player, self.spot());
+            let (player, x, y) = (self.player, self.x, self.y);
             let mut cx = town::Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
-            self.life.hold_talk(who, player, at, &mut cx);
+            self.life.hold_talk(who, player, x, y, &mut cx);
         }
     }
 

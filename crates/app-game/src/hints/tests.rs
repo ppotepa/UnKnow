@@ -12,7 +12,7 @@ fn noon() -> Game {
 }
 
 fn start() -> Game {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     g.sim.advance(6 * 3600);
     g.screen = crate::screen::Screen::from_table(crate::screen::TABLE).unwrap();
     g
@@ -25,10 +25,10 @@ fn hint_lines(g: &Game) -> Vec<String> {
 fn in_the_ring(g: &mut Game) -> PersonId {
     for i in 0..g.player.0 {
         let who = PersonId(i);
-        if g.sim.bodies()[who.index()].inside.is_some() {
+        if g.sim.bodies()[who.index()].inside().is_some() {
             continue;
         }
-        (g.x, g.y) = g.feet(who);
+        g.stand_where(who);
         if g.target() == Some(Target::Person(who)) {
             return who;
         }
@@ -254,8 +254,7 @@ fn a_card_is_held_while_offers_are_open_and_keeps_its_frames() {
 fn the_strip_names_only_keys_that_work() {
     let mut g = noon();
     // Nobody and nothing in reach: no E, no T.
-    g.x = 0;
-    g.y = 0;
+    g.stand_on(world::Pos::new(0, 0));
     let keys = |g: &Game| strip_pairs(g).into_iter().map(|p| p.0).collect::<Vec<_>>();
     if g.target().is_none() {
         assert!(!keys(&g).contains(&"E") && !keys(&g).contains(&"T"));
@@ -315,7 +314,7 @@ fn organic_noon() -> Game {
 fn in_organic_play_the_strip_always_says_t_chat_and_the_stranger_card_says_chat() {
     let mut g = organic_noon();
     assert!(g.typed_talk());
-    (g.x, g.y) = (-40_000, -40_000);
+    g.stand_on(world::Pos::new(-1000, -1000));
     assert!(g.nearest().is_none());
     assert!(strip_pairs(&g).contains(&("T", "chat")), "{:?}", strip_pairs(&g));
     assert!(!strip_pairs(&g).contains(&("T", "talk")));
@@ -329,7 +328,7 @@ fn in_organic_play_the_strip_always_says_t_chat_and_the_stranger_card_says_chat(
 fn with_old_speech_the_strip_says_t_talk_only_in_reach() {
     let mut g = noon();
     assert!(!g.typed_talk());
-    (g.x, g.y) = (-40_000, -40_000);
+    g.stand_on(world::Pos::new(-1000, -1000));
     assert!(!strip_pairs(&g).contains(&("T", "talk")));
     in_the_ring(&mut g);
     assert!(strip_pairs(&g).contains(&("T", "talk")));
@@ -389,7 +388,7 @@ fn the_first_hint_names_the_purchase_and_the_gift() {
 
 #[test]
 fn a_first_purchase_is_possible_in_the_first_minutes() {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     g.sim.advance(10 * 60);
     let keeper = inn_keeper(&g);
     g.begin_trade(keeper);

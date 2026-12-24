@@ -3,7 +3,7 @@ use crate::game::Game;
 use std::collections::BTreeMap;
 
 fn town(seed: u64) -> Game {
-    Game::new(&world::Params { seed, size: 64, people: 30, ..world::Params::default() }, 32)
+    Game::new(&world::Params { seed, size: 64, people: 30, ..world::Params::default() })
 }
 
 fn look_of(skin: u8, hair: u8) -> Look {

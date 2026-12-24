@@ -17,7 +17,7 @@ pub(crate) const REACH_TILES: i32 = 6;
 
 /// Whether `p` stands within the reach of a line said by the player.
 pub(crate) fn in_reach(g: &Game, p: PersonId) -> bool {
-    p != g.player && g.with_player(p) && (g.room.is_some() || g.tile_of(p).steps_to(g.player_tile()) as i32 <= REACH_TILES)
+    p != g.player && g.with_player(p) && (g.indoors() || g.tile_of(p).steps_to(g.player_tile()) as i32 <= REACH_TILES)
 }
 
 /// How many people stand in reach.
@@ -186,7 +186,7 @@ mod tests {
 
     fn options() -> Options {
         Options {
-            seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 120, mute: true, dev: false,
+            seed: 1, scale: 2,  frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 120, mute: true, dev: false,
             keys: String::new(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log: None, no_log: false, demo: None,
             group_conversations: false, scenario: None, no_trial: false, living: Some(true), road: false,
         }
@@ -197,7 +197,7 @@ mod tests {
     fn beside_someone() -> (Game, PersonId, Option<PersonId>) {
         let mut g = session(&options(), false);
         g.hints_on = false;
-        let out: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|&p| g.sim.bodies()[p.index()].inside.is_none()).collect();
+        let out: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|&p| g.sim.bodies()[p.index()].inside().is_none()).collect();
         assert!(out.len() >= 2, "nobody is outdoors");
         let mut pick = None;
         'find: for &a in &out {
@@ -213,9 +213,7 @@ mod tests {
         }
         let (a, b) = pick.unwrap_or((out[0], None));
         let at = g.tile_of(a);
-        g.x = (at.x + 1) * g.tile + g.tile / 2;
-        g.y = at.y * g.tile + g.tile / 2;
-        g.sim.set_player(g.player_tile());
+        g.stand_on(world::Pos::new(at.x + 1, at.y));
         g.known.introduce(a, How::Greeted, 0);
         (g, a, b)
     }

@@ -2,29 +2,42 @@
 //! (what is under it, the open menu, the trade window) that `state` lists.
 
 use super::protocol::{value, Point, Row};
-use crate::game::Game;
+use crate::game::{spot_on, Game};
 use crate::hover;
 use crate::pointer::{self, Act, Goal as Spot, LeftClick, Word};
+use crate::view::project;
 use crate::windows;
 use town::item_words::ItemWords;
+use world::built::{units_of_tile, UNIT};
 use world::Pos;
 
-/// The pixel of a point of the screen, in the frame. A tile's pixel is its middle, brought to the frame by
-/// `on_frame`, which `to_world` reverses.
-fn pixel(g: &Game, p: Point) -> Result<(i32, i32), String> {
-    let (x, y, what) = match p {
-        Point::Px(x, y) => (x, y, format!("at={x},{y}")),
+/// The pixel of a point of the screen, in the frame. A tile's pixel is that of its middle on the player's floor.
+fn pixel(g: &mut Game, p: Point) -> Result<(i32, i32), String> {
+    // The picture of this moment, which every place on the frame is asked of.
+    crate::view::settle(g);
+    let (at, what) = match p {
+        Point::Px(x, y) => (Some((x, y)), format!("at={x},{y}")),
         Point::Tile(tx, ty) => {
-            let (x, y) = g.on_frame((tx * g.tile + g.tile / 2, ty * g.tile + g.tile / 2));
-            (x, y, format!("tile={tx},{ty}"))
+            let (x, y) = units_of_tile(Pos::new(tx, ty));
+            (project::spot_px(g, spot_on(g.floor, x, y), 0), format!("tile={tx},{ty}"))
         }
     };
-    if g.screen.world.contains(x, y) { Ok((x, y)) } else { Err(format!("{what} is not on the screen")) }
+    at.filter(|&(x, y)| g.screen.world.contains(x, y)).ok_or_else(|| format!("{what} is not on the screen"))
 }
 
-/// The world tile under a frame pixel of the world, if it is in the world.
-fn tile_at(g: &Game, x: i32, y: i32) -> Option<Pos> {
-    g.to_world(x, y).map(|(wx, wy)| Pos::new(wx.div_euclid(g.tile), wy.div_euclid(g.tile)))
+/// The tile a goal is at: where a walk to it ends.
+fn tile_of(g: &Game, goal: Spot) -> Pos {
+    let under = |x: i32, y: i32| Pos::new(x.div_euclid(UNIT), y.div_euclid(UNIT));
+    match goal {
+        Spot::Person(p) => g.tile_of(p),
+        Spot::Beast(i) => g.beasts[i].at,
+        Spot::Door(id) => g.sim.world().place(id).entry,
+        Spot::Board => g.board.at,
+        Spot::Exit => g.building().map_or(g.player_tile(), |b| b.door.tile()),
+        Spot::Thing(p) | Spot::Tile(p) => p,
+        Spot::Cell(_, c) => c.tile(),
+        Spot::Fixture(f) => g.fixture(f).map_or(g.player_tile(), |f| under((f.floor.x0 + f.floor.x1) / 2, (f.floor.y0 + f.floor.y1) / 2)),
+    }
 }
 
 /// The kind word of a goal, as the probe writes it.
@@ -36,13 +49,15 @@ fn goal_kind(goal: Spot) -> &'static str {
         Spot::Board => "board",
         Spot::Exit => "exit",
         Spot::Thing(_) => "thing",
+        Spot::Fixture(_) => "fixture",
         Spot::Tile(_) => "tile",
+        Spot::Cell(..) => "floor",
     }
 }
 
 /// The name of a goal, as its card gives it (the label of the pointer's mark).
 fn goal_name(g: &Game, goal: Spot) -> String {
-    hover::under(g, goal).map_or_else(String::new, |(label, _)| label)
+    hover::label(g, goal).unwrap_or_default()
 }
 
 /// What the pointer is over, as `hover <kind> <name>`, or `hover none`.
@@ -103,11 +118,11 @@ pub(super) fn hover_cmd(g: &mut Game, p: Point) -> Result<String, String> {
 /// or a menu answers `act none`; the state says what it did.
 pub(super) fn click_cmd(g: &mut Game, p: Point) -> Result<String, String> {
     let (x, y) = pixel(g, p)?;
-    let tile = tile_at(g, x, y).ok_or("not on the screen")?;
-    let goal = if g.busy() || g.offer.is_some() || g.pointer.menu.is_some() { None } else { g.to_world(x, y).map(|(wx, wy)| g.hit(wx, wy)) };
+    let goal = if g.busy() || g.offer.is_some() || g.pointer.menu.is_some() { None } else { project::pick(g, x, y) };
     g.word(Word::Click(x, y));
     let Some(goal) = goal else { return Ok("act none".to_string()) };
     let act = left_act(g, goal);
+    let tile = tile_of(g, goal);
     if g.pointer.route.is_some() {
         Ok(format!("walk to {},{} then {act}", tile.x, tile.y))
     } else if act == "none" {
@@ -136,7 +151,7 @@ pub(super) fn rclick_cmd(g: &mut Game, p: Point) -> Result<Vec<String>, String> 
         return Err("busy: a talk or a window has the keys (send `close`)".to_string());
     }
     let (x, y) = pixel(g, p)?;
-    let goal = g.to_world(x, y).map(|(wx, wy)| g.hit(wx, wy)).ok_or("not on the screen")?;
+    let goal = project::pick(g, x, y).ok_or("not on the screen")?;
     if g.menu_rows(goal).is_empty() {
         return Err("no menu: nothing there offers anything".to_string());
     }
@@ -160,7 +175,7 @@ pub(super) fn choose_cmd(g: &mut Game, n: u32) -> Result<String, String> {
     let x = rect.0 + rect.2 / 2;
     let y = (rect.1..rect.1 + rect.3).find(|&y| pointer::menu_row(g, &menu, x, y) == Some(i)).ok_or("the row is not on the screen")?;
     let (act, _) = menu.rows[i];
-    let tile = tile_at(g, menu.at.0, menu.at.1).ok_or("the menu is not on the screen")?;
+    let tile = tile_of(g, menu.goal);
     g.word(Word::Click(x, y));
     if g.pointer.route.is_some() {
         Ok(format!("walk to {},{} then {}", tile.x, tile.y, act.label().to_lowercase()))

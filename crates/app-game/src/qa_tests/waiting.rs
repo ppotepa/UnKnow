@@ -75,10 +75,10 @@ fn talk_with(seed: &str, warp: &str, who: PersonId) -> Option<Waited> {
     let mut g = crate::session(&crate::parse_options(&args(&["--seed", seed, "--warp", warp, "--living", "off"])), true);
     g.life.set_speech_mode(town::organic::SpeechMode::Old);
     g.screen = Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap();
-    if !g.with_player(who) || g.sim.bodies()[who.index()].inside.is_some() {
+    if !g.with_player(who) || g.sim.bodies()[who.index()].inside().is_some() {
         return None;
     }
-    (g.x, g.y) = g.feet(who);
+    g.stand_where(who);
     g.begin_talk(who);
     let w = *g.life.waiting().filter(|w| w.who == who)?;
     let person = town::wait::Person::of(who, g.player, &g.sim, &g.soc);
@@ -139,7 +139,7 @@ fn a_talk_kept_waiting_follows_the_table_of_wait_rs_for_several_people() {
     let mut all = Vec::new();
     for (seed, warp) in [("1", "0"), ("2", "0"), ("1", "420"), ("2", "420"), ("127", "180")] {
         let g = crate::session(&crate::parse_options(&args(&["--seed", seed, "--warp", warp])), false);
-        let outdoors: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|&w| g.sim.bodies()[w.index()].inside.is_none()).collect();
+        let outdoors: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|&w| g.sim.bodies()[w.index()].inside().is_none()).collect();
         for who in outdoors.into_iter().take(5) {
             let Some(a) = talk_with(seed, warp, who) else { continue };
             assert_eq!(talk_with(seed, warp, who).as_ref(), Some(&a), "two runs agree: seed {seed} warp {warp} {who:?}");

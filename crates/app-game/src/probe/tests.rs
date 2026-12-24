@@ -13,7 +13,7 @@ use world::{Params, PlaceKind, Pos, Tile};
 
 /// The demo town at noon, with the screen cut by the default table.
 fn noon() -> Game {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     g.sim.advance(6 * 3600);
     g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
     g
@@ -22,7 +22,7 @@ fn noon() -> Game {
 /// The town at the first hour from noon on that somebody is in the tavern, and it is open.
 fn busy_tavern() -> Game {
     for hour in 0..11 {
-        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
         g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
         g.catch_up_town((6 + hour) * 3600);
         let id = tavern(&g);
@@ -47,8 +47,8 @@ fn text(lines: &[String]) -> String {
 
 /// Somebody outdoors, with the player put at their feet.
 fn somebody(g: &mut Game) -> PersonId {
-    let who = (0..g.player.0).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside.is_none()).expect("somebody outdoors");
-    (g.x, g.y) = g.feet(who);
+    let who = (0..g.player.0).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside().is_none()).expect("somebody outdoors");
+    g.stand_where(who);
     who
 }
 
@@ -169,7 +169,7 @@ fn goto_tavern_arrives_inside_it_and_a_wall_stops_a_walk() {
     assert!(s[1].contains("inside=1") && s[1].contains(&format!("place={}", value(&name))), "{}", s[1]);
     // Out again, and to the well by its kind word and a tile by its numbers.
     let r = m.run(&mut g, "goto well");
-    assert!(r[0].starts_with("arrived") && g.room.is_none(), "{r:?}");
+    assert!(r[0].starts_with("arrived") && !g.indoors(), "{r:?}");
     let to = g.sim.world().places.iter().find(|p| p.kind == PlaceKind::Square).unwrap().entry;
     let r = m.run(&mut g, &format!("goto {},{}", to.x, to.y));
     assert!(r[0].starts_with("arrived") && g.player_tile() == to, "{r:?} {:?}", g.player_tile());
@@ -210,11 +210,10 @@ fn with_the_living_world_the_player_speaks_is_answered_and_examines_a_table() {
     assert!(m.run(&mut g, "whisper Nobodyhere psst")[0].starts_with("err"));
 
     // Beside each table, examine: some table has something on it, and nobody's name is said.
-    let tables: Vec<Pos> = g.room.as_ref().unwrap().things.iter().filter(|t| t.0 == crate::room::Furn::Table).map(|t| t.1).collect();
+    let tables = g.fixtures_of(world::built::FixtureKind::Table);
     let mut listed = Vec::new();
     for t in tables {
-        let r = m.run(&mut g, &format!("goto {},{}", t.x, t.y + 1));
-        assert!(r[0].starts_with("arrived"), "{r:?}");
+        g.stand_at(t);
         let e = m.run(&mut g, "examine");
         assert!(e[0].starts_with("examined text="), "{e:?}");
         listed.extend(e.iter().filter(|l| l.starts_with("item ")).cloned());
@@ -366,7 +365,6 @@ fn beside_named() -> (Game, PersonId, String) {
     let mut g = noon();
     g.enable_living();
     let who = somebody(&mut g);
-    g.sim.set_player(g.player_tile());
     g.known.introduce(who, How::Greeted, 0);
     let first = g.sim.world().person(who).name.split(' ').next().unwrap().to_string();
     (g, who, first)
@@ -403,7 +401,7 @@ fn a_whisper_refusal_is_no_chat_line() {
 
 #[test]
 fn state_has_terrain_and_project_lines_with_the_living_world() {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, scenario: world::Scenario::Road, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, scenario: world::Scenario::Road, ..Params::default() });
     g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
     g.enable_living();
     g.catch_up_town(20 * 86400);
@@ -445,12 +443,7 @@ fn examine_lists_every_surface_in_front() {
     g.enable_living();
     let mut m = machine();
     assert!(m.run(&mut g, "goto tavern")[0].starts_with("arrived"));
-    let surfaces = |g: &Game| {
-        let here = g.player_tile();
-        g.room.as_ref().unwrap().things.iter().filter(|t| matches!(t.0, crate::room::Furn::Table | crate::room::Furn::Counter | crate::room::Furn::Shelf) && t.1.steps_to(here) <= 4).count()
-    };
-    let n = surfaces(&g);
-    assert!(n >= 1);
+    assert!(!g.fixtures_of(world::built::FixtureKind::Table).is_empty());
     let mut best = 0;
     for f in ["n", "s", "e", "w"] {
         m.run(&mut g, &format!("face {f}"));

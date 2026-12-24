@@ -8,22 +8,25 @@
 //! mouse (the right-click menu), and the probe lists and performs them.
 
 use town::item_words::ThingWords;
-use crate::game::{Game, Offer, Target};
+use crate::game::{Fix, Game, Offer, Target};
 use crate::hover::{self, Piece};
 use crate::pointer::Goal;
 use kernel::PlaceId;
-use town::handle::{self, Deed, Done, Stand};
+use town::handle::{self, Deed, Done};
 use world::capabilities::{self as cap, Action, Change, Ctx, Object};
-use world::rooms::Furn;
+use world::built::FixtureKind;
 use world::terrain::{Edit, MATURE};
 use world::things::{At, Kind, ThingId};
 use world::{PlaceKind, Pos};
 
-/// What the player has done to objects that the world does not keep itself: the doors they shut.
+/// What the player has done to objects that the world does not keep itself: the doors they shut, the hatches they
+/// opened.
 /// (A tree felled, a gate swung, a chest opened live in the terrain and the things.)
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Used {
     pub shut: Vec<PlaceId>,
+    /// The buildings whose cellar hatch stands open.
+    pub hatches: Vec<PlaceId>,
 }
 
 impl Used {
@@ -31,6 +34,12 @@ impl Used {
         if !self.shut.is_empty() {
             h.u8(0xD7);
             for p in &self.shut {
+                h.u32(p.0);
+            }
+        }
+        if !self.hatches.is_empty() {
+            h.u8(0xD8);
+            for p in &self.hatches {
                 h.u32(p.0);
             }
         }
@@ -45,13 +54,14 @@ fn of_piece(p: Piece) -> Option<Object> {
         Piece::Stone => Object::Stone,
         Piece::Fence => Object::Fence,
         Piece::Gate => Object::Gate,
-        Piece::Chest => Object::Chest,
         Piece::Stall => return None,
-        Piece::Furn(f) => match f {
-            Furn::Bed => Object::Bed,
-            Furn::Bench => Object::Chair,
-            Furn::Hearth => Object::Fire,
-            Furn::Table => Object::Table,
+        Piece::Fixture(f) => match f {
+            FixtureKind::Bed => Object::Bed,
+            FixtureKind::Bench | FixtureKind::Chair | FixtureKind::Stool => Object::Chair,
+            FixtureKind::Hearth | FixtureKind::Oven | FixtureKind::Forge => Object::Fire,
+            FixtureKind::Table => Object::Table,
+            // A hatch opens and shuts as a chest's lid does.
+            FixtureKind::Chest | FixtureKind::Hatch => Object::Chest,
             _ => return None,
         },
     })
@@ -60,7 +70,7 @@ fn of_piece(p: Piece) -> Option<Object> {
 /// The object at a goal: a thing of the street or the room, or the door of a building.
 pub(crate) fn object_of(g: &Game, goal: Goal) -> Option<Object> {
     match goal {
-        Goal::Thing(p) => of_piece(hover::piece(g, p)?),
+        Goal::Thing(_) | Goal::Fixture(_) => of_piece(hover::piece_at(g, goal)?),
         Goal::Door(id) if g.sim.world().place(id).kind != PlaceKind::Store => Some(Object::Door),
         _ => None,
     }
@@ -75,26 +85,37 @@ fn tile_of(g: &Game, goal: Goal) -> Option<Pos> {
     }
 }
 
-/// The chest lying at a tile of the player's room, if the living world has one.
-pub(crate) fn chest_at(g: &Game, p: Pos) -> Option<ThingId> {
-    let room = g.room.as_ref()?;
+/// The thing of the town that a fixture is: the town keeps the table, counter, shelf, barrel and chest things at the
+/// middle of their fixtures.
+pub(crate) fn thing_of(g: &Game, f: Fix) -> Option<ThingId> {
+    let kind = match g.fixture(f)?.kind {
+        FixtureKind::Table => Kind::Table,
+        FixtureKind::Counter => Kind::Counter,
+        FixtureKind::Shelf => Kind::Shelf,
+        FixtureKind::Barrel => Kind::Barrel,
+        FixtureKind::Chest => Kind::Chest,
+        _ => return None,
+    };
+    let floor = g.fixture(f)?.floor;
     let things = &g.life.living()?.things;
-    things.ids().into_iter().find(|&id| things.get(id).is_some_and(|t| t.kind == Kind::Chest && t.at == At::Room(room.place, p)))
+    let here = |at: At| matches!(at, At::Floor { place, level, x, y } if (place, level) == (f.place, f.level) && floor.holds(x, y));
+    things.ids().into_iter().find(|&id| things.get(id).is_some_and(|t| t.kind == kind && here(t.at)))
 }
 
-/// The table thing of the room that the table of the room's plan at `p` stands for (the nth table
-/// of the plan is the nth table thing, as a look at it counts).
-fn table_at(g: &Game, p: Pos) -> Option<ThingId> {
-    let room = g.room.as_ref()?;
-    let things = &g.life.living()?.things;
-    let same: Vec<Pos> = room.things.iter().filter(|t| t.0 == Furn::Table).map(|t| t.1).collect();
-    let nth = same.iter().position(|&q| q == p)?;
-    let here: Vec<ThingId> = things.ids().into_iter().filter(|&id| things.get(id).is_some_and(|t| t.kind == Kind::Table && matches!(t.at, At::Room(pl, _) if pl == room.place))).collect();
-    (!here.is_empty()).then(|| here[nth % here.len()])
+/// The thing of the town at a goal, when the goal is a fixture that holds things.
+fn holder(g: &Game, goal: Goal) -> Option<ThingId> {
+    match goal {
+        Goal::Fixture(f) => thing_of(g, f),
+        _ => None,
+    }
 }
 
-fn stand(g: &Game) -> Stand {
-    Stand { who: g.player, place: g.room_place(), tile: g.player_tile() }
+/// The hatch at a goal.
+fn hatch(g: &Game, goal: Goal) -> Option<Fix> {
+    match goal {
+        Goal::Fixture(f) => g.fixture(f).filter(|k| k.kind == FixtureKind::Hatch).map(|_| f),
+        _ => None,
+    }
 }
 
 /// What a rule asks of the game for this goal.
@@ -112,7 +133,12 @@ fn ctx(g: &Game, goal: Goal, o: Object) -> Ctx {
             c.open = !g.used.shut.contains(&id) && g.hours_shut(id).is_none();
             c.shut_by = g.hours_shut(id).map(|_| "The door is shut just now.");
         }
-        (Object::Chest, _) => c.open = chest_at(g, at).and_then(|id| living?.things.get(id)).is_some_and(|t| t.open),
+        (Object::Chest, _) => {
+            c.open = match hatch(g, goal) {
+                Some(f) => g.used.hatches.contains(&f.place),
+                None => holder(g, goal).and_then(|id| living?.things.get(id)).is_some_and(|t| t.open),
+            }
+        }
         (Object::Gate, _) => c.open = g.sim.world().map.get(at) == world::Tile::GateOpen,
         (Object::Bed, _) => {
             c.welcome = match g.room_place() {
@@ -123,7 +149,7 @@ fn ctx(g: &Game, goal: Goal, o: Object) -> Ctx {
             }
         }
         (Object::Table, _) => {
-            c.lies = table_at(g, at).zip(living).is_some_and(|(t, l)| !l.things.contents(t).is_empty());
+            c.lies = holder(g, goal).zip(living).is_some_and(|(t, l)| !l.things.contents(t).is_empty());
         }
         _ => {}
     }
@@ -181,6 +207,7 @@ pub(crate) fn why(g: &Game, goal: Goal, a: Action) -> Option<String> {
 fn goal_of(t: Target) -> Option<Goal> {
     match t {
         Target::Object(p) => Some(Goal::Thing(p)),
+        Target::Fixture(f) => Some(Goal::Fixture(f)),
         Target::Door(id) => Some(Goal::Door(id)),
         _ => None,
     }
@@ -237,8 +264,11 @@ pub(crate) fn perform(g: &mut Game, goal: Goal, a: Action) -> bool {
                 g.say_toast(e);
                 return false;
             }
+            if hatch(g, goal).is_some() {
+                text = if open { "You lift the hatch.".to_string() } else { "You shut the hatch.".to_string() };
+            }
         }
-        Change::Put | Change::Take => match carry(g, at, out.change == Change::Put) {
+        Change::Put | Change::Take => match carry(g, goal, out.change == Change::Put) {
             Ok(t) => text = t,
             Err(e) => {
                 g.say_toast(e);
@@ -290,8 +320,15 @@ fn swing(g: &mut Game, goal: Goal, o: Object, at: Pos, open: bool) -> Result<(),
             Ok(())
         }
         Object::Chest => {
-            let id = chest_at(g, at).ok_or("Nothing is there.")?;
-            let s = stand(g);
+            if let Some(f) = hatch(g, goal) {
+                g.used.hatches.retain(|p| *p != f.place);
+                if open {
+                    g.used.hatches.push(f.place);
+                }
+                return Ok(());
+            }
+            let id = holder(g, goal).ok_or("Nothing is there.")?;
+            let s = g.stand();
             let world = g.sim.world().clone();
             let l = g.life.living_mut().ok_or("Nothing is there.")?;
             let deed = if open { Deed::Open(id) } else { Deed::Close(id) };
@@ -309,10 +346,10 @@ fn swing(g: &mut Game, goal: Goal, o: Object, at: Pos, open: bool) -> Result<(),
     }
 }
 
-/// Puts the first thing in the hands on the table at `at`, or takes the first thing lying on it.
-fn carry(g: &mut Game, at: Pos, put: bool) -> Result<String, String> {
-    let table = table_at(g, at).ok_or("There is no table here.")?;
-    let s = stand(g);
+/// Puts the first thing in the hands on the table at a goal, or takes the first thing lying on it.
+fn carry(g: &mut Game, goal: Goal, put: bool) -> Result<String, String> {
+    let table = holder(g, goal).ok_or("There is no table here.")?;
+    let s = g.stand();
     let who = g.player;
     let world = g.sim.world().clone();
     let l = g.life.living_mut().ok_or("There is no table here.")?;
@@ -380,13 +417,11 @@ pub(crate) fn in_reach(g: &Game) -> Option<Goal> {
     if let Some(Target::Door(id)) = g.target() {
         return Some(Goal::Door(id)).filter(|&goal| !offered(g, goal).is_empty());
     }
+    if g.indoors() {
+        return g.fixtures_by_hand().into_iter().map(Goal::Fixture).find(|&goal| offered(g, goal).len() > 1);
+    }
     let here = g.player_tile();
-    let (fx, fy) = match g.facing {
-        sim::Facing::Up => (0, -1),
-        sim::Facing::Down => (0, 1),
-        sim::Facing::Left => (-1, 0),
-        sim::Facing::Right => (1, 0),
-    };
+    let (fx, fy) = crate::game::step_of(g.facing);
     let ahead = Pos::new(here.x + fx, here.y + fy);
     let near = [(0, -1), (0, 1), (-1, 0), (1, 0)].into_iter().map(|(dx, dy)| Pos::new(here.x + dx, here.y + dy));
     std::iter::once(ahead).chain(near).map(Goal::Thing).find(|&goal| offered(g, goal).len() > 1)

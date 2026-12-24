@@ -15,14 +15,14 @@ const DEMO: Params = Params { seed: 1, size: 44, people: 16, scenario: world::Sc
 
 /// The demo town at noon, with a chronicle kept.
 fn noon() -> Game {
-    let mut g = Game::start(&DEMO, 32, Journal::on("test"));
+    let mut g = Game::start(&DEMO, Journal::on("test"));
     g.sim.advance(6 * 3600);
     g.prejot();
     g
 }
 
 fn outdoors(g: &Game) -> Vec<PersonId> {
-    (0..g.player.0).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside.is_none()).collect()
+    (0..g.player.0).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside().is_none()).collect()
 }
 
 /// Two people outdoors within three tiles of one another.
@@ -59,7 +59,7 @@ fn stand_in(g: &mut Game, a: PersonId, b: PersonId, claim: Gist, want: Band) -> 
                     continue;
                 }
                 let p = Pos::new(at.x + dx, at.y + dy);
-                (g.x, g.y) = (p.x * g.tile + g.tile / 2, p.y * g.tile + g.tile * 3 / 4);
+                g.stand_on(p);
                 if g.band(&probe) == want {
                     return true;
                 }
@@ -100,14 +100,15 @@ fn a_talk_out_of_view_or_in_another_room_makes_none() {
     let (a, b) = pair(&g);
     let claim = news(&mut g, a, b);
     // Far across the map, nobody is in view.
-    (g.x, g.y) = (g.tile_of(a).x * 32 + 40 * 32, g.tile_of(a).y * 32);
+    let far = Pos::new(g.tile_of(a).x + 40, g.tile_of(a).y);
+    g.stand_on(far);
     g.pass_on(a, b, None);
     assert!(g.visible_talks().next().is_none());
     assert!(g.hearing.heard.is_empty());
     let _ = claim;
     // Two people indoors, the player outdoors.
     let mut g = noon();
-    let inside: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside.is_some()).collect();
+    let inside: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside().is_some()).collect();
     let (a, b) = (inside[0], inside[1]);
     news(&mut g, a, b);
     g.pass_on(a, b, None);
@@ -304,16 +305,16 @@ fn the_pointer_shows_what_it_is_over() {
     let mut g = noon();
     let who = outdoors(&g)[0];
     let (fx, fy) = g.feet(who);
-    (g.x, g.y) = (fx + 64, fy);
+    g.teleport(sim::Floor::Out, fx + 2 * world::built::UNIT, fy);
     g.step();
+    crate::view::settle(&mut g);
     let who = outdoors(&g).into_iter().min_by_key(|&p| (g.feet(p).0 - g.x).abs() + (g.feet(p).1 - g.y).abs()).unwrap();
-    let (fx, fy) = g.feet(who);
-    let goal = g.hit(fx, fy - 20);
+    let (px, py) = crate::view::project::spot_px(&g, g.spot_of(who), 90).expect("the person is in the picture");
+    let goal = crate::view::project::pick(&g, px, py).expect("something is there");
     assert_eq!(goal, Goal::Person(who));
-    let (label, (_, _, w, h)) = crate::hover::under(&g, goal).expect("a label");
+    let label = crate::hover::label(&g, goal).expect("a label");
     assert_eq!(label, crate::side::focus::title(&g, crate::game::Target::Person(who)), "the hover names a person as the focus card does");
-    assert!(w > 0 && h > 0);
-    (g.pointer.x, g.pointer.y) = g.on_frame((fx, fy - 20));
+    (g.pointer.x, g.pointer.y) = (px, py);
     g.pointer.shown = true;
     let mut plain = crate::screen::test_frame();
     let mut lit = crate::screen::test_frame();
@@ -321,9 +322,8 @@ fn the_pointer_shows_what_it_is_over() {
     crate::view::game(&mut present::canvas::Canvas::new(&mut lit), &g);
     crate::pointer::draw(&mut present::canvas::Canvas::new(&mut lit), &g);
     assert_ne!(plain.pixels[..], lit.pixels[..]);
-    let board = crate::hover::under(&g, Goal::Board).unwrap();
-    assert_eq!(board.0, "the board");
-    assert!(crate::hover::under(&g, Goal::Tile(Pos::new(1, 1))).is_none());
+    assert_eq!(crate::hover::label(&g, Goal::Board).as_deref(), Some("the board"));
+    assert!(crate::hover::label(&g, Goal::Tile(Pos::new(1, 1))).is_none());
 }
 
 #[test]
@@ -356,7 +356,7 @@ fn a_bubble_lasts_a_few_seconds_and_goes() {
 #[ignore = "a report for choosing pictures"]
 fn scout() {
     let o = crate::Options {
-        seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false,
+        seed: 1, scale: 2,  frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false,
         keys: String::new(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log: None, no_log: false, demo: None, group_conversations: false, scenario: None, no_trial: false, living: None, road: false,
     };
     let mut g = crate::session(&o, true);

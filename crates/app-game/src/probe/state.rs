@@ -9,9 +9,10 @@ use crate::game::Game;
 use crate::lines::{Line, Source};
 use crate::side::{chat, focus as card, say, status};
 use kernel::{GameTime, PersonId};
-use town::handle::{self, Stand};
+use town::handle;
 use town::item_words::{ItemWords, ThingWords};
 use town::organic::{PerceivedAddress, PerceivedSpeaker, SpeechMode, SpeechTarget};
+use world::built::UNIT;
 use world::things::At;
 
 /// The most chat lines `state` lists.
@@ -35,9 +36,10 @@ fn person_row(g: &Game, who: PersonId) -> String {
     let row = if g.known.recognised(who) { row.kv("name", &world.person(who).name) } else { row.kv("desc", g.known.describe(world, who)) };
     row.kv("x", at.x)
         .kv("y", at.y)
+        .kv("level", body.floor.level())
         .kv("dist", at.steps_to(g.player_tile()))
         .kv("activity", format!("{:?}", body.activity).to_lowercase())
-        .kv("action", crate::figures::action_of(g, who, body.moving && g.room.is_none()).name())
+        .kv("action", crate::figures::action_of(g, who, body.moving).name())
         .kv("expression", format!("{:?}", g.sim.tension(who).expression()).to_lowercase())
         .done()
 }
@@ -53,7 +55,7 @@ pub(crate) fn look(g: &Game) -> Vec<String> {
         }
     }
     // The beasts of the wild near enough to see, with what each does.
-    if g.room.is_none() {
+    if !g.indoors() {
         for (i, b) in g.beasts.iter().enumerate() {
             let pose = crate::beasts::pose_of(g, i);
             let dist = b.at.steps_to(g.player_tile());
@@ -64,19 +66,20 @@ pub(crate) fn look(g: &Game) -> Vec<String> {
     }
     let Some(living) = g.life.living() else { return out };
     let things = &living.things;
-    let stand = Stand { who: g.player, place: g.room_place(), tile: g.player_tile() };
-    for (id, _) in handle::visible(things, &stand, &[]) {
+    let stand = g.stand();
+    for (id, _) in handle::visible(g.sim.world(), things, &stand, &[]) {
         let Some(t) = things.get(id) else { continue };
         let at = match things.root(id) {
-            At::Room(_, p) | At::Tile(p) => p,
+            At::Tile(p) => p,
+            At::Floor { x, y, .. } => world::Pos::new(x.div_euclid(UNIT), y.div_euclid(UNIT)),
             At::Held(w) if w == g.player => g.player_tile(),
             At::Held(w) if w.index() < g.sim.bodies().len() => g.tile_of(w),
             _ => continue,
         };
         let mut row = Row::new("thing").kv("id", id.0).kv("kind", t.kind.name()).kv("qty", t.qty).kv("x", at.x).kv("y", at.y);
-        // Inside a building a thing's x and y are room tiles, the same the room is drawn in.
-        if let At::Room(pl, _) = things.root(id) {
-            row = row.kv("room", &g.sim.world().place(pl).name);
+        // Inside a building x and y are the tile of the map under the thing; `at` is its place in units.
+        if let At::Floor { place, level, x, y } = things.root(id) {
+            row = row.kv("room", &g.sim.world().place(place).name).kv("level", level).kv("at", format!("{x},{y}"));
         }
         match t.at {
             At::On(s) => row = row.kv("on", s.0),
@@ -274,7 +277,9 @@ pub(crate) fn state(g: &Game) -> Vec<String> {
         .kv("x", at.x)
         .kv("y", at.y)
         .kv("place", here_name(g))
-        .kv("inside", u8::from(g.room.is_some()))
+        .kv("inside", u8::from(g.indoors()))
+        .kv("level", g.floor.level())
+        .kv("at", format!("{},{}", g.x, g.y))
         .kv("facing", facing(g.facing).word())
         .kv("action", crate::figures::action_of(g, g.player, g.walked > 0).name())
         .kv("carrying", if crate::figures::carrying_of(g, g.player) { "yes" } else { "no" })

@@ -223,13 +223,13 @@ mod tests {
 
     /// The demo town at noon.
     fn noon() -> Game {
-        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
         g.sim.advance(6 * 3600);
         g
     }
 
     fn outdoors(g: &Game) -> Vec<PersonId> {
-        (0..g.player.0).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside.is_none()).collect()
+        (0..g.player.0).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside().is_none()).collect()
     }
 
     fn within(v: Rect, (x, y, w, h): (i32, i32, i32, i32)) -> bool {
@@ -289,57 +289,37 @@ mod tests {
         assert_eq!(digest(Screen::from_table_at(RIGHT, 1280, 720).unwrap()), first, "the side on the left");
     }
 
-    /// The pixels of a box round the player's feet at (x, y) on the frame.
-    fn around(frame: &platform::Frame, x: i32, y: i32) -> Vec<u8> {
-        let w = platform::DEFAULT_W as i32;
-        (y - 48..y + 8).flat_map(|yy| (x - 24..x + 24).map(move |xx| (xx, yy))).map(|(xx, yy)| frame.pixels[(yy * w + xx) as usize]).collect()
-    }
-
     #[test]
     fn the_player_stands_in_the_middle_of_the_world() {
         let mut g = noon();
-        g.bubbles.clear();
-        g.hints_on = false;
-        let t = g.tile;
-        g.screen = Screen::from_table(LEFT).unwrap();
-        let left = g.screen.world;
-        let first = {
-            let mut frame = test_frame();
-            crate::view::frame(&mut frame, &mut g);
-            frame
-        };
         for table in [LEFT, RIGHT] {
             g.screen = Screen::from_table(table).unwrap();
+            crate::view::settle(&mut g);
             let v = g.screen.world;
-            let ((cx, cy), seen) = (g.camera(), g.view());
-            assert_eq!((g.x - cx, g.y - cy), (seen.w / 2, seen.h / 2 + t / 4));
-            let mut frame = test_frame();
-            crate::view::frame(&mut frame, &mut g);
-            let (ox, oy) = (left.x + left.w / 2, left.y + left.h / 2 + t / 4);
-            assert!(around(&frame, v.x + v.w / 2, v.y + v.h / 2 + t / 4) == around(&first, ox, oy), "the player is drawn in the world's middle wherever the world is");
+            let (x, y) = crate::view::project::spot_px(&g, g.spot(), 0).expect("the player is in the picture");
+            assert!((x - v.x - v.w / 2).abs() <= v.w / 8 && (y - v.y - v.h / 2).abs() <= v.h / 5, "{table}: {x},{y} in {v:?}");
         }
     }
 
     #[test]
-    fn a_click_at_a_persons_feet_finds_them_in_a_narrow_world() {
+    fn a_click_at_a_person_finds_them_in_a_narrow_world() {
+        use crate::view::project;
         let mut g = noon();
         g.screen = Screen::from_table(RIGHT).unwrap();
         let v = g.screen.world;
-        let mut found = 0;
-        for who in outdoors(&g) {
+        let (mut found, mut asked) = (0, 0);
+        for who in outdoors(&g).into_iter().take(6) {
             let (fx, fy) = g.feet(who);
-            (g.x, g.y) = (fx + g.tile, fy + 2 * g.tile);
-            let (sx, sy) = g.on_frame((fx, fy - g.tile / 2));
-            assert!(v.contains(sx, sy));
-            let (wx, wy) = g.to_world(sx, sy).expect("inside the world");
-            if g.hit(wx, wy) == Goal::Person(who) {
-                found += 1;
-            }
-            assert_eq!(g.to_world(v.x - 1, sy), None);
-            assert_eq!(g.to_world(v.x + v.w, sy), None);
+            g.teleport(sim::Floor::Out, fx + world::built::UNIT, fy + 2 * world::built::UNIT);
+            crate::view::settle(&mut g);
+            let (sx, sy) = project::spot_px(&g, g.spot_of(who), 90).expect("inside the world");
+            asked += 1;
+            found += u32::from(project::pick(&g, sx, sy) == Some(Goal::Person(who)));
+            assert_eq!(project::pick(&g, v.x - 1, sy), None);
+            assert_eq!(project::pick(&g, v.x + v.w, sy), None);
         }
-        // Two people may stand on one spot; most are found.
-        assert!(found * 4 >= outdoors(&g).len() * 3, "{found}");
+        // Two people may stand on one spot, or behind a house; most are found.
+        assert!(found * 3 >= asked * 2, "{found} of {asked}");
     }
 
     #[test]
@@ -353,7 +333,7 @@ mod tests {
         let at = g.tile_of(a);
         let mut bands = Vec::new();
         for d in [0, 2, 4, 6, 9, 12, 16, 24] {
-            (g.x, g.y) = ((at.x + d) * g.tile + g.tile / 2, at.y * g.tile + g.tile * 3 / 4);
+            g.stand_on(world::Pos::new(at.x + d, at.y));
             g.screen = Screen::split();
             let want = g.band(&talk);
             for table in [LEFT, RIGHT, "root = column world:50 side:50"] {
@@ -375,7 +355,8 @@ mod tests {
         g.screen = Screen::from_table(LEFT).unwrap();
         let who = outdoors(&g)[0];
         let (fx, fy) = g.feet(who);
-        (g.x, g.y) = (fx + g.tile, fy + 2 * g.tile);
+        g.teleport(sim::Floor::Out, fx + world::built::UNIT, fy + 2 * world::built::UNIT);
+        crate::view::settle(&mut g);
         g.toast = Some(("A toast that is long enough to wrap inside the world and not past it.".to_string(), u64::MAX));
         g.bubbles.push(crate::game::Bubble { who, text: "A bubble near the edge of the world, kept inside it.".to_string(), until: u64::MAX });
         let mut frame = test_frame();

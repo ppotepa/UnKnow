@@ -6,7 +6,7 @@ use know::fx::Belief;
 use world::{Evidence, Params, Who, Stuff, Moment, Site};
 
 fn noon(seed: u64) -> Game {
-    let mut g = Game::start(&Params { seed, size: 44, people: 16, scenario: world::Scenario::Town, tile_cm: world::TILE_CM }, 32, Journal::on("test"));
+    let mut g = Game::start(&Params { seed, size: 44, people: 16, scenario: world::Scenario::Town, tile_cm: world::TILE_CM }, Journal::on("test"));
     g.sim.advance(6 * 3600);
     g.prejot();
     g
@@ -166,7 +166,7 @@ fn make_move_claim_equals_make_move() {
     for seed in 1..=3 {
         let (mut old, a, b) = stocked(seed);
         let (mut new, ..) = stocked(seed);
-        let who = (0..old.player.0).map(PersonId).find(|&p| old.sim.bodies()[p.index()].inside.is_none()).unwrap();
+        let who = (0..old.player.0).map(PersonId).find(|&p| old.sim.bodies()[p.index()].inside().is_none()).unwrap();
         old.begin_talk(who);
         new.begin_talk(who);
         assert!(old.conv.is_some());

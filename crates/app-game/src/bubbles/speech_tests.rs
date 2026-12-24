@@ -14,7 +14,7 @@ pub(super) fn emission(id: u64, speaker: PersonId, surface: &str, volume: Volume
         speaker,
         target: SpeechTarget::Open,
         at: GameTime(0),
-        place: SpeechPlace { tile: Pos::new(0, 0), room: None },
+        place: SpeechPlace { tile: Pos::new(0, 0), room: None, level: 0 },
         surface: surface.to_string(),
         volume,
         duration: 1,
@@ -85,7 +85,7 @@ fn seen_but_not_heard_is_a_marker_without_text_or_line() {
 
 fn options(warp: u32) -> Options {
     Options {
-        seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp, mute: true, dev: false,
+        seed: 1, scale: 2,  frames: 0, palette: 0, shot: None, size: 44, people: 16, warp, mute: true, dev: false,
         keys: String::new(), board: crate::board::DEFAULT_SIZE, at: "tavern".to_string(), record: None, log: None, no_log: false, demo: None,
         group_conversations: false, scenario: None, no_trial: false, living: Some(true), road: false,
     }

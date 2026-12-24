@@ -8,7 +8,7 @@ use world::Params;
 
 /// A new game with the side shown, cut by the default table.
 fn split() -> Game {
-    let mut g = Game::new(&Params::default(), 32);
+    let mut g = Game::new(&Params::default());
     g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
     g
 }
@@ -147,7 +147,7 @@ fn gear_row(g: &Game, item: Item) -> usize {
 
 /// The demo town at noon, and its stall keeper (as the shop's tests have it).
 fn noon() -> (Game, PersonId) {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     g.sim.advance(6 * 3600);
     let keeper = (0..16).map(PersonId).find(|&p| g.soc.trades[p.index()] == genesis::STALL_KEEPER).expect("a stall keeper");
     (g, keeper)
@@ -345,7 +345,7 @@ fn the_card_shows_the_character_while_an_item_is_carried_over_a_stranger() {
     g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
     let me = g.player.index();
     g.soc.goods[me].add(Item::Jerkin, 1);
-    let who = (0..g.player.0).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside.is_none()).expect("somebody outdoors");
+    let who = (0..g.player.0).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside().is_none()).expect("somebody outdoors");
     let at = g.tile_of(who);
     'near: for dy in -1..=1 {
         for dx in -1..=1 {
@@ -422,9 +422,12 @@ fn a_dropped_pile_is_picked_up() {
     let mut h = split();
     tap(&mut h, Key::Page(1));
     drop_first(&mut h);
-    let (place, at) = (h.ground[0].0, h.ground[0].1);
-    assert_eq!(place, h.room_place());
-    let (px, py) = h.on_frame((at.x * h.tile + h.tile / 2, at.y * h.tile + h.tile / 2));
+    assert_eq!(h.ground[0].floor, h.floor);
+    // Seen from a tile away, so that the player does not stand over it.
+    let pile = crate::game::spot_on(h.floor, h.ground[0].x, h.ground[0].y);
+    h.teleport(h.floor, h.x, h.y - world::built::UNIT);
+    crate::view::settle(&mut h);
+    let (px, py) = (0..60).find_map(|up| crate::view::project::spot_px(&h, pile, up).filter(|&(x, y)| crate::view::project::pick_pile(&h, x, y) == Some(0))).expect("the pile is seen");
     press(&mut h, px, py);
     lift(&mut h, px, py);
     assert!(h.ground.is_empty(), "a click on the pile takes it");
@@ -448,13 +451,13 @@ fn drag_to_world_drops() {
     let mut g = split();
     tap(&mut g, Key::Page(1));
     let (item, n) = g.inventory()[0];
-    let (place, tile) = (g.room_place(), g.player_tile());
+    let lies = crate::game::Dropped { floor: g.floor, x: g.x, y: g.y, item };
     let (x, y) = at_item(&g, item);
     press(&mut g, x, y);
     let (u, v) = world_middle(&g);
     lift(&mut g, u, v);
     assert_eq!(g.inventory().iter().find(|(i, _)| *i == item).map_or(0, |&(_, k)| k), n - 1);
-    assert_eq!(g.ground, vec![(place, tile, item)], "it lies where the player stands");
+    assert_eq!(g.ground, vec![lies], "it lies where the player stands");
     assert!(g.toast.as_ref().is_some_and(|t| t.0.starts_with("You drop")), "{:?}", g.toast);
     // A drop moves the hash only once something lies on the ground.
     assert_ne!(g.hash(), split().hash());

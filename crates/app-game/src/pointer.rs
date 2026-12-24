@@ -12,7 +12,7 @@
 //! back as Esc does. Running is the player's own (Shift, `Game::set_running`): a walk by a click
 //! runs while it is held, as a walk by the keys does.
 
-use crate::game::{Game, Offer, OfferMenu, Target};
+use crate::game::{Fix, Game, Offer, OfferMenu, Target};
 use chronicle::Kind;
 use kernel::{EventId, PersonId, PlaceId};
 use platform::{Key, Mouse};
@@ -20,10 +20,11 @@ use present::canvas::Canvas;
 use present::palette as pal;
 use present::ui;
 use std::collections::{HashMap, VecDeque};
+use world::built::Cell;
 use world::{PlaceKind, Pos};
 
 /// How far, in tiles, a path may wander from where it starts.
-const SEARCH: i32 = 48;
+const SEARCH: i32 = 128;
 /// Frames between new plans of a walk, for a goal that moves.
 const REPLAN: u64 = 15;
 /// Frames without moving after which a walk is given up.
@@ -41,12 +42,16 @@ pub enum Goal {
     /// The front of a building's door.
     Door(PlaceId),
     Board,
-    /// The door of the room the player is in.
+    /// The outer door of the building the player is in.
     Exit,
-    /// A bare tile: walk there, do nothing.
+    /// A bare tile of the street: walk there, do nothing.
     Tile(Pos),
-    /// A tree, a well or a stall of the street, or a piece of furniture of the room, by its tile.
+    /// A bare cell of a level of the building the player is in: walk there, do nothing.
+    Cell(i8, Cell),
+    /// A tree, a well or a stall of the street, by its tile.
     Thing(Pos),
+    /// A piece of furniture of the building.
+    Fixture(Fix),
 }
 
 /// What a left click on a goal does when the player arrives, with no act chosen from a menu.
@@ -114,13 +119,18 @@ pub struct Ended {
     pub until: u64,
 }
 
+/// One step of a walk: the level (0 out of doors) and the position to walk to, in units.
+type Step = (i8, i32, i32);
+
 /// A walk under way.
 #[derive(Clone, Debug)]
 pub struct Route {
-    goal: Goal,
-    path: Vec<Pos>,
+    pub(crate) goal: Goal,
+    /// What is left to walk: positions, each a level and units.
+    path: Vec<Step>,
     planned: u64,
-    indoors: bool,
+    /// The building the walk is in.
+    place: Option<PlaceId>,
     last: (i32, i32),
     still: u32,
     /// What to do on arrival; none opens the list of offers, as a left click does.
@@ -161,10 +171,12 @@ impl Pointer {
             Goal::Exit => h.u8(4),
             Goal::Tile(p) => h.u8(5).i32(p.x).i32(p.y),
             Goal::Thing(p) => h.u8(6).i32(p.x).i32(p.y),
+            Goal::Cell(l, c) => h.u8(7).u8(l as u8).i32(c.x).i32(c.y),
+            Goal::Fixture(f) => h.u8(8).u32(f.place.0).u8(f.level as u8).u64(f.nr as u64),
         };
-        h.u64(r.planned).u8(r.indoors as u8).i32(r.last.0).i32(r.last.1).u32(r.still);
+        h.u64(r.planned).u32(r.place.map_or(u32::MAX, |p| p.0)).i32(r.last.0).i32(r.last.1).u32(r.still);
         h.u32(r.path.len() as u32);
-        for p in &r.path { h.i32(p.x).i32(p.y); }
+        for p in &r.path { h.u8(p.0 as u8).i32(p.1).i32(p.2); }
         // A walk that goes on to an act says so; a plain walk hashes as it always did.
         if let Some(a) = r.then {
             h.u8(match a { Act::Look => 1, Act::Chat => 2, Act::Do(_) => 3, Act::Browse | Act::Trade | Act::AskWork | Act::Offer => 4 });
@@ -353,66 +365,6 @@ impl Game {
             self.press(Key::Confirm);
         }
     }
-
-    /// Where the camera stands: the world pixel at the top left of the world's picture (`view`), chosen so that the
-    /// player stands in the middle of it (or the room is shown whole in it).
-    pub(crate) fn camera(&self) -> (i32, i32) {
-        let v = self.view();
-        match &self.room {
-            Some(r) => crate::interior::camera(r, self.x, self.y, self.tile, (v.w, v.h)),
-            None => (self.x + self.cam.off.0 - v.w / 2, self.y + self.cam.off.1 - v.h / 2 - self.tile / 4),
-        }
-    }
-
-    /// A frame pixel as a world pixel, or none when it is outside `screen.world`.
-    pub(crate) fn to_world(&self, x: i32, y: i32) -> Option<(i32, i32)> {
-        let ((cx, cy), v) = (self.camera(), self.screen.world);
-        let (f, z) = (self.screen.fine.max(1), self.zoom.clamp(1, crate::view::ZOOM_MAX));
-        v.contains(x, y).then(|| (cx + (x - v.x) * f / z, cy + (y - v.y) * f / z))
-    }
-
-    /// How tall a grown person stands on the world's picture, in world pixels: a tile and a half in a room; a street is
-    /// seen from 45 degrees above, which leaves 1.35 tiles of it.
-    pub(crate) fn person_height(&self) -> i32 {
-        if self.room.is_some() { self.tile * 3 / 2 } else { self.tile * 27 / 20 }
-    }
-
-    /// What lies under a point of the street or the room, in world pixels.
-    pub(crate) fn hit(&self, wx: i32, wy: i32) -> Goal {
-        let t = self.tile;
-        let people = (0..self.player.0).map(PersonId).filter(|&p| self.with_player(p)).filter_map(|p| {
-            let (fx, fy) = self.feet(p);
-            let near = (wx - fx).abs() <= t / 2 && wy <= fy + t / 8 && wy >= fy - self.person_height();
-            near.then_some(((wx - fx).abs() + (wy - fy + t / 2).abs(), p))
-        });
-        if let Some((_, p)) = people.min() {
-            return Goal::Person(p);
-        }
-        let tile = Pos::new(wx.div_euclid(t), wy.div_euclid(t));
-        if self.room.is_some() {
-            return if self.room.as_ref().is_some_and(|r| r.door_tile() == tile) {
-                Goal::Exit
-            } else if crate::hover::piece(self, tile).is_some() {
-                Goal::Thing(tile)
-            } else {
-                Goal::Tile(tile)
-            };
-        }
-        if let Some(i) = self.beasts.iter().position(|b| b.alive && b.at == tile) {
-            return Goal::Beast(i);
-        }
-        // The board stands on its tile and its post rises a little over the tile above it, where the well
-        // may be: only that overhang is the board.
-        let overhang = tile.x == self.board.at.x && tile.y + 1 == self.board.at.y && wy >= self.board.at.y * t - 6 * (t / 16).max(1);
-        if tile == self.board.at || overhang {
-            return Goal::Board;
-        }
-        if crate::hover::piece(self, tile).is_some() {
-            return Goal::Thing(tile);
-        }
-        let building = self.sim.world().places.iter().find(|p| p.indoor && (p.corner.x..p.corner.x + p.width).contains(&tile.x) && (p.corner.y..p.corner.y + p.height).contains(&tile.y));
-        building.map_or(Goal::Tile(tile), |p| Goal::Door(p.id))
-    }
 }
 
 mod route;
@@ -424,7 +376,7 @@ mod route;
 /// Where the menu stands: its rectangle (x, y, w, h), the distance from its top to the first row,
 /// and its title. Kept inside the world.
 pub(crate) fn menu_layout(g: &Game, m: &Menu) -> ((i32, i32, i32, i32), i32, Vec<String>) {
-    let title = crate::hover::under(g, m.goal).map(|(label, _)| crate::hover::capital(&label)).unwrap_or_default();
+    let title = crate::hover::label(g, m.goal).map(|l| crate::hover::capital(&l)).unwrap_or_default();
     let v = g.screen.world;
     let title = ui::wrap(&title, (v.w - 80).min(240));
     let widest = (0..m.rows.len()).map(|i| row_text(m, i).chars().count() + 2).chain(title.iter().map(|l| l.chars().count())).max().unwrap_or(0) as i32;

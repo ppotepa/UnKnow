@@ -14,8 +14,8 @@ impl Game {
     /// True when a person stands in the player's view, a fixed window round the player.
     pub(super) fn in_view(&self, who: PersonId) -> bool {
         let (x, y) = self.feet(who);
-        let (w, h) = (self.tile * VIEW_HALF.0 / 4, self.tile * VIEW_HALF.1 / 4);
-        self.room.is_some() || ((x - self.x).abs() <= w && (y - self.y).abs() <= h)
+        let (w, h) = (world::built::UNIT * VIEW_HALF.0 / 4, world::built::UNIT * VIEW_HALF.1 / 4);
+        self.indoors() || ((x - self.x).abs() <= w && (y - self.y).abs() <= h)
     }
 
     /// The band in which the player hears a talk now, from where they and the talkers stand.

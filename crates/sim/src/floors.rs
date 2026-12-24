@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 use world::built::{Building, Cell, Lattice};
 
 /// A cell on a level of a building.
-pub(super) type Node = (i8, Cell);
+pub type Node = (i8, Cell);
 
 /// The distance of a cell from which no way leads.
 pub(super) const FAR: u16 = u16::MAX;
@@ -28,8 +28,9 @@ pub(super) struct Field {
     far: Vec<u16>,
 }
 
+/// The free cells of every level of one building, and the ways between them.
 #[derive(Clone, Debug)]
-pub(super) struct Floors {
+pub struct Floors {
     storeys: Vec<Storey>,
     cells: usize,
     /// Sorted by the cell they lead to.
@@ -38,7 +39,7 @@ pub(super) struct Floors {
 
 impl Floors {
     /// The floors of a building, for a tile of `tile_cm` centimetres.
-    pub(super) fn new(b: &Building, tile_cm: i32) -> Floors {
+    pub fn new(b: &Building, tile_cm: i32) -> Floors {
         let mut cells = 0;
         let storeys = b
             .levels
@@ -56,7 +57,8 @@ impl Floors {
         self.storeys.iter().find(|s| s.nr == nr)
     }
 
-    pub(super) fn free(&self, at: Node) -> bool {
+    /// Whether a body may stand on a cell.
+    pub fn free(&self, at: Node) -> bool {
         self.storey(at.0).is_some_and(|s| s.lattice.free(at.1))
     }
 
@@ -125,7 +127,7 @@ impl Floors {
 
     /// The shortest way from one cell to another without the first: each cell with the steps to it from the one
     /// before. Of ways as short the straight step is taken before the slanted one.
-    pub(super) fn way(&mut self, b: &Building, from: Node, to: Node) -> Option<Vec<(Node, u16)>> {
+    pub fn way(&mut self, b: &Building, from: Node, to: Node) -> Option<Vec<(Node, u16)>> {
         self.field(b, to);
         let mut left = self.steps(to, from);
         if left == FAR {

@@ -1,61 +1,71 @@
-//! The developer's view (packet 7G5): the collisions of the tiles in view and the player's feet box,
+//! The developer's view (packet 7G5): what the player cannot stand on, the player's feet,
 //! each villager's route, the points of interaction, the person ids, the seed and the frame timings.
 //! Drawn only with `--dev` and the view on (key 0). The corner line of the rates (speeds.rs) is drawn
 //! with `--dev` alone. The world's part (`draw`) is clipped to the world view and drawn before the
 //! panels of the world, so no box covers a panel or the side; the top layer (`top`) is drawn last.
 //! Ordinary play draws neither. Reads the game, never changes it.
 
-use crate::game::Game;
+use crate::game::{spot_of_tile, spot_on, Game};
+use crate::view::project;
 use kernel::PersonId;
 use present::canvas::Canvas;
 use present::palette as pal;
 use present::ui;
+use world::built::Cell;
 use world::Pos;
 
-/// The world part of the developer's view, in frame pixels: each point of the world comes to the frame
-/// through `on_frame`. Everything is drawn in a part of the canvas that is the world view, so nothing
-/// lies outside it.
+/// The world part of the developer's view, in frame pixels: each point of the world comes to the frame through
+/// `view::project`. Everything is drawn in a part of the canvas that is the world view, so nothing lies outside it.
 pub(crate) fn draw(c: &mut Canvas, g: &Game) {
     let v = g.screen.world;
-    let t = g.tile;
     let mut c = c.part(v.x, v.y, v.w, v.h);
-    let at = |x: i32, y: i32| {
-        let (fx, fy) = g.on_frame((x, y));
-        (fx - v.x, fy - v.y)
+    let at = |spot| project::spot_px(g, spot, 0).map(|(x, y)| (x - v.x, y - v.y));
+    // Collisions: a tile or a cell the player cannot stand on has a cross.
+    let mut cross = |spot| {
+        if let Some((x, y)) = at(spot) {
+            c.fill(x - 2, y, 5, 1, pal::ACCENT);
+            c.fill(x, y - 2, 1, 5, pal::ACCENT);
+        }
     };
-    let side = g.shown_size(t);
-    // Collisions: a tile the player cannot stand on is outlined; the player's feet box is drawn.
-    let ((cx, cy), seen) = (g.camera(), g.view());
-    let (first_x, first_y) = (cx.div_euclid(t), cy.div_euclid(t));
-    for ty in first_y..=first_y + seen.h / t + 1 {
-        for tx in first_x..=first_x + seen.w / t + 1 {
-            if !g.standable(Pos::new(tx, ty)) {
-                let (x, y) = at(tx * t, ty * t);
-                c.outline(x, y, side, side, pal::ACCENT);
+    if let Some(b) = g.building() {
+        let level = g.floor.level();
+        let r = b.level(level).map_or(world::built::Rect::new(0, 0, 0, 0), |l| l.cells);
+        for y in r.y0..r.y1 {
+            for x in r.x0..r.x1 {
+                let cell = Cell::new(x, y);
+                if !g.free_cell(level, cell) {
+                    let (x, y) = cell.middle();
+                    cross(spot_on(g.floor, x, y));
+                }
+            }
+        }
+    } else {
+        let here = g.player_tile();
+        for y in here.y - 16..=here.y + 16 {
+            for x in here.x - 20..=here.x + 20 {
+                if !g.standable(Pos::new(x, y)) {
+                    cross(spot_of_tile(Pos::new(x, y)));
+                }
             }
         }
     }
-    let half = t / 4;
-    let (x, y) = at(g.x - half, g.y - t / 4);
-    c.outline(x, y, g.shown_size(2 * half), g.shown_size(t / 4), pal::ACCENT);
-    // Routes: the tiles each villager is walking through now, two pixels each, and their feet as
-    // points of interaction with the person's id.
-    let n = g.sim.bodies().len();
-    for i in 0..n {
-        let who = PersonId(i as u32);
-        for p in g.sim.route(who) {
-            let (x, y) = at(p.x * t + t / 2, p.y * t + t / 2);
-            c.fill(x - 1, y - 1, 2, 2, pal::INK);
-        }
-        let (fx, fy) = g.feet(who);
-        let (x, y) = at(fx, fy);
-        c.outline(x - 3, y - 3, 7, 7, pal::INK);
-        c.text(x - 4, y - side - 6, &i.to_string(), pal::INK, 1);
+    if let Some((x, y)) = at(g.spot()) {
+        c.outline(x - 4, y - 2, 9, 5, pal::ACCENT);
     }
-    // The point the action ring marks: the target in reach.
-    if let Some((wx, wy)) = crate::view::ring_point(g) {
-        let (x, y) = at(wx, wy);
-        c.outline(x - 5, y - 5, 11, 11, pal::ACCENT);
+    // Routes: the places each villager is walking through now, two pixels each, and their feet as
+    // points of interaction with the person's id.
+    for who in (0..g.sim.bodies().len() as u32).map(PersonId).filter(|&p| g.with_player(p)) {
+        for (_, x, y) in g.sim.route(who).into_iter().filter(|leg| leg.0 == g.floor.level()) {
+            if let Some((x, y)) = at(spot_on(g.floor, x, y)) {
+                c.fill(x - 1, y - 1, 2, 2, pal::INK);
+            }
+        }
+        if let Some((x, y)) = at(g.spot_of(who)) {
+            c.outline(x - 3, y - 3, 7, 7, pal::INK);
+        }
+        if let Some((x, y)) = project::head(g, who) {
+            c.text(x - v.x - 4, y - v.y - 6, &who.0.to_string(), pal::INK, 1);
+        }
     }
 }
 
@@ -77,7 +87,6 @@ pub(crate) fn top(c: &mut Canvas, g: &Game) {
     let seed = g.sim.world().params.seed;
     let n = g.sim.bodies().len();
     let walking = (0..n).filter(|&i| !g.sim.route(PersonId(i as u32)).is_empty()).count();
-    let t = g.tile;
     // The timings are microseconds by the platform's clock, measured by the play loop (main.rs).
     // A picture is taken with no frame loop and no clock, so it shows "-" there.
     let (step, draw) = match g.frame_us {
@@ -87,7 +96,7 @@ pub(crate) fn top(c: &mut Canvas, g: &Game) {
     let body = [
         "developer view".to_string(),
         format!("seed {seed:#x}  people {n}"),
-        format!("walk {walking}  tile {},{}", g.x / t, g.y / t),
+        format!("walk {walking}  tile {},{}", g.player_tile().x, g.player_tile().y),
         format!("step {step} us  draw {draw} us"),
         "8 sim  7 player  6 anim  5 draw  0 view".to_string(),
     ];

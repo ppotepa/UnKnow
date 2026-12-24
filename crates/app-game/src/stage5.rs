@@ -11,7 +11,7 @@ use world::{PlaceKind, Pos};
 /// The demo's options, with a chronicle written to `log` when given.
 fn options(keys: &str, log: Option<String>) -> Options {
     Options {
-        seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false,
+        seed: 1, scale: 2,  frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false,
         keys: keys.to_string(), board: crate::board::DEFAULT_SIZE, at: String::new(), record: None, log, no_log: false, demo: None, group_conversations: false, scenario: None, no_trial: false, living: None, road: false,
     }
 }
@@ -48,9 +48,7 @@ fn choose(g: &mut Game, wanted: impl Fn(&str) -> bool) {
 
 /// Puts the player on a tile.
 fn stand(g: &mut Game, at: Pos) {
-    g.x = at.x * g.tile + g.tile / 2;
-    g.y = at.y * g.tile + g.tile * 3 / 4;
-    g.sim.set_player(at);
+    g.stand_on(at);
 }
 
 /// Lets `minutes` of game time pass, a minute a frame.
@@ -123,7 +121,7 @@ fn demo() -> Game {
     press(&mut g, "Wait:5");
     // A talk with whoever stands in reach.
     let who = (0..g.player.0).map(PersonId).find(|&p| g.with_player(p)).expect("someone outdoors");
-    (g.x, g.y) = g.feet(who);
+    g.stand_where(who);
     press(&mut g, "Z,Z,Z,Z,Z,X,X,X");
     // A purchase from the store's keeper.
     g.place_player("store");
@@ -139,7 +137,7 @@ fn demo() -> Game {
     g.soc.goods[me].wielded = Some(Item::Spear);
     for _ in 0..8 {
         let boar = g.beasts[0];
-        if !boar.alive || g.room.is_some() {
+        if !boar.alive || g.indoors() {
             break;
         }
         stand(&mut g, boar.at);
@@ -176,7 +174,7 @@ fn a_lie_found_out_leads_back_to_the_telling_and_to_what_was_seen() {
     let mut g = journaled();
     let world = g.sim.world();
     let hand = (0..g.player.0).map(PersonId).find(|&p| world.place(world.person(p).work).kind == PlaceKind::Farm && g.with_player(p)).expect("a farm hand outdoors");
-    (g.x, g.y) = g.feet(hand);
+    g.stand_where(hand);
     assert_eq!(g.target(), Some(Target::Person(hand)));
     press(&mut g, "Z,Z");
     choose(&mut g, |l| l == "Tell");
@@ -215,7 +213,7 @@ fn the_kill_carried_past_onlookers_is_on_the_next_board_back_to_the_deed() {
     }
     assert!(!g.beasts[0].alive, "the boar never fell");
     // Home past two people.
-    let near: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|&p| g.sim.bodies()[p.index()].inside.is_none() && !g.sim.world().in_wild(g.tile_of(p))).take(2).collect();
+    let near: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|&p| g.sim.bodies()[p.index()].inside().is_none() && !g.sim.world().in_wild(g.tile_of(p))).take(2).collect();
     for p in near {
         let at = g.tile_of(p);
         stand(&mut g, at);

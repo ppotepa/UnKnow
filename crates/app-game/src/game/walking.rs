@@ -1,4 +1,4 @@
-//! The world the player moves in: what is witnessed and learnt, lines spoken, the doors and the walk.
+//! The world the player moves in: what is witnessed and learnt, lines spoken, who hears whom.
 
 use super::*;
 
@@ -34,7 +34,7 @@ impl Game {
     pub(super) fn learn_from(&mut self, h: Happening, event: Option<kernel::EventId>) {
         let here = self.player_tile();
         match h {
-            Happening::Attacked { who, beast, at, .. } if self.room.is_none() && at.steps_to(here) <= SIGHT => {
+            Happening::Attacked { who, beast, at, .. } if !self.indoors() && at.steps_to(here) <= SIGHT => {
                 let claim = claims::attacked(&self.sim, beast, who, at, self.sim.now().day() as u32);
                 self.witness_claim(&claim, at.steps_to(here), event);
             }
@@ -43,7 +43,7 @@ impl Game {
                 let steps = self.tile_of(a).steps_to(here);
                 self.witness_claim(&claims::felt(a, feeling, b), steps, event);
             }
-            Happening::Incident { kind, at } if self.room.is_none() && at.steps_to(here) <= SIGHT => {
+            Happening::Incident { kind, at } if !self.indoors() && at.steps_to(here) <= SIGHT => {
                 let place = crate::board::nearest_place(self.sim.world(), at, None);
                 let what = self.incident_code(kind, place);
                 let claim = claims::incident_seen(what, place, self.sim.now().day() as u32);
@@ -69,97 +69,6 @@ impl Game {
             salt: draw(world.params.seed, stream::VOICE, who.index() as u64, self.age, now.0),
         };
         self.voice.line_named(&cue)
-    }
-
-    pub(crate) fn blocked(&self, x: i32, y: i32) -> bool {
-        // The player's feet are a box half a tile wide and a quarter tall.
-        let half = self.tile / 4;
-        let top = y - self.tile / 4;
-        [(x - half, top), (x + half - 1, top), (x - half, y - 1), (x + half - 1, y - 1)].iter().any(|&(px, py)| !self.standable(Pos::new(px.div_euclid(self.tile), py.div_euclid(self.tile))))
-    }
-
-    /// Pixels the player walks in one frame. Running doubles it, and the player's rate (speeds.rs)
-    /// multiplies it. Fast time (F4, `pace`) does not: it speeds the world, not the walk.
-    pub fn walk_speed(&self) -> i32 {
-        let base = (self.tile / 16).max(1);
-        base * if self.running { 2 } else { 1 } * self.speeds.of(crate::speeds::Rate::Player) as i32
-    }
-
-    /// The player starts or stops running, as the run key goes down or up.
-    pub fn set_running(&mut self, on: bool) {
-        if self.running != on {
-            self.running = on;
-            self.jot_run_key(on);
-        }
-    }
-
-    /// The place whose door the player is pushing against, going up with the
-    /// feet box just under it.
-    pub(super) fn door_ahead(&self) -> Option<PlaceId> {
-        let (x, y) = (self.x, self.y - self.tile / 4 - 1);
-        let at = Pos::new(x.div_euclid(self.tile), y.div_euclid(self.tile));
-        self.sim.world().places.iter().find(|p| p.indoor && p.entry == at).map(|p| p.id)
-    }
-
-    /// Walking into a door: an open public place is entered; a home or a shut
-    /// place stops the player in front of it.
-    pub(super) fn push_door(&mut self, place: PlaceId) {
-        if !self.public_open(place) {
-            if self.toast.is_none() {
-                let words = match self.shut_words(place) {
-                    Some(shut) => Some(shut),
-                    None if self.sim.world().place(place).kind == PlaceKind::Home && self.invited(place) => Some("This is a home. E goes in.".to_string()),
-                    None if self.sim.world().place(place).kind == PlaceKind::Home => Some("This is a home. E knocks, or goes in uninvited.".to_string()),
-                    None => None,
-                };
-                if let Some(words) = words {
-                    self.say_toast(words);
-                }
-            }
-            return;
-        }
-        self.held = [false; 4];
-        self.walked = 0;
-        let cause = self.pushed;
-        self.journal.open(cause);
-        self.enter(place);
-        self.journal.close(cause);
-    }
-
-    pub(super) fn walk(&mut self) {
-        let dx = self.held[3] as i32 - self.held[2] as i32;
-        let dy = self.held[1] as i32 - self.held[0] as i32;
-        if dx == 0 && dy == 0 {
-            self.walked = 0;
-            return;
-        }
-        self.facing = if dy > 0 {
-            Facing::Down
-        } else if dy < 0 {
-            Facing::Up
-        } else if dx < 0 {
-            Facing::Left
-        } else {
-            Facing::Right
-        };
-        // A pixel at a time, the axes apart, so the player slides along obstacles.
-        let (mut moved, mut door) = (false, None);
-        for _ in 0..self.walk_speed() {
-            if dx != 0 && !self.blocked(self.x + dx, self.y) {
-                self.x += dx;
-                moved = true;
-            }
-            if dy != 0 && !self.blocked(self.x, self.y + dy) {
-                self.y += dy;
-                moved = true;
-            } else if dy < 0 && self.room.is_none() {
-                door = door.or(self.door_ahead());
-            }
-        }
-        self.walked = if moved { self.walked + 1 } else { 0 };
-        if let Some(place) = door {
-            self.push_door(place);
-        }
     }
 
     pub(super) fn hears(&self, who: PersonId) -> bool {
