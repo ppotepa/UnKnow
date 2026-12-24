@@ -544,7 +544,7 @@ The owner's measure of the town's speech (decision 390). Whatever a resident say
 
 **One path.** Every reply goes the same way, and each step leaves its mark in the trace: read the line (`speech/interpret`: the message, its references bound), ask the sources in a fixed order (`answers/query.rs`), decide what may be told (`query/held.rs`, `answers/people.rs`), choose (an answer, a refusal, a not-known or a question back, and what to add), set the manner from character and state, word it, and keep it on both sides (`memory`, `episodes.rs`, `player_facts.rs`, `hear.rs`). An answer that skips a step, as an arm of `reply/respond` that matches a concept by name and never asks the stores does, is a defect of this contract.
 
-**Mechanisms (decisions 391 to 398; written 2026-12-23 in four lanes, not yet compiled).**
+**Mechanisms (decisions 391 to 398; written 2026-12-23 in four lanes, compiled 2026-12-24).**
 
 | Rule | Mechanism | Where |
 |---|---|---|
@@ -557,26 +557,33 @@ The owner's measure of the town's speech (decision 390). Whatever a resident say
 | C2, C6 | Tales and a life story in the canon, told in parts | `world/src/canon.rs`, `answers/canon.rs`, `answers/telling.rs` |
 | C5 | A first-hand claim is told to another resident as a spoken line | `motive/news.rs` |
 
-**State (2026-12-23).** Read in the chat lab on a build of that evening: profile `full`, seed 1, the town of the game, mostly one shopkeeper, about 300 lines, graded by the coordinator. It is a first reading and no test suite.
+**State (2026-12-24).** Measured once in the chat lab after the wave compiled: release engine, profile `full`, seed 1, the town of the game; the same scripts as before the wave, graded by the coordinator. The tests of the workspace are not green (LOG, 2026-12-24).
+
+| Measure | Before | After |
+|---|---|---|
+| Of 97 everyday lines, no message read | 24 | 6 |
+| Of 97, "I don't know.", "I see." or a question back (shopkeeper, smith, host) | 45, 45, 45 | 28, 29, 28 |
+| Of 97, the shopkeeper's reply graded good or usable | 46 | 65 |
+| Ten control lines, a cold curt shopkeeper against a warm talkative one: lines that differ | 0 | 9 |
+| The suite `docs/dialogs/coherence.txt`: expectations met | no suite | 22 of 25 |
+| One example of each of 1,127 constructions: bare not-known, "I see." or a question back | 328 | 320 |
 
 | Source or rule | Holds | Broken |
 |---|---|---|
-| S1 self | trade, home, kin, years in town, likes, hunger | "Are you listening?" is "No." at a listening level of 62; "Where were you born?" is answered with the years in town |
-| S2 own past | "What did you do yesterday?", "Who did you see today?" | no line about a life or a worst day, no "Have you ever ...?" |
-| S3 talks | name, trade, origin, liking and a promise told; the visitor is known a day and six days later | "Do you remember my name?" is "I don't know." while "Do you know my name?" is answered; "What did we talk about yesterday?" is "Yes, yesterday morning."; where a brother lives, once told, is lost |
-| S4 others | who a person is and where they work; a theft told is passed on with its doubt | a neighbour's home held at 90 percent is "I don't know where Malin lives." (the answer is in `answers/people.rs`; `reply/respond/asked.rs` lets no "where" reach it); "What did Elna tell you about me?" |
-| S5 bonds | "Do I owe you anything?", "Why not?" after a loan refused | "Do you like me?" is "I like salt."; "You are a liar." and "I will kill you." get "I see." and move neither the bond nor the feeling |
-| S6 at hand | stock, price, the place, hour, day, weather, the way to the well | "Who is in charge here?", "Where can I get a drink?", "Will it rain tomorrow?" (answered of today) |
-| S7 wider world | king, capital and dragons, each resident with its own share and its own doubt | "Tell me a legend." is "I don't know." from one who holds one; the canon has single facts and no tale to tell |
-| S8 intentions | tomorrow's work, a need, whom to ask for work | "What do you want to eat?" at hunger 95 is "I don't know."; what a job pays |
-| C1 | most replies name a basis | "I can't say." of another's debt names none |
-| C3 | a word not known is asked about | a debt and an own wrong kept back are said as not known; "I see." met a threat and an accusation |
-| C4 | | "Hello, Paul." and then "I don't know your name." from one who has the name second-hand |
-| C8 | attention moves between 20 and 85 with the topic, hunger and fear; fear stammers and hunger adds a line | a shopkeeper with warmth, patience and sociability at 5 and at 95 said the same ten lines word for word |
+| S1 self | trade, home, kin, likes, hunger; a life in parts | "Where were you born?" is "I left from Ravmere."; "How long have you worked here?" is "There is a village."; "Which god do you pray to?" is the trade |
+| S2 own past | yesterday's work; "Did I threaten you?" is "You threatened me at Sarner Goods yesterday."; "Have you ever been attacked?" is "No." | no worst day |
+| S3 talks | the name by either question; a brother's home once told; "What did we talk about yesterday?" gives the lines | "What do I like?" and "What did I just tell you?" are not known, and were answered before; a fact is said twice; the promise is no longer recalled at the next greeting |
+| S4 others | a neighbour's home, trade and wares from what is held, with its doubt | "Malin Marler live in Marler house."; a theft told of a named third person gets "I see." |
+| S5 bonds | an insult gets "No."; a threat ends the talk and the resident turns away until an apology or the next day; liking and trust fall; "Do you like Bedre Harlley?" from the bond | the next day "Are you angry with me?" is "I do you now."; "Can we be friends?" |
+| S6 at hand | "Who is in charge here?", "Where can I get a drink?"; tomorrow's rain is not known | with no trouble, "Is there any trouble in town?" gives unrelated news; "Do you sell quuxes?" is "I don't have quuxes." |
+| S7 wider world | a tale in parts, each resident with its own share and ending | "Who founded this town?" is not read |
+| S8 intentions | tomorrow's work, a need | "How much does it pay?" with no job in the talk; a job offered in the lab town ("Nobody needs help.") |
+| C3 | "Did you insult Wiric?" is "I won't say."; a debt is refused to a stranger | "What do you mean by that?" is "I didn't say a thing."; 3 expectations of the suite |
+| C8 | the short answer and the bearing are heard | "Hello. Could you tell me how you are?"; at low attention "I sell baskets, I sell candles, and I sell cups." |
 | C10 | requests and notices have authors and come from the simulation | no resident goes to the board to write |
-| C11 | | 36 of 1,133 constructions carry no meaning of their own, the most general statement and question among them; of 97 everyday lines 24 gave no message |
+| C11 | | six everyday lines give no message; the general constructions barely moved the examples |
 
-Not checked: the boar (the lab cannot raise it), the board in a talk, talk between residents, lies, more than one seed.
+Not checked: the boar from trouble to pay, news between residents in a talk, the suggestions and the journal in the game, lies, more than one seed. Two days of the small town run 1.2 to 1.7 times slower than before the wave (two runs, busy machine).
 
 ## Remembering and telling a day (proposal, 2026-12-19)
 
