@@ -8,6 +8,7 @@
 //! places of corners on the picture, keys of a map, the colours before the finish) is kept in `f32` here and worked
 //! out in `f64`, and every sum is made in the mock-up's order.
 
+mod crew;
 pub mod fill;
 pub mod finish;
 pub mod fixtures;
@@ -26,6 +27,7 @@ pub mod style;
 pub mod styles;
 pub mod tex;
 pub mod view;
+mod whole;
 pub mod world;
 pub mod yard;
 
@@ -45,4 +47,4 @@ pub use shade::Shade;
 pub use style::{Drawing, Edges, Style};
 pub use styles::{palette_for, style_for, wrong_styling, LayerKind, Renderer, Styling, ViewKind};
 pub use view::{Show, Sight, Spot, Styles, View};
-pub use world::{Lump, Take, World};
+pub use world::{Lump, Patch, Take, World};

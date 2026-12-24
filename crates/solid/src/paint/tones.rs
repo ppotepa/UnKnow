@@ -1,7 +1,9 @@
 //! The colours of a material from dark to bright, worked out once for a style (`ramp` of the character mock-up's
 //! `mesh.js`, `tonesOf` and `toneAt` of `paint.js`).
-use crate::math::{clamp, mix, round, V3};
+use crate::crew;
+use crate::math::{clamp, mix, V3};
 use crate::mesh::{Material, Stuff};
+use crate::whole::round;
 
 /// Steps from dark to bright.
 const TONES: usize = 160;
@@ -22,8 +24,8 @@ fn coloured(c: V3, kind: Stuff, l: f64, shade: f64) -> V3 {
     let (plain, l) = ([26.0, 24.0, 28.0], clamp(l, 0.0, BRIGHT));
     if l < 0.62 {
         let t = l / 0.62;
-        let e = 0.2 + 0.8 * t;
-        return std::array::from_fn(|i| mix(mix(plain[i], d[i], shade) * 0.55 + c[i] * 0.16, c[i], t.powf(0.85)) * (0.92 + 0.08 * e));
+        let (e, much) = (0.2 + 0.8 * t, t.powf(0.85));
+        return std::array::from_fn(|i| mix(mix(plain[i], d[i], shade) * 0.55 + c[i] * 0.16, c[i], much) * (0.92 + 0.08 * e));
     }
     let t = (l - 0.62) / 0.68;
     let (w, k) = match kind {
@@ -58,20 +60,20 @@ impl Toned {
 }
 
 /// What the painter keeps in a layer between calls: the tones of each material of the still world and of what moves.
-/// The view forgets it when the still world or the style changes.
+/// What fits a material still is not worked out again.
 #[derive(Clone, Debug, Default)]
 pub struct Tones {
     pub(super) still: Vec<Toned>,
     pub(super) movers: Vec<Toned>,
 }
-/// Makes `kept` hold the tones of `mats`; what fits already stays.
-pub(super) fn keep(kept: &mut Vec<Toned>, mats: &[Material], shade: f64) {
-    kept.truncate(mats.len());
-    for (n, m) in mats.iter().enumerate() {
-        match kept.get_mut(n) {
-            Some(t) if t.fits(m, shade) => {}
-            Some(t) => *t = Toned::of(m, shade),
-            None => kept.push(Toned::of(m, shade)),
-        }
+/// Makes `kept` hold the tones of `mats`, on at most `threads` threads; what fits already stays.
+pub(super) fn keep(threads: usize, kept: &mut Vec<Toned>, mats: &[Material], shade: f64) {
+    if kept.len() == mats.len() && kept.iter().zip(mats).all(|(t, m)| t.fits(m, shade)) {
+        return;
     }
+    let mut old = std::mem::take(kept).into_iter();
+    let mut all: Vec<Option<Toned>> = mats.iter().map(|m| old.next().filter(|t| t.fits(m, shade))).collect();
+    let some: Vec<_> = all.iter_mut().zip(mats).filter(|(t, _)| t.is_none()).collect();
+    crew::each(crew::worth(threads, some.len(), 10), some, || (), |_, (to, m)| *to = Some(Toned::of(m, shade)));
+    kept.extend(all.into_iter().flatten());
 }

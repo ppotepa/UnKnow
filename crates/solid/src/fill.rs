@@ -2,17 +2,19 @@
 //!
 //! A key is larger where a thing is nearer. The places of corners on the picture are kept in 32 bits before the
 //! triangles are filled, as the mock-up keeps them; that decides which point a slanted edge still covers.
+//!
+//! Where two triangles lie at one depth the first keeps the point, so the order of triangles counts. A fill on several
+//! threads gives each some rows of the picture, and every thread goes through all triangles in their order.
+use crate::crew;
 use crate::lens::Lens;
-use crate::math::{mix, round, V3};
+use crate::math::{mix, V3};
+use crate::whole::ceil;
 use crate::world::{Lump, World};
+use place::{rows_between, Drawn};
 
-/// The places of the corners on the picture, kept between calls so that nothing is allocated for each.
-#[derive(Default)]
-pub struct Scratch {
-    px: Vec<f32>,
-    py: Vec<f32>,
-    pk: Vec<f32>,
-}
+mod place;
+
+pub use place::Scratch;
 
 /// Only what lies within `r` metres of `p` is drawn: for the map of a lamp.
 #[derive(Clone, Copy, Debug)]
@@ -33,6 +35,13 @@ impl Touched {
     pub fn any(&self) -> bool {
         self.x1 >= 0
     }
+    fn none(w: usize, h: usize) -> Touched {
+        Touched { x0: w as i64, x1: -1, y0: h as i64, y1: -1 }
+    }
+    /// The box round both.
+    fn with(self, o: Touched) -> Touched {
+        Touched { x0: self.x0.min(o.x0), x1: self.x1.max(o.x1), y0: self.y0.min(o.y0), y1: self.y1.max(o.y1) }
+    }
 }
 
 /// What one fill draws: these lumps of a world through a lens into a picture `w` by `h`.
@@ -51,31 +60,22 @@ pub struct Fill<'a> {
     pub only: Option<&'a dyn Fn(&Lump) -> bool>,
 }
 
-struct Target<'a> {
+/// The rows `y0..` of a picture that one thread fills.
+struct Rows<'a> {
     w: usize,
-    h: usize,
+    y0: i64,
     key: &'a mut [f32],
     ids: Option<&'a mut [i32]>,
-    touched: Touched,
 }
-
-impl Target<'_> {
-    #[allow(clippy::too_many_arguments)]
-    fn tri(&mut self, a: V3, b: V3, d: V3, id: i32) {
+impl Rows<'_> {
+    /// Fills a triangle where it covers one of the rows `y0..=y1`.
+    fn tri(&mut self, [a, b, d]: [V3; 3], id: i32, (y0, y1): (i64, i64), touched: &mut Touched) {
         let ([ax, ay, ak], [bx, by, bk], [dx, dy, dk]) = (a, b, d);
         let area = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
         if area < 1e-6 && area > -1e-6 {
             return;
         }
-        let mut lo = if ay < by { ay } else { by };
-        let mut hi = if ay > by { ay } else { by };
-        if dy < lo {
-            lo = dy;
-        }
-        if dy > hi {
-            hi = dy;
-        }
-        let (y0, y1) = (((lo - 0.5).ceil() as i64).max(0), ((hi - 0.5).ceil() as i64 - 1).min(self.h as i64 - 1));
+        let (y0, y1) = (y0.max(self.y0), y1.min(self.y0 + (self.key.len() / self.w) as i64 - 1));
         if y0 > y1 {
             return;
         }
@@ -102,155 +102,158 @@ impl Target<'_> {
             if (dy <= py) != (ay <= py) {
                 cross(dx + (py - dy) / (ay - dy) * (ax - dx));
             }
-            let (x0, x1) = (((l - 0.5).ceil() as i64).max(0), ((r - 0.5).ceil() as i64 - 1).min(self.w as i64 - 1));
+            let (x0, x1) = (ceil(l - 0.5).max(0), (ceil(r - 0.5) - 1).min(self.w as i64 - 1));
             if x0 > x1 {
                 continue;
             }
-            let t = &mut self.touched;
-            t.x0 = t.x0.min(x0);
-            t.x1 = t.x1.max(x1);
-            t.y0 = t.y0.min(y);
-            t.y1 = t.y1.max(y);
+            *touched = touched.with(Touched { x0, x1, y0: y, y1: y });
             let mut k = ak + gx * (x0 as f64 + 0.5 - ax) + gy * (py - ay);
-            let row = y as usize * self.w;
-            for i in row + x0 as usize..=row + x1 as usize {
-                let q = if k > top { top } else { k };
-                if q > f64::from(self.key[i]) {
-                    self.key[i] = q as f32;
-                    if let Some(ids) = self.ids.as_deref_mut() {
-                        ids[i] = id;
+            let row = (y - self.y0) as usize * self.w;
+            let row = row + x0 as usize..row + x1 as usize + 1;
+            let keys = &mut self.key[row.clone()];
+            if let Some(ids) = self.ids.as_deref_mut() {
+                for (key, of) in keys.iter_mut().zip(&mut ids[row]) {
+                    let q = if k > top { top } else { k };
+                    if q > f64::from(*key) {
+                        (*key, *of) = (q as f32, id);
                     }
+                    k += gx;
                 }
-                k += gx;
+            } else {
+                for key in keys {
+                    let q = if k > top { top } else { k };
+                    if q > f64::from(*key) {
+                        *key = q as f32;
+                    }
+                    k += gx;
+                }
             }
         }
     }
 }
 
+/// What the threads of one fill read.
+struct Seen<'a> {
+    world: &'a World,
+    lens: &'a Lens,
+    h: usize,
+    mark: i32,
+    at: &'a Scratch,
+}
+impl Seen<'_> {
+    /// Fills some rows with all triangles; the box each lump touched there goes into `touched`.
+    fn fill(&self, rows: &mut Rows, touched: &mut [Touched]) {
+        for part in &self.at.parts {
+            let mut from = 0;
+            for &(lump, to) in &part.lumps {
+                for d in &part.tris[from..to as usize] {
+                    self.one(d, rows, &mut touched[lump as usize]);
+                }
+                from = to as usize;
+            }
+        }
+    }
+    fn one(&self, d: &Drawn, rows: &mut Rows, touched: &mut Touched) {
+        let (y0, y1) = (i64::from(d.y0), i64::from(d.y1));
+        if y0 >= rows.y0 + (rows.key.len() / rows.w) as i64 || y1 < rows.y0 {
+            return;
+        }
+        let id = self.mark + d.t as i32;
+        if d.cut {
+            let t = d.t as usize * 3;
+            self.cut([0, 1, 2].map(|n| self.world.i[t + n] as usize), rows, id, touched);
+        } else {
+            rows.tri(d.at.map(|c| c.map(f64::from)), id, (y0, y1), touched);
+        }
+    }
+    /// A triangle with a corner behind the eye: only what lies before it is drawn.
+    fn cut(&self, corners: [usize; 3], rows: &mut Rows, id: i32, touched: &mut Touched) {
+        let (v, t) = (&self.world.v, self.lens);
+        let seen = corners.map(|n| {
+            let o = n * 8;
+            let q = t.view([f64::from(v[o]), f64::from(v[o + 1]), f64::from(v[o + 2])]);
+            [q[0], q[1], t.dist - q[2]]
+        });
+        // two corners before the eye leave a shape of four, one leaves three
+        let (mut cut, mut many) = ([[0.0; 3]; 6], 0);
+        let mut put = |p: V3| {
+            let k = t.s * t.dist / p[2];
+            cut[many] = [t.cx + p[0] * k, t.cy - p[1] * k, 1.0 / p[2]];
+            many += 1;
+        };
+        for n in 0..3 {
+            let (p, q) = (seen[n], seen[(n + 1) % 3]);
+            if p[2] >= t.near {
+                put(p);
+            }
+            if (p[2] >= t.near) != (q[2] >= t.near) {
+                let u = (t.near - p[2]) / (q[2] - p[2]);
+                put([mix(p[0], q[0], u), mix(p[1], q[1], u), t.near]);
+            }
+        }
+        for n in 2..many {
+            let shape = [cut[0], cut[n - 1], cut[n]];
+            rows.tri(shape, id, rows_between(shape[0][1], shape[1][1], shape[2][1], self.h), touched);
+        }
+    }
+}
+
 impl Fill<'_> {
+    /// The rows of the picture, `from..to`, outside which `placed` draws nothing.
+    pub(crate) fn rows(&self, scratch: &Scratch) -> std::ops::Range<usize> {
+        let (from, to) = scratch.parts.iter().flat_map(|p| &p.tris).fold((self.h, 0), |(a, b), d| (a.min(d.y0 as usize), b.max(d.y1 as usize + 1)));
+        from.min(to)..to
+    }
     /// Draws into `key` and, when given, `ids`; tells the box it touched.
     pub fn run(&self, scratch: &mut Scratch, key: &mut [f32], ids: Option<&mut [i32]>) -> Touched {
-        let (f, t, w, h) = (self.world, self.lens, self.w, self.h);
-        let (jump, grid) = (t.jump, if t.grid != 0.0 { t.grid } else { 1.0 });
-        let n = f.nv();
-        if scratch.px.len() < n {
-            scratch.px.resize(n, 0.0);
-            scratch.py.resize(n, 0.0);
-            scratch.pk.resize(n, 0.0);
+        self.run_on(1, scratch, false, key, ids).into_iter().fold(Touched::none(self.w, self.h), |all, (_, t)| all.with(t))
+    }
+    /// The same on at most `threads` threads; tells for each lump that was drawn its number among `lumps` and the box it
+    /// touched. `fresh`: `key` and `ids` are emptied first.
+    pub(crate) fn run_on(&self, threads: usize, scratch: &mut Scratch, fresh: bool, key: &mut [f32], ids: Option<&mut [i32]>) -> Vec<(usize, Touched)> {
+        self.place(threads, scratch, ids.is_some());
+        self.placed(threads, scratch, fresh, key, ids)
+    }
+    /// `run_on` with what `place` has found.
+    pub(crate) fn placed(&self, threads: usize, scratch: &Scratch, fresh: bool, key: &mut [f32], ids: Option<&mut [i32]>) -> Vec<(usize, Touched)> {
+        let work = scratch.work() + if fresh { self.w * self.h / 8 } else { 0 };
+        let (w, h, none) = (self.w, self.h, Touched::none(self.w, self.h));
+        let seen = Seen { world: self.world, lens: self.lens, h, mark: self.mark, at: scratch };
+        let mut out: Vec<(usize, Touched)> = scratch.lumps.iter().map(|&l| (l, none)).collect();
+        if w * h == 0 || out.is_empty() && !fresh {
+            return out;
         }
-        let (px, py, pk) = (&mut scratch.px, &mut scratch.py, &mut scratch.pk);
-        let (r, at, s, cx, cy, dist, flat, lim) = (&t.r, t.at, t.s, t.cx, t.cy, t.dist, t.flat, t.near);
-        let with_ids = ids.is_some();
-        let mut out = Target { w, h, key, ids, touched: Touched { x0: w as i64, x1: -1, y0: h as i64, y1: -1 } };
-        let mut cut: Vec<V3> = Vec::with_capacity(6);
-        for l in self.lumps {
-            if self.only.is_some_and(|only| !only(l)) {
-                continue;
-            }
-            if let Some(near) = self.near {
-                if (0..3).any(|a| l.lo[a] > near.p[a] + near.r || l.hi[a] < near.p[a] - near.r) {
-                    continue;
+        let rows = crew::rows_of(crew::worth(threads, work, 40_000), h);
+        let bands = h.div_ceil(rows);
+        let mut touched = vec![none; out.len() * bands];
+        let mut ids = ids.map(|ids| ids[..w * h].chunks_mut(rows * w));
+        // a picture of nothing still has its rows to empty
+        let mut boxes = touched.chunks_mut(out.len().max(1));
+        let jobs = key[..w * h].chunks_mut(rows * w).enumerate().map(|(n, key)| {
+            let part = Rows { w, y0: (n * rows) as i64, key, ids: ids.as_mut().and_then(Iterator::next) };
+            (part, boxes.next().unwrap_or_default())
+        });
+        crew::each(threads, jobs.collect(), || (), |_, (mut rows, touched)| {
+            if fresh {
+                rows.key.fill(-1e9);
+                if let Some(ids) = rows.ids.as_deref_mut() {
+                    ids.fill(-1);
                 }
             }
-            // a crown the eye stands in is left out, else its leaves would hide the world
-            if with_ids && l.airy && !flat && (0..3).all(|a| t.eye[a] > l.lo[a] - 0.6 && t.eye[a] < l.hi[a] + 0.6) {
-                continue;
-            }
-            // a thing wholly outside the picture is passed over
-            if !l.ground {
-                let (mut a, mut b, mut c, mut d, mut all) = (1e9_f64, -1e9_f64, 1e9_f64, -1e9_f64, true);
-                for n in 0..8 {
-                    let corner = [if n & 1 != 0 { l.hi[0] } else { l.lo[0] }, if n & 2 != 0 { l.hi[1] } else { l.lo[1] }, if n & 4 != 0 { l.hi[2] } else { l.lo[2] }];
-                    match t.see(corner) {
-                        None => {
-                            all = false;
-                            break;
-                        }
-                        Some(q) => {
-                            a = a.min(q[0]);
-                            b = b.max(q[0]);
-                            c = c.min(q[1]);
-                            d = d.max(q[1]);
-                        }
-                    }
-                }
-                if all && (b < 0.0 || a > w as f64 || d < 0.0 || c > h as f64) {
-                    continue;
-                }
-            }
-            for n in l.v0..l.v1 {
-                let o = n * 8;
-                let (x, y, z) = (f64::from(f.v[o]) - at[0], f64::from(f.v[o + 1]) - at[1], f64::from(f.v[o + 2]) - at[2]);
-                let vx = r[0][0] * x + r[1][0] * y + r[2][0] * z;
-                let vy = r[0][1] * x + r[1][1] * y + r[2][1] * z;
-                let vz = r[0][2] * x + r[1][2] * y + r[2][2] * z;
-                if flat {
-                    px[n] = (cx + vx * s) as f32;
-                    py[n] = (cy - vy * s) as f32;
-                    pk[n] = vz as f32;
-                } else {
-                    let d = dist - vz;
-                    if d < lim {
-                        pk[n] = -1.0;
-                        px[n] = n as f32;
-                    } else {
-                        let k = s * dist / d;
-                        px[n] = (cx + vx * k) as f32;
-                        py[n] = (cy - vy * k) as f32;
-                        pk[n] = (1.0 / d) as f32;
-                    }
-                }
-            }
-            // corners that jump from point to point, as on machines that counted in whole points
-            if jump != 0.0 {
-                for n in l.v0..l.v1 {
-                    if flat || pk[n] > 0.0 {
-                        let (x, y) = (f64::from(px[n]), f64::from(py[n]));
-                        px[n] = mix(x, round(x / grid) * grid, jump) as f32;
-                        py[n] = mix(y, round(y / grid) * grid, jump) as f32;
-                    }
-                }
-            }
-            for tr in l.t0..l.t1 {
-                if self.skip.is_some_and(|skip| skip(usize::from(f.tp[tr]), usize::from(f.tm[tr]))) {
-                    continue;
-                }
-                let (a, b, c) = (f.i[tr * 3] as usize, f.i[tr * 3 + 1] as usize, f.i[tr * 3 + 2] as usize);
-                let id = self.mark + tr as i32;
-                if !flat && (pk[a] < 0.0 || pk[b] < 0.0 || pk[c] < 0.0) {
-                    if pk[a] < 0.0 && pk[b] < 0.0 && pk[c] < 0.0 {
-                        continue;
-                    }
-                    // a corner is behind the eye: only what lies before it is drawn
-                    cut.clear();
-                    let seen = [a, b, c].map(|n| {
-                        let o = n * 8;
-                        let q = t.view([f64::from(f.v[o]), f64::from(f.v[o + 1]), f64::from(f.v[o + 2])]);
-                        [q[0], q[1], dist - q[2]]
-                    });
-                    for n in 0..3 {
-                        let (p, q) = (seen[n], seen[(n + 1) % 3]);
-                        if p[2] >= lim {
-                            cut.push(p);
-                        }
-                        if (p[2] >= lim) != (q[2] >= lim) {
-                            let u = (lim - p[2]) / (q[2] - p[2]);
-                            cut.push([mix(p[0], q[0], u), mix(p[1], q[1], u), lim]);
-                        }
-                    }
-                    let on = |p: V3| {
-                        let k = s * dist / p[2];
-                        [cx + p[0] * k, cy - p[1] * k, 1.0 / p[2]]
-                    };
-                    for n in 2..cut.len() {
-                        out.tri(on(cut[0]), on(cut[n - 1]), on(cut[n]), id);
-                    }
-                    continue;
-                }
-                let corner = |n: usize| [f64::from(px[n]), f64::from(py[n]), f64::from(pk[n])];
-                out.tri(corner(a), corner(b), corner(c), id);
-            }
+            seen.fill(&mut rows, touched);
+        });
+        for (n, t) in touched.into_iter().enumerate() {
+            let all = &mut out[n % scratch.lumps.len()].1;
+            *all = all.with(t);
         }
-        out.touched
+        out
+    }
+    /// Whether a triangle covers any point.
+    #[cfg(test)]
+    fn covers(&self, d: &Drawn, key: &mut [f32], ids: &mut [i32]) -> bool {
+        let mut touched = Touched::none(self.w, self.h);
+        let seen = Seen { world: self.world, lens: self.lens, h: self.h, mark: 0, at: &Scratch::default() };
+        seen.one(d, &mut Rows { w: self.w, y0: 0, key, ids: Some(ids) }, &mut touched);
+        touched.any()
     }
 }

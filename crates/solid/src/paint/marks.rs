@@ -4,6 +4,7 @@ use super::TALL;
 use crate::math::{clamp, noise, round, step};
 use crate::mesh::Stuff;
 use crate::style::Style;
+use crate::whole::floor;
 
 /// The order in which the sixteen points of a square of four by four change their tone.
 const BAYER: [f64; 16] = [0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0];
@@ -19,7 +20,7 @@ pub fn banded(style: &Style, l: f64, x: usize, y: usize) -> f64 {
     }
     let n = if style.tones == 0.0 { 8.0 } else { style.tones };
     let v = l * n + if style.dither == 0.0 { 0.0 } else { ((bayer(x, y) + 0.5) / 16.0 - 0.5) * style.dither };
-    let f = v.floor();
+    let f = floor(v) as f64;
     let (r, s) = (v - f, style.soft / 2.0);
     let more = if s != 0.0 {
         step(0.5 - s, 0.5 + s, r)

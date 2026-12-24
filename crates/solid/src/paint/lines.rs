@@ -28,8 +28,9 @@ pub(super) struct Desk<'a> {
     /// The material of each point asked and how light shapes it.
     pub picks: Vec<(Tint<'a>, f32)>,
     pairs: Vec<Pairs>,
-    /// Which of the pairs were asked last.
+    /// Which of the pairs were asked last, and for how many metres to a point.
     last: usize,
+    mpp: f64,
 }
 
 /// The pairs for the size step `k` of a point (six steps double it), three rings of four directions.
@@ -65,8 +66,9 @@ impl<'a> Painter<'a> {
         if self.style.corners <= 0.0 {
             return 0.0;
         }
-        let size = round(mpp.log2() * 6.0) as i64;
-        if desk.pairs.get(desk.last).is_none_or(|a| a.size != size) {
+        if desk.mpp != mpp || desk.pairs.is_empty() {
+            let size = round(mpp.log2() * 6.0) as i64;
+            desk.mpp = mpp;
             desk.last = desk.pairs.iter().position(|a| a.size == size).unwrap_or_else(|| {
                 desk.pairs.push(pairs_of(size, self.layer.k as f64));
                 desk.pairs.len() - 1

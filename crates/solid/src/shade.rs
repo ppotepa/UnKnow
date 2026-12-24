@@ -2,7 +2,8 @@
 //! `spikes/world-2d5/draw.js`).
 use crate::fill::{Fill, Near, Scratch};
 use crate::lens::Lens;
-use crate::math::{add, app, clamp, mm, mul, round, rx, ry, unit, RAD, V3};
+use crate::math::{add, app, clamp, mm, mul, rx, ry, unit, RAD, V3};
+use crate::whole::{floor, round};
 use crate::world::{Lump, World};
 use std::sync::OnceLock;
 
@@ -57,7 +58,7 @@ impl Shade {
         let half = n as f64 / 2.0;
         Shade { n, key: vec![-1e9; n * n], t: Lens::new([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3], 1.0, half, half, 400.0, true) }
     }
-    /// The sun or the sky: everything between `lo` and `hi`, seen along `dir`. Empties the map.
+    /// The sun or the sky: everything between `lo` and `hi`, seen along `dir`. What the map shows is old until `draw`.
     pub fn fit(&mut self, dir: V3, lo: V3, hi: V3) -> &mut Shade {
         let r = mm(&rx(clamp(dir[1], -1.0, 1.0).asin()), &ry(-dir[0].atan2(dir[2])));
         let mid = mul(add(lo, hi), 0.5);
@@ -69,22 +70,22 @@ impl Shade {
         }
         let n = self.n as f64;
         self.t = Lens::new(r, mid, n * 0.49 / ex.max(ey), n / 2.0, n / 2.0, 400.0, true);
-        self.key.fill(-1e9);
         self
     }
-    /// A lamp at `p` that looks along `dir`, `wide` degrees; nothing nearer than `near` is seen. Empties the map.
+    /// A lamp at `p` that looks along `dir`, `wide` degrees; nothing nearer than `near` is seen. What the map shows is
+    /// old until `draw`.
     pub fn aim(&mut self, p: V3, dir: V3, wide: f64, near: f64) -> &mut Shade {
         let d = unit(dir);
         let r = mm(&rx(clamp(-d[1], -1.0, 1.0).asin()), &ry(-(-d[0]).atan2(-d[2])));
         let n = self.n as f64;
         self.t = Lens::new(r, add(p, d), n / 2.0 / (wide * RAD / 2.0).tan(), n / 2.0, n / 2.0, 1.0, false);
         self.t.near = near;
-        self.key.fill(-1e9);
         self
     }
-    /// Draws lumps of a world into the map. `skip`: (part, material) -> throws no shadow.
-    pub fn draw(&mut self, world: &World, lumps: &[Lump], skip: &dyn Fn(usize, usize) -> bool, near: Option<Near>, scratch: &mut Scratch) -> &mut Shade {
-        Fill { world, lumps, lens: &self.t, w: self.n, h: self.n, mark: 0, skip: Some(skip), near, only: None }.run(scratch, &mut self.key, None);
+    /// Empties the map and draws lumps of a world into it, on at most `threads` threads. `skip`: (part, material) -> throws
+    /// no shadow.
+    pub fn draw(&mut self, threads: usize, world: &World, lumps: &[Lump], skip: &dyn Fn(usize, usize) -> bool, near: Option<Near>, scratch: &mut Scratch) -> &mut Shade {
+        Fill { world, lumps, lens: &self.t, w: self.n, h: self.n, mark: 0, skip: Some(skip), near, only: None }.run_on(threads, scratch, true, &mut self.key, None);
         self
     }
 
@@ -114,7 +115,7 @@ impl Shade {
         let Some([px, py, k, _]) = self.on(x, y, z, bias, 0.0) else {
             return false;
         };
-        let (n, i, j) = (self.n as i64, (px - 0.5).floor() as i64, (py - 0.5).floor() as i64);
+        let (n, i, j) = (self.n as i64, floor(px - 0.5), floor(py - 0.5));
         if i < 1 || j < 1 || i > n - 3 || j > n - 3 {
             return false;
         }
@@ -127,7 +128,7 @@ impl Shade {
         let (px, py, k, n) = (t.cx + v[0] * t.s, t.cy - v[1] * t.s, v[2] + bias, self.n as i64);
         let mut s = 0;
         for q in wide_places() {
-            let (a, b) = (round(px + q[0] * t.s) as i64, round(py + q[1] * t.s) as i64);
+            let (a, b) = (round(px + q[0] * t.s), round(py + q[1] * t.s));
             if a < 0 || b < 0 || a >= n || b >= n || k + q[2] >= f64::from(self.key[(b * n + a) as usize]) {
                 s += 1;
             }
@@ -142,7 +143,7 @@ impl Shade {
         };
         let n = self.n as i64;
         let (qx, qy) = (px - 0.5, py - 0.5);
-        let (i, j) = (qx.floor() as i64, qy.floor() as i64);
+        let (i, j) = (floor(qx), floor(qy));
         if i < 1 || j < 1 || i > n - 3 || j > n - 3 {
             return 1.0;
         }
@@ -154,7 +155,7 @@ impl Shade {
         }
         let mut s = 0;
         for q in 0..9 {
-            let (a, b) = (round(px + f64::from(q % 3 - 1) * soft) as i64, round(py + f64::from(q / 3 - 1) * soft) as i64);
+            let (a, b) = (round(px + f64::from(q % 3 - 1) * soft), round(py + f64::from(q / 3 - 1) * soft));
             if a < 0 || b < 0 || a >= n || b >= n || k >= f64::from(self.key[(b * n + a) as usize]) {
                 s += 1;
             }
@@ -163,6 +164,10 @@ impl Shade {
     }
     /// The same with a soft edge `r` metres wide; `spin` turns the places asked, so that no steps show.
     pub fn soft(&self, x: f64, y: f64, z: f64, bias: f64, r: f64, spin: f64) -> f64 {
+        self.soft_turned(x, y, z, bias, r, [spin.cos(), spin.sin()])
+    }
+    /// `soft` for one who asks many maps with one `spin`: its cosine and its sine.
+    pub(crate) fn soft_turned(&self, x: f64, y: f64, z: f64, bias: f64, r: f64, [cos, sin]: [f64; 2]) -> f64 {
         let Some([px, py, k, to_metre]) = self.on(x, y, z, bias, r * 0.7) else {
             return 1.0;
         };
@@ -174,10 +179,10 @@ impl Shade {
         if px < 1.0 || py < 1.0 || px > edge || py > edge {
             return 1.0;
         }
-        let (u, v) = (spin.cos() * m, spin.sin() * m);
+        let (u, v) = (cos * m, sin * m);
         let mut s = 0;
         for d in disc() {
-            let (a, b) = ((px + d[0] * u - d[1] * v).floor() as i64, (py + d[0] * v + d[1] * u).floor() as i64);
+            let (a, b) = (floor(px + d[0] * u - d[1] * v), floor(py + d[0] * v + d[1] * u));
             if a < 0 || b < 0 || a >= n || b >= n || k >= f64::from(self.key[(b * n + a) as usize]) {
                 s += 1;
             }

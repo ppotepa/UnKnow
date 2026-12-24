@@ -1,10 +1,11 @@
 //! The painter: from depth to colours, the drawing style of people, for everything (`spikes/world-2d5/paint.js`).
 //!
 //! The style at work is `layer.style`; what the mock-up reads from its `view` is in the `Sight`. A layer is only read
-//! while it is painted, and `paint` writes rows of its own, so that rows can be handed to threads later. In here:
+//! while it is painted, and `paint` writes rows of its own, so that rows are handed to threads (`Layer::threads`). In here:
 //! `tones` (the colours of a material by its light), `surface` (a place on a triangle and its shape in tones), `lit`
 //! (the light of a place), `lines` (corners and lines), `painter` (all of it for one point), `marks` (steps between
 //! tones, brush and pen), `sky` (the sky, rain and snow).
+use crate::crew;
 use crate::layer::{byte, Area, Layer, BODY, SKIN};
 use crate::math::{clamp, round, V3};
 use crate::mesh::Stuff;
@@ -33,85 +34,127 @@ const TALL: f64 = 1.75;
 /// for a layer before `paint`, and once before the `shade` and `body_paint` of a moment.
 pub fn prepare(layer: &mut Layer, sight: &Sight) {
     let shade = layer.style.shade;
-    tones::keep(&mut layer.tones.still, &sight.world.mats, shade);
+    tones::keep(layer.threads, &mut layer.tones.still, &sight.world.mats, shade);
     if let Some(movers) = &sight.movers {
-        tones::keep(&mut layer.tones.movers, &movers.mats, shade);
+        tones::keep(layer.threads, &mut layer.tones.movers, &movers.mats, shade);
     }
+}
+
+/// What a band of rows knew of its points: how many came before the first that covers anything, and the last colour.
+#[derive(Clone, Default)]
+struct End {
+    before: usize,
+    last: Option<V3>,
 }
 
 /// The points of `area` of the picture before it is made small (`Layer.paint`). `rows` holds the whole rows
 /// `area[1]..=area[3]`, `gw * 4` numbers each: colour 0 to 255 and how much the point covers.
+///
+/// One thing goes from point to point: a point that covers nothing keeps the colour of the one before it. The threads
+/// paint bands of rows, each from black on, and the points before the first colour of a band are put right afterwards.
 pub fn paint(layer: &Layer, sight: &Sight, [x0, y0, x1, y1]: Area, rows: &mut [f32]) {
-    let (painter, mut desk, mut c) = (Painter::new(layer, sight, false), Desk::default(), [0.0; 3]);
-    for y in y0..=y1 {
-        for x in x0..=x1 {
-            let o = ((y - y0) * layer.gw + x) * 4;
-            let a = painter.point(&mut desk, x, y, &mut c);
-            rows[o..o + 4].copy_from_slice(&[c[0] as f32, c[1] as f32, c[2] as f32, a as f32]);
+    let (gw, wide, high) = (layer.gw, x1 + 1 - x0, y1 + 1 - y0);
+    let threads = crew::worth(layer.threads, wide * high, 1000);
+    let some = crew::rows_of(threads, high);
+    let (painter, rows) = (Painter::new(layer, sight, false), &mut rows.as_chunks_mut::<4>().0[..high * gw]);
+    let mut ends = vec![End::default(); high.div_ceil(some)];
+    let jobs = rows.chunks_mut(some * gw).zip(&mut ends).enumerate().collect();
+    crew::each(threads, jobs, Desk::default, |desk, (n, (rows, end)): (usize, (&mut [[f32; 4]], &mut End))| {
+        let mut c = [0.0; 3];
+        for (row, points) in rows.chunks_mut(gw).enumerate() {
+            for (x, to) in points.iter_mut().enumerate().take(x1 + 1).skip(x0) {
+                let a = painter.point(desk, x, y0 + n * some + row, &mut c);
+                *to = [c[0] as f32, c[1] as f32, c[2] as f32, a as f32];
+                if a != 0.0 {
+                    end.last = Some(c);
+                } else if end.last.is_none() {
+                    end.before += 1;
+                }
+            }
         }
+    });
+    let mut c = [0.0; 3];
+    for (n, end) in ends.iter().enumerate() {
+        for i in 0..end.before {
+            let to = &mut rows[(n * some + i / wide) * gw + x0 + i % wide];
+            (to[0], to[1], to[2]) = (c[0] as f32, c[1] as f32, c[2] as f32);
+        }
+        c = end.last.unwrap_or(c);
     }
-}
-
-/// A point worked out: its place, its colour as the light gives it, and how much it covers.
-struct Done {
-    x: usize,
-    y: usize,
-    c: V3,
-    a: f64,
-}
-/// Shows a point worked out through the finish and the palette, in `out`.
-fn show(layer: &mut Layer, d: &Done) -> usize {
-    let (o, mut c) = ((d.y * layer.cols + d.x) * 4, d.c);
-    layer.show(&mut c, d.x, d.y, d.a == f64::from(SKIN));
-    layer.out[o..o + 3].copy_from_slice(&c.map(byte));
-    o + 3
 }
 
 /// The shadows of those who move, over what stands still (`Layer.shade`): from `colours()` into `out`, where `mask` has
 /// any bit but `BODY`.
-pub fn shade(layer: &mut Layer, sight: &Sight, [x0, y0, x1, y1]: Area) {
-    let mut done = Vec::new();
-    // only how much light is left counts here, so the shadows need no soft edges
-    let (painter, col) = (Painter::new(layer, sight, true), layer.colours());
-    for y in y0..=y1 {
-        for x in x0..=x1 {
-            let i = y * layer.cols + x;
-            let (bits, p) = (layer.mask[i] & !BODY, &col[i * 4..i * 4 + 4]);
-            if bits == 0 || p[3] == 0.0 {
-                continue;
-            }
-            let mut c = [p[0], p[1], p[2]].map(f64::from);
-            if painter.less(x, y, bits, &mut c) {
-                done.push(Done { x, y, c, a: f64::from(p[3]) });
-            }
-        }
-    }
-    for d in &done {
-        show(layer, d);
-    }
+pub fn shade(layer: &mut Layer, sight: &Sight, area: Area) {
+    moved(layer, sight, &[area], &[]);
 }
-
 /// Those who move, their edge, and what they hide or uncover of the things that can be used (`Layer.bodyPaint`): into
 /// `out`, where `mask` has the bit `BODY`.
-pub fn body_paint(layer: &mut Layer, sight: &Sight, [x0, y0, x1, y1]: Area) {
-    let (mut done, mut desk, mut c) = (Vec::new(), Desk::default(), [0.0; 3]);
-    let painter = Painter::new(layer, sight, false);
-    for y in y0..=y1 {
-        for x in x0..=x1 {
-            if layer.mask[y * layer.cols + x] & BODY != 0 {
-                let a = painter.point(&mut desk, x, y, &mut c);
-                done.push(Done { x, y, c, a });
+pub fn body_paint(layer: &mut Layer, sight: &Sight, area: Area) {
+    moved(layer, sight, &[], &[area]);
+}
+/// `shade` for some boxes, then `body_paint` for others. Neither reads what it writes, and no two points hang together.
+pub(crate) fn moved(layer: &mut Layer, sight: &Sight, shaded: &[Area], bodies: &[Area]) {
+    let all = || shaded.iter().chain(bodies);
+    let (Some(from), Some(to)) = (all().map(|a| a[1]).min(), all().map(|a| a[3]).max()) else { return };
+    let points = all().map(|a| (a[2] + 1 - a[0]) * (a[3] + 1 - a[1])).sum();
+    let threads = crew::worth(layer.threads, points, 4000);
+    let (some, w) = (crew::rows_of(threads, to + 1 - from), layer.cols);
+    let mut out = std::mem::take(&mut layer.out);
+    let on: &Layer = layer;
+    // only how much light is left counts in a shadow, so it needs no soft edges
+    let (quick, painter) = (Painter::new(on, sight, true), Painter::new(on, sight, false));
+    let jobs = out.as_chunks_mut::<4>().0[from * w..(to + 1) * w].chunks_mut(some * w).enumerate().collect();
+    crew::each(threads, jobs, Desk::default, |desk, (n, out): (usize, &mut [[u8; 4]])| {
+        let y0 = from + n * some;
+        let end = y0 + out.len() / w;
+        let rows = |a: &Area| a[1].max(y0)..(a[3] + 1).min(end);
+        for area in shaded {
+            for y in rows(area) {
+                for x in area[0]..=area[2] {
+                    shade_point(&quick, x, y, &mut out[(y - y0) * w + x]);
+                }
             }
         }
-    }
-    for d in &done {
-        if d.a == 0.0 {
-            layer.out[(d.y * layer.cols + d.x) * 4 + 3] = 0;
-            continue;
+        for area in bodies {
+            for y in rows(area) {
+                for x in area[0]..=area[2] {
+                    body_point(&painter, desk, x, y, &mut out[(y - y0) * w + x]);
+                }
+            }
         }
-        let o = show(layer, d);
-        layer.out[o] = if d.a == f64::from(SKIN) { 255 } else { byte(d.a) };
+    });
+    layer.out = out;
+}
+fn shade_point(painter: &Painter, x: usize, y: usize, out: &mut [u8; 4]) {
+    let layer = painter.layer;
+    let i = y * layer.cols + x;
+    let bits = layer.mask[i] & !BODY;
+    if bits == 0 {
+        return;
     }
+    let p = &layer.colours()[i * 4..i * 4 + 4];
+    let mut c = [p[0], p[1], p[2]].map(f64::from);
+    if p[3] != 0.0 && painter.less(x, y, bits, &mut c) {
+        layer.show(&mut c, x, y, p[3] == SKIN);
+        out[..3].copy_from_slice(&c.map(byte));
+    }
+}
+fn body_point<'a>(painter: &Painter<'a>, desk: &mut Desk<'a>, x: usize, y: usize, out: &mut [u8; 4]) {
+    let layer = painter.layer;
+    if layer.mask[y * layer.cols + x] & BODY == 0 {
+        return;
+    }
+    let mut c = [0.0; 3];
+    let a = painter.point(desk, x, y, &mut c);
+    if a == 0.0 {
+        out[3] = 0;
+        return;
+    }
+    let skin = a == f64::from(SKIN);
+    layer.show(&mut c, x, y, skin);
+    let [r, g, b] = c.map(byte);
+    *out = [r, g, b, if skin { 255 } else { byte(a) }];
 }
 
 /// Leaves and grass that stand up move a little in the wind (`Layer.sway`): a point of a crown shows its neighbour for
@@ -134,13 +177,23 @@ pub fn sway(layer: &mut Layer, sight: &Sight, clock: f64, wind: f64) {
     });
     let metre = layer.t.s / f as f64;
     let big = clamp(metre * 0.03 * wind, 0.0, 2.4) + wind * 0.55;
-    for &i in &leaves {
-        let i = i as usize;
-        let (u, v) = ((i % w) as f64 / metre, (i / w) as f64 / metre);
-        let g = (u * 0.8 + v * 0.5 - clock * 1.7).sin() * 0.6 + (u * 5.1 - v * 4.3 + clock * 3.9).sin() * 0.5;
-        let down = round((u * 4.7 + v * 6.1 + clock * 3.1).sin() * big * 0.45) as isize * w as isize;
-        let j = i.checked_add_signed(round(g * big) as isize + down).filter(|&j| layer.leafy.get(j) == Some(&1)).unwrap_or(i);
-        layer.out[i * 4..i * 4 + 4].copy_from_slice(&layer.base[j * 4..j * 4 + 4]);
-    }
+    let threads = crew::worth(layer.threads, leaves.len(), 3000);
+    let some = (crew::rows_of(threads, h) * w).max(1);
+    let (base, leafy) = (layer.base.as_chunks::<4>().0, &layer.leafy);
+    // the places are in order, so that each band of rows has a run of them
+    let jobs = layer.out.as_chunks_mut::<4>().0.chunks_mut(some).enumerate().map(|(n, out)| {
+        let [a, b] = [n, n + 1].map(|n| leaves.partition_point(|&i| (i as usize) < n * some));
+        (n * some, &leaves[a..b], out)
+    });
+    crew::each(threads, jobs.filter(|job| !job.1.is_empty()).collect(), || (), |_, (from, leaves, out)| {
+        for &i in leaves {
+            let i = i as usize;
+            let (u, v) = ((i % w) as f64 / metre, (i / w) as f64 / metre);
+            let g = (u * 0.8 + v * 0.5 - clock * 1.7).sin() * 0.6 + (u * 5.1 - v * 4.3 + clock * 3.9).sin() * 0.5;
+            let down = round((u * 4.7 + v * 6.1 + clock * 3.1).sin() * big * 0.45) as isize * w as isize;
+            let j = i.checked_add_signed(round(g * big) as isize + down).filter(|&j| leafy.get(j) == Some(&1)).unwrap_or(i);
+            out[i - from] = base[j];
+        }
+    });
     layer.leaves = Some(leaves);
 }

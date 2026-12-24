@@ -6,14 +6,14 @@ use crate::palette::PaletteUse;
 use crate::style::Drawing;
 use std::sync::Arc;
 
-fn a_view(inside: bool) -> View {
+pub(super) fn a_view(inside: bool) -> View {
     let mut v = View::new(80, 50);
     v.styled(&Styles { stand_out: 0.5, ..Styles::default() }, false);
     v.set_world(Arc::new(yard::world()), &Moment { hour: 21.0, ..Moment::default() }, &Show { inside, ..Show::default() });
     v.look(&Camera { at: [0.5, 0.6, 0.0], yaw: 25.0, span: 9.0, ..Camera::default() });
     v
 }
-fn walker(x: f64) -> Arc<World> {
+pub(super) fn walker(x: f64) -> Arc<World> {
     let mut k = crate::Kit::new();
     yard::walker(&mut k);
     let mut w = World::new();
