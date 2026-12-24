@@ -198,7 +198,9 @@ impl Stage {
         let size = (v.w.max(1) as usize, v.h.max(1) as usize);
         if self.size != size {
             self.size = size;
-            self.setting.size(size.0, size.1, 1);
+            // three quarters of the machine at most: the rest is the game's own thread, the sound and the system
+            let threads = std::thread::available_parallelism().map_or(4, |n| (n.get() * 3 / 4).clamp(2, 12));
+            self.setting.size(size.0, size.1, threads);
             self.passing = Some(Passing { since: Instant::now(), through: None });
         }
         if self.laid.is_none_or(|(at, floor, n)| g.anim < at || g.anim >= at + LAID_EVERY || floor != g.floor || n != g.ground.len()) {
