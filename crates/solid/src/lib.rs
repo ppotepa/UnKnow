@@ -39,5 +39,5 @@ pub use math::{Draw, M3, V3};
 pub use mesh::{Hit, Lamp, Material, Mesh, Stuff, Tex, When};
 pub use shade::Shade;
 pub use style::{Drawing, Edges, Style};
-pub use view::Sight;
+pub use view::{Finishing, Glow, Show, Sight, Spot, Styles, View};
 pub use world::{Lump, Take, World};

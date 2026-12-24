@@ -9,6 +9,8 @@ use crate::math::V3;
 use crate::paint::Tones;
 use crate::style::Style;
 
+mod steps;
+
 /// Ids from here on are triangles of what moves: the triangle's number in the world of movers is `id - P0`.
 pub const P0: i32 = 1 << 28;
 /// The bit of a mask that says: a body and its edge.

@@ -1,0 +1,202 @@
+//! What moves: a world of its own (people, a lid that opens), drawn into both layers (`drawLive` of the mock-up's
+//! `View`). Only what it and its shadows touch is worked out again.
+use super::areas::{cover, joined, Cast};
+use super::{clear, View};
+use crate::fill::Fill;
+use crate::layer::{Layer, CONTACT, P0};
+use crate::light::{Light, LitLamp};
+use crate::math::{add, clamp, len, mix, mul, sub, RAD, V3};
+use crate::mesh::When;
+use crate::paint;
+use crate::shade::Shade;
+use crate::world::{Lump, World};
+use std::sync::Arc;
+
+/// Lamps that show who moves against the ground, and maps of those who move.
+const LAMPS: usize = 3;
+const MAPS: usize = 6;
+
+fn corners(l: &Lump) -> [V3; 8] {
+    std::array::from_fn(|c| std::array::from_fn(|a| if c & (1 << a) != 0 { l.hi[a] } else { l.lo[a] }))
+}
+
+/// Whether one who moves stands in the sun: any of 27 places in the box round them.
+fn sunny(l: &Lump, sun: &Shade) -> bool {
+    (0..27).any(|n| {
+        let part = |k: i32| f64::from(k % 3) / 2.0;
+        sun.open(mix(l.lo[0], l.hi[0], part(n)), mix(l.lo[1] + 0.05, l.hi[1], part(n / 3)), mix(l.lo[2], l.hi[2], part(n / 9)), 0.05, 1.0) > 0.0
+    })
+}
+
+/// Where the shadow `bit` of a lump can fall on a layer: the outline round the box of the body and its shadow on the
+/// ground, `to` telling where a corner's shadow falls. `None` when it lies outside the picture.
+fn throw_on(layer: &Layer, l: &Lump, bit: u8, to: &dyn Fn(V3) -> V3) -> Option<Cast> {
+    let (mut x0, mut x1, mut y0, mut y1, mut wide) = (1e9_f64, -1e9_f64, 1e9_f64, -1e9_f64, false);
+    let mut places = Vec::with_capacity(16);
+    for p in corners(l) {
+        let both = [p, to(p)];
+        for &g in if bit == CONTACT { &both[1..] } else { &both[..] } {
+            let Some(s) = layer.t.see(g) else {
+                wide = true;
+                continue;
+            };
+            let (x, y) = (s[0] / layer.q as f64 / layer.k as f64, s[1] / layer.q as f64 / layer.k as f64);
+            places.push([x, y]);
+            x0 = x0.min(x);
+            x1 = x1.max(x);
+            y0 = y0.min(y);
+            y1 = y1.max(y);
+        }
+    }
+    let (w, h) = (layer.cols as f64, layer.rows as f64);
+    if wide {
+        (x0, y0, x1, y1) = (0.0, 0.0, w, h);
+    }
+    if x1 < 0.0 || y1 < 0.0 || x0 > w || y0 > h {
+        return None;
+    }
+    let on = |v: f64, most: f64| clamp(v, 0.0, most - 1.0) as usize;
+    Some(Cast { area: [on(x0.floor() - 5.0, w), on(y0.floor() - 5.0, h), on(x1.ceil() + 5.0, w), on(y1.ceil() + 5.0, h)], places, wide, bit })
+}
+
+/// All places of a layer where a shadow of those who move can fall. `sun`: for each lump whether it stands in the sun.
+fn casts(layer: &Layer, movers: &World, sun: &[bool], light: &Light, lamps: &[LitLamp]) -> Vec<Cast> {
+    let mut out = Vec::new();
+    for (n, l) in movers.lumps.iter().enumerate().filter(|(_, l)| !l.quiet) {
+        if sun[n] {
+            out.extend(throw_on(layer, l, 1, &|p| sub(p, mul(light.dir, clamp(p[1] / light.dir[1], 0.0, 9.0)))));
+        }
+        let beside = |p: V3, a: usize| p[a] + if p[a] > (l.lo[a] + l.hi[a]) / 2.0 { 0.1 } else { -0.1 };
+        out.extend(throw_on(layer, l, CONTACT, &|p| [beside(p, 0), l.lo[1], beside(p, 2)]));
+        for lit in lamps.iter().filter(|lit| lit.who.contains(&n)) {
+            out.extend(throw_on(layer, l, lit.bit, &|p| {
+                let d = sub(p, lit.lamp.p);
+                add(p, mul(d, if d[1] < -0.02 { clamp(-p[1] / d[1], 0.0, 2.5) } else { 2.5 }))
+            }));
+        }
+    }
+    out
+}
+
+impl View {
+    /// Draws what moves over both layers. `clock` in seconds, for the wind. `None`: only takes away what was drawn.
+    pub fn draw_live(&mut self, movers: Option<Arc<World>>, clock: f64) -> &mut View {
+        self.restore();
+        if self.wind > 0.0 {
+            paint::sway(&mut self.still, &self.sight, clock, self.wind);
+        }
+        let Some(movers) = movers.filter(|m| m.nt() > 0) else {
+            return self;
+        };
+        self.sight.movers = Some(Arc::clone(&movers));
+        let skip = |_p: usize, m: usize| clear(&movers, m);
+        // who stands in the sun throws a shadow in it
+        let light = self.sight.light;
+        let sun: Vec<bool> = movers.lumps.iter().map(|l| !l.quiet && light.sun[0] >= 0.03 && sunny(l, &self.sight.sun_map)).collect();
+        self.sight.own.fit(light.dir, movers.lo, movers.hi).draw(&movers, &movers.lumps, &skip, None, &mut self.scratch);
+        self.see_from_lamps(&movers, &skip);
+
+        let b = &mut self.live;
+        for n in 0..movers.lumps.len() {
+            let t = Fill { world: &movers, lumps: &movers.lumps[n..=n], lens: &b.t, w: b.w, h: b.h, mark: P0, skip: None, near: None, only: None }.run(&mut self.scratch, &mut b.key, Some(&mut b.ids));
+            if t.any() {
+                let area = b.area([t.x0, t.y0, t.x1, t.y1], 2 + b.style.outline.ceil() as i64);
+                b.bodies.push(area);
+            }
+        }
+        b.bodies = joined(std::mem::take(&mut b.bodies));
+        for layer in [&mut self.still, &mut self.live] {
+            let casts = casts(layer, &movers, &sun, &light, &self.sight.lamps);
+            // the live layer's `bodies` is empty in the still one
+            layer.touched = joined(casts.iter().map(|c| c.area).chain(layer.bodies.iter().copied()).collect());
+            for &[x0, y0, x1, y1] in &layer.touched {
+                for y in y0..=y1 {
+                    layer.mask[y * layer.cols + x0..=y * layer.cols + x1].fill(0);
+                }
+            }
+            for cast in &casts {
+                cover(&mut layer.mask, layer.cols, cast);
+            }
+        }
+        for n in 0..self.live.bodies.len() {
+            let area = self.live.bodies[n];
+            self.live.outline(&self.sight, area);
+            self.live.mark_bodies(area);
+        }
+        for layer in [&mut self.still, &mut self.live] {
+            paint::prepare(layer, &self.sight);
+            for n in 0..layer.touched.len() {
+                paint::shade(layer, &self.sight, layer.touched[n]);
+            }
+            for n in 0..layer.bodies.len() {
+                paint::body_paint(layer, &self.sight, layer.bodies[n]);
+            }
+        }
+        self
+    }
+
+    /// Nothing moves any more: the maps the lamps had of it go back to be used again. (The mock-up keeps them on its
+    /// lamps, so that a picture made anew after a moment still has that moment's shadows in it.)
+    pub(super) fn forget_movers(&mut self) {
+        self.sight.movers = None;
+        for l in &mut self.sight.lamps {
+            self.spare.append(&mut l.live);
+            l.who.clear();
+        }
+    }
+    /// Takes away what the last moment drew.
+    fn restore(&mut self) {
+        self.forget_movers();
+        for l in [&mut self.still, &mut self.live] {
+            for [x0, y0, x1, y1] in std::mem::take(&mut l.touched) {
+                for y in y0..=y1 {
+                    let row = (y * l.cols + x0) * 4..(y * l.cols + x1 + 1) * 4;
+                    l.out[row.clone()].copy_from_slice(&l.base[row]);
+                }
+            }
+        }
+        let b = &mut self.live;
+        for area in std::mem::take(&mut b.bodies) {
+            let [x0, y0, x1, y1] = area;
+            for y in y0 * b.q..(y1 + 1) * b.q {
+                let row = y * b.w + x0 * b.q..y * b.w + (x1 + 1) * b.q;
+                b.key[row.clone()].copy_from_slice(&b.key0[row.clone()]);
+                b.ids[row.clone()].copy_from_slice(&b.ids0[row]);
+            }
+            b.outline(&self.sight, area);
+        }
+    }
+
+    /// The lamps near those who move see each of them against the ground: three lamps at most, the strongest first.
+    fn see_from_lamps(&mut self, movers: &World, skip: &dyn Fn(usize, usize) -> bool) {
+        let s = &mut self.sight;
+        let (mid, r) = (mul(add(movers.lo, movers.hi), 0.5), len(sub(movers.hi, movers.lo)) / 2.0);
+        let least = if s.light.day > 0.5 && !s.inside { 1e9 } else { 0.09 };
+        let (mut mine, mut n) = (0, 0);
+        for lit in &mut s.lamps {
+            let (p, reach) = (lit.lamp.p, lit.lamp.reach);
+            if lit.maps.is_empty() || lit.lamp.when == When::Day || mine >= LAMPS || len(sub(mid, p)) > reach + r {
+                continue;
+            }
+            for (who, l) in movers.lumps.iter().enumerate().filter(|(_, l)| !l.quiet) {
+                let e = sub(mul(add(l.lo, l.hi), 0.5), p);
+                let (f, wide) = (len(e), len(sub(l.hi, l.lo)) / 2.0);
+                let d = f64::max(0.4, f - wide * 0.6);
+                let near = d / reach;
+                let much = 1.0 - near * near;
+                if f < wide * 1.02 || n >= MAPS || d > reach || lit.k * (much * much) / (1.0 + d * d * 0.16) < least {
+                    continue;
+                }
+                n += 1;
+                let mut map = self.spare.pop().unwrap_or_else(|| Shade::new(160));
+                map.aim(p, e, f64::min(150.0, 2.2 * (wide / f).asin() / RAD), 0.05).draw(movers, &movers.lumps[who..=who], skip, None, &mut self.scratch);
+                lit.live.push(map);
+                lit.who.push(who);
+            }
+            if !lit.live.is_empty() {
+                lit.bit = 2 << mine;
+                mine += 1;
+            }
+        }
+    }
+}
