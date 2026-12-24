@@ -33,6 +33,19 @@ pub enum Weekday {
 }
 
 impl Weekday {
+    /// The name of the day.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Weekday::Monday => "Monday",
+            Weekday::Tuesday => "Tuesday",
+            Weekday::Wednesday => "Wednesday",
+            Weekday::Thursday => "Thursday",
+            Weekday::Friday => "Friday",
+            Weekday::Saturday => "Saturday",
+            Weekday::Sunday => "Sunday",
+        }
+    }
+
     /// All seven, in order from Monday.
     pub const ALL: [Weekday; 7] = [
         Weekday::Monday,

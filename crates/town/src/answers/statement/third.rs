@@ -47,7 +47,7 @@ pub(super) fn react(t: &Told, r: &Reading, msg: &Message) -> Option<Reaction> {
             return None;
         }
         return match known(name) {
-            Some(who) if who != t.me && who != t.asker => judged(t, who, 100, false),
+            Some(who) if who != t.me && who != t.asker => judged(t, who, 100, false, None),
             Some(_) => None,
             None => Some(unknown(t, name.to_string())),
         };
@@ -66,7 +66,7 @@ pub(super) fn react(t: &Told, r: &Reading, msg: &Message) -> Option<Reaction> {
     }
     let accused = claim.doer().filter(|&p| p != t.me && p != t.asker)?;
     let (percent, _) = crate::plausible::plausible_with(claim, t.me, t.asker, t.g, t.tr.worldgraph);
-    judged(t, accused, percent, line.held.evidence >= world::Evidence::Witnessed)
+    judged(t, accused, percent, line.held.evidence >= world::Evidence::Witnessed, Some(claim))
 }
 
 /// "I don't know Bedre."
@@ -76,7 +76,7 @@ fn unknown(t: &Told, name: String) -> Reaction {
 }
 
 /// What is said when ill is told of `accused`: a defence, a doubt, a question of the source, or belief.
-fn judged(t: &Told, accused: PersonId, percent: u8, witnessed: bool) -> Option<Reaction> {
+fn judged(t: &Told, accused: PersonId, percent: u8, witnessed: bool, claim: Option<&know::claim::Claim>) -> Option<Reaction> {
     let teller = t.g.soc.minds.relation(t.me, t.asker);
     let theirs = t.g.soc.minds.relation(t.me, accused);
     let fixed = |words: Response, basis: Basis| Reaction { plans: vec![words.plan(t.reg)], basis, words: Some(words) };
@@ -90,7 +90,7 @@ fn judged(t: &Told, accused: PersonId, percent: u8, witnessed: bool) -> Option<R
     if !witnessed && teller.trust < TRUSTS_TELLER {
         return Some(Reaction { plans: vec![who_told(t)], basis: Basis::Inferred("source"), words: None });
     }
-    Some(fixed(Response::Learnt, Basis::Told(t.asker)))
+    claim.and_then(|c| super::held::of_claim(t, c)).or_else(|| Some(fixed(Response::Learnt, Basis::Told(t.asker))))
 }
 
 /// "Who told you that?"

@@ -333,6 +333,8 @@ pub enum Concept {
     Lair,
     End,
     Born,
+    Pastime,
+    Afternoon,
 }
 
 use Concept::*;

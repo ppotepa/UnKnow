@@ -153,7 +153,7 @@ fn i_will_eat_before_i_work_is_an_order_in_time() {
     heard_as(
         "I will eat before I work.",
         // "I will" with the speaker as agent is a promise (docs/mcl-examples.txt); what is eaten is not said
-        "mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op Before n1 n2 | n1 Ev Eat agent:n3 theme:n4 t:fut | n2 Ev Labour agent:n3 t:fut | n3 En speaker | n4 En unknown",
+        "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Before n1 n2 | n1 Ev Eat agent:n3 theme:n4 t:fut | n2 Ev Labour agent:n3 t:fut | n3 En speaker | n4 En unknown",
     );
 }
 

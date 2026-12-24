@@ -469,7 +469,7 @@ fn put_to(town: &mut Town, who: PersonId, visitor: PersonId, text: &str, tally: 
 /// Runs one arm. The town is built as `profile` builds it, the office set as the arm says, and the line said at 09:00 of the
 /// first day the town is at or before it.
 pub(super) fn run(spec: &Spec) -> Obs {
-    let mut town = crate::dialogs::build_town(spec.profile, spec.seed, spec.small, None).expect("the town");
+    let mut town = crate::dialogs::build_town(spec.profile, spec.seed, spec.small, 0, None).expect("the town");
     match spec.office {
         Office::AsBuilt => {}
         Office::Off => town.leader = None,

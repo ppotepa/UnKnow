@@ -248,7 +248,7 @@ pub(crate) fn disclosed_person(a: &Ask, p: PersonId) -> Np {
     if a.tr.known.is_some_and(|known| known.binary_search(&p.0).is_err()) {
         return Np::Unknown;
     }
-    let own = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, intent: a.tr.intent };
+    let own = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
     super::day::nameable(&own, p.0).map_or(Np::Unknown, Np::Name)
 }
 
@@ -260,7 +260,7 @@ pub(crate) fn cannot_say(a: &Ask) -> Option<Reply> {
 
 /// The refusal to tell of another's matter, with the reason the one asked has for it.
 pub(crate) fn refuse(a: &Ask) -> Option<Reply> {
-    let own = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, intent: a.tr.intent };
+    let own = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
     Some(Reply { plan: super::own::refuse_kin(&own), source: None, words: None,
         basis: crate::basis::Basis::SelfModel, why: super::own::refusal_reason(a.me, a.asker, a.g, true) })
 }

@@ -20,6 +20,7 @@ fn a_line_said_in_a_session_and_in_the_scripted_lab_reaches_the_resident_and_is_
             category: "chat".into(),
             seed: scene.seed,
             small: scene.small,
+            lived: scene.lived,
             profile: None,
             sel: Sel::Id(who.0),
             place: scene.place.clone(),

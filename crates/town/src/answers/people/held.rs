@@ -27,14 +27,28 @@ pub(crate) fn held_node<'a>(g: &'a Ground<'a>, me: PersonId, who: PersonId, even
                 return None;
             }
             let about = [Role::Agent, Role::Theme].into_iter().any(|r| matches!(node(r), Some(Node::En(Ent::Person(p))) if *p == who.0));
-            node(role).filter(|_| about).map(|n| (h, n))
+            // "X is Y's child" is a relation and no quality of X, such as a trade
+            node(role).filter(|n| about && !matches!(n, Node::En(Ent::Desc { of: Some(_), .. }))).map(|n| (h, n))
         })
         .max_by_key(|(h, _)| h.confidence.0)
 }
 
-/// What is held of the family of a person: who else is held to live in their home (of the family as a whole only, as a
-/// shared home names no kind of kin), else that their family is not known.
-pub(super) fn family(a: &Ask, name: &str, kin: lingua::concepts::Concept) -> lingua::speech_plan::SpeechPlan {
+/// Whether it is held that somebody is `who`'s spouse, child, parent or sibling.
+fn kin_held(a: &Ask, who: PersonId, kin: lingua::concepts::Concept) -> bool {
+    a.g.soc.minds.held_of(a.me).iter().filter(|h| h.claim.asserts() && !h.claim.beyond()).any(|h| {
+        let m = h.claim.message();
+        let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return false };
+        roles.iter().any(|(r, id)| {
+            let Some(Node::En(Ent::Desc { concept, of: Some(of), .. })) = m.nodes.get(usize::from(id.0)) else { return false };
+            *r == Role::Quality && *concept == kin.mcl() && m.nodes.get(usize::from(of.0)) == Some(&Node::En(Ent::Person(who.0)))
+        })
+    })
+}
+
+/// What is held of the family of a person: the kin it is held to have; with their home known, that they have no spouse or
+/// child; who else is held to live in their home (of the family as a whole only, as a shared home names no kind of kin),
+/// else that their family is not known.
+pub(crate) fn family(a: &Ask, name: &str, kin: lingua::concepts::Concept) -> lingua::speech_plan::SpeechPlan {
     use crate::answers::Said as _;
     use lingua::acts::Act;
     use lingua::concepts::Concept;
@@ -45,10 +59,19 @@ pub(super) fn family(a: &Ask, name: &str, kin: lingua::concepts::Concept) -> lin
         lingua::mcl::gist::Site::At(pl) => Some(pl),
         _ => None,
     });
-    let open = super::tells(a.g.soc.minds.relation(a.me, a.asker).trust) != super::Tells::Not;
-    // what the rule of telling keeps back is refused, not unknown
-    if !open && kin == Concept::Family && held_home(who).is_some() {
-        return crate::answers::nonanswer::not_told(a.reg);
+    let subject = world.people[who.index()].name.clone();
+    let have = || Say::new(Act::Assert, Concept::Have).agent(Np::Name(subject.clone())).register(a.reg);
+    let asked = if kin == Concept::Family { vec![Concept::Spouse, Concept::Child, Concept::Parent, Concept::Sibling] } else { vec![kin] };
+    if let Some(k) = asked.into_iter().find(|&k| kin_held(a, who, k)) {
+        return have().thing(Np::A(k)).said();
+    }
+    // a household is known with the home, so no wife, husband or child held there means none
+    if held_home(who).is_some() {
+        match kin {
+            Concept::Spouse => return have().thing(Np::A(kin)).negated(true).said(),
+            Concept::Child => return have().thing(Np::Bare(kin)).no().said(),
+            _ => {}
+        }
     }
     if let Some(home) = held_home(who).filter(|_| kin == Concept::Family) {
         let other = world.people.iter().find(|p| p.id != who && p.id != a.asker
@@ -59,6 +82,8 @@ pub(super) fn family(a: &Ask, name: &str, kin: lingua::concepts::Concept) -> lin
                 .certainty(lingua::marks::Certainty::Think).register(a.reg).said();
         }
     }
-    let subject = world.people[who.index()].name.clone();
+    if held_home(who).is_some() && kin == Concept::Family {
+        return have().thing(Np::A(kin)).negated(true).said();
+    }
     Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::The(kin)).owner(Np::Name(subject)).no().register(a.reg).said()
 }

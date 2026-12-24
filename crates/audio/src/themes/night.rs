@@ -11,7 +11,7 @@ const BASS: Instrument = Instrument { wave: Wave::Triangle, duty: 0, attack: 200
 const WHISTLE: Instrument = Instrument { wave: Wave::Table(table::FLUTE), duty: 0, attack: 900, decay: 4000, sustain: 130, release: 3000, volume: 255, sweep: 0 };
 const HARP: Instrument = Instrument { wave: Wave::Pluck, duty: 0, attack: 10, decay: 5000, sustain: 0, release: 2500, volume: 242, sweep: 0 };
 const SURF: Instrument = Instrument { wave: Wave::Noise, duty: 0, attack: 25000, decay: 25000, sustain: 0, release: 20000, volume: 99, sweep: 0 };
-const OWL: Instrument = Instrument { wave: Wave::Table(table::FLUTE), duty: 0, attack: 1500, decay: 6000, sustain: 120, release: 5000, volume: 255, sweep: 0 };
+const OWL: Instrument = Instrument { wave: Wave::Table(table::FLUTE), duty: 0, attack: 1500, decay: 6000, sustain: 120, release: 5000, volume: 178, sweep: 0 };
 
 // Chords by bar: Am G Am D | C G D Am. Drone and bass lean in a sixteenth early into G, D, C and D (rows 11, 35, 47, 71).
 static DRONE_ROWS: [Cell; 96] = [

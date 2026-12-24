@@ -302,6 +302,10 @@ Valency(verbs: [
     (comps: [PpTo], roles: [Goal], example: "Birds fly to the south."),
     (example: "Birds fly."),
 ]),
+(lemma: "dance", class: Motion, patterns: [
+    (comps: [PpIn], roles: [Place], example: "They dance in the square."),
+    (example: "They dance."),
+]),
 (lemma: "swim", class: Motion, patterns: [
     (comps: [PpIn], roles: [Place], example: "They swim in the river."),
     (comps: [Np], roles: [Goal], example: "They swim the river."),

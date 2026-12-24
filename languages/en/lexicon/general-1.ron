@@ -384,7 +384,6 @@ General(classes: [
         ],
         own: [
             (word: "play", concept: "Play"),
-            (word: "dance", concept: "Dance"),
         ],
     ),
     (

@@ -67,7 +67,7 @@ pub(super) fn dialogue_ground(dialogue: Dialogue) -> crate::basis::Basis {
     match dialogue {
         Dialogue::Ordinary => B::Unset,
         Dialogue::Take(_) | Dialogue::Select(_) | Dialogue::Unquoted | Dialogue::QuoteSize { .. } | Dialogue::CheckPrice { .. }
-        | Dialogue::Payment(_) | Dialogue::DeclineItem(_) | Dialogue::DeliveryOffer { .. } | Dialogue::WhichItem
+        | Dialogue::Payment(_) | Dialogue::DeclineItem(_) | Dialogue::DeliveryOffer { .. } | Dialogue::WhichItem | Dialogue::Prices
         | Dialogue::Withdraw | Dialogue::AskedToBuy | Dialogue::Referral { .. } => B::World("trade"),
         Dialogue::StockReason(_) | Dialogue::WaresReason | Dialogue::Invite { .. } => B::World("stock"),
         Dialogue::RefusalReason(_) | Dialogue::Condition(_) | Dialogue::Personal(..) => B::SelfModel,
@@ -155,7 +155,7 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
             }
         }
         Dialogue::Work(question, site) => {
-            let a = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
+            let a = answers::own::Ask { me, asker, now, reg, g };
             if let Some(plans) = answers::work::owners(&a, question, site) {
                 return Turn::of(plans, 0, None, latency);
             }
@@ -183,7 +183,7 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         }
         Dialogue::Kin(topic, subject) => {
             use answers::own::{self, Household};
-            let a = own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
+            let a = own::Ask { me, asker, now, reg, g };
             let scope = match subject {
                 Concept::Spouse => Household::Spouse,
                 Concept::Child => Household::Children,
@@ -229,6 +229,14 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
             }
             R::WhichItem
         }
+        // The prices open no offer; with nothing to price, which ware is meant is asked.
+        Dialogue::Prices => {
+            let plans = price_list(me, asker, g, reg, tr);
+            if !plans.is_empty() {
+                return Turn::of(plans, 0, None, latency);
+            }
+            R::WhichItem
+        }
         Dialogue::WhichItem | Dialogue::QuoteSize { .. } | Dialogue::CheckPrice { .. } |
         Dialogue::Take(_) | Dialogue::Select(_) | Dialogue::Unquoted => R::WhichItem,
         Dialogue::Payment(Payment::Withdraw) | Dialogue::DeclineItem(_) | Dialogue::Withdraw => R::Agreed,
@@ -238,7 +246,7 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         Dialogue::Payment(Payment::Credit | Payment::Later) => R::CashOnly,
         Dialogue::Payment(Payment::CannotPay) => R::ComeBack,
         Dialogue::DayAccount(_) | Dialogue::DayMore(_) => {
-            let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
+            let ask = answers::own::Ask { me, asker, now, reg, g };
             // Asked to go on, the resident tells what it has not told yet; asked again, it begins again.
             let (day, told) = match dialogue {
                 Dialogue::DayMore(day) => (Some(day), tr.told),
@@ -275,7 +283,7 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         Dialogue::Story(_) | Dialogue::StoryOf(_) => {
             use answers::telling::{about, Answer, Point};
             use lingua::asked::Story;
-            let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
+            let ask = answers::own::Ask { me, asker, now, reg, g };
             let (question, named) = match dialogue {
                 Dialogue::Story(question) => (question, None),
                 Dialogue::StoryOf(source) => (Story::First, Some(source)),

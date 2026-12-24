@@ -26,6 +26,7 @@ impl Session {
             category: "chat".into(),
             seed: scene.seed,
             small: scene.small,
+            lived: scene.lived,
             profile: None,
             sel: cast,
             place: scene.place.clone(),

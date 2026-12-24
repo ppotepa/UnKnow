@@ -18,6 +18,7 @@ use lingua::speech_plan::{Content, SpeechPlan};
 
 use super::me::{draw, Me};
 use super::Said;
+use crate::basis::Basis;
 use crate::speech::Ground;
 
 pub struct Ask<'a> {
@@ -126,6 +127,68 @@ pub fn mend(meta: Meta, last: &[SpeechPlan]) -> Option<Vec<SpeechPlan>> {
             p
         }).collect()),
         Meta::Sure | Meta::Hear => None,
+    }
+}
+
+/// "Is it true?": whether something is true, with nothing else asked.
+pub(crate) fn asks_truth(m: &lingua::mcl::Message) -> bool {
+    use lingua::mcl::{legend, Act as MAct, Ent, Node, Role};
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return false };
+    m.act == MAct::AskIf && legend::name_of(*concept) == "Be"
+        && roles.iter().any(|(r, id)| *r == Role::Quality && matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))) if legend::name_of(*concept) == "True"))
+}
+
+/// What the resident thinks of what was told it, asked right after a line on its source.
+pub(crate) fn of_the_told(last: &SpeechPlan) -> Option<lingua::response::Response> {
+    use lingua::response::Response;
+    let pred = last.utt.content.as_ref()?.pred;
+    if last.utt == Response::Believed.plan(last.register).utt {
+        Some(Response::Believed)
+    } else {
+        (pred == Concept::Tell).then_some(Response::Doubtful)
+    }
+}
+
+/// "What do you mean by that?": the reader's question of what the one addressed means.
+pub(crate) fn asks_meaning(m: &lingua::mcl::Message) -> bool {
+    use lingua::mcl::{legend, Act as MAct, Ent, Node, Role};
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return false };
+    m.act == MAct::AskWh && legend::name_of(*concept) == "Mean"
+        && roles.iter().any(|(r, id)| *r == Role::Agent && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Addressee)))
+}
+
+/// What the last line rests on: who told it, that it was seen, or why it was refused. None when there is nothing of the
+/// kind, and the line is then said again.
+pub(crate) fn meant(a: &Ask, on: Option<Basis>) -> Option<SpeechPlan> {
+    let last = a.again?;
+    if last.utt.act == Act::Refuse {
+        let why = super::own::refusal_reason(a.me, a.asker, a.g, false)?;
+        return crate::speech::default_tongue().plan_of(&why, a.reg);
+    }
+    let teller = |p: PersonId| {
+        let name = a.g.sim.world().people.get(p.index())?.name.clone();
+        Some(Say::new(Act::Assert, Concept::Tell).agent(Np::Name(name)).patient(Np::Speaker).time(lingua::marks::Time::Earlier).register(a.reg).said())
+    };
+    let held_of = a.g.soc.minds.held_of(a.me);
+    let held = match on? {
+        Basis::Told(p) if p != a.me && p != a.asker => return teller(p),
+        Basis::Held(key) => held_of.iter().find(|h| {
+            let mut hash = kernel::Hash64::new();
+            h.claim.hash_into(&mut hash);
+            hash.finish() == key
+        }),
+        Basis::Inferred("news") => {
+            let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
+            let claim = super::news::claim_reported(&news, super::news::report_id(last))?;
+            held_of.iter().find(|h| h.claim == claim)
+        }
+        _ => None,
+    }?;
+    match held.teller {
+        Some(p) if p != a.me && p != a.asker => teller(p),
+        _ if held.evidence >= world::Evidence::Witnessed => Some(Say::new(Act::Assert, Concept::See).agent(Np::Speaker).thing(Np::Dummy)
+            .verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).register(a.reg).said()),
+        _ => None,
     }
 }
 

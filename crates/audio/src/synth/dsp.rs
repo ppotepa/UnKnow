@@ -86,12 +86,12 @@ pub(super) fn allpass_coef(delay: i64, period: i64) -> i32 {
 }
 
 /// The bell's modulation depth at the start of a note (16.16 radians): `BELL_INDEX`, or less
-/// for a high note. A depth of I puts partials up to I + 1 times the modulator above the note;
+/// for a high note. A depth of I puts partials up to about I + 1.5 times the modulator above the note;
 /// past half the sample rate they would fold back, out of tune with the note.
 pub(super) fn bell_index(step: u32, duty: u8) -> u32 {
     let (num, den) = BELL_RATIO[usize::from(duty.min(3))];
     // Half the sample rate over the note's frequency, 16.16.
     let room = ((1u64 << 47) / u64::from(step.max(1))).min(1 << 40) as i64;
-    let limit = (room - 65536) * den as i64 / num as i64 - 65536;
+    let limit = (room - 65536) * den as i64 / num as i64 - 3 * 32768;
     limit.clamp(0, i64::from(BELL_INDEX)) as u32
 }

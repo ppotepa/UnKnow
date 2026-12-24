@@ -37,7 +37,7 @@ fn err<T>(s: impl Into<String>) -> Result<T> {
 /// needs people) and an optional edit of the generated world. A profile may name features of organic talk
 /// after a plus sign (`dev-talk+overhear+episodes`): those are then the ones on, whatever the profile says,
 /// so that one feature can be measured against the same profile without it (`docs/dialogs/organic.md`).
-pub fn build_town(profile: &str, seed: u64, small: bool, edit: Option<&dyn Fn(&mut world::World)>) -> std::result::Result<Town, String> {
+pub fn build_town(profile: &str, seed: u64, small: bool, lived: u32, edit: Option<&dyn Fn(&mut world::World)>) -> std::result::Result<Town, String> {
     let io = |e: Error| e.to_string();
     let (profile, features) = match profile.split_once('+') {
         Some((name, list)) => (name, Some(list.replace('+', ","))),
@@ -60,7 +60,7 @@ pub fn build_town(profile: &str, seed: u64, small: bool, edit: Option<&dyn Fn(&m
         Some(w) => town::organic::SpeechMode::parse(w).ok_or("unknown --speech")?,
     };
     let params = if small { world::Params { seed, size: 44, people: 16, ..world::Params::default() } } else { world::Params { seed, ..world::Params::default() } };
-    let setup = RunSetup { days: 1, capture_choices: false, group_conversations: false, minds, middle: false };
+    let setup = RunSetup { days: 1, capture_choices: false, group_conversations: false, minds, middle: false, lived };
     let mut town = Town::start_edited(&params, crate::journal::Journal::off(), None, None, None, setup, edit).map_err(io)?;
     if affect {
         town.enable_affect();

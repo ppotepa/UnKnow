@@ -378,6 +378,11 @@ impl Chat {
         self.last_claim.get(&(listener.0, speaker.0))
     }
 
+    /// Whether `who` promised not to pass the claim on: the one told them, or a fuller or barer form of it.
+    pub(crate) fn keeps_secret(&self, who: PersonId, claim: &know::claim::Claim) -> bool {
+        self.secrets.iter().any(|((by, _), kept)| *by == who.0 && (kept == claim || kept.covers(claim) || claim.covers(kept)))
+    }
+
     /// The residents who just said a leave-taking, to be sent on their way (packet OP; empty with `turns` off).
     pub(crate) fn take_gone(&mut self) -> Vec<(PersonId, lingua::response::Leaving)> {
         self.turns.take_gone()

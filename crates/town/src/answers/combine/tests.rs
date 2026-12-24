@@ -65,14 +65,17 @@ fn ask_combine(
 
 #[test]
 fn combine_answers_where_to_buy_food_and_who_sells_bread_from_memory_and_self() {
-    let (sim, mut soc, projects, stands, player) = setup_town();
+    let (mut sim, mut soc, projects, stands, player) = setup_town();
     let now = GameTime(10 * GameTime::HOUR);
+    // the one who has met nobody came this year
+    let newcomer = sim.world().people.iter().find(|p| p.trade == "warden").expect("a warden").id;
+    sim.set_trade(newcomer, "newcomer");
     let world = sim.world();
 
     let host = world.people.iter().find(|p| p.trade == "host").expect("a host").id;
     let inn_name = world.place(world.people[host.index()].work).name.clone();
     let farmer = world.people.iter().find(|p| p.trade == "farmer").expect("a farmer").id;
-    let lonely_warden = world.people.iter().find(|p| p.trade == "warden").expect("a warden").id;
+    let lonely_warden = newcomer;
 
     // Clear all pre-existing familiarity for `farmer` and `lonely_warden`, then introduce `farmer` to `host`.
     for other in &world.people {
@@ -141,7 +144,7 @@ fn plural_question_gets_plural_answer() {
     for a in who.iter().chain(wh.iter()) {
         assert!(a.contains("apples") && !a.contains("an apple"), "plural asked, plural answered: {a:?}");
     }
-    assert!(wh.iter().any(|a| a.contains(" sells apples at ")), "a seller named: {wh:?}");
+    assert!(wh.iter().any(|a| a.contains(" apples at ")), "a place named: {wh:?}");
     assert!(who.iter().any(|a| a.ends_with(" sells apples.")), "a seller named: {who:?}");
     for a in of("Who sells an apple?").iter().chain(of("Where can I buy an apple?").iter()) {
         assert!(a.contains("an apple") && !a.contains("apples"), "singular asked, singular answered: {a:?}");

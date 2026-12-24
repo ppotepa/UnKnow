@@ -43,9 +43,10 @@ impl<'a> B<'a> {
             let NounHead::Noun(lemma) = g.head else { continue };
             let plain = g.adjectives.is_empty() && g.of.is_none() && g.quantity.is_none();
             // "It is morning."
-            if concept == "Be" && kind == Some("Thing") && plain && *f == Function::Complement && g.det == Det::The
-                && matches!(lemma, "morning" | "evening" | "night" | "noon") {
+            if concept == "Be" && kind == Some("Thing") && plain && *f == Function::Complement && matches!(g.det, Det::The | Det::A)
+                && matches!(lemma, "morning" | "noon" | "afternoon" | "evening" | "night") {
                 g.det = Det::None;
+                g.number = Number::Singular;
             }
             // "I don't like winter."
             if plain && matches!(lemma, "winter" | "summer" | "spring" | "autumn") && g.number == Number::Plural {

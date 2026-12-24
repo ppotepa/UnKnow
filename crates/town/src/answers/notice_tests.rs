@@ -152,7 +152,7 @@ fn the_boar_of_a_question_of_who_posted_is_the_notice() {
     life.requests.push(boar_request(PersonId(0), PersonId(1)));
     let projects = Projects::new();
     let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: life.requests() };
-    let a = crate::answers::own::Ask { me: PersonId(2), asker: visitor(&sim), now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g, intent: true };
+    let a = crate::answers::own::Ask { me: PersonId(2), asker: visitor(&sim), now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g };
     let m = lingua::mcl::Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Post agent:n1 theme:n2 t:past | n1 En asked | n2 En D Boar given").expect("a message");
     let said = crate::answers::posted::answer(&a, &m).expect("the notice has an author");
     let author = sim.world().people[0].name.clone();
@@ -177,7 +177,7 @@ fn the_payers_of_the_notice_are_one_clause() {
     life.requests.push(boar_request(PersonId(0), PersonId(1)));
     let projects = Projects::new();
     let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: life.requests() };
-    let a = crate::answers::own::Ask { me: PersonId(2), asker: visitor(&sim), now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g, intent: true };
+    let a = crate::answers::own::Ask { me: PersonId(2), asker: visitor(&sim), now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g };
     let m = lingua::mcl::Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Pay agent:n1 recipient:n2 purpose:n3 t:now | n1 En asked | n2 En unknown | n3 En D Boar given").expect("a message");
     assert!(crate::answers::posted::answer(&a, &m).is_some());
     assert!(crate::answers::posted::more(&a, &m).is_empty());
@@ -188,7 +188,7 @@ fn a_duration_of_living_here_is_the_years_in_town_and_of_another_place_is_not() 
     let (sim, soc, _life) = up();
     let projects = Projects::new();
     let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: &[] };
-    let a = crate::answers::own::Ask { me: PersonId(2), asker: visitor(&sim), now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g, intent: true };
+    let a = crate::answers::own::Ask { me: PersonId(2), asker: visitor(&sim), now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g };
     let here = g.stands.iter().find(|s| s.who == a.me).and_then(|s| s.place).expect("it stands somewhere").0;
     let asked = |place: u32| lingua::mcl::Message::parse(&format!("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 time:n3 amount:n4 t:now | n1 En addressee | n2 En L{place} | n3 En D Duration | n4 En asked")).expect("a message");
     assert!(crate::answers::selfmodel::lived(&a, &asked(here), true).is_some());

@@ -17,7 +17,7 @@ Flags shown are what the profile adds in front of the command line; a flag you g
 
 | Profile | Adds | For |
 |---|---|---|
-| `full` | `--living on --speech organic --affect on --will net --learn bandit --memory on --nested on --leader neurotic --organic all`, and in the game `--attention on` (G) | the complete game |
+| `full` | `--living on --speech organic --affect on --will net --learn bandit --memory on --nested on --leader neurotic --organic all`, and in the game `--attention on --lived 60` (G) | the complete game |
 | `dev` | nothing | today's behaviour of each binary; the pins, goldens and the 100-day runs |
 | `dev-talk` | `--living on --speech organic`, `--speech-metrics` (H) | testing the speech |
 | `dev-economy` | `--living on --speech old --leader off` | testing the ledger and food |

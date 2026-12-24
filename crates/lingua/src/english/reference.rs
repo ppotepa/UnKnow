@@ -69,6 +69,7 @@ fn is_time_concept(c: Concept) -> bool {
                 | Concept::Week
                 | Concept::Year
                 | Concept::Noon
+                | Concept::Afternoon
                 | Concept::Earlier
         )
 }
@@ -122,6 +123,8 @@ fn collect_clause_mentions(c: &Content, out: &mut Vec<Mention>) {
                     out.push(m);
                 }
             }
+            // "anybody", "something": nothing is named, so what was spoken of before stays
+            Arg::Thing { concept: Concept::Person | Concept::Thing, det: Det::Open, referent: None } => {}
             Arg::Thing { concept, det, referent } => {
                 let kind = if is_person_concept(*concept) {
                     Kind::Person

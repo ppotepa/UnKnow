@@ -30,7 +30,9 @@ pub(super) fn no(q: &Query, question: &Message, found: &mut Vec<Cand>) {
     if !(question.act == MAct::AskIf || wh) || qattrs.negative || !super::selfmodel_complete(concept) || !about_me(question) {
         return;
     }
-    if super::super::selfmodel::private(q.me, q.asker, q.now, q.g) {
+    // where it lives and works is told to anyone; needs, wants and fears are not
+    let plain = [lingua::concepts::Concept::Live, lingua::concepts::Concept::WorkV].iter().any(|c| c.mcl() == concept);
+    if !plain && super::super::selfmodel::private(q.me, q.asker, q.now, q.g) {
         return;
     }
     // The nearest record answers only a question that leaves its object open ("Do you need anything?" gets "I need timber."); a

@@ -159,10 +159,11 @@ impl Game {
             let Some(t) = r.terms_of(self.player) else { continue };
             let with = names.seen(t.with);
             let wish = capital(&phrase::plain(&r.want, today, &names));
+            let day = crate::side::status::day_number(self, u64::from(t.day));
             let terms = match t.answer {
-                Answer::Agree => format!("You agreed with {with} on day {}: {} coins when it is done and known.", t.day + 1, t.reward),
-                Answer::Counter => format!("{with} offered {} coins on day {}; you have not answered.", t.reward, t.day + 1),
-                Answer::Decline => format!("{with} would not have you do it (day {}).", t.day + 1),
+                Answer::Agree => format!("You agreed with {with} on day {day}: {} coins when it is done and known.", t.reward),
+                Answer::Counter => format!("{with} offered {} coins on day {day}; you have not answered.", t.reward),
+                Answer::Decline => format!("{with} would not have you do it (day {day})."),
                 Answer::Paid => format!("Done. You were paid {} coins, as agreed with {with}.", t.reward),
                 Answer::Lied => format!("You were paid on your word, and {with}'s side found it was not so."),
                 Answer::Void => format!("Agreed with {with} for {} coins, but someone else did it first.", t.reward),

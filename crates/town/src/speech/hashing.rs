@@ -213,5 +213,11 @@ impl Chat {
                 h.u32(*a).u32(*b).u32(u32::from(c.held.confidence.0)).bytes(&c.held.claim.message().to_bytes());
             }
         }
+        if !self.secrets.is_empty() {
+            h.u8(0x5E).u64(self.secrets.len() as u64);
+            for (who, claim) in self.secrets.keys() {
+                h.u32(*who).bytes(claim);
+            }
+        }
     }
 }

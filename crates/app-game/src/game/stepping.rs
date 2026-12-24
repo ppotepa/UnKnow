@@ -91,6 +91,15 @@ impl Game {
         finished
     }
 
+    /// The town lives `days` before the player comes (decision 433): it acts, meets, learns and forgets as ever, no line is
+    /// worded, and the player's first day is the one after.
+    pub(crate) fn live_unseen(&mut self, days: u32) {
+        self.life.set_mute(true);
+        self.catch_up_town(days * GameTime::DAY as u32);
+        self.life.set_mute(false);
+        self.sim.count_from_today();
+    }
+
     /// Resolve pending events before any later change of context.
     pub(crate) fn prejot(&mut self) {
         let mut happenings = std::mem::take(&mut self.happenings);

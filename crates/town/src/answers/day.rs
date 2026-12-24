@@ -285,6 +285,9 @@ pub(crate) fn set_time(msg: &mut mcl::Message, time: &Time) -> Option<()> {
     let node = match time {
         Time::Today => day("Today")?,
         Time::Yesterday => day("Yesterday")?,
+        // "three days ago" as the language's adapter builds it
+        Time::Ago(n) => Node::En(Ent::Desc { concept: legend::concept("Earlier")?, count: Some(u16::from(*n)), qualities: Vec::new(), of: None, given: true }),
+        Time::Earlier => day("Earlier")?,
         Time::Day(n) => Node::Nu { n: *n, coins: false },
         _ => return None,
     };
@@ -504,7 +507,7 @@ mod tests {
     fn the_day_stays_fixed_if_the_answer_crosses_midnight() {
         assert_eq!(day_label(4, at(4, 1439)), Some(Time::Today));
         assert_eq!(day_label(4, at(5, 0)), Some(Time::Yesterday));
-        assert_eq!(day_label(3, at(5, 0)), Some(Time::Day(3)));
+        assert_eq!(day_label(3, at(5, 0)), Some(Time::Ago(2)));
         assert_eq!(day_label(6, at(5, 0)), None);
     }
 

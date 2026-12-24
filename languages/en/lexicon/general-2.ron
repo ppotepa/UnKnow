@@ -404,7 +404,7 @@ General(classes: [
         name: "part of the day noun", cat: Noun, concept: "Day", reading: "Day",
         plain: [
             "moment", "instant", "second", "era", "epoch", "holiday", "celebration", "birthday",
-            "anniversary", "afternoon",
+            "anniversary",
         ],
         own: [
             (word: "sunrise", concept: "Morning"),

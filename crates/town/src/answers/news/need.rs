@@ -51,7 +51,7 @@ mod tests {
         let name = legend::name_of(item.mcl());
         let asked = Message::parse(&format!("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Need agent:n1 theme:n2 amount:n3 t:now | n1 En addressee | n2 En D {name} | n3 En asked"))
             .expect("a message");
-        let own = crate::answers::own::Ask { me, asker: f.player(), now: f.sim.now(), reg: lingua::marks::Register::Plain, g: &g, intent: true };
+        let own = crate::answers::own::Ask { me, asker: f.player(), now: f.sim.now(), reg: lingua::marks::Register::Plain, g: &g };
         let amount = say(&crate::answers::selfmodel::wants::answer(&own, &asked).expect("an amount"));
         assert!(amount.contains("need") && !amount.contains("Ask"), "{amount}");
     }

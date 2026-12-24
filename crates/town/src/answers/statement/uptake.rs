@@ -57,12 +57,15 @@ pub(super) fn tie(t: &Told, m: &Message) -> Option<Reaction> {
 }
 
 /// "Kana owes me five coins.", "I live at the inn.": a debt or a home told whole is taken to memory.
-pub(super) fn told_of_self(t: &Told, m: &Message) -> Option<Reaction> {
+pub(super) fn told_of_self(t: &Told, r: &Reading, m: &Message) -> Option<Reaction> {
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
-    if attrs.negative || !matches!(attrs.tense, None | Some((Tense::Now, _))) || !matches!(legend::name_of(*concept), "Owe" | "Live")
-        || !roles.iter().any(|(_, id)| m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Speaker)))
-        || roles.iter().any(|(_, id)| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Unknown | Ent::Asked))))
-    {
+    let whole = !attrs.negative && matches!(attrs.tense, None | Some((Tense::Now, _))) && matches!(legend::name_of(*concept), "Owe" | "Live")
+        && roles.iter().any(|(_, id)| m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Speaker)))
+        && !roles.iter().any(|(_, id)| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Unknown | Ent::Asked))));
+    // what goes to the facts of the visitor is said to be taken in, by one who says more than "I see."
+    let kept = || forthcoming(t) && crate::player_facts::read(r, None).iter()
+        .any(|s| matches!(s.kind, crate::player_facts::Kind::Trade | crate::player_facts::Kind::Origin | crate::player_facts::Kind::Kin));
+    if !whole && !kept() {
         return None;
     }
     let words = lingua::response::Response::Learnt;
@@ -108,8 +111,15 @@ pub(super) fn asked_back(t: &Told, m: &Message, ctx: &mut Context) -> Option<Rea
     } else {
         None
     };
+    // "My father was a hunter.": where the one spoken of worked
+    let former = match (present, name, node(m, roles, Role::Quality)) {
+        (false, "Be", Some(Node::En(Ent::Desc { concept, .. }))) if mine(node(m, roles, Role::Theme)) && is_trade(*concept) => kin(Role::Theme),
+        _ => None,
+    };
     let nodes = if trade {
         "n0 Ev Labour agent:n1 place:n2 t:now a:state | n1 En addressee | n2 En asked".to_string()
+    } else if let Some(of) = former {
+        format!("n0 Ev Labour agent:n1 place:n2 t:past | n1 En D {} of:n3 given | n2 En asked | n3 En addressee", legend::name_of(of))
     } else {
         let of = legend::name_of(relative?);
         format!("n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D {of} of:n3 given | n2 En asked | n3 En addressee")

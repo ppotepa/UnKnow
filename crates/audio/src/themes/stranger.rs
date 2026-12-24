@@ -11,7 +11,7 @@ const BED: Instrument = Instrument { wave: Wave::Square, duty: 0, attack: 40, de
 const BASS: Instrument = Instrument { wave: Wave::Triangle, duty: 0, attack: 150, decay: 3000, sustain: 170, release: 1500, volume: 255, sweep: 0 };
 const TICK: Instrument = Instrument { wave: Wave::Noise, duty: 0, attack: 10, decay: 500, sustain: 0, release: 150, volume: 165, sweep: 0 };
 const HARM: Instrument = Instrument { wave: Wave::Square, duty: 2, attack: 300, decay: 3500, sustain: 120, release: 2000, volume: 154, sweep: 0 };
-const REED: Instrument = Instrument { wave: Wave::Table(table::REED), duty: 0, attack: 500, decay: 3000, sustain: 140, release: 2500, volume: 255, sweep: 0 };
+const REED: Instrument = Instrument { wave: Wave::Table(table::REED), duty: 0, attack: 500, decay: 3000, sustain: 140, release: 2500, volume: 153, sweep: 0 };
 
 static LEAD_ROWS: [Cell; 128] = [
     V(12), H, H, H, H, H, G(14), H, C(15), H, H, L(14), V(12), H, H, G(10),

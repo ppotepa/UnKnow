@@ -5,7 +5,12 @@ use super::*;
 impl Sim {
     /// Starts at 06:00 on day [`START_DAY`] with everybody where their routine puts them.
     pub fn new(world: World) -> Sim {
-        let start = START_DAY * GameTime::DAY + 6 * GameTime::HOUR;
+        Sim::starting(world, START_DAY)
+    }
+
+    /// `new` on another day of the calendar.
+    pub fn starting(world: World, first: u64) -> Sim {
+        let start = first * GameTime::DAY + 6 * GameTime::HOUR;
         let n = world.people.len();
         let mut bodies = Vec::with_capacity(n);
         let mut at_place = Vec::with_capacity(n);
@@ -102,7 +107,7 @@ impl Sim {
             trouble: world.lair.map(|lair| Trouble {
                 kind: TroubleKind::Boar,
                 lair,
-                since: START_DAY,
+                since: first,
                 severity: 1 + draw_below(seed, stream::AFFECT, 9100, 0, 0, 3) as u8,
             }),
             stores: STORES_START + draw_below(seed, stream::AFFECT, 9100, 1, 0, 41) as u16,
@@ -127,6 +132,7 @@ impl Sim {
             bodies,
             mood,
             now: GameTime(start),
+            first_day: first,
             queue: BTreeMap::new(),
             seq: 0,
             last_talk: BTreeMap::new(),
@@ -142,27 +148,27 @@ impl Sim {
         sim.group_moods = (0..sim.groups.len()).map(|g| sim.group_mean(g)).collect();
         sim.push(start + CONTACT_EVERY, Event::Contact);
         sim.schedule_tidings(0);
-        sim.push(START_DAY * GameTime::DAY + 12 * GameTime::HOUR, Event::WorldDay { day: START_DAY });
+        sim.push(first * GameTime::DAY + 12 * GameTime::HOUR, Event::WorldDay { day: first });
         sim.push(start + MOOD_EVERY, Event::Mood);
         if sim.world.lair.is_some() {
-            sim.push(START_DAY * GameTime::DAY + FARM_COUNT_AT, Event::Trouble { day: START_DAY });
+            sim.push(first * GameTime::DAY + FARM_COUNT_AT, Event::Trouble { day: first });
             sim.push(start + errand::PROWL_EVERY, Event::Prowl { n: 0 });
         }
         sim.schedule_incident(0);
         sim.schedule_strain(0);
-        sim.push(START_DAY * GameTime::DAY + 20 * GameTime::HOUR, Event::Relief { day: START_DAY });
+        sim.push(first * GameTime::DAY + 20 * GameTime::HOUR, Event::Relief { day: first });
         for who in 0..n {
             let routine = &sim.world.people[who].routine;
-            let mut first = None;
-            'find: for day in START_DAY..START_DAY + 2 {
+            let mut next = None;
+            'find: for day in first..first + 2 {
                 for (idx, s) in routine.iter().enumerate() {
                     if day * GameTime::DAY + s.minute as u64 * 60 > start {
-                        first = Some((day, idx));
+                        next = Some((day, idx));
                         break 'find;
                     }
                 }
             }
-            let (day, idx) = first.unwrap_or((START_DAY + 1, 0));
+            let (day, idx) = next.unwrap_or((first + 1, 0));
             sim.schedule_slot(who as u32, day, idx as u32);
         }
         sim
@@ -213,6 +219,7 @@ impl Sim {
             }
         }
         h.u8(self.tidings_on as u8).u8(self.contact_on as u8);
+        if self.first_day != START_DAY { h.u8(0xD1).u64(self.first_day); }
         h.u16(self.stores).u8(self.recovering);
         match self.trouble {
             Some(t) => h.u8(1 + t.kind as u8).i32(t.lair.x).i32(t.lair.y).u64(t.since).u8(t.severity),

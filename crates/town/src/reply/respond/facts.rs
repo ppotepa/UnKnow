@@ -90,7 +90,7 @@ pub(super) fn itself(a: &mut Arm) -> Option<Out> {
         }
         "Come" if message.act == MAct::AskWh && you(Role::Agent) && of(Role::Source) == Some(&Node::En(Ent::Asked)) => {
             let Arm { me, asker, g, now, reg, slow, tr, c, .. } = *a;
-            let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
+            let ask = answers::own::Ask { me, asker, now, reg, g };
             let mut said = answers::own::reply(&ask, Act::AskWh(Wh::Where), c?)?;
             said.register = direct(reg);
             resting_on(tr, crate::basis::Basis::SelfModel);
@@ -388,14 +388,14 @@ pub(super) fn your_name_asked(a: &mut Arm) -> Out {
     let tells = rel.familiarity >= 10 || (w >= 45 && sociable);
     // "Who are you?" (with `peel`): the trade or the workplace first, always; then the name, or why not, beside it.
     if let (true, true, Act::AskWh(Wh::Who), Some(out)) = (tr.peel, tr.intent, utt.act, tr.beside) {
-        let first = answers::own::trade(&answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: true });
+        let first = answers::own::trade(&answers::own::Ask { me, asker, now, reg: direct(reg), g });
         let second = if tells {
             let said = Say::new(Act::Assert, Concept::Name).owner(Np::Speaker).thing(Np::Name(who.name.clone())).register(direct(reg));
             answers::Said::said(said)
         } else {
             decided_because(tr, answers::own::refusal_reason(me, asker, g, false));
             if tr.organic {
-                answers::own::refusal(&answers::own::Ask { me, asker, now, reg: Register::Polite, g, intent: true })
+                answers::own::refusal(&answers::own::Ask { me, asker, now, reg: Register::Polite, g })
             } else {
                 plan(Act::Refuse, None, Certainty::Sure, Register::Curt)
             }
@@ -409,7 +409,7 @@ pub(super) fn your_name_asked(a: &mut Arm) -> Out {
     } else if tr.organic && tr.intent {
         // Packet O4a: the refusal says why (a stranger: "I don't know you."), by what decides it.
         decided_because(tr, answers::own::refusal_reason(me, asker, g, false));
-        Some((answers::own::refusal(&answers::own::Ask { me, asker, now, reg: Register::Polite, g, intent: true }), None, 2 + slow))
+        Some((answers::own::refusal(&answers::own::Ask { me, asker, now, reg: Register::Polite, g }), None, 2 + slow))
     } else {
         decided_because(tr, answers::own::refusal_reason(me, asker, g, false));
         Some((plan(Act::Refuse, None, Certainty::Sure, Register::Curt), None, 2 + slow))

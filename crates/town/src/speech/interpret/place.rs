@@ -22,9 +22,16 @@ pub(super) fn bind_open_place(a: &mut Analysis, id: u32) {
     }
 }
 
-/// How many lines ago a place may have been spoken of and still be the one an open question is about: the resident's last line
-/// or the question before it. After a change of topic the place is asked for.
+/// How many lines ago a place may have been spoken of and still be the one "it" is about: the resident's last line or the
+/// question before it. "there" points at the place named last, however long ago in this talk.
 const STILL_SPOKEN_OF: u8 = 1;
+
+/// Whether the line points at a place already given ("there").
+fn points_there(a: &Analysis) -> bool {
+    use lingua::mcl::{Ent, Node};
+    message(a).is_some_and(|m| m.nodes.iter().any(|n| matches!(n,
+        Node::En(Ent::Desc { concept, given: true, .. }) if *concept == Concept::Place.mcl())))
+}
 
 impl OneTurn<'_> {
     /// The place a form about "it" or "there" leans on: the anchor's, and where the last answer left none ("It is near."), the
@@ -32,22 +39,26 @@ impl OneTurn<'_> {
     fn place_anchor(&self, a: &Analysis) -> Anchor {
         let last = self.anchored(a);
         if last.site().is_some() || self.attention(a) < TRACK_REFERENCE { return last; }
-        self.spoken_place().unwrap_or(last)
+        self.spoken_place(points_there(a)).unwrap_or(last)
     }
 
-    fn spoken_place(&self) -> Option<Anchor> {
-        let near = |m: &&lingua::mentions::Mention| m.kind == lingua::mentions::Kind::Place && m.ago <= STILL_SPOKEN_OF;
-        let mut places = self.cx.mentions.iter().filter(near);
-        let m = places.next()?;
-        if places.any(|o| o.ago == m.ago && o.id != m.id) { return None; }
+    fn spoken_place(&self, there: bool) -> Option<Anchor> {
         let world = &self.g.sim.world().places;
-        let known = match (m.id, &m.name) {
-            (Some(id), _) => world.iter().find(|p| p.id.0 == id),
-            (None, Some(name)) => world.iter().find(|p| p.name.eq_ignore_ascii_case(name)),
-            _ => None,
+        // The place a record is of, by id or by name; a name that is no place of the world is passed over.
+        let place = |m: &lingua::mentions::Mention| {
+            if m.kind != lingua::mentions::Kind::Place || (!there && m.ago > STILL_SPOKEN_OF) { return None; }
+            let known = match (m.id, &m.name) {
+                (Some(id), _) => world.iter().find(|p| p.id.0 == id),
+                (None, Some(name)) => world.iter().find(|p| p.name.eq_ignore_ascii_case(name)),
+                _ => None,
+            };
+            let destination = known.map(|p| crate::concepts::eng_of_place_kind(p.kind)).or((m.concept != Concept::Place).then_some(m.concept))?;
+            Some((m.ago, destination, known.map(|p| p.id.0)))
         };
-        let destination = known.map(|p| crate::concepts::eng_of_place_kind(p.kind)).or((m.concept != Concept::Place).then_some(m.concept))?;
-        Some(Anchor::Place { destination, query: Route::Location, id: known.map(|p| p.id.0) })
+        let mut places = self.cx.mentions.iter().filter_map(place);
+        let (ago, destination, id) = places.next()?;
+        if places.any(|(other, kind, at)| other == ago && (kind, at) != (destination, id)) { return None; }
+        Some(Anchor::Place { destination, query: Route::Location, id })
     }
 
     pub(super) fn place_form(&self, form: Form, analysis: Analysis, source: &mut Source) -> (Analysis, Dialogue) {
@@ -113,6 +124,8 @@ impl OneTurn<'_> {
                 }
             }
             Form::Route { query, destination } => {
+                // "there" read as a place with no kind names none: the place of the talk is meant.
+                let destination = destination.filter(|&d| d != Concept::Place);
                 let projected_local = native && local_site.is_some() && destination.is_none() && query != Route::Continue;
                 // "And then?" goes on with the question of the anchor; a place alone has none
                 let anchor = local_site.unwrap_or_else(|| if query == Route::Continue { self.anchored(&analysis) } else { bind(&analysis) });

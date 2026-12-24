@@ -428,7 +428,7 @@ Play	event	agent [theme place time]	play; docs/lingua.md 22.22
 Dance	event	agent [theme place time]	dance; docs/lingua.md 22.22
 Protect	event	agent [theme place time beneficiary]	protect; docs/lingua.md 22.22
 Harm	event	agent [theme place time]	harm; docs/lingua.md 22.22
-Conceal	event	agent [theme place time]	conceal; docs/lingua.md 22.22
+Conceal	event	agent [theme recipient place time]	conceal; docs/lingua.md 22.22
 Reap	event	agent [theme place time]	reap; docs/lingua.md 22.22
 Scrub	event	agent [theme place time]	scrub; docs/lingua.md 22.22
 Charge	event	agent [recipient theme amount place time]	charge; docs/lingua.md 22.22
@@ -530,3 +530,7 @@ End	thing	-	the end of a tale or of a time
 Thirsty	quality	-	thirst felt
 Manage	event	agent theme	manage; who holds the running of a town or a workplace
 Belong	event	theme recipient	belong; whose a thing is
+Angle	event	agent [place time]	to fish; fish; docs/lingua.md 22.22
+Pastime	thing	-	what one does for pleasure
+Afternoon	time	-	Daypart Day
+Mean	event	agent [theme topic]	what one means by a thing said; docs/lingua.md 22.22

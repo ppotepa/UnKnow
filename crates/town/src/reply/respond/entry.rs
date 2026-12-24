@@ -519,7 +519,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
         };
         // A state or an arrival the speaker tells leads to an offer only with the switch `infer` on (`infer.rs`).
         let told: Vec<crate::player_facts::Said> = if tr.infer { told } else { told.into_iter().filter(|s| !matches!(s.kind, crate::player_facts::Kind::State | crate::player_facts::Kind::Arrival)).collect() };
-        let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
+        let ask = answers::own::Ask { me, asker, now, reg, g };
         if let Some(plan) = answers::visitor::react(&ask, &told, tr.facts) {
             told_ground(tr, &plan, asker);
             return Some(Turn::one(plan, None, 2 + slowness(me, g)));

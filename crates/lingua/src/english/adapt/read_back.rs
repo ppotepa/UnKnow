@@ -67,6 +67,11 @@ impl<'a> Rd<'a> {
                     *det_of = Some(owner);
                 }
                 self.count = *count;
+                // a beast nobody has made out is written with the count 0: it is "an animal", never "zero boars"
+                if *count == Some(0) && legend::get(*concept).is_some_and(|e| e.class == Class::Animal) {
+                    self.count = None;
+                    return Arg::Thing { concept: EConcept::Animal, det: Det::A, referent: None };
+                }
                 if *given && *count == Some(2) && self.concept(*concept) == Some(EConcept::Person) && of.is_none() {
                     self.count = None;
                     return Arg::Third(3);

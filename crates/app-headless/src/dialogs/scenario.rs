@@ -100,6 +100,8 @@ pub struct Scenario {
     pub seed: u64,
     /// The town of the game's size (`town small`: 44 tiles, 16 people) instead of the lab's (96, 30).
     pub small: bool,
+    /// Days the town lived before the visitor came (`lived 60`, as the game starts).
+    pub lived: u32,
     pub profile: Option<String>,
     pub sel: Sel,
     pub place: Option<String>,
@@ -116,8 +118,13 @@ pub struct Suite {
     pub scenarios: Vec<Scenario>,
 }
 
+/// Days lived before the visitor comes: 0 to a year.
+pub(crate) fn lived(rest: &str) -> Result<u32, String> {
+    rest.parse().ok().filter(|&d| u64::from(d) <= sim::YEAR).ok_or_else(|| format!("bad lived {rest:?}; write a number of days from 0 to {}", sim::YEAR))
+}
+
 fn defaults() -> Scenario {
-    Scenario { name: String::new(), category: String::new(), seed: 1, small: false, profile: None, sel: Sel::Role("baker".into()), place: None, time: 10 * 3600, edits: Edits::default(), bystanders: Vec::new(), steps: Vec::new() }
+    Scenario { name: String::new(), category: String::new(), seed: 1, small: false, lived: 0, profile: None, sel: Sel::Role("baker".into()), place: None, time: 10 * 3600, edits: Edits::default(), bystanders: Vec::new(), steps: Vec::new() }
 }
 
 pub(crate) fn pairs(rest: &str, what: &str) -> Result<Vec<(String, u8)>, String> {
@@ -227,6 +234,7 @@ pub fn parse_suite(fallback: &str, text: &str) -> Result<Suite, String> {
                     _ => return Err(at(format!("bad town {rest:?}; write small or default"))),
                 }
             }
+            "lived" => target.lived = lived(rest).map_err(at)?,
             "profile" => target.profile = Some(rest.to_string()),
             "resident" => {
                 let (kind, who) = rest.split_once(char::is_whitespace).ok_or_else(|| at("write resident role NAME or resident id N".into()))?;

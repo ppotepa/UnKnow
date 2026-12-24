@@ -109,7 +109,8 @@ fn who_is_names_trade_and_home() {
     // What the listener holds of the people it has met is all it says of them.
     seed_residents(&mut t.soc.minds, t.sim.world(), GameTime(0));
     let known = |q: &world::Person| q.id == me || q.id == tom || t.soc.minds.relation(me, q.id).familiarity > 0;
-    let article = if t.sim.world().people.iter().filter(|q| q.trade == p.trade && known(q)).count() == 1 { "the" } else { "a" };
+    let shared = t.sim.world().people.iter().filter(|q| q.trade == p.trade && known(q)).count() > 1;
+    let article = if !shared { "the" } else if p.trade == "acolyte" { "an" } else { "a" };
     let said = t.ask(me, asker, &line, 1);
     assert!(said.starts_with(&format!("{} is {article} ", p.name)), "{said}");
     assert!(!said.contains(&work), "low trust tells no workplace: {said}");
@@ -299,18 +300,17 @@ fn three_villagers_are_asked() {
 }
 
 #[test]
-fn a_family_the_rule_of_telling_keeps_back_is_refused_not_unknown() {
+fn a_neighbours_marriage_is_told_as_it_is_held() {
     let mut t = town();
     let (me, asker, tom) = trio(&t);
-    t.set(me, asker, 10, 0, -90);
-    t.set(me, tom, 20, 0, 0);
-    let home = t.sim.world().people[tom.index()].home;
-    t.hold(me, Gist::new("Live").agent(Who::Person(tom)).at(world::Site::At(home)), 90);
+    seed_residents(&mut t.soc.minds, t.sim.world(), GameTime(0));
+    let wed = t.sim.world().bio(tom).is_some_and(|b| b.kin.iter().any(|&(_, k)| k == world::Kin::Spouse));
     let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let a = Ask { me, asker, now: GameTime(86_400 + 40_000), reg: Register::Plain, g: &g };
     let name = t.first(tom);
-    let said = tongue().realize(&held::family(&a, &name, Concept::Family), &LanguageContext::everything()).text;
+    let said = tongue().realize(&held::family(&a, &name, Concept::Spouse), &LanguageContext::everything()).text;
     assert!(!said.contains("know"), "{said}");
+    assert_eq!(said.contains("n't") || said.contains(" not "), !wed, "{said}");
 }
 
 /// A house or a shrine is named with its article.

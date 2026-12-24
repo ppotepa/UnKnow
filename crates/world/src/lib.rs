@@ -312,6 +312,20 @@ pub enum Liking {
     Rain,
 }
 
+/// What a person does for its own sake.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Pastime {
+    Sing,
+    Walk,
+    Swim,
+    Dance,
+    Read,
+}
+
+impl Pastime {
+    pub const ALL: [Pastime; 5] = [Pastime::Sing, Pastime::Walk, Pastime::Swim, Pastime::Dance, Pastime::Read];
+}
+
 /// What the town holds of a person's past and kin besides the person record (question 4S4). Generated
 /// from the seed with the people (`genesis::folk::bios`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -322,6 +336,8 @@ pub struct Bio {
     pub kin: Vec<(PersonId, Kin)>,
     /// One or two liked things.
     pub likes: [Option<Liking>; 2],
+    /// What they do for fun; none only in a world built by hand.
+    pub pastime: Option<Pastime>,
 }
 
 /// One generated locality with the land around it.

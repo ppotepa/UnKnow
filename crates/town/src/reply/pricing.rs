@@ -197,6 +197,16 @@ pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Contex
     Some((cost_plan_with(concept, id, count, coins, reg, in_focus), None, 4 + slow))
 }
 
+/// The price of one of each ware of the counter, in the order they are listed, as statements that open no offer.
+pub(super) fn price_list(me: PersonId, asker: PersonId, g: &Ground, reg: Register, tr: &Trade) -> Vec<SpeechPlan> {
+    let answers::exchange::Wares::Goods(goods) = answers::exchange::wares(me, asker, None, g, tr) else { return Vec::new() };
+    goods.into_iter().filter_map(|concept| {
+        let kind = kind_for(concept, me, g, tr.organic)?;
+        let coins = ask_for(kind, 1, sale_stock(g, me, kind), me, asker, g, tr.stock())?;
+        Some(Say::new(Act::Assert, Concept::Cost).thing(Np::A(concept)).coins(coins).register(direct(reg)).plan())
+    }).collect()
+}
+
 /// The total a seller asks for `count` of a kind: the trade rule for what has an item, a flat
 /// unit price for grain and flour in organic mode, the world's worth for any other good when a visitor asks
 /// (the residents' own trade keeps the rules it had), and nothing for what is not for sale.

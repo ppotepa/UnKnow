@@ -336,6 +336,7 @@ const KIND_CODES: &[(&str, &str, &str, Option<&str>)] = &[
     // Daypart
     ("dayparts", "Morning", "morning", None),
     ("dayparts", "Noon", "noon", None),
+    ("dayparts", "Afternoon", "afternoon", None),
     ("dayparts", "Evening", "evening", None),
     ("dayparts", "Night", "night", None),
     // Season
@@ -549,7 +550,7 @@ fn qualities_read_before_a_noun_and_after_is() {
 #[test]
 fn legend_version_and_growth() {
     assert_eq!(mcl::VERSION, 2);
-    assert_eq!(legend::CONCEPTS.len(), 531);
+    assert_eq!(legend::CONCEPTS.len(), 535);
     // The rows of version 1 keep their places.
     assert_eq!(legend::name_of(mcl::Concept(0)), "Be");
     assert_eq!(legend::name_of(mcl::Concept(231)), "LoreSkill");

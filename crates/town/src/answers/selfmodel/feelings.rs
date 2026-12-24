@@ -8,7 +8,7 @@ use lingua::say::{Np, Say};
 use lingua::speech_plan::SpeechPlan;
 
 use super::{keep, Cx};
-use crate::answers::me::Me;
+use crate::answers::me::{Matter, Me};
 use crate::answers::own::Ask;
 use crate::answers::Said as _;
 
@@ -34,7 +34,7 @@ fn trouble(a: &Ask, m: &Message) -> Option<SpeechPlan> {
         return None;
     }
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
-    if me.reserved() && me.familiarity < 25 {
+    if me.keeps(Matter::Feeling) {
         return Some(crate::answers::own::refuse_kin(a));
     }
     if let Some((quality, _)) = states(&me).into_iter().find(|&(q, holds)| holds && q != Quality::Happy) {

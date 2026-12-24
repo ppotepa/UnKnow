@@ -248,11 +248,10 @@ GrammarFile(
             seq: "\"what\" \"do\" \"you\" \"do\" Pastime END",
             means: "none",
             meaning: (
-                head: "AskWh Like t=now",
+                head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Pastime of:n3 | n3 En addressee",
+                // Input: the answer to what one does for pleasure is the resident's to word.
                 direction: Input,
-                // Input: a resident asks "What do you like?"
                 ignore: ["Pastime"],
-                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
             ),
             first: true,
             level: A2,
@@ -264,17 +263,48 @@ GrammarFile(
             seq: "\"do\" \"you\" \"have\" Hobbies END",
             means: "none",
             meaning: (
-                head: "AskWh Like t=now",
-                // Input: a resident asks "What do you like?"
+                head: "AskIf Have t=now a=state",
+                // Input: whether there is a pastime at all
                 direction: Input,
                 ignore: ["Hobbies"],
-                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Pastime")],
             ),
             first: true,
             level: A2,
             examples: ["Do you have any hobbies?", "Do you have a hobby?", "Do you have any pastimes?"],
         ),
         // "Do you feel well?": how the one asked is, as "Are you well?" asks.
+        Construction(
+            name: "what-enjoy-doing",
+            seq: "\"what\" \"do\" \"you\" \"enjoy\" \"doing\" END",
+            means: "none",
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Pastime of:n3 | n3 En addressee", direction: Input),
+            formula: "the set question after what somebody does for pleasure",
+            first: true,
+            level: A2,
+            examples: ["What do you enjoy doing?"],
+        ),
+        Construction(
+            name: "how-spend-evenings",
+            seq: "\"how\" \"do\" \"you\" \"spend\" \"your\" \"evenings\" END",
+            means: "none",
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Pastime of:n3 | n3 En addressee", direction: Input),
+            formula: "the set question after somebody's free hours",
+            first: true,
+            level: B1,
+            examples: ["How do you spend your evenings?"],
+        ),
+        // "What is there?" after a place was named: what is at that place.
+        Construction(
+            name: "what-is-there",
+            seq: "\"what\" \"is\" \"there\" END",
+            means: "none",
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En asked | n2 En D Place given", direction: Input),
+            first: true,
+            level: A2,
+            formula: "a set question of the place last spoken of",
+            examples: ["What is there?"],
+        ),
         Construction(
             name: "do-you-feel",
             seq: "\"do\" \"you\" \"feel\" ADJ:q TIME:t? END",

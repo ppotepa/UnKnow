@@ -72,8 +72,10 @@ def lab(engine, scene, lines):
 
 def play(engine, cast, days, lines):
     """The replies to `lines`, said one after another to one resident after a greeting."""
-    frames = lab(engine, ["/town small", "/cast " + cast, "/time +%d 12:00" % days], ["Hello."] + lines)
-    return [" ".join(x.split("\t", 2)[2] for x in f.split("\n") if x.startswith("say\t")) for f in frames[1:]]
+    frames = lab(engine, ["/town small"] + (["/lived %d" % days] if days else []) + ["/cast " + cast, "/time 12:00"], ["Hello."] + lines)
+    # what others say within earshot is no reply
+    name = re.search(r"^status\tcast\t(\S+)", frames[0], re.M).group(1)
+    return [" ".join(x.split("\t", 2)[2] for x in f.split("\n") if x.startswith("say\t%s\t" % name)) for f in frames[1:]]
 
 
 def people(engine):
@@ -172,7 +174,7 @@ def main():
     r = sub.add_parser("run")
     r.add_argument("--engine", required=True)
     r.add_argument("--out", required=True)
-    r.add_argument("--days", type=int, default=0)
+    r.add_argument("--days", type=int, default=0, help="days the town lived before the talk; 60 is how the game starts")
     r.add_argument("--cast", default="Malin")
     r.add_argument("--jobs", type=int, default=8)
     r.add_argument("--part", choices=["all", "lines", "plain", "known"], default="all")

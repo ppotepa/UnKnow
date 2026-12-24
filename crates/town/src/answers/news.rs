@@ -470,6 +470,11 @@ fn told_line(a: &Ask, h: &know::Held, k: Say) -> SpeechPlan {
     }
 }
 
+/// A held belief as news words it.
+pub(crate) fn belief_line(a: &Ask, h: &know::Held) -> Option<SpeechPlan> {
+    made(a, h, event).map(|k| told_line(a, h, k))
+}
+
 /// The claim behind a report of this talk, by the report's id.
 pub(crate) fn claim_reported(a: &Ask, id: u64) -> Option<know::claim::Claim> {
     let makers: [fn(&Ask, &Gist) -> Option<Say>; 3] = [event, job, need];
@@ -531,8 +536,8 @@ mod alarm;
 mod need;
 pub(crate) use need::{need_price, own_need};
 mod pay;
-pub(crate) use pay::{deed_asked, pay_asked};
-pub(crate) use alarm::whereabouts;
+pub(crate) use pay::pay_asked;
+pub(crate) use alarm::{beast_belief, posted_boar, whereabouts};
 
 #[cfg(test)]
 mod tests;

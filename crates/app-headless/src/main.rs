@@ -158,6 +158,8 @@ struct RunSetup {
     minds: Option<town::minds::Config>,
     /// Everyone has a middle character and middle neuroticism (`--middle`, `Town::new_middle`).
     middle: bool,
+    /// Days the town will live before it is met (`live_unseen`): the calendar starts so much earlier.
+    lived: u32,
 }
 
 impl Town {
@@ -181,7 +183,7 @@ impl Town {
 
     /// As `start`, with an edit of the generated world before the simulation is built from it (the dialogue lab's trait overrides).
     fn start_edited(params: &Params, mut journal: Journal, file: Option<LogFile>, choices: Option<BufWriter<std::fs::File>>, run_file: Option<std::fs::File>, setup: RunSetup, edit: Option<&dyn Fn(&mut world::World)>) -> std::io::Result<Town> {
-        let RunSetup { days, capture_choices, group_conversations, minds, middle } = setup;
+        let RunSetup { days, capture_choices, group_conversations, minds, middle, lived } = setup;
         #[allow(unused_mut)]
         let mut world = genesis::generate(params);
         if let Some(e) = edit { e(&mut world); }
@@ -193,7 +195,7 @@ impl Town {
         }
         let run_choices = run_file.map(|file| run_record::RunWriter::new(file, params, days, world.hash(), group_conversations)).transpose()?;
         let board = Board::on_square(&world);
-        let sim = Sim::new(world);
+        let sim = Sim::starting(world, sim::day_before(lived));
         let mut soc = Society::from_world(sim.world(), nobody(), sim.now());
         let language = lingua::english::port::English::without_settings();
         let mut life = Life::with_language(&sim, &mut soc, Box::new(language));
@@ -380,6 +382,8 @@ impl Town {
         } else {
             metrics::Collector::from(self.sim.now())
         });
+        let bonds = metrics::Bonds::of(self);
+        self.metrics.as_mut().expect("just set").bonds = Some(bonds);
     }
 
     /// Turns the per-tick timing on (`--timing`); call it right after `start`.
@@ -428,6 +432,15 @@ impl Town {
                 _ => {}
             }
         }
+    }
+
+    /// The town lives `days` with no line worded, and the next day is day 1 (decision 433), as the game starts.
+    pub(crate) fn live_unseen(&mut self, days: u32, tally: &mut Tally) -> std::io::Result<()> {
+        self.life.set_mute(true);
+        self.advance(days * GameTime::DAY as u32, tally)?;
+        self.life.set_mute(false);
+        self.sim.count_from_today();
+        Ok(())
     }
 
     /// Retain the sub-minute remainder. Output is outside the town clock.

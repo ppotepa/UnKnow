@@ -84,6 +84,10 @@ pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
             return Some(Some((said, None, 2 + a.slow)));
         }
     }
+    // "I would buy it if it was cheaper." after a price is haggling.
+    if player && a.message.as_ref().is_some_and(sums::wants_cheaper) && (open_quote(g, me, asker).is_some() || price_said(tr)) {
+        return Some(if price_said(tr) && open_quote(g, me, asker).is_none() { price_held(a) } else { too_much(a) });
+    }
     match utt.act {
         // "I'll buy the bread.", "Some flour.": the ware the visitor means to buy is priced, so that a yes can close it.
         // "I want to sell my knife.": what the resident would pay for it, or no.
@@ -162,7 +166,7 @@ pub(super) fn unanswered_out(tr: &Trade, said: answers::unanswered::Answer, slow
 }
 
 fn nothing_owed(a: &mut Arm) -> Out {
-    Some((lingua::english::say::coins_unwanted(a.reg), None, 2 + a.slow))
+    Some((lingua::say::coins_unwanted(a.reg), None, 2 + a.slow))
 }
 
 /// "Here is the money.", "Here are the coins.": read as a question of where the coins are with one part not
@@ -200,7 +204,47 @@ pub(super) fn price_asked(a: &mut Arm) -> Out {
             return Some(said);
         }
     }
-    price(me, asker, c?, ctx, g, reg, slow, tr.quote())
+    // "What does it cost?" with no ware to hold "it": the ware of the talk, else the prices of the counter.
+    let c = c?;
+    let unnamed = !matches!(c.thing, Arg::Thing { concept, .. } if concept != Concept::Thing);
+    if a.player && c.pred == Concept::Cost && unnamed && open_quote(g, me, asker).is_none()
+        && priced(me, c, ctx, g, tr.organic, tr.focus_on).is_none() && !price_list(me, asker, g, reg, tr).is_empty() {
+        return unheld_price(a, None);
+    }
+    let said = price(me, asker, c, ctx, g, reg, slow, tr.quote());
+    // Asked the price of more than there is, the price of one follows "I only have one."
+    if let (Arg::Thing { concept, .. }, Some(count), Some(out)) = (&c.thing, c.qty, tr.beside) {
+        let held = kind_for(*concept, me, g, tr.organic).map_or(0, |k| sale_stock(g, me, k));
+        if a.player && c.pred == Concept::Cost && held > 0 && count > held {
+            let mut one = c.clone();
+            one.qty = None;
+            if let Some((plan, _, _)) = price(me, asker, &one, ctx, g, reg, slow, tr.quote()) {
+                out.borrow_mut().get_or_insert_with(Default::default).more = vec![(plan, crate::basis::Basis::World("trade"))];
+            }
+        }
+    }
+    said
+}
+
+/// A price or a sum with no open offer to hold it: the ware named or talked of is priced, else the counter's prices are said.
+fn unheld_price(a: &mut Arm, named: Option<Concept>) -> Out {
+    let ware = named.or_else(|| ware_in_talk(a));
+    let Arm { me, asker, g, reg, slow, tr, .. } = *a;
+    resting_on(tr, crate::basis::Basis::World("prices"));
+    if let Some(ware) = ware {
+        let ctx = &mut *a.ctx;
+        let mut k = Content::new(Concept::Cost);
+        k.thing = Arg::Thing { concept: ware, det: Det::The, referent: None };
+        return price(me, asker, &k, ctx, g, reg, slow, tr.quote());
+    }
+    let mut plans = price_list(me, asker, g, reg, tr).into_iter();
+    let Some(first) = plans.next() else {
+        return Some((lingua::response::Response::WhichItem.plan(reg), None, 2 + slow));
+    };
+    if let Some(out) = tr.beside {
+        out.borrow_mut().get_or_insert_with(Default::default).more = plans.map(|p| (p, crate::basis::Basis::World("trade"))).collect();
+    }
+    Some((first, None, 2 + slow))
 }
 
 pub(super) fn sells_asked(a: &mut Arm) -> Out {
@@ -260,18 +304,20 @@ pub(super) fn yes_said(a: &mut Arm) -> Out {
         if answering_repair { None } else { buy(me, asker, None, ctx, g, reg, slow, tr.stock()) }
     } else {
         let bound = if answering_repair { confirm::Yes::Question } else { confirm::bind_yes(tr.open, g.quote, me, asker, tr.again) };
-        if bound == confirm::Yes::Which {
-            // Two offers stand: the one the resident asks is "Which item do you mean?", as the repair of a line asks it.
+        if bound == confirm::Yes::Which && g.quote.is_none() {
+            // Two offers stand and neither was said last: which is meant is asked.
             return Some((lingua::response::Response::WhichItem.plan(reg), None, 2 + slow));
         }
         match bound {
             confirm::Yes::Offer(q) => buy(me, asker, None, ctx, &g.with_quote(Some(q)), reg, slow, tr.stock()),
+            // Of several offers the last one said is meant.
+            confirm::Yes::Which => buy(me, asker, None, ctx, g, reg, slow, tr.stock()),
             _ => None,
         }
     };
     sale.inspect(|_| resting_on(tr, crate::basis::Basis::World("stock"))).or_else(|| {
     // A bare "yes" to "Which item do you mean?" names nothing: it is asked again.
-    if let Some(asked) = tr.again.filter(|p| p.utt == lingua::english::say::which_item(p.register).utt) {
+    if let Some(asked) = tr.again.filter(|p| p.utt == lingua::say::which_item(p.register).utt) {
         return Some((asked.clone(), None, 2 + slow));
     }
     // "Here you are." closes a deal, and is thanked; an "Ok." with nothing open is a short acknowledgement, or no word.
@@ -294,7 +340,29 @@ pub(super) fn no_said(a: &mut Arm) -> Out {
     answers::talk::acknowledge(&ask, true).map(|p| (p, None, 1 + slow))
 }
 
+/// Whether the last line said was a price.
+fn price_said(tr: &Trade) -> bool {
+    tr.again.is_some_and(|p| p.utt.act == Act::Assert && p.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Cost && !c.neg))
+}
+
+/// Too dear after prices that opened no offer: the lowest price said is the lowest there is.
+fn price_held(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, reg, slow, tr, .. } = *a;
+    resting_on(tr, crate::basis::Basis::World("prices"));
+    let lowest = price_list(me, asker, g, reg, tr).iter().filter_map(|p| p.utt.content.as_ref()?.coins).min();
+    let Some(coins) = lowest else { return Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 2 + slow)) };
+    let words = lingua::response::Response::LastPrice { coins, counter: false };
+    let said = words.plan(reg);
+    if let Some(out) = tr.beside {
+        out.borrow_mut().get_or_insert_with(Default::default).words = Some(words);
+    }
+    Some((said, None, 2 + slow))
+}
+
 fn dear_unquoted(a: &mut Arm) -> Out {
+    if price_said(a.tr) {
+        return price_held(a);
+    }
     let ware = ware_in_talk(a);
     let Arm { me, asker, g, reg, slow, tr, c, .. } = *a;
     if let Some(ware) = ware {
@@ -307,7 +375,7 @@ fn dear_unquoted(a: &mut Arm) -> Out {
     if c.is_some_and(|c| matches!(c.thing, Arg::Thing { .. })) {
         return no_said(a);
     }
-    Some((lingua::response::Response::WhichItem.plan(reg), None, 2 + slow))
+    unheld_price(a, None)
 }
 
 pub(super) fn too_much(a: &mut Arm) -> Out {

@@ -82,6 +82,8 @@ pub enum Dialogue {
     DeclineItem(Concept),
     DeliveryOffer { item: Concept, interested: bool },
     WhichItem,
+    /// A price asked with several wares and none meant: the prices of the counter.
+    Prices,
     WhichPeople,
     CheckWord(lingua::asked::Detail),
     DropWord,

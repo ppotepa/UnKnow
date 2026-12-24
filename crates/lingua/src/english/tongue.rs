@@ -122,6 +122,10 @@ impl Reader for English<'_> {
         }
         // A line read as what one heard, thinks or guesses is whole: the chart, which does not take the words of the
         // report off, cannot call it cut off.
+        // two clauses of one line that both read have no gap between them
+        if a.sentences.len() > 1 && a.unsupported.is_none() && a.unknown.is_empty() && a.missing.is_empty() {
+            return None;
+        }
         let reported = a.readings.first().is_some_and(|r| r.confidence >= 80 && r.utt.content.is_some() && r.certainty != Certainty::Sure)
             && a.unknown.is_empty() && a.missing.is_empty() && a.unsupported.is_none();
         read::trouble_by_sentences(text).unwrap_or_else(|| graph::trouble(text, a)).filter(|t| !(reported && matches!(t.kind, Kind::Open { .. })))

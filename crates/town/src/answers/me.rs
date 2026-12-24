@@ -17,6 +17,19 @@ pub const UNEASY_AT: u8 = 50;
 /// Taking chances (`Character::risk`) below which one is fearful: the middle of the scale is 50 and changes nothing.
 pub const FEARFUL_RISK_BELOW: u8 = 35;
 
+/// Familiarity from which even a reserved resident talks of its feelings and of other people.
+const OPENS_AT: i32 = 25;
+
+/// What the reserved keep to themselves; every plain matter (age, home, trade, years in the town, marriage, children, birthplace,
+/// likings, pastime) is told to everyone.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Matter {
+    /// Mood, fears, troubles.
+    Feeling,
+    /// Friends, dislikes, debts, trust.
+    People,
+}
+
 /// The facts of one resident at one moment, read once.
 pub struct Me {
     pub hour: u32,
@@ -125,6 +138,13 @@ impl Me {
     /// A reserved person: wary, or one who goes alone. Private questions get less from them.
     pub fn reserved(&self) -> bool {
         self.character.suspicion >= 65
+    }
+
+    /// Whether it keeps this matter from the asker.
+    pub fn keeps(&self, m: Matter) -> bool {
+        match m {
+            Matter::Feeling | Matter::People => self.reserved() && self.familiarity < OPENS_AT,
+        }
     }
 
     /// A talker: gossips or is curious; the longer wording suits them.

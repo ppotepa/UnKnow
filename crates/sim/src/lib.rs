@@ -34,6 +34,15 @@ pub use hold::Call;
 
 /// The day on which the calendar starts, so that deeds can be dated before it.
 pub const START_DAY: u64 = 60;
+
+/// Days in a year.
+pub const YEAR: u64 = GameTime::DAYS_PER_SEASON * GameTime::SEASONS;
+
+/// The day a town starts on that lives `lived` days before the player comes (at most a year), so that the player still
+/// comes on the day of the year and of the week of [`START_DAY`].
+pub const fn day_before(lived: u32) -> u64 {
+    if lived == 0 { START_DAY } else { START_DAY + YEAR - lived as u64 }
+}
 /// Game seconds a person needs to cross one tile.
 const STEP_SECONDS: u32 = 20;
 /// Seconds between contact passes.
@@ -248,6 +257,8 @@ pub struct Sim {
     /// The terrain the cached routes and held paths were planned under.
     terrain: world::terrain::Terrain,
     now: GameTime,
+    /// Day 1 of the player's count.
+    first_day: u64,
     bodies: Vec<Body>,
     walkers: Vec<Option<Walker>>,
     tension: Vec<Tension>,
@@ -301,6 +312,21 @@ impl Sim {
     /// The current game time.
     pub fn now(&self) -> GameTime {
         self.now
+    }
+
+    /// The day the player counts as the first: the day the simulation started on, or the one `count_from_today` made it.
+    pub fn first_day(&self) -> u64 {
+        self.first_day
+    }
+
+    /// From now on today is day 1 of the player's count.
+    pub fn count_from_today(&mut self) {
+        self.first_day = self.now.day();
+    }
+
+    /// The number a day of the calendar has in the player's count; a day before the first has none.
+    pub fn day_number(&self, day: u64) -> Option<u64> {
+        day.checked_sub(self.first_day).map(|n| n + 1)
     }
 
     /// How worn the ground at a tile is, from 0: footfall wears it, a day eases it. Zero outside the map.

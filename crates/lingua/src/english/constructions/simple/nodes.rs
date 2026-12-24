@@ -108,6 +108,12 @@ impl<'a> B<'a> {
         if depth > 3 {
             return Err(Gap::Unsupported("descriptions nested too deep"));
         }
+        // a beast nobody has made out is written with the count 0: it is "an animal", never "zero boars"
+        let unseen = count == Some(0) && legend::get(concept).is_some_and(|e| e.class == legend::Class::Animal);
+        let (concept, count) = match legend::concept("Animal").filter(|_| unseen) {
+            Some(animal) => (animal, None),
+            None => (concept, count),
+        };
         // "Tomorrow is Saturday.": a day of the week is a name, with no article
         let weekday = legend::name_of(concept);
         if count.is_none() && qualities.is_empty() && of.is_none() && ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].contains(&weekday) {

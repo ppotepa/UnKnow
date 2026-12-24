@@ -119,7 +119,9 @@ fn half_heard(line: &str) -> Option<String> {
     }
     let words: Vec<&str> = line.split_whitespace().collect();
     let clean = |w: &str| w.trim_matches(|c: char| !c.is_alphabetic()).to_lowercase();
-    let caught = words.windows(2).find(|w| matches!(clean(w[0]).as_str(), "the" | "a" | "an") && clean(w[1]).len() > 2 && !w[1].contains("..."));
+    // a quality says nothing of which thing was meant: "a good ..." has caught no thing
+    let quality = |w: &str| super::morph::analyse(w).iter().any(|a| a.cat == super::morph::Cat::Adj);
+    let caught = words.windows(2).find(|w| matches!(clean(w[0]).as_str(), "the" | "a" | "an") && clean(w[1]).len() > 2 && !w[1].contains("...") && !quality(&clean(w[1])));
     if let Some(w) = caught {
         return Some(format!("{} {}, you said?", cap(&clean(w[0])), clean(w[1])));
     }
@@ -127,7 +129,7 @@ fn half_heard(line: &str) -> Option<String> {
     let named = |w: &&&str| {
         let word = clean(w);
         let held = super::lexicon::lookup(&word);
-        word.len() > 3 && (held.noun.is_some() || w.starts_with(char::is_uppercase) && words.first() != Some(*w) && held.verb.is_none() && !super::repair_word_is_non_noun(&word, false))
+        word.len() > 3 && !quality(&word) && (held.noun.is_some() || w.starts_with(char::is_uppercase) && words.first() != Some(*w) && held.verb.is_none() && !super::repair_word_is_non_noun(&word, false))
     };
     let best = words.iter().enumerate().filter(|(_, w)| named(w)).max_by_key(|(_, w)| clean(w).len());
     let Some((at, word)) = best else { return Some("Pardon?".to_string()) };
@@ -288,6 +290,7 @@ mod tests {
         assert_eq!(repair(None, "Do you sell the ... at the bakery?", false, 0).unwrap().0, "The bakery, you said?");
         assert_eq!(repair(None, "Do you sell bread?", false, 0), None);
         assert_eq!(half_heard("They stole ... from ..."), Some("Pardon?".to_string()));
+        assert_ne!(half_heard("That is a good ... today"), Some("A good, you said?".to_string()));
         assert_eq!(half_heard("I was at Paskham Farm's ... today"), Some("Paskham Farm, you said?".to_string()));
         assert_eq!(half_heard("Did you sell the timber ... or ..."), Some("The timber, you said?".to_string()));
     }

@@ -10,6 +10,9 @@ use super::*;
 /// The most sentences of a line that are read by themselves; a longer line is read as it was before.
 const MOST: usize = 6;
 
+/// The first words of a head that is bound to the clause after its comma.
+const BINDING: [&str; 12] = ["if", "when", "while", "since", "because", "although", "though", "before", "after", "as", "unless", "until"];
+
 /// Whether a reading is of the courtesies that stand after the substantive readings of a line.
 fn social(act: Act) -> bool {
     matches!(act, Act::Greet | Act::Farewell | Act::Thank | Act::Praise | Act::Apologize | Act::Accept | Act::Refuse | Act::Exclaim)
@@ -126,19 +129,30 @@ fn clause_pair(text: &str, comma: usize, from: usize, whole: Analysis, lead: Ana
     // a second clause after "but" that the whole line's reading left out is a part of its own
     let dropped = clause && from > comma + 1 && rest.sentences.len() == 1 && rest.sentences[0].utt.content.is_some()
         && matches!((whole.sentences.as_slice(), lead.sentences.as_slice()), ([w], [l]) if w.utt.content == l.utt.content);
-    if (whole.unsupported.is_none() && !dropped) || !reads {
-        return whole;
-    }
-    if clause {
-        return assemble(text, from, whole, lead, rest);
-    }
-    // "That looks good, how much is it?": a head that reads nothing before a rest that asks or does something. The rest is a part of
-    // its own; the head is the part of the line that is not understood.
-    let acts = matches!(rest.sentences.as_slice(), [r] if r.confidence >= 50 && !social(r.utt.act) && r.utt.act != Act::Assert) && rest.unknown.is_empty();
+    // "That looks good, how much is it?": a rest that asks or does something of its own is a part of its own whatever the head
+    // gave. A head that is a clause is the first part; one that reads weakly or not is the part not understood.
+    let acts = matches!(rest.sentences.as_slice(), [r] if r.confidence >= 50 && !social(r.utt.act) && r.utt.act != Act::Assert)
+        && rest.unknown.is_empty() && rest.unsupported.is_none();
     // "..., wasn't it?": a tag of auxiliaries and pronouns asks about the head, and says nothing without it
     let tag = crate::english::graph::classes::classify(&text[comma + 1..]).iter()
         .all(|w| w.cls.iter().any(|c| matches!(c.class, "COP" | "DO" | "HAVE" | "MOD" | "NOT" | "PRON" | "END")));
-    if !lead.sentences.is_empty() || !acts || tag {
+    // "If you can, help me.": a head that opens a condition or a time is bound to what follows
+    let bound = text[..comma].split_whitespace().next().is_some_and(|w| BINDING.contains(&w.to_lowercase().as_str()));
+    // a head of one word ("Well", "Say") says nothing by itself; only a statement or a refusal stands before a question as a part
+    let said = text[..comma].split_whitespace().count() > 1
+        && matches!(lead.sentences.as_slice(), [r] if r.confidence >= 50 && r.utt.content.is_some() && matches!(r.utt.act, Act::Assert | Act::Refuse))
+        && lead.unknown.is_empty() && lead.unsupported.is_none() && lead.missing.is_empty() && !lead.ambiguous_ref;
+    // the whole line's reading left the head out, or gave nothing
+    let lost = whole.unsupported.is_some() || whole.sentences.is_empty()
+        || matches!((whole.sentences.as_slice(), rest.sentences.as_slice()), ([w], [r]) if w.utt.content == r.utt.content);
+    if acts && !tag && !bound && said && lost {
+        return assemble(text, from, whole, lead, rest);
+    }
+    let unheard = clause && !bound && whole.sentences.is_empty() && whole.readings.is_empty() && !rest.sentences.is_empty();
+    if reads && clause && (whole.unsupported.is_some() || dropped || unheard) {
+        return assemble(text, from, whole, lead, rest);
+    }
+    if !acts || tag || bound || !lead.sentences.is_empty() || whole.unsupported.is_none() {
         return whole;
     }
     let head = &text[..comma];

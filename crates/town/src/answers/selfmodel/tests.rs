@@ -106,7 +106,7 @@ fn a_feeling_is_said_when_over_the_bar_and_denied_when_under() {
 fn a_reserved_resident_gives_no_private_fact() {
     let t = town();
     let me = t.person(1);
-    for add in [feelings::add, fears::add, people::add, likes::add] {
+    for add in [feelings::add, fears::add, people::add] {
         assert!(read(&t, me, t.sim.now(), &Me { fear: 90, ..calm() }, true, add).is_empty());
     }
 }

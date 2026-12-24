@@ -2,12 +2,17 @@
 //! (`Me::uneasy`), and a kind the world's files call dangerous when its character is fearful (`Me::fearful`).
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::mcl::{edit, legend, Ent, Node};
+use lingua::marks::{Quality, Register};
+use lingua::mcl::{edit, legend, Act as MAct, Ent, Message, Node, Role};
 use lingua::say::{Np, Say};
+use lingua::speech_plan::SpeechPlan;
 use world::Stuff;
 use worldgraph::{graph, Named};
 
 use super::{keep, Cx};
+use crate::answers::me::{Matter, Me};
+use crate::answers::own::{refuse_kin, Ask};
+use crate::answers::Said as _;
 
 /// The weight of `danger:dangerous` in the world's files from which a kind is dangerous.
 pub(crate) const DANGEROUS_AT: u8 = 60;
@@ -47,12 +52,12 @@ pub(super) fn danger_of_code(code: u8) -> Option<u8> {
 }
 
 /// The kinds it fears, in the order of the world's codes.
-fn feared(cx: &Cx) -> Vec<Concept> {
+fn feared(a: &Ask, state: &Me) -> Vec<Concept> {
     let mut codes: Vec<u8> = Vec::new();
-    if cx.state.uneasy() {
-        codes.extend(cx.g.soc.minds.held_of(cx.me).iter().filter_map(harm_by));
+    if state.uneasy() {
+        codes.extend(a.g.soc.minds.held_of(a.me).iter().filter_map(harm_by));
     }
-    if cx.state.fearful() {
+    if state.fearful() {
         codes.extend(beast_codes().filter(|&code| danger_of_code(code).is_some_and(|d| d >= DANGEROUS_AT)));
     }
     codes.sort_unstable();
@@ -60,11 +65,44 @@ fn feared(cx: &Cx) -> Vec<Concept> {
     codes.into_iter().filter_map(beast_concept).collect()
 }
 
+/// "What are you afraid of?": a kind it fears now, else a beast it holds a harm by, else whoever wronged it, else that
+/// it is not afraid. A feeling, so the reserved keep it.
+pub(super) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    if m.act != MAct::AskWh || attrs.negative || legend::name_of(*concept) != "Frighten"
+        || at(Role::Agent) != Some(&Node::En(Ent::Asked)) || at(Role::Patient) != Some(&Node::En(Ent::Addressee))
+    {
+        return None;
+    }
+    let me = Me::of(a.me, a.asker, a.now, a.g)?;
+    if me.keeps(Matter::Feeling) {
+        return Some(refuse_kin(a));
+    }
+    let minds = &a.g.soc.minds;
+    let beast = feared(a, &me).into_iter().next().or_else(|| minds.held_of(a.me).iter().filter_map(harm_by).find_map(beast_concept));
+    let wrongdoer = || {
+        minds.held_of(a.me).iter().filter(|h| h.claim.asserts() && h.claim.wrong() && h.claim.done_to() == Some(a.me)).find_map(|h| {
+            let who = h.claim.doer().filter(|&p| p != a.me && p != a.asker)?;
+            Some(a.g.sim.world().people.get(who.index())?.name.clone())
+        })
+    };
+    let say = match beast {
+        Some(kind) => fear_of(kind),
+        None => match wrongdoer() {
+            Some(name) => Say::new(Act::Assert, Concept::Frighten).agent(Np::Name(name)).patient(Np::Speaker),
+            None => Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(Quality::Afraid).negated(true),
+        },
+    };
+    Some(say.register(a.reg).said())
+}
+
 pub(super) fn add(out: &mut Vec<lingua::mcl::Message>, cx: &Cx) {
     if cx.private {
         return;
     }
-    for kind in feared(cx) {
+    let a = Ask { me: cx.me, asker: cx.asker, now: cx.now, reg: Register::Plain, g: cx.g };
+    for kind in feared(&a, cx.state) {
         keep(out, fear_of(kind), cx.me, cx.asker);
     }
 }

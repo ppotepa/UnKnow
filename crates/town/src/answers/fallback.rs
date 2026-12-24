@@ -323,7 +323,7 @@ fn not_known(a: &Lad, act: Act, c: &Content) -> Option<SpeechPlan> {
     // A question the clause carries whole as a message ("Is the forest dangerous?") is doubted as that message: the
     // clause fields hold no place or quality of the data.
     if let (Act::AskIf, Some(m)) = (act, c.frame.as_ref().and_then(|f| f.message.as_deref())) {
-        if !c.neg && lingua::english::say::doubtable(m) {
+        if !c.neg && lingua::say::doubtable(m) {
             let mut doubt = m.clone();
             doubt.act = lingua::mcl::Act::Assert;
             doubt.certainty = lingua::mcl::Certainty::DontKnow;
@@ -445,7 +445,7 @@ mod tests {
         // a time asked for is named as any other role; a "when" with nothing else stays bare
         let mut attack = asked(Concept::Attack, Arg::Addressee, Arg::None);
         attack.patient = Arg::Speaker;
-        attack.time = lingua::english::Time::Earlier;
+        attack.time = lingua::marks::Time::Earlier;
         assert_eq!(say(&t, me, Act::AskWh(Wh::When), Some(&attack), None), "I don't know when I attacked you.");
         assert_eq!(say(&t, me, Act::AskWh(Wh::When), None, None), "I don't know.");
         // a kind that cannot be had is not asked back about

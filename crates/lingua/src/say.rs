@@ -6,6 +6,9 @@ use crate::concepts::Concept as EConcept;
 use crate::marks::{Certainty, Det, Quality, Register, Time};
 use crate::mcl::{Aspect, Modality, Op, Role, Tense};
 
+/// Whole plans made of the same parts, for lines a site cannot state in one expression.
+pub use crate::english::say::{coins_unwanted, doubtable, welcome, which_item, which_of};
+
 /// Someone or something named in a line.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Np {

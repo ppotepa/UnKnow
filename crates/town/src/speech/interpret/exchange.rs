@@ -35,18 +35,43 @@ impl ExchangeView<'_> {
         Some((q, reply::concept_of(kind)?))
     }
 
-    pub(super) fn subject(&self) -> Option<Concept> {
-        if matches!(self.current?.anchor, Anchor::Place { .. } | Anchor::Work(..) | Anchor::Address(_) | Anchor::Family(_) | Anchor::AbsentKin(_)
+    /// The one rule of the ware a word that names none points at: the price that stands, else the ware named last, else the
+    /// last open price, else the only ware of the counter.
+    pub(super) fn salient(&self) -> Option<Concept> {
+        let anchor = self.current.map_or(Anchor::None, |c| c.anchor);
+        if matches!(anchor, Anchor::Place { .. } | Anchor::Work(..) | Anchor::Address(_) | Anchor::Family(_) | Anchor::AbsentKin(_)
             | Anchor::Referral(_) | Anchor::Correction(_) | Anchor::News | Anchor::NoWares | Anchor::Offering) { return None; }
         if let Some((_, item)) = self.offer() { return Some(item); }
-        if let Anchor::NoStock { item, .. } | Anchor::Buyer { item, .. } = self.current?.anchor { return Some(item); }
-        // A refusal is itself a mention. Its object, or that of the
-        // immediately preceding question, can still be in focus.
-        let first = self.cx.mentions.iter().find(|m| !matches!(m.kind, lingua::mentions::Kind::Refusal | lingua::mentions::Kind::Price))?;
-        if first.kind != lingua::mentions::Kind::Thing || reply::kind_of(first.concept).is_none() { return None; }
-        // Two wares of one line fit a word that names none: which is meant is asked.
-        let rival = self.cx.mentions.iter().any(|m| m.kind == lingua::mentions::Kind::Thing && m.ago == first.ago && m.concept != first.concept && reply::kind_of(m.concept).is_some());
-        (!rival).then_some(first.concept)
+        if let Anchor::NoStock { item, .. } | Anchor::Buyer { item, .. } = anchor { return Some(item); }
+        self.last_named().or_else(|| self.last_priced()).or_else(|| self.only_ware())
+    }
+
+    /// The ware spoken of last by either of the two; a line that listed several names none.
+    fn last_named(&self) -> Option<Concept> {
+        let wares = || self.cx.mentions.iter().filter(|m| m.kind == lingua::mentions::Kind::Thing && reply::kind_of(m.concept).is_some());
+        let first = wares().next()?;
+        (!wares().any(|m| m.ago == first.ago && m.concept != first.concept)).then_some(first.concept)
+    }
+
+    /// The newest price still open between the two.
+    fn newest_open(&self) -> Option<Quote> {
+        self.current?.open.iter().rev().copied().find(|q| q.me == self.listener && q.asker == self.speaker)
+    }
+
+    fn last_priced(&self) -> Option<Concept> {
+        let q = self.newest_open().filter(|q| reply::sale_stands(self.g, q.me, q.thing, q.qty))?;
+        reply::concept_of(self.g.living?.things.get(q.thing)?.kind)
+    }
+
+    fn only_ware(&self) -> Option<Concept> {
+        let trade = reply::Trade { organic: true, ..reply::Trade::OLD };
+        match crate::answers::exchange::wares(self.listener, self.speaker, None, self.g, &trade) {
+            crate::answers::exchange::Wares::Goods(goods) => match goods.as_slice() {
+                [one] => Some(*one),
+                _ => None,
+            },
+            _ => None,
+        }
     }
 
     /// The thing spoken of last, whether the town trades it or not.
@@ -54,9 +79,18 @@ impl ExchangeView<'_> {
         self.cx.mentions.iter().find(|m| m.kind == lingua::mentions::Kind::Thing && m.concept != Concept::Thing).map(|m| m.concept)
     }
 
+    /// The price a bare "I'll take it" closes on: the one that stands, and of several open ones only the last said.
     pub(super) fn focused(&self) -> Option<(Quote, Concept)> {
         let pair = self.offer()?;
-        (self.current?.open.len() == 1).then_some(pair)
+        (self.newest_open() == Some(pair.0)).then_some(pair)
+    }
+
+    /// The newest open price of the count a line names, while the talk is still on that ware.
+    pub(super) fn agreed(&self, form: &Form) -> Option<(Quote, Concept)> {
+        let Form::TakeCount(count) = *form else { return None };
+        let q = self.newest_open().filter(|q| u32::from(q.qty) == count && reply::sale_stands(self.g, q.me, q.thing, q.qty))?;
+        let item = reply::concept_of(self.g.living?.things.get(q.thing)?.kind)?;
+        (self.salient() == Some(item)).then_some((q, item))
     }
 
     pub(super) fn named(&self, item: Concept, count: Option<u32>) -> (Analysis, Dialogue) {
@@ -101,7 +135,7 @@ impl ExchangeView<'_> {
                 if item.is_some_and(|named| named != wanted) { return None; }
                 ordinary(wanted)
             }
-            _ => ordinary(item.or_else(|| self.subject())?),
+            _ => ordinary(item.or_else(|| self.salient())?),
         }
     }
 }

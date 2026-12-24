@@ -15,6 +15,18 @@ pub(super) fn of_the_kind(got: Got) -> Got {
     }
 }
 
+/// "She sells an axe.": one ware for sale is said with its article, not counted.
+pub(super) fn one_of_them(got: Got) -> Got {
+    match got {
+        Got::Arg(Arg::Noun(mut group)) if group.quantity == Some(1) => {
+            group.quantity = None;
+            group.det = Det::A;
+            Got::Arg(Arg::Noun(group))
+        }
+        other => other,
+    }
+}
+
 impl<'a> B<'a> {
     /// The function of the recipient: by the pattern of the verb in the lexicon.
     pub(super) fn recipient_function(&self, lemma: &str, has_other_noun: bool, other_is_pronoun: bool, asked: bool) -> Function {

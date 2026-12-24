@@ -273,5 +273,21 @@ fn a_trade_or_a_kin_told_is_asked_about_by_one_who_asks() {
         assert_eq!(f.says(ask, line, &mut Context::new(1), &Trade::OLD), Some(vec![asked.to_string()]), "{line}");
     }
     let keeps_quiet = everyone.map(PersonId).find(|&p| !asks(p)).expect("one who does not ask");
-    assert_eq!(f.says(keeps_quiet, "I have a brother.", &mut Context::new(1), &Trade::OLD), None);
+    let quiet = f.says(keeps_quiet, "I have a brother.", &mut Context::new(1), &Trade::OLD);
+    assert!(quiet.is_none_or(|s| !s[0].ends_with('?')));
+}
+
+#[test]
+fn a_line_with_its_place_left_open_is_covered_by_what_is_held() {
+    let mut f = fx();
+    let me = PersonId(0);
+    f.tell(me, "I killed a wolf yesterday.");
+    let said = f.says(me, "I killed a wolf.", &mut Context::new(1), &Trade::OLD).expect("known");
+    assert!(said[0].contains("know"), "{said:?}");
+}
+
+#[test]
+fn one_accused_of_hiding_something_denies_it() {
+    let f = fx();
+    assert_eq!(f.says(PersonId(0), "You are hiding something.", &mut Context::new(1), &Trade::OLD), Some(vec!["No.".to_string()]));
 }

@@ -354,6 +354,11 @@ pub(super) fn each_arg(c: &mut Content, f: &mut dyn FnMut(&mut Arg)) {
     }
 }
 
+/// Whether a concept is a beast of the legend.
+fn is_beast(c: Concept) -> bool {
+    matches!(crate::mcl::legend::get(c.mcl()).map(|e| e.class), Some(crate::mcl::legend::Class::Animal))
+}
+
 /// Whether the message of a line puts its quality at a place ("here"): then "it" is the surroundings.
 fn said_of_a_place(m: &crate::mcl::Message) -> bool {
     matches!(m.nodes.first(), Some(crate::mcl::Node::Ev { roles, .. }) if roles.iter().any(|r| r.0 == crate::mcl::Role::Place))
@@ -366,12 +371,26 @@ pub fn needs_mentions(u: &Utterance) -> bool {
     let expletive = super::read::expletive_it(u.act, content);
     let mut c = content.clone();
     let mut open = false;
-    each_arg(&mut c, &mut |a| {
+    let mut look = |a: &mut Arg| {
         if matches!(a, Arg::Unknown | Arg::Third(0..=3)) && !(expletive && *a == Arg::Third(2)) {
             open = true;
         }
-    });
-    open
+    };
+    each_arg(&mut c, &mut look);
+    for other in c.link.iter_mut().flat_map(|l| l.others.iter_mut()) {
+        // only a pronoun of a joined clause is open: what it leaves unsaid is no pronoun
+        each_arg(other, &mut |a| {
+            if matches!(a, Arg::Third(0..=3)) {
+                look(a);
+            }
+        });
+    }
+    open || content.link.iter().flat_map(|l| l.others.iter()).any(unnamed_killed)
+}
+
+/// "... if I kill it": the "it" of a killing that reads as something not named.
+fn unnamed_killed(c: &Content) -> bool {
+    c.pred == Concept::Kill && c.patient == Arg::None && c.thing == Arg::Unknown
 }
 
 pub(in super::super) fn replace_third(u: &mut Utterance, n: u8, with: &Arg) {
@@ -415,8 +434,8 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
     let talks = |n: &str| [&cx.speaker_name, &cx.addressee_name].into_iter().flatten()
         .any(|t| t.eq_ignore_ascii_case(n) || t.split_whitespace().next().is_some_and(|first| first.eq_ignore_ascii_case(n)));
     let (person, person_amb) = pick_kind(cx, |m| m.kind == Kind::Person && m.ago <= PERSON_REACH
-        // one of the speaker's kin, spoken of by the word ("my sister ... her name"), is a person too
-        && (m.name.is_some() || m.id.is_some() || is_trade(m.concept) || matches!(m.concept, Concept::Family | Concept::Spouse | Concept::Child | Concept::Parent | Concept::Sibling))
+        // one of the speaker's kin ("my sister ... her name") is a person too; the family of "married" is not one
+        && (m.name.is_some() || m.id.is_some() || is_trade(m.concept) || matches!(m.concept, Concept::Spouse | Concept::Child | Concept::Parent | Concept::Sibling))
         && !m.name.as_deref().is_some_and(|n| talks(n)));
     let (plural, plural_amb) = pick_kind(cx, |m| m.kind == Kind::Thing && m.plural);
     let ago = |m: &Option<Mention>| m.as_ref().map(|m| m.ago);
@@ -430,9 +449,16 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
     let mut used_person = false;
     let mut used_plural = false;
 
-    let mut fix = |u: &mut Utterance, track: bool| {
-        let act = u.act;
-        let Some(c) = &mut u.content else { return };
+    // "What will you give me if I kill it?": what is killed or hunted is a beast spoken of, when one was
+    let (beast, _) = pick_kind(cx, |m| m.kind == Kind::Thing && is_beast(m.concept));
+
+    let mut fix = |c: &mut Content, act: Act, track: bool| {
+        if c.pred == Concept::Kill && (c.patient == Arg::Third(2) || unnamed_killed(c)) {
+            if let Some(m) = &beast {
+                c.patient = thing_arg_in(m, cx);
+                c.thing = Arg::None;
+            }
+        }
         // "How much?" after goods
         if act == Act::AskWh(Wh::HowMuch) && c.pred == Concept::Cost && c.thing == Arg::None {
             if let Some(m) = &thing {
@@ -519,11 +545,22 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
         }
     };
 
+    // the clauses joined to the main one ("if I kill it") point as it does
+    let mut both = |u: &mut Utterance, track: bool| {
+        let act = u.act;
+        let Some(c) = &mut u.content else { return };
+        fix(c, act, track);
+        if let Some(link) = &mut c.link {
+            for other in &mut link.others {
+                fix(other, Act::Assert, track);
+            }
+        }
+    };
     for (i, r) in a.readings.iter_mut().enumerate() {
-        fix(&mut r.utt, i == 0);
+        both(&mut r.utt, i == 0);
     }
     for r in a.sentences.iter_mut().chain(a.alternatives.iter_mut()) {
-        fix(&mut r.utt, false);
+        both(&mut r.utt, false);
     }
     if (used_thing && thing_amb)
         || (used_place && place_amb)

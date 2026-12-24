@@ -97,7 +97,22 @@ pub(super) fn reported(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'
         }
     }
     r.utt.content = Some(content);
-    Some(whole(text, r, cx))
+    let (mut a, how) = whole(text, r, cx);
+    refer(&mut a, cx);
+    Some((a, how))
+}
+
+/// Gives the pronouns of both clauses what the talk spoke of; a message kept from before would say them open.
+fn refer(a: &mut Analysis, cx: &LanguageContext) {
+    let before: Vec<Option<Content>> = a.readings.iter().chain(a.sentences.iter()).map(|r| r.utt.content.clone()).collect();
+    super::super::reference::fill(a, cx);
+    for (r, old) in a.readings.iter_mut().chain(a.sentences.iter_mut()).zip(before) {
+        if r.utt.content != old {
+            if let Some(f) = r.utt.content.as_mut().and_then(|c| c.frame.as_mut()) {
+                f.message = None;
+            }
+        }
+    }
 }
 
 /// "I promise I will pay you back tomorrow.": the speaker's word of promising before a clause of their own doing; the clause is the promise.
@@ -170,6 +185,7 @@ pub(super) fn condition(text: &str, cx: &LanguageContext) -> Option<(Analysis, &
         if !clean(&a) {
             return None;
         }
+        refer(&mut a, cx);
         super::lines::stand_for(text, &mut a);
         return Some((a, "parts"));
     }

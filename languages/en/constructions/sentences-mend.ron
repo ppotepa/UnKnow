@@ -31,17 +31,58 @@ GrammarFile(
             level: A2,
             examples: ["Do you know what I mean?", "You understand me?", "Do you see what I mean?"],
         ),
-        // "What do you mean by that?": the last line was not followed, as "What does that mean?".
+        // "What do you mean?": the last line was not followed, as "What does that mean?".
         Construction(
             name: "what-do-you-mean",
             // Input: not tried as a speaker; the engine keeps its own wording of this message.
-            seq: "\"what\" DO \"you\" \"mean\" MeantBy? END",
+            seq: "\"what\" DO \"you\" \"mean\" END",
             means: "none",
-            meaning: (head: "Clarify graph n0 En unknown", direction: Input, ignore: ["DO", "MeantBy"]),
+            meaning: (head: "Clarify graph n0 En unknown", direction: Input, ignore: ["DO"]),
+            first: true,
+            level: A2,
+            examples: ["What do you mean?", "What did you mean?"],
+        ),
+        // "What do you mean by that?": who or what was meant is asked, about what was just said.
+        Construction(
+            name: "what-do-you-mean-by-that",
+            seq: "\"what\" DO \"you\" \"mean\" MeantBy END",
+            means: "none",
+            meaning: (head: "AskWh graph n0 Ev Mean agent:n1 theme:n2 topic:n3 t:now | n1 En addressee | n2 En asked | n3 En D Thing given", direction: Input, ignore: ["DO", "MeantBy"]),
             first: true,
             level: A2,
             examples: ["What do you mean by that?", "What did you mean by that?"],
         ),
         Rule(name: "MeantBy", alts: ["\"by\" ItThatThis"]),
+        // "I won't tell anyone.": a promise not to tell, heard and said.
+        Construction(
+            name: "promise-not-tell",
+            seq: "\"i\" \"will\" \"not\" \"tell\" \"anyone\" END",
+            means: "none",
+            meaning: (head: "Promise graph n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:fut neg | n1 En speaker | n2 En D Person | n3 Nx 0+0", direction: Both),
+            first: true,
+            level: A2,
+            formula: "the set promise to keep a thing to oneself",
+            examples: ["I won't tell anyone."],
+        ),
+        Construction(
+            name: "promise-not-to-tell",
+            seq: "\"i\" \"promise\" \"not\" \"to\" \"tell\" END",
+            means: "none",
+            meaning: (head: "Promise graph n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:fut neg | n1 En speaker | n2 En D Person | n3 Nx 0+0", direction: Input),
+            first: true,
+            level: A2,
+            formula: "the set promise to keep a thing to oneself",
+            examples: ["I promise not to tell."],
+        ),
+        Construction(
+            name: "who-work-with",
+            seq: "\"who\" \"do\" \"you\" \"work\" \"with\" END",
+            means: "none",
+            meaning: (head: "AskWh graph n0 Ev Labour agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked", direction: Input),
+            first: true,
+            level: A2,
+            formula: "a set question of one's company at work",
+            examples: ["Who do you work with?"],
+        ),
     ],
 )

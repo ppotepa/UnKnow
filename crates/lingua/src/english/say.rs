@@ -223,6 +223,10 @@ impl Say {
     }
 
     fn build(&self) -> (Message, bool) {
+        // "sells an axe" is one ware and not the kind a trade is of: the message counts it
+        if self.event == Some(EConcept::Sell) && self.qty.is_none() && matches!(self.thing, Some(Np::A(_))) {
+            return Say { qty: Some(1), ..self.clone() }.build();
+        }
         let mut b = B { nodes: vec![nx()], names: Vec::new(), lost: false, asking: matches!(self.act, Act::AskWh(_)), main: None };
         let mut act = if self.command && self.act == Act::Request { mcl::Act::Order } else { mcl_act(self.act) };
         let mut source = Source::None;

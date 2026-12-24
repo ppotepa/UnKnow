@@ -57,6 +57,7 @@ const FULL: &[Flag] = &[
     both("--leader", "neurotic"),
     both("--organic", "all"),
     game("--attention", "on"),
+    game("--lived", "60"),
 ];
 
 /// Every profile, `full` first.

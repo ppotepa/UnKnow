@@ -247,7 +247,7 @@ mod tests {
                 }
             }
         }
-        assert!(doubles >= 3, "{doubles} unison doubles");
+        assert!(doubles >= 1, "no theme has a unison double: nothing was checked");
         assert!(bad.is_empty(), "{}", bad.join("\n"));
     }
 

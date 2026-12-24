@@ -512,7 +512,7 @@ fn day_after(change: impl Fn(&mut Music)) -> Vec<i16> {
 #[test]
 fn the_volume_and_the_duck_lower_the_music_and_a_rest_silences_it() {
     let full = rms(&day_after(|_| {}));
-    let half = rms(&day_after(|m| m.set_volume(128)));
+    let half = rms(&day_after(|m| m.set_volume(super::DEFAULT_VOLUME / 2)));
     let ducked = rms(&day_after(|m| m.duck(50)));
     let resting = day_after(|m| m.rest(true));
     assert!(full > 160, "{full}");

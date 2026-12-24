@@ -38,7 +38,7 @@ fn simulate(options: run_options::Options) -> std::io::Result<()> {
     let run_choices = record_run_path.map(std::fs::File::create_new).transpose()?;
     if let Some(output) = &mut file { output.retain = retain; }
     let journal = if file.is_some() { Journal::on(&format!("days:{days} headless ")) } else { Journal::off() };
-    let setup = RunSetup { days, capture_choices: false, group_conversations: opts.group, minds, middle };
+    let setup = RunSetup { days, capture_choices: false, group_conversations: opts.group, minds, middle, lived: 0 };
     let mut town = match fixture {
         Some((with_player, far)) => Town::from_flour(town::fixtures::flour_with(with_player, params.seed, far), params.seed, journal, file, minds, choices, false),
         None => Town::start(&params, journal, file, choices, run_choices, setup)?,

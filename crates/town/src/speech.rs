@@ -188,6 +188,8 @@ pub struct Chat {
     slights: Vec<crate::slight::Felt>,
     /// The last claim of a visitor each listener kept, `(listener, speaker)`.
     last_claim: BTreeMap<(u32, u32), crate::hear::Heard>,
+    /// Claims a listener promised not to pass on, by the listener and the claim's bytes.
+    secrets: BTreeMap<(u32, Vec<u8>), know::claim::Claim>,
     /// Cuts of meat a resident took from a visitor in talk, (giver, taker); the game moves the meat; in no hash.
     meat: Vec<MeatOrder>,
 }
@@ -274,6 +276,7 @@ impl Chat {
             bonds: Vec::new(),
             slights: Vec::new(),
             last_claim: BTreeMap::new(),
+            secrets: BTreeMap::new(),
             meat: Vec::new(),
         }
     }

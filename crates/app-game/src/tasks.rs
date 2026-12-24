@@ -122,7 +122,7 @@ impl Game {
                 TaskState::Done if k.wage > 0 => format!("Done. You were paid {} coins by {by}.", k.wage),
                 TaskState::Done => format!("Done, for {by}. There was no wage."),
                 TaskState::Taken(_) => "Someone else has it now.".to_string(),
-                TaskState::Failed => format!("You did not finish it by day {}.", t.deadline),
+                TaskState::Failed => format!("You did not finish it by day {}.", crate::side::status::day_number(self, u64::from(t.deadline))),
                 TaskState::Lapsed(_) => "It is not asked for any more.".to_string(),
                 TaskState::Open => "It is open again.".to_string(),
             };

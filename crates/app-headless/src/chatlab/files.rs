@@ -112,6 +112,9 @@ impl Session {
         if s.small {
             header.push("town small".to_string());
         }
+        if s.lived > 0 {
+            header.push(format!("lived {}", s.lived));
+        }
         if let Some(place) = &s.place {
             header.push(format!("place {place}"));
         }

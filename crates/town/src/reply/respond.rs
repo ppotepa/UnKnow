@@ -141,7 +141,7 @@ fn answer_one(
     let lived = message.as_ref().filter(|_| player && tr.basis && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none())
         .and_then(|m| {
             let kin = answers::selfmodel::them_as_kin(m, tr.again);
-            answers::selfmodel::lived(&answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: tr.intent }, kin.as_ref().unwrap_or(m), tr.worldgraph)
+            answers::selfmodel::lived(&answers::own::Ask { me, asker, now, reg: direct(reg), g }, kin.as_ref().unwrap_or(m), tr.worldgraph)
         });
     let family = message.as_ref().filter(|_| player && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none() && lived.is_none()).and_then(|m| {
         let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes, tongue: crate::speech::default_tongue() };
@@ -150,7 +150,7 @@ fn answer_one(
     // The board and the town's roles: what anyone here can tell.
     let around = message.as_ref().filter(|_| player && tr.basis && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none() && family.is_none() && lived.is_none())
         .and_then(|m| {
-            let ask = answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: tr.intent };
+            let ask = answers::own::Ask { me, asker, now, reg: direct(reg), g };
             answers::posted::answer(&ask, m).or_else(|| answers::roles::answer(&ask, m))
         });
     let clear = (clear && !guessed) || ((followed.is_some() || lived.is_some() || around.is_some() || recalled.is_some() || family.is_some() || plans.is_some() || habit.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
@@ -221,7 +221,7 @@ fn answer_one(
     }
     // "When do you close?": the hours of the place the one asked works at.
     let hours = message.as_ref().filter(|_| player && !grudge && known_words && message.as_ref().is_some_and(answers::work::asks_closing))
-        .and_then(|_| answers::work::answer(&answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: tr.intent },
+        .and_then(|_| answers::work::answer(&answers::own::Ask { me, asker, now, reg: direct(reg), g },
             lingua::asked::Work::Hours { place: Some(Concept::Work), when: lingua::asked::Hours::Closing }, None));
     if let Some(words) = hours {
         let said = words.plan(reg);
@@ -319,7 +319,7 @@ fn answer_one(
     if let Some(answer) = around {
         resting_on(tr, crate::basis::Basis::World("town"));
         if let (Some(out), Some(m)) = (tr.beside, message.as_ref()) {
-            let more = answers::posted::more(&answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: tr.intent }, m);
+            let more = answers::posted::more(&answers::own::Ask { me, asker, now, reg: direct(reg), g }, m);
             if !more.is_empty() {
                 out.borrow_mut().get_or_insert_with(Default::default).more = more.into_iter().map(|p| (p, crate::basis::Basis::World("town"))).collect();
             }
@@ -495,7 +495,8 @@ fn supposed_asked(tr: &Trade, m: &lingua::mcl::Message, me: PersonId, asker: Per
             return None;
         }
         let ask = answers::news::Ask { me, asker, now, reg: direct(reg), g, mentioned: &[] };
-        let said = answers::news::pay_asked(&ask).unwrap_or_else(|| {
+        let posted = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
+        let said = answers::news::pay_asked(&ask).or_else(|| answers::takeup::posted_pay(&posted)).unwrap_or_else(|| {
             // No request for the deed is open: there is no job that pays for it.
             let words = lingua::response::Response::NoJobs;
             let said = words.plan(reg);

@@ -13,6 +13,13 @@ pub(super) fn asks_cheaper(m: &lingua::mcl::Message) -> bool {
         && qualities.iter().any(|q| legend::name_of(*q) == "Cheap"))
 }
 
+/// Whether the line puts a purchase on the price being lower.
+pub(super) fn wants_cheaper(m: &lingua::mcl::Message) -> bool {
+    use lingua::mcl::{legend, Ent, Node, Op};
+    matches!(m.nodes.first(), Some(Node::Op { op: Op::If(_), .. })) && m.nodes.iter().any(|n| matches!(n,
+        Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) if legend::name_of(*concept) == "Cheap"))
+}
+
 /// The cheapest ware sold, with its price, when it costs less than the ware of the talk; else no.
 pub(super) fn cheaper_asked(a: &mut Arm) -> Out {
     let talked = ware_in_talk(a);
@@ -54,7 +61,13 @@ pub(super) fn sum_asked(a: &mut Arm) -> Out {
         Arg::Thing { concept, .. } => crate::reply::goods::kind_of(concept).is_none_or(|k| kind_said(q).is_none_or(|held| held == k)),
         _ => true,
     });
-    let Some(q) = open else { return Some((lingua::response::Response::WhichItem.plan(reg), None, 2 + slow)) };
+    let Some(q) = open else {
+        let named = match c.thing {
+            Arg::Thing { concept, .. } if crate::reply::goods::kind_of(concept).is_some() => Some(concept),
+            _ => None,
+        };
+        return super::unheld_price(a, named);
+    };
     resting_on(tr, crate::basis::Basis::World("prices"));
     let ctx = &mut *a.ctx;
     counter(me, asker, c.coins?, ctx, &g.with_quote(Some(q)), reg, slow, tr.stock())

@@ -1425,7 +1425,7 @@ scenario complex-x38
 # earlier 1 ^mcl1 AskWh .*D Day .*En asked
 # goal Give day and time of day.
 resident role keeper
-# expect 1 day 61|the \d+\w\w day of
+# expect 1 the \d+\w\w day of|Friday
 # expect 1 morning
 say What day is it and what time is it?
 

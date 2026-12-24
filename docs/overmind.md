@@ -731,7 +731,7 @@ Goal: a resident says what it has lived, and the game starts in a town that has 
 9. **A bond goes both ways (430).** An ordinary talk brings two people a little closer, once a day; so do a shared shift and a meal in company. Two who quarrelled make up when they meet calm again, sooner in one household.
 10. **More than an inn (431).** Food is sold at the store and the stall too. Tools wear out and are bought from who makes them. A hunt takes evenings, each one surer than the last, and a wound puts it off.
 11. **Memory by weight (432).** The weight of a claim (its gravity, its feeling, whether it touches oneself or one's own) sets how long it stays. What everybody sees daily of a townsman (home, trade) does not fade.
-12. **The start (433).** A new game lets the town live sixty days in the quiet mode: people meet, act, pass news on and forget as in the game, and no sentence is worded. The player's first day is day 1.
+12. **The start (433).** A new game lets the town live sixty days in the quiet mode: people meet, act, pass news on and forget as in the game, and no sentence is worded. The player's first day is day 1. The calendar is set back so that the player still comes on Friday, the 5th of autumn (`--lived DAYS`, 60 in the full profile, 0 elsewhere). Every day shown is counted from there (`Sim::day_number`); a resident names a past day "yesterday", "three days ago" or "earlier", a coming one by its weekday, never by a number.
 
 **Numbers** (one place in code for each row):
 

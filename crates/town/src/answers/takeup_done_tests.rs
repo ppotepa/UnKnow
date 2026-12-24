@@ -131,6 +131,6 @@ fn a_board_with_a_job_of_the_askers_own_is_not_called_empty() {
     let projects = crate::project::Projects::new();
     let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: &requests };
     let m = lingua::mcl::Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 topic:n2 t:now | n1 En D NoticeBoard given | n2 En asked").expect("a message");
-    let a = crate::answers::own::Ask { me: THIRD, asker: AUTHOR, now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g, intent: true };
+    let a = crate::answers::own::Ask { me: THIRD, asker: AUTHOR, now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g };
     assert!(crate::answers::posted::answer(&a, &m).is_none());
 }

@@ -14,7 +14,7 @@ use lingua::mcl::{legend, Ent, Message, Node, Role};
 use lingua::speech_plan::Content;
 use world::{Activity, Kin};
 
-use super::me::Me;
+use super::me::{Matter, Me};
 use super::query::{beliefs, found_of, said_unasked, Query};
 use crate::basis::Basis;
 use crate::reply::Turn;
@@ -28,6 +28,7 @@ mod habits;
 mod daily;
 mod asked_life;
 mod kin;
+mod others;
 mod people;
 mod safety;
 pub(crate) mod ties;
@@ -47,7 +48,7 @@ struct Cx<'a> {
     now: GameTime,
     g: &'a Ground<'a>,
     state: &'a Me,
-    /// Reserved and hardly knowing the asker: feelings, fears, people and likes are kept to oneself.
+    /// Reserved and hardly knowing the asker: feelings, fears and people are kept to oneself.
     private: bool,
 }
 
@@ -70,17 +71,17 @@ pub(crate) fn complete(event: lingua::mcl::Concept) -> bool {
     [Concept::Need, Concept::Want, Concept::Frighten, Concept::Live, Concept::WorkV].iter().any(|c| c.mcl() == event)
 }
 
-/// Whether the one who answers keeps itself to itself with this asker: feelings, fears, people and likes are then not listed,
+/// Whether the one who answers keeps itself to itself with this asker: feelings, fears and people are then not listed,
 /// and the lack of a fact says nothing.
 pub(crate) fn private(me: PersonId, asker: PersonId, now: GameTime, g: &Ground) -> bool {
-    Me::of(me, asker, now, g).is_none_or(|state| state.reserved() && state.familiarity < 25)
+    Me::of(me, asker, now, g).is_none_or(|state| state.keeps(Matter::Feeling))
 }
 
 /// What `me` holds of itself, as messages, for a question of `asker` at `now`.
 pub(crate) fn facts(me: PersonId, asker: PersonId, now: GameTime, g: &Ground) -> Vec<Message> {
     let world = g.sim.world();
     let (Some(person), Some(state)) = (world.people.get(me.index()), Me::of(me, asker, now, g)) else { return Vec::new() };
-    let private = state.reserved() && state.familiarity < 25;
+    let private = state.keeps(Matter::Feeling);
     let mut out = Vec::new();
     keep(&mut out, Say::new(Act::Assert, Concept::Name).owner(Np::Speaker).thing(Np::Name(person.name.clone())), me, asker);
     if let Some(trade) = crate::concepts::mcl_of_trade(&person.trade).and_then(lingua::concepts::from_mcl) {
@@ -90,21 +91,19 @@ pub(crate) fn facts(me: PersonId, asker: PersonId, now: GameTime, g: &Ground) ->
         let place = world.place(id);
         Np::site(place.name.clone(), place.id.0)
     };
-    if !private {
-        keep(&mut out, Say::new(Act::Assert, Concept::Live).agent(Np::Speaker).place(site(person.home)), me, asker);
-        if let Some(bio) = world.bio(me) {
-            let mut kinds: Vec<Kin> = bio.kin.iter().map(|(_, kin)| *kin).collect();
-            kinds.sort_unstable_by_key(|kin| *kin as usize);
-            kinds.dedup();
-            for kin in kinds {
-                let thing = match kin {
-                    Kin::Spouse => Concept::Spouse,
-                    Kin::Child => Concept::Child,
-                    Kin::Parent => Concept::Parent,
-                    Kin::Sibling => Concept::Sibling,
-                };
-                keep(&mut out, Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(thing)), me, asker);
-            }
+    keep(&mut out, Say::new(Act::Assert, Concept::Live).agent(Np::Speaker).place(site(person.home)), me, asker);
+    if let Some(bio) = world.bio(me) {
+        let mut kinds: Vec<Kin> = bio.kin.iter().map(|(_, kin)| *kin).collect();
+        kinds.sort_unstable_by_key(|kin| *kin as usize);
+        kinds.dedup();
+        for kin in kinds {
+            let thing = match kin {
+                Kin::Spouse => Concept::Spouse,
+                Kin::Child => Concept::Child,
+                Kin::Parent => Concept::Parent,
+                Kin::Sibling => Concept::Sibling,
+            };
+            keep(&mut out, Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(thing)), me, asker);
         }
     }
     keep(&mut out, Say::new(Act::Assert, Concept::WorkV).agent(Np::Speaker).place(site(person.work)), me, asker);
@@ -140,7 +139,7 @@ pub(crate) use craft::wares_made;
 pub(crate) use ties::them_as_kin;
 
 pub(crate) fn lived(a: &super::own::Ask, m: &Message, graph_on: bool) -> Option<lingua::speech_plan::SpeechPlan> {
-    faith::answer(a, m).or_else(|| craft::answer(a, m)).or_else(|| ties::answer(a, m)).or_else(|| asked_life::answer(a, m)).or_else(|| habits::answer(a, m, graph_on)).or_else(|| daily::answer(a, m)).or_else(|| kin::answer(a, m)).or_else(|| traits::answer(a, m))
+    others::answer(a, m).or_else(|| fears::answer(a, m)).or_else(|| faith::answer(a, m)).or_else(|| craft::answer(a, m)).or_else(|| ties::answer(a, m)).or_else(|| super::own::pastime(a, m)).or_else(|| asked_life::answer(a, m)).or_else(|| habits::answer(a, m, graph_on)).or_else(|| daily::answer(a, m)).or_else(|| kin::answer(a, m)).or_else(|| traits::answer(a, m))
         .or_else(|| wants::answer(a, m))
         .or_else(|| feelings::answer(a, m))
         .or_else(|| safety::answer(a, m))
@@ -148,7 +147,7 @@ pub(crate) fn lived(a: &super::own::Ask, m: &Message, graph_on: bool) -> Option<
 
 /// "Tell me about your life.": the trade, where it was born, and where it left or how long it has been here.
 pub(crate) fn life(q: &Query, reg: Register) -> Option<Turn> {
-    let own = super::own::Ask { me: q.me, asker: q.asker, now: q.now, reg, g: q.g, intent: q.tr.intent };
+    let own = super::own::Ask { me: q.me, asker: q.asker, now: q.now, reg, g: q.g };
     let mut work = Content::new(Concept::Be);
     work.agent = Arg::Addressee;
     work.thing = Arg::Asked;

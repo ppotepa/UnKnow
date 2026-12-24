@@ -385,7 +385,7 @@ impl Game {
         let rec = self.life.last_trades(keeper).iter().rev().find(|r| r.customer == self.player || r.keeper == self.player)?;
         let things: Vec<String> = rec.lines.iter().map(|&(i, n)| i.count_words(n)).collect();
         let verb = if rec.customer == self.player { "You bought" } else { "You sold" };
-        Some(format!("{verb} {} for {} coins, day {}.", things.join(" and "), rec.coins, rec.day))
+        Some(format!("{verb} {} for {} coins, day {}.", things.join(" and "), rec.coins, crate::side::status::day_number(self, u64::from(rec.day))))
     }
 }
 

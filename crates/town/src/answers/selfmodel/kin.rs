@@ -12,8 +12,8 @@ use lingua::speech_plan::SpeechPlan;
 use world::Kin;
 use worldgraph::graph;
 
-use crate::answers::me::Me;
-use crate::answers::own::{refuse_kin, withhold, Ask};
+use crate::answers::me::{Matter, Me};
+use crate::answers::own::{refuse_kin, Ask};
 use crate::answers::people::{tells, Tells, LIKED_AT, OPEN_AT};
 
 /// The kin of the household with the legend's name of its kind, the feature the world's files give the words of it, and
@@ -124,7 +124,7 @@ pub(super) fn liked(a: &Ask) -> Vec<kernel::PersonId> {
 }
 
 fn best(a: &Ask, me: &Me) -> Option<SpeechPlan> {
-    if (me.reserved() && me.familiarity < 25) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
+    if me.keeps(Matter::People) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
         return Some(refuse_kin(a));
     }
     let first = *liked(a).first()?;
@@ -134,7 +134,7 @@ fn best(a: &Ask, me: &Me) -> Option<SpeechPlan> {
 
 /// The one it trusts most, from the bar of open trust, said as its own view; not known when it trusts none so far.
 fn trusted(a: &Ask, me: &Me) -> Option<SpeechPlan> {
-    if (me.reserved() && me.familiarity < 25) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
+    if me.keeps(Matter::People) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
         return Some(refuse_kin(a));
     }
     let world = a.g.sim.world();
@@ -148,7 +148,7 @@ fn trusted(a: &Ask, me: &Me) -> Option<SpeechPlan> {
 /// "Do you have friends?" says whether it has any, and names the one it likes most when it tells the asker openly; "Who are
 /// your friends?" is refused to one it does not tell.
 fn friends(a: &Ask, me: &Me, who: bool) -> Option<SpeechPlan> {
-    if who && me.reserved() && me.familiarity < 25 {
+    if who && me.keeps(Matter::People) {
         return Some(refuse_kin(a));
     }
     let openly = tells(a.g.soc.minds.relation(a.me, a.asker).trust) == Tells::Openly;
@@ -167,7 +167,7 @@ fn friends(a: &Ask, me: &Me, who: bool) -> Option<SpeechPlan> {
 
 /// "Who do you like?": the one it likes most, or that it likes nobody it knows; refused to one it does not tell.
 fn likes(a: &Ask, me: &Me) -> Option<SpeechPlan> {
-    if (me.reserved() && me.familiarity < 25) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
+    if me.keeps(Matter::People) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
         return Some(refuse_kin(a));
     }
     let world = a.g.sim.world();
@@ -180,7 +180,7 @@ fn likes(a: &Ask, me: &Me) -> Option<SpeechPlan> {
 
 /// "Who don't you like?": the one it likes least, told and refused as a liking is.
 fn dislikes(a: &Ask, me: &Me) -> Option<SpeechPlan> {
-    if (me.reserved() && me.familiarity < 25) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
+    if me.keeps(Matter::People) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
         return Some(refuse_kin(a));
     }
     let world = a.g.sim.world();
@@ -207,7 +207,7 @@ fn avoid(a: &Ask, me: &Me) -> Option<SpeechPlan> {
         .map(|(r, p)| (r.liking, p))
         .min();
     // what is held of another is kept back from one it does not tell; with nothing held it is not known
-    if least.is_some() && ((me.reserved() && me.familiarity < 25) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly) {
+    if least.is_some() && (me.keeps(Matter::People) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly) {
         return Some(crate::answers::nonanswer::not_told(a.reg));
     }
     Some(match least {
@@ -216,11 +216,7 @@ fn avoid(a: &Ask, me: &Me) -> Option<SpeechPlan> {
     })
 }
 
-fn kin(a: &Ask, me: &Me, which: usize, who: bool) -> Option<SpeechPlan> {
-    let kept = a.g.sim.world().bio(a.me).is_some_and(|b| b.kin.iter().any(|(_, k)| *k == KINDS[which].0));
-    if let Some(p) = withhold(a, me).filter(|_| kept || !who) {
-        return Some(p);
-    }
+fn kin(a: &Ask, which: usize, who: bool) -> Option<SpeechPlan> {
     let world = a.g.sim.world();
     let Some(bio) = world.bio(a.me) else { return Some(refuse_kin(a)) };
     let (kind, _, _, word) = KINDS[which];
@@ -273,7 +269,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
         Of::Likes => likes(a, &me),
         Of::Dislikes => dislikes(a, &me),
         Of::Avoid => avoid(a, &me),
-        Of::Kin(which) => kin(a, &me, which, who),
+        Of::Kin(which) => kin(a, which, who),
     }
 }
 

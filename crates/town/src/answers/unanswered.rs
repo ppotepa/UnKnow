@@ -243,7 +243,7 @@ fn owners(a: &Ask, m: &Message, theme: &Node) -> Option<Answer> {
         Node::En(Ent::Desc { concept, given: true, .. }) => (lingua::concepts::from_mcl(*concept)?, None),
         _ => return None,
     };
-    let ask = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, intent: true };
+    let ask = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
     let mut plans = super::work::owners(&ask, lingua::asked::Work::Owner(kind), site)?.into_iter();
     Some(Answer { plan: plans.next()?, more: plans.collect(), words: None })
 }

@@ -5,7 +5,8 @@ use lingua::speech_plan::SpeechPlan;
 use world::canon::CanonId;
 
 use super::kin::kin_of;
-use crate::answers::own::{withhold, Ask};
+use crate::answers::me::Matter;
+use crate::answers::own::{refuse_kin, Ask};
 use crate::answers::me::Me;
 
 /// The parent the house does not hold: whether they are dead, and the town they live or died in.
@@ -102,8 +103,9 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     if !(alive_asked || home_asked || miss_asked || alone_asked) {
         return None;
     }
-    if let Some(p) = withhold(a, &me) {
-        return Some(p);
+    // missing somebody and being alone are feelings; the rest is plain
+    if (miss_asked || alone_asked) && me.keeps(Matter::Feeling) {
+        return Some(refuse_kin(a));
     }
     // alone is one with no kin in the house and nobody it counts a friend
     if alone_asked {

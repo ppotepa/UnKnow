@@ -304,7 +304,7 @@ fn said(b: &B, id: NodeId, case: Case, bare: bool, counted: bool) -> Option<(Vec
         Arg::Noun(mut g) => {
             // a bare noun item (`N`) follows a determiner the row already says: no article of its own
             // a count the message holds is said as a number, also one ("one loaf")
-            if let (Some(Node::En(Ent::Desc { count: Some(n), .. })), None) = (b.m.nodes.get(usize::from(id.0)).filter(|_| counted), g.quantity) {
+            if let (Some(Node::En(Ent::Desc { count: Some(n @ 1..), .. })), None) = (b.m.nodes.get(usize::from(id.0)).filter(|_| counted), g.quantity) {
                 g.quantity = Some(u32::from(*n));
                 g.det = crate::english::plan::Det::None;
             }

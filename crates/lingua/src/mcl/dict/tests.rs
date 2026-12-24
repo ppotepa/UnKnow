@@ -53,8 +53,8 @@ fn kind_of_has_no_cycles_and_reaches_roots() {
 fn ladder_parent_matches_the_existing_ladder_on_every_row() {
     const FOODS: [&str; 10] = ["Bread", "Meal", "Wheat", "Flour", "Meat", "Salt", "Milk", "Egg", "Fish", "Apple"];
     const TOOLS: [&str; 7] = ["Axe", "Saw", "Hammer", "Spade", "Knife", "Spear", "Bow"];
-    const HOURS: [&str; 14] = [
-        "Today", "Tomorrow", "Yesterday", "Morning", "Evening", "Night", "Noon",
+    const HOURS: [&str; 15] = [
+        "Today", "Tomorrow", "Yesterday", "Morning", "Evening", "Night", "Noon", "Afternoon",
         "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
     ];
 
@@ -175,11 +175,11 @@ fn english_lexicon_hypernyms_agree_with_is_a() {
         (Eng::City, Eng::Place), (Eng::Hill, Eng::Place), (Eng::Miller, Eng::Person), (Eng::Soldier, Eng::Person),
         (Eng::Hunter, Eng::Person), (Eng::Wife, Eng::Person), (Eng::Husband, Eng::Person), (Eng::Son, Eng::Person),
         (Eng::Daughter, Eng::Person), (Eng::Reason, Eng::Thing), (Eng::Number, Eng::Thing), (Eng::Horse, Eng::Animal),
-        (Eng::Colour, Eng::Thing), (Eng::Lair, Eng::Place), (Eng::End, Eng::Thing),
+        (Eng::Colour, Eng::Thing), (Eng::Lair, Eng::Place), (Eng::End, Eng::Thing), (Eng::Pastime, Eng::Thing),
     ];
     const LEX_NOUN_ROOTS: &[Eng] = &[
         Eng::Person, Eng::Thing, Eng::Day, Eng::Tomorrow, Eng::Today, Eng::Yesterday,
-        Eng::Morning, Eng::Night, Eng::Evening, Eng::Week, Eng::Noon,
+        Eng::Morning, Eng::Night, Eng::Evening, Eng::Week, Eng::Noon, Eng::Afternoon,
         Eng::Spring, Eng::Summer, Eng::Autumn, Eng::Winter, Eng::Earlier,
         Eng::Monday, Eng::Tuesday, Eng::Wednesday, Eng::Thursday, Eng::Friday, Eng::Saturday, Eng::Sunday, Eng::Month,
     ];
@@ -223,5 +223,5 @@ fn opposite_is_symmetric() {
 fn the_table_of_the_tsv_has_the_rows_it_had_and_the_new_events() {
     let rows = (0..CONCEPTS.len()).filter(|&i| !relations(Concept(i as u16)).is_empty()).count();
     let links: usize = (0..CONCEPTS.len()).map(|i| relations(Concept(i as u16)).len()).sum();
-    assert_eq!((rows, links), (440, 940));
+    assert_eq!((rows, links), (443, 943));
 }

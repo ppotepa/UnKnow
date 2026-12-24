@@ -380,7 +380,7 @@ GrammarFile(
             examples: ["What about your family?"]),
         Rule(name: "MemPastime", alts: ["\"are\" \"your\" \"hobbies\""]),
         Construction(name: "mem-pastime-what", first: true, seq: "\"what\" MemPastime END", means: "none", level: A2, formula: "a set question of how one passes the time",
-            meaning: (head: "AskWh graph n0 Ev Like agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked", ignore: ["MemPastime"], direction: Input),
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Pastime of:n3 | n3 En addressee", ignore: ["MemPastime"], direction: Input),
             examples: ["What are your hobbies?"]),
         Construction(name: "mem-heard-of", first: true, seq: "\"have\" \"you\" \"ever\"? \"heard\" \"of\" Np:o END", means: "none", level: A2,
             meaning: (head: "AskIf graph n0 Ev Hear agent:n1 theme:n2 t:past | n1 En addressee | n2 ?o", direction: Input),

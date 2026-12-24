@@ -11,6 +11,8 @@ pub struct Scene {
     pub seed: u64,
     /// The town of the game's size (`/town small`).
     pub small: bool,
+    /// Days the town lived before the visitor came (`/lived 60`, as the game starts).
+    pub lived: u32,
     pub profile: String,
     pub families: FamilyModes,
     pub time: u64,
@@ -27,6 +29,7 @@ impl Default for Scene {
         Scene {
             seed: 1,
             small: false,
+            lived: 0,
             profile: "full".into(),
             families: FamilyModes::default(),
             time: 10 * 3600,
@@ -50,6 +53,9 @@ impl Scene {
         }
         if self.small {
             out.push("/town small".into());
+        }
+        if self.lived > 0 {
+            out.push(format!("/lived {}", self.lived));
         }
         if self.profile != d.profile {
             out.push(format!("/profile {}", self.profile));
@@ -96,6 +102,7 @@ impl Scene {
         match c {
             Command::Seed(n) => self.seed = *n,
             Command::Town(small) => self.small = *small,
+            Command::Lived(days) => self.lived = *days,
             Command::Profile(name) => self.profile = name.clone(),
             Command::Families(modes) => self.families = *modes,
             Command::Time(t) => self.time = *t,

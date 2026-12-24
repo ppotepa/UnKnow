@@ -21,7 +21,7 @@ use super::when;
 use crate::memory::Topic;
 
 fn own_ask<'a>(a: &Ask<'a>) -> own::Ask<'a> {
-    own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, intent: a.tr.intent }
+    own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g }
 }
 
 pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {

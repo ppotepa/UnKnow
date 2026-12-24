@@ -48,6 +48,8 @@ pub struct Collector {
     pub lines: Vec<Line>,
     /// The game second the collector was turned on at.
     pub start: u64,
+    /// The bonds of the townsfolk at that moment, for the closing `bonds` line.
+    pub bonds: Option<Bonds>,
     /// Organic speech runs: the lines are the chat's emissions, and the legacy talk happenings,
     /// which have no words in this mode, are not counted.
     pub organic: bool,
@@ -58,7 +60,7 @@ pub struct Collector {
 impl Collector {
     /// A collector that counts days from `now`.
     pub fn from(now: GameTime) -> Collector {
-        Collector { lines: Vec::new(), start: now.0, organic: false, taken: 0 }
+        Collector { lines: Vec::new(), start: now.0, bonds: None, organic: false, taken: 0 }
     }
 
     /// A collector for an organic run: it takes the residents' emissions instead of the legacy talk.
@@ -328,6 +330,25 @@ fn usage_lines(town: &crate::Town, c: town::speech::Counters) {
     }
 }
 
+/// How the townsfolk hold each other: the liking of every ordered pair, by (from, to).
+pub struct Bonds(Vec<i32>);
+
+impl Bonds {
+    pub fn of(town: &crate::Town) -> Bonds {
+        let folk = town.sim.bodies().len() as u32;
+        let pairs = (0..folk).flat_map(|a| (0..folk).filter(move |&b| a != b).map(move |b| (a, b)));
+        Bonds(pairs.map(|(a, b)| i32::from(town.soc.minds.relation(kernel::PersonId(a), kernel::PersonId(b)).liking)).collect())
+    }
+
+    /// `bonds pairs=<n> liking_start=<sum> liking_end=<sum> warmer=<n> colder=<n> worst=<n>`: the sums over all pairs, how many
+    /// moved by 5 or more, and the largest fall.
+    fn line_against(&self, end: &Bonds) -> String {
+        let moved: Vec<i32> = self.0.iter().zip(&end.0).map(|(a, b)| b - a).collect();
+        format!("bonds pairs={} liking_start={} liking_end={} warmer={} colder={} worst={}", moved.len(), self.0.iter().sum::<i32>(),
+            end.0.iter().sum::<i32>(), moved.iter().filter(|&&d| d >= 5).count(), moved.iter().filter(|&&d| d <= -5).count(), moved.iter().min().unwrap_or(&0))
+    }
+}
+
 /// `relations hostile_pairs=<n> fearful_pairs=<n> resentful_pairs=<n>`: how many ordered pairs
 /// (from, to) among the townsfolk hold hostility, fear or resentment at 50 percent or more.
 /// Zero each while the affect model is off.
@@ -363,6 +384,9 @@ pub fn report(town: &crate::Town, stage: Option<&crate::chat_script::Stage>) {
     let days = (span / GameTime::DAY + u64::from(!span.is_multiple_of(GameTime::DAY))).max(1);
     measure(&lines, &asked, people, days).print(people, days);
     println!("{}", relations_line(town));
+    if let Some(start) = town.metrics.as_ref().and_then(|c| c.bonds.as_ref()) {
+        println!("{}", start.line_against(&Bonds::of(town)));
+    }
     if town.life.speech_mode() == town::organic::SpeechMode::Organic {
         let t = town.life.chat().motives().tally();
         println!("speech-metrics organic_lines={} with_motive={} motive_share_pm={} silent={} deferred={} refused={}", t.lines, t.motived, pm(u64::from(t.motived), u64::from(t.lines)), t.silent, t.deferred, t.refused);

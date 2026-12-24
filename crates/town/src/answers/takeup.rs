@@ -63,10 +63,17 @@ pub fn asks(act: Act, c: &Content) -> bool {
     act != Act::Propose && offer(act, c).is_some_and(|(named, _)| named != Named::Slay)
 }
 
-/// "I can kill it for you.": "it" is the beast of the one request in talk, or the line is left to others.
+/// "I can kill it for you.": "it" is the beast a request asks to be killed, one backed here or posted on the board.
 pub fn slays_in_talk(a: &Ask, act: Act, c: &Content) -> bool {
     offer(act, c).is_some_and(|(named, _)| named == Named::Slay)
-        && a.g.requests.iter().any(|r| r.open() && !r.beast_gone(a.g.sim) && kills_beast(r) && in_talk(a, r))
+        && (a.g.requests.iter().any(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim) && kills_beast(r))
+            || posted_to(a, kills_beast).is_some())
+}
+
+/// What the posted job against the beast pays, for one who backs none.
+pub(crate) fn posted_pay(a: &Ask) -> Option<SpeechPlan> {
+    let r = posted_to(a, kills_beast).filter(|r| r.reward() > 0)?;
+    Some(Say::new(Act::Assert, Concept::Pay).agent(Np::The(Concept::Job)).coins(u32::from(r.reward())).certainty(Certainty::Sure).register(a.reg).said())
 }
 
 /// The posted request a line means to one who backs none: the one in talk, else the only one of its kind on the board.
@@ -223,7 +230,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
     let found: Vec<&Request> = match named {
         Named::Deed => mine.iter().copied().filter(|r| kills_beast(r)).collect(),
         Named::It => mine.iter().copied().filter(|r| talked(r)).collect(),
-        Named::Slay => mine.iter().copied().filter(|r| kills_beast(r) && talked(r)).collect(),
+        Named::Slay => mine.iter().copied().filter(|r| kills_beast(r)).collect(),
     };
     let one = match (named, found.as_slice(), mine.as_slice()) {
         (Named::Deed, [r], _) => Some(*r),
@@ -329,6 +336,9 @@ fn in_talk(a: &Ask, r: &Request) -> bool {
     let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
     // the work line of this request (the deed, said without its reward), or a line that names its reward
     super::news::work_line(&news, r).utt.content.as_ref() == Some(said) || said.coins == Some(u32::from(r.reward()))
+        // the referral to its author, and a line that speaks of the beast, are of it too
+        || referral(a, r).is_some_and(|p| p.utt.content.as_ref() == Some(said))
+        || (kills_beast(r) && [&said.agent, &said.patient, &said.thing].into_iter().any(is_beast))
         // the sum the one asked put forward in a counter of their own is the request too
         || (said.pred == Concept::Pay && said.coins.is_some())
 }

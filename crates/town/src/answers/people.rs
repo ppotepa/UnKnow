@@ -33,7 +33,7 @@ use crate::speech::Ground;
 
 mod held;
 mod likes;
-pub(crate) use held::{held_node, home_held};
+pub(crate) use held::{family, held_node, home_held};
 pub(crate) use likes::likes;
 use likes::likes_asker;
 
@@ -321,9 +321,9 @@ fn lives_at(a: &Ask, asked: &Arg) -> SpeechPlan {
     let stands = a.g.stands.iter().find(|s| s.who == a.me).and_then(|s| s.place);
     let place = match asked {
         // "there" with nothing bound to it names no place
-        Arg::Unknown => return lingua::english::say::which_of(Concept::Place, a.reg),
+        Arg::Unknown => return lingua::say::which_of(Concept::Place, a.reg),
         // with nowhere stood in there is no "here" to mean
-        Arg::None if stands.is_none() => return lingua::english::say::which_of(Concept::Place, a.reg),
+        Arg::None if stands.is_none() => return lingua::say::which_of(Concept::Place, a.reg),
         Arg::None => stands,
         _ => {
             let at = super::place::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
@@ -360,7 +360,7 @@ fn lives_at(a: &Ask, asked: &Arg) -> SpeechPlan {
 
 /// "Who lives with you?": the names of the household, or that one lives alone; kept back as other matters of kin are.
 fn household(a: &Ask) -> SpeechPlan {
-    let own = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, intent: false };
+    let own = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
     super::own::housemates(&own).map_or_else(|| crate::answers::nonanswer::not_told(a.reg), |names| lingua::response::Response::Housemates(names).plan(a.reg))
 }
 

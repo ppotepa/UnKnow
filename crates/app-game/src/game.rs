@@ -286,6 +286,11 @@ impl Game {
 
     /// A session that keeps its chronicle in `journal` from the first event on.
     pub fn start(params: &Params, tile: i32, journal: crate::journal::Journal) -> Self {
+        Game::start_on(params, tile, journal, sim::START_DAY)
+    }
+
+    /// `start` on another day of the calendar.
+    pub(crate) fn start_on(params: &Params, tile: i32, journal: crate::journal::Journal, first: u64) -> Self {
         let world = generate(params);
         // The stranger arrives at the square.
         let mut start = Pos::new(world.map.size() / 2, world.map.size() / 2);
@@ -311,7 +316,7 @@ impl Game {
         let player = PersonId(world.people.len() as u32);
         let board = crate::board::Board::on_square(&world);
         let beasts = crate::wild::place(&world);
-        let sim = Sim::new(world);
+        let sim = Sim::starting(world, first);
         let mut soc = Society::from_world(sim.world(), player_persona(), sim.now());
         let mine = &mut soc.goods[player.index()];
         mine.coins = 40;

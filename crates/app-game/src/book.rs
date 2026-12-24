@@ -74,7 +74,7 @@ impl Game {
             None => how,
         };
         let worn = if b.worn > 0 { "; worn with time" } else { "" };
-        format!("{how}, day {}; {}{worn}", b.acquired.day() + 1, sure(b))
+        format!("{how}, day {}; {}{worn}", crate::side::status::day_number(self, b.acquired.day()), sure(b))
     }
 
     /// What the player holds as beliefs, newest first.
@@ -144,7 +144,7 @@ impl Game {
             let Some(face) = a.face else { continue };
             let mut lines = vec![(capital(&self.known.title(world, who)), pal::INK)];
             let mut how = Vec::new();
-            how.push(format!("You met them on day {}.", face.day + 1));
+            how.push(format!("You met them on day {}.", crate::side::status::day_number(self, u64::from(face.day))));
             if let Some(f) = a.name.filter(|_| a.linked) {
                 how.push(format!("The name: {}.", f.how.words(&who_of)));
             }

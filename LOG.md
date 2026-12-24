@@ -2,6 +2,13 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-24 · The town that lives, first wave: people who say what they know, and a start after sixty lived days
+
+On the owner's word (decisions 422 to 426 and 433). Four lanes of workers and the coordinator. Residents answer plain questions about themselves, a town of sixteen knows itself, a line is weighed against what the resident holds before "I did not know that.", "it" and "one" point at a ware or a beast spoken of, everybody has a pastime, a secret is kept, a remark on what was just said is answered. A new game lets the town live sixty days without wording a line (`--lived DAYS`, 60 in the full profile); every day shown is counted from the player's first (`Sim::day_number`), and a resident names a past day in words. The lab starts the same way (`/lived DAYS`). Four red tests of the music were repaired (two stingers too loud, a high bell that folded back) and sixteen places in the town that named the English module now go through `lingua::say`.
+Measured with `scripts/game_talk.py` on the release build of 14:00, seed 1, the clerk, one run, day 0: the 97 everyday lines 68 fit, 18 empty, 1 wrong, 10 not graded then (58, 29 and 10 before); 112 plain questions 112 fit (67); 160 questions about what each holds 157 fit (77). The start with sixty lived days takes 4.2 s, 2.0 s without (one run each).
+Tested: the workspace compiles with all targets; audio 90 passed; 182 tests of the game around days, talk and the book; town, narrow runs: speech, reply and motives 705, answers 386 with 2 red that were then repaired. Not tested: no full run on this tree; the full runs of lingua and the town are still going, and two workers were still at their last repairs when this was committed. Recorded tables (`chart.tsv`, `examples.tsv`, counts of the legend) are not recorded anew.
+Not built yet: deeds with a doer, news by mouth, bonds that grow, goods and tools beyond the inn, memory by weight (decisions 427 to 432).
+
 ## 2026-12-24 · A finer world, saved half way
 
 Decision 434. The world is drawn into its own picture, twice as fine as the interface on a screen of 1080 lines: a tile is 64 pixels, a grown person 96, the text keeps its size. The light is worked out in bands of rows on up to six threads (`view/bands.rs`). New pictures of the ground, houses, yard and street things are begun; well, board, lamps, stalls and rooms still have the old ones. Work stopped here on the owner's word, who weighs a world of simple solids drawn like the figures.

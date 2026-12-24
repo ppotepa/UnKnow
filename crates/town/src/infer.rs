@@ -143,7 +143,7 @@ fn sympathise(reg: Register) -> SpeechPlan {
 fn welcomed(me: PersonId, g: &Ground, reg: Register, tr: &Trade) -> Option<SpeechPlan> {
     let world = g.sim.world();
     world.people.get(me.index())?;
-    let welcome = lingua::english::say::welcome(&world.name, reg);
+    let welcome = lingua::say::welcome(&world.name, reg);
     if tr.again.is_some_and(|said| said.utt.content == welcome.utt.content) {
         return Some(Say::new(Act::Exclaim, Concept::See).agent(lingua::say::Np::Speaker).thing(lingua::say::Np::Dummy).register(reg).plan());
     }
@@ -170,7 +170,7 @@ fn who_is_who(me: PersonId, asker: PersonId, g: &Ground, reg: Register) -> Optio
             return Some(p);
         }
     }
-    let a = answers::own::Ask { me, asker, now: g.sim.now(), reg, g, intent: false };
+    let a = answers::own::Ask { me, asker, now: g.sim.now(), reg, g };
     let mut k = Content::new(Concept::Do);
     k.agent = Arg::Addressee;
     k.thing = Arg::Asked;

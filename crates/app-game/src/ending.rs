@@ -67,6 +67,7 @@ impl Session {
 impl Game {
     pub(crate) fn open_winter(&mut self, span: Span, trial: bool) {
         let clock = Clock::new(self.sim.now(), span);
+        self.sim.count_from_today();
         let square = self.player_tile();
         let beds = Winter::new(self.sim.world(), &self.soc.goods, self.player, clock.bell);
         let last = self.jot(Kind::Op, &format!("BOWL_OPEN days:{} bell:{}", span.days(), clock.bell.0), &[self.journal.snap]);

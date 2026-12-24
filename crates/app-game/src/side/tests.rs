@@ -407,7 +407,7 @@ fn the_status_says_where_when_and_how_the_player_is() {
     let s = status::model(&g);
     let now = g.sim.now();
     assert_eq!(s.place, g.sim.world().name);
-    assert_eq!((u64::from(s.day), s.hour, s.minute), (now.day() + 1, now.hour(), now.minute()));
+    assert_eq!((s.day, s.hour, s.minute), (1, now.hour(), now.minute()));
     assert_eq!(s.health, g.soc.health[g.player.index()]);
     assert_eq!(s.coins, g.soc.goods[g.player.index()].coins);
     let b = book::model(&g);
@@ -481,7 +481,7 @@ fn a_card_never_holds_a_number_from_another_mind() {
 fn the_status_day_counts_from_the_start_in_a_normal_run_and_in_a_demo() {
     let mut g = noon();
     g.sim.advance(2 * 86_400);
-    assert_eq!(u64::from(status::model(&g).day), g.sim.now().day() + 1);
+    assert_eq!(status::model(&g).day, 3);
     g.open_winter(town::demo::Span::Week, false);
     assert_eq!(status::model(&g).day, 1);
     g.sim.advance(86_400);
@@ -493,7 +493,7 @@ fn the_status_day_counts_from_the_start_in_a_normal_run_and_in_a_demo() {
 #[test]
 fn the_bar_says_the_weekday_and_the_season_of_the_clock() {
     const DAY: u64 = kernel::GameTime::DAY;
-    // Day 60 of the world (the first day of the game, day 61 on the bar) is a Friday, the 5th of autumn.
+    // Day 60 of the world (day 1 on the bar) is a Friday, the 5th of autumn.
     assert_eq!(calendar_words(kernel::GameTime(60 * DAY + 9 * 3600), false), "Friday 5 autumn");
     assert_eq!(calendar_words(kernel::GameTime(60 * DAY), true), "Fri 5 autumn");
     assert_eq!(calendar_words(kernel::GameTime(0), false), "Monday 1 spring");

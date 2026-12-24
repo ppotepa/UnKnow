@@ -142,6 +142,13 @@ impl Chat {
         for why in refused {
             self.kept.push((listener, Kept::Refused(why)));
         }
+        // "Don't tell anyone.": what this speaker told last is not passed on.
+        if meanings.iter().any(crate::answers::requests::asks_silence) {
+            if let Some(heard) = self.last_claim.get(&(listener.0, speaker.0)) {
+                let claim = heard.held.claim.clone();
+                self.secrets.insert((listener.0, claim.message().to_bytes()), claim);
+            }
+        }
         // "I saw it.": the claim told before is surer, and is kept again.
         if meanings.iter().any(saw_it) {
             // "I saw it." is no fact of its own: it must not take the place of the one it speaks for.

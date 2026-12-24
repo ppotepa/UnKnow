@@ -280,7 +280,7 @@ fn line(g: &Game, entries: &Entries, l: &Line) -> (chat::Line, chat::Source) {
         _ => words,
     };
     let line = chat::Line {
-        day: l.day + 1,
+        day: super::status::day_number(g, u64::from(l.day)),
         minute: (l.second / 60).min(u16::MAX as u32) as u16,
         speaker: l.speaker.map_or(String::new(), |p| speaker(g, p)),
         text,
@@ -295,7 +295,7 @@ fn line(g: &Game, entries: &Entries, l: &Line) -> (chat::Line, chat::Source) {
 fn earlier(g: &Game) -> Option<chat::Line> {
     let n: u32 = g.lines.earlier().iter().map(|e| e.1).sum();
     (n > 0).then(|| chat::Line {
-        day: g.lines.today().first().map_or(0, |l| l.day + 1),
+        day: g.lines.today().first().map_or(0, |l| super::status::day_number(g, u64::from(l.day))),
         minute: 0,
         speaker: String::new(),
         text: format!("Earlier days: {n} {}; see the journal", if n == 1 { "line" } else { "lines" }),

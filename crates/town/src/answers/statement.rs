@@ -187,9 +187,49 @@ pub(crate) fn react(t: &Told, r: &Reading, ctx: &mut Context) -> Option<Reaction
         Some(false) => weighed().filter(denies).or_else(|| valued(t, &mine)),
         None => weighed(),
     };
-    reaction.or_else(|| known(t, r, &msg)).or_else(|| short_of(t, &msg)).or_else(|| uptake::tie(t, &msg))
+    concealing(t, &msg).or_else(|| charged(t, &msg)).or(reaction).or_else(|| held::known(t, r, &msg)).or_else(|| short_of(t, &msg)).or_else(|| uptake::tie(t, &msg))
         .or_else(|| uptake::deed_asked(t, r, &msg, ctx)).or_else(|| uptake::asked_back(t, &msg, ctx))
-        .or_else(|| news_heard(t, &msg)).or_else(|| uptake::told_of_self(t, &msg)).or_else(|| uptake::remark(t, &msg))
+        .or_else(|| news_heard(t, &msg)).or_else(|| uptake::told_of_self(t, r, &msg)).or_else(|| uptake::remark(t, &msg))
+}
+
+/// "I think you are hiding something from me.": granted by one who has just refused to say, else denied.
+fn concealing(t: &Told, msg: &Message) -> Option<Reaction> {
+    let root = match msg.nodes.first()? {
+        Node::Op { op: lingua::mcl::Op::Believes, args } => msg.nodes.get(usize::from(args.last()?.0))?,
+        node => node,
+    };
+    let Node::Ev { concept, roles, attrs } = root else { return None };
+    let you = roles.iter().any(|(r, id)| *r == Role::Agent && msg.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Addressee)));
+    if attrs.negative || !you || lingua::mcl::legend::name_of(*concept) != "Conceal" {
+        return None;
+    }
+    if !t.tr.again.is_some_and(|p| p.utt.act == Act::Refuse) {
+        return Some(Reaction { plans: vec![Say::bare(Act::Refuse).register(t.reg).said()], basis: Basis::SelfModel, words: None });
+    }
+    let mut plans = vec![crate::answers::nonanswer::not_told(t.reg)];
+    plans.extend(crate::answers::own::refusal_reason(t.me, t.asker, t.g, false)
+        .and_then(|why| crate::speech::default_tongue().plan_of(&why, t.reg)));
+    Some(Reaction { plans, basis: Basis::SelfModel, words: None })
+}
+
+/// "You said you had no bread.": a charge of a word on a ware, met with what the counter holds.
+fn charged(t: &Told, msg: &Message) -> Option<Reaction> {
+    let Some(Node::Op { op: lingua::mcl::Op::Says, args }) = msg.nodes.first() else { return None };
+    let at = |id: &NodeId| msg.nodes.get(usize::from(id.0));
+    if args.first().and_then(at) != Some(&Node::En(Ent::Addressee)) {
+        return None;
+    }
+    let Some(Node::Ev { concept, roles, .. }) = args.get(1).and_then(at) else { return None };
+    if lingua::mcl::legend::name_of(*concept) != "Have" {
+        return None;
+    }
+    let (_, theme) = roles.iter().find(|(r, _)| *r == Role::Theme)?;
+    let Some(Node::En(Ent::Desc { concept, .. })) = at(theme) else { return None };
+    let ware = lingua::concepts::from_mcl(*concept)?;
+    let stock = crate::reply::kind_for(ware, t.me, t.g, true)?;
+    let line = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(ware)).register(t.reg);
+    let line = if crate::reply::own_things(t.g, t.me, stock).is_empty() { line.no() } else { line };
+    Some(Reaction { plans: vec![line.said()], basis: Basis::World("stock"), words: None })
 }
 
 /// "Nice shop." said where the listener works: the place spoken of as known is theirs.
@@ -313,6 +353,7 @@ fn is_trade(c: lingua::mcl::Concept) -> bool {
 
 mod affront;
 mod correct;
+mod held;
 mod third;
 mod uptake;
 mod weigh;
@@ -405,34 +446,6 @@ pub(super) fn know(reg: Register) -> SpeechPlan {
 /// "You told me.", "Mira told me.": who the statement was had from.
 fn told_me(reg: Register, by: Np) -> SpeechPlan {
     Say::new(Act::Assert, Concept::Tell).agent(by).patient(Np::Speaker).time(Time::Earlier).register(reg).said()
-}
-
-/// Rule 2: a belief that covers the claim, or a record of the memory that covers the line.
-fn known(t: &Told, r: &Reading, msg: &Message) -> Option<Reaction> {
-    // A line with a part that was not taken in ("I came from the city.") is not the one held, however its other parts agree.
-    if mentions(msg, |e| *e == Ent::Unknown) {
-        return None;
-    }
-    let people = &t.g.sim.world().people;
-    let met = crate::hear::met(people, &t.g.soc.minds, t.me);
-    let hearing = crate::hear::Hearing { listener: t.me, speaker: t.asker, trust: 0, now: t.now, known: &met, likely: None };
-    let claim = crate::hear::normalise_with(r, &hearing, t.tr.wide_memory, 100).ok()?.held.claim;
-    let by = |teller: PersonId| if teller == t.asker { Some(Np::Addressee) } else { people.get(teller.index()).map(|p| Np::Name(p.name.clone())) };
-    let said = |teller: Option<PersonId>, basis: Basis| {
-        let mut plans = vec![know(t.reg)];
-        plans.extend(teller.and_then(by).map(|np| told_me(t.reg, np)));
-        Some(Reaction { plans, basis, words: None })
-    };
-    // What this very line put into the resident's mind (the town keeps a told line before it is answered) is not yet known.
-    let line = t.tr.heard.unwrap_or(t.now);
-    let before = |held: &know::Held| !(held.teller == Some(t.asker) && held.acquired >= line);
-    if let Some(held) = t.g.soc.minds.held(t.me, &claim).filter(|h| before(h)) {
-        let teller = held.teller.filter(|&p| p != t.me);
-        return said(teller, teller.map_or(Basis::Inferred("known"), Basis::Told));
-    }
-    let bound = crate::memory::bound(msg, t.asker, t.me)?;
-    let record = t.tr.memory?.of(t.me).into_iter().find(|m| m.msg.covers(&bound))?;
-    said(record.from.filter(|&p| p != t.me), Basis::Mem(record.fp))
 }
 
 /// What the speaker only heard and the listener holds nothing of is news to them.

@@ -26,6 +26,7 @@ pub enum Command {
     Wait(Wait),
     Seed(u64),
     Town(bool),
+    Lived(u32),
     Profile(String),
     Families(FamilyModes),
     Time(u64),
@@ -106,6 +107,7 @@ impl Command {
             | Command::Request(_) => Class::Live,
             Command::Seed(_)
             | Command::Town(_)
+            | Command::Lived(_)
             | Command::Profile(_)
             | Command::Families(_)
             | Command::Time(_)
@@ -172,6 +174,7 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
             "default" => false,
             _ => return Err(usage("town", "write small or default")),
         }),
+        "lived" => Command::Lived(scenario::lived(rest).map_err(|_| usage("lived", "write a number of days, at most a year"))?),
         "profile" => Command::Profile(one_word("profile", rest)?),
         "families" => Command::Families(FamilyModes::parse(rest)?),
         "time" => {
@@ -335,6 +338,7 @@ pub const HELP: &[(&str, &str, &str)] = &[
     ("/wait", "30m | 2h | 1d | next day", "lets game time pass"),
     ("/seed", "N", "the seed of the town; rebuilds"),
     ("/town", "small | default", "the size of the town: the game's (44 tiles, 16 people) or the lab's; rebuilds"),
+    ("/lived", "DAYS", "how long the town lived before the visitor came (60 in the game, 0 here); rebuilds"),
     ("/profile", "NAME", "the profile the town runs; rebuilds"),
     ("/time", "[+N] HH:MM", "advance to the first line, optionally N days later; rebuilds"),
     ("/families", "FAMILY=MODE,...", "set the answer modes selected, observe or legacy; rebuilds"),

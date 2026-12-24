@@ -65,7 +65,7 @@ impl Bearing {
 
 pub fn bearing(p: &Person, liking: i8, familiarity: u8) -> Bearing {
     let pct = |u: u16| u32::from(u) * 100 / 65_535;
-    let (soc, warm) = (pct(p.temperament.sociability.0), pct(p.temperament.warmth.0));
+    let warm = pct(p.temperament.warmth.0);
     let c = p.character;
     let talk = talk_of(p);
     let warmth = if liking >= 40 {
@@ -77,10 +77,12 @@ pub fn bearing(p: &Person, liking: i8, familiarity: u8) -> Bearing {
     } else {
         Warmth::Even
     };
+    // the terse and the cold add nothing; the rest add to about one answer in two or three
     let adds = match talk {
+        _ if warmth == Warmth::Cold => 0,
         Talk::Terse => 0,
-        Talk::Plain => c.gossip / 2,
-        Talk::Talkative => c.gossip.max(soc.min(100) as u8),
+        Talk::Plain => 40,
+        Talk::Talkative => 50,
     };
     Bearing {
         talk,
@@ -88,7 +90,7 @@ pub fn bearing(p: &Person, liking: i8, familiarity: u8) -> Bearing {
         adds,
         explains: warmth != Warmth::Cold && c.patience >= 50,
         names: warmth == Warmth::Warm || (warmth == Warmth::Even && (liking >= 10 || familiarity >= 40)),
-        asks: talk != Talk::Terse && warmth != Warmth::Cold && (c.curiosity >= 60 || warmth == Warmth::Warm),
+        asks: talk != Talk::Terse && warmth != Warmth::Cold && (c.curiosity >= 45 || warmth == Warmth::Warm),
     }
 }
 

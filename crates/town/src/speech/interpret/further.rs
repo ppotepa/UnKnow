@@ -68,7 +68,7 @@ impl OneTurn<'_> {
             }
             Form::Personal(topic) => {
                 let item = if topic == Personal::Purpose && attention(&analysis) >= TRACK_REFERENCE {
-                    exchange.subject()
+                    exchange.salient()
                 } else { None };
                 let candidate = if topic == Personal::Purpose && item.is_some() { analysis } else { self.chat.tongue().move_personal(topic) };
                 (candidate, Dialogue::Personal(topic, item))

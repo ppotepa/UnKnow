@@ -89,6 +89,9 @@ fn activity_of(name: &str) -> Option<worldgraph::NodeId> {
 fn holds(a: &Ask, d: &Doing, graph_on: bool) -> Option<(bool, Option<(Activity, PlaceId)>)> {
     let world = a.g.sim.world();
     let person = world.people.get(a.me.index())?;
+    if crate::answers::own::pastime_of(a) == Some(d.name) {
+        return Some((true, None));
+    }
     if let Some((_, activity, everyone)) = ROUTINE.iter().find(|(n, ..)| *n == d.name) {
         let place = person.routine.iter().find(|s| s.activity == *activity).map(|s| s.place);
         return Some(match (place, everyone) {

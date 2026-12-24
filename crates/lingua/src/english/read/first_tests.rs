@@ -280,3 +280,47 @@ fn english_habits_of_a_spouse_and_a_part_of_the_day() {
         assert_eq!(said.replace("I am", "I'm").replace("It is", "It's"), line, "{body}");
     }
 }
+
+#[test]
+fn a_part_of_the_day_is_said_without_an_article_and_an_unseen_beast_is_not_counted() {
+    use crate::english::constructions::{say, Who};
+    use crate::mcl::{Ent, Message};
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &|_| None, name: &|_| None };
+    let said = |body: &str| {
+        let m = Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | {body}")).unwrap_or_else(|e| panic!("{body}: {e:?}"));
+        say(&m, &who, crate::english::compose::Style { contract: false }).ok().unwrap_or_default()
+    };
+    assert!(said("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Thing x1 given | n2 En D Afternoon").ends_with("is afternoon."));
+    assert!(!said("n0 Ev Attack agent:n1 patient:n2 t:past | n1 En D Boar x0 | n2 En speaker").contains("ero"));
+}
+
+#[test]
+fn a_question_after_a_comma_is_a_part_of_its_own_and_it_in_a_condition_is_the_beast_spoken_of() {
+    use crate::english::{Act, Arg, Concept, Engine, LanguageEngine};
+    let cx = LanguageContext::everything();
+    let a = Engine.analyze("That looks good, how much is it?", &cx);
+    assert!(a.sentences.iter().any(|r| matches!(r.utt.act, Act::AskWh(_))), "{:?}", a.sentences);
+    let mut heard = cx.clone();
+    for r in &Engine.analyze("I heard there is a boar around here.", &cx).sentences {
+        crate::english::reference::note(&mut heard.mentions, &r.utt);
+    }
+    let a = Engine.analyze("What will you give me if I kill it?", &heard);
+    let patient = a.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| c.link.as_ref()).and_then(|l| l.others.first()).map(|c| c.patient.clone());
+    assert!(matches!(patient, Some(Arg::Thing { concept: Concept::Boar, .. })), "{patient:?}");
+}
+
+#[test]
+fn being_married_brings_no_second_person_to_point_at() {
+    use crate::english::{Arg, Engine, LanguageEngine};
+    let mut cx = LanguageContext::everything();
+    for line in ["Do you know Alta?", "What do you think of her?", "Is she married?", "Where does she live?", "Do you like her?"] {
+        let a = Engine.analyze(line, &cx);
+        assert!(!a.ambiguous_ref, "{line}");
+        let content = a.readings.first().and_then(|r| r.utt.content.as_ref()).unwrap_or_else(|| panic!("{line}: {a:?}"));
+        let alta = Arg::Name("Alta".to_string());
+        assert!([&content.agent, &content.patient, &content.thing].contains(&&alta), "{line}: {content:?}");
+        for r in &a.sentences {
+            crate::english::reference::note(&mut cx.mentions, &r.utt);
+        }
+    }
+}

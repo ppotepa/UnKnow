@@ -122,7 +122,7 @@ impl Life {
             }
             let other = world.people.iter().find(|p| p.work == place && p.id != who && !cx.sim.avoids(p.id, place)).map(|p| p.id);
             let claim = needs_help(other, place);
-            let text = format!("Hands wanted at {}: {} keeps away until day {}.", world::Namer::place(&names, place), name(who), until + 1);
+            let text = format!("Hands wanted at {}: {} keeps away until {}.", world::Namer::place(&names, place), name(who), phrase::coming((until + 1) as u32, now.day() as u32));
             out.push(Draft::plain(Section::Work, Source::Hands(place, who), Some(claim), text, other, Cause::Mark(mark)));
         }
         for (i, plans) in self.plans.iter().enumerate() {

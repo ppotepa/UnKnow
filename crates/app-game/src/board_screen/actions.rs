@@ -168,7 +168,7 @@ impl Game {
         if self.board_view.noted.contains(&n.id) {
             return self.board_toast("It is in your journal already.".to_string());
         }
-        let line = format!("From the board, day {}, {}: {}", n.day, n.category().to_lowercase(), n.text);
+        let line = format!("From the board, day {}, {}: {}", crate::side::status::day_number(self, n.day.into()), n.category().to_lowercase(), n.text);
         self.board_view.noted.push(n.id);
         self.diary.push(line);
         self.board_toast("Written in your journal.".to_string());

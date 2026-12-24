@@ -47,7 +47,7 @@ impl Town {
         let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
         let asker = PersonId(self.sim.world().people.len() as u32);
         let now = GameTime(self.sim.now().0 / GameTime::DAY * GameTime::DAY + hour * GameTime::HOUR);
-        let a = Ask { me, asker, now, reg: lingua::marks::Register::Plain, g: &g, intent: true };
+        let a = Ask { me, asker, now, reg: lingua::marks::Register::Plain, g: &g };
         let m = Message::parse(text).unwrap_or_else(|e| panic!("{text}: {e:?}"));
         super::lived(&a, &m, true).map(|p| say(&p))
     }
@@ -74,12 +74,14 @@ fn a_doing_of_the_day_is_yes_with_the_place_and_one_nobody_has_is_a_plain_no() {
         assert!(sleep.contains("sleep") && !is_no(&sleep) && sleep.contains(&home), "{trade}: {sleep}");
         let eat = t.ask(me, 12, &do_you("Eat")).expect("eat is answered");
         assert!(eat.contains("eat") && !is_no(&eat), "{trade}: {eat}");
-        let no = t.ask(me, 12, &do_you("Sing")).expect("a doing nobody has is answered");
-        assert!(is_no(&no), "{trade} Sing: {no}");
+        // singing is some residents' pastime and nobody else's doing
+        let sings = t.sim.world().bio(me).and_then(|b| b.pastime) == Some(world::Pastime::Sing);
+        let sung = t.ask(me, 12, &do_you("Sing")).expect("a doing is answered");
+        assert_eq!(is_no(&sung), !sings, "{trade} Sing: {sung}");
         // an event with no activity in the world's graph is no answer of this file's
         assert_eq!(t.ask(me, 12, &do_you("Dream")), None, "{trade} Dream");
         let can = t.ask(me, 12, &format!("{IF} | n0 Ev Sing agent:n1 t:now m:can | n1 En addressee")).expect("can is answered");
-        assert!(is_no(&can) && can.contains("can"), "{can}");
+        assert!(is_no(&can) != sings && can.contains("can"), "{can}");
         assert_eq!(t.ask(me, 12, &do_you("Sleep")), t.ask(me, 12, &do_you("Sleep")), "the same text twice");
     }
 }
@@ -276,7 +278,7 @@ fn a_self_description_names_the_clearest_good_quality_or_the_trade() {
     let describe = |t: &Town| {
         let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let asker = PersonId(t.sim.world().people.len() as u32);
-        let a = Ask { me, asker, now: t.sim.now(), reg: lingua::marks::Register::Plain, g: &g, intent: true };
+        let a = Ask { me, asker, now: t.sim.now(), reg: lingua::marks::Register::Plain, g: &g };
         super::traits::describe(&a).map(|p| say(&p))
     };
     // every number at the top: a good quality is named, never a bad one
@@ -361,4 +363,20 @@ fn them_is_the_family_only_after_the_family_was_spoken_of() {
     let plan = |m: &Message| crate::speech::default_tongue().plan_of(m, lingua::marks::Register::Plain);
     assert!(super::them_as_kin(&miss, plan(&kin).as_ref()).is_some());
     assert!(super::them_as_kin(&miss, plan(&none).as_ref()).is_none() && super::them_as_kin(&miss, None).is_none());
+}
+
+#[test]
+fn fear_is_denied_help_is_asked_back_and_a_marriage_is_told() {
+    let mut t = town();
+    crate::lore_seed::seed_residents(&mut t.soc.minds, t.sim.world(), t.sim.now());
+    let me = t.who("farmer").expect("a farmer");
+    let other = t.sim.world().people.iter().find(|p| p.id != me).expect("a neighbour").name.clone();
+    for line in [
+        format!("{WH} | n0 Ev Frighten agent:n1 patient:n2 t:now a:state | n1 En asked | n2 En addressee"),
+        format!("{WH} | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En asked | n2 En speaker"),
+        format!("{IF} | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En name:0 | n2 En D Family | names {other}"),
+    ] {
+        let said = t.ask(me, 12, &line);
+        assert!(said.is_some_and(|s| !s.contains("don't know") && !s.contains("do not know")), "{line}");
+    }
 }

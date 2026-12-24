@@ -284,7 +284,33 @@ pub fn people_in(seed: u64, places: &[Place], sizes: &[u8], families: &[String],
     out
 }
 
-/// What the town holds of each person's kin, years in the town and likes, from the seed (4S4).
+/// The pastime of a person, by a draw weighted by trade and temperament: a clerk or an acolyte reads more, the sociable
+/// sing and dance, the reserved walk.
+fn pastime(seed: u64, i: usize, p: &Person) -> world::Pastime {
+    let bookish = matches!(p.trade.as_str(), "clerk" | "acolyte");
+    let sociable = p.temperament.sociability.0 >= kernel::Unit::from_percent(60).0;
+    let reserved = p.character.suspicion >= 65;
+    let weight = |x: world::Pastime| -> u32 {
+        match x {
+            world::Pastime::Sing => if sociable { 5 } else { 2 },
+            world::Pastime::Walk => if reserved { 8 } else { 3 },
+            world::Pastime::Swim => 2,
+            world::Pastime::Dance => if sociable { 5 } else { 1 },
+            world::Pastime::Read => if bookish { 8 } else { 1 },
+        }
+    };
+    let total: u32 = world::Pastime::ALL.into_iter().map(weight).sum();
+    let mut left = kernel::draw_below(seed, stream::GENESIS, 7404, i as u64, 0, total);
+    for x in world::Pastime::ALL {
+        if left < weight(x) {
+            return x;
+        }
+        left -= weight(x);
+    }
+    world::Pastime::Walk
+}
+
+/// What the town holds of each person's kin, years in the town, likes and pastime, from the seed (4S4).
 /// Kin are the people who share the home (the household): the two eldest adults who are within 15
 /// years of each other are spouses; of two others, one 16 years or more older is the other's parent,
 /// and the rest are siblings. They come from a stream of their own (`stream::GENESIS`, marker 7400
@@ -326,7 +352,7 @@ pub fn bios(seed: u64, people: &[Person]) -> Vec<Bio> {
             let second = kernel::draw_below(seed, stream::GENESIS, 7402, i as u64, 0, LIKINGS.len() as u32) as usize;
             // The second is kept when it is another thing and the draw of a third decides it (about half the people).
             let two = second != first && kernel::draw_below(seed, stream::GENESIS, 7403, i as u64, 0, 2) == 0;
-            Bio { years_here, kin, likes: [Some(LIKINGS[first]), two.then_some(LIKINGS[second])] }
+            Bio { years_here, kin, likes: [Some(LIKINGS[first]), two.then_some(LIKINGS[second])], pastime: Some(pastime(seed, i, p)) }
         })
         .collect()
 }

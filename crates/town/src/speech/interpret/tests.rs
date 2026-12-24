@@ -1,6 +1,23 @@
 use crate::test_tongue::tongue;
 use super::*;
 
+fn thing(concept: Concept, ago: u8) -> lingua::mentions::Mention {
+    lingua::mentions::Mention { kind: lingua::mentions::Kind::Thing, concept, name: None, id: None, coins: None, plural: false, said: None, quality: None, ago }
+}
+
+#[test]
+fn a_word_that_names_no_ware_means_the_one_named_last_and_none_after_a_list() {
+    super::super::tests::with_counter_ground(|chat, listener, ground| {
+        let salient = |mentions: Vec<lingua::mentions::Mention>| {
+            let cx = LanguageContext { mentions, ..LanguageContext::everything() };
+            ExchangeView { current: None, cx: &cx, listener, speaker: PersonId(99), g: ground, tongue: chat.tongue() }.salient()
+        };
+        assert_eq!(salient(vec![thing(Concept::Bread, 1), thing(Concept::Axe, 3)]), Some(Concept::Bread));
+        assert_eq!(salient(vec![thing(Concept::Bread, 1), thing(Concept::Axe, 1)]), None);
+        assert_eq!(salient(Vec::new()), None);
+    });
+}
+
 fn choice(dialogue: Dialogue, attention: u8) -> Choice {
     Choice {
         analysis: lingua::voice::fragment(),

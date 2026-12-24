@@ -350,3 +350,6 @@ Happy	KindOf	Good
 Bored	KindOf	Bad
 Alone	KindOf	Bad
 Fine	KindOf	Good
+Angle	KindOf	Do
+Pastime	KindOf	Thing
+Afternoon	KindOf	Day

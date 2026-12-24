@@ -30,11 +30,9 @@ pub(crate) fn hour_word(hour: u32) -> &'static str {
     }
 }
 
-/// The number of a day as the header counts it: from the start of the demo when one runs,
-/// else from the first day of the town. Every day shown on the side goes through here.
+/// The number of a day in the player's count (`Sim::day_number`); 0 for a day before the first. Every day shown goes through here.
 pub(crate) fn day_number(g: &Game, absolute: u64) -> u32 {
-    let n = g.winter.as_ref().map_or_else(|| absolute + 1, |w| 1 + absolute.saturating_sub(w.clock.start.day()));
-    n.min(u32::MAX as u64) as u32
+    g.sim.day_number(absolute).map_or(0, |n| n.min(u32::MAX as u64) as u32)
 }
 
 /// The status of the player's character, from their own state only.

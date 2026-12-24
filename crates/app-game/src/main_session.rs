@@ -59,6 +59,13 @@ pub(super) fn run_options(o: &Options) -> String {
     format!("board:{} warp:{} at:{} {mode}{groups}", o.board, o.warp, if o.at.is_empty() { "-" } else { &o.at })
 }
 
+/// `--lived DAYS`: how long the town lives before the player comes; none unless asked, at most the year the calendar gives.
+fn lived_of(args: &[String]) -> Result<u32, String> {
+    let Some(at) = args.iter().position(|a| a == "--lived") else { return Ok(0) };
+    args.get(at + 1).and_then(|v| v.parse().ok()).filter(|&d| u64::from(d) <= sim::YEAR)
+        .ok_or(format!("--lived takes a number of days from 0 to {}", sim::YEAR))
+}
+
 /// Starts a session from the options, at noon plus the warp; it keeps a
 /// chronicle when `logged`.
 pub(super) fn session(o: &Options, logged: bool) -> Game {
@@ -70,7 +77,8 @@ pub(super) fn session_with(o: &Options, logged: bool, speech: Option<town::organ
     let journal = if logged { journal::Journal::on(&run_options(o)) } else { journal::Journal::off() };
     let towns = args().windows(2).any(|w| w[0] == "--scenario" && w[1] == "towns");
     let scenario = if o.road { world::Scenario::Road } else if towns { world::Scenario::Towns } else { world::Scenario::Town };
-    let mut game = Game::start(&Params { seed: o.seed, size: o.size, people: o.people, scenario }, o.tile, journal);
+    let lived = lived_of(&args()).unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) });
+    let mut game = Game::start_on(&Params { seed: o.seed, size: o.size, people: o.people, scenario }, o.tile, journal, sim::day_before(lived));
     let speech = speech.map(Ok).unwrap_or_else(|| speech_of(&args(), o.demo.is_some())).unwrap_or_else(|e: String| {
         eprintln!("{e}");
         std::process::exit(2)
@@ -90,24 +98,31 @@ pub(super) fn session_with(o: &Options, logged: bool, speech: Option<town::organ
     if switch_of(&args(), "--nested").unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) }) == Some(true) {
         game.life.set_nested(true);
     }
-    if switch_of(&args(), "--attention").unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) }) == Some(true) {
-        game.enable_attention();
-    }
     game.life.set_organic(town::features::Organic::from_args(&args()).unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) }));
     if o.demo.is_some() || o.group_conversations {
         game.life.enable_group_conversations();
     }
-    if let Some(character) = tasks::leader_of(&args()).unwrap_or_else(|e| {
+    let leader = tasks::leader_of(&args()).unwrap_or_else(|e| {
         eprintln!("{e}");
         std::process::exit(2)
-    }) {
+    });
+    if let Some(character) = leader {
         game.enable_leader(character);
+    }
+    game.resize_board(o.board);
+    if lived > 0 {
+        game.live_unseen(lived);
+    }
+    // The level of detail follows the player, who is here from now on.
+    if switch_of(&args(), "--attention").unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) }) == Some(true) {
+        game.enable_attention();
+    }
+    if leader.is_some() {
         // The opening requests go up wherever the game runs with the leader, which is the `full` profile the game
         // binary expands to (`launch_args`); the tests, `session_old` and the `dev` profile have no leader.
         game.post_opening();
     }
     game.audible = audible::audible_of(&args());
-    game.resize_board(o.board);
     // The town speaks while it catches up: it may name only those the player knows (no one yet).
     game.sync_known();
     if let Some(span) = o.demo {

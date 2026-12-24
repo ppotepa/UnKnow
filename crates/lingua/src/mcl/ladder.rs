@@ -49,7 +49,7 @@ pub(super) fn thing_class(c: Concept) -> bool {
     matches!(class(c), Some(Class::Thing | Class::Material))
 }
 
-const HOURS: [&str; 7] = ["Today", "Tomorrow", "Yesterday", "Morning", "Evening", "Night", "Noon"];
+const HOURS: [&str; 8] = ["Today", "Tomorrow", "Yesterday", "Morning", "Evening", "Night", "Noon", "Afternoon"];
 
 /// The one concept above this one on its ladder: a person for a trade or a kind of person, a
 /// place for a kind of place, food or a tool or a thing for a kind of thing, a day for a day

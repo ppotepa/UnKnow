@@ -44,7 +44,7 @@ impl Fx {
     /// What the resident `me` says to the facts `told` of this line, `None` when no rule holds.
     fn react(&self, me: PersonId, told: &[Said]) -> Option<String> {
         let g = self.ground();
-        let a = Ask { me, asker: self.visitor(), now: GameTime(12 * GameTime::HOUR), reg: Register::Plain, g: &g, intent: false };
+        let a = Ask { me, asker: self.visitor(), now: GameTime(12 * GameTime::HOUR), reg: Register::Plain, g: &g };
         react(&a, told, &[]).map(|p| tongue().realize(&p, &LanguageContext::everything()).text)
     }
 }

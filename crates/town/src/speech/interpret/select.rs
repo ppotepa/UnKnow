@@ -5,7 +5,7 @@ use super::*;
 /// Whether one construction read the whole line, sure of it and with nothing left over or left unsaid ("whether it is open"):
 /// its message goes with the reading.
 fn read_whole(a: &Analysis) -> bool {
-    let sure = |r: &lingua::english::Reading| r.confidence >= 80 && r.utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref())
+    let sure = |r: &lingua::speech_plan::Reading| r.confidence >= 80 && r.utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref())
         .is_some_and(|m| !m.nodes.contains(&lingua::mcl::Node::En(lingua::mcl::Ent::Unknown)));
     matches!(a.readings.as_slice(), [r] if sure(r)) && a.unknown.is_empty() && a.class_only.is_empty() && a.unsupported.is_none()
 }

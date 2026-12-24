@@ -4,7 +4,6 @@ use super::*;
 
 /// "I've lived in the town for 12 years.": whole years since they came to the town (`world::Bio::years_here`), the
 /// message the reader gives "How long have you lived here?" with the years in its amount, in the present perfect.
-/// The reserved give them to the known.
 pub(crate) fn years(a: &Ask) -> Option<SpeechPlan> {
     years_of(a, "Live")
 }
@@ -16,10 +15,6 @@ pub(crate) fn years_worked(a: &Ask) -> Option<SpeechPlan> {
 
 fn years_of(a: &Ask, event: &str) -> Option<SpeechPlan> {
     use lingua::mcl::{legend, Act as MAct, Aspect, Attrs, Certainty, Ent, Message, Modality, Node, NodeId, Role, Source, Tense};
-    let me = Me::of(a.me, a.asker, a.now, a.g)?;
-    if let Some(p) = withhold(a, &me) {
-        return Some(p);
-    }
     let n = a.g.sim.world().bio(a.me)?.years_here;
     let desc = |name: &str, given: bool| legend::concept(name).map(|c| Node::En(Ent::Desc { concept: c, count: None, qualities: Vec::new(), of: None, given }));
     let attrs = Attrs { tense: Some((Tense::Now, None)), aspect: Some(Aspect::Done), negative: false, modality: Modality::None };
@@ -38,12 +33,8 @@ fn years_of(a: &Ask, event: &str) -> Option<SpeechPlan> {
 }
 
 /// A housemate list comes from actual occupants of the one's home, separately from biological kin.
-/// Reserved speakers do not reveal it. The order follows the world's stable resident order.
+/// The order follows the world's stable resident order.
 pub fn housemates(a: &Ask) -> Option<Vec<String>> {
-    let me = Me::of(a.me, a.asker, a.now, a.g)?;
-    if withhold(a, &me).is_some() {
-        return None;
-    }
     let world = a.g.sim.world();
     let p = world.people.get(a.me.index())?;
     Some(world.people.iter().filter(|o| o.home == p.home && o.id != p.id).map(|o| o.name.clone()).collect())
@@ -56,10 +47,6 @@ pub(super) struct Relative {
 }
 
 pub(super) fn relatives(a: &Ask, q: Household) -> Option<Vec<Relative>> {
-    let me = Me::of(a.me, a.asker, a.now, a.g)?;
-    if withhold(a, &me).is_some() {
-        return None;
-    }
     let world = a.g.sim.world();
     let bio = world.bio(a.me)?;
     let mut relatives = Vec::new();
@@ -108,10 +95,6 @@ pub(crate) fn family_distance(a: &Ask, q: Household) -> Option<i32> {
 
 /// Kin questions are answered from `Bio::kin`, not inferred from housemates.
 pub fn household(a: &Ask, q: Household) -> Option<SpeechPlan> {
-    let me = Me::of(a.me, a.asker, a.now, a.g)?;
-    if let Some(p) = withhold(a, &me) {
-        return Some(p);
-    }
     let Some(bio) = a.g.sim.world().bio(a.me) else {
         return Some(refuse_kin(a));
     };

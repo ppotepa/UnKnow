@@ -20,12 +20,23 @@ pub(super) fn alarm(a: &Ask, what: Concept) -> SpeechPlan {
         key(y).cmp(&key(x)).then_with(|| y.claim.cmp(&x.claim))
     });
     // The notice is public: it outranks an older trouble, and is all that one who saw and heard nothing has.
-    let posted = || a.g.requests.iter().find(|r| r.open() && !r.beast_gone(a.g.sim) && boar(&r.want.gist().patient)).map(|r| work_line(a, r));
     let today = a.now.day() as u32 + 1;
     match held.into_iter().find_map(|h| made(a, h, event).map(|k| (day_of(h.claim.gist().time), told_line(a, h, k)))) {
         Some((day, line)) if day == today || what == Concept::Boar => line,
-        older => posted().or(older.map(|(_, line)| line)).unwrap_or_else(|| crate::answers::nonanswer::not_known(None, a.reg)),
+        older => posted_boar(a).or(older.map(|(_, line)| line)).unwrap_or_else(|| crate::answers::nonanswer::not_known(None, a.reg)),
     }
+}
+
+/// The newest belief that has the beast in it, among those `old` lets through.
+pub(crate) fn beast_belief<'a>(a: &Ask<'a>, old: &dyn Fn(&know::Held) -> bool) -> Option<&'a know::Held> {
+    a.g.soc.minds.held_of(a.me).iter()
+        .filter(|h| { let g = h.claim.gist(); u32::from(h.confidence.0) * 100 / 65_535 >= HELD_AT && (boar(&g.agent) || boar(&g.patient)) && old(h) })
+        .max_by_key(|h| (day_of(h.claim.gist().time), h.confidence.0, h.evidence))
+}
+
+/// The open notice against the beast, as its work line.
+pub(crate) fn posted_boar(a: &Ask) -> Option<SpeechPlan> {
+    a.g.requests.iter().find(|r| r.open() && !r.beast_gone(a.g.sim) && boar(&r.want.gist().patient)).map(|r| work_line(a, r))
 }
 
 /// "Where is the boar?": the place of the newest deed held of it, while its trouble is on; with it the key of that claim.

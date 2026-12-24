@@ -130,11 +130,13 @@ fn day_span(day: u64) -> Result<Span, NotATime> {
     Ok(Span { from: at(day, 0)?, to: at(next, 0)? })
 }
 
+/// The days of the week from the one day 0 of the calendar was.
+const DAYS: [Concept; 7] = [
+    Concept::Monday, Concept::Tuesday, Concept::Wednesday, Concept::Thursday, Concept::Friday, Concept::Saturday, Concept::Sunday,
+];
+
 /// The place of a day of the week in it, Monday 0; none for any other concept.
 pub(crate) fn weekday_index(c: Concept) -> Option<u64> {
-    const DAYS: [Concept; 7] = [
-        Concept::Monday, Concept::Tuesday, Concept::Wednesday, Concept::Thursday, Concept::Friday, Concept::Saturday, Concept::Sunday,
-    ];
     DAYS.iter().position(|d| *d == c).map(|i| i as u64)
 }
 
@@ -171,7 +173,8 @@ pub(crate) fn span(time: &Time, heard: GameTime) -> Result<Span, NotATime> {
     }
 }
 
-/// The day word for `day` as seen on the day `now`: the day itself, yesterday, tomorrow, or its number.
+/// The day word for `day` as seen on the day `now`: today, yesterday, "three days ago", "earlier" for an older one; tomorrow,
+/// the day of the week for the six after it, and past those its number.
 fn relative(day: u64, now: u64) -> Time {
     if day == now {
         Time::Today
@@ -179,12 +182,15 @@ fn relative(day: u64, now: u64) -> Time {
         Time::Yesterday
     } else if now.checked_add(1) == Some(day) {
         Time::Tomorrow
-    } else {
-        match u32::try_from(day) {
-            Ok(n) => Time::Day(n),
-            Err(_) if day < now => Time::Earlier,
-            Err(_) => Time::Later,
+    } else if day < now {
+        match now - day {
+            n @ 2..=7 => Time::Ago(n as u8),
+            _ => Time::Earlier,
         }
+    } else if day - now < DAYS_PER_WEEK {
+        Time::Weekday(DAYS[(day % DAYS_PER_WEEK) as usize])
+    } else {
+        u32::try_from(day).map_or(Time::Later, Time::Day)
     }
 }
 
@@ -217,13 +223,6 @@ pub(crate) fn label(span: Span, now: GameTime) -> Time {
         return Time::Until(Box::new(relative(to.day(), now.day())));
     }
     relative(from.day(), now.day())
-}
-
-/// The number of a day as the status line shows it: one more than the index of `GameTime::day`, so the first day
-/// of the world is shown as day 1. This is the one place that adds the one; the rest of the town counts days from
-/// zero. A display only: never feed it back into a span, a cue or a memory.
-pub(crate) fn displayed_day(day: u64) -> u64 {
-    day.saturating_add(1)
 }
 
 /// The day a time word names when heard at `heard`, when it names exactly one: "today", "yesterday", "day n".

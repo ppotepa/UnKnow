@@ -21,8 +21,8 @@ pub(super) fn asked_group(a: &mut Arm) -> Option<Out> {
             return Some(done);
         }
     }
-    // "Where is the boar?": where the newest deed held of it was done.
-    if tr.organic && utt.act == Act::AskWh(Wh::Where) && c.is_some_and(|c| c.pred == Concept::Be && !c.neg && matches!(c.agent, Arg::Thing { concept: Concept::Boar, .. })) {
+    // "Where is the boar?", "Where did the boar attack?": where the newest deed held of it was done.
+    if tr.organic && utt.act == Act::AskWh(Wh::Where) && c.is_some_and(|c| matches!(c.pred, Concept::Be | Concept::Attack) && !c.neg && matches!(c.agent, Arg::Thing { concept: Concept::Boar, .. })) {
         let ask = answers::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: direct(a.reg), g: a.g, mentioned: &[] };
         if let Some((said, key)) = answers::news::whereabouts(&ask) {
             resting_on(tr, crate::basis::Basis::Held(key));
@@ -154,7 +154,7 @@ pub(super) fn time_asked(a: &mut Arm) -> Out {
 
 pub(super) fn own_asked(a: &mut Arm) -> Out {
     let Arm { me, asker, g, now, reg, slow, tr, c, utt, .. } = *a;
-    let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
+    let ask = answers::own::Ask { me, asker, now, reg, g };
     let mut said = answers::own::reply(&ask, utt.act, c?)?;
     said.register = direct(reg);
     resting_on(tr, if said.certainty == Certainty::DontKnow { crate::basis::Basis::Inferred("nothing-held") } else { crate::basis::Basis::SelfModel });
@@ -205,7 +205,9 @@ pub(super) fn news_asked(a: &mut Arm) -> Out {
     // One who adds to what is asked tells a second piece of news.
     if player && said.utt.act == Act::Assert && said.certainty != Certainty::DontKnow
         && answers::news::want(utt.act, content) == Some(answers::news::Want::News)
-        && tr.listening.is_none_or(|l| l >= 60) && crate::idiolect::bearing_toward(me, asker, g).adds >= 60
+        && tr.listening.is_none_or(|l| l >= 60)
+        && kernel::draw_below(g.sim.world().params.seed, kernel::stream::TALK, u64::from(me.0), answers::news::report_id(&said), 0, 100)
+            < u32::from(crate::idiolect::bearing_toward(me, asker, g).adds)
     {
         let told_ids: Vec<u64> = tr.reports.iter().copied().chain([answers::news::report_id(&said)]).collect();
         if let (Some(mut next), Some(out)) = (answers::news::another(&ask, lingua::asked::Notice::More, &told_ids), tr.beside) {

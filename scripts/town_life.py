@@ -3,13 +3,15 @@
 
     python -I scripts/town_life.py run --engine PATH --out DIR [--seed 1] [--days 60] [--people 16] [--size 44]
     python -I scripts/town_life.py report DIR [DIR ...] [--out FILE]
+    python -I scripts/town_life.py judge DIR [DIR ...]
     python -I scripts/town_life.py diary DIR NAME [--day N]
 
 `run` starts the headless build (`uknown-headless`) on the game's town (44 tiles, 16 people, profile full) and
 writes its chronicle (`life.log`), its speech records (`life.speech`) and its daily table (`run.out`) into DIR,
 then writes `DIR/report.md`. `report` reads such folders again; with several it adds a table that sets the towns
 side by side. `diary` prints what one resident did and said, a day or the whole run. Nothing here builds: the
-engine is a ready binary. The report counts what the chronicle holds; it judges nothing.
+engine is a ready binary. The report counts what the chronicle holds; `judge` holds it against the targets of
+docs/overmind.md ("The town that lives") and exits 1 when one is missed.
 """
 import argparse
 import collections
@@ -318,6 +320,39 @@ def compare(runs):
     return "\n".join(out)
 
 
+# What a lived town must show (docs/overmind.md, "The town that lives"): name, how it is read, the bound, whether it is a floor.
+def measures(run):
+    """(measure, value or None when the run holds no record of it, bound, floor) for each target of the design."""
+    head = "\n".join(run.head)
+    learnt = sum(run.learnt.values())
+    shares = dict((k, int(v)) for k, v in re.findall(r"(\w+):(\d+)", (re.search(r"kind_share_pm=(\S+)", head) or [""])[0]))
+    bonds = dict((k, int(v)) for k, v in re.findall(r"(\w+)=(-?\d+)", (re.search(r"^bonds .*$", head, re.M) or [""])[0]))
+    sold = sorted((c["sold"] for c in run.per_person.values()), reverse=True)
+    incidents = sum(n for k, n in run.world.items() if k.startswith("incident"))
+    return [
+        ("knowledge that came from a person, %", 100 * run.learnt["told by a person"] / learnt if learnt else None, 40, True),
+        ("lines about people and deeds, %", sum(shares.get(k, 0) for k in ("news", "hearsay", "ask_after", "people")) / 10 if shares else None, 25, True),
+        ("greetings, %", shares["greeting"] / 10 if "greeting" in shares else None, 25, False),
+        ("change of the mean liking, points", abs(bonds["liking_end"] - bonds["liking_start"]) / bonds["pairs"] if bonds else None, 5, False),
+        ("sales by the one who sells most, %", 100 * sold[0] / sum(sold) if sold and sum(sold) else None, 60, False),
+        ("incidents with nobody in them", incidents, 0, False),
+    ]
+
+
+def judge(runs):
+    """The targets, a column a town, and how many are missed over all of them."""
+    missed, rows = 0, []
+    for name, _, bound, floor in measures(runs[0]):
+        row = [name, f"{'at least' if floor else 'at most'} {bound}"]
+        for run in runs:
+            value = next(m[1] for m in measures(run) if m[0] == name)
+            bad = value is None or (value < bound if floor else value > bound)
+            missed += bad
+            row.append(("no record" if value is None else f"{value:.1f}") + (" MISSED" if bad else ""))
+        rows.append(row)
+    return table(rows, ["measure", "wanted"] + [r.name for r in runs]), missed
+
+
 def diary(run, who, day):
     for d, clock, place, kind, rest in run.lines:
         if (day is None or d == day) and re.search(r"(^| )" + re.escape(who) + r"( |$)", rest) and kind not in ("GO", "SNAP", "FADED"):
@@ -339,6 +374,8 @@ def main():
     q = sub.add_parser("report")
     q.add_argument("folders", nargs="+")
     q.add_argument("--out")
+    j = sub.add_parser("judge")
+    j.add_argument("folders", nargs="+")
     y = sub.add_parser("diary")
     y.add_argument("folder")
     y.add_argument("name")
@@ -370,6 +407,10 @@ def main():
                 f.write(text + "\n")
         else:
             print(text)
+    elif a.cmd == "judge":
+        text, missed = judge([Run(f) for f in a.folders])
+        print(text)
+        return 1 if missed else 0
     else:
         diary(Run(a.folder), a.name, a.day)
     return 0

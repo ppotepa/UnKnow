@@ -75,7 +75,7 @@ fn read(line: &str) -> (Act, Option<Content>) {
 fn own_says(f: &Fx, me: PersonId, hour: u64, line: &str) -> String {
     let g = f.ground();
     let (act, c) = read(line);
-    let a = own::Ask { me, asker: f.player(), now: f.at(hour), reg: Register::Plain, g: &g, intent: false };
+    let a = own::Ask { me, asker: f.player(), now: f.at(hour), reg: Register::Plain, g: &g };
     own::reply(&a, act, &c.expect("a content")).map_or_else(|| "(none)".to_string(), |p| say(&p))
 }
 
@@ -110,7 +110,7 @@ fn a_resident_is_a_person_and_works_where_the_world_says() {
 }
 
 #[test]
-fn age_is_the_age_the_world_holds_or_withheld_by_the_reserved() {
+fn age_is_the_age_the_world_holds_and_the_reserved_tell_it_too() {
     let f = fx();
     let p = &f.sim.world().people[f.open_person().index()];
     let old = own_says(&f, p.id, 12, "Are you old?");
@@ -120,7 +120,7 @@ fn age_is_the_age_the_world_holds_or_withheld_by_the_reserved() {
         assert_eq!(p.age >= 55, old == "I am old.");
     }
     if let Some(r) = f.reserved_person() {
-        assert_eq!(own_says(&f, r, 12, "Are you old?"), "I won't say.");
+        assert_ne!(own_says(&f, r, 12, "Are you old?"), "I won't say.");
     }
 }
 
@@ -161,7 +161,7 @@ fn family_is_the_household_and_origin_uses_recorded_residence() {
     from.agent = Arg::Addressee;
     from.place = Arg::Asked;
     let g = f.ground();
-    let a = own::Ask { me: p.id, asker: f.player(), now: f.at(12), reg: Register::Plain, g: &g, intent: false };
+    let a = own::Ask { me: p.id, asker: f.player(), now: f.at(12), reg: Register::Plain, g: &g };
     let said = say(&own::reply(&a, Act::AskWh(lingua::acts::Wh::Where), &from).expect("an answer"));
     if let Some(bio) = w.bio(p.id) {
         let unit = if bio.years_here == 1 { "year" } else { "years" };

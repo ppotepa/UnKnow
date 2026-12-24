@@ -132,7 +132,9 @@ impl Chat {
         let main_meaning = || told.main_meaning();
         let complete_plans = || told.complete_plans();
         if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
-            if received && visible_main {
+            // "I lost you there." is no line to go back to: "Say that again." wants the one before it.
+            let lost = plan.utt.act == Act::Clarify && plan.utt.content.is_none();
+            if received && visible_main && !(lost && c.last_said.is_some()) {
                 c.last_said = Some((p.me, plan.clone()));
                 // Every part that arrived whole, in the order said: what "Pardon?" goes back to (`answers::talk::mend`).
                 c.last_parts = Some((p.me, told.worded_parts.iter().filter(|w| w.complete && told.arrival.arrived(parts[w.id].id)).map(|w| parts[w.id].said.plan.clone()).collect()));

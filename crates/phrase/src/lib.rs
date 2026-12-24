@@ -152,7 +152,7 @@ impl Cx<'_> {
             Some(7..=13) => "a week ago".into(),
             Some(14..=30) => "some weeks ago".into(),
             Some(_) => "long ago".into(),
-            None => format!("on day {}", u64::from(day) + 1),
+            None => format!("on {}", coming(day, self.today)),
         }
     }
 
@@ -346,6 +346,16 @@ pub fn plural(name: &str) -> String {
     let (pre, w) = head.rfind(' ').map_or(("", head), |i| head.split_at(i + 1));
     let p = lingua::tongues::english().noun(w, lingua::voice::NounForm::Plural);
     format!("{pre}{p}{rest}")
+}
+
+/// A day still to come: its day of the week for the six after today, "Friday week" for the seven after those, else the weeks.
+pub fn coming(day: u32, today: u32) -> String {
+    let name = kernel::GameTime(u64::from(day) * kernel::GameTime::DAY).weekday().name();
+    match day.saturating_sub(today) {
+        0..=6 => name.into(),
+        7..=13 => format!("{name} week"),
+        ahead => format!("{name} in {} weeks", num(ahead / 7)),
+    }
 }
 
 fn num(n: u32) -> String {

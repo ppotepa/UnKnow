@@ -7,6 +7,8 @@ pub(super) fn manner_group(a: &mut Arm) -> Option<Out> {
     match utt.act {
         Act::Greet => Some(greeted(a)),
         Act::Farewell => Some(farewell_said(a)),
+        // "Let's talk about something else.": a change of subject is agreed to.
+        _ if tr.organic && a.message.as_ref().is_some_and(proposes_talk) => Some(subject_changed(a)),
         // Organic: thanks is met with "You're welcome", an apology with "No harm done", and "How are you?"
         // is answered from the person's needs and mood.
         Act::Thank if tr.organic => Some(thanked(a)),
@@ -16,6 +18,10 @@ pub(super) fn manner_group(a: &mut Arm) -> Option<Out> {
         // "No problem." and "My pleasure." answer the resident's own thanks: nothing more is needed. Said to a resident
         // who has not thanked, they are taken in with a nod (the arm of last resort).
         Act::Accept if tr.organic && tr.again.is_some_and(|p| p.utt.act == Act::Thank) => Some(None),
+        Act::AskIf if tr.organic && tr.claimed && a.message.as_ref().is_some_and(answers::talk::asks_truth)
+            && tr.again.and_then(answers::talk::of_the_told).is_some() => Some(truth_weighed(a)),
+        _ if tr.organic && a.message.as_ref().is_some_and(answers::talk::asks_meaning) => Some(meaning_asked(a)),
+        Act::Request if tr.organic && a.message.as_ref().is_some_and(answers::requests::asks_silence) => Some(silence_promised(a)),
         Act::AskIf if tr.organic && answers::talk::asks_attention(utt.act, c) => Some(attention_asked(a)),
         Act::AskIf if tr.organic && a.message.as_ref().is_some_and(answers::talk::asks_understood) => Some(understood_asked(a)),
         // Organic: the talk about the talk, "Repeat that.", "Are you sure?": from the last line said (answers/talk.rs).
@@ -66,6 +72,53 @@ pub(super) fn thanked_for_goodwill(a: &mut Arm) -> Out {
 pub(super) fn apologised(a: &mut Arm) -> Out {
     let Arm { reg, slow, .. } = *a;
     Some((forgive(reg), None, 1 + slow))
+}
+
+/// The speaker puts forward a talk of another thing.
+fn proposes_talk(m: &Message) -> bool {
+    m.act == lingua::mcl::Act::Propose && matches!(m.nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Talk")
+}
+
+pub(super) fn subject_changed(a: &mut Arm) -> Out {
+    let Arm { reg, slow, tr, .. } = *a;
+    let words = lingua::response::Response::Agreed;
+    if let Some(out) = tr.beside {
+        out.borrow_mut().get_or_insert_with(Default::default).words = Some(words.clone());
+    }
+    resting_on(tr, crate::basis::Basis::Formula);
+    Some((words.plan(direct(reg)), None, 1 + slow))
+}
+
+/// "Is it true?" of what was told: "I believe you." where that was just said, else "I doubt it.".
+pub(super) fn truth_weighed(a: &mut Arm) -> Out {
+    let Arm { reg, slow, tr, .. } = *a;
+    let words = answers::talk::of_the_told(tr.again?)?;
+    let said = words.plan(direct(reg));
+    if let Some(out) = tr.beside {
+        out.borrow_mut().get_or_insert_with(Default::default).words = Some(words);
+    }
+    resting_on(tr, crate::basis::Basis::Inferred("doubt"));
+    Some((said, None, 2 + slow))
+}
+
+/// "What do you mean by that?": what the last line rests on, else the line again.
+pub(super) fn meaning_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, .. } = *a;
+    let ask = answers::talk::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
+    let said = match answers::talk::meant(&ask, tr.said_on.map(|(basis, _)| basis)) {
+        Some(said) => said,
+        None => tr.again.cloned().unwrap_or_else(|| answers::talk::nothing_said(reg)),
+    };
+    resting_on(tr, crate::basis::Basis::Inferred("last-line"));
+    Some((said, None, 2 + slow))
+}
+
+/// "Don't tell anyone.": "I won't tell." (the claim is marked where the line is heard).
+pub(super) fn silence_promised(a: &mut Arm) -> Out {
+    let Arm { reg, slow, tr, .. } = *a;
+    resting_on(tr, crate::basis::Basis::Formula);
+    let said = Say::new(Act::Refuse, Concept::Tell).agent(Np::Speaker).register(direct(reg)).plan();
+    Some((said, None, 1 + slow))
 }
 
 pub(super) fn talk_about_talk(a: &mut Arm) -> Out {

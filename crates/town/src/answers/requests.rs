@@ -22,6 +22,14 @@ use super::Said;
 use crate::reply::Deed;
 use crate::speech::Ground;
 
+/// "Don't tell anyone.": the one addressed is asked not to tell.
+pub(crate) fn asks_silence(m: &lingua::mcl::Message) -> bool {
+    use lingua::mcl::{legend, Act as MAct, Ent, Node, Role};
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
+    m.act == MAct::Request && attrs.negative && legend::name_of(*concept) == "Tell"
+        && roles.iter().any(|(r, id)| *r == Role::Agent && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Addressee)))
+}
+
 /// The one asked, the asker and the moment.
 pub struct Ask<'a> {
     pub me: PersonId,
@@ -334,4 +342,15 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
         Req::GiveCoin(pred) => (refusal(a, req, pred, &me)?, None),
         Req::LeaveMe => (said(Say::bare(Act::Farewell)), Some(Deed::Leave)),
     })
+}
+
+#[cfg(test)]
+mod silence_tests {
+    #[test]
+    fn only_a_request_not_to_tell_asks_for_silence() {
+        let line = "mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 neg | n1 En addressee | n2 En D Person | n3 Nx 0+0";
+        let parse = |text: &str| lingua::mcl::Message::parse(text).expect("a message");
+        assert!(super::asks_silence(&parse(line)));
+        assert!(!super::asks_silence(&parse(&line.replace(" neg ", " "))));
+    }
 }

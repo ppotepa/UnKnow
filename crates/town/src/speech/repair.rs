@@ -321,6 +321,10 @@ impl Chat {
             // "I won't do it again.": a promise to refrain names nothing to ask after
             || p.heard.readings.first().is_some_and(|r| r.utt.act == Act::Refuse && r.utt.content.as_ref()
                 .is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Speaker))
+            // "That looks good.": praise of what was just said asks for no name of it
+            || p.heard.readings.first().is_some_and(|r| r.utt.act == Act::Assert && r.utt.content.as_ref()
+                .is_some_and(|c| !c.neg && matches!(c.quality, Some(lingua::marks::Quality::Good | lingua::marks::Quality::Fine))
+                    && matches!(c.agent, Arg::Third(2) | Arg::Thing { concept: Concept::Thing, .. })))
             // "Nobody told me that.": a denial of having been told
             || p.heard.readings.first().is_some_and(|r| r.utt.act == Act::Assert && r.utt.content.as_ref()
                 .is_some_and(|c| c.neg && c.pred == Concept::Tell && c.patient == Arg::Speaker))

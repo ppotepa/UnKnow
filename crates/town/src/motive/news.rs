@@ -29,7 +29,8 @@ impl Life {
 
     /// Whether `who` holds the claim first-hand and through few enough mouths to say it as a line.
     pub(crate) fn news_sayable(&self, who: PersonId, claim: &Deed, cx: &Ctx) -> bool {
-        cx.soc.minds.held(who, claim).is_some_and(|h| h.hops < HOPS && matches!(h.evidence, Evidence::Own | Evidence::Witnessed))
+        !self.chat.keeps_secret(who, claim)
+            && cx.soc.minds.held(who, claim).is_some_and(|h| h.hops < HOPS && matches!(h.evidence, Evidence::Own | Evidence::Witnessed))
     }
 
     pub(super) fn news_candidate(&mut self, who: PersonId, near: &[(i32, PersonId)], cx: &Ctx) -> Option<Candidate> {

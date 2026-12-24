@@ -16,7 +16,7 @@ impl OneTurn<'_> {
                 Anchor::Price { .. } if yes => match exchange.focused() {
                     Some((q, item)) if attention(&analysis) >= TRACK_REFERENCE =>
                         (self.chat.tongue().move_goods(Goods::Take { pair: false }, item, Some(q.qty.into()), Some(q.thing.0)), Dialogue::Take(q)),
-                    _ => (lingua::voice::fragment(), Dialogue::WhichItem),
+                    _ => self.price_of_salient(Dialogue::WhichItem),
                 },
                 _ => {
                     *source = Source::Direct;
@@ -55,7 +55,7 @@ impl OneTurn<'_> {
                 if picked && !analysis.ambiguous_ref {
                     *source = Source::Direct;
                     (analysis, Dialogue::Ordinary)
-                } else { (lingua::voice::fragment(), Dialogue::WhichItem) }
+                } else { self.price_of_salient(Dialogue::Prices) }
             }
             Form::GiveCoins(_) if current.is_none_or(|c| c.open.is_empty()) => {
                 *source = Source::Direct;
@@ -64,7 +64,7 @@ impl OneTurn<'_> {
             Form::CheckPrice(proposed) => match exchange.focused() {
                 Some((offer, item)) if attention(&analysis) >= TRACK_REFERENCE =>
                     (self.chat.tongue().move_check_lot(item, u32::from(offer.qty), proposed), Dialogue::CheckPrice { offer, proposed }),
-                _ => (lingua::voice::fragment(), Dialogue::WhichItem),
+                _ => self.price_of_salient(Dialogue::WhichItem),
             },
             Form::HighPrice | Form::TakeSingle | Form::GiveCoins(_) | Form::Counter(_) | Form::TakeCount(_) => {
                 match exchange.focused() {
@@ -76,9 +76,19 @@ impl OneTurn<'_> {
                         _ => (self.chat.tongue().move_goods(Goods::Take { pair: false }, item, Some(u32::from(offer.qty)),
                             Some(offer.thing.0)), Dialogue::Take(offer)),
                     },
+                    // With no price to take, the word is about the salient ware.
                     _ => match form {
+                        // "Okay, I'll take one." after a word between: the newest open price of that count is still meant.
+                        Form::TakeCount(_) if exchange.agreed(&form).is_some() && attention(&analysis) >= TRACK_REFERENCE =>
+                            exchange.agreed(&form).and_then(|(q, item)| Some((self.chat.tongue().move_goods(Goods::Take { pair: false }, item,
+                                Some(u32::from(q.qty)), Some(q.thing.0)), Dialogue::Take(q)))),
                         Form::TakeCount(n) => self.counted(n),
-                        _ => None,
+                        // "I'll take one." of a ware not yet priced is an order: the price is said and held open.
+                        Form::TakeSingle => exchange.salient().map(|item|
+                            (self.chat.tongue().move_goods(Goods::Take { pair: false }, item, Some(1), None), Dialogue::Unquoted)),
+                        Form::HighPrice => exchange.salient().map(|item|
+                            (self.chat.tongue().move_high_price(item), Dialogue::Ordinary)),
+                        _ => Some(self.price_of_salient(Dialogue::WhichItem)),
                     }.unwrap_or_else(|| (lingua::voice::fragment(), Dialogue::WhichItem)),
                 }
             }
@@ -99,6 +109,7 @@ impl OneTurn<'_> {
                         Some(concept) => (self.chat.tongue().move_goods(action, concept, None, None), Dialogue::Ordinary),
                         None => (lingua::voice::fragment(), Dialogue::WhichItem),
                     },
+                    None if action == Goods::Price && item.is_none() => self.price_of_salient(Dialogue::Prices),
                     None => (lingua::voice::fragment(), Dialogue::WhichItem),
                 }
             }
@@ -137,12 +148,20 @@ impl OneTurn<'_> {
         }
     }
 
+    /// The price of the salient ware; with none, the answer `unsaid` gives.
+    fn price_of_salient(&self, unsaid: Dialogue) -> (Analysis, Dialogue) {
+        match self.exchange.salient() {
+            Some(item) => (self.chat.tongue().move_goods(Goods::Price, item, None, None), Dialogue::Ordinary),
+            None => (lingua::voice::fragment(), unsaid),
+        }
+    }
+
     /// A number alone ("Two.", "Five bags.") with no price open: so many of the goods in talk. To one who buys them it is what
     /// the speaker has to sell; else it is what the speaker asks for. With no goods in talk there is nothing to count.
     fn counted(&self, n: u32) -> Option<(Analysis, Dialogue)> {
         let (action, item) = match self.trading {
             Anchor::Buyer { item, interested: true, .. } => (Goods::OfferSale, item),
-            _ => (Goods::Request, self.exchange.subject()?),
+            _ => (Goods::Request, self.exchange.salient()?),
         };
         let candidate = self.chat.tongue().move_goods(action, item, Some(n), None);
         (self.attention(&candidate) >= TRACK_REFERENCE).then_some((candidate, Dialogue::Ordinary))

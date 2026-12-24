@@ -346,13 +346,14 @@ pub fn setup(sc: &Scenario, profile: &str) -> Result<Ready, String> {
             return Err(format!("scenario {}: unknown trait {k:?}; use {}", sc.name, trait_names().join(", ")));
         }
     }
-    let mut town = super::build_town(profile, sc.seed, sc.small, Some(&edit))?;
+    let mut town = super::build_town(profile, sc.seed, sc.small, sc.lived, Some(&edit))?;
     let who = pick(&town, &sc.sel).ok_or_else(|| format!("scenario {}: nobody matches {:?} in the town of seed {}", sc.name, sc.sel, sc.seed))?;
     let visitor = PersonId(town.sim.world().people.len() as u32);
     let mut notes = Vec::new();
+    let mut tally = Tally::default();
+    if sc.lived > 0 { town.live_unseen(sc.lived, &mut tally).map_err(|e| e.to_string())?; }
     // To the hour of the first line, then (with a place) forward until the resident is there.
     let day0 = town.sim.now().0 / GameTime::DAY * GameTime::DAY;
-    let mut tally = Tally::default();
     let first = day0 + sc.time;
     while town.sim.now().0 < first {
         let left = first - town.sim.now().0;

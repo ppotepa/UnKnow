@@ -195,7 +195,7 @@ pub(crate) fn verify_run(path: &str) -> io::Result<()> {
     let mut hash = Hash64::new();
     hash.bytes(header.as_bytes()).u8(b'\n');
 
-    let setup = super::RunSetup { days, capture_choices: true, group_conversations, minds: None, middle: false };
+    let setup = super::RunSetup { days, capture_choices: true, group_conversations, minds: None, middle: false, lived: 0 };
     let mut run = super::Town::start(&params, super::Journal::off(), None, None, None, setup)?;
     let actual_world = run.sim.world().hash();
     if actual_world != world_hash { return Err(invalid(1, "world hash does not match parameters")); }

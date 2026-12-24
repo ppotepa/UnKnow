@@ -1,6 +1,5 @@
 //! A line of several parts is answered as its parts, in order (docs/lingua.md 22.23, packet L), through the whole pipeline.
 use super::*;
-use lingua::english::LanguageEngine;
 
 fn organic() -> Fix {
     let mut f = at_the_counter(1);
@@ -72,12 +71,12 @@ fn the_lines_that_were_answered_part_by_part_still_are() {
 #[test]
 fn a_comma_inside_a_sentence_is_no_cut() {
     for line in ["Bread, please.", "Wina, where is the forge?", "Please, tell me your name."] {
-        let a = lingua::english::Engine.analyze(line, &lingua::speech_plan::LanguageContext::everything());
+        let a = lingua::tongues::english().analyze(line, &lingua::speech_plan::LanguageContext::everything());
         assert!(a.sentences.len() <= 1, "{line}: {:?}", a.sentences.iter().map(|s| s.utt.act).collect::<Vec<_>>());
     }
-    let a = lingua::english::Engine.analyze("I need bread, a lamp and rope.", &lingua::speech_plan::LanguageContext::everything());
+    let a = lingua::tongues::english().analyze("I need bread, a lamp and rope.", &lingua::speech_plan::LanguageContext::everything());
     assert!(a.sentences.len() <= 1);
-    let a = lingua::english::Engine.analyze("If you can, help me.", &lingua::speech_plan::LanguageContext::everything());
+    let a = lingua::tongues::english().analyze("If you can, help me.", &lingua::speech_plan::LanguageContext::everything());
     assert!(a.sentences.len() <= 1);
 }
 
@@ -94,7 +93,7 @@ fn a_line_of_four_sentences_is_answered_in_at_most_three_parts() {
 fn a_line_is_cut_in_the_reader_whoever_hears_it() {
     use lingua::acts::{Act, Wh};
     let cx = lingua::speech_plan::LanguageContext::everything();
-    let acts = |line: &str| lingua::english::Engine.analyze(line, &cx).sentences.iter().map(|s| s.utt.act).collect::<Vec<_>>();
+    let acts = |line: &str| lingua::tongues::english().analyze(line, &cx).sentences.iter().map(|s| s.utt.act).collect::<Vec<_>>();
     assert_eq!(acts("Nice to meet you. My name is Alex."), [Act::Greet, Act::Assert]);
     assert_eq!(acts("I am Alex. Who are you?"), [Act::Assert, Act::AskWh(Wh::Who)]);
     assert_eq!(acts("Thank you, that is all."), [Act::Thank, Act::Refuse]);
@@ -179,10 +178,9 @@ fn a_line_between_two_residents_is_answered_by_parts_too() {
 /// chart give): each joined thing is answered as it is alone, in order, and nothing is lost to "I don't know".
 #[test]
 fn things_joined_by_and_are_answered_one_by_one() {
-    use lingua::english::LanguageEngine;
     use lingua::speech_plan::{Analysis, LanguageContext};
     let cx = LanguageContext::everything();
-    let engine = lingua::english::Engine;
+    let engine = lingua::tongues::english();
     let read = |line: &str| engine.analyze(line, &cx).readings.into_iter().next().expect("a reading");
     let f = at_the_counter(1);
     let (host, visitor) = (f.host, f.visitor);

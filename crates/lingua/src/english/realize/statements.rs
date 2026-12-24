@@ -28,7 +28,10 @@ impl<'a> R<'a> {
                     self.lose(Role::Agent);
                 }
                 let person = matches!(c.agent, Arg::Thing { concept, .. } if lex::is_person(concept));
-                Subj { text: (if person { "someone" } else { "something" }).into(), per: Per::Third }
+                // a deed whose doer is not known was done by somebody
+                let deed = c.agent == Arg::Unknown && matches!(c.pred, Concept::Steal | Concept::Take | Concept::Attack | Concept::Kill | Concept::Frighten | Concept::Quarrel);
+                let text = if deed { "somebody" } else if person { "someone" } else { "something" };
+                Subj { text: text.into(), per: Per::Third }
             }
         };
         let mut parts: Vec<String> = vec![subj.text.clone()];

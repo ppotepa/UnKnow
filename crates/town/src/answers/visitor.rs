@@ -110,7 +110,7 @@ fn origin(a: &Ask, s: &Said) -> Option<SpeechPlan> {
 /// A road travelled is answered with a welcome to the town: "Welcome to Dunmere.".
 fn arrival(a: &Ask) -> Option<SpeechPlan> {
     let world = a.g.sim.world();
-    Some(lingua::english::say::welcome(&world.name, a.reg))
+    Some(lingua::say::welcome(&world.name, a.reg))
 }
 
 /// Hungry or thirsty: the inn, and the price of bread there. Tired: where to sleep. Sick: a healer of the town, if any.

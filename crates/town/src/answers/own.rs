@@ -32,8 +32,6 @@ pub struct Ask<'a> {
     pub now: GameTime,
     pub reg: Register,
     pub g: &'a Ground<'a>,
-    /// Whether a refusal says its reason (the player's line with the intent switch on).
-    pub intent: bool,
 }
 
 /// A personal question about kin.
@@ -353,26 +351,13 @@ fn is_trade(a: &Ask, asked: Concept) -> SpeechPlan {
     Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(asked)).negated(mine != Some(asked.mcl())).register(a.reg).said()
 }
 
-/// A kept private thing: said as "I won't say." by the reserved, who give the asker little until they know them.
-pub(crate) fn withhold(a: &Ask, me: &Me) -> Option<SpeechPlan> {
-    keeps_private(me).then(|| refuse_kin(a))
-}
-
-fn keeps_private(me: &Me) -> bool {
-    me.reserved() && me.familiarity < 25
-}
-
 enum AgeDecision {
-    Withhold,
     Relative { old: bool, agrees: bool },
     Exact { years: u8, brief: bool },
 }
 
 fn decide_age(a: &Ask, asked: Option<Quality>) -> Option<AgeDecision> {
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
-    if keeps_private(&me) {
-        return Some(AgeDecision::Withhold);
-    }
     let draw = draw(a.g, a.me, a.asker, a.now, 1, 2);
     Some(match (asked, draw) {
         (Some(Quality::Old), 0) => AgeDecision::Relative { old: true, agrees: me.age >= 55 },
@@ -383,7 +368,6 @@ fn decide_age(a: &Ask, asked: Option<Quality>) -> Option<AgeDecision> {
 
 fn age(a: &Ask, asked: Option<Quality>) -> Option<SpeechPlan> {
     Some(match decide_age(a, asked)? {
-        AgeDecision::Withhold => refuse_kin(a),
         AgeDecision::Relative { old, agrees } => {
             let quality = if old { Quality::Old } else { Quality::Young };
             Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(quality)
@@ -395,10 +379,6 @@ fn age(a: &Ask, asked: Option<Quality>) -> Option<SpeechPlan> {
 
 /// The world records length of residence but no birthplace.
 fn origin(a: &Ask) -> Option<SpeechPlan> {
-    let me = Me::of(a.me, a.asker, a.now, a.g)?;
-    if me.reserved() {
-        return Some(refuse_kin(a));
-    }
     let world = a.g.sim.world();
     if world.bio(a.me).is_some() { return years(a); }
     Some(at(a, Concept::Live, Np::Name(world.place(world.people.get(a.me.index())?.home).name.clone())))
@@ -417,14 +397,9 @@ pub(crate) fn liking_concept(l: Liking) -> Concept {
 }
 
 /// "I like bread.", or for "Do you like bread?" the yes or the no of it: what the person is fond of
-/// (`world::Bio::likes`); the reserved give it only to those they know. The world holds nothing of a
-/// person with no bio, so they refuse.
+/// (`world::Bio::likes`). The world holds nothing of a person with no bio, so nothing is answered.
 fn likes(a: &Ask, asked: Option<Concept>) -> Option<SpeechPlan> {
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
-    // of its own work it says what it feels, to anyone
-    if let Some(p) = withhold(a, &me).filter(|_| !matches!(asked, Some(Concept::Work | Concept::Job))) {
-        return Some(p);
-    }
     let bio = a.g.sim.world().bio(a.me)?;
     let mine: Vec<Concept> = bio.likes.iter().flatten().map(|&l| liking_concept(l)).collect();
     let like = |c: Concept| Say::new(Act::Assert, Concept::Like).agent(Np::Speaker).patient(Np::Bare(c)).register(a.reg);
@@ -482,7 +457,9 @@ fn no_family(reg: Register) -> Option<SpeechPlan> {
 }
 
 mod family;
+mod pastime;
 mod trade;
+pub(crate) use pastime::*;
 pub(crate) use trade::opinion_of_trade;
 #[allow(unused_imports)]
 pub use family::*;
