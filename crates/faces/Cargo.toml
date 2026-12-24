@@ -8,5 +8,6 @@ publish.workspace = true
 art = { path = "../art" }
 present = { path = "../present" }
 platform = { path = "../platform" }
+solid = { path = "../solid" }
 # Our own library, a git submodule without dependencies (decision 383).
 procedural-characters = { path = "../../vendor/procedural-characters-frontend" }

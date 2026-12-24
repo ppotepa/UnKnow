@@ -7,6 +7,8 @@
 //! The picture is only shown: nothing of the simulation reads it, so the engine's floating point stays here.
 
 mod figure;
+/// The people of a moment as solids, for the world.
+pub mod folk;
 mod motion;
 mod person;
 mod retro;

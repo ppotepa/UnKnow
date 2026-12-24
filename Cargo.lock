@@ -98,6 +98,7 @@ dependencies = [
  "platform",
  "present",
  "procedural-characters",
+ "solid",
 ]
 
 [[package]]
