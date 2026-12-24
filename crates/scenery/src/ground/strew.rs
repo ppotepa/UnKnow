@@ -89,19 +89,21 @@ fn on_paved(f: &Floor) -> bool {
     f.cobble < 0.03 || f.flags < 0.03
 }
 
-/// Strews small things on the ground of a description: `look` is the ground itself, `calm` the places round the feet of
-/// things.
-pub fn strew(k: &mut Kit, d: &Val, r: &mut Draw, look: &Look, calm: &[Yard]) {
-    // past the usual amount the slider adds only a little, so that the triangles stay within their budget
+/// How much is strewn by the setting `strewn`: past the usual amount the slider adds only a little, so that the
+/// triangles stay within their budget.
+fn much_of(d: &Val) -> f64 {
     let strewn = d.n("strewn");
-    let much = if strewn <= 60.0 { strewn / 60.0 } else { 1.0 + (strewn - 60.0) / 800.0 };
-    if much <= 0.0 {
-        return;
+    if strewn <= 60.0 {
+        strewn / 60.0
+    } else {
+        1.0 + (strewn - 60.0) / 800.0
     }
+}
+/// The materials of what is strewn, and of the small stones.
+fn begin<'a>(k: &'a mut Kit, d: &Val, r: &'a mut Draw) -> (Strew<'a>, [usize; 4]) {
     let part = k.part("ground");
-    let reach = f64::min(22.0, d.n("size") - 0.5);
     let season = d.s("season");
-    let (winter, seed) = (season == "winter", look.seed);
+    let winter = season == "winter";
     let mut s = Strew { k, r, part, wet: d.n("wet"), blade: [0; 5], leafy: Vec::new() };
     let colours = grass_colours(season);
     s.blade = std::array::from_fn(|i| s.mat(rgb(colours[i]), Stuff::Grass));
@@ -123,10 +125,11 @@ pub fn strew(k: &mut Kit, d: &Val, r: &mut Draw, look: &Look, calm: &[Yard]) {
             .collect()
     };
     let stones = ["#776e60", "#827868", "#6b655b", "#8a7f6c"].map(|c| s.mat(rgb(c), Stuff::Stone));
-    let calm_at = |x: f64, z: f64| look.floors(x, z).foot < 0.0;
-    turf(&mut s, look, much, reach, winter);
-    grasses(&mut s, look, much, reach, winter);
-    // the feet of things: a ring of blades just outside each cleared place
+    (s, stones)
+}
+
+/// The feet of things: a ring of blades just outside each cleared place.
+fn feet<'c>(s: &mut Strew, look: &Look, much: f64, calm: impl Iterator<Item = &'c Yard>) {
     for c in calm {
         let [w, h] = c.d.unwrap_or([0.0, 0.0]);
         let around = match c.r {
@@ -163,14 +166,15 @@ pub fn strew(k: &mut Kit, d: &Val, r: &mut Draw, look: &Look, calm: &[Yard]) {
             s.tuft(x, z, high, 6, 2);
         }
     }
-    // small stones: on the paths and beside them
-    for _ in 0..round(520.0 * much) as usize {
-        let a = s.r.next() * TAU;
-        let dist = s.r.next().sqrt() * reach * 0.85;
-        let (x, z) = (a.cos() * dist, a.sin() * dist);
+}
+
+/// Small stones, on the paths and beside them; `spot` draws a place for one.
+fn pebbles(s: &mut Strew, look: &Look, stones: [usize; 4], n: usize, spot: &dyn Fn(&mut Draw) -> (f64, f64)) {
+    for _ in 0..n {
+        let (x, z) = spot(s.r);
         let f = look.floors(x, z);
         let near = f.earth.min(f.cobble);
-        if calm_at(x, z) || on_paved(&f) {
+        if f.foot < 0.0 || on_paved(&f) {
             continue;
         }
         if !(near < 0.4 && near > -0.45) && !s.r.is(0.1) {
@@ -181,29 +185,85 @@ pub fn strew(k: &mut Kit, d: &Val, r: &mut Draw, look: &Look, calm: &[Yard]) {
         let m = stones[whole(s.r.next() * 4.0) as usize];
         s.stone(x, z, size, m);
     }
+}
+
+/// A place of the disc round the middle that the mock-up strews over.
+fn disc(reach: f64) -> impl Fn(&mut Draw) -> (f64, f64) {
+    move |r| {
+        let a = r.next() * TAU;
+        let dist = r.next().sqrt() * reach * 0.85;
+        (a.cos() * dist, a.sin() * dist)
+    }
+}
+
+/// Strews small things on the ground of a description: `look` is the ground itself, `calm` the places round the feet of
+/// things.
+pub fn strew(k: &mut Kit, d: &Val, r: &mut Draw, look: &Look, calm: &[Yard]) {
+    let much = much_of(d);
+    if much <= 0.0 {
+        return;
+    }
+    let reach = f64::min(22.0, d.n("size") - 0.5);
+    let season = d.s("season");
+    let (winter, seed) = (season == "winter", look.seed);
+    let (mut s, stones) = begin(k, d, r);
+    let r1 = f64::min(9.5, reach);
+    turf(&mut s, look, much, [-r1, -r1, r1, r1], &|x, z| x.hypot(z), r1, winter);
+    grasses(&mut s, look, much, [-reach, -reach, reach, reach], &|x, z| x.hypot(z), reach, winter);
+    feet(&mut s, look, much, calm.iter());
+    pebbles(&mut s, look, stones, round(520.0 * much) as usize, &disc(reach));
     // flowers, in drifts of one sort
     if season == "spring" || season == "summer" {
-        flowers(&mut s, look, much, reach, season == "spring");
+        flowers(&mut s, look, round(55.0 * much * if season == "spring" { 1.6 } else { 1.0 }) as usize, &disc(reach), season == "spring");
     }
     // fallen leaves: in heaps and along the borders, curled so that they catch the light
     if season == "autumn" || winter {
-        leaves(&mut s, look, much, reach, seed, season == "autumn");
+        leaves(&mut s, look, round(if season == "autumn" { 3800.0 } else { 500.0 } * much), &disc(reach), seed, season == "autumn");
+    }
+}
+
+/// Strews one rectangle `[x0, z0, x1, z1]` of a ground that goes on: as thick as the mock-up strews round its middle,
+/// by the place alone, so that the rectangle looks the same whatever lies beside it. `r` is drawn from the rectangle's
+/// own seed.
+pub fn strew_patch(k: &mut Kit, d: &Val, r: &mut Draw, look: &Look, calm: &[Yard], rect: [f64; 4]) {
+    let much = much_of(d);
+    if much <= 0.0 {
+        return;
+    }
+    let season = d.s("season");
+    let (winter, seed) = (season == "winter", look.seed);
+    let [x0, z0, x1, z1] = rect;
+    let (mut s, stones) = begin(k, d, r);
+    // the disc of the mock-up that its counts go by is 1100 square metres
+    let share = (x1 - x0) * (z1 - z0) / 1100.0;
+    let inside = move |r: &mut Draw| {
+        let x = r.within(x0, x1);
+        (x, r.within(z0, z1))
+    };
+    turf(&mut s, look, much, rect, &|_, _| 7.0, f64::INFINITY, winter);
+    grasses(&mut s, look, much, rect, &|_, _| 8.0, f64::INFINITY, winter);
+    feet(&mut s, look, much, calm.iter().filter(|c| c.at[0] >= x0 && c.at[0] < x1 && c.at[1] >= z0 && c.at[1] < z1));
+    pebbles(&mut s, look, stones, round(520.0 * much * share) as usize, &inside);
+    if season == "spring" || season == "summer" {
+        flowers(&mut s, look, round(55.0 * much * share * if season == "spring" { 1.6 } else { 1.0 }) as usize, &inside, season == "spring");
+    }
+    if season == "autumn" || winter {
+        leaves(&mut s, look, round(if season == "autumn" { 3800.0 } else { 500.0 } * much * share), &inside, seed, season == "autumn");
     }
 }
 
 /// The short turf round the middle: small upright blades that make the flat sheet read as grass from near.
-fn turf(s: &mut Strew, look: &Look, much: f64, reach: f64, winter: bool) {
+fn turf(s: &mut Strew, look: &Look, much: f64, rect: [f64; 4], far_of: &dyn Fn(f64, f64) -> f64, r1: f64, winter: bool) {
     let step1 = 0.29 / much.sqrt();
-    let r1 = f64::min(9.5, reach);
     let mut count = 0;
-    let mut gz = -r1;
-    while gz < r1 {
-        let mut gx = -r1;
-        while gx < r1 {
+    let mut gz = rect[1];
+    while gz < rect[3] {
+        let mut gx = rect[0];
+        while gx < rect[2] {
             let x = gx + s.r.next() * step1;
             let z = gz + s.r.next() * step1;
             gx += step1;
-            let dist = x.hypot(z);
+            let dist = far_of(x, z);
             if dist > r1 || count > 10000 || look.floors(x, z).foot < 0.0 {
                 continue;
             }
@@ -236,17 +296,17 @@ fn turf(s: &mut Strew, look: &Look, much: f64, reach: f64, winter: bool) {
 }
 
 /// Taller grass in loose groups: along paths and walls, round trunks and stones, and where the noise gathers it.
-fn grasses(s: &mut Strew, look: &Look, much: f64, reach: f64, winter: bool) {
+fn grasses(s: &mut Strew, look: &Look, much: f64, rect: [f64; 4], far_of: &dyn Fn(f64, f64) -> f64, reach: f64, winter: bool) {
     let step0 = 0.5 / much.sqrt();
     let mut count = 0;
-    let mut gz = -reach;
-    while gz < reach {
-        let mut gx = -reach;
-        while gx < reach {
+    let mut gz = rect[1];
+    while gz < rect[3] {
+        let mut gx = rect[0];
+        while gx < rect[2] {
             let x = gx + s.r.next() * step0;
             let z = gz + s.r.next() * step0;
             gx += step0;
-            let dist = x.hypot(z);
+            let dist = far_of(x, z);
             if dist > reach || count > 15000 || look.floors(x, z).foot < 0.0 {
                 continue;
             }
@@ -274,7 +334,7 @@ fn grasses(s: &mut Strew, look: &Look, much: f64, reach: f64, winter: bool) {
             }
             let edge = (near > -0.1 && near < 0.5) || foot < 0.45;
             let thick = noise(x * 0.55 + look.seed, z * 0.55);
-            let far = 1.0 - 0.5 * step(12.0, reach, dist);
+            let far = if reach.is_finite() { 1.0 - 0.5 * step(12.0, reach, dist) } else { 1.0 };
             if !edge && look.worn(x, z, &f) > 0.0 {
                 continue;
             }
@@ -328,15 +388,13 @@ fn grasses(s: &mut Strew, look: &Look, much: f64, reach: f64, winter: bool) {
 }
 
 /// Flowers of spring and summer: drifts of one sort, each bloom of five petals round a heart.
-fn flowers(s: &mut Strew, look: &Look, much: f64, reach: f64, spring: bool) {
+fn flowers(s: &mut Strew, look: &Look, drifts: usize, spot: &dyn Fn(&mut Draw) -> (f64, f64), spring: bool) {
     let colours = if spring { ["#e8e2cc", "#d9b13e", "#9a7fae", "#d58f9c"] } else { ["#e6dfc8", "#d8a73a", "#b4493a", "#7d70a8"] };
     let hues = colours.map(|c| s.mat(rgb(c), Stuff::Cloth));
     let heart = s.mat(rgb("#b7872c"), Stuff::Cloth);
     let stalk = s.mat(rgb("#5f7638"), Stuff::Grass);
-    for _ in 0..round(55.0 * much * if spring { 1.6 } else { 1.0 }) as usize {
-        let a = s.r.next() * TAU;
-        let dist = s.r.next().sqrt() * reach * 0.85;
-        let (cx, cz) = (a.cos() * dist, a.sin() * dist);
+    for _ in 0..drifts {
+        let (cx, cz) = spot(s.r);
         let hue = hues[whole(s.r.next() * hues.len() as f64) as usize];
         let m = 3 + whole(s.r.next() * 9.0);
         let high = s.r.within(0.07, 0.19);
@@ -365,16 +423,13 @@ fn flowers(s: &mut Strew, look: &Look, much: f64, reach: f64, spring: bool) {
 }
 
 /// The fallen leaves of autumn, and what is left of them in winter.
-fn leaves(s: &mut Strew, look: &Look, much: f64, reach: f64, seed: f64, autumn: bool) {
+fn leaves(s: &mut Strew, look: &Look, n: f64, spot: &dyn Fn(&mut Draw) -> (f64, f64), seed: f64, autumn: bool) {
     let colours: &[&str] = if autumn { &["#a57a32", "#95532b", "#aa8a3c", "#836330", "#74462a"] } else { &["#7d6544", "#6d583e", "#8a7250"] };
     let hues: Vec<usize> = colours.iter().map(|c| s.mat(rgb(c), Stuff::Cloth)).collect();
-    let n = round(if autumn { 3800.0 } else { 500.0 } * much);
     let (mut i, mut done) = (0.0, 0.0);
     while i < n && done < n * 0.6 {
         i += 1.0;
-        let a = s.r.next() * TAU;
-        let dist = s.r.next().sqrt() * reach * 0.85;
-        let (x, z) = (a.cos() * dist, a.sin() * dist);
+        let (x, z) = spot(s.r);
         let f = look.floors(x, z);
         let near = f.earth.min(f.cobble).min(f.flags);
         let heap = noise(x * 0.7 + seed * 5.0, z * 0.7);

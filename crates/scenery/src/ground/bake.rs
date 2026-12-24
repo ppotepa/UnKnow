@@ -94,6 +94,8 @@ pub fn near_yard(y: &Yard, x: f64, z: f64) -> f64 {
 #[derive(Clone, Copy, Debug)]
 pub struct Grid {
     pub per: usize,
+    /// The place (x, z) the grid lies round.
+    pub mid: [f64; 2],
     /// Points along one side.
     pub n: usize,
 }
@@ -113,7 +115,11 @@ impl At {
 }
 /// A grid of `per` points a metre.
 pub fn grid_of(per: usize) -> Grid {
-    Grid { per, n: HALF as usize * 2 * per + 1 }
+    grid_about(per, [0.0; 2])
+}
+/// A grid of `per` points a metre round the place `mid`.
+pub fn grid_about(per: usize, mid: [f64; 2]) -> Grid {
+    Grid { per, mid, n: HALF as usize * 2 * per + 1 }
 }
 impl Grid {
     /// A field of the grid, every value `v`.
@@ -122,14 +128,14 @@ impl Grid {
     }
     /// Where the grid is read for a place inside it.
     pub fn at(&self, x: f64, z: f64) -> At {
-        let (u, w) = ((x + HALF) * self.per as f64, (z + HALF) * self.per as f64);
+        let (u, w) = ((x - self.mid[0] + HALF) * self.per as f64, (z - self.mid[1] + HALF) * self.per as f64);
         let (i, j) = (u as usize, w as usize);
         let (p, q) = (u - i as f64, w - j as f64);
         At { o: j * self.n + i, n: self.n, w: [(1.0 - p) * (1.0 - q), p * (1.0 - q), (1.0 - p) * q, p * q] }
     }
     /// The place of a point of the grid.
     pub fn place(&self, i: usize, j: usize) -> (f64, f64) {
-        (i as f64 / self.per as f64 - HALF, j as f64 / self.per as f64 - HALF)
+        (i as f64 / self.per as f64 - HALF + self.mid[0], j as f64 / self.per as f64 - HALF + self.mid[1])
     }
 }
 /// Whether a place lies in the middle that the grids cover.
@@ -155,6 +161,7 @@ pub struct Baked {
 /// Every point of the grid within a box, with its number and place.
 fn over(g: Grid, x0: f64, x1: f64, z0: f64, z1: f64, mut f: impl FnMut(usize, f64, f64)) {
     let (n, per) = (g.n as i64, g.per as f64);
+    let [x0, x1, z0, z1] = [x0 - g.mid[0], x1 - g.mid[0], z0 - g.mid[1], z1 - g.mid[1]];
     let i0 = (((x0 + HALF) * per).floor() as i64).max(0);
     let i1 = (((x1 + HALF) * per).ceil() as i64).min(n - 1);
     let j0 = (((z0 + HALF) * per).floor() as i64).max(0);
@@ -187,7 +194,11 @@ fn mark_yard(g: Grid, y: &Yard, a: &mut [f32], most: f64, seen: Option<&mut [u8]
 /// Distances to the earth, the cobbles, the flags and the feet of things, no farther than `most` (beyond it nothing of
 /// them shows). Each way, yard and foot writes only into the box round it.
 pub fn bake(paths: &[Path], yards: &[Yard], calm: &[Yard], most: f64, seed: f64) -> Baked {
-    let grid = grid_of(FINE);
+    bake_about([0.0; 2], paths, yards, calm, most, seed)
+}
+/// [`bake`] with the grid round the place `mid`.
+pub fn bake_about(mid: [f64; 2], paths: &[Path], yards: &[Yard], calm: &[Yard], most: f64, seed: f64) -> Baked {
+    let grid = grid_about(FINE, mid);
     let n = grid.n;
     let mut b = Baked {
         grid,

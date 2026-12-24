@@ -3,7 +3,8 @@
 //! The sheet's texture picks a material for every point (grass, trodden earth, cobbles, flags), with every border
 //! shifted by noise, so that nothing runs straight. Real blades, stones, flowers and leaves stand on it near the
 //! middle. A description may hold `paths` (`pts`, `wide`, `kind`), `yards` (`at`, `r` or `d`, `kind`) and `calm`
-//! places (`at`, `r` or `d`) round the feet of things.
+//! places (`at`, `r` or `d`) round the feet of things. A ground that is a part of a wider land says its `middle` (x, z):
+//! the sheet lies round it and its grids with it, while everything on it stays where its own place says.
 mod bake;
 mod look;
 mod strew;
@@ -14,9 +15,9 @@ use solid::mesh::tex;
 use solid::{Draw, Kit, Stuff, Val};
 use std::sync::Arc;
 
-pub use bake::{bake, cells, grid_of, near_path, near_yard, Baked, Cell, Grid, Path, Surface, Yard};
+pub use bake::{bake, bake_about, cells, grid_about, grid_of, near_path, near_yard, Baked, Cell, Grid, Path, Surface, Yard};
 pub use look::{Floor, Look};
-pub use strew::strew;
+pub use strew::{strew, strew_patch};
 
 const SEASONS: [&str; 4] = ["spring", "summer", "autumn", "winter"];
 
@@ -35,7 +36,7 @@ const PALE_STONE: [&str; 5] = ["#a59d8e", "#b0a593", "#928c80", "#b4a790", "#a29
 const FLAG: [&str; 5] = ["#8f887a", "#969083", "#888174", "#9b9282", "#8d8578"];
 
 /// The materials of the ground's sheet, by what they show.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct Materials {
     pub grass: [usize; 6],
     pub earth: [usize; 5],
@@ -59,15 +60,31 @@ fn damp(c: [f64; 3], wet: f64) -> V3 {
     [c[0] * f, c[1] * f, c[2] * (f + 0.03 * wet)]
 }
 
+/// Half the width of a sheet, its place and what the ground of a description looks like, its materials being `mats`;
+/// and the calm places.
+pub fn look_of(d: &Val, mats: Materials) -> (Look, Vec<Yard>) {
+    let wet = d.n("wet");
+    let paths: Vec<Path> = d.at("paths").list().iter().map(Path::of).collect();
+    let yards: Vec<Yard> = d.at("yards").list().iter().map(Yard::of).collect();
+    let calm: Vec<Yard> = d.at("calm").list().iter().map(Yard::of).collect();
+    // how far inside each kind of floor a place is (negative: inside), its border made ragged
+    let reach = d.n("worn") / 100.0 * 1.5;
+    let look = Look::new(paths, yards, &calm, reach, wet, seed_of(d), d.s("season") == "winter", mats, middle_of(d));
+    (look, calm)
+}
+fn seed_of(d: &Val) -> f64 {
+    let seed = d.n("seed");
+    (if seed != 0.0 { seed } else { 1.0 }) * 5.17
+}
+/// The `middle` of a ground that is a part of a wider land, else the origin.
+fn middle_of(d: &Val) -> [f64; 2] {
+    if d.at("middle").is_null() { [0.0; 2] } else { d.at("middle").row() }
+}
+
 fn ground(k: &mut Kit, d: &Val, r: &mut Draw) {
     let size = d.n("size");
     let season = d.s("season");
     let wet = d.n("wet");
-    let seed = d.n("seed");
-    let seed = if seed != 0.0 { seed } else { 1.0 } * 5.17;
-    let paths: Vec<Path> = d.at("paths").list().iter().map(Path::of).collect();
-    let yards: Vec<Yard> = d.at("yards").list().iter().map(Yard::of).collect();
-    let calm: Vec<Yard> = d.at("calm").list().iter().map(Yard::of).collect();
     let m = |k: &mut Kit, c: &str, kind: Stuff| k.mat(damp(rgb(c), wet), kind, None);
     // the sheet's own material draws itself; its look is put into it after the materials it chooses among
     let base = k.mat(damp(rgb(grass_colours(season)[2]), wet), Stuff::Grass, None);
@@ -86,13 +103,14 @@ fn ground(k: &mut Kit, d: &Val, r: &mut Draw) {
     let rime = m(k, "#a3a188", Stuff::Stone);
     let slush = m(k, "#9d9089", Stuff::Stone);
     let mats = Materials { grass, earth, stone, pale, shade, flag, joint_flag, joint_earth, moss, puddle, snow, snow2, rime, slush };
-    // how far inside each kind of floor a place is (negative: inside), its border made ragged
-    let reach = d.n("worn") / 100.0 * 1.5;
-    let look = Arc::new(Look::new(paths, yards, &calm, reach, wet, seed, season == "winter", mats));
+    let (look, calm) = look_of(d, mats);
+    let look = Arc::new(look);
     let drawn = Arc::clone(&look);
     k.mesh.mats[base].tex = Some(tex(move |u, w, q| drawn.paint(u, w, q)));
     let s = size;
-    k.face("ground", base, &[[-s, 0.0, s], [s, 0.0, s], [s, 0.0, -s], [-s, 0.0, -s]], Some(&[[-s, s], [s, s], [s, -s], [-s, -s]]));
+    let [x, z] = middle_of(d);
+    let (x0, x1, z0, z1) = (x - s, x + s, z - s, z + s);
+    k.face("ground", base, &[[x0, 0.0, z1], [x1, 0.0, z1], [x1, 0.0, z0], [x0, 0.0, z0]], Some(&[[x0, z1], [x1, z1], [x1, z0], [x0, z0]]));
     strew(k, d, r, &look, &calm);
 }
 

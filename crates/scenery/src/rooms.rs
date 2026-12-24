@@ -32,7 +32,8 @@ mod rating;
 mod trades;
 mod walk;
 
-use extent::Block;
+pub use extent::Block;
+pub use eye::{covered, eye_of, net_of, Eye, Net, TALL};
 
 /// A place on the floor: x and z.
 pub type Spot = [f64; 2];

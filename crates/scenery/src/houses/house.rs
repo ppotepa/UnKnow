@@ -166,6 +166,9 @@ fn by_the_door(k: &mut Kit, c: &Face, rnd: &mut Draw, p: &Plan, door: &crate::pl
             lantern(k, c, if right { door.x0 - 0.3 } else { door.x1 + 0.3 }, door.y1 - 0.35);
         }
     }
+    if !p.yard {
+        return;
+    }
     if trade == "smith" {
         forge_yard(k, c, rnd, door, p);
     } else if c.rich > 0.2 && rnd.is(0.5) && door.x0 - 0.9 > -p.w / 2.0 {
@@ -300,7 +303,7 @@ fn face_of(k: &mut Kit, c: &Face, rnd: &mut Draw, p: &Plan, storey: usize, ivy: 
             climber(k, c, rnd, at, y1.min(p.roof.foot) - 0.25);
         }
     }
-    if let (true, Some(what)) = (ground && side == hung_on, hung) {
+    if let (true, Some(what)) = (ground && side == hung_on, hung.filter(|w| p.yard || *w != "butt")) {
         let far = if what == "butt" { 0.45 } else { 0.22 };
         let spots = [l / 2.0 - 0.55, -l / 2.0 + 0.55, l / 2.0 - 1.15, -l / 2.0 + 1.15];
         if let Some(at) = spots.into_iter().find(|&x| free(x - far, x + far, 0.3, 1.9) && !(ivy == Some(side) && x < -l / 2.0 + 1.3)) {

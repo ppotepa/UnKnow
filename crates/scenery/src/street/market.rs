@@ -94,7 +94,10 @@ fn stall(k: &mut Kit, d: &Val, r: &mut Draw) {
     roof_cloth(k, r, Roof { cw: wide + 0.22, z0: zb - 0.1, z1, y0: hb + 0.09, y1: hf + 0.02, sag, col: colour, weave, valance, season });
     let cols = clamp(round(wide / 0.7), 3.0, 4.0) as usize;
     wares(trade, k, r, &Stall { y: high, px, w, edge, dk, hf, zb, zf, span: wide - 0.16, stock: d.n("stock"), cols });
-    // what stands beside it
+    // what stands beside it, unless the description says `aside: no` where there is no room
+    if d.is("aside", "no") {
+        return;
+    }
     let side = if r.is(0.5) { 1.0 } else { -1.0 };
     let what = *r.of(&["crate", "sack", "barrel", "basket", "crate", "sack"]);
     let z = r.within(-0.2, 0.25);

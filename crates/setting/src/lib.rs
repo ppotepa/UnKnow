@@ -1,0 +1,280 @@
+//! The game's world as a picture: the plan of the map and of its buildings (`world`) turned into worlds of solids
+//! (`scenery`), looked at through cameras and drawn (`solid`). Decisions 437 and 438, `docs/gameplay.md` section 10.
+//!
+//! The game says what lies where, which parts stand open or burn, and where the watcher is; it gets a picture, and
+//! answers about it: where a spot is on the screen and what a point of the screen shows. The people come in as a world
+//! of solids built elsewhere.
+//!
+//! World coordinates, in metres: `x` east, `y` up, `z` south. A position of the map in units (1/256 of a tile) is
+//! `[x * m, height of the floor, y * m]` with `m` the metres of a unit.
+//!
+//! `plan` turns a building into a house, `inside` shows a level of it, `street` shows the map, `things` the loose
+//! things, `frame` answers about a finished picture. The same world and the same calls give the same picture.
+
+pub mod frame;
+mod inside;
+pub mod plan;
+mod street;
+pub use street::Times;
+
+use kernel::PlaceId;
+use plan::Town;
+use solid::{Styling, Weather, World as Solids};
+use std::sync::Arc;
+use world::Pos;
+
+/// Where something is: on the street, or on a level of a building.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Floor {
+    /// Under the sky.
+    Out,
+    /// On a level of the building of a place.
+    In { place: PlaceId, level: i8 },
+}
+/// A position in the map's units on a floor.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Spot {
+    pub floor: Floor,
+    pub x: i32,
+    pub y: i32,
+}
+
+/// A loose thing of the game to show. Furniture comes from the plan's fixtures, not from here.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Lying {
+    pub id: u32,
+    pub kind: world::things::Kind,
+    pub count: u32,
+    pub lies: Lies,
+}
+/// Where a loose thing lies.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Lies {
+    /// On a tile of the map.
+    Tile(Pos),
+    /// At a spot, indoors or out.
+    Floor(Spot),
+    /// On top of a fixture of a building.
+    OnFixture { place: PlaceId, level: i8, fixture: usize },
+    /// In or on another loose thing.
+    OnThing(u32),
+}
+
+/// A part that moves or burns, by its number in the plan.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum Part {
+    /// The leaf of a doorway: an index into the openings of a level.
+    Door { place: PlaceId, level: i8, opening: usize },
+    /// A chest, a cupboard, a hatch or a fire: an index into the fixtures of a level.
+    Fixture { place: PlaceId, level: i8, fixture: usize },
+}
+
+/// The light and the look of a moment.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Moment {
+    /// 0 to 24.
+    pub hour: f64,
+    pub weather: Weather,
+    pub season: Season,
+    pub day: u32,
+}
+impl Moment {
+    /// What the renderer takes of it.
+    pub fn light(&self) -> solid::Moment {
+        solid::Moment { hour: self.hour, weather: self.weather, haze: 1.0 }
+    }
+}
+/// A season of the year.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Default)]
+pub enum Season {
+    Spring,
+    #[default]
+    Summer,
+    Autumn,
+    Winter,
+}
+impl Season {
+    /// The name the solids know it by.
+    pub fn name(self) -> &'static str {
+        match self {
+            Season::Spring => "spring",
+            Season::Summer => "summer",
+            Season::Autumn => "autumn",
+            Season::Winter => "winter",
+        }
+    }
+}
+
+/// What a point of the picture shows.
+#[derive(Clone, PartialEq, Debug)]
+pub enum Pick {
+    Person(u32),
+    Thing(u32),
+    /// A fixture of a level; `part` names what lives by itself on it (`fire`, `lid`), empty for the thing itself.
+    Fixture { place: PlaceId, level: i8, fixture: usize, part: String },
+    Door { place: PlaceId, level: i8, opening: usize },
+    Tile(Pos),
+    Floor(Spot),
+}
+
+/// What a step of the watcher changed.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Change {
+    /// Another camera looks now.
+    pub cut: bool,
+    pub passage: Option<Passage>,
+}
+/// The watcher went through a door or over stairs: the game may show its scene while the next picture is drawn.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Passage {
+    Door { place: PlaceId, into: bool },
+    Stairs { place: PlaceId, up: bool },
+}
+
+/// One of the two ways the world is shown: a building from the inside, or the street. `Setting` asks the one the
+/// watcher is in; both are told what lies where and which parts move.
+pub(crate) trait Scene {
+    /// Another size of the picture, and how many threads may draw it.
+    fn size(&mut self, w: usize, h: usize, threads: usize);
+    /// All loose things, wherever they lie.
+    fn lay(&mut self, things: &[Lying]);
+    /// How far a part stands open, 0 to 1, and whether it burns.
+    fn part(&mut self, part: Part, open: f64, burning: bool);
+    /// The watcher is here now; whether another camera looks.
+    fn watch(&mut self, eye: Spot, moment: &Moment) -> bool;
+    /// The watcher is in the other scene now.
+    fn leave(&mut self);
+    /// Makes the picture ready that `watch` with the same words would ask for.
+    fn prepare(&mut self, eye: Spot, moment: &Moment);
+    /// How much of the still picture of the present camera is drawn, 0 to 1.
+    fn ready(&self) -> f64;
+    /// Draws on for about so many milliseconds; gives `ready`.
+    fn work(&mut self, budget_ms: f64) -> f64;
+    /// The picture with the people, four bytes a point.
+    fn draw(&mut self, folk: Option<Arc<Solids>>, clock: f64) -> &[u8];
+    /// Where a place of the world (metres) is on the last picture.
+    fn see(&self, p: solid::V3) -> Option<[f64; 2]>;
+    /// What a point of the last picture shows.
+    fn pick(&self, x: f64, y: f64) -> Option<Pick>;
+    /// The points of the last picture that show this, as runs `(y, x0, x1)`; `x1` is the last point.
+    fn runs(&self, pick: &Pick) -> Vec<(u32, u32, u32)>;
+}
+
+/// The game's world as a picture.
+pub struct Setting {
+    town: Arc<Town>,
+    inside: inside::Inside,
+    street: street::Street,
+    /// Where the watcher is.
+    eye: Option<Spot>,
+}
+impl Setting {
+    /// Copies what it needs of the world; the styling is the game's style file read by `solid::Styling::read`.
+    pub fn new(world: &world::World, styling: Styling) -> Setting {
+        let town = Arc::new(Town::of(world));
+        Setting { inside: inside::Inside::new(town.clone(), styling.clone()), street: street::Street::new(town.clone(), styling), town, eye: None }
+    }
+    fn now(&self) -> &dyn Scene {
+        match self.eye {
+            Some(Spot { floor: Floor::In { .. }, .. }) => &self.inside,
+            _ => &self.street,
+        }
+    }
+    fn at(&mut self, floor: Floor) -> &mut dyn Scene {
+        match floor {
+            Floor::In { .. } => &mut self.inside,
+            Floor::Out => &mut self.street,
+        }
+    }
+    fn now_mut(&mut self) -> &mut dyn Scene {
+        self.at(self.eye.map_or(Floor::Out, |e| e.floor))
+    }
+
+    /// Sets the size of the picture and how many threads may draw it.
+    pub fn size(&mut self, w: usize, h: usize, threads: usize) {
+        self.inside.size(w, h, threads);
+        self.street.size(w, h, threads);
+    }
+    /// Says what lies in the world: all of it, each time.
+    pub fn lay(&mut self, things: &[Lying]) {
+        self.inside.lay(things);
+        self.street.lay(things);
+    }
+    /// Says how far a part stands open (0 to 1) and whether it burns. Until it is said, doors and lids are shut and
+    /// fires burn.
+    pub fn part(&mut self, part: Part, open: f64, burning: bool) {
+        self.inside.part(part, open, burning);
+        self.street.part(part, open, burning);
+    }
+    /// The watcher (the player) is here now. Outside the camera follows them; inside it is the set camera of the zone
+    /// of the room they stand in. Says what changed.
+    pub fn watch(&mut self, eye: Spot, moment: &Moment) -> Change {
+        let before = self.eye.replace(eye).map(|e| e.floor);
+        let passage = match (before, eye.floor) {
+            (Some(Floor::Out), Floor::In { place, .. }) => Some(Passage::Door { place, into: true }),
+            (Some(Floor::In { place, .. }), Floor::Out) => Some(Passage::Door { place, into: false }),
+            (Some(Floor::In { place, level }), Floor::In { place: there, level: to }) if place == there && level != to => Some(Passage::Stairs { place, up: to > level }),
+            _ => None,
+        };
+        match eye.floor {
+            Floor::Out => self.inside.leave(),
+            Floor::In { .. } => self.street.leave(),
+        }
+        let turned = self.now_mut().watch(eye, moment);
+        Change { cut: turned || before != Some(eye.floor), passage }
+    }
+    /// How long the steps of the last pictures of the street took.
+    pub fn street_times(&self) -> Times {
+        self.street.times()
+    }
+    /// How much of the still picture of the present camera is drawn, 0 to 1. Until it is 1, `draw` shows the picture
+    /// before it.
+    pub fn ready(&self) -> f64 {
+        self.now().ready()
+    }
+    /// Draws on for about so many milliseconds on the calling thread (one step may take longer): first the present
+    /// camera, then what `prepare` asked for, indoors and out. Gives `ready`.
+    pub fn work(&mut self, budget_ms: f64) -> f64 {
+        let from = std::time::Instant::now();
+        let now = self.eye.map_or(Floor::Out, |e| e.floor);
+        let done = self.now_mut().work(budget_ms);
+        let left = budget_ms - from.elapsed().as_secs_f64() * 1000.0;
+        if done >= 1.0 && left > 0.0 {
+            match now {
+                Floor::Out => self.inside.work(left),
+                Floor::In { .. } => self.street.work(left),
+            };
+        }
+        done
+    }
+    /// Asks for the picture ahead that a watcher at `eye` will see: during a scene of a door or of stairs.
+    pub fn prepare(&mut self, eye: Spot, moment: &Moment) {
+        self.at(eye.floor).prepare(eye, moment);
+    }
+    /// The picture: red, green, blue and opacity, `w * h * 4` bytes, with the people: `thing` of a part of their world
+    /// is the person's number. `clock` in seconds, for flames and wind.
+    pub fn draw(&mut self, folk: Option<Arc<Solids>>, clock: f64) -> &[u8] {
+        self.now_mut().draw(folk, clock)
+    }
+    /// Where a point of the world is on the last picture; `up_cm` above the floor (a head, a hand). `None` when it is
+    /// not in view or on another floor.
+    pub fn see(&self, at: Spot, up_cm: i32) -> Option<[f64; 2]> {
+        if self.eye?.floor != at.floor {
+            return None;
+        }
+        let [x, y, z] = self.metres(at);
+        self.now().see([x, y + f64::from(up_cm) / 100.0, z])
+    }
+    /// What a point of the last picture shows.
+    pub fn pick(&self, x: f64, y: f64) -> Option<Pick> {
+        self.now().pick(x, y)
+    }
+    /// The points of the last picture that show this, as runs `(y, x0, x1)` with both ends in it, for an outline.
+    pub fn runs(&self, pick: &Pick) -> Vec<(u32, u32, u32)> {
+        self.now().runs(pick)
+    }
+    /// World coordinates in metres of a spot, for who builds the people.
+    pub fn metres(&self, at: Spot) -> [f64; 3] {
+        self.town.metres(at)
+    }
+}
