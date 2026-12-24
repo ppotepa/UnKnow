@@ -99,6 +99,17 @@ pub fn round(x: f64) -> f64 {
         f
     }
 }
+
+/// `Math.sign`: 1, -1 or 0. Not `f64::signum`, which gives 1 for 0.
+pub fn sign(x: f64) -> f64 {
+    if x > 0.0 {
+        1.0
+    } else if x < 0.0 {
+        -1.0
+    } else {
+        x
+    }
+}
 /// `x | 0`: the whole part, toward zero.
 pub fn whole(x: f64) -> i64 {
     x.trunc() as i64
