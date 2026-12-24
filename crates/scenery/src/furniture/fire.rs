@@ -136,6 +136,18 @@ fn fire(k: &mut Kit, d: &Val, r: &mut Draw) {
     }
 }
 
+/// The fire as a part of the thing `t` it burns in, at `at`, with its own settings `more`.
+pub(super) fn fire_part(t: &Val, at: [f64; 3], more: &Val) -> Val {
+    let seed = t.n("seed");
+    let mut out = Val::map();
+    out.set("kind", "fire").set("name", "fire").set("at", at).set("turn", 0.0).set("seed", (if seed != 0.0 { seed } else { 1.0 }) * 7.0 + 2.0);
+    let lit = t.at("lit");
+    out.set("lit", if lit.is_null() { Val::from("yes") } else { lit.clone() });
+    let flicker = t.at("flicker");
+    out.set("flicker", if flicker.is_null() { Val::from(0.0) } else { flicker.clone() });
+    out.with(more)
+}
+
 /// Adds the fire.
 pub(super) fn register(all: &mut Vec<Kind>) {
     all.push(Kind {

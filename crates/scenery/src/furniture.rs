@@ -1,9 +1,14 @@
 //! Furniture: whole solids of the inside of a house (`furniture.js` of `spikes/world-2d5`), and the fire.
 //!
 //! Every piece stands on y = 0 with its front toward +z, so that a room can push its back against a wall.
+mod bed;
+mod chest;
+mod cupboard;
 mod fire;
+mod hearth;
 mod parts;
 mod seats;
+mod shelf;
 mod table;
 
 use crate::kinds::{Choice, Kind, Range};
@@ -22,4 +27,9 @@ pub fn register(all: &mut Vec<Kind>) {
     fire::register(all);
     table::register(all);
     seats::register(all);
+    bed::register(all);
+    chest::register(all);
+    shelf::register(all);
+    cupboard::register(all);
+    hearth::register(all);
 }
