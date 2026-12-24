@@ -49,7 +49,12 @@ for(const c of cases){if(!wants(c.name))continue;const b=bin(path.join(dir,c.nam
       // every third point is asked at a body, so that what moves is met too
       if(i%3===0){const all=[];for(let j=0;j<B.ids.length;j++)if(B.ids[j]>=P0)all.push(j);if(all.length){const j=all[hash(i)*all.length|0];x=(j%B.w+.5)*B.point/B.q;y=((j/B.w|0)+.5)*B.point/B.q;}}
       asked.push({x,y,at:V.at(x,y),p,see:V.see(p)});}
-    moments.push({own:shadeData(V.own,'maps-lamps.bin'),touchedStill:A.touched,touchedLive:B.touched,bodies:B.bodies,sunny:P.lumps.map(L=>!!L.sun),stand:STANDS[c.cam][m],turn:35+m*50,scale:m?1.05:1,clock:m*.7,asked,
+    // what the maps answer about places on what is seen, a hand before it and behind it: [place, spin, answers]; side: which map of a lamp
+    const answers=[];for(let i=0;i<48;i++){const j=hash(i*6.1+m*3)*B.ids.length|0;if(B.ids[j]<0)continue;const p=B.T.place(j%B.w+.5,(j/B.w|0)+.5,B.key[j],[0,0,0]).map((v,a)=>v+(hash(i*3.7+a)-.5)*.2),[x,y,z]=p,spin=hash(i)*TAU,of=[V.sunMap.open(x,y,z,.05),V.sunMap.open(x,y,z,.02,2),V.sunMap.soft(x,y,z,.03,.11,spin),V.sunMap.soft(x,y,z,.03,.01,spin),V.skyMap.wide(x,y,z,.12),+V.own.meets(x,y,z,.03),V.own.open(x,y,z,.03)];
+      if(V.near)of.push(+V.near.holds(x,y,z),V.near.open(x,y,z,.01),V.near.soft(x,y,z,.01,.11,spin),+V.near.meets(x,y,z,.01));
+      const sides=[];for(const l of V.lamps){if(!l.maps)continue;const d=sub(l.p,p),b=d.map(Math.abs),side=b[0]>=b[1]&&b[0]>=b[2]?(d[0]<0?0:1):b[1]>=b[2]?(d[1]<0?2:3):(d[2]<0?4:5),M=l.maps[side];sides.push(side);of.push(M.open(x,y,z,.07,1),M.open(x,y,z,.07,1.5),M.soft(x,y,z,.07,.06,spin),+M.meets(x,y,z,.07));for(const S of l.live||[])of.push(S.open(x,y,z,.05),+S.meets(x,y,z,.05));}
+      answers.push({p,spin,sides,of});}
+    moments.push({answers,own:shadeData(V.own,'maps-lamps.bin'),touchedStill:A.touched,touchedLive:B.touched,bodies:B.bodies,sunny:P.lumps.map(L=>!!L.sun),stand:STANDS[c.cam][m],turn:35+m*50,scale:m?1.05:1,clock:m*.7,asked,
       lamps:V.lamps.map(l=>l.live?{bit:l.bit,live:l.live.map(S=>({who:P.lumps.indexOf(S.who),...shadeData(S,'maps-lamps.bin')}))}:null)});}
   const seen=seenIn([A,B],moversOf(c.cam,0));stage('seen',{still:seen.pictures[0],live:seen.pictures[1],movers:seen.pictures[2]},{skins:seen.skins});
   const out={...c,W,H,camera,inside,rough:!!c.rough,styles:{still,live},standOut,span:V.span,light:V.light,sizes:{still:sizes(A),live:sizes(B)},
