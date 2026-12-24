@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2.5D world prototype</title>
+<style>
+  :root { --bg:#1d1b22; --panel:#28252f; --line:#3b3745; --ink:#ece6da; --dim:#a49daf; --on:#e0a84e; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.4 "Segoe UI",system-ui,sans-serif; }
+  /* one screen: what stands in the world, the picture (at least half of the width), how it is seen */
+  main { height:100dvh; padding:10px; display:grid; gap:10px; grid-template-columns:minmax(280px,1fr) minmax(50vw,2.4fr) minmax(270px,.95fr); grid-template-rows:minmax(0,1fr); }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 10px; min-width:0; min-height:0; display:flex; flex-direction:column; }
+  h2 { font-size:12.5px; margin:4px 0 4px; color:var(--dim); font-weight:600; }
+  button, select { background:#34303d; color:var(--ink); border:1px solid var(--line); border-radius:5px; padding:2px 8px; font:inherit; font-size:13px; cursor:pointer; }
+  button:hover, select:hover { border-color:var(--dim); } button.on { background:var(--on); color:#221a0c; border-color:var(--on); } button:disabled { opacity:.4; cursor:default; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, canvas:focus-visible, .pick:focus-visible { outline:2px solid var(--on); outline-offset:1px; }
+  .big button { flex:1; font-size:14px; padding:6px 4px; }
+  .row { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px; align-items:center; }
+  .tabs { display:flex; flex-wrap:wrap; gap:2px; border-bottom:1px solid var(--line); margin-bottom:8px; flex:none; }
+  .tabs button { background:none; border:0; border-bottom:2px solid transparent; border-radius:0; padding:3px 6px; color:var(--dim); margin-bottom:-1px; font-size:14px; }
+  .tabs button:hover { color:var(--ink); } .tabs button.on { color:var(--ink); border-bottom-color:var(--on); }
+  .tabs.sub { border:0; gap:4px; margin-bottom:6px; } .tabs.sub button { border:1px solid var(--line); border-radius:12px; padding:1px 9px; margin:0; font-size:13px; } .tabs.sub button.on { background:var(--on); color:#221a0c; border-color:var(--on); }
+  [hidden] { display:none !important; }
+  .pane { flex:1; min-height:0; overflow:auto; display:none; flex-direction:column; } .pane.on { display:flex; }
+  .pane > * { flex:none; }
+  label.s { display:grid; grid-template-columns:1fr 34px; grid-template-areas:"n o" "i i"; gap:0 4px; margin:0 0 3px; line-height:16px; font-size:12.5px; }
+  label.s span { grid-area:n; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } label.s output { grid-area:o; text-align:right; color:var(--dim); }
+  input[type=range] { grid-area:i; width:100%; min-width:0; height:17px; margin:0; accent-color:var(--on); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; align-content:start; }
+  /* lists take what is left and scroll inside themselves */
+  .list { flex:1 1 60px !important; min-height:60px; overflow:auto; border:1px solid var(--line); border-radius:6px; margin-bottom:6px; padding:2px; }
+  .list button { display:block; width:100%; text-align:left; background:none; border-color:transparent; padding:1px 6px; }
+  .list button.on { background:var(--on); color:#221a0c; } .list button.in { padding-left:20px; }
+  #right .two label.s span { white-space:normal; line-height:14px; align-self:end; }
+  #looks { gap:3px; } #looks button { font-size:12px; padding:1px 6px; }
+  #settings .row { margin-bottom:4px; } #settings h2 { margin:2px 0 3px; }
+  .acts button { font-size:12px; padding:0 6px; }
+  #catalogue { flex:1 1 0 !important; min-height:0; display:grid; gap:4px; align-content:start; justify-content:center; overflow:auto; }
+  #catalogue figure { margin:0; border:2px solid transparent; border-radius:6px; text-align:center; cursor:pointer; font-size:11.5px; line-height:15px; color:var(--dim); min-width:0; }
+  #catalogue figure:hover { border-color:var(--dim); color:var(--ink); } #catalogue figcaption { font-size:11px; line-height:13px; height:27px; overflow:hidden; overflow-wrap:anywhere; hyphens:auto; }
+  #catalogue canvas { width:100%; display:block; border-radius:4px; background:#3a3742; }
+  #box { flex:1; min-height:0; position:relative; overflow:hidden; border-radius:6px; background:#15141a; }
+  #box canvas { position:absolute; left:0; top:0; width:100%; height:100%; display:block; }
+  #stage { cursor:grab; touch-action:none; } #stage:active { cursor:grabbing; } #stage.x2 { image-rendering:pixelated; }
+  #marks { pointer-events:none; }
+  /* on the picture, so that it never changes the size of the picture */
+  #door { position:absolute; left:8px; top:8px; font-size:14px; padding:5px 12px; box-shadow:0 2px 8px #0008; }
+  /* going through a door: dark for a quarter of a second */
+  #fade { position:absolute; inset:0; background:#08070a; opacity:0; transition:opacity .12s; pointer-events:none; }
+  #under { flex:none; padding-top:6px; display:flex; flex-wrap:wrap; gap:4px 16px; align-items:center; } #under .row { margin:0; } #under h2 { margin:0 2px 0 0; }
+  #time, .noted { margin:0; color:var(--dim); font-size:12px; } .noted { min-height:18px; } /* a line of its own, so that its length never changes the size of the picture */
+  #time { flex:1 0 100%; height:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right; width:0; }
+  #json { flex:1 1 100px !important; min-height:100px; width:100%; background:#1a181f; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:6px; font:11.5px/1.4 Consolas,monospace; resize:none; }
+  .file { background:#34303d; border:1px solid var(--line); border-radius:5px; padding:2px 8px; cursor:pointer; font-size:13px; } .file:hover { border-color:var(--dim); } .file:focus-within { outline:2px solid var(--on); } .file input { position:absolute; opacity:0; width:1px; height:1px; }
+  @media (max-width:900px) { main { height:auto; grid-template-columns:minmax(0,1fr); grid-template-rows:none; } #middle { height:80dvh; } #left, #right { height:80dvh; } }
+</style>
+</head>
+<body>
+<main>
+  <section id="left" aria-label="The world">
+    <nav class="tabs" data-tabs="left" role="tablist" aria-label="World"></nav>
+    <div class="pane" data-pane="left:scene">
+      <h2>Ready scenes</h2><div class="row" id="ready"></div>
+      <h2>Things <small id="count"></small></h2><div class="list" id="things" role="listbox" aria-label="Things in the scene"></div>
+      <div class="row"><select id="kindToAdd" aria-label="Kind to add"></select><button id="add">Add</button></div>
+      <div class="row"><button id="copyThing">Copy</button><button id="removeThing">Remove</button><button id="turnLeft" aria-label="Turn left 15 degrees">Turn ⟲</button><button id="turnRight" aria-label="Turn right 15 degrees">Turn ⟳</button></div>
+      <p class="noted">Arrow keys move the chosen thing 25 cm (Shift: 1 m).</p>
+    </div>
+    <div class="pane" data-pane="left:settings"><div id="settings"></div></div>
+    <div class="pane" data-pane="left:catalogue">
+      <div class="tabs sub" id="groups" aria-label="Group"></div>
+      <div class="row"><button id="byKinds">All kinds</button><button id="bySeeds">8 seeds of one</button><select id="seedKind" aria-label="Kind shown in eight seeds"></select></div>
+      <div id="catalogue"></div><p class="noted">A click puts it into the scene.</p>
+    </div>
+    <div class="pane" data-pane="left:people">
+      <div class="list" id="people" role="listbox" aria-label="People"></div>
+      <div class="row"><button id="addPerson">Add a person</button><button id="removePerson">Remove</button><button id="otherPerson">Another face</button></div>
+      <div class="row"><button id="stand">Standing</button><button id="walkAlong">Walking a path</button><button id="personLeft" aria-label="Turn person left">Turn ⟲</button><button id="personRight" aria-label="Turn person right">Turn ⟳</button></div>
+      <h2>Action</h2><div class="row acts" id="actions"></div>
+    </div>
+  </section>
+
+  <section id="middle" aria-label="Picture">
+    <div id="box"><canvas id="stage" tabindex="0" aria-label="The world. Drag turns the camera, wheel zooms, right drag or shift drag moves over the ground, arrow keys move what is chosen."></canvas><canvas id="marks" aria-hidden="true"></canvas><div id="fade" aria-hidden="true"></div><button id="door" type="button" hidden>Go inside</button></div>
+    <div id="under">
+      <div class="row" id="shows"><h2>Show</h2></div>
+      <div class="row"><h2>Points</h2><button data-points="1">x1</button><button data-points="2">x2</button></div>
+      <p id="time" role="status"></p>
+    </div>
+  </section>
+
+  <section id="right" aria-label="View">
+    <nav class="tabs" data-tabs="right" role="tablist" aria-label="View"></nav>
+    <div class="pane" data-pane="right:camera">
+      <div class="row big" id="modes"><button data-mode="street">Street</button><button data-mode="close">Close</button><button data-mode="inside">Inside</button><button data-mode="free">Free</button></div>
+      <div id="inside"><h2 id="insideName">Set cameras</h2><div class="row" id="roomCams"></div><div class="row"><button id="follow">Follow the person</button></div></div>
+      <div id="cameraSliders"></div>
+      <p class="noted">Drag turns, wheel zooms, right drag or Shift drag moves over the ground. A click chooses a thing.</p>
+    </div>
+    <div class="pane" data-pane="right:light">
+      <div id="hourSlider"></div><div class="row"><button id="day">Let the day pass</button></div>
+      <h2>Weather</h2><div class="row" id="weathers"></div>
+      <div id="hazeSlider"></div><div id="windSlider"></div>
+      <h2>Season</h2><div class="row" id="seasons"></div>
+    </div>
+    <div class="pane" data-pane="right:style">
+      <div class="row"><button id="gameStyle">Style of the game</button></div>
+      <p class="noted" id="styleNow" role="status"></p>
+      <h2>Looks</h2><div class="row" id="looks"></div>
+      <div class="tabs sub" data-tabs="style" role="tablist" aria-label="Sliders of the style"></div>
+      <div data-pane="style:light" class="pane"><div class="two" id="st-light"></div></div>
+      <div data-pane="style:colour" class="pane"><div class="two" id="st-colour"></div></div>
+      <div data-pane="style:strokes" class="pane"><div class="two" id="st-strokes"></div></div>
+      <div data-pane="style:edges" class="pane"><h2>Which edges</h2><div class="row" id="edgeModes"></div><div class="two" id="st-edges"></div><h2>Drawing</h2><div class="row" id="drawModes"></div></div>
+    </div>
+    <div class="pane" data-pane="right:file">
+      <p class="noted">Scene, camera, light and style as text.</p>
+      <textarea id="json" spellcheck="false" aria-label="Scene, camera, light and style as JSON"></textarea>
+      <div class="row" style="margin-top:6px"><button id="apply">Apply</button><button id="copy">Copy</button><button id="save">Save</button><label class="file">Load<input type="file" id="load" accept=".json,application/json"></label><button id="reset">Reset</button></div>
+      <p class="noted" id="said" role="status"></p>
+    </div>
+  </section>
+</main>
+<script src="../rig-2d5/config.js"></script>
+<script src="../rig-2d5/rig.js"></script>
+<script src="../rig-2d5/flow.js"></script>
+<script src="../rig-2d5/gait.js"></script>
+<script src="../rig-2d5/state.js"></script>
+<script src="../rig-2d5/pair.js"></script>
+<script src="../rig-2d5/work.js"></script>
+<script src="../rig-2d5/plight.js"></script>
+<script src="../rig-2d5/mesh.js"></script>
+<script src="../rig-2d5/skull.js"></script>
+<script src="../rig-2d5/hair.js"></script>
+<script src="../rig-2d5/cloth.js"></script>
+<script src="../rig-2d5/head.js"></script>
+<script src="../rig-2d5/dress.js"></script>
+<script src="../rig-2d5/people.js"></script>
+<script src="kit.js"></script>
+<script src="draw.js"></script>
+<script src="paint.js"></script>
+<script src="folk.js"></script>
+<script src="plan.js"></script>
+<script src="ground.js"></script>
+<script src="nature.js"></script>
+<script src="roofs.js"></script>
+<script src="houses.js"></script>
+<script src="goods.js"></script>
+<script src="street.js"></script>
+<script src="furniture.js"></script>
+<script src="rooms.js"></script>
+<script src="scene.js"></script>
+<script src="town.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

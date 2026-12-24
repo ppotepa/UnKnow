@@ -2,6 +2,12 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-24 · A mock-up of the world in 2.5D
+
+On the owner's word (decision 435). `spikes/world-2d5/index.html`, a page without a server: six scenes, houses with furnished rooms and set cameras, trees, ground, things of the street, sun, lamps, weather and seasons, together with the people of `spikes/rig-2d5`. The coordinator wrote the renderer, five workers the houses, nature, street things, rooms and the page. The game itself is unchanged.
+Checked: `node check.mjs` (every kind, 12 seeds, and all scenes) passes; the page was driven in a headless browser, five window sizes, without an error; settings written and read again give the same picture. Measured in that browser while the machine was busy: a sharp picture of 839 by 807 points takes 1.6 to 2.5 s, a frame with moving people 21 to 242 ms.
+Known weak: dragging the camera shows 5 to 7 pictures a second; at a small size people look worse than on the page of the figures; the choice of colours in the palette hardly shows.
+
 ## 2026-12-24 · The town that lives, first wave: people who say what they know, and a start after sixty lived days
 
 On the owner's word (decisions 422 to 426 and 433). Four lanes of workers and the coordinator. Residents answer plain questions about themselves, a town of sixteen knows itself, a line is weighed against what the resident holds before "I did not know that.", "it" and "one" point at a ware or a beast spoken of, everybody has a pastime, a secret is kept, a remark on what was just said is answered. A new game lets the town live sixty days without wording a line (`--lived DAYS`, 60 in the full profile); every day shown is counted from the player's first (`Sim::day_number`), and a resident names a past day in words. The lab starts the same way (`/lived DAYS`). Four red tests of the music were repaired (two stingers too loud, a high bell that folded back) and sixteen places in the town that named the English module now go through `lingua::say`.
