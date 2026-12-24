@@ -117,6 +117,12 @@ impl Floors {
         far
     }
 
+    /// How many bytes the kept distances take.
+    #[cfg(test)]
+    pub(super) fn bytes(&self) -> usize {
+        self.fields.iter().map(|f| std::mem::size_of::<Field>() + 2 * f.far.len()).sum()
+    }
+
     /// How far a cell is from the cell a field leads to.
     pub(super) fn steps(&self, field: Node, at: Node) -> u16 {
         let known = self.fields.binary_search_by_key(&field, |f| f.to).ok();

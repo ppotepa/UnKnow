@@ -136,6 +136,7 @@ mod tests;
 #[cfg(test)] mod test_tongue;
 #[cfg(test)] mod episodes_tests;
 #[cfg(test)] mod turns_tests;
+#[cfg(test)] mod rooms_tests;
 #[cfg(test)] mod source_guards_tests;
 
 pub use board::{hours, holders_claim, hunt_place, incident_code, is_keeper, nearest_place, public_hours, store_hours, Board, DayLog, Days, Note, Posted, Section, Source, DEFAULT_SIZE, MAX_SIZE};
@@ -446,7 +447,7 @@ impl Life {
     /// in, or the place whose door is nearest.
     pub(crate) fn place_of(&self, who: PersonId, sim: &Sim) -> Option<PlaceId> {
         let b = sim.bodies().get(who.index())?;
-        let at = world::Pos::new(b.x.div_euclid(256), b.y.div_euclid(256));
+        let at = world::built::tile_of(b.x, b.y);
         b.inside().or_else(|| Some(nearest_place(sim.world(), at, None)))
     }
 }

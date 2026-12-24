@@ -15,11 +15,12 @@ impl Sim {
         let mut bodies = Vec::with_capacity(n);
         let mut at_place = Vec::with_capacity(n);
         for person in &world.people {
+            assert!(!person.routine.is_empty(), "person {}, at home in place {}, has no routine", person.id.0, person.home.0);
             let idx = slot_index_at(&person.routine, 360);
             let slot = person.routine[idx];
             let place = world.place(slot.place);
             // who is in a building starts before its door and is put inside below
-            let before = |id| world.building(id).expect("an indoor place has a building").step;
+            let before = |id| world.building(id).unwrap_or_else(|| panic!("no building stands on the indoor place {}", id.0)).step;
             let (x, y) = center(if place.indoor { before(place.id) } else { path::spot(&world, place, person.id.0, idx as u64) });
             at_place.push(Some(place.id));
             bodies.push(Body { x, y, facing: Facing::Down, floor: Floor::Out, moving: false, activity: slot.activity });

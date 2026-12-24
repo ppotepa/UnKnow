@@ -51,7 +51,7 @@ impl Chat {
         let awake = |g: &Ground, who: PersonId| !(g.resident(who) && reply::asleep(g, who));
         let sounding: Vec<Stand> = if organic { g.stands.iter().filter(|s| awake(g, s.who)).copied().collect() } else { Vec::new() };
         // Everybody holds a door open by standing in it; the noise and the floor are of those awake.
-        let (sight, about) = (g.sight(), Sight::of(g.sim.world(), &sounding));
+        let (sight, about) = (g.sight(), Sight::in_town(g.sim, &sounding));
         if organic {
             let group = if u.to.is_none() { self.floor.target_group(&u.from, &about) } else { None };
             self.emit(&u, now, g.resident(u.speaker), group);
@@ -438,7 +438,7 @@ impl Chat {
             // The line takes the floor, and each one who heard it has its part in it.
             let hearers: Vec<PersonId> = out.iter().filter(|d| d.reach != Reach::OutOfRange).map(|d| d.listener).collect();
             let words = u.text.split_whitespace().count() as u32;
-            self.floor.note_turn(u.id, &u.from, u.to, &hearers, &Sight::of(g.sim.world(), &sounding), (words / 2).max(1), now);
+            self.floor.note_turn(u.id, &u.from, u.to, &hearers, &Sight::in_town(g.sim, &sounding), (words / 2).max(1), now);
         }
         self.seen.push(Seen { id: u.id, speaker: u.speaker, text: u.text.clone(), deliveries: out.clone() });
         if self.seen.len() > SEEN {

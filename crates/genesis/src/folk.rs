@@ -147,16 +147,15 @@ fn routine(rng: &mut Rng, home: PlaceId, work: PlaceId, t: &Temperament, hubs: &
     slots
 }
 
-/// The people of the locality, household by household.
-pub fn people(seed: u64, places: &[Place], sizes: &[u8], families: &[String]) -> Vec<Person> {
-    people_in(seed, places, sizes, families, false)
+/// The people of the locality, household by household; `homes` is where each household lives.
+pub fn people(seed: u64, places: &[Place], homes: &[PlaceId], sizes: &[u8], families: &[String]) -> Vec<Person> {
+    people_in(seed, places, homes, sizes, families, false)
 }
 
 /// As `people`. With `prototype` set, the trades are exactly the ten of the prototype town:
 /// the three second-shift trades (cook, clerk, acolyte) go to the first people left without
 /// a job, and nobody draws a home trade.
-pub fn people_in(seed: u64, places: &[Place], sizes: &[u8], families: &[String], prototype: bool) -> Vec<Person> {
-    let homes: Vec<PlaceId> = places.iter().filter(|p| p.kind == PlaceKind::Home).map(|p| p.id).collect();
+pub fn people_in(seed: u64, places: &[Place], homes: &[PlaceId], sizes: &[u8], families: &[String], prototype: bool) -> Vec<Person> {
     let jobs = jobs(places);
     let hubs = Hubs {
         tavern: find(places, PlaceKind::Tavern),
@@ -191,7 +190,7 @@ pub fn people_in(seed: u64, places: &[Place], sizes: &[u8], families: &[String],
     let mut used: Vec<String> = Vec::new();
     let mut out = Vec::with_capacity(total);
     for (h, size) in sizes.iter().enumerate() {
-        let home = if homes.is_empty() { PlaceId(0) } else { homes[h % homes.len()] };
+        let home = homes[h];
         let family = &families[h];
         let family_hair = Rng::new(seed, stream::APPEARANCE, 5000 + h as u64).below(8) as u8;
         for _ in 0..*size {

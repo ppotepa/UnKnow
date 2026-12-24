@@ -1,19 +1,10 @@
 //! Walking: tile centres, breadth-first paths and standing spots.
 
 use kernel::{draw_below, stream, Hash64};
+pub use world::built::{tile_of, units_of_tile as center};
 use world::{Map, Place, Pos, World};
 
 use crate::Floor;
-
-/// The middle of a tile in 1/256 tile units.
-pub fn center(p: Pos) -> (i32, i32) {
-    (p.x * 256 + 128, p.y * 256 + 128)
-}
-
-/// The tile that contains a position given in 1/256 tile units.
-pub fn tile_of(x: i32, y: i32) -> Pos {
-    Pos::new(x.div_euclid(256), y.div_euclid(256))
-}
 
 #[cfg(any(test, feature = "reference-step"))]
 const DIRS: [(i32, i32); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];

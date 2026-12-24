@@ -23,21 +23,21 @@ pub(super) fn perceive(who: PersonId, work: PlaceId, world: &world::World, livin
 /// `admit::world_stock` for those kinds while the things do not change.
 pub(crate) struct Stock {
     pub(super) held: BTreeMap<u32, [u32; 3]>,
-    pub(super) room: BTreeMap<u32, [u32; 3]>,
+    pub(super) place: BTreeMap<u32, [u32; 3]>,
 }
 
 impl Stock {
     pub(super) const KINDS: [Stuff; 3] = [Stuff::Flour, Stuff::Grain, Stuff::Wood];
 
     pub(super) fn count(world: &world::World, things: &world::things::Things) -> Stock {
-        let mut s = Stock { held: BTreeMap::new(), room: BTreeMap::new() };
+        let mut s = Stock { held: BTreeMap::new(), place: BTreeMap::new() };
         for id in things.ids() {
             let Some(t) = things.get(id) else { continue };
             let Some(k) = Self::KINDS.iter().position(|&k| k == t.kind) else { continue };
             let (map, key) = match things.root(id) {
                 world::things::At::Held(p) => (&mut s.held, p.0),
                 at => match crate::handle::place_at(world, at) {
-                    Some(place) => (&mut s.room, place.0),
+                    Some(place) => (&mut s.place, place.0),
                     None => continue,
                 },
             };
@@ -50,7 +50,7 @@ impl Stock {
         let Some(k) = Self::KINDS.iter().position(|&x| x == kind) else { return 0 };
         let n = match holder {
             Holder::Person(p) => self.held.get(&p.0),
-            Holder::Place(p) => self.room.get(&p.0),
+            Holder::Place(p) => self.place.get(&p.0),
         };
         i32::try_from(n.map_or(0, |a| a[k])).unwrap_or(i32::MAX)
     }

@@ -5,11 +5,12 @@ use know::claim::Claim;
 use know::{Held, Onlooker};
 use lingua::mcl::edit::{self, Val};
 use lingua::mcl::{legend, Ent, Message, Node, Role};
+use world::things::Stand;
 use world::{Attribute, Deed, Evidence, Gist, Moment, Pos, Site, Stuff, Who};
 
 use crate::concepts::mcl_of_thing;
 use crate::report::{Cause, What};
-use crate::sight::gap;
+use crate::sight::{gap, Sight};
 use crate::{Ctx, Life};
 
 /// A deed done at a tile: what is true of it, and the line the chronicle keeps.
@@ -26,6 +27,8 @@ pub(super) struct Parties {
     pub doer: Option<PersonId>,
     pub wronged: Option<PersonId>,
     pub onlookers: Vec<PersonId>,
+    /// Where the goods of a theft lay, as somebody standing there.
+    pub goods: Option<Stand>,
 }
 
 fn of_kind(name: &str) -> Option<Val> {
@@ -121,15 +124,18 @@ impl Life {
         let actor = who.doer.or(who.wronged);
         let mut record = Deed::new(deed.claim.message().clone(), deed.at);
         record.event = deed.event;
-        // In a building an onlooker is as far off as the one they watch; out of doors, as the spot.
-        let stands = crate::speech::resident_stands(cx.sim);
+        // In a building an onlooker is as far off as what they watch, the doer or the goods; out of doors, as the spot.
+        let stands = self.chat_stands(cx.sim);
+        let sight = Sight::in_town(cx.sim, &stands);
+        let watched: Vec<Stand> = who.doer.map(|d| stands[d.index()]).into_iter().chain(who.goods).collect();
         let onlookers: Vec<Onlooker> = who
             .onlookers
             .iter()
             .map(|&p| {
                 let b = &cx.sim.bodies()[p.index()];
-                let near = who.doer.map(|d| &stands[d.index()]).filter(|_| b.inside() == Some(deed.place)).map(|d| gap(&stands[p.index()], d));
-                let steps = if let Some(tiles) = near { tiles as u32 } else { Pos::new(b.x.div_euclid(256), b.y.div_euclid(256)).steps_to(deed.at) };
+                let me = &stands[p.index()];
+                let near = watched.iter().filter(|w| b.inside() == Some(deed.place) && sight.sees(me, w)).map(|w| gap(me, w)).min();
+                let steps = if let Some(tiles) = near { tiles as u32 } else { world::built::tile_of(b.x, b.y).steps_to(deed.at) };
                 Onlooker { who: p, steps, senses: cx.soc.people[p.index()].sheet.attribute(Attribute::Senses), busy: b.moving }
             })
             .collect();

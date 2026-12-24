@@ -1,10 +1,11 @@
 //! Where in a building a person goes: the station the activity of the hour calls for, or the free floor of a fitting
 //! room when no station is left. A spot is kept from the moment the walk to it is planned until another walk is
-//! planned, so no two people ever stand in one cell.
+//! planned, so no two people have the same spot. Two bodies may still share a cell for a while: who walks passes
+//! through others, who is held stops where they are, and the tile before a door is nobody's spot.
 
 use kernel::{draw_below, stream, Hash64, PlaceId};
-use world::built::{Building, Cell, FixtureKind, RoomUse, Side, Station, Task};
-use world::{Activity, Kin, Person, PlaceKind, Pos, World};
+use world::built::{Building, Cell, FixtureKind, Level, RoomUse, Side, Station, Task};
+use world::{Activity, Person, PlaceKind, Pos, World};
 
 use super::contact::dist2;
 use super::floors::{Floors, Node, FAR};
@@ -71,19 +72,33 @@ impl Taken {
     }
 }
 
-/// The cells of the rooms of a use (of all rooms for none) where somebody may stay: free, nobody's, and not the
-/// place of a station.
+/// The cells of the rooms of a use (of all rooms for none) where somebody may stay: free, nobody's, and not kept for
+/// a station or a link (`Building::kept`).
 fn floor_of<'a>(b: &'a Building, floors: &'a Floors, taken: &'a Taken, purpose: Option<RoomUse>) -> impl Iterator<Item = Node> + 'a {
     b.levels.iter().flat_map(move |l| {
         let rooms = l.rooms.iter().filter(move |r| purpose.is_none_or(|p| p == r.purpose));
         let cells = rooms.flat_map(|r| (r.cells.y0..r.cells.y1).flat_map(move |y| (r.cells.x0..r.cells.x1).map(move |x| Cell::new(x, y))));
-        let kept = move |c: Cell| l.stations.iter().any(|s| s.stand == c || Cell::of(s.rest.0, s.rest.1) == c);
-        cells.map(move |c| (l.nr, c)).filter(move |&at| floors.free(at) && !taken.has(at) && !kept(at.1))
+        cells.map(move |c| (l.nr, c)).filter(move |&at| floors.free(at) && !taken.has(at) && !b.kept(l, at.1))
     })
+}
+
+/// The free cell nearest to the middle of the main room, the first of the ground floor.
+fn middle(b: &Building, floors: &Floors) -> Option<Node> {
+    let r = b.level(0)?.rooms.first()?.cells;
+    let (x, y) = ((r.in_units().x0 + r.in_units().x1) / 2, (r.in_units().y0 + r.in_units().y1) / 2);
+    let cells = (r.y0..r.y1).flat_map(|cy| (r.x0..r.x1).map(move |cx| Cell::new(cx, cy)));
+    let apart = |c: Cell| dist2(c.middle().0, c.middle().1, x, y);
+    cells.map(|c| (0, c)).filter(|&at| floors.free(at)).min_by_key(|at| (apart(at.1), at.1))
 }
 
 /// A place to sleep of a building: the level and the index into its `stations`.
 type Bed = (i8, usize);
+
+/// The kind of the fixture a station is at.
+fn fixture_kind(b: &Building, l: &Level, s: &Station) -> FixtureKind {
+    let f = l.fixtures.get(usize::from(s.fixture));
+    f.unwrap_or_else(|| panic!("place {}, level {}: a station names fixture {}, which is not there", b.place.0, l.nr, s.fixture)).kind
+}
 
 /// Everybody's own bed at home, by person; none for who has none. A married couple has a bed for two, the youngest
 /// the cradle, and the others take what is left in the order of their ids.
@@ -92,15 +107,15 @@ pub(super) fn beds(world: &World, floors: &mut [Floors]) -> Vec<Option<Bed>> {
     for (b, floors) in world.built.iter().zip(floors) {
         let door = (0, b.door);
         floors.field(b, door);
-        let all = b.levels.iter().flat_map(|l| l.stations_of(Task::Sleep).map(move |(i, s)| ((l.nr, i), s.stand, s.fixture, l.fixtures[usize::from(s.fixture)].kind)));
+        let all = b.levels.iter().flat_map(|l| l.stations_of(Task::Sleep).map(move |(i, s)| ((l.nr, i), s.stand, s.fixture, fixture_kind(b, l, s))));
         let mut left: Vec<_> = all.filter(|&((nr, _), stand, _, _)| floors.steps(door, (nr, stand)) != FAR).collect();
         let mut residents: Vec<&Person> = world.people.iter().filter(|p| p.home == b.place).collect();
 
-        let wed = |p: &Person, q: &Person| world.bio(p.id).is_some_and(|bio| bio.kin.contains(&(q.id, Kin::Spouse)));
-        while let Some((i, j)) = (0..residents.len()).find_map(|i| (i + 1..residents.len()).find(|&j| wed(residents[i], residents[j])).map(|j| (i, j))) {
+        for (p, q) in world.couples(b.place) {
             let Some(k) = left.windows(2).position(|w| w[0].0.0 == w[1].0.0 && w[0].2 == w[1].2) else { break };
-            own[residents.remove(j).id.index()] = Some(left.remove(k + 1).0);
-            own[residents.remove(i).id.index()] = Some(left.remove(k).0);
+            own[q.index()] = Some(left.remove(k + 1).0);
+            own[p.index()] = Some(left.remove(k).0);
+            residents.retain(|r| r.id != p && r.id != q);
         }
         while let Some(k) = left.iter().position(|bed| bed.3 == FixtureKind::Cradle) {
             let Some(i) = (0..residents.len()).min_by_key(|&i| (residents[i].age, residents[i].id)) else { break };
@@ -117,7 +132,7 @@ impl Sim {
     /// The index of the building on a place, in the world's list and in `floors`.
     /// Every indoor place of a world has one.
     pub(super) fn building_at(&self, place: PlaceId) -> usize {
-        self.world.built.binary_search_by_key(&place, |b| b.place).expect("an indoor place has a building")
+        self.world.built.binary_search_by_key(&place, |b| b.place).unwrap_or_else(|_| panic!("no building stands on the indoor place {}", place.0))
     }
 
     /// What a walk to a place is for when an activity leads there: a spot of the building, or a tile of an open place.
@@ -154,15 +169,15 @@ impl Sim {
         self.floors[k].field(&self.world.built[k], door);
         match aim {
             Aim::Tile(_) => None,
-            Aim::Do { activity, salt } => self.choose_for(who, k, from.unwrap_or(door), &taken, activity, salt),
+            Aim::Do { activity, salt } => self.choose_for(who, k, from, &taken, activity, salt),
             Aim::Beside { level, x, y } => {
                 let beside = self.choose_beside(k, &taken, level, (x, y));
-                beside.or_else(|| self.choose_for(who, k, from.unwrap_or(door), &taken, Activity::Errand, 0))
+                beside.or_else(|| self.choose_for(who, k, from, &taken, Activity::Errand, 0))
             }
         }
     }
 
-    fn choose_for(&mut self, who: usize, k: usize, from: Node, taken: &Taken, activity: Activity, salt: u64) -> Option<Spot> {
+    fn choose_for(&mut self, who: usize, k: usize, from: Option<Node>, taken: &Taken, activity: Activity, salt: u64) -> Option<Spot> {
         let place = self.world.built[k].place;
         let tasks = self.tasks(who, place, activity);
         let b = &self.world.built[k];
@@ -190,8 +205,9 @@ impl Sim {
             return Some(Spot { place, level, stand: s.stand, station: Some(i), rest: s.rest, facing: Some(facing(s.facing)) });
         }
 
-        // no station: the free floor near one that would have fitted, else near where the person comes from
-        let near = if fits.is_empty() { from } else { let (nr, _, s) = fits[draw(fits.len())]; (nr, s.stand) };
+        // no station: the free floor near one that would have fitted; else near where the person is in the building, and
+        // for who comes in from outside near the middle of its main room, not in the way at the door
+        let near = if fits.is_empty() { from.or_else(|| middle(b, floors)).unwrap_or(door) } else { let (nr, _, s) = fits[draw(fits.len())]; (nr, s.stand) };
         floors.field(b, near);
         let floors = &*floors;
         let uses = rooms(activity).iter().map(|&r| Some(r)).chain([None]);

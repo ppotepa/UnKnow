@@ -264,7 +264,7 @@ impl Life {
             f.unknown(at::AVAILABLE)
         };
         match stands.iter().find(|s| s.who == o) {
-            Some(t) if within(&Sight::of(cx.sim.world(), stands), me, t) => f.set(at::NEARNESS, Fx::from_ratio(NEAR + 1 - gap(me, t), NEAR + 1)),
+            Some(t) if within(&Sight::in_town(cx.sim, stands), me, t) => f.set(at::NEARNESS, Fx::from_ratio(NEAR + 1 - gap(me, t), NEAR + 1)),
             _ => f.unknown(at::NEARNESS),
         }
     }
@@ -277,7 +277,7 @@ impl Life {
         let me = stands.iter().find(|s| s.who == who).copied();
         let present = me.is_some() && !asleep(cx.sim, who);
         let free = cx.sim.errand(who).is_none() && cx.sim.bodies()[who.index()].activity != Activity::Errand;
-        let sight = Sight::of(cx.sim.world(), stands);
+        let sight = Sight::in_town(cx.sim, stands);
         let hearers: Vec<PersonId> = match me {
             Some(m) => {
                 let mut v: Vec<(i32, PersonId)> = stands

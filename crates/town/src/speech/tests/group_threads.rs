@@ -18,7 +18,7 @@ fn at(who: u32, x: i32) -> Stand {
 
 /// The same people in the open, where only the distance parts them.
 fn open(stands: &[Stand]) -> Sight<'_> {
-    Sight { built: &[], stands }
+    Sight { built: &[], stands, player: None }
 }
 
 fn t(s: u64) -> GameTime {

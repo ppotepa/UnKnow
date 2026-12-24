@@ -1,16 +1,21 @@
 //! How a level is divided into rooms: walls one cell thick, each with a doorway three cells wide. A body keeps its
 //! width from both jambs, so of a narrower doorway no cell could be walked through.
 
-use world::built::{Opening, OpeningKind, Rect, Room, RoomUse, Side};
+use world::built::{Opening, OpeningKind, Rect, Room, RoomUse, Side, FINE};
 use world::{Place, PlaceKind, Pos};
 
 use super::draft::Wall;
+use super::sizes::cells;
 use crate::rng::Rng;
 
 /// Cells a doorway is wide.
 const DOORWAY: i32 = 3;
-/// A room is at least so many cells wide, or no bed and no body beside it have room in it.
-const NARROW: i32 = 5;
+
+/// The cells a room is at least wide: 150 cm, or no bed and no body beside it have room in it, and a doorway with a
+/// cell of wall on both sides.
+fn narrow(tile: i32) -> i32 {
+    cells(150, tile).max(DOORWAY + 2)
+}
 
 /// The rooms of a level and the openings between them.
 pub(crate) struct Plan {
@@ -37,12 +42,14 @@ pub(crate) fn front(place: &Place) -> Side {
     }
 }
 
-/// The outer door: in the wall at the entry's tile, never in the corner of the walls.
+/// The outer door: in the wall at the entry's tile, never in the corner of the walls. A place narrower than three tiles
+/// by three has no room between its walls for a house, and the generator makes none.
 pub(crate) fn outer_door(rng: &mut Rng, place: &Place, cells: Rect) -> Opening {
+    assert!(place.width >= 3 && place.height >= 3, "{} is {} by {} tiles, and a building takes 3 by 3", place.name, place.width, place.height);
     let side = front(place);
     let floor = inside(cells);
     let turn = rng.below(2) as i32;
-    let start = |tile: i32, lo: i32, hi: i32| (tile * 4 + turn).clamp(lo, hi - DOORWAY);
+    let start = |tile: i32, lo: i32, hi: i32| (tile * FINE + turn).clamp(lo, hi - DOORWAY);
     let Pos { x, y } = place.entry;
     let cells = match side {
         Side::South | Side::North => {
@@ -73,7 +80,7 @@ fn doorway(rng: &mut Rng, (a, b, wall): (Rect, Rect, Rect), kind: OpeningKind, o
         .filter(|c| {
             let (dx, dy) = if lying { (0, 2) } else { (2, 0) };
             let clear = Rect::new(c.x0 - dx, c.y0 - dy, c.x1 + dx, c.y1 + dy).in_units();
-            !off.iter().any(|o| o.x0 < clear.x1 && clear.x0 < o.x1 && o.y0 < clear.y1 && clear.y0 < o.y1)
+            !off.iter().any(|o| o.meets(clear))
         })
         .collect();
     (!spots.is_empty()).then(|| Opening { kind, cells: *rng.pick(&spots), out: None })
@@ -91,19 +98,20 @@ const fn uses(kind: PlaceKind) -> (RoomUse, RoomUse) {
 }
 
 /// The ground floor: the main room, with the outer door, and with `split` a second one beside or behind it where both
-/// keep a fair size.
-pub(crate) fn ground(rng: &mut Rng, kind: PlaceKind, floor: Rect, door: Opening, split: bool) -> Plan {
+/// keep a fair size, for a tile of `tile` centimetres.
+pub(crate) fn ground(rng: &mut Rng, kind: PlaceKind, floor: Rect, door: Opening, split: bool, tile: i32) -> Plan {
     let (main, second) = uses(kind);
     let at = door.out.unwrap_or(Side::South);
     let (wide, deep) = match kind {
-        PlaceKind::Tavern => (12, 8),
-        PlaceKind::Home => (8, 8),
-        _ => (10, 8),
+        PlaceKind::Tavern => (360, 240),
+        PlaceKind::Home => (240, 240),
+        _ => (300, 240),
     };
+    let (wide, deep) = (cells(wide, tile), cells(deep, tile));
     let mut ways = Vec::new();
     if split {
         for side in Side::ALL.into_iter().filter(|&s| s != at) {
-            for strip in NARROW..=8 {
+            for strip in narrow(tile)..=cells(240, tile) {
                 let (rest, _, _) = cut(floor, side, strip);
                 let (across, away) = if matches!(at, Side::North | Side::South) { (rest.width(), rest.height()) } else { (rest.height(), rest.width()) };
                 let d = door.cells;
@@ -127,17 +135,20 @@ pub(crate) fn ground(rng: &mut Rng, kind: PlaceKind, floor: Rect, door: Opening,
 }
 
 /// A storey reached by stairs along its wall on `side`: a hall with the stairs and up to `rooms` bedrooms off it, or
-/// one bedroom with the stairs in it when there is no room for a hall or `open` asks for it.
-pub(crate) fn storey(rng: &mut Rng, floor: Rect, stairs: Rect, side: Side, rooms: i32, open: bool) -> Plan {
+/// one bedroom with the stairs in it when there is no room for a hall or `open` asks for it. For a tile of `tile`
+/// centimetres.
+pub(crate) fn storey(rng: &mut Rng, floor: Rect, stairs: Rect, side: Side, rooms: i32, open: bool, tile: i32) -> Plan {
     let whole = Plan { rooms: vec![Room { cells: floor, purpose: RoomUse::Bedroom }], openings: Vec::new() };
     let depth = Wall { side, room: floor }.depth();
-    let hall = if depth >= 15 { rng.range(5, 6) } else { 5 };
-    if open || depth - hall - 1 < 7 {
+    // beside the stairs a body has to pass in the hall, and a bed stands the long way in a bedroom
+    let (least, bedroom) = (narrow(tile), cells(210, tile).max(DOORWAY + 2));
+    let hall = if depth >= cells(450, tile) { rng.range(least, least + 1) } else { least };
+    if open || depth - hall - 1 < bedroom {
         return whole;
     }
     let (rest, hall, wall) = cut(floor, side, hall);
     let length = Wall { side, room: rest }.length();
-    let n = rooms.min((length + 1) / 7).max(1);
+    let n = rooms.min((length + 1) / bedroom).max(1);
     let share = (length - (n - 1)) / n;
     let mut spare = (length - (n - 1)) % n;
     let mut plan = Plan { rooms: vec![Room { cells: hall, purpose: RoomUse::Hall }], openings: Vec::new() };
@@ -153,13 +164,15 @@ pub(crate) fn storey(rng: &mut Rng, floor: Rect, stairs: Rect, side: Side, rooms
     plan
 }
 
-/// The cells a cellar takes under a house: all of them or fewer, but always `need` (cells) inside its walls.
-pub(crate) fn cellar(rng: &mut Rng, house: Rect, need: Rect) -> Rect {
+/// The cells a cellar takes under a house: all of them or fewer, but always `need` (cells) inside its walls. For a
+/// tile of `tile` centimetres.
+pub(crate) fn cellar(rng: &mut Rng, house: Rect, need: Rect, tile: i32) -> Rect {
     let mut c = house;
+    let (wide, deep) = (cells(420, tile), cells(360, tile));
     let mut trim = |room: i32, size: i32, least: i32| rng.range(0, room.min(size - least).clamp(0, 5));
-    c.x0 += trim(need.x0 - 1 - c.x0, c.width(), 14);
-    c.x1 -= trim(c.x1 - 1 - need.x1, c.width(), 14);
-    c.y0 += trim(need.y0 - 1 - c.y0, c.height(), 12);
-    c.y1 -= trim(c.y1 - 1 - need.y1, c.height(), 12);
+    c.x0 += trim(need.x0 - 1 - c.x0, c.width(), wide);
+    c.x1 -= trim(c.x1 - 1 - need.x1, c.width(), wide);
+    c.y0 += trim(need.y0 - 1 - c.y0, c.height(), deep);
+    c.y1 -= trim(c.y1 - 1 - need.y1, c.height(), deep);
     c
 }

@@ -125,8 +125,8 @@ fn a_doorway_is_together_with_the_rooms_beside_it() {
     assert!(together(at(2, 2), at(12, 13)));
     assert!(!together(at(12, 7), at(16, 7)));
     assert!(together(at(14, 7), at(12, 7)) && together(at(14, 7), at(16, 7)) && together(at(14, 6), at(14, 8)));
-    // the outer doorway opens into the shop alone, and the two doorways are not one
-    assert!(together(at(7, 15), at(5, 9)) && !together(at(7, 15), at(16, 7)) && !together(at(7, 15), at(14, 7)));
+    // the outer doorway opens into the shop alone; who stands in two doorways of the shop is together over it
+    assert!(together(at(7, 15), at(5, 9)) && !together(at(7, 15), at(16, 7)) && together(at(7, 15), at(14, 7)));
     // a wall is with nobody
     assert!(!together(at(14, 3), at(14, 3)));
 }
@@ -317,4 +317,40 @@ fn spare_cells_are_free_and_hold_no_station_and_no_end_of_a_link() {
         }
     }
     assert!(b.spare_cells(9, 0, 120).is_empty() && b.spare_cells(0, 99, 120).is_empty());
+}
+
+#[test]
+fn a_door_is_open_while_anybody_of_the_list_is_in_its_doorway() {
+    let b = house();
+    let on = |nr: i8, x: i32, y: i32| (nr, at(x, y).0, at(x, y).1);
+    let (p, q) = (on(0, 12, 7), on(0, 18, 7));
+    let sees = |stands: &[(i8, i32, i32)]| b.in_sight(p, q, stands.iter().copied());
+    assert!(!sees(&[]) && !sees(&[p, q]));
+    assert!(sees(&[p, q, on(0, 14, 7)]));
+    // over the doorway is not in it
+    assert!(!sees(&[on(1, 14, 7), on(0, 7, 15)]));
+}
+
+#[test]
+fn the_places_of_stations_and_the_ends_of_links_are_kept() {
+    let b = house();
+    for level in &b.levels {
+        assert!(level.stations.iter().all(|s| b.kept(level, s.stand)));
+        assert!(b.links_of(level.nr).all(|(here, _, _)| b.kept(level, here)));
+    }
+    assert!(!b.kept(b.level(0).unwrap(), cell(0, 0)));
+}
+
+#[test]
+fn the_sample_house_is_sound_for_every_width_of_a_tile() {
+    let b = house();
+    for tile_cm in [90, 100, 110, 120, 150, 240] {
+        assert!(crate::TILE_CMS.contains(&(tile_cm as u16)));
+        for level in &b.levels {
+            let lattice = level.lattice(tile_cm);
+            assert!(level.stations.iter().all(|s| lattice.free(s.stand)), "{tile_cm} cm, level {}", level.nr);
+            assert!(b.links_of(level.nr).all(|(here, _, _)| lattice.free(here)), "{tile_cm} cm, level {}", level.nr);
+        }
+        assert!(b.level(0).unwrap().lattice(tile_cm).free(b.door));
+    }
 }

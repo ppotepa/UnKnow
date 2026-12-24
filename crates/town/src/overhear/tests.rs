@@ -322,7 +322,7 @@ fn a_name_half_heard_may_be_taken_for_one_that_sounds_alike() {
 fn crowd_and_work_cost_clarity_and_ears_differ_by_person() {
     let at = |who: u32, x: i32| Stand::outdoors(PersonId(who), Pos::new(x, 0));
     fn open(stands: &[Stand]) -> Sight<'_> {
-        Sight { built: &[], stands }
+        Sight { built: &[], stands, player: None }
     }
     let listener = at(1, 0);
     let alone = noise(&listener, PersonId(0), &open(&[at(0, 3), listener]), false);

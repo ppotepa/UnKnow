@@ -1,12 +1,9 @@
 //! What is wrong with a building: a list of faults in words, empty for a sound one. For tests, here and in other
 //! crates.
 
-use world::built::{units, Building, Cell, FixtureKind, Lattice, Level, OpeningKind, Rect, RoomUse, Side, Task, BODY_CM, FINE};
+use world::built::{Building, Cell, FixtureKind, Lattice, Level, Link, OpeningKind, Rect, RoomUse, Side, Task, FINE};
+use kernel::PlaceId;
 use world::{Place, World};
-
-fn meets(a: Rect, b: Rect) -> bool {
-    a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
-}
 
 fn within(a: Rect, b: Rect) -> bool {
     a.x0 >= b.x0 && a.y0 >= b.y0 && a.x1 <= b.x1 && a.y1 <= b.y1
@@ -52,9 +49,49 @@ pub fn check(b: &Building, place: &Place, tile_cm: i32) -> Vec<String> {
         if b.room_at(nr, x, y).is_some_and(|(level, r)| level.rooms[r].purpose == RoomUse::Bedroom) {
             out.push(format!("the way from level {} to {} starts in a bedroom", l.low.0, l.high.0));
         }
+        if !stairs(b, l, tile_cm) {
+            out.push(format!("the link from level {} to {} has neither the same stairs on both nor a hatch over it", l.low.0, l.high.0));
+        }
+    }
+    for level in &b.levels {
+        let ways = |kind| level.fixtures_of(kind).count();
+        let links = b.links_of(level.nr).count();
+        if ways(FixtureKind::Stairs) + ways(FixtureKind::Hatch) > links {
+            out.push(format!("level {} has stairs or a hatch that lead nowhere", level.nr));
+        }
     }
     walk(b, tile_cm, &mut out);
     out
+}
+
+/// Whether a link is walked over something: one flight of stairs that takes the same floor on both levels, so that
+/// nothing else can stand in the stairwell, or a hatch on the upper level right over the foot of the ladder.
+fn stairs(b: &Building, l: &Link, tile_cm: i32) -> bool {
+    let near = i64::from(super::draft::near(tile_cm));
+    let by = |(nr, c): (i8, Cell), kind: FixtureKind| {
+        let (x, y) = c.middle();
+        let level = b.level(nr);
+        level.into_iter().flat_map(move |l| l.fixtures_of(kind)).map(|(_, f)| f.floor).filter(move |f| f.apart2(x, y) <= near * near)
+    };
+    let flight = by(l.low, FixtureKind::Stairs).any(|low| by(l.high, FixtureKind::Stairs).any(|high| low == high));
+    flight || (l.low.1 == l.high.1 && by(l.high, FixtureKind::Hatch).next().is_some())
+}
+
+/// A home with fewer places to sleep than people.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Short {
+    pub home: PlaceId,
+    pub people: usize,
+    pub beds: usize,
+}
+
+/// The homes of a world that have not a place to sleep for everybody who lives there.
+pub fn short_of_beds(world: &World) -> Vec<Short> {
+    let homes = world.built.iter().map(|b| {
+        let beds = b.levels.iter().map(|l| l.stations_of(Task::Sleep).count()).sum();
+        Short { home: b.place, people: world.people.iter().filter(|p| p.home == b.place).count(), beds }
+    });
+    homes.filter(|s| s.beds < s.people).collect()
 }
 
 /// Every fault of the buildings of a world: of each building, and whether each indoor place has one, no other place
@@ -72,14 +109,13 @@ pub fn check_world(world: &World) -> Vec<String> {
             (None, false) => {}
             (Some(b), true) => {
                 out.extend(check(b, place, i32::from(world.params.tile_cm)).into_iter().map(name));
-                let beds: usize = b.levels.iter().map(|l| l.stations_of(Task::Sleep).count()).sum();
-                let people = world.people.iter().filter(|p| p.home == place.id).count();
-                if beds < people {
-                    out.push(name(format!("{people} people and {beds} places to sleep")));
+                if !world.map.walkable(b.step) {
+                    out.push(name(format!("nobody can walk on the step {:?}", b.step)));
                 }
             }
         }
     }
+    out.extend(short_of_beds(world).iter().map(|s| format!("{} (place {}): {} people and {} places to sleep", world.place(s.home).name, s.home.0, s.people, s.beds)));
     out
 }
 
@@ -109,7 +145,7 @@ fn rooms(level: &Level, out: &mut Vec<String>) {
         if !within(r.cells, inner) || r.cells.width() <= 0 || r.cells.height() <= 0 {
             say(format!("room {i} is not inside the walls"));
         }
-        if level.rooms[..i].iter().any(|q| meets(q.cells, r.cells)) {
+        if level.rooms[..i].iter().any(|q| q.cells.meets(r.cells)) {
             say(format!("room {i} overlaps another"));
         }
     }
@@ -136,15 +172,15 @@ fn openings(level: &Level, out: &mut Vec<String>) {
     let inner = Rect::new(c.x0 + 1, c.y0 + 1, c.x1 - 1, c.y1 - 1);
     for (i, o) in level.openings.iter().enumerate() {
         let mut say = |what: &str| out.push(format!("level {}: opening {i} ({:?}) {what}", level.nr, o.kind));
-        if level.openings[..i].iter().any(|q| meets(q.cells, o.cells)) {
+        if level.openings[..i].iter().any(|q| q.cells.meets(o.cells)) {
             say("meets another");
         }
-        if level.rooms.iter().any(|r| meets(r.cells, o.cells)) {
+        if level.rooms.iter().any(|r| r.cells.meets(o.cells)) {
             say("lies in a room");
         }
         let beside: Vec<Rect> = level.rooms.iter().filter(|r| o.beside(r)).map(|r| r.cells).collect();
         if o.out.is_some() {
-            if !within(o.cells, c) || meets(o.cells, inner) || beside.len() != 1 {
+            if !within(o.cells, c) || o.cells.meets(inner) || beside.len() != 1 {
                 say("is not in the outer wall of one room");
             }
         } else {
@@ -167,19 +203,19 @@ fn fixtures(level: &Level, tile_cm: i32, out: &mut Vec<String>) {
         if !level.rooms.iter().any(|q| within(r, q.cells.in_units())) {
             say(format!("fixture {i} ({:?}) is not inside a room", f.kind));
         }
-        if let Some(j) = level.fixtures[..i].iter().position(|q| meets(q.floor, r)) {
+        if let Some(j) = level.fixtures[..i].iter().position(|q| q.floor.meets(r)) {
             say(format!("fixtures {j} ({:?}) and {i} ({:?}) overlap", level.fixtures[j].kind, f.kind));
         }
         // a corner may meet the corner of a doorway, an edge may not lie along it
         let grown = [Rect::new(r.x0 - 1, r.y0, r.x1 + 1, r.y1), Rect::new(r.x0, r.y0 - 1, r.x1, r.y1 + 1)];
-        if level.openings.iter().any(|o| o.doorway() && grown.iter().any(|&g| meets(o.cells.in_units(), g))) {
+        if level.openings.iter().any(|o| o.doorway() && grown.iter().any(|&g| o.cells.in_units().meets(g))) {
             say(format!("fixture {i} ({:?}) touches a doorway", f.kind));
         }
     }
     if !level.stations.windows(2).all(|w| (w[0].fixture, w[0].task as u8) <= (w[1].fixture, w[1].task as u8)) {
         say("its stations are not in order".into());
     }
-    let near = i64::from(2 * units(BODY_CM, tile_cm) + 2 * world::built::CELL);
+    let near = i64::from(super::draft::near(tile_cm));
     for s in &level.stations {
         let Some(f) = level.fixtures.get(usize::from(s.fixture)) else {
             say(format!("{:?} at fixture {}, which is not there", s.task, s.fixture));

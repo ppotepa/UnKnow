@@ -5,8 +5,12 @@ use world::built::{units, Cell, Fixture, FixtureKind, Lattice, Level, Rect, Side
 
 use crate::rng::Rng;
 
-/// How far from a fixture, in units, the middle of the cell may be that one uses it from.
-const NEAR: i64 = 2 * CELL as i64 + 4;
+/// How far from a fixture, in units, the middle of the cell may be that one uses it from: an arm's length of 62 cm, but
+/// never so little that no cell a body can stand in lies within it. For a tile of `tile` centimetres.
+pub(crate) fn near(tile: i32) -> i32 {
+    units(62, tile).max(units(BODY_CM, tile) + CELL)
+}
+
 /// How many cells before and behind a doorway stay clear.
 const APPROACH: i32 = 2;
 
@@ -67,10 +71,6 @@ pub(crate) fn edge(r: Rect, side: Side) -> (i32, i32) {
         Side::West => (r.x0, cy),
         Side::East => (r.x1, cy),
     }
-}
-
-fn overlap(a: Rect, b: Rect) -> bool {
-    a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
 }
 
 fn apart2(a: (i32, i32), b: (i32, i32)) -> i64 {
@@ -226,18 +226,19 @@ impl Draft {
     /// Whether a box of floor is inside a room, over no other fixture and before no doorway.
     pub fn fits(&self, room: usize, r: Rect) -> bool {
         let floor = self.level.rooms[room].cells.in_units();
-        r.x0 >= floor.x0 && r.y0 >= floor.y0 && r.x1 <= floor.x1 && r.y1 <= floor.y1 && !self.level.fixtures.iter().any(|f| overlap(f.floor, r)) && !self.clear.iter().any(|&c| overlap(c, r))
+        r.x0 >= floor.x0 && r.y0 >= floor.y0 && r.x1 <= floor.x1 && r.y1 <= floor.y1 && !self.level.fixtures.iter().any(|f| f.floor.meets(r)) && !self.clear.iter().any(|c| c.meets(r))
     }
 
     /// The cell to use a fixture from, as asked: in its room, reached, beside one of the sides asked for.
     fn stand(&self, room: usize, floor: Rect, want: &Want, seen: &[bool], taken: &[Cell]) -> Option<(Cell, Side)> {
         let r = self.level.rooms[room].cells;
+        let near = i64::from(near(self.tile));
         let mut best: Option<((bool, i64, Cell), Side)> = None;
         for y in r.y0..r.y1 {
             for x in r.x0..r.x1 {
                 let c = Cell::new(x, y);
                 let (mx, my) = c.middle();
-                if !seen[self.at(c)] || floor.apart2(mx, my) > NEAR * NEAR {
+                if !seen[self.at(c)] || floor.apart2(mx, my) > near * near {
                     continue;
                 }
                 let worked = self.feet.contains(&c);

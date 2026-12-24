@@ -121,7 +121,7 @@ impl Life {
         let Some(place) = self.place_of(other, cx.sim) else { return };
         let at = cx.sim.world().place(place).entry;
         let deed = Deeded { claim, at, place, event: None, text: text.into() };
-        self.tell_deed(&deed, Parties { doer: Some(doer), wronged: Some(other), onlookers: Vec::new() }, cx);
+        self.tell_deed(&deed, Parties { doer: Some(doer), wronged: Some(other), onlookers: Vec::new(), goods: None }, cx);
         if self.affect && cx.soc.affect_on() {
             cx.soc.set_clock(cx.sim.now());
             let before = cx.sim.tension(other);

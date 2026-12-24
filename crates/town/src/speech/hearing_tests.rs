@@ -114,11 +114,11 @@ mod reaches {
     }
 
     fn reaches(from: &Stand, to: &Stand, v: Volume, mode: SpeechMode) -> bool {
-        super::reaches(&Sight { built: &halls(), stands: &[] }, from, to, v, mode)
+        super::reaches(&Sight { built: &halls(), stands: &[], player: None }, from, to, v, mode)
     }
 
     fn delivered(from: &Stand, to: &Stand, v: Volume) -> bool {
-        delivery::clarity(v, from, to, &TownTopology(Sight { built: &halls(), stands: &[] }), delivery::noise_at(from, to), delivery::sensitivity_of(to.who)).0 > 0
+        delivery::clarity(v, from, to, &TownTopology(Sight { built: &halls(), stands: &[], player: None }), delivery::noise_at(from, to), delivery::sensitivity_of(to.who)).0 > 0
     }
 
     #[test]

@@ -11,6 +11,8 @@ use world::roster::workplace;
 use world::{Map, Params, Place, PlaceKind, Pos, Tile, World};
 
 use crate::geometry::{self, Building as Item, natural};
+use crate::built::least_size;
+use crate::layout::fitted;
 use crate::rng::Rng;
 use crate::{folk, names};
 
@@ -57,6 +59,7 @@ struct Builder {
 
 /// Generates the world of the road scenario. The same parameters always give the same world.
 pub fn generate(params: &Params) -> World {
+    crate::assert_width(params);
     let seed = params.seed;
     let size = map_size(params);
     let people = params.people.clamp(16, 32);
@@ -91,15 +94,18 @@ pub fn generate(params: &Params) -> World {
         places: Vec::new(),
         rng: Rng::new(seed, stream::GENESIS, 0),
     };
+    let least: Vec<(i32, i32)> = sizes.iter().map(|&n| least_size(usize::from(n), params.tile_cm)).collect();
     b.terrain();
     b.trails();
-    let first_hamlet = b.town(&home_names, households - hamlet_homes);
-    b.hamlet(&home_names, households - hamlet_homes);
+    let first_hamlet = b.town(&home_names, &least, households - hamlet_homes);
+    b.hamlet(&home_names, &least, households - hamlet_homes);
     let band = b.band.x0..b.band.x1;
     geometry::connect(&mut b.map, &b.places, |pos| !band.contains(&pos.x));
     crate::lamps::lay(&mut b.map, &b.places, &mut b.rng);
 
-    let mut people = folk::people(seed, &b.places, &sizes, &families);
+    // the rows place every home, in the order of the households
+    let homes: Vec<PlaceId> = b.places.iter().filter(|p| p.kind == PlaceKind::Home).map(|p| p.id).collect();
+    let mut people = folk::people(seed, &b.places, &homes, &sizes, &families);
     commuters(&b.places, &mut people, first_hamlet, seed);
     let bios = folk::bios(seed, &people);
     let mut world = World { params, name, map: b.map, places: b.places, people, bios, lair: None, wild: Vec::new(), built: Vec::new(), canon: Default::default() };
@@ -238,7 +244,7 @@ impl Builder {
 
     /// The square, the streets and every building and farm of the town. Returns
     /// the number of places, which is the id the hamlet's first place will take.
-    fn town(&mut self, home_names: &[String], homes: usize) -> usize {
+    fn town(&mut self, home_names: &[String], least: &[(i32, i32)], homes: usize) -> usize {
         let (size, band) = (self.size, self.band);
         let c = size / 2;
         let tx1 = band.x0 - 12;
@@ -273,7 +279,7 @@ impl Builder {
         let mut queue = vec![Item::Tavern, Item::Store, Item::Shrine, Item::Workshop(0), Item::Workshop(1)];
         queue.extend((0..homes).map(Item::Home));
         let streets: Vec<i32> = [0, -1, 1, -2, 2, -3, 3].iter().map(|k| c + 7 * k).filter(|&y| y >= 14 && y <= size - 18).collect();
-        self.rows(&queue, home_names, &streets, 8, tx1, 0);
+        self.rows(&queue, (home_names, least), &streets, 8, tx1, 0);
 
         // Two farms in the south-west of the town.
         for number in 0..2 {
@@ -283,7 +289,7 @@ impl Builder {
     }
 
     /// The hamlet: a few homes and one farm east of the band.
-    fn hamlet(&mut self, home_names: &[String], first_home: usize) {
+    fn hamlet(&mut self, home_names: &[String], least: &[(i32, i32)], first_home: usize) {
         let (size, band) = (self.size, self.band);
         let c = size / 2;
         let x0 = band.x1 + 7;
@@ -292,16 +298,16 @@ impl Builder {
         for &sy in &streets {
             self.street(sy, band.x1 + 4, size - 6);
         }
-        self.rows(&queue, home_names, &streets, x0, size - 6, 100);
+        self.rows(&queue, (home_names, least), &streets, x0, size - 6, 100);
         self.farm(x0, size - 7, 9, true);
     }
 
-    /// Places the items in order along the streets, north of each.
-    fn rows(&mut self, queue: &[Item], home_names: &[String], streets: &[i32], x0: i32, x1: i32, salt: u64) {
+    /// Places the items in order along the streets, north of each; the homes have their names and least sizes given.
+    fn rows(&mut self, queue: &[Item], (home_names, least): (&[String], &[(i32, i32)]), streets: &[i32], x0: i32, x1: i32, salt: u64) {
         let dims: Vec<(i32, i32)> = queue
             .iter()
             .map(|item| match item {
-                Item::Home(_) => (self.rng.range(3, 5), self.rng.range(3, 4)),
+                Item::Home(i) => fitted((self.rng.range(3, 5), self.rng.range(3, 4)), least[*i], 5),
                 _ => (self.rng.range(5, 7), self.rng.range(4, 5)),
             })
             .collect();

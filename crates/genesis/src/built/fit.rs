@@ -4,7 +4,7 @@
 use world::built::{units, FixtureKind, Rect, Side, Task, CELL};
 
 use super::draft::{centre, edge, Draft, Wall, Want};
-use super::sizes::{self, Make, SEAT_CM};
+use super::sizes::{self, cells, Make, SEAT_CM};
 use crate::rng::Rng;
 
 const ROUND: [bool; 4] = [true; 4];
@@ -185,7 +185,7 @@ impl Fitter<'_> {
             if benches && long >= table.width().max(table.height()) {
                 let b = bw.min(long);
                 spots.push((beyond((long - b) / 2, (long + b) / 2, bd), side.back(), FixtureKind::Bench));
-            } else if long >= 2 * sw + CELL / 2 {
+            } else if long >= 2 * sw + units(15, self.d.tile) {
                 for at in [long / 4, long - long / 4] {
                     spots.push((beyond(at - sw / 2, at - sw / 2 + sw, sd), side.back(), kind));
                 }
@@ -309,6 +309,9 @@ impl Fitter<'_> {
         let (half, reach) = (CELL / 2, self.d.reach);
         let (long, deep) = sizes::floor(FixtureKind::Altar, self.make, self.d.tile);
         // the aisle is a column of cells, the altar stands across its end
+        if long > wall.length() {
+            return false;
+        }
         let columns = wall.length() / CELL;
         let aisle = (columns / 2 - self.rng.below(2) as i32) * CELL + half;
         let a = (aisle - long / 2).clamp(0, wall.length() - long);
@@ -319,7 +322,7 @@ impl Fitter<'_> {
             let floor = wall.rect(a, a + long, d0, d0 + deep);
             let mut wants: Vec<Want> = (0..3).map(|i| Want { task: Task::Pray, sides: only(front), toward: spread(floor, front, [1, 0, 2][i as usize], 3), on: None, must: i == 0 }).collect();
             wants.push(Want { task: Task::Work, sides: if d0 > 0 { only(back) } else { but(back) }, toward: edge(floor, if d0 > 0 { back } else { front }), on: None, must: true });
-            wall.depth() >= d0 + deep + 5 * CELL && self.d.put(room, FixtureKind::Altar, floor, front, seed, &wants)
+            wall.depth() >= d0 + deep + cells(150, self.d.tile) * CELL && self.d.put(room, FixtureKind::Altar, floor, front, seed, &wants)
         });
         let Some(d0) = put else { return false };
         // who prays stands in the first row of cells clear of the altar; the pews begin behind them
@@ -343,7 +346,7 @@ impl Fitter<'_> {
                     self.lack(FixtureKind::Bench, 0);
                 }
             }
-            row += 3 * CELL;
+            row += cells(90, self.d.tile) * CELL;
         }
         true
     }

@@ -157,7 +157,7 @@ impl Life {
     pub(super) fn candidates_with(&mut self, rules: &[Rule], who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, variants: bool, working: bool, cx: &mut Ctx) -> Vec<Candidate> {
         let mut out = vec![Candidate { id: 0, kind: CandKind::Wait, target: SpeechTarget::SelfTalk, motive: Motive::Question, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, intent: Intent::Sincere, alt_of: None }];
         // Who stands within hearing, nearest first, awake residents and visitors alike.
-        let sight = &Sight::of(cx.sim.world(), stands);
+        let sight = &Sight::in_town(cx.sim, stands);
         let mut near: Vec<(i32, PersonId)> = grid
             .column(me)
             .map(|i| &stands[i])

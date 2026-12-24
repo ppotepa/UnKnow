@@ -1,9 +1,10 @@
 //! The land and the settlement: terrain, streets, buildings, farms and their links.
 use std::collections::VecDeque;
 
-use kernel::{draw_below, stream};
-use world::{Map, Place, PlaceKind, Pos, Tile};
+use kernel::{draw_below, stream, PlaceId};
+use world::{Map, Params, Place, PlaceKind, Pos, Tile};
 
+use crate::built::least_size;
 use crate::geometry::{self, Building as Item, natural};
 use crate::lamps;
 use crate::names;
@@ -15,6 +16,8 @@ pub struct Land {
     pub map: Map,
     /// Every place, indexed by id.
     pub places: Vec<Place>,
+    /// The home built for each name asked for, in the order of the names, or none where no row had ground left.
+    pub homes: Vec<Option<PlaceId>>,
     /// Where the beast lairs, when the town has a walkable wild.
     pub lair: Option<Pos>,
     /// The walkable tiles of the wild, sorted by `(y, x)`.
@@ -32,20 +35,42 @@ struct Builder {
     pitch: i32,
     taken: Vec<bool>,
     places: Vec<Place>,
+    homes: Vec<Option<PlaceId>>,
     rng: Rng,
+}
+
+/// The tiles a home gets: what was drawn, but no less than `least`. What the row (`deep` tiles) has no depth for is made up
+/// in width.
+pub(crate) fn fitted(drawn: (i32, i32), least: (i32, i32), deep: i32) -> (i32, i32) {
+    let height = drawn.1.max(least.1).min(deep);
+    let short = least.0 * least.1;
+    (drawn.0.max(least.0).max((short + height - 1) / height), height)
 }
 
 fn clearable(t: Tile) -> bool {
     matches!(t, Tile::Grass | Tile::Tuft | Tile::Tree | Tile::Rock)
 }
 
-/// Lays out one locality: one home per name in `home_names`, in this order.
-pub fn lay_out(seed: u64, size: u16, home_names: &[String]) -> Land {
-    lay_out_with(seed, size, home_names, if home_names.len() >= 5 { 2 } else { 1 })
+/// The land for households of these sizes, each with the name of its home, and the home of each household. When there
+/// is no ground for a home each, the last households move in with the first, and the homes are made for them all.
+pub fn settle(params: &Params, size: u16, home_names: &[String], households: &[u8], workshops: usize) -> (Land, Vec<PlaceId>) {
+    let mut homes = home_names.len();
+    loop {
+        let people = |home: usize| households.iter().skip(home).step_by(homes).map(|&n| usize::from(n)).sum();
+        let least: Vec<(i32, i32)> = (0..homes).map(|home| least_size(people(home), params.tile_cm)).collect();
+        let land = lay_out(params.seed, size, &home_names[..homes], &least, workshops);
+        let built: Vec<PlaceId> = land.homes.iter().copied().flatten().collect();
+        if built.len() == homes || built.is_empty() {
+            let of = (0..households.len()).map(|h| built.get(h % homes.max(1)).copied().unwrap_or(PlaceId(0))).collect();
+            return (land, of);
+        }
+        homes = built.len();
+    }
 }
 
-/// As `lay_out`, with the number of workshops (at least one) chosen by the caller.
-pub fn lay_out_with(seed: u64, size: u16, home_names: &[String], workshops: usize) -> Land {
+/// Lays out one locality: one home per name in `home_names`, each at least as many tiles wide and deep as `least`
+/// says, as far as the rows between the streets are deep, and `workshops` workshops, at least one.
+fn lay_out(seed: u64, size: u16, home_names: &[String], least: &[(i32, i32)], workshops: usize) -> Land {
     let s = size as i32;
     let mut b = Builder {
         seed,
@@ -57,18 +82,19 @@ pub fn lay_out_with(seed: u64, size: u16, home_names: &[String], workshops: usiz
         pitch: if s < 64 { 6 } else { 8 },
         taken: vec![false; size as usize * size as usize],
         places: Vec::new(),
+        homes: vec![None; home_names.len()],
         rng: Rng::new(seed, stream::GENESIS, 0),
     };
     b.terrain();
     b.stream_of_water();
     b.square();
     b.spine();
-    b.buildings(home_names);
+    b.buildings(home_names, least);
     b.farms();
     geometry::connect(&mut b.map, &b.places, |_| true);
     let (lair, wild) = b.wild();
     lamps::lay(&mut b.map, &b.places, &mut b.rng);
-    Land { map: b.map, places: b.places, lair, wild }
+    Land { map: b.map, places: b.places, homes: b.homes, lair, wild }
 }
 
 impl Builder {
@@ -190,14 +216,18 @@ impl Builder {
         }
     }
 
-    fn buildings(&mut self, home_names: &[String]) {
+    fn buildings(&mut self, home_names: &[String], least: &[(i32, i32)]) {
         let mut queue = vec![Item::Tavern, Item::Store, Item::Shrine, Item::Workshop(0)];
         queue.extend((1..self.workshops).map(Item::Workshop));
         queue.extend((0..home_names.len()).map(Item::Home));
         let dims: Vec<(i32, i32)> = queue
             .iter()
             .map(|item| match item {
-                Item::Home(_) => (self.rng.range(3, if self.pitch < 8 { 4 } else { 5 }), self.rng.range(3, if self.pitch < 8 { 3 } else { 4 })),
+                Item::Home(i) => {
+                    let drawn = (self.rng.range(3, if self.pitch < 8 { 4 } else { 5 }), self.rng.range(3, if self.pitch < 8 { 3 } else { 4 }));
+                    // a row between two streets has two rows less for houses
+                    fitted(drawn, least[*i], self.pitch - 2)
+                }
                 _ => (self.rng.range(5, 7), self.rng.range(4, if self.pitch < 8 { 4 } else { 5 })),
             })
             .collect();
@@ -240,6 +270,9 @@ impl Builder {
                     if fits {
                         let door_x = x + self.rng.below(bw as u32) as i32;
                         let (kind, name) = geometry::building_name(self.seed, 0, self.places.len(), queue[qi], home_names);
+                        if let Item::Home(i) = queue[qi] {
+                            self.homes[i] = Some(PlaceId(self.places.len() as u32));
+                        }
                         self.build(kind, name, x, cy, bw, bh, door_x);
                         x += bw + 1 + self.rng.below(3) as i32;
                         done[qi] = true;

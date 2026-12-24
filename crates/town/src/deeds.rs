@@ -12,6 +12,7 @@ use sim::ShockKind;
 use world::{beast, Activity, PlaceKind, Pos, Site, Who};
 
 use crate::ledger::Account;
+use crate::living::Taken;
 use crate::sight::Sight;
 use crate::{nearest_place, Ctx, Life};
 use tell::{Deeded, Parties};
@@ -87,7 +88,7 @@ impl Life {
                 let b = &cx.sim.bodies()[p.index()];
                 let near = match b.inside() {
                     Some(inside) => inside == place,
-                    None => Pos::new(b.x.div_euclid(256), b.y.div_euclid(256)).steps_to(at) <= THERE,
+                    None => world::built::tile_of(b.x, b.y).steps_to(at) <= THERE,
                 };
                 near && self.about(p) && !crate::asleep(cx.sim, p)
             })
@@ -123,33 +124,33 @@ impl Life {
         (score, why)
     }
 
-    /// The thief of a place's goods: the most tempted of those there, over the bar.
-    fn thief_at(&self, place: PlaceId, at: Pos, owner: Option<PersonId>, cx: &Ctx) -> Option<(PersonId, &'static str)> {
-        self.there(place, at, cx)
-            .into_iter()
-            .filter(|&p| Some(p) != owner && cx.sim.world().person(p).home != place)
-            .map(|p| (self.temptation(p, owner, cx), p))
-            .filter(|((score, _), _)| *score >= THEFT_BAR)
-            .max_by_key(|((score, _), p)| (*score, std::cmp::Reverse(p.0)))
-            .map(|((_, why), p)| (p, why))
+    /// Who might steal at a place: those there who are over the bar, the most tempted first.
+    fn thieves_at(&self, place: PlaceId, at: Pos, owner: Option<PersonId>, cx: &Ctx) -> Vec<(PersonId, &'static str)> {
+        let there = self.there(place, at, cx).into_iter().filter(|&p| Some(p) != owner && cx.sim.world().person(p).home != place);
+        let mut tempted: Vec<_> = there.map(|p| (self.temptation(p, owner, cx), p)).filter(|((score, _), _)| *score >= THEFT_BAR).collect();
+        tempted.sort_by_key(|&((score, _), p)| (std::cmp::Reverse(score), p.0));
+        tempted.into_iter().map(|((_, why), p)| (p, why)).collect()
     }
 
-    /// Something that lies nearby is taken; with no one tempted or nothing to take, a thing is mislaid.
+    /// Something that lies nearby is taken, by the most tempted of those who see something to take from where they are;
+    /// with no one tempted or nothing to take, a thing is mislaid.
     fn theft(&mut self, at: Pos, event: Option<EventId>, cx: &mut Ctx) {
-        let day = cx.sim.now().day() as u32;
         let mut places: Vec<(u32, PlaceId)> = cx.sim.world().places.iter().filter(|p| !matches!(p.kind, PlaceKind::Square | PlaceKind::Well)).map(|p| (p.entry.steps_to(at), p.id)).collect();
         places.sort_by_key(|&(far, id)| (far, id.0));
         for &(_, place) in places.iter().take(SEARCHED) {
             let keeper = self.keeper_of(place, cx);
-            let Some((thief, why)) = self.thief_at(place, at, keeper, cx) else { continue };
+            let thieves = self.thieves_at(place, at, keeper, cx);
+            let stands = self.chat_stands(cx.sim);
             let Some(l) = self.living.as_mut() else { break };
-            let Some(taken) = l.taken(cx.sim.world(), place, thief, day) else { continue };
+            let sight = Sight::in_town(cx.sim, &stands);
+            let theft = thieves.into_iter().find_map(|(p, why)| Some((p, why, l.taken(cx.sim.world(), place, &stands[p.index()], &sight)?)));
+            let Some((thief, why, taken)) = theft else { continue };
             let owner = match taken.owner {
                 world::things::Owner::Person(p) => Some(p),
                 _ => keeper,
             };
             let Some(owner) = owner.filter(|&o| o != thief && self.about(o)) else { return };
-            self.stolen(thief, owner, taken.kind, place, at, why, event, cx);
+            self.stolen(thief, owner, taken, place, at, why, event, cx);
             return;
         }
         if let Some((owner, place)) = places.iter().find_map(|&(_, place)| Some((self.keeper_of(place, cx)?, place))) {
@@ -158,15 +159,18 @@ impl Life {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn stolen(&mut self, thief: PersonId, owner: PersonId, kind: world::things::Kind, place: PlaceId, at: Pos, why: &str, event: Option<EventId>, cx: &mut Ctx) {
+    fn stolen(&mut self, thief: PersonId, owner: PersonId, taken: Taken, place: PlaceId, at: Pos, why: &str, event: Option<EventId>, cx: &mut Ctx) {
         let day = cx.sim.now().day() as u32;
+        let kind = taken.kind;
         let Some(full) = tell::theft(Who::Person(thief), owner, kind, place, day) else { return };
         let mut onlookers = self.there(place, at, cx);
-        let stands = crate::speech::resident_stands(cx.sim);
-        let sight = Sight::of(cx.sim.world(), &stands);
-        onlookers.retain(|&p| p != thief && sight.sees(&stands[p.index()], &stands[thief.index()]));
+        let stands = self.chat_stands(cx.sim);
+        let sight = Sight::in_town(cx.sim, &stands);
+        // who has an eye on the goods sees them go, as who sees the thief does
+        let goods = crate::handle::stand_at(thief, taken.lay);
+        onlookers.retain(|&p| p != thief && [&stands[thief.index()], &goods].into_iter().any(|spot| sight.sees(&stands[p.index()], spot)));
         let deed = Deeded { claim: full, at, place, event, text: format!("theft {why}") };
-        let seen = self.tell_deed(&deed, Parties { doer: Some(thief), wronged: None, onlookers }, cx);
+        let seen = self.tell_deed(&deed, Parties { doer: Some(thief), wronged: None, onlookers, goods: Some(goods) }, cx);
         let saw = seen.contains(&owner);
         self.usage.tally(format!("theft {}", if seen.is_empty() { "unseen" } else { "seen" }));
         // Unseen, the owner knows only that it is gone.
@@ -187,7 +191,7 @@ impl Life {
         let Some(claim) = tell::lost(owner, place, day) else { return };
         let at = cx.sim.world().place(place).entry;
         let deed = Deeded { claim, at, place, event, text: "mislaid".into() };
-        self.tell_deed(&deed, Parties { doer: Some(owner), wronged: None, onlookers: Vec::new() }, cx);
+        self.tell_deed(&deed, Parties { doer: Some(owner), wronged: None, onlookers: Vec::new(), goods: None }, cx);
     }
 
     /// Where two who see each other are at hand nearest the tile, one loses their temper, the more likely the more irritable,
@@ -195,8 +199,8 @@ impl Life {
     fn insult(&mut self, at: Pos, event: Option<EventId>, cx: &mut Ctx) {
         let mut places: Vec<(u32, PlaceId)> = cx.sim.world().places.iter().map(|p| (p.entry.steps_to(at), p.id)).collect();
         places.sort_by_key(|&(far, id)| (far, id.0));
-        let stands = crate::speech::resident_stands(cx.sim);
-        let sight = Sight::of(cx.sim.world(), &stands);
+        let stands = self.chat_stands(cx.sim);
+        let sight = Sight::in_town(cx.sim, &stands);
         let sees = |a: PersonId, b: PersonId| a != b && sight.sees(&stands[a.index()], &stands[b.index()]);
         // Of those there, the ones who have somebody in front of them.
         let company = |place: PlaceId| -> Vec<PersonId> {
@@ -217,7 +221,7 @@ impl Life {
         let claim = tell::insult(doer, victim, place, day);
         let onlookers: Vec<PersonId> = there.iter().copied().filter(|&p| p != victim && sees(p, doer)).collect();
         let deed = Deeded { claim, at, place, event, text: "insult temper".into() };
-        self.tell_deed(&deed, Parties { doer: Some(doer), wronged: Some(victim), onlookers }, cx);
+        self.tell_deed(&deed, Parties { doer: Some(doer), wronged: Some(victim), onlookers, goods: None }, cx);
         if !cx.soc.affect_on() {
             cx.soc.minds.adjust(victim, doer, 0, -8, 0);
         }
@@ -228,7 +232,7 @@ impl Life {
     fn fright(&mut self, at: Pos, event: Option<EventId>, cx: &mut Ctx) {
         let victim = (0..self.folk as u32).map(PersonId).filter(|&p| self.about(p)).min_by_key(|&p| {
             let b = &cx.sim.bodies()[p.index()];
-            (Pos::new(b.x.div_euclid(256), b.y.div_euclid(256)).steps_to(at), p.0)
+            (world::built::tile_of(b.x, b.y).steps_to(at), p.0)
         });
         let Some(victim) = victim else { return };
         let now = cx.sim.now();
@@ -246,7 +250,7 @@ impl Life {
         };
         let Some(claim) = claim else { return };
         let deed = Deeded { claim: claim.clone(), at, place, event, text: text.into() };
-        self.tell_deed(&deed, Parties { doer: None, wronged: Some(victim), onlookers: Vec::new() }, cx);
+        self.tell_deed(&deed, Parties { doer: None, wronged: Some(victim), onlookers: Vec::new(), goods: None }, cx);
         self.household_hears(victim, &claim, cx);
         if let Some(social) = social {
             self.wrong_felt(victim, None, social, FRIGHT_FELT, cx);

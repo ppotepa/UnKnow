@@ -34,14 +34,17 @@ impl Level {
     }
 
     /// Whether two positions are in one room, a doorway counting to each room it opens into; two positions in one
-    /// doorway are together too.
+    /// doorway are together too, and so are two in different doorways of one room.
     pub fn together(&self, a: (i32, i32), b: (i32, i32)) -> bool {
         let joined = |room: usize, at: (i32, i32)| self.doorway_at(at.0, at.1).is_some_and(|o| self.openings[o].beside(&self.rooms[room]));
         match (self.room_at(a.0, a.1), self.room_at(b.0, b.1)) {
             (Some(r), Some(s)) => r == s,
             (Some(r), None) => joined(r, b),
             (None, Some(s)) => joined(s, a),
-            (None, None) => self.doorway_at(a.0, a.1).is_some_and(|o| self.doorway_at(b.0, b.1) == Some(o)),
+            (None, None) => match (self.doorway_at(a.0, a.1), self.doorway_at(b.0, b.1)) {
+                (Some(o), Some(p)) => o == p || (0..self.rooms.len()).any(|room| joined(room, a) && joined(room, b)),
+                _ => false,
+            },
         }
     }
 
@@ -117,21 +120,38 @@ impl Building {
         Some((level, level.room_at(x, y)?))
     }
 
-    /// The cells of a room where something can lie on the floor and be in nobody's way: free, not the place of a
-    /// station, not the end of a link. Row by row from the north-west; for a tile of `tile_cm` centimetres.
+    /// Whether a cell of a level is kept for a purpose: the place of a station, or the end of a link. Nobody idles
+    /// there and nothing is put down there.
+    pub fn kept(&self, level: &Level, c: Cell) -> bool {
+        level.stations.iter().any(|s| s.stand == c || Cell::of(s.rest.0, s.rest.1) == c) || self.links_of(level.nr).any(|(here, _, _)| here == c)
+    }
+
+    /// The cells of a room where something can lie on the floor and be in nobody's way: free and not `kept`. Row by
+    /// row from the north-west; for a tile of `tile_cm` centimetres.
     pub fn spare_cells(&self, nr: i8, room: usize, tile_cm: i32) -> Vec<Cell> {
         let Some(level) = self.level(nr) else { return Vec::new() };
         let Some(floor) = level.rooms.get(room).map(|r| r.cells) else { return Vec::new() };
         let lattice = level.lattice(tile_cm);
-        let used = |c: Cell| level.stations.iter().any(|s| s.stand == c || Cell::of(s.rest.0, s.rest.1) == c) || self.links_of(nr).any(|(here, _, _)| here == c);
         let cells = (floor.y0..floor.y1).flat_map(|y| (floor.x0..floor.x1).map(move |x| Cell::new(x, y)));
-        cells.filter(|&c| lattice.free(c) && !used(c)).collect()
+        cells.filter(|&c| lattice.free(c) && !self.kept(level, c)).collect()
     }
 
     /// Whether two positions, each a level with `x` and `y`, see each other (see `Level::sees`). Nobody sees from
     /// one level to another.
     pub fn sees(&self, a: (i8, i32, i32), b: (i8, i32, i32), open: impl Fn(&Opening) -> bool) -> bool {
         a.0 == b.0 && self.level(a.0).is_some_and(|l| l.sees((a.1, a.2), (b.1, b.2), open))
+    }
+
+    /// Whether two positions see each other past everybody who is in the building: a door stands open while somebody
+    /// is in its doorway, and `stands` are the positions of all of them, the player and visitors too. This is the one
+    /// rule for doors; who asks brings the list.
+    pub fn in_sight(&self, a: (i8, i32, i32), b: (i8, i32, i32), stands: impl Iterator<Item = (i8, i32, i32)> + Clone) -> bool {
+        self.sees(a, b, |door| {
+            stands.clone().any(|(level, x, y)| {
+                let c = Cell::of(x, y);
+                level == a.0 && door.cells.holds(c.x, c.y)
+            })
+        })
     }
 
     /// The links that start or end on a level, each as (the cell here, the level and cell there, the steps).

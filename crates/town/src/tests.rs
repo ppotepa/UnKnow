@@ -63,7 +63,7 @@ fn private_group_turn_reaches_only_its_addressee() {
     });
     life.enable_group_conversations();
     let inside = sim.bodies()[speaker.index()].inside().is_some();
-    let id = life.start_group(place, inside, speaker, target, now, Cause::Snap).unwrap();
+    let id = life.start_group(place, inside, speaker, target, Cause::Snap, &Ctx { sim: &mut sim, soc: &mut soc, board: &mut board }).unwrap();
     assert!(life.join_group(id, bystander, Cause::None));
     let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
     assert!(life.group_turn(id, ::talk::Move {
@@ -102,7 +102,7 @@ fn private_group_turn_is_overheard_by_a_member_with_overhear_on() {
     });
     life.enable_group_conversations();
     let inside = sim.bodies()[speaker.index()].inside().is_some();
-    let id = life.start_group(place, inside, speaker, target, now, Cause::Snap).unwrap();
+    let id = life.start_group(place, inside, speaker, target, Cause::Snap, &Ctx { sim: &mut sim, soc: &mut soc, board: &mut board }).unwrap();
     assert!(life.join_group(id, bystander, Cause::None));
     let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
     assert!(life.group_turn(id, ::talk::Move {

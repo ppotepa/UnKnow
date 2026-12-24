@@ -36,7 +36,7 @@ impl Life {
     pub(crate) fn floor_allows(&mut self, who: PersonId, me: &Stand, c: &Candidate, cx: &Ctx) -> bool {
         let now = cx.sim.now();
         let stands = self.sounding(cx.sim);
-        let sight = Sight::of(cx.sim.world(), &stands);
+        let sight = Sight::in_town(cx.sim, &stands);
         let near = stands.iter().filter(|s| s.who != who && close(&sight, s, me)).count();
         let answer = c.kind == CandKind::Answer;
         matches!(self.chat.floor_mut().permit(me, &sight, near, value_of(c), answer, now), Permit::Allow | Permit::Interrupt)
@@ -47,13 +47,13 @@ impl Life {
     pub(crate) fn floor_look(&mut self, cx: &mut Ctx) {
         let now = cx.sim.now();
         let stands = self.sounding(cx.sim);
-        let arrived = self.chat.floor_mut().arrived(&Sight::of(cx.sim.world(), &stands), now);
+        let arrived = self.chat.floor_mut().arrived(&Sight::in_town(cx.sim, &stands), now);
         for (who, _) in arrived {
             if matches!(cx.sim.errand(who), Some(e) if matches!(e.goal, Goal::Person(_))) {
                 cx.sim.end_errand(who);
             }
         }
-        let sight = Sight::of(cx.sim.world(), &stands);
+        let sight = Sight::in_town(cx.sim, &stands);
         let folk = self.folk;
         let works = |w: PersonId| w.index() < folk && cx.sim.bodies()[w.index()].activity == Activity::Work;
         let gone = self.chat.floor_mut().review(&sight, now, &works);
@@ -90,7 +90,7 @@ impl Life {
             }
             // Come over, when not at work or on the way elsewhere, and the speaker is a townsman to walk to.
             let (me, them) = (stands.iter().find(|s| s.who == who), stands.iter().find(|s| s.who == from));
-            let far = matches!((me, them), (Some(a), Some(b)) if !close(&Sight::of(cx.sim.world(), &stands), a, b));
+            let far = matches!((me, them), (Some(a), Some(b)) if !close(&Sight::in_town(cx.sim, &stands), a, b));
             let free = cx.sim.errand(who).is_none() && !matches!(cx.sim.bodies()[who.index()].activity, Activity::Work | Activity::Errand);
             if far && free && from.index() < folk {
                 let until = now.plus(WALK_FOR);

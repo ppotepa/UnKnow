@@ -2,13 +2,17 @@
 //! the seed and the place. The plan is `world::built`; this module fills it.
 //!
 //! A building is tried several times over, each time with draws of its own, until everything it cannot do without has
-//! found room; later tries ask for less (smaller things, no second room, beds shared). So the lattice alone decides
+//! found room; later tries ask for less (smaller things, no second room). Everybody of a household has a bed of their
+//! own, but a married couple shares one and the youngest may have a cradle: `least_size` tells the layout how much ground that
+//! takes. So the lattice alone decides
 //! what fits, and a house of three tiles by three and one of seven by five are made by the same rules.
 //!
 //! `plan` divides a level into rooms, `links` puts stairs and hatches, `draft` keeps a level in which every place to
 //! stand stays joined to the door, `fit` puts single pieces and groups, `furnish` says what each kind of place has,
 //! `windows` opens the outer walls last, and `check` lists what is wrong with a building.
 
+#[cfg(test)]
+mod bed_tests;
 pub mod check;
 mod draft;
 mod fit;
@@ -22,7 +26,7 @@ mod windows;
 
 use kernel::{stream, PersonId};
 use world::built::{Building, Cell, FixtureKind, Level, Link, Rect, FINE};
-use world::{Kin, Person, Place, PlaceKind, World};
+use world::{Person, Place, PlaceKind, World};
 
 use crate::rng::Rng;
 use draft::Draft;
@@ -44,8 +48,6 @@ struct Ask {
     /// A second room on the ground floor.
     split: bool,
     small: bool,
-    /// Any two of a household may share a bed, not only the married.
-    share: bool,
 }
 
 /// One try at a building, with what it lacks (weighted) and what was left out for want of room.
@@ -53,6 +55,21 @@ struct Made {
     building: Building,
     missing: u32,
     left: Vec<FixtureKind>,
+}
+
+/// The tiles a home is at least wide and deep, so that everybody of a household of `people` has a bed in it,
+/// though nobody is married: the sizes were found by building homes of every size with doors everywhere.
+pub(crate) fn least_size(people: usize, tile_cm: u16) -> (i32, i32) {
+    let (wide, deep) = match people {
+        0..=3 => (360, 360),
+        4 => (440, 360),
+        5 => (620, 360),
+        6 => (720, 480),
+        // only where several households share a home
+        _ => (880 + 120 * (people as i32 - 7) / 2, 480),
+    };
+    let tiles = |cm: i32| (cm + i32::from(tile_cm) - 1) / i32::from(tile_cm);
+    (tiles(wide).max(3), tiles(deep).max(3))
 }
 
 /// The buildings of a world, one for each indoor place, in the order of the places. The world's places, people and
@@ -91,14 +108,7 @@ impl<'a> House<'a> {
                 trades.push(&p.trade);
             }
         }
-        let wed = |a: &Person, b: &Person| world.bio(a.id).is_some_and(|bio| bio.kin.contains(&(b.id, Kin::Spouse)));
-        let mut married: Vec<(PersonId, PersonId)> = Vec::new();
-        for (i, a) in residents.iter().enumerate() {
-            let free = |id: PersonId| !married.iter().any(|&(x, y)| x == id || y == id);
-            if let Some(b) = residents[i + 1..].iter().find(|b| free(a.id) && free(b.id) && wed(a, b)) {
-                married.push((a.id, b.id));
-            }
-        }
+        let married = world.couples(place.id);
         let mut rng = Rng::new(world.params.seed, stream::GENESIS, SUBJECT | u64::from(place.id.0) << 8 | 0xff);
         // a store or a tavern feeds its people better than a field does
         let better = residents.iter().any(|p| matches!(world.place(p.work).kind, PlaceKind::Store | PlaceKind::Tavern));
@@ -129,7 +139,6 @@ impl<'a> House<'a> {
                 cellar: self.cellar && (k < 24 || !home),
                 split: k % 3 != 2,
                 small: k >= 6,
-                share: k >= 24,
             };
             let made = self.build(&mut rng, ask);
             if made.missing == 0 {
@@ -142,13 +151,12 @@ impl<'a> House<'a> {
         best.expect("a building was tried")
     }
 
-    fn sleepers(&self, share: bool) -> Vec<Sleeper> {
+    fn sleepers(&self) -> Vec<Sleeper> {
         // the youngest sleeps in a cradle while small enough
         let child = self.residents.iter().min_by_key(|p| (p.age, p.id)).filter(|p| p.age < 3).map(|p| p.id);
         let single = self.residents.iter().filter(|p| Some(p.id) != child && !self.married.iter().any(|&(a, b)| a == p.id || b == p.id)).count();
-        let pairs = if share { single / 2 } else { 0 };
-        let mut out = vec![Sleeper::Two; self.married.len() + pairs];
-        out.extend(vec![Sleeper::One; single - 2 * pairs]);
+        let mut out = vec![Sleeper::Two; self.married.len()];
+        out.extend(vec![Sleeper::One; single]);
         out.extend(child.map(|_| Sleeper::Child));
         out
     }
@@ -159,7 +167,7 @@ impl<'a> House<'a> {
         let home = kind == PlaceKind::Home;
         let cells = Rect::new(c.x * FINE, c.y * FINE, (c.x + place.width) * FINE, (c.y + place.height) * FINE);
         let make = match wealth {
-            _ if ask.small || cells.width().min(cells.height()) <= 12 => Make::Small,
+            _ if ask.small || cells.width().min(cells.height()) <= sizes::cells(360, tile) => Make::Small,
             2 => Make::Good,
             _ => Make::Plain,
         };
@@ -168,7 +176,7 @@ impl<'a> House<'a> {
         let door = Cell::new((outer.cells.x0 + outer.cells.x1 - 1) / 2, (outer.cells.y0 + outer.cells.y1 - 1) / 2);
         // a home whose beds go above has the ground for living
         let split = ask.split && !(home && ask.storey);
-        let rooms = plan::ground(rng, kind, plan::inside(cells), outer, split && kind != PlaceKind::Shrine);
+        let rooms = plan::ground(rng, kind, plan::inside(cells), outer, split && kind != PlaceKind::Shrine, tile);
         let level = |nr: i8, cells: Rect, plan: plan::Plan| Level { nr, cells, rooms: plan.rooms, openings: plan.openings, fixtures: Vec::new(), stations: Vec::new() };
         let mut ground = Draft::new(level(0, cells, rooms), door, tile);
         let (mut missing, mut left): (u32, Vec<FixtureKind>) = (0, Vec::new());
@@ -196,7 +204,7 @@ impl<'a> House<'a> {
         }
 
         let mut levels = Vec::new();
-        let mut sleepers = self.sleepers(ask.share);
+        let mut sleepers = self.sleepers();
         let adults = self.residents.iter().filter(|p| p.age >= 16).count();
         let mut finish = |rng: &mut Rng, d: Draft| {
             let (mut level, mut l) = d.done();
@@ -213,13 +221,17 @@ impl<'a> House<'a> {
             fit.d
         };
 
+        // ways whose other end found no room
+        let mut cut = Vec::new();
         if let Some(way) = down {
             let need = Rect::new(way.low.x - 1, way.low.y - 1, way.low.x + 2, way.low.y + 2);
             let need = if way.kind == FixtureKind::Stairs { around(need, way.floor) } else { need };
-            let under = plan::cellar(rng, cells, need);
+            let under = plan::cellar(rng, cells, need, tile);
             let plan = plan::Plan { rooms: vec![world::built::Room { cells: plan::inside(under), purpose: world::built::RoomUse::Store }], openings: Vec::new() };
             let mut d = Draft::new(level(-1, under, plan), way.low, tile);
-            arrive(&mut d, &way);
+            if !arrive(&mut d, &way) {
+                cut.push(way.kind);
+            }
             let most = if kind == PlaceKind::Tavern { FixtureKind::Barrel } else { FixtureKind::Crate };
             let d = furnish(rng, d, &mut |fit| furnish::stock(fit, 0, most));
             finish(rng, d);
@@ -228,9 +240,11 @@ impl<'a> House<'a> {
         if let Some(way) = up {
             let wanted = if home { sleepers.len().clamp(1, 3) as i32 } else { rng.range(2, 4) };
             let open = home && rng.percent(30);
-            let plan = plan::storey(rng, plan::inside(cells), way.floor, way.wall, wanted, open);
+            let plan = plan::storey(rng, plan::inside(cells), way.floor, way.wall, wanted, open, tile);
             let mut d = Draft::new(level(1, cells, plan), way.high, tile);
-            arrive(&mut d, &way);
+            if !arrive(&mut d, &way) {
+                cut.push(way.kind);
+            }
             above = Some(furnish(rng, d, &mut |fit| furnish::storey(fit, home, &mut sleepers, adults)));
         }
         let ground = furnish(rng, ground, &mut |fit| match kind {
@@ -244,6 +258,8 @@ impl<'a> House<'a> {
         if let Some(d) = above {
             finish(rng, d);
         }
+        missing += 4 * cut.len() as u32;
+        left.append(&mut cut);
         let links: Vec<Link> = down.iter().map(|w| w.link(-1)).chain(up.iter().map(|w| w.link(0))).collect();
         let (dx, dy) = front.step();
         let step = world::Pos::new(place.entry.x + dx, place.entry.y + dy);
@@ -257,12 +273,16 @@ fn around(cells: Rect, units: Rect) -> Rect {
     Rect::new(cells.x0.min(from.x), cells.y0.min(from.y), cells.x1.max(to.x + 1), cells.y1.max(to.y + 1))
 }
 
-/// The other end of a way: a flight of stairs takes floor there too, a ladder none.
-fn arrive(d: &mut Draft, way: &Way) {
+/// The other end of a way: a flight of stairs takes floor there too, a ladder none. False when the level has no room
+/// for the flight, or the cell one steps off it onto is cut off.
+fn arrive(d: &mut Draft, way: &Way) -> bool {
     if way.kind == FixtureKind::Stairs {
         let room = d.level.rooms.iter().position(|r| r.cells.holds(way.floor.x0.div_euclid(world::built::CELL), way.floor.y0.div_euclid(world::built::CELL))).unwrap_or(0);
-        d.put(room, way.kind, way.floor, way.facing, way.seed, &[]);
+        if !d.put(room, way.kind, way.floor, way.facing, way.seed, &[]) {
+            return false;
+        }
     }
     let here = if d.level.nr < 0 { way.low } else { way.high };
     d.hold(here);
+    d.joined(here)
 }

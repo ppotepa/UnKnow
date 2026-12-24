@@ -1,6 +1,6 @@
 //! Contact between people: who meets whom, what spreads, who keeps away, and a shock.
 
-use world::built::{Cell, Opening, UNIT};
+use world::built::UNIT;
 
 use super::*;
 
@@ -26,7 +26,7 @@ impl Sim {
         self.recs.push(Rec { id, kind, strength, time: self.now.0 });
         self.emit(Happening::Shock { kind, at, strength, incident: id });
         let (ax, ay) = center(at);
-        let r2 = (SHOCK_RADIUS as i64 * 256) * (SHOCK_RADIUS as i64 * 256);
+        let r2 = (SHOCK_RADIUS as i64 * UNIT as i64) * (SHOCK_RADIUS as i64 * UNIT as i64);
         for i in 0..self.bodies.len() {
             let b = self.bodies[i];
             if b.inside().is_some() && b.activity == Activity::Sleep {
@@ -91,16 +91,11 @@ impl Sim {
             return false;
         }
         let Floor::In { place, level } = a.0 else { return true };
-        self.world.built[self.building_at(place)].level(level).is_some_and(|l| l.sees((a.1, a.2), (b.1, b.2), |o| self.stands_open(a.0, o)))
-    }
-
-    /// A door in a building stands open while somebody passes it.
-    fn stands_open(&self, floor: Floor, door: &Opening) -> bool {
-        let player = self.player.iter().map(|&(x, y, on)| (on, x, y));
-        self.bodies.iter().map(|b| (b.floor, b.x, b.y)).chain(player).any(|(on, x, y)| {
-            let c = Cell::of(x, y);
-            on == floor && door.cells.holds(c.x, c.y)
-        })
+        // everybody in the building, the player too: who stands in a doorway holds its door open
+        let player = self.player.iter().map(|&(x, y, floor)| (floor, x, y));
+        let about = self.bodies.iter().map(|b| (b.floor, b.x, b.y)).chain(player);
+        let inside = about.filter(|&(floor, ..)| floor.place() == Some(place)).map(|(floor, x, y)| (floor.level(), x, y));
+        self.world.built[self.building_at(place)].in_sight((level, a.1, a.2), (level, b.1, b.2), inside)
     }
 
     pub(super) fn contact_pass(&mut self) {
@@ -167,9 +162,8 @@ impl Sim {
                 if b.floor == Floor::Out && !b.moving && self.tension[i].suspicion > pct(40) && self.by_the_player(PersonId(i as u32), 2 * UNIT) {
                     self.keep_away(i, away);
                 }
-                let b = self.bodies[i];
-                let asleep = b.inside().is_some() && b.activity == Activity::Sleep;
-                if !asleep && self.by_the_player(PersonId(i as u32), 3 * UNIT) {
+                // out of doors only: who serves the player over a counter cannot step away and grows no warier for it
+                if self.bodies[i].floor == Floor::Out && self.by_the_player(PersonId(i as u32), 3 * UNIT) {
                     let open = self.world.people[i].temperament.openness;
                     // A calm town shrugs at a stranger and a troubled one does not: the
                     // effect is nothing at a mood of 20% and full from 45%. Without this

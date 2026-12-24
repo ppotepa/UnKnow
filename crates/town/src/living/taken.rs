@@ -1,6 +1,9 @@
 //! Goods that change hands without a sale: taken, handed over, or a tool that breaks.
 
 use super::*;
+use crate::handle::shut_in;
+use crate::sight::Sight;
+use world::things::{reachable, Stand};
 
 /// What was taken: the kind, how many, and whose it was.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -8,6 +11,8 @@ pub(crate) struct Taken {
     pub kind: Kind,
     pub qty: u16,
     pub owner: Owner,
+    /// Where it lay: the floor or the tile under whatever held it.
+    pub lay: At,
 }
 
 fn portable(kind: Kind) -> bool {
@@ -24,10 +29,12 @@ fn household_ware(kind: Kind) -> bool {
 }
 
 impl Living {
-    /// One portable thing lying at `from` that is not `by`'s goes into `by`'s hands, unpaid. A matter of the place, not
-    /// of an arm's reach: a thief who is in the house goes to what they take, in whatever room it lies.
-    pub(crate) fn taken(&mut self, world: &World, from: PlaceId, by: PersonId, _day: u32) -> Option<Taken> {
+    /// One portable thing lying at `from` that is not the thief's goes into the hands of `thief`, unpaid: the best of
+    /// what they can reach or see from where they stand. A step or two to it is part of the deed; what lies on another
+    /// level or behind a wall is safe from them.
+    pub(crate) fn taken(&mut self, world: &World, from: PlaceId, thief: &Stand, sight: &Sight) -> Option<Taken> {
         world.places.get(from.index())?;
+        let by = thief.who;
         let (_, id) = self
             .things
             .ids()
@@ -35,13 +42,15 @@ impl Living {
             .filter_map(|id| {
                 let t = self.things.get(id)?;
                 let here = lies_at(world, &self.things, id) == Some(from);
-                (here && portable(t.kind) && t.owner != Owner::Person(by) && self.things.contents(id).is_empty()).then_some((rank(t.kind), id))
+                let there = || reachable(world, &self.things, thief, id) || !shut_in(&self.things, id) && sight.sees_root(thief, self.things.root(id));
+                (here && portable(t.kind) && t.owner != Owner::Person(by) && self.things.contents(id).is_empty() && there()).then_some((rank(t.kind), id))
             })
             .min()?;
         let was = *self.things.get(id)?;
+        let lay = self.things.root(id);
         let moved = self.lift_one(id, by)?;
         self.ledger.record_taken(moved, 1, was.owner, by);
-        Some(Taken { kind: was.kind, qty: 1, owner: was.owner })
+        Some(Taken { kind: was.kind, qty: 1, owner: was.owner, lay })
     }
 
     /// One piece of food, or else a household thing to spare, given for nothing: from the giver's hands, or fetched for
