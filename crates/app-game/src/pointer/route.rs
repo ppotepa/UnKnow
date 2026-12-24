@@ -3,7 +3,25 @@
 use super::*;
 use world::built::{units_of_tile, FixtureKind, UNIT};
 
+/// What is said when a walk cannot be made.
+const NO_WAY: &str = "There is no way there.";
+
 impl Game {
+    /// The free floor behind a door between two rooms, as seen from where the player stands.
+    pub(crate) fn beyond(&self, level: i8, opening: usize) -> Option<Cell> {
+        let r = self.building()?.level(level)?.openings.get(opening)?.cells.in_units();
+        let mid = ((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2);
+        // the wall runs along the longer side of the opening, or of its cells when it is square: both ways are asked
+        let half = |a: i32| a / 2 + UNIT * 3 / 8;
+        let sides = [(half(r.width()), 0), (-half(r.width()), 0), (0, half(r.height())), (0, -half(r.height()))];
+        let free = sides.into_iter().filter_map(|(dx, dy)| self.cell_near(level, (mid.0 + dx, mid.1 + dy), i64::from(UNIT) * 3 / 10));
+        let far = |c: &Cell| {
+            let (x, y) = c.middle();
+            (i64::from(x - self.x).pow(2) + i64::from(y - self.y).pow(2), *c)
+        };
+        free.max_by_key(far)
+    }
+
     /// A click on the street or in the room: walk to what is under it.
     pub(super) fn click_world(&mut self, x: i32, y: i32) {
         if let Some(goal) = crate::view::project::pick(self, x, y) {
@@ -12,21 +30,28 @@ impl Game {
     }
 
     /// Walks to a goal and acts there: at once when the player is there already. `then` none is
-    /// what a left click does (the list of offers). A walk that cannot be made says so when an
-    /// act was asked for by a menu.
+    /// what a left click does (the list of offers). A walk that cannot be made says so.
     pub(crate) fn go_then(&mut self, goal: Goal, then: Option<Act>) {
         self.held = [false; 4];
         self.pointer.route = None;
         if then == Some(Act::Look) {
             return self.arrive(goal, then);
         }
+        // Through a door between two rooms one walks to the floor behind it.
+        let goal = match goal {
+            Goal::Way(level, opening) => match self.beyond(level, opening) {
+                Some(c) => Goal::Cell(level, c),
+                None => return self.fail(goal, Some(NO_WAY)),
+            },
+            _ => goal,
+        };
         if self.arrived(goal) {
             self.arrive(goal, then);
         } else if let Some(path) = self.plan(goal) {
             let route = Route { goal, path, planned: self.age, place: self.room_place(), last: (self.x, self.y), still: 0, then };
             self.pointer.route = Some(route);
         } else {
-            self.fail(goal, then.is_some().then_some("There is no way there."));
+            self.fail(goal, Some(NO_WAY));
         }
     }
 
@@ -50,7 +75,7 @@ impl Game {
             Goal::Board => (self.board.at, 1),
             Goal::Tile(p) => (p, 0),
             Goal::Thing(p) => (p, 1),
-            Goal::Exit | Goal::Cell(..) | Goal::Fixture(_) => return None,
+            Goal::Exit | Goal::Way(..) | Goal::Cell(..) | Goal::Fixture(_) => return None,
         })
     }
 
@@ -110,14 +135,16 @@ impl Game {
             Goal::Thing(p) if world.map.get(p) == world::Tile::Stall && self.keeper(Target::Stall(p)).is_some() => Target::Stall(p),
             Goal::Thing(p) if crate::objects::object_of(self, goal).is_some() => Target::Object(p),
             Goal::Fixture(f) if crate::objects::object_of(self, goal).is_some() => Target::Fixture(f),
-            Goal::Thing(_) | Goal::Tile(_) | Goal::Cell(..) | Goal::Fixture(_) => return None,
+            Goal::Thing(_) | Goal::Tile(_) | Goal::Cell(..) | Goal::Way(..) | Goal::Fixture(_) => return None,
         })
     }
 
-    /// What a left click on a goal does with no act chosen: the list of offers, else a chat, else
+    /// What a left click on a goal does with no act chosen: through a door that stands open to all, the list of offers, else a chat, else
     /// a look at a thing, else nothing. The probe's `click` answers with the same rule.
     pub(crate) fn left_click_act(&self, goal: Goal) -> LeftClick {
         match self.target_of(goal) {
+            Some(Target::Exit) => LeftClick::Through,
+            Some(Target::Door(id) | Target::Store(id)) if self.public_open(id) && self.shut_words(id).is_none() => LeftClick::Through,
             Some(t) if !matches!(t, Target::Object(_) | Target::Fixture(_)) && !self.offers(t).is_empty() => LeftClick::List(t),
             _ if matches!(goal, Goal::Person(_)) && self.typed_talk() => LeftClick::Chat,
             _ if matches!(goal, Goal::Thing(_) | Goal::Fixture(_)) => LeftClick::Look,
@@ -141,6 +168,8 @@ impl Game {
         let ok = match then {
             Some(act) => self.perform(goal, act),
             None => match self.left_click_act(goal) {
+                // the mark of the door is on its other side now
+                LeftClick::Through => return if let Goal::Door(id) = goal { self.enter(id) } else { self.leave() },
                 LeftClick::List(t) => {
                     self.offer = Some(OfferMenu { target: t, cursor: 0 });
                     true

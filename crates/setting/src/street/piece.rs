@@ -47,10 +47,12 @@ pub struct Piece {
     pub at: Vec<u16>,
     /// What is missing in it, since it is drawn with the people: a canvas without them must not show this piece.
     pub without: Vec<What>,
+    /// The things of the world it was cut from, with their boxes.
+    pub lively: Arc<Lively>,
 }
 impl Piece {
     /// A piece cut out of the picture of a world; `ground`: the ground it shows.
-    pub fn of(id: Id, key: Key, version: u64, cut: Cutting, ground: [f64; 4], world: &World, lively: &Lively) -> Piece {
+    pub fn of(id: Id, key: Key, version: u64, cut: Cutting, ground: [f64; 4], world: &World, lively: &Arc<Lively>) -> Piece {
         let without = lively.live.iter().filter(|(_, b)| shown_on(&ground, b)).map(|(w, _)| *w).collect();
         let (mut shown, mut at) = (Vec::new(), Vec::with_capacity(cut.lumps.len()));
         let mut known: HashMap<i32, u16> = HashMap::new();
@@ -64,7 +66,7 @@ impl Piece {
                 })
             }));
         }
-        Piece { id, key, version, cut, shown, at, without }
+        Piece { id, key, version, cut, shown, at, without, lively: lively.clone() }
     }
     /// About how many bytes it takes.
     pub fn bytes(&self) -> usize {

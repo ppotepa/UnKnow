@@ -42,7 +42,8 @@ fn mouse_print(g: &Game) -> String {
 pub(crate) fn things_in_view(g: &Game) -> Vec<(crate::pointer::Goal, (i32, i32))> {
     let v = g.screen.world;
     let mut out: Vec<(crate::pointer::Goal, (i32, i32))> = Vec::new();
-    for y in (v.y..v.y + v.h).step_by(4) {
+    // the strip of the keys lies over the foot of the world
+    for y in (v.y..v.y + v.h - crate::hints::strip_height(g)).step_by(4) {
         for x in (v.x..v.x + v.w).step_by(4) {
             let Some(goal) = crate::view::project::pick(g, x, y) else { continue };
             if !matches!(goal, crate::pointer::Goal::Tile(_) | crate::pointer::Goal::Cell(..)) && !out.iter().any(|o| o.0 == goal) {

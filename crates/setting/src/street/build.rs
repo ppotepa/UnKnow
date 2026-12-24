@@ -118,6 +118,8 @@ impl Flame {
 pub struct Lively {
     /// What each thing of the world is, by its number.
     pub whats: Vec<What>,
+    /// The box round the solids of each of them that stand still, in metres; an empty one for none.
+    pub boxes: Vec<Bounds>,
     pub flames: Vec<Flame>,
     /// The doors that have been moved.
     pub leaves: Vec<Leaf>,
@@ -234,6 +236,14 @@ pub fn build(ask: &Ask, cache: &mut Cache, reach: &mut Reach) -> Built {
         }
     }
     let world = taken(ask.threads, &all);
+    out.boxes = vec![Bounds { lo: [f64::INFINITY; 3], hi: [f64::NEG_INFINITY; 3] }; out.whats.len()];
+    for l in &world.lumps {
+        if let Some(b) = usize::try_from(l.thing).ok().and_then(|n| out.boxes.get_mut(n)) {
+            for a in 0..3 {
+                (b.lo[a], b.hi[a]) = (b.lo[a].min(l.lo[a]), b.hi[a].max(l.hi[a]));
+            }
+        }
+    }
     Built { world: Arc::new(world), lively: Arc::new(out) }
 }
 /// Whether a thing may have to do with a part of the picture, before its solid is known.

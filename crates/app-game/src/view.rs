@@ -18,9 +18,10 @@ mod signs;
 mod stage;
 mod zoom;
 pub(crate) use compose::sky_of;
+pub(crate) use flat::sign_height;
 pub(crate) use signs::sign_box;
 use signs::{kind_of, sign_rows, track};
-pub(crate) use stage::Stage;
+pub(crate) use stage::{burns, Stage};
 pub(crate) use zoom::ZOOM_MAX;
 
 fn percent(value: kernel::Unit) -> u32 {
@@ -205,29 +206,9 @@ fn standing(c: &mut Canvas, g: &Game, x: i32, y: i32, w: i32) {
 /// The sign over an overhearer: an ear, drawn in the accent colour.
 const EAR: [u8; 8] = [0x3C, 0x42, 0x5A, 0x4A, 0x0A, 0x12, 0x24, 0x18];
 
-/// Where the ring stands, in pixels of the frame: at the feet of a person, else at the foot of the target (of the open
-/// list of offers, else the nearest one in reach).
-fn ring_point(g: &Game) -> Option<(i32, i32)> {
-    let target = g.offer.as_ref().map(|m| m.target).or_else(|| g.target())?;
-    if let Target::Person(who) = target {
-        return project::spot_px(g, if who == g.player { g.spot() } else { g.spot_of(who) }, 0);
-    }
-    let (x, y, w, h) = project::box_of(g, crate::hover::goal_of(target))?;
-    Some((x + w / 2, y + h))
-}
-
-/// A bracket on the ground around the feet of the target in reach.
-fn ring(c: &mut Canvas, x: i32, y: i32, u: i32) {
-    // `u` is a sixteenth of a tile; it is also the width of the line, and `s` the step of its round corners.
-    let (hw, hh, s) = (6 * u, 2 * u, (u / 2).max(1));
-    c.fill(x - hw + 2 * u, y - hh, 2 * hw - 4 * u, u, pal::ACCENT);
-    c.fill(x - hw + 2 * u, y + hh - u, 2 * hw - 4 * u, u, pal::ACCENT);
-    c.fill(x - hw, y - hh + u, u, 2 * hh - 2 * u, pal::ACCENT);
-    c.fill(x + hw - u, y - hh + u, u, 2 * hh - 2 * u, pal::ACCENT);
-    c.fill(x - hw + s, y - hh + s, 2 * u, u, pal::ACCENT);
-    c.fill(x + hw - 2 * u - s, y - hh + s, 2 * u, u, pal::ACCENT);
-    c.fill(x - hw + s, y + hh - u - s, 2 * u, u, pal::ACCENT);
-    c.fill(x + hw - 2 * u - s, y + hh - u - s, 2 * u, u, pal::ACCENT);
+/// What the ring lies round: the target of the open list of offers, else the nearest one in reach.
+fn ringed(g: &Game) -> Option<crate::pointer::Goal> {
+    g.offer.as_ref().map(|m| m.target).or_else(|| g.target()).map(crate::hover::goal_of)
 }
 
 /// The menu of what a target offers.
@@ -296,6 +277,18 @@ fn counts(c: &mut Canvas, g: &Game) {
             c.text(x + 4, y + 2, &text, pal::INK, 1);
         }
     }
+}
+
+/// The set camera the room is seen through; none out of doors and before the first picture.
+#[cfg(any(test, feature = "probe"))]
+pub(crate) fn camera(g: &Game) -> Option<setting::Looking> {
+    g.stage.as_ref()?.setting.looking()
+}
+
+/// Where on the player's floor that camera stands, in units.
+pub(crate) fn camera_spot(g: &Game) -> Option<(i32, i32)> {
+    let setting = &g.stage.as_ref()?.setting;
+    setting.spot_under(setting.looking()?.eye).map(|s| (s.x, s.y))
 }
 
 /// True while the dark of a passage or of the first picture lasts: the game waits.

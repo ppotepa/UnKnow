@@ -1,7 +1,7 @@
 //! What a finished picture can be asked: which thing a point shows, where a place of the world is, and all the points
 //! of a thing. It reads the view that drew the picture.
 
-use solid::{Layer, View, World, V3};
+use solid::{Layer, Lens, View, World, V3};
 
 /// What stands at a point of a picture.
 #[derive(Clone, Debug, PartialEq)]
@@ -59,11 +59,7 @@ impl<'a> Frame<'a> {
     }
     /// Where the line of sight through a point of the screen meets the height `up`, in metres; `None` when it does not.
     pub fn floor_at(&self, x: f64, y: f64, up: f64) -> Option<V3> {
-        let t = &self.layer.t;
-        // two places on the line of sight
-        let [a, b] = if t.flat { [0.0, 1.0] } else { [1.0, 0.5] }.map(|key| t.place(x * self.fine, y * self.fine, key));
-        let s = (up - a[1]) / (b[1] - a[1]);
-        (s.is_finite() && (t.flat || s > -1.0)).then(|| [a[0] + (b[0] - a[0]) * s, up, a[2] + (b[2] - a[2]) * s])
+        level(&self.layer.t, x * self.fine, y * self.fine, up)
     }
     /// Where a place of the world is on the screen; `None` behind the eye or outside the picture.
     pub fn see(&self, p: V3) -> Option<[f64; 2]> {
@@ -105,4 +101,59 @@ impl<'a> Frame<'a> {
         }
         out
     }
+}
+
+/// For what the game lays over the picture.
+impl Frame<'_> {
+    /// Where the camera is.
+    pub fn eye(&self) -> V3 {
+        self.layer.t.eye
+    }
+    /// Where a place of the world would be if the picture went on past its edges; one behind the eye lies far out on its
+    /// side.
+    pub fn toward(&self, p: V3) -> [f64; 2] {
+        let t = &self.layer.t;
+        let [x, y, _] = t.see(p).unwrap_or_else(|| {
+            let (v, f) = (t.view(p), t.s * t.dist / 0.05);
+            [t.cx + v[0] * f, t.cy - v[1] * f, 0.0]
+        });
+        [x / self.fine, y / self.fine]
+    }
+    /// The place at the height `up` (metres) in the line of sight through a point of the screen, and how far over
+    /// that height is what is seen there: nothing for ground, less than nothing under it, without end for the sky and for
+    /// what moves.
+    pub fn level_at(&self, x: f64, y: f64, up: f64) -> Option<(V3, f64)> {
+        let place = self.floor_at(x, y, up)?;
+        let over = match self.at(x, y) {
+            Some(h) if h.ground => 0.0,
+            Some(h) if !h.moving => h.place[1] - up,
+            _ => f64::INFINITY,
+        };
+        Some((place, over))
+    }
+    /// Whether what a point of the screen shows stands nearer to the eye than an upright board at a place.
+    pub fn before(&self, x: f64, y: f64, board: V3) -> bool {
+        self.at(x, y).is_some_and(|h| nearer(&self.layer.t, h.place, board))
+    }
+    /// The box round all solids that pass `of`, in metres.
+    pub fn extent(&self, of: impl Fn(i32, &str, bool) -> bool) -> Option<[V3; 2]> {
+        let still = self.still.lumps.iter().map(|l| (l, false));
+        let movers = self.movers.iter().flat_map(|m| m.lumps.iter().map(|l| (l, true)));
+        let mine = still.chain(movers).filter(|(l, moving)| l.lo[0] <= l.hi[0] && of(l.thing, &l.part, *moving));
+        mine.map(|(l, _)| [l.lo, l.hi]).reduce(|a, b| [std::array::from_fn(|i| a[0][i].min(b[0][i])), std::array::from_fn(|i| a[1][i].max(b[1][i]))])
+    }
+}
+
+/// Where the line of sight through a finer point of a lens meets the height `up`, in metres; `None` when it does not.
+pub(crate) fn level(t: &Lens, x: f64, y: f64, up: f64) -> Option<V3> {
+    // two places on the line of sight
+    let [a, b] = if t.flat { [0.0, 1.0] } else { [1.0, 0.5] }.map(|key| t.place(x, y, key));
+    let s = (up - a[1]) / (b[1] - a[1]);
+    (s.is_finite() && (t.flat || s > -1.0)).then(|| [a[0] + (b[0] - a[0]) * s, up, a[2] + (b[2] - a[2]) * s])
+}
+/// Whether a place that is seen stands nearer to the eye than an upright board at another.
+pub(crate) fn nearer(t: &Lens, seen: V3, board: V3) -> bool {
+    let to = t.to_eye;
+    let flat = to[0].hypot(to[2]).max(1e-6);
+    ((seen[0] - board[0]) * to[0] + (seen[2] - board[2]) * to[2]) / flat > 0.02
 }

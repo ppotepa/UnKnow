@@ -1,5 +1,6 @@
 //! The minimap: a small panel in the top right corner of the world area (never over the side dock) with the streets,
-//! the places the player has learned of, the way to the followed paper's place and its ring, and the player's dot. It
+//! the places the player has learned of, the way to the followed paper's place and its ring, and the player's dot. In a
+//! building it is the plan of the level: rooms, doorways, stairs, the player and the camera they are seen from. It
 //! reads the game and changes nothing of it; whether it is shown is view state (no hash): by default only while a
 //! paper is followed, and `toggle` or a click on its small button sets it either way.
 //!
@@ -41,6 +42,12 @@ pub(crate) fn rects(world: Rect) -> (Rect, Rect) {
     (panel, button)
 }
 
+/// The box of the panel while it is shown, which bubbles, the card and the prompt keep clear of.
+pub(crate) fn covers(g: &Game) -> Option<(i32, i32, i32, i32)> {
+    let p = rects(g.screen.world).0;
+    shown(g).then_some((p.x, p.y, p.w, p.h))
+}
+
 /// The map the panel draws: every street, the learned places, the followed place's ring and the way to it.
 pub(crate) fn model(g: &Game) -> Map {
     let world = g.sim.world();
@@ -67,6 +74,91 @@ pub(crate) fn model(g: &Game) -> Map {
     Map { size: (n, n), you: (at.x, at.y), places, streets, marks, note: String::new(), route }
 }
 
+/// The height of the line under a plan that names its level.
+const NAME: i32 = 11;
+
+/// The plan of a level as the panel draws it, in units of a position.
+pub(crate) struct Plan {
+    /// What the level takes, walls and all.
+    pub(crate) cells: world::built::Rect,
+    pub(crate) rooms: Vec<world::built::Rect>,
+    /// The doorways of the level, the outer door among them.
+    pub(crate) doors: Vec<world::built::Rect>,
+    /// The stairs and the hatch.
+    pub(crate) stairs: Vec<world::built::Rect>,
+    pub(crate) you: (i32, i32),
+    /// Where the camera of the picture stands.
+    pub(crate) eye: Option<(i32, i32)>,
+    pub(crate) name: &'static str,
+}
+
+/// What a level is called.
+pub(crate) fn level_name(nr: i8) -> &'static str {
+    match nr {
+        ..=-1 => "Cellar",
+        0 => "Ground",
+        1 => "Upstairs",
+        2.. => "Attic",
+    }
+}
+
+/// The plan of the level the player is on; none out of doors.
+pub(crate) fn plan(g: &Game) -> Option<Plan> {
+    use world::built::{FixtureKind, OpeningKind};
+    let l = g.building()?.level(g.floor.level())?;
+    Some(Plan {
+        cells: l.cells.in_units(),
+        rooms: l.rooms.iter().map(|r| r.cells.in_units()).collect(),
+        doors: l.openings.iter().filter(|o| o.kind != OpeningKind::Window).map(|o| o.cells.in_units()).collect(),
+        stairs: l.fixtures.iter().filter(|f| matches!(f.kind, FixtureKind::Stairs | FixtureKind::Hatch)).map(|f| f.floor).collect(),
+        you: (g.x, g.y),
+        eye: crate::view::camera_spot(g),
+        name: level_name(l.nr),
+    })
+}
+
+/// Draws a plan in the panel `r`, as large as fits, with the name of the level under it.
+fn draw_plan(ui: &mut Ui, r: Rect, m: &Plan) {
+    let t = *ui.theme;
+    let map = Rect::new(r.x, r.y, r.w, r.h - NAME);
+    let (w, h) = (m.cells.width().max(1), m.cells.height().max(1));
+    // pixels for the longer way, over units
+    let (over, under) = if w * map.h > h * map.w { (map.w - 4, w) } else { (map.h - 4, h) };
+    let (x0, y0) = (map.x + (map.w - w * over / under) / 2, map.y + (map.h - h * over / under) / 2);
+    let at = |(x, y): (i32, i32)| (x0 + (x - m.cells.x0) * over / under, y0 + (y - m.cells.y0) * over / under);
+    let part = |b: world::built::Rect| {
+        let ((ax, ay), (bx, by)) = (at((b.x0, b.y0)), at((b.x1, b.y1)));
+        Rect::new(ax, ay, (bx - ax).max(1), (by - ay).max(1)).intersect(map)
+    };
+    ui.p.fill(r.inset(-1), t.frame);
+    ui.p.fill(r, t.paper_dark);
+    ui.p.fill(part(m.cells), t.ink);
+    for &b in m.rooms.iter().chain(&m.doors) {
+        ui.p.fill(part(b), t.paper);
+    }
+    for &b in &m.stairs {
+        // treads across the longer way
+        let s = part(b);
+        for k in (0..s.w.max(s.h)).step_by(2) {
+            ui.p.fill(if s.w > s.h { Rect::new(s.x + k, s.y, 1, s.h) } else { Rect::new(s.x, s.y + k, s.w, 1) }, t.frame);
+        }
+    }
+    let (px, py) = at(m.you);
+    if let Some(eye) = m.eye {
+        // the line of sight, dotted, and the camera at its end
+        let (ex, ey) = at(eye);
+        let (ex, ey) = (ex.clamp(map.x + 1, map.x + map.w - 2), ey.clamp(map.y + 1, map.y + map.h - 2));
+        let n = (px - ex).abs().max((py - ey).abs()).max(1);
+        for k in (0..n).step_by(3) {
+            ui.p.fill(Rect::new(ex + (px - ex) * k / n, ey + (py - ey) * k / n, 1, 1), t.accent);
+        }
+        ui.p.fill(Rect::new(ex - 1, ey - 1, 3, 3).intersect(map), t.accent);
+    }
+    ui.p.fill(Rect::new(px - 2, py - 2, 5, 5).intersect(map), t.ink);
+    ui.p.fill(Rect::new(px - 1, py - 1, 3, 3).intersect(map), t.accent);
+    ui.label(r.x + 3, r.y + r.h - NAME + 2, m.name, t.ink);
+}
+
 /// Draws the button and, when shown, the panel, over the world area.
 pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
@@ -76,7 +168,8 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     let world = g.screen.world;
     let (panel, button) = rects(world);
     let on = shown(g);
-    let model = on.then(|| model(g));
+    let plan = if on { plan(g) } else { None };
+    let model = (on && plan.is_none()).then(|| model(g));
     let mut surface = FrameSurface::new(frame);
     let mut p = Painter::new(&mut surface);
     p.set_clip(world);
@@ -85,6 +178,9 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     }
     let input = Input { pointer, nav: Vec::new() };
     let mut ui = Ui::docked(&mut p, &theme, &font, &input, world, false);
+    if let Some(m) = &plan {
+        draw_plan(&mut ui, panel, m);
+    }
     ui.button_styled(button, "Map", if on { ButtonStyle::Primary } else { ButtonStyle::Quiet });
 }
 
@@ -137,6 +233,24 @@ mod tests {
         assert!(click(&g, button.x + 2, button.y + 2) && !shown(&g), "the button hides it");
         assert!(!click(&g, button.x - 5, button.y - 5));
         CHOICE.with(|c| c.set(None));
+    }
+
+    #[test]
+    fn in_a_building_the_panel_is_the_plan_of_the_level_with_the_player_and_the_camera_on_it() {
+        let mut g = game();
+        assert!(plan(&g).is_none(), "out of doors it is the map of the streets");
+        let b = g.sim.world().built.iter().find(|b| b.levels.len() > 1).expect("a building of two levels").clone();
+        for l in &b.levels {
+            let r = l.rooms[0].cells;
+            let (x, y) = world::built::Cell::new((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2).middle();
+            g.teleport(sim::Floor::In { place: b.place, level: l.nr }, x, y);
+            crate::view::settle(&mut g);
+            let m = plan(&g).expect("the plan of the level");
+            assert_eq!((m.rooms.len(), m.name), (l.rooms.len(), level_name(l.nr)));
+            assert!(m.cells.holds(m.you.0, m.you.1), "the player is on it");
+            assert!(m.eye.is_some(), "the camera of level {} is known", l.nr);
+            assert!(!m.stairs.is_empty() || b.links_of(l.nr).next().is_none(), "level {} shows its stairs", l.nr);
+        }
     }
 
     #[test]
