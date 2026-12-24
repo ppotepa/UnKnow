@@ -108,7 +108,7 @@ fn tale(q: &Query, reg: Register, told: &[u64]) -> Option<Turn> {
     let whole = canon.tale_of(world::canon::CanonId(legend)).is_some_and(|t| held.len() >= t.facts.len());
     let unsaid = |p: &SpeechPlan| super::telling::key_of(p).is_none_or(|k| !told.contains(&k));
     let mut parts: Vec<(SpeechPlan, Basis)> = held.iter().filter_map(|(_, _, h)| query::canon_found(q, h))
-        .filter_map(|f| query::said_plan(q, &f, reg).map(|p| (p, f.basis)))
+        .filter_map(|f| query::said_unasked(q, &f, reg).map(|p| (p, f.basis)))
         .filter(|(p, _)| unsaid(p)).collect();
     let ends = parts.len() < crate::reply::PARTS;
     parts.truncate(crate::reply::PARTS);
@@ -134,7 +134,8 @@ pub(crate) fn reply(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Opti
         return None;
     }
     let found: Vec<query::Found> = query::ask(q, m).into_iter().filter(|f| matches!(f.basis, Basis::Canon(_))).collect();
-    let said = |f: &query::Found| query::said_plan(q, f, reg);
+    let when = query::asked_role(m) == Some(Role::Time);
+    let said = |f: &query::Found| if when { query::said_plan(q, f, reg) } else { query::said_unasked(q, f, reg) };
     // "Have you ever seen a dragon?": what one saw is said; else that one has not, and the tale when it is held.
     if root_name(m) == Some("See") && matches!(role_node(m, Role::Agent), Some(Node::En(Ent::Addressee))) {
         if let Some(own) = found.iter().find(|f| query::agent_is(&f.message, q.me)) {

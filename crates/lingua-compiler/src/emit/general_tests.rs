@@ -157,8 +157,8 @@ fn the_real_data_parses() {
         let rel = format!("lexicon/words-{part}.ron");
         game += read::<Lexicon>(&rel, &read_file(&rel)).words.iter().filter(|word| word.game.is_some()).count();
     }
-    // 266, `herb` (the playtest's word, 2026-12-21) and eleven nouns a player speaks of (2026-12-23)
-    assert_eq!(game, 278);
+    // 266, `herb` (the playtest's word, 2026-12-21), eleven nouns a player speaks of (2026-12-23), then `lair`, `end` and `born`
+    assert_eq!(game, 281);
     let (mut words, mut pairs) = (0, 0);
     for part in 1..=3 {
         let rel = format!("function/lists-{part}.ron");

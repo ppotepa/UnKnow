@@ -148,7 +148,7 @@ pub fn plan_of(kind: Kind) -> lingua::speech_plan::SpeechPlan {
 }
 
 /// The deed a message names, as `Say` words it of the one spoken to: "bring the bread", "pay me 5 coins".
-pub(super) fn deed_say(m: &Message, me: PersonId, act: Act) -> Option<Say> {
+pub(crate) fn deed_say(m: &Message, me: PersonId, act: Act) -> Option<Say> {
     let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
     let mut say = Say::new(act, lingua::concepts::from_mcl(*concept)?).agent(Np::Addressee);
     for (role, id) in roles {

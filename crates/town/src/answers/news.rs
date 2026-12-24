@@ -68,6 +68,8 @@ pub enum Want {
     Help,
     /// "Is there work?": what there is to do.
     Work,
+    /// "Is there any trouble?", "Is there a boar?": only a threat answers.
+    Alarm(Concept),
 }
 
 fn is_thing(a: &Arg, concepts: &[Concept]) -> bool {
@@ -99,8 +101,10 @@ pub fn want(act: Act, c: &Content) -> Option<Want> {
         (Act::AskWh(Wh::What), Concept::Be) if !c.neg && c.agent == Arg::Asked && is_thing(&c.place, &[Concept::NoticeBoard]) => Some(Want::Board),
         // "Is there any news?", "Is there work?", "Is there any work here?".
         (Act::AskIf, Concept::Be) if !c.neg && c.thing == Arg::None && c.quality.is_none() => {
-            if is_thing(&c.agent, &[Concept::News, Concept::Trouble, Concept::Boar]) {
+            if is_thing(&c.agent, &[Concept::News]) {
                 Some(Want::News)
+            } else if let Arg::Thing { concept: what @ (Concept::Trouble | Concept::Boar), .. } = c.agent {
+                Some(Want::Alarm(what))
             } else if is_thing(&c.agent, &[Concept::Work, Concept::Job]) {
                 Some(Want::Work)
             } else {
@@ -297,7 +301,7 @@ fn narrated(a: &Ask, h: &know::Held, g: &Gist) -> Option<Option<Say>> {
 
 /// A need of help or of goods, held of another: "Yora needs help.", "Yora needs wood at the mill."
 fn need(a: &Ask, f: &Gist) -> Option<Say> {
-    if f.mode != world::Stance::Fact || f.verb != "Need" || f.agent == Who::Person(a.me) {
+    if f.mode != world::Stance::Fact || f.verb != "Need" || f.agent == Who::Person(a.me) || f.agent == Who::Person(a.asker) {
         return None;
     }
     let agent = who(a, f.agent).filter(|g| *g != Np::Speaker)?;
@@ -502,6 +506,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
 pub fn tell(a: &Ask, w: Want) -> SpeechPlan {
     let plan = match w {
         Want::News => return best(a, false, &[event]).unwrap_or_else(|| nothing_much(a.reg)),
+        Want::Alarm(what) => return alarm::alarm(a, what),
         // The board is public: what the listener read of it, else the request posted there (`notice::board_line`).
         Want::Board => best(a, true, &[event, job, need]).or_else(|| super::notice::board_line(a)),
         Want::Help => best(a, false, &[need]),
@@ -510,6 +515,7 @@ pub fn tell(a: &Ask, w: Want) -> SpeechPlan {
     plan.unwrap_or_else(|| nothing(a.reg))
 }
 
+mod alarm;
 mod pay;
 pub(crate) use pay::{deed_asked, pay_asked};
 

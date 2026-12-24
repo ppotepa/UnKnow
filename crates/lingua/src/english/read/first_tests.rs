@@ -79,3 +79,19 @@ fn a_focus_taken_off_a_line_is_a_loss_on_the_analysis_and_holds_its_reading_back
     assert!(lost.marks.iter().any(|m| m.sort == peel::Sort::Focus), "the focus is a mark: {:?}", lost.marks);
     assert!(lost.readings.iter().chain(&lost.sentences).all(|r| r.confidence < 50), "no deed rests on a reading that lost a focus");
 }
+
+#[test]
+fn a_trailing_condition_is_the_condition() {
+    let a = crate::english::read::analyze("I would buy it if it was cheaper.", &LanguageContext::everything());
+    let r = a.readings.first().expect("a reading");
+    let m = crate::english::adapt::reading_to_mcl(r).0;
+    assert!(m.spell().contains("Op If"), "{}", m.spell());
+}
+
+#[test]
+fn a_named_beast_under_a_condition_stays_in_the_message() {
+    let a = crate::english::read::analyze("If I kill the boar, I will buy bread.", &LanguageContext::everything());
+    let r = a.readings.first().expect("a reading");
+    let m = crate::english::adapt::reading_to_mcl(r).0;
+    assert!(m.spell().contains("patient:") && m.spell().contains("D Boar"), "{}", m.spell());
+}

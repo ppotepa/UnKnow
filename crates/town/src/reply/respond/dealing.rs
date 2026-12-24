@@ -13,6 +13,10 @@ pub(super) fn work_group(a: &mut Arm) -> Option<Out> {
         // "What do I do?" from one who told of their work asks for that back, whatever work was offered since.
         Act::AskWh(_) | Act::AskIf if player && tr.intent && !own_work_asked(utt.act, c, tr) && message.as_ref().is_some_and(|m| answers::offers::work_ask(m).is_some()
             && offer_in_talk(me, asker, &*a.ctx, g, tr, a.reg).is_some_and(|op| answers::offers::asked_of(m, &op).is_some())) => Some(job_asked(a)),
+        // The same with no job told and none asked of this town by the resident: which job?
+        Act::AskWh(_) if player && tr.intent && !own_work_asked(utt.act, c, tr) && message.as_ref().is_some_and(answers::offers::presumes_job)
+            && answers::news::work_request(&answers::news::Ask { me, asker, now: g.sim.now(), reg, g, mentioned: &[] }).is_none()
+            && offer_in_talk(me, asker, &*a.ctx, g, tr, a.reg).is_none() => Some(which_job(a)),
         // "Do you speak my language?": the one who understands the question does
         Act::AskIf if player && tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Addressee && !c.neg && matches!(c.thing, Arg::Thing { concept: Concept::SpeakSkill, .. })) =>
             Some(Some((Say::bare(Act::Accept).register(direct(reg)).plan(), None, 2 + slow))),
@@ -81,6 +85,8 @@ pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
         Act::Refuse if tr.organic && c.is_none() => Some(no_said(a)),
         // "Too much": the seller comes down by a bounded step, or holds. Nothing changes hands.
         Act::Refuse if c.is_some_and(|c| c.pred == Concept::Buy) && open_quote(g, me, asker).is_some() => Some(too_much(a)),
+        // "Too much" with no price said yet: the ware of the talk is priced; else the ware named is let go, or asked for.
+        Act::Refuse if player && tr.organic && c.is_some_and(|c| c.pred == Concept::Buy) => Some(dear_unquoted(a)),
         // "How about four": taken at or above the floor, else met halfway or held.
         Act::Propose if c.is_some_and(|c| c.pred == Concept::Pay && c.coins.is_some()) && open_quote(g, me, asker).is_some() => Some(counter_proposed(a)),
         // "How much wheat do you have?": the believed quantity, never the world's.
@@ -320,6 +326,22 @@ pub(super) fn no_said(a: &mut Arm) -> Out {
     answers::talk::acknowledge(&ask, true).map(|p| (p, None, 1 + slow))
 }
 
+fn dear_unquoted(a: &mut Arm) -> Out {
+    let ware = ware_in_talk(a);
+    let Arm { me, asker, g, reg, slow, tr, c, .. } = *a;
+    if let Some(ware) = ware {
+        let ctx = &mut *a.ctx;
+        resting_on(tr, crate::basis::Basis::World("prices"));
+        let mut k = Content::new(Concept::Buy);
+        k.thing = Arg::Thing { concept: ware, det: Det::Bare, referent: None };
+        return price(me, asker, &k, ctx, g, reg, slow, tr.quote());
+    }
+    if c.is_some_and(|c| matches!(c.thing, Arg::Thing { .. })) {
+        return no_said(a);
+    }
+    Some((lingua::response::Response::WhichItem.plan(reg), None, 2 + slow))
+}
+
 pub(super) fn too_much(a: &mut Arm) -> Out {
     let Arm { me, asker, g, reg, slow, tr, .. } = *a;
     let ctx = &mut *a.ctx;
@@ -349,7 +371,14 @@ pub(super) fn how_much_held(a: &mut Arm) -> Out {
 pub(super) fn lend_coins_asked(a: &mut Arm) -> Out {
     let Arm { me, g, reg, slow, tr, c, .. } = *a;
     resting_on(tr, crate::basis::Basis::World("ledger"));
-    Some((lend_refusal(me, c?, g, reg), None, 3 + slow))
+    let said = lend_refusal(me, c?, g, reg);
+    // Why the loan was refused is kept with the decision, so "Why not?" is answered after other lines too.
+    let why = match said.utt.content.as_ref().and_then(|c| c.reason.as_deref()) {
+        Some(reason) => answers::own::reason_message(reason),
+        None => answers::own::coin_policy_reason(),
+    };
+    decided_because(tr, why);
+    Some((said, None, 3 + slow))
 }
 
 pub(super) fn borrow_asked(a: &mut Arm) -> Out {
@@ -379,8 +408,13 @@ pub(super) fn promise_taken(a: &mut Arm) -> Out {
     let sure = |act, content| plan(act, content, Certainty::Sure, reg);
     let k = c?.clone();
     let due = day_of(&k.time, today);
-    // Thanks for goods to be brought; any other promise is only taken in ("I see.").
-    let said = if matches!(k.pred, Concept::Bring | Concept::Give) { sure(Act::Thank, None) } else { understood(reg) };
+    // Thanks for goods to be brought, a payment is agreed to; any other promise is only taken in ("I see.").
+    let said = match k.pred {
+        Concept::Bring | Concept::Give => sure(Act::Thank, None),
+        // A payment promised is agreed to.
+        Concept::Pay => lingua::response::Response::Agreed.plan(reg),
+        _ => understood(reg),
+    };
     Some((said, Some(Deed::Promise { what: k, due_day: due }), 3 + slow))
 }
 

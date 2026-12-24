@@ -30,8 +30,20 @@ pub(crate) fn word_unknown() -> SpeechPlan {
 
 /// "Do you mean, ...?" where a nearest line is known, else that the line was not followed.
 pub(crate) fn not_followed(nearest: Option<String>, reg: Register) -> SpeechPlan {
+    // "What?" alone is no reply: a curt speaker says the plain question.
+    let reg = if reg == Register::Curt { Register::Plain } else { reg };
     match nearest {
         Some(line) => Response::Means(line).plan(reg),
         None => Say::bare(Act::Clarify).register(reg).plan(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_curt_speaker_still_asks() {
+        assert_eq!(not_followed(None, Register::Curt).register, Register::Plain);
     }
 }

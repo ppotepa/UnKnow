@@ -77,10 +77,29 @@ pub(super) fn told_later(a: &Ask, m: &mut Message, day: u32) -> Option<()> {
     super::super::day::set_time(m, &label)
 }
 
+/// A promise of the asker's, said back as their word and not as a deed: "You said that you would bring me the hide."
+pub(super) fn promised_back(a: &Ask, rec: &memory::Mem) -> Option<SpeechPlan> {
+    let mut m = rec.msg.clone();
+    if matches!(m.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.negative) {
+        return None;
+    }
+    for n in &mut m.nodes {
+        if let Node::En(e) = n {
+            if *e == Ent::Addressee {
+                *e = Ent::Person(a.me.0);
+            }
+        }
+    }
+    let say = crate::turns::deed_say(&m, a.me, lingua::acts::Act::Assert)?
+        .verb_group(Some(lingua::mcl::Tense::Future), None, lingua::mcl::Modality::None)
+        .said_by(lingua::say::Np::Addressee);
+    Some(say.plan())
+}
+
 /// A line the asker said, said back: "You told me that your brother lives in the capital."
 pub(super) fn told_back(a: &Ask, rec: &memory::Mem) -> Option<SpeechPlan> {
     let mut m = rec.msg.clone();
-    if !matches!(m.act, MAct::Assert | MAct::Promise) {
+    if m.act != MAct::Assert {
         return None;
     }
     told_later(a, &mut m, rec.day)?;

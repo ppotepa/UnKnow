@@ -134,6 +134,25 @@ pub(super) fn named(q: &Query, m: &mut Message) {
     }
 }
 
+/// A day number is not said to who did not ask when: today and yesterday stay as words, an older day goes.
+pub(super) fn undate(m: &mut Message, today: u64) {
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return };
+    let Some(at) = roles.iter().find(|(r, _)| *r == Role::Time).map(|(_, id)| usize::from(id.0)) else { return };
+    let Some(Node::Nu { n, coins: false }) = m.nodes.get(at) else { return };
+    match today.saturating_sub(u64::from(*n)) {
+        ago @ (0 | 1) => {
+            let time = if ago == 0 { lingua::marks::Time::Today } else { lingua::marks::Time::Yesterday };
+            let _ = crate::answers::day::set_time(m, &time);
+        }
+        _ => {
+            if let Some(Node::Ev { roles, .. }) = m.nodes.first_mut() {
+                roles.retain(|(r, _)| *r != Role::Time);
+            }
+            *m = m.canonical();
+        }
+    }
+}
+
 /// The record of a belief as it is said: with a tense (a past of a deed, a present of a state) and, when it came by
 /// telling, its teller.
 pub(crate) fn found_of(q: &Query, h: &Held, concept: MConcept) -> Found {
@@ -362,8 +381,30 @@ fn admitted(q: &Query, question: &Message, reg: Register) -> Option<Turn> {
     strict(q, question, &mut found, true);
     found.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
     let (_, _, _, f) = found.into_iter().next()?;
-    let plan = super::said_plan(q, &f, reg)?;
+    let plan = super::said_unasked(q, &f, reg)?;
     Some(Turn::of(vec![plan], 0, None, 0).with_basis(f.basis))
+}
+
+/// A yes-or-no question of a wrong of one's own that the record did not answer: with none held it is denied (its own
+/// deeds it knows), with one held it is not told.
+fn own_deed_asked(q: &Query, question: &Message, reg: Register) -> Option<Turn> {
+    let (concept, roles, attrs) = event(question)?;
+    let mine = roles.iter().any(|(r, id)| *r == Role::Agent && matches!(node(question, *id), Some(Node::En(Ent::Addressee))));
+    let done = tense(attrs) == Tense::Past || attrs.aspect == Some(Aspect::Done);
+    // Whether the event is a wrong is what the deed table says of one done to someone.
+    let mut deed = world::Gist::new(lingua::mcl::legend::name_of(concept));
+    deed.patient = world::Who::Someone;
+    if !q.tr.basis || question.act != MAct::AskIf || attrs.negative || !mine || !done || !world::About::wrong(&deed) {
+        return None;
+    }
+    let held = q.g.soc.minds.held_of(q.me).iter()
+        .any(|h| overmind::own_wrong(q.me, &h.claim) && event(h.claim.message()).is_some_and(|(k, _, _)| k == concept));
+    let plan = if held {
+        Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said()
+    } else {
+        Say::bare(Act::Refuse).register(reg).said()
+    };
+    Some(Turn::of(vec![plan], 0, None, 0).with_basis(Basis::SelfModel))
 }
 
 /// The refusal that says a belief answers the question but the resident does not tell it to this asker (never "I don't know.").
@@ -413,7 +454,7 @@ fn keeps(q: &Query, question: &Message, early: bool) -> impl Fn(&Found) -> bool 
 /// answers but is kept back from the asker is refused, never "I don't know."; only this call, the last resort, says it.
 pub(crate) fn answer(q: &Query, question: &Message, reg: Register) -> Option<Turn> {
     answer_from(q, question, reg, keeps(q, question, false))
-        .or_else(|| if ask(q, question).is_empty() { admitted(q, question, reg).or_else(|| refusal(q, question)) } else { None })
+        .or_else(|| if ask(q, question).is_empty() { admitted(q, question, reg).or_else(|| refusal(q, question)).or_else(|| own_deed_asked(q, question, reg)) } else { None })
 }
 
 /// The early call, before the older arms: the same without the refusal and, for a yes-or-no question, from the self model only.

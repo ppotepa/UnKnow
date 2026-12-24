@@ -20,6 +20,7 @@ say Where were you born?
 
 scenario s2-yesterday
 resident role keeper
+wait 1d
 say What did you do yesterday?
 
 scenario s3-name

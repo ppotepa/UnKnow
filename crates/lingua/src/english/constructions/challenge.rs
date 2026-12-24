@@ -45,7 +45,7 @@ mod tests {
     fn how_do_you_know_is_worded_in_four_registers() {
         assert_eq!(how(Concept::Notebook, Register::Plain), "How do you know I have a notebook?");
         assert_eq!(how(Concept::Axe, Register::Curt), "How do you know I have an axe?");
-        assert_eq!(how(Concept::Axe, Register::Polite), "May i ask how you know I have an axe?");
+        assert_eq!(how(Concept::Axe, Register::Polite), "May I ask how you know I have an axe?");
         assert_eq!(how(Concept::Axe, Register::Warm), "Oh, how do you know I have an axe?");
     }
 
@@ -53,7 +53,7 @@ mod tests {
     fn who_told_you_is_worded_in_four_registers() {
         assert_eq!(who(Register::Plain), "Who told you that?");
         assert_eq!(who(Register::Curt), "Who told you?");
-        assert_eq!(who(Register::Polite), "May i ask who told you that?");
+        assert_eq!(who(Register::Polite), "May I ask who told you that?");
     }
 
     #[test]

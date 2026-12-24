@@ -319,3 +319,11 @@ fn a_command_to_ask_a_trade_is_said_as_a_command_and_reads_back() {
     let plan = Say::new(Act::Request, Concept::Ask).agent(Np::Addressee).patient(Np::The(Concept::Smith)).plan();
     assert_eq!(realize::composed(&plan, &cx, Variation::default()).unwrap(), "Can you ask the smith?");
 }
+
+#[test]
+fn a_thing_said_is_a_plain_object() {
+    use super::say::{Np, Say};
+    let plan = Say::new(Act::Assert, Concept::Say).agent(Np::Speaker).thing(Np::A(Concept::Thing)).no()
+        .verb_group(Some(crate::mcl::Tense::Past), None, crate::mcl::Modality::None).plan();
+    assert_eq!(realize::composed(&plan, &LanguageContext::everything(), Variation::default()).unwrap(), "I didn't say a thing.");
+}

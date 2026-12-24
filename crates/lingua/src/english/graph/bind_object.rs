@@ -2,7 +2,20 @@
 //! a verb gives the thing after it.
 
 use super::*;
-use crate::english::graph::classes::Cls;
+use crate::english::graph::classes::{has, Cls};
+
+/// "What is an inn?": a row may read the indefinite article outside the noun group (`Ans5A Np`). The thing is then one of
+/// its kind, not the one there is, whatever the group alone says ("in town").
+pub(super) fn after_article(reader: Reader, path: &[String], tree: &Tree, words: &[Word], read: Read) -> Read {
+    let Capture::One(n) = tree.capture(0, &steps(path)) else { return read };
+    let article = tree.nodes[n].from.checked_sub(1).and_then(|k| words.get(k)).is_some_and(|w| has(w, "DET") && !definite(&w.text));
+    match read {
+        Read::Got(Ent::Desc { concept, count, qualities, of, .. }) if article && reader != Reader::Given => {
+            Read::Got(Ent::Desc { concept, count, qualities, of, given: false })
+        }
+        other => other,
+    }
+}
 
 /// Whether the class is a pronoun for one not named: it says `indef`, `all` or `none`.
 fn unbound(c: &Cls) -> bool {
@@ -32,7 +45,9 @@ pub(super) fn indefinite(w: &Word) -> Option<(Ent, Class)> {
 
 /// "Nobody came.": a word that says no one or nothing denies the event it stands in.
 pub(super) fn denies(tree: &Tree, words: &[Word]) -> bool {
-    tree.leaves(0).into_iter().filter_map(|l| token_of(tree, l)).any(|t| words[t].cls.iter().any(|c| c.class == "PRON" && c.feats.contains(&"none")))
+    // a word the row is written with ("for nothing", "know nobody") is part of what the row already means
+    tree.leaves(0).into_iter().filter(|&l| tree.nodes[l].leaf.as_ref().is_some_and(|x| x.lex.is_some()))
+        .filter_map(|l| token_of(tree, l)).any(|t| words[t].cls.iter().any(|c| c.class == "PRON" && c.feats.contains(&"none")))
 }
 
 impl View {

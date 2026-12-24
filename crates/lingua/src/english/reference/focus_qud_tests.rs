@@ -219,8 +219,9 @@ fn or_choice_question_parses_and_makes_bare_it_ambiguous() {
     assert!(super::super::adapt::reading_to_mcl(&a1.readings[0]).0.validate().is_ok());
     assert!(super::super::adapt::reading_to_mcl(&ap1.readings[0]).0.validate().is_ok());
     let ap2 = Engine.analyze("Where is he?", &cx_p);
-    assert!(ap2.ambiguous_ref);
-    assert_eq!(repair(&ap2, &[]), Some(Repair::AmbiguousReferent));
+    // two persons fit "he": the pronoun stays open, and the town asks who is meant
+    assert!(!ap2.ambiguous_ref);
+    assert_eq!(repair(&ap2, &[]), None);
 }
 
 /// Two things were spoken of, oldest first, and the listener's last line was "Which item do you mean?" (a `Clarify` over an
@@ -354,4 +355,17 @@ fn a_quality_only_one_thing_is_known_to_have_is_no_pick_while_the_other_is_unkno
     let cx = told_apart(&[(Concept::Apple, 1, Some(Quality::Red)), (Concept::Apple, 2, Some(Quality::Old))]);
     let a = Engine.analyze("The new one.", &cx);
     assert_eq!(the_asked_thing(&a), (Arg::Thing { concept: Concept::Apple, det: Det::The, referent: None }, Some(Quality::New)));
+}
+
+#[test]
+fn a_pronoun_is_bound_in_the_message_too() {
+    let mut cx = LanguageContext::everything();
+    record(&mut cx, "I heard there's a boar around here.");
+    let message = |line: &str| {
+        let a = Engine.analyze(line, &cx);
+        let held = a.readings[0].utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref());
+        held.unwrap_or_else(|| panic!("{line}: no message")).spell()
+    };
+    assert!(message("Where did it attack?").contains("D Boar"), "{}", message("Where did it attack?"));
+    assert!(!message("Where is its lair?").contains("Dragon"), "{}", message("Where is its lair?"));
 }

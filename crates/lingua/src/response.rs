@@ -175,6 +175,8 @@ pub enum Response {
     Doubtful,
     /// Nothing held that others said of the player (`town::answers::people`): "Nobody says much about you.".
     NobodySays,
+    /// A claim the speaker says they saw: "I believe you.".
+    Believed,
 }
 
 /// How sure a recall of an event is, as its wording takes it (docs/lingua.md 18.3 and 19).
@@ -223,7 +225,7 @@ impl Response {
             Self::WhichTrade(_) | Self::WhichClaim | Self::AllClaims | Self::AllWords | Self::WhichSet | Self::WhichQuestion | Self::Continue => Act::Clarify,
             Self::Decline | Self::Later | Self::GoAway => Act::Refuse,
             Self::Suggestion(_) | Self::Deny { .. } | Self::NoRecord | Self::NoBarter | Self::NoStock => Act::Assert,
-            Self::Learnt | Self::NoFollow | Self::Doubtful | Self::NobodySays => Act::Assert,
+            Self::Learnt | Self::NoFollow | Self::Doubtful | Self::NobodySays | Self::Believed => Act::Assert,
             Self::Means(_) => Act::Clarify,
         }
     }

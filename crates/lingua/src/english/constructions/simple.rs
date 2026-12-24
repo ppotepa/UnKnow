@@ -25,6 +25,7 @@ pub(super) use self::acts::check_certainty;
 use self::acts::assert_shape;
 mod nodes;
 mod clauses;
+mod recipient;
 mod short;
 pub(super) use self::short::short_answer;
 pub(in crate::english) use self::clauses::with_recipient_after_to;

@@ -447,7 +447,7 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
             class_only.push((w.s, w.e));
         }
         let mut spans: Vec<(usize, usize)> = Vec::new();
-        // the words the listener is asked about: a word the grammar gives a class is not one of them
+        // the words the listener is asked about: a pronoun for one not named is not one of them
         let mut asked: Vec<(usize, usize)> = Vec::new();
         let (mut prev_unk, mut prev_asked) = (false, false);
         for w in &words {

@@ -178,7 +178,9 @@ impl Chat {
             .collect();
         // A name the player gave is used when a turn opens or closes with a greeting or a farewell.
         let names = crate::idiolect::bearing_toward(p.me, p.speaker, &gm.ground()).names;
-        if let Some(name) = self.given_name(p.me, p.speaker).filter(|_| names && plan.register != Register::Curt) {
+        // The answer to one who gave their name says it back, whoever answers.
+        let met = parts.iter().any(|x| x.said.plan.utt.act == Act::Greet && x.said.plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Meet));
+        if let Some(name) = self.given_name(p.me, p.speaker).filter(|_| (names || met) && plan.register != Register::Curt) {
             let opens = matches!(parts[0].said.plan.utt.act, Act::Greet | Act::Farewell);
             let closes = parts.last().is_some_and(|x| x.said.plan.utt.act == Act::Farewell);
             if !text.contains(name) {

@@ -31,6 +31,10 @@ pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
         return None;
     }
     let agent = e.who(a, Role::Agent);
+    // "Can we be friends?": about the two of them, from the bond.
+    if friends_asked(e) && e.who(a, Role::Theme) == Who::Asker {
+        return befriend(a);
+    }
     // Row 35. Look-alike: "Does Yora trust you?" has a person as agent and is not told.
     if e.is("Have") && agent == Who::Me && trust_of(a, e).is_some() {
         return match trust_of(a, e)? {
@@ -167,10 +171,34 @@ pub(super) fn why_left(a: &Ask) -> Option<Reply> {
     Reply::of(say.certainty(Certainty::Think).register(a.reg))
 }
 
+fn friends_asked(e: &Event) -> bool {
+    e.m.act == lingua::mcl::Act::AskIf && e.is("Be") && e.attrs.modality == Modality::Can
+        && matches!(e.node(Role::Quality), Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))) if legend::name_of(*concept) == "Friend")
+}
+
+/// The liking of the one asked for the one asking, by the same numbers as "Do you like me?".
+fn befriend(a: &Ask) -> Option<Reply> {
+    let r = a.g.soc.minds.relation(a.me, a.asker);
+    let say = if r.familiarity < 10 {
+        Say::new(Act::Assert, C::Know).agent(Np::Speaker).thing(Np::Addressee).negated(true)
+    } else {
+        let like = Say::new(Act::Assert, C::Like).agent(Np::Speaker).patient(Np::Addressee);
+        if r.liking >= people::LIKED_AT {
+            like
+        } else if r.liking <= -people::LIKED_AT {
+            like.negated(true)
+        } else {
+            like.certainty(Certainty::DontKnow)
+        }
+    };
+    resting(Reply::of(say.register(a.reg)), Basis::SelfModel)
+}
+
 /// Whether the event is of this family's rows (35, 39, 41), by concept and roles only.
 pub(super) fn mine(e: &Event) -> bool {
     !e.negated
-        && ((e.is("Have") && e.is_me(Role::Agent) && matches!(e.node(Role::Theme), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Trust"))
+        && (friends_asked(e)
+            || (e.is("Have") && e.is_me(Role::Agent) && matches!(e.node(Role::Theme), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Trust"))
             || (e.is("Go") && e.is_me(Role::Agent) && e.attrs.modality == Modality::Must)
             || (e.is("Talk") && e.is_me(Role::Agent) && e.past()))
 }

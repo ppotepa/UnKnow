@@ -68,7 +68,32 @@ pub(crate) fn told(t: &Told, r: &Reading, ctx: &mut Context) -> Option<Reaction>
         let reply = crate::answers::social::trusts(t.me, t.asker, t.g, t.reg);
         return Some(Reaction { plans: vec![reply.plan], basis: reply.basis, words: reply.words });
     }
-    affront::react(t, r, &msg, ctx).or_else(|| third::react(t, r, &msg)).or_else(|| sympathy(t, &msg))
+    affront::react(t, r, &msg, ctx)
+        .or_else(|| third::react(t, r, &msg))
+        .or_else(|| witnessed(t, &msg))
+        .or_else(|| bid_on_condition(t, &msg))
+        .or_else(|| sympathy(t, &msg))
+}
+
+/// "I saw it.": the claim the speaker told before is believed the more for it.
+fn witnessed(t: &Told, msg: &Message) -> Option<Reaction> {
+    let words = lingua::response::Response::Believed;
+    (t.tr.claimed && crate::speech::saw_it(msg)).then(|| Reaction { plans: vec![words.plan(t.reg)], basis: Basis::Told(t.asker), words: Some(words) })
+}
+
+/// "I would buy it if it was cheaper.": a purchase of the speaker's under a condition, of a thing the line does not name.
+fn bid_on_condition(t: &Told, m: &Message) -> Option<Reaction> {
+    if !matches!(m.nodes.first(), Some(Node::Op { op: lingua::mcl::Op::If(_), .. })) {
+        return None;
+    }
+    let node = |id: &NodeId| m.nodes.get(usize::from(id.0));
+    let buys = |n: &Node| {
+        let Node::Ev { concept, roles, .. } = n else { return false };
+        let has = |r: Role, e: Ent| roles.iter().any(|(x, id)| *x == r && node(id) == Some(&Node::En(e.clone())));
+        lingua::mcl::legend::name_of(*concept) == "Buy" && has(Role::Agent, Ent::Speaker) && has(Role::Theme, Ent::Unknown)
+    };
+    let words = lingua::response::Response::WhichItem;
+    m.nodes.iter().any(buys).then(|| Reaction { plans: vec![words.plan(t.reg)], basis: Basis::Formula, words: Some(words) })
 }
 
 /// "I don't trust you.": the trust of the one addressed, denied by the speaker.
@@ -85,6 +110,10 @@ fn distrusts(m: &Message) -> bool {
 /// "I am sorry to hear that." or "I am glad." for what the speaker tells of their own that is bad or good.
 fn sympathy(t: &Told, msg: &Message) -> Option<Reaction> {
     if msg.act != MAct::Assert || negative(msg) {
+        return None;
+    }
+    // A loss is left to the older reaction, which is as sorry and asks where it was lost.
+    if matches!(msg.nodes.first(), Some(Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Lose") {
         return None;
     }
     // A deed the town judges is no loss or luck of the one who did it.
@@ -112,7 +141,7 @@ pub(crate) fn react(t: &Told, r: &Reading, ctx: &mut Context) -> Option<Reaction
         Some(false) => weighed().filter(denies).or_else(|| valued(t, &msg)),
         None => weighed(),
     };
-    reaction.or_else(|| known(t, r, &msg)).or_else(|| deed_asked(t, r, &msg, ctx))
+    reaction.or_else(|| known(t, r, &msg)).or_else(|| deed_asked(t, r, &msg, ctx)).or_else(|| news_heard(t, &msg))
 }
 
 pub(super) fn event(m: &Message) -> Option<(&Vec<(Role, NodeId)>, &lingua::mcl::Attrs)> {
@@ -154,7 +183,7 @@ fn check(t: &Told, msg: &Message) -> Option<Reaction> {
     let mut found: Vec<Found> = query::ask(&q, &question);
     found.extend(query::ask(&q, &flipped(&question)));
     // The record that settles it: the first of those that say the same or the opposite, the resident's own sight first.
-    let (record, said) = found.into_iter().find_map(|f| query::said_plan(&q, &f, t.reg).map(|p| (f, p)))?;
+    let (record, said) = found.into_iter().find_map(|f| query::said_unasked(&q, &f, t.reg).map(|p| (f, p)))?;
     // A record that describes its subject otherwise is not the line told: another trade of theirs corrects it, another
     // quality says nothing of it.
     match otherwise(msg, &record.message) {
@@ -315,6 +344,13 @@ fn known(t: &Told, r: &Reading, msg: &Message) -> Option<Reaction> {
     let bound = crate::memory::bound(msg, t.asker, t.me)?;
     let record = t.tr.memory?.of(t.me).into_iter().find(|m| m.msg.covers(&bound))?;
     said(record.from.filter(|&p| p != t.me), Basis::Mem(record.fp))
+}
+
+/// What the speaker only heard and the listener holds nothing of is news to them.
+fn news_heard(t: &Told, msg: &Message) -> Option<Reaction> {
+    let words = lingua::response::Response::Learnt;
+    (msg.certainty == lingua::mcl::Certainty::Heard)
+        .then(|| Reaction { plans: vec![words.plan(t.reg)], basis: Basis::Told(t.asker), words: Some(words) })
 }
 
 /// Rule 3: a past deed the resident did not know of is asked about: where it was done, or who did it.

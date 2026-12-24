@@ -49,6 +49,12 @@ pub(crate) fn refusal_reason(me: PersonId, asker: PersonId, g: &Ground, secretiv
     usable(say.message(), say.lossless())
 }
 
+/// "I don't lend coins.": why a loan of coins is refused when the purse could cover it.
+pub(crate) fn coin_policy_reason() -> Option<lingua::mcl::Message> {
+    let say = Say::new(Act::Assert, Concept::Lend).agent(Np::Speaker).thing(Np::Bare(Concept::Coin)).no();
+    usable(say.message(), say.lossless())
+}
+
 /// The clause a plan gives as a cause, as a message; `None` for one the message cannot say whole ("It is late." has no
 /// "it" in MCL) or that is not valid. A "know" of a person is said as its topic, as `refusal_reason` does.
 pub(crate) fn reason_message(cause: &Content) -> Option<lingua::mcl::Message> {

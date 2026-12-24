@@ -277,7 +277,8 @@ fn read_in(g: &Graph, m: &Message, can_say: &dyn Fn(&Message) -> bool) -> Option
             let more = tellings(g, n, true, 1).iter().map(|t| telling_says(g, &plural, n, t, hear)).collect::<Vec<_>>();
             told(n, first.into_iter().map(|x| vec![x]).chain(more).collect())
         }
-        (MAct::AskIf, "Be") => {
+        // What the files hold of a kind is timeless: it answers no question of what happened.
+        (MAct::AskIf, "Be") if !matches!(m.nodes.first(), Some(Node::Ev { attrs, .. }) if matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _)))) => {
             let n = kind_in(g, m, role(Role::Theme)?)?;
             let (subject, hear) = (ent_of(Role::Theme)?, hearsay(g, n));
             let c = match node(m, role(Role::Quality)?)? {

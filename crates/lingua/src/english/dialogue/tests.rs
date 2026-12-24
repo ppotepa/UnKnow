@@ -183,3 +183,8 @@ fn where_is_the_mill_and_who_runs_it_keeps_the_first_request_and_names_the_secon
         ),
     }
 }
+
+#[test]
+fn an_agreement_opens_a_count() {
+    assert_eq!(construction("Fine, give me one."), Some(Form::TakeCount(1)));
+}

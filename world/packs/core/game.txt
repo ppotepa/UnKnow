@@ -200,6 +200,7 @@ legend Flee = flee
 legend Kill = kill
 legend Steal = steal
 legend Insult = insult
+legend Threaten = threaten
 legend Frighten = frighten
 legend Trespass = trespass
 legend ReadSkill = read
@@ -346,6 +347,7 @@ in_code legend Good Fine Bad Best Better Ready Interesting Hard High Long Far Ne
 in_code legend Brave Clever Wise Beautiful Pretty Gentle Polite Friendly Lazy Stupid Ugly Foolish
 in_code legend Plural Often Daily Earlier Distance Duration ClockHour
 in_code legend City Hill Reason Number Forever Born Guide Drink Walk Show Repeat Bored Confused Upset Real
+in_code legend Lair End
 
 # -- what can be held: world::things::Kind
 thing Table = table

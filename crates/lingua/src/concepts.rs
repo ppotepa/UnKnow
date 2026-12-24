@@ -332,6 +332,7 @@ pub enum Concept {
     Month,
     Lair,
     End,
+    Born,
 }
 
 use Concept::*;

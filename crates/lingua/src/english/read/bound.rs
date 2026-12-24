@@ -22,13 +22,13 @@ pub(super) fn before(a: &Analysis) -> Vec<Option<Slots>> {
 pub(super) fn carry(before: &[Option<Slots>], a: &mut Analysis) {
     for (was, r) in before.iter().zip(a.readings.iter_mut().chain(a.sentences.iter_mut())) {
         let (Some(was), Some(c)) = (was, r.utt.content.as_mut()) else { continue };
-        let settled: Vec<(usize, Arg)> = slots(c).into_iter().zip(&was.0).enumerate()
+        let settled: Vec<(usize, Arg, bool)> = slots(c).into_iter().zip(&was.0).enumerate()
             .filter(|(_, (now, was))| matches!(was, Arg::Unknown | Arg::Third(_) | Arg::Thing { concept: Concept::Thing, .. }) && (person(now) || named_thing(now)))
-            .map(|(i, (now, _))| (i, now.clone()))
+            .map(|(i, (now, was))| (i, now.clone(), matches!(was, Arg::Third(_))))
             .collect();
         let Some(held) = c.frame.as_mut().and_then(|f| f.message.as_mut()) else { continue };
-        for (slot, who) in settled {
-            if let Some(m) = with_person(held, slot, &who) {
+        for (slot, who, pronoun) in settled {
+            if let Some(m) = with_person(held, slot, &who, pronoun) {
                 **held = m;
             }
         }
@@ -88,10 +88,11 @@ fn person(a: &Arg) -> bool {
 }
 
 /// The message with `who` where it holds nobody in particular in the role of the slot; none when it has no such place.
-fn with_person(m: &Message, slot: usize, who: &Arg) -> Option<Message> {
+fn with_person(m: &Message, slot: usize, who: &Arg, pronoun: bool) -> Option<Message> {
     let Node::Ev { roles, .. } = m.nodes.first()? else { return None };
     // a thing with no referent of its own fills an "it" only; what the line leaves unknown stays with the clause
-    let kind_only = matches!(who, Arg::Thing { referent: None, .. }) && !person(who);
+    // a pronoun of the line fills the place its message left unknown, with a kind too
+    let kind_only = !pronoun && matches!(who, Arg::Thing { referent: None, .. }) && !person(who);
     let open = |id: &NodeId| m.nodes.get(usize::from(id.0)).is_some_and(|n| is_it(n) || (!kind_only && *n == Node::En(Ent::Unknown)));
     let of_role = |wanted: &[Role]| wanted.iter().find_map(|w| roles.iter().find(|(r, id)| r == w && open(id))).map(|(_, id)| *id);
     // a person fills what the row left unknown, never an "it"
@@ -142,12 +143,12 @@ mod tests {
     #[test]
     fn the_person_a_pronoun_stands_for_is_in_the_message_too() {
         let m = message("mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En unknown | n2 En asked");
-        let ada = with_person(&m, 0, &Arg::Name("Ada".into())).unwrap();
+        let ada = with_person(&m, 0, &Arg::Name("Ada".into()), false).unwrap();
         assert_eq!(ada.nodes[1], Node::En(Ent::Name(0)));
         assert_eq!(ada.names, ["Ada"]);
         // the role asked for is left as it is, and a role that somebody fills is not taken
         assert_eq!(ada.nodes[2], Node::En(Ent::Asked));
-        assert!(with_person(&ada, 0, &Arg::Name("Bran".into())).is_none());
+        assert!(with_person(&ada, 0, &Arg::Name("Bran".into()), false).is_none());
     }
 
     #[test]

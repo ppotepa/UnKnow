@@ -11,7 +11,7 @@ pub(super) fn takeup_group(a: &mut Arm) -> Option<Out> {
         Act::Offer | Act::Assert | Act::Propose | Act::Request
             if player && c.is_some_and(|c| answers::takeup::meat_gift(utt.act, c)) && g.soc.goods.get(asker.index()).is_some_and(|h| h.count(Item::Meat) > 0) => Some(meat_gift(a)),
         // "Did you post a notice?", "What is the reward?": from the request book (answers/takeup.rs).
-        Act::AskIf | Act::AskWh(Wh::What) if player && c.is_some_and(|c| answers::takeup::asks_posted(utt.act, c)) => Some(posted_notice(a)),
+        Act::AskIf | Act::AskWh(Wh::What | Wh::HowMuch) if player && c.is_some_and(|c| answers::takeup::asks_posted(utt.act, c)) => Some(posted_notice(a)),
         // "Make it fifteen.": a sum put as a counter of the request in talk, weighed as the menu's offer of terms is.
         Act::Propose if player && c.is_some_and(|c| answers::takeup::counters(utt.act, c)) && open_quote(g, me, asker).is_none() && {
             let ask = answers::takeup::Ask { me, asker, now: a.now, reg: direct(a.reg), g, again: tr.again };
@@ -50,7 +50,14 @@ pub(super) fn posted_notice(a: &mut Arm) -> Out {
     let Arm { me, asker, g, now, reg, slow, tr, c, utt, .. } = *a;
     let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
     resting_on(tr, crate::basis::Basis::World("requests"));
-    Some((answers::takeup::reply_posted(&ask, utt.act, c?)?, None, 3 + slow))
+    let said = answers::takeup::reply_posted(&ask, utt.act, c?)?;
+    // The one question back of this path is "Which job?".
+    if said.utt.act == Act::Clarify {
+        if let Some(out) = tr.beside {
+            out.borrow_mut().get_or_insert_with(Default::default).words = Some(lingua::response::Response::WhichJob);
+        }
+    }
+    Some((said, None, 3 + slow))
 }
 
 pub(super) fn counter_agreed(a: &mut Arm) -> Out {

@@ -217,3 +217,36 @@ fn the_name_of_the_speaker_is_the_name_the_world_gives() {
     let none = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &nobody };
     assert!(say_in(&m, &none, ON, Register::Plain).is_err());
 }
+
+/// The English of a message with no contractions.
+fn whole(text: &str) -> String {
+    let m = Message::parse(text).unwrap_or_else(|e| panic!("{text}: {e:?}"));
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &crate::english::constructions::nobody };
+    say_in(&m, &who, Style { contract: false }, Register::Plain).unwrap_or_else(|g| panic!("{text}: {g:?}"))
+}
+
+#[test]
+fn a_standing_liking_is_of_the_kind() {
+    assert_eq!(whole("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Fish"), "I like fish.");
+    assert_eq!(whole("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Apple"), "I sell apples.");
+}
+
+#[test]
+fn anger_has_someone() {
+    let line = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 patient:n2 quality:n3 t:now a:state | n1 En speaker | n2 En addressee | n3 En D Angry";
+    assert_eq!(whole(line), "I am angry with you.");
+}
+
+#[test]
+fn born_and_left() {
+    let born = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Born agent:n1 place:n2 t:past | n1 En speaker | n2 En name:0 | names Ravmere";
+    assert_eq!(whole(born), "I was born in Ravmere.");
+    let left = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Leave agent:n1 source:n2 t:past | n1 En speaker | n2 En name:0 | names Ravmere";
+    assert_eq!(whole(left), "I left Ravmere.");
+}
+
+#[test]
+fn a_named_dweller_agrees_the_verb() {
+    let line = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En name:0 | n2 En name:1 | names Malin Marler,Marler house";
+    assert_eq!(whole(line), "Malin Marler lives at Marler house.");
+}

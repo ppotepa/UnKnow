@@ -102,6 +102,15 @@ pub(super) fn question_line(r: &memory::Mem, word: Recall) -> Option<(Recall, St
     Some((word, text, Some(r.fp)))
 }
 
+/// The newest question of the asker that can be said back, when the preferred record cannot.
+fn asked_other(a: &Ask, w: &Want, word: Recall) -> Option<(Recall, String, Option<u64>)> {
+    let mut cue = cue_of(a, w);
+    cue.preferred = None;
+    let certainty = if word == Recall::Think { Certainty::Think } else { Certainty::Sure };
+    a.memory.matching(a.me, &cue).into_iter()
+        .find_map(|r| repeat_question(r, certainty).map(|t| (word, t, Some(r.fp))))
+}
+
 /// What a question about one happening is answered with: how sure, and the line.
 pub(super) fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>, source: &mut Option<u64>) -> Option<(Recall, String, Option<u64>)> {
     let f = recall(a, w);
@@ -168,7 +177,7 @@ pub(super) fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>, source: &
                 } else {
                     match topic_plan(r, w.event) {
                         Some(plan) => plan,
-                        None if w.event == "Ask" => return question_line(r, f.word),
+                        None if w.event == "Ask" => return question_line(r, f.word).or_else(|| asked_other(a, w, f.word)),
                         None => return None,
                     }
                 };
@@ -221,7 +230,8 @@ fn lines_back(a: &Ask, w: &Want, kept: Kept, limit: usize, source: &mut Option<u
             break;
         }
         let text = match (r.msg.act, kept) {
-            (MAct::Promise, _) | (MAct::Assert, Kept::Talk | Kept::Told) => told_back(a, r).as_ref().and_then(worded),
+            (MAct::Promise, _) => promised_back(a, r).as_ref().and_then(worded),
+            (MAct::Assert, Kept::Talk | Kept::Told) => told_back(a, r).as_ref().and_then(worded),
             (MAct::AskIf | MAct::AskWh | MAct::Request, Kept::Talk) => topic_plan(r, "Ask").as_ref().and_then(worded).or_else(|| repeat_question(r, Certainty::Sure)),
             _ => None,
         };

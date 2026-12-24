@@ -144,9 +144,9 @@ pub fn classify(text: &str) -> Vec<Word> {
     out
 }
 
-/// Whether the grammar gives the word a class: such a word is not followed here, and is no unknown word.
+/// Whether the word is a pronoun for one not named ("anybody", "nobody"): the grammar reads it, so it is no unknown word.
 pub fn classed(word: &str) -> bool {
-    classify(word).first().is_some_and(|w| w.cls.iter().any(|c| !matches!(c.class, "NAME" | "END")))
+    classify(word).first().is_some_and(|w| w.cls.iter().any(|c| c.class == "PRON" && c.feats.iter().any(|f| matches!(*f, "indef" | "all" | "none"))))
 }
 
 /// A word in the place of a told name is a name, however it is typed: any word after "my name is", "my names" or "call(ed)
@@ -280,4 +280,12 @@ fn add_lexical(out: &mut Vec<Cls>, class: &'static str, mut feats: Vec<&'static 
         feats.push("obj");
     }
     add(out, Cls { class, feats, lemma, penalty });
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn an_indefinite_pronoun_is_no_unknown_word() {
+        assert!(super::classed("anybody") && !super::classed("breed") && !super::classed("yours"));
+    }
 }

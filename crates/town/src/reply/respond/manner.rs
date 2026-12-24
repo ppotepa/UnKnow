@@ -28,16 +28,21 @@ pub(super) fn manner_group(a: &mut Arm) -> Option<Out> {
 }
 
 pub(super) fn greeted(a: &mut Arm) -> Out {
-    let Arm { me, asker, now, reg, slow, w, utt, .. } = *a;
-    if w < 25 {
+    let Arm { me, asker, now, reg, slow, w, utt, tr, player, .. } = *a;
+    if w < 25 && !player {
         return None;
     }
+    // A visitor's greeting is never met with silence: one unwilling answers it curtly.
+    let reg = if w < 25 { Register::Curt } else { reg };
     // A plain greeting is "hello" or "good day", by a draw from who, whom and when.
     let draw = (u64::from(me.0) * 31 + u64::from(asker.0) * 17 + now.0 / 3600) % 2;
     let greet_reg = if reg == Register::Plain && draw == 1 { Register::Polite } else { reg };
     let mut p = plan(Act::Greet, None, Certainty::Sure, greet_reg);
     p.emoji = utt.cue.is_some() && reg == Register::Warm;
-    asks_after(a, greet_reg);
+    // "How are you?" is for a first meeting; an acquaintance is greeted in one part.
+    if !tr.episodes.is_some_and(|e| e.talked_before(me, asker)) {
+        asks_after(a, greet_reg);
+    }
     Some((p, None, 1 + slow))
 }
 
@@ -105,6 +110,8 @@ fn asks_after(a: &Arm, reg: Register) {
     let Some(out) = tr.beside else { return };
     if reg == Register::Curt || tr.again.is_some() || tr.listening.is_some_and(|l| l < 60)
         || !crate::idiolect::bearing_toward(me, asker, g).asks { return; }
+    // A greeting's question back is direct: the polite register would ask it through "Could you tell me ...".
+    let reg = if reg == Register::Polite { Register::Plain } else { reg };
     let Some(ask) = lingua::mcl::Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Feel agent:n1 quality:n2 t:now a:state | n1 En addressee | n2 En asked")
         .ok().and_then(|m| crate::speech::default_tongue().plan_of(&m, reg)) else { return };
     out.borrow_mut().get_or_insert_with(Default::default).more.push((ask, crate::basis::Basis::Formula));

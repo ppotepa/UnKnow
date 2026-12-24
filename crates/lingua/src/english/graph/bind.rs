@@ -47,6 +47,7 @@ use std::cell::Cell;
 use super::classes::Word;
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{Act, Certainty, Concept, Ent, Message, Node, NodeId, Role, Source};
+use cover::{covered, literal_of};
 use ent::{AttrSpec, Reader, View};
 use graphs::GraphSpec;
 use grammar::{Capture, Construction, Grammar, Tree};
@@ -55,6 +56,8 @@ use grammar::{Capture, Construction, Grammar, Tree};
 mod ent;
 #[path = "bind_graph.rs"]
 mod graphs;
+#[path = "bind_cover.rs"]
+mod cover;
 #[path = "bind_group.rs"]
 mod group;
 #[path = "bind_money.rs"]
@@ -182,6 +185,7 @@ pub(crate) struct Recipe {
     wants: bool, // `wants` on the meaning line: the event is what its agent wants
     heard: bool, // `heard`: the speaker has it by hearsay
     saw: bool,   // `saw`: the speaker saw it
+    beneficiary: bool, // `beneficiary`: done for the one addressed, where the event takes one
     fixed: Vec<(Role, Fixed)>,
     binds: Vec<Bind>,
     requires: Vec<Require>,
@@ -254,7 +258,8 @@ fn line_into(r: &mut Recipe, line: &str) -> Result<(), String> {
                 Some(_) => Vec::new(),
                 None => names.split('|').map(|n| class_of(n).ok_or_else(|| format!("unknown class '{n}'"))).collect::<Result<Vec<_>, _>>()?,
             };
-            if r.binds.iter().any(|b| b.role == role) || r.fixed.iter().any(|(f, _)| *f == role) {
+            // two optional binds of one role are two places the line may say it: the first found fills it
+            if r.binds.iter().any(|b| b.role == role && !(b.opt && opt)) || r.fixed.iter().any(|(f, _)| *f == role) {
                 return Err(format!("role {} is filled twice", role.name()));
             }
             r.binds.push(Bind { role, path: path_of(path)?, classes, reader, opt });
@@ -338,7 +343,7 @@ pub(crate) fn compile(c: &Construction) -> Result<Option<Recipe>, String> {
     let act = words.next().and_then(Act::from_name).ok_or_else(|| fault(head, "meaning needs an act of MCL".to_string()))?;
     let name = words.next().ok_or_else(|| fault(head, "meaning needs an event".to_string()))?;
     let mut r = Recipe {
-        act, event: None, attrs: AttrSpec::default(), view: None, graph: None, negative: false, wants: false, heard: false, saw: false,
+        act, event: None, attrs: AttrSpec::default(), view: None, graph: None, negative: false, wants: false, heard: false, saw: false, beneficiary: false,
         fixed: Vec::new(), binds: Vec::new(), requires: Vec::new(), ignore: Vec::new(), direction: Direction::Input,
         parts: group::parts_of(c).map_err(|why| fault(head, why))?,
     };
@@ -360,6 +365,7 @@ pub(crate) fn compile(c: &Construction) -> Result<Option<Recipe>, String> {
             "clause" => {} // the clause of any verb; `ties` reads the word from the line
             "heard" => r.heard = true,
             "saw" => r.saw = true,
+            "beneficiary" => r.beneficiary = true,
             other => r.attrs.word(other).map_err(|why| fault(head, why))?,
         }
     }
@@ -449,38 +455,6 @@ pub(super) fn steps(path: &[String]) -> Vec<&str> {
     path.iter().map(String::as_str).collect()
 }
 
-/// The word of a literal of the pattern (a leaf that stands for no class and is no unknown word, such as the "the" of
-/// `"the" N:h`), when node `n` is one.
-fn literal_of<'a>(tree: &Tree, n: usize, words: &'a [Word]) -> Option<&'a str> {
-    let node = tree.nodes.get(n)?;
-    let leaf = node.leaf.as_ref().filter(|l| l.lex.is_none() && !l.unknown)?;
-    (node.label.is_none()).then(|| words[leaf.token].text.as_str())
-}
-
-/// Whether every kid of every node the recipe walks through is named by it: a bind, a require, an ignore, or (under
-/// the root only) a leaf that is no item of its own (the words of the pattern, the end of the line).
-fn covered(r: &Recipe, tree: &Tree, words: &[Word]) -> bool {
-    let (mut closed, mut named) = (vec![0usize], Vec::new());
-    for path in r.paths() {
-        for k in 1..=path.len() {
-            let nodes = found(tree.capture(0, &steps(&path[..k])));
-            if k < path.len() {
-                closed.extend(nodes.iter().copied());
-            }
-            named.extend(nodes);
-        }
-    }
-    closed.iter().all(|&n| {
-        tree.nodes[n].kids.iter().all(|&k| {
-            let label = tree.nodes[k].label.as_deref();
-            let by_symbol = label.is_none() && r.ignore.iter().any(|i| *i == tree.nodes[k].sym);
-            named.contains(&k) || label.is_some_and(|l| r.ignore.iter().any(|i| i == l)) || by_symbol
-                || (n == 0 && label.is_none() && tree.nodes[k].leaf.is_some() && matches!(tree.nodes[k].sym.as_str(), "END" | "PLEASE"))
-                || literal_of(tree, k, words).is_some()
-        })
-    })
-}
-
 /// The message of a parse by the recipe: the roles filled by captures of the tree and the fixed ones, checked and
 /// canonical; or why there is none.
 pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
@@ -521,7 +495,14 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
         };
         push(*role, Node::En(ent), &mut ents);
     }
+    let mut filled: Vec<Role> = Vec::new();
     for b in &r.binds {
+        if filled.contains(&b.role) {
+            continue;
+        }
+        if !matches!(tree.capture(0, &steps(&b.path)), Capture::Missing) {
+            filled.push(b.role);
+        }
         if let Some(reader) = b.reader {
             match ent::read(reader, &b.path, tree, words, &mut names, ents.len() + 1, &r.parts) {
                 ent::Read::Got(e) => push(b.role, Node::En(e), &mut ents),
@@ -553,10 +534,12 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
     }
     roles.sort_by_key(|(role, _)| *role);
     let used: Vec<Role> = roles.iter().map(|(role, _)| *role).collect();
+    // a theme the row writes itself ("unknown", "asked") is no object the line names: it takes no role of the verb
+    let placeholder = r.fixed.iter().any(|(role, what)| *role == Role::Theme && matches!(what, Fixed::Unknown | Fixed::Asked));
     let concept = match (r.event, &r.view) {
         (Some(concept), _) => concept,
         // "I will hunt the wolf.": the thing after the verb is what the valency of the verb says its object is
-        (None, Some(view)) => match view.event(&used, tree, words).or_else(|| view.event_by_valency(&mut roles[..], tree, words)) {
+        (None, Some(view)) => match view.event(&used, tree, words).or_else(|| (!placeholder).then(|| view.event_by_valency(&mut roles[..], tree, words)).flatten()) {
             Some(concept) => concept,
             None => return Lowered::NoMatch,
         },
@@ -567,6 +550,11 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
     if r.view.is_some() {
         let more = graphs::unsaid(concept, &mut roles, ents.len() + 1);
         ents.extend(more);
+    }
+    if r.beneficiary && legend::signature(concept).may.contains(&Role::Beneficiary) {
+        ents.push(Node::En(Ent::Addressee));
+        roles.push((Role::Beneficiary, NodeId(ents.len() as u8)));
+        roles.sort_by_key(|(role, _)| *role);
     }
     let mut nodes = vec![Node::Ev { concept, roles, attrs }];
     nodes.extend(ents);

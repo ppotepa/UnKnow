@@ -116,7 +116,8 @@ fn each_class_has_its_commands() {
     assert_eq!(Command::Expect("x".into()).class(), Class::Look);
     assert_eq!(Command::Row { head: true }.class(), Class::Look);
     assert_eq!(Command::Heard.class(), Class::Look);
-    assert_eq!(Command::Trouble("boar".into()).class(), Class::Look);
+    assert_eq!(Command::Trouble("boar".into()).class(), Class::Live);
+    assert_eq!(Command::Request("kill-boar Anna".into()).class(), Class::Live);
     assert_eq!(Command::Lang("x".into()).class(), Class::Session);
 }
 

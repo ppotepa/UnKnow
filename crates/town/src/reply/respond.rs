@@ -181,6 +181,14 @@ pub(in crate::reply) fn respond_one(
         if let Some(out) = tr.recalled { *out.borrow_mut() = Some(line); }
         return Some((answer, None, 2 + slow));
     }
+    // "What did you just say?" where the talk keeps no exchange to quote: the resident's last line again.
+    if let Some(again) = tr.again.filter(|_| player && reading.is_some_and(|r| {
+        r.utt.content.as_ref().is_some_and(|c| matches!(r.utt.act, Act::AskWh(_)) && matches!(c.time, lingua::marks::Time::None)
+            && answers::talk::want(r.utt.act, Some(c)) == Some(answers::talk::Meta::Repeat))
+    })) {
+        resting_on(tr, crate::basis::Basis::Inferred("last-line"));
+        return Some((again.clone(), None, 2 + slow));
+    }
     if let Some(answer) = plans {
         resting_on(tr, crate::basis::Basis::SelfModel);
         return Some((answer, None, 2 + slow));
@@ -330,7 +338,15 @@ fn supposed_asked(tr: &Trade, m: &lingua::mcl::Message, me: PersonId, asker: Per
             return None;
         }
         let ask = answers::news::Ask { me, asker, now, reg: direct(reg), g, mentioned: &[] };
-        let said = answers::news::pay_asked(&ask)?;
+        let said = answers::news::pay_asked(&ask).unwrap_or_else(|| {
+            // No request for the deed is open: there is no job that pays for it.
+            let words = lingua::response::Response::NoJobs;
+            let said = words.plan(reg);
+            if let Some(out) = tr.beside {
+                out.borrow_mut().get_or_insert_with(Default::default).words = Some(words);
+            }
+            said
+        });
         resting_on(tr, crate::basis::Basis::World("requests"));
         return Some(Some((said, None, 2 + slow)));
     }

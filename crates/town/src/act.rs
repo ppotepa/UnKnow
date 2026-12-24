@@ -117,7 +117,7 @@ impl Life {
     }
 
     /// The intent could not be carried out in time.
-    fn give_up(&mut self, who: PersonId, plan: &Plan, cx: &mut Ctx) {
+    pub(crate) fn give_up(&mut self, who: PersonId, plan: &Plan, cx: &mut Ctx) {
         self.credit(who, plan.mark, crate::minds::GAVE_UP, cx.sim.now().day() as u32);
         self.plans[who.index()].remove(0);
         cx.sim.end_errand(who);
@@ -307,16 +307,26 @@ mod tests {
         reports.iter().filter(|r| matches!(r.what, What::Act(Act::GaveUp { who, what: "warn" }) if who == a)).count()
     }
 
-    /// In organic speech a warning to kin who are met is not done: nothing was delivered, so it
-    /// is given up and recorded as such (the old code ended it with no `GaveUp` and nothing told).
+    /// A warner who met kin waits to say the news as a line.
     #[test]
-    fn organic_warning_met_is_given_up_not_done() {
+    fn organic_warning_met_waits_for_the_line() {
         let mut f = fix(true);
         let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
         f.life.pursue(f.a, &mut cx);
-        assert!(cx.soc.minds.held(f.b, &claim_of(&f.gist)).is_none(), "nothing was told");
-        assert!(f.life.plans(f.a).is_empty(), "the intent is out of hand");
-        assert_eq!(gave_up(&f.life.take(), f.a), 1, "given up honestly");
+        assert!(cx.soc.minds.held(f.b, &claim_of(&f.gist)).is_none(), "nothing is told before the line");
+        assert_eq!(f.life.plans(f.a).len(), 1, "the warner waits for the line");
+        assert_eq!(gave_up(&f.life.take(), f.a), 0);
+    }
+
+    #[test]
+    fn a_news_line_that_is_missed_is_not_put_to_that_listener_again() {
+        let mut f = fix(true);
+        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+        f.life.news_missed(f.a, f.b, &mut cx);
+        assert_eq!(f.life.plans(f.a)[0].told, vec![f.b]);
+        assert!(cx.soc.minds.held(f.b, &claim_of(&f.gist)).is_none(), "a missed line teaches nothing");
+        f.life.pursue(f.a, &mut cx);
+        assert!(f.life.plans(f.a).is_empty(), "no kin is left to tell");
     }
 
     /// When every kin holds the claim already, the warning is done and not given up.

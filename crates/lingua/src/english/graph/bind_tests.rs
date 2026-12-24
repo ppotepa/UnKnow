@@ -247,3 +247,13 @@ fn a_recipe_is_compiled_once_while_its_lines_stay_and_again_when_they_change() {
     assert!(!std::rc::Rc::ptr_eq(&a, &recipe(&other)), "a construction with other lines is compiled again, never read stale");
     assert!(std::rc::Rc::ptr_eq(&a, &recipe(c)) || recipe(c).is_ok(), "and the first is still right after");
 }
+
+#[test]
+fn a_set_phrase_with_nothing_denies_nothing() {
+    for line in ["May I have the rope for nothing?", "I know nobody around here."] {
+        let m = lacks_here(line).expect(line);
+        assert!(!m.spell().contains(" neg"), "{line}: {}", m.spell());
+    }
+    let m = lacks_here("Nobody came.").expect("a reading");
+    assert!(m.spell().contains(" neg"), "{}", m.spell());
+}

@@ -80,7 +80,7 @@ fn event(m: &Message) -> Option<(MConcept, &Vec<(Role, NodeId)>, &lingua::mcl::A
 }
 
 /// The role a question asks for: a question word's message has exactly one.
-fn asked_role(m: &Message) -> Option<Role> {
+pub(super) fn asked_role(m: &Message) -> Option<Role> {
     if m.act != MAct::AskWh {
         return None;
     }
@@ -314,7 +314,10 @@ pub(crate) fn said_plan(q: &Query, f: &Found, reg: Register) -> Option<SpeechPla
         // A forebear of one who is here is said by kin, not by name: "my grandfather" of the one who answers, else "the
         // grandfather of <that person>".
         let forebear = if forebear_of_me(q, id) { Some(q.me) } else { forebear_of(q, id) };
-        if let (false, Some(who)) = (exists, forebear) {
+        // "Osla is my parent." already says the kin: the entry keeps its name there.
+        let kin_said = event(&m).is_some_and(|(c, roles, _)| lingua::mcl::legend::name_of(c) == "Be"
+            && roles.iter().any(|(r, id)| *r == Role::Quality && matches!(node(&m, *id), Some(Node::En(Ent::Desc { concept, of: Some(_), .. })) if *concept == kind)));
+        if let (false, Some(who)) = (exists || kin_said, forebear) {
             let of = NodeId(u8::try_from(m.nodes.len()).ok()?);
             m.nodes.push(Node::En(if who == q.me { Ent::Speaker } else if who == q.asker { Ent::Addressee } else { Ent::Person(who.0) }));
             m.nodes[i] = Node::En(Ent::Desc { concept: kind, count: None, qualities: Vec::new(), of: Some(of), given: true });
@@ -348,11 +351,21 @@ pub(crate) fn said_plan(q: &Query, f: &Found, reg: Register) -> Option<SpeechPla
     Some(plan)
 }
 
+/// The record said to one who did not ask when: no day number is said.
+pub(crate) fn said_unasked(q: &Query, f: &Found, reg: Register) -> Option<SpeechPlan> {
+    let mut f = f.clone();
+    held::undate(&mut f.message, q.now.day());
+    said_plan(q, &f, reg)
+}
+
 pub(crate) use held::{answer, answer_early, beliefs, found_of};
 
 /// The best answer of those `keep` lets stand: the same, for a family that reads only some of the sources.
 pub(crate) fn answer_from(q: &Query, question: &Message, reg: Register, keep: impl Fn(&Found) -> bool) -> Option<Turn> {
-    let found = ask(q, question).into_iter().find(keep)?;
+    let mut found = ask(q, question).into_iter().find(keep)?;
+    if asked_role(question) != Some(Role::Time) {
+        held::undate(&mut found.message, q.now.day());
+    }
     let plan = said_plan(q, &found, reg)?;
     // A record that contradicts the yes-or-no question is said under a no ("No. Alta Garr is a smith.").
     let parts = if found.message.act == MAct::Correct { vec![Say::bare(Act::Refuse).register(reg).plan(), plan] } else { vec![plan] };

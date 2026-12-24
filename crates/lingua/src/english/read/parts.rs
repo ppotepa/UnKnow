@@ -129,7 +129,10 @@ fn clause_pair(text: &str, comma: usize, whole: Analysis, lead: Analysis, rest: 
     // "That looks good, how much is it?": a head that reads nothing before a rest that asks or does something. The rest is a part of
     // its own; the head is the part of the line that is not understood.
     let acts = matches!(rest.sentences.as_slice(), [r] if r.confidence >= 50 && !social(r.utt.act) && r.utt.act != Act::Assert) && rest.unknown.is_empty();
-    if !lead.sentences.is_empty() || !acts {
+    // "..., wasn't it?": a tag of auxiliaries and pronouns asks about the head, and says nothing without it
+    let tag = crate::english::graph::classes::classify(&text[comma + 1..]).iter()
+        .all(|w| w.cls.iter().any(|c| matches!(c.class, "COP" | "DO" | "HAVE" | "MOD" | "NOT" | "PRON" | "END")));
+    if !lead.sentences.is_empty() || !acts || tag {
         return whole;
     }
     let head = &text[..comma];

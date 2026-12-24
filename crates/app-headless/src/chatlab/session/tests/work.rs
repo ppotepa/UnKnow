@@ -40,12 +40,12 @@ fn the_visitor_is_told_the_price_of_a_count_across_the_shelf_and_may_name_the_co
 
 #[test]
 fn work_is_asked_for_in_every_form_and_gets_the_answer_of_the_plain_question() {
-    // The same sentence as "Do you have work for me?" gets, up to the lead-in ("Well,") the register may put before it.
+    // With no offer standing each gets the plain denial, up to the lead-in ("Well,") the register may put before it.
     let bare = |l: &[String]| l.iter().map(|x| x.strip_prefix("Well, ").unwrap_or(x).to_string()).collect::<Vec<_>>();
     let plain = bare(&said(&keeper().apply("Do you have work for me?")));
     assert_eq!(plain.len(), 1);
     for line in ["Can I work here?", "Can I work for you?", "I can work for you."] {
-        assert_eq!(bare(&said(&keeper().apply(line))), plain, "{line}");
+        assert_eq!(bare(&said(&keeper().apply(line))), ["I don't have work."], "{line}");
     }
     // With an offer of their own they tell it, as to "I need work.".
     let mut s = keeper();
@@ -86,24 +86,13 @@ fn coins_promised_after_a_ware_are_an_offer_for_it_and_alone_they_are_a_gift() {
 }
 
 #[test]
-fn the_opening_told_by_hearsay_is_the_topic_of_the_talk() {
+fn the_job_told_is_the_topic_of_the_talk() {
     let mut s = keeper();
-    let told = said(&s.apply("Is there any work for me?"));
-    assert!(told[0].contains("needs help"), "{told:?}");
-    let place = said(&s.apply("Where do I begin?"));
-    assert!(place[0].contains("The job is at"), "{place:?}");
-    let when = said(&s.apply("When can I start?"));
-    assert!(when[0].contains("ask") || when[0].contains("Ask"), "{when:?}");
-    let how = said(&s.apply("How do I get this job?"));
-    assert_ne!(how, when);
-    assert!(!how[0].contains("already") && !when[0].contains("already"), "{when:?} {how:?}");
-    // "it" is the work just told (after a line of facts; after one that names the employer the reference lane's ambiguity
-    // asks "Which one?", `speech/route.rs`).
-    let mut s = keeper();
-    s.apply("Is there any work for me?");
-    s.apply("Where do I begin?");
-    let taken = said(&s.apply("I'll do it."));
-    assert!(taken[0].contains("ask Kana Brantham"), "{taken:?}");
+    s.apply("/offer Bread 2 4");
+    assert_eq!(said(&s.apply("I need work.")), ["I need two loaves at Sarner Goods for 4 coins."]);
+    assert_eq!(said(&s.apply("How do I get this job?")), ["You should ask me at Sarner Goods."]);
+    assert_eq!(said(&s.apply("Where do I begin?")), ["The job is at Sarner Goods."]);
+    assert_eq!(said(&s.apply("I want that job.")), ["Yes of course."]);
 }
 
 #[test]
@@ -112,7 +101,7 @@ fn a_need_of_a_ware_not_kept_is_denied_as_the_question_of_having_it_is() {
     assert_eq!(bare(said(&keeper().apply("I need a rope."))), bare(said(&keeper().apply("Do you have a rope?"))));
     // The steps of work and of a kept ware stay as they were.
     let work = said(&keeper().apply("I need work."));
-    assert!(work[0].contains("needs help") || work[0].contains("work"), "{work:?}");
+    assert!(work[0].contains("work") || work[0].contains("jobs"), "{work:?}");
     assert!(said(&keeper().apply("I need a candle."))[0].contains("costs"));
 }
 
@@ -127,14 +116,17 @@ fn two_please_after_a_countered_price_is_the_sale_of_two() {
 
 #[test]
 fn the_job_is_the_matter_of_the_talk_until_another_is_answered() {
-    let mut s = keeper();
-    s.apply("Is there any work for me?");
+    let told = || {
+        let mut s = keeper();
+        s.apply("/offer Bread 2 4");
+        s.apply("I need work.");
+        s
+    };
+    let mut s = told();
     s.apply("Where is the inn?");
-    let after = said(&s.apply("I'll do it."));
-    assert!(!after[0].contains("ask Kana Brantham"), "{after:?}");
-    let mut s = keeper();
-    s.apply("Is there any work for me?");
-    assert!(said(&s.apply("I'll do it."))[0].contains("ask Kana Brantham"));
+    let after = said(&s.apply("How do I get this job?"));
+    assert!(!after[0].contains("You should ask me"), "{after:?}");
+    assert_eq!(said(&told().apply("How do I get this job?")), ["You should ask me at Sarner Goods."]);
 }
 
 #[test]

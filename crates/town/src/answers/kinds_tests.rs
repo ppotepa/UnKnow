@@ -121,3 +121,8 @@ fn each_row_of_the_table_has_its_event_in_the_legend_and_its_relation_in_the_sch
         assert_eq!(dim, row.dim, "the dimension of {}", row.rel);
     }
 }
+
+#[test]
+fn a_past_question_is_not_a_question_of_a_kind() {
+    assert_eq!(said("Did anybody get hurt?"), None);
+}

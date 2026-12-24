@@ -249,6 +249,8 @@ impl Bld {
             let cands: &[Role] = if self.free && cands.len() > 1 { &[Role::Theme, Role::Quality, Role::Purpose] } else { cands };
             // "What did I kill?", "What did you promise me?": an event with no theme has what is asked as its patient, or as its topic
             let cands: &[Role] = if c.thing == Arg::Asked && !ok(Role::Theme) && cands[0] == Role::Theme { &[Role::Patient, Role::Topic, Role::Quality] } else { cands };
+            // "If I kill the boar": a named deed with no theme takes its thing as the patient; what is said stays no topic
+            let cands: &[Role] = if c.patient == Arg::None && !ok(Role::Theme) && ok(Role::Patient) && cands[0] == Role::Theme { &[Role::Patient] } else { cands };
             self.put(&mut roles, cands, &ok, id, "role");
         } else if let (Some(o), false) = (owner, matches!(c.owner, Arg::None)) {
             // An owner with no thing to hold: it is the possessor of nothing here.

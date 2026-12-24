@@ -301,7 +301,7 @@ fn who_has_trade(a: &Ask, c: Concept) -> SpeechPlan {
 }
 
 /// "Who lives here?": the residents whose home, as the listener holds it, is the place it stands in. The lowest id is named, the
-/// listener only when no one else lives there; nobody (or no known place) is "nobody".
+/// listener only when no one else lives there; at a house nobody held is not knowing, elsewhere "nobody".
 fn lives_here(a: &Ask) -> SpeechPlan {
     let world = a.g.sim.world();
     let place = a.g.stands.iter().find(|s| s.who == a.me).and_then(|s| s.place);
@@ -324,6 +324,8 @@ fn lives_here(a: &Ask) -> SpeechPlan {
     match here.iter().find(|p| p.id != a.me) {
         Some(p) => say(Np::Name(p.name.clone())).said(),
         None if here.iter().any(|p| p.id == a.me) => say(Np::Speaker).said(),
+        // A house is someone's: holding nobody's home there is not knowing who, never that nobody does.
+        None if place.is_some_and(|pl| world.place(pl).kind == world::PlaceKind::Home) => crate::answers::nonanswer::not_known(None, a.reg),
         None => say(Np::Name("nobody".to_string())).said(),
     }
 }

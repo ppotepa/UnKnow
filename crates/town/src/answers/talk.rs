@@ -252,7 +252,7 @@ mod mend_tests {
     #[test]
     fn a_question_of_their_own_or_another_kind_of_request_is_not_mended() {
         let asked = Say::new(Act::AskIf, Concept::Have).agent(Np::Addressee).thing(Np::Bare(Concept::Bread)).plan();
-        assert_eq!(mend(Meta::Repeat, std::slice::from_ref(&asked)), None);
+        assert_eq!(mend(Meta::Repeat, std::slice::from_ref(&asked)), Some(vec![asked.clone()]), "the resident's own question is said again");
         assert_eq!(mend(Meta::Reword, std::slice::from_ref(&asked)), None);
         let last = vec![said(Register::Polite, None)];
         assert_eq!(mend(Meta::Sure, &last), None);

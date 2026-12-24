@@ -37,8 +37,8 @@ fn what_is_told_is_not_asked_about_when_the_question_after_it_is_answered() {
 
 #[test]
 fn a_courtesy_before_words_not_read_is_answered_and_the_rest_is_not_asked_about() {
-    assert_eq!(said("Thank you, that is all."), "You are very welcome.");
-    assert_eq!(said("OK, thanks."), "You are very welcome.");
+    assert_eq!(said("Thank you, that is all."), "You are welcome.");
+    assert_eq!(said("OK, thanks."), "You are welcome.");
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn the_lines_that_were_answered_part_by_part_still_are() {
     let rows = [
         ("Hello. Do you sell bread?", "The bread costs 2 coins."),
         ("Hello, do you sell bread?", "The bread costs 2 coins."),
-        ("Thanks. Goodbye.", "You are very welcome. Farewell."),
+        ("Thanks. Goodbye.", "You are welcome. Farewell."),
         ("Sorry, where is the inn?", "The inn is The Ember Plow."),
         ("I see. And where is the forge?", "The forge is Venn Forge."),
         ("Hi! How are you today?", "I am well."),
@@ -117,11 +117,11 @@ fn row_i_am_a_hunter_what_do_you_do() {
 }
 #[test]
 fn row_thank_you_that_is_all() {
-    assert_eq!(said("Thank you, that is all."), "You are very welcome.");
+    assert_eq!(said("Thank you, that is all."), "You are welcome.");
 }
 #[test]
 fn row_ok_thanks() {
-    assert_eq!(said("OK, thanks."), "You are very welcome.");
+    assert_eq!(said("OK, thanks."), "You are welcome.");
 }
 #[test]
 fn row_good_morning_i_am_looking_for_work() {

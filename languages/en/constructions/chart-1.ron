@@ -242,7 +242,7 @@ GrammarFile(
             seq: "\"i\" CanCould:x V(base):L Np:o \"for\" \"you\" END",
             means: "none",
             meaning: (
-                head: "Offer @L:verb:base t=now m=can",
+                head: "Offer @L:verb:base t=now m=can beneficiary",
                 direction: Input,
                 ignore: ["x"],
                 bind: [(role: "theme", from: "o", read: "Anaphor")],

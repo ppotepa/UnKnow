@@ -184,7 +184,11 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
     let Some(r) = one else {
         // Not one request that is plainly meant: say what is open, or that nothing is known of.
         let ask = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
-        let plan = super::news::request_work(&ask).unwrap_or_else(|| crate::answers::nonanswer::not_known(None, a.reg));
+        let plan = super::news::request_work(&ask).unwrap_or_else(|| match named {
+            // "I'll do it." with no request open: the word is taken, and nothing is owed.
+            Named::It => Say::bare(Act::Accept).certainty(Certainty::Sure).register(a.reg).said(),
+            Named::Deed => crate::answers::nonanswer::not_known(None, a.reg),
+        });
         return Some((plan, None));
     };
     if !r.may_offer(a.asker, today) {
@@ -255,6 +259,7 @@ fn posted(act: Act, c: &Content) -> Option<Posted> {
     match act {
         Act::AskIf if c.pred == Concept::Post && c.agent == Arg::Addressee && is_thing(&c.thing, Concept::Notice) => Some(Posted::Did),
         Act::AskWh(lingua::acts::Wh::What) if c.pred == Concept::Be && is_thing(&c.agent, Concept::Reward) && c.thing == Arg::Asked => Some(Posted::Reward),
+        Act::AskWh(lingua::acts::Wh::HowMuch) if c.pred == Concept::Pay && c.agent == Arg::Addressee && matches!(c.thing, Arg::None | Arg::Unknown | Arg::Asked) => Some(Posted::Reward),
         _ => None,
     }
 }
@@ -285,7 +290,7 @@ pub fn reply_posted(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
             let r = match (talked.as_slice(), mine.as_slice()) {
                 ([r], _) => **r,
                 (_, [r]) => *r,
-                _ => return super::news::pay_asked(&ask).or_else(|| Some(dont())),
+                _ => return super::news::pay_asked(&ask).or_else(|| Some(lingua::response::Response::WhichJob.plan(a.reg))),
             };
             let k = Say::new(Act::Assert, Concept::Pay).agent(Np::The(Concept::Job)).coins(u32::from(r.reward()));
             Some(k.certainty(Certainty::Sure).register(a.reg).said())

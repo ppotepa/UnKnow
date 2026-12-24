@@ -17,7 +17,7 @@ s7-king | 1 | basis | canon|held|told
 s7-legend | 1 | kind | answer
 s8-help | 1 | basis | self
 s8-eat | 1 | kind | answer
-c3-word | 1 | kind | word-not-understood
+c3-word | 1 | kind | not-known
 c3-line | 1 | kind | not-followed
 c3-debt | 1 | kind | refusal|answer
 c3-give | 1 | kind | refusal

@@ -92,7 +92,7 @@ GrammarFile(
         ),
         // What was done to someone by one not named: the doer is unknown, as in the passive.
         Construction(name: "did-anyone-do-to", seq: "DO:x SomeOne \"ever\"? V(base):L Np:o END", means: "none", first: true, level: A2,
-            meaning: (head: "AskIf @L:verb:base t=@x? clause", direction: Input, ignore: ["SomeOne"], bind: [(role: "theme", from: "o", read: "Anaphor")], fixed: [(role: "agent", value: "unknown")]),
+            meaning: (head: "AskIf @L:verb:base t=@x? clause", direction: Input, ignore: ["SomeOne"], bind: [(role: "theme", from: "o", read: "Anaphor")], fixed: [(role: "agent", value: "unknown")], require: [(at: "x", words: ["did"])]),
             examples: ["Did anyone attack you?", "Did anybody insult you?"]),
         Construction(name: "has-anyone-done-to", seq: "HAVE:x SomeOne \"ever\"? V(part):L Np:o END", means: "none", first: true, level: B1,
             meaning: (head: "AskIf @L:verb:any t=past clause", direction: Input, ignore: ["x", "SomeOne"], bind: [(role: "theme", from: "o", read: "Anaphor")], fixed: [(role: "agent", value: "unknown")]),

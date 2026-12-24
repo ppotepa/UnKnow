@@ -182,7 +182,7 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
                 _ => {}
             }
             let topic = role_node(m, Role::Topic);
-            if is_asked(topic) || topic.is_none() {
+            if matches!(topic, None | Some(Node::En(Ent::Asked | Ent::Unknown))) {
                 // "What did I ask you?", "What did I just say?": the line itself is what is asked.
                 if m.act != MAct::AskWh || asked_time {
                     return None;

@@ -57,7 +57,7 @@ impl Life {
         let said = crate::answer::Said::of(held, None);
         let (p, via) = said.wording();
         let p = &p;
-        let (text, line_var) = {
+        let worded = 'word: {
             let g = Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: Vec::new(), quote: None, requests: &[] };
             let (knows, says) = self.chat.words(who, &g);
             let chat = &self.chat;
@@ -66,7 +66,7 @@ impl Life {
             let (var, lv) = self.chat.vary(who, p);
             let r = crate::speech::default_tongue().realize_varied(p, &cxl, var);
             if r.text.trim().is_empty() || !r.lost.is_empty() {
-                return false;
+                break 'word None;
             }
             // The surface form is drawn from the seed and the line's number; the first form the
             // resident has not said this week is taken, so a line is not said twice in the same words.
@@ -86,7 +86,13 @@ impl Life {
                     }
                 }
             }
-            (text, lv)
+            Some((text, lv))
+        };
+        let Some((text, line_var)) = worded else {
+            if let (Intent::Held(_), Some(o)) = (&c.intent, to) {
+                self.news_missed(who, o, cx);
+            }
+            return false;
         };
         if !self.floor_allows(who, me, c, cx) {
             return false;
@@ -123,8 +129,12 @@ impl Life {
             self.chat.motives_mut().learn.push(Learn::Told { who: o, teller: who, key, value, at: now });
             cx.soc.minds.note_saw_observe(who, o, key, now);
         }
-        if let (Intent::Held(_), Some(o)) = (&c.intent, to.filter(|&o| received(o))) {
-            self.told_news(who, o, cx);
+        if let (Intent::Held(_), Some(o)) = (&c.intent, to) {
+            if received(o) {
+                self.told_news(who, o, cx);
+            } else {
+                self.news_missed(who, o, cx);
+            }
         }
         self.open_predictions_for(who, c, now); // L1: what the resident expects of the line
         true

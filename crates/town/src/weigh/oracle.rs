@@ -141,7 +141,7 @@ pub fn options_old(sc: &Scene, posted: &[Gist], who: PersonId, f: &Gist, today: 
     if threat > 0 && kin {
         out.push(Intent::Warn { claim: claim_of(f) });
     }
-    if let Some(place) = f.spot().filter(|&p| threat >= 50 && to_people_old(f) && p != me.home) {
+    if let Some(place) = f.spot().filter(|&p| threat >= 50 && to_people_old(f) && p != me.home && p != me.work) {
         let until = today + if f.done_to() == Some(who) { 4 } else { 2 };
         out.push(Intent::Avoid { place, until });
     }

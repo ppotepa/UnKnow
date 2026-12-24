@@ -209,3 +209,9 @@ fn bare_adjective_after_feel() {
     assert_eq!(super::compose::compose_in(&calm, style, WHOLE).unwrap(), "I feel calm.");
     assert_eq!(super::compose::compose_in(&calm, style, SHORT).unwrap(), "Calm.");
 }
+
+#[test]
+fn a_mannered_list_is_merged() {
+    let line = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 n6 | n1 Ev Sell agent:n2 theme:n3 | n2 En speaker | n3 En D Basket q:Plural | n4 Ev Sell agent:n2 theme:n5 | n5 En D Candle q:Plural | n6 Ev Sell agent:n2 theme:n7 | n7 En D Cup q:Plural";
+    assert_eq!(said(line, WHOLE).unwrap(), "I sell baskets, candles and cups.");
+}

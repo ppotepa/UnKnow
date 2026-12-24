@@ -49,7 +49,7 @@ Lists(
             "the", "a", "an", "this", "that", "some", "any",
         ]),
         (name: "FRAME_POSS", words: [
-            "my", "your", "his", "our", "their",
+            "my", "your", "his", "its", "our", "their",
         ]),
         (name: "FRAME_DAY_WORDS", words: [
             "today", "yesterday", "tomorrow", "tonight",

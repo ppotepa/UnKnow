@@ -98,7 +98,7 @@ pub(super) fn correction(t: &Told, stated: &Message) -> Option<Reaction> {
             let same_event = matches!(found.message.nodes.first(), Some(Node::Ev { concept: c, .. }) if *c == concept);
             let theirs = roles2.iter().find(|(r, _)| r == role).and_then(|(_, o)| filler(t, &found.message, *o));
             if same_event && theirs.is_some_and(|theirs| differs(&mine, &theirs)) {
-                let plan = query::said_plan(&q, &found, t.reg)?;
+                let plan = query::said_unasked(&q, &found, t.reg)?;
                 return Some(Reaction { plans: vec![plan], basis: found.basis, words: None });
             }
         }

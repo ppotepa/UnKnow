@@ -52,6 +52,12 @@ Valency(verbs: [
 (lemma: "guard", class: Labour, patterns: [
     (comps: [Np], roles: [Theme], example: "He guards the gate."),
 ]),
+(lemma: "protect", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "She protects the town."),
+]),
+(lemma: "defend", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "He defends the bridge."),
+]),
 (lemma: "harvest", class: Labour, patterns: [
     (comps: [Np], roles: [Theme], example: "They harvest the wheat."),
 ]),

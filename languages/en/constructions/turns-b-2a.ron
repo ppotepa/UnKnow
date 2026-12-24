@@ -51,10 +51,11 @@ GrammarFile(
         // A number alone, or a number of packs: how many of the lot on offer. The thing is left open, for the offer in
         // talk to fill.
         Rule(name: "TakeLead", alts: ["AcceptGoods", "CanCould \"i\" \"have\"", "\"may\" \"i\" \"have\"", "\"i\" \"will\" \"have\"", "\"give\" \"me\""]),
+        Rule(name: "TakeOpener", alts: ["\"fine\"", "\"ok\"", "\"okay\"", "\"alright\"", "\"all\" \"right\""]),
         Rule(name: "TakeUnit", alts: ["\"bags\"", "\"bag\"", "\"sacks\"", "\"sack\"", "\"pieces\"", "\"measures\"", "\"of\" \"them\"", "\"of\" \"those\"", "\"more\""]),
         Construction(
             name: "take-count",
-            seq: "TakeLead:purchase? NUM:count TakeUnit:unit? \"please\"? END",
+            seq: "TakeOpener? TakeLead:purchase? NUM:count TakeUnit:unit? \"please\"? END",
             means: "take-count",
             first: true,
             meaning: (

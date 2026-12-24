@@ -44,7 +44,7 @@ fn a_known_ware_in_the_place_of_the_word_is_answered_as_before() {
         ("How much is the bread?", "The bread costs 2 coins."),
     ] {
         let mut f = full_fix();
-        let said = said(&mut f, line);
+        let said = f.ask_host(line).1.first().expect("a reply").utter.text.clone();
         assert!(said == reply || !said.starts_with("What"), "{line}: {said}");
         assert!(!said.contains("map") && !said.contains("saddle"), "{said}");
     }

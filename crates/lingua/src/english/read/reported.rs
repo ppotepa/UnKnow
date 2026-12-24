@@ -81,6 +81,8 @@ pub(super) fn reported(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'
     } else if asked {
         content.link = Some(Box::new(Link { op: Op::AsksWhether, others: Vec::new(), holder }));
     } else {
+        // "I think I can make a table for you.": the speaker's own offer, hedged, is still an offer
+        let own_offer = r.utt.act == Act::Offer && holder == Arg::Speaker && is("Guessing", &low[at]);
         // what one heard has no one to hold it, and what the speaker thinks is the speaker's own word, only less sure
         let nobody = is("Hearsay", &low[at]) || is("Guessing", &low[at]) && holder == Arg::Speaker;
         r.certainty = match is("Guessing", &low[at]) {
@@ -90,7 +92,7 @@ pub(super) fn reported(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'
         };
         content.source = if nobody { Arg::None } else { holder };
         // a promise or a request told by the way binds nobody here: it is news of what was said
-        if matches!(r.utt.act, Act::Promise | Act::Request | Act::Offer | Act::Propose) {
+        if !own_offer && matches!(r.utt.act, Act::Promise | Act::Request | Act::Offer | Act::Propose) {
             r.utt.act = Act::Assert;
         }
     }
@@ -157,6 +159,10 @@ pub(super) fn condition(text: &str, cx: &LanguageContext) -> Option<(Analysis, &
         let low: Vec<String> = words.iter().map(|w| w.to_lowercase()).collect();
         let is = |rule: &str, w: &str| listed(rule).contains(&w);
         let at = (1..words.len().saturating_sub(1)).find(|&i| is("Condition", &low[i]))?;
+        // what is joined after the condition ("... if you bring flour and I will give you bread") is not part of it
+        if low[at + 1..].iter().any(|w| is("Connector", w)) {
+            return None;
+        }
         if low[..at].iter().any(|w| is("Asks", w) || is("Asking", w)) {
             return None;
         }

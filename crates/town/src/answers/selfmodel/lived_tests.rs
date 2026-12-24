@@ -146,8 +146,12 @@ fn who_the_parents_are_is_never_denied() {
     let t = town();
     for p in t.sim.world().people.iter().take(8) {
         let parents = format!("{WH} | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Parent");
-        let said = t.ask(p.id, 12, &parents).expect("answered");
-        assert!(!said.contains("don't have"), "{}: {said}", p.name);
+        // With none in the household `lived` leaves the line: what is held of the parents answers it.
+        let in_house = t.sim.world().bio(p.id).is_some_and(|b| b.kin.iter().any(|(_, k)| *k == world::Kin::Parent));
+        match t.ask(p.id, 12, &parents) {
+            Some(said) => assert!(!said.contains("don't have"), "{}: {said}", p.name),
+            None => assert!(!in_house, "{}", p.name),
+        }
     }
 }
 

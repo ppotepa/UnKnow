@@ -201,6 +201,15 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
     }
     let Some(Node::Ev { concept, roles, attrs }) = nodes.first().cloned() else { return Err(refuse(Why::Shape)) };
     let ev_name = legend::name_of(concept);
+    // "There is a boar around here.": a place the line does not name is no place; the claim keeps what is there.
+    let mut roles = roles;
+    if wide && ev_name == "Be" && !roles.iter().any(|(r, _)| *r == Role::Quality) {
+        for (role, id) in &mut roles {
+            if *role == Role::Place && matches!(nodes.get(usize::from(id.0)), Some(Node::En(Ent::Unknown))) {
+                *role = Role::Quality;
+            }
+        }
+    }
     let mod_ok = attrs.modality == Modality::None
         || (wide
             && ((m.act == mcl::Act::Promise && attrs.modality == Modality::Intend)

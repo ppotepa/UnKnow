@@ -86,7 +86,7 @@ const PREPS: [&str; 12] = word_list!(FRAME_PREPS);
 const DETS: [&str; 7] = word_list!(FRAME_DETS);
 /// The possessive determiners the reader takes as the holder of a thing ("my axe": `Desc.of`, 6L7). "her" is
 /// a pronoun first and is not read as one.
-const POSS: [&str; 5] = word_list!(FRAME_POSS);
+const POSS: [&str; 6] = word_list!(FRAME_POSS);
 /// Words that name a day: they end a noun group before them ("the bread today").
 const DAY_WORDS: [&str; 4] = word_list!(FRAME_DAY_WORDS);
 const PRONOUNS: [&str; 18] = word_list!(FRAME_PRONOUNS);

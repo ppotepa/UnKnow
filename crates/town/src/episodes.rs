@@ -222,6 +222,12 @@ fn day_of(t: GameTime) -> u64 {
 }
 
 impl Episodes {
+    /// Whether `me` has a talk with `other` behind them: a kept episode, or a closed talk not yet settled.
+    pub(crate) fn talked_before(&self, me: PersonId, other: PersonId) -> bool {
+        self.done.get(&(me.0, other.0)).is_some_and(|l| !l.is_empty())
+            || self.drafts.iter().any(|d| d.closed && d.me == me && d.with == other)
+    }
+
     /// The episodes `me` keeps of `with`, oldest first.
     pub fn of(&self, me: PersonId, with: PersonId) -> &[Episode] {
         self.done.get(&(me.0, with.0)).map_or(&[], Vec::as_slice)

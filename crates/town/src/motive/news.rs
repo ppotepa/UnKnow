@@ -32,13 +32,13 @@ impl Life {
         cx.soc.minds.held(who, claim).is_some_and(|h| h.hops < HOPS && matches!(h.evidence, Evidence::Own | Evidence::Witnessed))
     }
 
-    pub(super) fn news_candidate(&self, who: PersonId, near: &[(i32, PersonId)], cx: &Ctx) -> Option<Candidate> {
+    pub(super) fn news_candidate(&mut self, who: PersonId, near: &[(i32, PersonId)], cx: &Ctx) -> Option<Candidate> {
         let (to, claim, plan) = self.news_due(who, near, cx)?;
         // Only what the teller did, bore or saw: hearsay waits for the reader of "I heard that ...".
         if !self.news_sayable(who, &claim, cx) {
             return None;
         }
-        let h = cx.soc.minds.held(who, &claim)?.clone();
+        let held_at = cx.soc.minds.held(who, &claim)?.acquired;
         let world = cx.sim.world();
         let mut m = self.news_worn(who, to, &claim, &plan, cx).message().clone();
         if let Some(Node::Ev { attrs, .. }) = m.nodes.first_mut() {
@@ -74,9 +74,31 @@ impl Life {
         m.certainty = MCertainty::Sure;
         m.speaker = Ent::Speaker;
         m.addressee = Ent::Addressee;
-        let p = crate::speech::default_tongue().plan_of(&m, lingua::marks::Register::Plain)?;
-        let support = admit::Support::Observation { held_at: h.acquired, learnt_at: h.acquired };
+        let p = match self.news_plans.get(&who.0) {
+            Some((of, p)) if *of == m => p.clone(),
+            _ => {
+                let p = crate::speech::default_tongue().plan_of(&m, lingua::marks::Register::Plain)?;
+                self.news_plans.insert(who.0, (m, p.clone()));
+                p
+            }
+        };
+        let support = admit::Support::Observation { held_at, learnt_at: held_at };
         Some(Candidate { id: 0, kind: CandKind::Tell, target: SpeechTarget::Person(to), motive: Motive::Greeting, evidence: None, expected_cost: 8, urgency: 70, relevance: 80, plan: Some(p), intent: Intent::Held(support), alt_of: None })
+    }
+
+    /// The line was said and missed, or could not be worded: it is not put to this listener again. A telling is given
+    /// up; a warning goes on to the other kin.
+    pub(crate) fn news_missed(&mut self, who: PersonId, to: PersonId, cx: &mut Ctx) {
+        let Some(plan) = self.plans(who).first().cloned() else { return };
+        match &plan.intent {
+            Aim::Tell { to: t, .. } if *t == to => self.give_up(who, &plan, cx),
+            Aim::Warn { .. } => {
+                if let Some(p) = self.plans[who.index()].first_mut() {
+                    p.told.push(to);
+                }
+            }
+            _ => {}
+        }
     }
 
     /// The listener caught the line: it learns the claim by the telling and the intent is done for it.

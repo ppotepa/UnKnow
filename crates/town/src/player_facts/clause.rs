@@ -139,6 +139,10 @@ pub(super) fn about(r: &Reading) -> Option<Said> {
         Some(Ent::Desc { concept: k, of: Some(o), .. }) if m.nodes.get(usize::from(o.0)) == Some(&Node::En(Ent::Speaker)) => Some(*k),
         _ => None,
     })?;
+    // The name has its own fact (`Kind::Name`): kept once.
+    if legend::name_of(kind) == "Name" {
+        return None;
+    }
     Some(Said { kind: Kind::About, pred: lingua::concepts::from_mcl(*concept), concept: lingua::concepts::from_mcl(kind), text: m.spell(), time: Time::None })
 }
 

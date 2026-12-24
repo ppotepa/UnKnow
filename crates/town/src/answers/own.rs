@@ -62,6 +62,8 @@ enum Want {
     Likes(Option<Concept>),
     /// "How long have you lived here?": the arrival, which the world does not model.
     Years,
+    /// "How long have you worked here?": every year since the arrival was a working one.
+    YearsWorked,
     /// "Are you a smith?": whether the trade is that one.
     IsTrade(Concept),
     /// "Are you a person?", "Are you a man?": the world models no sex, only people.
@@ -126,6 +128,11 @@ fn want(act: Act, c: &Content) -> Option<Want> {
     if c.neg {
         return None;
     }
+    // An event with no concept of its own stands as "do": it is not the question of what one does.
+    if c.pred == Concept::Do && c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(|m|
+        matches!(m.nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. }) if lingua::concepts::from_mcl(*concept).is_none())) {
+        return None;
+    }
     match (act, c.pred) {
         // "What is your job?", "What's your work?": the same as "What do you do?".
         (Act::AskWh(Wh::What), Concept::Be) if c.thing == Arg::Asked && c.owner == Arg::Addressee && thing_is(&c.agent, &[Concept::Job, Concept::Work]) => Some(Want::Trade),
@@ -159,6 +166,8 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         // "Did you sleep well?" asks how it slept; "Do you sleep?" asks whether it does, which the self model answers.
         (Act::AskIf, Concept::Sleep) if c.agent == Arg::Addressee && (c.quality.is_some() || !matches!(c.time, lingua::marks::Time::None | lingua::marks::Time::Now)) => Some(Want::Feel(Feel::SleptWell)),
         (Act::AskIf, Concept::WorkV) if c.agent == Arg::Addressee && c.place == Arg::None => Some(Want::WorksHere),
+        // The present only: where one was born is asked of the past, and residence is no answer to that.
+        (Act::AskWh(Wh::Where), Concept::Come) if c.agent == Arg::Addressee && !c.frame.as_ref().and_then(|f| f.tense).is_some_and(|t| t == lingua::mcl::Tense::Past) => Some(Want::Origin),
         (Act::AskIf, Concept::Come) if c.agent == Arg::Addressee && thing_is(&c.place, &[Concept::Town]) => Some(Want::Origin),
         // "What do you usually do?", "What do you do every day?": a habit (only with `peel` on), told as the routine.
         (Act::AskWh(Wh::What), Concept::Do) if c.agent == Arg::Addressee && c.thing == Arg::Asked && !c.ongoing && super::habit::habit_of(c) => Some(Want::Routine),
@@ -182,6 +191,8 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         {
             Some(Want::Years)
         }
+        (Act::AskWh(Wh::HowMuch), Concept::WorkV)
+            if c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { concept: Concept::Duration, .. }) => Some(Want::YearsWorked),
         (Act::AskWh(Wh::Where), Concept::Live) if c.agent == Arg::Addressee && c.place == Arg::Asked => Some(Want::Home),
         (Act::AskWh(Wh::Where), Concept::Be)
             if c.place == Arg::Asked && c.owner == Arg::Addressee && matches!(c.agent, Arg::Thing { concept: Concept::Home, .. }) =>
@@ -522,6 +533,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
         Want::Workplace => at(a, Concept::WorkV, Np::Name(world.place(p.work).name.clone())),
         Want::Likes(asked) => likes(a, asked)?,
         Want::Years => years(a)?,
+        Want::YearsWorked => years_worked(a)?,
         Want::Doing => doing(a)?,
         Want::IsTrade(k) => is_trade(a, k),
         Want::IsPerson => Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(Concept::Person)).register(a.reg).said(),

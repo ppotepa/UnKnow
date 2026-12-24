@@ -150,7 +150,7 @@ fn typed_bread_at_the_store_is_not_for_sale_and_the_purse_is_unchanged() {
 }
 
 /// Session (a), the inn: the bread is quoted at two coins and the typed "I'll take two loaves"
-/// closes the sale ("Here you are."), so the purse falls and a loaf is held. The quantity is not
+/// closes the sale ("Done.": this seller is a cold one and speaks plainly), so the purse falls and a loaf is held. The quantity is not
 /// asserted here: "two loaves" delivers one loaf (`reply::buy` takes the quoted count, one).
 #[test]
 fn typed_bread_at_the_inn_is_quoted_and_the_typed_sale_goes_through() {
@@ -161,7 +161,7 @@ fn typed_bread_at_the_inn_is_quoted_and_the_typed_sale_goes_through() {
     typed(&mut g, "How much is it?");
     assert!(said(&g, "The bread costs 2 coins."));
     typed(&mut g, "I'll take two loaves");
-    assert!(said(&g, "Here you are."));
+    assert!(said(&g, "Done."));
     assert!(purse(&g) < 40, "the purse {}", purse(&g));
     assert!(held(&g) >= 1);
 }
@@ -224,7 +224,7 @@ fn typed_grain_haggled_down_to_two_coins_is_sold_at_the_inn() {
     typed(&mut g, "That is too much.");
     assert!(said(&g, "The grain costs 2 coins."));
     typed(&mut g, "How about two coins?");
-    assert!(said(&g, "Here you are."));
+    assert!(said(&g, "Done."));
     assert_eq!(purse(&g), 38);
     assert_eq!(held(&g), 1);
 }
@@ -236,7 +236,7 @@ fn typed_request_for_zorbleberries_makes_no_sale() {
     let mut g = flagless();
     enter(&mut g, "Sarner Goods");
     typed(&mut g, "Do you have zorbleberries?");
-    assert!(!said(&g, "Here you are."));
+    assert!(!said(&g, "Here you are.") && !said(&g, "Done."));
     assert_eq!(held(&g), 0);
     assert_eq!(purse(&g), 40);
 }
@@ -266,7 +266,7 @@ mod quantity {
     #[test]
     fn two_loaves_move_two_loaves_and_four_coins() {
         let g = at_inn("I'll take two loaves");
-        assert!(said(&g, "Here you are."), "{:?}", lines(&g));
+        assert!(said(&g, "Done."), "{:?}", lines(&g));
         assert_eq!(purse(&g), 36);
         assert_eq!(held(&g), 2);
     }

@@ -191,7 +191,9 @@ pub fn analyze_piece(text: &str, cx: &LanguageContext) -> Analysis {
         }
         analyze_lines(text, &cx_parse)
     };
+    let open = super::bound::before(&a);
     super::reference::fill(&mut a, cx);
+    super::bound::carry(&open, &mut a);
     a
 }
 

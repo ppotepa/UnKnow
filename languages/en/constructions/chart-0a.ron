@@ -236,7 +236,7 @@ GrammarFile(
             seq: "\"do\" \"you\" \"trust\" Np:o END",
             means: "none",
             meaning: (
-                head: "AskIf graph n0 Ev Have agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Trust of:n3 | n3 ?o",
+                head: "AskIf graph n0 Ev Have agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Trust of:n3 | n3 ?o:Anaphor",
                 direction: Both,
             ),
             first: true,

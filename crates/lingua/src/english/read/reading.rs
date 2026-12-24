@@ -91,7 +91,9 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
             if let Some(old) = direct.readings.first() {
                 a.readings.iter_mut().for_each(|r| (r.utt.cue, r.certainty) = (r.utt.cue.or(old.utt.cue), old.certainty));
             }
+            let open = super::bound::before(&a);
             super::reference::fill(&mut a, cx);
+            super::bound::carry(&open, &mut a);
             a.seq = super::sequence::read(text, &a, cx);
             return (a, "graph");
         }

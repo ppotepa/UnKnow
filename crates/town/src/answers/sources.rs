@@ -91,6 +91,10 @@ pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
             _ => resting(cannot_say(a), Basis::Inferred("nothing-held")),
         };
     }
+    // A source answer that rested on nothing held is no ground for the next question about it.
+    if from_story.is_none() && matches!(a.tr.said_on, Some((Basis::Inferred("family"), _))) {
+        return resting(cannot_say(a), Basis::Inferred("nothing-held"));
+    }
     if let Some((basis, _)) = a.tr.said_on.filter(|_| from_story.is_none()) {
         return match basis.origin() {
             Origin::Teller(p) => by_teller(a, question, teller(a, p), false),

@@ -141,6 +141,11 @@ pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Contex
         // A thing the language names and a seller who holds none: "I don't have bread.", as `have` says it.
         if let Arg::Thing { concept, referent: None, .. } = c.thing {
             if let Some(kind) = kind_for(concept, me, g, tr.organic) {
+                // More asked for than is for sale: the stock is said, as a bare count after a price says it.
+                let stock = sale_stock(g, me, kind);
+                if g.living.is_some() && stock > 0 && c.qty.is_some_and(|n| n > stock) {
+                    return Some((Say::new(Act::Refuse, Concept::Have).agent(Np::Speaker).qty(stock).register(reg).plan(), None, 3 + slow));
+                }
                 if g.living.is_some() && own_things(g, me, kind).is_empty() {
                     return Some((no_have(concept, reg), None, 3 + slow));
                 }

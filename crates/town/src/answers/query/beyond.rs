@@ -125,6 +125,10 @@ pub(super) fn believed(q: &Query, question: &Message, found: &mut Vec<Cand>) {
     if found.len() > before {
         return;
     }
+    // Who did a thing, or how long, is not answered by another belief about the same kind.
+    if matches!(asked_role(question), Some(Role::Agent | Role::Amount)) {
+        return;
+    }
     let wanted = concepts_named(q, question, false);
     if wanted.is_empty() {
         return;

@@ -465,10 +465,13 @@ fn what_the_asker_told_of_a_deed_answers_the_role_asked_not_only_yes_or_no() {
 
 #[test]
 fn a_yes_or_no_of_a_neighbours_trade_is_answered_from_what_is_known_of_their_trade() {
-    let t = town();
+    let mut t = town();
     let me = p(1);
-    let world = t.sim.world();
-    let other = world.people.iter().find(|x| x.id != me && crate::concepts::mcl_of_trade(&x.trade).and_then(lingua::concepts::from_mcl).is_some()).expect("a neighbour with a trade");
+    let other = t.sim.world().people.iter().find(|x| x.id != me && crate::concepts::mcl_of_trade(&x.trade).and_then(lingua::concepts::from_mcl).is_some()).expect("a neighbour with a trade").clone();
+    // What it knows of the neighbour's trade is what it was seeded with on meeting them.
+    let familiarity = t.soc.minds.relation(me, other.id).familiarity;
+    t.soc.minds.adjust(me, other.id, 40 - i16::from(familiarity), 0, 0);
+    crate::lore_seed::seed_residents(&mut t.soc.minds, t.sim.world(), GameTime(0));
     let trade = crate::concepts::mcl_of_trade(&other.trade).and_then(lingua::concepts::from_mcl).unwrap();
     let wrong = [Concept::Baker, Concept::Smith, Concept::Farmer].into_iter().find(|c| *c != trade).unwrap();
     let is = |c: Concept| Say::new(Act::AskIf, Concept::Be).agent(Np::Name(other.name.clone())).thing(Np::A(c)).message();
@@ -476,4 +479,14 @@ fn a_yes_or_no_of_a_neighbours_trade_is_answered_from_what_is_known_of_their_tra
     let no = answers(&t, me, &is(wrong));
     assert!(yes.first().is_some_and(|f| f.message.names.contains(&other.name)), "{:?}", yes.iter().map(|f| f.message.spell()).collect::<Vec<_>>());
     assert!(no.first().is_some_and(|f| f.message.names.contains(&other.name)), "the trade the person has is said: {:?}", no.iter().map(|f| f.message.spell()).collect::<Vec<_>>());
+}
+
+#[test]
+fn an_unasked_day_is_not_said() {
+    let mut m = Say::new(Act::Assert, Concept::Attack).agent(Np::Name("Osla".to_string())).patient(Np::Name("Wila".to_string()))
+        .verb_group(Some(Tense::Past), None, Modality::None).message();
+    crate::answers::day::set_time(&mut m, &lingua::marks::Time::Day(0)).expect("a day");
+    undate(&mut m, 5);
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { panic!("an event") };
+    assert!(roles.iter().all(|(r, _)| *r != Role::Time), "{}", m.spell());
 }

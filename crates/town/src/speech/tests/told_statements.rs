@@ -97,7 +97,7 @@ fn a_statement_about_the_listener_is_answered_as_its_question_is() {
 #[test]
 fn what_the_host_sells_is_agreed_to_and_what_the_visitor_says_of_themself_is_not_weighed() {
     assert_eq!(alone("You sell bread."), "I know.");
-    for (line, reply) in [("I sell bread.", "I see."), ("I am a baker.", "Just so you know, we don't have bakers.")] {
+    for (line, reply) in [("I sell bread.", "I see."), ("I am a baker.", "I see.")] {
         assert_eq!(alone(line), reply, "{line}");
     }
 }
@@ -113,4 +113,94 @@ fn an_answer_off_the_topic_is_answered_as_itself() {
     let mut f = organic();
     assert_eq!(said(&mut f, "I killed a wolf yesterday."), "Where did you kill the wolf?");
     assert!(said(&mut f, "Do you sell bread?").starts_with(&alone("Do you sell bread?")), "the line off the topic is answered as itself");
+}
+
+/// A resident the host knows and has no liking for.
+fn neighbour(f: &mut Fix) -> String {
+    let other = f.sim.world().people.iter().map(|p| p.id).find(|&p| p != f.host && p != f.visitor).expect("a second resident");
+    f.soc.minds.adjust(f.host, other, 40, -100, 0);
+    f.sim.world().people[other.index()].name.clone()
+}
+
+#[test]
+fn a_theft_told_with_no_victim_is_weighed() {
+    let mut f = organic();
+    let name = neighbour(&mut f);
+    let reply = said(&mut f, &format!("{name} stole bread."));
+    assert!(reply.contains("who told you") || reply.contains("I doubt it"), "{reply}");
+}
+
+#[test]
+fn a_bad_word_of_a_third_is_not_merely_seen() {
+    let mut f = organic();
+    let name = neighbour(&mut f);
+    let reply = said(&mut f, &format!("{name} is a thief."));
+    assert!(reply.contains("who told you"), "{reply}");
+}
+
+#[test]
+fn what_was_seen_is_believed() {
+    let mut f = organic();
+    let name = neighbour(&mut f);
+    said(&mut f, &format!("{name} stole bread."));
+    assert_eq!(said(&mut f, "I saw it with my own eyes."), "I believe you.");
+}
+
+#[test]
+fn a_purchase_on_a_condition_asks_which_thing() {
+    assert_eq!(alone("I would buy it if it was cheaper."), "Which item do you mean?");
+}
+
+#[test]
+fn an_addressed_visitor_is_answered_after_a_threat_and_an_apology() {
+    let mut f = organic();
+    for line in ["I will hurt you.", "I'm sorry, I didn't mean it.", "Can we be friends?"] {
+        assert!(!said(&mut f, line).is_empty(), "{line}");
+    }
+}
+
+#[test]
+fn hearsay_not_held_is_news() {
+    assert_eq!(alone("I heard there is a boar near the mill."), "I did not know that. I will remember it.");
+}
+
+/// The act of the first sentence the host says to one line.
+fn act_to(line: &str) -> Act {
+    let mut f = organic();
+    tell_host(&mut f, line).first().map(|s| s.plan.utt.act).expect("a reply")
+}
+
+#[test]
+fn discount_with_no_quote_asks_which() {
+    let mut f = organic();
+    said(&mut f, "Hello.");
+    assert_eq!(said(&mut f, "That's too much, can you give me a discount?"), "Which item do you mean?");
+}
+
+#[test]
+fn hiding_is_denied() {
+    assert_eq!(act_to("I think you are hiding something from me."), Act::Refuse);
+}
+
+#[test]
+fn keep_a_secret_is_yes_or_no() {
+    let act = act_to("Can you keep a secret?");
+    assert!(matches!(act, Act::Accept | Act::Refuse), "{act:?}");
+}
+
+#[test]
+fn another_topic_is_agreed() {
+    assert_eq!(act_to("Let's talk about something else."), Act::Accept);
+}
+
+#[test]
+fn a_greeting_the_day_after_three_slights_is_answered() {
+    let mut f = organic();
+    for line in ["Hello.", "My name is Paul.", "Do you remember my name?", "Do you know my name?", "Do you know who I am?",
+        "You are a liar.", "You insulted me.", "I will kill you.", "Are you angry with me?", "Do you like me?", "Do you trust me?", "Goodbye."] {
+        said(&mut f, line);
+    }
+    f.sim.advance(kernel::GameTime::DAY as u32);
+    f.wait(30);
+    assert!(!said(&mut f, "Hello.").is_empty(), "a visitor who speaks is not met with silence");
 }

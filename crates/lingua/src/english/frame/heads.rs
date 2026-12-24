@@ -52,6 +52,7 @@ pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<
             "my" | "our" => Ent::Speaker,
             "your" => Ent::Addressee,
             "his" => bound("he", cx),
+            "its" => bound("it", cx),
             _ => Ent::Unknown,
         };
         let (c, qualities) = match described(&words[1..]) {

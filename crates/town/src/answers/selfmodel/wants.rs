@@ -38,8 +38,37 @@ pub(crate) fn needed(me: PersonId, g: &Ground, now: GameTime) -> Option<Concept>
     GOODS.into_iter().filter_map(concept_of).find(|&item| needs(me, item, g, now))
 }
 
+/// "Do you want me to bring you X?": the good needed, "No." when none of what is offered is needed.
+fn bring_wanted(a: &Ask, m: &Message) -> Option<SpeechPlan> {
+    let Some(Node::Op { op: Op::Wants, args }) = m.nodes.first() else { return None };
+    let [who, what] = args.as_slice() else { return None };
+    let node = |id: NodeId| m.nodes.get(usize::from(id.0));
+    if !matches!(node(*who), Some(Node::En(Ent::Addressee))) {
+        return None;
+    }
+    let Some(Node::Ev { concept, roles, attrs }) = node(*what) else { return None };
+    if legend::name_of(*concept) != "Bring" || attrs.negative {
+        return None;
+    }
+    let offered = match roles.iter().find(|(r, _)| *r == Role::Theme).and_then(|(_, id)| node(*id)) {
+        Some(Node::En(Ent::Desc { concept, .. })) => lingua::concepts::from_mcl(*concept),
+        _ => None,
+    };
+    let item = match offered {
+        None | Some(Concept::Thing) => needed(a.me, a.g, a.now),
+        Some(c) => needs(a.me, c, a.g, a.now).then_some(c),
+    };
+    Some(match item {
+        Some(item) => Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(item)).register(a.reg).said(),
+        None => Say::bare(Act::Refuse).register(a.reg).said(),
+    })
+}
+
 /// "What do you want to eat?": food when hungry, else that none is wanted.
 pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
+    if m.act == MAct::AskIf {
+        return bring_wanted(a, m);
+    }
     if m.act != MAct::AskWh {
         return None;
     }

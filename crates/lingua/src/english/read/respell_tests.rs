@@ -41,7 +41,8 @@ fn a_slip_of_a_casual_spelling_is_read_by_the_class_as_before() {
 fn a_dropped_letter_is_tried_before_a_changed_one() {
     let [dropped, changed] = ranks("bred");
     assert!(dropped.iter().any(|w| w == "bread"));
-    assert!(!changed.is_empty(), "a changed letter has its own rank");
+    assert!(changed.is_empty(), "a short word with one other letter is another word");
+    assert!(ranks("breal")[1].iter().any(|w| w == "bread"), "a changed letter has its own rank");
     assert!(!dropped.iter().any(|w| changed.contains(w)), "a candidate is in one rank only");
     assert!(ranks("wher")[0].iter().any(|w| w == "where"));
 }

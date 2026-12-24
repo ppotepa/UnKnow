@@ -210,6 +210,8 @@ fn s6_a_name_given_is_kept_and_used_in_the_next_greeting() {
     assert_eq!(first.plan.utt.act, Act::Greet);
     assert_eq!(f.life.chat().given_name(f.host, f.visitor), Some("Ada"));
     f.wait(60);
+    let (host, visitor) = (f.host, f.visitor);
+    f.soc.minds.adjust(host, visitor, 0, 60, 0);
     let next = only(tell_host(&mut f, "Good morning."));
     assert_eq!(next.plan.utt.act, Act::Greet);
     assert!(next.utter.text.contains("Ada"), "{next:?}");
@@ -404,6 +406,8 @@ fn a_closing_farewell_uses_the_name() {
     let mut f = at_the_counter(1);
     only(tell_host(&mut f, "My name is Ada."));
     f.wait(60);
+    let (host, visitor) = (f.host, f.visitor);
+    f.soc.minds.adjust(host, visitor, 0, 60, 0);
     let said = only(tell_host(&mut f, "Thank you. Goodbye."));
     println!("{said:?}");
     assert!(said.utter.text.contains("Ada"), "{said:?}");

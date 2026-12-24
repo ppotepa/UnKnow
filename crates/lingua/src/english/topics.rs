@@ -263,9 +263,9 @@ mod tests {
         assert_eq!(toks, ["what", "is", "on", "the", "notice board", "?"]);
         let t = tokenize("Two notice boards.");
         assert_eq!((t[1].t.as_str(), t[1].s, t[1].e), ("notice boards", 4, 17));
-        // "board" alone is a plank, "notice" alone is not joined
+        // "board" alone is the notice board, "notice" alone is not joined
         let r = read_of("Where is the board?");
-        assert!(format!("{:?}", r.utt.content).contains("Plank"));
+        assert!(format!("{:?}", r.utt.content).contains("NoticeBoard"));
         assert_eq!(tokenize("I notice it.").len(), 4);
         // the composer writes the unit from the same entry, and it is read back as the same thing
         let r = read_of("What is on the notice board?");

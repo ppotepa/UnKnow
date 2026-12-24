@@ -136,19 +136,19 @@ GrammarFile(
         // "What do you think of the smith?" asks what "Do you like the smith?" asks: the town answers it from its opinion of him.
         Rule(name: "ObjWho", alts: ["\"who\"", "\"whom\""]),
         Rule(name: "ObjWhat", alts: ["\"what\"", "\"who\"", "\"whom\""]),
-        // One thought of a person is how the addressee likes them, of anything else how they like it: the message of
-        // "Do you like {o}?". The person's row stands first.
+        // One thought of a person asks to be told of them ("Tell me about {o}"); of anything else it is how the addressee
+        // likes it, the message of "Do you like {o}?". The person's row stands first.
         Construction(
             name: "what-do-you-think-of",
             // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "\"what\" \"do\" \"you\" \"think\" OfAbout Np:o END",
             means: "none",
             meaning: (
-                head: "AskIf Like t=now",
+                head: "Request Tell",
                 direction: Input,
                 ignore: ["OfAbout"],
-                bind: [(role: "patient", from: "o", read: "Ref(Person)")],
-                fixed: [(role: "agent", value: "addressee")],
+                bind: [(role: "topic", from: "o", read: "Ref(Person)")],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
             ),
             first: true,
             level: B1,

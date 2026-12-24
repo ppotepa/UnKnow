@@ -224,7 +224,7 @@ fn table() -> Vec<Row> {
         // places
         row("Where is the shop?", AskWh(Where), Some(k(C::Be).ag(the(C::Shop)).pl(Arg::Asked))),
         row("I'm at the inn.", Assert, Some(k(C::Be).ag(S).pl(the(C::Inn)))),
-        row("Are you at home?", AskIf, Some(k(C::Be).ag(U).pl(a(C::Home)))),
+        row("Are you at home?", AskIf, Some(k(C::Be).ag(U).pl(the(C::Home)))),
         row("Come to the farm.", Request, Some(k(C::Come).ag(U).pl(the(C::Farm)))),
         row("Let's go to the forest.", Propose, Some(k(C::Go).ag(WE).pl(the(C::Forest)))),
         row("Where can I find wood?", AskWh(Where), Some(k(C::Find).ag(S).th(b(C::Wood)).pl(Arg::Asked))),
@@ -318,7 +318,7 @@ fn table() -> Vec<Row> {
         row("I don't have bread.", Assert, Some(k(C::Have).ag(S).th(b(C::Bread)).ng())),
         row("I can't build a road.", Refuse, Some(k(C::Build).ag(S).th(a(C::Road)))),
         row("Ada doesn't live here.", Assert, Some(k(C::Live).ag(ada.clone()).ng())),
-        row("You aren't at home.", Assert, Some(k(C::Be).ag(U).pl(a(C::Home)).ng())),
+        row("You aren't at home.", Assert, Some(k(C::Be).ag(U).pl(the(C::Home)).ng())),
         row("There isn't any bread.", Assert, Some(k(C::Be).ag(t(C::Bread, Det::Some)).ng())),
         row("I never take the axe.", Assert, Some(k(C::Take).ag(S).th(the(C::Axe)).ng())),
         row("Don't you have bread?", AskIf, Some(k(C::Have).ag(U).th(b(C::Bread)).ng())),

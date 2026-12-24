@@ -69,8 +69,10 @@ impl Chat {
                 Some(reply::Turn::of(m.plans.clone(), m.main, None, 2).with_basis(crate::basis::Basis::Inferred("last-line")))
             }
             Some(words) => {
+                let asks = words.asks;
                 *said = Some(words.text);
-                Some(clarify(words.clause))
+                // Words that ask nothing ("I don't have quuxes.") say that nothing is held.
+                Some(if asks { clarify(words.clause) } else { clarify(false).with_basis(crate::basis::Basis::Inferred("nothing-held")) })
             }
             // The word was asked about already today: never silence, a short line that asks again.
             None if hush => {

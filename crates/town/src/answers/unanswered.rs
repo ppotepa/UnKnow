@@ -160,6 +160,8 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
         MAct::Request | MAct::Permit if matches!(name, "Run" | "Stop") => one(seen(a)),
         // An offer or a proposal nothing above takes up is still understood; one with a part left open is asked about.
         MAct::Offer if !leaves_open(m) => one(seen(a)),
+        // "Let's talk about something else.": agreed; the topic is the visitor's to pick.
+        MAct::Propose if name == "Talk" => one(Say::bare(Act::Accept).register(a.reg).said()),
         MAct::Propose if !leaves_open(m) => one(dont_know(a)),
         _ => None,
     }
@@ -230,6 +232,14 @@ fn coins(a: &Ask) -> SpeechPlan {
     Say::new(Act::Assert, Concept::Want).agent(Np::Speaker).thing(Np::Bare(Concept::Coin)).register(a.reg).said()
 }
 
+/// "Can you keep a secret?": a yes-or-no question whether the one addressed will not tell.
+fn asks_silence(m: &Message) -> bool {
+    let Some(Node::Op { op: lingua::mcl::Op::Not, args }) = m.nodes.first() else { return false };
+    let Some(Node::Ev { concept, roles, .. }) = args.first().and_then(|id| m.nodes.get(usize::from(id.0))) else { return false };
+    legend::name_of(*concept) == "Tell"
+        && roles.iter().any(|(r, id)| *r == Role::Agent && matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Addressee))))
+}
+
 /// A line of events under an operator: paying asked about or offered, and two wares wished for at once.
 fn joined(a: &Ask, m: &Message) -> Option<Answer> {
     if m.nodes.iter().any(|n| matches!(n, Node::Ev { concept, .. } if legend::name_of(*concept) == "Pay")) {
@@ -241,6 +251,11 @@ fn joined(a: &Ask, m: &Message) -> Option<Answer> {
     }
     if m.act == MAct::AskWh && m.nodes.iter().any(|n| matches!(n, Node::Ev { concept, .. } if matches!(legend::name_of(*concept), "Die" | "Happen"))) {
         return one(dont_know(a));
+    }
+    if m.act == MAct::AskIf && asks_silence(m) {
+        // one who is much in company lets things slip
+        let talkative = a.g.sim.world().people.get(a.me.index()).is_some_and(|p| u32::from(p.temperament.sociability.0) * 100 / 65_535 >= 60);
+        return one(Say::bare(if talkative { Act::Refuse } else { Act::Accept }).register(a.reg).said());
     }
     if !matches!(m.act, MAct::Assert | MAct::Request) {
         return None;

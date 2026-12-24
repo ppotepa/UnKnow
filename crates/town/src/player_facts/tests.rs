@@ -355,3 +355,162 @@ fn a_trade_is_a_trade_of_the_worlds_table() {
     assert!(!is_trade(Concept::Newcomer), "a newcomer is an arrival");
     assert!(!is_trade(Concept::Friend));
 }
+
+#[test]
+fn a_name_is_kept_once() {
+    assert!(read_of("My name is Paul.").iter().all(|s| s.kind != Kind::About));
+}
+
+/// The host's reply to the last of `lines`, said in turn at the counter.
+fn replied(lines: &[&str]) -> Vec<Spoken> {
+    let mut t = counter(1);
+    let host = t.host;
+    let mut out = Vec::new();
+    for line in lines {
+        out = t.say_to(host, line);
+    }
+    assert!(!out.is_empty(), "{lines:?} is answered");
+    out
+}
+
+fn words(said: &[Spoken]) -> String {
+    said.iter().map(|s| s.utter.text.as_str()).collect::<Vec<_>>().join(" ")
+}
+
+#[test]
+fn pay_for_a_deed_with_no_request() {
+    let said = words(&replied(&["What will you give me if I kill the boar?"]));
+    assert!(!said.contains("don't know"), "{said}");
+}
+
+#[test]
+fn what_is_there_to_do_is_not_my_job() {
+    let said = words(&replied(&["What's there to do around here?"]));
+    assert!(!said.contains("your job"), "{said}");
+}
+
+#[test]
+fn source_of_a_source_is_not_common_knowledge() {
+    let said = words(&replied(&["Kana stole bread from the store.", "Don't tell anyone.", "Who told you that?", "Is it true?"]));
+    assert!(!said.contains("Everyone knows"), "{said}");
+}
+
+#[test]
+fn ill_do_it_with_nothing_open_is_accepted() {
+    let said = replied(&["Sounds good, I'll do it."]);
+    assert!(said.iter().any(|s| s.plan.utt.act == lingua::acts::Act::Accept), "{}", words(&said));
+}
+
+#[test]
+fn which_god_is_not_the_trade() {
+    let said = words(&replied(&["Which god do you pray to?"]));
+    assert!(!said.contains("keeper"), "{said}");
+}
+
+#[test]
+fn years_at_work() {
+    let said = words(&replied(&["How long have you worked here?"]));
+    assert!(said.contains("year"), "{said}");
+}
+
+#[test]
+fn who_founded_is_not_an_exist() {
+    let said = words(&replied(&["Who built this town?"]));
+    assert!(!said.contains("There is a village"), "{said}");
+}
+
+#[test]
+fn who_the_parents_are_is_no_tautology() {
+    let said = words(&replied(&["Who are your parents?"]));
+    assert!(!said.contains("my parent is my parent"), "{said}");
+}
+
+#[test]
+fn friends_is_about_the_two() {
+    let said = words(&replied(&["Can we be friends?"]));
+    assert_eq!(said, "I don't know you.");
+}
+
+#[test]
+fn what_i_just_told_is_said_back() {
+    let said = words(&replied(&["I like fish.", "What did I just tell you?"]));
+    assert!(said.contains("like fish"), "{said}");
+}
+
+#[test]
+fn the_last_question_is_said_back_past_one_that_cannot_be_worded() {
+    let said = words(&replied(&["What do you do?", "What did I just tell you?", "What did I ask you?"]));
+    assert!(said.starts_with("You asked me"), "{said}");
+}
+
+#[test]
+fn what_did_you_say_repeats_the_last_line() {
+    let first = words(&replied(&["What do you sell?"]));
+    let again = words(&replied(&["What do you sell?", "What did you just say?"]));
+    assert_eq!(again, first);
+}
+
+#[test]
+fn a_second_day_is_welcomed_with_the_promise() {
+    let mut t = counter(1);
+    let host = t.host;
+    for line in ["My name is Paul.", "I will bring you hides.", "Goodbye."] {
+        t.say_to(host, line);
+    }
+    t.sim.advance(GameTime::DAY as u32);
+    t.pass(60);
+    t.stand_by(host);
+    let said = words(&t.say_to(host, "Hello."));
+    assert!(said.starts_with("Welcome back") && said.contains("hides"), "{said}");
+}
+
+#[test]
+fn a_promise_is_recalled_as_a_promise() {
+    let said = words(&replied(&["I will bring you hides.", "What did I promise you?"]));
+    assert!(said.contains("would bring") && !said.contains("brought"), "{said}");
+}
+
+#[test]
+fn trouble_not_held_is_not_answered_with_other_news() {
+    let said = words(&replied(&["Is there a boar?"]));
+    assert!(!said.contains("helped"), "{said}");
+}
+
+#[test]
+fn pay_of_no_job_asks_which() {
+    for line in ["How much does it pay?", "How much do you pay?"] {
+        let said = words(&replied(&[line]));
+        assert!(said.contains("Which job"), "{line}: {said}");
+    }
+}
+
+#[test]
+fn a_job_question_with_no_job_asks_which() {
+    for line in ["What would I have to do?", "When do I start?"] {
+        let said = words(&replied(&[line]));
+        assert!(said.contains("Which job"), "{line}: {said}");
+    }
+}
+
+#[test]
+fn why_not_after_another_line_gives_the_reason() {
+    let said = words(&replied(&["Could you lend me a few coins?", "The weather is fine.", "Why not?"]));
+    assert!(said.starts_with("Because"), "{said}");
+}
+
+#[test]
+fn an_own_wrong_never_done_is_denied() {
+    assert_eq!(words(&replied(&["Have you ever insulted anyone?"])), "No.");
+}
+
+#[test]
+fn an_offer_to_bring_is_answered_from_the_need() {
+    let said = words(&replied(&["Do you want me to bring you something from the forest?"]));
+    assert!(!said.contains("don't know"), "{said}");
+}
+
+#[test]
+fn the_askers_need_is_not_news_to_them() {
+    let said = words(&replied(&["I'm looking for work.", "Who needs help?"]));
+    assert!(!said.contains("you need"), "{said}");
+}

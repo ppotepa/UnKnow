@@ -123,6 +123,8 @@ impl<'a> Rd<'a> {
             Some(Node::En(Ent::Asked)) => self.asked = Some(Wh::When),
             Some(Node::En(Ent::Unknown)) => {}
             Some(Node::En(e)) if *e == tonight() => c.time = Time::Tonight,
+            // "tonight" as the reader of roles writes it ("D Night given"): the older reader calls it today
+            Some(Node::En(Ent::Desc { concept, count: None, given: true, .. })) if legend::name_of(*concept) == "Night" => c.time = Time::Today,
             Some(Node::En(Ent::Desc { concept, .. })) => match legend::name_of(*concept) {
                 "Today" => c.time = Time::Today,
                 "Tomorrow" => c.time = Time::Tomorrow,

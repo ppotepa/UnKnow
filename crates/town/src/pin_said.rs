@@ -332,7 +332,10 @@ fn a_favour_is_not_refused() {
 fn a_class_only_word_never_commits_a_reply() {
     // Each line rests on a word the general table gives by class only (disagree, favour, stole, attack,
     // wander); none of them is met with an acceptance, a refusal, a promise or an asserted fact.
-    for said in ["I disagree.", "Could you do me a favour?", "Bran stole the bread yesterday.", "I will wander to the mill.", "Please attack the baker."] {
+    let (acts, text) = back_to("Bran stole the bread yesterday.");
+    assert_eq!(acts, ["Assert"], "{text}");
+    assert_eq!(text, "I don't know Bran.");
+    for said in ["I disagree.", "Could you do me a favour?", "I will wander to the mill.", "Please attack the baker."] {
         let (acts, text) = back_to(said);
         for a in &acts {
             assert!(!matches!(a.as_str(), "Accept" | "Refuse" | "Promise" | "Assert" | "Offer"), "{said:?} -> {acts:?} {text}");

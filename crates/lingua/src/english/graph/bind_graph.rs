@@ -153,10 +153,11 @@ impl GraphSpec {
             }
         }
         for (k, view) in &self.verbs {
+            let blank = matches!(&m.nodes[*k], Node::Ev { roles, .. } if roles.iter().any(|(r, n)| *r == Role::Theme && matches!(m.nodes.get(usize::from(n.0)), Some(Node::En(Ent::Unknown | Ent::Asked)))));
             let Node::Ev { roles, .. } = &mut m.nodes[*k] else { return Lowered::NoMatch };
             let used: Vec<Role> = roles.iter().map(|(r, _)| *r).collect();
             // a skeleton writes `theme` for the object of any verb: the verb's own role stands in
-            let Some(event) = view.event(&used, tree, words).or_else(|| view.event_by_valency(&mut roles[..], tree, words)) else { return Lowered::NoMatch };
+            let Some(event) = view.event(&used, tree, words).or_else(|| (!blank).then(|| view.event_by_valency(&mut roles[..], tree, words)).flatten()) else { return Lowered::NoMatch };
             let next = m.nodes.len();
             let mut more = Vec::new();
             if let Node::Ev { concept, roles, .. } = &mut m.nodes[*k] {

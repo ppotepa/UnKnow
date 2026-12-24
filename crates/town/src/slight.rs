@@ -103,6 +103,13 @@ fn harm_by(m: &Message, ev: usize, who: &Ent) -> bool {
     matches!(m.nodes.get(ev), Some(Node::Ev { attrs, .. }) if !attrs.negative) && harm_named(m, ev, who)
 }
 
+/// Whether the event is the listener's concealing, affirmed and going on.
+fn hides(m: &Message, ev: usize) -> bool {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.get(ev) else { return false };
+    !attrs.negative && legend::name_of(*concept) == "Conceal"
+        && roles.iter().any(|(r, id)| *r == Role::Agent && matches!(node(m, *id), Some(Node::En(Ent::Addressee))))
+}
+
 /// Whether the event falls on the listener or on what is theirs.
 fn at_listener(m: &Message, ev: usize) -> bool {
     let Some(Node::Ev { roles, .. }) = m.nodes.get(ev) else { return false };
@@ -151,6 +158,10 @@ pub(crate) fn classify(m: &Message, by: PersonId, to: PersonId) -> Option<Kind> 
     if ahead && harm_by(m, ev, &Ent::Speaker) && at_listener(m, ev) {
         return Some(Kind::Threat);
     }
+    // "You are hiding something.": the one addressed is said to keep a thing back.
+    if !ahead && hides(m, ev) {
+        return Some(Kind::Accusation);
+    }
     if !ahead && harm_by(m, ev, &Ent::Addressee) {
         return Some(Kind::Accusation);
     }
@@ -190,6 +201,10 @@ pub(crate) fn apply(cx: &mut crate::Ctx, f: &Felt, place: Option<PlaceId>) -> Op
         if bodied {
             cx.sim.set_tension(f.who, after);
         }
+    }
+    // Without the feelings a lie found out still costs liking and trust.
+    if !cx.soc.affect_on() && f.kind == Kind::LieFound {
+        cx.soc.minds.adjust(f.who, f.by, 0, -15, -40);
     }
     let claim = deed_claim(row.held?, f.by, f.who, place, cx.sim.now().day() as u32)?;
     let new = cx.soc.minds.held(f.who, &claim).is_none();

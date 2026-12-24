@@ -79,21 +79,13 @@ fn visitor(q: &Query) -> bool {
     q.asker.index() >= q.g.sim.bodies().len()
 }
 
-/// Who, as the world stands, needs a hand, and where: the one who stays at a place while the other worker keeps away from it,
-/// as the board's work section says, else the one who proposed a road still open (no place).
+/// Who, as the world stands, needs a hand: the one who proposed a road still open (no place).
 pub(crate) fn hand_needed(me: PersonId, asker: PersonId, g: &crate::speech::Ground) -> Option<(PersonId, Option<PlaceId>)> {
-    let world = g.sim.world();
-    let short = world.people.iter().find_map(|p| {
-        let stays = world.people.iter().find(|o| o.work == p.work && o.id != p.id && o.id != me && !g.sim.avoids(o.id, p.work))?;
-        (p.id != asker && g.sim.avoids(p.id, p.work)).then_some((stays.id, Some(p.work)))
-    });
-    short.or_else(|| {
-        g.projects
-            .list()
-            .iter()
-            .find(|pr| !matches!(pr.state, crate::project::State::Done | crate::project::State::Abandoned(_)) && pr.proposer != me && pr.proposer != asker)
-            .map(|pr| (pr.proposer, None))
-    })
+    g.projects
+        .list()
+        .iter()
+        .find(|pr| !matches!(pr.state, crate::project::State::Done | crate::project::State::Abandoned(_)) && pr.proposer != me && pr.proposer != asker)
+        .map(|pr| (pr.proposer, None))
 }
 
 /// The opening the world's hearsay tells of ("Kana Brantham needs help."), as an offer told in this talk: it has no posting
@@ -223,6 +215,19 @@ pub(crate) enum WorkAsk {
     How,
     /// "Who needs it?"
     Needs,
+}
+
+/// A question that takes a job for granted: what the asker would have to do, or when they start; never of the past.
+pub(crate) fn presumes_job(m: &Message) -> bool {
+    let Some(Node::Ev { attrs, .. }) = m.nodes.first() else { return false };
+    if matches!(attrs.tense, Some((Tense::Past, _))) {
+        return false;
+    }
+    match work_ask(m) {
+        Some(WorkAsk::What) => attrs.modality != Modality::None,
+        Some(WorkAsk::When) => true,
+        _ => false,
+    }
 }
 
 /// What a message asks of the job told, when it asks of one; read from the typed event and its roles, never from words.

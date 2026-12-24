@@ -70,18 +70,22 @@ impl ReplyKind {
 pub fn reply_kind(plan: &SpeechPlan, basis: Basis) -> ReplyKind {
     let act = plan.utt.act;
     let content = plan.utt.content.as_ref();
-    let keeps_back = act == Act::Refuse && content.is_some_and(|c| c.pred == Concept::Say && c.agent == Arg::Speaker);
-    if matches!(basis, Basis::Inferred("telling" | "grudge")) || keeps_back {
+    // A refusal that names what its speaker will not do ("I won't say.", "I won't give anything.") keeps it back; a bare "No." answers.
+    let declines = act == Act::Refuse && content.is_some_and(|c| c.agent == Arg::Speaker);
+    if matches!(basis, Basis::Inferred("telling" | "grudge")) || declines {
         return ReplyKind::Refusal;
     }
     let asks_word = act == Act::Clarify && content.is_some_and(|c| c.pred == Concept::Be && c.thing == Arg::Asked);
     if basis == Basis::Inferred("word") || asks_word {
         return ReplyKind::WordNotUnderstood;
     }
+    if basis == Basis::Inferred("nothing-held") {
+        return ReplyKind::NotKnown;
+    }
     if act == Act::Clarify {
         return if content.is_none() { ReplyKind::NotFollowed } else { ReplyKind::Question };
     }
-    if plan.certainty == Certainty::DontKnow || basis == Basis::Inferred("nothing-held") {
+    if plan.certainty == Certainty::DontKnow {
         return ReplyKind::NotKnown;
     }
     match act {

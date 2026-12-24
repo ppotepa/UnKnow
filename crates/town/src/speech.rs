@@ -79,6 +79,7 @@ mod access;
 mod route;
 mod learning;
 mod engage;
+pub(crate) use engage::saw_it;
 mod waiting;
 mod turn_talk;
 mod remember;

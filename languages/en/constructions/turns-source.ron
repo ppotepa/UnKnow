@@ -63,6 +63,5 @@ GrammarFile(
         Construction(name: "denial-not-believe", formula: "a denial of what was just said, met with its source", seq: "\"i\" NotDo \"believe\" \"you\" END", means: "held-how", examples: ["I don't believe you."]),
         Construction(name: "denial-not-believe-it", formula: "a denial of what was just said, met with its source", seq: "\"i\" NotDo \"believe\" ItThatThis END", means: "held-how", examples: ["I don't believe that."]),
         Construction(name: "denial-you-lie", formula: "a denial of what was just said, met with its source", seq: "\"you\" \"lie\" END", means: "held-how", examples: ["You lie."]),
-        Construction(name: "denial-liar", formula: "a denial of what was just said, met with its source", seq: "\"you\" \"are\" \"a\" \"liar\" END", means: "held-how", examples: ["You are a liar."]),
     ],
 )

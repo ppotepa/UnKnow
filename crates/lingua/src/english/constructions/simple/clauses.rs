@@ -7,7 +7,7 @@ use super::nodes::said_slot;
 thread_local! {
     /// Whether the recipient of a verb that takes both forms is said after "to" ("give flour to Hera") and not as the first
     /// object ("give Hera flour"): the other wording of the same message, for a reader that compares lines.
-    static RECIPIENT_AFTER_TO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub(super) static RECIPIENT_AFTER_TO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Runs `f` with the recipient said after "to" wherever the verb takes both forms (the dative alternation).
@@ -66,7 +66,7 @@ impl<'a> B<'a> {
                 !matches!(self.node(q), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Bad")
             });
         let cost_be = concept_name == "Cost" && get(Role::Amount).is_some_and(is_asked);
-     if feel_be && get(Role::Patient).is_some() {
+     if feel_be && get(Role::Patient).is_some() && !describes(get(Role::Quality), &["Angry"]) {
             return Err(Gap::Unsupported("a feeling about someone"));
         }
         // What exists, said of one that is not known: "There is a king.", "There is no king.", "There are wolves in the forest."
@@ -74,7 +74,9 @@ impl<'a> B<'a> {
         let exist_there = concept_name == "Exist"
             && shape.kind == Kind::Statement
             && get(Role::Agent).is_some_and(|a| matches!(self.node(a), Some(Node::En(Ent::Kind(_) | Ent::Entry(_) | Ent::Desc { given: false, of: None, .. }))));
-        let be_like = concept_name == "Be" || name_theme || feel_be || cost_be || exist_there;        // What a thing is, said as a kind or as an entry of the world's files: "A wolf is a beast."
+        // "I was born in Ravmere.": the legend's event has no verb, the words are "be born".
+        let born = concept_name == "Born";
+        let be_like = concept_name == "Be" || born || name_theme || feel_be || cost_be || exist_there;        // What a thing is, said as a kind or as an entry of the world's files: "A wolf is a beast."
         let kind_quality = concept_name == "Be" && get(Role::Quality).is_some_and(|q| matches!(self.node(q), Some(Node::En(Ent::Kind(_) | Ent::Entry(_)))));
         let lemma: &'static str = if be_like {
             "be"
@@ -201,6 +203,10 @@ impl<'a> B<'a> {
                 }
                 (g, _) => g,
             };
+            let standing = matches!(lemma, "like" | "sell") && matches!(r, Role::Theme | Role::Patient)
+                && matches!(attrs.tense, None | Some((MTense::Now, _))) && matches!(attrs.modality, Modality::None) && get(Role::Recipient).is_none()
+                && matches!(self.node(n), Some(Node::En(Ent::Desc { count: None, of: None, given: false, .. })));
+            let got = if standing { super::recipient::of_the_kind(got) } else { got };
             let unknown = matches!(self.node(n), Some(Node::En(Ent::Unknown)));
             if r == Role::Theme && matches!(self.node(n), Some(Node::Nx { .. })) {
                 return Err(Gap::Unsupported("a part not understood"));
@@ -212,6 +218,8 @@ impl<'a> B<'a> {
                     let object_like = r != Role::Topic || matches!(lemma, "know" | "remember" | "believe" | "learn") || (said && matches!(got, Got::Asked));
                     let f = match (r, lemma) {
                         (Role::Patient, "quarrel") => Function::Prep(Prep::With),
+                        // "I am angry with you."
+                        (Role::Patient, _) if feel_be => Function::Prep(Prep::With),
                         (Role::Theme, "look") => Function::Prep(Prep::For),
                         // a verb whose valency has the role only after a preposition: "wait for Vad"
                         (Role::Patient | Role::Theme, _) if !be_like && role_prep(lemma, r).is_some() => Function::Prep(role_prep(lemma, r).unwrap_or(Prep::For)),
@@ -262,6 +270,8 @@ impl<'a> B<'a> {
                     _ => {}
                 },
                 Role::Source => match got {
+                    // "I left Ravmere.": a verb that takes its source as the object
+                    Got::Arg(a) if theme_node.is_none() && takes_object(lemma, Role::Source) => args.push((Function::Object, a)),
                     Got::Arg(a) => args.push((Function::Prep(Prep::From), a)),
                     Got::Asked => args.push((Function::Prep(Prep::From), placeholder())),
                     Got::Skip => {}
@@ -273,7 +283,7 @@ impl<'a> B<'a> {
                         Some(Node::En(Ent::Record(_))) => adjuncts.push((AdjunctKind::Place, Arg::Adj("here"))),
                         Some(Node::En(e @ Ent::Place(p))) => {
                             if let Some(label) = (self.who.name)(e) {
-                                let prep = if r == Role::Goal || matches!(lemma, "go" | "come") { Prep::To } else { Prep::At };
+                                let prep = if born { Prep::In } else if r == Role::Goal || matches!(lemma, "go" | "come") { Prep::To } else { Prep::At };
                                 args.push((Function::Prep(prep), named_arg(label)));
                             } else {
                                 let here = super::super::voice::current().is_some_and(|s| s.here == Some(*p));
@@ -286,6 +296,7 @@ impl<'a> B<'a> {
                             Got::Asked => adjuncts.push((AdjunctKind::Place, placeholder())),
                             Got::Arg(a) => {
                                 let prep = match nd {
+                                    _ if born => Prep::In,
                                     // "I am going to work": a place of a verb of going is where one goes to
                                     Some(Node::En(Ent::Desc { .. } | Ent::Name(_))) if matches!(lemma, "go" | "come") => Prep::To,
                                     Some(Node::En(Ent::Desc { concept: pc, .. })) if r == Role::Place || lemma == "arrive" => place_prep(*pc),
@@ -375,8 +386,11 @@ impl<'a> B<'a> {
                 }
             }
         }
+        if born {
+            args.push((Function::Complement, Arg::Adj("born")));
+        }
         // A present that is said of this moment and of no state: "They don't bring me wood now."
-        if super::super::voice::current().is_some() && matches!(attrs.tense, Some((MTense::Now, _))) && attrs.aspect.is_none() && get(Role::Time).is_none() && !command && matches!(attrs.modality, Modality::None) {
+        if super::super::voice::current().is_some() && matches!(attrs.tense, Some((MTense::Now, _))) && attrs.aspect.is_none() && !matches!(concept_name, "Like" | "Sell") && get(Role::Time).is_none() && !command && matches!(attrs.modality, Modality::None) {
             adjuncts.push((AdjunctKind::Time, Arg::Adj("now")));
         }
         if let Some(a) = recipient {
@@ -453,31 +467,6 @@ impl<'a> B<'a> {
             _ => ClauseType::Statement,
         };
         Ok(Clause { kind, verb, args, adjuncts, joined: Vec::new() })
-    }
-
-    /// The function of the recipient: by the pattern of the verb in the lexicon.
-    pub(super) fn recipient_function(&self, lemma: &str, has_other_noun: bool, other_is_pronoun: bool, asked: bool) -> Function {
-        if asked {
-            return Function::Prep(Prep::To);
-        }
-        let patterns = valency(lemma).map(|v| v.patterns).unwrap_or(&[]);
-        if patterns.iter().any(|p| p.comps == [Comp::Np] && p.roles == [Role::Recipient]) {
-            return Function::Object;
-        }
-        // "trade with the farmer": a recipient the valency has only after a preposition other than "to"
-        if let Some(p) = role_prep(lemma, Role::Recipient).filter(|p| *p != Prep::To) {
-            return Function::Prep(p);
-        }
-        let double = patterns.iter().any(|p| p.comps == [Comp::Np, Comp::Np2] && p.roles.first() == Some(&Role::Recipient));
-        if double && RECIPIENT_AFTER_TO.with(std::cell::Cell::get) {
-            Function::Prep(Prep::To)
-        } else if double && !has_other_noun {
-            Function::Object
-        } else if double && !other_is_pronoun {
-            Function::SecondObject
-        } else {
-            Function::Prep(Prep::To)
-        }
     }
 
     /// A quality of the subject, as a complement.

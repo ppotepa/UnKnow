@@ -205,7 +205,8 @@ pub(super) fn facts_group(a: &mut Arm) -> Option<Out> {
         // "What is my name?": from what the asker told this resident (PlayerFacts or wide memory), never invented.
         Act::AskWh(Wh::What | Wh::Who) if tr.organic && c.is_some_and(|c| c.pred == Concept::Name && c.owner == Arg::Speaker) => Some(name_asked(a)),
         // "What do I do for a living?": the trade the asker told.
-        Act::AskWh(Wh::What) if tr.organic && !a.message.as_ref().is_some_and(of_the_past) && c.is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Speaker && c.thing == Arg::Asked) => Some(living_asked(a)),
+        Act::AskWh(Wh::What) if tr.organic && !a.message.as_ref().is_some_and(of_the_past) && !a.message.as_ref().is_some_and(of_what_can)
+            && c.is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Speaker && c.thing == Arg::Asked) => Some(living_asked(a)),
         // "Where am I from?", "Where do I come from?": the origin the asker told (decision 307).
         Act::AskWh(Wh::Where) if tr.organic && c.is_some_and(|c| matches!(c.pred, Concept::Come | Concept::Live) && c.agent == Arg::Speaker) => Some(origin_asked(a)),
         // "Why am I here?": the purpose the asker told.
@@ -332,4 +333,9 @@ pub(super) fn your_name_asked(a: &mut Arm) -> Out {
         decided_because(tr, answers::own::refusal_reason(me, asker, g, false));
         Some((plan(Act::Refuse, None, Certainty::Sure, Register::Curt), None, 2 + slow))
     }
+}
+
+/// "What can I do?" asks what there is to do, not what the speaker's work is.
+fn of_what_can(m: &lingua::mcl::Message) -> bool {
+    matches!(m.nodes.first(), Some(lingua::mcl::Node::Ev { attrs, .. }) if attrs.modality != lingua::mcl::Modality::None)
 }

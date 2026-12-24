@@ -160,7 +160,7 @@ pub fn cut_at(c: &Clause, words: &[String]) -> Result<usize, &'static str> {
 /// formula and a joined text stay whole. Whole gives the text of [`super::constructions::say_in`].
 pub fn say_manner(m: &Message, who: &Who, style: Style, manner: Manner) -> Result<String, Gap> {
     let mut out: Vec<String> = Vec::new();
-    for p in construct_in(m, who, style, manner.register)? {
+    for p in super::constructions::with_merged_values(|| construct_in(m, who, style, manner.register))? {
         match p {
             Piece::Formula(f) => out.push(f.to_string()),
             Piece::Clause(c) => out.push(compose_in(&c, style, manner).map_err(Gap::Unsupported)?),

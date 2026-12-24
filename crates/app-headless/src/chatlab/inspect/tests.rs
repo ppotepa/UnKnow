@@ -18,7 +18,7 @@ fn after_hello_why_shows_the_choice_and_the_other_looks_answer() {
     }).collect();
     assert_eq!(keys, [
         "read", "heard_text", "reader", "chosen", "choice", "choice_schema", "turn_graph", "composition", "child_spans",
-        "turns", "families", "earlier", "unknown", "verdict", "kept", "reply", "decision_meaning", "worded_text", "input_fingerprint", "deeds", "open_question",
+        "turns", "families", "earlier", "unknown", "verdict", "kept", "reply", "kind", "decision_meaning", "worded_text", "input_fingerprint", "deeds", "open_question",
         "delivered_parts", "change", "counterpart", "obligations", "thread", "listening", "focus",
         "stage.read", "stage.construction", "stage.message", "stage.intention", "stage.dialogue", "stage.source", "stage.plan", "stage.text",
         "chosen_moves", "limit", "observer_moves", "used_moves", "tied",

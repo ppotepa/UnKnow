@@ -521,7 +521,10 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
     if tr.organic && r.utt.act == Act::Assert && bare && plain {
         let told = answers::statement::Told { me, asker, now, reg, g, tr, heard, whole, bias };
         if let Some(said) = answers::statement::react(&told, r, ctx) {
-            resting_on(tr, said.basis);
+            match (tr.beside, said.words.clone()) {
+                (Some(out), Some(words)) => *out.borrow_mut() = Some(answers::families::Beside { words: Some(words), basis: said.basis, ..Default::default() }),
+                _ => resting_on(tr, said.basis),
+            }
             return Some(Turn::of(said.plans, 0, None, 2 + slowness(me, g)).with_basis(said.basis));
         }
     }

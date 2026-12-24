@@ -6,6 +6,15 @@ use super::*;
 /// message the reader gives "How long have you lived here?" with the years in its amount, in the present perfect.
 /// The reserved give them to the known.
 pub(crate) fn years(a: &Ask) -> Option<SpeechPlan> {
+    years_of(a, "Live")
+}
+
+/// Everyone has worked here since they came: the years in the town are all working years.
+pub(crate) fn years_worked(a: &Ask) -> Option<SpeechPlan> {
+    years_of(a, "Labour")
+}
+
+fn years_of(a: &Ask, event: &str) -> Option<SpeechPlan> {
     use lingua::mcl::{legend, Act as MAct, Aspect, Attrs, Certainty, Ent, Message, Modality, Node, NodeId, Role, Source, Tense};
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
     if let Some(p) = withhold(a, &me) {
@@ -21,7 +30,7 @@ pub(crate) fn years(a: &Ask) -> Option<SpeechPlan> {
         addressee: Ent::Addressee,
         certainty: Certainty::Sure,
         source: Source::None,
-        nodes: vec![Node::Ev { concept: legend::concept("Live")?, roles, attrs }, Node::En(Ent::Speaker), desc("Town", true)?, desc("Duration", false)?, Node::Nu { n: u32::from(n), coins: false }],
+        nodes: vec![Node::Ev { concept: legend::concept(event)?, roles, attrs }, Node::En(Ent::Speaker), desc("Town", true)?, desc("Duration", false)?, Node::Nu { n: u32::from(n), coins: false }],
         names: Vec::new(),
     };
     m.validate().ok()?;

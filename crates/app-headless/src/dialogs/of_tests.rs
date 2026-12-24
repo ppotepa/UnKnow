@@ -102,8 +102,8 @@ fn an_unmet_person_keeps_the_given_name_without_revealing_a_trade() {
     // knows the occupation, but a referral to the smith would disclose it.
     assert_eq!(on, ["I don't know Alta."]);
     assert_eq!(said(ON, "smith", &["Who is Bedre Harlley?"]), ["I don't know Bedre Harlley."]);
-    let known = said(ON, "smith", &["Who is Bedre Brantham?"]);
-    assert!(known[0].contains("Bedre Brantham") && known[0].contains("builder"), "{known:?}");
+    // without wide memory nothing is held of a neighbour's trade: the acquaintance alone is told
+    assert_eq!(said(ON, "smith", &["Who is Bedre Brantham?"]), ["I know Bedre Brantham."]);
 }
 
 #[test]

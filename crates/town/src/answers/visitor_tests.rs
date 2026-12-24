@@ -63,15 +63,21 @@ fn a_name_is_answered_by_the_name_rule_not_here() {
 }
 
 #[test]
-fn a_trade_names_a_resident_with_it_or_says_the_town_has_none() {
-    let f = fx();
-    let w = f.sim.world();
-    let me = w.people[0].id;
-    let said = f.react(me, &[fact(Kind::Trade, Some(Concept::Baker), None, "")]).expect("a line about the trade");
-    match w.people.iter().find(|p| p.id != me && p.trade == "baker") {
-        Some(baker) => assert!(said.starts_with(&baker.name) && said.contains("baker"), "{said}"),
-        None => assert!(said.contains("don't have") && said.contains("baker"), "{said}"),
-    }
+fn a_trade_names_a_resident_with_it_only_when_that_is_known() {
+    let mut f = fx();
+    let me = f.sim.world().people[0].id;
+    let mine = f.sim.world().people[0].trade.clone();
+    let concept = |p: &world::Person| crate::concepts::mcl_of_trade(&p.trade).and_then(lingua::concepts::from_mcl);
+    let other = f.sim.world().people.iter().find(|p| p.id != me && p.trade != mine && concept(p).is_some()).expect("a resident of another trade").clone();
+    let told = [fact(Kind::Trade, concept(&other), None, "")];
+    // Nothing held: no line, and nothing is claimed of the town.
+    assert_eq!(f.react(me, &told), None);
+    let familiarity = f.soc.minds.relation(me, other.id).familiarity;
+    f.soc.minds.adjust(me, other.id, 40 - i16::from(familiarity), 0, 0);
+    crate::lore_seed::seed_residents(&mut f.soc.minds, f.sim.world(), GameTime(0));
+    let said = f.react(me, &told).expect("a line about the trade");
+    assert!(f.sim.world().people.iter().any(|p| p.trade == other.trade && said.starts_with(&p.name)), "{said}");
+    assert_eq!(f.react(me, &[fact(Kind::Trade, Some(Concept::Baker), None, "")]), None);
 }
 
 #[test]

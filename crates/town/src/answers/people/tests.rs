@@ -1,4 +1,5 @@
 use super::*;
+use crate::lore_seed::seed_residents;
 use crate::project::Projects;
 use crate::speech::resident_stands;
 use kernel::Unit;
@@ -104,7 +105,10 @@ fn who_is_names_trade_and_home() {
     let work = t.sim.world().place(p.work).name.clone();
     let line = format!("Who is {}?", t.first(tom));
     t.set(me, tom, 20, 0, 0);
-    let article = if t.sim.world().people.iter().filter(|q| q.trade == p.trade).count() == 1 { "the" } else { "a" };
+    // What the listener holds of the people it has met is all it says of them.
+    seed_residents(&mut t.soc.minds, t.sim.world(), GameTime(0));
+    let known = |q: &world::Person| q.id == me || q.id == tom || t.soc.minds.relation(me, q.id).familiarity > 0;
+    let article = if t.sim.world().people.iter().filter(|q| q.trade == p.trade && known(q)).count() == 1 { "the" } else { "a" };
     let said = t.ask(me, asker, &line, 1);
     assert!(said.starts_with(&format!("{} is {article} ", p.name)), "{said}");
     assert!(!said.contains(&work), "low trust tells no workplace: {said}");
@@ -175,7 +179,10 @@ fn three_ways_of_asking_what_is_thought_give_the_same_answer() {
     t.set(me, asker, 10, 0, 60);
     t.set(me, tom, 30, 40, 0);
     let told = t.ask(me, asker, &format!("Tell me about {f}."), 2);
-    for line in [format!("What do you think of {f}?"), format!("Do you like {f}?"), format!("What is {f} like?")] {
+    let full = t.sim.world().people[tom.index()].name.clone();
+    // A liking is its own question: it is told from the bond.
+    assert_eq!(t.ask(me, asker, &format!("Do you like {f}?"), 2), format!("I like {full}."));
+    for line in [format!("What do you think of {f}?"), format!("What is {f} like?")] {
         assert_eq!(t.ask(me, asker, &line, 2), told, "{line}");
     }
     t.set(me, asker, 10, 0, -10);
@@ -248,6 +255,10 @@ fn who_lives_here_names_a_resident_of_the_place() {
     let expected = t.sim.world().people.iter().filter(|p| p.home == home && p.id != me).min_by_key(|p| p.id).expect("a resident of the place").clone();
     let place = t.sim.world().place(home).name.clone();
     t.stands.iter_mut().find(|s| s.who == me).expect("the listener stands somewhere").place = Some(home);
+    let unheld = t.ask(me, asker, "Who lives here?", 1);
+    assert!(!unheld.starts_with("Nobody"), "{unheld}");
+    t.set(me, expected.id, 40, 0, 0);
+    seed_residents(&mut t.soc.minds, t.sim.world(), GameTime(0));
     let said = t.ask(me, asker, "Who lives here?", 1);
     assert!(said.contains(&expected.name) && said.contains(&place), "{said}");
     // A listener who stands at no place is told that nobody is known there.

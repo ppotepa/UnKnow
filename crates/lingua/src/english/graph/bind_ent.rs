@@ -14,7 +14,7 @@ use grammar::{Capture, Tree};
 
 #[path = "bind_object.rs"]
 mod object;
-use object::{denies, indefinite, points_back};
+use object::{after_article, denies, indefinite, points_back};
 
 /// What the class of a `bind` stands for when it is no legend class.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -262,7 +262,7 @@ pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word],
         Found::Missing => return Read::Missing,
         Found::No => return Read::No,
     };
-    match reader {
+    let got = match reader {
         Reader::Word(class) => named(w, class).map_or(Read::No, Read::Got),
         Reader::Part(class) => group::part(class, path, tree, words, parts).map_or(Read::No, |c| Read::Got(desc(c, false))),
         Reader::Entry => match entity(w, names) {
@@ -301,7 +301,8 @@ pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word],
             Some((ent, got)) if class.is_none() || class == got => Read::Got(ent),
             _ => owned(w, names, at, class),
         },
-    }
+    };
+    after_article(reader, path, tree, words, got)
 }
 
 /// A noun group with its possessor, of the class when one is asked.
@@ -534,7 +535,7 @@ mod tests {
 
     /// Lines whose older message is wrong for the line (a time read as a quality): the recipe says it right, and the line is
     /// listed with both messages in `gates/W8-anyverb.tsv`.
-    const OLD_FAULTS: [&str; 2] = ["Where was the baker yesterday?", "Who was at the market yesterday?"];
+    const OLD_FAULTS: [&str; 3] = ["Where was the baker yesterday?", "Who was at the market yesterday?", "Bread is made here."];
 
     /// The message spelled with the certainty of a statement: the reader hears a question's certainty from its act.
     fn same_certainty(m: crate::mcl::Message) -> String {

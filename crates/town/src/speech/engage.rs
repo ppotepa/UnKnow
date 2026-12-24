@@ -4,7 +4,7 @@
 use super::*;
 
 /// Whether the line says the speaker saw it themselves, naming nothing seen.
-fn saw_it(m: &lingua::mcl::Message) -> bool {
+pub(crate) fn saw_it(m: &lingua::mcl::Message) -> bool {
     use lingua::mcl::{legend, Ent, Node, NodeId, Role, Tense};
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
     let role = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id): &(Role, NodeId)| m.nodes.get(usize::from(id.0)));
@@ -108,7 +108,8 @@ impl Chat {
             }
         }
         // An affront or a kindness is taken by its meaning; an affront is no fact about the world to keep.
-        let kinds: Vec<Option<crate::slight::Kind>> = parts.iter().map(|part| crate::slight::classify(&default_tongue().heard(part).0, speaker, listener)).collect();
+        let meanings: Vec<lingua::mcl::Message> = parts.iter().map(|part| default_tongue().heard(part).0).collect();
+        let kinds: Vec<Option<crate::slight::Kind>> = meanings.iter().map(|m| crate::slight::classify(m, speaker, listener)).collect();
         self.slights.extend(kinds.iter().flatten().map(|&kind| crate::slight::Felt { who: listener, by: speaker, kind }));
         // The claim of each clause is normalised in the order said, with the same scope, doubt and listening as a line of
         // one clause: a clause that is no assertion, is quoted or conditional, or names someone unknown is refused with
@@ -136,8 +137,10 @@ impl Chat {
             self.kept.push((listener, Kept::Refused(why)));
         }
         // "I saw it.": the claim told before is surer, and is kept again.
-        if parts.iter().any(|part| saw_it(&default_tongue().heard(part).0)) {
-            if let Some(claim) = self.last_claim.get_mut(&(listener.0, speaker.0)).filter(|c| c.held.claim.is_deed()) {
+        if meanings.iter().any(saw_it) {
+            // "I saw it." is no fact of its own: it must not take the place of the one it speaks for.
+            stored.clear();
+            if let Some(claim) = self.last_claim.get_mut(&(listener.0, speaker.0)).filter(|c| c.held.claim.is_deed() || c.held.claim.wrong()) {
                 let confidence = &mut claim.held.confidence.0;
                 *confidence = confidence.saturating_add(kernel::Unit::from_percent(20).0).min(kernel::Unit::from_percent(95).0);
                 self.heard.push((listener, claim.clone()));
@@ -252,7 +255,8 @@ impl Chat {
                 conv.ctx.ingest_message(&hm, u.speaker);
             }
         }
-        if listening_lvl == Some(0) {
+        // A visitor who speaks to someone is never met with silence, however little of them is listening.
+        if listening_lvl == Some(0) && (g.resident(u.speaker) || u.to != Some(me)) {
             return false;
         }
         match conv.newest.iter_mut().find(|n| n.0 == u.speaker) {

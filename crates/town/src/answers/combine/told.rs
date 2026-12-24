@@ -260,7 +260,7 @@ pub(super) fn reply_told_about_asker(
 
     // 4. Liking recall: "What do I like?", "Do I like X?"
     if ev_name == "Like" && matches!(role_node(q_msg, ev_roles, Role::Agent), Some(Node::En(Ent::Speaker))) {
-        if is_wh && matches!(role_node(q_msg, ev_roles, Role::Theme), Some(Node::En(Ent::Asked))) {
+        if is_wh && matches!(liked(q_msg, ev_roles), Some(Node::En(Ent::Asked))) {
             let held = best_held_for_asker(me, asker, g, |m, c, roles, attrs| {
                 !attrs.negative
                     && legend::name_of(c) == "Like"

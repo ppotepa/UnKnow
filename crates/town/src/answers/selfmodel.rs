@@ -15,7 +15,7 @@ use lingua::speech_plan::Content;
 use world::{Activity, Kin};
 
 use super::me::Me;
-use super::query::{beliefs, found_of, said_plan, Query};
+use super::query::{beliefs, found_of, said_unasked, Query};
 use crate::basis::Basis;
 use crate::reply::Turn;
 use crate::speech::Ground;
@@ -149,7 +149,7 @@ pub(crate) fn life(q: &Query, reg: Register) -> Option<Turn> {
             let Some(Node::Ev { concept, roles, .. }) = h.claim.message().nodes.first() else { return None };
             let mine = roles.iter().any(|(r, id)| matches!(r, Role::Agent | Role::Theme)
                 && matches!(h.claim.message().nodes.get(usize::from(id.0)), Some(Node::En(Ent::Person(p))) if *p == q.me.0));
-            (mine && legend::name_of(*concept) == name).then(|| said_plan(q, &found_of(q, h, *concept), reg)).flatten()
+            (mine && legend::name_of(*concept) == name).then(|| said_unasked(q, &found_of(q, h, *concept), reg)).flatten()
         })
     };
     let parts = [

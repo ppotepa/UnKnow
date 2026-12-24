@@ -221,16 +221,21 @@ impl Motives {
             .copied()
     }
 
+    /// Whom the memory of repeats files a candidate under; none for a kind it does not keep.
+    fn content_listener(c: &Candidate) -> Option<u32> {
+        match (c.kind, c.target) {
+            (CandKind::Tell, SpeechTarget::Person(o)) => Some(o.0 + 1),
+            (CandKind::Tell | CandKind::Remark | CandKind::Suggest | CandKind::Mutter, _) => Some(0),
+            _ => None,
+        }
+    }
+
     /// What the content of a candidate is for the memory of repeats: the kinds that M4 added say a
     /// thing about the day or the stock; a fact is told to a person, a remark or a mutter is a
     /// resident's own and goes by day. Greetings, requests and replies have their own rules.
     pub(super) fn content_key(who: PersonId, c: &Candidate) -> Option<(u32, u32, String)> {
         let p = c.plan.as_ref()?;
-        let listener = match (c.kind, c.target) {
-            (CandKind::Tell, SpeechTarget::Person(o)) => o.0 + 1,
-            (CandKind::Tell | CandKind::Remark | CandKind::Suggest | CandKind::Mutter, _) => 0,
-            _ => return None,
-        };
+        let listener = Self::content_listener(c)?;
         let claim = c.claim().map(|x| (x.key.kind, x.key.subject));
         Some((who.0, listener, format!("{:#x} {:?} {:?} {:?}", tag(c), p.utt.act, p.utt.content, claim)))
     }
@@ -239,6 +244,11 @@ impl Motives {
     /// it: a fact already told to this listener (same value) today, or a remark or mutter already
     /// said today. A new day or a changed fact lifts it.
     pub(crate) fn repeat_state(&self, who: PersonId, c: &Candidate, now: GameTime) -> (u8, bool) {
+        // Nothing kept for this pair: nothing to compare, and the content is not written out.
+        let Some(listener) = Self::content_listener(c) else { return (0, false) };
+        if self.content.range((who.0, listener, String::new())..).next().is_none_or(|(k, _)| (k.0, k.1) != (who.0, listener)) {
+            return (0, false);
+        }
         let Some(key) = Self::content_key(who, c) else { return (0, false) };
         let Some(&(day, value, count)) = self.content.get(&key) else { return (0, false) };
         let today = now.day() as u32;

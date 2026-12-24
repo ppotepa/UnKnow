@@ -31,12 +31,15 @@ impl Life {
         }
         let heads_on = self.minds.as_ref().is_some_and(|m| m.heads_on(who));
         let cands = self.candidates(who, &me, stands, grid, heads_on, working, cx);
-        let state = |c: &Candidate| ScoreState {
-            silent_for,
-            since_motive: self.chat.motives().by_motive.get(&(who.0, tag(c))).map(|&t| now.since(t)),
-            working,
-            repeats: self.chat.motives().repeat_state(who, c, now).0,
-            blocked: self.chat.motives().repeat_state(who, c, now).1,
+        let state = |c: &Candidate| {
+            let (repeats, blocked) = self.chat.motives().repeat_state(who, c, now);
+            ScoreState {
+                silent_for,
+                since_motive: self.chat.motives().by_motive.get(&(who.0, tag(c))).map(|&t| now.since(t)),
+                working,
+                repeats,
+                blocked,
+            }
         };
         let seed = cx.sim.world().params.seed;
         let states: Vec<ScoreState> = cands.iter().map(&state).collect();
