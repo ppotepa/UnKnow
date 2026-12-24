@@ -102,7 +102,9 @@ pub fn generate(params: &Params) -> World {
     let mut people = folk::people(seed, &b.places, &sizes, &families);
     commuters(&b.places, &mut people, first_hamlet, seed);
     let bios = folk::bios(seed, &people);
-    World { params, name, map: b.map, places: b.places, people, bios, lair: None, wild: Vec::new(), built: Vec::new(), canon: Default::default() }
+    let mut world = World { params, name, map: b.map, places: b.places, people, bios, lair: None, wild: Vec::new(), built: Vec::new(), canon: Default::default() };
+    world.built = crate::built::raise(&world);
+    world
 }
 
 /// Makes sure that at least four people live on one side and work on the other.
@@ -147,7 +149,7 @@ fn later_trade(places: &[Place], job: &Place) -> &'static str {
     // Core roster: Farm farmer/farmer, Tavern host/cook and Store keeper/clerk give farmer, cook and clerk as before; Workshop smith/smith, carpenter/carpenter by nth % 2 gives smith for an even nth, the old odd 1-based count.
     match workplace(job.kind, nth) {
         Some((_, later)) => later,
-        None if nth % 2 == 0 => "smith",
+        None if nth.is_multiple_of(2) => "smith",
         None => "carpenter",
     }
 }

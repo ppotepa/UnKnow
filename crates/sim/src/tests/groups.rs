@@ -17,7 +17,7 @@ fn report_generated_towns() {
             lv[half] += pct_of(level(&sim)) as u64;
             ln[half] += 1;
             if sim.now().0 % 86400 == 19 * 3600 + 30 * 60 {
-                od[half] += sim.bodies().iter().filter(|b| b.inside.is_none()).count() as u64;
+                od[half] += sim.bodies().iter().filter(|b| b.inside().is_none()).count() as u64;
                 on[half] += 1;
             }
             sim.drain(&mut out);
@@ -142,7 +142,7 @@ pub(super) fn outdoors_at_noon(seed: u64, size: u16, people: u16) -> usize {
     let mut sim = Sim::new(genesis::generate(&Params { seed, size, people, ..Params::default() }));
     sim.advance(6 * 3600);
     assert_eq!(sim.now().0, START_DAY * 86400 + 12 * 3600);
-    sim.bodies().iter().filter(|b| b.inside.is_none()).count()
+    sim.bodies().iter().filter(|b| b.inside().is_none()).count()
 }
 
 #[test]
@@ -192,10 +192,10 @@ fn keepers_keep_their_posts_in_seeds_1_to_20() {
                     && tx <= square.corner.x + square.width
                     && ty >= square.corner.y - 1
                     && ty <= square.corner.y + square.height;
-                assert!(b.inside.is_none() && on, "seed {seed} hour {hour}: stall keeper at ({tx},{ty})");
+                assert!(b.inside().is_none() && on, "seed {seed} hour {hour}: stall keeper at ({tx},{ty})");
             }
             for &i in &store {
-                let at = sim.bodies()[i].inside;
+                let at = sim.bodies()[i].inside();
                 assert_eq!(at, Some(shop), "seed {seed} hour {hour}: store keeper not in the store");
             }
             sim.advance(3600);

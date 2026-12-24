@@ -92,7 +92,7 @@ fn a_troubled_town_is_emptier_in_the_evening() {
                 at = target;
             }
             if day >= 2 {
-                total += sim.bodies().iter().filter(|b| b.inside.is_none()).count();
+                total += sim.bodies().iter().filter(|b| b.inside().is_none()).count();
             }
         }
         total
@@ -115,7 +115,7 @@ fn news_spreads_in_a_day_and_is_forgotten_in_three() {
         let (x, y) = center(Pos::new(at.x + (i as i32 % 3), at.y + (i as i32 / 6)));
         sim.bodies[i].x = x;
         sim.bodies[i].y = y;
-        sim.bodies[i].inside = None;
+        sim.bodies[i].floor = Floor::Out;
         sim.walkers[i] = None;
         sim.bodies[i].moving = false;
     }
@@ -151,9 +151,9 @@ fn a_suspicious_person_steps_away_from_the_player() {
         sim.set_mood(rest(10, 10, suspicion));
         sim.advance(3600);
         let b = sim.bodies()[0];
-        assert!(b.inside.is_none() && !b.moving);
+        assert!(b.inside().is_none() && !b.moving);
         let me = tile_of(b.x, b.y);
-        sim.set_player(Pos::new(me.x + 1, me.y));
+        set_player(&mut sim, Pos::new(me.x + 1, me.y));
         let wary = sim.wary_of_stranger(PersonId(0));
         sim.advance(1800);
         let now = tile_of(sim.bodies()[0].x, sim.bodies()[0].y);
@@ -228,7 +228,7 @@ fn a_lasting_strain_empties_the_evening() {
         for day in 8..=21u64 {
             let target = (START_DAY + day) * 86400 + 19 * 3600 + 30 * 60;
             sim.advance((target - sim.now().0) as u32);
-            total += sim.bodies().iter().filter(|b| b.inside.is_none()).count();
+            total += sim.bodies().iter().filter(|b| b.inside().is_none()).count();
         }
         total
     };

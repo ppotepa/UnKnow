@@ -1,6 +1,8 @@
 use kernel::{GroupId, PersonId, PlaceId, Unit};
+use world::built::{Building, Cell, Fixture, FixtureKind, Rect, RoomUse, Side, Station, Task};
 use world::*;
 
+use super::way::{Leg, Point};
 use super::*;
 mod trouble;
 mod groups;
@@ -8,12 +10,13 @@ use groups::{small_town, trouble_sim, strain_level};
 mod towns;
 use towns::{level, pct_of, seeded};
 mod walks;
+mod indoors;
 
 #[test]
 fn domain_hash_covers_future_relevant_state_and_world_identity() {
     let mut baseline = Sim::new(twelve());
     baseline.shock(ShockKind::Fright, Pos::new(14, 20), Unit::HALF);
-    baseline.walkers[0] = Some(Walker { from: Pos::new(14, 20), path: [Pos::new(15, 20)].into(), progress: 5, place: PlaceId(2), face: None });
+    baseline.walkers[0] = Some(Walker { from: Point::tile(Pos::new(14, 20)), path: [Leg::tile(Pos::new(15, 20))].into(), progress: 5, place: PlaceId(2), face: None });
     let expected = baseline.hash();
     macro_rules! differs {
         ($changed:ident, $edit:expr) => {{
@@ -63,7 +66,7 @@ fn draining_output_changes_only_pending_digest_and_preserves_future() {
 #[test]
 fn batched_steps_match_original_seconds_across_irregular_splits() {
     let mut fast = Sim::new(twelve());
-    fast.set_player(Pos::new(16, 20));
+    set_player(&mut fast, Pos::new(16, 20));
     fast.shock(ShockKind::Fright, Pos::new(16, 20), Unit::HALF);
     let mut reference = fast.clone();
     let splits = [1, 13, 19, 20, 299, 301, 7199, 43201, 60000, 86401];
@@ -115,7 +118,7 @@ fn buffered_routes_preserve_generated_histories_and_state() {
             let place = fast.world.places[i].entry;
             for sim in [&mut fast, &mut reference] {
                 if i % 2 == 0 {
-                    sim.set_player(place);
+                    set_player(sim, place);
                     sim.shock(ShockKind::Fright, place, Unit::from_percent(80));
                 } else {
                     sim.clear_player();
@@ -155,7 +158,7 @@ fn advance_until_happening_ignores_buffered_output_and_finishes_a_second() {
     for i in 0..2 {
         sim.at_place[i] = None;
         sim.walkers[i] = Some(Walker {
-            from: Pos::new(14, 20), path: [Pos::new(15, 20)].into(),
+            from: Point::tile(Pos::new(14, 20)), path: [Leg::tile(Pos::new(15, 20))].into(),
             progress: STEP_SECONDS - 1, place: PlaceId(2), face: None,
         });
         sim.hurry[i] = false;
@@ -216,25 +219,73 @@ fn incident_ids_survive_shocks_and_gossip() {
         _ => None,
     }).collect();
     assert_eq!(told, [ids[1], ids[0]]);
-    sim.set_player(Pos::new(1, 1));
+    set_player(&mut sim, Pos::new(1, 1));
     sim.clear_player();
     assert_eq!(sim.player, None);
+}
+
+/// The player stands in the middle of a tile out of doors.
+fn set_player(sim: &mut Sim, at: Pos) {
+    let (x, y) = center(at);
+    sim.set_player(x, y, Floor::Out);
 }
 
 fn pct(p: u8) -> Unit {
     Unit::from_percent(p)
 }
 
-/// A grass map with a wall ring around each building and a door in the middle of the south side.
+/// A place for a sample building: its walls on the map and its door in the south side.
 fn building(map: &mut Map, id: u32, kind: PlaceKind, corner: Pos) -> Place {
-    for y in 0..3 {
-        for x in 0..3 {
+    for y in 0..4 {
+        for x in 0..6 {
             map.set(Pos::new(corner.x + x, corner.y + y), Tile::Wall);
         }
     }
-    let entry = Pos::new(corner.x + 1, corner.y + 2);
+    let entry = Pos::new(corner.x + 1, corner.y + 3);
     map.set(entry, Tile::Door);
-    Place { id: PlaceId(id), kind, name: format!("b{id}"), corner, width: 3, height: 3, entry, indoor: true }
+    Place { id: PlaceId(id), kind, name: format!("b{id}"), corner, width: 6, height: 4, entry, indoor: true }
+}
+
+fn station(corner: Pos, fixture: usize, task: Task, stand: (i32, i32), facing: Side, rest: (i32, i32)) -> Station {
+    let cell = |(x, y): (i32, i32)| Cell::new(corner.x * 4 + x, corner.y * 4 + y);
+    Station { fixture: fixture as u16, task, stand: cell(stand), facing, rest: cell(rest).middle() }
+}
+
+/// The sample building on a place, with twelve beds on its storey, a bench by the door, a place to work and one to
+/// pray, its front room fit for the kind of place.
+fn building_for(place: &Place) -> Building {
+    let corner = place.corner;
+    let floor = |x0: i32, y0: i32, x1: i32, y1: i32| {
+        let r = Rect::new(corner.x * 4 + x0, corner.y * 4 + y0, corner.x * 4 + x1, corner.y * 4 + y1);
+        r.in_units()
+    };
+    let mut b = Building::sample(place.id, corner);
+    let ground = &mut b.levels[1];
+    ground.rooms[0].purpose = match place.kind {
+        PlaceKind::Tavern => RoomUse::Taproom,
+        PlaceKind::Store => RoomUse::Shop,
+        PlaceKind::Shrine => RoomUse::Shrine,
+        PlaceKind::Home => RoomUse::Living,
+        _ => RoomUse::Workshop,
+    };
+    let bench = ground.fixtures.len();
+    ground.fixtures.push(Fixture { kind: FixtureKind::Bench, floor: floor(9, 13, 13, 15), facing: Side::North, seed: 9 });
+    ground.stations.push(station(corner, 1, Task::Work, (12, 3), Side::North, (12, 3)));
+    ground.stations.push(station(corner, 1, Task::Pray, (3, 9), Side::North, (3, 9)));
+    ground.stations.push(station(corner, bench, Task::Sit, (9, 11), Side::North, (9, 13)));
+    ground.stations.push(station(corner, bench, Task::Sit, (11, 11), Side::North, (11, 13)));
+    ground.stations.sort_by_key(|s| (s.fixture, s.task as u8));
+    let storey = &mut b.levels[2];
+    storey.fixtures.retain(|f| f.kind == FixtureKind::Stairs);
+    storey.stations.clear();
+    for x in [1, 3, 5, 7, 9, 11] {
+        for (y0, y1, stand, facing) in [(1, 6, 7, Side::South), (10, 15, 8, Side::North)] {
+            let bed = storey.fixtures.len();
+            storey.fixtures.push(Fixture { kind: FixtureKind::Bed, floor: floor(x, y0, x + 2, y1), facing, seed: 0 });
+            storey.stations.push(station(corner, bed, Task::Sleep, (x + 1, stand), facing, (x + 1, (y0 + y1) / 2)));
+        }
+    }
+    b
 }
 
 fn person(id: u32, home: u32, work: u32, routine: Vec<Slot>, rest: Tension, temper: Unit) -> Person {
@@ -283,6 +334,7 @@ fn small_world(people: Vec<Person>) -> World {
         entry: Pos::new(14, 20),
         indoor: false,
     };
+    let built = vec![building_for(&home), building_for(&shop)];
     World {
         params: Params { seed: 9, size: 40, people: people.len() as u16, ..Params::default() },
         name: "test".into(),
@@ -292,7 +344,7 @@ fn small_world(people: Vec<Person>) -> World {
         bios: Vec::new(),
         lair: None,
         wild: Vec::new(),
-        built: Vec::new(),
+        built,
         canon: Default::default(),
     }
 }
@@ -326,7 +378,7 @@ fn twelve() -> World {
 }
 
 fn scripted(sim: &mut Sim) {
-    sim.set_player(Pos::new(16, 21));
+    set_player(sim, Pos::new(16, 21));
     sim.advance(3600);
     sim.shock(ShockKind::Theft, Pos::new(16, 21), pct(60));
     sim.advance(5 * 3600 + 17);

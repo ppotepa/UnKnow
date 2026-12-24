@@ -30,16 +30,16 @@ fn a_person_reaches_the_next_slot_place() {
     let p = person(0, 0, 1, routine(), rest(20, 20, 20), pct(50));
     let mut sim = Sim::new(small_world(vec![p]));
     sim.set_mood(Tension::ZERO); // the social slot is kept whatever the day's draw
-    assert_eq!(sim.bodies()[0].inside, Some(PlaceId(0)));
+    assert_eq!(sim.bodies()[0].inside(), Some(PlaceId(0)));
     sim.advance(90 * 60); // 07:30, before any shifted start
-    assert_eq!(sim.bodies()[0].inside, Some(PlaceId(0)));
+    assert_eq!(sim.bodies()[0].inside(), Some(PlaceId(0)));
     sim.advance(90 * 60); // 09:00
-    assert_eq!(sim.bodies()[0].inside, Some(PlaceId(1)));
+    assert_eq!(sim.bodies()[0].inside(), Some(PlaceId(1)));
     assert!(!sim.bodies()[0].moving);
     assert_eq!(sim.bodies()[0].activity, Activity::Work);
     sim.advance(4 * 3600); // 13:00, at the square
     let b = sim.bodies()[0];
-    assert_eq!(b.inside, None);
+    assert_eq!(b.inside(), None);
     assert_eq!(b.activity, Activity::Social);
     let t = tile_of(b.x, b.y);
     assert!(t.x >= 14 && t.x <= 19 && t.y >= 19 && t.y <= 24);
@@ -50,7 +50,7 @@ fn nobody_stands_on_a_blocked_tile() {
     let mut sim = Sim::new(twelve());
     for _ in 0..2 * 86400 / 7 {
         sim.advance(7);
-        for b in sim.bodies() {
+        for b in sim.bodies().iter().filter(|b| b.floor == Floor::Out) {
             assert!(sim.world().map.walkable(tile_of(b.x, b.y)));
         }
     }
@@ -60,7 +60,7 @@ fn nobody_stands_on_a_blocked_tile() {
 fn outdoor_people_spread_over_tiles() {
     let mut sim = Sim::new(twelve());
     sim.advance(7 * 3600); // 13:00
-    let mut tiles: Vec<Pos> = sim.bodies().iter().filter(|b| b.inside.is_none()).map(|b| tile_of(b.x, b.y)).collect();
+    let mut tiles: Vec<Pos> = sim.bodies().iter().filter(|b| b.inside().is_none()).map(|b| tile_of(b.x, b.y)).collect();
     assert!(tiles.len() >= 5); // was 8 before staying in became gradual
     tiles.sort();
     tiles.dedup();
@@ -89,6 +89,7 @@ fn a_tense_and_a_calm_person_together_move_toward_each_other() {
         p
     };
     let mut sim = Sim::new(small_world(vec![mk(0), mk(1)]));
+    (sim.bodies[1].x, sim.bodies[1].y) = (sim.bodies[0].x, sim.bodies[0].y); // together in one room
     sim.tension[0].anxiety = pct(90);
     sim.tension[1].anxiety = pct(10);
     sim.advance(1800);
@@ -129,7 +130,7 @@ fn a_shock_hits_near_more_than_far_and_fades() {
 fn the_mood_stays_inside_bounds_for_28_days() {
     let mut sim = Sim::new(twelve());
     for day in 0..28 {
-        sim.set_player(Pos::new(16 + day % 3, 21));
+        set_player(&mut sim, Pos::new(16 + day % 3, 21));
         sim.shock(ShockKind::Fright, Pos::new(16, 21), pct(70));
         sim.shock(ShockKind::Insult, Pos::new(16, 22), pct(70));
         for _ in 0..24 {

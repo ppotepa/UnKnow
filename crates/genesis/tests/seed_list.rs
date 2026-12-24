@@ -4,12 +4,11 @@
 //!
 //! The list, and where each item is checked, is in docs/state/8G1.md. This file holds the items
 //! that the genesis crate alone can see: walls and doors, farm fences, objects inside objects,
-//! routes of the people, and the reachable side of furniture and wells.
+//! routes of the people, and the reachable side of wells.
 
 use std::collections::VecDeque;
 
 use genesis::generate;
-use world::rooms::{self, Furn};
 use world::{Map, Params, PlaceKind, Pos, Tile, World};
 
 const SEEDS: std::ops::RangeInclusive<u64> = 1..=50;
@@ -26,21 +25,16 @@ fn over_seeds(check: impl Fn(&World) -> Result<(), String>) {
 
 /// The tiles a breadth-first search over `walk` reaches from `start`, the start included.
 struct Reached {
-    w: i32,
-    h: i32,
+    n: i32,
     cells: Vec<bool>,
 }
 
 impl Reached {
     fn from(map: &Map, start: Pos, walk: impl Fn(Pos) -> bool) -> Reached {
-        Reached::on_grid(map.size(), map.size(), start, walk)
-    }
-
-    /// The same search on a grid of `w` by `h` tiles, for a room.
-    fn on_grid(w: i32, h: i32, start: Pos, walk: impl Fn(Pos) -> bool) -> Reached {
-        let mut reached = Reached { w, h, cells: vec![false; (w * h) as usize] };
-        let index = |p: Pos| (p.y * w + p.x) as usize;
-        let inside = |p: Pos| p.x >= 0 && p.y >= 0 && p.x < w && p.y < h;
+        let n = map.size();
+        let mut reached = Reached { n, cells: vec![false; (n * n) as usize] };
+        let index = |p: Pos| (p.y * n + p.x) as usize;
+        let inside = |p: Pos| map.contains(p);
         let mut queue = VecDeque::new();
         if inside(start) {
             reached.cells[index(start)] = true;
@@ -58,7 +52,7 @@ impl Reached {
     }
 
     fn has(&self, p: Pos) -> bool {
-        p.x >= 0 && p.y >= 0 && p.x < self.w && p.y < self.h && self.cells[(p.y * self.w + p.x) as usize]
+        p.x >= 0 && p.y >= 0 && p.x < self.n && p.y < self.n && self.cells[(p.y * self.n + p.x) as usize]
     }
 }
 
@@ -211,12 +205,10 @@ fn every_routine_place_is_reachable() {
     });
 }
 
-/// Unreachable interactions: every well has a walkable side the square reaches, and every piece of
-/// furniture a person uses (bed, table, bench, hearth, counter, shelf) has a side inside its room that
-/// the room's door reaches. Barrels, anvils and altars are not interactions yet (`world::capabilities`
-/// has no object for them): a barrel behind the tavern counter is sealed off, the known fault W6.
+/// Unreachable interactions: every well has a walkable side the square reaches. The furniture of the buildings has
+/// its places to stand checked by `genesis::built::check`.
 #[test]
-fn every_well_and_piece_of_furniture_has_a_reachable_side() {
+fn every_well_has_a_reachable_side() {
     over_seeds(|w| {
         let reached = from_square(w);
         let n = w.map.size();
@@ -225,21 +217,6 @@ fn every_well_and_piece_of_furniture_has_a_reachable_side() {
                 let p = Pos::new(x, y);
                 if w.map.get(p) == Tile::Well && !neighbours(p).iter().any(|&q| w.map.walkable(q) && reached.has(q)) {
                     return Err(format!("well at tile {x},{y} has no side the square reaches"));
-                }
-            }
-        }
-        for p in w.places.iter().filter(|p| p.indoor) {
-            let room = rooms::lay(w, p.id);
-            let door = Pos::new(room.door, room.h - 1);
-            let walk = |q: Pos| q == door || (q.x >= 1 && q.y >= 1 && q.x < room.w - 1 && q.y < room.h - 1 && !room.furniture.iter().any(|&(_, f)| f == q));
-            let inside_reach = Reached::on_grid(room.w, room.h, door, walk);
-            for &(f, at) in &room.furniture {
-                if !matches!(f, Furn::Bed | Furn::Table | Furn::Bench | Furn::Hearth | Furn::Counter | Furn::Shelf) {
-                    continue;
-                }
-                let sides = neighbours(at).into_iter().filter(|&q| inside_reach.has(q)).count();
-                if sides == 0 {
-                    return Err(format!("{f:?} in {} at tile {},{} has no side the room's door reaches", p.name, at.x, at.y));
                 }
             }
         }

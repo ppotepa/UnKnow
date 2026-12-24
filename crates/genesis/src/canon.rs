@@ -145,7 +145,7 @@ fn tales(b: &mut Builder, seed: u64, capital: CanonId, sea: CanonId, mountains: 
         .collect();
     for (legend, ago, reach) in legends {
         let mut own = Rng::new(seed, stream::CANON, TALE + u64::from(legend.0));
-        let concept: &'static str = *own.pick(&["Soldier", "Hunter", "Stranger"]);
+        let concept: &'static str = own.pick(&["Soldier", "Hunter", "Stranger"]);
         let name = b.fresh(&mut own, first_name);
         let hero = b.entry(CanonKind::Person, concept, Some(name), Reality::Past, 0, 0);
         let steps = match own.below(4) {
