@@ -1,12 +1,13 @@
 <#
- ui-shot: build the game or the interface prototype off C:, take pictures, convert to PNG.
+ ui-shot: build the game or the interface prototype outside the checkout, take pictures, convert to PNG.
+ Without -Target and -Out both go to <drive of the checkout>\Build\unknow\<checkout>\ui-shot; a folder on C: is refused.
  Examples:
    shot.ps1 -Game -Sheet
    shot.ps1 -Proto -Sheet
    shot.ps1 -Game -Shots book,board
    shot.ps1 -Game -Name mine -Keys "Tab,Down" -At store
    shot.ps1 -Game -Name mine -Demo evening -Keys "Z"
-   shot.ps1 -Game -Shots street -Layout D:\Temp\my-table.txt
+   shot.ps1 -Game -Shots street -Layout my-table.txt
    shot.ps1 -Game -Shots street,talk -Size 1280x720
  -Size WxH is the frame's size: for game shots 960x540 when not given; the prototype keeps its own default.
 #>
@@ -25,20 +26,24 @@ param(
     # The game's screen: 'split' (the world and the side, the default) or a layout table file
     # (a pane table with 'world' and 'side').
     [string]$Layout = 'split',
-    [string]$Target = 'D:\Temp\ui-shot-target',
-    [string]$Out = 'D:\Temp\ui-shot',
+    [string]$Target,
+    [string]$Out,
     # Further game options passed on as they are, for example --zoom 2.
     [string[]]$Extra = @(),
     [switch]$Sheet
 )
 $ErrorActionPreference = 'Continue'
 $Repo = (Resolve-Path "$PSScriptRoot\..\..\..").Path
+$Base = Join-Path ((Split-Path -Qualifier $Repo) + '\') "Build\unknow\$(Split-Path -Leaf $Repo)\ui-shot"
+if (-not $Target) { $Target = Join-Path $Base 'target' }
+if (-not $Out) { $Out = Join-Path $Base 'pictures' }
 
 function Fail($step, $msg) { Write-Host "FAILED at step '$step': $msg" -ForegroundColor Red; exit 1 }
 
 if (-not $Game -and -not $Proto) { $Game = $true; $Proto = $true }
 foreach ($p in @($Target, $Out)) {
     $full = [System.IO.Path]::GetFullPath($p)
+    if ($full.StartsWith('C', [StringComparison]::OrdinalIgnoreCase)) { Fail 'check paths' "'$full' is on C:. Pass -Target and -Out on the build drive." }
     $drive = (Get-PSDrive ($full.Substring(0, 1)) -ErrorAction SilentlyContinue)
     if ($drive -and $drive.Free -lt 3GB) { Fail 'check paths' "'$full' is on a drive with less than 3 GB free. Use a folder on a drive with room." }
     if ($full.StartsWith($Repo, [StringComparison]::OrdinalIgnoreCase)) { Fail 'check paths' "'$full' is inside the repository." }

@@ -1,13 +1,13 @@
 <#
  probe: drive the game through its development probe (protocol in docs/probe.md).
- The game must be built with the probe feature; -Start builds it into D:\Temp\lw-probe-client (the main
- checkout) or D:\Temp\probe-<checkout folder> (a worktree), and each worktree has its own default port,
+ The game must be built with the probe feature; -Start builds it into
+ <drive of the checkout>\Build\unknow\<checkout folder>\probe, and each worktree has its own default port,
  so workers running at once neither rebuild each other's game nor talk to it. -Target and -Port override.
  Examples:
    probe.ps1 -Start -NoWindow -GameArgs "--scenario road" -Command "state" -Stop
    probe.ps1 -Start -Port 47111 -GameArgs "--living on --seed 3"          # leaves the game running
    probe.ps1 -Command "state","look"                                   # attach to a running game
-   probe.ps1 -File D:\Temp\session.txt -Stop
+   probe.ps1 -File session.txt -Stop
    probe.ps1 -Stop                                                    # quit a running game
  Exit codes: 0 every response is ok; 1 an err response, a timeout, or no game answers; 2 bad use.
  Diagnostics go to stderr; responses go to stdout as the game sent them.
@@ -17,7 +17,7 @@ param(
     [ValidateRange(0, 65535)][int]$Port = 0,
     [string]$Target = '',
     [switch]$NoWindow,
-    # Passed through to the game, for example "--living on --seed 3" or "--probe-log D:\Temp\p.log".
+    # Passed through to the game, for example "--living on --seed 3" or "--probe-log p.log".
     # A flagless game is the complete game (--profile full: living world, organic speech, net minds, memory, leader, attention);
     # "--profile dev" is the game as it was before profiles. An option given here beats the profile.
     [string]$GameArgs = '',
@@ -32,7 +32,7 @@ $ErrorActionPreference = 'Continue'
 $Repo = Split-Path -Parent $PSScriptRoot
 $Leaf = Split-Path -Leaf $Repo
 $Main = -not (Test-Path -LiteralPath (Join-Path $Repo '.git') -PathType Leaf)   # a worktree's .git is a file
-if (-not $Target) { $Target = if ($Main) { 'D:\Temp\lw-probe-client' } else { "D:\Temp\probe-$Leaf" } }
+if (-not $Target) { $Target = Join-Path ((Split-Path -Qualifier $Repo) + '\') "Build\unknow\$Leaf\probe" }
 if ($Port -eq 0) {
     $Port = 47110
     if (-not $Main) { $sum = 0; foreach ($c in $Leaf.ToCharArray()) { $sum = ($sum * 31 + [int]$c) % 800 }; $Port = 47111 + $sum }
@@ -47,7 +47,7 @@ function Say([string]$Text) { [Console]::Error.WriteLine("probe: $Text") }
 function Assert-Target {
     $full = [System.IO.Path]::GetFullPath($Target)
     $letter = $full.Substring(0, 1)
-    if ($letter -ieq 'C') { throw "'$full' is on C:, which is full. Build on D:." }
+    if ($letter -ieq 'C') { throw "'$full' is on C:. Pass -Target on the build drive." }
     if ($full.StartsWith($Repo, [StringComparison]::OrdinalIgnoreCase)) { throw "'$full' is inside the repository." }
     $drive = Get-PSDrive $letter -ErrorAction SilentlyContinue
     if ($drive -and $drive.Free -lt 3GB) { throw "'$full' is on a drive with less than 3 GB free." }

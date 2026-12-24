@@ -8,9 +8,3 @@ publish.workspace = true
 kernel = { path = "../kernel" }
 world = { path = "../world" }
 present = { path = "../present" }
-platform = { path = "../platform" }
-
-# The studio's tests run under `cargo test` (see examples/studio.rs).
-[[example]]
-name = "studio"
-test = true
