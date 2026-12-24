@@ -2,14 +2,15 @@
 // frame, and what a place of the screen answers. Then the yard in whole stylings (looks, palettes, three hours), from above
 // and in a room: the painted colours, both layers after their finish and palette, the frame, and two frames with someone
 // walking and wind in the leaves.
-//   node fixtures-scene.mjs OUT [case ...]      (no names: all of them; some names: into an empty folder, for the shared files are written anew)
+//   node fixtures-scene.mjs OUT [--small] [case ...]      (--small: one hour, the starting styling only; no names: all of them; some names: into an empty folder, for the shared files are written anew)
 // Compare with `cargo run -p solid --example compare_scene -- OUT`. OUT/scene/index.json lists the cases, each a
 // <case>.json. Many arrays are the same for several cases, so all of them lie in files that the cases share: stages.bin
 // and maps-*.bin; a slot {in, at, n, as} says where. The finer map of the sun (near) is large: it is written at one hour
 // for each camera, elsewhere its key is null and only its lens is told, as with the large maps of the small pictures.
 import {run} from './fixtures-lib.mjs';
-const [,, OUT, ...names]=process.argv;if(!OUT){console.error('usage: node fixtures-scene.mjs OUT [case ...]');process.exit(2);}
+const [,, OUT, ...rest]=process.argv,small=rest.includes('--small'),names=rest.filter(a=>a!=='--small');if(!OUT){console.error('usage: node fixtures-scene.mjs OUT [case ...]');process.exit(2);}
 run(String.raw`
+const SMALL=${small};
 const dir=path.join(OUT,'scene');fs.mkdirSync(dir,{recursive:true});
 const W=160,H=100,F=yardWorld(),kw=new Kit();walker(kw);const ks=new Kit();spark(ks);
 // where the walker stands so that each camera sees them and their shadow, at two moments
@@ -17,7 +18,7 @@ const STANDS={flat:[[-.4,1.1],[1.9,.9]],room:[[-1.2,.2],[-.3,.5]],close:[[1.1,-1
 const moversOf=(cam,n)=>{const [x,z]=STANDS[cam][n],P=new World();return P.take(kw,{at:[x,0,z],turn:35+n*50,scale:n?1.05:1,thing:0}).take(ks,{at:[x+.35,.8,z+.1],quiet:true,thing:1,part:'flame'});};
 const plain={...WORLD_PLAIN,samples:2},STYLES_OF={plain:{},lines:{edges:'all',outline:1.6,ink:.4},soft:{blur:2}};
 // name, camera, hour, weather, what differs from the plain style in both layers and in each, and the rest
-const cases=[],NEAR_KEPT={flat:12,room:6,close:21};for(const cam of['flat','room','close'])for(const hour of[6,12,21])for(const style in STYLES_OF)cases.push({name:cam+'-'+hour+'-'+style,cam,hour,weather:'clear',both:STYLES_OF[style],hide:cam==='room'?['roof']:[],near:hour===NEAR_KEPT[cam]});
+const cases=[],NEAR_KEPT={flat:12,room:6,close:21};for(const cam of['flat','room','close'])for(const hour of SMALL?[12]:[6,12,21])for(const style in STYLES_OF)cases.push({name:cam+'-'+hour+'-'+style,cam,hour,weather:'clear',both:STYLES_OF[style],hide:cam==='room'?['roof']:[],near:hour===NEAR_KEPT[cam]});
 // larger points, a background made fine and then small, corners that jump, rain, a wall left out, a quick look
 cases.push({name:'fine',cam:'room',hour:9,weather:'cloudy',both:{},still:{draw:'fine',lines:50},live:{lines:34,wobble:.5},hide:['front'],standOut:.4},
   {name:'large',cam:'flat',hour:19.5,weather:'rain',both:{lines:50,samples:3},hide:['roof'],standOut:.2},{name:'rough',cam:'flat',hour:15,weather:'fog',both:{},rough:true,hide:[],standOut:0});
@@ -34,6 +35,7 @@ const mapped=(file,a)=>{const S=shared[file]||(shared[file]={b:bin(path.join(dir
 const sizes=L=>({W:L.W,H:L.H,point:L.point,q:L.q,K:L.K,GW:L.GW,GH:L.GH,w:L.w,h:L.h,lens:lensData(L.T)});
 const lensData=T=>({R:T.R,at:T.at,S:T.S,cx:T.cx,cy:T.cy,dist:T.dist,flat:T.flat,near:T.near,eye:T.eye,toEye:T.toEye,jump:T.jump||0,grid:T.grid||1});
 const shadeData=(S,file,kept=true)=>S?{n:S.n,lens:lensData(S.T),key:kept?mapped(file,S.key):null}:null;
+if(SMALL)cases.splice(0,cases.length,...cases.filter(c=>c.hour===12||['fine','window','bare','nothing'].includes(c.name)));
 for(const c of cases){if(!wants(c.name))continue;const [W,H]=c.size||[160,100],F=WORLDS[c.world||'yard'],few=!c.size,stages={},lampMap=S=>shadeData(S,'maps-lamps.bin',few||S.n<=160);
   // a stage: the buffers named, as they are now
   const stage=(name,arrays,more={})=>{stages[name]=JSON.parse(JSON.stringify(more));for(const k in arrays)stages[name][k]=mapped('stages.bin',arrays[k]);};
@@ -80,6 +82,7 @@ const STYLINGS={start(){},
   // light that spills far over a dark border, in all colours; what lives is smooth and takes some of the light
   glow(s){all(s,{profile:'old',own:{bloom:1.7,vignette:.8,lines:34}},{profile:'comic',own:{vignette:.6,warmth:.7,deep:.3}});s.renderers['room.still'].own.lines=0;s.palette.of.all=pal('none',64,.5);s.standOut={above:0,room:.4};}};
 const looks=[];for(const styling in STYLINGS)for(const [view,cam,hours] of[['above','flat',[6.5,15,20.2]],['room','room',[6.5,11,22]]])for(const hour of hours)looks.push({name:'look-'+styling+'-'+view+'-'+hour,styling,view,cam,hour});
+if(SMALL)looks.splice(0,looks.length,...looks.filter(c=>c.styling==='start'&&[15,11].includes(c.hour)));
 for(const c of looks){if(!wants(c.name))continue;const s=freshStyling();STYLINGS[c.styling](s);const given=structuredClone(s),wrong=wrongStyling(s);if(wrong)throw new Error(c.name+': '+wrong);setStyling(s);
   const ids=[c.view+'.still',c.view+'.live'],camera=YARD_CAMERAS[c.cam],inside=!!camera.eye,hide=inside?['roof']:[],V=new View(W,H),A=V.still,B=V.live,put=a=>mapped('stages.bin',a);
   V.styled({still:styleFor(ids[0]),live:styleFor(ids[1]),standOut:STYLING.standOut[c.view],palettes:ids.map(paletteFor)});V.setWorld(F,{hour:c.hour,weather:'clear'},{hide,inside});V.look(camera);V.draw(moversOf(c.cam,0));
