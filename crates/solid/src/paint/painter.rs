@@ -1,0 +1,376 @@
+//! What a layer needs to colour its points in the style at work (`Layer.painter` of `paint.js`): `point` gives the
+//! colour of a point and how much it covers, `less` a colour without the light that those who move take away.
+use super::lines::Desk;
+use super::marks::{banded, bayer, marked, strokes};
+use super::sky::sky_into;
+use super::surface::{Side, Tint};
+use super::TALL;
+use crate::layer::{Layer, CONTACT, MOVING_PART, P0, SKIN};
+use crate::math::{add, app, clamp, hash, mix, mul, step, unit, TAU, V3};
+use crate::mesh::{Hit, Stuff};
+use crate::shade::Shade;
+use crate::style::{Drawing, Edges, Style};
+use crate::view::Sight;
+
+/// The colour of ink.
+pub(super) const LINE: V3 = [18.0, 14.0, 20.0];
+
+/// A layer, what it is lit by, and the numbers that are the same for all its points. It only reads, so that several
+/// threads may ask one painter; what is written while a point is worked out is in the `Desk`.
+pub(super) struct Painter<'a> {
+    pub layer: &'a Layer,
+    pub sight: &'a Sight,
+    pub style: &'a Style,
+    still: Side<'a>,
+    movers: Option<Side<'a>>,
+    /// Points are averaged; else they vote.
+    pub smooth: bool,
+    /// The light that shapes a thing, in the space of the view: the sun's side by day, else from above and before.
+    pub key: V3,
+    /// Halfway between that light and the eye.
+    pub gleam: V3,
+    /// How wide the soft edges of shadows are; 0: not soft.
+    pub blur: f64,
+    /// How much what lives stands out; 0 in the still layer.
+    pub lift: f64,
+    /// How dark a cast shadow is, held to what the sums can take.
+    pub deep: f64,
+    pub bias: f64,
+    /// The finer map of the sun, with its bias.
+    pub near: Option<(&'a Shade, f64)>,
+    /// Points of the layer to a metre at the place looked at.
+    pub metre: f64,
+    /// Triangles before this one do not belong to the layer.
+    pub from: i32,
+    /// The width of the line outside, 0 for none.
+    pub rim_line: f64,
+}
+
+/// A point's nearest place: what light, corners and lines are asked for.
+pub(super) struct Place {
+    pub at: V3,
+    pub slope: V3,
+    /// It belongs to what moves.
+    pub moving: bool,
+    pub part: i32,
+    pub u: f64,
+    pub w: f64,
+    /// Its distance from the eye.
+    pub depth: f64,
+}
+
+fn soft_top(v: f64) -> f64 {
+    if v < 1.0 {
+        v
+    } else {
+        1.0 + 0.42 * (1.0 - (1.0 - v).exp())
+    }
+}
+fn bright(c: V3) -> f64 {
+    c[0] * 0.35 + c[1] * 0.45 + c[2] * 0.2
+}
+
+impl<'a> Painter<'a> {
+    /// `quick`: shadows without soft edges, where only it counts how much light is left.
+    pub fn new(layer: &'a Layer, sight: &'a Sight, quick: bool) -> Painter<'a> {
+        let (style, light, live) = (&layer.style, &sight.light, layer.live);
+        let toward = unit(add(mul(light.dir, if light.up { 0.75 } else { 0.3 }), [-0.15, 0.55, 0.35]));
+        let key = app(&layer.t.r, toward);
+        Painter {
+            layer,
+            sight,
+            style,
+            still: Side::new(&sight.world, &layer.tones.still),
+            movers: sight.movers.as_ref().map(|m| Side::new(m, &layer.tones.movers)),
+            smooth: style.draw != Drawing::Pixels,
+            key,
+            gleam: unit(add(key, [0.0, 0.0, 1.0])),
+            blur: if style.blur > 0.3 && !quick { style.blur } else { 0.0 },
+            lift: if live { sight.stand_out } else { 0.0 },
+            deep: clamp(style.cast, 0.0, 1.5),
+            bias: 0.02 + 0.6 / sight.sun_map.t.s,
+            near: sight.near().map(|n| (n, 0.012 + 0.7 / n.t.s)),
+            metre: layer.t.s / layer.q as f64,
+            from: if live { sight.world.use_from.min(P0 as usize) as i32 } else { 0 },
+            rim_line: if live && style.edges != Edges::None { style.outline } else { 0.0 },
+        }
+    }
+
+    /// The world a triangle belongs to and its number there.
+    fn side(&self, id: i32) -> (&Side<'a>, usize) {
+        match &self.movers {
+            Some(m) if id >= P0 => (m, (id - P0) as usize),
+            _ => (&self.still, id as usize),
+        }
+    }
+    fn part_of(&self, id: i32) -> i32 {
+        let (side, t) = self.side(id);
+        i32::from(side.world.tp[t]) + if id >= P0 { MOVING_PART } else { 0 }
+    }
+    /// The material of a triangle, before a texture names another.
+    pub(super) fn tint_of(&self, id: i32) -> Tint<'a> {
+        let (side, t) = self.side(id);
+        side.tint(usize::from(side.world.tm[t]))
+    }
+    /// How far the places asked for a soft shadow are turned at a point, so that no steps show.
+    fn spin_at(&self, x: usize, y: usize) -> f64 {
+        if self.blur == 0.0 {
+            0.0
+        } else if self.layer.k > 1 {
+            hash(x as f64 * 1.37 + y as f64 * 311.7) * TAU
+        } else {
+            bayer(x, y) / 16.0 * TAU
+        }
+    }
+
+    /// The colour of a point into `c`, 0 to 255; gives how much it covers: 0 to 255, `SKIN` for skin. At 0 the colour
+    /// is left as it was.
+    pub fn point(&self, desk: &mut Desk<'a>, x: usize, y: usize, c: &mut V3) -> f64 {
+        let (l, q) = (self.layer, self.layer.q);
+        let n2 = q * q;
+        let (mut n, mut best, mut nearest) = (0, 0, -1e9_f32);
+        desk.ids.clear();
+        for b in 0..q {
+            for a in 0..q {
+                let s = (y * q + b) * l.w + x * q + a;
+                let id = if l.ids[s] < self.from { -1 } else { l.ids[s] };
+                desk.ids.push(id);
+                if id < 0 {
+                    continue;
+                }
+                n += 1;
+                if l.key[s] > nearest {
+                    (nearest, best) = (l.key[s], b * q + a);
+                }
+            }
+        }
+        let few = if l.live && !self.smooth { n * 2 < n2 + usize::from(q == 1) && !(q == 1 && n > 0) } else { n == 0 };
+        if few {
+            if l.live {
+                return self.edge(x, y, c);
+            }
+            *c = self.sky(x, y);
+            return 255.0;
+        }
+        let same = n == n2 && {
+            let (first, part) = (desk.ids[0], self.part_of(desk.ids[0]));
+            desk.ids[1..].iter().all(|&id| id == first || self.part_of(id) == part)
+        };
+        let place = self.look(desk, x, y, same, best);
+        // the material most of the finer points have
+        let (mut most, mut tint, picks) = (0.0, desk.picks[0].0, &desk.picks);
+        for (one, _) in picks {
+            let much: f64 = picks.iter().filter(|(p, _)| p.is(one)).map(|(p, _)| if p.m.weight == 0.0 { 1.0 } else { p.m.weight }).sum();
+            if much > most {
+                (most, tint) = (much, *one);
+            }
+        }
+        let (mut sum, mut count) = (0.0, 0.0);
+        for (_, v) in picks.iter().filter(|(p, _)| p.is(&tint)) {
+            sum += f64::from(*v);
+            count += 1.0;
+        }
+        self.colour(desk, x, y, &place, tint, sum / count, same, c);
+        if l.live && self.smooth && n < n2 {
+            let f = n as f64 / n2 as f64;
+            let a = f * 255.0;
+            if self.rim_line != 0.0 {
+                let inside = *c;
+                let b = self.edge(x, y, c);
+                if b != 0.0 {
+                    *c = std::array::from_fn(|k| mix(c[k], inside[k], f));
+                    return a.max(b);
+                }
+            }
+            return a;
+        }
+        if tint.m.kind == Stuff::Skin {
+            f64::from(SKIN)
+        } else {
+            255.0
+        }
+    }
+
+    /// The sky behind a point.
+    fn sky(&self, x: usize, y: usize) -> V3 {
+        let (t, q) = (&self.layer.t, self.layer.q);
+        if t.flat {
+            return sky_into([0.0, 0.1, 0.0], &self.sight.light, x, y);
+        }
+        let far = t.place((x * q) as f64 + 0.5, (y * q) as f64 + 0.5, 0.01);
+        let d = [far[0] - t.eye[0], far[1] - t.eye[1], far[2] - t.eye[2]];
+        let r = 1.0 / (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+        sky_into([d[0] * r, d[1] * r, d[2] * r], &self.sight.light, x, y)
+    }
+
+    /// Asks the finer points of a point (`desk.ids`) for their materials and how light shapes them, into `desk.picks`,
+    /// and gives the place that stands for all of them. `same`: all show one part, so that few have to be asked.
+    fn look(&self, desk: &mut Desk<'a>, x: usize, y: usize, same: bool, best: usize) -> Place {
+        let (l, t, q) = (self.layer, &self.layer.t, self.layer.q);
+        let n2 = q * q;
+        let ask = match same {
+            false => n2,
+            true if q > 1 && self.tint_of(desk.ids[0]).m.tex.is_some() => {
+                if l.live {
+                    n2
+                } else {
+                    2
+                }
+            }
+            true => 1,
+        };
+        desk.picks.clear();
+        let mut place = None;
+        for s in 0..ask {
+            let k = match ask {
+                _ if !same || ask == n2 => s,
+                1 => (n2 - 1) / 2,
+                _ => s * (n2 - 1),
+            };
+            let id = desk.ids[k];
+            if id < 0 {
+                continue;
+            }
+            let (px, py) = (x * q + k % q, y * q + k / q);
+            let key = f64::from(l.key[py * l.w + px]);
+            let pos = t.place(px as f64 + 0.5, py as f64 + 0.5, key);
+            let (side, tri) = self.side(id);
+            let spot = self.read(side, tri, pos);
+            let base = side.tint(spot.m);
+            let mut hit = Hit { m: spot.m - base.m.base, l: 0.0, px: self.breadth(t.depth(key)), x: pos[0], y: pos[1], z: pos[2] };
+            let mut tint = base;
+            if let Some(tex) = &base.m.tex {
+                tex(spot.u, spot.w, &mut hit);
+                tint = side.named(base, hit.m);
+            }
+            let moving = id >= P0;
+            let mut v = self.shape(tint.m.kind, spot.slope, pos) + hit.l * self.style.texture;
+            if moving && spot.turned < -0.3 {
+                v *= 0.55;
+            }
+            desk.picks.push((tint, v as f32));
+            if place.is_none() || !same && k == best {
+                // the mock-up keeps this slope in 32 bits
+                let slope = spot.slope.map(|v| f64::from(v as f32));
+                place = Some(Place { at: pos, slope, moving, part: self.part_of(id), u: spot.u, w: spot.w, depth: t.depth(key) });
+            }
+        }
+        place.unwrap_or(Place { at: [0.0; 3], slope: [0.0, 1.0, 0.0], moving: false, part: 0, u: 0.0, w: 0.0, depth: t.dist })
+    }
+    /// How many metres a point of the layer covers at a distance from the eye.
+    fn breadth(&self, depth: f64) -> f64 {
+        if self.layer.t.flat {
+            1.0 / self.metre
+        } else {
+            depth / (self.layer.t.dist * self.metre)
+        }
+    }
+
+    /// From material and shape to the colour: light, corners, lines, tones, marks, air. `shape`: how light shapes it.
+    #[allow(clippy::too_many_arguments)]
+    fn colour(&self, desk: &mut Desk<'a>, x: usize, y: usize, p: &Place, tint: Tint<'a>, shape: f64, same: bool, c: &mut V3) {
+        let (s, light, m) = (self.style, &self.sight.light, tint.m);
+        let mpp = self.breadth(p.depth);
+        let lit = self.light_at(p.at, p.slope, tint.leafy(), self.spin_at(x, y));
+        let corner = self.corner(desk, x, y, p, mpp);
+        let line = self.line(x, y, p, mpp);
+        // light of the place: how strong it is goes over the colour, its hue with it; or it chooses the tone and only
+        // its hue goes over
+        let glows = m.glow != 0.0 && !(self.sight.inside && m.kind == Stuff::Glass);
+        let glow = if glows { m.glow * if m.always { 1.0 } else { light.night } } else { 0.0 };
+        let dim = 1.0 - 0.6 * s.corners * corner;
+        let mut gain: V3 = lit.now.map(|e| soft_top(e * dim));
+        let much = bright(gain);
+        let mut by = 1.0;
+        if s.in_tones != 0.0 {
+            by = mix(1.0, mix(0.25, 1.12, much.min(1.0)), s.in_tones);
+            let k = mix(1.0, (much * 1.5).min(1.0), 0.35);
+            gain = gain.map(|g| mix(g, mix(1.0, g / much.max(0.05), 0.75) * k, s.in_tones));
+        }
+        let shaped = shape * (1.0 - 0.15 * s.corners * corner);
+        let in_tone = |v: f64| (0.62 + (v - 0.62) * s.contrast) * by;
+        let at = p.at;
+        *c = if self.smooth && !same && desk.picks.len() > 1 {
+            let mut sum = [0.0; 3];
+            for (tint, v) in &desk.picks {
+                let one = tint.tones.at(banded(s, in_tone(f64::from(*v)), x, y) * (1.0 - line));
+                sum = add(sum, one);
+            }
+            sum.map(|v| v / desk.picks.len() as f64)
+        } else {
+            let with_marks = marked(s, in_tone(shaped), at[0] / mpp + at[2] * 0.3 / mpp, (at[1] - at[2]) / mpp, mpp / TALL);
+            tint.tones.at(banded(s, with_marks, x, y) * (1.0 - line))
+        };
+        let shade = clamp(1.25 - much, 0.0, 1.0);
+        if s.paper != 0.0 {
+            let t = s.paper * step(0.12, 0.75, 1.0 - shade * 0.9) * (1.0 - line);
+            *c = [mix(c[0], 242.0, t), mix(c[1], 234.0, t), mix(c[2], 216.0, t)];
+        }
+        if line != 0.0 && s.ink != 0.0 {
+            let t = (s.ink * line * 1.25).min(1.0);
+            *c = std::array::from_fn(|k| mix(c[k], LINE[k], t));
+        }
+        if s.hatch != 0.0 {
+            let dark = clamp((shade + (0.62 - shaped) * 0.9) * 1.15 * s.hatch.max(1.0), 0.0, 1.0);
+            let ink = s.hatch.min(1.0) * strokes(s, [p.u, p.w], p.moving, m.kind, dark, mpp);
+            if ink > 0.0 {
+                let own = tint.tones.at(0.12);
+                *c = std::array::from_fn(|k| mix(c[k], mix(LINE[k] + 4.0, own[k], s.hatch_hue), ink * 0.88));
+            }
+        }
+        *c = std::array::from_fn(|k| c[k] * gain[k]);
+        if glow != 0.0 {
+            *c = std::array::from_fn(|k| mix(c[k], (m.c[k] * 1.12 + 18.0).min(255.0), glow));
+        }
+        if light.fog > 0.0 {
+            let flat = self.layer.t.flat;
+            let far = if flat { 0.0 } else { p.depth - 3.0 };
+            let thick = 1.0 - (-f64::max(0.0, far) * light.fog * 0.02 - if flat { light.fog * 0.09 } else { 0.0 }).exp();
+            let t = thick * (1.0 - 0.6 * self.lift);
+            *c = std::array::from_fn(|k| mix(c[k], light.mist[k], t));
+        }
+    }
+
+    /// A colour of the still picture without the light that those who move take away at a point of the layer. `bits`:
+    /// what its mask says may lie there. False when nothing is taken.
+    pub fn less(&self, x: usize, y: usize, bits: u8, c: &mut V3) -> bool {
+        let (l, sight) = (self.layer, self.sight);
+        let f = l.k * l.q;
+        let (px, py) = (x * f + (f >> 1), y * f + (f >> 1));
+        let j = py * l.w + px;
+        let id = l.ids[j];
+        let Some(movers) = &self.movers else { return false };
+        if !(self.from..P0).contains(&id) {
+            return false;
+        }
+        let at = l.t.place(px as f64 + 0.5, py as f64 + 0.5, f64::from(l.key[j]));
+        let mut k = 1.0;
+        if bits & CONTACT != 0 {
+            for lump in movers.world.lumps.iter().filter(|lump| !lump.quiet) {
+                let dy = at[1] - lump.lo[1];
+                if !(-0.12..=0.12).contains(&dy) {
+                    continue;
+                }
+                let off = |a: usize| (at[a] - (lump.lo[a] + lump.hi[a]) / 2.0) / ((lump.hi[a] - lump.lo[a]) * 0.42 + 0.05);
+                let (a, b) = (off(0), off(2));
+                k *= 1.0 - 0.42 * self.style.corners.min(1.0) * (1.0 - step(0.35, 1.25, (a * a + b * b).sqrt()));
+            }
+        }
+        let dark = bits & 1 != 0 && sight.own.meets(at[0], at[1] + 0.02, at[2], 0.03)
+            || sight.lamps.iter().any(|lamp| bits & lamp.bit != 0 && lamp.live.iter().any(|m| m.meets(at[0], at[1] + 0.02, at[2], 0.05)));
+        if !dark {
+            if k > 0.995 {
+                return false;
+            }
+            *c = c.map(|v| v * k);
+            return true;
+        }
+        let spot = self.read(&self.still, id as usize, at);
+        let lit = self.light_at(at, spot.slope, self.still.tint(spot.m).leafy(), self.spin_at(x, y));
+        *c = std::array::from_fn(|n| {
+            let before = soft_top(lit.without[n]);
+            c[n] * (k * (soft_top(lit.now[n]) / if before == 0.0 { 1.0 } else { before }))
+        });
+        true
+    }
+}
