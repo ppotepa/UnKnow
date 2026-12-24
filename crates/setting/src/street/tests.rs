@@ -38,7 +38,7 @@ fn without(mut k: Mesh, parts: &[&str]) -> Mesh {
 }
 fn everything(town: &Town) -> Vec<Item> {
     let n = town.map.size();
-    stand::standing(town, [0, 0, n - 1, n - 1], Season::Summer, 12.0)
+    stand::standing(town, [0, 0, n - 1, n - 1], Season::Summer, 12.0, stand::WOOD_DETAIL)
 }
 
 #[test]

@@ -86,6 +86,7 @@ impl View {
             l.raw.fill(0.0);
             l.base.fill(0);
             l.out.fill(0);
+            l.known.clear();
             (l.leaves, l.palette) = (None, palette.clone());
             for boxes in [&mut l.boxes, &mut l.touched, &mut l.bodies] {
                 boxes.clear();
@@ -124,6 +125,11 @@ impl View {
                 }
             }
             let o = to * a.cols + x0;
+            for l in [&mut a.known, &mut b.known] {
+                if let Some(points) = l.get_mut(o..o + wide) {
+                    points.fill(None);
+                }
+            }
             let from = y * c.cols + xs.start..y * c.cols + xs.end;
             let four = from.start * 4..from.end * 4;
             a.raw[o * 4..(o + wide) * 4].copy_from_slice(&c.col[four.clone()]);

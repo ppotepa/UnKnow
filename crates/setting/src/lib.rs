@@ -152,6 +152,12 @@ pub struct Set {
     pub camera: solid::Camera,
 }
 
+/// How many of these threads draw what stands still, and how many of them what moves meanwhile.
+pub(crate) fn shared(threads: usize) -> [usize; 2] {
+    let live = (threads / 2).max(1);
+    [threads.saturating_sub(live).max(1), live]
+}
+
 /// One of the two ways the world is shown: a building from the inside, or the street. `Setting` asks the one the
 /// watcher is in; both are told what lies where and which parts move.
 pub(crate) trait Scene {
@@ -175,8 +181,8 @@ pub(crate) trait Scene {
     fn take(&mut self, hurry: bool);
     /// What should be drawn, when that has changed since the last time.
     fn wish(&mut self) -> Option<Work>;
-    /// The picture with the people, four bytes a point.
-    fn draw(&mut self, folk: Option<Arc<Solids>>, clock: f64) -> &[u8];
+    /// The picture with the people, four bytes a point; on so many threads.
+    fn draw(&mut self, folk: Option<Arc<Solids>>, clock: f64, threads: usize) -> &[u8];
     /// Where a place of the world (metres) is on the last picture.
     fn see(&self, p: solid::V3) -> Option<[f64; 2]>;
     /// What a point of the last picture shows.
@@ -191,6 +197,8 @@ pub struct Setting {
     inside: inside::Inside,
     street: street::Street,
     worker: Worker,
+    /// The most threads at work at once.
+    threads: usize,
     /// Where the watcher is.
     eye: Option<Spot>,
 }
@@ -200,7 +208,7 @@ impl Setting {
         let town = Arc::new(Town::of(world));
         let (inside, rooms) = inside::Inside::new(town.clone(), styling.clone());
         let (street, pieces) = street::Street::new(town.clone(), styling);
-        Setting { inside, street, worker: Worker::new(pieces, rooms), town, eye: None }
+        Setting { inside, street, worker: Worker::new(pieces, rooms), threads: 1, town, eye: None }
     }
     fn now(&self) -> &dyn Scene {
         match self.eye {
@@ -221,6 +229,7 @@ impl Setting {
     /// Sets the size of the picture and how many threads may draw it, all together: a third of them, four at most, draw
     /// what moves on the game's thread, the others what stands still.
     pub fn size(&mut self, w: usize, h: usize, threads: usize) {
+        self.threads = threads;
         self.inside.size(w, h, threads);
         self.street.size(w, h, threads);
     }
@@ -311,7 +320,8 @@ impl Setting {
     /// The picture: red, green, blue and opacity, `w * h * 4` bytes, with the people: `thing` of a part of their world
     /// is the person's number. `clock` in seconds, for flames and wind.
     pub fn draw(&mut self, folk: Option<Arc<Solids>>, clock: f64) -> &[u8] {
-        self.now_mut().draw(folk, clock)
+        let threads = if self.worker.idle() { self.threads } else { shared(self.threads)[1] };
+        self.now_mut().draw(folk, clock, threads)
     }
     /// Where a point of the world is on the last picture; `up_cm` above the floor (a head, a hand). `None` when it is
     /// not in view or on another floor.
@@ -345,5 +355,10 @@ impl Setting {
     /// World coordinates in metres of a spot, for who builds the people.
     pub fn metres(&self, at: Spot) -> [f64; 3] {
         self.town.metres(at)
+    }
+    /// How finely the trees of a wood are made in the street: 0.3 unless the game says otherwise, 1 for the full make
+    /// that a single tree always has (`scenery`'s setting `detail`).
+    pub fn detail(&mut self, detail: f64) {
+        self.street.detail(detail);
     }
 }

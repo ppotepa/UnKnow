@@ -1,6 +1,7 @@
 //! What a layer needs to colour its points in the style at work (`Layer.painter` of `paint.js`): `point` gives the
 //! colour of a point and how much it covers, `less` a colour without the light that those who move take away.
 use super::lines::Desk;
+use super::lit::Known;
 use super::marks::{banded, bayer, marked, strokes};
 use super::sky::sky_into;
 use super::surface::{Side, Tint};
@@ -348,8 +349,8 @@ impl<'a> Painter<'a> {
     }
 
     /// A colour of the still picture without the light that those who move take away at a point of the layer. `bits`:
-    /// what its mask says may lie there. False when nothing is taken.
-    pub fn less(&self, x: usize, y: usize, bits: u8, c: &mut V3) -> bool {
+    /// what its mask says may lie there; `known`: what is kept of the light of this point. False when nothing is taken.
+    pub fn less(&self, x: usize, y: usize, bits: u8, known: &mut Option<Box<Known>>, c: &mut V3) -> bool {
         let (l, sight) = (self.layer, self.sight);
         let f = l.k * l.q;
         let (px, py) = (x * f + (f >> 1), y * f + (f >> 1));
@@ -381,8 +382,11 @@ impl<'a> Painter<'a> {
             *c = c.map(|v| v * k);
             return true;
         }
-        let spot = self.read(&self.still, id as usize, at);
-        let lit = self.light_at(at, spot.slope, self.still.tint(spot.m).leafy(), self.spin_at(x, y));
+        let known = known.get_or_insert_with(|| {
+            let spot = self.read(&self.still, id as usize, at);
+            Box::new(self.known(at, spot.slope, self.still.tint(spot.m).leafy(), self.spin_at(x, y)))
+        });
+        let lit = self.light_with(at, known);
         *c = std::array::from_fn(|n| {
             let before = soft_top(lit.without[n]);
             c[n] * (k * (soft_top(lit.now[n]) / if before == 0.0 { 1.0 } else { before }))

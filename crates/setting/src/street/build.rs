@@ -6,6 +6,7 @@ use super::land::{self, tile_m};
 use super::reach::{Bounds, Reach};
 use super::stand::{self, Item, What};
 use crate::plan::{house_of, House, Town};
+use crate::worker::each;
 use crate::{Lying, Part, Season};
 use kernel::PlaceId;
 use scenery::ground::{look_of, strew_patch, Look, Materials, Yard};
@@ -49,7 +50,8 @@ type Walls = (Arc<Mesh>, Bounds);
 /// What has been made once and is used again.
 #[derive(Default)]
 pub struct Cache {
-    season: Option<Season>,
+    /// The season and the make of the trees that everything here has.
+    made: Option<(Season, f64)>,
     /// Everything that stands on the tiles of the map, row by row.
     standing: Vec<Standing>,
     houses: HashMap<PlaceId, Option<Arc<House>>>,
@@ -58,15 +60,15 @@ pub struct Cache {
     cells: HashMap<[i32; 2], Arc<Mesh>>,
 }
 impl Cache {
-    /// Forgets what looks otherwise in another season.
-    fn turn(&mut self, town: &Town, season: Season) {
-        if self.season == Some(season) {
+    /// Forgets what looks otherwise in another season, or with trees of another make.
+    fn turn(&mut self, town: &Town, season: Season, detail: f64) {
+        if self.made == Some((season, detail)) {
             return;
         }
         let n = town.map.size() - 1;
         let lamp = |i: &Item| matches!(i.what, What::Tile(p) if town.map.get(p) == Tile::Lamp);
-        self.standing = stand::standing(town, [0, 0, n, n], season, 12.0).into_iter().map(|item| Standing { lamp: lamp(&item), item, solid: None }).collect();
-        (self.season, self.walls, self.sheets, self.cells) = (Some(season), HashMap::new(), Vec::new(), HashMap::new());
+        self.standing = stand::standing(town, [0, 0, n, n], season, 12.0, detail).into_iter().map(|item| Standing { lamp: lamp(&item), item, solid: None }).collect();
+        (self.made, self.walls, self.sheets, self.cells) = (Some((season, detail)), HashMap::new(), Vec::new(), HashMap::new());
     }
     /// The house of a place, made once.
     fn house(&mut self, town: &Town, id: PlaceId) -> Option<Arc<House>> {
@@ -82,12 +84,15 @@ pub struct Leaf {
     pub house: Arc<House>,
 }
 impl Leaf {
-    /// Takes the leaves into a world, so far open.
-    pub fn take(&self, into: &mut World, open: f64, set: &Take) {
-        for (d, at, turn) in self.house.leaves(open) {
-            if let Some(k) = solid_of(&d) {
-                into.take(&k, &Take { at, turn, thing: self.thing, part: "door".into(), ..set.clone() });
-            }
+    /// The leaves, so far open, and how each is taken into a world.
+    pub fn solids(&self, open: f64) -> impl Iterator<Item = (Arc<Mesh>, Take)> + '_ {
+        let set = |at, turn| Take { at, turn, thing: self.thing, part: "door".into(), ..Take::default() };
+        self.house.leaves(open).into_iter().filter_map(move |(d, at, turn)| Some((solid_of(&d)?, set(at, turn))))
+    }
+    /// Takes the leaves into a world.
+    pub fn take(&self, into: &mut World, open: f64) {
+        for (k, set) in self.solids(open) {
+            into.take(&k, &set);
         }
     }
 }
@@ -132,8 +137,11 @@ pub struct Ask<'a> {
     /// The parts that have been moved: they are drawn with the people.
     pub moved: &'a BTreeSet<Part>,
     pub season: Season,
+    /// The make of the trees of a wood.
+    pub detail: f64,
     /// The hour, for the lamps.
     pub hour: f64,
+    pub threads: usize,
 }
 
 /// The number a description is drawn from, for a square of ground.
@@ -152,103 +160,133 @@ fn bounds_of(k: &Mesh, i: &Item) -> Bounds {
     }
 }
 
+/// Something to take into the world: a solid and how, and whether only its lamps.
+type Taking = (Arc<Mesh>, Take, bool);
+/// Takes all in, one after another, on so many threads.
+fn taken(threads: usize, all: &[Taking]) -> World {
+    let some = all.iter().map(|t| t.0.nt()).sum::<usize>() / (threads * 3) + 1;
+    let (mut parts, mut from, mut sum) = (Vec::new(), 0, 0);
+    for (n, t) in all.iter().enumerate() {
+        sum += t.0.nt();
+        if sum >= some || n + 1 == all.len() {
+            parts.push(&all[from..=n]);
+            (from, sum) = (n + 1, 0);
+        }
+    }
+    let made = each(threads, &parts, |part| {
+        let mut w = World::new();
+        for (k, set, lamps) in *part {
+            if *lamps { w.take_lamps(k, set) } else { w.take(k, set) };
+        }
+        w
+    });
+    let mut out = World::new();
+    out.v.reserve(made.iter().map(|w| w.v.len()).sum());
+    out.i.reserve(made.iter().map(|w| w.i.len()).sum());
+    for w in made {
+        out.append(w);
+    }
+    out
+}
+
 /// Builds the world that a part of the picture needs, as `reach` says: what is seen in it, and what stands between it and
 /// its lights. What `reach` learns on the way (how high things stand there) stays in it.
 pub fn build(ask: &Ask, cache: &mut Cache, reach: &mut Reach) -> Built {
     let town = ask.town;
-    cache.turn(town, ask.season);
-    let ground = reach.ground;
-    let mut items = Vec::new();
-    let near = |at: [f64; 3], reach: &Reach| reach.may([at[0], at[2]], WIDEST, TALLEST);
-    for s in cache.standing.iter_mut().filter(|s| near(s.item.at, reach)) {
-        // whether a lamp is lit is a matter of the hour
-        let lit = match s.item.what {
-            What::Tile(p) if s.lamp => Some(stand::lamp(town, p, ask.hour)),
-            _ => None,
-        };
-        if let Some(lit) = lit.filter(|lit| lit.burns != s.item.burns) {
-            (s.item, s.solid) = (lit, None);
-        }
-        if s.solid.is_none() {
-            s.solid = solid_of(&s.item.d).map(|k| (k.clone(), bounds_of(&k, &s.item)));
-        }
-        if let Some((k, b)) = &s.solid {
-            items.push((s.item.clone(), k.clone(), *b));
-        }
-    }
-    for item in stand::lying(town, ask.things).into_iter().filter(|i| near(i.at, reach)) {
-        if let Some(k) = solid_of(&item.d) {
-            let b = bounds_of(&k, &item);
-            items.push((item, k, b));
-        }
-    }
-    let mut houses = Vec::new();
-    for place in &town.places {
-        let t = tile_m(town);
-        let (w, h) = (f64::from(place.width) * t / 2.0, f64::from(place.height) * t / 2.0);
-        if !reach.may([f64::from(place.corner.x) * t + w, f64::from(place.corner.y) * t + h], w.max(h) + WIDEST, TALLEST) {
-            continue;
-        }
-        let Some(house) = cache.house(town, place.id) else { continue };
-        let (walls, b) = cache
-            .walls
-            .entry(place.id)
-            .or_insert_with(|| {
-                let k = Arc::new(house.mesh(ask.season));
-                let mut w = World::new();
-                w.take(&k, &Take { at: house.at, turn: house.turn, ..Take::default() });
-                (k, Bounds { lo: w.lo, hi: w.hi })
-            })
-            .clone();
-        houses.push((place.id, house, walls, b));
-    }
-    let lamps = items.iter().flat_map(|(i, k, _)| lamps_of(k, i.at, i.turn, i.scale)).chain(houses.iter().flat_map(|(_, h, k, _)| lamps_of(k, h.at, h.turn, 1.0)));
+    cache.turn(town, ask.season, ask.detail);
+    let mut items = cache.items(ask, reach);
+    items.extend(stand::lying(town, ask.things).into_iter().filter(|i| near(i, reach)).filter_map(|i| Some((solid_of(&i.d)?, i))).map(|(k, i)| {
+        let b = bounds_of(&k, &i);
+        (i, k, b)
+    }));
+    let houses = cache.buildings(ask, reach);
+    let lamps = items.iter().flat_map(|(i, k, _)| lamps_of(k, i.at, i.turn, i.scale)).chain(houses.iter().flat_map(|(_, h, (k, _))| lamps_of(k, h.at, h.turn, 1.0)));
     let lamps: Vec<_> = lamps.collect();
-    reach.learn(items.iter().map(|i| i.2).chain(houses.iter().map(|h| h.3)), lamps);
+    reach.learn(items.iter().map(|i| i.2).chain(houses.iter().map(|h| h.2 .1)), lamps);
 
-    let mut world = World::new();
-    lay_ground(ask, cache, ground, &mut world);
+    let mut all = lay_ground(ask, cache, reach.ground);
     let mut out = Lively::default();
-    for (item, k, b) in items {
-        if !reach.needs(&b) {
-            continue;
-        }
+    for (item, k, b) in items.into_iter().filter(|i| reach.needs(&i.2)) {
         let thing = out.whats.len() as i32;
         out.whats.push(item.what);
-        let set = Take { at: item.at, turn: item.turn, scale: item.scale, thing, ground: item.flat, ..Take::default() };
-        if item.burns {
-            world.take_lamps(&k, &set);
-            if reach.shows(&b) {
-                out.live.push((item.what, b));
-                out.flames.push(Flame::of(thing, item));
-            }
-        } else {
-            world.take(&k, &set);
+        all.push((k, Take { at: item.at, turn: item.turn, scale: item.scale, thing, ground: item.flat, ..Take::default() }, item.burns));
+        if item.burns && reach.shows(&b) {
+            out.live.push((item.what, b));
+            out.flames.push(Flame::of(thing, item));
         }
     }
-    for (place, house, walls, b) in houses {
-        if !reach.needs(&b) {
-            continue;
-        }
+    for (place, house, (walls, _)) in houses.into_iter().filter(|h| reach.needs(&h.2 .1)) {
         let thing = out.whats.len() as i32;
         out.whats.push(What::House(place));
-        world.take(&walls, &Take { at: house.at, turn: house.turn, thing, ..Take::default() });
-        let thing = out.whats.len() as i32;
-        out.whats.push(What::Door { place, opening: house.door });
-        let part = Part::Door { place, level: 0, opening: house.door };
-        let leaf = Leaf { thing, part, house };
-        if ask.moved.contains(&part) {
+        all.push((walls, Take { at: house.at, turn: house.turn, thing, ..Take::default() }, false));
+        let what = What::Door { place, opening: house.door };
+        let leaf = Leaf { thing: thing + 1, part: Part::Door { place, level: 0, opening: house.door }, house };
+        out.whats.push(what);
+        if ask.moved.contains(&leaf.part) {
             let mut w = World::new();
             for open in [0.0, 1.0] {
-                leaf.take(&mut w, open, &Take::default());
+                leaf.take(&mut w, open);
             }
-            out.live.push((What::Door { place, opening: leaf.house.door }, Bounds { lo: w.lo, hi: w.hi }));
+            out.live.push((what, Bounds { lo: w.lo, hi: w.hi }));
             out.leaves.push(leaf);
         } else {
-            leaf.take(&mut world, 0.0, &Take::default());
+            all.extend(leaf.solids(0.0).map(|(k, set)| (k, set, false)));
         }
     }
+    let world = taken(ask.threads, &all);
     Built { world: Arc::new(world), lively: Arc::new(out) }
+}
+/// Whether a thing may have to do with a part of the picture, before its solid is known.
+fn near(i: &Item, reach: &Reach) -> bool {
+    reach.may([i.at[0], i.at[2]], WIDEST, TALLEST)
+}
+impl Cache {
+    /// What stands on the tiles near a part of the picture.
+    fn items(&mut self, ask: &Ask, reach: &Reach) -> Vec<(Item, Arc<Mesh>, Bounds)> {
+        let mut new = HashMap::new();
+        for s in self.standing.iter_mut().filter(|s| near(&s.item, reach)) {
+            // whether a lamp is lit is a matter of the hour
+            if let What::Tile(p) = s.item.what {
+                let lit = s.lamp.then(|| stand::lamp(ask.town, p, ask.hour));
+                if let Some(lit) = lit.filter(|lit| lit.burns != s.item.burns) {
+                    (s.item, s.solid) = (lit, None);
+                }
+            }
+            if s.solid.is_none() {
+                new.insert(s.item.d.write(), s.item.d.clone());
+            }
+        }
+        // each solid once, side by side; after this `solid_of` finds them made
+        each(ask.threads, &new.into_values().collect::<Vec<_>>(), |d| drop(solid_of(d)));
+        let mut out = Vec::new();
+        for s in self.standing.iter_mut().filter(|s| near(&s.item, reach)) {
+            if s.solid.is_none() {
+                s.solid = solid_of(&s.item.d).map(|k| (k.clone(), bounds_of(&k, &s.item)));
+            }
+            out.extend(s.solid.as_ref().map(|(k, b)| (s.item.clone(), k.clone(), *b)));
+        }
+        out
+    }
+    /// The buildings near a part of the picture with their walls.
+    fn buildings(&mut self, ask: &Ask, reach: &Reach) -> Vec<(PlaceId, Arc<House>, Walls)> {
+        let t = tile_m(ask.town);
+        let mut near = Vec::new();
+        for p in &ask.town.places {
+            let (w, h) = (f64::from(p.width) * t / 2.0, f64::from(p.height) * t / 2.0);
+            if reach.may([f64::from(p.corner.x) * t + w, f64::from(p.corner.y) * t + h], w.max(h) + WIDEST, TALLEST) {
+                near.extend(self.house(ask.town, p.id).map(|h| (p.id, h)));
+            }
+        }
+        let new: Vec<_> = near.iter().filter(|h| !self.walls.contains_key(&h.0)).cloned().collect();
+        let made = each(ask.threads, &new, |(id, house)| {
+            let k = Arc::new(house.mesh(ask.season));
+            let mut w = World::new();
+            w.take(&k, &Take { at: house.at, turn: house.turn, ..Take::default() });
+            (*id, (k, Bounds { lo: w.lo, hi: w.hi }))
+        });
+        self.walls.extend(made);
+        near.into_iter().map(|(id, h)| (id, h, self.walls[&id].clone())).collect()
+    }
 }
 /// The lamps of a solid where it stands.
 fn lamps_of(k: &Mesh, at: [f64; 3], turn: f64, scale: f64) -> Vec<solid::Lamp> {
@@ -260,27 +298,42 @@ fn lamps_of(k: &Mesh, at: [f64; 3], turn: f64, scale: f64) -> Vec<solid::Lamp> {
     w.lamps
 }
 
-/// Lays the sheets of the ground and what is strewn on it.
-fn lay_ground(ask: &Ask, cache: &mut Cache, [x0, z0, x1, z1]: [f64; 4], world: &mut World) {
+/// The sheets of the ground and what is strewn on it.
+fn lay_ground(ask: &Ask, cache: &mut Cache, [x0, z0, x1, z1]: [f64; 4]) -> Vec<Taking> {
     let on = |v: f64, side: f64| (v / side).floor() as i32;
-    let ground = Take { ground: true, ..Take::default() };
-    for j in on(z0, SHEET)..=on(z1, SHEET) {
-        for i in on(x0, SHEET)..=on(x1, SHEET) {
-            world.take(&sheet(ask, cache, [i, j]).mesh, &ground);
-        }
-    }
+    let net = |x0: f64, z0: f64, x1: f64, z1: f64, side: f64| -> Vec<[i32; 2]> { (on(z0, side)..=on(z1, side)).flat_map(|j| (on(x0, side)..=on(x1, side)).map(move |i| [i, j])).collect() };
+    let mut out: Vec<Arc<Mesh>> = net(x0, z0, x1, z1, SHEET).into_iter().map(|id| sheet(ask, cache, id).mesh.clone()).collect();
     if cache.cells.len() > CELLS {
         cache.cells.clear();
     }
-    for j in on(z0 - BLADES, CELL)..=on(z1 + BLADES, CELL) {
-        for i in on(x0 - BLADES, CELL)..=on(x1 + BLADES, CELL) {
-            if !cache.cells.contains_key(&[i, j]) {
-                let k = strewn(ask, cache, [i, j]);
-                cache.cells.insert([i, j], k);
-            }
-            world.take(&cache.cells[&[i, j]], &ground);
+    let cells = net(x0 - BLADES, z0 - BLADES, x1 + BLADES, z1 + BLADES, CELL);
+    let many = (SHEET / CELL) as i32;
+    let of = |c: &[i32; 2]| c.map(|v| v.div_euclid(many));
+    let mut new: Vec<[i32; 2]> = cells.iter().filter(|c| !cache.cells.contains_key(*c)).copied().collect();
+    new.sort_by_key(of);
+    for cells in new.chunk_by(|a, b| of(a) == of(b)) {
+        let (ground, look) = strewn_on(ask, cache, of(&cells[0]));
+        let made = each(ask.threads, cells, |&[i, j]| {
+            let mut k = Kit::new();
+            let rect = [f64::from(i) * CELL, f64::from(j) * CELL, f64::from(i + 1) * CELL, f64::from(j + 1) * CELL];
+            strew_patch(&mut k, &ground, &mut Draw::new(seed_of(ask.town, i, j)), &look.0, &look.1, rect);
+            Arc::new(k.mesh)
+        });
+        cache.cells.extend(cells.iter().copied().zip(made));
+    }
+    out.extend(cells.iter().map(|c| cache.cells[c].clone()));
+    out.into_iter().map(|k| (k, Take { ground: true, ..Take::default() }, false)).collect()
+}
+/// What the strewing on a sheet asks: its description and its look.
+fn strewn_on(ask: &Ask, cache: &mut Cache, id: [i32; 2]) -> (Val, Arc<(Look, Vec<Yard>)>) {
+    if sheet(ask, cache, id).look.is_none() {
+        for (_, s) in &mut cache.sheets {
+            s.look = None;
         }
     }
+    let s = sheet(ask, cache, id);
+    let look = s.look.get_or_insert_with(|| Arc::new(look_of(&s.ground, Materials::default()))).clone();
+    (s.ground.clone(), look)
 }
 /// The sheet of the ground with a number.
 fn sheet<'a>(ask: &Ask, cache: &'a mut Cache, id: [i32; 2]) -> &'a mut Sheet {
@@ -317,26 +370,4 @@ fn sheet<'a>(ask: &Ask, cache: &'a mut Cache, id: [i32; 2]) -> &'a mut Sheet {
         cache.sheets.push((id, Sheet { mesh, ground, look: None }));
     }
     &mut cache.sheets.last_mut().expect("a sheet was just put there").1
-}
-/// The blades, stones and flowers of a square of ground.
-fn strewn(ask: &Ask, cache: &mut Cache, [i, j]: [i32; 2]) -> Arc<Mesh> {
-    let many = (SHEET / CELL) as i32;
-    let id = [i.div_euclid(many), j.div_euclid(many)];
-    let look = match &sheet(ask, cache, id).look {
-        Some(look) => look.clone(),
-        None => {
-            for (_, s) in &mut cache.sheets {
-                s.look = None;
-            }
-            let s = sheet(ask, cache, id);
-            let look = Arc::new(look_of(&s.ground, Materials::default()));
-            s.look = Some(look.clone());
-            look
-        }
-    };
-    let mut k = Kit::new();
-    let rect = [f64::from(i) * CELL, f64::from(j) * CELL, f64::from(i + 1) * CELL, f64::from(j + 1) * CELL];
-    let ground = sheet(ask, cache, id).ground.clone();
-    strew_patch(&mut k, &ground, &mut Draw::new(seed_of(ask.town, i, j)), &look.0, &look.1, rect);
-    Arc::new(k.mesh)
 }

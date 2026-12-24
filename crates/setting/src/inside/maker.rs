@@ -5,13 +5,14 @@ use super::cameras::shot_at;
 use super::level::{Level, States};
 use super::rooms::{lying_on, Room, Rooms};
 use crate::plan::Town;
+use crate::worker::Spares;
 use crate::Lying;
 use kernel::PlaceId;
 use scenery::scene::FLICKER;
 use solid::{Light, Moment, Show, Styles, View, World};
 use std::collections::VecDeque;
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 use world::built::Cell;
 
 /// So many levels keep their light: the one the watcher is on, and the one they go to.
@@ -58,8 +59,7 @@ pub(crate) struct Wish {
     pub got: u64,
     pub size: (usize, usize),
     pub styles: Arc<Styles>,
-    /// Threads that draw a picture, and those that will draw what moves.
-    pub threads: [usize; 2],
+    pub threads: usize,
     pub lying: Arc<Vec<Lying>>,
     pub states: Arc<States>,
     /// The pictures there are.
@@ -84,9 +84,6 @@ struct Lab {
     name: Name,
     view: View,
 }
-/// Views that are no longer shown: their layers are drawn on again.
-pub(crate) type Spares = Arc<Mutex<Vec<View>>>;
-
 /// Draws the insides.
 pub(crate) struct Maker {
     rooms: Rooms,
@@ -109,6 +106,7 @@ impl Maker {
     /// Does the next thing of a wish; false when all of it is done.
     pub fn step(&mut self, wish: &Wish) -> bool {
         self.sent.retain(|s| s.0 > wish.got);
+        self.spares.trim();
         for want in &wish.wants {
             let lying = lying_on(&wish.lying, want.place, want.nr);
             let known = self.rooms.find(want.place, want.nr).is_some_and(|r| r.lying == lying);
@@ -128,8 +126,7 @@ impl Maker {
             self.light(&room.level, &name, wish);
             let Some(lab) = self.labs.back_mut() else { return false };
             lab.view.styled(&wish.styles, false).look(camera).draw(None);
-            let mut view = lab.view.give(self.spares.lock().unwrap_or_else(PoisonError::into_inner).pop());
-            view.threads(wish.threads[1]);
+            let view = lab.view.give(self.spares.take());
             // the solids of the flames are made here, not while the picture is shown
             for step in 0..FLICKER as i32 {
                 room.level.live(&wish.states, (f64::from(step) + 0.5) / FLICKER, &mut World::new());
@@ -153,7 +150,7 @@ impl Maker {
         }
         .unwrap_or_else(|| Lab { name: name.clone(), view: View::new(0, 0) });
         let there = same(&lab.name) && lab.view.sight.world.nt() > 0;
-        lab.view.threads(wish.threads[0]).resize(wish.size.0, wish.size.1);
+        lab.view.threads(wish.threads).resize(wish.size.0, wish.size.1);
         if !there {
             let still = (lab.name.place, lab.name.nr, &lab.name.still) == (name.place, name.nr, &name.still) && lab.view.sight.world.nt() > 0;
             let world = if still { lab.view.sight.world.clone() } else { Arc::new(level.still(&wish.states)) };

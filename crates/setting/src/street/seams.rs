@@ -5,7 +5,7 @@ use super::build::{Ask, Cache};
 use super::maker::Lab;
 use super::piece::{Canvas, Ground, Key, Piece};
 use super::view::{each, Measure, Points};
-use super::{land, styles_of};
+use super::{land, stand, styles_of};
 use crate::plan::Town;
 use crate::{Lies, Lying, Season};
 use solid::{Styling, Val, View, Weather};
@@ -43,7 +43,7 @@ fn the_picture_from_pieces_is_the_whole_one() {
         for quarter in [8 * 4, 17 * 4 + 1, 22 * 4] {
             let key = Key { quarter, weather: Weather::named("clear").expect("clear"), season: Season::Summer };
             let moved = BTreeSet::new();
-            let ask = Ask { town: &town, things: &things, moved: &moved, season: key.season, hour: key.hour() };
+            let ask = Ask { town: &town, things: &things, moved: &moved, season: key.season, detail: stand::WOOD_DETAIL, hour: key.hour(), threads };
             let [x, z] = land::middle(&town, p);
             // a step off the net of the pieces
             let centre = m.centre(x + 0.37, z + 0.21);
@@ -57,15 +57,19 @@ fn the_picture_from_pieces_is_the_whole_one() {
                 lab.light(&m, &key, palette.clone().flatten());
                 let palette = palette.unwrap_or_else(|| lab.palette(&m, &styles, threads));
                 lab.light(&m, &key, palette.clone());
-                (lab.draw(&m, points, &styles), palette, lab)
+                lab.draw(&m, points, &styles);
+                (palette, lab)
             };
-            let (whole, palette, lab) = draw(seen, None);
+            let (palette, lab) = draw(seen, None);
+            let (e, l) = (m.edge as usize, &lab.view.still);
+            let whole = lab.view.cut_out([e, e, l.cols - 1 - e, l.rows - 1 - e]);
             let ground = Ground { measure: &m, styles: &styles, palette: palette.clone(), sight: lab.view.sight.clone(), threads: 1 };
             let lively = lab.built().expect("a world").lively.clone();
             let mut canvas = Canvas::new(View::new(0, 0), seen, key, 0, lively, ground);
             for id in each(m.pieces(seen)) {
                 let points = m.points([id[0], id[1], id[0], id[1]]);
-                let (cut, _, lab) = draw(points, Some(palette.clone()));
+                let (_, lab) = draw(points, Some(palette.clone()));
+                let cut = lab.cut(&m, points, id);
                 let built = lab.built().expect("a world");
                 let piece = Piece::of(id, key, 0, cut, m.ground(points), &built.world, &built.lively);
                 canvas.lay(&m, &Arc::new(piece));

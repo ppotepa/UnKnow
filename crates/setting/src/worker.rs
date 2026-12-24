@@ -5,8 +5,57 @@
 
 use crate::inside::{InsideWish, Maker as InsideMaker};
 use crate::street::{Maker as StreetMaker, StreetWish};
+use solid::View;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
+
+/// What `make` gives for each of `jobs`, in their order, worked out on so many threads.
+pub(crate) fn each<T: Sync, R: Send>(threads: usize, jobs: &[T], make: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let next = AtomicUsize::new(0);
+    let run = || {
+        let mut out = Vec::new();
+        while let Some((n, job)) = Some(next.fetch_add(1, Ordering::Relaxed)).and_then(|n| Some((n, jobs.get(n)?))) {
+            out.push((n, make(job)));
+        }
+        out
+    };
+    let mut all = std::thread::scope(|s| {
+        let others: Vec<_> = (1..threads.min(jobs.len())).map(|_| s.spawn(run)).collect();
+        let mut all = run();
+        for t in others {
+            all.extend(t.join().unwrap_or_else(|e| std::panic::resume_unwind(e)));
+        }
+        all
+    });
+    all.sort_by_key(|a| a.0);
+    all.into_iter().map(|a| a.1).collect()
+}
+
+/// Views that are no longer shown. Their layers are drawn on again, and what is too much is let go on the painter's
+/// thread: to give back the room of a large picture takes longer than the game's thread has.
+#[derive(Clone, Default)]
+pub(crate) struct Spares(Arc<Mutex<Vec<View>>>);
+impl Spares {
+    fn open(&self) -> MutexGuard<'_, Vec<View>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+    pub fn put(&self, view: View) {
+        self.open().push(view);
+    }
+    pub fn take(&self) -> Option<View> {
+        self.open().pop()
+    }
+    /// Lets all but two go.
+    pub fn trim(&self) {
+        let much = {
+            let mut all = self.open();
+            let keep = all.len().min(2);
+            all.split_off(keep)
+        };
+        drop(much);
+    }
+}
 
 /// What a scene wants drawn.
 pub(crate) enum Work {
@@ -29,6 +78,8 @@ struct Wanted {
 struct Desk {
     wanted: Mutex<Wanted>,
     bell: Condvar,
+    /// The thread waits for a wish.
+    idle: AtomicBool,
 }
 impl Desk {
     fn open(&self) -> MutexGuard<'_, Wanted> {
@@ -66,6 +117,10 @@ impl Worker {
             self.desk.bell.notify_one();
         }
     }
+    /// Whether the thread has nothing to do now, so that what moves may be drawn with all threads there are.
+    pub fn idle(&self) -> bool {
+        self.desk.idle.load(Ordering::Relaxed)
+    }
     /// Whether the thread is still at work. It ends before its time only by a fault of its own.
     pub fn lives(&self) -> bool {
         self.thread.as_ref().is_some_and(|t| !t.is_finished())
@@ -95,8 +150,10 @@ fn run(desk: &Desk, mut street: StreetMaker, mut inside: InsideMaker) {
         let mut within = || rooms.as_deref().is_some_and(|w| inside.step(w));
         let busy = if indoors { within() } else { outdoors() } || if indoors { outdoors() } else { within() };
         if !busy {
+            desk.idle.store(true, Ordering::Relaxed);
             let wait = desk.bell.wait_while(desk.open(), |w| w.news == news && !w.stop);
             drop(wait.unwrap_or_else(PoisonError::into_inner));
+            desk.idle.store(false, Ordering::Relaxed);
         }
     }
 }

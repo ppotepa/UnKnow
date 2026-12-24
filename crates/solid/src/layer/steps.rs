@@ -59,6 +59,7 @@ impl Layer {
         self.touched.clear();
         self.bodies.clear();
         self.leaves = None;
+        self.known.clear();
         // both were made for the size before
         (self.finish, self.palette) = (None, None);
     }
@@ -67,6 +68,7 @@ impl Layer {
         for ids in [&mut self.ids, &mut self.ids0] {
             ids.fill(-1);
         }
+        self.known.clear();
     }
     /// The lens of a camera for the finer points of this layer.
     pub fn look(&mut self, camera: &Camera, bw: usize, bh: usize) {

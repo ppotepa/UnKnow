@@ -10,16 +10,17 @@ mod rooms;
 
 use crate::frame::Frame;
 use crate::plan::Town;
+use crate::worker::Spares;
 use crate::{Floor, Lying, Moment, Part, Pick, Scene, Spot, Work};
 use cameras::shot_at;
 use kernel::PlaceId;
 use level::{States, What, BASE};
-use maker::{alike, Answer, Drawn, Name, Spares, Want, Who};
+use maker::{alike, Answer, Drawn, Name, Want, Who};
 pub(crate) use maker::{Maker, Wish as InsideWish};
 use rooms::{lying_on, Room, Rooms};
 use solid::{Styles, Styling, ViewKind, World, V3};
 use std::sync::mpsc::{channel, Receiver};
-use std::sync::{Arc, PoisonError};
+use std::sync::Arc;
 use world::built::Cell;
 
 /// So many pictures are kept, and of so many cameras nearest to the watcher they are drawn ahead.
@@ -27,8 +28,6 @@ const PICTURES: usize = 9;
 const NEAR: usize = 5;
 /// A change of the hour by less does not ask for another picture.
 const QUARTER: f64 = 0.25;
-/// Views whose layers are kept to be drawn on again.
-const SPARES: usize = 2;
 
 /// Where somebody stands in a building, and the light they are in.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -45,7 +44,7 @@ struct Stand {
 pub(crate) struct Inside {
     styles: Arc<Styles>,
     size: (usize, usize),
-    threads: [usize; 2],
+    threads: usize,
     lying: Arc<Vec<Lying>>,
     states: Arc<States>,
     rooms: Rooms,
@@ -77,7 +76,7 @@ impl Inside {
         let inside = Inside {
             styles: Arc::new(Styles::of(&mut styling, ViewKind::Room)),
             size: (0, 0),
-            threads: [1; 2],
+            threads: 1,
             lying: Arc::default(),
             states: Arc::default(),
             rooms: Rooms::new(town),
@@ -160,14 +159,7 @@ impl Inside {
         }
         for i in gone.into_iter().rev() {
             let old = self.pictures.remove(i);
-            self.let_go(old);
-        }
-    }
-    /// Gives the layers of a picture back to the painter.
-    fn let_go(&self, old: Drawn) {
-        let mut spares = self.spares.lock().unwrap_or_else(PoisonError::into_inner);
-        if spares.len() < SPARES {
-            spares.push(old.view);
+            self.spares.put(old.view);
         }
     }
     /// The present level, made here when the painter has not yet.
@@ -216,8 +208,7 @@ impl Inside {
 
 impl Scene for Inside {
     fn size(&mut self, w: usize, h: usize, threads: usize) {
-        let live = (threads / 3).clamp(1, 4);
-        self.threads = [(threads.max(2) - live).max(1), live];
+        self.threads = threads;
         if self.size != (w, h) {
             self.size = (w, h);
             (self.shown, self.asked) = (None, None);
@@ -253,7 +244,7 @@ impl Scene for Inside {
         if let Some(gone) = self.now.take() {
             let (out, keep) = std::mem::take(&mut self.pictures).into_iter().partition(|p| p.name.place == gone.place);
             self.pictures = keep;
-            Vec::into_iter(out).for_each(|p| self.let_go(p));
+            Vec::into_iter(out).for_each(|p| self.spares.put(p.view));
             self.shown = None;
         }
     }
@@ -292,16 +283,16 @@ impl Scene for Inside {
             return None;
         }
         let wants = self.wants();
-        let same = |w: &InsideWish| w.got == self.got && w.wants == wants && w.size == self.size && w.threads == self.threads && Arc::ptr_eq(&w.lying, &self.lying) && w.states == self.states;
+        let same = |w: &InsideWish| w.got == self.got && w.wants == wants && w.size == self.size && w.threads == crate::shared(self.threads)[0] && Arc::ptr_eq(&w.lying, &self.lying) && w.states == self.states;
         if self.asked.as_deref().is_some_and(same) {
             return None;
         }
         let have = self.pictures.iter().map(|p| p.name.clone()).collect();
-        let wish = Arc::new(InsideWish { got: self.got, size: self.size, styles: self.styles.clone(), threads: self.threads, lying: self.lying.clone(), states: self.states.clone(), have, wants });
+        let wish = Arc::new(InsideWish { got: self.got, size: self.size, styles: self.styles.clone(), threads: crate::shared(self.threads)[0], lying: self.lying.clone(), states: self.states.clone(), have, wants });
         self.asked = Some(wish.clone());
         Some(Work::Inside(wish))
     }
-    fn draw(&mut self, folk: Option<Arc<World>>, clock: f64) -> &[u8] {
+    fn draw(&mut self, folk: Option<Arc<World>>, clock: f64, threads: usize) -> &[u8] {
         let Some(i) = self.best() else {
             // nothing is drawn yet
             self.frame.fill(0);
@@ -314,7 +305,7 @@ impl Scene for Inside {
         // the people come first: they get the shadows of the lamps
         let mut movers = folk.map_or_else(World::new, Arc::unwrap_or_clone);
         p.level.live(&self.states, clock, &mut movers);
-        p.view.draw_live(Some(Arc::new(movers)), clock);
+        p.view.threads(threads).draw_live(Some(Arc::new(movers)), clock);
         p.view.compose_into(&mut self.frame);
         self.pictures.push(p);
         &self.frame

@@ -64,6 +64,7 @@ impl View {
         a.palette = self.held.as_ref().and_then(|h| h.palette.clone());
         a.develop();
         a.leaves = None;
+        a.known.clear();
         self.told("window, painter and picture");
         self
     }

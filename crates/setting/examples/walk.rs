@@ -173,6 +173,7 @@ fn run(seed: u64, [w, h, threads]: [usize; 3], tell: bool) -> Result<(), String>
     let (mut clock, mut gaps, mut old, mut memory, mut n) = (Clock::default(), Row::default(), Row::default(), [0; 2], 0);
     let mut next = Instant::now();
     let moment = |n: usize| Moment { hour: 17.0 + 2.0 * n as f64 / all as f64, weather: Weather::Clear, season: Season::Summer, day: 1 };
+    setting.lay(&things);
     let (mut last, mut built): (Option<Spot>, _) = (None, setting.street_times());
     for leg in &legs {
         let (first, indoors) = (leg.frames[0], leg.frames[0].floor != Floor::Out);
@@ -197,12 +198,27 @@ fn run(seed: u64, [w, h, threads]: [usize; 3], tell: bool) -> Result<(), String>
             clock.time("part", indoors, || setting.part(door, (2.5 - far).clamp(0.0, 1.0), true));
             let done = clock.time("work", indoors, || setting.work(2.0));
             let (mut folk, [x, y, z], t) = (Solids::new(), setting.metres(eye), n as f64 / 60.0);
-            for k in 0..10 {
-                let (a, r) = (f64::from(k) * 0.63 + t * 0.2, if indoors { 0.4 + 0.1 * f64::from(k) } else { 1.0 + 0.6 * f64::from(k) });
-                folk.take(&one.mesh, &Take { at: [x + r * a.cos(), y, z + r * a.sin()], turn: a * 57.3, thing: k, ..Take::default() });
+            // in the street round the watcher, indoors where the plan has people stand
+            let stands: Vec<Cell> = match eye.floor {
+                Floor::In { level, .. } => b.level(level).map_or(Vec::new(), |l| l.stations.iter().map(|s| s.stand).collect()),
+                Floor::Out => Vec::new(),
+            };
+            folk.take(&one.mesh, &Take { at: [x, y, z], turn: t * 40.0, thing: 0, ..Take::default() });
+            for k in 1..10_i32 {
+                let (a, r) = (f64::from(k) * 0.63 + t * 0.2, 1.0 + 0.6 * f64::from(k));
+                let at = match stands.get(k as usize * 7 % stands.len().max(1)) {
+                    Some(c) => setting.metres(Spot { floor: eye.floor, x: c.middle().0, y: c.middle().1 }),
+                    None => [x + r * a.cos(), y, z + r * a.sin()],
+                };
+                folk.take(&one.mesh, &Take { at, turn: a * 57.3, thing: k, ..Take::default() });
             }
             let folk = Arc::new(folk);
             clock.time("draw", indoors, || setting.draw(Some(folk), t).len());
+            let took = clock.0[&("draw", indoors)].last().copied().unwrap_or(0.0);
+            if tell && !indoors && took > 8.0 {
+                let now = setting.street_times();
+                println!("  frame {n}: draw {took:.1} ms, what moves {:.1}, put together {:.1}", now.live, now.compose);
+            }
             clock.time("see and pick", indoors, || (setting.see(eye, 170), setting.pick(w as f64 / 2.0, h as f64 / 2.0)));
             if done >= 1.0 && ready.is_none() {
                 ready = Some(began.elapsed().as_secs_f64() * 1000.0);

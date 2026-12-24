@@ -1,5 +1,5 @@
 //! Bush, hedge and flower bed.
-use super::{bend, blade, clump, leaf, leaf_mats, limb, rand3, season, snow_mat, snow_pad, sphere, tri, twigs};
+use super::{bend, blade, clump, leaf, leaf_mats, limb, Lean, rand3, season, snow_mat, snow_pad, sphere, tri, twigs};
 use crate::kinds::{range, Choice, Kind};
 use solid::math::{add, cross, hash, mul, noise, round, sign, step, sub, unit, whole, TAU, V3};
 use solid::tex::{self, Rough};
@@ -32,16 +32,17 @@ fn bush(k: &mut Kit, d: &Val, r: &mut Draw) {
         spots.push(Spot { p: [a.cos() * w * f * 0.85, y, a.sin() * w * f * 0.8], c });
     }
     let leaves = d.n("leaves");
+    let mut lighter = Lean::of(d);
     for &Spot { p, c } in &spots {
         let x = r.within(-0.12, 0.12) * w;
         let z = r.within(-0.12, 0.12) * w;
         let path = bend(r, [x, 0.0, z], p, 3, 0.12, 0.1);
-        limb(k, wood, &path, 0.025 * (h + 0.4), 0.007, 4, None);
+        limb(k, wood, &path, 0.025 * (h + 0.4), 0.007, 4, None, &lighter);
         if winter {
-            twigs(k, r, wood, p, unit(sub(p, path[1])), c * 1.15, 7, 0.009, None);
-            twigs(k, r, wood, path[2], [0.0, 1.0, 0.0], c, 3, 0.009, None);
+            twigs(k, r, wood, p, unit(sub(p, path[1])), c * 1.15, 7, 0.009, None, &mut lighter);
+            twigs(k, r, wood, path[2], [0.0, 1.0, 0.0], c, 3, 0.009, None, &mut lighter);
             if r.is(0.5) {
-                clump(k, r, p, [c, c * 0.7, c], round(leaves * 0.3), 0.07, sets[0], crown, h * 0.5);
+                clump(k, r, p, [c, c * 0.7, c], round(leaves * 0.3), 0.07, sets[0], crown, h * 0.5, &mut lighter);
             }
             for _ in 0..8 {
                 let q = sphere(r);
@@ -50,20 +51,20 @@ fn bush(k: &mut Kit, d: &Val, r: &mut Draw) {
                 }
                 let size = r.within(0.05, 0.11);
                 if let Some(snow) = snow {
-                    snow_pad(k, snow, add(p, mul(q, c * 0.85)), size, r);
+                    snow_pad(k, snow, add(p, mul(q, c * 0.85)), size, r, &mut lighter);
                 }
             }
             continue;
         }
         let count = round((40.0 + 200.0 * leaves / 100.0) * (0.5 + c).min(1.3)).min(round(2100.0 / spots.len() as f64));
         let set = sets[whole(r.next() * sets.len() as f64) as usize];
-        clump(k, r, p, [c, c * 0.85, c], count, 0.1, set, crown, h * 0.55);
+        clump(k, r, p, [c, c * 0.85, c], count, 0.1, set, crown, h * 0.55, &mut lighter);
     }
     // low leaves close the foot
     if !winter {
         for i in 0..7 {
             let a = i as f64 / 7.0 * TAU + r.next();
-            clump(k, r, [a.cos() * w * 0.55, h * 0.13, a.sin() * w * 0.55], [w * 0.34, h * 0.14, w * 0.34], round(18.0 + 34.0 * leaves / 100.0), 0.1, sets[0], crown, h * 0.55);
+            clump(k, r, [a.cos() * w * 0.55, h * 0.13, a.sin() * w * 0.55], [w * 0.34, h * 0.14, w * 0.34], round(18.0 + 34.0 * leaves / 100.0), 0.1, sets[0], crown, h * 0.55, &mut lighter);
         }
     }
     let bears = d.s("bears");
@@ -158,7 +159,7 @@ fn hedge(k: &mut Kit, d: &Val, r: &mut Draw) {
         let z = r.within(-0.45, 0.45) * t;
         let path = bend(r, [x, 0.0, z], p, 3, 0.22, 0.0);
         let thick = r.within(0.018, 0.032);
-        limb(k, wood, &path, thick, 0.008, 4, None);
+        limb(k, wood, &path, thick, 0.008, 4, None, &Lean::of(d));
         if winter {
             for i in 0..3 {
                 let qx = x + r.within(-0.2, 0.2);
@@ -168,7 +169,7 @@ fn hedge(k: &mut Kit, d: &Val, r: &mut Draw) {
                 q[1] = q[1].max(0.1);
                 let dx = r.within(-1.0, 1.0);
                 let dy = r.within(0.1, 0.9);
-                twigs(k, r, wood, q, unit([dx, dy, q[2]]), 0.27 + 0.14 * wild, if i % 2 != 0 { 1 } else { 2 }, 0.008, None);
+                twigs(k, r, wood, q, unit([dx, dy, q[2]]), 0.27 + 0.14 * wild, if i % 2 != 0 { 1 } else { 2 }, 0.008, None, &mut Lean::of(d));
             }
             for _ in 0..5 {
                 let qx = x + r.within(-0.2, 0.2);
@@ -191,7 +192,7 @@ fn hedge(k: &mut Kit, d: &Val, r: &mut Draw) {
             let qf = r.within(0.82, 1.02);
             let q = shape.at(x, qa, qf);
             let size = r.within(0.05, 0.11);
-            snow_pad(k, snow, q, size, r);
+            snow_pad(k, snow, q, size, r, &mut Lean::of(d));
         }
     }
     let most = if winter { 110.0 } else { 820.0 };
@@ -291,7 +292,7 @@ fn flowers(k: &mut Kit, d: &Val, r: &mut Draw) {
             let t = r.next();
             let [x, z] = oval(t, r.next().sqrt() * 0.85);
             let size = r.within(0.05, 0.12);
-            snow_pad(k, sn, [x, 0.09, z], size, r);
+            snow_pad(k, sn, [x, 0.09, z], size, r, &mut Lean::of(d));
         }
     }
     for _ in 0..m {

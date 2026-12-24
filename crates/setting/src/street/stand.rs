@@ -58,10 +58,22 @@ fn named(what: &str) -> Val {
     d
 }
 
+/// The make of the trees of a wood when the game says nothing: a fifth of the triangles (`scenery`'s `detail`).
+pub const WOOD_DETAIL: f64 = 0.3;
+
+/// Whether a tree stands in a wood: with it, three or more trees within two tiles.
+fn wooded(town: &Town, p: Pos) -> bool {
+    let tree = |dx: i32, dy: i32| {
+        let q = Pos::new(p.x + dx, p.y + dy);
+        town.map.contains(q) && town.map.get(q) == Tile::Tree
+    };
+    (-2..=2).flat_map(|dx| (-2..=2).map(move |dy| (dx, dy))).filter(|&(dx, dy)| tree(dx, dy)).count() >= 3
+}
+
 /// A tree: a few of each kind, turned every way, so that a forest is made of a handful of solids. Where someone can
 /// walk beside it, it is an oak, whose crown begins over their head; the kinds whose boughs hang low stand deeper in
-/// the wood.
-fn tree(town: &Town, p: Pos, season: Season) -> (Val, f64) {
+/// the wood. In a wood it is of the make `detail`, alone it is the full one.
+fn tree(town: &Town, p: Pos, season: Season, detail: f64) -> (Val, f64) {
     const EDGE: [(&str, f64); 5] = [("oak", 5.0), ("oak", 6.0), ("oak", 6.5), ("oak", 7.0), ("oak", 5.5)];
     const DEEP: [(&str, f64); 5] = [("pine", 5.5), ("birch", 6.0), ("pine", 6.5), ("apple", 5.0), ("birch", 5.0)];
     let beside = (-1..=1).any(|dx| (-1..=1).any(|dy| town.map.walkable(Pos::new(p.x + dx, p.y + dy))));
@@ -69,6 +81,9 @@ fn tree(town: &Town, p: Pos, season: Season) -> (Val, f64) {
     let mut d = named("Tile::Tree");
     d.set("sort", sort).set("tall", tall).set("seed", f64::from(1 + of(town, p, 2, 4)));
     d.set("season", season.name()).set("leaves", 45.0).set("spread", 40.0).set("lean", 10.0);
+    if detail < 1.0 && wooded(town, p) {
+        d.set("detail", detail);
+    }
     (d, f64::from(of(town, p, 3, 24)) * 15.0)
 }
 
@@ -184,8 +199,9 @@ pub fn lamp(town: &Town, p: Pos, hour: f64) -> Item {
     Item { d, at: [x, 0.0, z], turn, scale: 1.0, what: What::Tile(p), flat: false, burns: lit }
 }
 
-/// What stands on the tiles of `region`, row by row. Runs of fence are given at their first tile.
-pub fn standing(town: &Town, region: Tiles, season: Season, hour: f64) -> Vec<Item> {
+/// What stands on the tiles of `region`, row by row. Runs of fence are given at their first tile. `detail` is the make
+/// of the trees of a wood.
+pub fn standing(town: &Town, region: Tiles, season: Season, hour: f64, detail: f64) -> Vec<Item> {
     let (map, t) = (&town.map, tile_m(town));
     let mut out = Vec::new();
     for y in region[1]..=region[3] {
@@ -207,7 +223,7 @@ pub fn standing(town: &Town, region: Tiles, season: Season, hour: f64) -> Vec<It
             };
             match map.get(p) {
                 Tile::Tree => {
-                    let (d, turn) = tree(town, p, season);
+                    let (d, turn) = tree(town, p, season, detail);
                     out.push(here(d, turn, 1.0, false));
                 }
                 Tile::Rock => {

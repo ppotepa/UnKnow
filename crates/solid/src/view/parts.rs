@@ -118,6 +118,8 @@ impl View {
                 Step::Last => {
                     self.develop(work.who.as_deref());
                     self.still.leaves = None;
+                    self.still.known.clear();
+                    self.live.known.clear();
                     work.at = Step::Done;
                     return Some(1.0);
                 }
