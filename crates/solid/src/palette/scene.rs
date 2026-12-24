@@ -134,8 +134,8 @@ fn edge<'a>(tints: impl Iterator<Item = &'a Tint>, enough: f64) -> Option<Lab> {
 }
 
 /// `count` colours (2 to 256) out of what is seen, and which of them are for skin.
-pub(super) fn from_scene(seen: Seen, count: usize) -> (Vec<[u8; 3]>, Vec<usize>) {
-    let tints = gather(seen.pictures);
+pub(super) fn from_scene(seen: &Seen, count: usize) -> (Vec<[u8; 3]>, Vec<usize>) {
+    let tints = gather(&seen.pictures);
     if tints.is_empty() {
         let ready = Ready::named("town32").map_or(Vec::new(), Ready::colours);
         return (ready.into_iter().take(count).collect(), Vec::new());
@@ -147,7 +147,7 @@ pub(super) fn from_scene(seen: Seen, count: usize) -> (Vec<[u8; 3]>, Vec<usize>)
     } else {
         0
     };
-    let mut fixed = if tones > 0 { skin_tones(seen.skins, tones) } else { Vec::new() };
+    let mut fixed = if tones > 0 { skin_tones(&seen.skins, tones) } else { Vec::new() };
     // the blackest and the brightest of the picture stay
     let mut by_light = tints.clone();
     by_light.sort_by(|a, b| a.l[0].total_cmp(&b.l[0]));

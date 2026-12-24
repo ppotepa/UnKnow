@@ -3,14 +3,15 @@
 //! What stands still is worked out once for a camera (`parts`), what lives is drawn over it (`draw_live`). The worlds
 //! are shared (`Arc`), so that a view, or a layer with its `Sight`, can be handed to a thread.
 use crate::fill::{Near, Scratch};
-use crate::json::Val;
-use crate::layer::{Layer, PointFinish, PointPalette, P0};
+use crate::layer::{Layer, P0};
 use crate::lens::Camera;
 use crate::light::{Light, LitLamp, Moment};
 use crate::math::{clamp, fixed, mix, V3};
 use crate::mesh::When;
+use crate::palette::PaletteChoice;
 use crate::shade::{Shade, SIDES};
 use crate::style::Style;
+use crate::styles::{palette_for, style_for, LayerKind, Renderer, Styling, ViewKind};
 use crate::world::World;
 use std::sync::Arc;
 
@@ -23,27 +24,37 @@ pub mod sight;
 mod tests;
 
 pub use parts::{Parts, Work};
-pub use seen::{seen_in, Pictures};
+pub use seen::seen_in;
 pub use sight::Sight;
 
-/// The styles of both layers and what goes with them: the first argument of the mock-up's `View.styled`.
+/// The styles of both layers and what goes with them: the first argument of the mock-up's `View.styled`. The plain one
+/// shows all colours as the light gives them.
 #[derive(Clone, Debug)]
 pub struct Styles {
     pub still: Style,
     pub live: Style,
-    /// The background is made larger and then small (`draw: 'fine'` of the mock-up).
-    pub fine: bool,
     /// How much what lives stands out, 0 to 1.
     pub stand_out: f64,
-    /// The settings of the palettes of the still and the live layer, as a file of styles keeps them:
-    /// `{use, count, mixing, own}`; `Null` or `use: none` for all colours.
-    pub palettes: [Val; 2],
-    /// Both layers share the first palette (in the mock-up: both settings are the same object).
+    /// What is set for the palettes of the still and the live layer.
+    pub palettes: [PaletteChoice; 2],
+    /// Both layers share the first palette, made from what is seen in both (in the mock-up: both settings are the same
+    /// object).
     pub one_palette: bool,
 }
 impl Default for Styles {
     fn default() -> Styles {
-        Styles { still: Style::plain(), live: Style::plain(), fine: false, stand_out: 0.0, palettes: [Val::Null, Val::Null], one_palette: false }
+        Styles { still: Style::plain(), live: Style::plain(), stand_out: 0.0, palettes: Default::default(), one_palette: false }
+    }
+}
+impl Styles {
+    /// What a styling gives the two layers of a view (`stylesFor` of the mock-up's page). A palette asked for the first
+    /// time is kept in the styling, hence `&mut`.
+    pub fn of(styling: &mut Styling, view: ViewKind) -> Styles {
+        let ids = LayerKind::ALL.map(|layer| Renderer::of(view, layer));
+        let [still, live] = ids.map(|id| style_for(styling, id));
+        let palettes = ids.map(|id| palette_for(styling, id).clone());
+        let [a, b] = ids.map(|id| styling.scope.place(id));
+        Styles { still, live, stand_out: styling.stand_out(view), palettes, one_palette: a == b }
     }
 }
 
@@ -61,23 +72,6 @@ impl Default for Show {
     fn default() -> Show {
         Show { hide: Vec::new(), most: 8, inside: false }
     }
-}
-
-/// Light of another layer that spills over this one: three numbers a point, `w` by `h`.
-#[derive(Clone, Debug)]
-pub struct Glow {
-    pub map: Vec<f32>,
-    pub w: usize,
-    pub h: usize,
-}
-/// Makes the finish and the palettes the view works with: the mock-up's `finishOf` and `makePalette`. A view without
-/// one shows its colours as the light gives them.
-pub trait Finishing: Send + Sync {
-    /// The finish of a layer: its style, its colours (`Layer::colours`), columns, rows, the light that spills over from
-    /// the other layer, and how much of the finish is kept.
-    fn finish(&self, style: &Style, col: &[f32], cols: usize, rows: usize, glow: Option<Glow>, weight: f64) -> Option<Box<dyn PointFinish>>;
-    /// A palette from its settings; `seen` is given when it is to be made from the picture.
-    fn palette(&self, setting: &Val, seen: Option<&Pictures>) -> Option<Box<dyn PointPalette>>;
 }
 
 /// What stands at a place of the screen.
@@ -108,17 +102,16 @@ pub struct View {
     pub wind: f64,
     /// How many metres are seen from top to bottom at the place looked at.
     pub span: f64,
-    /// Makes finish and palettes; `None`: neither.
-    pub finishing: Option<Box<dyn Finishing>>,
-    palettes: [Val; 2],
+    palettes: [PaletteChoice; 2],
     one_palette: bool,
     rough: bool,
     /// The maps were made for a quick look.
     maps_rough: bool,
     /// For each part of the still world whether it is left out of the picture.
     hidden: Vec<bool>,
-    /// The place and width the finer map of the sun was made for.
-    near_for: Option<[f64; 4]>,
+    /// The place and width the finer map of the sun was made for, as the bits of its numbers: the mock-up compares them
+    /// as text, where -0.0 is not 0.0.
+    near_for: Option<[u64; 4]>,
     /// Maps of those who move, kept to be used again.
     spare: Vec<Shade>,
     scratch: Scratch,
@@ -156,8 +149,7 @@ impl View {
             live: Layer::new(true),
             wind: 0.0,
             span: 6.0,
-            finishing: None,
-            palettes: [Val::Null, Val::Null],
+            palettes: Default::default(),
             one_palette: false,
             rough: false,
             maps_rough: false,
@@ -183,13 +175,18 @@ impl View {
             still.blur = still.blur.min(0.3);
             still.bloom = 0.0;
         }
-        self.still.size(self.bw, self.bh, &still, s.fine, rough);
-        self.live.size(self.bw, self.bh, &s.live, false, rough);
+        self.still.size(self.bw, self.bh, &still, rough);
+        self.live.size(self.bw, self.bh, &s.live, rough);
         self
     }
     /// Sets the still world and its light, and makes the maps of what the lights see. Call it again when something in the
     /// world, the hour or what is hidden has changed; turning the camera does not need it.
     pub fn set_world(&mut self, world: Arc<World>, moment: &Moment, show: &Show) -> &mut View {
+        self.restore();
+        if !Arc::ptr_eq(&self.sight.world, &world) {
+            self.still.forget();
+            self.live.forget();
+        }
         let light = Light::of(moment);
         self.hidden = world.part_tag.iter().map(|tag| show.hide.contains(tag)).collect();
         self.maps_rough = self.rough;
@@ -198,7 +195,6 @@ impl View {
         self.live.tones = Default::default();
         let s = &mut self.sight;
         s.world = Arc::clone(&world);
-        s.movers = None;
         s.light = light;
         s.inside = show.inside;
         let n = if self.rough { 1024 } else { 2048 };
@@ -218,11 +214,7 @@ impl View {
         s.sun_map.fit(light.dir, lo, hi).draw(&world, &world.lumps, &solid, None, scratch);
         s.sky_map.fit([0.0, 1.0, 1e-4], lo, hi).draw(&world, &world.lumps, &solid, None, scratch);
         let window = light.day * moment.weather.sky();
-        let mut old: Vec<Vec<Shade>> = Vec::new();
-        for l in &mut s.lamps {
-            self.spare.append(&mut l.live);
-            old.push(std::mem::take(&mut l.maps));
-        }
+        let mut old: Vec<Vec<Shade>> = s.lamps.iter_mut().map(|l| std::mem::take(&mut l.maps)).collect();
         s.lamps.clear();
         for l in &world.lamps {
             let k = match l.when {
@@ -272,7 +264,7 @@ impl View {
         let a = t.at;
         let r = clamp(self.span * if t.flat { self.bw as f64 / self.bh as f64 * 0.62 } else { 1.0 }, 3.0, 14.0);
         s.near_used = true;
-        let made_for = Some([a[0], a[1], a[2], r].map(|x| fixed(x, 1)));
+        let made_for = Some([a[0], a[1], a[2], r].map(|x| fixed(x, 1).to_bits()));
         if self.near_for == made_for {
             return;
         }
@@ -285,8 +277,15 @@ impl View {
         let (lo, hi) = ([a[0] - r, (a[1] - r).max(-0.2), a[2] - r], [a[0] + r, a[1] + r * 0.6, a[2] + r]);
         s.near_map.fit(s.light.dir, lo, hi).draw(&s.world, &s.world.lumps, &solid, None, &mut self.scratch);
     }
+    /// Whether there is no picture to work on: a window without a size, or no style yet.
+    fn no_picture(&self) -> bool {
+        self.still.out.is_empty() || self.live.out.is_empty()
+    }
     /// Which thing is at a place of the screen; `None` for the ground and the sky.
     pub fn at(&self, x: f64, y: f64) -> Option<Spot> {
+        if self.no_picture() {
+            return None;
+        }
         let b = &self.live;
         let q = b.q as f64 / b.point as f64;
         let on = |v: f64, most: usize| clamp((v * q).floor(), 0.0, most as f64 - 1.0) as usize;
@@ -306,6 +305,9 @@ impl View {
     /// Both layers in one picture, as large as the screen: four bytes a point.
     pub fn compose(&self) -> Vec<u8> {
         let mut out = vec![0_u8; self.bw * self.bh * 4];
+        if self.no_picture() {
+            return out;
+        }
         for y in 0..self.bh {
             for x in 0..self.bw {
                 let o = (y * self.bw + x) * 4;

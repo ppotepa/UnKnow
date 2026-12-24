@@ -65,12 +65,13 @@ impl Default for PaletteChoice {
 }
 
 /// What a palette is made from (`seenIn` of the mock-up's view); only `PaletteUse::Scene` reads it.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Seen<'a> {
-    /// `pictures`: RGBA of points after the finish and before any palette; a point of opacity 0 is passed over.
-    pub pictures: &'a [Vec<u8>],
-    /// `skins`: the colours of the skins of those who are seen, 0 to 255.
-    pub skins: &'a [[f64; 3]],
+#[derive(Clone, Debug, Default)]
+pub struct Seen {
+    /// `pictures`: RGBA of points after the finish and before any palette, one list a layer and one of those who move;
+    /// a point of opacity 0 is passed over.
+    pub pictures: Vec<Vec<u8>>,
+    /// `skins`: the colours of the skins of those who are seen, 0 to 255, each once.
+    pub skins: Vec<[f64; 3]>,
 }
 
 /// A palette at work.
@@ -86,7 +87,7 @@ pub struct Palette {
 impl Palette {
     /// The palette a setting asks for; `None` when it asks for none or for fewer than two colours of
     /// one's own (`makePalette`). A scene of one colour gives a palette of one.
-    pub fn new(choice: &PaletteChoice, seen: Seen) -> Option<Palette> {
+    pub fn new(choice: &PaletteChoice, seen: &Seen) -> Option<Palette> {
         let (colours, skin) = match choice.from {
             PaletteUse::None => return None,
             PaletteUse::Scene => scene::from_scene(seen, clamp(choice.count.trunc(), 2.0, 256.0) as usize),
@@ -149,7 +150,7 @@ mod tests {
     fn every_ready_palette_gives_only_its_colours() {
         for ready in READY {
             let choice = PaletteChoice { from: PaletteUse::Ready(ready.key), ..PaletteChoice::default() };
-            let mut p = Palette::new(&choice, Seen::default()).unwrap();
+            let mut p = Palette::new(&choice, &Seen::default()).unwrap();
             for i in 0..600_usize {
                 let mut c = [(i * 37 % 256) as f64, (i * 91 % 256) as f64, (i * 13 % 256) as f64];
                 p.map(&mut c, i % 16, i / 16, i % 5 == 0);
@@ -162,7 +163,7 @@ mod tests {
     #[test]
     fn a_colour_of_the_palette_stays_itself() {
         let choice = PaletteChoice { from: PaletteUse::Ready("town32"), ..PaletteChoice::default() };
-        let mut p = Palette::new(&choice, Seen::default()).unwrap();
+        let mut p = Palette::new(&choice, &Seen::default()).unwrap();
         for colour in p.colours.clone() {
             let mut c = colour.map(f64::from);
             p.map(&mut c, 1, 2, false);
@@ -173,7 +174,7 @@ mod tests {
     #[test]
     fn too_few_colours_are_no_palette() {
         let choice = PaletteChoice { from: PaletteUse::Own, own: vec!["#a05030".into()], ..PaletteChoice::default() };
-        assert!(Palette::new(&choice, Seen::default()).is_none());
-        assert!(Palette::new(&PaletteChoice::default(), Seen::default()).is_none());
+        assert!(Palette::new(&choice, &Seen::default()).is_none());
+        assert!(Palette::new(&PaletteChoice::default(), &Seen::default()).is_none());
     }
 }

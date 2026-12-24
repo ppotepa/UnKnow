@@ -1,11 +1,12 @@
 //! Both layers as far as nothing in them moves, some rows at a time (`parts`, `colours` and `develop` of the mock-up's
 //! `View`).
 use super::areas::joined;
-use super::{seen_in, Glow, Sight, View};
+use super::{seen_in, Sight, View};
 use crate::fill::{Fill, Scratch};
-use crate::json::Val;
+use crate::finish::{Finish, Frame};
 use crate::layer::{Area, Layer};
 use crate::paint;
+use crate::palette::{Palette, PaletteChoice, PaletteUse, Seen};
 use crate::world::{Lump, World};
 use std::sync::Arc;
 
@@ -70,6 +71,13 @@ impl View {
     }
     /// One more step of the work; gives how much is done, or `None` when nothing was left to do.
     pub fn advance(&mut self, work: &mut Work) -> Option<f64> {
+        if self.no_picture() {
+            work.at = Step::Done;
+        } else if !matches!(work.at, Step::Done) && self.sight.movers.is_some() {
+            // No shadows of those who move in the still picture, also when some moved between two steps. The mock-up's page
+            // takes them off the lamps before every step (`step` of `page.js`); its `View.parts` alone would paint them in.
+            self.restore();
+        }
         loop {
             match work.at {
                 Step::Still => {
@@ -115,7 +123,6 @@ impl View {
 
     fn fill_still(&mut self) {
         self.sharpen();
-        self.forget_movers();
         let (a, s, hidden) = (&mut self.still, &self.sight, &self.hidden);
         let world: &World = &s.world;
         let hide = |p: usize, _m: usize| hidden[p];
@@ -177,27 +184,22 @@ impl View {
     }
     /// Finish and palettes, from the light alone.
     fn colours(&mut self, who: Option<&World>) {
-        let (a, b, s) = (&mut self.still, &mut self.live, self.sight.stand_out);
-        (a.finish, b.finish) = (None, None);
-        let Some(maker) = &self.finishing else {
-            (a.palette, b.palette) = (None, None);
-            return;
+        let (a, b, much) = (&mut self.still, &mut self.live, self.sight.stand_out);
+        let finish = Finish::new(&a.style, a.colours(), a.cols, a.rows, Frame::default());
+        let frame = Frame { glow: finish.for_live(much), weight: 1.0 - much, ..Frame::default() };
+        b.finish = Some(Finish::new(&b.style, b.colours(), b.cols, b.rows, frame));
+        a.finish = Some(finish);
+        let made = |choice: &PaletteChoice, layers: &mut [&mut Layer]| {
+            let seen = if choice.from == PaletteUse::Scene { seen_in(layers, who) } else { Seen::default() };
+            Palette::new(choice, &seen)
         };
-        a.finish = maker.finish(&a.style, a.colours(), a.cols, a.rows, None, 1.0);
-        let spilt = if s < 0.95 { a.finish.as_ref().and_then(|f| f.glow()) } else { None };
-        let glow = spilt.map(|map| Glow { map: map.iter().map(|&v| (f64::from(v) * 0.45 * (1.0 - s)) as f32).collect(), w: a.cols, h: a.rows });
-        b.finish = maker.finish(&b.style, b.colours(), b.cols, b.rows, glow, 1.0 - s);
-        let made = |setting: &Val, layers: &mut [&mut Layer]| match setting.s("use") {
-            "" | "none" => None,
-            "scene" => maker.palette(setting, Some(&seen_in(layers, who))),
-            _ => maker.palette(setting, None),
-        };
+        let [first, second] = &self.palettes;
         if self.one_palette {
-            a.palette = made(&self.palettes[0], &mut [a, b]);
-            b.palette = a.palette.as_ref().map(|p| p.copy());
+            a.palette = made(first, &mut [a, b]);
+            b.palette = a.palette.clone();
         } else {
-            a.palette = made(&self.palettes[0], &mut [a]);
-            b.palette = made(&self.palettes[1], &mut [b]);
+            a.palette = made(first, &mut [a]);
+            b.palette = made(second, &mut [b]);
         }
     }
 }

@@ -106,11 +106,11 @@ style! {
     inner_dark "innerDark" 0.3 "How dark inner lines are.";
     step "step" 0.035 "The step of depth that makes an inner line.";
     ink "ink" 0.0 "Ink.";
-    bloom "bloom" 0.0 "Bloom of lights.";
-    vignette "vignette" 0.0 "Dark toward the rim of the picture.";
-    deep "deep" 0.0 "Haze with depth.";
-    warmth "warmth" 0.0 "Warmth.";
-    noise "noise" 0.0 "Grain.";
+    bloom "bloom" 0.0 "Light that spills over (still layer).";
+    vignette "vignette" 0.0 "Dark toward the border of the picture.";
+    deep "deep" 0.0 "Deep darks: darker below the middle, brighter above it.";
+    warmth "warmth" 0.0 "Warm lights, cold darks.";
+    noise "noise" 0.0 "Grain of the picture.";
 }
 
 impl Style {

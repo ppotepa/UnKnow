@@ -5,11 +5,12 @@
 //!
 //! Styles and palettes must be the same numbers within 1e-9; a picture is equal when no point differs by more than 1 of
 //! 255 in any channel.
-use solid::finish::{develop, Finish, Frame, Glow, SKIN};
+use solid::finish::{develop, Finish, Frame, Glow};
 use solid::fixtures::{read_json, Bin};
+use solid::layer::SKIN;
 use solid::looks::{start, WORLD_LOOKS};
 use solid::palette::{Palette, PaletteChoice, PaletteUse, Seen, READY};
-use solid::styles::{self, palette_for, palette_val, style_for, style_from, style_val, wrong_styling, LayerKind, PaletteScope, Renderer, Set, Styling, ViewKind};
+use solid::styles::{self, palette_for, palette_val, style_for, wrong_styling, LayerKind, PaletteScope, Renderer, Set, Styling, ViewKind};
 use solid::{Drawing, Edges, Style, Val};
 use std::path::Path;
 
@@ -111,7 +112,7 @@ fn tables(json: &Val, count: &mut Count) {
     count.case("looks", gap(&map(looks), json.at("looks")));
     let ready = READY.iter().map(|r| (r.key, list([r.name.into(), r.about.into(), hexes(&r.colours()), hexes(&r.skin_colours())])));
     count.case("ready palettes", gap(&map(ready), json.at("ready")));
-    count.case("plain style", gap(&style_val(&Style::plain()), json.at("plain")));
+    count.case("plain style", gap(&Style::plain().write(), json.at("plain")));
     count.case("start", gap(&start().write(), json.at("start")));
 }
 
@@ -125,7 +126,7 @@ fn the_styles(dir: &Path) -> Result<Count, String> {
             if given.write() != case.at("given").write() {
                 return Err(format!("is written back as {}", given.write()));
             }
-            let of_style = map(Renderer::ALL.map(|id| (id.name(), style_val(&style_for(&styling, id)))));
+            let of_style = map(Renderer::ALL.map(|id| (id.name(), style_for(&styling, id).write())));
             let of_palette = map(Renderer::ALL.map(|id| (id.name(), palette_val(palette_for(&mut styling, id)))));
             let wrong = [(of_style, "styles"), (of_palette, "palettes"), (styling.write(), "after")].iter().find_map(|(got, what)| gap(got, case.at(what)).map(|g| format!("{what} {g}")));
             wrong.map_or(Ok(()), Err)
@@ -169,11 +170,11 @@ fn the_finish(dir: &Path) -> Result<Count, String> {
             None
         } else {
             let from = picture(&json, &bin, live.s("from"));
-            Finish::new(&style_from(live.at("style")), &from.col, from.w, from.h, Frame::default()).for_live(live.n("standOut"))
+            Finish::new(&Style::read(live.at("style")), &from.col, from.w, from.h, Frame::default()).for_live(live.n("standOut"))
         };
         let (off, full): ([f64; 2], [f64; 2]) = (case.at("off").row(), case.at("full").row());
         let frame = Frame { glow, weight: case.n("weight"), off: off.map(|v| v as i32), full: Some(full.map(|v| v as usize)) };
-        let finish = Finish::new(&style_from(case.at("style")), &p.col, p.w, p.h, frame);
+        let finish = Finish::new(&Style::read(case.at("style")), &p.col, p.w, p.h, frame);
         let mut out = vec![0; p.col.len()];
         develop(Some(&finish), None, &p.col, p.w, &mut out);
         let wrong = count.picture(&out, &bin.u8s(case.at("out")));
@@ -195,7 +196,7 @@ fn the_palettes(dir: &Path) -> Result<Count, String> {
         };
         let pictures: Vec<Vec<u8>> = seen.at("pictures").list().iter().map(|p| bin.u8s(p)).collect();
         let skins: Vec<[f64; 3]> = seen.at("skins").list().iter().map(Val::row).collect();
-        let made = Palette::new(&choice, Seen { pictures: &pictures, skins: &skins });
+        let made = Palette::new(&choice, &Seen { pictures, skins });
         let Some(mut palette) = made else {
             count.case(case.s("name"), (!case.at("none").truthy()).then(|| "gives no palette".to_string()));
             continue;
@@ -205,7 +206,7 @@ fn the_palettes(dir: &Path) -> Result<Count, String> {
         let mut wrong = [(colours, "colours"), (skin, "skin"), (palette.strip().into(), "strip")].iter().find_map(|(got, what)| gap(got, case.at(what)).map(|g| format!("{what} {g}")));
         for over in case.at("pictures").list() {
             let mut p = picture(&json, &bin, over.s("pic"));
-            let finish = Finish::new(&style_from(case.at("style")), &p.col, p.w, p.h, Frame::default());
+            let finish = Finish::new(&Style::read(case.at("style")), &p.col, p.w, p.h, Frame::default());
             if !over.at("skin").truthy() {
                 p.col.as_chunks_mut::<4>().0.iter_mut().filter(|p| p[3] == SKIN).for_each(|p| p[3] = 255.0);
             }

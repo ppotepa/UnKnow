@@ -81,6 +81,9 @@ fn casts(layer: &Layer, movers: &World, sun: &[bool], light: &Light, lamps: &[Li
 impl View {
     /// Draws what moves over both layers. `clock` in seconds, for the wind. `None`: only takes away what was drawn.
     pub fn draw_live(&mut self, movers: Option<Arc<World>>, clock: f64) -> &mut View {
+        if self.no_picture() {
+            return self;
+        }
         self.restore();
         if self.wind > 0.0 {
             paint::sway(&mut self.still, &self.sight, clock, self.wind);
@@ -135,9 +138,8 @@ impl View {
         self
     }
 
-    /// Nothing moves any more: the maps the lamps had of it go back to be used again. (The mock-up keeps them on its
-    /// lamps, so that a picture made anew after a moment still has that moment's shadows in it.)
-    pub(super) fn forget_movers(&mut self) {
+    /// Nothing moves any more: the maps the lamps had of it go back to be used again.
+    fn forget_movers(&mut self) {
         self.sight.movers = None;
         for l in &mut self.sight.lamps {
             self.spare.append(&mut l.live);
@@ -145,7 +147,7 @@ impl View {
         }
     }
     /// Takes away what the last moment drew.
-    fn restore(&mut self) {
+    pub(super) fn restore(&mut self) {
         self.forget_movers();
         for l in [&mut self.still, &mut self.live] {
             for [x0, y0, x1, y1] in std::mem::take(&mut l.touched) {

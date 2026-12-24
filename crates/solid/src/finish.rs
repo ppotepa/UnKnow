@@ -4,14 +4,12 @@
 //! Light that spills over, light sharpened in a picture made fine, strength of colours, a curve with deep but readable
 //! darks, warm lights and cold darks, a border that falls into shade, grain. With all numbers plain nothing changes.
 //! The finish reads no depth and no mask, only the colours of the layer and their opacity.
+use crate::layer::{byte, SKIN};
 use crate::math::{clamp, round, step};
 use crate::palette::Palette;
 use crate::style::{Drawing, Style};
 
 mod spill;
-
-/// The opacity of a point of skin (`SKIN`), so that a palette can keep its colours for it.
-pub const SKIN: f32 = 254.0;
 
 /// Light spilt by another layer (`opts.glow`): three numbers a point, its own width and height.
 #[derive(Clone, Debug, PartialEq)]
@@ -248,11 +246,6 @@ impl Finish {
             *v = screen(*v, (m(a + k) * p + m(a + right + k) * q + m(a + below + k) * s + m(a + below + right + k) * t) * 1.25);
         }
     }
-}
-
-/// A number as a `Uint8ClampedArray` keeps it: a half goes to the even neighbour, ends held.
-pub fn byte(x: f64) -> u8 {
-    x.round_ties_even() as u8
 }
 
 /// The colour of one point as light gives it -> as the finish and the palette show it (`Layer.show`). `raw` is the
