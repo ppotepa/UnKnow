@@ -7,8 +7,6 @@ use platform::{Frame, Rgb};
 
 mod tables;
 use tables::*;
-mod shades;
-pub use shades::*;
 
 /// Background outside the world.
 pub const VOID: u8 = 0;
@@ -144,23 +142,6 @@ pub enum Sky {
     Fog,
 }
 
-/// The shadow copies: index `i + SHADOW` is the shadow of colour `i`, for `i` below 128.
-pub const SHADOW: u8 = 128;
-
-/// The index of the shadow copy of an index: 128 more for a colour; a shadow copy stays as it is.
-pub const fn in_shadow(i: u8) -> u8 {
-    if i < 128 {
-        i | 128
-    } else {
-        i
-    }
-}
-
-/// The colour an index is a copy of: a shadow copy names the colour it shadows.
-pub const fn base(i: u8) -> u8 {
-    i & 127
-}
-
 /// The shadow of a colour: the same hue at about 5/8 of its brightness; by day a little cooler (blue plus 8).
 pub fn shadow_rgb(c: Rgb, day: bool) -> Rgb {
     let scale = |v: u8| (v as i32 * 5 / 8) as u8;
@@ -180,7 +161,7 @@ fn full_colours(palette: &Palette) -> [Rgb; 256] {
     let day = is_day(&palette.colors);
     let mut out = [Rgb::default(); 256];
     for (i, slot) in out.iter_mut().enumerate() {
-        *slot = if i < 128 { palette.colors[i] } else { shadow_rgb(palette.colors[base(i as u8) as usize], day) };
+        *slot = if i < 128 { palette.colors[i] } else { shadow_rgb(palette.colors[i - 128], day) };
     }
     out
 }
@@ -194,7 +175,7 @@ const fn rgb(c: (u8, u8, u8)) -> Rgb {
 
 /// Emissive colours glow: they keep their day value at night and at dusk, and the moon does not
 /// lift them. Windows of lit rooms and the fire.
-pub const fn emissive(i: u8) -> bool {
+const fn emissive(i: u8) -> bool {
     i == WINDOW_LIT || (i >= FIRE && i <= FIRE + 2)
 }
 
@@ -223,32 +204,6 @@ const fn blend(a: &[Rgb; 128], b: &[Rgb; 128], n: i32, warm: i32) -> [Rgb; 128] 
         i += 1;
     }
     out
-}
-
-/// The lifted index of a ground index (`GRASS` and `GRASS_ALT` share one), or none for ground that
-/// a window does not warm.
-/// Old: kept for old callers; new code uses `in_shadow` and `Shades`.
-pub fn lifted(index: u8) -> Option<u8> {
-    match index {
-        GRASS | GRASS_ALT => Some(LIT_GRASS),
-        DIRT => Some(LIT_DIRT),
-        PATH => Some(LIT_PATH),
-        FIELD => Some(LIT_FIELD),
-        _ => None,
-    }
-}
-
-/// The shadow index of a ground index: the step darker that a figure's shadow takes on that ground,
-/// lifted ground (a window's light) included, or none for ground that has no shadow of its own.
-/// Old: kept for old callers; new code uses `in_shadow` and `Shades`.
-pub fn shaded(index: u8) -> Option<u8> {
-    match index {
-        GRASS | GRASS_ALT | LIT_GRASS => Some(SHADE_GRASS),
-        DIRT | LIT_DIRT => Some(SHADE_DIRT),
-        PATH | LIT_PATH => Some(SHADE_PATH),
-        FIELD | LIT_FIELD => Some(SHADE_FIELD),
-        _ => None,
-    }
 }
 
 /// The lifted ground, its ground, and the other ground that lifts to the same index (the grass
@@ -417,6 +372,17 @@ fn season_shift(i: usize, season: u8) -> Option<((u8, u8, u8), i32)> {
     }
 }
 
+/// How much of the lamps' light shows at a minute, 0 to 256: none from 06:00 to 18:00, a straight fade from
+/// 18:00 to 19:00, full from 19:00 to 05:00, and a straight fade from 05:00 to 06:00.
+fn fade(minute: u32) -> u32 {
+    match minute % DAY_MINUTES {
+        m @ 1080..=1139 => (m - 1080) * 256 / 60,
+        m @ 300..=359 => (360 - m) * 256 / 60,
+        0..=299 | 1140.. => 256,
+        _ => 0,
+    }
+}
+
 /// The palette of a game minute with the moon at `moon` (0 new, 256 full), the sky `sky` and the
 /// season `season` (0 spring, 1 summer, 2 autumn, 3 winter).
 ///
@@ -435,7 +401,7 @@ pub fn light_with(minute: u32, moon: u32, sky: Sky, season: u8) -> Palette {
         let b = Rgb { r: mix256(n.r, d.r, day), g: mix256(n.g, d.g, day), b: mix256(n.b, d.b, day) };
         *slot = Rgb { r: mix256(b.r, u.r, warm), g: mix256(b.g, u.g, warm), b: mix256(b.b, u.b, warm) };
     }
-    let fade = crate::light::fade(minute) as i32;
+    let fade = fade(minute) as i32;
     let mut lifted = colors;
     for (lit, ground, other) in LAMP_GROUNDS {
         let cap = luma_of(DAYLIGHT[ground as usize]).min(luma_of(DAYLIGHT[other as usize]));
@@ -479,17 +445,6 @@ pub fn light_with(minute: u32, moon: u32, sky: Sky, season: u8) -> Palette {
         }
     }
     Palette { name: "light", colors: lifted }
-}
-
-/// The palette of a game minute under a full moon, a clear sky and summer (no seasonal shift).
-pub fn light(minute: u32) -> Palette {
-    light_with(minute, 256, Sky::Clear, 1)
-}
-
-/// True when the windows of a lit room glow at this minute: from the time the light starts to
-/// fall until it is full again. The glow itself is the palette's, so this only saves the work.
-pub fn glows(minute: u32) -> bool {
-    daylight(minute) < 256
 }
 
 /// Copies the 128 colours and their 128 shadow copies into the frame's palette.

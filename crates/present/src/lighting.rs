@@ -1,157 +1,15 @@
-//! Layered light: the sky's light (ambient, sun and moon), the lamps' light, the albedo of the world (the
-//! day colours it is drawn with) and the composition of a colour with a light. Integers only. A light is in
-//! 8.8 fixed point: `ONE` (256) is full light, and a light may reach 4.0.
+//! When a room's fire burns (decision 350): a home's hearth in the evening, the tavern's while it is open, the
+//! forge while the workshop works, and embers after them. Integers only; the evening of a house is a pure hash
+//! of (seed, place, day), so the same evening always burns the same way. Also a colour in the form a window
+//! takes it.
 
-use crate::palette::{self, Sky};
 use platform::Rgb;
 
-/// Full light: 1.0 in 8.8 fixed point.
-pub const ONE: u16 = 256;
-/// The most a light channel may be (4.0 in 8.8 fixed point).
-pub const MAX_LIGHT: u16 = 1023;
-
-/// A light, one channel each for red, green and blue, in 8.8 fixed point (256 is 1.0).
-#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
-pub struct Light {
-    pub r: u16,
-    pub g: u16,
-    pub b: u16,
-}
-
-impl Light {
-    /// The same light in each channel.
-    pub const fn grey(v: u16) -> Light {
-        Light { r: v, g: v, b: v }
-    }
-
-    /// The two lights added, each channel saturating at `MAX_LIGHT`.
-    pub fn add(self, o: Light) -> Light {
-        Light { r: (self.r + o.r).min(MAX_LIGHT), g: (self.g + o.g).min(MAX_LIGHT), b: (self.b + o.b).min(MAX_LIGHT) }
-    }
-
-    /// The light scaled by `k` in 256ths (256 keeps it), each channel at most `MAX_LIGHT`.
-    pub fn scale(self, k: u32) -> Light {
-        let s = |v: u16| ((v as u32 * k) / 256).min(MAX_LIGHT as u32) as u16;
-        Light { r: s(self.r), g: s(self.g), b: s(self.b) }
-    }
-}
-
-/// The light of the sky over the world at one minute: the ambient light (the sky's own, which also lights
-/// the shadows of the sun), the sun, and the moon.
-pub struct SkyLight {
-    pub ambient: Light,
-    pub sun: Light,
-    pub moon: Light,
-}
-
-/// Moonless night's ambient light, and the full moon's added to it (bluer than the night).
-const NIGHT_AMBIENT: [i32; 3] = [52, 58, 94];
-const MOON_FULL: [i32; 3] = [26, 32, 66];
-/// Full day's ambient light: cool, so that the shadow of the sun is cool; with the sun it sums to ONE.
-const DAY_AMBIENT: [i32; 3] = [140, 146, 158];
-/// The ambient light at dusk, which is bluer than the night's and the day's.
-const DUSK_AMBIENT: [i32; 3] = [96, 110, 176];
-/// The sun at noon, which with the day's ambient light sums to ONE in each channel; and at dusk, orange.
-const SUN_DAY: [i32; 3] = [116, 110, 98];
-const SUN_DUSK: [i32; 3] = [255, 150, 90];
-
-/// How warm the sun is, in 256ths of the way from its noon colour to its dusk colour: a little through the
-/// day (less near noon), all of it in the last hour before dark and the first hour after dawn.
-fn sun_temp(minute: u32) -> i32 {
-    let m = (minute % (24 * 60)) as i32;
-    let base = 40 * (m - 720).abs().min(300) / 300;
-    let eve = if (1080..=1140).contains(&m) {
-        (m - 1080) * 256 / 60
-    } else if m > 1140 && m <= 1200 {
-        256
-    } else {
-        0
-    };
-    let morn = if (300..=360).contains(&m) {
-        256
-    } else if m > 360 && m <= 420 {
-        (420 - m) * 256 / 60
-    } else {
-        0
-    };
-    base.max(eve).max(morn).min(256)
-}
-
-/// The sun's dimming through the day, in 256ths: full at noon, 45 less at 17:00 and at 09:00 about 25 less,
-/// so the afternoon reads a little dimmer than noon without going grey.
-fn sun_dim(minute: u32) -> i32 {
-    let m = (minute % (24 * 60)) as i32;
-    256 - 45 * (m - 720).abs().min(300) / 300
-}
-
-/// A channel-wise blend of `a` and `b`: `t` of 256 is `b`.
-fn mix(a: i32, b: i32, t: i32) -> i32 {
-    (a * (256 - t) + b * t + 128) / 256
-}
-
-/// What the sky does to the light: the ambient light it adds, the sun's strength in 256ths, and whether it holds
-/// half of the moonlight (clouds, rain and fog do).
-fn weather(sky: Sky) -> ([i32; 3], i32, bool) {
-    match sky {
-        Sky::Clear => ([0, 0, 0], 256, false),
-        Sky::Cloudy => ([10, 10, 12], 150, true),
-        Sky::Rain => ([6, 8, 12], 96, true),
-        Sky::Fog => ([30, 30, 30], 128, true),
-        Sky::Snow => ([30, 34, 40], 160, false),
-    }
-}
-
-/// A channel triple as a light, each channel kept in 0 to `MAX_LIGHT`.
-fn light_of(v: [i32; 3]) -> Light {
-    let c = |x: i32| x.clamp(0, MAX_LIGHT as i32) as u16;
-    Light { r: c(v[0]), g: c(v[1]), b: c(v[2]) }
-}
-
-/// The sky's light at a game minute, with the moon at `moon` (0 new, 256 full), the sky `sky` and the
-/// season `season`. The season reaches the light through the albedo only. The ambient light goes from the
-/// night's to the day's by the daylight, and at dusk it leans blue; the sun goes from nothing to its strength
-/// by the daylight, warm by `sun_temp` and dimmed by `sun_dim`; the weather acts here only, never in the
-/// albedo; the moon lights the night only.
-pub fn sky_light(minute: u32, moon: u32, sky: Sky, season: u8) -> SkyLight {
-    let _ = season;
-    let d = palette::daylight(minute) as i32;
-    let w = palette::warmth(minute) as i32;
-    let (t, dim) = (sun_temp(minute), sun_dim(minute));
-    let (add, sun_num, moon_half) = weather(sky);
-    let mut ambient = [0i32; 3];
-    let mut sun = [0i32; 3];
-    for k in 0..3 {
-        let by_day = mix(NIGHT_AMBIENT[k], DAY_AMBIENT[k], d);
-        ambient[k] = mix(by_day, DUSK_AMBIENT[k], w * 48 / 256) + add[k];
-        sun[k] = mix(SUN_DAY[k], SUN_DUSK[k], t) * d / 256 * dim / 256 * sun_num / 256;
-    }
-    let mut moon_k = moon.min(256) as i32 * (256 - d) / 256;
-    if moon_half {
-        moon_k /= 2;
-    }
-    let moonlight = [0, 1, 2].map(|k| MOON_FULL[k] * moon_k / 256);
-    SkyLight { ambient: light_of(ambient), sun: light_of(sun), moon: light_of(moonlight) }
-}
-
-/// The light of a lamp at full strength, by its kind: 0 a post (warm white), 1 a lantern (a little warmer),
-/// 2 a brazier (orange, flickering by 10 per cent with `flicker`, 0 to 255).
-pub fn lamp_light(kind: u8, flicker: u32) -> Light {
-    match kind {
-        1 => Light { r: 255, g: 176, b: 108 },
-        2 => {
-            let k = 230 + flicker.min(255) * 52 / 255;
-            Light { r: 255, g: 150, b: 70 }.scale(k)
-        }
-        _ => Light { r: 255, g: 196, b: 128 },
-    }
-}
-
-/// A fire indoors (decision 350): a hearth, a smith's forge, a candle, or the embers a hearth leaves.
+/// A fire indoors: a hearth, a smith's forge, or the embers a hearth or a forge leaves.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Fire {
     Hearth,
     Forge,
-    Candle,
     Embers,
 }
 
@@ -165,34 +23,80 @@ pub enum RoomKind {
     Store,
 }
 
-/// A room's own light: `ambient` everywhere (the sky through the walls and the door; almost nothing at night),
-/// `window` the light a back-wall window lets in at its sill.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub struct RoomLight {
-    pub ambient: Light,
-    pub window: Light,
+const DAY: u32 = 24 * 60;
+const GOLDEN: u64 = 0x9e37_79b9_7f4a_7c15;
+
+const fn mix64(mut z: u64) -> u64 {
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
 }
 
-mod room;
-pub use room::{candles_lit, fire_light, hearth_state, room_light};
+/// A pure 64-bit draw of (seed, place, day, salt), in the style of the kernel's draws.
+fn draw(seed: u64, place: u32, day: u64, salt: u64) -> u64 {
+    let mut h = mix64(seed.wrapping_add(GOLDEN));
+    h = mix64(h.wrapping_add(GOLDEN) ^ place as u64);
+    h = mix64(h.wrapping_add(GOLDEN) ^ day);
+    mix64(h.wrapping_add(GOLDEN) ^ salt)
+}
 
-/// The day colours of the world at noon in a clear sky, for this season: the 128 colours, then their shadow
-/// copies. The weather is not in the albedo; `sky_light` carries it. A pixel of the world is drawn as its
-/// albedo lit by the light of its place.
-pub fn albedo(sky: Sky, season: u8) -> [Rgb; 256] {
-    let _ = sky;
-    let noon = palette::light_with(12 * 60, 0, Sky::Clear, season);
-    let mut out = [Rgb::default(); 256];
-    for (i, slot) in out.iter_mut().enumerate() {
-        *slot = if i < 128 { noon.colors[i] } else { palette::shadow_rgb(noon.colors[i - 128], true) };
+/// A number below `n` from a draw.
+fn below(r: u64, n: u32) -> u32 {
+    (((r >> 32) * n as u64) >> 32) as u32
+}
+
+/// The closing minute of an opening window, counted from the midnight that starts the opening's day (past
+/// 1440 when the room closes after midnight).
+fn closing(open: (u32, u32)) -> u32 {
+    let (from, to) = (open.0 % DAY, open.1 % DAY);
+    if to <= from {
+        to + DAY
+    } else {
+        to
     }
-    out
 }
 
-/// A colour under a light, per channel `c * l / 256`, clamped to 255, as 0x00RRGGBB.
-pub fn lit(c: Rgb, l: Light) -> u32 {
-    let ch = |v: u8, k: u16| ((v as u32 * k as u32) / 256).min(255);
-    (ch(c.r, l.r) << 16) | (ch(c.g, l.g) << 8) | ch(c.b, l.b)
+/// A fire lit at `on` and put out at `off` burns, then leaves embers for `embers` minutes.
+fn span(on: u32, off: u32, embers: u32, t: u32) -> Option<Fire> {
+    if t >= on && t < off {
+        Some(Fire::Hearth)
+    } else if t >= off && t < off + embers {
+        Some(Fire::Embers)
+    } else {
+        None
+    }
+}
+
+/// The fire of the evening (or opening day) `day` at `t` minutes after its midnight (past 1440 reaches into
+/// the next morning).
+fn evening(seed: u64, place: u32, kind: RoomKind, day: u64, t: u32, open: (u32, u32)) -> Option<Fire> {
+    match kind {
+        RoomKind::Home => {
+            if below(draw(seed, place, day, 0), 8) == 0 {
+                return None;
+            }
+            let on = 1050 + below(draw(seed, place, day, 1), 90);
+            let off = 1290 + below(draw(seed, place, day, 2), 120);
+            span(on, off, 60, t)
+        }
+        RoomKind::Tavern => {
+            let on = (990 + below(draw(seed, place, day, 3), 61)).max(open.0 % DAY);
+            span(on, closing(open), 60, t)
+        }
+        RoomKind::Workshop => span(open.0 % DAY, closing(open), 30, t).map(|f| if f == Fire::Hearth { Fire::Forge } else { f }),
+        RoomKind::Shrine | RoomKind::Store => None,
+    }
+}
+
+/// Whether the fire of the room of `place` burns at `minute` of `day` (seed-pure, D2-1), and which. A home
+/// lights its hearth between 17:30 and 19:00 and puts it out between 21:30 and 23:30, each evening its own
+/// times, and one evening in eight it stays cold. The tavern lights at 17:00 plus or minus 30 minutes (not
+/// before it opens) and burns to its closing; a workshop's forge burns from its opening to its closing
+/// (`open` is the opening and closing minute of the room; homes ignore it). After a fire goes out come
+/// embers: 60 minutes for a hearth, 30 for the forge.
+pub fn hearth_state(seed: u64, place: u32, kind: RoomKind, day: u64, minute: u32, open: (u32, u32)) -> Option<Fire> {
+    let m = minute % DAY;
+    evening(seed, place, kind, day, m, open).or_else(|| day.checked_sub(1).and_then(|d| evening(seed, place, kind, d, m + DAY, open)))
 }
 
 /// A colour as 0x00RRGGBB, the form `platform::Frame::rgb` takes.
@@ -203,64 +107,84 @@ pub const fn rgb32(c: Rgb) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::palette::{GRASS, PALETTES};
 
-    fn unpack(v: u32) -> Rgb {
-        Rgb { r: (v >> 16) as u8, g: (v >> 8) as u8, b: v as u8 }
-    }
+    const TAVERN: (u32, u32) = (10 * 60, 23 * 60 + 30);
+    const SHRINE: (u32, u32) = (6 * 60, 21 * 60);
+    const SHOP: (u32, u32) = (7 * 60, 18 * 60);
 
-    fn luma(c: Rgb) -> i32 {
-        (c.r as i32 * 30 + c.g as i32 * 59 + c.b as i32 * 11) / 100
-    }
-
-    fn sum(s: &SkyLight) -> Light {
-        s.ambient.add(s.sun).add(s.moon)
+    /// The state of a home at the absolute minute `abs` of the world.
+    fn home(place: u32, abs: u64) -> Option<Fire> {
+        hearth_state(7, place, RoomKind::Home, abs / 1440, (abs % 1440) as u32, (0, 0))
     }
 
     #[test]
-    fn noon_light_matches_the_day_palette() {
-        let alb = albedo(Sky::Clear, 1);
-        let l = sum(&sky_light(12 * 60, 0, Sky::Clear, 1));
-        for i in 5..128usize {
-            if (28..=31).contains(&i) {
-                continue;
+    fn hearths_burn_only_in_the_evening() {
+        for place in 0..6 {
+            for day in 1..40u64 {
+                for m in (0..1440u32).step_by(7) {
+                    for (kind, open) in [(RoomKind::Home, (0, 0)), (RoomKind::Tavern, TAVERN)] {
+                        if hearth_state(7, place, kind, day, m, open).is_some() {
+                            assert!(m >= 990 || m < 90, "{kind:?} burns at minute {m}");
+                        }
+                    }
+                }
+                assert_eq!(home(place, day * 1440 + 12 * 60), None);
             }
-            let (got, want) = (luma(unpack(lit(alb[i], l))), luma(PALETTES[0].colors[i]));
-            assert!((got - want).abs() <= (want / 25).max(1), "index {i}: lit {got} against the day palette {want}");
         }
     }
 
     #[test]
-    fn night_is_darker_and_bluer() {
-        let alb = albedo(Sky::Clear, 1);
-        let day = unpack(lit(alb[GRASS as usize], sum(&sky_light(12 * 60, 0, Sky::Clear, 1))));
-        let night = unpack(lit(alb[GRASS as usize], sum(&sky_light(22 * 60, 0, Sky::Clear, 1))));
-        assert!(luma(night) < luma(day), "night {night:?} is not darker than day {day:?}");
-        let blue = |c: Rgb| c.b as i32 * 256 / (c.r as i32 + c.g as i32 + c.b as i32 + 1);
-        assert!(blue(night) > blue(day), "night {night:?} is not bluer than day {day:?}");
-    }
-
-    #[test]
-    fn a_full_moon_lightens_the_night() {
-        let alb = albedo(Sky::Clear, 1);
-        let none = unpack(lit(alb[GRASS as usize], sum(&sky_light(22 * 60, 0, Sky::Clear, 1))));
-        let full = unpack(lit(alb[GRASS as usize], sum(&sky_light(22 * 60, 256, Sky::Clear, 1))));
-        assert!(luma(full) > luma(none), "full moon {full:?} is not lighter than no moon {none:?}");
-    }
-
-    #[test]
-    fn lamp_light_is_warm() {
-        for (kind, flicker) in [(0, 0), (1, 0), (2, 0), (2, 255)] {
-            let l = lamp_light(kind, flicker);
-            assert!(l.r > l.g && l.g > l.b, "lamp {kind} at flicker {flicker} is not warm: {l:?}");
+    fn houses_light_their_hearths_at_their_own_times() {
+        let first = |place: u32, day: u64| (1000..1200u32).find(|&m| home(place, day * 1440 + m as u64) == Some(Fire::Hearth));
+        let mut times = Vec::new();
+        for place in 0..8 {
+            for day in 1..20u64 {
+                if let Some(m) = first(place, day) {
+                    assert!((1050..1140).contains(&m), "lit at {m}");
+                    times.push(m);
+                }
+            }
         }
+        times.sort_unstable();
+        times.dedup();
+        assert!(times.len() >= 20, "only {} different times", times.len());
+        // The same evening of the same house is the same twice, and two houses differ.
+        assert_eq!(first(3, 9), first(3, 9));
+        assert!((0..20u64).any(|d| first(1, d) != first(2, d)));
     }
 
     #[test]
-    fn lit_clamps() {
-        assert_eq!(lit(Rgb { r: 255, g: 255, b: 255 }, Light::grey(MAX_LIGHT)), 0x00FF_FFFF);
-        assert_eq!(lit(Rgb { r: 200, g: 100, b: 50 }, Light::grey(0)), 0);
-        assert_eq!(lit(Rgb { r: 100, g: 0, b: 0 }, Light::grey(512)), 0x00C8_0000);
-        assert_eq!(Light::grey(1000).add(Light::grey(1000)).r, MAX_LIGHT);
+    fn one_evening_in_eight_a_hearth_stays_cold() {
+        let cold = (1..=800u64).filter(|&day| home(5, day * 1440 + 20 * 60).is_none()).count();
+        assert!((70..=130).contains(&cold), "{cold} cold evenings of 800");
+    }
+
+    #[test]
+    fn embers_follow_the_fire_for_an_hour() {
+        let mut checked = 0;
+        for day in 1..40u64 {
+            let base = day * 1440;
+            let Some(off) = (1290..1500u64).find(|&m| home(2, base + m) == Some(Fire::Embers)) else { continue };
+            assert_eq!(home(2, base + off - 1), Some(Fire::Hearth));
+            assert_eq!(home(2, base + off + 59), Some(Fire::Embers));
+            assert_eq!(home(2, base + off + 60), None);
+            checked += 1;
+        }
+        assert!(checked > 20, "{checked} evenings with embers");
+        // The forge burns while the workshop is open and leaves embers for half an hour after closing.
+        let forge = |m: u32| hearth_state(7, 1, RoomKind::Workshop, 5, m, SHOP);
+        assert_eq!(forge(9 * 60), Some(Fire::Forge));
+        assert_eq!(forge(18 * 60), Some(Fire::Embers));
+        assert_eq!(forge(18 * 60 + 29), Some(Fire::Embers));
+        assert_eq!(forge(18 * 60 + 30), None);
+        assert_eq!(forge(3 * 60), None);
+        // The tavern burns to its closing, then embers for an hour, across midnight.
+        let tavern = |m: u32| hearth_state(7, 1, RoomKind::Tavern, 5, m, TAVERN);
+        assert_eq!(tavern(22 * 60), Some(Fire::Hearth));
+        assert_eq!(tavern(23 * 60 + 29), Some(Fire::Hearth));
+        assert_eq!(tavern(23 * 60 + 30), Some(Fire::Embers));
+        assert_eq!(tavern(29), Some(Fire::Embers));
+        assert_eq!(tavern(30), None);
+        assert_eq!(hearth_state(7, 1, RoomKind::Shrine, 5, 20 * 60, SHRINE), None);
     }
 }
