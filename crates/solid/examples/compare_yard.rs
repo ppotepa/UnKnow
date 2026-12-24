@@ -1,4 +1,4 @@
-//! Compares this crate with the mock-up: `cargo run -p solid --example compare -- FIXTURES`.
+//! Compares this crate with the mock-up: `cargo run -p solid --example compare_yard -- FIXTURES`.
 //!
 //! FIXTURES is the folder `node spikes/world-2d5/fixtures.mjs FIXTURES` wrote. Three steps: the shared arithmetic, the
 //! meshes and the world of the yard, and what a lens sees of it (keys and ids). Exit code 1 when something differs.

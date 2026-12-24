@@ -1,1 +1,4 @@
-//! A view: the still background and the live layer of one camera, what lies at a point, the finished frame (`View, seenIn, cover and joined of draw.js`). Not translated yet: packet R1 of `docs/masterplan.md` section 12.
+//! The view: the world, its light, and both layers (`View` of `spikes/world-2d5/draw.js`).
+pub mod sight;
+
+pub use sight::Sight;

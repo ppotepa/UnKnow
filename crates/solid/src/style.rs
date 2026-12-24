@@ -120,6 +120,7 @@ impl Style {
         for (k, x) in v.entries() {
             match (k.as_str(), x) {
                 ("edges", Val::Str(name)) => s.edges = Edges::named(name).unwrap_or(s.edges),
+                ("draw", Val::Str(name)) => s.draw = Drawing::named(name).unwrap_or(s.draw),
                 (key, Val::Num(n)) => {
                     s.set(key, *n);
                 }
@@ -134,7 +135,7 @@ impl Style {
         for key in Style::KEYS {
             v.set(key, self.get(key).unwrap_or(0.0));
         }
-        v.set("draw", "pixels").set("edges", self.edges.name());
+        v.set("draw", self.draw.name()).set("edges", self.edges.name());
         v
     }
 }
@@ -148,6 +149,7 @@ mod tests {
         let mut s = Style::plain();
         s.hatch_gap = 2.5;
         s.edges = Edges::Outer;
+        s.draw = Drawing::Fine;
         assert_eq!(Style::read(&s.write()), s);
         assert_eq!(Style::KEYS.len(), 36);
         assert_eq!(Style::plain().get("outerDark"), Some(0.86));

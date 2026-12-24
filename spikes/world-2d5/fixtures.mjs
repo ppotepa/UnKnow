@@ -1,6 +1,6 @@
 // The first fixtures: the shared arithmetic, every kind of thing as a solid, and the yard seen through a lens.
 //   node fixtures.mjs OUT [math] [kinds] [yard]      (no names: all of them)
-// Compare with `cargo run -p solid --example compare -- OUT` and `cargo run -p scenery --example compare -- OUT`.
+// Compare with `cargo run -p solid --example compare_yard -- OUT` and `cargo run -p scenery --example compare -- OUT`.
 import {run} from './fixtures-lib.mjs';
 const [,, OUT, ...names]=process.argv;if(!OUT){console.error('usage: node fixtures.mjs OUT [math] [kinds] [yard]');process.exit(2);}
 run(String.raw`
