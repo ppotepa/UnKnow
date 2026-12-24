@@ -3,12 +3,12 @@ use super::dressing::{by_wall, climber};
 use super::gable::gable;
 use super::materials::{materials, Materials};
 use super::openings::{door_at, window_at};
-use super::parts::{clear, floor_boards, heap, in_frame, slab, timber, timber_deep, Face};
+use super::parts::{clear, floor_boards, heap, in_frame, in_trimmer, slab, timber, timber_deep, trimmers, well_lining, Face, LINING};
 use super::signs::{forge_yard, lantern, sign};
 use super::walls::{framing, logs, quoins};
 use super::door_parts;
 use crate::kinds::{range, Kind};
-use crate::plan::{house_choices, house_plan, house_ranges, Plan, Side};
+use crate::plan::{beam_runs, house_choices, house_plan, house_ranges, round_wells, Plan, Side, Well};
 use crate::roofs::{roof_build, roof_chimney, roof_dormer, roof_shape, DormerMats};
 use solid::math::{round, sign as signum, RAD};
 use solid::mesh::{Lamp, When};
@@ -181,7 +181,7 @@ fn by_the_door(k: &mut Kit, c: &Face, rnd: &mut Draw, p: &Plan, door: &crate::pl
     }
 }
 
-/// Floors, ceilings and the beams that carry them.
+/// Floors, ceilings and the beams that carry them, all of them open where the plan has a well.
 fn floors(k: &mut Kit, p: &Plan, m: &Materials, rnd: &mut Draw, wob: f64) {
     let n = p.storeys.len();
     let rich = p.rich;
@@ -191,25 +191,47 @@ fn floors(k: &mut Kit, p: &Plan, m: &Materials, rnd: &mut Draw, wob: f64) {
         let z = p.d / 2.0 + o - p.wall;
         let last = i == n - 1;
         let above = s.y + s.h;
+        let wells = |storey: usize| -> Vec<Well> { p.wells.iter().filter(|w| w.storey == storey).map(|w| w.grown(LINING)).collect() };
+        let (open, over) = (wells(i), wells(i + 1));
         k.tag(if i != 0 { "upper" } else { "" }, |k| {
             let earth = i == 0 && rich < 0.18;
-            slab(k, "floor bed", if earth { m.earth } else { m.under }, -x - 0.03, x + 0.03, if i != 0 { s.y - 0.2 } else { 0.0 }, if earth { s.y } else { s.y - 0.062 }, -z - 0.03, z + 0.03);
+            for [x0, x1, z0, z1] in round_wells([-x - 0.03, x + 0.03, -z - 0.03, z + 0.03], &open) {
+                slab(k, "floor bed", if earth { m.earth } else { m.under }, x0, x1, if i != 0 { s.y - 0.2 } else { 0.0 }, if earth { s.y } else { s.y - 0.062 }, z0, z1);
+            }
             if !earth {
-                floor_boards(k, m, rnd, x, z, s.y, i == 0 && rich < 0.4);
+                floor_boards(k, m, rnd, x, z, s.y, i == 0 && rich < 0.4, &open);
+            }
+            for w in &open {
+                // from the ceiling of the storey below, or from the ground
+                well_lining(k, m.beam, &w.grown(-LINING), if i != 0 { s.y - 0.225 } else { 0.0 }, s.y);
             }
         });
         k.tag(if last { "roof" } else { "upper" }, |k| {
             if last {
                 slab(k, "ceiling", m.ceil, -x - 0.02, x + 0.02, above, above + 0.05, -z - 0.02, z + 0.02);
-            } else {
+            } else if over.is_empty() {
                 k.face("ceiling", m.ceil, &[[-x, above, -z], [x, above, -z], [x, above, z], [-x, above, z]], None);
+            } else {
+                for [x0, x1, z0, z1] in round_wells([-x, x, -z, z], &over) {
+                    // measured from the corner of the room, so that the boards run on past the well
+                    let uv = [[x0 + x, z0 + z], [x1 + x, z0 + z], [x1 + x, z1 + z], [x0 + x, z1 + z]];
+                    k.face("ceiling", m.ceil, &[[x0, above, z0], [x1, above, z0], [x1, above, z1], [x0, above, z1]], Some(&uv));
+                }
             }
             let joists = (round(x * 2.0 / 0.95) as i64).max(2);
             for q in 1..joists {
                 let at = -x + q as f64 * 2.0 * x / joists as f64 + (rnd.next() - 0.5) * wob;
-                k.beam("joist", m.beam, [at, above - 0.07, -z - 0.03], [at, above - 0.07, z + 0.03], 0.11, 0.14, BeamOpt::default());
+                if in_trimmer(at, &over) {
+                    continue;
+                }
+                for [a, b] in beam_runs('z', [-z - 0.03, z + 0.03], [at - 0.055, at + 0.055], &over) {
+                    k.beam("joist", m.beam, [at, above - 0.07, a], [at, above - 0.07, b], 0.11, 0.14, BeamOpt::default());
+                }
             }
-            k.beam("summer beam", m.beam2, [-x - 0.03, above - 0.21, 0.13], [x + 0.03, above - 0.21, 0.13], 0.17, 0.15, BeamOpt::default());
+            trimmers(k, m.beam, above - 0.074, 0.14, [-x, x, -z, z], &over);
+            for [a, b] in beam_runs('x', [-x - 0.03, x + 0.03], [0.045, 0.215], &over) {
+                k.beam("summer beam", m.beam2, [a, above - 0.21, 0.13], [b, above - 0.21, 0.13], 0.17, 0.15, BeamOpt::default());
+            }
         });
     }
 }

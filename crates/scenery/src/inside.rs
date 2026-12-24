@@ -1,5 +1,30 @@
-//! Solids the mock-up lacks: inner walls and doors, stairs, hatch and ladder, cellar (`(none)` of `spikes/world-2d5`). Not translated yet: packet N1 of `docs/masterplan.md` section 12.
+//! The inside of a building beyond one room, which the mock-up lacks: inner walls with their doorways, stairs, a hatch
+//! with its ladder, the shell of a cellar and racks for stock (decision 438).
+//!
+//! Every kind is in the house's metres and stands on y = 0 of its own level with its front toward +z. `partition` and
+//! `cellar` take the colours of the house they belong to: `house` in their description is the seed of that house, and
+//! `wealth` and `age` are the house's own.
+mod cellar;
+mod hatch;
+mod parts;
+mod partition;
+mod rack;
+mod stairs;
+mod vault;
+
 use crate::kinds::Kind;
 
-/// Adds the kinds of this file, in the mock-up's order.
-pub fn register(_all: &mut Vec<Kind>) {}
+/// The group of these kinds.
+const G: &str = "inside";
+/// The woods a stair, a hatch or a rack may be of, the usual one first.
+const WOOD: [&str; 4] = ["oak", "pine", "dark", "weathered"];
+
+/// Adds the kinds of this file.
+pub fn register(all: &mut Vec<Kind>) {
+    all.push(partition::kind());
+    all.push(stairs::kind());
+    all.push(hatch::kind());
+    all.push(hatch::lid_kind());
+    all.push(cellar::kind());
+    all.push(rack::kind());
+}

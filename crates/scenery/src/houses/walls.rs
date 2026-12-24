@@ -17,7 +17,7 @@ fn brace(k: &mut Kit, c: &Face, rnd: &mut Draw, ax: f64, ay: f64, bx: f64, by: f
     timber(k, "brace", c.m.beam2, from, ay, to, by, 0.1, z);
 }
 
-pub(super) fn framing(k: &mut Kit, c: &Face, rnd: &mut Draw) {
+pub(crate) fn framing(k: &mut Kit, c: &Face, rnd: &mut Draw) {
     let (l, y0, y1, holes, style) = (c.l, c.y0, c.y1, c.holes, c.style);
     let w = 0.15 - 0.02 * c.rich;
     let (x0, x1) = (-l / 2.0 + w / 2.0, l / 2.0 - w / 2.0);

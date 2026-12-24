@@ -195,6 +195,57 @@ pub struct PlanRoom {
     /// `bedroom`, `room` or the trade.
     pub r#use: String,
 }
+/// A box left open in the floor of a storey and in the ceiling under it, for stairs or a hatch. In the house's metres.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Well {
+    /// Whose floor it is in: 0 opens down to a cellar.
+    pub storey: usize,
+    /// Left edge.
+    pub x0: f64,
+    /// Right edge.
+    pub x1: f64,
+    /// Edge toward the back.
+    pub z0: f64,
+    /// Edge toward the front.
+    pub z1: f64,
+}
+impl Well {
+    /// The same well wider by `by` on every side.
+    pub fn grown(&self, by: f64) -> Well {
+        Well { x0: self.x0 - by, x1: self.x1 + by, z0: self.z0 - by, z1: self.z1 + by, ..*self }
+    }
+}
+/// What is left of a box of floor `[x0, x1, z0, z1]` when the wells are cut out of it: the box itself where none
+/// meets it.
+pub fn round_wells(floor: [f64; 4], wells: &[Well]) -> Vec<[f64; 4]> {
+    let mut left = vec![floor];
+    for w in wells {
+        left = left
+            .into_iter()
+            .flat_map(|[x0, x1, z0, z1]| {
+                let (a, b, c, d) = (w.x0.max(x0), w.x1.min(x1), w.z0.max(z0), w.z1.min(z1));
+                if b - a < 1e-6 || d - c < 1e-6 {
+                    return vec![[x0, x1, z0, z1]];
+                }
+                let round = [[x0, x1, z0, c], [x0, a, c, d], [b, x1, c, d], [x0, x1, d, z1]];
+                round.into_iter().filter(|q| q[1] - q[0] > 1e-3 && q[3] - q[2] > 1e-3).collect()
+            })
+            .collect();
+    }
+    left
+}
+/// The runs of a beam from `from` to `to` that no well cuts. It lies along `x` or `z` and takes `across` the other way.
+pub fn beam_runs(along: char, [from, to]: [f64; 2], across: [f64; 2], wells: &[Well]) -> Vec<[f64; 2]> {
+    let mut runs = vec![[from, to]];
+    for w in wells {
+        let ([a, b], [c, d]) = if along == 'x' { ([w.x0, w.x1], [w.z0, w.z1]) } else { ([w.z0, w.z1], [w.x0, w.x1]) };
+        if across[1] < c + 1e-6 || across[0] > d - 1e-6 {
+            continue;
+        }
+        runs = runs.into_iter().flat_map(|[p, q]| if q <= a || p >= b { vec![[p, q]] } else { vec![[p, a], [b, q]] }).filter(|[p, q]| q - p > 0.05).collect();
+    }
+    runs
+}
 /// The plan of a house.
 #[derive(Clone, Debug)]
 pub struct Plan {
@@ -226,6 +277,8 @@ pub struct Plan {
     pub door: Entry,
     /// One room for each storey.
     pub rooms: Vec<PlanRoom>,
+    /// The boxes its floors leave open; none in a plan made from a description.
+    pub wells: Vec<Well>,
 }
 impl Plan {
     /// The holes of a side in a storey.
@@ -336,6 +389,7 @@ pub fn house_plan(d: &Val) -> Plan {
         hearth: Hearth { x: cx, z: -dp / 2.0 + wall, turn: 0.0 },
         door: Entry { x: dx, z: dp / 2.0, wide: door_w, high: door_h },
         rooms,
+        wells: Vec::new(),
     }
 }
 
