@@ -378,7 +378,7 @@ A typed line stays with the one the player talks to (decision 364): the key that
 
 ## 10. The world as solids (decisions 437 to 439)
 
-State 2026-12-24: **begun**. The game still draws its old flat pictures; the new crates are being written on the branch `solid-world`.
+State 2026-12-24, on the branch `solid-world`: the **Look** is translated and equal to the mock-up (all 80 kinds of things, two solids at a named tie of rounding; rooms, set cameras and ready scenes; every stage of the renderer and whole frames of the test yard bit for bit). The **Plan** is in the core: the world holds a plan for every building, the generator makes them, people walk inside to beds, seats and counters. The town's rules are being moved onto rooms. The **View** is not begun: the game (`app-game`) and the old pictures (`art`) do not compile on this branch until it is.
 
 Three layers, as in the mock-up `spikes/world-2d5`:
 
@@ -390,7 +390,7 @@ Three layers, as in the mock-up `spikes/world-2d5`:
 
 - **`solid`** depends on nothing. `math` (vectors, `hash`, `noise`, draws by number), `kit` (box, beam, sheet, lathe, tube, ball, wall, face, lamp, part), `tex` (wood, stone, plaster, tiles, thatch, cloth, rough), `world` (all triangles in one list), `lens` and `fill` (a camera, flat or in perspective, into depth and ids), `shade` (maps of what a light sees), `light`, `paint`, `layer`, `view`, `finish`, `palette`, `style`. A number that the mock-up keeps in a 32-bit array is kept in `f32` here and worked out in `f64`, so that both give the same picture.
 - **`scenery`** depends on `solid`. A kind has a name, a group, ranges, choices and `make(kit, description, draw)`. A description is plain data, the same as the mock-up's JSON. A house and a room are made either from a description or from the plan of the game.
-- **Equality.** `spikes/world-2d5/fixtures.mjs` writes, from the mock-up, meshes of kinds by seed, the depth and ids of scenes, and pictures. `cargo run -p scenery --example compare` and `-p solid --example compare` read them and print what differs. Three levels say where a fault is: in a solid, in the projection or in the light.
+- **Equality.** `spikes/world-2d5/fixtures*.mjs` write, from the mock-up, meshes of kinds by seed, rooms and scenes, and every stage of a picture. The examples `compare`, `compare_use`, `compare_scenes`, `ground` of `scenery` and `compare_yard`, `compare_scene`, `compare_paint`, `compare_finish` of `solid` read them and print what differs. Three levels say where a fault is: in a solid, in the projection or in the light.
 - **Inside.** A position stays in 1/256 of a tile and gains a floor: outside, or a place and a level. The room follows from the position. A path goes over tiles to the door, then over the lattice of a level, through doors and over stairs.
 - **Styles.** The four renderers (above and room, background and live) and the palettes are read from `crates/app-game/src/world-style.json`, which the mock-up's page writes.
 
