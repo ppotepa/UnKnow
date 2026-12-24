@@ -386,7 +386,7 @@ Three layers, as in the mock-up `spikes/world-2d5`:
 |---|---|---|---|
 | Plan | buildings, levels, rooms, openings, stairs, fixtures with footprints, the walking lattice, stations, what can be used | `world` (`built`), made by `genesis` | whole, in the hash |
 | Look | solids from a seed, light, shadows, tones, palettes, styles, set cameras | `solid`, `scenery` | floating point, outside the core |
-| View | pieces of the street's background, rooms, the live layer, the pointer, passage scenes | `app-game` (`view`) | none of its own |
+| View | the plan as worlds of solids, cameras, pieces of the street's background, kept pictures of rooms, where a spot is on screen and what a point shows (decision 440) | `setting`; people as solids from `faces`; the game (`app-game`) calls it and draws its interface over the picture | none of its own |
 
 - **`solid`** depends on nothing. `math` (vectors, `hash`, `noise`, draws by number), `kit` (box, beam, sheet, lathe, tube, ball, wall, face, lamp, part), `tex` (wood, stone, plaster, tiles, thatch, cloth, rough), `world` (all triangles in one list), `lens` and `fill` (a camera, flat or in perspective, into depth and ids), `shade` (maps of what a light sees), `light`, `paint`, `layer`, `view`, `finish`, `palette`, `style`. A number that the mock-up keeps in a 32-bit array is kept in `f32` here and worked out in `f64`, so that both give the same picture.
 - **`scenery`** depends on `solid`. A kind has a name, a group, ranges, choices and `make(kit, description, draw)`. A description is plain data, the same as the mock-up's JSON. A house and a room are made either from a description or from the plan of the game.

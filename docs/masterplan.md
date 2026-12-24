@@ -1243,12 +1243,13 @@ E0 pilot -> G0 -> wave 1 (R1 R2 R3 K1-K7 N1 F1) -> G1 -> C1 -> wave 2 (C2 C3 C4 
 | C5 | S | probe text with room and level, the town's scripts | `app-headless`, `scripts/town_*.py`, `scripts/game_talk.py` | scripts run on the new town | waits |
 | N2 | S | shrine, water and bridge, field, gate, fire basket, den; goods the game has and the mock-up lacks | `scenery/src/extra*` | as N1 | merged 2026-12-24: 18 kinds, and the check that nothing floats as a test |
 | T1 | S | a picture from a scene and a style file; a small comparison in the gate | `scenery/examples`, `scripts/gate.ps1` | the gate runs it | running |
-| V0 | lead | skeleton of the view; plan to descriptions; figure to mesh | `app-game/src/{view,solids}.rs`, `faces/src/solid.rs` | compiles | waits |
-| V1 | O | the street: pieces of background, shadows fixed to the world, light by the hour | `app-game/src/view/{street,chunks,relight}.rs` | pictures; frame time measured | waits |
-| V2 | O | rooms: cameras, zones, cuts, door and stairs scenes | `app-game/src/view/{rooms,cuts,passage}.rs` | pictures; time of a background measured | waits |
-| V3 | S | people in the world's light, things in hand, bubbles; beasts as flat pictures | `app-game/src/{figures,beasts}.rs` | pictures | waits |
-| V4 | O | pointer from ids, use through the engine, minimap, shots, probe | `app-game/src/{pointer,hover,minimap}.rs`, `app-game/src/probe` | pointer tests | waits |
-| F2 | S | pairs in a talk, carrying, steps of frames and directions | `faces/src/figure.rs`, `app-game/src/figures.rs` | pictures | waits |
-| V5 | S | removal of the old pictures of the world and the old view | `art`, `app-game/src/view`, `present/src/tiles.rs` | no old path left; the gate passes | waits |
+| P1 | O | the picture on threads, the same picture; a table of times | `solid` (not `kit`, `mesh`, `math`, `tex`, `json`) | every comparison at 0 differ with 1 to 12 threads | running |
+| S1 | O | the crate `setting`: its interface; a building of the plan as a house of solids, levels as worlds, set cameras per room, kept pictures, `see` and `pick` | `setting` (not `street`) | tests on generated towns; pictures of rooms looked at | running |
+| S2 | O | the street in `setting`: the map as ground and things, outsides of buildings, pieces of background, light by the hour | `setting/src/street*` | pictures of a generated town; a piece within 50 ms | waits for S1's seam |
+| D1 | S | people as solids: figures of a moment into one world with anchors, poses kept, feet that do not slide; pairs and carrying | `faces/src/folk*` | tests; a sheet of people looked at | running |
+| A1 | O | the game on the new core: the player with a floor and a position in units, walking on the lattice and over stairs, furniture and things by fixtures; the old view removed; it compiles and shows `setting`'s picture | `app-game` (not its overlays) | `cargo test -p app-game` on what does not draw | waits for C4, S1 |
+| E1 | O | what lies over the world on the new picture: pointer, hover, bubbles, hints, marks, minimap, probe | `app-game/src/{pointer,hover,bubbles,hints,minimap,devview}*`, `probe/*` | the probe's mouse tests | waits for A1 |
+| F3 | S | the headless tools and scripts on the new core | `app-headless`, `overmind/tests/item_check.rs` | `game_talk.py` runs | waits for C4 |
+| G3 | S | tests and pins of the game moved; old pictures of the world deleted | `app-game` tests, `art`, `present/src/{tiles,light,lighting}*` | the gate | last |
 
 Gates. **G0**: pilot equal, time measured, own `sin` and `cos` decided. **G1**: six scenes at three hours as in the mock-up, nothing floats. **G2**: everything compiles, the town lives sixty days, talk not worse than recorded. **G3**: `gate.ps1 -Full`, tables recorded again, frame time, a list for the owner at the keyboard.
