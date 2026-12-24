@@ -308,14 +308,14 @@ fn look_case(b: &mut Bench, c: &Val, bin: &Bin, world: &Arc<World>) {
 }
 
 /// A small function asked with one row: the style, the row's numbers by their place, and the row itself.
-type Answer = dyn Fn(&Style, &dyn Fn(usize) -> f64, &[Val]) -> f64;
+type Answer<'a> = dyn Fn(&Style, &dyn Fn(usize) -> f64, &[Val]) -> f64 + 'a;
 /// The small functions alone, each a case of its own.
 fn small(b: &mut Bench, dir: &Path) -> Result<(), String> {
     let (json, bin) = (read_json(&dir.join("small.json"))?, Bin::read(&dir.join("small.bin"))?);
     let styles: Vec<Style> = json.at("styles").list().iter().map(Style::read).collect();
     let kind = |v: &Val| v.text().and_then(Stuff::named).unwrap_or(Stuff::Cloth);
     // the answers of a function over its rows: the last number of each is the mock-up's
-    let mut each = |name: &str, f: &Answer| {
+    let mut each = |name: &str, f: &Answer<'_>| {
         let rows = json.at(name).list();
         let got: Vec<f64> = rows.iter().map(|r| f(&styles[r.list()[0].num_or(0.0) as usize], &|i| r.list()[i].num_or(f64::NAN), r.list())).collect();
         let want: Vec<f64> = rows.iter().map(|r| r.list().last().and_then(Val::num).unwrap_or(f64::NAN)).collect();
