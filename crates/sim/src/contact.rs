@@ -85,13 +85,13 @@ impl Sim {
     }
 
     /// Out of doors two are together when they are near. In a building they are on one level and see each other: in
-    /// one room, or through a doorway that stands open. A building without a plan is one room.
+    /// one room, or through a doorway that stands open.
     fn together(&self, a: (Floor, i32, i32), b: (Floor, i32, i32), reach: i32) -> bool {
         if a.0 != b.0 || dist2(a.1, a.2, b.1, b.2) > reach as i64 * reach as i64 {
             return false;
         }
         let Floor::In { place, level } = a.0 else { return true };
-        self.world.building(place).and_then(|plan| plan.level(level)).is_none_or(|l| l.sees((a.1, a.2), (b.1, b.2), |o| self.stands_open(a.0, o)))
+        self.world.built[self.building_at(place)].level(level).is_some_and(|l| l.sees((a.1, a.2), (b.1, b.2), |o| self.stands_open(a.0, o)))
     }
 
     /// A door in a building stands open while somebody passes it.

@@ -18,8 +18,9 @@ impl Sim {
             let idx = slot_index_at(&person.routine, 360);
             let slot = person.routine[idx];
             let place = world.place(slot.place);
-            // out of doors, or before the door; who is in a building is put inside below
-            let (x, y) = center(if place.indoor { place.entry } else { path::spot(&world, place, person.id.0, idx as u64) });
+            // who is in a building starts before its door and is put inside below
+            let before = |id| world.building(id).expect("an indoor place has a building").step;
+            let (x, y) = center(if place.indoor { before(place.id) } else { path::spot(&world, place, person.id.0, idx as u64) });
             at_place.push(Some(place.id));
             bodies.push(Body { x, y, facing: Facing::Down, floor: Floor::Out, moving: false, activity: slot.activity });
         }
@@ -89,6 +90,7 @@ impl Sim {
             *part_of(&mut world_mood, part) = pts(10 + draw_below(seed, stream::AFFECT, 9500, part as u64, 0, 26));
         }
         let side = world.map.size() as usize;
+        let mut floors: Vec<_> = world.built.iter().map(|b| floors::Floors::new(b, world.params.tile_cm as i32)).collect();
         let mut sim = Sim {
             wear: vec![0; side * side],
             world_hash: digest::world_hash(&world),
@@ -126,7 +128,8 @@ impl Sim {
             stamp: vec![start; n],
             walkers: vec![None; n],
             spots: vec![None; n],
-            floors: world.built.iter().map(|b| floors::Floors::new(b, world.params.tile_cm as i32)).collect(),
+            beds: spots::beds(&world, &mut floors),
+            floors,
             bodies,
             mood,
             now: GameTime(start),

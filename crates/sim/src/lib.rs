@@ -295,6 +295,8 @@ pub struct Sim {
     spots: Vec<Option<spots::Spot>>,
     /// The floors of `world.built`, in the same order.
     floors: Vec<floors::Floors>,
+    /// Everybody's own bed at home: the level and the index of the station. It follows from the world.
+    beds: Vec<Option<(i8, usize)>>,
     tension: Vec<Tension>,
     stamp: Vec<u64>,
     mood: Tension,

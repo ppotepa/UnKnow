@@ -124,7 +124,7 @@ impl Sim {
     /// The way from a point to what a walk is for, and the spot at its end when that is in a building.
     fn way(&mut self, who: usize, start: Point, place: PlaceId, aim: Aim) -> Option<(Vec<Leg>, Option<Spot>)> {
         let here = match start.floor {
-            Floor::In { place, level } => self.building_at(place).map(|k| (k, level)),
+            Floor::In { place, level } => Some((self.building_at(place), level)),
             Floor::Out => None,
         };
         let from = here.and_then(|(k, level)| Some((k, (level, footing(&self.world.built[k], &self.floors[k], level, start.x, start.y)?))));
@@ -152,15 +152,13 @@ impl Sim {
             tile = b.step;
         }
 
-        let goal = spot.and_then(|s| self.building_at(s.place));
-        let to = match (goal, aim) {
-            (Some(k), _) => self.world.built[k].step,
-            (None, Aim::Tile(p)) => p,
-            // a building without a plan is one room behind its door
-            (None, _) => self.world.place(place).entry,
+        let to = match aim {
+            Aim::Tile(p) => p,
+            Aim::Do { .. } | Aim::Beside { .. } => self.world.built[self.building_at(place)].step,
         };
         legs.extend(self.pathfinder.find(&self.world.map, tile, to)?.into_iter().map(Leg::tile));
-        if let (Some(k), Some(s)) = (goal, spot) {
+        if let Some(s) = spot {
+            let k = self.building_at(place);
             let (b, floors) = (&self.world.built[k], &mut self.floors[k]);
             let door = (0, b.door);
             legs.push(Leg::straight(Point::tile(b.step), Point::inside(b.place, door)));
@@ -178,9 +176,7 @@ impl Sim {
         }
         let b = self.bodies[i];
         let front = self.walkers[i].as_ref().map(|w| *w.path.front().expect("a walker always has a next stretch"));
-        // from a building without a plan one steps straight out of its door
-        let floor = b.inside().and_then(|p| self.building_at(p)).map_or(Floor::Out, |_| b.floor);
-        let start = front.map_or(Point { x: b.x, y: b.y, floor }, |leg| leg.to);
+        let start = front.map_or(Point { x: b.x, y: b.y, floor: b.floor }, |leg| leg.to);
         let Some((legs, spot)) = self.way(i, start, place, aim) else { return };
         self.spots[i] = spot;
         if front.is_none() && legs.is_empty() {
@@ -201,7 +197,6 @@ impl Sim {
         }
         let first = legs[0].to;
         let b = &mut self.bodies[i];
-        b.floor = floor;
         b.moving = true;
         b.facing = look_toward(first.x - b.x, first.y - b.y, b.facing);
         self.walkers[i] = Some(Walker { from: start, path: legs.into(), progress: 0, place, face: None });
@@ -215,8 +210,8 @@ impl Sim {
         self.stand(i, place);
     }
 
-    /// Puts a body where its walk ends: at its spot, or behind the door of a building without a plan. Who finds no
-    /// free cell in a building stays before its door.
+    /// Puts a body where its walk ends: at its spot. Who goes to a place out of doors, or finds no free cell in
+    /// a building, stays on the tile they came to.
     pub(super) fn stand(&mut self, i: usize, place: PlaceId) {
         let b = &mut self.bodies[i];
         b.moving = false;
@@ -224,8 +219,6 @@ impl Sim {
             (b.x, b.y) = s.rest;
             b.floor = Floor::In { place, level: s.level };
             b.facing = s.facing.unwrap_or(b.facing);
-        } else if self.world.place(place).indoor && self.world.building(place).is_none() {
-            b.floor = Floor::In { place, level: 0 };
         }
     }
 }
