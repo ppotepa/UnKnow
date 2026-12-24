@@ -174,7 +174,15 @@ pub(super) fn quoins(k: &mut Kit, c: &Face, rnd: &mut Draw) {
         let e = if long { 0.048 } else { 0.058 };
         for s in [-1.0, 1.0] {
             let len = if (i & 1) == i32::from(!long) { 0.52 } else { 0.3 } + rnd.next() * 0.07;
-            let (x0, x1) = (if s < 0.0 { -l / 2.0 - e } else { l / 2.0 - len }, if s < 0.0 { -l / 2.0 + len } else { l / 2.0 + e });
+            let (mut x0, mut x1) = (if s < 0.0 { -l / 2.0 - e } else { l / 2.0 - len }, if s < 0.0 { -l / 2.0 + len } else { l / 2.0 + e });
+            // an opening right at the corner cuts the stone short
+            let cut = |q: &crate::plan::PlanHole, x0: f64, x1: f64| q.y0 < y + h && q.y1 > y && q.x0 < x1 && q.x1 > x0;
+            for q in c.holes {
+                if !cut(q, x0, x1) {
+                    continue;
+                }
+                (x0, x1) = if s < 0.0 { (x0, q.x0) } else { (q.x1, x1) };
+            }
             let z1 = if long { 0.032 } else { 0.018 } + rnd.next() * 0.008;
             slab(k, "quoin", c.m.cut, x0, x1, y + 0.012, y + h - 0.012, -0.12, z1);
         }

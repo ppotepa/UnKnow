@@ -18,12 +18,14 @@ use std::sync::Arc;
 mod areas;
 mod moving;
 mod parts;
+mod pictures;
 mod seen;
 pub mod sight;
 #[cfg(test)]
 mod tests;
 
 pub use parts::{Parts, Work};
+pub use pictures::Picture;
 pub use seen::seen_in;
 pub use sight::Sight;
 
