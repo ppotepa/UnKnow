@@ -12,6 +12,7 @@ use crate::mesh::{Hit, Stuff};
 use crate::shade::Shade;
 use crate::style::{Drawing, Edges, Style};
 use crate::view::Sight;
+use crate::world::Lump;
 
 /// The colour of ink.
 pub(super) const LINE: V3 = [18.0, 14.0, 20.0];
@@ -49,6 +50,20 @@ pub(super) struct Painter<'a> {
     turns: [[f64; 2]; 16],
     /// How thick the air is where the picture is flat and has no distance.
     air: f64,
+    /// Where each of those who move touches the floor; empty unless `quick`.
+    feet: Vec<Foot>,
+}
+
+/// Where one who moves stands: the height of the floor, the middle, and how far round it the floor is darker.
+struct Foot {
+    floor: f64,
+    mid: [f64; 2],
+    wide: [f64; 2],
+}
+impl Foot {
+    fn of(l: &Lump) -> Foot {
+        Foot { floor: l.lo[1], mid: [0, 2].map(|a| (l.lo[a] + l.hi[a]) / 2.0), wide: [0, 2].map(|a| (l.hi[a] - l.lo[a]) * 0.42 + 0.05) }
+    }
 }
 
 /// A point's nearest place: what light, corners and lines are asked for.
@@ -106,6 +121,7 @@ impl<'a> Painter<'a> {
             from: if live { sight.world.use_from.min(P0 as usize) as i32 } else { 0 },
             rim_line: if live && style.edges != Edges::None { style.outline } else { 0.0 },
             air: thick(0.0, light.fog, true),
+            feet: sight.movers.iter().filter(|_| quick).flat_map(|m| m.lumps.iter().filter(|l| !l.quiet).map(Foot::of)).collect(),
             turns: std::array::from_fn(|n| turned(n as f64 / 16.0 * TAU)),
         }
     }
@@ -356,20 +372,19 @@ impl<'a> Painter<'a> {
         let (px, py) = (x * f + (f >> 1), y * f + (f >> 1));
         let j = py * l.w + px;
         let id = l.ids[j];
-        let Some(movers) = &self.movers else { return false };
-        if !(self.from..P0).contains(&id) {
+        if self.movers.is_none() || !(self.from..P0).contains(&id) {
             return false;
         }
         let at = l.t.place(px as f64 + 0.5, py as f64 + 0.5, f64::from(l.key[j]));
         let mut k = 1.0;
         if bits & CONTACT != 0 {
-            for lump in movers.world.lumps.iter().filter(|lump| !lump.quiet) {
-                let dy = at[1] - lump.lo[1];
-                if !(-0.12..=0.12).contains(&dy) {
+            for f in &self.feet {
+                let (dy, dx, dz) = (at[1] - f.floor, at[0] - f.mid[0], at[2] - f.mid[1]);
+                // from one and a quarter times its width on it darkens nothing
+                if !(-0.12..=0.12).contains(&dy) || dx.abs() > f.wide[0] * 1.26 || dz.abs() > f.wide[1] * 1.26 {
                     continue;
                 }
-                let off = |a: usize| (at[a] - (lump.lo[a] + lump.hi[a]) / 2.0) / ((lump.hi[a] - lump.lo[a]) * 0.42 + 0.05);
-                let (a, b) = (off(0), off(2));
+                let (a, b) = (dx / f.wide[0], dz / f.wide[1]);
                 k *= 1.0 - 0.42 * self.style.corners.min(1.0) * (1.0 - step(0.35, 1.25, (a * a + b * b).sqrt()));
             }
         }
