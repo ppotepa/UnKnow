@@ -6,13 +6,16 @@ mod chest;
 mod cupboard;
 mod craft;
 mod fire;
+mod floor;
 mod forge;
 mod hearth;
+mod lights;
 mod oven;
 mod parts;
 mod seats;
 mod shelf;
 mod table;
+mod wall;
 
 use crate::kinds::{Choice, Kind, Range};
 use solid::{Draw, Kit, Val};
@@ -38,4 +41,7 @@ pub fn register(all: &mut Vec<Kind>) {
     forge::register(all);
     oven::register(all);
     craft::register(all);
+    floor::register(all);
+    lights::register(all);
+    wall::register(all);
 }
