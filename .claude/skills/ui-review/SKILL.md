@@ -12,7 +12,7 @@ description: Review pictures of the game's interface against a fixed checklist b
 
 ## How to get the pictures
 
-1. Use the `ui-shot` skill. Run `pwsh D:\Git\uknown\.claude\skills\ui-shot\shot.ps1` with the shots that show the change.
+1. Use the `ui-shot` skill. Run `pwsh .claude/skills/ui-shot/shot.ps1` with the shots that show the change.
 2. Take a "before" picture first when the change alters an existing screen.
 3. Then read every PNG file with the Read tool and look at it. A path in the script's output is not a check.
 4. Take the pictures at every frame size the change claims to support: 960x540 and 640x480 at the least. Pass `-Size`; game shots and prototype shots both take it. The game is always shot with the world and the side (there is no full-screen layout any more).

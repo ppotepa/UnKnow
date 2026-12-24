@@ -12,7 +12,7 @@ A picture of the game shows one frame, costs many tokens to read, and cannot be 
 pwsh -NoProfile -File scripts/probe.ps1 -Start -NoWindow -GameArgs "--scenario road"
 ```
 
-`-Start` builds the game with `cargo build --release -p app-game --features probe --target-dir D:\Temp\lw-probe-client` and starts `D:\Temp\lw-probe-client\release\uknown.exe --probe-port 47110 --no-window --scenario road`. The build refuses a target on C: or inside the repository. Without `-Start`, the script attaches to a game already listening on the port.
+`-Start` builds the game with `cargo build --release -p app-game --features probe --target-dir <build folder>` (`<drive of the checkout>\Build\unknow\<checkout>\probe`, or `-Target`) and starts `<build folder>\release\uknown.exe --probe-port 47110 --no-window --scenario road`. The build refuses a target on C: or inside the repository. Without `-Start`, the script attaches to a game already listening on the port.
 
 By hand, the same game is `uknown.exe --probe-port N` (default port in the script: 47110). The server listens on `127.0.0.1:N` only.
 
