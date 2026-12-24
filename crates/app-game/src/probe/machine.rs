@@ -70,7 +70,11 @@ impl Machine {
         };
         match cmd {
             Cmd::Ping => one("pong"),
-            Cmd::State => Submit::Reply(state(g)),
+            Cmd::State => {
+                // the camera and what the pointer is over are read from the picture of this moment
+                crate::view::settle(g);
+                Submit::Reply(state(g))
+            }
             Cmd::Look => Submit::Reply(look(g)),
             Cmd::Help => Submit::Reply(help()),
             Cmd::Inventory => Submit::Reply(inventory(g)),
@@ -242,7 +246,8 @@ fn take_shot(g: &mut Game, palette: usize, path: &str) -> Result<String, String>
     let (w, h) = (g.screen.frame.w.max(64) as usize, g.screen.frame.h.max(64) as usize);
     let mut frame = platform::Frame::new(w, h);
     crate::paint_palette(palette, g, &mut frame);
-    crate::draw_frame(&mut frame, g);
+    // the picture of this moment, not the dark before it
+    crate::view::still(&mut frame, g);
     std::fs::write(path, crate::shot::bmp(&frame)).map_err(|e| format!("cannot write {}: {e}", value(path)))?;
     Ok(Row::new("shot").kv("path", path).kv("w", w).kv("h", h).done())
 }

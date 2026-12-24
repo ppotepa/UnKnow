@@ -71,7 +71,7 @@ const CALLS: [(&str, usize, usize, bool); 6] = [
 
 /// The canvas text calls with a literal scale that stay, per file of `src`: the canvas's own 8-pixel
 /// font (`Canvas::text`), not `pane::Font`. Any other literal scale fails the scan.
-const CANVAS_TEXT: &[(&str, usize)] = &[("bubbles.rs", 2), ("combat.rs", 3), ("devview.rs", 4), ("hover.rs", 4), ("pointer.rs", 3), ("view.rs", 23), ("winter_view.rs", 7)];
+const CANVAS_TEXT: &[(&str, usize)] = &[("bubbles/pop.rs", 2), ("combat.rs", 3), ("devview.rs", 4), ("hover.rs", 4), ("pointer.rs", 3), ("view.rs", 23), ("winter_view.rs", 7)];
 
 /// Every call `.name(...)` in `src` with a literal scale: (method, file line, the scale argument).
 fn literal_scale_calls(src: &str) -> Vec<(&'static str, usize, bool)> {

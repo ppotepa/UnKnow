@@ -113,8 +113,7 @@ impl Game {
     /// A pixel of the frame where the picture shows a goal and a click finds it.
     #[cfg(test)]
     pub(crate) fn pixel_of(&self, goal: crate::pointer::Goal) -> Option<(i32, i32)> {
-        use crate::view::project;
-        project::runs(self, goal).into_iter().map(|(y, x0, x1)| ((x0 + x1) / 2, y)).find(|&(x, y)| project::pick(self, x, y) == Some(goal))
+        crate::view::project::pixel_of(self, goal)
     }
 
     /// The one way the player's position changes: the simulation is told, and what a walker needs of a building is made

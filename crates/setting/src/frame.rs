@@ -114,3 +114,46 @@ impl Frame {
         out
     }
 }
+
+/// For what the game lays over the picture.
+impl Frame {
+    /// Where the camera is.
+    pub fn eye(&self) -> V3 {
+        self.lens.eye
+    }
+    /// Where a place of the world would be if the picture went on past its edges; one behind the eye lies far out on its
+    /// side.
+    pub fn toward(&self, p: V3) -> [f64; 2] {
+        let t = &self.lens;
+        let [x, y, _] = t.see(p).unwrap_or_else(|| {
+            let (v, f) = (t.view(p), t.s * t.dist / 0.05);
+            [t.cx + v[0] * f, t.cy - v[1] * f, 0.0]
+        });
+        [x / self.fine, y / self.fine]
+    }
+    /// The place at the height `up` (metres) in the line of sight through a point of the screen, and how far over
+    /// that height is what is seen there: nothing for ground, less than nothing under it, without end for the sky and for
+    /// what moves.
+    pub fn level_at(&self, x: f64, y: f64, up: f64) -> Option<(V3, f64)> {
+        let place = self.floor_at(x, y, up)?;
+        let over = match self.at(x, y) {
+            Some(h) if h.ground => 0.0,
+            Some(h) if !h.moving => h.place[1] - up,
+            _ => f64::INFINITY,
+        };
+        Some((place, over))
+    }
+    /// Whether what a point of the screen shows stands nearer to the eye than an upright board at a place.
+    pub fn before(&self, x: f64, y: f64, board: V3) -> bool {
+        let to = self.lens.to_eye;
+        let flat = to[0].hypot(to[2]).max(1e-6);
+        self.at(x, y).is_some_and(|h| ((h.place[0] - board[0]) * to[0] + (h.place[2] - board[2]) * to[2]) / flat > 0.02)
+    }
+    /// The box round all solids that pass `of`, in metres.
+    pub fn extent(&self, of: impl Fn(i32, &str, bool) -> bool) -> Option<[V3; 2]> {
+        let still = self.still.lumps.iter().map(|l| (l, false));
+        let movers = self.movers.iter().flat_map(|m| m.lumps.iter().map(|l| (l, true)));
+        let mine = still.chain(movers).filter(|(l, moving)| l.lo[0] <= l.hi[0] && of(l.thing, &l.part, *moving));
+        mine.map(|(l, _)| [l.lo, l.hi]).reduce(|a, b| [std::array::from_fn(|i| a[0][i].min(b[0][i])), std::array::from_fn(|i| a[1][i].max(b[1][i]))])
+    }
+}

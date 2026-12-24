@@ -21,6 +21,10 @@ const TURN: u64 = 3;
 const GAP: u64 = 30;
 /// New poses built in one frame, some four milliseconds each. The others keep their last one.
 const FRESH: usize = 3;
+/// How far the top of a head, with what is worn on it, is over its middle, in metres.
+const CROWN: f64 = 0.2;
+/// Who is nearer than this to the eye of a room, in metres, is not drawn: the back of a head would fill the picture.
+const TOO_NEAR: f64 = 1.5;
 /// The steps of the game in a second.
 const STEPS: f64 = 60.0;
 
@@ -138,6 +142,12 @@ pub(super) fn clad(g: &Game, who: PersonId, action: Action) -> Person {
     Person { carrying: carrying_of(g, who) && !action.lying(), ..super::of(g, who) }
 }
 
+/// Work at a board brings its board with it. In a room the counter, the table or the oven stands there already, and the
+/// board would stand through it.
+fn at_work(g: &Game, action: Action) -> Action {
+    if g.indoors() && action == Action::Tend { Action::Idle } else { action }
+}
+
 /// The people as the drawing keeps them from frame to frame.
 #[derive(Default)]
 pub(crate) struct Folk {
@@ -151,13 +161,19 @@ impl Folk {
     /// The solids of everybody `within` tiles of the player across and down, or on the player's level of a building.
     pub(crate) fn solids(&mut self, g: &Game, setting: &Setting, within: (i32, i32)) -> Arc<solid::World> {
         let eye = g.spot();
+        // a set camera looks past who stands right under it, but not past the player
+        let camera = setting.looking().map(|l| l.eye);
+        let too_near = |spot: Spot| {
+            let [x, y, z] = setting.metres(spot);
+            camera.is_some_and(|[a, b, c]| (x - a).hypot(z - c).hypot((y + 1.6 - b).min(0.0)) < TOO_NEAR)
+        };
         let mut now: Vec<(PersonId, Sight)> = Vec::new();
         for (i, body) in g.sim.bodies().iter().enumerate() {
             let who = PersonId(i as u32);
             let spot = g.spot_of(who);
             let near = (spot.x - eye.x).abs() <= within.0 * UNIT && (spot.y - eye.y).abs() <= within.1 * UNIT;
-            if spot.floor == eye.floor && (g.indoors() || near) {
-                now.push((who, Sight { at: g.anim, spot, turn: turn_of(body.facing), action: action_of(g, who, body.moving) }));
+            if spot.floor == eye.floor && (g.indoors() || near) && !too_near(spot) {
+                now.push((who, Sight { at: g.anim, spot, turn: turn_of(body.facing), action: at_work(g, action_of(g, who, body.moving)) }));
             }
         }
         let mine = Sight { at: g.anim, spot: eye, turn: turn_of(g.facing), action: action_of(g, g.player, g.walked > 0) };
@@ -194,9 +210,9 @@ impl Folk {
         folk.world
     }
 
-    /// How high over their feet the top of a person of the last frame is, in centimetres.
-    pub(crate) fn top_cm(&self, setting: &Setting, who: PersonId, spot: Spot) -> Option<i32> {
+    /// The top of the head of a person of the last frame, in metres: not a hand raised over it.
+    pub(crate) fn crown(&self, who: PersonId) -> Option<[f64; 3]> {
         let a = self.anchors.get(&who.0)?;
-        Some(((a.top - setting.metres(spot)[1]) * 100.0).round() as i32)
+        Some([a.head[0], a.top.min(a.head[1] + CROWN), a.head[2]])
     }
 }

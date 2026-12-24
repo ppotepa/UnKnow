@@ -214,6 +214,18 @@ impl Street {
         let i = usize::try_from(if thing >= OURS { thing - OURS } else { thing }).ok()?;
         self.kept.as_ref()?.built.whats.get(i).copied()
     }
+    /// Whether a number of a hit is what `pick` names.
+    fn shows(&self, pick: &Pick, thing: i32, moving: bool) -> bool {
+        if moving && (0..OURS).contains(&thing) {
+            return *pick == Pick::Person(thing as u32);
+        }
+        match (self.what(thing), pick) {
+            (Some(What::Tile(a)), Pick::Tile(b)) => a == *b,
+            (Some(What::Thing(a)), Pick::Thing(b)) => a == *b,
+            (Some(What::Door { place, opening }), Pick::Door { place: p, level: 0, opening: o }) => place == *p && opening == *o,
+            _ => false,
+        }
+    }
 }
 impl Scene for Street {
     fn size(&mut self, w: usize, h: usize, _threads: usize) {
@@ -325,25 +337,21 @@ impl Scene for Street {
             _ => tile,
         })
     }
-    fn runs(&self, pick: &Pick) -> Vec<(u32, u32, u32)> {
+    fn runs(&self, picks: &[Pick]) -> Vec<(u32, u32, u32)> {
         let Some(shown) = &self.shown else {
             return Vec::new();
         };
-        let runs = shown.frame.runs(|thing, _, moving| {
-            if moving && (0..OURS).contains(&thing) {
-                return *pick == Pick::Person(thing as u32);
-            }
-            match (self.what(thing), pick) {
-                (Some(What::Tile(a)), Pick::Tile(b)) => a == *b,
-                (Some(What::Thing(a)), Pick::Thing(b)) => a == *b,
-                (Some(What::Door { place, opening }), Pick::Door { place: p, level: 0, opening: o }) => place == *p && opening == *o,
-                _ => false,
-            }
-        });
+        let runs = shown.frame.runs(|thing, _, moving| picks.iter().any(|pick| self.shows(pick, thing, moving)));
         let ([fx, fy], (w, h)) = (shown.from.map(|v| v as u32), (self.size.0 as u32, self.size.1 as u32));
         runs.into_iter()
             .filter(|&(y, x0, x1)| y >= fy && y < fy + h && x1 >= fx && x0 < fx + w)
             .map(|(y, x0, x1)| (y - fy, x0.max(fx) - fx, x1.min(fx + w - 1) - fx))
             .collect()
+    }
+    fn last(&self) -> Option<(&Frame, [f64; 2])> {
+        self.shown.as_ref().map(|s| (&s.frame, s.from.map(|v| v as f64)))
+    }
+    fn extent(&self, pick: &Pick) -> Option<[V3; 2]> {
+        self.shown.as_ref()?.frame.extent(|thing, _, moving| self.shows(pick, thing, moving))
     }
 }

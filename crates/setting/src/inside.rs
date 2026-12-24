@@ -309,16 +309,34 @@ impl Scene for Inside {
             plan.floor(c).then_some(Pick::Floor(Spot { floor: Floor::In { place: level.place, level: level.nr }, x, y }))
         })
     }
-    fn runs(&self, pick: &Pick) -> Vec<(u32, u32, u32)> {
+    fn runs(&self, picks: &[Pick]) -> Vec<(u32, u32, u32)> {
         let Some((frame, level)) = &self.last else { return Vec::new() };
-        frame.runs(|thing, part, moving| match pick {
-            Pick::Person(id) => moving && thing < BASE && u32::try_from(thing) == Ok(*id),
-            // a thing with all its parts, or one of its parts
-            Pick::Fixture { place, level: nr, fixture, part: wanted } => {
-                level.place == *place && level.what(thing) == Some(&What::Fixture { level: *nr, fixture: *fixture }) && (wanted.is_empty() || wanted == part)
-            }
-            Pick::Thing(_) | Pick::Door { .. } => thing >= BASE && level.pick(thing, part).as_ref() == Some(pick),
-            Pick::Tile(_) | Pick::Floor(_) => false,
-        })
+        frame.runs(|thing, part, moving| picks.iter().any(|pick| shows(level, pick, thing, part, moving)))
+    }
+    fn last(&self) -> Option<(&Frame, [f64; 2])> {
+        self.last.as_ref().map(|(frame, _)| (frame, [0.0; 2]))
+    }
+    fn extent(&self, pick: &Pick) -> Option<[V3; 2]> {
+        let (frame, level) = self.last.as_ref()?;
+        frame.extent(|thing, part, moving| shows(level, pick, thing, part, moving))
+    }
+    fn looking(&self) -> Option<crate::Looking> {
+        let wish = self.now.filter(|w| self.done(w) >= 1.0).or(self.shown.as_ref().map(|(w, _)| *w))?;
+        let room = self.rooms.iter().find(|r| r.level.place == wish.place && r.level.nr == wish.nr)?;
+        let shot = room.shots.get(wish.shot)?;
+        Some(crate::Looking { nr: wish.shot, of: room.shots.len(), room: shot.room, eye: shot.camera.eye? })
+    }
+}
+
+/// Whether a thing of the worlds of a level, or a part of one, is what `pick` names.
+fn shows(level: &Level, pick: &Pick, thing: i32, part: &str, moving: bool) -> bool {
+    match pick {
+        Pick::Person(id) => moving && thing < BASE && u32::try_from(thing) == Ok(*id),
+        // a thing with all its parts, or one of its parts
+        Pick::Fixture { place, level: nr, fixture, part: wanted } => {
+            level.place == *place && level.what(thing) == Some(&What::Fixture { level: *nr, fixture: *fixture }) && (wanted.is_empty() || wanted == part)
+        }
+        Pick::Thing(_) | Pick::Door { .. } => thing >= BASE && level.pick(thing, part).as_ref() == Some(pick),
+        Pick::Tile(_) | Pick::Floor(_) => false,
     }
 }

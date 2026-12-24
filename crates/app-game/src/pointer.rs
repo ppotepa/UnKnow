@@ -44,6 +44,8 @@ pub enum Goal {
     Board,
     /// The outer door of the building the player is in.
     Exit,
+    /// A door between two rooms: a level and the number of the opening. A walk to it goes on through it.
+    Way(i8, usize),
     /// A bare tile of the street: walk there, do nothing.
     Tile(Pos),
     /// A bare cell of a level of the building the player is in: walk there, do nothing.
@@ -57,6 +59,8 @@ pub enum Goal {
 /// What a left click on a goal does when the player arrives, with no act chosen from a menu.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum LeftClick {
+    /// The player goes through the door: into an open public place, or out of the building.
+    Through,
     /// The list of offers of the target opens.
     List(Target),
     /// A line is typed to the person.
@@ -172,6 +176,7 @@ impl Pointer {
             Goal::Tile(p) => h.u8(5).i32(p.x).i32(p.y),
             Goal::Thing(p) => h.u8(6).i32(p.x).i32(p.y),
             Goal::Cell(l, c) => h.u8(7).u8(l as u8).i32(c.x).i32(c.y),
+            Goal::Way(l, o) => h.u8(9).u8(l as u8).u64(o as u64),
             Goal::Fixture(f) => h.u8(8).u32(f.place.0).u8(f.level as u8).u64(f.nr as u64),
         };
         h.u64(r.planned).u32(r.place.map_or(u32::MAX, |p| p.0)).i32(r.last.0).i32(r.last.1).u32(r.still);

@@ -51,7 +51,8 @@ mod trade_rows {
         let inn = g.room_place().expect("the inn");
         let keeper = g.inside(inn).into_iter().find(|&p| g.is_keeper(p)).expect("the keeper inside");
         g.stand_where(keeper);
-        for line in ["act", "key Z"] {
+        // the list opens at Talk, and Trade is under it
+        for line in ["act", "key Down", "key Z"] {
             m.run(&mut g, line);
         }
         let state = m.run(&mut g, "state");
