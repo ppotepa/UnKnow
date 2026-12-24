@@ -12,7 +12,7 @@ use crate::style::{Drawing, Edges, Style};
 mod file;
 mod table;
 
-pub use file::{palette_val, style_from, style_val, wrong_styling};
+pub use file::{palette_val, wrong_styling};
 pub use table::{Knob, DRAWINGS, EDGES, GROUPS, NUMBERS};
 
 /// The two views (`WORLD_VIEWS`).

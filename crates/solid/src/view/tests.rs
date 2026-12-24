@@ -1,7 +1,10 @@
-//! What the comparison with the mock-up does not reach: parts, taking away what moved, and the order of the finish.
+//! What the comparison with the mock-up does not reach: parts, taking away what moved, finish and palettes together, and sizes a game may ask for.
 use super::*;
 use crate::yard;
-use std::sync::{Arc, Mutex};
+use crate::looks::{start, Look};
+use crate::palette::PaletteUse;
+use crate::style::Drawing;
+use std::sync::Arc;
 
 fn a_view(inside: bool) -> View {
     let mut v = View::new(80, 50);
@@ -44,50 +47,120 @@ fn what_moved_is_taken_away_again() {
     assert_eq!(v.draw_live(Some(walker(-0.4)), 0.3).compose(), here);
 }
 
-/// Notes what it is asked for; its finish lets light spill, its palette makes every point one colour.
-struct Notes(Arc<Mutex<Vec<String>>>);
-struct Spilling(Vec<f32>);
-impl PointFinish for Spilling {
-    fn at(&self, _: &[f32], c: &mut V3, _: usize, _: usize) {
-        *c = c.map(|v| v * 0.5);
+#[test]
+fn people_between_two_steps_leave_no_trace() {
+    let (mut whole, mut slow) = (a_view(true), a_view(true));
+    whole.draw(None);
+    slow.draw(None).draw_live(Some(walker(-0.4)), 0.0);
+    let mut work = slow.start(7, None);
+    while slow.advance(&mut work).is_some() {
+        if !matches!(slow.advance(&mut work), Some(done) if done == 1.0) {
+            slow.draw_live(Some(walker(0.9)), 0.1);
+        }
     }
-    fn glow(&self) -> Option<&[f32]> {
-        Some(&self.0)
-    }
+    // what is done is not taken away by asking once more
+    slow.draw_live(Some(walker(0.9)), 0.1);
+    assert!(slow.advance(&mut work).is_none() && slow.sight.movers.is_some());
+    assert!(whole.still.raw == slow.still.raw && whole.live.raw == slow.live.raw);
+    assert_eq!(whole.compose(), slow.draw_live(None, 0.2).compose());
 }
-struct One(u8);
-impl PointPalette for One {
-    fn map(&mut self, c: &mut V3, _: usize, _: usize, _: bool) {
-        *c = [f64::from(self.0); 3];
+
+#[test]
+fn another_world_may_come_while_people_walk() {
+    let mut v = a_view(true);
+    v.draw(None).draw_live(Some(walker(-0.4)), 0.0);
+    let small = Arc::new((*walker(0.0)).clone());
+    v.set_world(Arc::clone(&small), &Moment { hour: 21.0, ..Moment::default() }, &Show::default());
+    assert_eq!(v.draw_live(Some(walker(0.4)), 0.0).at(1.0, 1.0), None);
+    let mut work = v.start(9, None);
+    while v.advance(&mut work).is_some() {
+        v.draw_live(Some(walker(0.4)), 0.1);
     }
-    fn copy(&self) -> Box<dyn PointPalette> {
-        Box::new(One(self.0))
-    }
+    let after = v.draw_live(None, 0.2).compose();
+    let mut fresh = a_view(true);
+    fresh.set_world(small, &Moment { hour: 21.0, ..Moment::default() }, &Show::default());
+    assert_eq!(after, fresh.draw(None).compose());
 }
-impl Finishing for Notes {
-    fn finish(&self, _: &Style, col: &[f32], cols: usize, rows: usize, glow: Option<Glow>, weight: f64) -> Option<Box<dyn PointFinish>> {
-        assert_eq!(col.len(), cols * rows * 4);
-        self.0.lock().unwrap().push(format!("finish {weight} {:?}", glow.map(|g| g.map[0])));
-        Some(Box::new(Spilling(vec![100.0; cols * rows * 3])))
-    }
-    fn palette(&self, setting: &Val, seen: Option<&Pictures>) -> Option<Box<dyn PointPalette>> {
-        self.0.lock().unwrap().push(format!("palette {} {}", setting.s("use"), seen.map_or(0, |s| s.pictures.len())));
-        Some(Box::new(One(setting.n("count") as u8)))
+
+/// The colours a layer shows where it covers at all.
+fn shown(l: &Layer) -> Vec<[u8; 3]> {
+    l.base.as_chunks::<4>().0.iter().filter(|p| p[3] > 0).map(|p| [p[0], p[1], p[2]]).collect()
+}
+
+#[test]
+fn each_layer_gets_its_palette_or_both_the_first() {
+    let choice = |name| PaletteChoice { from: PaletteUse::named(name).unwrap(), count: 12.0, ..PaletteChoice::default() };
+    let mut v = a_view(false);
+    let mut set = Styles { stand_out: 0.5, palettes: [choice("scene"), choice("greens")], ..Styles::default() };
+    v.styled(&set, false).draw(None);
+    let [still, live] = [&v.still, &v.live].map(|l| l.palette.as_ref().unwrap().colours.clone());
+    assert_ne!(still, live);
+    assert!(shown(&v.still).iter().all(|c| still.contains(c)) && shown(&v.live).iter().all(|c| live.contains(c)) && !shown(&v.live).is_empty());
+    // one palette for both is made from both, and who will walk there
+    set.one_palette = true;
+    v.styled(&set, false).develop(Some(&walker(0.0)));
+    let both = v.still.palette.as_ref().unwrap().colours.clone();
+    assert_eq!(v.live.palette.as_ref().unwrap().colours, both);
+    assert_ne!(both, still);
+    assert!(shown(&v.live).iter().all(|c| both.contains(c)));
+    // and none at all shows the colours as they are
+    v.styled(&Styles::default(), false).develop(None);
+    assert!(v.still.palette.is_none() && v.still.base.iter().zip(&v.still.raw).all(|(a, b)| f32::from(*a) == b.round_ties_even()));
+}
+
+#[test]
+fn light_of_the_background_falls_on_what_lives() {
+    let mut v = a_view(false);
+    let mut set = Styles::default();
+    set.still.bloom = 1.0;
+    let mut lit = |stand_out: f64| {
+        v.styled(&Styles { stand_out, ..set.clone() }, false).draw(None);
+        // a window as bright as can be, painted by hand
+        v.still.raw[..4 * 80 * 25].fill(255.0);
+        v.develop(None);
+        shown(&v.live).iter().flatten().map(|&c| u64::from(c)).sum::<u64>()
+    };
+    let (near, less, none) = (lit(0.0), lit(0.8), lit(0.96));
+    assert!(near > less && less > none, "{near} {less} {none}");
+}
+
+#[test]
+fn no_size_is_too_small() {
+    for (w, h) in [(0, 0), (0, 9), (9, 0), (1, 1), (2, 1), (1, 3), (5, 4)] {
+        for (look, samples) in [("old", 1.0), ("old", 4.0), ("console", 1.0), ("cartoon", 4.0)] {
+            for world in [World::new(), yard::world()] {
+                let mut styling = start();
+                for id in Renderer::ALL {
+                    styling.of_mut(id).profile = Look::named(look).unwrap();
+                }
+                let mut set = Styles::of(&mut styling, ViewKind::Room);
+                (set.still.samples, set.live.samples) = (samples, samples);
+                let mut v = View::new(w, h);
+                assert_eq!((v.at(0.0, 0.0), v.draw(None).draw_live(None, 0.0).at(0.0, 0.0)), (None, None));
+                v.styled(&set, false).set_world(Arc::new(world), &Moment { hour: 21.0, ..Moment::default() }, &Show { inside: true, ..Show::default() });
+                v.look(&Camera { eye: Some([1.2, 1.5, 2.6]), at: [-1.5, 1.2, -2.0], fov: 62.0, ..Camera::default() });
+                v.draw(Some(walker(0.0))).draw_live(Some(walker(0.0)), 0.0).at(0.5, 0.5);
+                assert_eq!(v.compose().len(), w * h * 4);
+            }
+        }
     }
 }
 
 #[test]
-fn the_finish_and_the_palettes_are_asked_for_in_order() {
-    let notes = Arc::new(Mutex::new(Vec::new()));
-    let mut v = a_view(false);
-    v.finishing = Some(Box::new(Notes(Arc::clone(&notes))));
-    let mut set = Styles { stand_out: 0.5, palettes: [r#"{"use":"scene","count":9}"#, r#"{"use":"town16","count":7}"#].map(|t| Val::parse(t).unwrap()), ..Styles::default() };
-    v.styled(&set, false).draw(Some(walker(0.0)));
-    assert_eq!(notes.lock().unwrap().drain(..).collect::<Vec<_>>(), ["finish 1 None", "finish 0.5 Some(22.5)", "palette scene 2", "palette town16 0"]);
-    assert_eq!((v.still.base[0], v.live.base.contains(&7)), (9, true));
-    // one palette for both is made from both, and who will walk there
-    set.one_palette = true;
-    v.styled(&set, false).develop(Some(&walker(0.0)));
-    assert_eq!(notes.lock().unwrap().last().map(String::as_str), Some("palette scene 3"));
-    assert!(v.live.base.contains(&9) && !v.live.base.contains(&7));
+fn a_styling_gives_a_view_its_two_layers() {
+    let mut styling = start();
+    let room = Styles::of(&mut styling, ViewKind::Room);
+    assert_eq!((room.still.draw, room.live.lines, room.stand_out, room.one_palette), (Drawing::Fine, 240.0, 0.5, true));
+    styling.scope = crate::styles::PaletteScope::Renderer;
+    assert!(!Styles::of(&mut styling, ViewKind::Above).one_palette);
+    assert_eq!(styling.palettes.len(), 3);
+}
+
+#[test]
+fn a_view_can_be_handed_to_a_thread() {
+    fn goes<T: Send + Sync>() {}
+    goes::<View>();
+    goes::<Layer>();
+    goes::<Work>();
+    goes::<Styling>();
 }

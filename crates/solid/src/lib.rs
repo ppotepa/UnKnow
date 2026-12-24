@@ -33,7 +33,7 @@ pub use fill::{Fill, Near, Scratch, Touched};
 pub use finish::{Finish, Frame, Glow};
 pub use json::Val;
 pub use kit::{BallOpt, BeamOpt, BoxMats, BoxOpt, Hole, Kit, LatheOpt, More, SheetOpt, TubeOpt, Turn, WallMats};
-pub use layer::{Area, Layer, PointFinish, PointPalette};
+pub use layer::{Area, Layer};
 pub use lens::{Camera, Lens};
 pub use light::{Light, LitLamp, Moment, Weather};
 pub use looks::Look;
@@ -43,6 +43,5 @@ pub use palette::{Palette, PaletteChoice, PaletteUse, Seen};
 pub use shade::Shade;
 pub use style::{Drawing, Edges, Style};
 pub use styles::{palette_for, style_for, wrong_styling, LayerKind, Renderer, Styling, ViewKind};
-// `view::Glow` is the view's own stand-in; the finish's is the one exported here.
-pub use view::{Finishing, Show, Sight, Spot, Styles, View};
+pub use view::{Show, Sight, Spot, Styles, View};
 pub use world::{Lump, Take, World};

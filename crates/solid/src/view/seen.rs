@@ -1,26 +1,18 @@
 //! What a palette is made from: the pictures, and the colours of who will walk in them (`seenIn` of
 //! `spikes/world-2d5/draw.js`).
 use crate::layer::{byte, Layer};
-use crate::math::{round, V3};
+use crate::math::round;
 use crate::mesh::Stuff;
 use crate::paint::ramp;
+use crate::palette::Seen;
 use crate::world::World;
 
 /// The most points taken from one layer.
 const MOST: usize = 60000;
 
-/// Colours a palette is made from.
-#[derive(Clone, Debug, Default)]
-pub struct Pictures {
-    /// Lists of points, four bytes each: one list a layer, and one of those who move.
-    pub pictures: Vec<Vec<u8>>,
-    /// The colours of the skins among those who move, each once.
-    pub skins: Vec<V3>,
-}
-
 /// Gathers the colours of the layers as their finish shows them, and those of `who` in four lights.
-pub fn seen_in(layers: &mut [&mut Layer], who: Option<&World>) -> Pictures {
-    let mut out = Pictures::default();
+pub fn seen_in(layers: &mut [&mut Layer], who: Option<&World>) -> Seen {
+    let mut out = Seen::default();
     for l in layers {
         let palette = l.palette.take();
         let m = l.colours().as_chunks::<4>().0.iter().filter(|p| p[3] != 0.0).count();

@@ -23,8 +23,6 @@ pub struct Lump {
     pub part: String,
     /// Throws no shadow of its own while it moves, as a flame.
     pub quiet: bool,
-    /// Whether it stands in the sun: set anew for every moment by the view.
-    pub sun: bool,
 }
 
 /// How a thing is taken into a world.
@@ -151,7 +149,7 @@ impl World {
             self.v.truncate(n0 * 8);
             return self;
         }
-        self.lumps.push(Lump { t0, t1: self.nt(), v0: n0, v1: self.nv(), lo, hi, ground: o.ground, thing: o.thing, airy: o.airy, useful: o.useful, part: o.part.clone(), quiet: o.quiet, sun: false });
+        self.lumps.push(Lump { t0, t1: self.nt(), v0: n0, v1: self.nv(), lo, hi, ground: o.ground, thing: o.thing, airy: o.airy, useful: o.useful, part: o.part.clone(), quiet: o.quiet });
         if o.useful && t0 < self.use_from {
             self.use_from = t0;
         }

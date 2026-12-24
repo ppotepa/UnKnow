@@ -2,14 +2,16 @@
 //! `cargo run -p solid --example compare_scene -- FIXTURES [case ...]`.
 //!
 //! FIXTURES is the folder `node spikes/world-2d5/fixtures-scene.mjs FIXTURES` wrote. What the painter does is not
-//! compared here: a stage after it starts from the mock-up's painted buffers. The last lines tell how long one picture
+//! compared here: a stage after it starts from the mock-up's painted buffers. The cases named `look-` are whole stylings
+//! of the page: their layers after finish and palette, and their frames. The last lines tell how long one picture
 //! takes (build with `--release` for that). Exit code 1 when a stage differs.
 use solid::fixtures::{read_json, Bin};
 use solid::layer::Layer;
-use solid::view::{seen_in, Pictures};
-use solid::{yard, Camera, Finishing, Kit, Lens, Moment, PointFinish, PointPalette, Shade, Show, Style, Styles, Take, Val, View, Weather, World};
+use solid::looks::start;
+use solid::view::seen_in;
+use solid::{yard, Camera, Kit, Lamp, Lens, Mesh, Moment, Palette, Shade, Show, Style, Styles, Styling, Take, Val, View, ViewKind, Weather, When, World};
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -32,10 +34,21 @@ struct Kind {
     ties: usize,
     worst: f64,
 }
+/// The arrays, in files that the cases share: a slot names its file (`in`).
+struct Files(BTreeMap<String, Bin>);
+impl Files {
+    fn read(dir: &Path) -> Result<Files, String> {
+        let names = ["stages.bin", "maps-sun.bin", "maps-near.bin", "maps-lamps.bin"].into_iter().filter(|n| dir.join(n).exists());
+        names.map(|n| Bin::read(&dir.join(n)).map(|bin| (n.to_string(), bin))).collect::<Result<_, _>>().map(Files)
+    }
+    /// An array, empty when its file is not there: that never counts as equal.
+    fn get<T>(&self, slot: &Val, read: fn(&Bin, &Val) -> Vec<T>) -> Vec<T> {
+        self.0.get(slot.s("in")).map_or(Vec::new(), |bin| read(bin, slot))
+    }
+}
 /// The files of the fixtures and the count of what was compared.
-struct Bench {
-    dir: PathBuf,
-    maps: BTreeMap<String, Bin>,
+struct Bench<'a> {
+    files: &'a Files,
     kinds: BTreeMap<String, Kind>,
     case: String,
 }
@@ -43,24 +56,24 @@ struct Bench {
 /// One case: its description and its arrays.
 struct Case<'a> {
     json: &'a Val,
-    bin: &'a Bin,
+    files: &'a Files,
 }
 impl Case<'_> {
     fn slot(&self, stage: &str, name: &str) -> &Val {
         self.json.at("stages").at(stage).at(name)
     }
     fn f32s(&self, stage: &str, name: &str) -> Vec<f32> {
-        self.bin.f32s(self.slot(stage, name))
+        self.files.get(self.slot(stage, name), Bin::f32s)
     }
     fn i32s(&self, stage: &str, name: &str) -> Vec<i32> {
-        self.bin.i32s(self.slot(stage, name))
+        self.files.get(self.slot(stage, name), Bin::i32s)
     }
     fn u8s(&self, stage: &str, name: &str) -> Vec<u8> {
-        self.bin.u8s(self.slot(stage, name))
+        self.files.get(self.slot(stage, name), Bin::u8s)
     }
 }
 
-impl Bench {
+impl Bench<'_> {
     /// Notes one stage: `[points, points that are off, ties]`, and what to say about it.
     fn note(&mut self, kind: &str, [points, off, ties]: [usize; 3], worst: f64, wrong: bool, say: &str) {
         let k = self.kinds.entry(kind.to_string()).or_default();
@@ -124,14 +137,7 @@ impl Bench {
         if slot.is_null() {
             return;
         }
-        let file = slot.s("in").to_string();
-        if !self.maps.contains_key(&file) {
-            match Bin::read(&self.dir.join(&file)) {
-                Ok(bin) => self.maps.insert(file.clone(), bin),
-                Err(e) => return println!("  {e}"),
-            };
-        }
-        let keys = self.maps[&file].f32s(slot);
+        let keys = self.files.get(slot, Bin::f32s);
         self.floats(&format!("{kind}, keys"), &got.key, &keys);
     }
 }
@@ -163,43 +169,6 @@ fn flat(a: &[solid::Area]) -> Vec<f64> {
     a.iter().flatten().map(|&x| x as f64).collect()
 }
 
-/// The one thing the mock-up's finish does with plain numbers: a picture made fine is drawn a little harder. It stands
-/// here so that this case can be compared without the finish of the crate.
-struct Harder {
-    cols: usize,
-    rows: usize,
-}
-impl PointFinish for Harder {
-    fn at(&self, col: &[f32], c: &mut [f64; 3], x: usize, y: usize) {
-        let w = self.cols * 4;
-        if x > 0 && y > 0 && x < self.cols - 1 && y < self.rows - 1 {
-            let i = y * w + x * 4;
-            let around = [i - w, i + w, i - 4, i + 4];
-            if around.iter().all(|&o| col[o + 3] != 0.0) {
-                let v = |o: usize| f64::from(col[o]);
-                let off = |k: usize| 4.0 * v(i + k) - v(i - 4 + k) - v(i + 4 + k) - v(i - w + k) - v(i + w + k);
-                let d = 0.35 * off(0) + 0.5 * off(1) + 0.15 * off(2);
-                let more = (d * 0.5 * 0.25).clamp(-16.0, 16.0);
-                *c = c.map(|v| v + more);
-            }
-        }
-        *c = c.map(|v| v.clamp(0.0, 255.0));
-    }
-    fn glow(&self) -> Option<&[f32]> {
-        None
-    }
-}
-struct OnlyHarder;
-impl Finishing for OnlyHarder {
-    fn finish(&self, _: &Style, _: &[f32], cols: usize, rows: usize, glow: Option<solid::view::Glow>, weight: f64) -> Option<Box<dyn PointFinish>> {
-        // the still layer alone is made fine; its weight is 1
-        (glow.is_none() && weight == 1.0).then(|| Box::new(Harder { cols, rows }) as Box<dyn PointFinish>)
-    }
-    fn palette(&self, _: &Val, _: Option<&Pictures>) -> Option<Box<dyn PointPalette>> {
-        None
-    }
-}
-
 /// Who walks in the yard at a moment: the walker, and a flame that throws no shadow.
 fn movers(m: &Val) -> World {
     let ([x, z], mut w) = (m.at("stand").row(), World::new());
@@ -211,17 +180,26 @@ fn movers(m: &Val) -> World {
     w
 }
 
+/// The still worlds of the cases by name: the yard, the yard with the light of a window, the yard without ground and
+/// lamps, and nothing at all.
+fn worlds() -> BTreeMap<&'static str, Arc<World>> {
+    let mut window = yard::world();
+    let lamp = Lamp { p: [-1.6, 1.5, -1.2], color: [1.1, 1.15, 1.25], reach: 6.0, strength: 1.2, when: When::Day };
+    window.take_lamps(&Mesh { lamps: vec![lamp], ..Mesh::default() }, &Take::default());
+    let (mut k, mut bare) = (Kit::new(), World::new());
+    yard::yard(&mut k);
+    k.mesh.lamps.clear();
+    bare.take(&k.mesh, &Take { at: [0.5, 0.0, -0.5], turn: 15.0, thing: 0, ..Take::default() });
+    [("yard", yard::world()), ("window", window), ("bare", bare), ("nothing", World::new())].map(|(name, w)| (name, Arc::new(w))).into()
+}
+
 /// A view as the case describes it, before its first picture.
-fn view_of(c: &Val, world: &Arc<World>) -> View {
-    let (styles, moment) = (c.at("styles"), Moment { hour: c.n("hour"), weather: Weather::named(c.s("weather")).unwrap_or_default(), haze: 1.0 });
-    let set = Styles { still: Style::read(styles.at("still")), live: Style::read(styles.at("live")), fine: styles.at("still").is("draw", "fine"), stand_out: c.n("standOut"), ..Styles::default() };
+fn view_of(c: &Val, set: &Styles, world: &Arc<World>) -> View {
+    let (plain, moment) = (Show::default(), Moment { hour: c.n("hour"), weather: Weather::named(c.s("weather")).unwrap_or_default(), haze: 1.0 });
     let hide = c.at("hide").list().iter().filter_map(Val::text).map(String::from).collect();
     let mut v = View::new(c.n("W") as usize, c.n("H") as usize);
-    v.styled(&set, c.at("rough").truthy()).set_world(Arc::clone(world), &moment, &Show { hide, inside: c.at("inside").truthy(), ..Show::default() });
+    v.styled(set, c.at("rough").truthy()).set_world(Arc::clone(world), &moment, &Show { hide, inside: c.at("inside").truthy(), most: c.at("most").num_or(plain.most as f64) as usize });
     v.look(&Camera::read(c.at("camera")));
-    if set.fine {
-        v.finishing = Some(Box::new(OnlyHarder));
-    }
     v
 }
 
@@ -241,12 +219,43 @@ fn the_light(b: &mut Bench, c: &Val, v: &View) {
             b.shade("map of a lamp", s, w);
         }
     }
+    the_sizes(b, c, v);
+    b.numbers("span", &[v.span], &[c.n("span")]);
+}
+fn the_sizes(b: &mut Bench, c: &Val, v: &View) {
     for (l, w) in [(&v.still, c.at("sizes").at("still")), (&v.live, c.at("sizes").at("live"))] {
         let got = [l.cols, l.rows, l.point, l.q, l.k, l.gw, l.gh, l.w, l.h].map(|x| x as f64);
         b.numbers("size of a layer", &got, &["W", "H", "point", "q", "K", "GW", "GH", "w", "h"].map(|k| w.n(k)));
         b.lens("lens of a layer", &l.t, w.at("lens"));
     }
-    b.numbers("span", &[v.span], &[c.n("span")]);
+}
+
+/// A case in a whole styling: from the mock-up's painted colours to both layers and the frame.
+fn the_look(b: &mut Bench, case: &Case, world: &Arc<World>) -> Result<(), String> {
+    let c = case.json;
+    let view = ViewKind::ALL.into_iter().find(|v| c.is("view", v.name())).ok_or("a view of no known name")?;
+    let mut v = view_of(c, &Styles::of(&mut Styling::read(c.at("styling"))?, view), world);
+    the_sizes(b, c, &v);
+    let who = Arc::new(movers(c));
+    v.draw(Some(Arc::clone(&who)));
+    let col = case.files.get(c.at("col"), Bin::f32s);
+    if v.still.k > 1 {
+        v.still.col = col;
+    } else {
+        v.still.raw = col;
+    }
+    v.live.raw = case.files.get(c.at("liveCol"), Bin::f32s);
+    v.develop(Some(&who));
+    let spills = v.still.finish.as_ref().is_some_and(|f| f.for_live(0.0).is_some());
+    b.same("look, light spills over", &[spills], &[c.at("spills").truthy()]);
+    let colours = |p: &Option<Palette>| p.as_ref().map_or(Vec::new(), |p| p.colours.iter().flatten().map(|&c| f64::from(c)).collect::<Vec<_>>());
+    for (l, w) in [&v.still, &v.live].into_iter().zip(c.at("palettes").list()) {
+        b.numbers("look, colours of a palette", &colours(&l.palette), &numbers(w));
+    }
+    b.bytes("look, still layer", &v.still.base, &case.files.get(c.at("base"), Bin::u8s));
+    b.bytes("look, live layer", &v.live.base, &case.files.get(c.at("liveBase"), Bin::u8s));
+    b.bytes("look, frame", &v.compose(), &case.files.get(c.at("frame"), Bin::u8s));
+    Ok(())
 }
 
 fn the_picture(b: &mut Bench, case: &Case, v: &mut View) {
@@ -397,20 +406,30 @@ fn times(world: &Arc<World>) {
             std::hint::black_box(v.compose());
             compose = compose.min(ms(t));
         }
-        println!("time {name}: lights and maps {light:.1} ms; picture {:.1} ms (still depth with the finer map of the sun {:.1}, live depth {:.1}, still colours by the painter as it is {:.1}); who moves {live:.1} ms; compose {compose:.1} ms", parts[4], parts[0], parts[1], parts[2]);
+        v.styled(&Styles::of(&mut start(), if camera.eye.is_some() { ViewKind::Room } else { ViewKind::Above }), false).look(&camera).draw(Some(Arc::clone(&who)));
+        let develop = (0..8).map(|_| Instant::now()).map(|t| (v.develop(Some(&who)), ms(t)).1).fold(f64::MAX, f64::min);
+        println!("time {name}: lights and maps {light:.1} ms; picture {:.1} ms (still depth with the finer map of the sun {:.1}, live depth {:.1}, still colours by the painter as it is {:.1}); who moves {live:.1} ms; compose {compose:.1} ms; finish and palette of the first styling {develop:.1} ms", parts[4], parts[0], parts[1], parts[2]);
     }
 }
 
 fn run(dir: &Path, names: &[String]) -> Result<(usize, usize), String> {
     let scene = dir.join("scene");
     let index = read_json(&scene.join("index.json"))?;
-    let mut b = Bench { dir: scene.clone(), maps: BTreeMap::new(), kinds: BTreeMap::new(), case: String::new() };
-    let world = Arc::new(yard::world());
+    let files = Files::read(&scene)?;
+    let mut b = Bench { files: &files, kinds: BTreeMap::new(), case: String::new() };
+    let worlds = worlds();
     for name in index.list().iter().filter_map(Val::text).filter(|n| names.is_empty() || names.iter().any(|m| m == n)) {
-        let (json, bin) = (read_json(&scene.join(format!("{name}.json")))?, Bin::read(&scene.join(format!("{name}.bin")))?);
-        let case = Case { json: &json, bin: &bin };
+        let json = read_json(&scene.join(format!("{name}.json")))?;
+        let world = &worlds[if json.at("world").is_null() { "yard" } else { json.s("world") }];
+        let case = Case { json: &json, files: &files };
         b.case = name.to_string();
-        let mut v = view_of(&json, &world);
+        if !json.at("styling").is_null() {
+            the_look(&mut b, &case, world)?;
+            continue;
+        }
+        let styles = json.at("styles");
+        let set = Styles { still: Style::read(styles.at("still")), live: Style::read(styles.at("live")), stand_out: json.n("standOut"), ..Styles::default() };
+        let mut v = view_of(&json, &set, world);
         the_light(&mut b, &json, &v);
         the_picture(&mut b, &case, &mut v);
         for n in 0..json.at("moments").list().len() {
@@ -422,7 +441,7 @@ fn run(dir: &Path, names: &[String]) -> Result<(usize, usize), String> {
         let state = if k.differ == 0 { "equal".to_string() } else { format!("{} DIFFER", k.differ) };
         println!("{name:34} {:4} stages {state}; {} of {} numbers not bit for bit, {:.1e} at most{ties}", k.stages, k.off, k.points, k.worst);
     }
-    times(&world);
+    times(&worlds["yard"]);
     Ok((b.kinds.values().map(|k| k.stages).sum(), b.kinds.values().map(|k| k.differ).sum()))
 }
 

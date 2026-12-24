@@ -1,16 +1,17 @@
 //! The steps of a layer: its size, its lens, what is read from keys and ids, and the way from colours to the picture.
-use super::{byte, Area, Layer, BODY, MOVING_PART, P0, SKIN};
+use super::{Area, Layer, BODY, MOVING_PART, P0};
+use crate::finish;
 use crate::lens::{Camera, Lens};
-use crate::math::{round, V3};
+use crate::math::round;
 use crate::paint::Tones;
-use crate::style::Style;
+use crate::style::{Drawing, Style};
 use crate::view::Sight;
 
 impl Layer {
     /// Sets the style and makes the buffers for `bw` by `bh` points of the screen. A point of the layer covers `point`
     /// by `point` of them, so that the picture has about `style.lines` lines. It is worked out from `q` by `q` finer
-    /// ones, or, made `fine`, as a picture `k` times as large that is made small afterwards. `rough`: a quick look.
-    pub fn size(&mut self, bw: usize, bh: usize, style: &Style, fine: bool, rough: bool) {
+    /// ones, or, with a style made fine, as a picture `k` times as large that is made small afterwards. `rough`: a quick look.
+    pub fn size(&mut self, bw: usize, bh: usize, style: &Style, rough: bool) {
         if self.style != *style {
             self.style = style.clone();
             self.tones = Tones::default();
@@ -18,7 +19,7 @@ impl Layer {
         let least = if rough { 2.0 } else { 1.0 };
         let p = f64::max(least, if style.lines != 0.0 { round(bh as f64 / style.lines) } else { 1.0 });
         let (cols, rows) = ((bw as f64 / p).ceil() as usize, (bh as f64 / p).ceil() as usize);
-        let fine = fine && !self.live;
+        let fine = style.draw == Drawing::Fine && !self.live;
         let mut n = if rough { 1 } else { round(style.samples) as usize };
         while n > 1 && (cols * rows * n * n) as f64 > if fine { 2.6e6 } else { 4.2e6 } {
             n -= 1;
@@ -32,8 +33,8 @@ impl Layer {
         (self.w, self.h) = (self.gw * q, self.gh * q);
         let (m, g, seen) = (self.w * self.h, self.gw * self.gh, cols * rows);
         self.key = vec![0.0; m];
-        self.ids = vec![0; m];
-        (self.key0, self.ids0) = if self.live { (vec![0.0; m], vec![0; m]) } else { (Vec::new(), Vec::new()) };
+        self.ids = vec![-1; m];
+        (self.key0, self.ids0) = if self.live { (vec![0.0; m], vec![-1; m]) } else { (Vec::new(), Vec::new()) };
         self.z = vec![0.0; g];
         self.zn = if self.live { Vec::new() } else { vec![0.0; g] };
         self.part = vec![0; g];
@@ -46,6 +47,14 @@ impl Layer {
         self.touched.clear();
         self.bodies.clear();
         self.leaves = None;
+        // both were made for the size before
+        (self.finish, self.palette) = (None, None);
+    }
+    /// Forgets what the points show: their triangles belong to a world that is gone. The picture stays until the next.
+    pub(crate) fn forget(&mut self) {
+        for ids in [&mut self.ids, &mut self.ids0] {
+            ids.fill(-1);
+        }
     }
     /// The lens of a camera for the finer points of this layer.
     pub fn look(&mut self, camera: &Camera, bw: usize, bh: usize) {
@@ -133,21 +142,8 @@ impl Layer {
     }
     /// The whole layer from `colours()` through the finish and the palette to `base`, and `base` to `out`.
     pub fn develop(&mut self) {
-        for y in 0..self.rows {
-            for x in 0..self.cols {
-                let o = (y * self.cols + x) * 4;
-                let col = &self.colours()[o..o + 4];
-                let a = col[3];
-                if a == 0.0 {
-                    self.base[o + 3] = 0;
-                    continue;
-                }
-                let mut c: V3 = [col[0], col[1], col[2]].map(f64::from);
-                self.show(&mut c, x, y, a == SKIN);
-                self.base[o..o + 3].copy_from_slice(&c.map(byte));
-                self.base[o + 3] = if a == SKIN { 255 } else { byte(f64::from(a)) };
-            }
-        }
+        let raw = if self.k > 1 { &self.col } else { &self.raw };
+        finish::develop(self.finish.as_ref(), self.palette.as_mut(), raw, self.cols, &mut self.base);
         self.out.copy_from_slice(&self.base);
     }
     /// A box of finer points, `[x0, y0, x1, y1]`, as a box of points of the layer, wider by `pad`.

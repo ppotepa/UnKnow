@@ -5,20 +5,7 @@ use super::{FrameShape, PalettePlace, PaletteScope, Renderer, Rendering, Set, St
 use crate::json::{number, Val};
 use crate::looks::Look;
 use crate::palette::{PaletteChoice, PaletteUse};
-use crate::style::{Drawing, Edges, Style};
-
-/// A style as the mock-up's `styleFor` gives it: a map of all keys, in its order.
-pub fn style_val(style: &Style) -> Val {
-    let mut v = style.write();
-    v.set("draw", style.draw.name());
-    v
-}
-/// A style from a map of the mock-up's keys; what the map does not say stays plain.
-pub fn style_from(v: &Val) -> Style {
-    let mut style = Style::read(v);
-    style.draw = Drawing::named(v.s("draw")).unwrap_or(style.draw);
-    style
-}
+use crate::style::Edges;
 
 fn field<'a>(v: &'a Val, name: &str) -> Option<&'a Val> {
     v.entries().iter().find(|(k, _)| k == name).map(|(_, v)| v)
@@ -182,6 +169,7 @@ pub fn wrong_styling(v: &Val) -> Option<String> {
 mod tests {
     use super::*;
     use crate::looks::start;
+    use crate::style::{Drawing, Style};
 
     /// What the mock-up's page saves after some use, as it writes it (`written`, with the scene left out).
     const SAVED: &str = r##"{
@@ -223,12 +211,6 @@ mod tests {
         assert_eq!(wrong_styling(&v).unwrap(), "styling.frame must be \"whole\" or \"4:3\"");
         assert_eq!(wrong_styling(&Val::Null).unwrap(), "styling must be an object");
         assert_eq!(wrong_styling(&Val::map()).unwrap(), "styling.renderers needs \"above.still\"");
-    }
-
-    #[test]
-    fn a_style_keeps_its_way_of_drawing() {
-        let style = Style { draw: Drawing::Fine, bloom: 0.5, ..Style::plain() };
-        assert_eq!(style_from(&style_val(&style)), style);
     }
 
     #[test]

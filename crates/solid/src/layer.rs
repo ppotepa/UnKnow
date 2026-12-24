@@ -4,9 +4,11 @@
 //! Three sizes: `cols` by `rows` points of the layer (`W`, `H`); `gw` by `gh` points before the picture is made small
 //! (`GW`, `GH`, `k` times as many each way); `w` by `h` finer points that a point is worked out from (`q` times as many
 //! again). Where the mock-up keeps one array under two names, it is kept once here; the field says which.
+use crate::finish::{self, Finish};
 use crate::lens::Lens;
 use crate::math::V3;
 use crate::paint::Tones;
+use crate::palette::Palette;
 use crate::style::Style;
 
 mod steps;
@@ -24,22 +26,6 @@ pub const MOVING_PART: i32 = 70000;
 
 /// A box of points, all four sides inside it: `[x0, y0, x1, y1]`.
 pub type Area = [usize; 4];
-
-/// What the finish does to one point: the `at` of the mock-up's `finishOf(...)`.
-pub trait PointFinish: Send + Sync {
-    /// Changes the colour (0 to 255) of the point `x`, `y` of the layer. `col`: the layer's colours before the finish
-    /// (`Layer::colours`, the `raw` of `finishOf`), for a finish that looks at the neighbours of a point.
-    fn at(&self, col: &[f32], c: &mut V3, x: usize, y: usize);
-    /// The light that spills over, three numbers a point, `cols` by `rows`; `None` when nothing does.
-    fn glow(&self) -> Option<&[f32]>;
-}
-/// How a palette finds the colour for one point: the `map` of the mock-up's `makePalette(...)`.
-pub trait PointPalette: Send + Sync {
-    /// Changes the colour (0 to 255) of the point `x`, `y`; `skin`: the point is skin.
-    fn map(&mut self, c: &mut V3, x: usize, y: usize, skin: bool);
-    /// The same palette once more: both layers may use one.
-    fn copy(&self) -> Box<dyn PointPalette>;
-}
 
 /// The picture of one renderer.
 pub struct Layer {
@@ -114,9 +100,9 @@ pub struct Layer {
     /// What the painter keeps between calls. Written by `paint::prepare`.
     pub tones: Tones,
     /// The finish at work (`finish`). Written by `View::colours`.
-    pub finish: Option<Box<dyn PointFinish>>,
+    pub finish: Option<Finish>,
     /// The palette at work (`palette`). Written by `View::colours`.
-    pub palette: Option<Box<dyn PointPalette>>,
+    pub palette: Option<Palette>,
 }
 
 impl Layer {
@@ -175,12 +161,8 @@ impl Layer {
     }
     /// Colours as the light gives them -> as the finish and the palette show them. `skin`: this point is skin.
     pub fn show(&mut self, c: &mut V3, x: usize, y: usize, skin: bool) {
-        if let Some(finish) = &self.finish {
-            finish.at(self.colours(), c, x, y);
-        }
-        if let Some(palette) = &mut self.palette {
-            palette.map(c, x, y, skin);
-        }
+        let raw = if self.k > 1 { &self.col } else { &self.raw };
+        finish::show(self.finish.as_ref(), self.palette.as_mut(), raw, c, x, y, skin);
     }
 }
 /// A number stored into a byte as the mock-up's clamped arrays store it: a half goes to the even one, 0 to 255.
