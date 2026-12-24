@@ -297,6 +297,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "setting"
+version = "0.0.0"
+dependencies = [
+ "genesis",
+ "kernel",
+ "scenery",
+ "solid",
+ "world",
+]
+
+[[package]]
 name = "sim"
 version = "0.0.0"
 dependencies = [

@@ -47,6 +47,8 @@ RANK = {
     "procedural-characters": 0,
     # The drawing of the world as solids (decision 437): `solid` has no dependencies, `scenery` builds on it.
     "solid": 0, "scenery": 1,
+    # `setting` turns the plan of the world into them; the game calls it for its picture.
+    "setting": 3,
     "lingua": 1, "mind": 1, "present": 1, "platform-win32": 1,
     "world": 2, "pane": 2, "lingua-bench": 2,
     # Build and tool side of the language package (decision 313): never linked into the game.

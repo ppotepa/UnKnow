@@ -150,8 +150,11 @@ pub struct Chimney {
     pub x: f64,
     /// Middle along z.
     pub z: f64,
-    /// Width of its stack.
+    /// Width of its stack; 0: the house has none.
     pub wide: f64,
+    /// Its hood and shaft stand in the rooms, at the back wall. A plan whose rooms build their own fires, at any wall,
+    /// says false: then only the stack over the roof is built.
+    pub inside: bool,
 }
 /// Where the fire is.
 #[derive(Clone, Copy, Debug)]
@@ -279,6 +282,8 @@ pub struct Plan {
     pub rooms: Vec<PlanRoom>,
     /// The boxes its floors leave open; none in a plan made from a description.
     pub wells: Vec<Well>,
+    /// Whether things may stand on the ground before its walls: a bench, a water butt, a smith's coal.
+    pub yard: bool,
 }
 impl Plan {
     /// The holes of a side in a storey.
@@ -385,11 +390,12 @@ pub fn house_plan(d: &Val) -> Plan {
         season: d.s("season").to_string(),
         wear: d.n("age") / 100.0,
         roof: RoofPlan { ridge: if ridge_x { 'x' } else { 'z' }, pitch, eaves: 0.28 + 0.1 * rich, foot, top: foot + rise },
-        chimney: Chimney { x: cx, z: -dp / 2.0 + wall + 0.45, wide: 0.72 + 0.15 * rich },
+        chimney: Chimney { x: cx, z: -dp / 2.0 + wall + 0.45, wide: 0.72 + 0.15 * rich, inside: true },
         hearth: Hearth { x: cx, z: -dp / 2.0 + wall, turn: 0.0 },
         door: Entry { x: dx, z: dp / 2.0, wide: door_w, high: door_h },
         rooms,
         wells: Vec::new(),
+        yard: true,
     }
 }
 

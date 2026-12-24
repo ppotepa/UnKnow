@@ -40,7 +40,7 @@ fn light(t: &Val) -> Use {
 fn of_kind(t: &Val) -> Option<Use> {
     Some(match t.s("kind") {
         "door" => open(t, 0.6),
-        "chest" | "cupboard" => open(t, 0.7),
+        "chest" | "cupboard" | "hatchLid" => open(t, 0.7),
         "lantern" | "wallLamp" | "candles" | "candle" | "fire" | "hearth" | "forge" | "oven" => light(t),
         "well" => act("draw water", "Draw water", 2.0),
         "trough" => act("draw water", "Draw water", 1.5),
@@ -55,7 +55,7 @@ fn of_kind(t: &Val) -> Option<Use> {
         "cart" => act("work", "Load", 2.0),
         "beehive" => act("work", "Tend", 2.0),
         "sack" | "crate" | "crates" | "barrel" => act("work", "Search", 1.0),
-        "ladder" | "ladderIn" => act("work", "Climb", 1.5),
+        "ladder" | "ladderIn" | "hatch" | "stairs" => act("work", "Climb", 1.5),
         "bed" => act("sleep", "Sleep", 0.0),
         "loaf" | "cheese" | "apples" | "cabbage" | "fish" | "jug" | "mug" | "plate" | "book" | "bottle" | "cloth" | "basket" | "bucket" => act("take", "Take", 0.0),
         _ => return None,
