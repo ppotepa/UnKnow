@@ -3,6 +3,7 @@
 //! Nearness is judged in OKLab: a change of hue costs more than one of lightness, so brown stays brown and grey does
 //! not turn violet. `Mapper` looks colours up, `scene` makes a palette out of what is seen, `ready` holds the named ones.
 use crate::math::{clamp, rgb};
+use std::sync::Arc;
 
 mod lab;
 mod mapper;
@@ -74,23 +75,27 @@ pub struct Seen {
     pub skins: Vec<[f64; 3]>,
 }
 
-/// A palette at work.
+/// A palette at work. A copy shares what was looked up.
 #[derive(Clone, Debug)]
 pub struct Palette {
     /// The colours, in the order they were given or made.
     pub colours: Vec<[u8; 3]>,
     /// Which of them are kept for skin.
     pub skin: Vec<usize>,
-    mapper: Mapper,
+    mapper: Arc<Mapper>,
 }
 
 impl Palette {
     /// The palette a setting asks for; `None` when it asks for none or for fewer than two colours of
     /// one's own (`makePalette`). A scene of one colour gives a palette of one.
     pub fn new(choice: &PaletteChoice, seen: &Seen) -> Option<Palette> {
+        Palette::made(1, choice, seen)
+    }
+    /// The same palette, made on at most `threads` threads.
+    pub(crate) fn made(threads: usize, choice: &PaletteChoice, seen: &Seen) -> Option<Palette> {
         let (colours, skin) = match choice.from {
             PaletteUse::None => return None,
-            PaletteUse::Scene => scene::from_scene(seen, clamp(choice.count.trunc(), 2.0, 256.0) as usize),
+            PaletteUse::Scene => scene::from_scene(threads, seen, clamp(choice.count.trunc(), 2.0, 256.0) as usize),
             PaletteUse::Own if choice.own.len() < 2 => return None,
             PaletteUse::Own => {
                 let colours: Vec<[u8; 3]> = choice.own.iter().map(|c| hex(c)).collect();
@@ -106,13 +111,13 @@ impl Palette {
                 (colours, skin)
             }
         };
-        let mapper = Mapper::new(&colours, &skin, clamp(choice.mixing, 0.0, 1.0));
+        let mapper = Arc::new(Mapper::new(&colours, &skin, clamp(choice.mixing, 0.0, 1.0)));
         Some(Palette { colours, skin, mapper })
     }
 
     /// Changes the colour `c` (0 to 255 a part) of the point (`x`, `y`) into one of the palette's; `skin`: the point is
-    /// skin and gets one of the colours kept for it. What was looked up is remembered, hence `&mut`.
-    pub fn map(&mut self, c: &mut [f64; 3], x: usize, y: usize, skin: bool) {
+    /// skin and gets one of the colours kept for it. What was looked up is remembered.
+    pub fn map(&self, c: &mut [f64; 3], x: usize, y: usize, skin: bool) {
         self.mapper.map(c, x, y, skin);
     }
 
@@ -150,7 +155,7 @@ mod tests {
     fn every_ready_palette_gives_only_its_colours() {
         for ready in READY {
             let choice = PaletteChoice { from: PaletteUse::Ready(ready.key), ..PaletteChoice::default() };
-            let mut p = Palette::new(&choice, &Seen::default()).unwrap();
+            let p = Palette::new(&choice, &Seen::default()).unwrap();
             for i in 0..600_usize {
                 let mut c = [(i * 37 % 256) as f64, (i * 91 % 256) as f64, (i * 13 % 256) as f64];
                 p.map(&mut c, i % 16, i / 16, i % 5 == 0);
@@ -163,7 +168,7 @@ mod tests {
     #[test]
     fn a_colour_of_the_palette_stays_itself() {
         let choice = PaletteChoice { from: PaletteUse::Ready("town32"), ..PaletteChoice::default() };
-        let mut p = Palette::new(&choice, &Seen::default()).unwrap();
+        let p = Palette::new(&choice, &Seen::default()).unwrap();
         for colour in p.colours.clone() {
             let mut c = colour.map(f64::from);
             p.map(&mut c, 1, 2, false);

@@ -2,6 +2,20 @@
 use crate::math::{mul, V3, RAD};
 use crate::mesh::{Lamp, Material, Mesh};
 
+/// Triangles that follow each other in one lump, and the box round them: what is not seen is passed over patch by patch.
+#[derive(Clone, Debug)]
+pub struct Patch {
+    pub t0: usize,
+    pub t1: usize,
+    /// All its corners lie from here on, and before `v1`.
+    pub v0: usize,
+    pub v1: usize,
+    pub lo: V3,
+    pub hi: V3,
+}
+/// The most triangles of a patch.
+const PATCH: usize = 48;
+
 /// One thing taken into a world: which triangles and corners are its own, and the box round them.
 #[derive(Clone, Debug)]
 pub struct Lump {
@@ -9,6 +23,9 @@ pub struct Lump {
     pub t1: usize,
     pub v0: usize,
     pub v1: usize,
+    /// Its patches in the world, from `p0` on and before `p1`.
+    pub p0: usize,
+    pub p1: usize,
     pub lo: V3,
     pub hi: V3,
     /// Too wide to fit the shadows to.
@@ -58,6 +75,8 @@ pub struct World {
     pub part_tag: Vec<String>,
     pub lamps: Vec<Lamp>,
     pub lumps: Vec<Lump>,
+    /// The triangles of all lumps in patches, in their order.
+    pub patches: Vec<Patch>,
     /// Triangles from here on belong to things that can be used; `usize::MAX` when there are none.
     pub use_from: usize,
     /// The box round all that is not ground.
@@ -72,7 +91,7 @@ impl Default for World {
 
 impl World {
     pub fn new() -> World {
-        World { v: Vec::new(), i: Vec::new(), tm: Vec::new(), tp: Vec::new(), mats: Vec::new(), part_tag: Vec::new(), lamps: Vec::new(), lumps: Vec::new(), use_from: usize::MAX, lo: [FAR; 3], hi: [-FAR; 3] }
+        World { v: Vec::new(), i: Vec::new(), tm: Vec::new(), tp: Vec::new(), mats: Vec::new(), part_tag: Vec::new(), lamps: Vec::new(), lumps: Vec::new(), patches: Vec::new(), use_from: usize::MAX, lo: [FAR; 3], hi: [-FAR; 3] }
     }
     pub fn clear(&mut self) -> &mut World {
         self.v.clear();
@@ -83,6 +102,7 @@ impl World {
         self.part_tag.clear();
         self.lamps.clear();
         self.lumps.clear();
+        self.patches.clear();
         self.use_from = usize::MAX;
         self.lo = [FAR; 3];
         self.hi = [-FAR; 3];
@@ -149,7 +169,12 @@ impl World {
             self.v.truncate(n0 * 8);
             return self;
         }
-        self.lumps.push(Lump { t0, t1: self.nt(), v0: n0, v1: self.nv(), lo, hi, ground: o.ground, thing: o.thing, airy: o.airy, useful: o.useful, part: o.part.clone(), quiet: o.quiet });
+        let patches = self.patches.len();
+        for t in (t0..self.nt()).step_by(PATCH) {
+            let patch = self.patch(t, self.nt().min(t + PATCH));
+            self.patches.push(patch);
+        }
+        self.lumps.push(Lump { t0, t1: self.nt(), v0: n0, v1: self.nv(), p0: patches, p1: self.patches.len(), lo, hi, ground: o.ground, thing: o.thing, airy: o.airy, useful: o.useful, part: o.part.clone(), quiet: o.quiet });
         if o.useful && t0 < self.use_from {
             self.use_from = t0;
         }
@@ -160,6 +185,17 @@ impl World {
             }
         }
         self
+    }
+    fn patch(&self, t0: usize, t1: usize) -> Patch {
+        let mut p = Patch { t0, t1, v0: usize::MAX, v1: 0, lo: [FAR; 3], hi: [-FAR; 3] };
+        for n in self.i[t0 * 3..t1 * 3].iter().map(|&n| n as usize) {
+            (p.v0, p.v1) = (p.v0.min(n), p.v1.max(n + 1));
+            for a in 0..3 {
+                let v = f64::from(self.v[n * 8 + a]);
+                (p.lo[a], p.hi[a]) = (p.lo[a].min(v), p.hi[a].max(v));
+            }
+        }
+        p
     }
     /// Whether nothing but ground has been taken in.
     pub fn bare(&self) -> bool {

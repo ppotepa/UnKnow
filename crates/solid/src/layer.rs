@@ -103,6 +103,9 @@ pub struct Layer {
     pub finish: Option<Finish>,
     /// The palette at work (`palette`). Written by `View::colours`.
     pub palette: Option<Palette>,
+    /// The most threads that work on this layer at once; the picture is the same with any number. Written by
+    /// `View::threads`.
+    pub threads: usize,
 }
 
 impl Layer {
@@ -141,6 +144,7 @@ impl Layer {
             tones: Tones::default(),
             finish: None,
             palette: None,
+            threads: 1,
         }
     }
     /// The distances that corners are darkened by (`Zn`).
@@ -160,12 +164,26 @@ impl Layer {
         }
     }
     /// Colours as the light gives them -> as the finish and the palette show them. `skin`: this point is skin.
-    pub fn show(&mut self, c: &mut V3, x: usize, y: usize, skin: bool) {
-        let raw = if self.k > 1 { &self.col } else { &self.raw };
-        finish::show(self.finish.as_ref(), self.palette.as_mut(), raw, c, x, y, skin);
+    pub fn show(&self, c: &mut V3, x: usize, y: usize, skin: bool) {
+        finish::show(self.finish.as_ref(), self.palette.as_ref(), self.colours(), c, x, y, skin);
     }
 }
 /// A number stored into a byte as the mock-up's clamped arrays store it: a half goes to the even one, 0 to 255.
+#[inline]
 pub fn byte(x: f64) -> u8 {
-    x.round_ties_even() as u8
+    // numbers from 2^52 on have no part after the point: the sum itself rounds a half to the even one
+    const WHOLE: f64 = 4_503_599_627_370_496.0;
+    (x.clamp(0.0, 255.0) + WHOLE - WHOLE) as u8
+}
+
+#[cfg(test)]
+mod tests {
+    use super::byte;
+
+    #[test]
+    fn a_byte_is_the_nearest_whole_number() {
+        for x in (-40..5000).map(|i| f64::from(i) / 16.0).chain([0.499_999_999_999_999_94, 254.5, 255.4, 1e30, -1e30, -0.0, f64::NAN, f64::INFINITY]) {
+            assert_eq!(byte(x), x.round_ties_even() as u8, "{x}");
+        }
+    }
 }

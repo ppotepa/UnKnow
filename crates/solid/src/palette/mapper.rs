@@ -1,35 +1,49 @@
 //! Looking a colour up: a table of 32x32x32 cells, each filled when first asked: the nearest colour, and a second to
-//! mix it with point by point.
-use super::lab::{chroma, far, hue, lab_of, lab_of_linear, linear, Lab};
+//! mix it with point by point. What a cell holds follows from the palette and the cell alone, so several threads may
+//! look up in one table: whoever fills a cell fills it alike.
+use super::lab::{chroma, far, hue, lab_of, lab_of_linear, linear, Known, Lab};
 use crate::math::{clamp, mix, round};
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
+use std::sync::OnceLock;
 
 const NET: [u32; 16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /// A cell that was filled, and one that holds colours of the palette itself.
 const FILLED: u32 = 1 << 30;
 const PINNED: u32 = 1 << 31;
 
+/// A colour that another one may be mixed with.
+#[derive(Debug)]
+struct Mate {
+    k: usize,
+    /// How far it is from the other.
+    far: f64,
+    /// Both mixed, 1 to 8 sixteenths of this one.
+    blend: [Known; 8],
+}
 /// One of the two choices of colours, all or those for skin, and what was looked up in it.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 struct Table {
     from: Vec<usize>,
     /// The colours of the palette that lie in a cell: each can be reached.
     pins: BTreeMap<usize, Vec<usize>>,
-    cells: Vec<u32>,
+    /// 0 while nobody has asked.
+    cells: Vec<AtomicU32>,
+    /// For each colour of the palette those it may be mixed with, found when first asked.
+    mates: Vec<OnceLock<Vec<Mate>>>,
 }
 
 /// Finds for every colour one of a palette's (`mapper` of the mock-up).
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct Mapper {
     rgb: Vec<[u8; 3]>,
-    labs: Vec<Lab>,
+    labs: Vec<Known>,
     mixing: f64,
     rich: f64,
     dead: f64,
     /// A palette of one hue: the range of its lightness and its middle colour.
     mono: Option<(f64, f64, Lab)>,
     tables: [Table; 2],
-    blends: BTreeMap<(usize, usize), [Lab; 15]>,
 }
 
 fn cell(c: [usize; 3]) -> usize {
@@ -50,26 +64,25 @@ impl Mapper {
             for &k in &from {
                 pins.entry(cell(colours[k].map(|v| usize::from(v >> 3)))).or_default().push(k);
             }
-            Table { from, pins, cells: vec![0; 32768] }
+            Table { from, pins, cells: (0..32768).map(|_| AtomicU32::new(0)).collect(), mates: (0..n).map(|_| OnceLock::new()).collect() }
         };
         let all: Vec<usize> = (0..n).collect();
         let skins = if skin.len() > 1 { skin.to_vec() } else { all.clone() };
         Mapper {
             rgb: colours.to_vec(),
-            labs,
+            labs: labs.into_iter().map(Known::of).collect(),
             mixing,
             rich: (40.0 / n as f64).sqrt().max(1.0),
             dead: 0.34 * (1.0 - mixing) + 0.06,
             mono: one_hue.then_some((lo, hi, middle)),
             tables: [table(all), table(skins)],
-            blends: BTreeMap::new(),
         }
     }
 
     /// Pairs that may be mixed are close ones only, of one family of hue, closer still in the dark: else they make
     /// speckles.
     fn near(&self, a: usize, b: usize) -> bool {
-        let (p, q) = (self.labs[a], self.labs[b]);
+        let (p, q) = (self.labs[a].lab, self.labs[b].lab);
         let apart = (p[0] - q[0]).abs();
         if self.mono.is_some() {
             return apart < 0.25;
@@ -86,13 +99,23 @@ impl Mapper {
         }
     }
 
+    /// The colours of a table that `a` may be mixed with, in the table's order.
+    fn mates(&self, a: usize, table: &Table) -> Vec<Mate> {
+        let some = table.from.iter().filter(|&&k| k != a && self.near(a, k));
+        some.map(|&k| {
+            let (p, q) = (self.rgb[a].map(linear), self.rgb[k].map(linear));
+            let blend = std::array::from_fn(|t| Known::of(lab_of_linear(std::array::from_fn(|i| mix(p[i], q[i], (t + 1) as f64 / 16.0)))));
+            Mate { k, far: far(self.labs[a].lab, self.labs[k].lab), blend }
+        })
+        .collect()
+    }
+
     /// The nearest colour, a second one and how many of 16 points get the second.
-    fn find(&mut self, want: Lab, table: usize) -> u32 {
-        let from = &self.tables[table].from;
-        let (mut a, mut da) = (from[0], 1e9);
-        for &k in from {
-            let d = far(want, self.labs[k]);
-            if d < da {
+    fn find(&self, want: Lab, table: &Table) -> u32 {
+        let want = Known::of(want);
+        let (mut a, mut da) = (table.from[0], 1e9);
+        for &k in &table.from {
+            if let Some(d) = want.within(&self.labs[k], da) {
                 (a, da) = (k, d);
             }
         }
@@ -101,20 +124,12 @@ impl Mapper {
         // mixing only where one colour alone is clearly off
         if mixing > 0.0 && da > (0.012 + 0.03 * (1.0 - mixing)).powi(2) {
             let mut best = da * (1.0 - 0.25 * (1.0 - mixing));
-            for &k in from {
-                if k == a || !self.near(a, k) {
-                    continue;
-                }
-                let d = far(self.labs[a], self.labs[k]);
-                let rgb = &self.rgb;
-                let blend = self.blends.entry((a, k)).or_insert_with(|| {
-                    let (p, q) = (rgb[a].map(linear), rgb[k].map(linear));
-                    std::array::from_fn(|t| lab_of_linear(std::array::from_fn(|i| mix(p[i], q[i], (t + 1) as f64 / 16.0))))
-                });
-                for t in 1..=8_usize {
-                    let q = far(want, blend[t - 1]) + d * t as f64 * (16 - t) as f64 / 256.0 * 0.12;
+            for mate in table.mates[a].get_or_init(|| self.mates(a, table)) {
+                for (t, blend) in (1..=8).zip(&mate.blend) {
+                    let Some(d) = want.within(blend, best) else { continue };
+                    let q = d + mate.far * f64::from(t) * f64::from(16 - t) / 256.0 * 0.12;
                     if q < best {
-                        (best, b, share) = (q, k, t as f64);
+                        (best, b, share) = (q, mate.k, f64::from(t));
                     }
                 }
             }
@@ -133,24 +148,24 @@ impl Mapper {
     }
 
     /// Changes a colour into one of the palette's.
-    pub(super) fn map(&mut self, c: &mut [f64; 3], x: usize, y: usize, skin: bool) {
-        let table = usize::from(skin);
+    pub(super) fn map(&self, c: &mut [f64; 3], x: usize, y: usize, skin: bool) {
+        let table = &self.tables[usize::from(skin)];
         let parts = c.map(|v| (clamp(v, 0.0, 255.0) as usize) >> 3);
         let i = cell(parts);
-        let mut e = self.tables[table].cells[i];
+        let mut e = table.cells[i].load(Relaxed);
         if e == 0 {
             let want = self.spread(lab_of(parts.map(|v| (v << 3 | 4) as u8)));
             e = self.find(want, table);
-            if self.tables[table].pins.contains_key(&i) {
+            if table.pins.contains_key(&i) {
                 e |= PINNED;
             }
-            self.tables[table].cells[i] = e;
+            table.cells[i].store(e, Relaxed);
         }
         let mut found = None;
         if e & PINNED != 0 {
             // what is (nearly) a colour of the palette gets that colour
             let mut best = 8.0;
-            for &k in &self.tables[table].pins[&i] {
+            for &k in &table.pins[&i] {
                 let o = self.rgb[k].map(f64::from);
                 let d = (c[0] - o[0]).abs() + (c[1] - o[1]).abs() + (c[2] - o[2]).abs();
                 if d < best {

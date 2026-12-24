@@ -44,6 +44,10 @@ pub(super) struct Painter<'a> {
     pub from: i32,
     /// The width of the line outside, 0 for none.
     pub rim_line: f64,
+    /// For each number of `bayer` how far the places asked for a soft shadow are turned: cosine and sine.
+    turns: [[f64; 2]; 16],
+    /// How thick the air is where the picture is flat and has no distance.
+    air: f64,
 }
 
 /// A point's nearest place: what light, corners and lines are asked for.
@@ -59,6 +63,13 @@ pub(super) struct Place {
     pub depth: f64,
 }
 
+/// How much of a colour is lost to the air so many metres away.
+fn thick(far: f64, fog: f64, flat: bool) -> f64 {
+    1.0 - (-f64::max(0.0, far) * fog * 0.02 - if flat { fog * 0.09 } else { 0.0 }).exp()
+}
+fn turned(spin: f64) -> [f64; 2] {
+    [spin.cos(), spin.sin()]
+}
 fn soft_top(v: f64) -> f64 {
     if v < 1.0 {
         v
@@ -93,6 +104,8 @@ impl<'a> Painter<'a> {
             metre: layer.t.s / layer.q as f64,
             from: if live { sight.world.use_from.min(P0 as usize) as i32 } else { 0 },
             rim_line: if live && style.edges != Edges::None { style.outline } else { 0.0 },
+            air: thick(0.0, light.fog, true),
+            turns: std::array::from_fn(|n| turned(n as f64 / 16.0 * TAU)),
         }
     }
 
@@ -112,14 +125,12 @@ impl<'a> Painter<'a> {
         let (side, t) = self.side(id);
         side.tint(usize::from(side.world.tm[t]))
     }
-    /// How far the places asked for a soft shadow are turned at a point, so that no steps show.
-    fn spin_at(&self, x: usize, y: usize) -> f64 {
-        if self.blur == 0.0 {
-            0.0
-        } else if self.layer.k > 1 {
-            hash(x as f64 * 1.37 + y as f64 * 311.7) * TAU
+    /// How far the places asked for a soft shadow are turned at a point, so that no steps show: cosine and sine.
+    fn spin_at(&self, x: usize, y: usize) -> [f64; 2] {
+        if self.blur != 0.0 && self.layer.k > 1 {
+            turned(hash(x as f64 * 1.37 + y as f64 * 311.7) * TAU)
         } else {
-            bayer(x, y) / 16.0 * TAU
+            self.turns[bayer(x, y) as usize]
         }
     }
 
@@ -323,10 +334,7 @@ impl<'a> Painter<'a> {
             *c = std::array::from_fn(|k| mix(c[k], (m.c[k] * 1.12 + 18.0).min(255.0), glow));
         }
         if light.fog > 0.0 {
-            let flat = self.layer.t.flat;
-            let far = if flat { 0.0 } else { p.depth - 3.0 };
-            let thick = 1.0 - (-f64::max(0.0, far) * light.fog * 0.02 - if flat { light.fog * 0.09 } else { 0.0 }).exp();
-            let t = thick * (1.0 - 0.6 * self.lift);
+            let t = if self.layer.t.flat { self.air } else { thick(p.depth - 3.0, light.fog, false) } * (1.0 - 0.6 * self.lift);
             *c = std::array::from_fn(|k| mix(c[k], light.mist[k], t));
         }
     }

@@ -61,12 +61,32 @@ pub(super) fn rgb_of([l0, a, b]: Lab) -> [u8; 3] {
     parts.map(|x| crate::math::round(srgb(x.max(0.0)).clamp(0.0, 255.0)) as u8)
 }
 
+/// A colour with the strength of its hue worked out, for one that is compared often.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Known {
+    pub lab: Lab,
+    strong: f64,
+}
+impl Known {
+    pub fn of(lab: Lab) -> Known {
+        Known { lab, strong: (lab[1] * lab[1] + lab[2] * lab[2]).sqrt() }
+    }
+    /// How far another colour is when it is nearer than `most`, else `None`. Lightness alone rules most of them out.
+    pub fn within(&self, o: &Known, most: f64) -> Option<f64> {
+        let (a, b) = (self.lab, o.lab);
+        let dl = a[0] - b[0];
+        if dl * dl >= most {
+            return None;
+        }
+        let (da, db, dc) = (a[1] - b[1], a[2] - b[2], self.strong - o.strong);
+        let h = da * da + db * db - dc * dc;
+        let d = dl * dl + (if dc > 0.0 { 4.0 } else { 2.0 }) * dc * dc + 4.5 * (if h > 0.0 { h } else { 0.0 });
+        (d < most).then_some(d)
+    }
+}
 /// How far two colours are: lightness once, strength of colour and hue more.
 pub(super) fn far(a: Lab, b: Lab) -> f64 {
-    let (dl, da, db) = (a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-    let dc = (a[1] * a[1] + a[2] * a[2]).sqrt() - (b[1] * b[1] + b[2] * b[2]).sqrt();
-    let h = da * da + db * db - dc * dc;
-    dl * dl + (if dc > 0.0 { 4.0 } else { 2.0 }) * dc * dc + 4.5 * (if h > 0.0 { h } else { 0.0 })
+    Known::of(a).within(&Known::of(b), f64::INFINITY).unwrap_or(f64::INFINITY)
 }
 /// The hue in degrees, 0 to 360.
 pub(super) fn hue(l: Lab) -> f64 {

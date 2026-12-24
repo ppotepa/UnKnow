@@ -91,23 +91,22 @@ impl View {
         let Some(movers) = movers.filter(|m| m.nt() > 0) else {
             return self;
         };
+        self.told("  taken away, wind");
         self.sight.movers = Some(Arc::clone(&movers));
         let skip = |_p: usize, m: usize| clear(&movers, m);
         // who stands in the sun throws a shadow in it
         let light = self.sight.light;
         let sun: Vec<bool> = movers.lumps.iter().map(|l| !l.quiet && light.sun[0] >= 0.03 && sunny(l, &self.sight.sun_map)).collect();
-        self.sight.own.fit(light.dir, movers.lo, movers.hi).draw(&movers, &movers.lumps, &skip, None, &mut self.scratch);
+        self.sight.own.fit(light.dir, movers.lo, movers.hi).draw(self.threads, &movers, &movers.lumps, &skip, None, &mut self.scratch);
         self.see_from_lamps(&movers, &skip);
+        self.told("  maps of who moves");
 
         let b = &mut self.live;
-        for n in 0..movers.lumps.len() {
-            let t = Fill { world: &movers, lumps: &movers.lumps[n..=n], lens: &b.t, w: b.w, h: b.h, mark: P0, skip: None, near: None, only: None }.run(&mut self.scratch, &mut b.key, Some(&mut b.ids));
-            if t.any() {
-                let area = b.area([t.x0, t.y0, t.x1, t.y1], 2 + b.style.outline.ceil() as i64);
-                b.bodies.push(area);
-            }
-        }
-        b.bodies = joined(std::mem::take(&mut b.bodies));
+        let fill = Fill { world: &movers, lumps: &movers.lumps, lens: &b.t, w: b.w, h: b.h, mark: P0, skip: None, near: None, only: None };
+        let touched = fill.run_on(self.threads, &mut self.scratch, false, &mut b.key, Some(&mut b.ids));
+        let wider = 2 + b.style.outline.ceil() as i64;
+        b.bodies = joined(touched.iter().filter(|(_, t)| t.any()).map(|(_, t)| b.area([t.x0, t.y0, t.x1, t.y1], wider)).collect());
+        self.watch.inspect(|w| w("  fill"));
         for layer in [&mut self.still, &mut self.live] {
             let casts = casts(layer, &movers, &sun, &light, &self.sight.lamps);
             // the live layer's `bodies` is empty in the still one
@@ -126,15 +125,13 @@ impl View {
             self.live.outline(&self.sight, area);
             self.live.mark_bodies(area);
         }
+        self.told("  masks, outline");
         for layer in [&mut self.still, &mut self.live] {
             paint::prepare(layer, &self.sight);
-            for n in 0..layer.touched.len() {
-                paint::shade(layer, &self.sight, layer.touched[n]);
-            }
-            for n in 0..layer.bodies.len() {
-                paint::body_paint(layer, &self.sight, layer.bodies[n]);
-            }
+            let (touched, bodies) = (layer.touched.clone(), layer.bodies.clone());
+            paint::moved(layer, &self.sight, &touched, &bodies);
         }
+        self.told("  painter");
         self
     }
 
@@ -191,7 +188,7 @@ impl View {
                 }
                 n += 1;
                 let mut map = self.spare.pop().unwrap_or_else(|| Shade::new(160));
-                map.aim(p, e, f64::min(150.0, 2.2 * (wide / f).asin() / RAD), 0.05).draw(movers, &movers.lumps[who..=who], skip, None, &mut self.scratch);
+                map.aim(p, e, f64::min(150.0, 2.2 * (wide / f).asin() / RAD), 0.05).draw(1, movers, &movers.lumps[who..=who], skip, None, &mut self.scratch);
                 lit.live.push(map);
                 lit.who.push(who);
             }

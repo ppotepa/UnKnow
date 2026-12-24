@@ -54,7 +54,7 @@ impl Camera {
 }
 
 /// View: x right, y up, z toward the eye. A key is what a map keeps for each point; larger is nearer.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Lens {
     pub r: M3,
     pub at: V3,

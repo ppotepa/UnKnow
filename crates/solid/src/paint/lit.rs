@@ -26,8 +26,8 @@ fn side_of([x, y, z]: V3) -> usize {
 
 impl Painter<'_> {
     /// The light at `p` on a surface of slope `n`; `leaf`: it lets some light through. `spin` turns the places asked
-    /// for a soft shadow.
-    pub(super) fn light_at(&self, p: V3, n: V3, leaf: bool, spin: f64) -> Lit {
+    /// for a soft shadow: cosine and sine.
+    pub(super) fn light_at(&self, p: V3, n: V3, leaf: bool, spin: [f64; 2]) -> Lit {
         let (sight, light, o) = (self.sight, &self.sight.light, 0.035);
         let off = [p[0] + n[0] * o, p[1] + n[1] * o, p[2] + n[2] * o];
         let [x, y, z] = off;
@@ -39,7 +39,7 @@ impl Painter<'_> {
                 _ => (&sight.sun_map, self.bias),
             };
             if self.blur != 0.0 {
-                map.soft(x, y, z, bias, self.blur * 0.055, spin)
+                map.soft_turned(x, y, z, bias, self.blur * 0.055, spin)
             } else {
                 map.open(x, y, z, bias, 1.0)
             }
@@ -71,7 +71,7 @@ impl Painter<'_> {
 
     /// Adds the light of one lamp. `off`: the place a hand's breadth before the surface, where the maps are asked.
     #[allow(clippy::too_many_arguments)]
-    fn lamp_at(&self, l: &LitLamp, p: V3, [x, y, z]: V3, n: V3, leaf: bool, spin: f64, lit: &mut Lit) {
+    fn lamp_at(&self, l: &LitLamp, p: V3, [x, y, z]: V3, n: V3, leaf: bool, spin: [f64; 2], lit: &mut Lit) {
         let (at, reach) = (l.lamp.p, l.lamp.reach);
         let to = [at[0] - p[0], at[1] - p[1], at[2] - p[2]];
         let r2 = to[0] * to[0] + to[1] * to[1] + to[2] * to[2];
@@ -89,7 +89,7 @@ impl Painter<'_> {
         if !l.maps.is_empty() {
             let map: &Shade = &l.maps[side_of(to)];
             k *= if self.blur != 0.0 {
-                map.soft(x, y, z, 0.07, self.blur * 0.03 * f64::min(2.5, 0.5 + r * 0.6), spin)
+                map.soft_turned(x, y, z, 0.07, self.blur * 0.03 * f64::min(2.5, 0.5 + r * 0.6), spin)
             } else {
                 map.open(x, y, z, 0.07, if l.lamp.when == When::Day { 1.0 } else { 1.5 })
             };

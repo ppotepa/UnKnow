@@ -53,9 +53,9 @@ fn tones_go_in_steps_and_are_made_anew_for_another_shade() {
     assert_eq!(banded(&Style { tones: 0.0, ..three }, 0.3, 0, 0), 0.3);
     let m = Material { c: [100.0, 80.0, 60.0], kind: Stuff::Wood, tex: None, weight: 1.0, glow: 0.0, always: false, through: false, base: 0 };
     let mut kept = Vec::new();
-    tones::keep(&mut kept, std::slice::from_ref(&m), 1.0);
+    tones::keep(3, &mut kept, std::slice::from_ref(&m), 1.0);
     let before = kept[0].at(0.1);
-    tones::keep(&mut kept, std::slice::from_ref(&m), 0.0);
+    tones::keep(3, &mut kept, std::slice::from_ref(&m), 0.0);
     assert_ne!(kept[0].at(0.1), before);
     // light and shade at the ends of the scale, and a light beyond them
     assert_eq!(kept[0].at(5.0), kept[0].at(1.3));

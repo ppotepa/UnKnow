@@ -1,7 +1,20 @@
 //! The view: the world, its light, and both layers (`View` of `spikes/world-2d5/draw.js`).
 //!
-//! What stands still is worked out once for a camera (`parts`), what lives is drawn over it (`draw_live`). The worlds
-//! are shared (`Arc`), so that a view, or a layer with its `Sight`, can be handed to a thread.
+//! What stands still is worked out once for a camera (`parts`), what lives is drawn over it (`draw_live`).
+//!
+//! **Threads.** `View::threads` says how many work on one picture. They live as long as one call, and the picture is the
+//! same with any number. In its order stays what hangs on order: the triangles of a fill (at one depth the first wins;
+//! each thread goes through all of them for its own rows), the colour that a point without cover takes from the one
+//! before it (put right after the bands), the spilt light of the finish and the sums of a palette (one thread).
+//!
+//! **The next picture on another thread.** A game keeps two views, one that is shown and one for the next picture, and
+//! moves the second to a worker. There `set_world`, `look` and `start` begin the picture and `advance` works on it, while
+//! the first goes on with `draw_live` and `compose_into`; the worker sends the finished view back and the two change
+//! places. Whoever calls holds its view alone (`&mut`); the `Work` goes with the view it was started on. The two share
+//! only the still world and those who walk, which nobody changes (`Arc`): layers, maps, finish and palettes are each
+//! view's own. A view that is given the same world, moment and `Show` again keeps its maps, so that another camera in the
+//! same room costs only the picture. The styles and the size must be set on both.
+use crate::crew;
 use crate::fill::{Near, Scratch};
 use crate::layer::{Layer, P0};
 use crate::lens::Camera;
@@ -20,6 +33,8 @@ mod moving;
 mod parts;
 mod seen;
 pub mod sight;
+#[cfg(test)]
+mod alike;
 #[cfg(test)]
 mod tests;
 
@@ -59,7 +74,7 @@ impl Styles {
 }
 
 /// How the still world is shown: the last argument of the mock-up's `View.setWorld`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Show {
     /// Parts with these tags are left out of the picture; all but `roof` throw no shadow either.
     pub hide: Vec<String>,
@@ -105,6 +120,9 @@ pub struct View {
     palettes: [PaletteChoice; 2],
     one_palette: bool,
     rough: bool,
+    threads: usize,
+    /// What `set_world` was asked last, and whether for a quick look.
+    lit_for: Option<(Moment, Show, bool)>,
     /// The maps were made for a quick look.
     maps_rough: bool,
     /// For each part of the still world whether it is left out of the picture.
@@ -115,6 +133,8 @@ pub struct View {
     /// Maps of those who move, kept to be used again.
     spare: Vec<Shade>,
     scratch: Scratch,
+    /// Told the name of each step of the work when it ends: for whoever measures (`examples/speed.rs`).
+    pub watch: Option<fn(&'static str)>,
 }
 
 /// Whether a triangle (part, material) throws no shadow: it lets light through or gives it.
@@ -152,11 +172,19 @@ impl View {
             palettes: Default::default(),
             one_palette: false,
             rough: false,
+            threads: 1,
+            lit_for: None,
             maps_rough: false,
             hidden: Vec::new(),
             near_for: None,
             spare: Vec::new(),
             scratch: Scratch::default(),
+            watch: None,
+        }
+    }
+    fn told(&self, step: &'static str) {
+        if let Some(watch) = self.watch {
+            watch(step);
         }
     }
     /// Another size of the screen: call `styled` and `look` after it.
@@ -179,21 +207,36 @@ impl View {
         self.live.size(self.bw, self.bh, &s.live, rough);
         self
     }
+    /// The most threads that work on a picture at once, this one among them; 1 when nobody says. The picture is the same
+    /// with any number.
+    pub fn threads(&mut self, n: usize) -> &mut View {
+        self.threads = n.max(1);
+        (self.still.threads, self.live.threads) = (self.threads, self.threads);
+        self
+    }
     /// Sets the still world and its light, and makes the maps of what the lights see. Call it again when something in the
-    /// world, the hour or what is hidden has changed; turning the camera does not need it.
+    /// world, the hour or what is hidden has changed; turning the camera does not need it. What has not changed since the
+    /// last call (the world is the same `Arc`) is not made again.
     pub fn set_world(&mut self, world: Arc<World>, moment: &Moment, show: &Show) -> &mut View {
         self.restore();
-        if !Arc::ptr_eq(&self.sight.world, &world) {
+        let asked = Some((*moment, show.clone(), self.rough));
+        let same = Arc::ptr_eq(&self.sight.world, &world);
+        if same && self.lit_for == asked {
+            return self;
+        }
+        if !same {
             self.still.forget();
             self.live.forget();
         }
         let light = Light::of(moment);
-        self.hidden = world.part_tag.iter().map(|tag| show.hide.contains(tag)).collect();
-        self.maps_rough = self.rough;
-        self.near_for = None;
-        self.still.tones = Default::default();
-        self.live.tones = Default::default();
-        let s = &mut self.sight;
+        let hidden: Vec<bool> = world.part_tag.iter().map(|tag| show.hide.contains(tag)).collect();
+        // the same solids stand in the light: a map that looks from where it did shows what it did
+        let kept = same && self.lit_for.is_some() && hidden == self.hidden;
+        if !kept || light.dir != self.sight.light.dir {
+            self.near_for = None;
+        }
+        (self.lit_for, self.hidden, self.maps_rough) = (asked, hidden, self.rough);
+        let (threads, s) = (self.threads, &mut self.sight);
         s.world = Arc::clone(&world);
         s.light = light;
         s.inside = show.inside;
@@ -210,12 +253,16 @@ impl View {
             hi[a] = hi[a].min(c + 34.0);
         }
         let solid = unshaded(&world, &self.hidden);
-        let scratch = &mut self.scratch;
-        s.sun_map.fit(light.dir, lo, hi).draw(&world, &world.lumps, &solid, None, scratch);
-        s.sky_map.fit([0.0, 1.0, 1e-4], lo, hi).draw(&world, &world.lumps, &solid, None, scratch);
+        for (map, dir, step) in [(&mut s.sun_map, light.dir, "map of the sun"), (&mut s.sky_map, [0.0, 1.0, 1e-4], "map of the sky")] {
+            let before = map.t.clone();
+            map.fit(dir, lo, hi);
+            if !kept || map.t != before {
+                map.draw(threads, &world, &world.lumps, &solid, None, &mut self.scratch);
+            }
+            self.watch.inspect(|w| w(step));
+        }
         let window = light.day * moment.weather.sky();
-        let mut old: Vec<Vec<Shade>> = s.lamps.iter_mut().map(|l| std::mem::take(&mut l.maps)).collect();
-        s.lamps.clear();
+        let mut old = std::mem::take(&mut s.lamps);
         for l in &world.lamps {
             let k = match l.when {
                 When::Always => l.strength * mix(0.45, 1.0, light.night),
@@ -231,20 +278,33 @@ impl View {
             most if show.inside && most > 0 => most.max(14),
             most => most,
         };
+        let points = |l: &LitLamp| match l.lamp.when {
+            When::Day => 128,
+            _ if l.k > 0.8 => 384,
+            _ => 256,
+        };
+        // first each lamp takes the maps it had, then the others take what is left to draw on
+        let mut anew = Vec::new();
         for l in s.lamps.iter_mut().take(most) {
-            let n = match l.lamp.when {
-                When::Day => 128,
-                _ if l.k > 0.8 => 384,
-                _ => 256,
-            };
-            let kept = old.iter().position(|m| m.first().is_some_and(|s| s.n == n));
-            l.maps = kept.map_or_else(|| (0..6).map(|_| Shade::new(n)).collect(), |i| old.swap_remove(i));
-            let near = if l.lamp.when == When::Always { 0.05 } else { 0.55 };
-            for (map, side) in l.maps.iter_mut().zip(SIDES) {
-                map.aim(l.lamp.p, side, 95.0, near).draw(&world, &world.lumps, &solid, Some(Near { p: l.lamp.p, r: l.lamp.reach }), scratch);
+            let mine = |o: &LitLamp| kept && o.lamp.p == l.lamp.p && o.lamp.reach == l.lamp.reach && o.lamp.when == l.lamp.when && o.maps.first().is_some_and(|m| m.n == points(l));
+            match old.iter().position(mine) {
+                Some(i) => l.maps = old.swap_remove(i).maps,
+                None => anew.push(l),
             }
         }
+        let mut jobs = Vec::new();
+        for l in anew {
+            let (n, lamp) = (points(l), l.lamp);
+            let free = old.iter().position(|o| o.maps.first().is_some_and(|m| m.n == n));
+            l.maps = free.map_or_else(|| (0..6).map(|_| Shade::new(n)).collect(), |i| old.swap_remove(i).maps);
+            jobs.extend(l.maps.iter_mut().zip(SIDES).map(|(map, side)| (map, side, lamp)));
+        }
+        crew::each(threads, jobs, Scratch::default, |scratch, (map, side, lamp)| {
+            let near = if lamp.when == When::Always { 0.05 } else { 0.55 };
+            map.aim(lamp.p, side, 95.0, near).draw(1, &world, &world.lumps, &solid, Some(Near { p: lamp.p, r: lamp.reach }), scratch);
+        });
         drop(solid);
+        self.told("maps of lamps");
         self
     }
     /// Sets the camera of both layers.
@@ -275,7 +335,7 @@ impl View {
         // what stands between that place and the sun counts too: the map is only as wide as the place, but as deep as the world
         let solid = unshaded(&s.world, &self.hidden);
         let (lo, hi) = ([a[0] - r, (a[1] - r).max(-0.2), a[2] - r], [a[0] + r, a[1] + r * 0.6, a[2] + r]);
-        s.near_map.fit(s.light.dir, lo, hi).draw(&s.world, &s.world.lumps, &solid, None, &mut self.scratch);
+        s.near_map.fit(s.light.dir, lo, hi).draw(self.threads, &s.world, &s.world.lumps, &solid, None, &mut self.scratch);
     }
     /// Whether there is no picture to work on: a window without a size, or no style yet.
     fn no_picture(&self) -> bool {
@@ -305,30 +365,54 @@ impl View {
     /// Both layers in one picture, as large as the screen: four bytes a point. Black where the layers do not reach, after
     /// `resize` and before `styled`.
     pub fn compose(&self) -> Vec<u8> {
-        let mut out = vec![0_u8; self.bw * self.bh * 4];
+        let mut out = Vec::new();
+        self.compose_into(&mut out);
+        out
+    }
+    /// The same into a buffer that is kept from picture to picture, which saves asking for room each time.
+    pub fn compose_into(&self, out: &mut Vec<u8>) {
+        out.resize(self.bw * self.bh * 4, 0);
         if self.no_picture() {
-            return out;
+            out.fill(0);
+            return;
         }
-        for y in 0..self.bh {
-            for x in 0..self.bw {
-                let o = (y * self.bw + x) * 4;
-                for l in [&self.still, &self.live] {
-                    let (a, b) = (x / l.point, y / l.point);
-                    if a >= l.cols || b >= l.rows {
-                        continue;
-                    }
-                    let i = (b * l.cols + a) * 4;
-                    let a = f64::from(l.out[i + 3]) / 255.0;
-                    if a == 0.0 {
-                        continue;
-                    }
-                    for k in 0..3 {
-                        out[o + k] = crate::layer::byte(mix(f64::from(out[o + k]), f64::from(l.out[i + k]), a));
+        let threads = crew::worth(self.threads, self.bw * self.bh, 100_000);
+        let rows = crew::rows_of(threads, self.bh);
+        let bands = out.as_chunks_mut::<4>().0.chunks_mut((rows * self.bw).max(1));
+        crew::each(threads, bands.enumerate().collect(), || (), |_, (n, band): (usize, &mut [[u8; 4]])| {
+            let mut shown = None;
+            for row in 0..band.len() / self.bw {
+                let y = n * rows + row;
+                let (before, now) = band.split_at_mut(row * self.bw);
+                // a point of a layer may be some rows of the screen high
+                let from = [&self.still, &self.live].map(|l| y / l.point);
+                if shown == Some(from) {
+                    now[..self.bw].copy_from_slice(&before[(row - 1) * self.bw..]);
+                } else {
+                    self.compose_row(from, &mut now[..self.bw]);
+                }
+                shown = Some(from);
+            }
+        });
+    }
+    /// One row of the screen, from these rows of the layers.
+    fn compose_row(&self, from: [usize; 2], out: &mut [[u8; 4]]) {
+        out.fill([0, 0, 0, 255]);
+        for (l, y) in [&self.still, &self.live].into_iter().zip(from).filter(|(l, y)| *y < l.rows) {
+            let points = &l.out.as_chunks::<4>().0[y * l.cols..(y + 1) * l.cols];
+            for (out, &[r, g, b, a]) in out.chunks_mut(l.point).zip(points) {
+                match a {
+                    0 => {}
+                    255 => out.fill([r, g, b, 255]),
+                    _ => {
+                        let a = f64::from(a) / 255.0;
+                        for o in out {
+                            let of = |under: u8, over: u8| crate::layer::byte(mix(f64::from(under), f64::from(over), a));
+                            *o = [of(o[0], r), of(o[1], g), of(o[2], b), 255];
+                        }
                     }
                 }
-                out[o + 3] = 255;
             }
         }
-        out
     }
 }

@@ -1,11 +1,15 @@
 //! The steps of a layer: its size, its lens, what is read from keys and ids, and the way from colours to the picture.
 use super::{Area, Layer, BODY, MOVING_PART, P0};
+use crate::crew;
 use crate::finish;
 use crate::lens::{Camera, Lens};
 use crate::math::round;
 use crate::paint::Tones;
 use crate::style::{Drawing, Style};
 use crate::view::Sight;
+
+/// So many points of a small step are worth a thread.
+const FEW: usize = 30_000;
 
 impl Layer {
     /// Sets the style and makes the buffers for `bw` by `bh` points of the screen. A point of the layer covers `point`
@@ -67,33 +71,46 @@ impl Layer {
     /// Distance and part of each point of `area`, at its middle: what corners and lines are found from. Writes `z` and
     /// `part`.
     pub fn outline(&mut self, sight: &Sight, [x0, y0, x1, y1]: Area) {
-        let (q, m, far) = (self.q, self.q >> 1, self.t.dist);
-        for y in y0..=y1 {
-            for x in x0..=x1 {
-                let (i, j) = (y * self.gw + x, (y * q + m) * self.w + x * q + m);
-                let id = self.ids[j];
-                (self.z[i], self.part[i]) = if id < 0 {
-                    (1e9, -1)
-                } else {
-                    let part = match &sight.movers {
-                        Some(movers) if id >= P0 => i32::from(movers.tp[(id - P0) as usize]) + MOVING_PART,
-                        _ => i32::from(sight.world.tp[id as usize]),
+        let (gw, w, q, m, far, flat) = (self.gw, self.w, self.q, self.q >> 1, self.t.dist, self.t.flat);
+        let (key, ids) = (&self.key, &self.ids);
+        let threads = crew::worth(self.threads, (y1 + 1 - y0) * (x1 + 1 - x0), FEW);
+        let some = crew::rows_of(threads, y1 + 1 - y0);
+        let own = y0 * gw..(y1 + 1) * gw;
+        let jobs = self.z[own.clone()].chunks_mut(some * gw).zip(self.part[own].chunks_mut(some * gw)).enumerate();
+        crew::each(threads, jobs.collect(), || (), |_, (n, (z, part)): (usize, (&mut [f32], &mut [i32]))| {
+            for (row, (z, part)) in z.chunks_mut(gw).zip(part.chunks_mut(gw)).enumerate() {
+                let from = ((y0 + n * some + row) * q + m) * w + m;
+                for (x, (z, part)) in z.iter_mut().zip(part).enumerate().take(x1 + 1).skip(x0) {
+                    let j = from + x * q;
+                    let id = ids[j];
+                    (*z, *part) = if id < 0 {
+                        (1e9, -1)
+                    } else {
+                        let part = match &sight.movers {
+                            Some(movers) if id >= P0 => i32::from(movers.tp[(id - P0) as usize]) + MOVING_PART,
+                            _ => i32::from(sight.world.tp[id as usize]),
+                        };
+                        (distance(flat, far, key[j]), part)
                     };
-                    (distance(self.t.flat, far, self.key[j]), part)
-                };
+                }
             }
-        }
+        });
     }
     /// The distances of the still layer once more, from keys and ids that hold the things that can be used too: they are
     /// no part of this picture, but their corners darken the floor round them. Writes `zn`.
     pub fn outline_used(&mut self, key: &[f32], ids: &[i32]) {
-        let (q, m) = (self.q, self.q >> 1);
-        for y in 0..self.gh {
-            for x in 0..self.gw {
-                let j = (y * q + m) * self.w + x * q + m;
-                self.zn[y * self.gw + x] = if ids[j] < 0 { 1e9 } else { distance(self.t.flat, self.t.dist, key[j]) };
+        let (gw, w, q, m, far, flat) = (self.gw, self.w, self.q, self.q >> 1, self.t.dist, self.t.flat);
+        let threads = crew::worth(self.threads, gw * self.gh, FEW);
+        let some = crew::rows_of(threads, self.gh);
+        crew::each(threads, self.zn.chunks_mut((some * gw).max(1)).enumerate().collect(), || (), |_, (n, zn): (usize, &mut [f32])| {
+            for (row, zn) in zn.chunks_mut(gw).enumerate() {
+                let from = ((n * some + row) * q + m) * w + m;
+                for (x, zn) in zn.iter_mut().enumerate() {
+                    let j = from + x * q;
+                    *zn = if ids[j] < 0 { 1e9 } else { distance(flat, far, key[j]) };
+                }
             }
-        }
+        });
     }
     /// Marks the points of bodies and three round them: the bit `BODY` of `mask`.
     pub fn mark_bodies(&mut self, [x0, y0, x1, y1]: Area) {
@@ -123,27 +140,32 @@ impl Layer {
         if k == 1 {
             return;
         }
-        let f = 1.0 / (k * k) as f64;
-        for y in y0..=y1 {
-            for x in 0..self.cols {
-                let mut sum = [0.0_f64; 3];
-                for v in 0..k {
-                    let i = ((y * k + v) * self.gw + x * k) * 4;
-                    for p in self.raw[i..i + k * 4].as_chunks::<4>().0 {
-                        for (s, c) in sum.iter_mut().zip(p) {
-                            *s += f64::from(*c);
+        let (f, gw, cols, raw) = (1.0 / (k * k) as f64, self.gw, self.cols, self.raw.as_chunks::<4>().0);
+        let threads = crew::worth(self.threads, (y1 + 1 - y0) * k * gw, FEW);
+        let some = crew::rows_of(threads, y1 + 1 - y0);
+        let rows = &mut self.col.as_chunks_mut::<4>().0[y0 * cols..(y1 + 1) * cols];
+        crew::each(threads, rows.chunks_mut(some * cols).enumerate().collect(), || (), |_, (n, col): (usize, &mut [[f32; 4]])| {
+            for (row, col) in col.chunks_mut(cols).enumerate() {
+                let y = y0 + n * some + row;
+                for (x, col) in col.iter_mut().enumerate() {
+                    let mut sum = [0.0_f64; 3];
+                    for v in 0..k {
+                        let i = (y * k + v) * gw + x * k;
+                        for p in &raw[i..i + k] {
+                            for (s, c) in sum.iter_mut().zip(p) {
+                                *s += f64::from(*c);
+                            }
                         }
                     }
+                    *col = [(sum[0] * f) as f32, (sum[1] * f) as f32, (sum[2] * f) as f32, 255.0];
                 }
-                let o = (y * self.cols + x) * 4;
-                self.col[o..o + 4].copy_from_slice(&[(sum[0] * f) as f32, (sum[1] * f) as f32, (sum[2] * f) as f32, 255.0]);
             }
-        }
+        });
     }
     /// The whole layer from `colours()` through the finish and the palette to `base`, and `base` to `out`.
     pub fn develop(&mut self) {
         let raw = if self.k > 1 { &self.col } else { &self.raw };
-        finish::develop(self.finish.as_ref(), self.palette.as_mut(), raw, self.cols, &mut self.base);
+        finish::develop_on(self.threads, self.finish.as_ref(), self.palette.as_ref(), raw, self.cols, &mut self.base);
         self.out.copy_from_slice(&self.base);
     }
     /// A box of finer points, `[x0, y0, x1, y1]`, as a box of points of the layer, wider by `pad`.

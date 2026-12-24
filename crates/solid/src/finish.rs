@@ -4,6 +4,7 @@
 //! Light that spills over, light sharpened in a picture made fine, strength of colours, a curve with deep but readable
 //! darks, warm lights and cold darks, a border that falls into shade, grain. With all numbers plain nothing changes.
 //! The finish reads no depth and no mask, only the colours of the layer and their opacity.
+use crate::crew;
 use crate::layer::{byte, SKIN};
 use crate::math::{clamp, round, step};
 use crate::palette::Palette;
@@ -250,7 +251,7 @@ impl Finish {
 
 /// The colour of one point as light gives it -> as the finish and the palette show it (`Layer.show`). `raw` is the
 /// layer's `col`; `skin`: this point is skin.
-pub fn show(finish: Option<&Finish>, palette: Option<&mut Palette>, raw: &[f32], c: &mut [f64; 3], x: usize, y: usize, skin: bool) {
+pub fn show(finish: Option<&Finish>, palette: Option<&Palette>, raw: &[f32], c: &mut [f64; 3], x: usize, y: usize, skin: bool) {
     if let Some(f) = finish {
         f.at(raw, c, x, y);
     }
@@ -261,17 +262,28 @@ pub fn show(finish: Option<&Finish>, palette: Option<&mut Palette>, raw: &[f32],
 
 /// A whole layer, `w` points wide, from `raw` (its `col`) to `out` (its `base`, RGBA), as `Layer.develop`. A point
 /// without opacity only gets opacity 0; a point of skin comes out opaque.
-pub fn develop(finish: Option<&Finish>, mut palette: Option<&mut Palette>, raw: &[f32], w: usize, out: &mut [u8]) {
-    for (n, (from, to)) in raw.as_chunks::<4>().0.iter().zip(out.as_chunks_mut::<4>().0).enumerate() {
-        let a = from[3];
-        if a == 0.0 {
-            to[3] = 0;
-            continue;
+pub fn develop(finish: Option<&Finish>, palette: Option<&mut Palette>, raw: &[f32], w: usize, out: &mut [u8]) {
+    develop_on(1, finish, palette.as_deref(), raw, w, out);
+}
+/// The same on at most `threads` threads.
+pub(crate) fn develop_on(threads: usize, finish: Option<&Finish>, palette: Option<&Palette>, raw: &[f32], w: usize, out: &mut [u8]) {
+    let (points, w) = (raw.as_chunks::<4>().0, w.max(1));
+    let rows = crew::rows_of(crew::worth(threads, points.len(), 4000), points.len().div_ceil(w));
+    let out = out.as_chunks_mut::<4>().0;
+    crew::each(threads, points.chunks(rows * w).zip(out.chunks_mut(rows * w)).enumerate().collect(), || (), |_, (part, (from, to))| {
+        for (row, (from, to)) in from.chunks(w).zip(to.chunks_mut(w)).enumerate() {
+            for (x, (from, to)) in from.iter().zip(to).enumerate() {
+                let a = from[3];
+                if a == 0.0 {
+                    to[3] = 0;
+                    continue;
+                }
+                let mut c = [from[0], from[1], from[2]].map(f64::from);
+                show(finish, palette, raw, &mut c, x, part * rows + row, a == SKIN);
+                *to = [byte(c[0]), byte(c[1]), byte(c[2]), if a == SKIN { 255 } else { byte(f64::from(a)) }];
+            }
         }
-        let mut c = [from[0], from[1], from[2]].map(f64::from);
-        show(finish, palette.as_deref_mut(), raw, &mut c, n % w, n / w, a == SKIN);
-        *to = [byte(c[0]), byte(c[1]), byte(c[2]), if a == SKIN { 255 } else { byte(f64::from(a)) }];
-    }
+    });
 }
 
 #[cfg(test)]
