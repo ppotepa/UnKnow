@@ -55,7 +55,9 @@
 //! | `Furn::Altar` | `altar` | |
 //! | `Furn::Anvil` | `anvil` | |
 //!
-//! `shrine` (by a shrine's place) and `den` (where a beast lives) have no tile of their own.
+//! `shrine` (by a shrine's place), `den` (where a beast lives) and `noticeBoard` (the town's board) have no tile of their
+//! own.
+mod board;
 mod food;
 mod holy;
 mod land;
@@ -208,4 +210,5 @@ pub fn register(all: &mut Vec<Kind>) {
     tools::register(all);
     land::register(all);
     yard::register(all);
+    board::register(all);
 }

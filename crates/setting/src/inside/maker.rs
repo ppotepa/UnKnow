@@ -9,14 +9,14 @@ use crate::worker::Spares;
 use crate::Lying;
 use kernel::PlaceId;
 use scenery::scene::FLICKER;
-use solid::{Light, Moment, Show, Styles, View, World};
+use solid::{Aside, Light, Moment, Show, Styles, View, World};
 use std::collections::VecDeque;
 use std::sync::mpsc::Sender;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use world::built::Cell;
 
-/// So many levels keep their light: the one the watcher is on, and the one they go to.
-const LABS: usize = 2;
+/// So many lamps light somebody point by point; the others are one soft sum for each of them (`View::few`).
+pub(crate) const FEW: usize = 3;
 
 /// What names a picture: a level, one of its cameras, the light, and what stands still in it as a word
 /// (`Level::still_key`).
@@ -79,24 +79,34 @@ pub(crate) enum Answer {
     Drawn(Box<Drawn>),
 }
 
-/// A level in one light and with its chests open or shut.
-struct Lab {
-    name: Name,
-    view: View,
+/// What the painter's thread holds beside the finished pictures: the bytes of its layers, and its maps of the light, as
+/// `View::maps` tells them.
+#[derive(Default)]
+pub(crate) struct Tools {
+    pub layers: usize,
+    pub maps: Vec<(usize, usize)>,
 }
-/// Draws the insides.
+
+/// Draws the insides. One view draws all of them; it keeps the light of two levels, the one the watcher is on and the one
+/// they go to: the first in the view, the other aside.
 pub(crate) struct Maker {
     rooms: Rooms,
-    labs: VecDeque<Lab>,
+    view: View,
+    /// The level the view has the light of, with its chests open or shut, and the other one.
+    name: Option<Name>,
+    aside: Option<(Name, Aside)>,
     /// What was sent and not yet seen by the wish at work, with its number.
     sent: VecDeque<(u64, Name)>,
     count: u64,
     answers: Sender<Answer>,
     spares: Spares,
+    tools: Arc<Mutex<Tools>>,
 }
 impl Maker {
-    pub fn new(town: Arc<Town>, answers: Sender<Answer>, spares: Spares) -> Maker {
-        Maker { rooms: Rooms::new(town), labs: VecDeque::new(), sent: VecDeque::new(), count: 0, answers, spares }
+    pub fn new(town: Arc<Town>, answers: Sender<Answer>, spares: Spares, tools: Arc<Mutex<Tools>>) -> Maker {
+        let mut view = View::new(0, 0);
+        view.few = Some(FEW);
+        Maker { rooms: Rooms::new(town), view, name: None, aside: None, sent: VecDeque::new(), count: 0, answers, spares, tools }
     }
     fn send(&mut self, answer: Answer) -> bool {
         self.count += 1;
@@ -124,9 +134,12 @@ impl Maker {
                 continue;
             }
             self.light(&room.level, &name, wish);
-            let Some(lab) = self.labs.back_mut() else { return false };
-            lab.view.styled(&wish.styles, false).look(camera).draw(None);
-            let view = lab.view.give(self.spares.take());
+            self.view.styled(&wish.styles, false).look(camera).draw(None);
+            let mut view = self.view.hand();
+            view.marks.walls = room.level.walls(&view.sight.world);
+            let mut maps = self.view.maps();
+            maps.extend(self.aside.iter().flat_map(|a| a.1.maps()));
+            *self.tools.lock().unwrap_or_else(PoisonError::into_inner) = Tools { layers: self.view.bytes(), maps };
             // the solids of the flames are made here, not while the picture is shown
             for step in 0..FLICKER as i32 {
                 room.level.live(&wish.states, (f64::from(step) + 0.5) / FLICKER, &mut World::new());
@@ -136,27 +149,24 @@ impl Maker {
         }
         false
     }
-    /// Puts the lab of a level and its light last, made if there is none.
+    /// Puts the world of a level and its light into the view.
     fn light(&mut self, level: &Level, name: &Name, wish: &Wish) {
         let same = |n: &Name| Name { shot: name.shot, ..n.clone() }.is(name);
-        let mut lab = match self.labs.iter().position(|l| same(&l.name)) {
-            Some(i) => self.labs.remove(i),
-            // the same level in another light keeps what has not changed
-            None => match self.labs.iter().position(|l| (l.name.place, l.name.nr) == (name.place, name.nr)) {
-                Some(i) => self.labs.remove(i),
-                None if self.labs.len() >= LABS => self.labs.pop_front(),
-                None => None,
-            },
+        let here = |n: &Name| (n.place, n.nr) == (name.place, name.nr);
+        self.view.threads(wish.threads).resize(wish.size.0, wish.size.1);
+        // the same level in another light keeps what has not changed
+        if !self.name.as_ref().is_some_and(here) {
+            let kept = self.aside.take();
+            let (next, light) = kept.filter(|a| here(&a.0)).unzip();
+            let before = self.view.change_world(light);
+            self.aside = std::mem::replace(&mut self.name, next).map(|n| (n, before));
         }
-        .unwrap_or_else(|| Lab { name: name.clone(), view: View::new(0, 0) });
-        let there = same(&lab.name) && lab.view.sight.world.nt() > 0;
-        lab.view.threads(wish.threads).resize(wish.size.0, wish.size.1);
-        if !there {
-            let still = (lab.name.place, lab.name.nr, &lab.name.still) == (name.place, name.nr, &name.still) && lab.view.sight.world.nt() > 0;
-            let world = if still { lab.view.sight.world.clone() } else { Arc::new(level.still(&wish.states)) };
-            lab.view.set_world(world, &name.light, &Show { inside: true, ..Show::default() });
-            lab.name = name.clone();
+        if self.name.as_ref().is_some_and(same) {
+            return;
         }
-        self.labs.push_back(lab);
+        let still = self.name.as_ref().is_some_and(|n| n.still == name.still);
+        let world = if still { self.view.sight.world.clone() } else { Arc::new(level.still(&wish.states)) };
+        self.view.set_world(world, &name.light, &Show { inside: true, ..Show::default() });
+        self.name = Some(name.clone());
     }
 }

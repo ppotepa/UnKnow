@@ -5,6 +5,8 @@
 mod cameras;
 mod furnish;
 mod level;
+#[cfg(test)]
+mod look;
 mod maker;
 mod rooms;
 
@@ -15,16 +17,18 @@ use crate::{Floor, Lying, Moment, Part, Pick, Scene, Spot, Work};
 use cameras::shot_at;
 use kernel::PlaceId;
 use level::{States, What, BASE};
-use maker::{alike, Answer, Drawn, Name, Want, Who};
+use maker::{Answer, Drawn, Name, Tools, Want, Who};
 pub(crate) use maker::{Maker, Wish as InsideWish};
 use rooms::{lying_on, Room, Rooms};
-use solid::{Styles, Styling, ViewKind, World, V3};
+use solid::{Styles, Styling, View, ViewKind, World, V3};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc::{channel, Receiver};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use world::built::Cell;
 
-/// So many pictures are kept, and of so many cameras nearest to the watcher they are drawn ahead.
-const PICTURES: usize = 9;
+/// Finished pictures, their worlds and their maps of the light take no more bytes than this, unless those wanted now do;
+/// and of so many cameras nearest to the watcher they are drawn ahead.
+const ROOM: usize = 130 << 20;
 const NEAR: usize = 5;
 /// A change of the hour by less does not ask for another picture.
 const QUARTER: f64 = 0.25;
@@ -58,6 +62,9 @@ pub(crate) struct Inside {
     got: u64,
     asked: Option<Arc<InsideWish>>,
     spares: Spares,
+    tools: Arc<Mutex<Tools>>,
+    /// Who shall not be lost from sight, the watcher first.
+    marked: Vec<u32>,
     frame: Vec<u8>,
 }
 
@@ -67,12 +74,24 @@ fn near(a: f64, b: f64) -> bool {
     d.min(24.0 - d) < QUARTER
 }
 
+/// About how many bytes these pictures take, with their worlds and maps: what they share is counted once.
+fn taken<'a>(views: impl Iterator<Item = &'a View>) -> usize {
+    let (mut shared, mut sum) = (BTreeMap::new(), 0);
+    for v in views {
+        sum += v.bytes();
+        shared.extend(v.maps());
+        shared.insert(Arc::as_ptr(&v.sight.world) as usize, v.sight.world.bytes());
+    }
+    sum + shared.values().sum::<usize>()
+}
+
 impl Inside {
     /// The scene, and who draws for it on the painter's thread.
     pub fn new(town: Arc<Town>, mut styling: Styling) -> (Inside, Maker) {
         let (send, answers) = channel();
         let spares = Spares::default();
-        let maker = Maker::new(town.clone(), send, spares.clone());
+        let tools = Arc::<Mutex<Tools>>::default();
+        let maker = Maker::new(town.clone(), send, spares.clone(), tools.clone());
         let inside = Inside {
             styles: Arc::new(Styles::of(&mut styling, ViewKind::Room)),
             size: (0, 0),
@@ -88,6 +107,8 @@ impl Inside {
             got: 0,
             asked: None,
             spares,
+            tools,
+            marked: Vec::new(),
             frame: Vec::new(),
         };
         (inside, maker)
@@ -141,23 +162,20 @@ impl Inside {
         }
         out
     }
-    /// Lets pictures go: those of other lights of a camera, and the oldest when there are too many. What would be asked
+    /// Lets pictures go: those of other lights of a camera, and the oldest when all take too much. What would be asked
     /// for again at once is kept.
     fn forget(&mut self) {
         let (shown, wants) = (self.best(), self.wants());
         let keep = |p: &Name| self.shown.as_ref().is_some_and(|n| n.is(p));
         let wanted = |p: &Name| wants.iter().any(|w| (w.place, w.nr, w.who) == (p.place, p.nr, Who::Shot(p.shot)));
-        let mut n = 0;
-        let mut gone = Vec::new();
+        let mut gone = vec![false; self.pictures.len()];
         for i in 0..self.pictures.len() {
             let name = &self.pictures[i].name;
             let newer = self.pictures[i + 1..].iter().any(|p| (p.name.place, p.name.nr, p.name.shot) == (name.place, name.nr, name.shot));
-            if !keep(name) && Some(i) != shown && (newer || self.pictures.len() - n > PICTURES && !wanted(name)) {
-                gone.push(i);
-                n += 1;
-            }
+            let much = || taken(self.pictures.iter().zip(&gone).filter(|(_, gone)| !**gone).map(|(p, _)| &p.view)) > ROOM;
+            gone[i] = !keep(name) && Some(i) != shown && (newer || !wanted(name) && much());
         }
-        for i in gone.into_iter().rev() {
+        for i in (0..gone.len()).rev().filter(|i| gone[*i]) {
             let old = self.pictures.remove(i);
             self.spares.put(old.view);
         }
@@ -179,20 +197,24 @@ impl Inside {
     pub fn named(&mut self, place: PlaceId, nr: i8, thing: i32) -> Option<Pick> {
         self.room(place, nr)?.level.pick(thing, "")
     }
-    /// About how many bytes the pictures take; the maps of the light are shared by those of a level, and counted once.
+    /// About how many bytes the pictures with their worlds take, and what the painter's thread draws them with.
     pub fn bytes(&self) -> usize {
-        let mut levels: Vec<&Name> = Vec::new();
-        let mut sum = 0;
-        for p in &self.pictures {
-            let [layers, maps] = p.view.bytes();
-            let near = p.view.sight.near_map.key.len() * 4;
-            sum += layers + near;
-            if !levels.iter().any(|n| (n.place, n.nr) == (p.name.place, p.name.nr) && alike(&n.light, &p.name.light)) {
-                levels.push(&p.name);
-                sum += maps - near;
-            }
-        }
-        sum
+        let mine = taken(self.pictures.iter().map(|p| &p.view));
+        let tools = self.tools.lock().unwrap_or_else(PoisonError::into_inner);
+        let shown: BTreeSet<usize> = self.pictures.iter().flat_map(|p| p.view.maps()).map(|m| m.0).collect();
+        let theirs: BTreeMap<usize, usize> = tools.maps.iter().copied().filter(|m| !shown.contains(&m.0)).collect();
+        mine + tools.layers + theirs.values().sum::<usize>()
+    }
+    /// Whether somebody among the movers stands in another room than the camera, so that walls hide them.
+    fn apart(&self, name: &Name, movers: &World, who: u32) -> bool {
+        let room = || {
+            let shot = self.rooms.find(name.place, name.nr)?.shots.get(name.shot)?.room;
+            let l = movers.lumps.iter().find(|l| u32::try_from(l.thing) == Ok(who))?;
+            let (x, y) = self.rooms.town.units([(l.lo[0] + l.hi[0]) / 2.0, 0.0, (l.lo[2] + l.hi[2]) / 2.0]);
+            // in a doorway they belong to both rooms
+            Some(self.rooms.town.level(name.place, name.nr)?.room_at(x, y)? != shot)
+        };
+        room().unwrap_or(false)
     }
     /// Whether the last picture was that of the present camera, in whatever light.
     pub fn shows(&self) -> bool {
@@ -207,6 +229,9 @@ impl Inside {
 }
 
 impl Scene for Inside {
+    fn mark(&mut self, who: &[u32]) {
+        self.marked = who.to_vec();
+    }
     fn size(&mut self, w: usize, h: usize, threads: usize) {
         self.threads = threads;
         if self.size != (w, h) {
@@ -305,6 +330,7 @@ impl Scene for Inside {
         // the people come first: they get the shadows of the lamps
         let mut movers = folk.map_or_else(World::new, Arc::unwrap_or_clone);
         p.level.live(&self.states, clock, &mut movers);
+        p.view.marks.who = self.marked.iter().map(|&who| (who as i32, self.apart(&p.name, &movers, who))).collect();
         p.view.threads(threads).draw_live(Some(Arc::new(movers)), clock);
         p.view.compose_into(&mut self.frame);
         self.pictures.push(p);

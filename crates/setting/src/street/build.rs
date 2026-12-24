@@ -25,6 +25,8 @@ const CELLS: usize = 500;
 const SHEETS: usize = 6;
 /// Blades of grass reach and throw their shadows so far, in metres.
 const BLADES: f64 = 2.0;
+/// The ground beside a changed tile changes so far, in metres; so far beside a sheet things still wear its edge.
+const EDGE: f64 = 4.0;
 /// Nothing in a town is higher, in metres.
 const TALLEST: f64 = 16.0;
 /// A solid reaches no farther from its place, in metres.
@@ -50,6 +52,8 @@ type Walls = (Arc<Mesh>, Bounds);
 /// What has been made once and is used again.
 #[derive(Default)]
 pub struct Cache {
+    /// The town that everything here shows.
+    town: Option<Arc<Town>>,
     /// The season and the make of the trees that everything here has.
     made: Option<(Season, f64)>,
     /// Everything that stands on the tiles of the map, row by row.
@@ -60,15 +64,38 @@ pub struct Cache {
     cells: HashMap<[i32; 2], Arc<Mesh>>,
 }
 impl Cache {
-    /// Forgets what looks otherwise in another season, or with trees of another make.
-    fn turn(&mut self, town: &Town, season: Season, detail: f64) {
-        if self.made == Some((season, detail)) {
+    /// Forgets what looks otherwise in another season, with trees of another make, or where the map has changed.
+    fn turn(&mut self, town: &Arc<Town>, season: Season, detail: f64) {
+        let before = self.town.replace(town.clone());
+        let all = self.made != Some((season, detail));
+        if !all && before.as_ref().is_some_and(|b| Arc::ptr_eq(b, town)) {
             return;
         }
         let n = town.map.size() - 1;
         let lamp = |i: &Item| matches!(i.what, What::Tile(p) if town.map.get(p) == Tile::Lamp);
-        self.standing = stand::standing(town, [0, 0, n, n], season, 12.0, detail).into_iter().map(|item| Standing { lamp: lamp(&item), item, solid: None }).collect();
-        (self.made, self.walls, self.sheets, self.cells) = (Some((season, detail)), HashMap::new(), Vec::new(), HashMap::new());
+        let new = stand::standing(town, [0, 0, n, n], season, 12.0, detail);
+        let mut old = std::mem::take(&mut self.standing).into_iter().filter(|_| !all).peekable();
+        // both lists go through the tiles in the same order: what is as it was keeps its solid
+        let place = |i: &Item| [i.at[2], i.at[0]];
+        for item in new {
+            let mut kept = None;
+            while let Some(o) = old.next_if(|o| o.item.row < item.row || o.item.row == item.row && kept.is_none()) {
+                if o.item.row == item.row && place(&o.item) == place(&item) && o.item.turn == item.turn && o.item.d == item.d {
+                    kept = Some(o);
+                    break;
+                }
+            }
+            self.standing.push(kept.unwrap_or_else(|| Standing { lamp: lamp(&item), item, solid: None }));
+        }
+        if all {
+            (self.made, self.walls, self.sheets, self.cells) = (Some((season, detail)), HashMap::new(), Vec::new(), HashMap::new());
+            return;
+        }
+        // the ground, where a tile has changed on it
+        let changed: Vec<[f64; 2]> = before.iter().flat_map(|b| town.changed(b)).map(|p| land::middle(town, p)).collect();
+        let on = |id: &[i32; 2], side: f64, by: f64| changed.iter().any(|p| (0..2).all(|a| p[a] >= f64::from(id[a]) * side - by && p[a] <= f64::from(id[a] + 1) * side + by));
+        self.sheets.retain(|s| !on(&s.0, SHEET, EDGE + tile_m(town)));
+        self.cells.retain(|id, _| !on(id, CELL, EDGE));
     }
     /// The house of a place, made once.
     fn house(&mut self, town: &Town, id: PlaceId) -> Option<Arc<House>> {
@@ -79,60 +106,46 @@ impl Cache {
 /// The leaf of a front door as it is taken into a world.
 #[derive(Clone, Debug)]
 pub struct Leaf {
-    pub thing: i32,
+    pub what: What,
     pub part: Part,
     pub house: Arc<House>,
 }
 impl Leaf {
-    /// The leaves, so far open, and how each is taken into a world.
-    pub fn solids(&self, open: f64) -> impl Iterator<Item = (Arc<Mesh>, Take)> + '_ {
-        let set = |at, turn| Take { at, turn, thing: self.thing, part: "door".into(), ..Take::default() };
+    /// The leaves, so far open, and how each is taken into a world as this thing.
+    pub fn solids(&self, open: f64, thing: i32) -> impl Iterator<Item = (Arc<Mesh>, Take)> + '_ {
+        let set = move |at, turn| Take { at, turn, thing, part: "door".into(), ..Take::default() };
         self.house.leaves(open).into_iter().filter_map(move |(d, at, turn)| Some((solid_of(&d)?, set(at, turn))))
-    }
-    /// Takes the leaves into a world.
-    pub fn take(&self, into: &mut World, open: f64) {
-        for (k, set) in self.solids(open) {
-            into.take(&k, &set);
-        }
     }
 }
 /// A thing whose flame moves: its solid at each step of the flame.
 #[derive(Clone)]
 pub struct Flame {
-    pub thing: i32,
     pub item: Item,
     pub steps: Vec<Arc<Mesh>>,
 }
 impl Flame {
-    fn of(thing: i32, item: Item) -> Flame {
+    fn of(item: Item) -> Flame {
         let steps = (0..FLICKER as i32).filter_map(|n| {
             let mut d = item.d.clone();
             d.set("flicker", f64::from(n));
             solid_of(&d)
         });
-        Flame { thing, steps: steps.collect(), item }
+        Flame { steps: steps.collect(), item }
     }
 }
-/// What lives by itself in a part of the street and is drawn with the people.
-#[derive(Default)]
-pub struct Lively {
-    /// What each thing of the world is, by its number.
-    pub whats: Vec<What>,
-    pub flames: Vec<Flame>,
-    /// The doors that have been moved.
-    pub leaves: Vec<Leaf>,
-    /// Both of them with the boxes they take.
-    pub live: Vec<(What, Bounds)>,
-}
-
 /// A built part of the street.
 pub struct Built {
     pub world: Arc<World>,
-    pub lively: Arc<Lively>,
+    /// What each thing of the world is, by its number.
+    pub whats: Vec<What>,
+    /// What lives by itself and is drawn with the people, with the boxes it takes: flames, and the doors that have been
+    /// moved.
+    pub flames: Vec<(Arc<Flame>, Bounds)>,
+    pub leaves: Vec<(Arc<Leaf>, Bounds)>,
 }
 /// What the building of a part goes by.
 pub struct Ask<'a> {
-    pub town: &'a Town,
+    pub town: &'a Arc<Town>,
     pub things: &'a [Lying],
     /// The parts that have been moved: they are drawn with the people.
     pub moved: &'a BTreeSet<Part>,
@@ -141,6 +154,8 @@ pub struct Ask<'a> {
     pub detail: f64,
     /// The hour, for the lamps.
     pub hour: f64,
+    /// With the ground; it throws no shadow on those who walk on it.
+    pub ground: bool,
     pub threads: usize,
 }
 
@@ -204,37 +219,35 @@ pub fn build(ask: &Ask, cache: &mut Cache, reach: &mut Reach) -> Built {
     let lamps: Vec<_> = lamps.collect();
     reach.learn(items.iter().map(|i| i.2).chain(houses.iter().map(|h| h.2 .1)), lamps);
 
-    let mut all = lay_ground(ask, cache, reach.ground);
-    let mut out = Lively::default();
+    let mut all = if ask.ground { lay_ground(ask, cache, reach.ground) } else { Vec::new() };
+    let (mut whats, mut flames, mut leaves) = (Vec::new(), Vec::new(), Vec::new());
     for (item, k, b) in items.into_iter().filter(|i| reach.needs(&i.2)) {
-        let thing = out.whats.len() as i32;
-        out.whats.push(item.what);
+        let thing = whats.len() as i32;
+        whats.push(item.what);
         all.push((k, Take { at: item.at, turn: item.turn, scale: item.scale, thing, ground: item.flat, ..Take::default() }, item.burns));
         if item.burns && reach.shows(&b) {
-            out.live.push((item.what, b));
-            out.flames.push(Flame::of(thing, item));
+            flames.push((Arc::new(Flame::of(item)), b));
         }
     }
     for (place, house, (walls, _)) in houses.into_iter().filter(|h| reach.needs(&h.2 .1)) {
-        let thing = out.whats.len() as i32;
-        out.whats.push(What::House(place));
+        let thing = whats.len() as i32;
+        whats.push(What::House(place));
         all.push((walls, Take { at: house.at, turn: house.turn, thing, ..Take::default() }, false));
         let what = What::Door { place, opening: house.door };
-        let leaf = Leaf { thing: thing + 1, part: Part::Door { place, level: 0, opening: house.door }, house };
-        out.whats.push(what);
+        let leaf = Leaf { what, part: Part::Door { place, level: 0, opening: house.door }, house };
+        whats.push(what);
         if ask.moved.contains(&leaf.part) {
             let mut w = World::new();
-            for open in [0.0, 1.0] {
-                leaf.take(&mut w, open);
+            for (k, set) in leaf.solids(0.0, 0).chain(leaf.solids(1.0, 0)) {
+                w.take(&k, &set);
             }
-            out.live.push((what, Bounds { lo: w.lo, hi: w.hi }));
-            out.leaves.push(leaf);
+            leaves.push((Arc::new(leaf), Bounds { lo: w.lo, hi: w.hi }));
         } else {
-            all.extend(leaf.solids(0.0).map(|(k, set)| (k, set, false)));
+            all.extend(leaf.solids(0.0, thing + 1).map(|(k, set)| (k, set, false)));
         }
     }
     let world = taken(ask.threads, &all);
-    Built { world: Arc::new(world), lively: Arc::new(out) }
+    Built { world: Arc::new(world), whats, flames, leaves }
 }
 /// Whether a thing may have to do with a part of the picture, before its solid is known.
 fn near(i: &Item, reach: &Reach) -> bool {
@@ -249,7 +262,7 @@ impl Cache {
             if let What::Tile(p) = s.item.what {
                 let lit = s.lamp.then(|| stand::lamp(ask.town, p, ask.hour));
                 if let Some(lit) = lit.filter(|lit| lit.burns != s.item.burns) {
-                    (s.item, s.solid) = (lit, None);
+                    (s.item, s.solid) = (Item { row: s.item.row, ..lit }, None);
                 }
             }
             if s.solid.is_none() {
@@ -344,7 +357,7 @@ fn sheet<'a>(ask: &Ask, cache: &'a mut Cache, id: [i32; 2]) -> &'a mut Sheet {
         let mid = id.map(|n| (f64::from(n) + 0.5) * SHEET);
         let half = SHEET / 2.0;
         // things beside the sheet still wear its edge
-        let wide = [mid[0] - half - 4.0, mid[1] - half - 4.0, mid[0] + half + 4.0, mid[1] + half + 4.0];
+        let wide = [mid[0] - half - EDGE, mid[1] - half - EDGE, mid[0] + half + EDGE, mid[1] + half + EDGE];
         let mut floors = land::floors(ask.town, land::tiles_of(ask.town, wide));
         // nothing is strewn where something stands; loose things come and go, and the ground under them stays
         let by = |at: [f64; 3]| at[0] >= wide[0] && at[0] <= wide[2] && at[2] >= wide[1] && at[2] <= wide[3];

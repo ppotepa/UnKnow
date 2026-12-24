@@ -462,6 +462,10 @@ impl Level {
     pub fn what(&self, thing: i32) -> Option<&What> {
         usize::try_from(thing - BASE).ok().and_then(|i| self.things.get(i)).map(|t| &t.what)
     }
+    /// For each lump of a world of this level whether it is a wall of the house or in it.
+    pub fn walls(&self, world: &World) -> Arc<[bool]> {
+        world.lumps.iter().map(|l| matches!(self.what(l.thing), Some(What::Shell | What::Wall { .. }))).collect()
+    }
     /// Whether a thing is the house or its cellar.
     pub fn is_shell(&self, thing: i32) -> bool {
         self.what(thing) == Some(&What::Shell)

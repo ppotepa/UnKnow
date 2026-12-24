@@ -16,7 +16,7 @@
 //! same room costs only the picture. The styles and the size must be set on both.
 use crate::crew;
 use crate::fill::{Near, Scratch};
-use crate::layer::{Area, Layer, P0};
+use crate::layer::{Layer, P0};
 use crate::lens::Camera;
 use crate::light::{Light, LitLamp, Moment};
 use crate::math::{clamp, fixed, mix, V3};
@@ -29,8 +29,10 @@ use crate::world::World;
 use std::sync::Arc;
 
 mod areas;
-mod backdrop;
+mod cutting;
+mod marks;
 mod moving;
+mod pane;
 mod parts;
 mod pictures;
 mod part;
@@ -41,9 +43,12 @@ mod alike;
 #[cfg(test)]
 mod tests;
 
-pub use backdrop::Cutting;
+pub use cutting::{Cutting, NOTHING};
+pub use marks::Marks;
+use pane::Pane;
 pub use part::Held;
 pub use parts::{Parts, Work};
+pub use pictures::Aside;
 pub use seen::seen_in;
 pub use sight::Sight;
 
@@ -120,6 +125,14 @@ pub struct View {
     pub live: Layer,
     /// How strong the wind is, 0 to 1.
     pub wind: f64,
+    /// So many lamps light each of those who move point by point, the others all together (`paint::crowd`); `None`: all
+    /// of them point by point, as in the mock-up.
+    pub few: Option<usize>,
+    /// Those who move and shall not be lost from sight, by the numbers of their things: what hides them shows their
+    /// shape (`marks`).
+    pub marks: Marks,
+    /// Leaves are left out of the still picture; they throw their shadows all the same.
+    pub bare: bool,
     /// How many metres count as seen where the camera looks (`Camera::seen`).
     pub span: f64,
     palettes: [PaletteChoice; 2],
@@ -140,8 +153,8 @@ pub struct View {
     scratch: Scratch,
     /// This view draws windows of a wider picture (`hold`).
     held: Option<Held>,
-    /// What is seen of a view made of cuttings: only there the wind blows (`show`).
-    shown: Option<Area>,
+    /// This view shows cuttings of others (`pane`).
+    pane: Option<Pane>,
     /// Told the name of each step of the work when it ends: for whoever measures (`examples/speed.rs`).
     pub watch: Option<fn(&'static str)>,
 }
@@ -169,6 +182,8 @@ impl View {
                 sun_map: Shade::new(0),
                 sky_map: Shade::new(512),
                 own: Shade::new(512),
+                own_used: false,
+                crowd: None,
                 near_map: Shade::new(0),
                 near_used: false,
                 inside: false,
@@ -177,6 +192,9 @@ impl View {
             still: Layer::new(false),
             live: Layer::new(true),
             wind: 0.0,
+            few: None,
+            marks: Marks::default(),
+            bare: false,
             span: 6.0,
             palettes: Default::default(),
             one_palette: false,
@@ -189,7 +207,7 @@ impl View {
             spare: Vec::new(),
             scratch: Scratch::default(),
             held: None,
-            shown: None,
+            pane: None,
             watch: None,
         }
     }
@@ -293,6 +311,7 @@ impl View {
             most => most,
         };
         let points = |l: &LitLamp| match l.lamp.when {
+            _ if self.held.as_ref().is_some_and(|h| h.lamps.is_some()) => self.held.as_ref().and_then(|h| h.lamps).unwrap_or(128),
             When::Day => 128,
             _ if l.k > 0.8 => 384,
             _ => 256,

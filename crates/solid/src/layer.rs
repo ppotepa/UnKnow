@@ -11,9 +11,11 @@ use crate::paint::{Known, Tones};
 use crate::palette::Palette;
 use crate::style::Style;
 
+mod kept;
 mod steps;
 mod window;
 
+pub(crate) use kept::Under;
 pub use window::Window;
 
 /// Ids from here on are triangles of what moves: the triangle's number in the world of movers is `id - P0`.
@@ -66,6 +68,9 @@ pub struct Layer {
     pub key0: Vec<f32>,
     /// i32, `w` by `h`: `ids` without those who move. Written by the fill; empty in the still layer.
     pub ids0: Vec<i32>,
+    /// What those who move have covered in `key` and `ids` of a layer without `key0` and `ids0`: a box of finer points and
+    /// its rows. Written by `View::draw_live`.
+    pub(crate) under: Vec<Under>,
     /// f32, `gw` by `gh`: how far from the eye the middle of a point lies, 1e9 for nothing (`Z`). Written by `outline`.
     pub z: Vec<f32>,
     /// f32, `gw` by `gh`: the same with the things that can be used, whose corners darken the floor (`Zn`). Written by
@@ -136,6 +141,7 @@ impl Layer {
             ids: Vec::new(),
             key0: Vec::new(),
             ids0: Vec::new(),
+            under: Vec::new(),
             z: Vec::new(),
             zn: Vec::new(),
             part: Vec::new(),

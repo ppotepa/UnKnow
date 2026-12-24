@@ -114,6 +114,10 @@ impl World {
     pub fn nt(&self) -> usize {
         self.tm.len()
     }
+    /// About how many bytes it takes; the pictures of its materials are shared with the solids.
+    pub fn bytes(&self) -> usize {
+        self.v.len() * 4 + self.i.len() * 4 + self.nt() * 4 + self.mats.len() * size_of::<Material>() + self.patches.len() * size_of::<Patch>()
+    }
 
     /// Takes the triangles of a thing in, moved, turned and scaled. All things that can be used are taken in last,
     /// so that a triangle from `use_from` on belongs to one.

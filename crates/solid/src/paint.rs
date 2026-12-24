@@ -13,6 +13,7 @@ use crate::view::Sight;
 use lines::Desk;
 use painter::Painter;
 
+pub(crate) mod crowd;
 mod lines;
 mod lit;
 mod marks;
@@ -25,6 +26,7 @@ mod tests;
 mod tones;
 
 pub use lit::Known;
+pub(crate) use painter::LINE;
 pub use marks::{banded, bayer, hatched, marked, strokes, Drawn};
 pub use sky::{falling, sky_into, Falling, Streak};
 pub use tones::{ramp, Toned, Tones};

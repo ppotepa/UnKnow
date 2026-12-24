@@ -3,12 +3,13 @@
 
 use super::build::{Ask, Cache};
 use super::maker::Lab;
-use super::piece::{Canvas, Ground, Key, Piece};
+use super::glass::Glass;
+use super::piece::{Key, Piece};
 use super::view::{each, Measure, Points};
 use super::{land, stand, styles_of};
 use crate::plan::Town;
 use crate::{Lies, Lying, Season};
-use solid::{Styling, Val, View, Weather};
+use solid::{Styling, Val, Weather};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use world::things::Kind;
@@ -32,7 +33,7 @@ fn places(world: &world::World) -> [Pos; 3] {
 #[test]
 fn the_picture_from_pieces_is_the_whole_one() {
     let world = genesis::generate(&Params { seed: 1, ..Params::default() });
-    let town = Town::of(&world);
+    let town = Arc::new(Town::of(&world));
     let styles = styles_of(&mut Styling::read(&Val::parse(STYLE).expect("the style file")).expect("a styling"));
     let m = Measure::of(land::tile_m(&town), &styles.still, SIZE[0], SIZE[1]);
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get().min(6));
@@ -43,7 +44,7 @@ fn the_picture_from_pieces_is_the_whole_one() {
         for quarter in [8 * 4, 17 * 4 + 1, 22 * 4] {
             let key = Key { quarter, weather: Weather::named("clear").expect("clear"), season: Season::Summer };
             let moved = BTreeSet::new();
-            let ask = Ask { town: &town, things: &things, moved: &moved, season: key.season, detail: stand::WOOD_DETAIL, hour: key.hour(), threads };
+            let ask = Ask { town: &town, things: &things, moved: &moved, season: key.season, detail: stand::WOOD_DETAIL, hour: key.hour(), ground: true, threads };
             let [x, z] = land::middle(&town, p);
             // a step off the net of the pieces
             let centre = m.centre(x + 0.37, z + 0.21);
@@ -62,28 +63,28 @@ fn the_picture_from_pieces_is_the_whole_one() {
             };
             let (palette, lab) = draw(seen, None);
             let (e, l) = (m.edge as usize, &lab.view.still);
-            let whole = lab.view.cut_out([e, e, l.cols - 1 - e, l.rows - 1 - e]);
-            let ground = Ground { measure: &m, styles: &styles, palette: palette.clone(), sight: lab.view.sight.clone(), threads: 1 };
-            let lively = lab.built().expect("a world").lively.clone();
-            let mut canvas = Canvas::new(View::new(0, 0), seen, key, 0, lively, ground);
+            let (whole, _) = lab.view.cut_out([e, e, l.cols - 1 - e, l.rows - 1 - e]);
+            let mut glass = Glass::new(&m, &styles);
+            glass.aim(&m, centre);
             for id in each(m.pieces(seen)) {
                 let points = m.points([id[0], id[1], id[0], id[1]]);
                 let (_, lab) = draw(points, Some(palette.clone()));
-                let cut = lab.cut(&m, points, id);
-                let built = lab.built().expect("a world");
-                let piece = Piece::of(id, key, 0, cut, m.ground(points), &built.world, &built.lively);
-                canvas.lay(&m, &Arc::new(piece));
+                let piece = Piece::of(id, key, 0, lab.cut(&m, points, id), m.ground(points), lab.built().expect("a world"));
+                glass.lay(&m, &Arc::new(piece));
             }
-            let (a, b) = (whole.picture(), &canvas.view.still.base);
+            // the points of the screen under the glass, which reaches a little farther
+            let (a, l) = (whole.picture(), &glass.view.still);
+            let from = [0, 1].map(|n| (seen[n] - glass.first[n]) as usize);
+            let b: Vec<[u8; 4]> = (0..whole.rows).flat_map(|y| &l.base.as_chunks::<4>().0[(y + from[1]) * l.cols + from[0]..][..whole.cols]).copied().collect();
             assert_eq!(a.len(), b.len());
-            let off = |(a, b): (&[u8], &[u8])| a.iter().zip(b).map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(0);
-            let wrong: Vec<(usize, u8)> = a.chunks(4).zip(b.chunks(4)).map(off).enumerate().filter(|(_, d)| *d > 0).collect();
-            let drawn = a.chunks(4).filter(|p| p[3] > 0).count();
-            println!("{p:?} {}:00: {} points, {} differ, by {} at most, first {:?}", key.hour(), a.len() / 4, wrong.len(), wrong.iter().map(|w| w.1).max().unwrap_or(0), wrong.first().map(|w| [w.0 % whole.cols, w.0 / whole.cols]));
-            points += a.len() / 4;
+            let off = |(a, b): (&[u8; 3], &[u8; 4])| a.iter().zip(b).map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(0);
+            let wrong: Vec<(usize, u8)> = a.iter().zip(&b).map(off).enumerate().filter(|(_, d)| *d > 0).collect();
+            let drawn = b.iter().filter(|p| p[3] > 0).count();
+            println!("{p:?} {}:00: {} points, {} differ, by {} at most, first {:?}", key.hour(), a.len(), wrong.len(), wrong.iter().map(|w| w.1).max().unwrap_or(0), wrong.first().map(|w| [w.0 % whole.cols, w.0 / whole.cols]));
+            points += a.len();
             other += wrong.len();
             most = most.max(wrong.iter().map(|w| w.1).max().unwrap_or(0));
-            lost += a.len() / 4 - drawn;
+            lost += a.len() - drawn;
         }
     }
     println!("{points} points in 9 pictures, {other} differ, by {most} at most; {lost} show nothing");

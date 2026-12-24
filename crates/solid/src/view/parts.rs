@@ -7,6 +7,7 @@ use crate::crew;
 use crate::fill::Fill;
 use crate::finish::{Finish, Frame};
 use crate::layer::{Area, Layer};
+use crate::mesh::Stuff;
 use crate::paint;
 use crate::palette::{Palette, PaletteChoice, PaletteUse, Seen};
 use crate::world::{Lump, World};
@@ -131,10 +132,10 @@ impl View {
     pub(super) fn fill_still(&mut self) {
         self.sharpen();
         self.told("finer map of the sun");
-        let (a, s, hidden) = (&mut self.still, &self.sight, &self.hidden);
+        let (a, s, hidden, bare) = (&mut self.still, &self.sight, &self.hidden, self.bare);
         let world: &World = &s.world;
-        let hide = |p: usize, _m: usize| hidden[p];
-        let skip: Option<&dyn Fn(usize, usize) -> bool> = if hidden.contains(&true) { Some(&hide) } else { None };
+        let hide = |p: usize, m: usize| hidden[p] || bare && world.mats[m].kind == Stuff::Leaf;
+        let skip: Option<&dyn Fn(usize, usize) -> bool> = if bare || hidden.contains(&true) { Some(&hide) } else { None };
         let lens = a.t.clone();
         let (w, h) = (a.w, a.h);
         let fill = |only| Fill { world, lumps: &world.lumps, lens: &lens, w, h, mark: 0, skip, near: None, only: Some(only) };

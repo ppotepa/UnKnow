@@ -26,6 +26,8 @@ pub struct Held {
     /// Lamps whose strength times their reach is less throw no shadows, wherever they stand. (`Show::most` counts the
     /// lamps of a world, and would choose others in the next window.)
     pub least: f64,
+    /// Points along each side of the maps of a lamp; `None`: more for a strong one.
+    pub lamps: Option<usize>,
     /// The colours there are; `None` for all.
     pub palette: Option<Palette>,
 }
@@ -39,7 +41,7 @@ impl Held {
 impl View {
     /// From now on this view draws windows of a wider picture: call it before `set_world`.
     pub fn hold(&mut self, held: Held) -> &mut View {
-        let same = |h: &Held| h.at == held.at && h.metre == held.metre && h.least == held.least && h.lo == held.lo && h.hi == held.hi;
+        let same = |h: &Held| h.at == held.at && h.metre == held.metre && h.least == held.least && h.lamps == held.lamps && h.lo == held.lo && h.hi == held.hi;
         if !self.held.as_ref().is_some_and(same) {
             self.lit_for = None;
         }

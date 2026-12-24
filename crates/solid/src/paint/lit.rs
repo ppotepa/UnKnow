@@ -1,4 +1,5 @@
 //! The light that comes to a place, in colours (`lightAt` of the mock-up's painter).
+use super::crowd::Body;
 use super::painter::Painter;
 use crate::light::LitLamp;
 use crate::math::{add, mix, mul, step, V3};
@@ -13,7 +14,7 @@ pub(super) struct Lit {
 }
 
 /// Which of the six maps of a lamp sees a place that lies `-to` from it (the order of `shade::SIDES`).
-fn side_of([x, y, z]: V3) -> usize {
+pub(super) fn side_of([x, y, z]: V3) -> usize {
     let (ax, ay, az) = (x.abs(), y.abs(), z.abs());
     if ax >= ay && ax >= az {
         usize::from(x >= 0.0)
@@ -35,6 +36,18 @@ pub struct Known {
     sun: f64,
     sky: f64,
     lamps: Box<[f64]>,
+}
+
+/// Adds the light of a lamp that is so strong at a place; those who move take of it.
+fn add_lamp(lit: &mut Lit, [x, y, z]: V3, l: &LitLamp, mut k: f64) {
+    if k <= 0.0 {
+        return;
+    }
+    lit.without = add(lit.without, mul(l.lamp.color, k));
+    for map in &l.live {
+        k *= map.open(x, y, z, 0.05, 1.0);
+    }
+    lit.now = add(lit.now, mul(l.lamp.color, k));
 }
 
 /// A hand's breadth before a surface, where the maps are asked.
@@ -79,10 +92,32 @@ impl Painter<'_> {
 
     /// The light of the sun, the sky and all lamps together, `lamp` telling how strong each is; here those who move
     /// take of it. `off`: a hand's breadth before the surface.
-    fn summed(&self, off: V3, n: V3, leaf: bool, [still, open_sky]: [f64; 2], lamp: impl Fn(usize, &LitLamp) -> f64) -> Lit {
+    fn summed(&self, off: V3, n: V3, leaf: bool, sun: [f64; 2], lamp: impl Fn(usize, &LitLamp) -> f64) -> Lit {
+        let mut lit = self.daylight(off, n, leaf, sun);
+        for (i, l) in self.sight.lamps.iter().enumerate() {
+            add_lamp(&mut lit, off, l, lamp(i, l));
+        }
+        self.lifted(lit)
+    }
+    /// The light at `p` on one of those who move, as `crowd` has it for the whole of them: the lamps that count most are
+    /// asked here, the rest is one sum.
+    pub(super) fn light_on(&self, body: &Body, p: V3, n: V3, leaf: bool, spin: [f64; 2]) -> Lit {
+        let off = before(p, n);
+        let (open_sky, others) = body.at(p[1], n);
+        let still = if body.sunny { self.sun_at(p, off, n, leaf, spin)[0] } else { 0.0 };
+        let mut lit = self.daylight(off, n, leaf, [still, open_sky]);
+        for &i in &body.strong {
+            let l = &self.sight.lamps[i];
+            add_lamp(&mut lit, off, l, self.lamp_at(l, p, off, n, leaf, spin));
+        }
+        lit.now = add(lit.now, others);
+        self.lifted(lit)
+    }
+    /// The light of the sun and the sky.
+    fn daylight(&self, off: V3, n: V3, leaf: bool, [still, open_sky]: [f64; 2]) -> Lit {
         let (sight, light, [x, y, z]) = (self.sight, &self.sight.light, off);
         let d = n[0] * light.dir[0] + n[1] * light.dir[1] + n[2] * light.dir[2];
-        let seen = if still > 0.0 && sight.movers.is_some() { still * sight.own.open(x, y, z, 0.03, 1.0) } else { still };
+        let seen = if still > 0.0 && sight.own_used { still * sight.own.open(x, y, z, 0.03, 1.0) } else { still };
         let (a, g) = (mix(0.5, 1.0, open_sky) * (0.85 + 0.15 * n[1]), 0.6 + 0.4 * open_sky);
         let shaped = if leaf { mix(0.75, 1.0, step(-0.4, 0.6, d)) } else { step(-0.06, 0.3, d) * (0.72 + 0.28 * f64::max(0.0, d)) };
         let from_sun = |vis: f64| -> V3 {
@@ -91,18 +126,9 @@ impl Painter<'_> {
             std::array::from_fn(|c| (light.sky[c] * a + light.back[c] * (1.0 - 0.5 * n[1]) * g) * k + light.sun[c] * s)
         };
         let now = from_sun(seen);
-        let mut lit = Lit { now, without: if still > seen { from_sun(still) } else { now } };
-        for (i, l) in sight.lamps.iter().enumerate() {
-            let mut k = lamp(i, l);
-            if k <= 0.0 {
-                continue;
-            }
-            lit.without = add(lit.without, mul(l.lamp.color, k));
-            for map in &l.live {
-                k *= map.open(x, y, z, 0.05, 1.0);
-            }
-            lit.now = add(lit.now, mul(l.lamp.color, k));
-        }
+        Lit { now, without: if still > seen { from_sun(still) } else { now } }
+    }
+    fn lifted(&self, mut lit: Lit) -> Lit {
         if self.lift != 0.0 {
             // what should stand out is never lost in the dark
             let e = &mut lit.now;

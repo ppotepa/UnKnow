@@ -15,7 +15,7 @@ use crate::view::Sight;
 use crate::world::Lump;
 
 /// The colour of ink.
-pub(super) const LINE: V3 = [18.0, 14.0, 20.0];
+pub(crate) const LINE: V3 = [18.0, 14.0, 20.0];
 
 /// A layer, what it is lit by, and the numbers that are the same for all its points. It only reads, so that several
 /// threads may ask one painter; what is written while a point is worked out is in the `Desk`.
@@ -72,6 +72,8 @@ pub(super) struct Place {
     pub slope: V3,
     /// It belongs to what moves.
     pub moving: bool,
+    /// The triangle.
+    pub id: i32,
     pub part: i32,
     pub u: f64,
     pub w: f64,
@@ -288,10 +290,10 @@ impl<'a> Painter<'a> {
             if place.is_none() || !same && k == best {
                 // the mock-up keeps this slope in 32 bits
                 let slope = spot.slope.map(|v| f64::from(v as f32));
-                place = Some(Place { at: pos, slope, moving, part: self.part_of(id), u: spot.u, w: spot.w, depth: t.depth(key) });
+                place = Some(Place { at: pos, slope, moving, id, part: self.part_of(id), u: spot.u, w: spot.w, depth: t.depth(key) });
             }
         }
-        place.unwrap_or(Place { at: [0.0; 3], slope: [0.0, 1.0, 0.0], moving: false, part: 0, u: 0.0, w: 0.0, depth: t.dist })
+        place.unwrap_or(Place { at: [0.0; 3], slope: [0.0, 1.0, 0.0], moving: false, id: -1, part: 0, u: 0.0, w: 0.0, depth: t.dist })
     }
     /// How many metres a point of the layer covers at a distance from the eye.
     fn breadth(&self, depth: f64) -> f64 {
@@ -307,7 +309,11 @@ impl<'a> Painter<'a> {
     fn colour(&self, desk: &mut Desk<'a>, x: usize, y: usize, p: &Place, tint: Tint<'a>, shape: f64, same: bool, c: &mut V3) {
         let (s, light, m) = (self.style, &self.sight.light, tint.m);
         let mpp = self.breadth(p.depth);
-        let lit = self.light_at(p.at, p.slope, tint.leafy(), self.spin_at(x, y));
+        let body = self.sight.crowd.as_ref().filter(|_| p.moving).and_then(|c| c.who((p.id - P0) as usize));
+        let lit = match body {
+            Some(body) => self.light_on(body, p.at, p.slope, tint.leafy(), self.spin_at(x, y)),
+            None => self.light_at(p.at, p.slope, tint.leafy(), self.spin_at(x, y)),
+        };
         let corner = self.corner(desk, x, y, p, mpp);
         let line = self.line(x, y, p, mpp);
         // light of the place: how strong it is goes over the colour, its hue with it; or it chooses the tone and only

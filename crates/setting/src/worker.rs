@@ -32,8 +32,8 @@ pub(crate) fn each<T: Sync, R: Send>(threads: usize, jobs: &[T], make: impl Fn(&
     all.into_iter().map(|a| a.1).collect()
 }
 
-/// Views that are no longer shown. Their layers are drawn on again, and what is too much is let go on the painter's
-/// thread: to give back the room of a large picture takes longer than the game's thread has.
+/// Views that are no longer shown. They are let go on the painter's thread: to give back the room of a large picture takes
+/// longer than the game's thread has.
 #[derive(Clone, Default)]
 pub(crate) struct Spares(Arc<Mutex<Vec<View>>>);
 impl Spares {
@@ -43,16 +43,9 @@ impl Spares {
     pub fn put(&self, view: View) {
         self.open().push(view);
     }
-    pub fn take(&self) -> Option<View> {
-        self.open().pop()
-    }
-    /// Lets all but two go.
+    /// Lets them go.
     pub fn trim(&self) {
-        let much = {
-            let mut all = self.open();
-            let keep = all.len().min(2);
-            all.split_off(keep)
-        };
+        let much = std::mem::take(&mut *self.open());
         drop(much);
     }
 }
