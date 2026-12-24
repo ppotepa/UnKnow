@@ -71,6 +71,8 @@ pub(crate) const DEFENDS_LIKING: i8 = 30;
 pub(crate) const DOUBTS_TRUST: i8 = -20;
 pub(crate) const TRUSTS_TELLER: i8 = 30;
 pub(crate) const DOUBTS_BELOW: u8 = 40;
+/// How long one too stirred to talk stays turned away from a visitor who spoke to them, in game seconds.
+pub(crate) const STIRRED_SHUN: u64 = GameTime::HOUR;
 /// Resentment, in per cent, from which the one resented is greeted coldly.
 pub(crate) const COLD_RESENTMENT: i32 = 15;
 
@@ -178,15 +180,16 @@ fn deed_claim(event: &str, by: PersonId, to: PersonId, place: Option<PlaceId>, d
 /// Moves the feeling and the bond, and writes the belief of an insult or a threat. The claim is given back when it is new,
 /// to be weighed.
 pub(crate) fn apply(cx: &mut crate::Ctx, f: &Felt, place: Option<PlaceId>) -> Option<Claim> {
-    if f.who.index() >= cx.sim.bodies().len() {
-        return None;
-    }
+    // The visitor is a person of the society with no body in the simulation: the bond moves, no tension is kept.
+    let bodied = f.who.index() < cx.sim.bodies().len();
     let row = row(f.kind);
     if cx.soc.affect_on() {
         cx.soc.set_clock(cx.sim.now());
-        let before = cx.sim.tension(f.who);
+        let before = if bodied { cx.sim.tension(f.who) } else { world::Tension::default() };
         let after = cx.soc.feel_social(f.who, row.social, Some(f.by), Unit::from_percent(row.percent), before);
-        cx.sim.set_tension(f.who, after);
+        if bodied {
+            cx.sim.set_tension(f.who, after);
+        }
     }
     let claim = deed_claim(row.held?, f.by, f.who, place, cx.sim.now().day() as u32)?;
     let new = cx.soc.minds.held(f.who, &claim).is_none();

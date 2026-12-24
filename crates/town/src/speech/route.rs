@@ -130,7 +130,13 @@ impl Chat {
             if asleep && addressed && may_answer && organic && self.organic.turns && !g.resident(u.speaker) {
                 self.turns.woke(s.who, u.speaker, now, u.id);
             }
-            if asleep || unwilling {
+            // A visitor who speaks to someone is never met with silence: one too stirred to talk turns away, says so
+            // once a line, and still hears an apology.
+            let turns_away = unwilling && !asleep && addressed && may_answer && organic && self.organic.turns && !g.resident(u.speaker);
+            if turns_away && !self.turns.walking(s.who, u.speaker, now) {
+                self.turns.shun(s.who, u.speaker, now.plus(crate::slight::STIRRED_SHUN));
+            }
+            if asleep || (unwilling && !turns_away) {
                 out.push(Delivery { listener: s.who, reach: Reach::Ignored, understood: false, heard: text });
                 continue;
             }

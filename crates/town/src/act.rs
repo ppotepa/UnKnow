@@ -84,7 +84,11 @@ impl Life {
             };
             match to {
                 Some(Some(t)) => {
-                    let _ = self.meet(who, t, &plan, cx);
+                    // News that cannot be said as a line (hearsay, or no words for it) is given up on meeting: nobody
+                    // stands waiting beside a listener for a line that never comes.
+                    if self.meet(who, t, &plan, cx) && self.news_candidate(who, &[(0, t)], cx).is_none() {
+                        self.give_up(who, &plan, cx);
+                    }
                     return;
                 }
                 Some(None) => {

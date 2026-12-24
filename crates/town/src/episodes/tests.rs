@@ -4,7 +4,7 @@ const ME: PersonId = PersonId(1);
 const YOU: PersonId = PersonId(2);
 
 fn turn<'a>(conv: u32, now: u64, heard: Act, said: Act, line: &'a str, text: &str) -> Turn<'a> {
-    Turn { conv, me: ME, other: YOU, now: GameTime(now), place: None, seed: 0, intent: false, line, heard: Some(heard), heard_promise: None, said, said_promise: None, plain: true, mentions: Vec::new(), closed: false, haggled: 0, open_promise: false, corrected: false, met: false, name: None, key: None, reply: None, text: text.to_string() }
+    Turn { conv, me: ME, other: YOU, now: GameTime(now), place: None, seed: 0, intent: false, line, heard: Some(heard), heard_promise: None, said, said_promise: None, plain: true, mentions: Vec::new(), closed: false, haggled: 0, open_promise: false, corrected: false, met: false, cold: false, name: None, key: None, reply: None, text: text.to_string() }
 }
 
 fn day(n: u64) -> u64 {

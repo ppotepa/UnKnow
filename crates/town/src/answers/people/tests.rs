@@ -81,7 +81,7 @@ trait Known {
 }
 impl Known for world::Person {
     fn trade_known(&self) -> bool {
-        trade_concept(&self.trade).is_some()
+        crate::concepts::eng_of_trade(&self.trade).is_some_and(|c| c != Concept::Newcomer)
     }
 }
 
@@ -214,7 +214,7 @@ fn an_opinion_comes_from_what_is_held() {
 
 /// A resident who is a smith (by trade), other than `not`.
 fn smith_of(t: &Town, not: &[PersonId]) -> Option<PersonId> {
-    t.sim.world().people.iter().find(|p| trade_concept(&p.trade) == Some(Concept::Smith) && !not.contains(&p.id)).map(|p| p.id)
+    t.sim.world().people.iter().find(|p| crate::concepts::eng_of_trade(&p.trade) == Some(Concept::Smith) && !not.contains(&p.id)).map(|p| p.id)
 }
 
 // The reader gives "Who is a smith?" the trade as its owner, and "Who is the smith?" as a message alone: both are

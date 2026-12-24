@@ -204,8 +204,12 @@ fn every_lie_is_in_the_log_and_one_found_out_costs_trust() {
         f
     };
     assert!(!found.is_empty());
+    // Felt as in `Life::say`: through the one table of slights, with feelings on.
+    s.soc.enable_affect();
+    let mut board = crate::Board::on_square(s.sim.world());
     for (asker, liar) in &found {
-        s.soc.minds.adjust(*asker, *liar, 0, crate::deceit::FOUND_LIKING, crate::deceit::FOUND_TRUST);
+        let mut cx = crate::Ctx { sim: &mut s.sim, soc: &mut s.soc, board: &mut board };
+        let _ = crate::slight::apply(&mut cx, &crate::slight::Felt { who: *asker, by: *liar, kind: crate::slight::Kind::LieFound }, None);
     }
     let after = s.soc.minds.relation(s.asker, ME);
     assert!(after.trust < before.trust && after.liking < before.liking);

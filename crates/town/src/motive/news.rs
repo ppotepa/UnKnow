@@ -27,7 +27,7 @@ impl Life {
         self.worn_for(who, claim, u64::from(plan.mark) ^ u64::from(to.0) << 40, plan.until.day().saturating_sub(1) as u32, cx)
     }
 
-    pub(super) fn news_candidate(&self, who: PersonId, near: &[(i32, PersonId)], cx: &Ctx) -> Option<Candidate> {
+    pub(crate) fn news_candidate(&self, who: PersonId, near: &[(i32, PersonId)], cx: &Ctx) -> Option<Candidate> {
         let (to, claim, plan) = self.news_due(who, near, cx)?;
         let h = cx.soc.minds.held(who, &claim)?.clone();
         // Only what the teller did, bore or saw: hearsay waits for the reader of "I heard that ...".

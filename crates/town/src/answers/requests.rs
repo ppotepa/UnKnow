@@ -69,6 +69,18 @@ fn event_is(c: &Content, name: &str) -> bool {
     matches!(root, Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == name)
 }
 
+/// "Tell Alta that I will come.": words for someone else, or a clause to pass on, are no request for more talk.
+fn for_another(c: &Content) -> bool {
+    use lingua::mcl::{Ent, Node, Role};
+    let Some(m) = c.frame.as_ref().and_then(|f| f.message.as_ref()) else { return false };
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return false };
+    roles.iter().any(|(r, id)| match (r, m.nodes.get(usize::from(id.0))) {
+        (Role::Recipient, Some(Node::En(e))) => !matches!(e, Ent::Speaker),
+        (Role::Topic, Some(Node::Ev { .. } | Node::Op { .. })) => true,
+        _ => false,
+    })
+}
+
 pub fn want(act: Act, c: &Content) -> Option<Req> {
     let me_asked = c.agent == Arg::Addressee;
     // "Will you come with me?" asks the same as "Come with me.": both are answered as a request to come along. "Come here." and
@@ -89,8 +101,8 @@ pub fn want(act: Act, c: &Content) -> Option<Req> {
         Concept::Stay if me_asked => Some(Req::Wait),
         Concept::Stay | Concept::Sleep | Concept::Rest if c.agent == Arg::Speaker => Some(Req::Lodge(c.pred)),
         Concept::Open if me_asked && matches!(c.thing, Arg::Thing { .. }) => Some(Req::Open),
-        Concept::Say if me_asked && (matches!(c.thing, Arg::None | Arg::Unknown) || thing_is(&c.thing, &[Concept::Thing])) => Some(Req::TellMore),
-        Concept::Tell if me_asked && thing_is(&c.thing, &[Concept::Thing]) => Some(Req::TellMore),
+        Concept::Say if me_asked && !for_another(c) && (matches!(c.thing, Arg::None | Arg::Unknown) || thing_is(&c.thing, &[Concept::Thing])) => Some(Req::TellMore),
+        Concept::Tell if me_asked && !for_another(c) && thing_is(&c.thing, &[Concept::Thing]) => Some(Req::TellMore),
         Concept::Give if me_asked && (c.thing == Arg::None || thing_is(&c.thing, &[Concept::Coin])) => Some(Req::GiveCoin(Concept::Give)),
         Concept::Leave if me_asked && (c.patient == Arg::Speaker || c.thing == Arg::Speaker) => Some(Req::LeaveMe),
         _ => None,
