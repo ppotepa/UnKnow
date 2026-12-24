@@ -254,7 +254,7 @@ pub fn blur_role(m: &Message, facet: Facet, kind_of: &dyn Fn(PersonId) -> u8, to
 /// True when the two messages cannot both be so by the town's rule, and by no other: only two
 /// claims that assert (a fact or a denial) of one concept can contradict, when one denies the
 /// other and the fact is at least as exact in every facet, or when both are facts of the concept
-/// with one doer (kill) that name the same exact victim and two different exact doers. False for
+/// with one doer (the killing of a person) that name the same victim and two different exact doers. False for
 /// any message the town cannot hold.
 pub fn contradicts(a: &Message, b: &Message) -> bool {
     let (Ok(x), Ok(y)) = (Gist::of(a), Gist::of(b)) else { return false };
@@ -272,8 +272,9 @@ pub fn gist_contradicts(x: &Gist, y: &Gist) -> bool {
     match (x.mode, y.mode) {
         (Stance::Fact, Stance::Not) => covers(x, y),
         (Stance::Not, Stance::Fact) => covers(y, x),
+        // One person dies once. "A boar" is a kind of beast: two hunters can each have killed one, or one of them together.
         (Stance::Fact, Stance::Fact) => {
-            x.verb == "Kill" && x.patient.is_exact() && x.patient == y.patient && x.agent.is_exact() && y.agent.is_exact() && x.agent != y.agent
+            x.verb == "Kill" && matches!(x.patient, super::gist::Who::Person(_)) && x.patient == y.patient && x.agent.is_exact() && y.agent.is_exact() && x.agent != y.agent
         }
         _ => false,
     }

@@ -32,6 +32,21 @@ mod tests {
         PersonId(n)
     }
 
+    /// What one person meets from several doers on one day is several deeds: two liars are no two accounts of one lie, and
+    /// two hunters of one beast killed it together. A theft and an attack keep one doer.
+    #[test]
+    fn deeds_many_can_do_to_one_person_on_one_day_are_no_rivals() {
+        let by = |verb: &'static str, who: u32, to: Who| Claim::event(verb).agent(Who::Person(p(who))).patient(to).at(Site::At(PlaceId(4))).on(Moment::Day(10));
+        for verb in ["Lie", "Insult", "Threaten", "Aid"] {
+            assert!(!contradicts_claims(&by(verb, 1, Who::Person(p(3))), &by(verb, 2, Who::Person(p(3)))), "{verb}");
+        }
+        let boar = Who::Beast(world::beast::BOAR);
+        assert!(!contradicts_claims(&by("Kill", 1, boar), &by("Kill", 2, boar)));
+        for verb in ["Steal", "Attack"] {
+            assert!(contradicts_claims(&by(verb, 1, Who::Person(p(3))), &by(verb, 2, Who::Person(p(3)))), "{verb}");
+        }
+    }
+
     /// The claims of the pairs: the verbs the rules read over three people, two places and two
     /// days, in fact and denied; then the game's own claims for deeds, feelings, incidents and
     /// questions. Sorted and without repeats.

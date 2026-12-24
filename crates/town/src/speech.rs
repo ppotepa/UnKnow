@@ -170,6 +170,8 @@ pub struct Chat {
     /// The claims the listeners took in from the line of the player, for `Life::say_inner` to store; drained
     /// there, and in no hash.
     heard: Vec<(PersonId, crate::hear::Heard)>,
+    /// What a listener holds surer since its teller said they saw it (`take_surer`); taken in the same call, in no hash.
+    surer: Vec<(PersonId, crate::hear::Heard)>,
     /// The orders and tasks of the town as the game last showed them; a copy, in no hash.
     chain: Option<Box<crate::chain::Chain>>,
     /// The work the town offers, as the game last listed it (`opportunity::listed`); a copy, derived, in no hash and never saved.
@@ -273,6 +275,7 @@ impl Chat {
             memory: Default::default(),
             impressions: Default::default(),
             heard: Vec::new(),
+            surer: Vec::new(),
             chain: None,
             offers: Vec::new(),
             withdrawn: Vec::new(),

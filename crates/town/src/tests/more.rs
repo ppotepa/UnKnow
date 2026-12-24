@@ -88,7 +88,9 @@ fn hostility_does_not_run_away_in_thirty_days() {
     // One in five of the ordered pairs is a generous bound: the town quarrels, it does not fall apart.
     let pairs = folk * (folk - 1);
     assert!(curve.iter().all(|&h| h * 5 <= pairs), "hostile pairs by day 10, 20, 30: {curve:?} of {pairs}");
-    assert!(curve[2] > 0, "the quarrels do reach the relation: {curve:?}");
+    // Two who quarrelled make up when they meet calm again (decision 430), so a snapshot may find the town at peace: the
+    // quarrels reach the relation on some day of the three, not on each.
+    assert!(curve.iter().any(|&h| h > 0), "the quarrels do reach the relation: {curve:?}");
 }
 
 #[test]

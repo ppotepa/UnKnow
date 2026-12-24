@@ -74,7 +74,12 @@ fn withhold(a: &Ask) -> Option<Reply> {
 /// thing said was none of these, so there is nothing to ask about.
 /// Whether the last deed the asker told of is held as more likely than not.
 fn believes_asker(a: &Ask) -> bool {
-    a.g.soc.minds.held_of(a.me).iter().filter(|h| h.teller == Some(a.asker) && h.claim.is_deed()).max_by_key(|h| h.acquired)
+    believes(a.me, a.asker, a.g)
+}
+
+/// Whether `me` thinks true the newest deed `asker` told it of: what "Is it true?" is answered from, whatever was said since.
+pub(crate) fn believes(me: PersonId, asker: PersonId, g: &crate::speech::Ground) -> bool {
+    g.soc.minds.held_of(me).iter().filter(|h| h.teller == Some(asker) && (h.claim.is_deed() || h.claim.wrong())).max_by_key(|h| h.acquired)
         .is_some_and(|h| u32::from(h.confidence.0) * 100 / 65_535 >= THINK_AT)
 }
 

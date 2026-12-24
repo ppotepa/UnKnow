@@ -29,7 +29,16 @@ fn a_shortage_is_felt_and_spoken_of() {
     let (short, fed) = (world(&[Without::Food], 4 * 1440), world(&[], 4 * 1440));
     let (ts, tf) = (short.life.chat().motives().tally(), fed.life.chat().motives().tally());
     assert!(ts.felt > tf.felt, "the shortage is felt on more person-days: {} against {}", ts.felt, tf.felt);
-    assert!(tension(&short) > tension(&fed), "irritability {} against {}", tension(&short), tension(&fed));
+    // What an incident strikes is chance, and which kind it is hangs on who stands where (an insult takes two), which hunger
+    // changes too: the tension of the shortage itself is compared in two towns without incidents.
+    let calm = |without: &[Without]| {
+        let mut f = Fix::new(without);
+        f.sim.set_incidents(false);
+        f.run(4 * 1440);
+        f
+    };
+    let (short_calm, fed_calm) = (calm(&[Without::Food]), calm(&[]));
+    assert!(tension(&short_calm) > tension(&fed_calm), "irritability {} against {}", tension(&short_calm), tension(&fed_calm));
     let asks = |e: &crate::organic::SpeechEmission| matches!(e.motive, Some(Motive::Hunger | Motive::Shortage(_))) && e.target != SpeechTarget::Open;
     assert!(count(&short, &asks) > count(&fed, &asks), "more is asked for");
     assert!(crate::drive::hunger_need(0) == 0 && crate::drive::hunger_need(100) == 100 && crate::drive::felt_food(10, 80) > 60);
@@ -364,7 +373,8 @@ fn a_neighbour_believed_ignorant_is_told_in_full_and_what_it_really_holds_change
     let (now, inn) = (f.sim.now(), f.inn);
     perceive(cook, inn, f.life.living().expect("living"), &mut f.soc.minds, now, None);
     let before = candidates_beside(&mut f, cook, other);
-    let news: Vec<&Candidate> = before.iter().filter(|c| c.kind == CandKind::Tell && c.target == SpeechTarget::Person(other)).collect();
+    // The news of the shelf rests on a state seen; a deed of a neighbour may be told beside it.
+    let news: Vec<&Candidate> = before.iter().filter(|c| c.kind == CandKind::Tell && c.evidence.is_some() && c.target == SpeechTarget::Person(other)).collect();
     assert_eq!(news.len(), 1, "something seen at the work is news to a liked neighbour: {before:?}");
     let key = news[0].claim().expect("a claim").key;
     assert_eq!(news[0].relevance, 60, "believed ignorant: told in full");

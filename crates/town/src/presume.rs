@@ -48,6 +48,12 @@ fn personal(g: &Ground, me: PersonId, id: ThingId) -> bool {
     !matches!(l.things.root(id), At::Room(r, _) if Some(r) == work)
 }
 
+/// Whether the thing is one the resident keeps for itself, of a kind its trade is not known to deal in. A ware asked about
+/// in general ("How much is a basket?") does not mean such a thing, and presumes nothing of it.
+pub(crate) fn kept_for_oneself(g: &Ground, me: PersonId, id: ThingId, kind: Kind) -> bool {
+    personal(g, me, id) && !g.sim.world().people.get(me.index()).is_some_and(|p| of_trade(p.trade.as_str(), kind))
+}
+
 /// What the asker could not have known, as the plan of the challenge, or `None` when it could have.
 /// `named` is true when the asker pointed at the thing (a referent the talk had).
 #[allow(clippy::too_many_arguments)]

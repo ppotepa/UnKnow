@@ -156,7 +156,7 @@ impl Chat {
             if let Some(claim) = self.last_claim.get_mut(&(listener.0, speaker.0)).filter(|c| c.held.claim.is_deed() || c.held.claim.wrong()) {
                 let confidence = &mut claim.held.confidence.0;
                 *confidence = confidence.saturating_add(kernel::Unit::from_percent(20).0).min(kernel::Unit::from_percent(95).0);
-                self.heard.push((listener, claim.clone()));
+                self.surer.push((listener, claim.clone()));
             }
         }
         for heard in stored {

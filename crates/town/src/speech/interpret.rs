@@ -186,7 +186,8 @@ impl Anchor {
                 && matches!(c.thing, Arg::Thing { concept: Concept::Thing, referent: None, .. }) {
                 return Self::NoWares;
             }
-            if plan.utt.act == Act::Assert && c.pred == Concept::Have && c.neg && c.agent == Arg::Speaker {
+            // "I don't have bread." and "I don't sell baskets.": a ware named that is not to be had here.
+            if plan.utt.act == Act::Assert && matches!(c.pred, Concept::Have | Concept::Sell) && c.neg && c.agent == Arg::Speaker {
                 if let Arg::Thing { concept, .. } = c.thing {
                     if reply::kind_of(concept).is_some() { return Self::NoStock { item: concept, lied }; }
                 }

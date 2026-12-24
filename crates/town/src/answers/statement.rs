@@ -158,12 +158,14 @@ fn sympathy(t: &Told, msg: &Message) -> Option<Reaction> {
         return None;
     }
     // A thing lost is left to the older reaction, which is as sorry and asks where; a person lost is only mourned.
-    if matches!(msg.nodes.first(), Some(Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Lose") && !lost_someone(msg) {
+    let lost = matches!(msg.nodes.first(), Some(Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Lose");
+    if lost && !lost_someone(msg) {
         return None;
     }
-    // A deed the town judges is no loss or luck of the one who did it.
+    // A deed the town judges is no loss or luck of the one who did it. A loss is borne, not done: the town weighs it, and
+    // the one who bears it is still mourned with.
     if let Some(Node::Ev { concept, .. }) = msg.nodes.first() {
-        if Gist::new(lingua::mcl::legend::name_of(*concept)).gravity() > 0 {
+        if !lost && Gist::new(lingua::mcl::legend::name_of(*concept)).gravity() > 0 {
             return None;
         }
     }

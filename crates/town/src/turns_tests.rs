@@ -40,10 +40,13 @@ fn town_at(turns: bool, kind: world::PlaceKind) -> Town {
     } else {
         world.people.iter().find(|p| jobs[p.id.index()] == inn).expect("a worker").id
     };
-    // A talkative host, so that its afterthoughts are not left to a draw.
+    // A talkative host who is not cold: by its bearing it adds to about one answer in two (decision 394).
     let mut v = world.people[host.index()].character.values();
     v[world::character::NAMES.iter().position(|n| n.ends_with("gossip")).expect("gossip")] = 100;
+    v[world::character::NAMES.iter().position(|n| n.ends_with("suspicion")).expect("suspicion")] = 30;
     world.people[host.index()].character = world::Character::from_values(v);
+    world.people[host.index()].temperament.sociability = Unit::from_percent(80);
+    world.people[host.index()].temperament.warmth = Unit::from_percent(60);
     let player = PersonId(world.people.len() as u32);
     let sim = Sim::new(world);
     let mut soc = Society::from_world(sim.world(), persona, sim.now());
@@ -160,9 +163,9 @@ fn the_player_walking_away_ends_the_waiting() {
 #[test]
 fn a_resident_adds_what_it_holds_on_the_topic_after_its_answer() {
     let mut t = counter(true);
-    let said = t.say("How much is the bread?", 30);
-    assert_eq!(said.len(), 2, "{said:?}");
-    assert_eq!(said[0].1, "The bread costs 2 coins.");
+    // By its bearing a resident adds to about one answer in two (decision 394): the question is put until it does.
+    let said = (0..8).map(|_| t.say("How much is the bread?", 30)).find(|said| said.len() == 2).expect("an afterthought within eight answers");
+    assert!(said[0].1.contains("costs 2 coins"), "{said:?}");
     assert!(said[1].1.starts_with("Oh, and I have ") && said[1].1.ends_with(" loaves."), "{said:?}");
     assert!((3..=12).contains(&(said[1].0 - said[0].0)), "a few seconds after: {said:?}");
     // Once for the topic in a day.

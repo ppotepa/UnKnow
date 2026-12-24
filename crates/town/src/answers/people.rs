@@ -333,7 +333,7 @@ fn lives_at(a: &Ask, asked: &Arg, line: Option<&lingua::mcl::Message>) -> Speech
         // "the Brantham house"
         _ if line.is_some_and(|m| house_named(world, m).is_some()) => line.and_then(|m| house_named(world, m)),
         // "that house" points at one the listener cannot see pointed at: it asks which.
-        Arg::Thing { concept: Concept::Home, det: lingua::marks::Det::That | lingua::marks::Det::The, .. } => return lingua::response::Response::WhichPlace.plan(a.reg),
+        Arg::Thing { concept: Concept::Home, det: lingua::marks::Det::That | lingua::marks::Det::The, .. } => return lingua::say::which_of(Concept::Place, a.reg),
         // "there" with nothing bound to it names no place
         Arg::Unknown => return lingua::say::which_of(Concept::Place, a.reg),
         // with nowhere stood in there is no "here" to mean

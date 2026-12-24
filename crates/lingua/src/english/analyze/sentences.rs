@@ -230,18 +230,19 @@ impl<'a> P<'a> {
         } else if matches!(self.t(0), "maybe" | "perhaps" | "possibly" | "probably") {
             self.i += 1;
             cert = Certainty::Guess;
-        } else if self.eat_seq(&["i", "do", "not", "know"]) {
+        } else if self.eat_seq(&["i", "do", "not", "know"])
+            || self.eat_seq(&["i", "have", "no", "idea"])
+            || self.eat_seq(&["no", "idea"])
+            || self.eat_seq(&["i", "am", "not", "sure"])
+            || self.eat_seq(&["i", "am", "not", "certain"])
+            || self.eat_seq(&["not", "sure"])
+        {
+            // every wording of a doubt the language says is read back with its clause ("No idea if the farm has flour.")
             if self.eat("if") || self.eat("whether") {
                 let (u, _) = self.content_sentence('.')?;
                 u.content.as_ref()?;
                 return Some((u, Certainty::DontKnow));
             }
-            return Some((Utterance { act: Act::Assert, content: None, cue: None }, Certainty::DontKnow));
-        } else if self.eat_seq(&["i", "have", "no", "idea"])
-            || self.eat_seq(&["no", "idea"])
-            || self.eat_seq(&["i", "am", "not", "sure"])
-            || self.eat_seq(&["not", "sure"])
-        {
             return Some((Utterance { act: Act::Assert, content: None, cue: None }, Certainty::DontKnow));
         }
         while self.t(0) == "," {
@@ -450,6 +451,8 @@ impl<'a> P<'a> {
                     (1, Some(Act::Accept))
                 }
                 ("of", "course") | ("all", "right") => (2, Some(Act::Accept)),
+                // "No idea if the farm has flour." is a doubt, not a no before a clause
+                ("no", "idea") => break,
                 ("no" | "nope", _) => (1, Some(Act::Refuse)),
                 ("oh" | "wow" | "ah", _) => (1, Some(Act::Exclaim)),
                 ("well" | "please", _) => (1, None),

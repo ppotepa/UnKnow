@@ -11,6 +11,14 @@ fn word(line: &str, span: (usize, usize)) -> String {
     line.get(span.0..span.1).unwrap_or("").trim().to_lowercase()
 }
 
+/// Whether the language holds the word of the span as it stands in the line: a form of the lexicon, a word of the grammar
+/// ("ago"), or a name by its capital ("San").
+fn held(line: &str, span: (usize, usize)) -> bool {
+    let written = line.get(span.0..span.1).unwrap_or("").trim();
+    let low = written.to_lowercase();
+    !super::morph::analyse(&low).is_empty() || super::lexicon::is_function(&low) || super::frame::is_name(written)
+}
+
 /// Whether a typed noun is already a plural, by the morphology: the lexicon and the world's nouns say so of the forms they hold; of
 /// any other word, it is one when some stem has it for its regular plural and no entry holds it as a singular.
 fn is_plural(w: &str) -> bool {
@@ -169,6 +177,12 @@ pub(super) fn unmodelled_goods(line: &str, request: Clarification<'_>) -> bool {
 }
 
 pub(super) fn wording(line: &str, request: Clarification<'_>, style: ClarificationStyle) -> Option<ClarificationWords> {
+    // A word of the language in a line with words lost ("... insulted a farmer at ... yesterday") was not misunderstood: the
+    // hearing failed, and that is what is asked about. A word the language does not hold is still asked about by itself.
+    let request = match request {
+        Clarification::Word { start, end, .. } if line.contains("...") && held(line, (start, end)) => Clarification::Partial,
+        other => other,
+    };
     let (text, clause) = match style {
         ClarificationStyle::NoStock => {
             let Clarification::Word { start, end, .. } = request else { return None };
@@ -293,6 +307,21 @@ mod tests {
         assert_ne!(half_heard("That is a good ... today"), Some("A good, you said?".to_string()));
         assert_eq!(half_heard("I was at Paskham Farm's ... today"), Some("Paskham Farm, you said?".to_string()));
         assert_eq!(half_heard("Did you sell the timber ... or ..."), Some("The timber, you said?".to_string()));
+        // a word of the language in a line with words lost was not misunderstood: the hearing is asked about, not the word
+        let line = "Kan ... told me that ... insulted Jola ... at ... house today.";
+        let lost = repair(Some(&Repair::UnknownWord(word(line, "insulted"))), line, false, 0).unwrap().0;
+        assert!(!lost.contains("insulted") && !lost.starts_with("What do you mean"), "{lost}");
+        // heard whole, the same word is asked about, and so is a word the language does not hold in a line with gaps
+        let line = "Kan Garr told me that Yora insulted Jola today.";
+        assert_eq!(repair(Some(&Repair::UnknownWord(word(line, "insulted"))), line, false, 0).unwrap().0, "What do you mean, insulted?");
+        // a word of the grammar and a name of which the other half was lost are held too
+        for (line, w) in [("San Dray told me that Yovin Marl ... Lela Harler two ... ago.", "ago"), ("I ... San ... 6 coins today.", "San")] {
+            let lost = repair(Some(&Repair::UnknownWord(word(line, w))), line, false, 0).unwrap().0;
+            assert!(!lost.starts_with("What do you mean"), "{line}: {lost}");
+        }
+        let line = "Do you sell ... quuxes?";
+        let strange = repair(Some(&Repair::UnknownWord(word(line, "quuxes"))), line, false, 0).unwrap().0;
+        assert!(strange.contains("quux"), "{strange}");
     }
 }
 

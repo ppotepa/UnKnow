@@ -18,8 +18,7 @@ pub(super) fn manner_group(a: &mut Arm) -> Option<Out> {
         // "No problem." and "My pleasure." answer the resident's own thanks: nothing more is needed. Said to a resident
         // who has not thanked, they are taken in with a nod (the arm of last resort).
         Act::Accept if tr.organic && tr.again.is_some_and(|p| p.utt.act == Act::Thank) => Some(None),
-        Act::AskIf if tr.organic && tr.claimed && a.message.as_ref().is_some_and(answers::talk::asks_truth)
-            && tr.again.and_then(answers::talk::of_the_told).is_some() => Some(truth_weighed(a)),
+        Act::AskIf if tr.organic && tr.claimed && a.message.as_ref().is_some_and(answers::talk::asks_truth) => Some(truth_weighed(a)),
         _ if tr.organic && a.message.as_ref().is_some_and(answers::talk::asks_meaning) => Some(meaning_asked(a)),
         Act::Request if tr.organic && a.message.as_ref().is_some_and(answers::requests::asks_silence) => Some(silence_promised(a)),
         Act::AskIf if tr.organic && answers::talk::asks_attention(utt.act, c) => Some(attention_asked(a)),
@@ -89,10 +88,10 @@ pub(super) fn subject_changed(a: &mut Arm) -> Out {
     Some((words.plan(direct(reg)), None, 1 + slow))
 }
 
-/// "Is it true?" of what was told: "I believe you." where that was just said, else "I doubt it.".
+/// "Is it true?" of what the visitor told: "I believe you." where the resident holds it for true, else "I doubt it.".
 pub(super) fn truth_weighed(a: &mut Arm) -> Out {
-    let Arm { reg, slow, tr, .. } = *a;
-    let words = answers::talk::of_the_told(tr.again?)?;
+    let Arm { me, asker, g, reg, slow, tr, .. } = *a;
+    let words = if answers::sources::believes(me, asker, g) { lingua::response::Response::Believed } else { lingua::response::Response::Doubtful };
     let said = words.plan(direct(reg));
     if let Some(out) = tr.beside {
         out.borrow_mut().get_or_insert_with(Default::default).words = Some(words);

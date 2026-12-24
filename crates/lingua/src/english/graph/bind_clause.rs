@@ -229,7 +229,8 @@ impl Clause<'_> {
     fn named_until(&self, at: usize, items: &[Item], ents: &[Node]) -> Option<usize> {
         let ends = |k: &usize| self.tree.nodes[*k].to == at;
         let id = if self.phrases.iter().any(ends) {
-            items.last().filter(|i| i.shape == Shape::Group)?.node
+            // "at the shrine of Aelur": the thing named may stand behind a preposition
+            items.last().filter(|i| matches!(i.shape, Shape::Group | Shape::Prep(_)))?.node
         } else {
             let subject = self.tree.nodes[self.root].kids.iter().find(|k| ends(k) && self.tree.nodes[**k].label.as_deref() == Some("S"))?;
             self.tree.nodes.get(*subject).and(self.roles.iter().find(|(r, _)| matches!(r, Role::Agent | Role::Theme)))?.1

@@ -138,17 +138,6 @@ pub(crate) fn asks_truth(m: &lingua::mcl::Message) -> bool {
         && roles.iter().any(|(r, id)| *r == Role::Quality && matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))) if legend::name_of(*concept) == "True"))
 }
 
-/// What the resident thinks of what was told it, asked right after a line on its source.
-pub(crate) fn of_the_told(last: &SpeechPlan) -> Option<lingua::response::Response> {
-    use lingua::response::Response;
-    let pred = last.utt.content.as_ref()?.pred;
-    if last.utt == Response::Believed.plan(last.register).utt {
-        Some(Response::Believed)
-    } else {
-        (pred == Concept::Tell).then_some(Response::Doubtful)
-    }
-}
-
 /// "What do you mean by that?": the reader's question of what the one addressed means.
 pub(crate) fn asks_meaning(m: &lingua::mcl::Message) -> bool {
     use lingua::mcl::{legend, Act as MAct, Ent, Node, Role};

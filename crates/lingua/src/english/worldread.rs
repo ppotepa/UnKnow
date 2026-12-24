@@ -148,6 +148,11 @@ fn guess_noun(words: &[String]) -> Guess {
     if words.len() < 2 {
         return Guess::Unknown;
     }
+    // A phrase with a word of the grammar in it ("days ago", "goods two days ago") is no name of one thing, and the graph is
+    // asked about the name of a thing only.
+    if words.iter().any(|w| is_function_word(&w.to_lowercase())) {
+        return Guess::Unknown;
+    }
     // as written, so that a capital still shows a name
     judge(&words.join(" "))
 }

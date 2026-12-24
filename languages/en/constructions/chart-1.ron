@@ -449,6 +449,10 @@ GrammarFile(
         Construction(name: "said-statement", first: true, penalty: 1, seq: "Np:S V(fin):L Rest* Told END", agree: ["S.h ~ L : 3s 3p"], means: "none", level: B1,
             meaning: (head: "Assert @L:verb:any t=@L? clause", direction: Input, bind: [(role: "agent", from: "S", read: "Anaphor")], require: [(at: "L", words: ["say", "says", "said", "tell", "tells", "told"]), (at: "END", words: [".", "!", ""])]),
             examples: ["He told me that you are the mayor.", "He says the inn is closed."]),
+        // "I was told that the inn is closed.": what one nobody names said to the subject. The subject is the verb's own object, as in every passive.
+        Construction(name: "passive-told-statement", penalty: 1, seq: "Np:S COP:x V(part):L Told END", agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"], means: "none", level: B2,
+            meaning: (head: "Assert @L:verb:any t=@x? clause", direction: Input, bind: [(role: "theme", from: "S", read: "Anaphor")], fixed: [(role: "agent", value: "unknown")], require: [(at: "L", words: ["told"]), (at: "END", words: [".", "!", ""])]),
+            examples: ["I was told that the inn serves hot meals.", "I was told that the stranger is a farmer."]),
         Construction(name: "told-do-statement", penalty: 1, seq: "Np:S DO:x NOT:neg? ADV? V(base):L Rest* Told END", agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"], means: "none", level: B1,
             meaning: (head: "Assert @L:verb:base t=@x? neg=@neg clause", direction: Input, bind: [(role: "agent", from: "S", read: "Anaphor")]),
             examples: ["I don't like talking to him.", "I don't know that he is here."]),

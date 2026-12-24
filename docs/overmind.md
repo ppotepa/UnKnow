@@ -725,8 +725,8 @@ Goal: a resident says what it has lived, and the game starts in a town that has 
 3. **A line is weighed first (424).** "I did not know that." is said only when no belief, memory or notice covers the line. A part of the line that was left open ("around here") does not keep a belief from covering it. What is held beyond the line is added: "I know. It ruined the fields yesterday."
 4. **What a word points at (425).** One order for a ware: the one with an open price, the last one named, the only one on the counter. With several and none named the resident gives their prices and does not ask which.
 5. **A life of one's own (426).** Everybody has a pastime, from trade and character. The time of day is told as people tell it. A promise not to tell is kept: the claim is not passed on. "What do you mean by that?" gets who or what was meant.
-6. **A deed has a doer (427).** `sim` says that something happened at a place and an hour. The town picks the deed, the doer, the one done to, the thing and the cause from what the minds and the ledger hold (hunger, an empty purse, a grudge, a broken tool), and carries it out: goods move, a bond changes, the one done to and the witnesses remember. A doer nobody saw stays unknown to all but the doer.
-7. **News goes by mouth (428).** A resident passes on what it did, saw or was told, up to five mouths; hearsay is said as hearsay. The board prints what somebody who knows of it reported, and requests, work and goods. A quarrel is not on the board.
+6. **A deed has a doer (427).** `sim` says that something happened at a place and an hour. The town picks the deed, the doer, the one done to, the thing and the cause from what the minds and the ledger hold (hunger, an empty purse, a grudge, a broken tool), and carries it out: goods move, a bond changes, the one done to and the witnesses remember. A doer nobody saw stays unknown to all but the doer. An insult is drawn only when somebody else is awake indoors or within eight steps, so that the nearest place with two people at hand can have it (437).
+7. **News goes by mouth (428).** A resident passes on what it did, saw or was told, up to five mouths; hearsay is said as hearsay. The board prints what somebody who knows of it reported, and requests, work and goods. A quarrel is not on the board. Two accounts are rivals, and the refuted one a lie of its teller, only where one deed can have been done once: not a lie, an insult, a threat, a broken promise, help or a gift met from two people on one day, and not two hunters of one beast (436). A line heard with words lost is asked about as heard ("Pardon?"), and a bystander keeps of it only who did what to whom, where and when (438).
 8. **Residents speak of people and deeds (429).** Beside need, body and stock, a resident tells one it is not at odds with what it knows of a third person, and the other answers as it answers the player.
 9. **A bond goes both ways (430).** An ordinary talk brings two people a little closer, once a day; so do a shared shift and a meal in company. Two who quarrelled make up when they meet calm again, sooner in one household.
 10. **More than an inn (431).** Food is sold at the store and the stall too. Tools wear out and are bought from who makes them. A hunt takes evenings, each one surer than the last, and a wound puts it off.
@@ -750,16 +750,20 @@ Goal: a resident says what it has lived, and the game starts in a town that has 
 
 **How it is judged** (`scripts/town_check.py`: three seeds, sixty days, and the 97 everyday lines in the game's town):
 
-| Measure | Second wave, 2026-12-24 | Wanted |
+| Measure | After the repairs of 2026-12-24 | Wanted |
 |---|---|---|
 | Residents who refuse a plain question | 0 of 16 | 0 |
-| Empty replies in the 97 lines | 9 | 10 or fewer |
-| Replies that fit in the 97 lines | 73 on the first day, 60 after sixty days (15 and 27 not graded yet) | 75 or more |
-| Incidents no deed came of | 0, 1 and 0 of 105, 37 and 94 | 0 |
-| Knowledge that came from a person | 54 to 81 % | 40 % or more |
-| Lines about people and deeds | 38 to 46 % | 25 % or more |
-| Change of the mean liking over 60 days (the whole town) | 3.1 to 4.1 points | within 5 |
-| Sales by the one who sells most | 25 to 27 % | 60 % or less |
+| Empty replies in the 97 lines | 12 on the first day, 13 after sixty days | 10 or fewer |
+| Replies that fit in the 97 lines | 84 on the first day, 80 after sixty days (1 and 4 not graded) | 75 or more |
+| Replies that fit in 595 lines no repair was written for (64 talks, all sixteen residents, after sixty days) | 37 %; 21 % empty, 30 % not understood, 12 % wrong | not set |
+| Incidents no deed came of | 0 on each seed | 0 |
+| Lines a resident did not understand, among residents | 0.1 to 0.5 % | 1 % or fewer |
+| Knowledge that came from a person | 59 to 81 % | 40 % or more |
+| Lines about people and deeds | 41 to 48 % | 25 % or more |
+| Change of the mean liking over 60 days (the whole town) | 3.1 to 4.8 points | within 5 |
+| Sales by the one who sells most | 24 to 27 % | 60 % or less |
 | Start of a new game | 4.2 s on the build of the first wave, not measured since | 10 s or less |
 
-Open: the residents of a lived town kill the boar before the player's first day, which leaves the first day without its work; what the player tells one resident is not passed on to another (three tests red); a thief can be the recorded teller of their own theft; haggling changes nothing.
+The 97 lines are the ones the repairs were made against, so they overstate the talk; the 595 new ones say what a player meets.
+
+Open: three in ten new lines of a player are not understood; the residents of a lived town kill the boar before the player's first day, which leaves the first day without its work; a thief can be the recorded teller of their own theft; haggling changes nothing.

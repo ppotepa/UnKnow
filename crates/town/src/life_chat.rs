@@ -62,6 +62,11 @@ impl Life {
         for (who, heard) in self.chat.take_heard() {
             hear::take_in_heard(&mut cx.soc.minds, who, heard, now);
         }
+        // The same teller of the same claim, now surer: the source is replaced (heard again it would add nothing).
+        for (who, mut surer) in self.chat.take_surer() {
+            surer.held.acquired = now;
+            cx.soc.minds.learn_held(who, surer.held);
+        }
         // Felt before the reply is decided, which happens on a later tick.
         for f in self.chat.take_slights() {
             let place = self.place_of(f.who, cx.sim);

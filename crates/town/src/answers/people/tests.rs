@@ -356,7 +356,15 @@ fn a_swap_for_what_is_not_held_is_answered_by_the_lack_alone() {
     let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let analysis = tongue().analyze("If I bring you wood, will you give me bread?", &LanguageContext::everything());
     let m = analysis.readings[0].utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.clone()).expect("a message");
-    let turn = crate::answers::weighed::deal(&g, PersonId(0), &m, Register::Plain).expect("a deal");
-    let said: Vec<String> = turn.parts.iter().map(|p| tongue().realize(&p.said.plan, &LanguageContext::everything()).text).collect();
-    assert_eq!(said, ["I don't have bread."]);
+    let holds = |p: &PersonId| t.soc.goods.get(p.index()).is_some_and(|h| h.count(world::items::Item::Bread) > 0);
+    let folk = || (0..t.sim.world().people.len() as u32).map(PersonId);
+    let says = |me: PersonId| -> Vec<String> {
+        let turn = crate::answers::weighed::deal(&g, me, &m, Register::Plain).expect("a deal");
+        turn.parts.iter().map(|p| tongue().realize(&p.said.plan, &LanguageContext::everything()).text).collect()
+    };
+    let without = folk().find(|p| !holds(p)).expect("somebody without bread");
+    assert_eq!(says(without), ["I don't have bread."]);
+    // control: one who holds bread weighs the two prices and answers the swap
+    let with = folk().find(holds).expect("somebody with bread");
+    assert_eq!(says(with).last().map(String::as_str), Some("Yes."), "{:?}", says(with));
 }

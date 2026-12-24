@@ -120,7 +120,8 @@ fn news_goes_to_who_does_not_know() {
     f.run(1);
     let (now, inn) = (f.sim.now(), f.inn);
     perceive(cook, inn, f.life.living().expect("living"), &mut f.soc.minds, now, None);
-    let news = |c: &[Candidate]| c.iter().filter(|c| c.kind == CandKind::Tell).cloned().collect::<Vec<_>>();
+    // The news of the shelf rests on a state seen; a deed of a neighbour may be told beside it.
+    let news = |c: &[Candidate]| c.iter().filter(|c| c.kind == CandKind::Tell && c.evidence.is_some()).cloned().collect::<Vec<_>>();
     let first = news(&candidates_beside(&mut f, cook, other));
     assert_eq!(first.len(), 1, "something seen at the work is news to a liked neighbour");
     let c = &first[0];

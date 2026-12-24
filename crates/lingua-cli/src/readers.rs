@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use lingua::english::read::{reader_of, set_graph_first, set_hold_back};
+use lingua::english::read::{graph_first, reader_of, set_graph_first, set_hold_back};
 use lingua::english::{graph, peel, set_worldgraph, Engine, LanguageContext, LanguageEngine};
 
 /// The file named by the options, given once.
@@ -32,10 +32,12 @@ pub fn text(lines: &str) -> String {
     set_hold_back(true);
     let mut out = String::from("line\tnow\tmessage\tfirst\tmessage first\twhy\n");
     for line in lines.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        // the present order is the switch as it stands: it is put back, so that every line is read as the first was
+        let was = graph_first();
         let now = one(line);
         set_graph_first(true);
         let first = one(line);
-        set_graph_first(false);
+        set_graph_first(was);
         let older = first.0.starts_with("fallback:") || first.1 == "-";
         let why = if !older {
             String::new()

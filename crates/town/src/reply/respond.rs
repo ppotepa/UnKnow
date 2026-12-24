@@ -91,9 +91,11 @@ fn answer_one(
     // "I see.", "Great.": what was seen is what was just told, so the thing left unsaid is no guess.
     // "I am passing through.": the place not stayed at is the one they are in.
     // "Tell me more.", "What else?": what is to be told is the listener's to choose.
+    // "I do not want to eat.": what one declines to do is whole without what it would be done to.
     let noted = reading.is_some_and(|r| r.utt.content.as_ref().is_some_and(|c| match r.utt.act {
         Act::Exclaim => c.agent == Arg::Speaker && c.pred == Concept::See,
-        Act::Assert => c.agent == Arg::Speaker && c.pred == Concept::Stay,
+        Act::Refuse => c.agent == Arg::Speaker,
+        Act::Assert => c.agent == Arg::Speaker && c.pred == Concept::Stay || wish_of_act(c),
         Act::Request => c.agent == Arg::Addressee && c.pred == Concept::Tell && c.thing == Arg::Unknown,
         _ => false,
     }));
@@ -422,6 +424,12 @@ fn answer_one(
 }
 
 /// A turn of the query as the reply: its main part, the others beside it.
+/// "I want to eat.": a wish of the speaker to do an act. What the act is done to is not said, and need not be: the wish is
+/// whole without it, so the role left open is no gap to ask about.
+pub(in crate::reply) fn wish_of_act(c: &Content) -> bool {
+    c.agent == Arg::Speaker && c.pred == Concept::Want && c.patient == Arg::Unknown && matches!(c.thing, Arg::Thing { det: lingua::marks::Det::Bare, .. })
+}
+
 fn canon_out(tr: &Trade, turn: Turn, slow: u32) -> Out {
     resting_on(tr, turn.parts[turn.main].basis);
     // What is said after the main sentence ("My grandfather saw a dragon.") goes beside the plan.

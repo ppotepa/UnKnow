@@ -306,18 +306,27 @@ fn a_thing_named_after_a_question_asks_that_question_again() {
 fn a_word_on_a_price_that_was_not_given_is_acknowledged() {
     for line in ["Too much.", "Ok fine."] {
         let mut f = organic();
-        assert!(said(&mut f, "How much is a basket?").contains("no basket"));
+        // the host keeps a basket of its own and sells none: a ware asked about in general is not that basket
+        let first = said(&mut f, "How much is a basket?");
+        assert!(first.contains("sell") && first.contains("basket") && !first.ends_with('?'), "{first}");
         let reply = said(&mut f, line);
         assert!(!reply.is_empty() && !reply.contains("Which one"), "{line}: {reply}");
     }
 }
 
 #[test]
+fn a_deed_of_ones_own_declined_is_taken_and_not_asked_about() {
+    let mut f = organic();
+    let reply = said(&mut f, "I do not want to eat.");
+    assert!(!reply.ends_with('?'), "{reply}");
+}
+
+#[test]
 fn a_bare_where_after_a_ware_not_to_be_had_says_who_sells_it() {
     let mut f = organic();
-    said(&mut f, "How much is a basket?");
+    let first = said(&mut f, "How much is a basket?");
     let reply = said(&mut f, "Where?");
-    assert!(reply.contains("sell"), "{reply}");
+    assert!(reply.contains("sell"), "{first} / {reply}");
 }
 
 #[test]

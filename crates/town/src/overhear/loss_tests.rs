@@ -84,3 +84,17 @@ fn a_lost_negation_is_never_filled_in_as_a_stock_and_a_lost_amount_is_never_gues
     let whole_best = whole.iter().map(|h| h.confidence.0).max().expect("the whole line is kept");
     assert!(lost_no.iter().chain(&lost_count).all(|h| h.confidence.0 < whole_best), "a partly heard line is held as firmly as a whole one");
 }
+
+/// What is read through the gaps of a line holds the fillers' guesses beside what was said: of a line with words lost only who
+/// did what to whom, where and when is kept, in the roles a claim of the town has, and nothing beyond them.
+#[test]
+fn a_line_with_words_lost_is_kept_only_as_far_as_a_claim_of_the_town_goes() {
+    let r = room();
+    let (a, b) = (r.sim.world().people[3].name.clone(), r.sim.world().people[4].name.clone());
+    let lines = [format!("{a} told me that a ... attacked {b} ... the ... ... five days ago."), format!("A boar attacked {b} near ... ... yesterday.")];
+    for line in &lines {
+        for h in kept(&r, line) {
+            assert!(!h.claim.is_wide(), "{line}: kept wide as {}", h.claim.message().spell());
+        }
+    }
+}

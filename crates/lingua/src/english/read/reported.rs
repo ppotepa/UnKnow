@@ -10,6 +10,12 @@ use crate::mcl::{IfKind, Op};
 
 /// The one statement or other reading of a clause, read alone.
 fn clause(text: &str, cx: &LanguageContext) -> Option<Reading> {
+    clause_kept(text, cx).map(|(r, _)| r)
+}
+
+/// As [`clause`], with the message the row gave the clause alone: it is taken out of the reading, for what is put over the
+/// clause is said from the content.
+fn clause_kept(text: &str, cx: &LanguageContext) -> Option<(Reading, Option<crate::mcl::Message>)> {
     let mut line = text.trim().trim_matches(['"', '\u{201c}', '\u{201d}']).to_string();
     line.get_mut(..1)?.make_ascii_uppercase();
     if !line.ends_with(['.', '!', '?']) {
@@ -19,11 +25,8 @@ fn clause(text: &str, cx: &LanguageContext) -> Option<Reading> {
     let [r] = a.readings.as_slice() else { return None };
     let mut r = r.clone();
     let c = r.utt.content.as_mut().filter(|c| c.link.is_none())?;
-    // the message the row kept is that of the clause alone: what is put over it is said from the content
-    if let Some(f) = &mut c.frame {
-        f.message = None;
-    }
-    Some(r)
+    let kept = c.frame.as_mut().and_then(|f| f.message.take()).map(|m| *m);
+    Some((r, kept))
 }
 
 fn whole(text: &str, mut r: Reading, cx: &LanguageContext) -> (Analysis, &'static str) {
@@ -68,7 +71,7 @@ pub(super) fn reported(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'
         }
         rest += 1;
     }
-    let mut r = clause(&words.get(rest..)?.join(" "), cx)?;
+    let (mut r, said) = clause_kept(&words.get(rest..)?.join(" "), cx)?;
     let holder = holder_of(subject, cx)?;
     let mut content = r.utt.content.take()?;
     if denied {
@@ -91,6 +94,11 @@ pub(super) fn reported(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'
             false => Certainty::Heard,
         };
         content.source = if nobody { Arg::None } else { holder };
+        // what one heard, or thinks, and nobody holds is the clause itself, only less sure: its own message stands with that
+        // certainty ("I heard that Kan insulted Elna." keeps the insult, for which the older content has no concept)
+        if let (true, Act::Assert, Some(f), Some(m)) = (nobody, r.utt.act, content.frame.as_mut(), said) {
+            f.message = Some(Box::new(crate::mcl::Message { certainty: r.certainty, ..m }));
+        }
         // a promise or a request told by the way binds nobody here: it is news of what was said
         if !own_offer && matches!(r.utt.act, Act::Promise | Act::Request | Act::Offer | Act::Propose) {
             r.utt.act = Act::Assert;

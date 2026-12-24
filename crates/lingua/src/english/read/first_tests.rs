@@ -335,3 +335,27 @@ fn which_of_two_surnamed_people_is_meant_reads_back() {
     let who = crate::english::constructions::Who { speaker: &crate::mcl::Ent::Speaker, addressee: &crate::mcl::Ent::Addressee, sex: &|_| None, name: &crate::english::constructions::nobody };
     assert_eq!(crate::english::constructions::say_in(&m, &who, crate::english::compose::Style { contract: true }, crate::english::Register::Plain).as_deref().ok(), Some(line));
 }
+
+/// "I heard that ...": what is only heard keeps the deed its clause tells, with its people, place and day, under that certainty.
+#[test]
+fn what_one_heard_keeps_the_deed_the_clause_tells() {
+    let cx = LanguageContext::everything();
+    let a = crate::english::read::analyze("I heard that Kan Garr insulted Elna Vennley at the mill yesterday.", &cx);
+    let m = crate::english::speech::heard(a.readings.first().expect("the line is read")).0;
+    assert_eq!(m.certainty, crate::mcl::Certainty::Heard);
+    assert!(matches!(m.nodes.first(), Some(crate::mcl::Node::Ev { concept, .. }) if crate::mcl::legend::name_of(*concept) == "Insult"), "{}", m.spell());
+    assert_eq!(m.names, ["Kan Garr", "Elna Vennley"]);
+}
+
+/// Every wording of a doubt over a clause that the language says in some register is read back as that clause, not known.
+#[test]
+fn a_doubt_over_a_clause_is_read_in_each_wording_the_language_says() {
+    let cx = LanguageContext::everything();
+    for line in ["I do not know if the farm has flour.", "No idea if the farm has flour.", "I have no idea if the farm has flour.", "I am not certain whether the farm has flour.",
+        "I am not sure if the farm has flour.", "Not sure if the farm has flour."] {
+        let a = crate::english::read::analyze(line, &cx);
+        let m = crate::english::speech::heard(a.readings.first().unwrap_or_else(|| panic!("{line} is not read"))).0;
+        assert_eq!(m.certainty, crate::mcl::Certainty::DontKnow, "{line}: {}", m.spell());
+        assert!(matches!(m.nodes.first(), Some(crate::mcl::Node::Ev { concept, .. }) if crate::mcl::legend::name_of(*concept) == "Have"), "{line}: {}", m.spell());
+    }
+}

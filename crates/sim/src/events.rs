@@ -38,6 +38,9 @@ impl Sim {
     }
 }
 
+/// How many steps from the tile of an incident a person outdoors still counts as at hand (the town's deeds use the same reach).
+const AT_HAND: u32 = 8;
+
 impl Sim {
     /// Queues the next spontaneous incident. The busier the mood, the sooner.
     pub(super) fn schedule_incident(&mut self, n: u64) {
@@ -64,7 +67,13 @@ impl Sim {
         let who = outdoors[draw_below(seed, stream::AFFECT, n, 2, 1, outdoors.len() as u32) as usize];
         let w = |v: Unit| 200 + (v.mul(v).0 as u32) * 800 / 65535;
         let m = self.mood;
-        let ws = [w(m.anxiety), w(m.irritability), w(m.suspicion)];
+        let here = tile_of(self.bodies[who].x, self.bodies[who].y);
+        // An insult takes two: with nobody else awake under a roof or a few steps away, tempers have no one to be lost at.
+        let company = (0..self.bodies.len()).any(|i| {
+            let b = &self.bodies[i];
+            i != who && b.activity != Activity::Sleep && (b.inside.is_some() || tile_of(b.x, b.y).steps_to(here) <= AT_HAND)
+        });
+        let ws = [w(m.anxiety), if company { w(m.irritability) } else { 0 }, w(m.suspicion)];
         let mut pick = draw_below(seed, stream::AFFECT, n, 3, 1, ws.iter().sum());
         let mut k = 0;
         while k < 2 && pick >= ws[k] {
