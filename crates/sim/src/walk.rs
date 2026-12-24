@@ -186,7 +186,7 @@ impl Sim {
             let part = |d: i32| d * w.progress.min(need) as i32 / need as i32;
             let (dx, dy) = (leg.to.x - w.from.x, leg.to.y - w.from.y);
             let (x, y) = (w.from.x + part(dx), w.from.y + part(dy));
-            let on = |place| self.world.building(place).and_then(|b| b.level(0)).is_some_and(|l| {
+            let on = |place| self.world.built[self.building_at(place)].level(0).is_some_and(|l| {
                 let c = Cell::of(x, y);
                 l.cells.holds(c.x, c.y)
             });

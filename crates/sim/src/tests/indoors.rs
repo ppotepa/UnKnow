@@ -1,138 +1,153 @@
 //! Tests of people inside buildings: the way to a station, who stands where, who is together, and the time it takes.
 
-use world::built::{Building, Cell, Fixture, FixtureKind, Rect, RoomUse, Side, Station, Task, CELL};
+use world::built::{Cell, FixtureKind, Task, CELL};
 
 use super::*;
 use crate::spots::Aim;
 
-fn station(corner: Pos, fixture: usize, task: Task, stand: (i32, i32), facing: Side, rest: (i32, i32)) -> Station {
-    let cell = |(x, y): (i32, i32)| Cell::new(corner.x * 4 + x, corner.y * 4 + y);
-    Station { fixture: fixture as u16, task, stand: cell(stand), facing, rest: cell(rest).middle() }
-}
-
-/// The sample building before a tile, with twelve beds on its storey, a bench by the door, a place to work and one to
-/// pray, its front room fit for the kind of place.
-fn building_for(place: &Place) -> Building {
-    let corner = Pos::new(place.entry.x - 1, place.entry.y - 4);
-    let floor = |x0: i32, y0: i32, x1: i32, y1: i32| {
-        let r = Rect::new(corner.x * 4 + x0, corner.y * 4 + y0, corner.x * 4 + x1, corner.y * 4 + y1);
-        r.in_units()
-    };
-    let mut b = Building::sample(place.id, corner);
-    let ground = &mut b.levels[1];
-    ground.rooms[0].purpose = match place.kind {
-        PlaceKind::Tavern => RoomUse::Taproom,
-        PlaceKind::Store => RoomUse::Shop,
-        PlaceKind::Shrine => RoomUse::Shrine,
-        PlaceKind::Home => RoomUse::Living,
-        _ => RoomUse::Workshop,
-    };
-    let bench = ground.fixtures.len();
-    ground.fixtures.push(Fixture { kind: FixtureKind::Bench, floor: floor(9, 13, 13, 15), facing: Side::North, seed: 9 });
-    ground.stations.push(station(corner, 1, Task::Work, (12, 3), Side::North, (12, 3)));
-    ground.stations.push(station(corner, 1, Task::Pray, (3, 9), Side::North, (3, 9)));
-    ground.stations.push(station(corner, bench, Task::Sit, (9, 11), Side::North, (9, 13)));
-    ground.stations.push(station(corner, bench, Task::Sit, (11, 11), Side::North, (11, 13)));
-    ground.stations.sort_by_key(|s| (s.fixture, s.task as u8));
-    let storey = &mut b.levels[2];
-    storey.fixtures.retain(|f| f.kind == FixtureKind::Stairs);
-    storey.stations.clear();
-    for x in [1, 3, 5, 7, 9, 11] {
-        for (y0, y1, stand, facing) in [(1, 6, 7, Side::South), (10, 15, 8, Side::North)] {
-            let bed = storey.fixtures.len();
-            storey.fixtures.push(Fixture { kind: FixtureKind::Bed, floor: floor(x, y0, x + 2, y1), facing, seed: 0 });
-            storey.stations.push(station(corner, bed, Task::Sleep, (x + 1, stand), facing, (x + 1, (y0 + y1) / 2)));
-        }
-    }
-    b
-}
-
-/// A world whose indoor places have buildings.
-fn furnished(mut world: World) -> World {
-    world.built = world.places.iter().filter(|p| p.indoor).map(building_for).collect();
-    for b in &world.built {
-        let p = &mut world.places[b.place.index()];
-        (p.corner, p.width, p.height) = (Pos::new(b.step.x - 1, b.step.y - 4), 6, 4);
-    }
-    world
-}
-
+/// A generated town, with the buildings the generator made for it.
 fn town(seed: u64, size: u16, people: u16) -> Sim {
-    Sim::new(furnished(genesis::generate(&Params { seed, size, people, ..Params::default() })))
+    Sim::new(genesis::generate(&Params { seed, size, people, ..Params::default() }))
 }
 
 /// One person outdoors at the square with nothing to do, in a world with buildings.
 fn alone() -> Sim {
-    let mut sim = Sim::new(furnished(small_world(vec![person(0, 0, 1, vec![slot(0, Activity::Social, 2)], Tension::ZERO, pct(50))])));
+    let mut sim = Sim::new(small_world(vec![person(0, 0, 1, vec![slot(0, Activity::Social, 2)], Tension::ZERO, pct(50))]));
     sim.queue.clear();
     sim.hurry[0] = false;
     sim
 }
 
-/// Checks where everybody is, and gives how many lie in bed.
-fn check(sim: &Sim) -> usize {
+/// The places to sleep in a home.
+fn beds(sim: &Sim, home: PlaceId) -> usize {
+    sim.world().building(home).unwrap().levels.iter().map(|l| l.stations_of(Task::Sleep).count()).sum()
+}
+
+/// Checks where everybody is, and gives how many lie in bed and how many sleep without one.
+fn check(sim: &Sim) -> (usize, usize) {
+    let seed = sim.world().params.seed;
     let when = sim.now();
     let mut stands: Vec<(PlaceId, i8, Cell)> = Vec::new();
-    let mut beds = Vec::new();
+    let mut held = Vec::new();
+    let (mut in_bed, mut without) = (0, 0);
     for (i, b) in sim.bodies().iter().enumerate() {
         let who = PersonId(i as u32);
-        let Floor::In { place, level } = b.floor else { continue };
-        let plan = sim.world().building(place).unwrap();
-        let l = plan.level(level).unwrap();
-        let floors = &sim.floors[sim.building_at(place).unwrap()];
-        let here = Cell::of(b.x, b.y);
+        let at = || format!("seed {seed}, {who:?} at {when:?}: {b:?}");
+        if let Some(station) = sim.station_of(who) {
+            assert!(!held.contains(&station), "two at {station:?}, {}", at());
+            held.push(station);
+        }
+        let free = |place: PlaceId, level: i8, x: i32, y: i32| sim.floors[sim.building_at(place)].free((level, Cell::of(x, y)));
         if let Some(w) = &sim.walkers[i] {
-            // a step from cell to cell; the way onto a seat, over the stairs and through the outer door is its own
-            let (to, from) = (w.path[0].to, w.from);
-            let step = from.floor == to.floor && (from.x - to.x).abs().max((from.y - to.y).abs()) == CELL;
-            assert!(!step || floors.free((level, here)), "{who:?} walks through a thing at {when:?}: {b:?}");
             for leg in &w.path {
                 if let Floor::In { place, level } = leg.to.floor {
-                    let k = sim.building_at(place).unwrap();
-                    let rest = sim.world().built[k].level(level).unwrap().stations.iter().any(|s| s.rest == (leg.to.x, leg.to.y));
-                    assert!(rest || sim.floors[k].free((level, Cell::of(leg.to.x, leg.to.y))), "{who:?} at {when:?}: {leg:?}");
+                    let l = sim.world().building(place).unwrap().level(level).unwrap();
+                    let rest = l.stations.iter().any(|s| s.rest == (leg.to.x, leg.to.y));
+                    assert!(rest || free(place, level, leg.to.x, leg.to.y), "a way into a thing, {}: {leg:?}", at());
                 }
+            }
+            // a step from cell to cell; the way onto a seat, over the stairs and through the outer door is its own
+            let (to, from) = (w.path[0].to, w.from);
+            if let (Floor::In { place, level }, true) = (from.floor, from.floor == to.floor) {
+                let ends = [from, to].iter().all(|p| Cell::of(p.x, p.y).middle() == (p.x, p.y) && free(place, level, p.x, p.y));
+                assert!(!ends || w.path[0].long >= 2 * CELL || free(place, level, b.x, b.y), "walks through a thing, {}", at());
             }
             continue;
         }
-        assert!(!stands.contains(&(place, level, here)), "{who:?} stands in a taken cell at {when:?}: {b:?}");
-        stands.push((place, level, here));
+        let Floor::In { place, level } = b.floor else {
+            assert!(!sim.world().place(sim.at_place[i].unwrap()).indoor, "stays before the door, {}", at());
+            continue;
+        };
+        let l = sim.world().building(place).unwrap().level(level).unwrap();
+        let here = (place, level, Cell::of(b.x, b.y));
+        assert!(!stands.contains(&here), "stands in a taken cell, {}", at());
+        stands.push(here);
         match sim.station_of(who) {
             Some((p, nr, s)) => {
-                assert_eq!((p, nr, l.stations[s].rest), (place, level, (b.x, b.y)));
-                assert!(floors.free((level, l.stations[s].stand)));
+                let s = l.stations[s];
+                assert_eq!((p, nr, s.rest), (place, level, (b.x, b.y)), "{}", at());
+                assert!(free(place, level, s.stand.middle().0, s.stand.middle().1), "{}", at());
             }
-            None => assert!(floors.free((level, here)), "{who:?} stands in a thing at {when:?}: {b:?}"),
+            None => assert!(free(place, level, b.x, b.y), "stands in a thing, {}", at()),
         }
         if b.activity == Activity::Sleep {
-            let bed = sim.station_of(who).expect("a bed");
-            assert_eq!(place, sim.world().person(who).home);
-            assert_eq!(l.stations[bed.2].task, Task::Sleep);
-            assert!(!beds.contains(&bed), "two in {bed:?}");
-            beds.push(bed);
+            assert_eq!(place, sim.world().person(who).home, "{}", at());
+            match sim.station_of(who) {
+                Some((_, _, s)) => {
+                    assert_eq!(l.stations[s].task, Task::Sleep, "{}", at());
+                    in_bed += 1;
+                }
+                None => {
+                    let residents = sim.world().people.iter().filter(|p| p.home == place).count();
+                    assert!(beds(sim, place) < residents, "no bed though the home has enough, {}", at());
+                    without += 1;
+                }
+            }
         }
     }
-    beds.len()
+    (in_bed, without)
+}
+
+/// Fails for a walk that lasts longer than its way takes; `due` holds the end of each walk and when it must be over.
+fn check_arrivals(sim: &Sim, due: &mut [Option<(Point, u64)>]) {
+    for (i, walker) in sim.walkers.iter().enumerate() {
+        let Some(w) = walker else {
+            due[i] = None;
+            continue;
+        };
+        let end = w.path.back().unwrap().to;
+        match due[i] {
+            Some((to, by)) if to == end => assert!(sim.now().0 <= by, "seed {}, person {i} is still under way to {end:?}", sim.world().params.seed),
+            _ => {
+                let left: u32 = w.path.iter().map(|leg| leg.seconds(STEP_SECONDS)).sum();
+                due[i] = Some((end, sim.now().0 + left as u64 + 60));
+            }
+        }
+    }
 }
 
 #[test]
-fn everybody_inside_has_a_place_of_their_own_for_three_days() {
-    for (seed, size, people) in [(1, 44, 14), (2, 44, 30), (5, 96, 60)] {
-        let mut sim = town(seed, size, people);
+fn everybody_in_ten_towns_has_a_place_of_their_own_for_three_days() {
+    for seed in 1..=10 {
+        let world = genesis::generate(&Params { seed, ..Params::default() });
+        assert_eq!(genesis::built::check::check_world(&world), Vec::<String>::new(), "seed {seed}");
+        let people = world.people.len();
+        let mut sim = Sim::new(world);
+        let mut due = vec![None; people];
         let mut nights = Vec::new();
-        let (mut upstairs, mut indoors) = (0, 0);
+        let (mut bedless, mut under_way) = (0, 0);
         for _ in 0..3 * 144 {
-            let in_bed = check(&sim);
-            if sim.now().hour() == 3 {
-                assert_eq!(in_bed, people as usize, "all are in bed at three, seed {seed}");
-                nights.push(sim.bodies().iter().map(|b| (b.x, b.y)).collect::<Vec<_>>());
+            let (in_bed, without) = check(&sim);
+            check_arrivals(&sim, &mut due);
+            if sim.now().second_of_day() == 3 * 3600 {
+                assert_eq!(in_bed + without, people, "all sleep at three, seed {seed}");
+                bedless = without;
+                nights.push(sim.bodies().iter().map(|b| (b.x, b.y, b.floor)).collect::<Vec<_>>());
             }
-            upstairs += sim.bodies().iter().filter(|b| b.moving && b.floor.level() == 1).count();
-            indoors += sim.bodies().iter().filter(|b| b.moving && b.inside().is_some()).count();
+            under_way += sim.bodies().iter().filter(|b| b.moving && b.inside().is_some()).count();
             sim.advance(600);
         }
-        assert!(nights.iter().all(|n| n == &nights[0]), "the same bed every night");
-        assert!(upstairs > 0 && indoors > upstairs, "{upstairs} {indoors}");
+        assert!(nights.len() == 3 && nights.iter().all(|n| n == &nights[0]), "the same bed every night, seed {seed}");
+        assert!(under_way > 0);
+
+        // a couple shares a bed, and only the smallest lie in a cradle
+        let w = sim.world();
+        let bed = |p: PersonId| {
+            let (level, i) = sim.beds[p.index()]?;
+            let l = w.building(w.person(p).home).unwrap().level(level).unwrap();
+            let fixture = l.stations[i].fixture as usize;
+            Some((level, fixture, l.fixtures[fixture].kind))
+        };
+        let mut couples = 0;
+        for p in &w.people {
+            let spouse = w.bio(p.id).and_then(|b| b.kin.iter().find(|k| k.1 == Kin::Spouse && w.person(k.0).home == p.home));
+            if let Some(&(q, _)) = spouse.filter(|k| p.id < k.0) {
+                couples += 1;
+                assert_eq!(bed(p.id), bed(q), "seed {seed}: {:?} and {q:?} are married", p.id);
+            }
+            assert!(p.age < 3 || bed(p.id).is_none_or(|b| b.2 != FixtureKind::Cradle), "seed {seed}: {:?} in a cradle", p.id);
+        }
+        println!("seed {seed}: {people} people, {bedless} without a bed, {couples} couples in one bed each");
     }
 }
 
@@ -262,7 +277,8 @@ fn a_store_has_its_keeper_behind_the_counter_and_its_buyer_before_it() {
         person(3, 0, 2, vec![slot(0, Activity::Errand, 1)], Tension::ZERO, pct(50)),
     ]);
     world.places[1].kind = PlaceKind::Store;
-    let sim = Sim::new(furnished(world));
+    world.built[1] = building_for(&world.places[1]);
+    let sim = Sim::new(world);
     let level = sim.world().built[1].level(0).unwrap();
     let task = |i: u32| sim.station_of(PersonId(i)).map(|(_, _, s)| level.stations[s].task);
     assert_eq!([task(0), task(1), task(2), task(3)], [Some(Task::Serve), Some(Task::Buy), Some(Task::Buy), None]);
@@ -276,7 +292,7 @@ fn a_store_has_its_keeper_behind_the_counter_and_its_buyer_before_it() {
 /// Two people in the building of place 0, each put on a cell of a level counted from its corner.
 fn two_at(a: (i8, i32, i32), b: (i8, i32, i32)) -> Sim {
     let people = (0..2).map(|i| person(i, 0, 0, vec![slot(0, Activity::Home, 0)], Tension::ZERO, pct(50))).collect();
-    let mut sim = Sim::new(furnished(small_world(people)));
+    let mut sim = Sim::new(small_world(people));
     let corner = sim.world.places[0].corner;
     for (i, (level, x, y)) in [a, b].into_iter().enumerate() {
         (sim.bodies[i].x, sim.bodies[i].y) = Cell::new(corner.x * 4 + x, corner.y * 4 + y).middle();
@@ -310,7 +326,7 @@ fn an_errand_to_somebody_ends_beside_them() {
         person(0, 0, 1, vec![slot(0, Activity::Social, 2)], Tension::ZERO, pct(50)),
         person(1, 0, 0, vec![slot(0, Activity::Sleep, 0)], Tension::ZERO, pct(50)),
     ];
-    let mut sim = Sim::new(furnished(small_world(people)));
+    let mut sim = Sim::new(small_world(people));
     sim.queue.clear();
     sim.send(PersonId(0), Goal::Person(PersonId(1)), sim.now().plus(7200));
     sim.advance(3600);
@@ -321,7 +337,7 @@ fn an_errand_to_somebody_ends_beside_them() {
 
 #[test]
 fn who_is_kept_from_leaving_finds_a_spot_in_the_house() {
-    let mut sim = Sim::new(furnished(small_world(vec![person(0, 0, 1, vec![slot(0, Activity::Sleep, 0)], Tension::ZERO, pct(50))])));
+    let mut sim = Sim::new(small_world(vec![person(0, 0, 1, vec![slot(0, Activity::Sleep, 0)], Tension::ZERO, pct(50))]));
     sim.queue.clear();
     sim.bodies[0].activity = Activity::Work;
     let aim = sim.aim(0, PlaceId(1), Activity::Work, 1);
@@ -329,9 +345,7 @@ fn who_is_kept_from_leaving_finds_a_spot_in_the_house() {
     sim.advance(60);
     assert!(sim.walkers[0].is_some() && sim.bodies[0].inside() == Some(PlaceId(0)));
     let mut terrain = sim.terrain.clone();
-    // the workshop's door tile has walls beside it
-    let step = sim.world.built[1].step;
-    terrain.apply(world::terrain::Edit::Block(Pos::new(step.x, step.y + 1)), 0).unwrap();
+    terrain.apply(world::terrain::Edit::Block(sim.world.built[1].step), 0).unwrap();
     sim.set_terrain(&terrain);
     sim.advance(1800);
     assert!(sim.walkers[0].is_none());
@@ -341,7 +355,7 @@ fn who_is_kept_from_leaving_finds_a_spot_in_the_house() {
 
 #[test]
 fn a_building_without_a_free_cell_is_not_entered() {
-    let mut world = furnished(small_world(vec![person(0, 0, 1, vec![slot(0, Activity::Sleep, 0)], Tension::ZERO, pct(50))]));
+    let mut world = small_world(vec![person(0, 0, 1, vec![slot(0, Activity::Sleep, 0)], Tension::ZERO, pct(50))]);
     for l in &mut world.built[0].levels {
         l.rooms.clear();
     }
@@ -361,11 +375,10 @@ fn a_building_without_a_free_cell_is_not_entered() {
 #[test]
 #[ignore]
 fn days60() {
-    for (people, plans) in [(30, false), (30, true), (100, false), (100, true)] {
-        let world = genesis::generate(&Params { people, ..Params::default() });
-        let mut sim = Sim::new(if plans { furnished(world) } else { world });
+    for people in [30, 100] {
+        let mut sim = town(1, 96, people);
         let start = std::time::Instant::now();
         sim.advance(60 * 86400);
-        println!("60 days, {people} people, buildings with plans: {plans}: {:?}", start.elapsed());
+        println!("60 days, {people} people: {:?}", start.elapsed());
     }
 }

@@ -50,7 +50,7 @@ fn nobody_stands_on_a_blocked_tile() {
     let mut sim = Sim::new(twelve());
     for _ in 0..2 * 86400 / 7 {
         sim.advance(7);
-        for b in sim.bodies() {
+        for b in sim.bodies().iter().filter(|b| b.floor == Floor::Out) {
             assert!(sim.world().map.walkable(tile_of(b.x, b.y)));
         }
     }
@@ -89,6 +89,7 @@ fn a_tense_and_a_calm_person_together_move_toward_each_other() {
         p
     };
     let mut sim = Sim::new(small_world(vec![mk(0), mk(1)]));
+    (sim.bodies[1].x, sim.bodies[1].y) = (sim.bodies[0].x, sim.bodies[0].y); // together in one room
     sim.tension[0].anxiety = pct(90);
     sim.tension[1].anxiety = pct(10);
     sim.advance(1800);

@@ -3,8 +3,8 @@
 //! planned, so no two people ever stand in one cell.
 
 use kernel::{draw_below, stream, Hash64, PlaceId};
-use world::built::{Building, Cell, RoomUse, Side, Station, Task};
-use world::{Activity, PlaceKind, Pos};
+use world::built::{Building, Cell, FixtureKind, RoomUse, Side, Station, Task};
+use world::{Activity, Kin, Person, PlaceKind, Pos, World};
 
 use super::contact::dist2;
 use super::floors::{Floors, Node, FAR};
@@ -82,10 +82,42 @@ fn floor_of<'a>(b: &'a Building, floors: &'a Floors, taken: &'a Taken, purpose: 
     })
 }
 
+/// A place to sleep of a building: the level and the index into its `stations`.
+type Bed = (i8, usize);
+
+/// Everybody's own bed at home, by person; none for who has none. A married couple has a bed for two, the youngest
+/// the cradle, and the others take what is left in the order of their ids.
+pub(super) fn beds(world: &World, floors: &mut [Floors]) -> Vec<Option<Bed>> {
+    let mut own = vec![None; world.people.len()];
+    for (b, floors) in world.built.iter().zip(floors) {
+        let door = (0, b.door);
+        floors.field(b, door);
+        let all = b.levels.iter().flat_map(|l| l.stations_of(Task::Sleep).map(move |(i, s)| ((l.nr, i), s.stand, s.fixture, l.fixtures[usize::from(s.fixture)].kind)));
+        let mut left: Vec<_> = all.filter(|&((nr, _), stand, _, _)| floors.steps(door, (nr, stand)) != FAR).collect();
+        let mut residents: Vec<&Person> = world.people.iter().filter(|p| p.home == b.place).collect();
+
+        let wed = |p: &Person, q: &Person| world.bio(p.id).is_some_and(|bio| bio.kin.contains(&(q.id, Kin::Spouse)));
+        while let Some((i, j)) = (0..residents.len()).find_map(|i| (i + 1..residents.len()).find(|&j| wed(residents[i], residents[j])).map(|j| (i, j))) {
+            let Some(k) = left.windows(2).position(|w| w[0].0.0 == w[1].0.0 && w[0].2 == w[1].2) else { break };
+            own[residents.remove(j).id.index()] = Some(left.remove(k + 1).0);
+            own[residents.remove(i).id.index()] = Some(left.remove(k).0);
+        }
+        while let Some(k) = left.iter().position(|bed| bed.3 == FixtureKind::Cradle) {
+            let Some(i) = (0..residents.len()).min_by_key(|&i| (residents[i].age, residents[i].id)) else { break };
+            own[residents.remove(i).id.index()] = Some(left.remove(k).0);
+        }
+        for (p, bed) in residents.iter().zip(left) {
+            own[p.id.index()] = Some(bed.0);
+        }
+    }
+    own
+}
+
 impl Sim {
     /// The index of the building on a place, in the world's list and in `floors`.
-    pub(super) fn building_at(&self, place: PlaceId) -> Option<usize> {
-        self.world.built.binary_search_by_key(&place, |b| b.place).ok()
+    /// Every indoor place of a world has one.
+    pub(super) fn building_at(&self, place: PlaceId) -> usize {
+        self.world.built.binary_search_by_key(&place, |b| b.place).expect("an indoor place has a building")
     }
 
     /// What a walk to a place is for when an activity leads there: a spot of the building, or a tile of an open place.
@@ -110,12 +142,12 @@ impl Sim {
     }
 
     /// The spot a walk into a building leads to; `from` is the cell the person is on when they are in it already.
-    /// None for a tile out of doors, and for a building without a plan or without a free cell.
+    /// None for a tile out of doors, and for a building without a free cell.
     pub(super) fn choose(&mut self, who: usize, from: Option<Node>, place: PlaceId, aim: Aim) -> Option<Spot> {
         if matches!(aim, Aim::Tile(_)) {
             return None;
         }
-        let k = self.building_at(place)?;
+        let k = self.building_at(place);
         let others = self.spots.iter().enumerate().filter(|&(i, _)| i != who).filter_map(|(_, s)| s.as_ref());
         let taken = Taken(others.filter(|s| s.place == place).map(|s| (s.level, Cell::of(s.rest.0, s.rest.1))).collect());
         let door = (0, self.world.built[k].door);
@@ -142,13 +174,14 @@ impl Sim {
         let seed = self.world.params.seed;
         let draw = |n: usize| draw_below(seed, stream::ROUTINE, who as u64, salt, 8, n as u32) as usize;
 
-        // the beds of a home belong to its residents in the order of their ids; a guest has one that is left
+        // the beds of a home belong to its residents; a guest has one that is left
         let lives_here = |i: usize| self.world.people[i].home == place;
         let found = if activity == Activity::Sleep && lives_here(who) {
-            fits.get((0..who).filter(|&i| lives_here(i)).count()).copied().filter(open)
+            let own = self.beds[who];
+            fits.iter().copied().find(|f| own == Some((f.0, f.1))).filter(open)
         } else {
-            let beds = if activity == Activity::Sleep { (0..self.world.people.len()).filter(|&i| lives_here(i)).count() } else { 0 };
-            let free: Vec<_> = fits.iter().skip(beds).copied().filter(open).collect();
+            let owned = |f: &(i8, usize, Station)| f.2.task == Task::Sleep && (0..self.beds.len()).any(|i| lives_here(i) && self.beds[i] == Some((f.0, f.1)));
+            let free: Vec<_> = fits.iter().copied().filter(|f| open(f) && !owned(f)).collect();
             // who has a station that fits keeps it
             let kept = self.spots[who].filter(|s| s.place == place).and_then(|s| free.iter().copied().find(|f| Some(f.1) == s.station && f.0 == s.level));
             kept.or_else(|| (!free.is_empty()).then(|| free[draw(free.len())]))
