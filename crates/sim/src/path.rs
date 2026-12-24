@@ -3,6 +3,8 @@
 use kernel::{draw_below, stream, Hash64};
 use world::{Map, Place, Pos, World};
 
+use crate::Floor;
+
 /// The middle of a tile in 1/256 tile units.
 pub fn center(p: Pos) -> (i32, i32) {
     (p.x * 256 + 128, p.y * 256 + 128)
@@ -206,6 +208,11 @@ pub fn spot(world: &World, place: &Place, who: u32, salt: u64) -> Pos {
 /// Mixes a position into a hash.
 pub fn hash_pos(h: &mut Hash64, p: Pos) {
     h.i32(p.x).i32(p.y);
+}
+
+/// Mixes a floor into a hash.
+pub fn hash_floor(h: &mut Hash64, floor: Floor) {
+    h.u32(floor.place().map_or(u32::MAX, |p| p.0)).u8(floor.level() as u8);
 }
 
 #[cfg(test)]

@@ -1,5 +1,7 @@
 //! Contact between people: who meets whom, what spreads, who keeps away, and a shock.
 
+use world::built::{Cell, Opening, UNIT};
+
 use super::*;
 
 pub(super) fn dist2(ax: i32, ay: i32, bx: i32, by: i32) -> i64 {
@@ -27,7 +29,7 @@ impl Sim {
         let r2 = (SHOCK_RADIUS as i64 * 256) * (SHOCK_RADIUS as i64 * 256);
         for i in 0..self.bodies.len() {
             let b = self.bodies[i];
-            if b.inside.is_some() && b.activity == Activity::Sleep {
+            if b.inside().is_some() && b.activity == Activity::Sleep {
                 continue;
             }
             let d2 = dist2(b.x, b.y, ax, ay);
@@ -65,13 +67,40 @@ impl Sim {
         }
     }
 
+    /// Whether two people are near enough to deal with each other: two tiles apart, and together.
     pub(super) fn near(&self, i: usize, j: usize) -> bool {
+        self.meet(i, j, 2 * UNIT)
+    }
+
+    /// Whether two people are together, at most `reach` units apart.
+    pub(super) fn meet(&self, i: usize, j: usize, reach: i32) -> bool {
         let (a, b) = (&self.bodies[i], &self.bodies[j]);
-        match (a.inside, b.inside) {
-            (None, None) => dist2(a.x, a.y, b.x, b.y) <= 512 * 512,
-            (Some(p), Some(q)) => p == q,
-            _ => false,
+        self.together((a.floor, a.x, a.y), (b.floor, b.x, b.y), reach)
+    }
+
+    /// Whether a person and the player are together, at most `reach` units apart.
+    pub fn by_the_player(&self, who: PersonId, reach: i32) -> bool {
+        let b = &self.bodies[who.index()];
+        self.player.is_some_and(|(x, y, floor)| self.together((b.floor, b.x, b.y), (floor, x, y), reach))
+    }
+
+    /// Out of doors two are together when they are near. In a building they are on one level and see each other: in
+    /// one room, or through a doorway that stands open. A building without a plan is one room.
+    fn together(&self, a: (Floor, i32, i32), b: (Floor, i32, i32), reach: i32) -> bool {
+        if a.0 != b.0 || dist2(a.1, a.2, b.1, b.2) > reach as i64 * reach as i64 {
+            return false;
         }
+        let Floor::In { place, level } = a.0 else { return true };
+        self.world.building(place).and_then(|plan| plan.level(level)).is_none_or(|l| l.sees((a.1, a.2), (b.1, b.2), |o| self.stands_open(a.0, o)))
+    }
+
+    /// A door in a building stands open while somebody passes it.
+    fn stands_open(&self, floor: Floor, door: &Opening) -> bool {
+        let player = self.player.iter().map(|&(x, y, on)| (on, x, y));
+        self.bodies.iter().map(|b| (b.floor, b.x, b.y)).chain(player).any(|(on, x, y)| {
+            let c = Cell::of(x, y);
+            on == floor && door.cells.holds(c.x, c.y)
+        })
     }
 
     pub(super) fn contact_pass(&mut self) {
@@ -131,15 +160,16 @@ impl Sim {
                 }
             }
         }
-        if let Some(player) = self.player {
-            let (px, py) = center(player);
+        if let Some((px, py, _)) = self.player {
+            let away = tile_of(px, py);
             for i in 0..n {
                 let b = self.bodies[i];
-                if b.inside.is_none() && !b.moving && self.tension[i].suspicion > pct(40) && dist2(b.x, b.y, px, py) <= 2 * 256 * 2 * 256 {
-                    self.keep_away(i, player);
+                if b.floor == Floor::Out && !b.moving && self.tension[i].suspicion > pct(40) && self.by_the_player(PersonId(i as u32), 2 * UNIT) {
+                    self.keep_away(i, away);
                 }
                 let b = self.bodies[i];
-                if b.inside.is_none() && dist2(b.x, b.y, px, py) <= 3 * 256 * 3 * 256 {
+                let asleep = b.inside().is_some() && b.activity == Activity::Sleep;
+                if !asleep && self.by_the_player(PersonId(i as u32), 3 * UNIT) {
                     let open = self.world.people[i].temperament.openness;
                     // A calm town shrugs at a stranger and a troubled one does not: the
                     // effect is nothing at a mood of 20% and full from 45%. Without this
@@ -163,13 +193,7 @@ impl Sim {
             if k == i || k == j {
                 continue;
             }
-            let (b, a) = (self.bodies[k], self.bodies[i]);
-            let near = match (b.inside, a.inside) {
-                (None, None) => dist2(a.x, a.y, b.x, b.y) <= 3 * 256 * 3 * 256,
-                (Some(p), Some(q)) => p == q,
-                _ => false,
-            };
-            if near {
+            if self.meet(k, i, 3 * UNIT) {
                 let t = &mut self.tension[k];
                 t.anxiety = t.anxiety.saturating_add(Unit(328));
             }
@@ -212,7 +236,7 @@ impl Sim {
                 if !self.world.map.walkable(p) {
                     continue;
                 }
-                let taken = (0..self.bodies.len()).any(|k| k != i && self.bodies[k].inside.is_none() && tile_of(self.bodies[k].x, self.bodies[k].y) == p);
+                let taken = (0..self.bodies.len()).any(|k| k != i && self.bodies[k].inside().is_none() && tile_of(self.bodies[k].x, self.bodies[k].y) == p);
                 if taken {
                     continue;
                 }
@@ -223,7 +247,7 @@ impl Sim {
             }
         }
         if let Some((_, target)) = best {
-            self.plan(i, place, target);
+            self.plan(i, place, spots::Aim::Tile(target));
             if let Some(w) = &mut self.walkers[i] {
                 w.face = Some(player);
             }

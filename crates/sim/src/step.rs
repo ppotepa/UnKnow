@@ -1,5 +1,5 @@
 //! The steps of game time: `advance` and its relatives, in the two modes of stepping. The default skips the seconds
-//! with no scheduled or calendar work and bounds each span by the next tile completion; the `reference-step` feature
+//! with no scheduled or calendar work and bounds each span by the next completion of a stretch of a walk; the `reference-step` feature
 //! steps one second at a time, the order the first versions kept. The tests hold the two to the same events, state and
 //! hash across irregular splits. A day boundary is a second like any other: it is stepped to, never over, so that
 //! `DayTurned` is emitted at the first second of the day in both modes.
@@ -42,8 +42,8 @@ impl Sim {
     fn advance_span(&mut self, limit: u32) -> u32 {
         #[cfg(not(feature = "reference-step"))]
         {
-            // Skip only seconds with no scheduled or calendar work. Tile
-            // completions bound a span so arrival times and order stay exact.
+            // Skip only seconds with no scheduled or calendar work. The
+            // ends of stretches bound a span so arrival times and order stay exact.
             let before_midnight = GameTime::DAY - self.now.0 % GameTime::DAY - 1;
             let mut span = u64::from(limit).min(before_midnight);
             if let Some((&(due, _), _)) = self.queue.first_key_value() {
@@ -52,7 +52,7 @@ impl Sim {
             for (walker, &hurry) in self.walkers.iter().zip(&self.hurry) {
                 if let Some(walker) = walker {
                     let step = if hurry { HURRY_SECONDS } else { STEP_SECONDS };
-                    span = span.min(u64::from(step.saturating_sub(walker.progress).max(1)));
+                    span = span.min(u64::from(walker.path[0].seconds(step).saturating_sub(walker.progress).max(1)));
                 }
             }
             if span > 0 {

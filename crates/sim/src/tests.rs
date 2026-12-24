@@ -1,6 +1,7 @@
 use kernel::{GroupId, PersonId, PlaceId, Unit};
 use world::*;
 
+use super::way::{Leg, Point};
 use super::*;
 mod trouble;
 mod groups;
@@ -8,12 +9,13 @@ use groups::{small_town, trouble_sim, strain_level};
 mod towns;
 use towns::{level, pct_of, seeded};
 mod walks;
+mod indoors;
 
 #[test]
 fn domain_hash_covers_future_relevant_state_and_world_identity() {
     let mut baseline = Sim::new(twelve());
     baseline.shock(ShockKind::Fright, Pos::new(14, 20), Unit::HALF);
-    baseline.walkers[0] = Some(Walker { from: Pos::new(14, 20), path: [Pos::new(15, 20)].into(), progress: 5, place: PlaceId(2), face: None });
+    baseline.walkers[0] = Some(Walker { from: Point::tile(Pos::new(14, 20)), path: [Leg::tile(Pos::new(15, 20))].into(), progress: 5, place: PlaceId(2), face: None });
     let expected = baseline.hash();
     macro_rules! differs {
         ($changed:ident, $edit:expr) => {{
@@ -63,7 +65,7 @@ fn draining_output_changes_only_pending_digest_and_preserves_future() {
 #[test]
 fn batched_steps_match_original_seconds_across_irregular_splits() {
     let mut fast = Sim::new(twelve());
-    fast.set_player(Pos::new(16, 20));
+    set_player(&mut fast, Pos::new(16, 20));
     fast.shock(ShockKind::Fright, Pos::new(16, 20), Unit::HALF);
     let mut reference = fast.clone();
     let splits = [1, 13, 19, 20, 299, 301, 7199, 43201, 60000, 86401];
@@ -115,7 +117,7 @@ fn buffered_routes_preserve_generated_histories_and_state() {
             let place = fast.world.places[i].entry;
             for sim in [&mut fast, &mut reference] {
                 if i % 2 == 0 {
-                    sim.set_player(place);
+                    set_player(sim, place);
                     sim.shock(ShockKind::Fright, place, Unit::from_percent(80));
                 } else {
                     sim.clear_player();
@@ -155,7 +157,7 @@ fn advance_until_happening_ignores_buffered_output_and_finishes_a_second() {
     for i in 0..2 {
         sim.at_place[i] = None;
         sim.walkers[i] = Some(Walker {
-            from: Pos::new(14, 20), path: [Pos::new(15, 20)].into(),
+            from: Point::tile(Pos::new(14, 20)), path: [Leg::tile(Pos::new(15, 20))].into(),
             progress: STEP_SECONDS - 1, place: PlaceId(2), face: None,
         });
         sim.hurry[i] = false;
@@ -216,9 +218,15 @@ fn incident_ids_survive_shocks_and_gossip() {
         _ => None,
     }).collect();
     assert_eq!(told, [ids[1], ids[0]]);
-    sim.set_player(Pos::new(1, 1));
+    set_player(&mut sim, Pos::new(1, 1));
     sim.clear_player();
     assert_eq!(sim.player, None);
+}
+
+/// The player stands in the middle of a tile out of doors.
+fn set_player(sim: &mut Sim, at: Pos) {
+    let (x, y) = center(at);
+    sim.set_player(x, y, Floor::Out);
 }
 
 fn pct(p: u8) -> Unit {
@@ -326,7 +334,7 @@ fn twelve() -> World {
 }
 
 fn scripted(sim: &mut Sim) {
-    sim.set_player(Pos::new(16, 21));
+    set_player(sim, Pos::new(16, 21));
     sim.advance(3600);
     sim.shock(ShockKind::Theft, Pos::new(16, 21), pct(60));
     sim.advance(5 * 3600 + 17);

@@ -56,7 +56,7 @@ impl Sim {
             self.schedule_incident(n);
             return;
         }
-        let outdoors: Vec<usize> = (0..self.bodies.len()).filter(|&i| self.bodies[i].inside.is_none()).collect();
+        let outdoors: Vec<usize> = (0..self.bodies.len()).filter(|&i| self.bodies[i].inside().is_none()).collect();
         if outdoors.is_empty() {
             self.push(self.now.0 + 1800, Event::Incident { n });
             return;

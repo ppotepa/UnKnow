@@ -18,14 +18,10 @@ impl Sim {
             let idx = slot_index_at(&person.routine, 360);
             let slot = person.routine[idx];
             let place = world.place(slot.place);
-            let (at, inside) = if place.indoor {
-                (place.entry, Some(place.id))
-            } else {
-                (spot(&world, place, person.id.0, idx as u64), None)
-            };
-            let (x, y) = center(at);
+            // out of doors, or before the door; who is in a building is put inside below
+            let (x, y) = center(if place.indoor { place.entry } else { path::spot(&world, place, person.id.0, idx as u64) });
             at_place.push(Some(place.id));
-            bodies.push(Body { x, y, facing: Facing::Down, inside, moving: false, activity: slot.activity });
+            bodies.push(Body { x, y, facing: Facing::Down, floor: Floor::Out, moving: false, activity: slot.activity });
         }
         let mut mean_rest = Tension::ZERO;
         let seed = world.params.seed;
@@ -129,6 +125,8 @@ impl Sim {
             strain_on: true,
             stamp: vec![start; n],
             walkers: vec![None; n],
+            spots: vec![None; n],
+            floors: world.built.iter().map(|b| floors::Floors::new(b, world.params.tile_cm as i32)).collect(),
             bodies,
             mood,
             now: GameTime(start),
@@ -142,6 +140,14 @@ impl Sim {
             at_place,
             world,
         };
+        for i in 0..n {
+            let slot = sim.world.people[i].routine[slot_index_at(&sim.world.people[i].routine, 360)];
+            if sim.world.place(slot.place).indoor {
+                let aim = spots::Aim::Do { activity: slot.activity, salt: slot_index_at(&sim.world.people[i].routine, 360) as u64 };
+                sim.spots[i] = sim.choose(i, None, slot.place, aim);
+                sim.stand(i, slot.place);
+            }
+        }
         if let Some(t) = sim.trouble {
             sim.emit(Happening::TroubleBegan { kind: t.kind, lair: t.lair, severity: t.severity });
         }
@@ -174,15 +180,15 @@ impl Sim {
         sim
     }
 
-    /// Version 3 of the simulation domain digest. Pending output is excluded
+    /// Version 4 of the simulation domain digest. Pending output is excluded
     /// so draining it for logging does not change domain state; compare
     /// `pending_hash` separately when checking an undrained transition.
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
-        h.bytes(b"sim-domain").u32(3).u64(self.world_hash).u64(self.now.0).u64(self.seq).u64(self.bodies.len() as u64);
+        h.bytes(b"sim-domain").u32(4).u64(self.world_hash).u64(self.now.0).u64(self.seq).u64(self.bodies.len() as u64);
         for (i, b) in self.bodies.iter().enumerate() {
             h.i32(b.x).i32(b.y).u8(b.facing as u8).u8(b.moving as u8).u8(b.activity as u8);
-            h.u32(b.inside.map_or(u32::MAX, |p| p.0));
+            hash_floor(&mut h, b.floor);
             match &self.walkers[i] {
                 None => {
                     h.u8(0);
@@ -191,12 +197,15 @@ impl Sim {
                     h.u8(1).u32(w.progress).u32(w.place.0);
                     h.u64(w.path.len() as u64).u8(w.face.is_some() as u8);
                     if let Some(face) = w.face { hash_pos(&mut h, face); }
-                    hash_pos(&mut h, w.from);
-                    for p in &w.path {
-                        hash_pos(&mut h, *p);
+                    w.from.hash_into(&mut h);
+                    for leg in &w.path {
+                        leg.to.hash_into(&mut h);
+                        h.i32(leg.long);
                     }
                 }
             }
+            h.u8(self.spots[i].is_some() as u8);
+            if let Some(s) = &self.spots[i] { s.hash_into(&mut h); }
             let t = self.tension[i];
             h.u16(t.anxiety.0).u16(t.irritability.0).u16(t.suspicion.0).u64(self.stamp[i]);
             h.u8(self.hurry[i] as u8).u8(self.at_place[i].is_some() as u8).u32(self.at_place[i].map_or(0, |p| p.0));
@@ -265,8 +274,9 @@ impl Sim {
             h.u32(*a).u32(*b).u64(*t);
         }
         h.u8(self.player.is_some() as u8);
-        if let Some(p) = self.player {
-            hash_pos(&mut h, p);
+        if let Some((x, y, floor)) = self.player {
+            h.i32(x).i32(y);
+            hash_floor(&mut h, floor);
         }
         self.hash_errands(&mut h);
         self.hash_holds(&mut h);
