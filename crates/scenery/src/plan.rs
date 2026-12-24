@@ -89,11 +89,51 @@ pub struct Storey {
     /// Floor to ceiling.
     pub h: f64,
 }
+/// One storey of one side, with its openings.
+#[derive(Clone, Debug)]
+pub struct SideStorey {
+    /// Which storey, 0 at the ground.
+    pub storey: usize,
+    /// Its doors and windows from left to right.
+    pub holes: Vec<PlanHole>,
+}
+/// The four sides, each a list of storeys from the ground up.
+#[derive(Clone, Debug, Default)]
+pub struct Sides {
+    /// With the door.
+    pub front: Vec<SideStorey>,
+    /// Toward -z.
+    pub back: Vec<SideStorey>,
+    /// Toward -x.
+    pub left: Vec<SideStorey>,
+    /// Toward +x.
+    pub right: Vec<SideStorey>,
+}
+impl Sides {
+    /// The storeys of a side.
+    pub fn of(&self, side: Side) -> &[SideStorey] {
+        match side {
+            Side::Front => &self.front,
+            Side::Back => &self.back,
+            Side::Left => &self.left,
+            Side::Right => &self.right,
+        }
+    }
+    /// The storeys of a side, to change.
+    pub fn of_mut(&mut self, side: Side) -> &mut Vec<SideStorey> {
+        match side {
+            Side::Front => &mut self.front,
+            Side::Back => &mut self.back,
+            Side::Left => &mut self.left,
+            Side::Right => &mut self.right,
+        }
+    }
+}
 /// The roof of a plan.
 #[derive(Clone, Copy, Debug)]
 pub struct RoofPlan {
-    /// Whether the ridge runs along x (else along z).
-    pub ridge_x: bool,
+    /// The axis the ridge runs along: `x` or `z`.
+    pub ridge: char,
     /// Degrees.
     pub pitch: f64,
     /// How far it hangs over.
@@ -153,7 +193,7 @@ pub struct PlanRoom {
     /// Inner face of the front wall.
     pub z1: f64,
     /// `bedroom`, `room` or the trade.
-    pub purpose: String,
+    pub r#use: String,
 }
 /// The plan of a house.
 #[derive(Clone, Debug)]
@@ -168,8 +208,8 @@ pub struct Plan {
     pub out: f64,
     /// The storeys from the ground up.
     pub storeys: Vec<Storey>,
-    /// The holes of each side of `Side::ALL`, one list for each storey.
-    pub sides: [Vec<Vec<PlanHole>>; 4],
+    /// The openings of each side.
+    pub sides: Sides,
     /// Wealth, 0 to 1.
     pub rich: f64,
     /// The season the house is seen in.
@@ -190,7 +230,7 @@ pub struct Plan {
 impl Plan {
     /// The holes of a side in a storey.
     pub fn holes(&self, side: Side, storey: usize) -> &[PlanHole] {
-        &self.sides[side as usize][storey]
+        self.sides.of(side).get(storey).map_or(&[], |s| &s.holes)
     }
     /// The doorway of the front at the ground.
     pub fn front_door(&self) -> Option<&PlanHole> {
@@ -222,7 +262,7 @@ pub fn house_plan(d: &Val) -> Plan {
     let ridge_x = !d.is("gable", "front");
     let across = if ridge_x { dp } else { w };
     let out = if n > 1 && (walls == "timber" || walls == "plaster") { 0.28 } else { 0.0 };
-    let mut sides: [Vec<Vec<PlanHole>>; 4] = Default::default();
+    let mut sides = Sides::default();
     // windows stand one over another; the door takes the place of one of them
     let (door_w, door_h) = (if trade == "smith" { 1.9 } else { 1.02 }, 2.02);
     let (win_w, win_h) = (0.72 + 0.2 * rich, 0.78 + 0.3 * rich);
@@ -264,11 +304,11 @@ pub fn house_plan(d: &Val) -> Plan {
                 let kind = if shop { "shop" } else { "window" };
                 holes.push(PlanHole { what: "window", kind, x0: x - wide / 2.0, x1: x + wide / 2.0, y0: t.y + sill, y1: t.y + sill + high });
             }
-            sides[s as usize].push(holes);
+            sides.of_mut(s).push(SideStorey { storey: i, holes });
         }
     }
     // the front at the ground always has its door
-    let (door_x0, door_x1) = sides[0][0].iter().find(|h| h.what == "door").map_or((0.0, 0.0), |h| (h.x0, h.x1));
+    let (door_x0, door_x1) = sides.front.iter().take(1).flat_map(|s| &s.holes).find(|h| h.what == "door").map_or((0.0, 0.0), |h| (h.x0, h.x1));
     let dx = (door_x0 + door_x1) / 2.0;
     let cx = if dx > 0.0 { -1.0 } else { 1.0 } * (w / 2.0 - wall - 0.75);
     let pitch = d.n("pitch");
@@ -277,8 +317,8 @@ pub fn house_plan(d: &Val) -> Plan {
         .iter()
         .enumerate()
         .map(|(i, t)| {
-            let purpose = if i != 0 { "bedroom" } else if trade == "home" { "room" } else { trade };
-            PlanRoom { storey: i, y: t.y, h: t.h, x0: -w / 2.0 + wall, x1: w / 2.0 - wall, z0: -dp / 2.0 + wall, z1: dp / 2.0 - wall, purpose: purpose.to_string() }
+            let used = if i != 0 { "bedroom" } else if trade == "home" { "room" } else { trade };
+            PlanRoom { storey: i, y: t.y, h: t.h, x0: -w / 2.0 + wall, x1: w / 2.0 - wall, z0: -dp / 2.0 + wall, z1: dp / 2.0 - wall, r#use: used.to_string() }
         })
         .collect();
     Plan {
@@ -291,7 +331,7 @@ pub fn house_plan(d: &Val) -> Plan {
         rich,
         season: d.s("season").to_string(),
         wear: d.n("age") / 100.0,
-        roof: RoofPlan { ridge_x, pitch, eaves: 0.28 + 0.1 * rich, foot, top: foot + rise },
+        roof: RoofPlan { ridge: if ridge_x { 'x' } else { 'z' }, pitch, eaves: 0.28 + 0.1 * rich, foot, top: foot + rise },
         chimney: Chimney { x: cx, z: -dp / 2.0 + wall + 0.45, wide: 0.72 + 0.15 * rich },
         hearth: Hearth { x: cx, z: -dp / 2.0 + wall, turn: 0.0 },
         door: Entry { x: dx, z: dp / 2.0, wide: door_w, high: door_h },
