@@ -78,20 +78,20 @@ impl Life {
         // (`Life::news_candidate`) and `Life::told_news` ends the intent once it was caught.
         if self.organic_speech() {
             let to = match &plan.intent {
-                Intent::Tell { to, claim } => Some(Some(*to).filter(|&t| cx.soc.minds.held(t, claim).is_none())),
-                Intent::Warn { claim } => Some(cx.soc.minds.kin_of(who).iter().copied().filter(|&k| k.index() < self.folk && !plan.told.contains(&k) && cx.soc.minds.held(k, claim).is_none()).min_by_key(|&k| (steps(cx, who, k), k))),
+                Intent::Tell { to, claim } => Some((Some(*to).filter(|&t| cx.soc.minds.held(t, claim).is_none()), claim)),
+                Intent::Warn { claim } => Some((cx.soc.minds.kin_of(who).iter().copied().filter(|&k| k.index() < self.folk && !plan.told.contains(&k) && cx.soc.minds.held(k, claim).is_none()).min_by_key(|&k| (steps(cx, who, k), k)), claim)),
                 _ => None,
             };
             match to {
-                Some(Some(t)) => {
-                    // News that cannot be said as a line (hearsay, or no words for it) is given up on meeting: nobody
+                Some((Some(t), claim)) => {
+                    // News that is not said as a line (hearsay, or too many mouths) is given up on meeting: nobody
                     // stands waiting beside a listener for a line that never comes.
-                    if self.meet(who, t, &plan, cx) && self.news_candidate(who, &[(0, t)], cx).is_none() {
+                    if self.meet(who, t, &plan, cx) && !self.news_sayable(who, claim, cx) {
                         self.give_up(who, &plan, cx);
                     }
                     return;
                 }
-                Some(None) => {
+                Some((None, _)) => {
                     self.credit(who, plan.mark, crate::minds::DONE, cx.sim.now().day() as u32);
                     self.plans[i].remove(0);
                     cx.sim.end_errand(who);

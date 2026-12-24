@@ -27,13 +27,18 @@ impl Life {
         self.worn_for(who, claim, u64::from(plan.mark) ^ u64::from(to.0) << 40, plan.until.day().saturating_sub(1) as u32, cx)
     }
 
-    pub(crate) fn news_candidate(&self, who: PersonId, near: &[(i32, PersonId)], cx: &Ctx) -> Option<Candidate> {
+    /// Whether `who` holds the claim first-hand and through few enough mouths to say it as a line.
+    pub(crate) fn news_sayable(&self, who: PersonId, claim: &Deed, cx: &Ctx) -> bool {
+        cx.soc.minds.held(who, claim).is_some_and(|h| h.hops < HOPS && matches!(h.evidence, Evidence::Own | Evidence::Witnessed))
+    }
+
+    pub(super) fn news_candidate(&self, who: PersonId, near: &[(i32, PersonId)], cx: &Ctx) -> Option<Candidate> {
         let (to, claim, plan) = self.news_due(who, near, cx)?;
-        let h = cx.soc.minds.held(who, &claim)?.clone();
         // Only what the teller did, bore or saw: hearsay waits for the reader of "I heard that ...".
-        if h.hops >= HOPS || !matches!(h.evidence, Evidence::Own | Evidence::Witnessed) {
+        if !self.news_sayable(who, &claim, cx) {
             return None;
         }
+        let h = cx.soc.minds.held(who, &claim)?.clone();
         let world = cx.sim.world();
         let mut m = self.news_worn(who, to, &claim, &plan, cx).message().clone();
         if let Some(Node::Ev { attrs, .. }) = m.nodes.first_mut() {
