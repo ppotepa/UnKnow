@@ -3,6 +3,7 @@
 //! pointer is over. Built only with the `probe` feature, which the probe itself needs.
 #![cfg(feature = "probe")]
 
+use crate::view::project;
 use crate::game::{Game, Target};
 use crate::hover;
 use crate::pointer::Goal;
@@ -25,7 +26,7 @@ fn game(seed: u64) -> Game {
 
 /// Somebody outdoors.
 fn outdoors(g: &Game) -> PersonId {
-    (0..g.player.0).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside.is_none()).expect("somebody outdoors")
+    (0..g.player.0).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside().is_none()).expect("somebody outdoors")
 }
 
 /// Puts the player on a free tile `gap` steps from `at`, and steps once so that the view follows.
@@ -39,6 +40,7 @@ fn stand_near(g: &mut Game, at: Pos, gap: u32) {
             g.place_player(&format!("{},{}", p.x, p.y));
             if g.player_tile() == p {
                 g.step();
+                crate::view::settle(g);
                 return;
             }
         }
@@ -48,8 +50,7 @@ fn stand_near(g: &mut Game, at: Pos, gap: u32) {
 
 /// The frame pixel a little above a person's feet: on the person.
 fn on_person(g: &Game, who: PersonId) -> (i32, i32) {
-    let (fx, fy) = g.feet(who);
-    g.on_frame((fx, fy - g.tile / 2))
+    project::spot_px(g, g.spot_of(who), 90).expect("the person is in the picture")
 }
 
 /// A pixel of the world with nothing to act on under it.
@@ -59,7 +60,7 @@ fn bare(g: &Game) -> (i32, i32) {
         .rev()
         .step_by(8)
         .flat_map(|x| (v.y..v.y + v.h - 24).rev().step_by(8).map(move |y| (x, y)))
-        .find(|&(x, y)| g.to_world(x, y).is_some_and(|(wx, wy)| matches!(g.hit(wx, wy), Goal::Tile(_))))
+        .find(|&(x, y)| matches!(crate::view::project::pick(g, x, y), Some(Goal::Tile(_))))
         .expect("bare ground")
 }
 
@@ -135,7 +136,7 @@ fn hover_names_what_is_under_the_pointer() {
     let at = g.tile_of(who);
     stand_near(&mut g, at, 1);
     let (x, y) = on_person(&g, who);
-    let label = hover::under(&g, Goal::Person(who)).expect("a label").0;
+    let label = hover::label(&g, Goal::Person(who)).expect("a label");
     let mut m = Machine::new(0, None).unwrap();
     let hovered = format!("hover person {}", value(&label));
     assert_eq!(m.run(&mut g, &format!("hover at={x},{y}")), vec![hovered.clone()]);

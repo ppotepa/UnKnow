@@ -3,7 +3,7 @@
 
 use town::item_words::ItemWords;
 use crate::converse::{Item as Row, Pick};
-use crate::game::Game;
+use crate::game::{Dropped, Game};
 use kernel::rng::stream;
 use kernel::{draw, PersonId};
 use overmind::{ask, bid, Deal, Moment, Op};
@@ -11,6 +11,7 @@ use town::commerce::{buy_line, public_offer};
 use talk::{Act, Tone};
 use world::items::{wanted_by, Item, Kind};
 use world::things::{check, Lot, Operation, Reason, Stand, Stock, Things};
+use world::built::UNIT;
 use world::{Attribute, Tension};
 
 /// A haggle offers this share of the asking price, in percent.
@@ -74,14 +75,15 @@ impl Game {
         Stock { things, holds: &self.soc.goods }
     }
 
-    /// Where the player stands, for `check`: in the room they are in, or outdoors.
+    /// Where the player stands, for `check`.
     pub fn stand(&self) -> Stand {
-        Stand { who: self.player, place: self.room_place(), tile: self.player_tile() }
+        Stand { who: self.player, place: self.floor.place(), level: self.floor.level(), x: self.x, y: self.y }
     }
 
     /// Where a villager stands, for `check`. Not for the player: `stand` is theirs.
     pub(crate) fn stand_of(&self, who: PersonId) -> Stand {
-        Stand { who, place: self.sim.bodies()[who.index()].inside, tile: self.tile_of(who) }
+        let b = &self.sim.bodies()[who.index()];
+        Stand { who, place: b.floor.place(), level: b.floor.level(), x: b.x, y: b.y }
     }
 
     /// Whether the check allows an operation by the player, with `others` standing about. Pure.
@@ -224,37 +226,33 @@ impl Game {
     }
 
     /// The player drops one of an item where they stand, after the check (the mouse's drag to
-    /// the world). The item leaves their holdings and lies on the tile; what was wielded or
+    /// the world). The item leaves their holdings and lies on the floor; what was wielded or
     /// worn is put down with the last one (`Holdings::take`).
     pub fn drop_item(&mut self, item: Item) -> bool {
         if !self.may_drop(item) || !self.soc.goods[self.player.index()].take(item, 1) {
             return false;
         }
-        let (place, at) = (self.room_place(), self.player_tile());
-        self.ground.push((place, at, item));
+        self.ground.push(Dropped { floor: self.floor, x: self.x, y: self.y, item });
         self.log.push(format!("You drop {}.", item.count_words(1)));
         self.say_toast(format!("You drop {}.", item.count_words(1)));
         true
     }
 
-    /// The pile the player stands on or faces, as an index into `ground`: in the same place, on
-    /// their tile or the tile in front of them.
+    /// The nearest pile at the player's feet or in front of them, as an index into `ground`.
     pub(crate) fn pile_near(&self) -> Option<usize> {
-        let (place, here) = (self.room_place(), self.player_tile());
-        let (dx, dy) = match self.facing {
-            sim::Facing::Up => (0, -1),
-            sim::Facing::Down => (0, 1),
-            sim::Facing::Left => (-1, 0),
-            sim::Facing::Right => (1, 0),
+        let (dx, dy) = crate::game::step_of(self.facing);
+        let far = |d: &Dropped| {
+            let (x, y) = (d.x - self.x, d.y - self.y);
+            // what lies before the player is nearer to hand than what lies behind them
+            (x - dx * UNIT / 2).abs().max((y - dy * UNIT / 2).abs())
         };
-        let front = world::Pos::new(here.x + dx, here.y + dy);
-        let on = |p: world::Pos| self.ground.iter().position(|&(pl, at, _)| pl == place && at == p);
-        on(here).or_else(|| on(front))
+        let mine = self.ground.iter().enumerate().filter(|(_, d)| d.floor == self.floor);
+        mine.map(|(i, d)| (far(d), i)).filter(|n| n.0 <= UNIT).min().map(|n| n.1)
     }
 
     /// The player picks up the pile at `ground[i]` after the check's Take; the toast says what.
     pub(crate) fn pick_up(&mut self, i: usize) -> bool {
-        let Some(&(_, _, item)) = self.ground.get(i) else { return false };
+        let Some(item) = self.ground.get(i).map(|d| d.item) else { return false };
         if !self.permitted(&Operation::Take(Lot::Count(item, 1)), &[]) {
             return false;
         }
@@ -276,14 +274,12 @@ impl Game {
     /// A click on a pile of the world, within reach, picks it up. False when the click is not on
     /// a pile in reach (the click then goes on as it did: a walk there).
     pub(crate) fn click_pile(&mut self, x: i32, y: i32) -> bool {
-        let Some((wx, wy)) = self.to_world(x, y) else { return false };
-        let at = world::Pos::new(wx.div_euclid(self.tile), wy.div_euclid(self.tile));
-        let place = self.room_place();
-        let here = self.player_tile();
-        match self.ground.iter().position(|&(pl, p, _)| pl == place && p == at && p.steps_to(here) <= 1) {
-            Some(i) => self.pick_up(i),
-            None => false,
+        let Some(i) = crate::view::project::pick_pile(self, x, y) else { return false };
+        let Some(d) = self.ground.get(i) else { return false };
+        if d.floor != self.floor || (d.x - self.x).abs().max((d.y - self.y).abs()) > UNIT * 3 / 2 {
+            return false;
         }
+        self.pick_up(i)
     }
 
     /// Whether the player has an item on (wielded or worn).
@@ -316,7 +312,7 @@ mod tests {
 
     /// The demo town at noon, and its stall keeper.
     fn noon() -> (Game, PersonId) {
-        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
         g.sim.advance(6 * 3600);
         let keeper = (0..16).map(PersonId).find(|&p| g.soc.trades[p.index()] == genesis::STALL_KEEPER).expect("a stall keeper");
         (g, keeper)

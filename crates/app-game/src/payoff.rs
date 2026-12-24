@@ -140,7 +140,7 @@ mod tests {
     use super::*;
 
     fn game() -> Game {
-        Game::new(&world::Params::default(), 16)
+        Game::new(&world::Params::default())
     }
 
     fn pay(from: PersonId, to: PersonId, n: u32) -> Report {
@@ -195,7 +195,7 @@ mod pairing_tests {
 
     #[test]
     fn two_requests_settled_in_one_batch_are_two_lines_each_with_its_own_payer_and_sum() {
-        let mut g = Game::new(&world::Params::default(), 16);
+        let mut g = Game::new(&world::Params::default());
         let me = g.player;
         let batch = [done(1, 1, me), pay(0, me, 20, 1), done(2, 2, me), pay(1, me, 5, 2)];
         g.narrate_pay(&batch);

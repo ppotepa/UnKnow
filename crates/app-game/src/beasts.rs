@@ -92,12 +92,6 @@ pub fn seed_of(g: &crate::game::Game, i: usize) -> u64 {
     kernel::rng::draw(g.sim.world().params.seed, kernel::rng::stream::TERRAIN, 0x4245_4153, i as u64, 0)
 }
 
-/// A beast standing on the tile whose north-west corner is at `(x, y)`.
-#[cfg(test)]
-pub fn beast(c: &mut Canvas, b: Beast, x: i32, y: i32, t: i32, age: u64) {
-    posed(c, b, BeastPose::Idle, 1, x, y, t, age);
-}
-
 /// How many pictures of beasts the cache keeps before it starts again.
 const CACHE_LIMIT: usize = 256;
 
@@ -161,7 +155,7 @@ fn picture<R>(b: Beast, seed: u64, pose: BeastPose, step: u8, w: i32, h: i32, f:
         let age = s.next;
         if !s.cells.contains_key(&key) {
             if s.cells.len() >= CACHE_LIMIT {
-                crate::view::sprites::evict_half(&mut s.cells);
+                crate::figures::evict_half(&mut s.cells);
             }
             let kind = match b {
                 Beast::Boar => art::beasts::Beast::Boar,
@@ -224,13 +218,6 @@ pub fn posed(c: &mut Canvas, b: Beast, pose: BeastPose, seed: u64, x: i32, y: i3
     }
 }
 
-/// Runs `f` on the picture of a beast doing `pose` at tile size `t`, and on its foot: the middle of the
-/// bottom edge, where it stands. The same picture `posed` blits.
-pub(crate) fn with_cell<R>(b: Beast, pose: BeastPose, seed: u64, t: i32, age: u64, f: impl FnOnce(&art::Cell, (i32, i32)) -> R) -> R {
-    let (step, w, h) = pictured(pose, age, t);
-    picture(b, seed, pose, step, w, h, |cell| f(cell, (w / 2, h)))
-}
-
 /// How many beast pictures the cache holds, and how many draws made them, for tests.
 #[cfg(test)]
 pub(crate) fn cache_state() -> (usize, usize) {
@@ -259,7 +246,7 @@ mod tests {
     use overmind::Blow;
 
     fn game() -> Game {
-        Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32)
+        Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() })
     }
 
     /// A picture of a beast of `seed` in `pose` at `age`, on a 48 by 48 frame.

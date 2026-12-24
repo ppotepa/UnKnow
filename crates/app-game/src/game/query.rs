@@ -3,59 +3,10 @@
 use super::*;
 
 impl Game {
-    /// The one rule for where a body stands: the tile of the centre line of its feet. The feet
-    /// box is half a tile wide and a quarter tall and ends at `y`, so its centre is at
-    /// `y - tile / 8`. The box never overlaps a solid tile, so this tile is never solid: after a
-    /// bump the tile is the free one, on the near side.
-    pub fn tile_at(&self, x: i32, y: i32) -> Pos {
-        Pos::new(x.div_euclid(self.tile), (y - self.tile / 8).div_euclid(self.tile))
-    }
-
-    /// The tile the player stands on (`tile_at` their feet).
-    pub fn player_tile(&self) -> Pos {
-        self.tile_at(self.x, self.y)
-    }
-
-    /// True when feet may stand on a tile, outdoors or in the player's room. The one definition
-    /// of collision and navigation: the player's walk, the pointer's planner and the probe's
-    /// `goto` all ask it. A door tile outdoors is entered by a push, not stood on.
-    pub fn standable(&self, p: Pos) -> bool {
-        match &self.room {
-            Some(r) => r.walkable(p),
-            None => self.sim.world().map.walkable(p) && self.sim.world().map.get(p) != Tile::Door,
-        }
-    }
-
-    /// The tile of the town the player is at: their own outdoors, the door's
-    /// threshold while in a room.
-    pub fn spot(&self) -> Pos {
-        match self.room {
-            Some(_) => self.tile_at(self.outside.0, self.outside.1),
-            None => self.player_tile(),
-        }
-    }
-
     /// Turns the levels of cognitive detail on around the player (7S1): far residents take their
     /// turn less often; the focus follows the player's tile each step.
     pub fn enable_attention(&mut self) {
-        self.life.set_attention(Some(self.spot()), town::attention::Config::DEFAULT);
-    }
-
-    /// Where a person's feet are, in world pixels, or in room pixels for one in the player's room.
-    pub fn feet(&self, who: PersonId) -> (i32, i32) {
-        if let Some(p) = self.seat(who) {
-            return (p.x * self.tile + self.tile / 2, p.y * self.tile + self.tile * 3 / 4);
-        }
-        let body = &self.sim.bodies()[who.index()];
-        (body.x * self.tile / 256, body.y * self.tile / 256 + self.tile / 4)
-    }
-
-    pub fn tile_of(&self, who: PersonId) -> Pos {
-        if let Some(p) = self.seat(who) {
-            return p;
-        }
-        let body = &self.sim.bodies()[who.index()];
-        Pos::new(body.x.div_euclid(256), body.y.div_euclid(256))
+        self.life.set_attention(Some(self.street_tile()), town::attention::Config::DEFAULT);
     }
 
     /// The nearest thing in reach the player can act on: the notice board when
@@ -63,17 +14,15 @@ impl Game {
     /// its keeper present.
     pub fn target(&self) -> Option<Target> {
         let here = self.player_tile();
-        if let Some(room) = &self.room {
-            if here == room.door_tile() {
-                return Some(Target::Exit);
-            }
-            return self.nearest().map(Target::Person);
+        if self.indoors() {
+            return if self.at_way_out() { Some(Target::Exit) } else { self.nearest().map(Target::Person) };
         }
         // The board or a door first when the player stands at it: people crowd the square.
-        let door = self.sim.world().places.iter().find(|p| p.indoor && p.entry.steps_to(here) <= 1);
-        let front = |p: &world::Place| Pos::new(p.entry.x, p.entry.y + 1);
+        let world = self.sim.world();
+        let door = world.places.iter().find(|p| p.indoor && p.entry.steps_to(here) <= 1);
+        let front = |p: &world::Place| world.building(p.id).map(|b| b.step);
         let store = |id: PlaceId| if self.sim.world().place(id).kind == PlaceKind::Store { Target::Store(id) } else { Target::Door(id) };
-        if let Some(p) = door.filter(|p| front(p) == here) {
+        if let Some(p) = door.filter(|p| front(p) == Some(here)) {
             return Some(store(p.id));
         }
         if self.board.at.steps_to(here) <= 1 {
@@ -107,14 +56,14 @@ impl Game {
     pub fn keeper(&self, target: Target) -> Option<PersonId> {
         let (spot, place) = match target {
             Target::Person(p) => return Some(p).filter(|&p| self.is_keeper(p)),
-            Target::Board | Target::Beast(_) | Target::Door(_) | Target::Exit | Target::Object(_) => return None,
+            Target::Board | Target::Beast(_) | Target::Door(_) | Target::Exit | Target::Object(_) | Target::Fixture(_) => return None,
             Target::Stall(at) => (at, None),
             Target::Store(id) => (self.sim.world().place(id).entry, Some(id)),
         };
         (0..self.sim.bodies().len() as u32).map(PersonId).filter(|&p| self.is_keeper(p)).find(|&p| {
             let body = &self.sim.bodies()[p.index()];
-            let by = body.inside.is_none() && self.tile_of(p).steps_to(spot) <= 2;
-            by || (place.is_some() && body.inside == place)
+            let by = body.inside().is_none() && self.tile_of(p).steps_to(spot) <= 2;
+            by || (place.is_some() && body.inside() == place)
         })
     }
 
@@ -142,7 +91,7 @@ impl Game {
             Target::Board => vec![Offer::Read],
             Target::Beast(_) => vec![Offer::Strike],
             Target::Exit => vec![Offer::Leave],
-            Target::Object(_) => crate::objects::offers(self, target),
+            Target::Object(_) | Target::Fixture(_) => crate::objects::offers(self, target),
             Target::Door(id) if self.sim.world().place(id).kind == PlaceKind::Home && !self.invited(id) => [vec![Offer::Intrude], crate::objects::offers(self, target)].concat(),
             Target::Door(_) => [vec![Offer::Enter], crate::objects::offers(self, target)].concat(),
             Target::Stall(_) => vec![Offer::Trade],
@@ -210,7 +159,7 @@ impl Game {
         }
         let (px, py) = self.feet(who);
         let far = (px - self.x).abs().max((py - self.y).abs());
-        (far <= self.tile * 2).then_some(far)
+        (far <= 2 * world::built::UNIT).then_some(far)
     }
 
     /// The person where the player is nearest to them, within reach of a word.

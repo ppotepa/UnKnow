@@ -461,7 +461,7 @@ mod tests {
 
     /// The demo town at noon with minds, affect and the living world on, and research on.
     fn researched() -> Game {
-        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
         g.sim.advance(6 * 3600);
         g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
         let folk = g.sim.world().people.len();
@@ -474,7 +474,7 @@ mod tests {
 
     #[test]
     fn without_the_flag_nothing_is_built_or_drawn() {
-        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
         g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
         assert!(g.research.is_none());
         let mut frame = crate::screen::test_frame();

@@ -214,12 +214,12 @@ impl Game {
             return;
         }
         let person = self.sim.world().person(who);
-        let at_work = match body.inside {
+        let at_work = match body.inside() {
             Some(place) => place == person.work,
             None => self.sim.world().place(person.work).entry.steps_to(self.tile_of(who)) <= WORK_REACH,
         };
         if at_work {
-            let word = if body.inside.is_some() && self.is_keeper(who) { "keeper".to_string() } else { person.trade.clone() };
+            let word = if body.inside().is_some() && self.is_keeper(who) { "keeper".to_string() } else { person.trade.clone() };
             self.known.trade_seen(who, &word, day);
         }
     }
@@ -314,7 +314,7 @@ mod tests {
     #[test]
     fn hear_of_equals_hear_claim_over_40_claims() {
         let params = world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() };
-        let (mut a, mut b) = (Game::new(&params, 32), Game::new(&params, 32));
+        let (mut a, mut b) = (Game::new(&params), Game::new(&params));
         a.observing = true;
         b.observing = true;
         for (i, f) in forty().iter().enumerate() {

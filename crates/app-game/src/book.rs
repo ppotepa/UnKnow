@@ -298,7 +298,7 @@ mod tests {
     /// With nothing carried the page has its two worn slots and nothing else.
     #[test]
     fn the_slots_say_what_fills_them() {
-        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
         let me = g.player.index();
         g.soc.goods[me] = Holdings::default();
         let rows = g.gear_rows();
@@ -315,7 +315,7 @@ mod tests {
     /// the claims in the view's order.
     #[test]
     fn beliefs_sort_as_the_frames_did() {
-        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
         let (me, now) = (g.player, g.sim.now());
         for i in 0..12u32 {
             let claim = world::Gist::new("Flee").agent(world::Who::Person(kernel::PersonId(i % 5 + 1))).on(world::Moment::Day(i % 4));
@@ -363,7 +363,7 @@ mod wound_line_tests {
 
     #[test]
     fn the_condition_names_the_worst_wound_and_only_while_it_is_open() {
-        let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() });
         let me = g.player;
         assert_eq!(g.self_lines()[0], "Condition: you are well.");
         g.soc.hurt(me, 25, g.sim.now(), 1);

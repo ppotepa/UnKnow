@@ -14,11 +14,10 @@ fn beside_someone() -> (Game, PersonId) {
     g.hints_on = false;
     let a = (0..g.player.0)
         .map(PersonId)
-        .find(|&p| g.sim.bodies()[p.index()].inside.is_none())
+        .find(|&p| g.sim.bodies()[p.index()].inside().is_none())
         .expect("nobody is outdoors");
     let at = g.tile_of(a);
-    g.x = (at.x + 1) * g.tile + g.tile / 2;
-    g.y = at.y * g.tile + g.tile / 2;
+    g.stand_on(Pos::new(at.x + 1, at.y));
     g.sim.set_player(g.player_tile());
     (g, a)
 }

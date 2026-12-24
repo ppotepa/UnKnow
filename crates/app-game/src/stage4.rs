@@ -9,7 +9,7 @@ use world::{About, Params, PlaceKind, Pos, Who, Stuff};
 
 /// The demo town at a given hour of the first day.
 fn at_hour(hour: u32) -> Game {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     g.sim.advance((hour - 6) * 3600);
     g
 }
@@ -34,8 +34,8 @@ fn the_store_keeper_is_a_target_indoors_and_sells() {
     walk_in(&mut g, "store");
     assert_eq!(g.room_place(), Some(store));
     let keeper = g.inside(store).into_iter().find(|&p| g.is_keeper(p)).expect("the keeper inside");
-    let (x, y) = g.feet(keeper);
-    (g.x, g.y) = (x, y + g.tile);
+    // Before the counter, in the keeper's reach.
+    g.stand_where(keeper);
     assert_eq!(g.target(), Some(Target::Person(keeper)));
     assert_eq!(g.offers(Target::Person(keeper)), vec![Offer::Talk, Offer::Trade, Offer::GiveBread, Offer::GiveHide]);
     g.begin_trade(keeper);
@@ -45,11 +45,10 @@ fn the_store_keeper_is_a_target_indoors_and_sells() {
     assert_eq!(g.soc.goods[g.player.index()].count(item), had + 1);
     // Back out through the door.
     g.conv = None;
-    let door = g.room.as_ref().unwrap().door_tile();
-    (g.x, g.y) = (door.x * g.tile + g.tile / 2, door.y * g.tile + g.tile * 3 / 4);
+    g.put_in(store);
     assert_eq!(g.target(), Some(Target::Exit));
     g.leave();
-    assert!(g.room.is_none() && g.sim.world().place(store).entry.steps_to(g.player_tile()) <= 1);
+    assert!(!g.indoors() && g.sim.world().place(store).entry.steps_to(g.player_tile()) <= 1);
 }
 
 #[test]
@@ -64,7 +63,7 @@ fn a_talk_indoors_is_heard_only_in_the_room() {
     let near = g.near_player(inside[0]);
     assert!(near.iter().all(|&(p, _)| inside.contains(&p)), "{near:?}");
     assert!(!near.is_empty());
-    let street: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|&p| g.sim.bodies()[p.index()].inside.is_none()).collect();
+    let street: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|&p| g.sim.bodies()[p.index()].inside().is_none()).collect();
     let claim = world::social::deed("Give", inside[1], Who::Person(inside[0]), Stuff::Item(7), tavern, 0);
     g.soc.minds.learn(g.player, know::fx::Belief { claim, confidence: kernel::Unit::from_percent(90), evidence: world::Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: g.sim.now(), worn: 0 });
     g.begin_talk(inside[0]);
@@ -99,7 +98,7 @@ fn walking_into_a_home_uninvited_is_seen_by_whoever_is_inside() {
 fn a_public_door_is_shut_outside_its_hours() {
     let mut g = at_hour(23);
     walk_in(&mut g, "store");
-    assert!(g.room.is_none());
+    assert!(!g.indoors());
     assert!(g.toast.as_ref().is_some_and(|t| t.0.contains("shut")), "{:?}", g.toast);
 }
 
@@ -156,7 +155,7 @@ fn falling_to_the_boar_wakes_the_player_at_the_tavern_poorer_and_known() {
     let me = g.player.index();
     let (coins, day) = (g.soc.goods[me].coins, g.sim.now().day());
     for _ in 0..200 {
-        if g.room.is_some() {
+        if g.indoors() {
             break;
         }
         g.soc.health[me] = 1;
@@ -177,7 +176,7 @@ fn falling_to_the_boar_wakes_the_player_at_the_tavern_poorer_and_known() {
 fn a_bare_handed_blow_at_the_boar_fails_more_often_than_not() {
     let mut kills = 0;
     for seed in 1..=20 {
-        let mut g = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() }, 32);
+        let mut g = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() });
         g.sim.advance(6 * 3600);
         if g.beasts.is_empty() {
             continue;

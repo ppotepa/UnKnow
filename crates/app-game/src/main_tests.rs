@@ -2,11 +2,10 @@ use super::*;
 
 /// A session from keys alone: walk to the board, read two entries, walk on, wait.
 fn keyed() -> u64 {
-    let o = Options { seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false, keys: String::new(), board: 8, at: String::new(), record: None, log: None, no_log: false, demo: None, group_conversations: false, scenario: None, no_trial: false, living: None, road: false };
+    let o = Options { seed: 1, scale: 2, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp: 0, mute: true, dev: false, keys: String::new(), board: 8, at: String::new(), record: None, log: None, no_log: false, demo: None, group_conversations: false, scenario: None, no_trial: false, living: None, road: false };
     let mut g = session(&o, false);
     let at = g.board.at;
-    g.x = at.x * g.tile + g.tile / 2;
-    g.y = (at.y + 1) * g.tile + g.tile * 3 / 4;
+    g.stand_on(Pos::new(at.x, at.y + 1));
     feed(&mut g, "Z,Z,Z,Down,Z,X,D:40,S:20,Tab,Down,X,F4,Wait:300,F4,A:30");
     g.hash()
 }
@@ -23,7 +22,7 @@ fn rendered(s: &mut Sound, n: usize) -> i32 {
 }
 
 fn heard(music: bool, effects: bool, walked: u32) -> i32 {
-    let mut g = game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+    let mut g = game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() });
     g.audible = audible::Audible { music, effects, volume: 100 };
     let mut s = Sound::new(&g);
     s.cues(&g);
@@ -43,7 +42,7 @@ fn music_off_is_near_silence_but_a_step_still_sounds() {
 #[test]
 fn effects_off_adds_no_step_note() {
     let step = |effects: bool| {
-        let mut g = game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        let mut g = game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() });
         g.audible = audible::Audible { music: false, effects, volume: 100 };
         let mut s = Sound::new(&g);
         s.cues(&g);
@@ -90,17 +89,13 @@ fn the_frame_size_is_read_apart_from_the_maps_size() {
 }
 
 #[test]
-fn the_world_is_fine_and_its_tiles_large_unless_told_otherwise() {
+fn the_world_is_fine_unless_told_otherwise() {
     let args = |list: &[&str]| list.iter().map(|a| a.to_string()).collect::<Vec<_>>();
     assert_eq!(fine_of(&args(&[])), Ok(2));
     assert_eq!(fine_of(&args(&["--fine", "1"])), Ok(1));
     assert_eq!(fine_of(&args(&["--seed", "3", "--fine", "2"])), Ok(2));
     assert!(fine_of(&args(&["--fine", "3"])).is_err());
     assert!(fine_of(&args(&["--fine"])).is_err());
-    assert_eq!(parse_options(&args(&[])).tile, 64);
-    for (given, tile) in [("16", 32), ("33", 32), ("48", 48), ("96", 96), ("200", 96)] {
-        assert_eq!(parse_options(&args(&["--tile", given])).tile, tile, "--tile {given}");
-    }
     assert_eq!(parse_options(&args(&["--fine", "1", "--seed", "7"])).seed, 7);
 }
 
@@ -175,10 +170,11 @@ fn attention_follows_the_player_step_by_step() {
     assert!(g.life.attention().is_none(), "off unless asked");
     g.enable_attention();
     let start = g.life.attention().unwrap().focus();
-    g.x += g.tile * 6;
+    let to = Pos::new(g.player_tile().x + 6, g.player_tile().y);
+    g.stand_on(to);
     g.step();
     let now = g.life.attention().unwrap().focus();
-    assert_eq!(now, g.spot());
+    assert_eq!(now, g.player_tile());
     assert_ne!(now, start, "the focus moved with the player");
 }
 

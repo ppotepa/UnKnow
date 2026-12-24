@@ -57,20 +57,18 @@ fn params(seed: u64) -> Params {
 
 /// The demo town at noon, with a chronicle kept.
 fn noon(seed: u64) -> Game {
-    let mut g = Game::start(&params(seed), 32, Journal::on("test"));
+    let mut g = Game::start(&params(seed), Journal::on("test"));
     g.sim.advance(6 * 3600);
     g.prejot();
     g
 }
 
 fn stand(g: &mut Game, at: Pos) {
-    g.x = at.x * g.tile + g.tile / 2;
-    g.y = at.y * g.tile + g.tile * 3 / 4;
-    g.sim.set_player(at);
+    g.stand_on(at);
 }
 
 fn outdoors(g: &Game) -> Vec<PersonId> {
-    (0..g.player.0).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside.is_none() && !g.sim.world().in_wild(g.tile_of(*p))).collect()
+    (0..g.player.0).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside().is_none() && !g.sim.world().in_wild(g.tile_of(*p))).collect()
 }
 
 fn pair(g: &Game) -> Option<(PersonId, PersonId)> {
@@ -264,8 +262,7 @@ fn scene_talk(p: &mut Pins, seed: u64, whole: bool) {
     let bel = belief(&g, claim, Evidence::Witnessed, 90);
     g.soc.minds.learn(me, bel);
     let feeling = world::social::asks_feeling(a, other);
-    let (x, y) = g.feet(a);
-    (g.x, g.y) = (x, y);
+    g.stand_where(a);
     g.known.introduce(other, crate::known::How::Greeted, 0);
     g.begin_talk(a);
     let moves: [(Act, Tone, Option<Gist>); 8] = [
@@ -308,8 +305,7 @@ fn scene_menus(p: &mut Pins, seed: u64, whole: bool) {
         let b = belief(&g, f, Evidence::Told, 70);
         g.soc.minds.learn(g.player, b);
     }
-    let (x, y) = g.feet(who);
-    (g.x, g.y) = (x, y);
+    g.stand_where(who);
     g.begin_talk(who);
     let label = format!("menus s{seed}");
     let s = sweep(&mut g);
@@ -324,7 +320,7 @@ fn tap(g: &mut Game, key: Key) {
 
 /// The group conversation: listen, join, address, share, leave.
 fn scene_group(p: &mut Pins, seed: u64, whole: bool) {
-    let mut g = Game::start(&params(seed), 32, Journal::on("test"));
+    let mut g = Game::start(&params(seed), Journal::on("test"));
     g.life.enable_group_conversations();
     g.catch_up_town(6 * 3600 + 70 * 60);
     g.prejot();
@@ -470,7 +466,7 @@ fn scene_boar(p: &mut Pins, seed: u64, whole: bool) {
 
 /// An uninvited entry into an occupied home at night.
 fn scene_uninvited(p: &mut Pins, seed: u64, whole: bool) {
-    let mut g = Game::start(&params(seed), 32, Journal::on("test"));
+    let mut g = Game::start(&params(seed), Journal::on("test"));
     g.sim.advance(16 * 3600);
     g.prejot();
     let mut script = String::new();

@@ -1,18 +1,16 @@
-//! People drawn by the `faces` crate: the figure in the world (`street`), and the portraits on the card, on the You page,
+//! People drawn by the `faces` crate: the figures in the world (`folk`), and the portraits on the card, on the You page,
 //! on the board and in the chat.
 //!
-//! What a person looks like is their `signature`; a change of it shows at once in every picture. Pictures are kept in a
-//! store of its own (`cached`): one figure is drawn once for a description, a stance and a size.
+//! What a person looks like is their `signature`; a change of it shows at once in every picture. Portraits are kept in a
+//! store of their own (`kept`): one is drawn once for a description and a size.
 
+mod folk;
 mod signature;
-mod street;
 
 pub(crate) use signature::of;
 #[cfg(test)]
 pub(crate) use signature::person_of;
-#[cfg(test)]
-pub(crate) use street::dress_for;
-pub(crate) use street::{bounds, draw, dress, with_cell, Dress};
+pub(crate) use folk::Folk;
 
 use art::people::{Action, Bearing, Mood, Person};
 use art::Cell;
@@ -122,11 +120,11 @@ pub(crate) fn seed_of(who: PersonId) -> u64 {
     who.0 as u64 + 1
 }
 
-/// How many pictures the cache keeps before it drops the older half: a person who stands goes through some eighty.
+/// How many pictures the cache keeps before it drops the older half: a face that blinks and speaks goes through some.
 const CACHE_LIMIT: usize = 8192;
 
 thread_local! {
-    /// The drawn figures and portraits, kept by the drawing alone: the game does not know of them.
+    /// The drawn portraits, kept by the drawing alone: the game does not know of them.
     static CACHE: RefCell<Store> = RefCell::new(Store::default());
 }
 
@@ -149,13 +147,12 @@ impl Store {
     }
 }
 
-/// Runs `f` on a figure at tile size `t`, drawn once and kept.
-fn cached<R>(d: &Dress, t: i32, f: impl FnOnce(&Drawn) -> R) -> R {
-    kept(d.key(t), || faces::figure(&d.who, d.seed, &d.stance, t), f)
-}
-
-fn is_kept(text: &str) -> bool {
-    CACHE.with(|c| c.borrow().cells.contains_key(text))
+/// Drops the older half of a cache by the age of its last use, so that what is in use stays.
+pub(crate) fn evict_half<K: Ord, V>(cells: &mut std::collections::BTreeMap<K, (u64, V)>) {
+    let mut ages: Vec<u64> = cells.values().map(|v| v.0).collect();
+    ages.sort_unstable();
+    let cut = ages[ages.len() / 2];
+    cells.retain(|_, v| v.0 >= cut);
 }
 
 /// Runs `f` on the picture kept under `text`, drawn with `draw` when it is not there.
@@ -166,7 +163,7 @@ fn kept<R>(text: String, draw: impl FnOnce() -> Drawn, f: impl FnOnce(&Drawn) ->
         let age = c.next;
         if !c.cells.contains_key(&text) {
             if c.cells.len() >= CACHE_LIMIT {
-                crate::view::sprites::evict_half(&mut c.cells);
+                evict_half(&mut c.cells);
             }
             let cell = draw();
             c.draws += 1;
@@ -226,37 +223,3 @@ pub(crate) fn bust(mode: Mode, who: &Person, seed: u64, size: i32, motion: Motio
 
 #[cfg(test)]
 mod tests;
-
-/// Writes the player's street and card without and with a knife in hand, as BMP files, to the folder
-/// named by the environment variable `PICS` (`cargo test -p app-game --release knife_pictures -- --ignored`).
-#[cfg(test)]
-#[test]
-#[ignore]
-fn knife_pictures() {
-    let dir = std::env::var("PICS").expect("PICS names the folder");
-    let mut g = crate::game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
-    for (w, h) in [(960usize, 540usize), (640, 480)] {
-        g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, w as i32, h as i32).unwrap();
-        use world::items::Item;
-        for (name, item) in [("bare", None), ("knife", Some(Item::Knife)), ("jerkin", Some(Item::Jerkin))] {
-            let goods = &mut g.soc.goods[g.player.index()];
-            (goods.wielded, goods.worn) = match item {
-                Some(Item::Jerkin) => (Some(Item::Knife), item),
-                _ => (item, None),
-            };
-            let mut frame = platform::Frame::new(w, h);
-            present::palette::apply(&present::palette::PALETTES[0], &mut frame);
-            crate::view::frame(&mut frame, &mut g);
-            std::fs::write(format!("{dir}/player-{name}-{w}x{h}.bmp"), crate::shot::bmp(&frame)).unwrap();
-            // The card's picture of the player, four times the size, on its own.
-            let card = card(g.portraits, &of(&g, g.player), seed_of(g.player), Motion::default());
-            let mut small = platform::Frame::new(CARD.0 as usize * 4, CARD.1 as usize * 4);
-            present::palette::apply(&present::palette::PALETTES[0], &mut small);
-            for (i, &p) in card.px.iter().enumerate() {
-                let (x, y) = (i as i32 % CARD.0, i as i32 / CARD.0);
-                present::Canvas::new(&mut small).fill(x * 4, y * 4, 4, 4, p);
-            }
-            std::fs::write(format!("{dir}/card-{name}-{w}x{h}.bmp"), crate::shot::bmp(&small)).unwrap();
-        }
-    }
-}

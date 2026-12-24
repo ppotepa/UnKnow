@@ -6,7 +6,7 @@ use world::Params;
 const SIZES: [(i32, i32); 2] = [(960, 540), (640, 480)];
 
 fn at(w: i32, h: i32) -> Game {
-    let mut g = Game::new(&Params::default(), 32);
+    let mut g = Game::new(&Params::default());
     g.screen = Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
     g
 }

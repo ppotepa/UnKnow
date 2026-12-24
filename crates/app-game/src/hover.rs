@@ -10,10 +10,11 @@
 
 use crate::game::{Game, Target};
 use crate::pointer::{Ended, Goal, ENDED_FRAMES};
-use crate::room::Furn;
+use crate::view::project;
 use present::canvas::Canvas;
 use present::palette as pal;
 use present::ui;
+use world::built::FixtureKind;
 use world::{PlaceKind, Pos, Tile};
 
 /// The widest a card under the pointer grows, in pixels.
@@ -21,7 +22,7 @@ const CARD_W: i32 = 150;
 /// Frames a mark takes to fade in.
 const FADE_FRAMES: u64 = 16;
 
-/// A thing of the street or the room that is not a person, a beast, a door or the board.
+/// A thing of the street or of a building that is not a person, a beast, a door or the board.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Piece {
     Tree,
@@ -30,23 +31,29 @@ pub enum Piece {
     Stone,
     Fence,
     Gate,
-    Chest,
-    Furn(Furn),
+    /// A piece of furniture, by its kind.
+    Fixture(FixtureKind),
 }
 
-/// What stands on a tile: a tree, a well or a stall on the street, the furniture in a room.
+/// What stands on a tile of the street: a tree, a well or a stall.
 pub fn piece(g: &Game, p: Pos) -> Option<Piece> {
-    match &g.room {
-        Some(r) => r.thing(p).map(Piece::Furn).or_else(|| crate::objects::chest_at(g, p).map(|_| Piece::Chest)),
-        None => match g.sim.world().map.get(p) {
-            Tile::Tree => Some(Piece::Tree),
-            Tile::Well => Some(Piece::Well),
-            Tile::Stall => Some(Piece::Stall),
-            Tile::Rock => Some(Piece::Stone),
-            Tile::Fence => Some(Piece::Fence),
-            Tile::Gate | Tile::GateOpen => Some(Piece::Gate),
-            _ => None,
-        },
+    match g.sim.world().map.get(p) {
+        Tile::Tree => Some(Piece::Tree),
+        Tile::Well => Some(Piece::Well),
+        Tile::Stall => Some(Piece::Stall),
+        Tile::Rock => Some(Piece::Stone),
+        Tile::Fence => Some(Piece::Fence),
+        Tile::Gate | Tile::GateOpen => Some(Piece::Gate),
+        _ => None,
+    }
+}
+
+/// The thing at a goal: of the street by its tile, or a piece of furniture.
+pub(crate) fn piece_at(g: &Game, goal: Goal) -> Option<Piece> {
+    match goal {
+        Goal::Thing(p) => piece(g, p),
+        Goal::Fixture(f) => g.fixture(f).map(|f| Piece::Fixture(f.kind)),
+        _ => None,
     }
 }
 
@@ -59,17 +66,31 @@ fn name_of(p: Piece) -> &'static str {
         Piece::Stone => "a stone",
         Piece::Fence => "a fence",
         Piece::Gate => "a gate",
-        Piece::Chest => "a chest",
-        Piece::Furn(f) => match f {
-            Furn::Counter => "a counter",
-            Furn::Shelf => "a shelf",
-            Furn::Table => "a table",
-            Furn::Bench => "a bench",
-            Furn::Bed => "a bed",
-            Furn::Hearth => "a hearth",
-            Furn::Barrel => "a barrel",
-            Furn::Altar => "an altar",
-            Furn::Anvil => "an anvil",
+        Piece::Fixture(f) => match f {
+            FixtureKind::Bed => "a bed",
+            FixtureKind::Cradle => "a cradle",
+            FixtureKind::Table => "a table",
+            FixtureKind::Bench => "a bench",
+            FixtureKind::Chair => "a chair",
+            FixtureKind::Stool => "a stool",
+            FixtureKind::Chest => "a chest",
+            FixtureKind::Shelf => "a shelf",
+            FixtureKind::Cupboard => "a cupboard",
+            FixtureKind::Counter => "a counter",
+            FixtureKind::Hearth => "a hearth",
+            FixtureKind::Oven => "an oven",
+            FixtureKind::Forge => "a forge",
+            FixtureKind::Anvil => "an anvil",
+            FixtureKind::Loom => "a loom",
+            FixtureKind::SpinningWheel => "a spinning wheel",
+            FixtureKind::Altar => "an altar",
+            FixtureKind::Barrel => "a barrel",
+            FixtureKind::Crate => "a crate",
+            FixtureKind::Sack => "a sack",
+            FixtureKind::Rack => "a rack",
+            FixtureKind::Rug => "a rug",
+            FixtureKind::Stairs => "stairs",
+            FixtureKind::Hatch => "a hatch",
         },
     }
 }
@@ -80,33 +101,21 @@ pub(crate) fn capital(s: &str) -> String {
     cs.next().map_or(String::new(), |f| f.to_uppercase().chain(cs).collect())
 }
 
-/// The label of a thing under the pointer, and its outline (x, y, w, h) in world pixels.
-pub fn under(g: &Game, goal: Goal) -> Option<(String, (i32, i32, i32, i32))> {
-    let t = g.tile;
+/// The label of a thing under the pointer; none for bare ground.
+pub fn label(g: &Game, goal: Goal) -> Option<String> {
     let world = g.sim.world();
     match goal {
-        Goal::Person(p) => {
-            // The name is the focus card's title of the person, so both cards name them alike.
-            let (x, y) = g.feet(p);
-            let tall = g.person_height();
-            Some((crate::side::focus::title(g, Target::Person(p)), (x - t / 2 + t / 16, y - tall, t - t / 8, tall + t * 3 / 32)))
-        }
-        Goal::Beast(i) => {
-            let b = g.beasts.get(i)?;
-            Some((crate::beasts::title(b.beast).to_string(), (b.at.x * t, b.at.y * t, t, t)))
-        }
+        // The name is the focus card's title of the person, so both cards name them alike.
+        Goal::Person(p) => Some(crate::side::focus::title(g, Target::Person(p))),
+        Goal::Beast(i) => Some(crate::beasts::title(g.beasts.get(i)?.beast).to_string()),
         Goal::Door(id) => {
             let place = world.place(id);
-            let label = if place.kind == PlaceKind::Home { "a door".to_string() } else { format!("the door of {}", place.name) };
-            Some((label, (place.entry.x * t, place.entry.y * t, t, t)))
+            Some(if place.kind == PlaceKind::Home { "a door".to_string() } else { format!("the door of {}", place.name) })
         }
-        Goal::Board => Some(("the board".to_string(), (g.board.at.x * t, g.board.at.y * t, t, t))),
-        Goal::Exit => {
-            let at = g.room.as_ref()?.door_tile();
-            Some(("the way out".to_string(), (at.x * t, at.y * t, t, t)))
-        }
-        Goal::Thing(p) => Some((name_of(piece(g, p)?).to_string(), (p.x * t, p.y * t, t, t))),
-        Goal::Tile(_) => None,
+        Goal::Board => Some("the board".to_string()),
+        Goal::Exit => Some("the way out".to_string()),
+        Goal::Thing(_) | Goal::Fixture(_) => piece_at(g, goal).map(|p| name_of(p).to_string()),
+        Goal::Tile(_) | Goal::Cell(..) => None,
     }
 }
 
@@ -124,45 +133,63 @@ pub fn about(g: &Game, goal: Goal) -> String {
             n => format!("{n} notices are pinned here."),
         },
         Goal::Exit => format!("Back out to {}.", world.name),
-        Goal::Thing(p) => match piece(g, p) {
+        Goal::Thing(_) | Goal::Fixture(_) => match piece_at(g, goal) {
             Some(Piece::Tree) => "Its bark is rough.".to_string(),
             Some(Piece::Well) => "The water is cold.".to_string(),
             Some(Piece::Stone) => "Too big to carry.".to_string(),
             Some(Piece::Fence) => "Rails and posts.".to_string(),
             Some(Piece::Gate) => "It swings on its post.".to_string(),
-            Some(Piece::Chest) => "It has an iron lock.".to_string(),
-            Some(Piece::Stall) => match g.keeper(Target::Stall(p)) {
+            Some(Piece::Stall) => match goal_stall(goal).and_then(|t| g.keeper(t)) {
                 Some(k) => format!("Kept by {}.", g.known.short_label(world, k)),
                 None => "Nobody is selling now.".to_string(),
             },
-            Some(Piece::Furn(f)) => match f {
-                Furn::Counter | Furn::Shelf | Furn::Table => "Nothing is on it.".to_string(),
-                Furn::Bench => "Worn smooth by use.".to_string(),
-                Furn::Bed => "Someone sleeps here at night.".to_string(),
-                Furn::Hearth => "The embers are warm.".to_string(),
-                Furn::Barrel => "It is sealed shut.".to_string(),
-                Furn::Altar => "A quiet place.".to_string(),
-                Furn::Anvil => "Its face is dented by hammers.".to_string(),
-            },
+            Some(Piece::Fixture(f)) => match f {
+                FixtureKind::Counter | FixtureKind::Shelf | FixtureKind::Table => "Nothing is on it.",
+                FixtureKind::Bench | FixtureKind::Chair | FixtureKind::Stool => "Worn smooth by use.",
+                FixtureKind::Bed => "Someone sleeps here at night.",
+                FixtureKind::Cradle => "It rocks at a touch.",
+                FixtureKind::Chest => "It has an iron lock.",
+                FixtureKind::Cupboard => "Its doors are shut.",
+                FixtureKind::Hearth => "The embers are warm.",
+                FixtureKind::Oven => "It smells of bread.",
+                FixtureKind::Forge => "The coals glow.",
+                FixtureKind::Barrel | FixtureKind::Crate => "It is sealed shut.",
+                FixtureKind::Sack => "It is tied with a cord.",
+                FixtureKind::Altar => "A quiet place.",
+                FixtureKind::Anvil => "Its face is dented by hammers.",
+                FixtureKind::Loom => "A cloth is half made on it.",
+                FixtureKind::SpinningWheel => "A thread hangs from it.",
+                FixtureKind::Rack => "Tools hang from it.",
+                FixtureKind::Rug => "It is worn thin by feet.",
+                FixtureKind::Stairs => "The steps creak.",
+                FixtureKind::Hatch => "A ladder goes down under it.",
+            }
+            .to_string(),
             None => String::new(),
         },
-        Goal::Tile(_) => String::new(),
+        Goal::Tile(_) | Goal::Cell(..) => String::new(),
     }
 }
 
 /// The line a look at a thing says: "A well. The water is cold." A table, counter or shelf says
 /// what lies on it, as the examine of a room does.
 pub fn look(g: &Game, goal: Goal) -> String {
-    if let Goal::Thing(p) = goal {
-        if let Some(Piece::Furn(f @ (Furn::Table | Furn::Counter | Furn::Shelf))) = piece(g, p) {
-            if let Some(text) = crate::side::say::look_at(g, f, p) {
-                return text;
-            }
+    if let Goal::Fixture(f) = goal {
+        if let Some(text) = crate::side::say::look_at(g, f) {
+            return text;
         }
     }
-    match under(g, goal) {
-        Some((label, _)) => format!("{} {}", capital(&format!("{label}.")), about(g, goal)).trim_end().to_string(),
+    match label(g, goal) {
+        Some(label) => format!("{} {}", capital(&format!("{label}.")), about(g, goal)).trim_end().to_string(),
         None => "Nothing to see.".to_string(),
+    }
+}
+
+/// The stall at a goal, as a target.
+fn goal_stall(goal: Goal) -> Option<Target> {
+    match goal {
+        Goal::Thing(p) => Some(Target::Stall(p)),
+        _ => None,
     }
 }
 
@@ -176,6 +203,7 @@ pub fn goal_of(t: Target) -> Goal {
         Target::Beast(i) => Goal::Beast(i),
         Target::Exit => Goal::Exit,
         Target::Object(p) => Goal::Thing(p),
+        Target::Fixture(f) => Goal::Fixture(f),
     }
 }
 
@@ -187,16 +215,11 @@ pub fn reach_goal(g: &Game) -> Option<Goal> {
     if let Some(t) = g.target() {
         return Some(goal_of(t));
     }
-    if g.room.is_some() {
+    if g.indoors() {
         return None;
     }
     let here = g.player_tile();
-    let (fx, fy) = match g.facing {
-        sim::Facing::Up => (0, -1),
-        sim::Facing::Down => (0, 1),
-        sim::Facing::Left => (-1, 0),
-        sim::Facing::Right => (1, 0),
-    };
+    let (fx, fy) = crate::game::step_of(g.facing);
     let ahead = Pos::new(here.x + fx, here.y + fy);
     let near = [(0, -1), (0, 1), (-1, 0), (1, 0)].into_iter().map(|(dx, dy)| Pos::new(here.x + dx, here.y + dy));
     std::iter::once(ahead).chain(near).find(|&p| piece(g, p).is_some_and(|k| !matches!(k, Piece::Stone | Piece::Fence))).map(Goal::Thing)
@@ -244,9 +267,8 @@ pub fn hovered(g: &Game) -> Option<Goal> {
     if g.pointer.y >= v.y + v.h - crate::hints::strip_height(g) {
         return None;
     }
-    let (wx, wy) = g.to_world(g.pointer.x, g.pointer.y)?;
-    let goal = g.hit(wx, wy);
-    under(g, goal).map(|_| goal)
+    let goal = project::pick(g, g.pointer.x, g.pointer.y)?;
+    label(g, goal).map(|_| goal)
 }
 
 /// The goal whose list or menu is open now.
@@ -301,7 +323,7 @@ fn lit(level: u8, x: i32, y: i32) -> bool {
     }
 }
 
-/// The width of a line of the marks, in world pixels: one at a tile of 32, two at 64.
+/// The width of a line of the marks: one at a tile of 32 pixels of the frame, two at 64.
 fn line(t: i32) -> i32 {
     (t / 32).max(1)
 }
@@ -348,8 +370,9 @@ fn fade_out(left: u64) -> u8 {
     (left / 3 + 1).min(4) as u8
 }
 
-/// Draws the marks of the things that have one, in the frame: `cam` is the camera.
-pub(crate) fn marks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
+/// Draws the marks of the things that have one, in pixels of the frame.
+pub(crate) fn marks(c: &mut Canvas, g: &Game) {
+    let tile = project::tile_px(g);
     let mut goals: Vec<Goal> = Vec::new();
     let candidates = [g.pointer.ended.map(|e| e.goal), selected(g), g.pointer.walking_to(), g.pointer.reach.map(|r| r.0)];
     for goal in candidates.into_iter().flatten() {
@@ -357,12 +380,11 @@ pub(crate) fn marks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
             goals.push(goal);
         }
     }
-    draw_alt_marks(c, g, cam);
+    draw_alt_marks(c, g);
     for goal in goals {
-        let Some((_, (wx, wy, w, h))) = under(g, goal) else { continue };
-        let (x, y) = (wx - cam.0, wy - cam.1);
-        let u = (g.tile / 16).max(1);
-        let s = line(g.tile);
+        let Some((x, y, w, h)) = project::box_of(g, goal) else { continue };
+        let u = (tile / 16).max(1);
+        let s = line(tile);
         let mid = x + w / 2 - 4 * u;
         let up = y - 8 * u - 3 * s;
         match mark_of(g, goal) {
@@ -426,13 +448,14 @@ pub(crate) fn alt_marks_of(g: &Game) -> Vec<(kernel::PersonId, bool, bool)> {
 }
 
 /// Draws the context marks over the people who have them (`alt_marks_of`).
-fn draw_alt_marks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
+fn draw_alt_marks(c: &mut Canvas, g: &Game) {
+    let tile = project::tile_px(g);
     for (p, trade, work) in alt_marks_of(g) {
-        let Some((_, (wx, wy, w, _))) = under(g, Goal::Person(p)) else { continue };
-        let u = (g.tile / 16).max(1);
+        let Some((left, top, w, _)) = project::box_of(g, Goal::Person(p)) else { continue };
+        let u = (tile / 16).max(1);
         let n = i32::from(trade) + i32::from(work);
-        let mut x = wx - cam.0 + w / 2 - n * 4 * u - (n - 1) * u;
-        let y = wy - cam.1 - 8 * u - 3 * line(g.tile);
+        let mut x = left + w / 2 - n * 4 * u - (n - 1) * u;
+        let y = top - 8 * u - 3 * line(tile);
         for (on, rows) in [(trade, &TRADE_MARK), (work, &WORK_MARK)] {
             if on {
                 sign(c, x, y, rows, pal::ACCENT, 4, u);
@@ -463,11 +486,9 @@ fn marching(c: &mut Canvas, (x, y, w, h): (i32, i32, i32, i32), s: i32, age: u64
 pub fn draw(c: &mut Canvas, g: &Game) {
     let Some(goal) = hovered(g) else { return };
     let (px, py) = (g.pointer.x, g.pointer.y);
-    let Some((label, (wx, wy, ww, wh))) = under(g, goal) else { return };
-    let ((x, y), w, h) = (g.on_frame((wx, wy)), g.shown_size(ww), g.shown_size(wh));
-    let pulse = (g.age / 20).is_multiple_of(2);
-    c.outline(x - 1, y - 1, w + 2, h + 2, pal::INK);
-    c.outline(x, y, w, h, if pulse { pal::PAPER } else { pal::ACCENT });
+    let Some(label) = label(g, goal) else { return };
+    let color = if (g.age / 20).is_multiple_of(2) { pal::PAPER } else { pal::ACCENT };
+    project::outline(g, goal, |x, y| c.pixel(x, y, color));
     let line = about(g, goal);
     let v = g.screen.world;
     // A long label wraps to the world; the line of the card wraps to the label, or to a short width.

@@ -3,7 +3,8 @@
 use crate::focus::Holder;
 use crate::game::{Game, Offer, Target};
 use crate::lines::{Source, Thread};
-use crate::room::Furn;
+use world::built::{FixtureKind, UNIT};
+use world::Pos;
 use crate::{feed, parse_options, session, Options};
 use kernel::PersonId;
 use platform::Key;
@@ -11,7 +12,7 @@ use platform::Key;
 /// The demo town of seed 1 with the living world on, the player at `at`.
 fn options(at: &str, warp: u32) -> Options {
     Options {
-        seed: 1, scale: 2, tile: 32, frames: 0, palette: 0, shot: None, size: 44, people: 16, warp, mute: true, dev: false,
+        seed: 1, scale: 2,  frames: 0, palette: 0, shot: None, size: 44, people: 16, warp, mute: true, dev: false,
         keys: String::new(), board: crate::board::DEFAULT_SIZE, at: at.to_string(), record: None, log: None, no_log: false, demo: None,
         group_conversations: false, scenario: None, no_trial: false, living: Some(true), road: false,
     }
@@ -124,8 +125,7 @@ fn backspace_takes_a_whole_emoji_with_a_skin_tone_or_a_family_in_one_press() {
 fn a_line_said_far_from_everyone_gets_no_reply_and_the_thread_has_only_the_line() {
     let mut g = session(&options("", 120), false);
     g.hints_on = false;
-    (g.x, g.y) = (-40_000, -40_000);
-    g.sim.set_player(g.player_tile());
+    g.stand_on(Pos::new(-1000, -1000));
     // The player was set down by hand: the town is given the time a held reply needs (`HOLD_MAX`), so that
     // what it said at the old stand is out before the line is sent and only what the line brings is counted.
     frames(&mut g, crate::bubbles::HOLD_MAX as u32 + 30);
@@ -165,7 +165,7 @@ fn the_free_line_is_off_without_the_living_world_and_the_menu_talk_stays() {
 /// Puts the player at the feet of someone outdoors or in the room, so that they are in reach.
 fn someone_in_reach(g: &mut Game) -> PersonId {
     let who = (0..g.player.0).map(PersonId).find(|&p| g.with_player(p)).expect("someone with the player");
-    (g.x, g.y) = g.feet(who);
+    g.stand_where(who);
     g.nearest().expect("someone in reach")
 }
 
@@ -188,7 +188,7 @@ fn talk_then_stand(at: impl Fn(&Game, PersonId, PersonId) -> Option<(i32, i32)>)
     let everyone: Vec<PersonId> = (0..g.player.0).map(PersonId).collect();
     let mut found = None;
     'search: for &a in &everyone {
-        (g.x, g.y) = g.feet(a);
+        g.stand_where(a);
         if !g.with_player(a) {
             continue;
         }
@@ -202,7 +202,7 @@ fn talk_then_stand(at: impl Fn(&Game, PersonId, PersonId) -> Option<(i32, i32)>)
         }
     }
     let Some((a, b, xy)) = found else { return (g, PersonId(0), None) };
-    (g.x, g.y) = g.feet(a);
+    g.stand_where(a);
     assert_eq!(g.life.chat().engaged(g.player), None, "no talk is open yet");
     feed(&mut g, "T");
     assert_eq!(g.say.to, Some(a), "with no talk open the nearest is addressed");
@@ -210,7 +210,8 @@ fn talk_then_stand(at: impl Fn(&Game, PersonId, PersonId) -> Option<(i32, i32)>)
     frames(&mut g, 2 * crate::bubbles::HOLD_MAX as u32);
     assert_eq!(g.life.chat().engaged(g.player), Some(a), "the talk with the one addressed is open");
     // People move while the talk runs: the place is asked for again, at where they stand now.
-    (g.x, g.y) = at(&g, a, b).unwrap_or(xy);
+    let (x, y) = at(&g, a, b).unwrap_or(xy);
+    g.teleport(g.floor, x, y);
     (g, a, Some(b))
 }
 
@@ -221,7 +222,7 @@ fn gap(g: &Game, p: PersonId, q: PersonId) -> i32 {
 
 #[test]
 fn the_partner_keeps_the_line_when_nobody_else_is_within_two_tiles() {
-    let (mut g, a, b) = talk_then_stand(|g, a, b| (gap(g, a, b) > 2 * g.tile).then(|| g.feet(a)));
+    let (mut g, a, b) = talk_then_stand(|g, a, b| (gap(g, a, b) > 2 * UNIT).then(|| g.feet(a)));
     b.expect("a second person farther than two tiles from the partner");
     assert!(g.close_by(a).is_some() && g.close_by(b.unwrap()).is_none());
     feed(&mut g, "T");
@@ -233,7 +234,7 @@ fn the_partner_keeps_the_line_when_both_are_within_two_tiles() {
     // The player stands a third of the way from the second person to the partner: both within two tiles, the second nearer.
     let (mut g, a, b) = talk_then_stand(|g, a, b| {
         let (pa, pb) = (g.feet(a), g.feet(b));
-        (gap(g, a, b) > 0 && gap(g, a, b) <= 3 * g.tile).then(|| (pb.0 + (pa.0 - pb.0) / 3, pb.1 + (pa.1 - pb.1) / 3))
+        (gap(g, a, b) > 0 && gap(g, a, b) <= 3 * UNIT).then(|| (pb.0 + (pa.0 - pb.0) / 3, pb.1 + (pa.1 - pb.1) / 3))
     });
     let b = b.expect("a second person within three tiles of the partner");
     assert!(g.close_by(a).is_some() && g.close_by(b).is_some() && g.nearest() == Some(b));
@@ -243,7 +244,7 @@ fn the_partner_keeps_the_line_when_both_are_within_two_tiles() {
 
 #[test]
 fn the_one_walked_up_to_takes_the_line_when_the_partner_is_farther_than_two_tiles() {
-    let (mut g, a, b) = talk_then_stand(|g, a, b| (gap(g, a, b) > 2 * g.tile).then(|| g.feet(b)));
+    let (mut g, a, b) = talk_then_stand(|g, a, b| (gap(g, a, b) > 2 * UNIT).then(|| g.feet(b)));
     let b = b.expect("a second person farther than two tiles from the partner");
     assert!(g.close_by(a).is_none() && g.nearest() == Some(b));
     feed(&mut g, "T");
@@ -253,8 +254,7 @@ fn the_one_walked_up_to_takes_the_line_when_the_partner_is_farther_than_two_tile
 #[test]
 fn t_in_organic_play_with_nobody_in_reach_opens_the_line_to_nobody() {
     let mut g = session(&options("", 120), false);
-    (g.x, g.y) = (-40_000, -40_000);
-    g.sim.set_player(g.player_tile());
+    g.stand_on(Pos::new(-1000, -1000));
     assert!(g.nearest().is_none());
     feed(&mut g, "T");
     assert!(g.typing() && g.conv.is_none());
@@ -318,10 +318,12 @@ fn the_options_choose_the_world_and_the_line() {
 #[test]
 fn examining_the_tavern_table_lists_what_is_on_it_and_never_the_notebooks_owner() {
     let mut g = in_the_tavern();
-    let room = g.room.clone().unwrap();
-    let tables: Vec<_> = room.things.iter().filter(|t| t.0 == Furn::Table).map(|t| t.1).collect();
+    let tables = g.fixtures_of(FixtureKind::Table);
     assert!(!tables.is_empty());
-    let said: Vec<String> = tables.iter().filter_map(|&p| crate::side::say::look_at(&g, Furn::Table, p)).collect();
+    let said: Vec<String> = tables.iter().filter_map(|&f| {
+        g.stand_at(f);
+        crate::side::say::look_at(&g, f)
+    }).collect();
     assert!(said.iter().any(|s| s.contains("notebook")), "{said:?}");
     assert!(said.iter().any(|s| s.contains("bowl")), "{said:?}");
     // The things of a table are not asked for by a name.
@@ -334,38 +336,17 @@ fn examining_the_tavern_table_lists_what_is_on_it_and_never_the_notebooks_owner(
         assert!(!s.contains("owner") && !s.contains("belongs"), "{s}");
     }
     // E at a table, and a click on it, both put the list in the notices.
-    let mut stood = None;
-    for &at in &tables {
-        for (dx, dy) in [(0, 1), (0, -1), (1, 0), (-1, 0)] {
-            let p = world::Pos::new(at.x + dx, at.y + dy);
-            if !room.walkable(p) || p == room.door_tile() {
-                continue;
-            }
-            g.x = p.x * g.tile + g.tile / 2;
-            g.y = p.y * g.tile + g.tile / 2;
-            if g.target().is_none() && stood.is_none() {
-                stood = Some(at);
-            }
-        }
-    }
-    let at = stood.expect("a place by a table with nobody in reach");
-    for (dx, dy) in [(0, 1), (0, -1), (1, 0), (-1, 0)] {
-        let p = world::Pos::new(at.x + dx, at.y + dy);
-        g.x = p.x * g.tile + g.tile / 2;
-        g.y = p.y * g.tile + g.tile / 2;
-        if room.walkable(p) && g.target().is_none() {
-            break;
-        }
-    }
-    assert!(g.target().is_none());
+    let at = tables.iter().copied().find(|&f| {
+        g.stand_at(f);
+        g.target().is_none()
+    }).expect("a place by a table with nobody in reach");
     g.toast = None;
     feed(&mut g, "E");
     let (text, _) = g.toast.clone().expect("E at a table says what is on it");
     assert!(text.starts_with("On the table:") || text.starts_with("Nothing"), "{text}");
     g.toast = None;
-    let v = g.screen.world;
-    let (px, py) = g.on_frame((at.x * g.tile + g.tile / 2, at.y * g.tile + g.tile / 2));
-    assert!(v.contains(px, py), "the table is out of the world part at {px},{py}");
+    crate::view::settle(&mut g);
+    let (px, py) = g.pixel_of(at).expect("the table is in the picture");
     g.click(px, py);
     let (text, _) = g.toast.clone().expect("a click on a table says what is on it");
     assert!(text.starts_with("On the table:") || text.starts_with("Nothing"), "{text}");
@@ -529,7 +510,7 @@ fn a_second_talk_does_not_greet_again() {
 fn the_nearest_and_the_walked_up_to_share_one_distance() {
     let mut g = session(&options("", 120), false);
     for i in 0..g.player.0 {
-        (g.x, g.y) = g.feet(PersonId(i));
+        g.stand_where(PersonId(i));
         let close: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|&p| g.close_by(p).is_some()).collect();
         assert_eq!(g.nearest().is_some(), !close.is_empty());
         assert!(g.nearest().is_none_or(|n| close.contains(&n)));

@@ -3,7 +3,7 @@ use super::*;
 
 /// Plays a fixed script: walk around, speed time up, frighten the square, talk.
 fn play(seed: u64) -> Game {
-    let mut g = Game::new(&Params { seed, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed, ..Params::default() });
     let script = [
         (Key::WalkRight, 90),
         (Key::WalkDown, 60),
@@ -35,7 +35,7 @@ fn hold_for(g: &mut Game, key: Key, frames: u32) {
 #[test]
 fn w_a_s_d_walk_and_the_arrows_do_not() {
     for (letter, arrow) in [(Key::WalkRight, Key::Right), (Key::WalkLeft, Key::Left), (Key::WalkUp, Key::Up), (Key::WalkDown, Key::Down)] {
-        let (mut a, mut b) = (Game::new(&Params::default(), 32), Game::new(&Params::default(), 32));
+        let (mut a, mut b) = (Game::new(&Params::default()), Game::new(&Params::default()));
         let start = (a.x, a.y);
         hold_for(&mut a, letter, 20);
         hold_for(&mut b, arrow, 20);
@@ -48,18 +48,18 @@ fn w_a_s_d_walk_and_the_arrows_do_not() {
 
 #[test]
 fn t_talks_to_a_person_in_reach_and_does_nothing_otherwise() {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     g.sim.advance(6 * 3600);
-    let who = (0..g.sim.bodies().len() as u32).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside.is_none() && g.with_player(*p)).expect("somebody outdoors");
-    (g.x, g.y) = g.feet(who);
+    let who = (0..g.sim.bodies().len() as u32).map(PersonId).find(|p| g.sim.bodies()[p.index()].inside().is_none() && g.with_player(*p)).expect("somebody outdoors");
+    g.stand_where(who);
     assert_eq!(g.nearest(), Some(who));
     g.key(Key::Talk, true);
     g.key(Key::Talk, false);
     assert!(g.conv.is_some(), "no talk opened");
 
-    let mut alone = Game::new(&Params::default(), 32);
+    let mut alone = Game::new(&Params::default());
     assert!(alone.nearest().is_none());
-    let mut waited = Game::new(&Params::default(), 32);
+    let mut waited = Game::new(&Params::default());
     alone.key(Key::Talk, true);
     alone.key(Key::Talk, false);
     for _ in 0..10 {
@@ -72,7 +72,7 @@ fn t_talks_to_a_person_in_reach_and_does_nothing_otherwise() {
 
 #[test]
 fn p_opens_the_people_page_and_h_toggles_hints_without_touching_the_hash() {
-    let mut g = Game::new(&Params::default(), 32);
+    let mut g = Game::new(&Params::default());
     let before = g.hash();
     g.key(Key::Hints, true);
     g.key(Key::Hints, false);
@@ -99,7 +99,7 @@ fn the_same_seed_and_inputs_give_the_same_session() {
 #[test]
 fn the_player_starts_on_walkable_ground_and_stays_on_it() {
     for seed in 1..8 {
-        let start = Game::new(&Params { seed, ..Params::default() }, 32);
+        let start = Game::new(&Params { seed, ..Params::default() });
         assert!(!start.blocked(start.x, start.y), "seed {seed} at the start");
         let end = play(seed);
         assert!(!end.blocked(end.x, end.y), "seed {seed} at the end");
@@ -108,7 +108,7 @@ fn the_player_starts_on_walkable_ground_and_stays_on_it() {
 
 #[test]
 fn people_are_heard_within_a_game_day() {
-    let mut g = Game::new(&Params::default(), 32);
+    let mut g = Game::new(&Params::default());
     g.pace = 60;
     let mut heard = 0;
     for _ in 0..1440 {
@@ -123,13 +123,13 @@ use talk::{Act, Move, Tone};
 
 /// The demo town at noon.
 fn noon() -> Game {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     g.sim.advance(6 * 3600);
     g
 }
 
 fn outdoors(g: &Game) -> Vec<PersonId> {
-    (0..g.sim.bodies().len() as u32).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside.is_none()).collect()
+    (0..g.sim.bodies().len() as u32).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside().is_none()).collect()
 }
 
 /// Opens a talk with the first person outdoors and makes three moves.
@@ -199,10 +199,7 @@ fn two_people_asked_about_a_third_differ_somewhere() {
 fn keys_open_a_talk_with_the_person_in_reach() {
     let mut g = noon();
     let who = outdoors(&g)[0];
-    let (x, y) = g.feet(who);
-    // Stand where they stand.
-    g.x = x;
-    g.y = y;
+    g.stand_where(who);
     assert_eq!(g.target(), Some(Target::Person(who)));
     g.key(Key::Confirm, true);
     assert!(g.offer.is_some());

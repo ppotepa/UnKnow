@@ -7,7 +7,6 @@ impl Game {
     pub fn step(&mut self) {
         self.side.tick(&self.lines);
         self.step_world();
-        self.follow();
     }
 
     pub(super) fn step_world(&mut self) {
@@ -30,11 +29,7 @@ impl Game {
             }
         } else {
             self.follow_route();
-            let before = self.player_tile();
             self.walk();
-            if self.player_tile() != before && self.room.is_none() {
-                self.sim.set_player(self.player_tile());
-            }
         }
         // The developer's simulation rate: at zero the world stands still; the player and the frame do not.
         let rate = self.speeds.of(crate::speeds::Rate::Simulation);
@@ -44,13 +39,13 @@ impl Game {
         }
         self.keep_group_reach();
         self.hear_step();
-        self.life.move_focus(self.spot());
+        self.life.move_focus(self.street_tile());
         let seconds = (if talking { 1 } else { self.pace }) * rate;
         if !town::advance(self, seconds) { return; }
         if talking {
             self.watch_talk();
         }
-        crate::room::roam(self);
+        crate::wild::roam(self);
         self.keep_group_reach();
         self.carry_home();
         self.hear_step();
@@ -86,7 +81,7 @@ impl Game {
         self.observing = false;
         self.sim.clear_player();
         let finished = town::advance(self, seconds);
-        self.sim.set_player(self.spot());
+        self.sim.set_player(self.x, self.y, self.floor);
         self.observing = true;
         finished
     }
@@ -148,7 +143,7 @@ impl Game {
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
         h.bytes(b"session-v3").u64(town::domain_hash(&self.sim, &self.soc, &self.life, &self.board)).i32(self.x).i32(self.y).u64(self.age);
-        h.u32(self.pace).i32(self.tile).u8(self.facing as u8).u8(self.running as u8).u64(self.faded.0);
+        h.u32(self.pace).u8(self.facing as u8).u8(self.running as u8).u64(self.faded.0);
         self.used.hash_into(&mut h);
         for key in self.held { h.u8(key as u8); }
         // The word before the board's cursor held the old full-screen book's cursor (shut:
@@ -156,8 +151,8 @@ impl Game {
         // digests of the baseline are unchanged.
         h.u64(u64::MAX).u64(self.reading.map_or(u64::MAX, |v| v as u64));
         h.u64(self.board_tab as u64).u64(self.book.section as u64).u64(0);
-        for (place, at, item) in &self.ground {
-            h.u32(place.map_or(u32::MAX, |p| p.0)).i32(at.x).i32(at.y).u8(*item as u8);
+        for d in &self.ground {
+            h.u32(d.floor.place().map_or(u32::MAX, |p| p.0)).u8(d.floor.level() as u8).i32(d.x).i32(d.y).u8(d.item as u8);
         }
         h.u8(self.offer.is_some() as u8);
         if let Some(menu) = &self.offer {
@@ -171,6 +166,7 @@ impl Game {
                 Target::Door(p) => h.u8(5).u32(p.0),
                 Target::Exit => h.u8(6),
                 Target::Object(p) => h.u8(7).i32(p.x).i32(p.y),
+                Target::Fixture(f) => h.u8(8).u32(f.place.0).u8(f.level as u8).u64(f.nr as u64),
             };
         }
         let t = self.player_tension;
@@ -208,14 +204,10 @@ impl Game {
             h.i32(b.at.x).i32(b.at.y).u8(b.alive as u8);
         }
         h.u32(self.strikes).u32(self.ended.unwrap_or(u32::MAX)).u8(self.carrying.is_some() as u8);
-        h.u32(self.room_place().map_or(u32::MAX, |p| p.0));
+        h.u32(self.room_place().map_or(u32::MAX, |p| p.0)).u8(self.floor.level() as u8);
         if let Some((deed, until)) = &self.carrying {
             claims::of_deed(&deed).hash_into(&mut h);
             h.i32(deed.at.x).i32(deed.at.y).u64(until.0);
-        }
-        h.i32(self.outside.0).i32(self.outside.1);
-        if let Some(room) = &self.room {
-            for pos in &room.spots { h.i32(pos.x).i32(pos.y); }
         }
         self.known.hash_into(&mut h);
         h.u64(self.board.size as u64);

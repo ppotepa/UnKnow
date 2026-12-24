@@ -1,24 +1,32 @@
 use super::*;
 use crate::game::Game;
-use present::Canvas;
 use art::people::{BodyWear, Held};
 use world::items::{Holdings, Item};
 use world::Look;
 
 fn game() -> Game {
-    Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32)
+    Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() })
+}
+
+/// A figure to draw: who, their seed and what they do.
+struct Dress {
+    who: Person,
+    seed: u64,
+    stance: faces::Stance,
 }
 
 fn dress(who: Person) -> Dress {
     Dress { who, seed: 1, stance: faces::Stance::at(0, Action::Idle) }
 }
 
+/// A person of the game in one picture of an action, whatever the game says they do.
+fn dress_for(g: &Game, who: PersonId, facing: sim::Facing, action: Action, picture: u16) -> Dress {
+    let stance = faces::Stance { now: faces::Moment { action, picture }, ..faces::Stance::at(folk::turn_of(facing), action) };
+    Dress { who: folk::clad(g, who, action), seed: seed_of(who), stance }
+}
+
 fn pixels(d: &Dress, t: i32) -> Vec<u8> {
-    let mut f = platform::Frame::new(64, 80);
-    let mut c = Canvas::new(&mut f);
-    c.clear(255);
-    draw(&mut c, 32, 60, t, d);
-    f.pixels
+    faces::figure(&d.who, d.seed, &d.stance, t).cell.px
 }
 
 /// The trade at its work makes the motion of that trade; the watchers stand.

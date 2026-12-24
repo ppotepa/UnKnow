@@ -9,7 +9,7 @@ use kernel::rng::stream;
 use kernel::{decay_toward, draw, draw_below, GameTime, Hash64, PersonId, PlaceId, Unit};
 use overmind::{Persona, Society};
 use platform::Key;
-use sim::{Facing, Happening, ShockKind, Sim};
+use sim::{Facing, Floor, Happening, ShockKind, Sim};
 use voice::{Cue, Occasion, RuleVoice};
 use world::items::{stock_for, Item};
 use world::things::{Lot, Operation};
@@ -42,10 +42,12 @@ pub enum Target {
     Beast(usize),
     /// The door of a building, from outside.
     Door(PlaceId),
-    /// The door of the room the player is in, from inside.
+    /// The outer door of the building the player is in, from inside.
     Exit,
-    /// A thing of the street or the room that offers actions (a tree, a chest, a bed...), by its tile.
+    /// A thing of the street that offers actions (a tree, a well, a gate...), by its tile.
     Object(Pos),
+    /// A piece of furniture that offers actions (a chest, a bed, a hatch...).
+    Fixture(Fix),
 }
 
 /// An action a target offers.
@@ -105,6 +107,15 @@ pub struct OfferMenu {
     pub cursor: usize,
 }
 
+/// Something the player dropped, and where it lies: the floor and the position on it, in units.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Dropped {
+    pub floor: Floor,
+    pub x: i32,
+    pub y: i32,
+    pub item: Item,
+}
+
 /// A line floating over someone's head.
 pub struct Bubble {
     pub who: PersonId,
@@ -115,11 +126,15 @@ pub struct Bubble {
 
 pub struct Game {
     pub sim: Sim,
-    /// Tile size in pixels.
-    pub tile: i32,
-    /// The player's feet, in world pixels.
+    /// Where the player stands: the floor and the position on it, in units (1/256 of a tile). `move_to` alone sets
+    /// them (`game/space.rs`).
+    pub floor: Floor,
     pub x: i32,
     pub y: i32,
+    /// What a walker needs of the building the player is in.
+    within: Option<space::Within>,
+    /// The player came over stairs and has not walked off their end yet.
+    climbed: bool,
     pub facing: Facing,
     /// Frames spent walking without a stop; drives the walk animation.
     pub walked: u32,
@@ -133,7 +148,6 @@ pub struct Game {
     /// The counter the animation reads (figures, signs, the walk cycle). It moves with `age` at the
     /// default animation rate. Not part of the game's state.
     pub(crate) anim: u64,
-    /// The shadow mask of the visible tiles, rebuilt only when the sun step, map or camera range changes.
     /// True when the game was started with `--dev`; the developer keys need it.
     pub(crate) dev: bool,
     /// The developer view is on (collisions, paths, points, ids, seed, timings). Needs `dev`.
@@ -150,10 +164,8 @@ pub struct Game {
     pub(crate) zoom: i32,
     /// How the portraits are made (L). Not part of the game's state.
     pub(crate) portraits: faces::Mode,
-    /// The picture of the world, kept from frame to frame (`view::frame`). Rendering state only.
-    pub(crate) world_frame: Option<platform::Frame>,
-    /// Where the camera stands against the player. Not part of the game's state.
-    pub(crate) cam: crate::view::Cam,
+    /// The world as it is drawn, made at the first frame (`view::frame`). Rendering state only.
+    pub(crate) stage: Option<Box<crate::view::Stage>>,
     pub bubbles: Vec<Bubble>,
     /// The people of the town as the Overmind sees them, the player last.
     pub soc: Society,
@@ -214,9 +226,6 @@ pub struct Game {
     pub toast: Option<(String, u64)>,
     /// Strikes made so far; salts each strike's draws.
     pub strikes: u32,
-    /// The room the player is in, and where they stood outside its door.
-    pub room: Option<crate::room::Room>,
-    pub outside: (i32, i32),
     /// Every decision made, as `overmind::record` writes it, when recording.
     pub records: Option<Vec<String>>,
     /// The chronicle of the session, written through `jot.rs`.
@@ -242,9 +251,9 @@ pub struct Game {
     pub(crate) audible: crate::audible::Audible,
     /// What the mouse holds between a press and a release on the book. In no hash.
     pub(crate) hand: crate::side::Hand,
-    /// What the player dropped, where it lies: the place (None outdoors), the tile and the item.
+    /// What the player dropped, where it lies.
     /// In the hash once something lies there, so a game that dropped nothing hashes as before.
-    pub(crate) ground: Vec<(Option<kernel::PlaceId>, Pos, Item)>,
+    pub(crate) ground: Vec<Dropped>,
     /// The places the player has learned of (seen from the street or entered), for the map page.
     /// In no hash.
     pub(crate) learned: Vec<kernel::PlaceId>,
@@ -280,17 +289,17 @@ impl Game {
     }
 
     #[cfg_attr(not(test), allow(dead_code))]
-    pub fn new(params: &Params, tile: i32) -> Self {
-        Game::start(params, tile, crate::journal::Journal::off())
+    pub fn new(params: &Params) -> Self {
+        Game::start(params, crate::journal::Journal::off())
     }
 
     /// A session that keeps its chronicle in `journal` from the first event on.
-    pub fn start(params: &Params, tile: i32, journal: crate::journal::Journal) -> Self {
-        Game::start_on(params, tile, journal, sim::START_DAY)
+    pub fn start(params: &Params, journal: crate::journal::Journal) -> Self {
+        Game::start_on(params, journal, sim::START_DAY)
     }
 
     /// `start` on another day of the calendar.
-    pub(crate) fn start_on(params: &Params, tile: i32, journal: crate::journal::Journal, first: u64) -> Self {
+    pub(crate) fn start_on(params: &Params, journal: crate::journal::Journal, first: u64) -> Self {
         let world = generate(params);
         // The stranger arrives at the square.
         let mut start = Pos::new(world.map.size() / 2, world.map.size() / 2);
@@ -301,7 +310,6 @@ impl Game {
             for y in -ring..=ring {
                 for x in -ring..=ring {
                     let p = Pos::new(start.x + x, start.y + y);
-                    // The outdoor rule of `standable`: no Game exists yet, and a door is entered by a push.
                     // The outdoor rule of `standable`: no Game exists yet, and a door is entered by a push.
                     if x.abs().max(y.abs()) == ring && world.map.walkable(p) && world.map.get(p) != Tile::Door {
                         start = p;
@@ -342,9 +350,11 @@ impl Game {
             hearing: Default::default(),
             log: Vec::new(),
             sim,
-            tile,
-            x: start.x * tile + tile / 2,
-            y: start.y * tile + tile * 3 / 4,
+            floor: Floor::Out,
+            x: 0,
+            y: 0,
+            within: None,
+            climbed: false,
             facing: Facing::Down,
             walked: 0,
             look,
@@ -360,8 +370,7 @@ impl Game {
             fold: false,
             zoom: 1,
             portraits: faces::Mode::default(),
-            world_frame: None,
-            cam: Default::default(),
+            stage: None,
             bubbles: Vec::new(),
             voice: RuleVoice,
             held: [false; 4],
@@ -381,8 +390,6 @@ impl Game {
             ended: None,
             toast: None,
             strikes: 0,
-            room: None,
-            outside: (0, 0),
             records: None,
             journal,
             observing: false,
@@ -408,13 +415,16 @@ impl Game {
         // written before the first morning.
         game.prejot();
         game.morning();
-        game.sim.set_player(start);
+        game.stand_on(start);
         game.observing = true;
         game
     }
 }
 
 mod query;
+mod space;
+pub(crate) use space::{facing_of, spot_of_tile, spot_on, step_of};
+pub use space::Fix;
 mod keys;
 mod walking;
 mod stepping;

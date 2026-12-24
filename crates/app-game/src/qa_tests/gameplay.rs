@@ -14,7 +14,7 @@ use world::Params;
 
 /// The demo town of a seed at noon and its first stall keeper.
 fn noon(seed: u64) -> (Game, PersonId) {
-    let mut g = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() });
     g.sim.advance(6 * 3600);
     let keeper = (0..16).map(PersonId).find(|&p| g.soc.trades[p.index()] == genesis::STALL_KEEPER).expect("a stall keeper");
     (g, keeper)

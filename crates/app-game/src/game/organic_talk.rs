@@ -4,7 +4,7 @@ use crate::lines::{Source, Thread};
 /// Runs the seeded town two days and counts the resident lines the player could see, each
 /// with whether the speech channel of the town emitted it.
 fn two_days(mode: town::organic::SpeechMode) -> (u32, u32, u64) {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     g.life.set_speech_mode(mode);
     g.pace = 30;
     let end = g.sim.now().plus(2 * GameTime::DAY);

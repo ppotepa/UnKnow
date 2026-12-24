@@ -52,26 +52,32 @@ pub fn place(world: &World) -> Vec<Creature> {
 impl Game {
     /// Moves the player, for a developer's run: "lair" next to the boar, "board"
     /// below the notice board, "store", "tavern", "home", "shrine" or "workshop"
-    /// on the door of the first such building, or "x,y" in tiles. Anything else leaves them be.
+    /// on the step before the door of the first such building, "in:tavern" and the like inside that door, or "x,y" in
+    /// tiles. Anything else leaves them be.
     pub fn place_player(&mut self, spec: &str) {
         let world = self.sim.world();
+        let building = |name: &str| world.built.iter().find(|b| format!("{:?}", world.place(b.place).kind).eq_ignore_ascii_case(name));
+        if let Some(name) = spec.strip_prefix("in:") {
+            if let Some(place) = building(name).map(|b| b.place) {
+                self.put_in(place);
+                self.facing = sim::Facing::Up;
+            }
+            return;
+        }
         let at = match spec {
             "lair" => world.lair.and_then(|l| world.wild.iter().copied().filter(|&p| p != l).min_by_key(|p| (p.steps_to(l), p.y, p.x))),
             "board" => Some(Pos::new(self.board.at.x, self.board.at.y + 1)),
-            "store" | "tavern" | "home" | "shrine" | "workshop" => world.places.iter().find(|p| p.indoor && format!("{:?}", p.kind).eq_ignore_ascii_case(spec)).map(|p| Pos::new(p.entry.x, p.entry.y + 1)),
-            _ => spec.split_once(',').and_then(|(x, y)| Some(Pos::new(x.trim().parse().ok()?, y.trim().parse().ok()?))),
+            _ => building(spec).map(|b| b.step).or_else(|| spec.split_once(',').and_then(|(x, y)| Some(Pos::new(x.trim().parse().ok()?, y.trim().parse().ok()?)))),
         };
         if let Some(p) = at.filter(|&p| self.standable(p)) {
-            self.x = p.x * self.tile + self.tile / 2;
-            self.y = p.y * self.tile + self.tile * 3 / 4;
-            self.sim.set_player(p);
+            self.stand_on(p);
         }
     }
 
     /// A live beast within one step of the player.
     pub fn beast_in_reach(&self) -> Option<usize> {
         let here = self.player_tile();
-        self.beasts.iter().position(|b| b.alive && b.at.steps_to(here) <= 1 && self.room.is_none())
+        self.beasts.iter().position(|b| b.alive && b.at.steps_to(here) <= 1 && !self.indoors())
     }
 
     /// The moment for operations the player or a villager decides alone.
@@ -164,7 +170,7 @@ impl Game {
         let world = self.sim.world();
         let c = self.beasts[i];
         let here = self.player_tile();
-        let spots: Vec<Pos> = world.wild.iter().copied().filter(|p| p.steps_to(c.home) <= 6 && p.steps_to(here) >= 3 && crate::room::free_of_beasts(&self.beasts, i, *p)).collect();
+        let spots: Vec<Pos> = world.wild.iter().copied().filter(|p| p.steps_to(c.home) <= 6 && p.steps_to(here) >= 3 && free_of_beasts(&self.beasts, i, *p)).collect();
         if !spots.is_empty() {
             let k = draw_below(world.params.seed, stream::TERRAIN, 0x464C_4545, i as u64, self.strikes as u64, spots.len() as u32);
             self.beasts[i].at = spots[k as usize];
@@ -194,7 +200,7 @@ impl Game {
         let world = self.sim.world();
         (0..self.player.0)
             .map(PersonId)
-            .filter(|&p| self.sim.bodies()[p.index()].inside.is_none())
+            .filter(|&p| self.sim.bodies()[p.index()].inside().is_none())
             .map(|p| (p, self.tile_of(p)))
             .filter(|&(_, t)| t.steps_to(at) <= SEEN_FROM && world.in_wild(t) == wild)
             .map(|(p, t)| Onlooker { who: p, steps: t.steps_to(at), senses: self.soc.people[p.index()].sheet.attribute(Attribute::Senses), busy: self.sim.bodies()[p.index()].moving })
@@ -203,7 +209,7 @@ impl Game {
 
     /// While the player carries the kill through the town, whoever sees them witnesses the deed.
     pub(crate) fn carry_home(&mut self) {
-        let Some((deed, until)) = self.carrying.clone().filter(|_| self.room.is_none()) else { return };
+        let Some((deed, until)) = self.carrying.clone().filter(|_| !self.indoors()) else { return };
         let now = self.sim.now();
         if now >= until {
             self.carrying = None;
@@ -391,6 +397,33 @@ fn capital(s: &str) -> String {
     c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect())
 }
 
+/// Moves the squirrels about their clearings: every ten game minutes each live
+/// one hops to a wild tile within two steps of its home, chosen by the seed.
+pub fn roam(g: &mut Game) {
+    let now = g.sim.now();
+    if now.0 % (10 * GameTime::MINUTE) >= g.pace as u64 {
+        return;
+    }
+    let world = g.sim.world();
+    for i in 0..g.beasts.len() {
+        let c = g.beasts[i];
+        if !c.alive || c.beast != overmind::Beast::Squirrel {
+            continue;
+        }
+        // A squirrel keeps to a free tile: not one another live beast (or the player) stands on.
+        let here = g.player_tile();
+        let near: Vec<Pos> = world.wild.iter().copied().filter(|&p| p.steps_to(c.home) <= 2 && p != here && free_of_beasts(&g.beasts, i, p)).collect();
+        if !near.is_empty() {
+            g.beasts[i].at = near[draw_below(world.params.seed, stream::TERRAIN, 0x524F_414D, i as u64, now.0 / 600, near.len() as u32) as usize];
+        }
+    }
+}
+
+/// True when no live beast but `me` stands on `p`.
+pub(crate) fn free_of_beasts(beasts: &[crate::wild::Creature], me: usize, p: Pos) -> bool {
+    beasts.iter().enumerate().all(|(k, b)| k == me || !b.alive || b.at != p)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -400,7 +433,7 @@ mod tests {
 
     /// The demo town at noon.
     fn noon() -> Game {
-        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+        let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
         g.sim.advance(6 * 3600);
         g
     }
@@ -425,7 +458,7 @@ mod tests {
     #[test]
     fn give_meat_refuses_out_of_reach_with_a_word() {
         let mut g = noon();
-        let who = (0..16).map(PersonId).find(|&p| g.sim.bodies()[p.index()].inside.is_none()).expect("someone outdoors");
+        let who = (0..16).map(PersonId).find(|&p| g.sim.bodies()[p.index()].inside().is_none()).expect("someone outdoors");
         let them = g.tile_of(who);
         let size = g.sim.world().map.size();
         let far = (0..size).flat_map(|y| (0..size).map(move |x| Pos::new(x, y))).find(|&t| g.standable(t) && t.steps_to(them) >= 3).expect("a free tile three steps off");

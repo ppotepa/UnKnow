@@ -10,6 +10,7 @@
 //! marked as overheard in the book, and is written to the chronicle with the
 //! talk as its cause. The drawing reads the state and changes none of it.
 
+use crate::view::project;
 use crate::game::Game;
 use crate::known::How;
 use crate::{claims, reads};
@@ -431,32 +432,11 @@ struct Layout {
     pending: Vec<(PersonId, R, i32)>,
 }
 
-/// The frame point where words about one standing at `feet` (world pixels) hang, when that point
-/// is in the world's picture; one just below its foot still counts.
-fn head(g: &Game, (x, y): (i32, i32)) -> Option<(i32, i32)> {
-    let at = (x, y - crate::view::over_head(g.tile));
-    holds(g, at).then(|| g.on_frame(at))
-}
-
-/// Whether the world's picture holds a world point; one below its foot counts as at the foot.
-fn holds(g: &Game, (x, y): (i32, i32)) -> bool {
-    let ((cx, cy), view) = (g.camera(), g.view());
-    view.contains(x - cx, (y - cy).min(view.y + view.h - 1))
-}
-
-/// The boxes of the people in view, on the frame, that a bubble is placed beside rather than over:
-/// from the top of the head to the feet, a third of a tile either way.
+/// The boxes of the people in view, on the frame, that a bubble is placed beside rather than over.
 fn people_rects(g: &Game) -> Vec<R> {
-    let mut at = vec![(g.x, g.y)];
-    at.extend((0..g.player.0).map(PersonId).filter(|&p| g.with_player(p) && g.in_view(p)).map(|p| g.feet(p)));
-    let (hw, hh) = (g.shown_size(g.tile / 3), g.shown_size(g.person_height()));
-    at.into_iter()
-        .filter(|&feet| holds(g, feet))
-        .map(|feet| {
-            let (fx, fy) = g.on_frame(feet);
-            (fx - hw, fy - hh, 2 * hw, hh)
-        })
-        .collect()
+    let mut at = vec![g.player];
+    at.extend((0..g.player.0).map(PersonId).filter(|&p| g.with_player(p) && g.in_view(p)));
+    at.into_iter().filter_map(|p| project::person_box(g, p)).collect()
 }
 
 /// The people whose dots show now: those the last line was for while a reply is due from the
@@ -486,8 +466,7 @@ fn layout(c: &Canvas, g: &Game) -> Layout {
             if !(b.who == g.player || (g.with_player(b.who) && g.in_view(b.who))) {
                 continue;
             }
-            let (x, y) = if b.who == g.player { (g.x, g.y) } else { g.feet(b.who) };
-            let Some((sx, sy)) = head(g, (x, y)) else { continue };
+            let Some((sx, sy)) = project::head(g, b.who) else { continue };
             match &b.mark {
                 Mark::Words(text) => {
                     let avoid: Vec<R> = taken.iter().chain(people.iter()).copied().collect();
@@ -507,7 +486,7 @@ fn layout(c: &Canvas, g: &Game) -> Layout {
             if who.index() >= g.sim.bodies().len() || !g.with_player(who) || !g.in_view(who) {
                 continue;
             }
-            let Some((sx, sy)) = head(g, g.feet(who)) else { continue };
+            let Some((sx, sy)) = project::head(g, who) else { continue };
             let r = grey_rect(v, sx, sy);
             taken.push(r);
             // The tail points at the head, but never off the box: clamped to it.

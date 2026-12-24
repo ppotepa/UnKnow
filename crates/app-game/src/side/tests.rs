@@ -10,7 +10,7 @@ use world::Params;
 
 /// The demo town at noon, with the screen cut by the default table.
 fn noon() -> Game {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32);
+    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     g.sim.advance(6 * 3600);
     g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
     g
@@ -100,9 +100,11 @@ fn the_open_chat_leaves_the_status_and_focus_cards_and_the_player_in_view() {
             let card = pane::layout::find(&placed, id).unwrap().rect;
             assert!(card.y + card.h <= r.y, "{w}x{h}: {id} {card:?} meets the open chat {r:?}");
         }
-        // The player is drawn with the feet at the middle of the world, a quarter tile down.
+        // The player is drawn near the middle of the world.
         let v = g.screen.world;
-        let feet = v.y + v.h / 2 + g.tile / 4;
+        crate::view::settle(&mut g);
+        let feet = crate::view::project::spot_px(&g, g.spot(), 0).unwrap().1;
+        assert!(v.contains(v.x, feet));
         assert!(feet + 8 <= r.y, "{w}x{h}: the player at {feet} is under the open chat from {}", r.y);
     }
 }
@@ -348,10 +350,10 @@ fn has_word(text: &str, word: &str) -> bool {
 fn someone_in_the_ring(g: &mut Game) -> PersonId {
     for i in 0..g.player.0 {
         let who = PersonId(i);
-        if g.sim.bodies()[who.index()].inside.is_some() {
+        if g.sim.bodies()[who.index()].inside().is_some() {
             continue;
         }
-        (g.x, g.y) = g.feet(who);
+        g.stand_where(who);
         if g.target() == Some(Target::Person(who)) {
             return who;
         }
@@ -394,7 +396,7 @@ fn a_person_whose_name_is_not_known_is_worded_by_what_can_be_seen() {
 #[test]
 fn with_nothing_in_the_ring_the_card_shows_the_character() {
     let mut g = noon();
-    (g.x, g.y) = (-4000, -4000);
+    g.stand_on(Pos::new(-1000, -1000));
     assert_eq!(g.target(), None);
     let card = focus::model(&g);
     assert_eq!(card.title, "You");
@@ -486,7 +488,7 @@ fn the_status_day_counts_from_the_start_in_a_normal_run_and_in_a_demo() {
     assert_eq!(status::model(&g).day, 1);
     g.sim.advance(86_400);
     assert_eq!(status::model(&g).day, 2);
-    (g.x, g.y) = (-4000, -4000);
+    g.stand_on(Pos::new(-1000, -1000));
     assert!(focus::model(&g).lines.iter().any(|l| l.contains("bell rings at 20:00")));
 }
 

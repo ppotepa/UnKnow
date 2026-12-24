@@ -14,6 +14,7 @@
 
 use std::collections::VecDeque;
 
+use crate::view::project::{self, Box4};
 use crate::game::{Game, Target};
 use crate::lines::{Source, Thread};
 use pane::widgets;
@@ -424,29 +425,22 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game, offers: &[(char, Strin
     widgets::keys_from(&mut ui, Rect::new(v.x, v.y + v.h - strip_h, v.w, strip_h), &pairs);
 }
 
-type Box4 = (i32, i32, i32, i32);
-
-/// The box of a standing figure on the frame, from its feet in world pixels: a tile wide, with the sign
-/// over the head counted in, so that nothing is laid over a head.
-fn figure_box(g: &Game, feet: (i32, i32)) -> Box4 {
-    let (x, y) = g.on_frame(feet);
-    let t = g.shown_size(g.tile);
-    (x - t / 2, y - t * 2, t, t * 2)
+/// The box of a standing figure on the frame, with the sign over the head counted in, so that nothing is laid over a head.
+fn figure_box(g: &Game, who: kernel::PersonId) -> Option<Box4> {
+    let (x, y, w, h) = project::person_box(g, who)?;
+    let sign = project::tile_px(g) / 2;
+    Some((x, y - sign, w, h + sign))
 }
 
 /// The boxes the prompt keeps clear of, on the frame: the player's figure and head, the figure or
-/// tile in the ring, and (given) the bubbles over heads. None when nothing is in the ring.
+/// thing in the ring, and (given) the bubbles over heads. None when nothing is in the ring.
 pub(crate) fn prompt_keep_clear(g: &Game, bubbles: &[Box4]) -> Option<(Box4, Vec<Box4>)> {
     let target = g.offer.as_ref().map(|m| m.target).or_else(|| g.target())?;
-    let (x, y) = crate::view::ring_point(g)?;
-    let t = g.tile;
-    let at = if matches!(target, Target::Person(_)) {
-        figure_box(g, (x, y))
-    } else {
-        let (fx, fy) = g.on_frame((x - t / 2, y - t));
-        (fx, fy, g.shown_size(t), g.shown_size(t))
+    let at = match target {
+        Target::Person(who) => figure_box(g, who)?,
+        other => project::box_of(g, crate::hover::goal_of(other))?,
     };
-    let mut avoid = vec![figure_box(g, (g.x, g.y))];
+    let mut avoid: Vec<Box4> = figure_box(g, g.player).into_iter().collect();
     avoid.extend_from_slice(bubbles);
     Some((at, avoid))
 }

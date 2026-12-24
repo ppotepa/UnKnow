@@ -94,7 +94,7 @@ impl Game {
             return Some(self.place_here());
         }
         let b = self.sim.bodies().get(who.index())?;
-        b.inside.or_else(|| Some(crate::journal::nearest(self.sim.world(), self.tile_of(who))))
+        b.inside().or_else(|| Some(crate::journal::nearest(self.sim.world(), self.tile_of(who))))
     }
 
     /// A frame in the operations' spelling, with the journal's names.
@@ -244,6 +244,7 @@ impl Game {
             })),
             Target::Exit => "target:exit".to_string(),
             Target::Object(at) => format!("target:object({},{})", at.x, at.y),
+            Target::Fixture(f) => format!("target:fixture(p{},{},{})", f.place.0, f.level, f.nr),
         }
     }
 
@@ -559,7 +560,7 @@ impl Game {
             let who = PersonId(i);
             let body = if who == self.player {
                 let t = self.player_tension;
-                let at = self.room_place().map_or_else(|| format!("out:{},{}", self.spot().x, self.spot().y), |p| format!("in:p{}", p.0));
+                let at = self.room_place().map_or_else(|| format!("out:{},{}", self.street_tile().x, self.street_tile().y), |p| format!("in:p{}", p.0));
                 let p = crate::journal::pct;
                 format!("you {at} tension:{}/{}/{}", p(t.anxiety), p(t.irritability), p(t.suspicion))
             } else {

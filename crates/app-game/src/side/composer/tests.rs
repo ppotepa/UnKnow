@@ -240,7 +240,7 @@ fn the_chat_changes_thread_and_a_line_with_a_claim_opens_its_journal_entry() {
         g.key(k, true);
         g.key(k, false);
     };
-    let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+    let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() });
     g.sim.advance(6 * 3600);
     g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
     let claim = g.hunt_claim();

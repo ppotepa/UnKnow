@@ -1,5 +1,6 @@
 //! Keys: a script that presses only keys shown on the screen (moved whole from `qa_tests.rs`).
 
+use world::built::units_of_tile;
 use super::*;
 
 // ---------------------------------------------------------------------------------------
@@ -118,7 +119,7 @@ impl Player {
         self.marks.push((name, self.done.len()));
     }
 
-    /// Walks along one axis to a pixel, with the walk key of that direction.
+    /// Walks along one axis to a position, with the walk key of that direction.
     fn walk_axis(&mut self, horizontal: bool, to: i32) {
         let at = if horizontal { self.g.x } else { self.g.y };
         let gap = to - at;
@@ -150,14 +151,13 @@ impl Player {
             }
             let Some(way) = way(&self.g, here, goal) else { return false };
             let next = way[1];
-            let t = self.g.tile;
             let before = (self.g.x, self.g.y);
             if next.x != here.x {
-                self.walk_axis(false, here.y * t + t * 3 / 4);
-                self.walk_axis(true, next.x * t + t / 2);
+                self.walk_axis(false, units_of_tile(here).1);
+                self.walk_axis(true, units_of_tile(next).0);
             } else {
-                self.walk_axis(true, here.x * t + t / 2);
-                self.walk_axis(false, next.y * t + t * 3 / 4);
+                self.walk_axis(true, units_of_tile(here).0);
+                self.walk_axis(false, units_of_tile(next).1);
             }
             if (self.g.x, self.g.y) == before && self.g.player_tile() == here {
                 return false;

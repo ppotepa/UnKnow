@@ -24,7 +24,7 @@ fn with_talk(seed: u64, sentence: &str) -> (Game, PersonId) {
 fn stand(g: &mut Game, from: PersonId, dx: i32, dy: i32) {
     let at = g.tile_of(from);
     let p = Pos::new(at.x + dx, at.y + dy);
-    (g.x, g.y) = (p.x * g.tile + g.tile / 2, p.y * g.tile + g.tile * 3 / 4);
+    g.stand_on(p);
 }
 
 /// The nearest place round `a` where the talk is drawn in `band`.

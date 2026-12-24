@@ -61,9 +61,9 @@ impl Game {
                 || matches!(b.activity, Activity::Work | Activity::Sleep | Activity::Errand) {
                 return None;
             }
-            if b.inside == Some(job.work) { return Some((who, job.work)); }
+            if b.inside() == Some(job.work) { return Some((who, job.work)); }
             let at = world::Pos::new(b.x.div_euclid(256), b.y.div_euclid(256));
-            let desk = square.filter(|p| b.inside.is_none() && p.entry.steps_to(at) <= 3 && !self.sim.avoids(who, p.id))?;
+            let desk = square.filter(|p| b.inside().is_none() && p.entry.steps_to(at) <= 3 && !self.sim.avoids(who, p.id))?;
             Some((who, desk.id))
         });
         if let Some((who, place)) = worker {

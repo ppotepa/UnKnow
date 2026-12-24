@@ -26,7 +26,8 @@ use town::item_words::ThingWords;
 use crate::focus::Holder;
 use crate::game::{Bubble, Game};
 use crate::lines::{Source, Thread};
-use crate::room::Furn;
+use world::built::FixtureKind;
+use crate::game::Fix;
 use kernel::PersonId;
 use pane::{Rect, Role, Ui};
 use platform::Key;
@@ -35,8 +36,7 @@ use town::speech::{Delivery, Reach, Utter, Volume};
 #[path = "slash.rs"]
 pub(crate) mod slash;
 use town::Ctx;
-use world::things::{At, Kind, ThingId};
-use world::Pos;
+use world::things::{At, Kind};
 
 /// The most characters (code points) a line holds.
 pub(crate) const MAX_CHARS: usize = 200;
@@ -194,43 +194,25 @@ pub(crate) fn pulse(g: &mut Game) {
 // Examining a table.
 // ---------------------------------------------------------------------------------------
 
-/// The kind of thing a piece of furniture stands for in the town's things, if any.
-fn kind_of(f: Furn) -> Option<Kind> {
-    match f {
-        Furn::Table => Some(Kind::Table),
-        Furn::Counter => Some(Kind::Counter),
-        Furn::Shelf => Some(Kind::Shelf),
-        _ => None,
-    }
-}
-
-/// What the character sees on the piece of furniture `f` at `at` of the room they are in,
-/// worded as a sentence, or none when the living world is off or this is no table, counter
-/// or shelf.
+/// What the character sees on a table, a counter or a shelf of the building they are in,
+/// worded as a sentence, or none when the living world is off or this is none of them.
 ///
-/// The room's furniture is drawn by code and the town's things are seeded apart from it, so
-/// the n-th table drawn is matched with the n-th table of the place among the things (by
-/// kind, in order). Only what `handle::visible` shows from where the player stands is listed,
+/// Only what `handle::visible` shows from where the player stands is listed,
 /// as kinds and counts; who owns a thing is never said.
-pub(crate) fn look_at(g: &Game, f: Furn, at: Pos) -> Option<String> {
-    let kind = kind_of(f)?;
-    let living = g.life.living()?;
-    let room = g.room.as_ref()?;
-    let things = &living.things;
-    let same: Vec<Pos> = room.things.iter().filter(|t| t.0 == f).map(|t| t.1).collect();
-    let nth = same.iter().position(|&p| p == at)?;
-    let here: Vec<ThingId> = things
-        .ids()
-        .into_iter()
-        .filter(|&id| things.get(id).is_some_and(|t| t.kind == kind && matches!(t.at, At::Room(p, _) if p == room.place)))
-        .collect();
-    let name = kind.name();
-    if here.is_empty() {
-        return Some(format!("You see no {name} here that matters."));
+pub(crate) fn look_at(g: &Game, f: Fix) -> Option<String> {
+    let kind = g.fixture(f)?.kind;
+    let name = match kind {
+        FixtureKind::Table => Kind::Table,
+        FixtureKind::Counter => Kind::Counter,
+        FixtureKind::Shelf => Kind::Shelf,
+        _ => return None,
     }
-    let surface = here[nth % here.len()];
-    let stand = Stand { who: g.player, place: Some(room.place), tile: g.player_tile() };
-    let seen = handle::visible(things, &stand, &[]);
+    .name();
+    let things = &g.life.living()?.things;
+    let Some(surface) = crate::objects::thing_of(g, f) else {
+        return Some(format!("You see no {name} here that matters."));
+    };
+    let seen = handle::visible(g.sim.world(), things, &g.stand(), &[]);
     let mut counts: Vec<(Kind, u32)> = Vec::new();
     for (id, _) in seen {
         let Some(t) = things.get(id) else { continue };
@@ -250,48 +232,32 @@ pub(crate) fn look_at(g: &Game, f: Furn, at: Pos) -> Option<String> {
     Some(format!("On the {name}: {}.", list.join(", ")))
 }
 
-/// Examines the piece of furniture at `at` in the player's room: the sentence goes to the
-/// notices and into the thread. True when it was a table, counter or shelf.
-fn examine(g: &mut Game, at: Pos) -> bool {
-    let Some(f) = g.room.as_ref().and_then(|r| r.thing(at)) else { return false };
-    match look_at(g, f, at) {
-        Some(text) => {
-            g.say_toast(text);
-            true
-        }
-        None => false,
-    }
-}
-
-/// Every table, counter and shelf of the room within four tiles in front of the player (and
-/// any within one tile), nearest first, examined together: the sentences go to the notices.
+/// Every table, counter and shelf of the level within four tiles in front of the player (and
+/// any at hand), nearest first, examined together: the sentences go to the notices.
 /// `ahead` is the step of the way the player faces. True when there was any.
 /// Only the probe calls it.
 #[cfg(feature = "probe")]
 pub(crate) fn examine_ahead(g: &mut Game, ahead: (i32, i32)) -> bool {
+    use world::built::UNIT;
+    let sim::Floor::In { place, level } = g.floor else { return false };
     if !g.say.on {
         return false;
     }
-    let here = g.player_tile();
-    let Some(room) = g.room.as_ref() else { return false };
-    let mut found: Vec<(Furn, Pos)> = room
-        .things
+    let (x, y) = (g.x, g.y);
+    let Some(l) = g.building().and_then(|b| b.level(level)) else { return false };
+    let mut found: Vec<(i64, Fix)> = l
+        .fixtures
         .iter()
-        .filter(|t| kind_of(t.0).is_some())
-        .filter(|t| {
-            let (dx, dy) = (t.1.x - here.x, t.1.y - here.y);
-            let steps = t.1.steps_to(here);
-            steps <= 1 || (steps <= 4 && dx * ahead.0 + dy * ahead.1 > 0)
+        .enumerate()
+        .map(|(nr, f)| (f.floor, Fix { place, level, nr }))
+        .filter(|&(r, f)| {
+            let (dx, dy) = ((r.x0 + r.x1) / 2 - x, (r.y0 + r.y1) / 2 - y);
+            g.by_fixture(f) || (dx.abs().max(dy.abs()) <= 4 * UNIT && dx * ahead.0 + dy * ahead.1 > 0)
         })
-        .map(|t| (t.0, t.1))
+        .map(|(r, f)| (r.apart2(x, y), f))
         .collect();
-    found.sort_by_key(|&(_, p)| (p.steps_to(here), p.y, p.x));
-    let mut said = Vec::new();
-    for (f, at) in found {
-        if let Some(text) = look_at(g, f, at) {
-            said.push(text);
-        }
-    }
+    found.sort();
+    let said: Vec<String> = found.into_iter().filter_map(|(_, f)| look_at(g, f)).collect();
     if said.is_empty() {
         return false;
     }
@@ -299,15 +265,20 @@ pub(crate) fn examine_ahead(g: &mut Game, ahead: (i32, i32)) -> bool {
     true
 }
 
-/// A left click at a frame pixel on a table, counter or shelf of the room. True when it
-/// was one and was examined, wherever the player stands in the room.
+/// A left click at a frame pixel on a table, counter or shelf. True when it
+/// was one and was examined, wherever the player stands on the level.
 pub(crate) fn click_furniture(g: &mut Game, x: i32, y: i32) -> bool {
-    if !g.say.on || g.room.is_none() {
+    if !g.say.on || !g.indoors() {
         return false;
     }
-    let Some((wx, wy)) = g.to_world(x, y) else { return false };
-    let at = Pos::new(wx.div_euclid(g.tile), wy.div_euclid(g.tile));
-    examine(g, at)
+    let Some(crate::pointer::Goal::Fixture(f)) = crate::view::project::pick(g, x, y) else { return false };
+    match look_at(g, f) {
+        Some(text) => {
+            g.say_toast(text);
+            true
+        }
+        None => false,
+    }
 }
 
 // ---------------------------------------------------------------------------------------

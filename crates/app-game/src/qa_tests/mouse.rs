@@ -43,9 +43,8 @@ pub(crate) fn things_in_view(g: &Game) -> Vec<(crate::pointer::Goal, (i32, i32))
     let mut out: Vec<(crate::pointer::Goal, (i32, i32))> = Vec::new();
     for y in (v.y..v.y + v.h).step_by(4) {
         for x in (v.x..v.x + v.w).step_by(4) {
-            let Some((wx, wy)) = g.to_world(x, y) else { continue };
-            let goal = g.hit(wx, wy);
-            if !matches!(goal, crate::pointer::Goal::Tile(_)) && !out.iter().any(|o| o.0 == goal) {
+            let Some(goal) = crate::view::project::pick(g, x, y) else { continue };
+            if !matches!(goal, crate::pointer::Goal::Tile(_) | crate::pointer::Goal::Cell(..)) && !out.iter().any(|o| o.0 == goal) {
                 out.push((goal, (x, y)));
             }
         }
@@ -123,7 +122,7 @@ mod slow {
             let into = |g: &mut Game| {
                 for &id in &places {
                     g.enter(id);
-                    if g.room.is_some() {
+                    if g.indoors() {
                         break;
                     }
                 }

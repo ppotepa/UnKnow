@@ -408,11 +408,11 @@ fn marks_of(g: &crate::game::Game, who: PersonId) -> Marks {
     let (tired, cold) = g.life.kept_needs().map_or((0, 0), |n| (n.rest(who), n.cold(who)));
     let hunger = g.life.living().map_or(0, |l| l.hunger(who));
     let (outside, trade) = if who == g.player {
-        (g.room.is_none(), None)
+        (!g.indoors(), None)
     } else {
         let body = &g.sim.bodies()[who.index()];
         let trade = (body.activity == world::Activity::Work).then(|| g.sim.world().person(who).trade.as_str());
-        (body.inside.is_none(), trade)
+        (body.inside().is_none(), trade)
     };
     let sky = g.sim.weather();
     let dirt = trade.and_then(dirt_of);

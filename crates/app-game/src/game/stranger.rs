@@ -9,10 +9,10 @@ use talk::{Act, Move, Outcome, Talk, Tone};
 fn tally(kind: u8, tone: Tone, seeds: u64) -> [u32; 4] {
     let mut out = [0u32; 4];
     for seed in 1..=seeds {
-        let n = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() }, 32).sim.bodies().len();
+        let n = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() }).sim.bodies().len();
         for who in 0..n as u32 {
             let who = PersonId(who);
-            let mut g = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() }, 32);
+            let mut g = Game::new(&Params { seed, size: 44, people: 16, ..Params::default() });
             g.sim.advance(6 * 3600);
             // A true deed the listener does not hold, from someone else's own memory.
             let deed = (0..n as u32).flat_map(|q| g.soc.minds.beliefs(PersonId(q)).to_vec()).map(|b| b.claim)

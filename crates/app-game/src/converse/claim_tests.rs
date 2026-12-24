@@ -166,7 +166,7 @@ fn make_move_claim_equals_make_move() {
     for seed in 1..=3 {
         let (mut old, a, b) = stocked(seed);
         let (mut new, ..) = stocked(seed);
-        let who = (0..old.player.0).map(PersonId).find(|&p| old.sim.bodies()[p.index()].inside.is_none()).unwrap();
+        let who = (0..old.player.0).map(PersonId).find(|&p| old.sim.bodies()[p.index()].inside().is_none()).unwrap();
         old.begin_talk(who);
         new.begin_talk(who);
         assert!(old.conv.is_some());

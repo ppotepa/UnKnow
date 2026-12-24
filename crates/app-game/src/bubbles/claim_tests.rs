@@ -22,7 +22,7 @@ pub(super) fn noon(seed: u64) -> Game {
 }
 
 pub(super) fn pair(g: &Game) -> (PersonId, PersonId) {
-    let out: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside.is_none()).collect();
+    let out: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|p| g.sim.bodies()[p.index()].inside().is_none()).collect();
     for &a in &out {
         for &b in &out {
             if a != b && g.tile_of(a).steps_to(g.tile_of(b)) <= 3 {
@@ -138,7 +138,7 @@ fn catch_up_leaves_what_the_frame_form_left() {
             for dx in [14, 9, 6, 3, 1] {
                 for g in [&mut old, &mut new] {
                     let p = Pos::new(at.x + dx, at.y);
-                    (g.x, g.y) = (p.x * g.tile + g.tile / 2, p.y * g.tile + g.tile * 3 / 4);
+                    g.stand_on(p);
                     if dx == 14 {
                         let (began, mark) = (g.sim.now(), 100 + k as u32);
                         let sentence = g.tell_words_claim(a, b, &claim_of(f), mark);

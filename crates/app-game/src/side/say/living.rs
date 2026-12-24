@@ -136,23 +136,6 @@ impl Game {
         }
     }
 
-    /// Where the chat places the player's body: the room they are in, and a tile that
-    /// agrees with the townsfolk's own (a person inside is at their body's tile).
-    pub(super) fn chat_stand(&self) -> Stand {
-        let place = self.room_place();
-        let tile = match place {
-            None => self.player_tile(),
-            Some(p) => self
-                .sim
-                .bodies()
-                .iter()
-                .find(|b| b.inside == Some(p))
-                .map(|b| Pos::new(b.x.div_euclid(256), b.y.div_euclid(256)))
-                .unwrap_or(self.sim.world().place(p).entry),
-        };
-        Stand { who: self.player, place, tile }
-    }
-
     /// Tells the town's speech whose names the player has learnt: a resident says no other.
     pub(crate) fn sync_known(&mut self) {
         let known: Vec<u32> = (0..self.player.0).filter(|&i| self.known.named(PersonId(i))).collect();
@@ -161,7 +144,7 @@ impl Game {
 
     /// Tells the chat where the player stands, when that changed.
     pub(super) fn sync_stand(&mut self) {
-        let stand = self.chat_stand();
+        let stand = self.stand();
         if self.say.stand != Some(stand) {
             self.say.stand = Some(stand);
             self.life.set_visitors(vec![stand], self.soc.goods[self.player.index()].coins);
@@ -281,7 +264,7 @@ impl Game {
         let volume = if parsed.plain && self.running { Volume::Call } else { parsed.volume };
         self.sync_known();
         self.sync_stand();
-        let from = self.chat_stand();
+        let from = self.stand();
         let id = self.life.next_line_id();
         let utter = Utter { id, speaker: self.player, from, text: parsed.text.clone(), volume, to };
         self.life.show_offers(self.opportunities());

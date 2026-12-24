@@ -217,11 +217,9 @@ use crate::{parse_options, session};
 pub(super) fn beside_someone() -> (Game, PersonId) {
     let mut g = session(&parse_options(&[]), false);
     g.hints_on = false;
-    let a = (0..g.player.0).map(PersonId).find(|&p| g.sim.bodies()[p.index()].inside.is_none()).expect("nobody is outdoors");
+    let a = (0..g.player.0).map(PersonId).find(|&p| g.sim.bodies()[p.index()].inside().is_none()).expect("nobody is outdoors");
     let at = g.tile_of(a);
-    g.x = (at.x + 1) * g.tile + g.tile / 2;
-    g.y = at.y * g.tile + g.tile / 2;
-    g.sim.set_player(g.player_tile());
+    g.stand_on(Pos::new(at.x + 1, at.y));
     (g, a)
 }
 
@@ -343,8 +341,7 @@ fn the_box_opened_on_a_person_shows_them_on_the_head_and_the_card() {
     assert_eq!(head_of(&g), format!("To {}:", first_name(&g, a)));
     assert_eq!(crate::side::focus::target(&g), Some(crate::game::Target::Person(a)), "the card shows the person talked to");
     // A person who walked out of reach is no longer who the line is for.
-    g.x += (slash::REACH_TILES + 3) * g.tile;
-    g.sim.set_player(g.player_tile());
+    g.stand_on(Pos::new(g.player_tile().x + slash::REACH_TILES + 3, g.player_tile().y));
     assert!(!slash::in_reach(&g, a));
     assert_eq!(addressee(&g), None);
     assert_ne!(crate::side::focus::target(&g), Some(crate::game::Target::Person(a)));
@@ -398,13 +395,13 @@ fn a_pending_reply_shows_three_dots_over_the_villager_until_one_speaks() {
     let mut frame = crate::screen::test_frame();
     let mut seen = false;
     let mut due = 0;
+    crate::view::settle(&mut g);
     for _ in 0..400 {
         if g.life.chat().reply_pending(g.player) && g.say.waiting.contains(&a) {
             due += 1;
             let c = present::canvas::Canvas::new(&mut frame);
             let boxes = crate::bubbles::rects(&c, &g);
-            let (x, y) = g.on_frame(g.feet(a));
-            seen |= boxes.iter().any(|b| (b.0..b.0 + b.2 + 40).contains(&x) && b.1 + b.3 <= y);
+            seen |= crate::view::project::spot_px(&g, g.spot_of(a), 0).is_some_and(|(x, y)| boxes.iter().any(|b| (b.0..b.0 + b.2 + 40).contains(&x) && b.1 + b.3 <= y));
         }
         g.step();
     }
@@ -442,8 +439,7 @@ fn a_villager_who_says_their_name_in_the_players_hearing_becomes_named_end_to_en
     assert!(!g.known.named(a));
     g.sync_known();
     g.sync_stand();
-    let at = g.tile_of(a);
-    let from = Stand { who: a, place: g.sim.bodies()[a.index()].inside, tile: at };
+    let from = g.stand_of(a);
     let id = g.life.next_line_id();
     let utter = Utter { id, speaker: a, from, text: format!("Good day to you. My name is {name}."), volume: Volume::Say, to: None };
     {
@@ -474,13 +470,11 @@ fn beside_the_one_the_leader_told() -> (Game, PersonId, PersonId) {
     g.enable_leader(overmind::leader::Character::from_neuroticism(90));
     for _ in 0..40 {
         g.catch_up_town(86_400);
-        let told = g.chain.as_ref().unwrap().issued.iter().find(|i| g.sim.bodies()[i.to.index()].inside.is_none()).copied();
+        let told = g.chain.as_ref().unwrap().issued.iter().find(|i| g.sim.bodies()[i.to.index()].inside().is_none()).copied();
         if let Some(i) = told {
             let at = g.tile_of(i.to);
-            g.x = (at.x + 1) * g.tile + g.tile / 2;
-            g.y = at.y * g.tile + g.tile / 2;
-            g.sim.set_player(g.player_tile());
-            g.known.introduce(i.to, How::Greeted, 0);
+            g.stand_on(Pos::new(at.x + 1, at.y));
+                    g.known.introduce(i.to, How::Greeted, 0);
             return (g, i.to, i.by);
         }
     }
@@ -565,12 +559,10 @@ fn a_resident_knows_who_the_mayor_is_on_the_first_day() {
     g.enable_leader(overmind::leader::Character::from_neuroticism(90));
     let who = (0..g.player.0)
         .map(PersonId)
-        .find(|p| g.sim.bodies()[p.index()].inside.is_none() && g.sim.bodies()[p.index()].activity != world::Activity::Sleep)
+        .find(|p| g.sim.bodies()[p.index()].inside().is_none() && g.sim.bodies()[p.index()].activity != world::Activity::Sleep)
         .expect("someone is awake outdoors at noon");
     let at = g.tile_of(who);
-    g.x = (at.x + 1) * g.tile + g.tile / 2;
-    g.y = at.y * g.tile + g.tile / 2;
-    g.sim.set_player(g.player_tile());
+    g.stand_on(Pos::new(at.x + 1, at.y));
     g.known.introduce(who, How::Greeted, 0);
     let said = said_back(&mut g, who, "Who is the mayor?");
     assert!(said.iter().any(|t| t.ends_with("is the mayor.") || t == "I am the mayor."), "{said:?}");

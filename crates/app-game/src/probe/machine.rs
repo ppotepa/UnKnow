@@ -208,7 +208,7 @@ fn examine(g: &mut Game) -> Submit {
     if !g.say.on {
         return err("nothing to examine: the living world is off; start with --living on");
     }
-    if g.room.is_none() {
+    if !g.indoors() {
         return err("nothing to examine: not inside a building");
     }
     if g.busy() {

@@ -56,7 +56,7 @@ pub(crate) fn title(g: &Game, t: Target) -> String {
         (Target::Door(id), _) if world.place(id).kind == PlaceKind::Home => "The door of a home".to_string(),
         (Target::Door(_), _) => "A door".to_string(),
         (Target::Exit, _) => "The way out".to_string(),
-        (Target::Object(p), _) => crate::hover::under(g, crate::hover::goal_of(Target::Object(p))).map_or_else(|| "Something".to_string(), |(label, _)| label),
+        (Target::Object(_) | Target::Fixture(_), _) => crate::hover::label(g, crate::hover::goal_of(t)).unwrap_or_else(|| "Something".to_string()),
     }
 }
 
@@ -81,7 +81,7 @@ fn lines(g: &Game, t: Target) -> Vec<String> {
         Target::Stall(_) => vec!["Goods are sold here.".to_string()],
         Target::Store(id) => {
             let mut out = Vec::new();
-            match (g.shut_words(id), crate::room::hours(g, id)) {
+            match (g.shut_words(id), crate::doors::hours(g, id)) {
                 (Some(shut), _) => out.push(shut),
                 (None, Some((from, to))) => out.push(format!("Open from {from} to {to}.")),
                 _ => {}
@@ -92,7 +92,7 @@ fn lines(g: &Game, t: Target) -> Vec<String> {
             }
             out
         }
-        Target::Door(id) => match (g.shut_words(id), crate::room::hours(g, id)) {
+        Target::Door(id) => match (g.shut_words(id), crate::doors::hours(g, id)) {
             (Some(shut), _) => vec![shut],
             (None, Some((from, to))) => vec!["A way in.".to_string(), format!("Open from {from} to {to}.")],
             _ => vec!["A way in.".to_string()],
@@ -103,7 +103,7 @@ fn lines(g: &Game, t: Target) -> Vec<String> {
         }
         Target::Beast(_) => vec!["A wild animal. It may hurt you.".to_string()],
         Target::Exit => vec![format!("Back out to {}.", world.name)],
-        Target::Object(p) => vec![crate::hover::about(g, crate::hover::goal_of(Target::Object(p)))],
+        Target::Object(_) | Target::Fixture(_) => vec![crate::hover::about(g, crate::hover::goal_of(t))],
     }
 }
 
@@ -198,7 +198,7 @@ mod tests {
 
     #[test]
     fn the_self_tab_shows_the_character_card_with_their_portrait() {
-        let mut g = Game::new(&world::Params { seed: 2, size: 44, people: 16, ..world::Params::default() }, 32);
+        let mut g = Game::new(&world::Params { seed: 2, size: 44, people: 16, ..world::Params::default() });
         super::super::book::open_tab(&mut g, 2);
         assert!(!on_self_tab(&g));
         super::super::book::open_tab(&mut g, 0);
@@ -211,11 +211,11 @@ mod tests {
 
     #[test]
     fn a_store_does_not_name_a_keeper_who_is_inside_and_unseen() {
-        let mut g = Game::new(&world::Params { seed: 2, size: 44, people: 16, ..world::Params::default() }, 32);
+        let mut g = Game::new(&world::Params { seed: 2, size: 44, people: 16, ..world::Params::default() });
         g.sim.advance(10 * 3600);
         let store = (0..g.sim.world().places.len() as u32).map(kernel::PlaceId).find(|&id| {
             let t = Target::Store(id);
-            g.sim.world().place(id).kind == PlaceKind::Store && g.keeper(t).is_some_and(|k| g.sim.bodies()[k.index()].inside == Some(id))
+            g.sim.world().place(id).kind == PlaceKind::Store && g.keeper(t).is_some_and(|k| g.sim.bodies()[k.index()].inside() == Some(id))
         });
         let Some(id) = store else { return };
         let t = Target::Store(id);

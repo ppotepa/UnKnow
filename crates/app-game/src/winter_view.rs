@@ -209,7 +209,7 @@ pub(crate) fn register_text(g: &Game) -> Option<[String; 4]> {
         let at = g.player_tile();
         let x = w.square.x - at.x;
         let y = w.square.y - at.y;
-        if g.room.is_some() { "Leave the building to return to the square.".into() }
+        if g.indoors() { "Leave the building to return to the square.".into() }
         else { format!("Return to the square to file a claim. From here go {} {} and {} {}.", x.abs(), if x < 0 { "west" } else { "east" }, y.abs(), if y < 0 { "north" } else { "south" }) }
     } else if !w.reply.is_empty() {
         w.reply.clone()

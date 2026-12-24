@@ -120,7 +120,7 @@ impl Game {
     }
 
     pub(crate) fn at_register(&self) -> bool {
-        self.room.is_none() && self.winter.as_ref().is_some_and(|s| self.player_tile().steps_to(s.square) <= 3)
+        !self.indoors() && self.winter.as_ref().is_some_and(|s| self.player_tile().steps_to(s.square) <= 3)
     }
 
     fn willing(&self, w: &Session) -> bool {
@@ -472,7 +472,7 @@ mod tests {
 
     #[test]
     fn the_register_shows_only_names_the_player_has_learnt() {
-        let mut g = Game::new(&Params::default(), 32);
+        let mut g = Game::new(&Params::default());
         g.catch_up_town(12 * 3600);
         g.open_winter(Span::Week, false);
         let w = g.winter.as_ref().unwrap();

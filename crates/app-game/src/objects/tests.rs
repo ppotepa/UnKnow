@@ -1,5 +1,6 @@
 use super::*;
 use crate::screen::Screen;
+use world::built::FixtureKind;
 use world::Tile;
 
 fn args(list: &[&str]) -> Vec<String> {
@@ -72,18 +73,18 @@ fn a_door_the_player_shut_does_not_open_to_a_push_until_opened() {
     assert!(perform(&mut g, goal, Action::Close));
     assert_eq!(offered(&g, goal), vec![Action::Open]);
     g.enter(place);
-    assert!(g.room.is_none(), "a shut door is not entered");
+    assert!(!g.indoors(), "a shut door is not entered");
     assert_eq!(toast(&g), "You have shut the door.");
     assert!(perform(&mut g, goal, Action::Open));
     g.enter(place);
-    assert!(g.room.is_some());
+    assert!(g.indoors());
 }
 
 /// The first room of a kind of place, entered, with the player standing beside the thing.
 fn into(g: &mut Game, kind: PlaceKind) -> PlaceId {
     let place = g.sim.world().places.iter().find(|p| p.kind == kind && p.indoor).map(|p| p.id).expect("a place");
     g.enter(place);
-    assert!(g.room.is_some(), "{}", toast(g));
+    assert!(g.indoors(), "{}", toast(g));
     place
 }
 
@@ -91,13 +92,11 @@ fn into(g: &mut Game, kind: PlaceKind) -> PlaceId {
 fn a_chest_opens_and_closes_in_the_room() {
     let mut g = game();
     let place = into(&mut g, PlaceKind::Home);
-    let w = g.room.as_ref().unwrap().w;
-    let at = Pos::new(w - 2, 2);
-    let goal = Goal::Thing(at);
+    let at = g.fixtures_of(FixtureKind::Chest).into_iter().find(|&f| thing_of(&g, f).is_some()).expect("a chest");
+    let goal = Goal::Fixture(at);
     assert_eq!(object_of(&g, goal), Some(Object::Chest));
-    g.x = (at.x - 1) * g.tile + g.tile / 2;
-    g.y = at.y * g.tile + g.tile * 3 / 4;
-    let id = chest_at(&g, at).unwrap();
+    g.stand_at(at);
+    let id = thing_of(&g, at).unwrap();
     let open = |g: &Game| g.life.living().unwrap().things.get(id).unwrap().open;
     // The chest offers what its state allows: a lid that is up is shut, one that is down is lifted.
     let first = if open(&g) { Action::Close } else { Action::Open };
@@ -119,9 +118,10 @@ fn sleep_in_a_bed_passes_the_night() {
     g.sim.advance((20u64 * 3600 + 20 * 60).saturating_sub(day) as u32);
     let empty = g.sim.world().places.iter().find(|p| p.kind == PlaceKind::Home && g.inside(p.id).is_empty()).map(|p| p.id).expect("an empty home");
     g.enter(empty);
-    assert!(g.room.is_some(), "{}", toast(&g));
-    let bed = g.room.as_ref().unwrap().things.iter().find(|t| t.0 == Furn::Bed).map(|t| t.1).expect("a bed");
-    let goal = Goal::Thing(bed);
+    assert!(g.indoors(), "{}", toast(&g));
+    let bed = g.fixtures_of(FixtureKind::Bed)[0];
+    let goal = Goal::Fixture(bed);
+    g.stand_at(bed);
     assert_eq!(object_of(&g, goal), Some(Object::Bed));
     // It is night: the night passes and the clock stands at six.
     assert!(g.sim.now().hour() >= 20, "{}", g.sim.now().hour());
@@ -140,24 +140,25 @@ fn drink_at_the_well_and_sit_and_warm() {
     assert!(g.sim.now().0 >= before + 60);
     let mut g = game();
     into(&mut g, PlaceKind::Shrine);
-    let bench = g.room.as_ref().unwrap().things.iter().find(|t| t.0 == Furn::Bench).map(|t| t.1).unwrap();
-    assert_eq!(object_of(&g, Goal::Thing(bench)), Some(Object::Chair));
-    assert!(perform(&mut g, Goal::Thing(bench), Action::Sit));
+    let bench = g.fixtures_of(FixtureKind::Bench)[0];
+    g.stand_at(bench);
+    assert_eq!(object_of(&g, Goal::Fixture(bench)), Some(Object::Chair));
+    assert!(perform(&mut g, Goal::Fixture(bench), Action::Sit));
     let mut g = game();
     into(&mut g, PlaceKind::Tavern);
-    let hearth = g.room.as_ref().unwrap().things.iter().find(|t| t.0 == Furn::Hearth).map(|t| t.1).unwrap();
-    assert_eq!(object_of(&g, Goal::Thing(hearth)), Some(Object::Fire));
-    assert!(perform(&mut g, Goal::Thing(hearth), Action::Warm));
+    let hearth = g.fixtures_of(FixtureKind::Hearth)[0];
+    g.stand_at(hearth);
+    assert_eq!(object_of(&g, Goal::Fixture(hearth)), Some(Object::Fire));
+    assert!(perform(&mut g, Goal::Fixture(hearth), Action::Warm));
 }
 
 #[test]
 fn a_table_takes_what_is_held_and_gives_it_back() {
     let mut g = game();
     into(&mut g, PlaceKind::Tavern);
-    let at = g.room.as_ref().unwrap().things.iter().find(|t| t.0 == Furn::Table).map(|t| t.1).unwrap();
-    let goal = Goal::Thing(at);
-    g.x = at.x * g.tile + g.tile / 2;
-    g.y = (at.y + 1) * g.tile + g.tile * 3 / 4;
+    let at = g.fixtures_of(FixtureKind::Table)[0];
+    let goal = Goal::Fixture(at);
+    g.stand_at(at);
     assert!(!perform(&mut g, goal, Action::Put), "nothing is held");
     assert_eq!(toast(&g), "You hold nothing to put down.");
     grant_axe(&mut g).unwrap();

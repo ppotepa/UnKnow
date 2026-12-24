@@ -1,0 +1,202 @@
+//! The people of a frame as solids: who the picture can show, how each stands in this frame, and where.
+//!
+//! What is remembered of a person from frame to frame is kept by the drawing alone; the game does not know of it. The
+//! ground they passed moves the legs, so that a foot stays where it stands; they turn by eighths; and from one thing they
+//! do to another they pass over instead of jumping.
+
+use super::{action_of, carrying_of, seed_of};
+use crate::game::Game;
+use art::people::{Action, Person};
+use faces::folk::{Anchors, Crowd, Known, Shown};
+use faces::{After, Moment, Pace, Stance};
+use kernel::PersonId;
+use setting::{Setting, Spot};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use world::built::UNIT;
+
+/// Steps of the game that an eighth of a turn takes.
+const TURN: u64 = 3;
+/// Who was out of sight for more steps than this begins anew.
+const GAP: u64 = 30;
+/// New poses built in one frame, some four milliseconds each. The others keep their last one.
+const FRESH: usize = 3;
+/// The steps of the game in a second.
+const STEPS: f64 = 60.0;
+
+/// The way a body faces in eighths of a turn.
+pub(super) fn turn_of(f: sim::Facing) -> u8 {
+    match f {
+        sim::Facing::Down => 0,
+        sim::Facing::Right => 2,
+        sim::Facing::Up => 4,
+        sim::Facing::Left => 6,
+    }
+}
+
+/// What a person does in this frame.
+#[derive(Clone, Copy)]
+struct Sight {
+    at: u64,
+    spot: Spot,
+    turn: u8,
+    action: Action,
+}
+
+/// The way over from what a person did before.
+#[derive(Clone, Copy)]
+struct Over {
+    was: Moment,
+    began: u64,
+    length: u64,
+}
+
+impl Over {
+    /// How much of it is done, in sixteenths.
+    fn share(&self, at: u64) -> u64 {
+        (at - self.began) * 16 / self.length.max(1)
+    }
+}
+
+/// What the drawing remembers of a person.
+struct Track {
+    look: Person,
+    who: Known,
+    last: Sight,
+    turned: u64,
+    since: u64,
+    pace: Pace,
+    /// The ground passed, in units.
+    ground: u64,
+    over: Option<Over>,
+}
+
+/// The ground between two spots, in units.
+fn way(from: Spot, to: Spot) -> u64 {
+    let of = |a: i32, b: i32| u64::from(a.abs_diff(b));
+    (of(from.x, to.x).pow(2) + of(from.y, to.y).pow(2)).isqrt()
+}
+
+impl Track {
+    fn new(look: Person, seed: u64, now: Sight) -> Track {
+        // The place gives the first step, so that a frame does not depend on when the person came into sight.
+        let ground = way(Spot { x: 0, y: 0, ..now.spot }, now.spot) + seed * 97;
+        Track { look, who: Known::new(&look, seed), last: now, turned: now.at, since: now.at, pace: faces::pace(&look, seed, now.action), ground, over: None }
+    }
+
+    fn moment(&self, seed: u64, at: u64) -> Moment {
+        let steps = match self.pace {
+            Pace::Clock { after: After::Stay, .. } => at - self.since,
+            // people are out of step with each other
+            _ => at + seed * 37,
+        };
+        Moment { action: self.last.action, picture: self.pace.picture(steps, self.ground) }
+    }
+
+    /// Goes on to this frame, and tells how the person stands in it.
+    fn follow(&mut self, look: Person, seed: u64, now: Sight) -> Stance {
+        if look != self.look {
+            (self.look, self.who) = (look, Known::new(&look, seed));
+        }
+        let last = self.last;
+        let passed = way(last.spot, now.spot);
+        let fresh = now.at < last.at || now.at - last.at > GAP || now.spot.floor != last.spot.floor || passed > UNIT as u64;
+        if fresh {
+            *self = Track::new(look, seed, now);
+        }
+        let last = self.last;
+        if now.action != last.action {
+            let was = self.moment(seed, last.at);
+            let length = faces::passing(&look, seed, last.action, now.action);
+            let running = self.over.map(|over| (over.was, over.share(last.at))).filter(|(_, share)| *share < 16);
+            self.over = Some(match running {
+                // back to what they were just leaving: the same way backward
+                Some((old, share)) if old.action == now.action => Over { was, began: now.at.saturating_sub((16 - share) * length / 16), length },
+                Some((old, share)) if share < 8 => Over { was: old, began: now.at, length },
+                _ => Over { was, began: now.at, length },
+            });
+            self.pace = faces::pace(&look, seed, now.action);
+            self.since = now.at;
+        }
+        let mut turn = last.turn;
+        if turn != now.turn && now.at >= self.turned + TURN {
+            turn = if (now.turn + 8 - turn) % 8 <= 4 { (turn + 1) % 8 } else { (turn + 7) % 8 };
+            self.turned = now.at;
+        }
+        if !fresh {
+            self.ground += passed;
+        }
+        self.last = Sight { turn, ..now };
+        self.over = self.over.filter(|over| over.share(now.at) < 16);
+        let from = self.over.map(|over| (over.was, over.share(now.at) as u8));
+        Stance { turn, indoors: false, now: self.moment(seed, now.at), from }
+    }
+}
+
+/// A person as they are, with what they carry.
+pub(super) fn clad(g: &Game, who: PersonId, action: Action) -> Person {
+    Person { carrying: carrying_of(g, who) && !action.lying(), ..super::of(g, who) }
+}
+
+/// The people as the drawing keeps them from frame to frame.
+#[derive(Default)]
+pub(crate) struct Folk {
+    crowd: Crowd,
+    tracks: BTreeMap<u32, Track>,
+    /// Where the heads and hands of the last frame's people were, by the person.
+    anchors: BTreeMap<u32, Anchors>,
+}
+
+impl Folk {
+    /// The solids of everybody `within` tiles of the player across and down, or on the player's level of a building.
+    pub(crate) fn solids(&mut self, g: &Game, setting: &Setting, within: (i32, i32)) -> Arc<solid::World> {
+        let eye = g.spot();
+        let mut now: Vec<(PersonId, Sight)> = Vec::new();
+        for (i, body) in g.sim.bodies().iter().enumerate() {
+            let who = PersonId(i as u32);
+            let spot = g.spot_of(who);
+            let near = (spot.x - eye.x).abs() <= within.0 * UNIT && (spot.y - eye.y).abs() <= within.1 * UNIT;
+            if spot.floor == eye.floor && (g.indoors() || near) {
+                now.push((who, Sight { at: g.anim, spot, turn: turn_of(body.facing), action: action_of(g, who, body.moving) }));
+            }
+        }
+        let mine = Sight { at: g.anim, spot: eye, turn: turn_of(g.facing), action: action_of(g, g.player, g.walked > 0) };
+        now.push((g.player, mine));
+
+        let mut stances = Vec::with_capacity(now.len());
+        for &(who, sight) in &now {
+            let (look, seed) = (clad(g, who, sight.action), seed_of(who));
+            let track = self.tracks.entry(who.0).or_insert_with(|| Track::new(look, seed, sight));
+            stances.push(track.follow(look, seed, sight));
+        }
+        let metre = setting.metres(Spot { x: UNIT, y: 0, ..eye })[0] - setting.metres(Spot { x: 0, y: 0, ..eye })[0];
+        let clock = g.anim as f64 / STEPS;
+        let shown: Vec<Shown> = now
+            .iter()
+            .zip(&stances)
+            .map(|(&(who, sight), &stance)| {
+                let track = &self.tracks[&who.0];
+                Shown {
+                    id: who.0,
+                    who: &track.who,
+                    stance,
+                    at: setting.metres(sight.spot),
+                    turn: f64::from(stance.turn) * 45.0,
+                    passed: track.ground as f64 / f64::from(UNIT) * metre,
+                    clock,
+                    hauls: track.look.carrying,
+                    with: None,
+                }
+            })
+            .collect();
+        let folk = self.crowd.folk(&shown, FRESH);
+        self.anchors = folk.anchors.into_iter().map(|a| (a.id, a)).collect();
+        folk.world
+    }
+
+    /// How high over their feet the top of a person of the last frame is, in centimetres.
+    pub(crate) fn top_cm(&self, setting: &Setting, who: PersonId, spot: Spot) -> Option<i32> {
+        let a = self.anchors.get(&who.0)?;
+        Some(((a.top - setting.metres(spot)[1]) * 100.0).round() as i32)
+    }
+}

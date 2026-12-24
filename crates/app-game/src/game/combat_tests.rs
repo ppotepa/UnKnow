@@ -3,7 +3,7 @@
 use super::*;
 
 fn demo() -> Game {
-    Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32)
+    Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() })
 }
 
 /// A game at noon, when the people are out of doors and one is within reach of the player.
@@ -72,7 +72,7 @@ fn roaming_squirrels_never_share_a_tile() {
     g.pace = 60;
     for step in 0..200u64 {
         g.sim.advance(600);
-        crate::room::roam(&mut g);
+        crate::wild::roam(&mut g);
         let live: Vec<_> = g.beasts.iter().filter(|b| b.alive).map(|b| b.at).collect();
         for (k, a) in live.iter().enumerate() {
             assert!(live[k + 1..].iter().all(|b| b != a), "two live beasts on {a:?} after {step} hops");
@@ -113,7 +113,7 @@ fn the_minimap_key_toggles_the_panel_and_hide_giving_is_offered_with_a_hide() {
     assert_eq!(crate::side::focus::model(&g).portrait, first);
     // A person in reach is offered a hide only when the player holds one.
     let who = (0..g.player.0).map(PersonId).find(|&p| g.with_player(p)).expect("someone with the player");
-    (g.x, g.y) = g.feet(who);
+    g.stand_where(who);
     let t = Target::Person(who);
     // The player starts with hides: put them down first.
     let held = g.soc.goods[g.player.index()].count(world::items::Item::Hide);
@@ -132,7 +132,7 @@ fn wood_and_herbs_are_offered_only_when_held_and_labelled() {
     use world::items::Item;
     let mut g = demo_at_noon();
     let who = (0..g.player.0).map(PersonId).find(|&p| g.with_player(p)).expect("someone with the player");
-    (g.x, g.y) = g.feet(who);
+    g.stand_where(who);
     let t = Target::Person(who);
     assert!(!g.offers(t).contains(&Offer::GiveWood) && !g.offers(t).contains(&Offer::GiveHerbs));
     g.soc.goods[g.player.index()].add(Item::Wood, 1);
