@@ -5,6 +5,7 @@
 //! the same seed and the same settings give the same corners. A kind draws its numbers in the order the mock-up draws
 //! them (in JavaScript the arguments of a call are worked out from left to right, before the call).
 
+pub mod check;
 pub mod extra;
 pub mod furniture;
 pub mod goods;
