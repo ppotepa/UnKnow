@@ -496,6 +496,7 @@ mod tests {
     }
 }
 
+pub mod built;
 pub mod canon;
 pub mod capabilities;
 pub mod character;
