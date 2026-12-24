@@ -1,0 +1,8 @@
+[package]
+name = "solid"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# Draws solids: a kit to build them, a camera, depth, light and style. Depends on nothing (decision 437).
+[dependencies]

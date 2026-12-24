@@ -14,7 +14,7 @@ How it was checked: a script read this file and confirmed that every packet name
 |---|---|---|
 | **L** Language | lingua: MCL, the composer, the reader, the lexicon | `lingua` |
 | **S** Society | minds, feelings, knowledge, the town, governance, runs without a window | `know`, `mind`, `overmind`, `town`, `talk`, `phrase`, `voice`, `chronicle`, `sim`, `app-headless`, `app-trace` |
-| **G** Game | world, graphics, interface, controls, sound, the probe | `app-game`, `pane`, `present`, `art`, `genesis`, `world`, `audio`, `platform`, `platform-win32`, `kernel`, `scripts`, `docs/ui-baseline` |
+| **G** Game | world, graphics, interface, controls, sound, the probe | `app-game`, `pane`, `present`, `art`, `solid`, `scenery`, `genesis`, `world`, `audio`, `platform`, `platform-win32`, `kernel`, `scripts`, `docs/ui-baseline` |
 
 A packet that must touch a file of another lane names it in its "Owns" cell; no other crossing is allowed. Where two lanes name the same crate in one stage (`sim` in stage 7, `app-game/src/main.rs` in stages 2 and 5, `world` in stage 3), the coordinator lists the exact files in both contracts before either starts, and if one file is shared the two packets run one after the other.
 
@@ -1212,3 +1212,42 @@ graph TD
   W2 --> W3[wave 3: X1-X10, uncompiled until the lead builds]
   W3 --> W4[wave 4, not started: G3 reader classes, old-path G9, re-measurement on a new held-out set]
 ```
+
+## 12. The world as solids · 2026-12-24
+
+Decisions 437 to 439; the mechanism is in `docs/gameplay.md` section 10. The coordinator works on the branch `solid-world`, each worker on `solid/<packet>` in a worktree of its own. At most five workers at a time (the owner's word of 2026-12-24), a packet starting as soon as a worker is free: the stronger model (O) for the picture's arithmetic, the core and the view, the smaller one (S) for solids translated one to one, tools and removal; at most three of either. Only the crates being changed are built; the whole game is tested at the gates. A branch is read by a worker who did not write it, then merged by the coordinator.
+
+```
+E0 pilot -> G0 -> wave 1 (R1 R2 R3 K1-K7 N1 F1) -> G1 -> C1 -> wave 2 (C2 C3 C4 C5 N2 T1) -> G2 -> V0 -> wave 3 (V1-V5 F2) -> G3
+```
+
+| Packet | Model | What | Owns | Done when | State |
+|---|---|---|---|---|---|
+| E0 | lead | skeletons with interfaces, `math`, `kit`, `tex`, camera and fill, fixtures, the pilot | `solid`, `scenery`, `spikes/world-2d5/fixtures.mjs` | pilot meshes and depth equal the mock-up's | begun |
+| R1 | O | shadow maps, light of the hour, layers and the view | `solid/src/{shade,light,layer,view}*` | depth, shadow maps and touched boxes equal | waits |
+| R2 | O | the painter: tones, corners, lines, strokes, sky | `solid/src/paint*` | painted layers within the threshold | waits |
+| R3 | O | finish, palettes, styles and their file | `solid/src/{finish,palette,style,looks}*` | finished pictures equal for given layers; a styling read and written the same | waits |
+| K1 | S | houses and roofs | `scenery/src/{houses,roofs}*` | meshes equal: every kind, 12 seeds, every choice | waits |
+| K2 | S | furniture | `scenery/src/furniture*` | as K1 | waits |
+| K3, K4 | S | things of the street, a half each | `scenery/src/street*` | as K1 | waits |
+| K5 | S | nature and the ground | `scenery/src/{nature,ground}*` | as K1; the ground also as a picture | waits |
+| K6 | O | rooms, their cameras and zones, scenes | `scenery/src/{rooms,scene,town}*` | rooms and cameras of 40 houses equal; six scenes give the same worlds | waits |
+| K7 | S | goods and what can be used | `scenery/src/{goods,usable}*` | as K1; moving parts in eight states | waits |
+| N1 | O | solids the mock-up lacks: inner walls and doors, stairs, hatch and ladder, cellar | `scenery/src/inside*` | nothing floats, nothing passes through; pictures looked at | waits |
+| F1 | O | characters: a kept comparison with the mock-up; checks for showing through, floating, gait and contact | `spikes/rig-2d5/fixtures.mjs`, `faces/examples`, the library's tests | the comparison runs from the repository | waits |
+| C1 | lead | the plan in the core: types, questions, hash, `tile_cm`, `At::Floor`, what can be used | `world/src/built*`, `world/src/{lib,things,capabilities}.rs` | `world` tests | waits |
+| C2 | O | the generator: plan of a house from its lot, levels, cellar, stairs, furnishing | `genesis/src/built*`, `genesis/src/{geometry,layout,lamps}.rs` | every house of 20 towns can be walked from door to every station | waits |
+| C3 | O | walking with floors, paths through doors and over stairs, stations (lane S) | `sim/src/{lib,path,walk,contact,errand,setup}.rs` | `sim` tests; hash version 4 | waits |
+| C4 | O | reach, sight and hearing by room; things on furniture from the plan (lane S) | `town/src/{handle,delivery,conversation,overhear}.rs`, `town/src/living`, `town/src/answers`, `world/src/things/rules.rs` | `town` tests | waits |
+| C5 | S | probe text with room and level, the town's scripts | `app-headless`, `scripts/town_*.py`, `scripts/game_talk.py` | scripts run on the new town | waits |
+| N2 | S | shrine, water and bridge, field, gate, fire basket, den; goods the game has and the mock-up lacks | `scenery/src/extra*` | as N1 | waits |
+| T1 | S | a picture from a scene and a style file; a small comparison in the gate | `scenery/examples`, `scripts/gate.ps1` | the gate runs it | waits |
+| V0 | lead | skeleton of the view; plan to descriptions; figure to mesh | `app-game/src/{view,solids}.rs`, `faces/src/solid.rs` | compiles | waits |
+| V1 | O | the street: pieces of background, shadows fixed to the world, light by the hour | `app-game/src/view/{street,chunks,relight}.rs` | pictures; frame time measured | waits |
+| V2 | O | rooms: cameras, zones, cuts, door and stairs scenes | `app-game/src/view/{rooms,cuts,passage}.rs` | pictures; time of a background measured | waits |
+| V3 | S | people in the world's light, things in hand, bubbles; beasts as flat pictures | `app-game/src/{figures,beasts}.rs` | pictures | waits |
+| V4 | O | pointer from ids, use through the engine, minimap, shots, probe | `app-game/src/{pointer,hover,minimap}.rs`, `app-game/src/probe` | pointer tests | waits |
+| F2 | S | pairs in a talk, carrying, steps of frames and directions | `faces/src/figure.rs`, `app-game/src/figures.rs` | pictures | waits |
+| V5 | S | removal of the old pictures of the world and the old view | `art`, `app-game/src/view`, `present/src/tiles.rs` | no old path left; the gate passes | waits |
+
+Gates. **G0**: pilot equal, time measured, own `sin` and `cos` decided. **G1**: six scenes at three hours as in the mock-up, nothing floats. **G2**: everything compiles, the town lives sixty days, talk not worse than recorded. **G3**: `gate.ps1 -Full`, tables recorded again, frame time, a list for the owner at the keyboard.

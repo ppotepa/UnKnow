@@ -45,6 +45,8 @@ RANK = {
     "kernel": 0, "grammar": 0, "worldgraph": 0, "platform": 0, "audio": 0, "golden": 0,
     # Our character engine, a submodule in vendor/ with no dependencies (decision 383).
     "procedural-characters": 0,
+    # The drawing of the world as solids (decision 437): `solid` has no dependencies, `scenery` builds on it.
+    "solid": 0, "scenery": 1,
     "lingua": 1, "mind": 1, "present": 1, "platform-win32": 1,
     "world": 2, "pane": 2, "lingua-bench": 2,
     # Build and tool side of the language package (decision 313): never linked into the game.

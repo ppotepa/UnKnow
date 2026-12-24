@@ -1,0 +1,1 @@
+//! The painter: tones, corners, lines, strokes, the sky, sway (`paint.js, and banded, marked, hatched and ramp of the character mock-up`). Not translated yet: packet R2 of `docs/masterplan.md` section 12.

@@ -375,3 +375,23 @@ The five faults go to 3G3 ("nothing lost, nothing doubled"), which checks the to
 A visitor's line about themselves, said to a resident or to the one standing nearest, opens a talk as a greeting does (decision 307); a resident who is busy or not attending may still let it pass.
 
 A typed line stays with the one the player talks to (decision 364): the key that opens the typed line addresses the partner of the open talk while that talk is not closed (a farewell, a leaving, or ten game minutes of silence close it) and the partner stands in reach of a word. Another person takes the line only when the player has walked up to them: they stand within the two tiles of the nearest reach and the partner does not. With no talk open the nearest person is addressed. A name called in the line and `/to` still choose another. In the living world a typed line about wares is answered by the town, which sells the real things, and not by the trade window.
+
+## 10. The world as solids (decisions 437 to 439)
+
+State 2026-12-24: **begun**. The game still draws its old flat pictures; the new crates are being written on the branch `solid-world`.
+
+Three layers, as in the mock-up `spikes/world-2d5`:
+
+| Layer | Holds | Where | Numbers |
+|---|---|---|---|
+| Plan | buildings, levels, rooms, openings, stairs, fixtures with footprints, the walking lattice, stations, what can be used | `world` (`built`), made by `genesis` | whole, in the hash |
+| Look | solids from a seed, light, shadows, tones, palettes, styles, set cameras | `solid`, `scenery` | floating point, outside the core |
+| View | pieces of the street's background, rooms, the live layer, the pointer, passage scenes | `app-game` (`view`) | none of its own |
+
+- **`solid`** depends on nothing. `math` (vectors, `hash`, `noise`, draws by number), `kit` (box, beam, sheet, lathe, tube, ball, wall, face, lamp, part), `tex` (wood, stone, plaster, tiles, thatch, cloth, rough), `world` (all triangles in one list), `lens` and `fill` (a camera, flat or in perspective, into depth and ids), `shade` (maps of what a light sees), `light`, `paint`, `layer`, `view`, `finish`, `palette`, `style`. A number that the mock-up keeps in a 32-bit array is kept in `f32` here and worked out in `f64`, so that both give the same picture.
+- **`scenery`** depends on `solid`. A kind has a name, a group, ranges, choices and `make(kit, description, draw)`. A description is plain data, the same as the mock-up's JSON. A house and a room are made either from a description or from the plan of the game.
+- **Equality.** `spikes/world-2d5/fixtures.mjs` writes, from the mock-up, meshes of kinds by seed, the depth and ids of scenes, and pictures. `cargo run -p scenery --example compare` and `-p solid --example compare` read them and print what differs. Three levels say where a fault is: in a solid, in the projection or in the light.
+- **Inside.** A position stays in 1/256 of a tile and gains a floor: outside, or a place and a level. The room follows from the position. A path goes over tiles to the door, then over the lattice of a level, through doors and over stairs.
+- **Styles.** The four renderers (above and room, background and live) and the palettes are read from `crates/app-game/src/world-style.json`, which the mock-up's page writes.
+
+Not built and named as gaps: solids for beasts; events and words for storeys and cellars ("upstairs", "in the cellar"); hearing through walls (the same room is open, another is closed).
