@@ -23,6 +23,26 @@ opt-level = "s"
 [profile.release.package.faces]
 opt-level = 3
 
+# The picture of the world is computed point by point (decisions 437 and 440): speed before size.
+[profile.release.package.solid]
+opt-level = 3
+
+[profile.release.package.scenery]
+opt-level = 3
+
+[profile.release.package.setting]
+opt-level = 3
+
+# In a debug build the game must still show its world: these three are optimized there too (their checks stay on).
+[profile.dev.package.solid]
+opt-level = 2
+
+[profile.dev.package.scenery]
+opt-level = 2
+
+[profile.dev.package.setting]
+opt-level = 2
+
 # Offline simulation and validation tools can trade binary size for throughput.
 [profile.bulk]
 inherits = "release"
