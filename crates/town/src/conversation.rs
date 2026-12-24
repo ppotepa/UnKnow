@@ -14,6 +14,8 @@ const TURN_SECONDS: u64 = 120;
 const MAX_TURNS: usize = 12;
 /// Patience at or above this keeps the whole turn limit; below it the limit shrinks in proportion.
 const PATIENT: u32 = 60;
+/// How many tiles away a line said in a circle is still heard, by its members and by who stands by.
+const HEARD: u32 = 5;
 /// Salt of the draws that decide whether someone is in the mood to talk.
 const MOOD: u64 = 0x4d4f_4f44;
 
@@ -74,7 +76,7 @@ impl Life {
             .filter(|&who| self.in_mood(who, cx, 1 << 32 | u64::from(from.0)))
             .take(3).collect();
         if listeners.is_empty() || !cx.sim.close(from, to) { return false; }
-        let Some(id) = self.start_group(place, inside, from, to, cx.sim.now(), cause.clone()) else { return false; };
+        let Some(id) = self.start_group(place, inside, from, to, cause.clone(), cx) else { return false; };
         for who in listeners { self.join_group(id, who, cause.clone()); }
         self.group_turn(id, Move::new(from, to, Act::Tell, Tone::Plain, Some(topic)), false, cx)
     }
@@ -102,7 +104,7 @@ impl Life {
         let mut audience = members.clone();
         if !private {
             audience.extend((0..self.folk as u32).map(PersonId).filter(|who|
-                !members.contains(who) && self.group_distance(cx, speech.actor, *who).is_some_and(|steps| steps <= 5)
+                !members.contains(who) && self.group_distance(cx, speech.actor, *who).is_some_and(|steps| steps <= HEARD)
             ));
             audience.sort_unstable();
         }
@@ -182,24 +184,30 @@ impl Life {
         true
     }
 
+    /// Lets those go from a circle who have left its place, or whom no other member sees and hears any more. The circle goes
+    /// on while two remain.
+    pub(crate) fn let_go(&mut self, id: u32, cx: &Ctx) {
+        let Some(group) = self.conversations.active.iter().find(|group| group.id == id) else { return };
+        let gone = |who: PersonId| {
+            let Some(body) = cx.sim.bodies().get(who.index()) else { return false };
+            body.inside().is_some() != group.inside || self.place_of(who, cx.sim) != Some(group.place)
+        };
+        let unheard = |who: PersonId| !group.circle.members().iter().any(|&other| other != who && self.hears(cx, other, who));
+        let departed: Vec<_> = group.circle.members().iter().copied().filter(|&who| gone(who) || unheard(who)).collect();
+        for who in departed {
+            self.leave_group(id, who, Cause::None);
+        }
+    }
+
     pub(crate) fn tick_groups(&mut self, cx: &mut Ctx) -> bool {
         let now = cx.sim.now();
         let due: Vec<_> = self.conversations.active.iter()
             .filter(|group| group.next_turn <= now).map(|group| group.id).collect();
         let changed = !due.is_empty();
         for id in due {
+            self.let_go(id, cx);
             let Some(index) = self.conversations.active.iter().position(|group| group.id == id) else { continue; };
-            let group = &self.conversations.active[index];
-            let departed: Vec<_> = group.circle.members().iter().copied()
-                .filter(|&who| {
-                    let Some(body) = cx.sim.bodies().get(who.index()) else { return false; };
-                    body.inside().is_some() != group.inside
-                        || self.place_of(who, cx.sim) != Some(group.place)
-                }).collect();
-            for who in departed {
-                self.leave_group(id, who, Cause::None);
-            }
-            let Some(index) = self.conversations.active.iter().position(|group| group.id == id) else { continue; };
+            self.pass_word(index, cx);
             if self.conversations.active[index].circle.turns().len() >= self.turn_limit(index, cx) {
                 self.end_group(index);
                 continue;
@@ -221,10 +229,10 @@ fn topics_overlap(a: &Gist, b: &Gist) -> bool {
 }
 
 /// The tiles between two residents who are together (`Sight::sees`): none for two whom a wall or a floor parts.
-fn npc_distance(cx: &Ctx, a: PersonId, b: PersonId) -> Option<u32> {
-    let stands = crate::speech::resident_stands(cx.sim);
+/// `stands` are those of everybody (`Life::chat_stands`).
+fn npc_distance(cx: &Ctx, stands: &[crate::handle::Stand], a: PersonId, b: PersonId) -> Option<u32> {
     let (a, b) = (stands.get(a.index())?, stands.get(b.index())?);
-    if !Sight::of(cx.sim.world(), &stands).sees(a, b) { return None; }
+    if !Sight::in_town(cx.sim, stands).sees(a, b) { return None; }
     if a.place.is_none() { return Some(a.tile().steps_to(b.tile())); }
     Some(gap(a, b) as u32)
 }
@@ -246,26 +254,61 @@ impl Life {
 
     fn group_distance(&self, cx: &Ctx, a: PersonId, b: PersonId) -> Option<u32> {
         match (a.index() == self.folk, b.index() == self.folk) {
-            (false, false) => npc_distance(cx, a, b),
+            (false, false) => npc_distance(cx, &self.chat_stands(cx.sim), a, b),
             (true, false) => self.conversations.player_earshot.iter().find(|p| p.0 == b).map(|p| p.1),
             (false, true) => self.conversations.player_earshot.iter().find(|p| p.0 == a).map(|p| p.1),
             (true, true) => None,
         }
     }
 
+    /// Whether two people are near enough, with nothing between them, to hear each other in a circle.
+    pub(crate) fn hears(&self, cx: &Ctx, a: PersonId, b: PersonId) -> bool {
+        self.group_distance(cx, a, b).is_some_and(|steps| steps <= HEARD)
+    }
+
+    /// Puts right the next line of a circle that somebody has left. A line meant for who is gone goes to another member by
+    /// the speaker; when the speaker is gone, the first member with something to tell another has the word.
+    fn pass_word(&mut self, index: usize, cx: &Ctx) {
+        let group = &self.conversations.active[index];
+        let Some(speech) = &group.pending else { return };
+        let members = group.circle.members();
+        let folk = |who: PersonId| who.index() < self.folk;
+        let by = |a: PersonId, b: PersonId| a != b && if folk(a) && folk(b) { cx.sim.close(a, b) } else { self.hears(cx, a, b) };
+        let next = if !members.contains(&speech.actor) {
+            let pairs = members.iter().filter(|&&a| folk(a)).flat_map(|&a| members.iter().map(move |&b| (a, b)));
+            pairs.filter(|&(a, b)| by(a, b)).find_map(|(a, b)| Some(Move::new(a, b, Act::Tell, Tone::Plain, Some(&self.tellable(a, b, cx)?))))
+        } else if !members.contains(&speech.target) {
+            members.iter().copied().find(|&who| by(speech.actor, who)).map(|target| Move { target, ..speech.clone() })
+        } else {
+            return;
+        };
+        self.conversations.active[index].pending = next;
+    }
+
+    /// The first circle at a place. A building may have one in each room: `group_with` finds the one somebody is by.
     pub fn group_at(&self, place: PlaceId, inside: bool) -> Option<(u32, &[PersonId])> {
+        self.group_with(place, inside, |_| true)
+    }
+
+    /// The first circle at a place that has a member `by` accepts.
+    pub fn group_with(&self, place: PlaceId, inside: bool, by: impl Fn(PersonId) -> bool) -> Option<(u32, &[PersonId])> {
         self.conversations.active.iter()
-            .find(|group| group.place == place && group.inside == inside)
+            .find(|group| group.place == place && group.inside == inside && group.circle.members().iter().any(|&who| by(who)))
             .map(|group| (group.id, group.circle.members()))
     }
 
+    /// Starts a circle of two, unless they are in one or in the hearing of one: two rooms of a house may each have
+    /// their own.
     pub(crate) fn start_group(
-        &mut self, place: PlaceId, inside: bool, first: PersonId, second: PersonId,
-        now: GameTime, cause: Cause,
+        &mut self, place: PlaceId, inside: bool, first: PersonId, second: PersonId, cause: Cause, cx: &Ctx,
     ) -> Option<u32> {
-        if !self.conversations.enabled || self.speech_mode() == crate::organic::SpeechMode::Organic || self.group_at(place, inside).is_some() {
+        if !self.conversations.enabled || self.speech_mode() == crate::organic::SpeechMode::Organic {
             return None;
         }
+        if self.group_with(place, inside, |who| [first, second].into_iter().any(|p| self.hears(cx, p, who))).is_some() {
+            return None;
+        }
+        let now = cx.sim.now();
         if self.conversations.active.iter().any(|group|
             group.circle.members().contains(&first) || group.circle.members().contains(&second)
         ) {

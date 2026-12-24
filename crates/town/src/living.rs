@@ -45,6 +45,7 @@ mod transfer;
 mod shops;
 
 mod taken;
+pub(crate) use taken::Taken;
 
 mod wear;
 

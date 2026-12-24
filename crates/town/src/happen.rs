@@ -135,7 +135,7 @@ impl Life {
             .filter(|&p| p != victim && sim.bodies()[p.index()].inside().is_none() && !crate::asleep(sim, p))
             .filter_map(|p| {
                 let b = sim.bodies()[p.index()];
-                let steps = Pos::new(b.x.div_euclid(256), b.y.div_euclid(256)).steps_to(at);
+                let steps = world::built::tile_of(b.x, b.y).steps_to(at);
                 let senses = cx.soc.people[p.index()].sheet.attribute(Attribute::Senses);
                 (steps <= SEEN_FROM).then_some(Onlooker { who: p, steps, senses, busy: b.moving })
             })

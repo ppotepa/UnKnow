@@ -33,13 +33,10 @@ impl Life {
             let world = cx.sim.world();
             let Some(about) = cx.soc.minds.kin_of(to).iter().copied().find(|&c| c != who && c.index() < self.folk && self.chat.nameable(c) && cx.soc.minds.relation(who, c).familiarity > 0) else { continue };
             let Some(name) = world.people.get(about.index()).map(|p| p.name.clone()) else { continue };
-            let Some(plan) = ask_about(name) else { continue };
             let mut kept = std::mem::take(&mut self.news_plans);
-            let followed = kept.follow((who.0, to.0, about.0), now.day(), || self.follows(who, to, &plan, cx));
+            let plan = kept.follow((who.0, to.0, about.0), now.day(), || ask_about(name).filter(|plan| self.follows(who, to, plan, cx)));
             self.news_plans = kept;
-            if !followed {
-                continue;
-            }
+            let Some(plan) = plan else { continue };
             append(out, Candidate { id: 0, kind: CandKind::AskMissing, target: SpeechTarget::Person(to), motive: Motive::Greeting, evidence: None, expected_cost: 5, urgency: 45, relevance: 60, plan: Some(plan), intent: Intent::Sincere, alt_of: None });
             return;
         }

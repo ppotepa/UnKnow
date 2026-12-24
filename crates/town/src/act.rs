@@ -13,7 +13,7 @@ use kernel::{GameTime, PersonId};
 use know::claim::Claim;
 use overmind::{Bond, Op};
 use sim::Goal;
-use world::{PlaceKind, Pos, Stuff};
+use world::{PlaceKind, Stuff};
 
 use crate::intent::Intent;
 use crate::report::{Act, Cause, What};
@@ -211,7 +211,7 @@ impl Life {
     /// square it stands on; otherwise sets out for the square.
     fn at_board(&mut self, who: PersonId, plan: &Plan, cx: &mut Ctx) -> bool {
         let b = cx.sim.bodies()[who.index()];
-        let here = Pos::new(b.x.div_euclid(256), b.y.div_euclid(256));
+        let here = world::built::tile_of(b.x, b.y);
         let square = cx.sim.world().places.iter().find(|p| p.kind == PlaceKind::Square).map(|p| p.id);
         let Some(square) = square else { return true };
         let arrived = !b.moving && cx.sim.bound_for(who) == Some(square);
@@ -276,7 +276,7 @@ impl Life {
 fn steps(cx: &Ctx, a: PersonId, b: PersonId) -> u32 {
     let tile = |p: PersonId| {
         let b = cx.sim.bodies()[p.index()];
-        Pos::new(b.x.div_euclid(256), b.y.div_euclid(256))
+        world::built::tile_of(b.x, b.y)
     };
     tile(a).steps_to(tile(b))
 }

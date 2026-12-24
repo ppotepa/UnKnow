@@ -51,7 +51,9 @@ fn taking_leaves_the_ledger_reconciled_and_marked() {
     let (w, mut l, ..) = traded(1);
     let home = w.people[0].home;
     let thief = w.people.iter().find(|p| p.home != home).unwrap().id;
-    let got = l.taken(&w, home, thief, 1).expect("something to take");
+    let loaf = l.things.ids().into_iter().find(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Loaf) && crate::handle::lies_at(&w, &l.things, i) == Some(home)).expect("a loaf at home");
+    let by_it = crate::handle::at_lot(&l.things, thief, loaf);
+    let got = l.taken(&w, home, &by_it, &crate::sight::Sight::of(&w, &[])).expect("something to take");
     assert_eq!(got.kind, Kind::Loaf);
     assert!(matches!(l.ledger.entries().last(), Some(Entry::Taken { by, .. }) if *by == thief));
     l.reconcile().unwrap();

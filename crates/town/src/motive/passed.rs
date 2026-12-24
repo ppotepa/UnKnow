@@ -68,10 +68,10 @@ impl Tellings {
 pub(crate) struct Wordings {
     day: u64,
     lines: BTreeMap<(u32, u32, u32, Claim), Option<SpeechPlan>>,
-    /// Whether an asking after somebody can be said and caught, by speaker, listener and the one asked after.
-    asks: BTreeMap<(u32, u32, u32), bool>,
-    /// What a line asks for, by its words: a reading does not change.
-    wants: BTreeMap<String, Option<Concept>>,
+    /// The asking after somebody, none when it cannot be said and caught, by speaker, listener and the one asked after.
+    asks: BTreeMap<(u32, u32, u32), Option<SpeechPlan>>,
+    /// The thing a line is about and whether the line asks for it, by its words: a reading does not change.
+    about: BTreeMap<String, Option<(Concept, bool)>>,
 }
 
 impl Wordings {
@@ -88,25 +88,27 @@ impl Wordings {
         self.lines.insert(key, line);
     }
 
-    pub(super) fn wanted(&mut self, text: &str, read: impl FnOnce() -> Option<Concept>) -> Option<Concept> {
-        if let Some(&kept) = self.wants.get(text) {
+    /// The thing a heard line is about, and whether the line asks for it. Reading is the dearest thing a look does and
+    /// every look goes over the same lines again, for each who heard them, so a line is read once.
+    pub(super) fn about(&mut self, text: &str) -> Option<(Concept, bool)> {
+        if let Some(&kept) = self.about.get(text) {
             return kept;
         }
-        if self.wants.len() >= KEEP_TOLD {
-            self.wants.clear();
+        if self.about.len() >= KEEP_TOLD {
+            self.about.clear();
         }
-        let found = read();
-        self.wants.insert(text.to_string(), found);
+        let found = super::candidates::about(text);
+        self.about.insert(text.to_string(), found);
         found
     }
 
-    pub(super) fn follow(&mut self, key: (u32, u32, u32), day: u64, ask: impl FnOnce() -> bool) -> bool {
+    pub(super) fn follow(&mut self, key: (u32, u32, u32), day: u64, ask: impl FnOnce() -> Option<SpeechPlan>) -> Option<SpeechPlan> {
         if self.day != day {
             self.day = day;
             self.lines.clear();
             self.asks.clear();
         }
-        *self.asks.entry(key).or_insert_with(ask)
+        self.asks.entry(key).or_insert_with(ask).clone()
     }
 }
 

@@ -15,7 +15,7 @@ pub mod road;
 pub mod towns;
 
 use kernel::stream;
-use world::{Params, Scenario, World};
+use world::{Params, Scenario, World, TILE_CMS};
 
 use rng::Rng;
 
@@ -69,7 +69,13 @@ pub fn generate_setting(setting: Setting, params: &Params) -> World {
     }
 }
 
+/// Stops at a width of a tile nothing can be built for.
+fn assert_width(params: &Params) {
+    assert!(TILE_CMS.contains(&params.tile_cm), "{}", Refused::TileWidth(params.tile_cm));
+}
+
 fn prototype(params: &Params) -> World {
+    assert_width(params);
     let seed = params.seed;
     let sizes = vec![(PROTOTYPE_PEOPLE as usize / PROTOTYPE_FAMILIES) as u8; PROTOTYPE_FAMILIES];
     let name = names::locality(&mut Rng::new(seed, stream::GENESIS, 1));
@@ -86,8 +92,8 @@ fn prototype(params: &Params) -> World {
         families.push(family);
     }
     let home_names: Vec<String> = families.iter().map(|f| format!("{f} house")).collect();
-    let land = layout::lay_out_with(seed, params.size, &home_names, PROTOTYPE_WORKSHOPS);
-    let people = folk::people_in(seed, &land.places, &sizes, &families, true);
+    let (land, homes) = layout::settle(params, params.size, &home_names, &sizes, PROTOTYPE_WORKSHOPS);
+    let people = folk::people_in(seed, &land.places, &homes, &sizes, &families, true);
     let bios = folk::bios(seed, &people);
     let mut world = World { params: params.clone(), name, map: land.map, places: land.places, people, bios, lair: land.lair, wild: land.wild, built: Vec::new(), canon: Default::default() };
     world.built = built::raise(&world);
@@ -95,7 +101,37 @@ fn prototype(params: &Params) -> World {
     world
 }
 
-/// Generates a locality. The same parameters always give the same world.
+/// Why no sound world comes of some parameters.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Refused {
+    /// The width of a tile in centimetres is not one of `world::TILE_CMS`.
+    TileWidth(u16),
+    /// These homes have fewer places to sleep than people.
+    Beds(Vec<built::check::Short>),
+}
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            Refused::TileWidth(cm) => write!(f, "a tile of {cm} cm: from {} to {} cm are supported", TILE_CMS.start(), TILE_CMS.end()),
+            Refused::Beds(homes) => write!(f, "{} homes have not a bed for everybody", homes.len()),
+        }
+    }
+}
+
+/// As `generate`, for parameters that are not known to be good: an unsupported width of a tile is refused before
+/// anything is made, and a world where somebody has no bed after it.
+pub fn try_generate(params: &Params) -> Result<World, Refused> {
+    if !TILE_CMS.contains(&params.tile_cm) {
+        return Err(Refused::TileWidth(params.tile_cm));
+    }
+    let world = generate(params);
+    let short = built::check::short_of_beds(&world);
+    if short.is_empty() { Ok(world) } else { Err(Refused::Beds(short)) }
+}
+
+/// Generates a locality. The same parameters always give the same world. Parameters from outside the program go through
+/// `try_generate`: a width of a tile that is not one of `world::TILE_CMS` is a mistake of the caller here.
 pub fn generate(params: &Params) -> World {
     let mut world = match params.scenario {
         Scenario::Town => {
@@ -112,6 +148,7 @@ pub fn generate(params: &Params) -> World {
 
 /// A town with its land and people and no building raised yet (`towns` first sets two of them side by side).
 pub(crate) fn town(params: &Params) -> World {
+    assert_width(params);
     let seed = params.seed;
     let size = params.size.max(40);
     let sizes = folk::household_sizes(seed, params.people);
@@ -131,8 +168,8 @@ pub(crate) fn town(params: &Params) -> World {
     }
     let home_names: Vec<String> = families.iter().map(|f| format!("{f} house")).collect();
 
-    let land = layout::lay_out(seed, size, &home_names);
-    let people = folk::people(seed, &land.places, &sizes, &families);
+    let (land, homes) = layout::settle(params, size, &home_names, &sizes, if home_names.len() >= 5 { 2 } else { 1 });
+    let people = folk::people(seed, &land.places, &homes, &sizes, &families);
     let bios = folk::bios(seed, &people);
     World { params: params.clone(), name, map: land.map, places: land.places, people, bios, lair: land.lair, wild: land.wild, built: Vec::new(), canon: Default::default() }
 }

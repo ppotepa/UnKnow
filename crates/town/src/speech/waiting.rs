@@ -97,7 +97,7 @@ impl Chat {
         }
         let g = gm.ground();
         let sounding: Vec<Stand> = g.stands.iter().filter(|s| !(g.resident(s.who) && reply::asleep(&g, s.who))).copied().collect();
-        let sight = Sight::of(g.sim.world(), &sounding);
+        let sight = Sight::in_town(g.sim, &sounding);
         let at = sounding.iter().find(|s| s.who == me)?;
         let near = sounding.iter().filter(|s| s.who != me && crate::floor::close(&sight, s, at)).count();
         if near + 1 < crate::floor::GROUP_MIN {

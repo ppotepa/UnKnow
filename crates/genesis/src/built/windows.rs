@@ -1,6 +1,6 @@
 //! Windows: holes in the outer walls of a furnished level, where no door, stairs or tall thing stands.
 
-use world::built::{Level, Opening, OpeningKind, Rect, Side, CELL};
+use world::built::{Level, Opening, OpeningKind, Side, CELL};
 
 use super::draft::Wall;
 use super::sizes::tall;
@@ -48,12 +48,8 @@ pub(crate) fn add(rng: &mut Rng, level: &mut Level) {
 /// Whether a window at cell `a` of a wall would be clear of doors and of tall things.
 fn light(level: &Level, wall: Wall, a: i32) -> bool {
     let hole = wall.rect(a - 1, a + WIDE + 1, -1, 0);
-    let door = level.openings.iter().any(|o| meets(o.cells, hole));
+    let door = level.openings.iter().any(|o| o.cells.meets(hole));
     // half a cell away from the wall counts as standing at it
     let before = Wall { side: wall.side, room: wall.room.in_units() }.rect(a * CELL, (a + WIDE) * CELL, 0, CELL / 2);
-    !door && !level.fixtures.iter().any(|f| tall(f.kind) && meets(f.floor, before))
-}
-
-fn meets(a: Rect, b: Rect) -> bool {
-    a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
+    !door && !level.fixtures.iter().any(|f| tall(f.kind) && f.floor.meets(before))
 }

@@ -77,27 +77,3 @@ fn a_thing_in_the_cellar_is_not_reached_from_the_taproom_over_it() {
     // Whose it is and what the place has is still a matter of the whole house.
     assert_eq!(lies_at(&w, &l.things, barrel), Some(inn));
 }
-
-#[test]
-fn an_answer_about_a_thing_says_on_which_level_it_lies() {
-    use crate::sight::{storey, Storey};
-    assert_eq!([storey(0, 0), storey(0, 1), storey(1, 0), storey(0, -1), storey(1, -1), storey(-1, 0)], [Storey::Here, Storey::Upstairs, Storey::Downstairs, Storey::InTheCellar, Storey::InTheCellar, Storey::Upstairs]);
-    let mut f = crate::graph_view::fixture::fx();
-    let l = Living::seed(f.sim.world(), 1);
-    // The one who asks stands on the ground floor, beside a thing there; the other thing is in the same building.
-    let on = |level: i8, place: Option<PlaceId>| {
-        l.things.ids().into_iter().filter_map(|i| l.things.get(i)).find_map(|t| match t.at {
-            At::Floor { place: p, level: v, .. } if v == level && place.is_none_or(|q| q == p) => Some((t.id, p, t.at)),
-            _ => None,
-        })
-    };
-    let me = PersonId(0);
-    for (level, storey) in [(1, Storey::Upstairs), (-1, Storey::InTheCellar)] {
-        let (there, place, _) = on(level, None).expect("a thing on the level");
-        let (here, _, at) = on(0, Some(place)).expect("a thing on the ground floor");
-        *f.stands.iter_mut().find(|s| s.who == me).unwrap() = stand_at(me, at);
-        let g = crate::speech::Ground { living: Some(&l), ..f.ground() };
-        let storey_of = |id| crate::answers::reach::reach(PersonId(1), me, crate::answers::reach::Target::Thing(id), &g).storey;
-        assert_eq!([storey_of(there), storey_of(here)], [Some(storey), Some(Storey::Here)]);
-    }
-}

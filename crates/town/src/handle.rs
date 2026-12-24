@@ -115,14 +115,9 @@ pub enum Done {
     Closed(ThingId),
 }
 
-const SIGHT_OUTDOORS: i32 = 4;
 const SIGHT_HELD: i32 = 2;
 /// Tiles an arm reaches out of doors.
 pub(crate) const REACH: i32 = 1;
-
-fn near(a: Pos, b: Pos, d: i32) -> bool {
-    (a.x - b.x).abs().max((a.y - b.y).abs()) <= d
-}
 
 /// Every live id, in id order.
 fn all_ids(things: &Things) -> Vec<ThingId> {
@@ -135,28 +130,35 @@ fn is_closed(things: &Things, id: ThingId) -> bool {
 
 /// Whether the root of a thing can be seen from `s`: on a floor of the building `s` is in, on the same level and in
 /// sight (`Sight::sees`: a wall or a shut door hides it, furniture does not); on the ground within
-/// `SIGHT_OUTDOORS` tiles; in the hands of somebody seen within `SIGHT_HELD` tiles.
+/// `sight::SIGHT_OUTDOORS` tiles; in the hands of somebody seen within `SIGHT_HELD` tiles.
 fn root_seen(world: &World, s: &Stand, others: &[Stand], at: At) -> bool {
     let sight = Sight::of(world, others);
     match at {
-        At::Floor { place, level, x, y } => sight.sees_spot(s, place, level, (x, y)),
-        At::Tile(p) => s.place.is_none() && near(p, s.tile(), SIGHT_OUTDOORS),
+        At::Floor { .. } | At::Tile(_) => sight.sees_root(s, at),
         At::Held(w) => w == s.who || others.iter().any(|o| o.who == w && sight.together(o, s, SIGHT_HELD)),
         _ => false,
     }
 }
 
+/// Whether a thing lies in something closed, at any depth.
+pub(crate) fn shut_in(things: &Things, id: ThingId) -> bool {
+    let mut cur = things.get(id).map(|t| t.at);
+    while let Some(At::In(p) | At::On(p)) = cur {
+        if matches!(cur, Some(At::In(_))) && is_closed(things, p) {
+            return true;
+        }
+        cur = things.get(p).map(|t| t.at);
+    }
+    false
+}
+
 fn seen(world: &World, things: &Things, s: &Stand, others: &[Stand], id: ThingId) -> Option<Seen> {
-    let t = things.get(id)?;
+    things.get(id)?;
     if !root_seen(world, s, others, things.root(id)) {
         return None;
     }
-    let mut cur = t.at;
-    while let At::In(p) | At::On(p) = cur {
-        if matches!(cur, At::In(_)) && is_closed(things, p) {
-            return None;
-        }
-        cur = things.get(p)?.at;
+    if shut_in(things, id) {
+        return None;
     }
     Some(if is_closed(things, id) {
         Seen::Closed

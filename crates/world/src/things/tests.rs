@@ -319,6 +319,9 @@ fn a_hand_reaches_in_one_room_and_its_doorways() {
     let stock = Stock { things: &things, holds: &h };
     let put = |x: i32, y: i32| check(&w, &stock, inn(1, 12, 3), &[], &Operation::Place(Lot::Thing(cup, 1), inn_floor(0, x, y)));
     assert_eq!((put(12, 5), put(16, 3)), (Ok(()), Err(Reason::OutOfReach)));
+    // nor into the counter, though it is at hand
+    let at_counter = check(&w, &stock, inn(1, 7, 8), &[], &Operation::Place(Lot::Thing(cup, 1), inn_floor(0, 7, 6)));
+    assert_eq!(at_counter, Err(Reason::Refused(Refuse::Full)));
 }
 
 #[test]

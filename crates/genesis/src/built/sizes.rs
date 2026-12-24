@@ -1,6 +1,6 @@
 //! How much floor each kind of fixture takes, in centimetres.
 
-use world::built::{units, FixtureKind};
+use world::built::{units, FixtureKind, CELL, FINE};
 
 /// How a thing is made: for a cramped room or a poor house, for most, for a rich house.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -41,6 +41,16 @@ const fn floor_cm(kind: FixtureKind) -> [(i32, i32); 3] {
         Stairs => [(75, 150), (80, 180), (80, 200)],
         Hatch => [(70, 70), (75, 75), (80, 80)],
     }
+}
+
+/// The fewest cells that are at least `cm` centimetres long, for a tile of `tile` centimetres.
+pub(crate) const fn cells(cm: i32, tile: i32) -> i32 {
+    (units(cm, tile) + CELL - 1) / CELL
+}
+
+/// How many times a piece of floor of `each` square centimetres goes into a room of `w` by `h` cells.
+pub(crate) const fn times(w: i32, h: i32, each: i32, tile: i32) -> i32 {
+    w * h * (tile * tile / (FINE * FINE)) / each
 }
 
 /// The floor of a fixture in units, for a tile of `tile` centimetres: along its front, then its depth.

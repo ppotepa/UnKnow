@@ -19,23 +19,19 @@ const SALT: u64 = 0x4845_4152;
 pub enum Barrier {
     /// Open air, one room, or rooms joined by a doorway that stands open.
     None,
-    /// Another room behind an open door: reachable with loss.
-    OpenDoor,
-    /// A shut door: nearly all of the sound stops.
-    ClosedDoor,
-    /// A wall: nothing passes.
+    /// A wall, a floor or a shut door: nothing passes.
     Wall,
 }
 
 /// The way from a speaker to a listener.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Path {
-    /// Open tiles the sound travels, through any door.
+    /// Open tiles the sound travels, through any open doorway.
     pub tiles: i32,
     pub barrier: Barrier,
 }
 
-/// What lies between two bodies. The town knows rooms and doors; a test brings its own.
+/// What lies between two bodies. The town knows rooms and doorways; a test brings its own.
 pub trait Topology {
     fn path(&self, from: &Stand, to: &Stand) -> Path;
 }
@@ -71,8 +67,6 @@ pub const CALL_REACH: i32 = reach(Volume::Call);
 fn barrier_loss(b: Barrier) -> i32 {
     match b {
         Barrier::None => 0,
-        Barrier::OpenDoor => ONE / 4,
-        Barrier::ClosedDoor => ONE / 8 * 7,
         Barrier::Wall => ONE,
     }
 }
@@ -187,15 +181,13 @@ mod tests {
     use super::*;
     use world::Pos;
 
-    /// Two rooms side by side, `door` between them; everything else is one open yard.
-    struct Fixture {
-        door: Barrier,
-    }
+    /// Two rooms side by side with a wall between them; everything else is one open yard.
+    struct Fixture;
 
     impl Topology for Fixture {
         fn path(&self, from: &Stand, to: &Stand) -> Path {
             let tiles = gap(&Stand { place: None, ..*from }, &Stand { place: None, ..*to });
-            let barrier = if from.place == to.place { Barrier::None } else { self.door };
+            let barrier = if from.place == to.place { Barrier::None } else { Barrier::Wall };
             Path { tiles, barrier }
         }
     }
@@ -205,7 +197,7 @@ mod tests {
     }
 
     fn c(v: Volume, d: i32) -> u16 {
-        clarity(v, &at(0, None, 0), &at(1, None, d), &Fixture { door: Barrier::Wall }, Unit::ZERO, Unit::ZERO).0
+        clarity(v, &at(0, None, 0), &at(1, None, d), &Fixture, Unit::ZERO, Unit::ZERO).0
     }
 
     #[test]
@@ -226,32 +218,22 @@ mod tests {
     }
 
     #[test]
-    fn t11_closed_door_blocks_open_door_attenuates() {
+    fn t11_a_wall_stops_every_volume_and_one_room_does_not() {
         let speaker = at(0, Some(1), 0);
-        let behind = at(1, Some(2), 2);
-        let said = |door| clarity(Volume::Say, &speaker, &behind, &Fixture { door }, Unit::ZERO, Unit::ZERO).0;
-        let open = said(Barrier::OpenDoor);
-        let shut = said(Barrier::ClosedDoor);
-        let wall = said(Barrier::Wall);
-        let same = clarity(Volume::Say, &speaker, &at(1, Some(1), 2), &Fixture { door: Barrier::Wall }, Unit::ZERO, Unit::ZERO).0;
-        assert!(open > 0, "an open door lets it through");
-        assert!(open < same, "with loss");
-        assert_eq!(shut, 0, "a shut door stops a spoken line");
-        assert_eq!(wall, 0);
-        // sensitivity never opens a blocked way
-        let keen = clarity(Volume::Say, &speaker, &behind, &Fixture { door: Barrier::Wall }, Unit::ZERO, Unit::ONE);
-        assert_eq!(keen, Unit::ZERO);
-        // a call is muffled, not stopped, by a shut door at a step
-        let near = at(1, Some(2), 1);
-        let call = clarity(Volume::Call, &speaker, &near, &Fixture { door: Barrier::ClosedDoor }, Unit::ZERO, Unit::ZERO).0;
-        assert!(call > 0 && call < c(Volume::Call, 1));
+        let behind = at(1, Some(2), 1);
+        for volume in [Volume::Whisper, Volume::Say, Volume::Call] {
+            assert_eq!(clarity(volume, &speaker, &behind, &Fixture, Unit::ZERO, Unit::ZERO), Unit::ZERO);
+            // sensitivity never opens a blocked way
+            assert_eq!(clarity(volume, &speaker, &behind, &Fixture, Unit::ZERO, Unit::ONE), Unit::ZERO);
+            assert!(clarity(volume, &speaker, &at(1, Some(1), 1), &Fixture, Unit::ZERO, Unit::ZERO) > Unit::ZERO);
+        }
     }
 
     #[test]
     fn noise_lowers_and_sensitivity_raises() {
         let a = at(0, None, 0);
         let b = at(1, None, 4);
-        let t = Fixture { door: Barrier::Wall };
+        let t = Fixture;
         let plain = clarity(Volume::Say, &a, &b, &t, Unit::ZERO, Unit::ZERO).0;
         assert!(clarity(Volume::Say, &a, &b, &t, Unit(10_000), Unit::ZERO).0 < plain);
         assert!(clarity(Volume::Say, &a, &b, &t, Unit::ZERO, Unit(5_000)).0 > plain);

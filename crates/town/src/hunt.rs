@@ -260,7 +260,7 @@ impl Life {
         cx.sim.end_errand(h.who);
         cx.soc.minds.learn_held(h.who, Held { claim: claim.clone(), confidence: Unit::from_percent(95), evidence: Evidence::Own, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
         let b = cx.sim.bodies()[h.who.index()];
-        let at = Pos::new(b.x.div_euclid(256), b.y.div_euclid(256));
+        let at = world::built::tile_of(b.x, b.y);
         let onlookers = self.near(h.who, at, cx);
         let dark = !(6..21).contains(&now.hour());
         let w = cx.soc.minds.witness_held(&Deed::new(claim.message().clone(), at), &onlookers, dark, self.seed, now);
@@ -284,7 +284,7 @@ impl Life {
             .filter(|&p| p != who && cx.sim.bodies()[p.index()].inside().is_none() && !asleep(cx.sim, p))
             .filter_map(|p| {
                 let b = cx.sim.bodies()[p.index()];
-                let steps = Pos::new(b.x.div_euclid(256), b.y.div_euclid(256)).steps_to(at);
+                let steps = world::built::tile_of(b.x, b.y).steps_to(at);
                 let senses = cx.soc.people[p.index()].sheet.attribute(Attribute::Senses);
                 (steps <= SEEN_FROM).then_some(Onlooker { who: p, steps, senses, busy: b.moving })
             })

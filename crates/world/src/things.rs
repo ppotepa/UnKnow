@@ -7,7 +7,7 @@
 //! only through `consume`. The contents index is a cache rebuilt from `at`;
 //! it is never part of the digest or of the encoding.
 
-use crate::built::{units_of_tile, Rect, UNIT};
+use crate::built::{tile_of, units_of_tile, Rect};
 use crate::items::{Holdings, Item, Kind as ItemKind};
 use crate::{PlaceKind, Pos, World};
 use kernel::hash::Hash64;
@@ -511,7 +511,7 @@ impl Stand {
     }
     /// The tile of the map the person stands over.
     pub const fn tile(&self) -> Pos {
-        Pos::new(self.x.div_euclid(UNIT), self.y.div_euclid(UNIT))
+        tile_of(self.x, self.y)
     }
 }
 

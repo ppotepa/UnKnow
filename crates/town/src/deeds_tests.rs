@@ -29,7 +29,7 @@ fn an_owner_without_a_witness_does_not_know_who() {
     let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
     let claim = tell::theft(Who::Person(thief), owner, world::things::Kind::Loaf, place, 0).unwrap();
     let deed = Deeded { claim, at, place, event: None, text: "theft".into() };
-    assert!(life.tell_deed(&deed, Parties { doer: Some(thief), wronged: None, onlookers: Vec::new() }, &mut cx).is_empty());
+    assert!(life.tell_deed(&deed, Parties { doer: Some(thief), wronged: None, onlookers: Vec::new(), goods: None }, &mut cx).is_empty());
     assert_eq!(holds_of(cx.soc, thief, "Steal"), [Some(thief)]);
     assert!(holds_of(cx.soc, owner, "Steal").is_empty());
     let blind = tell::theft(Who::Someone, owner, world::things::Kind::Loaf, place, 0).unwrap();

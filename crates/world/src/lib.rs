@@ -9,6 +9,11 @@ use kernel::{Hash64, PersonId, PlaceId, Unit};
 /// The width of a tile in centimetres when nothing else is asked for.
 pub const TILE_CM: u16 = 120;
 
+/// The widths of a tile, in centimetres, a world can be built for. A narrower tile leaves no floor in a small house
+/// (and below 65 a body's reach would pass the one cell around a cell that `built::Level::lattice` looks at); on a wider
+/// one a cell is wider than the furniture is deep.
+pub const TILE_CMS: std::ops::RangeInclusive<u16> = 90..=240;
+
 /// Inputs of generation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Params {
@@ -19,7 +24,7 @@ pub struct Params {
     pub people: u16,
     /// Which authored world to generate.
     pub scenario: Scenario,
-    /// The width of a tile in centimetres.
+    /// The width of a tile in centimetres, one of `TILE_CMS`.
     pub tile_cm: u16,
 }
 
@@ -387,6 +392,21 @@ impl World {
     /// The kin, years in the town and likes of a person, when the world holds them.
     pub fn bio(&self, id: PersonId) -> Option<&Bio> {
         self.bios.get(id.index())
+    }
+
+    /// The married couples of a home, each once with the smaller id first, in the order of the ids; nobody is in two.
+    /// Who shares a bed goes by this, both when beds are built and when they are given.
+    pub fn couples(&self, home: PlaceId) -> Vec<(PersonId, PersonId)> {
+        let residents: Vec<PersonId> = self.people.iter().filter(|p| p.home == home).map(|p| p.id).collect();
+        let wed = |a: PersonId, b: PersonId| self.bio(a).is_some_and(|bio| bio.kin.contains(&(b, Kin::Spouse)));
+        let mut out: Vec<(PersonId, PersonId)> = Vec::new();
+        for (i, &a) in residents.iter().enumerate() {
+            let single = |id: PersonId| !out.iter().any(|&(x, y)| x == id || y == id);
+            if let Some(&b) = residents[i + 1..].iter().find(|&&b| single(a) && single(b) && wed(a, b)) {
+                out.push((a, b));
+            }
+        }
+        out
     }
 
     /// True when the tile is one of the walkable tiles of the wild.

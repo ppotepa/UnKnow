@@ -460,6 +460,11 @@ impl Sim {
         self.player = Some((x, y, floor));
     }
 
+    /// Where the player stands, as `set_player` told it.
+    pub fn player(&self) -> Option<(i32, i32, Floor)> {
+        self.player
+    }
+
     /// Removes the player's presence from simulation contacts.
     pub fn clear_player(&mut self) {
         self.player = None;

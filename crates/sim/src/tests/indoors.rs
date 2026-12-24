@@ -379,6 +379,44 @@ fn days60() {
         let mut sim = town(1, 96, people);
         let start = std::time::Instant::now();
         sim.advance(60 * 86400);
-        println!("60 days, {people} people: {:?}", start.elapsed());
+        let kept: usize = sim.floors.iter().map(|f| f.bytes()).sum();
+        println!("60 days, {people} people: {:?}; distances kept: {} KB", start.elapsed(), kept / 1024);
+    }
+}
+
+#[test]
+fn an_hour_at_a_counter_leaves_the_keeper_as_they_were() {
+    let run = |player: bool| {
+        let mut world = small_world(vec![person(0, 0, 1, vec![slot(0, Activity::Work, 1)], Tension::ZERO, pct(50))]);
+        world.places[1].kind = PlaceKind::Store;
+        world.built[1] = building_for(&world.places[1]);
+        let mut sim = Sim::new(world);
+        sim.set_mood(rest(60, 60, 60));
+        if player {
+            let level = sim.world().built[1].level(0).unwrap();
+            let buys = level.stations.iter().find(|s| s.task == Task::Buy).unwrap().stand.middle();
+            sim.set_player(buys.0, buys.1, Floor::In { place: PlaceId(1), level: 0 });
+            assert!(sim.by_the_player(PersonId(0), 3 * 256), "the keeper has the player before them");
+        }
+        sim.advance(3600);
+        sim.tension(PersonId(0))
+    };
+    assert_eq!(run(true), run(false));
+}
+
+#[test]
+fn who_finds_no_station_stands_in_the_main_room_and_not_in_the_doorway() {
+    // one place to serve and none to sit: the second at work has the open floor
+    let mut world = small_world((0..2).map(|i| person(i, 0, 1, vec![slot(0, Activity::Work, 1)], Tension::ZERO, pct(50))).collect());
+    for l in &mut world.built[1].levels {
+        l.stations.clear();
+    }
+    let sim = Sim::new(world);
+    let b = &sim.world().built[1];
+    let level = b.level(0).unwrap();
+    for body in sim.bodies() {
+        let c = Cell::of(body.x, body.y);
+        assert_eq!((body.floor, level.room_at(body.x, body.y)), (Floor::In { place: PlaceId(1), level: 0 }, Some(0)));
+        assert!((c.x - b.door.x).abs().max((c.y - b.door.y).abs()) > 1, "{c:?} is in the way at the door {:?}", b.door);
     }
 }

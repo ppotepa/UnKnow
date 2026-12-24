@@ -164,7 +164,7 @@ pub struct GroundMut<'a> {
 impl GroundMut<'_> {
     /// Who is together with whom, of everybody about.
     pub fn sight(&self) -> Sight<'_> {
-        Sight::of(self.sim.world(), &self.stands)
+        Sight::in_town(self.sim, &self.stands)
     }
 
     pub fn ground(&self) -> Ground<'_> {
@@ -183,7 +183,7 @@ impl GroundMut<'_> {
 impl Ground<'_> {
     /// Who is together with whom, of everybody about.
     pub fn sight(&self) -> Sight<'_> {
-        Sight::of(self.sim.world(), &self.stands)
+        Sight::in_town(self.sim, &self.stands)
     }
 
     pub(crate) fn with_quote(&self, quote: Option<Quote>) -> Ground<'_> {

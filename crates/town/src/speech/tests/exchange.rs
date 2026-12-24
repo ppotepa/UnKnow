@@ -93,7 +93,7 @@ fn organic_hash_covers_floor_repertoire_variants() {
     // The floor.
     let at = |i: u32, x: i32| Stand::outdoors(PersonId(i), Pos::new(x, 0));
     let yard = [at(0, 0), at(1, 1), at(2, 2)];
-    f.life.chat.floor_mut().note_turn(9, &yard[0], None, &[PersonId(1), PersonId(2)], &Sight { built: &[], stands: &yard }, 2, f.sim.now());
+    f.life.chat.floor_mut().note_turn(9, &yard[0], None, &[PersonId(1), PersonId(2)], &Sight { built: &[], stands: &yard, player: None }, 2, f.sim.now());
     assert_ne!(h2, f.life.hash(), "floor");
     // Old mode hashes none of it.
     let mut old = Fix::new();

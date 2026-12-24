@@ -29,7 +29,8 @@ pub const CELL: i32 = UNIT / FINE;
 /// The radius of a standing body, in centimetres: a cell is free when a body in its middle touches nothing.
 pub const BODY_CM: i32 = 24;
 
-/// Centimetres as units of a position, for a tile of `tile_cm` centimetres; rounded to the nearest unit.
+/// Centimetres as units of a position, for a tile of `tile_cm` centimetres (`crate::TILE_CMS` says which widths there
+/// are); rounded to the nearest unit.
 pub const fn units(cm: i32, tile_cm: i32) -> i32 {
     (cm * UNIT + tile_cm / 2) / tile_cm
 }
@@ -37,6 +38,11 @@ pub const fn units(cm: i32, tile_cm: i32) -> i32 {
 /// The middle of a tile of the map, as a position.
 pub const fn units_of_tile(tile: Pos) -> (i32, i32) {
     (tile.x * UNIT + UNIT / 2, tile.y * UNIT + UNIT / 2)
+}
+
+/// The tile of the map a position lies in.
+pub const fn tile_of(x: i32, y: i32) -> Pos {
+    Pos::new(x.div_euclid(UNIT), y.div_euclid(UNIT))
 }
 
 /// A cell of the lattice, in the map's own measure: `x` east, `y` south, `FINE` cells a tile.
@@ -85,6 +91,10 @@ impl Rect {
     }
     pub const fn holds(self, x: i32, y: i32) -> bool {
         x >= self.x0 && x < self.x1 && y >= self.y0 && y < self.y1
+    }
+    /// Whether two boxes have floor in common; boxes that only touch have none.
+    pub const fn meets(self, other: Rect) -> bool {
+        self.x0 < other.x1 && other.x0 < self.x1 && self.y0 < other.y1 && other.y0 < self.y1
     }
     /// A box of cells as a box of units.
     pub const fn in_units(self) -> Rect {
@@ -287,9 +297,9 @@ pub struct Building {
     /// Sorted by `nr`.
     pub levels: Vec<Level>,
     pub links: Vec<Link>,
-    /// The cell in the outer doorway a body passes, on level 0, and the tile of the map before it (the place's
-    /// `entry`).
+    /// The cell in the outer doorway a body passes, on level 0. It lies over the place's `entry`.
     pub door: Cell,
+    /// The tile of the map before the door, out of doors: the one beyond the place's `entry`.
     pub step: Pos,
 }
 

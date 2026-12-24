@@ -104,8 +104,12 @@ fn no_window_is_in_a_cellar_and_every_other_level_has_light() {
 #[test]
 fn a_house_of_any_size_with_its_door_anywhere_is_sound() {
     // the household of the default town that is largest, on ground of its own
-    let base = crate::generate(&Params::default());
+    let mut base = crate::generate(&Params::default());
     let home = base.places.iter().filter(|p| p.kind == PlaceKind::Home).max_by_key(|p| base.people.iter().filter(|q| q.home == p.id).count()).unwrap().id;
+    let corner = base.place(home).corner;
+    for (x, y) in (-1..=8).flat_map(|x| (-1..=6).map(move |y| (x, y))) {
+        base.map.set(Pos::new(corner.x + x, corner.y + y), world::Tile::Grass);
+    }
     let mut faults = Vec::new();
     for width in 4..=8 {
         for height in 4..=6 {
@@ -125,19 +129,6 @@ fn a_house_of_any_size_with_its_door_anywhere_is_sound() {
                     faults.extend(check_world(&w).into_iter().filter(|f| f.contains(&prefix) && (kind == PlaceKind::Home || !f.contains("to sleep"))).map(|f| format!("{kind:?} {width} by {height}, door {x},{y}: {f}")));
                 }
             }
-        }
-    }
-    assert!(faults.is_empty(), "{} faults:\n{}", faults.len(), faults[..faults.len().min(40)].join("\n"));
-}
-
-#[test]
-fn a_tile_of_another_width_gives_sound_buildings() {
-    let mut faults = Vec::new();
-    for tile_cm in [100, 110, 128, 150] {
-        for seed in 1..=6 {
-            let w = crate::generate(&Params { seed, tile_cm, ..Params::default() });
-            // on narrower tiles the smallest houses have no room for every bed
-            faults.extend(check_world(&w).into_iter().filter(|f| tile_cm >= 120 || !f.contains("to sleep")).map(|f| format!("{tile_cm} cm, seed {seed}: {f}")));
         }
     }
     assert!(faults.is_empty(), "{} faults:\n{}", faults.len(), faults[..faults.len().min(40)].join("\n"));

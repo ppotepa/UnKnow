@@ -3,6 +3,7 @@
 use world::built::{FixtureKind as F, RoomUse, Side, Task};
 
 use super::fit::Fitter;
+use super::sizes::times;
 use crate::rng::Rng;
 
 /// Who a bed is made for.
@@ -155,7 +156,7 @@ pub(crate) fn tavern(fit: &mut Fitter, door: Side) {
         fit.lack(F::Hearth, 2);
     }
     let floor = fit.d.level.rooms[0].cells;
-    let tables = (floor.width() * floor.height() / 90).clamp(1, 5);
+    let tables = times(floor.width(), floor.height(), 81_000, fit.d.tile).clamp(1, 5);
     let mut seated = 0;
     for i in 0..tables {
         let benches = fit.rng.percent(60);
@@ -285,7 +286,7 @@ fn craft(fit: &mut Fitter, room: usize, trade: &str, n: i32) -> bool {
 /// Stock in a store room or a cellar: racks along the walls, barrels, crates and sacks, as many as the floor allows.
 pub(crate) fn stock(fit: &mut Fitter, room: usize, most: F) {
     let floor = fit.d.level.rooms[room].cells;
-    let n = floor.width() * floor.height() / 45 + 1;
+    let n = times(floor.width(), floor.height(), 40_500, fit.d.tile) + 1;
     fit.stand(room, F::Rack, Task::Fetch, 2);
     for _ in 1..n {
         let kind = match fit.rng.below(6) {

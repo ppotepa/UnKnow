@@ -72,10 +72,14 @@ impl Life {
         let mut relayed: Option<(GameTime, Claim)> = None;
         // The cheap tests run on the stored frame; a claim is made only for a candidate that passes them.
         for bel in minds.held_of(a) {
-            // A feeling between two others and a need are passed on as deeds are; a grave thing stays news longer.
+            // Its age first, which costs nothing: most of what is held is old. A grave thing stays news longer.
+            let age = now.since(bel.acquired);
+            if bel.hops >= 5 || age > 3 * GameTime::DAY || (age > GameTime::DAY && !(organic && know::lore::claim_weight(&bel.claim) >= WEIGHTY)) {
+                continue;
+            }
+            // A feeling between two others and a need are passed on as deeds are.
             let state = organic && ((bel.claim.is_feeling() && !bel.claim.involves(a) && !bel.claim.involves(b)) || (bel.claim.gist().verb == "Need" && !bel.claim.involves(b)));
-            let fresh = if organic && know::lore::claim_weight(&bel.claim) >= WEIGHTY { 3 * GameTime::DAY } else { GameTime::DAY };
-            if bel.hops >= 5 || !(bel.claim.gist().is_deed() || state) || now.since(bel.acquired) > fresh {
+            if !(bel.claim.gist().is_deed() || state) {
                 continue;
             }
             let best = if bel.hops < 3 { &mut direct } else { &mut relayed };

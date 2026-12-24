@@ -7,7 +7,7 @@ use super::way::{Leg, Point};
 use super::*;
 
 pub(super) fn slot_index_at(routine: &[world::Slot], minute: u16) -> usize {
-    let mut cur = routine.len() - 1;
+    let mut cur = routine.len().checked_sub(1).expect("everybody has a routine of at least one slot");
     for (i, s) in routine.iter().enumerate() {
         if s.minute <= minute {
             cur = i;

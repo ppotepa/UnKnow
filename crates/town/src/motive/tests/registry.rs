@@ -19,7 +19,7 @@ fn direct(life: &mut Life, who: PersonId, me: &Stand, stands: &[Stand], grid: &G
         let keep = Candidate { kind: CandKind::KeepWorking, ..out[0].clone() };
         append(&mut out, keep);
     }
-    let sight = Sight::of(cx.sim.world(), stands);
+    let sight = Sight::in_town(cx.sim, stands);
     let mut near: Vec<(i32, PersonId)> = grid
         .column(me)
         .map(|i| &stands[i])

@@ -78,7 +78,7 @@ impl Life {
             return;
         }
         let heard: Vec<&Stand> = self.chat.motives().last_said.iter().filter(|(_, &t)| now.since(t) <= LOOK).filter_map(|(&id, _)| stands.get(id as usize)).collect();
-        let sight = Sight::of(cx.sim.world(), stands);
+        let sight = Sight::in_town(cx.sim, stands);
         for (i, slot) in w.iter_mut().enumerate() {
             if *slot {
                 continue;
@@ -211,7 +211,7 @@ impl Life {
         let awake = |p: PersonId| p.index() >= folk || !asleep(cx.sim, p);
         let place = |p: PersonId| stands.iter().find(|s| s.who == p).copied();
         let near = |a: PersonId, b: PersonId| match (place(a), place(b)) {
-            (Some(x), Some(y)) => Sight::of(cx.sim.world(), stands).together(&x, &y, SIGHT_TILES),
+            (Some(x), Some(y)) => Sight::in_town(cx.sim, stands).together(&x, &y, SIGHT_TILES),
             _ => false,
         };
         let seen = self.chat.motives_mut().spoken_mut().settle(now, living, &awake, &near);

@@ -1,14 +1,14 @@
 //! Stairs and hatches: where they stand on the lower and the upper level and the cells one steps off them.
 
-use world::built::{Cell, FixtureKind, Link, Rect, Side};
+use world::built::{Cell, FixtureKind, Link, Rect, Side, CELL};
 
 use super::draft::{edge, Draft};
 use super::plan::inside;
-use super::sizes::{self, Make};
+use super::sizes::{self, cells, Make};
 use crate::rng::Rng;
 
-/// What a ladder costs to climb, in steps of a cell.
-const LADDER_STEPS: u16 = 8;
+/// A ladder costs as much to climb as so many centimetres to walk.
+const LADDER_CM: i32 = 240;
 
 /// A way between two levels as it was put on the ground floor.
 #[derive(Clone, Copy)]
@@ -47,7 +47,8 @@ fn off(d: &Draft, r: Rect, side: Side) -> Cell {
 pub(crate) fn stairs(d: &mut Draft, rng: &mut Rng, rooms: &[usize], make: Make, down: bool) -> Option<Way> {
     let (wide, long) = sizes::floor(FixtureKind::Stairs, make, d.tile);
     let seed = rng.below(1 << 16) as u16;
-    let steps = (long / 32) as u16;
+    // a flight costs twice its length
+    let steps = (2 * long / CELL) as u16;
     // the cells of another level a body may stand in when nothing but its outer walls are there
     let beyond = inside(inside(d.level.cells));
     for &room in rooms {
@@ -81,7 +82,7 @@ pub(crate) fn hatch(d: &mut Draft, rng: &mut Rng, rooms: &[usize], make: Make) -
             for side in [facing, Side::ALL[(facing as usize + 1) % 4], Side::ALL[(facing as usize + 3) % 4]] {
                 let c = off(d, floor, side);
                 if beyond.holds(c.x, c.y) && put(d, room, (FixtureKind::Hatch, floor, side, seed), c) {
-                    return Some(Way { kind: FixtureKind::Hatch, floor, facing: side, seed, wall: facing.back(), low: c, high: c, steps: LADDER_STEPS });
+                    return Some(Way { kind: FixtureKind::Hatch, floor, facing: side, seed, wall: facing.back(), low: c, high: c, steps: cells(LADDER_CM, d.tile) as u16 });
                 }
             }
         }
