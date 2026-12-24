@@ -5,6 +5,10 @@ mod setup;
 
 mod walk;
 use walk::{slot_index_at, look_toward};
+mod floors;
+mod spots;
+mod way;
+use way::Walker;
 
 mod events;
 
@@ -22,12 +26,12 @@ pub mod weather;
 #[cfg(test)]
 mod tests;
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet};
 
 use kernel::{chance, decay_toward, draw_below, stream, GameTime, GroupId, Hash64, PersonId, PlaceId, Unit};
 use world::{Activity, Pos, Tension, World};
 
-use path::{center, hash_floor, hash_pos, spot, tile_of, Pathfinder};
+use path::{center, hash_floor, hash_pos, tile_of, Pathfinder};
 
 pub use errand::{Errand, Goal};
 pub use hold::Call;
@@ -143,7 +147,8 @@ impl Floor {
 /// A person's changing state.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Body {
-    /// Position in 1/256 of a tile. The middle of tile (3, 5) is (3*256+128, 5*256+128).
+    /// Position in 1/256 of a tile. The middle of tile (3, 5) is (3*256+128, 5*256+128). Who uses a station is
+    /// where the station says: on the bed, on the seat.
     pub x: i32,
     pub y: i32,
     /// The way the person faces.
@@ -263,15 +268,6 @@ enum Event {
     Prowl { n: u64 },
 }
 
-#[derive(Clone, Debug)]
-struct Walker {
-    from: Pos,
-    path: VecDeque<Pos>,
-    progress: u32,
-    place: PlaceId,
-    face: Option<Pos>,
-}
-
 /// An incident that people may still talk about.
 #[derive(Clone, Copy, Debug)]
 struct Rec {
@@ -295,6 +291,10 @@ pub struct Sim {
     first_day: u64,
     bodies: Vec<Body>,
     walkers: Vec<Option<Walker>>,
+    /// The spot in a building each person has, or walks to; none out of doors.
+    spots: Vec<Option<spots::Spot>>,
+    /// The floors of `world.built`, in the same order.
+    floors: Vec<floors::Floors>,
     tension: Vec<Tension>,
     stamp: Vec<u64>,
     mood: Tension,

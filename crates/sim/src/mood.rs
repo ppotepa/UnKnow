@@ -180,6 +180,26 @@ impl Sim {
         *main = main.saturating_add(gain);
     }
 
+    /// The people out of doors on a place or on the tiles around it.
+    fn around(&self, place: &world::Place) -> Vec<usize> {
+        let on = |b: &Body| {
+            let t = tile_of(b.x, b.y);
+            b.floor == Floor::Out
+                && t.x >= place.corner.x - 1
+                && t.x <= place.corner.x + place.width
+                && t.y >= place.corner.y - 1
+                && t.y <= place.corner.y + place.height
+        };
+        (0..self.bodies.len()).filter(|&k| on(&self.bodies[k])).collect()
+    }
+
+    /// The largest company in a building: somebody and all whom they see; of two as large the one of the smaller id.
+    fn gathering(&self, place: PlaceId) -> Vec<usize> {
+        let inside: Vec<usize> = (0..self.bodies.len()).filter(|&k| self.bodies[k].inside() == Some(place)).collect();
+        let seen_by = |k: usize| inside.iter().copied().filter(|&j| j == k || self.meet(k, j, i32::MAX)).collect::<Vec<_>>();
+        inside.iter().map(|&k| seen_by(k)).reduce(|best, next| if next.len() > best.len() { next } else { best }).unwrap_or_default()
+    }
+
     /// Evening relief: three or more people together in the tavern or the square each lose a little tension.
     pub(super) fn relief(&mut self) {
         self.settle_all();
@@ -189,21 +209,7 @@ impl Sim {
             if !matches!(place.kind, world::PlaceKind::Tavern | world::PlaceKind::Square) {
                 continue;
             }
-            let here: Vec<usize> = (0..self.bodies.len())
-                .filter(|&k| {
-                    let b = self.bodies[k];
-                    if place.indoor {
-                        b.inside() == Some(place.id)
-                    } else {
-                        let t = tile_of(b.x, b.y);
-                        b.inside().is_none()
-                            && t.x >= place.corner.x - 1
-                            && t.x <= place.corner.x + place.width
-                            && t.y >= place.corner.y - 1
-                            && t.y <= place.corner.y + place.height
-                    }
-                })
-                .collect();
+            let here = if place.indoor { self.gathering(place.id) } else { self.around(&place) };
             if here.len() >= 3 {
                 let mut mood_eased = false;
                 if self.last_incident_day != Some(self.now.day()) && !eased {

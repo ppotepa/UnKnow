@@ -18,14 +18,10 @@ impl Sim {
             let idx = slot_index_at(&person.routine, 360);
             let slot = person.routine[idx];
             let place = world.place(slot.place);
-            let (at, floor) = if place.indoor {
-                (place.entry, Floor::In { place: place.id, level: 0 })
-            } else {
-                (spot(&world, place, person.id.0, idx as u64), Floor::Out)
-            };
-            let (x, y) = center(at);
+            // out of doors, or before the door; who is in a building is put inside below
+            let (x, y) = center(if place.indoor { place.entry } else { path::spot(&world, place, person.id.0, idx as u64) });
             at_place.push(Some(place.id));
-            bodies.push(Body { x, y, facing: Facing::Down, floor, moving: false, activity: slot.activity });
+            bodies.push(Body { x, y, facing: Facing::Down, floor: Floor::Out, moving: false, activity: slot.activity });
         }
         let mut mean_rest = Tension::ZERO;
         let seed = world.params.seed;
@@ -129,6 +125,8 @@ impl Sim {
             strain_on: true,
             stamp: vec![start; n],
             walkers: vec![None; n],
+            spots: vec![None; n],
+            floors: world.built.iter().map(|b| floors::Floors::new(b, world.params.tile_cm as i32)).collect(),
             bodies,
             mood,
             now: GameTime(start),
@@ -142,6 +140,14 @@ impl Sim {
             at_place,
             world,
         };
+        for i in 0..n {
+            let slot = sim.world.people[i].routine[slot_index_at(&sim.world.people[i].routine, 360)];
+            if sim.world.place(slot.place).indoor {
+                let aim = spots::Aim::Do { activity: slot.activity, salt: slot_index_at(&sim.world.people[i].routine, 360) as u64 };
+                sim.spots[i] = sim.choose(i, None, slot.place, aim);
+                sim.stand(i, slot.place);
+            }
+        }
         if let Some(t) = sim.trouble {
             sim.emit(Happening::TroubleBegan { kind: t.kind, lair: t.lair, severity: t.severity });
         }
@@ -191,12 +197,15 @@ impl Sim {
                     h.u8(1).u32(w.progress).u32(w.place.0);
                     h.u64(w.path.len() as u64).u8(w.face.is_some() as u8);
                     if let Some(face) = w.face { hash_pos(&mut h, face); }
-                    hash_pos(&mut h, w.from);
-                    for p in &w.path {
-                        hash_pos(&mut h, *p);
+                    w.from.hash_into(&mut h);
+                    for leg in &w.path {
+                        leg.to.hash_into(&mut h);
+                        h.i32(leg.long);
                     }
                 }
             }
+            h.u8(self.spots[i].is_some() as u8);
+            if let Some(s) = &self.spots[i] { s.hash_into(&mut h); }
             let t = self.tension[i];
             h.u16(t.anxiety.0).u16(t.irritability.0).u16(t.suspicion.0).u64(self.stamp[i]);
             h.u8(self.hurry[i] as u8).u8(self.at_place[i].is_some() as u8).u32(self.at_place[i].map_or(0, |p| p.0));

@@ -9,8 +9,9 @@
 use kernel::{chance, draw_below, stream, GameTime, Hash64, PersonId, PlaceId, Unit};
 use world::{beast, Activity, PlaceKind, Pos, Slot};
 
-use crate::path::{spot, tile_of};
-use crate::{pct, Event, Happening, Sim, StoresWhy, FARM_COUNT_AT};
+use crate::path::tile_of;
+use crate::spots::Aim;
+use crate::{pct, Event, Floor, Happening, Sim, StoresWhy, FARM_COUNT_AT};
 
 /// Seconds between the beast's prowls along the edge of the wild.
 pub(crate) const PROWL_EVERY: u64 = 10 * GameTime::MINUTE;
@@ -26,9 +27,9 @@ const PROWL: u64 = 0x5052_4F57;
 /// Where an errand leads.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Goal {
-    /// To a place: its door for a building, a spot in it otherwise.
+    /// To a place: in a store or a tavern to where one buys, in another building to a free spot, else to a tile of it.
     Place(PlaceId),
-    /// To a person, wherever they are when the walk is planned.
+    /// To a person, wherever they are when the walk is planned: in a building to the free floor beside them.
     Person(PersonId),
 }
 
@@ -74,9 +75,8 @@ impl Sim {
         let slot = self.shun(i, person.slot_at(minute));
         self.bodies[i].activity = slot.activity;
         if keep_current_route && self.bound_for(who) == Some(slot.place) { return; }
-        let place = self.world.place(slot.place);
-        let target = if place.indoor { place.entry } else { spot(&self.world, place, who.0, self.now.day() * 1000) };
-        self.plan(i, slot.place, target);
+        let aim = self.aim(i, slot.place, slot.activity, self.now.day() * 1000);
+        self.plan(i, slot.place, aim);
     }
 
     /// A person keeps away from a place until the end of a day: each slot that
@@ -102,8 +102,8 @@ impl Sim {
             let slot = self.world.people[i].slot_at((self.now.second_of_day() / 60) as u16);
             let slot = self.shun(i, Slot { place, ..slot });
             self.bodies[i].activity = slot.activity;
-            let home = self.world.place(slot.place).entry;
-            self.plan(i, slot.place, home);
+            let aim = self.aim(i, slot.place, slot.activity, self.now.day() * 1000);
+            self.plan(i, slot.place, aim);
         }
     }
 
@@ -151,8 +151,8 @@ impl Sim {
         self.farm_coverage.contains(&(day, worker, place))
     }
 
-    /// True when two people are near enough to talk: a few steps apart
-    /// outdoors, or inside the same building.
+    /// True when two people are near enough to talk: a few steps apart,
+    /// and in a building on one level and in each other's sight.
     pub fn close(&self, a: PersonId, b: PersonId) -> bool {
         self.near(a.index(), b.index())
     }
@@ -190,24 +190,20 @@ impl Sim {
 
     /// Plans the walk of an errand: to a place, or to where a person is now.
     fn walk_to(&mut self, i: usize, goal: Goal) {
-        let (place, target) = match goal {
-            Goal::Place(p) => {
-                let place = self.world.place(p);
-                let at = if place.indoor { place.entry } else { spot(&self.world, place, i as u32, self.now.day()) };
-                (p, at)
-            }
+        let (place, aim) = match goal {
+            Goal::Place(p) => (p, self.aim(i, p, Activity::Errand, self.now.day())),
             Goal::Person(q) => {
                 let b = self.bodies[q.index()];
-                match b.inside() {
-                    Some(p) => (p, self.world.place(p).entry),
-                    None => {
+                match b.floor {
+                    Floor::In { place, level } => (place, Aim::Beside { level, x: b.x, y: b.y }),
+                    Floor::Out => {
                         let at = tile_of(b.x, b.y);
-                        (self.outdoor_place_near(at), at)
+                        (self.outdoor_place_near(at), Aim::Tile(at))
                     }
                 }
             }
         };
-        self.plan(i, place, target);
+        self.plan(i, place, aim);
     }
 
     /// The outdoor place nearest a tile, ties by id; the first place when there is none.
@@ -262,7 +258,8 @@ impl Sim {
         self.jolt(i, crate::ShockKind::Fright, pct(if hurt > 0 { 60 } else { 45 }));
         self.hurry[i] = true;
         let home = self.world.people[i].home;
-        self.plan(i, home, self.world.place(home).entry);
+        let aim = self.aim(i, home, Activity::Home, day * 1000);
+        self.plan(i, home, aim);
     }
 
     /// The people awake and outdoors within reach of the wild, by id.

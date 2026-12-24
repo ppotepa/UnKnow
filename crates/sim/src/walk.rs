@@ -1,5 +1,9 @@
 //! Walking: the schedule of slots, the routes taken and the facing of a walker.
 
+use world::built::Cell;
+
+use super::spots::Aim;
+use super::way::{Leg, Point};
 use super::*;
 
 pub(super) fn slot_index_at(routine: &[world::Slot], minute: u16) -> usize {
@@ -19,13 +23,8 @@ impl Sim {
         let i = who.index();
         let Some(w) = self.walkers.get(i).and_then(|w| w.as_ref()) else { return Vec::new() };
         let b = &self.bodies[i];
-        let on = w.path.iter().map(|&p| center(p)).map(|(x, y)| (0, x, y));
+        let on = w.path.iter().map(|leg| (leg.to.floor.level(), leg.to.x, leg.to.y));
         std::iter::once((b.floor.level(), b.x, b.y)).chain(on).collect()
-    }
-
-    /// The station a person holds or walks to: the building's place, the level, the index into its `stations`.
-    pub fn station_of(&self, _who: PersonId) -> Option<(PlaceId, i8, usize)> {
-        None
     }
 
     pub(super) fn push(&mut self, time: u64, event: Event) {
@@ -95,13 +94,8 @@ impl Sim {
         }
         let slot = self.shun(who as usize, slot);
         self.bodies[who as usize].activity = slot.activity;
-        let place = self.world.place(slot.place);
-        let target = if place.indoor {
-            place.entry
-        } else {
-            spot(&self.world, place, who, day * 1000 + idx as u64)
-        };
-        self.plan(who as usize, slot.place, target);
+        let aim = self.aim(who as usize, slot.place, slot.activity, day * 1000 + idx as u64);
+        self.plan(who as usize, slot.place, aim);
     }
 
     /// Hands the sim a changed terrain. The town keeps the editable `Terrain`
@@ -121,68 +115,37 @@ impl Sim {
         self.pathfinder.rebuild(&self.world.map);
         for i in 0..self.walkers.len() {
             let Some(w) = &self.walkers[i] else { continue };
-            let path: Vec<Pos> = std::iter::once(w.from).chain(w.path.iter().copied()).collect();
-            if self.terrain.still_valid(&old.stamp(&path)) {
+            // the tiles still to walk; before and after them the way may run through a building
+            let out = |to: &Point| to.floor == Floor::Out;
+            let Some(first) = w.path.iter().position(|leg| out(&leg.to)) else { continue };
+            let count = w.path.iter().skip(first).take_while(|leg| out(&leg.to)).count();
+            let tiles: Vec<Pos> = w.path.iter().skip(first).take(count).map(|leg| tile_of(leg.to.x, leg.to.y)).collect();
+            let from = (first == 0 && out(&w.from)).then(|| tile_of(w.from.x, w.from.y));
+            if self.terrain.still_valid(&old.stamp(&from.into_iter().chain(tiles.iter().copied()).collect::<Vec<_>>())) {
                 continue;
             }
-            let (front, target) = (*w.path.front().expect("a walker always has a next tile"), *w.path.back().unwrap());
-            match self.pathfinder.find(&self.world.map, front, target) {
+            match self.pathfinder.find(&self.world.map, tiles[0], tiles[count - 1]) {
                 Some(rest) => {
                     let w = self.walkers[i].as_mut().unwrap();
-                    w.path = std::iter::once(front).chain(rest).collect();
+                    let after = w.path.split_off(first + count);
+                    w.path.truncate(first + 1);
+                    w.path.extend(rest.into_iter().map(Leg::tile).chain(after));
                 }
-                None => {
-                    let w = self.walkers[i].take().unwrap();
-                    let (cx, cy) = center(w.from);
-                    let b = &mut self.bodies[i];
-                    b.x = cx;
-                    b.y = cy;
-                    b.moving = false;
-                }
+                None => self.stop(i),
             }
         }
     }
 
-    pub(super) fn plan(&mut self, i: usize, place: PlaceId, target: Pos) {
-        if self.defer_plan(i, place, target) {
-            return;
-        }
-        if let Some(w) = &mut self.walkers[i] {
-            let front = *w.path.front().expect("a walker always has a next tile");
-            if let Some(rest) = self.pathfinder.find(&self.world.map, front, target) {
-                w.path = std::iter::once(front).chain(rest).collect();
-                w.place = place;
-            }
-            return;
-        }
-        let b = self.bodies[i];
-        let start = tile_of(b.x, b.y);
-        let Some(path) = self.pathfinder.find(&self.world.map, start, target) else { return };
-        if path.is_empty() {
-            self.arrive(i, place);
-            return;
-        }
-        let first = path[0];
-        if let Some(from) = self.at_place[i].take() {
-            self.emit(Happening::Departed { who: PersonId(i as u32), place: from });
-        }
+    /// A walker whose way is cut stops where the stretch began; in a building they find themselves a spot there.
+    fn stop(&mut self, i: usize) {
+        let w = self.walkers[i].take().expect("only a walker is stopped");
+        self.spots[i] = None;
         let b = &mut self.bodies[i];
-        b.floor = Floor::Out;
-        b.moving = true;
-        b.facing = facing_of(first.x - start.x, first.y - start.y, b.facing);
-        self.walkers[i] = Some(Walker { from: start, path: path.into(), progress: 0, place, face: None });
-    }
-
-    pub(super) fn arrive(&mut self, i: usize, place: PlaceId) {
-        if self.at_place[i] != Some(place) {
-            self.at_place[i] = Some(place);
-            self.emit(Happening::Arrived { who: PersonId(i as u32), place });
-        }
-        let p = self.world.place(place);
-        let b = &mut self.bodies[i];
+        (b.x, b.y, b.floor) = (w.from.x, w.from.y, w.from.floor);
         b.moving = false;
-        if p.indoor {
-            b.floor = Floor::In { place, level: 0 };
+        if let Floor::In { place, .. } = w.from.floor {
+            let aim = Aim::Do { activity: b.activity, salt: self.now.day() * 1000 };
+            self.plan(i, place, aim);
         }
     }
 
@@ -202,28 +165,35 @@ impl Sim {
             let Some(mut w) = self.walkers[i].take() else { continue };
             w.progress += seconds;
             let step = if self.hurry[i] { HURRY_SECONDS } else { STEP_SECONDS };
-            if w.progress >= step {
-                w.from = w.path.pop_front().expect("a walker always has a next tile");
-                self.tread(w.from);
+            if w.progress >= w.path[0].seconds(step) {
+                w.from = w.path.pop_front().expect("a walker always has a next stretch").to;
+                if w.from.floor == Floor::Out {
+                    self.tread(tile_of(w.from.x, w.from.y));
+                }
                 w.progress = 0;
             }
-            let (cx, cy) = center(w.from);
-            let b = &mut self.bodies[i];
-            let Some(&next) = w.path.front() else {
-                b.x = cx;
-                b.y = cy;
+            let Some(&leg) = w.path.front() else {
+                let b = &mut self.bodies[i];
+                (b.x, b.y, b.floor) = (w.from.x, w.from.y, w.from.floor);
                 if let Some(p) = w.face {
                     let (px, py) = center(p);
-                    b.facing = look_toward(px - cx, py - cy, b.facing);
+                    b.facing = look_toward(px - b.x, py - b.y, b.facing);
                 }
                 self.arrive(i, w.place);
                 continue;
             };
-            let (dx, dy) = (next.x - w.from.x, next.y - w.from.y);
-            let off = (256 * w.progress.min(step) / step) as i32;
-            b.x = cx + dx * off;
-            b.y = cy + dy * off;
-            b.facing = facing_of(dx, dy, b.facing);
+            let need = leg.seconds(step);
+            let part = |d: i32| d * w.progress.min(need) as i32 / need as i32;
+            let (dx, dy) = (leg.to.x - w.from.x, leg.to.y - w.from.y);
+            let (x, y) = (w.from.x + part(dx), w.from.y + part(dy));
+            let on = |place| self.world.building(place).and_then(|b| b.level(0)).is_some_and(|l| {
+                let c = Cell::of(x, y);
+                l.cells.holds(c.x, c.y)
+            });
+            let floor = w.floor(&leg, need, on);
+            let b = &mut self.bodies[i];
+            (b.x, b.y, b.floor) = (x, y, floor);
+            b.facing = look_toward(dx, dy, b.facing);
             b.moving = true;
             self.walkers[i] = Some(w);
         }

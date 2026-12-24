@@ -5,9 +5,9 @@
 //! one who keeps the hold decides when to let the person go.
 
 use kernel::{Hash64, PersonId, PlaceId};
-use world::{Activity, Pos};
+use world::Activity;
 
-use super::path::hash_pos;
+use super::spots::Aim;
 use super::{look_toward, Sim};
 
 /// What the town calls a held person to.
@@ -25,8 +25,8 @@ pub(crate) struct Hold {
     who: u32,
     /// The position they face, in units: where the player stands.
     face: (i32, i32),
-    /// The latest walk asked for while held: the place and the tile.
-    pending: Option<(PlaceId, Pos)>,
+    /// The latest walk asked for while held: the place and what for.
+    pending: Option<(PlaceId, Aim)>,
     /// The first call of the town while held.
     called: Option<Call>,
 }
@@ -55,8 +55,8 @@ impl Sim {
         let Some(k) = self.holds.iter().position(|h| h.who == who.0) else { return };
         let h = self.holds.remove(k);
         let i = who.index();
-        if let Some((place, target)) = h.pending {
-            self.plan(i, place, target);
+        if let Some((place, aim)) = h.pending {
+            self.plan(i, place, aim);
         } else if self.walkers[i].is_some() {
             self.bodies[i].moving = true;
         }
@@ -78,7 +78,7 @@ impl Sim {
     }
 
     /// A walk asked for a held person is kept for later. True when it was kept.
-    pub(crate) fn defer_plan(&mut self, i: usize, place: PlaceId, target: Pos) -> bool {
+    pub(crate) fn defer_plan(&mut self, i: usize, place: PlaceId, aim: Aim) -> bool {
         if self.holds.is_empty() {
             return false;
         }
@@ -90,7 +90,7 @@ impl Sim {
             None
         };
         let Some(h) = self.holds.iter_mut().find(|h| h.who as usize == i) else { return false };
-        h.pending = Some((place, target));
+        h.pending = Some((place, aim));
         h.called = h.called.or(call);
         true
     }
@@ -107,9 +107,9 @@ impl Sim {
             h.i32(k.face.0).i32(k.face.1);
             match k.pending {
                 None => h.u8(0),
-                Some((place, at)) => {
+                Some((place, aim)) => {
                     h.u8(1).u32(place.0);
-                    hash_pos(h, at);
+                    aim.hash_into(h);
                     h.u8(1)
                 }
             };
@@ -124,7 +124,7 @@ mod tests {
     use crate::path::{center, tile_of};
     use crate::Goal;
     use kernel::GameTime;
-    use world::{PlaceKind, Slot};
+    use world::{PlaceKind, Pos, Slot};
 
     /// One person whose round sends them to work at once, and the square.
     fn walker() -> (Sim, PersonId, PlaceId, PlaceId) {
@@ -140,9 +140,9 @@ mod tests {
         sim.out.clear();
         // They start at work; send them home, a walk under way.
         let home = sim.world.people[0].home;
-        let entry = sim.world.place(home).entry;
         sim.bodies[0].activity = Activity::Home;
-        sim.plan(0, home, entry);
+        let aim = sim.aim(0, home, Activity::Home, 0);
+        sim.plan(0, home, aim);
         (sim, who, home, square)
     }
 
@@ -185,8 +185,8 @@ mod tests {
         sim.hold(who, 0, 0);
         sim.bodies[who.index()].activity = Activity::Sleep;
         let home = sim.world.people[who.index()].home;
-        let entry = sim.world.place(home).entry;
-        sim.plan(who.index(), home, entry);
+        let aim = sim.aim(who.index(), home, Activity::Sleep, 0);
+        sim.plan(who.index(), home, aim);
         assert_eq!(sim.called(who), Some(Call::Sleep));
     }
 

@@ -1,6 +1,7 @@
 use kernel::{GroupId, PersonId, PlaceId, Unit};
 use world::*;
 
+use super::way::{Leg, Point};
 use super::*;
 mod trouble;
 mod groups;
@@ -14,7 +15,7 @@ mod indoors;
 fn domain_hash_covers_future_relevant_state_and_world_identity() {
     let mut baseline = Sim::new(twelve());
     baseline.shock(ShockKind::Fright, Pos::new(14, 20), Unit::HALF);
-    baseline.walkers[0] = Some(Walker { from: Pos::new(14, 20), path: [Pos::new(15, 20)].into(), progress: 5, place: PlaceId(2), face: None });
+    baseline.walkers[0] = Some(Walker { from: Point::tile(Pos::new(14, 20)), path: [Leg::tile(Pos::new(15, 20))].into(), progress: 5, place: PlaceId(2), face: None });
     let expected = baseline.hash();
     macro_rules! differs {
         ($changed:ident, $edit:expr) => {{
@@ -156,7 +157,7 @@ fn advance_until_happening_ignores_buffered_output_and_finishes_a_second() {
     for i in 0..2 {
         sim.at_place[i] = None;
         sim.walkers[i] = Some(Walker {
-            from: Pos::new(14, 20), path: [Pos::new(15, 20)].into(),
+            from: Point::tile(Pos::new(14, 20)), path: [Leg::tile(Pos::new(15, 20))].into(),
             progress: STEP_SECONDS - 1, place: PlaceId(2), face: None,
         });
         sim.hurry[i] = false;
