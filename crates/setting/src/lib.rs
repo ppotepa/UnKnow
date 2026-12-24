@@ -15,6 +15,7 @@ pub mod frame;
 mod inside;
 pub mod plan;
 mod street;
+pub use street::Times;
 
 use kernel::PlaceId;
 use plan::Town;
@@ -221,6 +222,10 @@ impl Setting {
         }
         let turned = self.now_mut().watch(eye, moment);
         Change { cut: turned || before != Some(eye.floor), passage }
+    }
+    /// How long the steps of the last pictures of the street took.
+    pub fn street_times(&self) -> Times {
+        self.street.times()
     }
     /// How much of the still picture of the present camera is drawn, 0 to 1. Until it is 1, `draw` shows the picture
     /// before it.

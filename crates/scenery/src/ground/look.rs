@@ -1,5 +1,5 @@
 //! What the ground's sheet shows at a place: how far the floors are, and which material is drawn there.
-use super::bake::{bake, cells, grid_of, hn, inside, near_path, near_yard, Baked, Grid, Path, Surface, Yard};
+use super::bake::{bake_about, cells, grid_about, hn, inside, near_path, near_yard, Baked, Grid, Path, Surface, Yard};
 use super::Materials;
 use solid::math::{clamp, noise, round, step};
 use solid::tex::seen_at;
@@ -50,8 +50,8 @@ struct Slow {
     values: Vec<f32>,
 }
 impl Slow {
-    fn new(what: Patch, seed: f64) -> Slow {
-        let grid = grid_of(COARSE);
+    fn new(what: Patch, seed: f64, mid: [f64; 2]) -> Slow {
+        let grid = grid_about(COARSE, mid);
         let mut values = grid.field(0.0);
         for j in 0..grid.n {
             for i in 0..grid.n {
@@ -62,7 +62,7 @@ impl Slow {
         Slow { what, seed, grid, values }
     }
     fn at(&self, x: f64, z: f64) -> f64 {
-        if !inside(x, z) {
+        if !inside(x - self.grid.mid[0], z - self.grid.mid[1]) {
             return patch(self.what, x, z, self.seed);
         }
         self.grid.at(x, z).get(&self.values)
@@ -94,9 +94,9 @@ pub struct Look {
 impl Look {
     /// Works out what depends on the place alone. `reach`: how far the worn borders reach.
     #[allow(clippy::too_many_arguments)]
-    pub fn new(paths: Vec<Path>, yards: Vec<Yard>, calm: &[Yard], reach: f64, wet: f64, seed: f64, winter: bool, mats: Materials) -> Look {
+    pub fn new(paths: Vec<Path>, yards: Vec<Yard>, calm: &[Yard], reach: f64, wet: f64, seed: f64, winter: bool, mats: Materials, mid: [f64; 2]) -> Look {
         let most = f64::max(1.0, reach * 1.4 + 0.75);
-        let baked = bake(&paths, &yards, calm, most, seed);
+        let baked = bake_about(mid, &paths, &yards, calm, most, seed);
         Look {
             paths,
             yards,
@@ -107,10 +107,10 @@ impl Look {
             seed,
             winter,
             mats,
-            broad: Slow::new(Patch::Broad, seed),
-            clump: Slow::new(Patch::Clump, seed),
-            dry: Slow::new(Patch::Dry, seed),
-            snow: winter.then(|| (Slow::new(Patch::Snow, seed), Slow::new(Patch::White, seed))),
+            broad: Slow::new(Patch::Broad, seed, mid),
+            clump: Slow::new(Patch::Clump, seed, mid),
+            dry: Slow::new(Patch::Dry, seed, mid),
+            snow: winter.then(|| (Slow::new(Patch::Snow, seed, mid), Slow::new(Patch::White, seed, mid))),
         }
     }
 
@@ -119,7 +119,7 @@ impl Look {
         let (most, seed, near) = (self.most, self.seed, self.most - 0.001);
         let mut floor = Floor { earth: 1e9, cobble: 1e9, flags: 1e9, foot: 1e9, side: 0.0, along: 0.0, wide: 0.0 };
         let (mut e, mut c, mut f, mut w) = (most, most, most, 0.0);
-        if inside(x, z) {
+        if inside(x - self.baked.grid.mid[0], z - self.baked.grid.mid[1]) {
             let b = &self.baked;
             let at = b.grid.at(x, z);
             let foot = at.get(&b.foot);
