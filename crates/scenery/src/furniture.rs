@@ -4,8 +4,11 @@
 mod bed;
 mod chest;
 mod cupboard;
+mod craft;
 mod fire;
+mod forge;
 mod hearth;
+mod oven;
 mod parts;
 mod seats;
 mod shelf;
@@ -32,4 +35,7 @@ pub fn register(all: &mut Vec<Kind>) {
     shelf::register(all);
     cupboard::register(all);
     hearth::register(all);
+    forge::register(all);
+    oven::register(all);
+    craft::register(all);
 }
