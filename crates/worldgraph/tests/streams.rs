@@ -70,7 +70,7 @@ fn the_parts_of_a_concept_file_are_read_next_to_each_other_in_order() {
 #[test]
 fn the_split_meanings_and_hints_make_the_stream_of_the_single_files() {
     let dir = root().join("../../world/packs/core/en");
-    check(&dir, &["meanings-1.txt", "meanings-2.txt"], 52546, 1056, 0x7154_9217_0b07_ab5c);
+    check(&dir, &["meanings-1.txt", "meanings-2.txt"], 52631, 1058, 0x58e8_d86e_2d8c_1b57);
     check(&dir, &["hints-1.txt", "hints-2.txt"], 88737, 996, 0xf196_0b5d_f8cf_dc13);
     // The reader takes the parts in this order, next to each other, and nothing else of the folder between them.
     let mut found: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| format!("packs/core/en/{}", e.unwrap().file_name().to_string_lossy())).filter(|p| source::kind(p).is_some()).collect();

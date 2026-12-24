@@ -1,5 +1,6 @@
 # --- item
 hammer = a heavy head on a handle for hitting nails
+nail = a thin iron spike that holds wood together
 anvil = the big block a smith beats hot metal on
 tongs = two long arms for gripping hot things from the fire
 bellows = a bag that pumps air into a fire
@@ -422,6 +423,7 @@ wood = the hard stuff trees are made of, cut for building and for the fire
 herb = a small green plant that people pick to heal the sick or to flavour food
 shop = a house where goods are sold over a counter
 shrine = a small holy place in town where people light candles and pray
+offering = a gift left at a shrine
 room = one part of a house, with its own door and walls
 make_pots = to shape clay on a wheel and burn it hard
 make_shoes = to sew leather into something to wear on your feet
