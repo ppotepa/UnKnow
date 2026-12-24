@@ -11,6 +11,7 @@ fn mouse_game(seed: u64, (w, h): (i32, i32)) -> Game {
     let mut g = crate::session(&crate::parse_options(&args(&["--seed", &seed.to_string()])), false);
     g.screen = Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
     g.sim.advance(6 * 3600);
+    crate::view::settle(&mut g);
     g
 }
 
@@ -128,6 +129,7 @@ mod slow {
                 }
                 g.toast = None;
                 g.step();
+                crate::view::settle(g);
             };
             let mut room = mouse_game(seed, (960, 540));
             into(&mut room);

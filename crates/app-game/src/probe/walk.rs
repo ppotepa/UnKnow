@@ -210,7 +210,7 @@ impl Goto {
     }
 
     /// One frame of the way to one of the places.
-    fn to_places(&mut self, g: &mut Game, places: &[PlaceId]) -> Option<Vec<String>> {
+    fn go_to_places(&mut self, g: &mut Game, places: &[PlaceId]) -> Option<Vec<String>> {
         if let Some(room) = g.room_place() {
             if places.contains(&room) {
                 return self.arrived(g, Some(room));
@@ -274,7 +274,7 @@ impl Job for Goto {
             }
             Goal::Places(places) => {
                 let places = places.clone();
-                self.to_places(g, &places)
+                self.go_to_places(g, &places)
             }
         }
     }
@@ -289,7 +289,7 @@ pub(super) fn goal_of(g: &Game, dest: &Dest) -> Result<Goal, String> {
         Dest::Tile(x, y) => {
             let t = Pos::new(*x, *y);
             let level = g.floor.level();
-            let spot = if g.indoors() { g.cell_near(level, units_of_tile(t), i64::from(UNIT) * 3 / 4).map(|c| Spot::Cell(level, c)) } else { Some(Spot::Tile(t)).filter(|_| g.standable(t)) };
+            let spot = if g.indoors() { g.cell_near(level, units_of_tile(t), i64::from(UNIT) * 3 / 4).map(|c| Spot::Cell(level, c)) } else { g.standable(t).then_some(Spot::Tile(t)) };
             Ok(Goal::Stand(spot.ok_or_else(|| format!("{x},{y} is not walkable"))?, g.room_place()))
         }
         // The tile below the board, from which the player meets it.

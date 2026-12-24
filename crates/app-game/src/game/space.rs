@@ -81,15 +81,16 @@ impl Game {
         self.teleport(floor, x, y);
     }
 
-    /// The fixtures of a kind on the player's level.
+    /// The fixtures of a kind on every level of the building the player is in, the player's own level first.
     #[cfg(test)]
     pub(crate) fn fixtures_of(&self, kind: FixtureKind) -> Vec<Fix> {
-        let Floor::In { place, level } = self.floor else { return Vec::new() };
-        let l = self.building().and_then(|b| b.level(level)).expect("the level the player is on");
-        l.fixtures.iter().enumerate().filter(|(_, f)| f.kind == kind).map(|(nr, _)| Fix { place, level, nr }).collect()
+        let Some(b) = self.building() else { return Vec::new() };
+        let mut found: Vec<Fix> = b.levels.iter().flat_map(|l| l.fixtures.iter().enumerate().filter(|(_, f)| f.kind == kind).map(|(nr, _)| Fix { place: b.place, level: l.nr, nr })).collect();
+        found.sort_by_key(|f| f.level != self.floor.level());
+        found
     }
 
-    /// Puts the player on a free cell by a fixture of their level, facing it when it can be.
+    /// Puts the player on a free cell by a fixture of their building, facing it when it can be.
     #[cfg(test)]
     pub(crate) fn stand_at(&mut self, at: Fix) {
         let l = self.building().and_then(|b| b.level(at.level)).expect("the level of the fixture");
@@ -98,7 +99,7 @@ impl Game {
         let mut near: Vec<(i64, (i32, i32))> = free.map(|c| c.middle()).map(|(x, y)| (r.apart2(x, y), (x, y))).collect();
         near.sort();
         for (_, (x, y)) in near.into_iter().take(12) {
-            self.teleport(self.floor, x, y);
+            self.teleport(Floor::In { place: at.place, level: at.level }, x, y);
             for facing in [sim::Facing::Up, sim::Facing::Down, sim::Facing::Left, sim::Facing::Right] {
                 self.facing = facing;
                 if self.fixture_ahead() == Some(at) {
@@ -109,11 +110,11 @@ impl Game {
         panic!("no place by {at:?}");
     }
 
-    /// A pixel of the frame where the picture shows a fixture.
+    /// A pixel of the frame where the picture shows a goal and a click finds it.
     #[cfg(test)]
-    pub(crate) fn pixel_of(&self, at: Fix) -> Option<(i32, i32)> {
-        use crate::{pointer::Goal, view::project};
-        project::runs(self, Goal::Fixture(at)).into_iter().map(|(y, x0, x1)| ((x0 + x1) / 2, y)).find(|&(x, y)| project::pick(self, x, y) == Some(Goal::Fixture(at)))
+    pub(crate) fn pixel_of(&self, goal: crate::pointer::Goal) -> Option<(i32, i32)> {
+        use crate::view::project;
+        project::runs(self, goal).into_iter().map(|(y, x0, x1)| ((x0 + x1) / 2, y)).find(|&(x, y)| project::pick(self, x, y) == Some(goal))
     }
 
     /// The one way the player's position changes: the simulation is told, and what a walker needs of a building is made

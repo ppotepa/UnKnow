@@ -91,8 +91,12 @@ fn into(g: &mut Game, kind: PlaceKind) -> PlaceId {
 #[test]
 fn a_chest_opens_and_closes_in_the_room() {
     let mut g = game();
-    let place = into(&mut g, PlaceKind::Home);
-    let at = g.fixtures_of(FixtureKind::Chest).into_iter().find(|&f| thing_of(&g, f).is_some()).expect("a chest");
+    // A home that has a chest: the player may go in, whoever lives there.
+    let homes: Vec<PlaceId> = g.sim.world().places.iter().filter(|p| p.kind == PlaceKind::Home && p.indoor).map(|p| p.id).collect();
+    let at = homes.into_iter().find_map(|id| {
+        g.put_in(id);
+        g.fixtures_of(FixtureKind::Chest).into_iter().find(|&f| thing_of(&g, f).is_some())
+    }).expect("a chest in some home");
     let goal = Goal::Fixture(at);
     assert_eq!(object_of(&g, goal), Some(Object::Chest));
     g.stand_at(at);
@@ -107,7 +111,6 @@ fn a_chest_opens_and_closes_in_the_room() {
     assert_eq!(offered(&g, goal), vec![Action::Look, second]);
     assert!(perform(&mut g, goal, second), "{}", toast(&g));
     assert_ne!(open(&g), was);
-    let _ = place;
 }
 
 #[test]

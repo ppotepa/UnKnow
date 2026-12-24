@@ -33,6 +33,10 @@ fn spot(g: &mut Game, a: PersonId, band: Band) {
     cands.sort_by_key(|&(dx, dy)| (dx.abs() + dy.abs(), dx, dy));
     for (dx, dy) in cands {
         stand(g, a, dx, dy);
+        if !g.visible_talks().any(|(b, _)| b == band) {
+            continue;
+        }
+        crate::view::settle(g);
         if placed(g).iter().any(|p| p.0 == band) {
             return;
         }

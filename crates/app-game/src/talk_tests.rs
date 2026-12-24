@@ -117,7 +117,7 @@ fn backspace_takes_a_whole_emoji_with_a_skin_tone_or_a_family_in_one_press() {
     feed(&mut g, "X");
     assert_eq!(g.focus.holder(), Holder::World);
     assert!(!g.typing());
-    feed(&mut g, "W:5");
+    feed(&mut g, "W:5,A:10,D:20");
     assert_ne!((g.x, g.y), at, "the world does not walk after leaving the line");
 }
 
@@ -336,9 +336,16 @@ fn examining_the_tavern_table_lists_what_is_on_it_and_never_the_notebooks_owner(
         assert!(!s.contains("owner") && !s.contains("belongs"), "{s}");
     }
     // E at a table, and a click on it, both put the list in the notices.
-    let at = tables.iter().copied().find(|&f| {
-        g.stand_at(f);
-        g.target().is_none()
+    let at = (0..24).find_map(|_| {
+        let free = tables.iter().copied().find(|&f| {
+            g.stand_at(f);
+            g.target().is_none()
+        });
+        // The guests come and go: a table is free in a while.
+        if free.is_none() {
+            g.sim.advance(1800);
+        }
+        free
     }).expect("a place by a table with nobody in reach");
     g.toast = None;
     feed(&mut g, "E");
@@ -346,7 +353,7 @@ fn examining_the_tavern_table_lists_what_is_on_it_and_never_the_notebooks_owner(
     assert!(text.starts_with("On the table:") || text.starts_with("Nothing"), "{text}");
     g.toast = None;
     crate::view::settle(&mut g);
-    let (px, py) = g.pixel_of(at).expect("the table is in the picture");
+    let (px, py) = g.pixel_of(crate::pointer::Goal::Fixture(at)).expect("the table is in the picture");
     g.click(px, py);
     let (text, _) = g.toast.clone().expect("a click on a table says what is on it");
     assert!(text.starts_with("On the table:") || text.starts_with("Nothing"), "{text}");
@@ -413,7 +420,7 @@ fn movement_keys_type_while_the_box_is_open_and_walk_after_it_closes() {
     let at = (g.x, g.y);
     feed(&mut g, "W:20,A:20,S:20,D:20");
     assert_eq!((g.x, g.y), at, "typing walked the player");
-    feed(&mut g, "X|W:20");
+    feed(&mut g, "X|W:20,A:10,D:20");
     assert_ne!((g.x, g.y), at, "the player does not walk after the box closed");
     // A key held when the box opens does not go on walking.
     let mut h = in_the_tavern();

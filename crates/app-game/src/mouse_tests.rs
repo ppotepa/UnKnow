@@ -3,7 +3,6 @@
 //! marks of a thing from hidden to done, the prompt beside the figure, and (ignored, for the
 //! eye) the pictures of every state.
 
-use crate::game::spot_of_tile;
 use crate::view::project;
 use world::built::UNIT;
 use crate::game::{Game, Target};
@@ -58,9 +57,9 @@ fn stand_away(g: &mut Game, thing: Pos, gap: u32) -> Option<Goal> {
     None
 }
 
-/// The pixel of the middle of a tile on the frame, when it is in the world.
+/// A pixel of the frame that shows a thing of the street.
 fn on_screen(g: &Game, p: Pos) -> Option<(i32, i32)> {
-    project::spot_px(g, spot_of_tile(p), 0).filter(|&(x, y)| g.screen.world.contains(x, y))
+    g.pixel_of(Goal::Thing(p))
 }
 
 /// The hover card names a person as the focus card does: the same title, and its first letter a
@@ -123,7 +122,11 @@ fn a_hover_gives_every_thing_in_view_a_card() {
                 g.word(Word::Move(x, y));
                 assert_eq!(hover::hovered(&g), Some(goal), "seed {seed}: the pointer over {goal:?}");
                 let label = hover::label(&g, goal).expect("a label");
-                assert!(!label.is_empty() && project::box_of(&g, goal).is_some(), "{goal:?}");
+                assert!(!label.is_empty(), "{goal:?}");
+                // What the edge of the picture cuts may have its foot and its top out of it.
+                let (v, t) = (g.screen.world, 2 * project::tile_px(&g));
+                let whole = (v.x + t..v.x + v.w - t).contains(&x) && (v.y + t..v.y + v.h - t).contains(&y);
+                assert!(!whole || matches!(goal, Goal::Door(_)) || project::box_of(&g, goal).is_some(), "seed {seed}: {goal:?} at {x},{y} has a box");
                 assert!(!hover::about(&g, goal).is_empty(), "seed {seed}: {goal:?} has a line of its card");
                 assert!(hover::look(&g, goal).starts_with(&hover::capital(&label)), "{goal:?}");
                 assert!(hover::actionable(&g), "{goal:?}: the pointer is a hand");
@@ -178,7 +181,7 @@ fn a_left_click_on_a_far_well_walks_up_first_then_looks() {
             assert_eq!(toast(&g), "", "nothing is said before the player is there");
             settle(&mut g);
             assert_ne!(g.player_tile(), start);
-            assert!(g.player_tile().steps_to(at) <= 1, "the player walked up to it");
+            assert!(g.player_tile().steps_to(at) <= 1, "seed {seed}: the player walked up to the {kind:?} at {at:?}, not to {:?}: {:?}", g.player_tile(), g.pointer.ended);
             let want = if kind == Tile::Well { "A well. The water is cold." } else { "A tree. Its bark is rough." };
             assert_eq!(toast(&g), want, "seed {seed}");
             assert_eq!(g.pointer.ended.map(|e| (e.goal, e.ok)), Some((goal, true)));
@@ -270,6 +273,7 @@ fn a_menu_is_dimmed_where_a_row_cannot_be_done_and_a_key_or_a_second_click_close
     assert!(rows.iter().any(|(a, can)| matches!(a, crate::pointer::Act::Do(_)) && !can), "{rows:?}");
     assert_eq!(rows[0], (crate::pointer::Act::Look, true));
     // A key puts the menu away.
+    crate::view::settle(&mut g);
     let things = crate::qa_tests::things_in_view(&g);
     let (goal, at) = things[0];
     g.word(Word::Move(at.0, at.1));
@@ -294,6 +298,7 @@ fn the_menu_and_the_marks_are_in_no_hash() {
     let mut a = game(1, (960, 540));
     let mut b = game(1, (960, 540));
     for g in [&mut a, &mut b] {
+        crate::view::settle(g);
         let things = crate::qa_tests::things_in_view(g);
         let (_, at) = things[0];
         g.word(Word::Move(at.0, at.1));

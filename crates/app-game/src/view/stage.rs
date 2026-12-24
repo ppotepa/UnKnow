@@ -297,7 +297,7 @@ impl Stage {
         let people = self.folk.solids(g, &self.setting, (across(w, TILE_POINTS), across(h, TILE_POINTS * 7 / 10)));
         let picture = self.setting.draw(Some(people), g.anim as f64 / 60.0);
         self.rgb.clear();
-        self.rgb.extend(picture.chunks_exact(4).map(|p| u32::from(p[0]) << 16 | u32::from(p[1]) << 8 | u32::from(p[2])));
+        self.rgb.extend(picture.as_chunks::<4>().0.iter().map(|p| u32::from(p[0]) << 16 | u32::from(p[1]) << 8 | u32::from(p[2])));
         self.rgb.resize(w * h, 0);
     }
 

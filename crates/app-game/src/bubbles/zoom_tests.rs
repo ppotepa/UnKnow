@@ -27,7 +27,8 @@ fn a_bubble_is_above_the_person_inside_the_world_and_the_same_size_at_every_zoom
     for fine in [1, 2] {
         for z in 1..=3 {
             let (b, p, w) = drawn(fine, z);
-            assert!(b.1 + b.3 <= p.1, "fine {fine}, zoom {z}: the bubble {b:?} is not above the person {p:?}");
+            // Close up, a person nearly fills the world: the bubble then stops under the top bar.
+            assert!(b.1 + b.3 <= p.1 || b.1 <= w.y + 16, "fine {fine}, zoom {z}: the bubble {b:?} is not above the person {p:?}");
             assert!(b.0 >= w.x && b.1 >= w.y && b.0 + b.2 <= w.x + w.w && b.1 + b.3 <= w.y + w.h, "fine {fine}, zoom {z}: {b:?} is outside {w:?}");
             sizes.push((b.2, b.3));
         }

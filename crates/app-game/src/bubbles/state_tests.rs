@@ -53,6 +53,7 @@ fn spot(g: &mut Game, a: PersonId, shown: impl Fn(&Layout) -> bool) {
     cands.sort_by_key(|&(dx, dy)| (dx.abs() + dy.abs(), dx, dy));
     for (dx, dy) in cands {
         stand(g, a, dx, dy);
+        crate::view::settle(g);
         if shown(&laid_out(g)) {
             return;
         }
