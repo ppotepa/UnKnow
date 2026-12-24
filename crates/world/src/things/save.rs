@@ -46,7 +46,7 @@ impl Things {
                     let kind = Kind::from_u8(r.u8()?)?;
                     let at = match r.u8()? {
                         0 => At::Tile(Pos::new(r.i32()?, r.i32()?)),
-                        1 => At::Room(PlaceId(r.u32()?), Pos::new(r.i32()?, r.i32()?)),
+                        1 => At::Floor { place: PlaceId(r.u32()?), level: r.u8()? as i8, x: r.i32()?, y: r.i32()? },
                         2 => At::In(ThingId(r.u32()?)),
                         3 => At::On(ThingId(r.u32()?)),
                         4 => At::Held(PersonId(r.u32()?)),
@@ -87,11 +87,12 @@ pub(super) fn put_at(at: At, f: &mut dyn FnMut(u8)) {
             w(&p.x.to_le_bytes());
             w(&p.y.to_le_bytes());
         }
-        At::Room(pl, p) => {
+        At::Floor { place, level, x, y } => {
             w(&[1]);
-            w(&pl.0.to_le_bytes());
-            w(&p.x.to_le_bytes());
-            w(&p.y.to_le_bytes());
+            w(&place.0.to_le_bytes());
+            w(&level.to_le_bytes());
+            w(&x.to_le_bytes());
+            w(&y.to_le_bytes());
         }
         At::In(t) => {
             w(&[2]);

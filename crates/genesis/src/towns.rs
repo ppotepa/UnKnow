@@ -42,11 +42,11 @@ pub fn split_people(people: u16) -> (u16, u16) {
 pub fn generate(params: &Params) -> World {
     let seed = params.seed;
     let (people_a, people_b) = split_people(params.people);
-    let a = crate::town(&Params { seed, size: TOWN_SIZE, people: people_a, scenario: world::Scenario::Town });
+    let a = crate::town(&Params { seed, size: TOWN_SIZE, people: people_a, scenario: world::Scenario::Town, tile_cm: params.tile_cm });
     // The second town comes from the next seeds until it shares no person's name and no place's name.
     let mut b = None;
     for k in 1..=40u64 {
-        let w = crate::town(&Params { seed: seed.wrapping_add(k * 7919), size: TOWN_SIZE, people: people_b, scenario: world::Scenario::Town });
+        let w = crate::town(&Params { seed: seed.wrapping_add(k * 7919), size: TOWN_SIZE, people: people_b, scenario: world::Scenario::Town, tile_cm: params.tile_cm });
         let clash = w.people.iter().any(|p| a.people.iter().any(|q| q.name == p.name))
             || w.places.iter().any(|p| p.kind != world::PlaceKind::Square && p.kind != world::PlaceKind::Well && a.places.iter().any(|q| q.name == p.name))
             || w.name == a.name;
@@ -97,9 +97,9 @@ pub fn generate(params: &Params) -> World {
     lay_road(&mut map, places[0].entry, places[place_base as usize].entry);
 
     let name = format!("{} and {}", a.name, b.name);
-    let params = Params { seed, size: MAP_SIZE, people: people.len() as u16, scenario: world::Scenario::Towns };
+    let params = Params { seed, size: MAP_SIZE, people: people.len() as u16, scenario: world::Scenario::Towns, tile_cm: params.tile_cm };
     let bios = crate::folk::bios(seed, &people);
-    World { params, name, map, places, people, bios, lair, wild, canon: Default::default() }
+    World { params, name, map, places, people, bios, lair, wild, built: Vec::new(), canon: Default::default() }
 }
 
 fn paste(into: &mut Map, from: &Map, off: Pos) {

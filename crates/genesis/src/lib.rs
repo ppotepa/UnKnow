@@ -64,7 +64,7 @@ pub fn prototype_params(seed: u64) -> Params {
 pub fn generate_setting(setting: Setting, params: &Params) -> World {
     match setting {
         Setting::Ordinary => generate(params),
-        Setting::Prototype => prototype(&Params { people: PROTOTYPE_PEOPLE, size: params.size.max(96), scenario: Scenario::Town, seed: params.seed }),
+        Setting::Prototype => prototype(&Params { people: PROTOTYPE_PEOPLE, size: params.size.max(96), scenario: Scenario::Town, seed: params.seed, tile_cm: params.tile_cm }),
     }
 }
 
@@ -88,7 +88,7 @@ fn prototype(params: &Params) -> World {
     let land = layout::lay_out_with(seed, params.size, &home_names, PROTOTYPE_WORKSHOPS);
     let people = folk::people_in(seed, &land.places, &sizes, &families, true);
     let bios = folk::bios(seed, &people);
-    let mut world = World { params: params.clone(), name, map: land.map, places: land.places, people, bios, lair: land.lair, wild: land.wild, canon: Default::default() };
+    let mut world = World { params: params.clone(), name, map: land.map, places: land.places, people, bios, lair: land.lair, wild: land.wild, built: Vec::new(), canon: Default::default() };
     world.canon = canon::generate(params, &world);
     world
 }
@@ -127,7 +127,7 @@ pub(crate) fn town(params: &Params) -> World {
     let land = layout::lay_out(seed, size, &home_names);
     let people = folk::people(seed, &land.places, &sizes, &families);
     let bios = folk::bios(seed, &people);
-    World { params: params.clone(), name, map: land.map, places: land.places, people, bios, lair: land.lair, wild: land.wild, canon: Default::default() }
+    World { params: params.clone(), name, map: land.map, places: land.places, people, bios, lair: land.lair, wild: land.wild, built: Vec::new(), canon: Default::default() }
 }
 
 #[cfg(test)]

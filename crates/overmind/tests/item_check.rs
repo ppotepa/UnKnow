@@ -56,6 +56,7 @@ fn town() -> World {
         bios: Vec::new(),
         lair: None,
         wild: Vec::new(),
+        built: Vec::new(),
         canon: Default::default(),
     }
 }

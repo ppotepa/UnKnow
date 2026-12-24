@@ -42,7 +42,7 @@ pub fn lamp_kind(_map: &Map, places: &[Place], pos: Pos) -> LampKind {
 /// A minute past one day is read as its minute of the day.
 pub fn lamp_lit(kind: LampKind, minute: u32, place_open: bool) -> bool {
     let m = minute % DAY_MINUTES;
-    let night = m >= NIGHT_FROM || m < NIGHT_TO;
+    let night = !(NIGHT_TO..NIGHT_FROM).contains(&m);
     match kind {
         LampKind::Lantern => night || (place_open && m >= DUSK_FROM),
         LampKind::Brazier | LampKind::Post => night,

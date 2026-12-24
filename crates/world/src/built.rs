@@ -8,9 +8,17 @@
 //! This module is data and small pure queries, all in whole numbers. `genesis` makes the buildings; `sim` walks them;
 //! the game's view turns them into solids. What a fixture looks like is not here: only what it is, where it stands,
 //! which way it faces, how much floor it takes and where a body stands to use it.
+//!
+//! `query` asks a building and its levels, `sample` builds one by hand for tests, `hash` puts one into the hash of
+//! the world.
 
 use crate::Pos;
 use kernel::PlaceId;
+
+mod hash;
+mod query;
+pub use query::line;
+mod sample;
 
 /// Cells along one tile.
 pub const FINE: i32 = 4;
@@ -24,6 +32,11 @@ pub const BODY_CM: i32 = 24;
 /// Centimetres as units of a position, for a tile of `tile_cm` centimetres; rounded to the nearest unit.
 pub const fn units(cm: i32, tile_cm: i32) -> i32 {
     (cm * UNIT + tile_cm / 2) / tile_cm
+}
+
+/// The middle of a tile of the map, as a position.
+pub const fn units_of_tile(tile: Pos) -> (i32, i32) {
+    (tile.x * UNIT + UNIT / 2, tile.y * UNIT + UNIT / 2)
 }
 
 /// A cell of the lattice, in the map's own measure: `x` east, `y` south, `FINE` cells a tile.
@@ -336,62 +349,5 @@ impl Level {
     }
 }
 
-impl Building {
-    pub fn level(&self, nr: i8) -> Option<&Level> {
-        self.levels.iter().find(|l| l.nr == nr)
-    }
-    /// The links that start or end on a level, each as (the cell here, the level and cell there, the steps).
-    pub fn links_of(&self, nr: i8) -> impl Iterator<Item = (Cell, (i8, Cell), u16)> + '_ {
-        self.links.iter().flat_map(move |l| [(l.low, l.high, l.steps), (l.high, l.low, l.steps)]).filter(move |(here, _, _)| here.0 == nr).map(|(here, there, steps)| (here.1, there, steps))
-    }
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A room of 12 by 9 cells inside walls one cell thick, a doorway three cells wide in the south wall, a table.
-    fn hut() -> Level {
-        Level {
-            nr: 0,
-            cells: Rect::new(0, 0, 14, 11),
-            rooms: vec![Room { cells: Rect::new(1, 1, 13, 10), purpose: RoomUse::Living }],
-            openings: vec![Opening { kind: OpeningKind::Door, cells: Rect::new(6, 10, 9, 11), out: Some(Side::South) }, Opening { kind: OpeningKind::Window, cells: Rect::new(3, 0, 5, 1), out: Some(Side::North) }],
-            fixtures: vec![Fixture { kind: FixtureKind::Table, floor: Rect::new(4, 4, 8, 6).in_units(), facing: Side::South, seed: 1 }, Fixture { kind: FixtureKind::Rug, floor: Rect::new(9, 2, 12, 4).in_units(), facing: Side::South, seed: 2 }],
-            stations: Vec::new(),
-        }
-    }
-
-    #[test]
-    fn a_body_keeps_off_walls_and_furniture_and_passes_the_door() {
-        let l = hut().lattice(120);
-        // beside the wall a body would touch it; one cell further it stands free
-        assert!(!l.free(Cell::new(1, 1)));
-        assert!(l.free(Cell::new(2, 2)));
-        // of a doorway three cells wide the middle one is passed
-        assert!(!l.free(Cell::new(6, 10)) && l.free(Cell::new(7, 10)) && !l.free(Cell::new(8, 10)));
-        // nobody walks through a window, a table is in the way, a rug is not
-        assert!(!l.free(Cell::new(3, 0)));
-        assert!(!l.free(Cell::new(5, 5)) && !l.free(Cell::new(8, 5)) && l.free(Cell::new(9, 7)));
-        assert!(l.free(Cell::new(10, 3)));
-    }
-
-    #[test]
-    fn no_corner_is_cut() {
-        let l = hut().lattice(120);
-        // in the open room one steps straight on; in the doorway the only way is in, and never slantwise past a jamb
-        let around: Vec<Cell> = l.around(Cell::new(9, 7)).collect();
-        assert!(around.contains(&Cell::new(10, 7)) && around.contains(&Cell::new(9, 8)));
-        assert!(l.around(Cell::new(7, 10)).all(|c| c == Cell::new(7, 9)));
-    }
-
-    #[test]
-    fn a_position_knows_its_cell_and_room() {
-        assert_eq!(Cell::of(-1, 64), Cell::new(-1, 1));
-        assert_eq!(Cell::new(5, 9).tile(), Pos::new(1, 2));
-        assert_eq!(units(24, 120), 51);
-        let h = hut();
-        assert_eq!(h.room_at(3 * CELL, 3 * CELL), Some(0));
-        assert_eq!(h.room_at(7 * CELL, 10 * CELL + 5), None);
-    }
-}
+mod tests;

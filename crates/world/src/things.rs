@@ -1,12 +1,13 @@
 //! Things: the authoritative store of physical objects with identity.
 //!
-//! A thing has a kind, a place (on the map, in a room, inside or on another
+//! A thing has a kind, a place (on the map, on a floor, inside or on another
 //! thing, or in a person's hands), a quantity, a condition and an owner.
 //! Every move is checked: no cycles, no overfull containers, no entry into a
 //! closed container. Quantities are conserved by splits and merges and fall
 //! only through `consume`. The contents index is a cache rebuilt from `at`;
 //! it is never part of the digest or of the encoding.
 
+use crate::built::{units_of_tile, Rect, UNIT};
 use crate::items::{Holdings, Item, Kind as ItemKind};
 use crate::{PlaceKind, Pos, World};
 use kernel::hash::Hash64;
@@ -131,8 +132,8 @@ use kindinfo::*;
 pub enum At {
     /// On a map tile outdoors.
     Tile(Pos),
-    /// On a tile of a room.
-    Room(PlaceId, Pos),
+    /// On a level of a building, at a position in units (1/256 of a tile, the map's own measure).
+    Floor { place: PlaceId, level: i8, x: i32, y: i32 },
     /// Inside a container.
     In(ThingId),
     /// On top of a surface.
@@ -302,18 +303,16 @@ impl Things {
         self.index.get(&id.0).map_or_else(Vec::new, |v| v.iter().map(|&i| ThingId(i)).collect())
     }
 
-    /// Things lying directly on a tile (not inside or on other things).
-    pub fn at_tile(&self, place: Option<PlaceId>, p: Pos) -> Vec<ThingId> {
-        self.slots
-            .iter()
-            .flatten()
-            .filter(|t| match (t.at, place) {
-                (At::Tile(q), None) => q == p,
-                (At::Room(pl, q), Some(want)) => pl == want && q == p,
-                _ => false,
-            })
-            .map(|t| t.id)
-            .collect()
+    /// Things lying directly on a tile outdoors (not inside or on other things), in id order.
+    pub fn at_tile(&self, p: Pos) -> Vec<ThingId> {
+        self.slots.iter().flatten().filter(|t| t.at == At::Tile(p)).map(|t| t.id).collect()
+    }
+
+    /// Things standing directly on a level of a building inside a box of units (a cell, a room or the whole
+    /// level), in id order.
+    pub fn on_floor(&self, place: PlaceId, level: i8, within: Rect) -> Vec<ThingId> {
+        let here = |at: At| matches!(at, At::Floor { place: p, level: l, x, y } if p == place && l == level && within.holds(x, y));
+        self.slots.iter().flatten().filter(|t| here(t.at)).map(|t| t.id).collect()
     }
 
     pub fn held_by(&self, who: PersonId) -> Vec<ThingId> {
@@ -489,12 +488,31 @@ mod save;
 use save::*;
 
 
-/// Where a person stands: `place` is `None` outdoors; `tile` is in whole tiles.
+/// Where a person stands, as a position in units (1/256 of a tile, the map's own measure): in a building when
+/// `place` is set, on its level `level`; else outdoors, where `level` is 0.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Stand {
     pub who: PersonId,
     pub place: Option<PlaceId>,
-    pub tile: Pos,
+    pub level: i8,
+    pub x: i32,
+    pub y: i32,
+}
+
+impl Stand {
+    /// Outdoors, in the middle of a tile.
+    pub const fn outdoors(who: PersonId, tile: Pos) -> Stand {
+        let (x, y) = units_of_tile(tile);
+        Stand { who, place: None, level: 0, x, y }
+    }
+    /// On a level of a building, at a position in units.
+    pub const fn inside(who: PersonId, place: PlaceId, level: i8, x: i32, y: i32) -> Stand {
+        Stand { who, place: Some(place), level, x, y }
+    }
+    /// The tile of the map the person stands over.
+    pub const fn tile(&self) -> Pos {
+        Pos::new(self.x.div_euclid(UNIT), self.y.div_euclid(UNIT))
+    }
 }
 
 /// What an operation takes: one thing with a quantity, or a count of an item a person holds.

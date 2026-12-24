@@ -6,6 +6,9 @@
 
 use kernel::{Hash64, PersonId, PlaceId, Unit};
 
+/// The width of a tile in centimetres when nothing else is asked for.
+pub const TILE_CM: u16 = 120;
+
 /// Inputs of generation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Params {
@@ -16,6 +19,8 @@ pub struct Params {
     pub people: u16,
     /// Which authored world to generate.
     pub scenario: Scenario,
+    /// The width of a tile in centimetres.
+    pub tile_cm: u16,
 }
 
 /// Which world a generation makes.
@@ -32,7 +37,7 @@ pub enum Scenario {
 
 impl Default for Params {
     fn default() -> Self {
-        Params { seed: 1, size: 96, people: 30, scenario: Scenario::Town }
+        Params { seed: 1, size: 96, people: 30, scenario: Scenario::Town, tile_cm: TILE_CM }
     }
 }
 
@@ -359,6 +364,8 @@ pub struct World {
     /// The walkable tiles of the wild: paths and clearings in the forest ring,
     /// outside the built area, sorted by `(y, x)`. The lair is one of them.
     pub wild: Vec<Pos>,
+    /// What is built on the places that are buildings, sorted by `place`.
+    pub built: Vec<built::Building>,
     /// What lies beyond the simulation: a pure function of the seed, in no hash (`genesis::canon`).
     pub canon: canon::Canon,
 }
@@ -370,6 +377,11 @@ impl World {
 
     pub fn person(&self, id: PersonId) -> &Person {
         &self.people[id.index()]
+    }
+
+    /// The plan of the building on a place, when one stands there.
+    pub fn building(&self, place: PlaceId) -> Option<&built::Building> {
+        self.built.binary_search_by_key(&place, |b| b.place).ok().map(|i| &self.built[i])
     }
 
     /// The kin, years in the town and likes of a person, when the world holds them.
@@ -385,7 +397,7 @@ impl World {
     /// A hash of everything generated. Two worlds are equal when this is equal.
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
-        h.u64(self.params.seed).u16(self.params.size).u16(self.params.people);
+        h.u64(self.params.seed).u16(self.params.size).u16(self.params.people).u16(self.params.tile_cm);
         h.bytes(self.name.as_bytes());
         for tile in &self.map.tiles {
             h.u8(*tile as u8);
@@ -414,6 +426,10 @@ impl World {
         };
         for p in &self.wild {
             h.i32(p.x).i32(p.y);
+        }
+        h.u32(self.built.len() as u32);
+        for b in &self.built {
+            b.hash_into(&mut h);
         }
         h.finish()
     }
@@ -503,7 +519,6 @@ pub mod character;
 pub mod items;
 pub mod joint;
 pub mod lamps;
-pub mod rooms;
 pub mod roster;
 pub mod sheet;
 pub mod social;

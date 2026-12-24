@@ -6,7 +6,7 @@ fn dig(t: &Things) -> u64 {
     h.finish()
 }
 
-const ROOM: At = At::Room(PlaceId(1), Pos { x: 2, y: 3 });
+const ROOM: At = At::Floor { place: PlaceId(1), level: 0, x: 600, y: 900 };
 
 #[test]
 fn table_with_things_and_a_move() {
@@ -17,7 +17,10 @@ fn table_with_things_and_a_move() {
     let loaf = t.spawn(Kind::Loaf, At::On(table), 1, Owner::Person(who)).unwrap();
     let book = t.spawn(Kind::Notebook, At::On(table), 1, Owner::Nobody).unwrap();
     assert_eq!(t.contents(table), vec![bowl, loaf, book]);
-    assert_eq!(t.at_tile(Some(PlaceId(1)), Pos::new(2, 3)), vec![table]);
+    let around = Rect::new(512, 768, 768, 1024);
+    assert_eq!(t.on_floor(PlaceId(1), 0, around), vec![table]);
+    assert!(t.on_floor(PlaceId(1), 1, around).is_empty() && t.on_floor(PlaceId(2), 0, around).is_empty());
+    assert!(t.on_floor(PlaceId(1), 0, Rect::new(0, 0, 600, 900)).is_empty());
     assert_eq!(t.root(loaf), ROOM);
     t.move_to(loaf, At::Held(who)).unwrap();
     assert_eq!(t.contents(table), vec![bowl, book]);
@@ -27,6 +30,8 @@ fn table_with_things_and_a_move() {
     // Moving the table carries what is on it.
     t.move_to(table, At::Tile(Pos::new(9, 9))).unwrap();
     assert_eq!(t.root(bowl), At::Tile(Pos::new(9, 9)));
+    assert_eq!(t.at_tile(Pos::new(9, 9)), vec![table]);
+    assert!(t.on_floor(PlaceId(1), 0, around).is_empty());
     t.check().unwrap();
 }
 
@@ -164,17 +169,35 @@ fn digest_encode_and_cache() {
     }
 }
 
+/// A thing in a cellar keeps its level when it is written and read.
+#[test]
+fn a_level_below_the_ground_is_saved() {
+    let mut t = Things::new();
+    let cellar = At::Floor { place: PlaceId(3), level: -1, x: -70, y: 1300 };
+    let rack = t.spawn(Kind::Shelf, cellar, 1, Owner::Nobody).unwrap();
+    let mut bytes = Vec::new();
+    t.encode(&mut bytes);
+    assert_eq!(Things::decode(&bytes).unwrap().get(rack).unwrap().at, cellar);
+    let before = dig(&t);
+    t.move_to(rack, At::Floor { place: PlaceId(3), level: 1, x: -70, y: 1300 }).unwrap();
+    assert_ne!(before, dig(&t));
+}
+
+use crate::built::{Building, Cell, FINE};
 use crate::{Map, Params, Place, Tile};
 
-/// Place 0 is a store with its door at (5, 7); place 1 is an inn with its door at (11, 7).
+const STORE: Pos = Pos::new(4, 4);
+const INN: Pos = Pos::new(10, 4);
+
+/// Place 0 is a store and place 1 an inn, both the sample house; the tiles before their doors are (5, 8) and (11, 8).
 fn town() -> World {
     let place = |id: u32, kind: PlaceKind, corner: Pos, entry: Pos| Place {
         id: PlaceId(id),
         kind,
         name: format!("place {id}"),
         corner,
-        width: 3,
-        height: 3,
+        width: 6,
+        height: 4,
         entry,
         indoor: true,
     };
@@ -183,13 +206,14 @@ fn town() -> World {
         name: "test".to_string(),
         map: Map::new(16, Tile::Grass),
         places: vec![
-            place(0, PlaceKind::Store, Pos::new(4, 4), Pos::new(5, 7)),
-            place(1, PlaceKind::Tavern, Pos::new(10, 4), Pos::new(11, 7)),
+            place(0, PlaceKind::Store, STORE, Pos::new(5, 8)),
+            place(1, PlaceKind::Tavern, INN, Pos::new(11, 8)),
         ],
         people: Vec::new(),
         bios: Vec::new(),
         lair: None,
         wild: Vec::new(),
+        built: vec![Building::sample(PlaceId(0), STORE), Building::sample(PlaceId(1), INN)],
         canon: Default::default(),
     }
 }
@@ -201,8 +225,30 @@ fn holds(who: u32, item: Item, n: u16) -> Vec<Holdings> {
     v
 }
 
-fn stand(who: u32, place: Option<u32>, x: i32, y: i32) -> Stand {
-    Stand { who: PersonId(who), place: place.map(PlaceId), tile: Pos::new(x, y) }
+/// Outdoors on a tile.
+fn stand(who: u32, x: i32, y: i32) -> Stand {
+    Stand::outdoors(PersonId(who), Pos::new(x, y))
+}
+
+/// The middle of a cell of a house, counted from the house's corner, as a position.
+fn cell_of(corner: Pos, x: i32, y: i32) -> (i32, i32) {
+    Cell::new(corner.x * FINE + x, corner.y * FINE + y).middle()
+}
+
+/// In the inn, in the middle of a cell counted from its corner.
+fn inn_on(who: u32, level: i8, x: i32, y: i32) -> Stand {
+    let (x, y) = cell_of(INN, x, y);
+    Stand::inside(PersonId(who), PlaceId(1), level, x, y)
+}
+
+fn inn(who: u32, x: i32, y: i32) -> Stand {
+    inn_on(who, 0, x, y)
+}
+
+/// On the floor of the inn, in the middle of a cell counted from its corner.
+fn inn_floor(level: i8, x: i32, y: i32) -> At {
+    let (x, y) = cell_of(INN, x, y);
+    At::Floor { place: PlaceId(1), level, x, y }
 }
 
 #[test]
@@ -211,14 +257,14 @@ fn check_refuses_a_give_to_nobody_in_reach() {
     let things = Things::new();
     let h = holds(1, Item::Bread, 2);
     let stock = Stock { things: &things, holds: &h };
-    let me = stand(1, None, 3, 3);
+    let me = stand(1, 3, 3);
     let give = Operation::Give(Lot::Count(Item::Bread, 1), PersonId(2));
     assert_eq!(check(&w, &stock, me, &[], &give), Err(Reason::NoTaker));
-    assert_eq!(check(&w, &stock, me, &[stand(2, None, 9, 9)], &give), Err(Reason::NoTaker));
-    assert_eq!(check(&w, &stock, me, &[stand(2, Some(1), 4, 3)], &give), Err(Reason::NoTaker));
-    assert_eq!(check(&w, &stock, me, &[stand(2, None, 4, 4)], &give), Ok(()));
+    assert_eq!(check(&w, &stock, me, &[stand(2, 9, 9)], &give), Err(Reason::NoTaker));
+    assert_eq!(check(&w, &stock, me, &[inn(2, 9, 8)], &give), Err(Reason::NoTaker));
+    assert_eq!(check(&w, &stock, me, &[stand(2, 4, 4)], &give), Ok(()));
     let two = Operation::Give(Lot::Count(Item::Bread, 3), PersonId(2));
-    assert_eq!(check(&w, &stock, me, &[stand(2, None, 4, 4)], &two), Err(Reason::TooFew));
+    assert_eq!(check(&w, &stock, me, &[stand(2, 4, 4)], &two), Err(Reason::TooFew));
 }
 
 #[test]
@@ -228,13 +274,51 @@ fn check_allows_a_give_across_a_counter() {
     let h = holds(1, Item::Bread, 2);
     let stock = Stock { things: &things, holds: &h };
     let give = Operation::Give(Lot::Count(Item::Bread, 1), PersonId(2));
-    // The inn's counter is the row y = 2: the keeper stands behind it at (2, 1), the player in front at (2, 3).
-    assert_eq!(check(&w, &stock, stand(1, Some(1), 2, 3), &[stand(2, Some(1), 2, 1)], &give), Ok(()));
-    // A wall between them, or open floor, still refuses: the tile between is no counter.
-    assert_eq!(check(&w, &stock, stand(1, Some(1), 2, 1), &[stand(2, Some(1), 2, -1)], &give), Err(Reason::NoTaker));
-    assert_eq!(check(&w, &stock, stand(1, Some(1), 6, 3), &[stand(2, Some(1), 8, 3)], &give), Err(Reason::NoTaker));
-    // Two tiles apart but not in a straight line: no counter can be between them.
-    assert_eq!(check(&w, &stock, stand(1, Some(1), 2, 3), &[stand(2, Some(1), 4, 1)], &give), Err(Reason::NoTaker));
+    let give_to = |me: Stand, other: Stand| check(&w, &stock, me, &[other], &give);
+    // The keeper stands behind the counter, the buyer before it, straight across or a little aside.
+    assert_eq!(give_to(inn(1, 7, 8), inn(2, 7, 3)), Ok(()));
+    assert_eq!(give_to(inn(1, 7, 3), inn(2, 9, 8)), Ok(()));
+    // As far apart over open floor, beside the counter's end, there is no counter between them.
+    assert_eq!(give_to(inn(1, 12, 3), inn(2, 12, 8)), Err(Reason::NoTaker));
+    // Too far even across the counter.
+    assert_eq!(give_to(inn(1, 7, 3), inn(2, 7, 13)), Err(Reason::NoTaker));
+    // Upstairs, over the same spot.
+    assert_eq!(give_to(inn(1, 7, 8), inn_on(2, 1, 7, 3)), Err(Reason::NoTaker));
+}
+
+#[test]
+fn a_hand_reaches_in_one_room_and_its_doorways() {
+    let w = town();
+    let meet = |a: Stand, b: Stand| {
+        assert_eq!(hands_meet(&w, &a, &b), hands_meet(&w, &b, &a));
+        hands_meet(&w, &a, &b)
+    };
+    assert!(meet(inn(1, 12, 9), inn(2, 12, 12)));
+    // a tile is the most, whichever cells they stand in
+    assert!(meet(inn(1, 12, 8), inn(2, 12, 12)) && !meet(inn(1, 12, 8), inn(2, 12, 13)));
+    // the wall between shop and living room, and the two rooms on either side of the doorway
+    assert!(!meet(inn(1, 12, 3), inn(2, 16, 3)));
+    assert!(!meet(inn(1, 13, 7), inn(2, 15, 7)));
+    // who stands in the doorway reaches both ways
+    assert!(meet(inn(1, 14, 7), inn(2, 12, 7)) && meet(inn(1, 14, 7), inn(2, 16, 7)));
+    // the ground floor and the cellar under it, the house and the street before its door
+    assert!(!meet(inn(1, 5, 12), inn_on(2, -1, 5, 12)));
+    assert!(!meet(inn(1, 7, 15), stand(2, 11, 8)));
+
+    let mut things = Things::new();
+    let barrel = things.spawn(Kind::Barrel, inn_floor(-1, 11, 13), 1, Owner::Nobody).unwrap();
+    assert!(reachable(&w, &things, &inn_on(1, -1, 10, 11), barrel));
+    assert!(!reachable(&w, &things, &inn(1, 10, 11), barrel));
+    // without a plan of the house nothing in it is reached
+    let mut bare = town();
+    bare.built.clear();
+    assert!(!reachable(&bare, &things, &inn_on(1, -1, 10, 11), barrel));
+    // a thing is set down no further than a hand reaches
+    let cup = things.spawn(Kind::Cup, At::Held(PersonId(1)), 1, Owner::Nobody).unwrap();
+    let h = vec![Holdings::default(); 4];
+    let stock = Stock { things: &things, holds: &h };
+    let put = |x: i32, y: i32| check(&w, &stock, inn(1, 12, 3), &[], &Operation::Place(Lot::Thing(cup, 1), inn_floor(0, x, y)));
+    assert_eq!((put(12, 5), put(16, 3)), (Ok(()), Err(Reason::OutOfReach)));
 }
 
 #[test]
@@ -245,7 +329,7 @@ fn check_refuses_goods_to_use() {
     h[1].add(Item::Knife, 1);
     h[1].add(Item::Bread, 1);
     let stock = Stock { things: &things, holds: &h };
-    let me = stand(1, None, 3, 3);
+    let me = stand(1, 3, 3);
     assert_eq!(check(&w, &stock, me, &[], &Operation::Use(Lot::Count(Item::Hide, 1))), Err(Reason::NotUsable));
     assert_eq!(check(&w, &stock, me, &[], &Operation::Use(Lot::Count(Item::Knife, 1))), Err(Reason::NotFood));
     assert_eq!(check(&w, &stock, me, &[], &Operation::Use(Lot::Count(Item::Bread, 1))), Ok(()));
@@ -258,7 +342,7 @@ fn check_refuses_ruined_food_to_eat() {
     let loaf = things.spawn(Kind::Loaf, At::Held(PersonId(1)), 1, Owner::Nobody).unwrap();
     let cup = things.spawn(Kind::Cup, At::Held(PersonId(1)), 1, Owner::Nobody).unwrap();
     let h = vec![Holdings::default(); 4];
-    let me = stand(1, None, 3, 3);
+    let me = stand(1, 3, 3);
     let eat = Operation::Consume(Lot::Thing(loaf, 1));
     {
         let stock = Stock { things: &things, holds: &h };
@@ -277,26 +361,26 @@ fn check_refuses_a_store_away_from_its_door() {
     let h = holds(1, Item::Meat, 2);
     let stock = Stock { things: &things, holds: &h };
     let store = Operation::Store(Lot::Count(Item::Meat, 1), PlaceId(0));
-    let outside = stand(1, None, 20, 20);
+    let outside = stand(1, 20, 20);
     assert_eq!(check(&w, &stock, outside, &[], &store), Err(Reason::OutOfReach));
-    assert_eq!(check(&w, &stock, stand(1, None, 5, 7), &[], &store), Ok(()));
-    assert_eq!(check(&w, &stock, stand(1, Some(0), 5, 5), &[], &store), Ok(()));
-    assert_eq!(check(&w, &stock, stand(1, Some(1), 11, 7), &[], &store), Err(Reason::OutOfReach));
+    assert_eq!(check(&w, &stock, stand(1, 5, 8), &[], &store), Ok(()));
+    assert_eq!(check(&w, &stock, Stand::inside(PersonId(1), PlaceId(0), 0, 1400, 1400), &[], &store), Ok(()));
+    assert_eq!(check(&w, &stock, inn(1, 7, 13), &[], &store), Err(Reason::OutOfReach));
     let inn = Operation::Store(Lot::Count(Item::Meat, 1), PlaceId(1));
-    assert_eq!(check(&w, &stock, stand(1, None, 11, 7), &[], &inn), Err(Reason::NotAStore));
-    assert_eq!(check(&w, &stock, stand(1, None, 5, 7), &[], &Operation::Store(Lot::Count(Item::Meat, 1), PlaceId(9))), Err(Reason::NotAStore));
+    assert_eq!(check(&w, &stock, stand(1, 11, 8), &[], &inn), Err(Reason::NotAStore));
+    assert_eq!(check(&w, &stock, stand(1, 5, 8), &[], &Operation::Store(Lot::Count(Item::Meat, 1), PlaceId(9))), Err(Reason::NotAStore));
 }
 
 #[test]
 fn check_refuses_a_take_from_a_closed_chest() {
     let w = town();
     let mut things = Things::new();
-    let room = At::Room(PlaceId(1), Pos::new(11, 8));
+    let room = inn_floor(0, 9, 12);
     let chest = things.spawn(Kind::Chest, room, 1, Owner::Nobody).unwrap();
     let cup = things.spawn(Kind::Cup, At::In(chest), 1, Owner::Nobody).unwrap();
     things.set_open(chest, false).unwrap();
     let h = vec![Holdings::default(); 4];
-    let me = stand(1, Some(1), 11, 9);
+    let me = inn(1, 9, 10);
     let take = Operation::Take(Lot::Thing(cup, 1));
     {
         let stock = Stock { things: &things, holds: &h };
@@ -334,7 +418,7 @@ fn keeper_town() -> World {
 /// The inn's barrel of grain, owned by the inn, in its room.
 fn inn_barrel() -> (Things, ThingId, ThingId) {
     let mut things = Things::new();
-    let barrel = things.spawn(Kind::Barrel, At::Room(PlaceId(1), Pos::new(11, 8)), 1, Owner::Place(PlaceId(1))).unwrap();
+    let barrel = things.spawn(Kind::Barrel, inn_floor(0, 9, 12), 1, Owner::Place(PlaceId(1))).unwrap();
     let grain = things.spawn(Kind::Grain, At::In(barrel), 2, Owner::Place(PlaceId(1))).unwrap();
     (things, barrel, grain)
 }
@@ -347,9 +431,9 @@ fn a_keeper_takes_the_places_stock_from_a_barrel() {
     let stock = Stock { things: &things, holds: &h };
     let take = Operation::Take(Lot::Thing(grain, 2));
     // The keeper stands inside the inn, far from the barrel: the stock is theirs wherever they stand there.
-    assert_eq!(check(&w, &stock, stand(0, Some(1), 3, 3), &[], &take), Ok(()));
+    assert_eq!(check(&w, &stock, inn(0, 12, 3), &[], &take), Ok(()));
     // Outside the inn the keeper cannot reach it.
-    assert_eq!(check(&w, &stock, stand(0, None, 11, 9), &[], &take), Err(Reason::OutOfReach));
+    assert_eq!(check(&w, &stock, stand(0, 11, 9), &[], &take), Err(Reason::OutOfReach));
 }
 
 #[test]
@@ -360,25 +444,25 @@ fn a_keeper_takes_from_a_closed_barrel_of_their_place() {
     let h = vec![Holdings::default(); 4];
     let take = Operation::Take(Lot::Thing(grain, 2));
     let stock = Stock { things: &things, holds: &h };
-    assert_eq!(check(&w, &stock, stand(0, Some(1), 3, 3), &[], &take), Ok(()));
+    assert_eq!(check(&w, &stock, inn(0, 12, 3), &[], &take), Ok(()));
     // A stranger is refused by ownership before the lid is read.
-    assert_eq!(check(&w, &stock, stand(9, Some(1), 11, 9), &[], &take), Err(Reason::NotYours));
+    assert_eq!(check(&w, &stock, inn(9, 9, 10), &[], &take), Err(Reason::NotYours));
     // The worker of another place is refused the same way.
-    assert_eq!(check(&w, &stock, stand(1, Some(1), 11, 9), &[], &take), Err(Reason::NotYours));
+    assert_eq!(check(&w, &stock, inn(1, 9, 10), &[], &take), Err(Reason::NotYours));
 }
 
 #[test]
 fn a_closed_container_of_another_owner_still_refuses() {
     let w = keeper_town();
     let mut things = Things::new();
-    let room = At::Room(PlaceId(1), Pos::new(11, 8));
+    let room = inn_floor(0, 9, 12);
     let chest = things.spawn(Kind::Chest, room, 1, Owner::Person(PersonId(0))).unwrap();
     let cup = things.spawn(Kind::Cup, At::In(chest), 1, Owner::Person(PersonId(0))).unwrap();
     things.set_open(chest, false).unwrap();
     let h = vec![Holdings::default(); 4];
     let stock = Stock { things: &things, holds: &h };
     // The keeper owns this chest, not the place: the lid is not theirs to open for the place's stock.
-    assert_eq!(check(&w, &stock, stand(0, Some(1), 11, 9), &[], &Operation::Take(Lot::Thing(cup, 1))), Err(Reason::Closed(chest)));
+    assert_eq!(check(&w, &stock, inn(0, 9, 10), &[], &Operation::Take(Lot::Thing(cup, 1))), Err(Reason::Closed(chest)));
 }
 
 #[test]
@@ -389,7 +473,7 @@ fn a_stranger_may_not() {
     let stock = Stock { things: &things, holds: &h };
     let take = Operation::Take(Lot::Thing(grain, 2));
     // Person 9 has no record in the town: standing in the inn within reach, still not theirs.
-    assert_eq!(check(&w, &stock, stand(9, Some(1), 11, 9), &[], &take), Err(Reason::NotYours));
+    assert_eq!(check(&w, &stock, inn(9, 9, 10), &[], &take), Err(Reason::NotYours));
 }
 
 #[test]
@@ -400,7 +484,7 @@ fn a_worker_of_another_place_may_not() {
     let stock = Stock { things: &things, holds: &h };
     let take = Operation::Take(Lot::Thing(grain, 2));
     // Person 1 works at the store, and stands in the inn within reach of the barrel.
-    assert_eq!(check(&w, &stock, stand(1, Some(1), 11, 9), &[], &take), Err(Reason::NotYours));
+    assert_eq!(check(&w, &stock, inn(1, 9, 10), &[], &take), Err(Reason::NotYours));
 }
 
 #[test]
@@ -411,8 +495,8 @@ fn check_refuses_what_another_person_holds() {
     let mine = things.spawn(Kind::Loaf, At::Held(PersonId(1)), 1, Owner::Nobody).unwrap();
     let h = vec![Holdings::default(); 4];
     let stock = Stock { things: &things, holds: &h };
-    let me = stand(1, Some(1), 11, 8);
-    let other = stand(3, Some(1), 11, 8);
+    let me = inn(1, 9, 10);
+    let other = inn(3, 9, 10);
     let theirs = Lot::Thing(loaf, 1);
     assert_eq!(check(&w, &stock, me, &[other], &Operation::Give(theirs, PersonId(3))), Err(Reason::NotYours));
     assert_eq!(check(&w, &stock, me, &[other], &Operation::Drop(theirs)), Err(Reason::NotYours));
@@ -443,9 +527,11 @@ fn check_is_pure_over_seeded_random_states() {
             let who = Stand {
                 who: PersonId(r(0, 4)),
                 place: if r(1, 3) == 0 { None } else { Some(PlaceId(r(2, 2))) },
-                tile: Pos::new(r(3, 16) as i32, r(4, 16) as i32),
+                level: r(19, 3) as i8 - 1,
+                x: r(3, 4096) as i32,
+                y: r(4, 4096) as i32,
             };
-            let other = Stand { who: PersonId(r(5, 4)), place: who.place, tile: Pos::new(r(6, 16) as i32, r(7, 16) as i32) };
+            let other = Stand { who: PersonId(r(5, 4)), x: who.x + r(6, 1024) as i32 - 512, y: who.y + r(7, 1024) as i32 - 512, ..who };
             let lot = if r(8, 2) == 0 {
                 Lot::Thing(ThingId(r(9, n.max(1))), 1 + r(10, 3) as u16)
             } else {
@@ -453,7 +539,7 @@ fn check_is_pure_over_seeded_random_states() {
             };
             let to = match r(13, 3) {
                 0 => At::Tile(Pos::new(r(14, 16) as i32, r(15, 16) as i32)),
-                1 => At::Room(PlaceId(r(14, 2)), Pos::new(r(15, 16) as i32, r(16, 16) as i32)),
+                1 => At::Floor { place: PlaceId(r(14, 2)), level: r(19, 3) as i8 - 1, x: r(15, 4096) as i32, y: r(16, 4096) as i32 },
                 _ => At::In(ThingId(r(14, n.max(1)))),
             };
             let op = match r(17, 8) {

@@ -30,7 +30,7 @@ fn the_live_fence_uses_the_shared_rule() {
     }
 
     // A generated town exercises a mixture of fences, gates and gaps.
-    let params = world::Params { seed: 1, size: 44, people: 16, scenario: world::Scenario::Town };
+    let params = world::Params { seed: 1, size: 44, people: 16, scenario: world::Scenario::Town, tile_cm: world::TILE_CM };
     let g = Game::start(&params, 32, crate::journal::Journal::off());
     let map = &g.sim.world().map;
     let mut shapes = std::collections::BTreeSet::new();

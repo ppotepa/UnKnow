@@ -1,6 +1,7 @@
 //! The rules of who may do what to which thing: reach, hiding, seals, the counter and `check`.
 
 use super::*;
+use crate::built::FixtureKind;
 
 pub(super) const REACH: i32 = 1;
 
@@ -8,12 +9,23 @@ pub(super) fn near(a: Pos, b: Pos, d: i32) -> bool {
     (a.x - b.x).abs().max((a.y - b.y).abs()) <= d
 }
 
-/// Whether `who` can lay a hand on a thing: its root is within reach in the same
-/// place, or it is held by `who`. Same rule as `town::handle::reachable`.
-pub(super) fn reachable(things: &Things, who: &Stand, id: ThingId) -> bool {
+/// Whether two positions in units are no further apart than `tiles` tiles, along either axis.
+fn close(a: (i32, i32), b: (i32, i32), tiles: i32) -> bool {
+    (a.0 - b.0).abs().max((a.1 - b.1).abs()) <= tiles * UNIT
+}
+
+/// Whether `who` reaches a position on a level of a building: they are in that building on that level, in the same
+/// room or in a doorway of it, and no further away than `REACH`. Nobody reaches anything in a building without a plan.
+pub(super) fn reaches_floor(world: &World, who: &Stand, place: PlaceId, level: i8, at: (i32, i32)) -> bool {
+    who.place == Some(place) && who.level == level && close(at, (who.x, who.y), REACH) && world.building(place).and_then(|b| b.level(level)).is_some_and(|l| l.together(at, (who.x, who.y)))
+}
+
+/// Whether `who` can lay a hand on a thing: its root is within reach on the
+/// ground outdoors or on a floor (see `reaches_floor`), or it is held by `who`.
+pub fn reachable(world: &World, things: &Things, who: &Stand, id: ThingId) -> bool {
     match things.root(id) {
-        At::Room(pl, p) => who.place == Some(pl) && near(p, who.tile, REACH),
-        At::Tile(p) => who.place.is_none() && near(p, who.tile, REACH),
+        At::Floor { place, level, x, y } => reaches_floor(world, who, place, level, (x, y)),
+        At::Tile(p) => who.place.is_none() && near(p, who.tile(), REACH),
         At::Held(w) => w == who.who,
         _ => false,
     }
@@ -59,13 +71,13 @@ pub(super) fn sealed(things: &Things, id: ThingId) -> Option<ThingId> {
 }
 
 /// Whether a place's own stock is the actor's to take where it lies: the actor works at that
-/// place (`Person::work`) and stands inside it, and the thing lies in its room, inside a
+/// place (`Person::work`) and stands inside it, and the thing is in the building, inside a
 /// container or on a surface. Such a keeper reaches their own stock from anywhere in the place.
 pub(super) fn keepers_stock(world: &World, things: &Things, who: &Stand, id: ThingId) -> bool {
     let Some(t) = things.get(id) else { return false };
     let Owner::Place(pl) = t.owner else { return false };
     let works = world.people.get(who.who.index()).is_some_and(|p| p.work == pl);
-    works && who.place == Some(pl) && matches!(t.at, At::In(_) | At::On(_)) && matches!(things.root(id), At::Room(r, _) if r == pl)
+    works && who.place == Some(pl) && matches!(t.at, At::In(_) | At::On(_)) && matches!(things.root(id), At::Floor { place, .. } if place == pl)
 }
 
 /// The lot must be in the actor's hands; when `take` is set it may instead lie
@@ -96,7 +108,7 @@ pub(super) fn grip(world: &World, stock: &Stock<'_>, who: &Stand, lot: Lot, take
                 _ if !take => return Err(Reason::NotHeld),
                 _ if keeps => {}
                 _ => {
-                    if !reachable(stock.things, who, id) {
+                    if !reachable(world, stock.things, who, id) {
                         return Err(Reason::OutOfReach);
                     }
                     if !may_take(stock.things, who, id) {
@@ -118,12 +130,12 @@ pub(super) fn grip(world: &World, stock: &Stock<'_>, who: &Stand, lot: Lot, take
 }
 
 /// Whether a thing may be set at `to`: a container or surface within reach that is not
-/// sealed, or a tile or room spot within reach, or the actor's own hands.
-pub(super) fn place_ok(stock: &Stock<'_>, who: &Stand, to: At) -> Result<(), Reason> {
+/// sealed, or a tile or a spot on a floor within reach, or the actor's own hands.
+pub(super) fn place_ok(world: &World, stock: &Stock<'_>, who: &Stand, to: At) -> Result<(), Reason> {
     match to {
         At::In(p) | At::On(p) => {
             stock.things.get(p).ok_or(Reason::Missing)?;
-            if !reachable(stock.things, who, p) {
+            if !reachable(world, stock.things, who, p) {
                 return Err(Reason::OutOfReach);
             }
             match sealed(stock.things, p) {
@@ -131,8 +143,8 @@ pub(super) fn place_ok(stock: &Stock<'_>, who: &Stand, to: At) -> Result<(), Rea
                 None => Ok(()),
             }
         }
-        At::Room(pl, q) if who.place == Some(pl) && near(q, who.tile, REACH) => Ok(()),
-        At::Tile(q) if who.place.is_none() && near(q, who.tile, REACH) => Ok(()),
+        At::Floor { place, level, x, y } if reaches_floor(world, who, place, level, (x, y)) => Ok(()),
+        At::Tile(q) if who.place.is_none() && near(q, who.tile(), REACH) => Ok(()),
         At::Held(w) if w == who.who => Ok(()),
         _ => Err(Reason::OutOfReach),
     }
@@ -179,17 +191,23 @@ pub(super) fn usable(stock: &Stock<'_>, lot: Lot) -> Result<(), Reason> {
     }
 }
 
-/// Whether two people in one room, two tiles apart in a straight line, have a counter
-/// between them: a hand can pass over a counter, as speech does (fault W6). A wall or open
-/// floor between does not count. Only the room's plan is read, and only when the line is straight.
-pub(super) fn across_counter(world: &World, place: PlaceId, a: Pos, b: Pos) -> bool {
-    let (dx, dy) = (b.x - a.x, b.y - a.y);
-    let straight = (dx == 0 && dy.abs() == 2) || (dy == 0 && dx.abs() == 2);
-    if !straight || world.places.get(place.index()).is_none() {
-        return false;
-    }
-    let mid = Pos::new(a.x + dx / 2, a.y + dy / 2);
-    crate::rooms::lay(world, place).furniture.iter().any(|&(f, p)| p == mid && f == crate::rooms::Furn::Counter)
+/// Whether two people on one level of a building, no more than two tiles apart in one room, have a counter
+/// between them: a hand can pass over a counter, as speech does (fault W6). A wall or open floor between does
+/// not count.
+pub(super) fn across_counter(world: &World, a: &Stand, b: &Stand) -> bool {
+    let (from, to) = ((a.x, a.y), (b.x, b.y));
+    let level = a.place.filter(|_| a.place == b.place && a.level == b.level).and_then(|p| world.building(p)?.level(a.level));
+    close(from, to, 2 * REACH) && level.is_some_and(|l| l.together(from, to) && l.fixture_between(FixtureKind::Counter, from, to).is_some())
+}
+
+/// Whether one person can hand a thing to another: they are within reach of each other, or a counter is all that
+/// is between them.
+pub fn hands_meet(world: &World, a: &Stand, b: &Stand) -> bool {
+    a.who != b.who
+        && match b.place {
+            None => a.place.is_none() && near(a.tile(), b.tile(), REACH),
+            Some(place) => reaches_floor(world, a, place, b.level, (b.x, b.y)) || across_counter(world, a, b),
+        }
 }
 
 /// The most items of one kind a single take of a count yields from the land.
@@ -202,14 +220,11 @@ pub fn check(world: &World, stock: &Stock<'_>, who: Stand, others: &[Stand], op:
         Operation::Drop(lot) => grip(world, stock, &who, lot, false),
         Operation::Place(lot, to) => {
             grip(world, stock, &who, lot, true)?;
-            place_ok(stock, &who, to)
+            place_ok(world, stock, &who, to)
         }
         Operation::Give(lot, to) => {
             grip(world, stock, &who, lot, false)?;
-            let taker = others.iter().any(|o| {
-                o.who == to && o.who != who.who && o.place == who.place && (near(o.tile, who.tile, REACH) || who.place.is_some_and(|pl| across_counter(world, pl, who.tile, o.tile)))
-            });
-            if taker {
+            if others.iter().any(|o| o.who == to && hands_meet(world, &who, o)) {
                 Ok(())
             } else {
                 Err(Reason::NoTaker)
@@ -217,7 +232,7 @@ pub fn check(world: &World, stock: &Stock<'_>, who: Stand, others: &[Stand], op:
         }
         Operation::Store(lot, p) => {
             let place = world.places.get(p.index()).filter(|pl| pl.kind == PlaceKind::Store).ok_or(Reason::NotAStore)?;
-            let at_door = who.place == Some(p) || (who.place.is_none() && place.entry.steps_to(who.tile) <= 1);
+            let at_door = who.place == Some(p) || (who.place.is_none() && place.entry.steps_to(who.tile()) <= 1);
             if !at_door {
                 return Err(Reason::OutOfReach);
             }
