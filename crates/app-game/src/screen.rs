@@ -35,6 +35,8 @@ pub(crate) struct Screen {
     pub layout: Layout,
     /// The side is not on show: it has no area and nothing is drawn or hit there.
     pub hidden: bool,
+    /// Pixels of the world to a pixel of the frame, each way, at a zoom of one (decision 434).
+    pub fine: i32,
 }
 
 impl Screen {
@@ -65,7 +67,7 @@ impl Screen {
             return Err("the side has no size".to_string());
         }
         let dock = pane::layout::find(&placed, "dock").map(|p| p.rect).filter(|r| r.w > 0 && r.h > 0);
-        Ok(Screen { frame, world, side, dock, table, layout: Layout::Side, hidden: false })
+        Ok(Screen { frame, world, side, dock, table, layout: Layout::Side, hidden: false, fine: 1 })
     }
 
     /// The same table solved again for a frame of `w` by `h`; the default table if this
@@ -76,7 +78,13 @@ impl Screen {
         }
         Screen::from_table_at(self.table, w, h)
             .or_else(|_| Screen::from_table_at(TABLE, w, h))
-            .map_or(self, |s| s.shaped(self.layout))
+            .map_or(self, |s| s.shaped(self.layout).finer(self.fine))
+    }
+
+    /// The same screen with the world drawn `fine` times finer than the interface.
+    pub fn finer(mut self, fine: i32) -> Screen {
+        self.fine = fine.max(1);
+        self
     }
 
     /// The same screen in another layout: `Full` and `Overlay` widen the world under the side
@@ -297,16 +305,16 @@ mod tests {
         let left = g.screen.world;
         let first = {
             let mut frame = test_frame();
-            crate::view::game(&mut Canvas::new(&mut frame), &g);
+            crate::view::frame(&mut frame, &mut g);
             frame
         };
         for table in [LEFT, RIGHT] {
             g.screen = Screen::from_table(table).unwrap();
             let v = g.screen.world;
-            let (cx, cy) = g.camera();
-            assert_eq!((g.x - cx, g.y - cy), (v.x + v.w / 2, v.y + v.h / 2 + t / 4));
+            let ((cx, cy), seen) = (g.camera(), g.view());
+            assert_eq!((g.x - cx, g.y - cy), (seen.w / 2, seen.h / 2 + t / 4));
             let mut frame = test_frame();
-            crate::view::game(&mut Canvas::new(&mut frame), &g);
+            crate::view::frame(&mut frame, &mut g);
             let (ox, oy) = (left.x + left.w / 2, left.y + left.h / 2 + t / 4);
             assert!(around(&frame, v.x + v.w / 2, v.y + v.h / 2 + t / 4) == around(&first, ox, oy), "the player is drawn in the world's middle wherever the world is");
         }
@@ -321,8 +329,7 @@ mod tests {
         for who in outdoors(&g) {
             let (fx, fy) = g.feet(who);
             (g.x, g.y) = (fx + g.tile, fy + 2 * g.tile);
-            let (cx, cy) = g.camera();
-            let (sx, sy) = (fx - cx, fy - cy - g.tile / 2);
+            let (sx, sy) = g.on_frame((fx, fy - g.tile / 2));
             assert!(v.contains(sx, sy));
             let (wx, wy) = g.to_world(sx, sy).expect("inside the world");
             if g.hit(wx, wy) == Goal::Person(who) {

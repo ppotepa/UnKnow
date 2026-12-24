@@ -28,11 +28,20 @@ const lot=(o,ch,n=0)=>hash((o.gait||0)*1.713+ch*37.7+n*7.31)*2-1, trait=(o,ch)=>
 const drift=(o,ch,x)=>{const i=Math.floor(x);return mix(lot(o,ch,i),lot(o,ch,i+1),ease(x-i));}; // wanders without a stop
 const stay=(o,ch,x,move=.2)=>{const i=Math.floor(x);return mix(lot(o,ch,i),lot(o,ch,i+1),step(1-move,1,x-i));}; // rests, then goes to another place
 const oldOf=o=>TUNE.manner*step(50,82,o.age);
+// How people of a calling carry themselves, beside what is their own. tempo, stride, swing (of the arms), bounce, sway (of the hips) and vary (how
+// unlike two steps are) are shares of the usual; back, chest and head bend forward and toes turn out, in radians; wide sets the feet apart, in leg lengths.
+const BEARINGS={plain:{},guard:{tempo:-.04,stride:.1,chest:-.08,sway:-.4,vary:-.5,toes:.05},labourer:{tempo:-.07,stride:.04,back:.06,head:-.03,swing:.2,sway:.35,wide:.035,toes:.06},trader:{tempo:.08,chest:-.03,swing:.15,bounce:.15},
+  scholar:{tempo:-.06,stride:-.15,back:.04,head:.06,swing:-.45,sway:-.2,bounce:-.2},proud:{tempo:-.1,stride:.07,chest:-.1,head:-.05,swing:-.1,sway:.15,toes:.1}};
+// All of it for one person: the calling, the years (a child steps fast and springy and never twice alike, the old keep the arms still) and the build
+// (broad shoulders carry the arms further out, broad hips sway more, a heavy body stands wider).
+function mannerOf(o){const m=TUNE.manner,c=BEARINGS[o.bearing]||{},q=k=>c[k]||0,young=youngOf(o),old=step(50,82,o.age),d=(o.hips??1)-(o.shoulders??1),fat=Math.max(0,o.build-1.05);
+  return {tempo:m*(q('tempo')+.22*young),stride:m*q('stride'),back:m*q('back'),chest:m*q('chest'),head:m*q('head'),toes:m*q('toes'),wide:m*(q('wide')+.12*fat),arms:m*(.35*Math.max(0,-d)+.1*fat),
+    swing:1+m*(q('swing')+.25*young-.4*old),bounce:Math.max(.2,1+m*(q('bounce')+.5*young-.5*old)),sway:1+m*(q('sway')+3*d+.6*fat),vary:1+m*(q('vary')+.7*young+.3*old)};}
 // All but the last layer; flow (flow.js) asks for it at other moments to let one part come before or after another.
 // steps: false leaves out what strode does to the feet, for the moments that flow asks for, where only the upper body counts.
 function plainPose(o,clock,steps=true){const A=ACTIONS[o.action],b=beatOf(o,(o.cycle||0)+(o.phase||0)),q={...o,phase:b-Math.floor(b)},p=A.at(q.phase,q,b);
   if(A.lies)return laidDown(p,q,clock);livened(p,q,b,clock);felt(p,q,b,clock);if(q.partner)bonded(p,q,b,clock);
-  if(steps||!A.speed)layered(p,q,clock);else for(const n of['handL','handR']){p[n]=p[n].slice();p[n][2]=.1+(p[n][2]-.1)*TUNE.swing;}
+  if(steps||!A.speed)layered(p,q,clock);else for(const n of['handL','handR']){p[n]=p[n].slice();p[n][2]=.1+(p[n][2]-.1)*TUNE.swing*mannerOf(q).swing;}
   worked(p,q,b,clock);return p;}
 function poseOf(o,clock){const p=plainPose(o,clock);if(TUNE.flow&&!ACTIONS[o.action].lies)flow(p,o,clock);return p;}
 // The same person d seconds later (before: d<0).
@@ -49,8 +58,8 @@ function layered(p,o,clock){for(const n of['footL','footR','handL','handR'])p[n]
 // The measures of a body, in its own heights: L the leg from hip to ankle, T the trunk, sole [length of the boot, heel behind the ankle, ball before it],
 // broad and wide its width at the shoulders and at the hips, fall how long the legs are beside the trunk against the body the clothes were cut for.
 // The proportions are those of grown people (means of 6068 measured ones), apart from the head, which the style chooses.
-function bodyOf(b){const [,,few,leg]=grownOf(b.age),h=1/(b.heads*few),neck=(1-h)*.045,trunk=1-h-neck,hipY=trunk*.615*leg*TUNE.legs,T=trunk-hipY,k=trunk/.83,ankle=.04*k,fat=clamp((7.5-b.heads)/3.5,0,1),thick=(1+.4*fat)*(.55+.45*b.build)*TUNE.limbs,w=(1+.12*fat)*b.build,boot=(.122*k+.012*thick)*TUNE.feet;
-  return {h,neck,hipY,T,k,ankle,L:hipY-ankle,thick,w,arm:.336*k,broad:w*(b.shoulders??1),wide:w*(b.hips??1),fall:hipY/T/1.312,sole:[boot,-.28*boot,.42*boot]};}
+function bodyOf(b){const [,,few,leg]=grownOf(b.age),h=1/Math.max(b.heads*few,Math.min(b.heads,2.8)),neck=(1-h)*.045*TUNE.neck,bulk=shown(b,'build',TUNE.girth),trunk=1-h-neck,hipY=trunk*.615*leg*TUNE.legs,T=trunk-hipY,k=trunk/.83,ankle=.04*k,fat=clamp((7.5-b.heads)/3.5,0,1),thick=(1+.4*fat)*(.55+.45*bulk)*TUNE.limbs,w=(1+.12*fat)*bulk,boot=(.122*k+.012*thick)*TUNE.feet;
+  return {h,neck,hipY,T,k,ankle,L:hipY-ankle,thick,w,arm:.336*k,broad:w*shown(b,'shoulders',TUNE.broad),wide:w*shown(b,'hips',TUNE.hipWide),fall:hipY/T/1.312,sole:[boot,-.28*boot,.42*boot]};}
 // The shoulder joint from the middle of the chest: outward in body widths, up in trunk lengths.
 const SOCKET=[.114,.39],socketOf=(m,s)=>[s*SOCKET[0]*m.broad,SOCKET[1]*m.T-.03*(m.thick-1),0]; // a thick arm hangs from the same height of the shoulder
 // Thigh and shin are each LEG leg lengths. Near its full length a leg gives a little, so that a knee never snaps straight.

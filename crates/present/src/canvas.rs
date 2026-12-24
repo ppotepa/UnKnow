@@ -113,9 +113,28 @@ impl<'a> Canvas<'a> {
 
     /// Reads `out.len()` pixels from (x, y) into `out`; those outside the canvas become `outside`.
     pub fn read_row(&self, x: i32, y: i32, out: &mut [u8], outside: u8) {
-        out.fill(outside);
-        if let Some((at, from, n)) = self.span(x, y, out.len()) {
-            out[from..from + n].copy_from_slice(&self.frame.pixels[at..at + n]);
+        let Some((at, from, n)) = self.span(x, y, out.len()) else {
+            out.fill(outside);
+            return;
+        };
+        out[..from].fill(outside);
+        out[from..from + n].copy_from_slice(&self.frame.pixels[at..at + n]);
+        out[from + n..].fill(outside);
+    }
+
+    /// Draws a picture `w` pixels wide, row by row in `px`, with its top left at (x, y), clipped to the canvas: the
+    /// pixels `keep` takes are copied, the others leave what is there.
+    pub fn blit(&mut self, x: i32, y: i32, w: usize, px: &[u8], keep: impl Fn(u8) -> bool) {
+        if w == 0 {
+            return;
+        }
+        for (j, row) in px.chunks_exact(w).enumerate() {
+            let Some((at, from, n)) = self.span(x, y.saturating_add(j as i32), w) else { continue };
+            for (d, &s) in self.frame.pixels[at..at + n].iter_mut().zip(&row[from..from + n]) {
+                if keep(s) {
+                    *d = s;
+                }
+            }
         }
     }
 
@@ -210,6 +229,13 @@ mod tests {
         p.put_row(0, 2, &[7]);
         assert_eq!(f.pixels[1 * 8..2 * 8], [0, 0, 2, 3, 4, 5, 0, 0]);
         assert!(f.pixels[3 * 8..].iter().all(|&v| v == 0));
+    }
+
+    #[test]
+    fn a_picture_is_blitted_clipped_and_see_through() {
+        let mut f = Frame::new(4, 3);
+        Canvas::new(&mut f).blit(-1, 1, 3, &[1, 0, 2, 3, 4, 0], |v| v != 0);
+        assert_eq!(f.pixels, [0, 0, 0, 0, 0, 2, 0, 0, 4, 0, 0, 0]);
     }
 
     #[test]

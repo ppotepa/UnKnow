@@ -5,7 +5,7 @@ const bdSide=(f={})=>{const v=k=>(f[k]||0)/100,like=Math.max(0,v('liking')),trus
   return {like,dislike:Math.max(0,-v('liking')),trust:Math.max(0,trust),doubt:Math.max(0,-trust),respect:Math.max(0,v('respect')),scorn:Math.max(0,-v('respect')),fear:v('fear'),host:v('hostility'),grudge:v('resentment'),fam,
     close:clamp(like*(.6+.4*fam)+.3*Math.max(0,trust)*fam,0,1)};};
 // How far the clothes and what is carried reach from the middle: aside, ahead, behind.
-const bdRoom=o=>{const t=OUTFITS[o.outfit]||{},g=.6+.4*(o.build||1),full=(t.hem==='ankle'?.022:0)+(t.wide>1?.012:0)+(o.over==='cloak'?.022:0),pack=o.carry==='shield'?.05:o.carry&&o.carry!=='none'?.085:0;
+const bdRoom=o=>{const t=OUTFITS[o.outfit]||{},g=.6+.4*shown(o,'build',TUNE.girth),full=(t.hem==='ankle'?.022:0)+(t.wide>1?.012:0)+(o.over==='cloak'?.022:0),pack=o.carry==='shield'?.05:o.carry&&o.carry!=='none'?.085:0;
   return {side:.158*g+full,front:.1*g+full*.7,back:.095*g+full+pack};};
 const bdReach=(o,th)=>{const r=bdRoom(o),s=Math.sin(th);return Math.hypot(r.side*Math.cos(th),(s>0?r.front:r.back)*s);};
 const bdBow=(o,th)=>Math.max(0,skeleton(o,poseOf({...o,phase:0,cycle:0,partner:null},0),BD_I).j.head[2])*Math.sin(Math.max(0,th));
@@ -62,7 +62,7 @@ function bonded(p,o,b,clock){const k=TUNE.bonds;if(!(k>0)||!o.partner)return;
     go(off,[.34,-.8,.02],w(S.host)*pace);go(near,[-.08,-.45,.46],w(S.host)*(walks?.5:1)); // one fist drawn up, the other elbow out
    
     // crossed: the hands go forward first and only then across, so that they never dip into the trunk
-    const c=w(cross)*(walks?.6:1),round=clamp((7.5-o.heads)/3.5,0,1),deep=(.068*(1+.12*round)*o.build+.036*(1+.4*round)*(.55+.45*o.build)*TUNE.limbs)/.32+.03;
+    const c=w(cross)*(walks?.6:1),round=clamp((7.5-o.heads)/3.5,0,1),bulk=shown(o,'build',TUNE.girth),deep=(.068*(1+.12*round)*bulk+.036*(1+.4*round)*(.55+.45*bulk)*TUNE.limbs)/.32+.03;
     for(const [n,y,z] of[['handL',-.36,deep],['handR',-.45,deep+.09]])if(c>0){const h=p[n];p[n]=[mix(h[0],-.54,c*c),mix(h[1],y,c),mix(h[2],Math.max(z,h[2]),Math.min(1,2.5*c))];}
     go(off,[-.14,-.66,.34],w(S.fear)*pace*.8);go(near,[.34*Math.abs(dx)-.1,-.2,.62],w(S.fear)*(walks?.6:1));}
   // where the eyes go

@@ -35,10 +35,6 @@ pub struct Combat {
     pub(crate) slain: Vec<usize>,
     /// The words of recent blows.
     pub(crate) marks: Vec<Mark>,
-    /// True while the world is drawn small to be scaled up: the bubbles wait and are drawn on the
-    /// frame after it (`bubbles::draw_talks`), so that their size does not follow the zoom. OFF: nothing
-    /// sets it yet (`view::frame` is not wired), so the guard in `draw_talks` is inert.
-    pub(crate) defer_bubbles: bool,
 }
 
 impl Combat {
@@ -92,7 +88,8 @@ pub(crate) fn knock(g: &Game, i: usize) -> (i32, i32) {
 }
 
 
-/// Draws the marks of the blows over the beasts, in the frame: `cam` is the camera.
+/// Draws the marks of the blows that lie in the world, in world pixels: the corners round the beast in reach
+/// and the sparks of a hit. `cam` is the camera.
 pub(crate) fn draw(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
     if g.room.is_some() {
         return;
@@ -117,18 +114,34 @@ pub(crate) fn draw(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
             continue;
         }
         let since = g.anim - m.at;
-        let (cx, cy) = (b.at.x * t - cam.0 + t / 2, b.at.y * t - cam.1 + t / 2);
         if since < SPARK_FRAMES {
+            let (cx, cy) = (b.at.x * t - cam.0 + t / 2, b.at.y * t - cam.1 + t / 2);
             // The flash: four sparks going outward from the beast.
             let r = (2 + since as i32) * u;
             for (dx, dy) in [(-1, -1), (1, -1), (-1, 1), (1, 1)] {
                 c.fill(cx + dx * r, cy + dy * r, u * 2, u * 2, pal::ACCENT);
             }
         }
+    }
+}
+
+/// Draws the words of the blows over the beasts, in frame pixels, inside the world.
+pub(crate) fn words(c: &mut Canvas, g: &Game) {
+    if g.room.is_some() {
+        return;
+    }
+    let (t, v) = (g.tile, g.screen.world);
+    let lift = g.shown_size(8 * (t / 16).max(1));
+    let mut c = c.part(v.x, v.y, v.w, v.h);
+    for m in &g.pointer.combat.marks {
+        let Some(b) = g.beasts.get(m.beast) else { continue };
+        if g.anim < m.at || g.anim >= m.at + MARK_FRAMES {
+            continue;
+        }
         // The word rises one pixel every third frame, and is the accent colour for a kill.
-        let w = c.text_width(&m.word, 1);
-        let y = cy - 8 * u - (since / 3) as i32;
-        let x = cx - w / 2;
+        let (cx, cy) = g.on_frame((b.at.x * t + t / 2, b.at.y * t + t / 2));
+        let y = cy - v.y - lift - ((g.anim - m.at) / 3) as i32;
+        let x = cx - v.x - c.text_width(&m.word, 1) / 2;
         c.text(x + 1, y + 1, &m.word, pal::PAPER, 1);
         c.text(x, y, &m.word, if m.kill { pal::ACCENT } else { pal::INK }, 1);
     }

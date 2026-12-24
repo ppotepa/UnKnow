@@ -2,7 +2,7 @@
 //! (`sprites`), placed by its foot at the bottom middle of its tile. The species follows from the world seed
 //! and the tile, and from the town: far from every building a pine, near a home or farm some fruit trees.
 //! Inside a forest, where all eight neighbours are trees too, every tree is full grown and its foot is
-//! lifted by a seeded 0..=2 pixels, so the rows do not line up.
+//! lifted by a seeded 0..=2 pixels (at a tile of 32), so the rows do not line up.
 //!
 //! What a tree is does not change between frames, so the species and seed of each tree are kept in a memo,
 //! and the list of places (the sites) is built once per world. Growth and sway are worked out every frame.
@@ -186,7 +186,7 @@ pub(crate) fn lay(input: &Gather) -> Vec<Placed> {
         .filter_map(|(spec, x, y)| {
             let cell = picture(&spec, t, &mut new)?;
             let (fx, fy) = art::plants::tree_foot(&spec, t);
-            let lift = if input.deep.contains(&(x, y)) { ((spec.seed >> 7) % 3) as i32 } else { 0 };
+            let lift = if input.deep.contains(&(x, y)) { ((spec.seed >> 7) % 3) as i32 * (t / 32).max(1) } else { 0 };
             Some(Placed { x: x * t + t / 2, y: y * t + t - 1 - lift, cell, fx, fy })
         })
         .collect()

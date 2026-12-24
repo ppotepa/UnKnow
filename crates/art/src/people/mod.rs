@@ -212,6 +212,23 @@ impl Action {
     }
 }
 
+/// How a person carries themselves and moves, from what they do in life. Age, build, feelings and wounds come on top of it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Bearing {
+    #[default]
+    Plain,
+    /// Upright and even, with long steps.
+    Guard,
+    /// Heavy, the feet apart, the arms swinging.
+    Labourer,
+    /// Brisk and springy.
+    Trader,
+    /// Short steps, the eyes on the ground, the arms still.
+    Scholar,
+    /// Slow, the chest out.
+    Proud,
+}
+
 /// Everything that decides how one person looks.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Person {
@@ -265,6 +282,7 @@ pub struct Person {
     pub outfit: Outfit,
     /// Bare feet, with no boots: a person without much to their name.
     pub barefoot: bool,
+    pub bearing: Bearing,
 }
 
 impl Person {
@@ -310,6 +328,7 @@ impl Person {
             pattern: Pattern::Plain,
             outfit: Outfit::Plain,
             barefoot: false,
+            bearing: Bearing::Plain,
         };
         // The features and the working clothes come from their own draws, so the parts above keep theirs.
         let mut f = Dice::new(seed, 42);

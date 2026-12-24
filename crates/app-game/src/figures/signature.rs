@@ -5,7 +5,7 @@
 //! What the record has no field for is drawn from the person's id. The words for a stranger (`looks.rs`) come from the
 //! same `world::Look`, so a cut is picked only among those of the look's kind: short, long, balding or covered.
 
-use art::people::{Accessory, Age, BodyWear, Build, Cut, Dirt, FacialHair, Garment, Gear, Healing, Held, Hurt, HurtKind, HurtPart, Marks, Mood, Outfit, Pattern, Person, Shape};
+use art::people::{Accessory, Age, Bearing, BodyWear, Build, Cut, Dirt, FacialHair, Garment, Gear, Healing, Held, Hurt, HurtKind, HurtPart, Marks, Mood, Outfit, Pattern, Person, Shape};
 use kernel::{PersonId, Unit};
 use overmind::wounds;
 use present::palette as pal;
@@ -108,6 +108,18 @@ fn trade_wear(trade: &str) -> TradeWear {
         "warden" => TradeWear { over: Outfit::Tabard, gear: Some(Gear::Helmet), ..none },
         "newcomer" => TradeWear { beside: Some(Accessory::Pouch), ..none },
         _ => none,
+    }
+}
+
+/// How the work of a life has taught a person to move; the wealthy whose hands are clean take their time.
+fn bearing_of(trade: &str, means: Means) -> Bearing {
+    match trade {
+        "warden" => Bearing::Guard,
+        "smith" | "carpenter" | "cooper" | "potter" | "farmer" => Bearing::Labourer,
+        _ if means == Means::Wealthy => Bearing::Proud,
+        "host" | "cook" | "baker" | "keeper" | "stallkeeper" => Bearing::Trader,
+        "clerk" | "acolyte" => Bearing::Scholar,
+        _ => Bearing::Plain,
     }
 }
 
@@ -253,6 +265,7 @@ pub(crate) fn person_with(id: PersonId, look: Look, age: u8, goods: &Holdings, f
         facial: if adult && !woman { facial_of(id, years) } else { FacialHair::None },
         outfit: wear.over,
         barefoot: poor,
+        bearing: if adult { bearing_of(facts.trade, means) } else { Bearing::Plain },
     }
 }
 

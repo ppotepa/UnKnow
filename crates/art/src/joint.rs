@@ -63,12 +63,8 @@ pub fn draw(kind: Kind, mask: u8, seed: u64, size: i32) -> Cell {
 /// across an east-west line, turned when the line runs north to south (a join north or south and
 /// none east or west).
 pub fn gate(mask: u8, open: bool, seed: u64, size: i32) -> Cell {
-    let cell = buildings::draw(if open { Part::GateOpen } else { Part::Gate }, seed, size);
-    if (has(mask, NORTH) || has(mask, SOUTH)) && !has(mask, EAST) && !has(mask, WEST) {
-        cell.transposed()
-    } else {
-        cell
-    }
+    let north_south = (has(mask, NORTH) || has(mask, SOUTH)) && !has(mask, EAST) && !has(mask, WEST);
+    crate::street::gate(seed, size, open, north_south)
 }
 
 /// The sheet of a kind: one cell for each mask in `world::joint::MASKS`, in order. A fence adds

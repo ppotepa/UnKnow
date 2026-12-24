@@ -14,7 +14,7 @@ pub(crate) use signature::person_of;
 pub(crate) use street::dress_for;
 pub(crate) use street::{bounds, draw, dress, with_cell, Dress};
 
-use art::people::{Action, Mood, Person};
+use art::people::{Action, Bearing, Mood, Person};
 use art::Cell;
 use faces::{Drawn, Mode, Motion, Shot};
 use kernel::PersonId;
@@ -187,9 +187,9 @@ pub(crate) fn cache_state() -> (usize, usize) {
 pub(crate) const CARD: (i32, i32) = (42, 60);
 
 /// A portrait of the `faces` crate, drawn once for a look and a size. What a portrait does not show (a load
-/// carried, the feet) is left out of its key.
+/// carried, the feet, the bearing) is left out of its key.
 fn portrait(mode: Mode, who: &Person, seed: u64, shot: Shot, w: i32, h: i32, motion: Motion) -> Portrait {
-    let who = Person { carrying: false, barefoot: false, ..*who };
+    let who = Person { carrying: false, barefoot: false, bearing: Bearing::Plain, ..*who };
     let text = format!("{mode:?} {shot:?} {seed} {w}x{h} {motion:?} {who:?}");
     let draw = || {
         let mut cell = Cell::new(w, h);

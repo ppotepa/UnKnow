@@ -143,7 +143,7 @@ fn next_setting(setting: usize) -> usize {
 mod options;
 use options::{Options, options, layout_of, args, portraits_of, zoom_of, frame_size, layout, play_script};
 #[cfg(test)]
-use options::{speech_of, living_on, parse_options, switch_of, frame_size_of, default_profile, launch_args};
+use options::{speech_of, living_on, parse_options, switch_of, frame_size_of, fine_of, default_profile, launch_args};
 
 #[cfg(windows)]
 fn main() {
@@ -411,7 +411,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
     // Every output of the run is checked against the others before the first is opened.
     let probe_log = probe_log_of()?;
     session::check_outputs(path.as_ref(), o.record.as_deref(), probe_log.as_deref())?;
-    let mut chosen = layout_of(&args(), (w, h)).map_err(std::io::Error::other)?;
+    let mut chosen = layout_of(&args(), (w, h)).map_err(std::io::Error::other)?.finer(window.fine() as i32);
     let mut game = session(o, path.is_some());
     game.screen = chosen;
     game.zoom = zoom_of(&args());
@@ -446,15 +446,16 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
         if fx.quit {
             return close_log(&mut game, &mut file);
         }
-        // The window may want another frame size after a resize or a switch to or from
-        // the full screen: a new frame, and the screen solved again for it. Neither is
-        // part of the game's state.
+        // The window may want another frame size or fineness after a resize or a switch to or
+        // from the full screen: a new frame, and the screen solved again for it. None of it
+        // is part of the game's state.
         let (w, h) = window.frame_size();
         if (w, h) != (frame.w, frame.h) {
             frame = Frame::new(w, h);
             paint_palette(setting, &game, &mut frame);
             chosen = chosen.at(w as i32, h as i32);
         }
+        chosen = chosen.finer(window.fine() as i32);
         game.screen = chosen.viewed(game.side_hidden());
         let mouse = game.zoomed_mouse(window.mouse());
         side::mouse(&mut game, mouse);

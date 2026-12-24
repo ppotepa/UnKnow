@@ -12,42 +12,50 @@ use present::palette as pal;
 use present::ui;
 use world::Pos;
 
-/// The world part of the developer's view: `cam` is the camera's offset, as in `view::game`.
-/// Everything is drawn in a part of the canvas that is the world view, so nothing lies outside it.
-pub(crate) fn draw(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
+/// The world part of the developer's view, in frame pixels: each point of the world comes to the frame
+/// through `on_frame`. Everything is drawn in a part of the canvas that is the world view, so nothing
+/// lies outside it.
+pub(crate) fn draw(c: &mut Canvas, g: &Game) {
     let v = g.screen.world;
     let t = g.tile;
     let mut c = c.part(v.x, v.y, v.w, v.h);
-    // The frame's points are moved into the part by the world's corner.
-    let (ox, oy) = (v.x + cam.0, v.y + cam.1);
+    let at = |x: i32, y: i32| {
+        let (fx, fy) = g.on_frame((x, y));
+        (fx - v.x, fy - v.y)
+    };
+    let side = g.shown_size(t);
     // Collisions: a tile the player cannot stand on is outlined; the player's feet box is drawn.
-    let (first_x, first_y) = ((cam.0 + v.x).div_euclid(t), (cam.1 + v.y).div_euclid(t));
-    for ty in first_y..=first_y + v.h / t + 1 {
-        for tx in first_x..=first_x + v.w / t + 1 {
+    let ((cx, cy), seen) = (g.camera(), g.view());
+    let (first_x, first_y) = (cx.div_euclid(t), cy.div_euclid(t));
+    for ty in first_y..=first_y + seen.h / t + 1 {
+        for tx in first_x..=first_x + seen.w / t + 1 {
             if !g.standable(Pos::new(tx, ty)) {
-                c.outline(tx * t - ox, ty * t - oy, t, t, pal::ACCENT);
+                let (x, y) = at(tx * t, ty * t);
+                c.outline(x, y, side, side, pal::ACCENT);
             }
         }
     }
     let half = t / 4;
-    c.outline(g.x - half - ox, g.y - t / 4 - oy, 2 * half, t / 4, pal::ACCENT);
+    let (x, y) = at(g.x - half, g.y - t / 4);
+    c.outline(x, y, g.shown_size(2 * half), g.shown_size(t / 4), pal::ACCENT);
     // Routes: the tiles each villager is walking through now, two pixels each, and their feet as
     // points of interaction with the person's id.
     let n = g.sim.bodies().len();
     for i in 0..n {
         let who = PersonId(i as u32);
         for p in g.sim.route(who) {
-            let (x, y) = (p.x * t + t / 2 - ox, p.y * t + t / 2 - oy);
+            let (x, y) = at(p.x * t + t / 2, p.y * t + t / 2);
             c.fill(x - 1, y - 1, 2, 2, pal::INK);
         }
         let (fx, fy) = g.feet(who);
-        let (x, y) = (fx - ox, fy - oy);
+        let (x, y) = at(fx, fy);
         c.outline(x - 3, y - 3, 7, 7, pal::INK);
-        c.text(x - 4, y - t - 6, &i.to_string(), pal::INK, 1);
+        c.text(x - 4, y - side - 6, &i.to_string(), pal::INK, 1);
     }
-    // The point the action ring marks: the target in reach (frame pixels, as `ring_point` gives).
-    if let Some((x, y)) = crate::view::ring_point(g) {
-        c.outline(x - v.x - 5, y - v.y - 5, 11, 11, pal::ACCENT);
+    // The point the action ring marks: the target in reach.
+    if let Some((wx, wy)) = crate::view::ring_point(g) {
+        let (x, y) = at(wx, wy);
+        c.outline(x - 5, y - 5, 11, 11, pal::ACCENT);
     }
 }
 

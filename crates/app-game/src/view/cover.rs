@@ -6,7 +6,7 @@ use super::layers::{order, silhouette, Layer};
 use art::CLEAR;
 
 /// Per pixel of the world rect `v` (screen coordinates, row-major): the height above the foot of what is painted
-/// there, 0 for ground; and the world y of that foot (for ground, the pixel's own world y).
+/// there, 0 for ground; and the world y of that foot. Where the height is 0, `foot` means nothing.
 pub(crate) struct Cover {
     // K10 field; the light map reads only `height` and `foot`.
     #[allow(dead_code)]
@@ -19,6 +19,12 @@ thread_local! {
     /// The buffers of the last cover dropped: a frame's cover is the size of the last one, so it is filled again
     /// rather than allocated, which keeps the pages it lies in.
     static SPARE: std::cell::RefCell<(Vec<u16>, Vec<i32>)> = Default::default();
+}
+
+/// Drops the kept buffers, so that the next cover is made in new ones.
+#[cfg(test)]
+pub(super) fn forget() {
+    SPARE.with(|s| *s.borrow_mut() = Default::default());
 }
 
 impl Drop for Cover {
@@ -35,13 +41,9 @@ pub(crate) fn cover(list: &[Layer], cam: (i32, i32), v: pane::Rect, t: i32) -> C
     let (mut height, mut foot) = SPARE.with(|s| std::mem::take(&mut *s.borrow_mut()));
     height.clear();
     height.resize(wu * hu, 0);
-    foot.clear();
+    // Not cleared: a foot is read only where the height says something stands, and there it is written.
     foot.resize(wu * hu, 0);
     let mut out = Cover { v, height, foot };
-    // Ground: each row's own world y, one fill per row.
-    for row in 0..hu {
-        out.foot[row * wu..(row + 1) * wu].fill(v.y + row as i32 + cam.1);
-    }
     for i in order(list) {
         let l = &list[i];
         silhouette(l, t, |cell, (fx, fy)| {

@@ -6,7 +6,7 @@
 
 use super::super::layers::{overlaps, silhouette, Layer, What};
 use super::super::sources::Point;
-use super::hash_of;
+use super::layer_hash;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
@@ -23,6 +23,35 @@ impl LampBits {
     pub(crate) fn hidden(&self, wx: i32, wy: i32) -> bool {
         !self.bits.is_empty() && self.geom.has(&self.bits, wx, wy)
     }
+
+    /// The point's shadow on the world row `wy`; none when nothing of it is there.
+    pub(crate) fn row(&self, wy: i32) -> Option<LampRow<'_>> {
+        let g = &self.geom;
+        (!self.bits.is_empty() && (g.y0..g.y0 + g.h).contains(&wy))
+            .then(|| LampRow { bits: &self.bits, from: ((wy - g.y0) >> g.shift) * g.across(), x0: g.x0, w: g.w, shift: g.shift })
+    }
+}
+
+/// A row of a point's shadow: `hidden` of its pixels without finding the row each time.
+#[derive(Clone, Copy)]
+pub(crate) struct LampRow<'a> {
+    bits: &'a [u32],
+    from: i32,
+    x0: i32,
+    w: i32,
+    shift: u32,
+}
+
+impl LampRow<'_> {
+    /// Whether the point's light is cut off from the row's world pixel `wx`.
+    pub(crate) fn hidden(&self, wx: i32) -> bool {
+        let dx = wx - self.x0;
+        if dx < 0 || dx >= self.w {
+            return false;
+        }
+        let i = (self.from + (dx >> self.shift)) as usize;
+        self.bits[i / 32] & (1 << (i % 32)) != 0
+    }
 }
 
 /// A pool box in world pixels.
@@ -32,12 +61,25 @@ struct Geom {
     y0: i32,
     w: i32,
     h: i32,
+    /// A bit stands for a square of `1 << shift` world pixels each way (see `shift_of`).
+    shift: u32,
+}
+
+/// The shift of the squares a pool is kept in at tile size `t`: 2 by 2 world pixels up to a tile of 32, 4 by 4 at 64,
+/// so that the pool is as fine on the screen whatever the tile.
+fn shift_of(t: i32) -> u32 {
+    ((t / 16).max(2) as u32).ilog2()
 }
 
 impl Geom {
-    /// The bits of a pool: one per 2 by 2 world pixels, so that the pool is kept at half resolution.
+    /// How many bits a row of the pool has.
+    fn across(&self) -> i32 {
+        (self.w + (1 << self.shift) - 1) >> self.shift
+    }
+
+    /// The bits of a pool, one per square.
     fn cells(&self) -> usize {
-        (((self.w + 1) / 2) * ((self.h + 1) / 2)).max(0) as usize
+        (self.across() * ((self.h + (1 << self.shift) - 1) >> self.shift)).max(0) as usize
     }
 
     /// The sides of the pool that the world pixel (x, y) lies beyond: 1 left, 2 right, 4 above, 8 below.
@@ -47,7 +89,7 @@ impl Geom {
 
     fn index(&self, x: i32, y: i32) -> Option<usize> {
         let (dx, dy) = (x - self.x0, y - self.y0);
-        (dx >= 0 && dy >= 0 && dx < self.w && dy < self.h).then(|| ((dy / 2) * ((self.w + 1) / 2) + dx / 2) as usize)
+        (dx >= 0 && dy >= 0 && dx < self.w && dy < self.h).then(|| ((dy >> self.shift) * self.across() + (dx >> self.shift)) as usize)
     }
 
     fn put(&self, bits: &mut [u32], x: i32, y: i32) {
@@ -110,10 +152,11 @@ pub(crate) fn point_hits(layers: &[Layer], points: &[Point], t: i32, near: (i32,
         .filter(|(_, p)| p.shadows)
         .take(32)
         .map(|(k, p)| {
+            let shift = shift_of(t);
             let geom = if p.cone {
-                Geom { x0: p.x - p.reach, y0: p.y, w: 2 * p.reach, h: p.reach }
+                Geom { x0: p.x - p.reach, y0: p.y, w: 2 * p.reach, h: p.reach, shift }
             } else {
-                Geom { x0: p.x - p.reach, y0: p.y - p.reach, w: 2 * p.reach, h: 2 * p.reach }
+                Geom { x0: p.x - p.reach, y0: p.y - p.reach, w: 2 * p.reach, h: 2 * p.reach, shift }
             };
             let key = (p.id, p.x, p.y, p.reach, p.h, t);
             Pool { k, key, geom, sig: statics.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ p.id }
@@ -129,7 +172,7 @@ pub(crate) fn point_hits(layers: &[Layer], points: &[Point], t: i32, near: (i32,
         }
         if matches!(l.what, What::Person(..) | What::Beast(..)) || (room && l.rank > 1) {
             movers.push(li);
-        } else if let Some(key) = silhouette(l, t, |cell, cf| (hash_of(cell), cell.w, cell.h, cf.0, cf.1, l.x, l.base)) {
+        } else if let Some(key) = silhouette(l, t, |cell, cf| (layer_hash(l, cell), cell.w, cell.h, cf.0, cf.1, l.x, l.base)) {
             fixed.push((li, key, b));
         }
     }

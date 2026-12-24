@@ -27,9 +27,12 @@ pub struct Frame {
     pub h: usize,
     pub pixels: Vec<u8>,
     pub palette: [Rgb; 256],
-    /// Colours of the pixels as 0x00RRGGBB, row-major, `w * h` long; empty for an indexed frame. When it is
-    /// full, the window shows these and ignores `pixels` and `palette`.
+    /// Colours as 0x00RRGGBB, row-major, `fine` of them each way to a pixel: `w * fine` by `h * fine`; empty for an
+    /// indexed frame. When it is full, the window shows these and ignores `pixels` and `palette`.
     pub rgb: Vec<u32>,
+    /// How much finer the colours are than the pixels, each way (at least 1): the interface is drawn in `pixels`, the
+    /// world in finer ones (decision 434).
+    pub fine: usize,
 }
 
 impl Frame {
@@ -37,7 +40,7 @@ impl Frame {
     pub fn new(w: usize, h: usize) -> Self {
         let (w, h) = (w.max(1), h.max(1));
         let pixels = w.checked_mul(h).expect("frame dimensions overflow");
-        Frame { w, h, pixels: vec![0; pixels], palette: [Rgb::default(); 256], rgb: Vec::new() }
+        Frame { w, h, pixels: vec![0; pixels], palette: [Rgb::default(); 256], rgb: Vec::new(), fine: 1 }
     }
 
     /// The width and height.
@@ -166,6 +169,11 @@ pub trait Window {
     /// full screen; the game asks each frame and makes a new frame when it does.
     fn frame_size(&self) -> (usize, usize) {
         (DEFAULT_W, DEFAULT_H)
+    }
+    /// How many colours each way this window can show for a pixel of the frame now (`Frame::fine`): it divides the
+    /// window's scale. It may change when `frame_size` does.
+    fn fine(&self) -> usize {
+        1
     }
     /// The mouse as of the last `poll`. Its pressed, released and wheel parts
     /// cover the time since the poll before. A window without a mouse reports none.

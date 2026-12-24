@@ -49,8 +49,7 @@ fn stand_near(g: &mut Game, at: Pos, gap: u32) {
 /// The frame pixel a little above a person's feet: on the person.
 fn on_person(g: &Game, who: PersonId) -> (i32, i32) {
     let (fx, fy) = g.feet(who);
-    let (cx, cy) = g.camera();
-    (fx - cx, fy - cy - g.tile / 2)
+    g.on_frame((fx, fy - g.tile / 2))
 }
 
 /// A pixel of the world with nothing to act on under it.

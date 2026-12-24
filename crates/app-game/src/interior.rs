@@ -20,12 +20,13 @@ use present::tiles::{self, TileArt};
 use world::things::{At, Kind, Things};
 use world::Pos;
 
-/// Where the room's corner goes on the screen: centred when it fits, else
-/// following the player, in a view of `(w, h)` pixels. Returns the room pixel
-/// at the view's top left.
+/// Where the room's corner goes in the world's picture: centred when it fits, else
+/// following the player, in a view of `(w, h)` world pixels. Returns the room pixel
+/// at the view's top left. Three quarters of a tile are kept below the room, and it
+/// stands three eighths of a tile down from the middle.
 pub fn camera(r: &Room, px: i32, py: i32, t: i32, (w, h): (i32, i32)) -> (i32, i32) {
     let fit = |size: i32, screen: i32, at: i32| if size <= screen { (size - screen) / 2 } else { (at - screen / 2).clamp(0, size - screen) };
-    (fit(r.w * t, w, px), fit(r.h * t, h - 24, py) - 12)
+    (fit(r.w * t, w, px), fit(r.h * t, h - 3 * t / 4, py) - 3 * t / 8)
 }
 
 /// How a thing lying on a surface looks: width, height in sixteenths, and colour.

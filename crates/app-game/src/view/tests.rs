@@ -106,66 +106,114 @@ fn street() -> Game {
     g
 }
 
-#[test]
-fn zoom_reuses_and_clears_the_scratch_frame() {
-    let mut g = street();
-    g.zoom = 2;
-    g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap();
-    let mut display = platform::Frame::new(960, 540);
-    frame(&mut display, &mut g);
-    let first = display.pixels.clone();
-    let scratch = g.zoom_frame.as_mut().unwrap();
-    let allocation = scratch.pixels.as_ptr();
-    scratch.pixels.fill(255);
-    frame(&mut display, &mut g);
-    assert_eq!(g.zoom_frame.as_ref().unwrap().pixels.as_ptr(), allocation);
-    assert_eq!(display.pixels, first);
+/// The town at noon, drawn for a screen of 960 by 540 frame pixels with the world `fine` times finer
+/// than the interface, a tile `32 * fine` pixels.
+fn finer(fine: i32) -> Game {
+    let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32 * fine);
+    g.sim.advance(6 * 3600);
+    g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap().finer(fine);
+    g
 }
 
 #[test]
-fn zoom_preserves_pixels_and_hits_when_the_frame_is_resized() {
-    let mut g = street();
-    let expected = (g.x, g.y);
-    let target = g.hit(expected.0, expected.1);
-    for (width, height) in [(640, 360), (960, 540), (640, 480)] {
-        g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, width, height).unwrap();
-        let world = g.screen.world;
+fn the_world_picture_is_reused_and_cleared() {
+    let mut g = finer(2);
+    g.zoom = 2;
+    let mut display = Frame::new(960, 540);
+    frame(&mut display, &mut g);
+    let first = (display.pixels.clone(), display.rgb.clone());
+    let world = g.world_frame.as_mut().unwrap();
+    let allocation = world.pixels.as_ptr();
+    world.pixels.fill(255);
+    frame(&mut display, &mut g);
+    assert_eq!(g.world_frame.as_ref().unwrap().pixels.as_ptr(), allocation);
+    assert_eq!((display.pixels, display.rgb), first);
+}
+
+#[test]
+fn a_frame_has_no_hole_left_in_it() {
+    for fine in [1, 2] {
+        let mut g = finer(fine);
         for zoom in 1..=ZOOM_MAX {
             g.zoom = zoom;
-            let (camera_x, camera_y) = g.camera();
-            let origin = (expected.0 - camera_x, expected.1 - camera_y);
-            let pointer = platform::Mouse {
-                x: world.x + (origin.0 - world.x + 1) * zoom - 1,
-                y: world.y + (origin.1 - world.y + 1) * zoom - 1,
-                over: true,
-                ..Default::default()
-            };
-            let mouse = g.zoomed_mouse(pointer);
-            assert_eq!((mouse.x, mouse.y), origin, "{width}x{height}, {zoom}x");
-            let actual = g.to_world(mouse.x, mouse.y);
-            assert_eq!(actual, Some(expected));
-            assert_eq!(actual.map(|(x, y)| g.hit(x, y)), Some(target));
-
-            let mut display = Frame::new(width as usize, height as usize);
+            let mut display = Frame::new(960, 540);
             frame(&mut display, &mut g);
-            if zoom == 1 {
-                continue;
-            }
-            let scratch = g.zoom_frame.as_mut().unwrap();
-            assert_eq!(scratch.size(), display.size());
-            let backing = scratch.pixels.as_ptr();
-            scratch.pixels.fill(255);
-            let mut reused = Frame::new(width as usize, height as usize);
-            frame(&mut reused, &mut g);
-            assert_eq!(g.zoom_frame.as_ref().unwrap().pixels.as_ptr(), backing);
-            g.zoom_frame = None;
-            let mut fresh = Frame::new(width as usize, height as usize);
-            frame(&mut fresh, &mut g);
-            assert_eq!(reused.pixels, fresh.pixels, "{width}x{height}, {zoom}x");
-            let mouse = g.zoomed_mouse(pointer);
-            assert_eq!(g.to_world(mouse.x, mouse.y), Some(expected));
+            assert!(!display.pixels.contains(&compose::HOLE), "fine {fine}, zoom {zoom}");
+            assert_eq!(display.rgb.len(), 960 * 540 * (fine * fine) as usize);
         }
     }
+}
+
+#[test]
+fn the_view_is_the_worlds_own_picture_and_the_mouse_reads_it_back() {
+    for fine in [1, 2] {
+        let mut g = finer(fine);
+        let w = g.screen.world;
+        for zoom in 1..=ZOOM_MAX {
+            g.zoom = zoom;
+            assert_eq!(g.view(), pane::Rect::new(0, 0, (w.w * fine + zoom - 1) / zoom, (w.h * fine + zoom - 1) / zoom), "fine {fine}, zoom {zoom}");
+            // The pointer stays in frame pixels at every zoom.
+            let m = g.zoomed_mouse(platform::Mouse { x: w.x + 101, y: w.y + 51, over: true, ..Default::default() });
+            assert_eq!((m.x, m.y), (w.x + 101, w.y + 51));
+            let (cx, cy) = g.camera();
+            assert_eq!(g.to_world(w.x + 101, w.y + 51), Some((cx + 101 * fine / zoom, cy + 51 * fine / zoom)));
+            // A world point brought to the frame reads back within one frame pixel of the world.
+            let (x, y) = g.on_frame((g.x, g.y));
+            let (wx, wy) = g.to_world(x, y).expect("the player is in view");
+            assert!((g.x - wx).abs() <= fine && (g.y - wy).abs() <= fine, "fine {fine}, zoom {zoom}: {wx},{wy}");
+        }
+    }
+}
+
+#[test]
+fn a_finer_world_shows_the_same_tiles_beside_the_same_side() {
+    let drawn = |fine: i32| {
+        let mut g = finer(fine);
+        (g.x, g.y) = (20 * g.tile + g.tile / 2, 20 * g.tile + g.tile * 3 / 4);
+        let (camera, view, side) = (g.camera(), g.view(), g.screen.side);
+        let mut display = Frame::new(960, 540);
+        frame(&mut display, &mut g);
+        let pixels: Vec<u8> = (side.y..side.y + side.h).flat_map(|y| (side.x..side.x + side.w).map(move |x| (y * 960 + x) as usize)).map(|i| display.pixels[i]).collect();
+        (camera, view, pixels)
+    };
+    let (a, b) = (drawn(1), drawn(2));
+    assert_eq!((b.1.w, b.1.h), (a.1.w * 2, a.1.h * 2));
+    // Halving an odd height moves the camera by one fine pixel at most.
+    assert!((b.0 .0 - a.0 .0 * 2).abs() <= 1 && (b.0 .1 - a.0 .1 * 2).abs() <= 1, "{:?} {:?}", a.0, b.0);
+    assert!(a.2 == b.2, "the side's pixels differ");
+}
+
+#[test]
+fn a_click_hits_the_same_goal_at_every_fineness_and_zoom() {
+    let goals = |fine: i32| {
+        let mut g = finer(fine);
+        let t = g.tile;
+        // The middle of a person, of a door's tile and of a bare tile.
+        let person = (0..g.player.0)
+            .map(PersonId)
+            .filter(|p| g.sim.bodies()[p.index()].inside.is_none())
+            .map(|p| (g.feet(p).0, g.feet(p).1 - t / 2, p))
+            .find(|&(x, y, p)| g.hit(x, y) == crate::pointer::Goal::Person(p))
+            .expect("somebody outdoors");
+        let middle = |p: Pos| (p.x * t + t / 2, p.y * t + t / 2);
+        let door = g.sim.world().places.iter().filter(|p| p.indoor).map(|p| middle(p.entry)).find(|&(x, y)| matches!(g.hit(x, y), crate::pointer::Goal::Door(_))).expect("a door");
+        let size = g.sim.world().map.size();
+        let tile = (0..size * size).map(|i| middle(Pos::new(i % size, i / size))).find(|&(x, y)| matches!(g.hit(x, y), crate::pointer::Goal::Tile(_))).expect("bare ground");
+        let mut found = Vec::new();
+        for (x, y) in [(person.0, person.1), door, tile] {
+            (g.x, g.y) = (x + t / 2, y + t);
+            let goal = g.hit(x, y);
+            for zoom in 1..=ZOOM_MAX {
+                g.zoom = zoom;
+                let (fx, fy) = g.on_frame((x, y));
+                let (wx, wy) = g.to_world(fx, fy).expect("in view");
+                assert_eq!(g.hit(wx, wy), goal, "fine {fine}, zoom {zoom}");
+            }
+            found.push(goal);
+        }
+        found
+    };
+    assert_eq!(goals(1), goals(2));
 }
 
 #[test]
@@ -184,17 +232,12 @@ fn zoom_is_whole_steps() {
     assert_eq!(seen, [1, 2, 3, 3, 3, 3, 2, 1, 1, 1, 1]);
     g.zoom_by(1);
     assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("Zoom 2x"));
-    // The view always holds a whole share of the world, and a frame pixel is `zoom` square pixels.
+    // The view always holds a whole share of the world, and a pixel of it is `zoom` square pixels.
     for z in 1..=ZOOM_MAX {
         g.zoom = z;
         let (v, w) = (g.view(), g.screen.world);
         assert!(v.w * z >= w.w && (v.w - 1) * z < w.w && v.h * z >= w.h && (v.h - 1) * z < w.h, "zoom {z}");
     }
-    // The pointer over the world is read in the zoomed view, never at a fraction.
-    g.zoom = 2;
-    let w = g.screen.world;
-    let m = g.zoomed_mouse(platform::Mouse { x: w.x + 101, y: w.y + 51, over: true, ..Default::default() });
-    assert_eq!((m.x, m.y), (w.x + 50, w.y + 25));
 }
 
 #[test]
@@ -281,7 +324,7 @@ fn wider_screen_shows_more_tiles_not_stretched() {
     let mut g = street();
     g.zoom = 2;
     g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap();
-    assert_eq!(g.view().w, g.screen.world.w / 2);
+    assert_eq!(g.view().w, (g.screen.world.w + 1) / 2);
 }
 
 /// Advances the town to a game hour of the day, however far that is ahead.

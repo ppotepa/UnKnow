@@ -1,5 +1,5 @@
 use super::*;
-use art::people::{Accessory, Action, Age, BodyWear, Healing, Hurt, HurtKind, HurtPart, Cut, Dirt, FacialHair, Garment, Gear, Held, Marks, Mood, Outfit, Pattern, Shape};
+use art::people::{Accessory, Action, Age, Bearing, BodyWear, Healing, Hurt, HurtKind, HurtPart, Cut, Dirt, FacialHair, Garment, Gear, Held, Marks, Mood, Outfit, Pattern, Shape};
 
 fn count(px: &[u8], other: &[u8]) -> usize {
     px.iter().zip(other).filter(|(a, b)| a != b).count()
@@ -185,7 +185,7 @@ fn every_kind_of_a_look_shows_in_both_modes() {
 }
 
 fn shown(who: &Person, action: Action, picture: u16, turn: u8) -> Drawn {
-    figure(who, 3, &Stance { turn, now: Moment { action, picture }, from: None }, 32)
+    figure(who, 3, &Stance { now: Moment { action, picture }, ..Stance::at(turn, action) }, 64)
 }
 
 #[test]
@@ -193,11 +193,13 @@ fn a_figure_stands_on_its_foot_and_lies_when_it_sleeps() {
     for turn in 0..8 {
         let up = shown(&bare(3), Action::Idle, 0, turn);
         let below = up.cell.h - up.foot.1;
-        assert!((0..=6).contains(&below), "{turn}: {below} rows under the ground line");
-        assert!((36..=52).contains(&up.cell.h), "{turn}: {} rows tall at a tile of 32", up.cell.h);
+        assert!((0..=14).contains(&below), "{turn}: {below} rows under the ground line");
+        assert!((54..=106).contains(&up.cell.h), "{turn}: {} rows tall at a tile of 64", up.cell.h);
         assert!((0..up.cell.w).contains(&up.foot.0));
         for action in [Action::Sleep, Action::Death] {
-            let down = shown(&bare(3), action, 0, turn);
+            // from the side one who lies is low; from high above they are as long as they are
+            let low = |action| figure(&bare(3), 3, &Stance { indoors: true, ..Stance::at(turn, action) }, 32);
+            let (up, down) = (low(Action::Idle), low(action));
             assert!(down.cell.h * 3 < up.cell.h * 2, "{turn} {action:?}: {} rows", down.cell.h);
         }
     }
@@ -239,6 +241,26 @@ fn what_a_person_wears_holds_and_suffers_shows_on_the_figure() {
     }
 }
 
+/// How people move comes from who they are: the calling, the years and the health.
+#[test]
+fn a_walk_tells_the_calling_the_years_and_the_health() {
+    let plain = Person { bearing: Bearing::Plain, years: 30, marks: Marks::default(), mood: Mood::Neutral, ..bare(3) };
+    let step = |who: &Person| match pace(who, 3, Action::Walk) {
+        Pace::Ground { way, .. } => way,
+        other => panic!("a walk goes by {other:?}"),
+    };
+    let of = |bearing| Person { bearing, ..plain };
+    assert!(step(&of(Bearing::Guard)) > step(&plain) && step(&plain) > step(&of(Bearing::Scholar)));
+    assert!(step(&Person { age: Age::Old, years: 78, ..plain }) < step(&plain));
+    let ill = Person { marks: Marks { pallor: 2, ..Marks::default() }, ..plain };
+    assert!(step(&ill) < step(&plain));
+    let all = [Bearing::Plain, Bearing::Guard, Bearing::Labourer, Bearing::Trader, Bearing::Scholar, Bearing::Proud];
+    let walks: Vec<Drawn> = all.iter().map(|&b| shown(&of(b), Action::Walk, 3, 2)).collect();
+    for (i, one) in walks.iter().enumerate() {
+        assert!(walks[..i].iter().all(|other| other != one), "{:?} walks like another", all[i]);
+    }
+}
+
 #[test]
 fn pictures_follow_the_ground_or_the_clock_and_come_round() {
     let ground = Pace::Ground { way: 20, count: 24 };
@@ -274,7 +296,7 @@ fn every_action_has_its_own_moving_figure() {
 fn a_change_of_action_begins_with_the_old_and_ends_with_the_new() {
     let who = bare(3);
     let (idle, dig) = (Moment { action: Action::Idle, picture: 2 }, Moment { action: Action::Dig, picture: 4 });
-    let at = |share| figure(&who, 3, &Stance { turn: 2, now: dig, from: Some((idle, share)) }, 32);
+    let at = |share| figure(&who, 3, &Stance { now: dig, from: Some((idle, share)), ..Stance::at(2, Action::Dig) }, 64);
     assert_eq!(at(16), shown(&who, Action::Dig, 4, 2));
     assert_ne!(at(8), at(16));
     assert_ne!(at(8), at(0));

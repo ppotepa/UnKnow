@@ -43,8 +43,11 @@ pub(crate) fn turn_of(f: sim::Facing) -> u8 {
 const TURN: u64 = 3;
 /// Who was out of sight for more steps than this begins anew.
 const GAP: u64 = 30;
-/// New figures drawn in one frame, a few milliseconds each. The others keep their last picture and come first in the next one.
-const FRESH: usize = 4;
+/// New figures drawn in one frame, a few milliseconds each and more at a large tile. The others keep their last picture and
+/// come first in the next one.
+fn fresh(tile: i32) -> usize {
+    if tile > 40 { 2 } else { 4 }
+}
 
 /// What a person does in this frame.
 #[derive(Clone, Copy)]
@@ -53,6 +56,7 @@ pub(super) struct Sight {
     pub feet: (i32, i32),
     pub tile: i32,
     pub turn: u8,
+    pub indoors: bool,
     pub action: Action,
 }
 
@@ -140,7 +144,7 @@ impl Track {
         self.last = Sight { turn, ..now };
         self.over = self.over.filter(|over| over.share(now.at) < 16);
         let from = self.over.map(|over| (over.was, over.share(now.at) as u8));
-        Stance { turn, now: self.moment(seed, now.at), from }
+        Stance { turn, indoors: now.indoors, now: self.moment(seed, now.at), from }
     }
 }
 
@@ -155,14 +159,14 @@ struct Folk {
 
 impl Folk {
     /// A new frame: the turns go to those who wanted a new picture in the last one, the longest waiting first.
-    fn frame(&mut self, at: u64) {
+    fn frame(&mut self, at: u64, tile: i32) {
         if self.at == at {
             return;
         }
         let mut waiting: Vec<(u64, u32)> = self.tracks.iter().filter(|(_, t)| t.wanted && t.last.at == self.at).map(|(&who, t)| (t.shown.map_or(0, |s| s.1), who)).collect();
         waiting.sort_unstable();
-        self.turns = waiting.into_iter().take(FRESH).map(|(_, who)| who).collect();
-        self.free = FRESH - self.turns.len();
+        self.turns = waiting.into_iter().take(fresh(tile)).map(|(_, who)| who).collect();
+        self.free = fresh(tile) - self.turns.len();
         self.at = at;
     }
 }
@@ -175,10 +179,10 @@ thread_local! {
 pub(crate) fn dress(g: &Game, who: PersonId, facing: sim::Facing, moving: bool, feet: (i32, i32)) -> Dress {
     let action = action_of(g, who, moving);
     let (person, seed) = (clad(g, who, action), seed_of(who));
-    let now = Sight { at: g.anim, feet, tile: g.tile, turn: turn_of(facing), action };
+    let now = Sight { at: g.anim, feet, tile: g.tile, turn: turn_of(facing), indoors: g.room.is_some(), action };
     FOLK.with(|folk| {
         let mut folk = folk.borrow_mut();
-        folk.frame(g.anim);
+        folk.frame(g.anim, g.tile);
         let Folk { tracks, turns, free, .. } = &mut *folk;
         let track = tracks.entry(who.0).or_insert_with(|| Track::new(&person, seed, now));
         let dress = Dress { who: person, seed, stance: track.follow(&person, seed, now) };
@@ -203,7 +207,7 @@ fn clad(g: &Game, who: PersonId, action: Action) -> Person {
 /// The figure of a person in one picture of an action, whatever the game says they do.
 #[cfg(test)]
 pub(crate) fn dress_for(g: &Game, who: PersonId, facing: sim::Facing, action: Action, picture: u16) -> Dress {
-    let stance = Stance { now: Moment { action, picture }, ..Stance::at(turn_of(facing), action) };
+    let stance = Stance { indoors: g.room.is_some(), now: Moment { action, picture }, ..Stance::at(turn_of(facing), action) };
     Dress { who: clad(g, who, action), seed: seed_of(who), stance }
 }
 
@@ -222,14 +226,7 @@ pub(crate) fn draw(c: &mut Canvas, x: i32, y: i32, t: i32, d: &Dress) {
         } else {
             shade(c, (x, y), ((18 * t / 64).min(cell.h * 2 / 9).max(2), (3 * t / 64).max(1)));
         }
-        for j in 0..cell.h {
-            for i in 0..cell.w {
-                let v = cell.px[(j * cell.w + i) as usize];
-                if v != art::CLEAR {
-                    c.pixel(left + i, top + j, v);
-                }
-            }
-        }
+        c.blit(left, top, cell.w as usize, &cell.px, |v| v != art::CLEAR);
     });
 }
 

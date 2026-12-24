@@ -39,6 +39,16 @@ fn every_trade_of_the_game_has_clothes_of_its_own() {
     assert_eq!((plain.outfit, smith.outfit), (Outfit::Plain, Outfit::LeatherApron));
 }
 
+/// A trade and a full purse teach a body how to move; a child has learnt neither.
+#[test]
+fn the_bearing_follows_the_trade_and_the_purse() {
+    let of = |trade, estate, age| person_with(PersonId(3), look_of(1, 2), age, &Holdings::default(), &Facts { trade, estate, ..Facts::default() }).bearing;
+    let rich = ESTATES[1];
+    assert_eq!([of("warden", rich, 40), of("smith", rich, 40)], [Bearing::Guard, Bearing::Labourer]);
+    assert_eq!([of("clerk", 60, 40), of("clerk", rich, 40)], [Bearing::Scholar, Bearing::Proud]);
+    assert_eq!([of("keeper", 60, 40), of("", 60, 40), of("smith", 60, 9)], [Bearing::Trader, Bearing::Plain, Bearing::Plain]);
+}
+
 /// The words for a stranger name the kind of hair from the look; the picture stays within that kind.
 #[test]
 fn the_cut_is_of_the_kind_the_words_name() {

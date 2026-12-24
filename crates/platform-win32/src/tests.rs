@@ -49,6 +49,12 @@ fn the_frame_is_the_screen_divided_by_a_whole_scale() {
     assert_eq!(frame_for(2560, 1440), (1280, 720, 2));
     assert_eq!(frame_for(3840, 2160), (960, 540, 4));
     assert_eq!(frame_for(1366, 768), (1366, 768, 1));
+    assert_eq!(frame_for(3240, 1620), (1620, 810, 2));
+    assert_eq!(frame_for(1920, 1079), (1920, 1079, 1));
+    // The colours each way of a frame pixel: two where the scale allows, and they divide it.
+    assert_eq!([1, 2, 4, 6].map(fine_for), [1, 2, 2, 2]);
+    // The client area of a window opened at `--scale 1` has one.
+    assert_eq!(fine_for(frame_for(960, 540).2), 1);
     // Odd sizes: the remainder is a border, never a part pixel.
     assert_eq!(frame_for(1921, 1081), (960, 540, 2));
     assert_eq!(frame_for(800, 300), (800, 300, 1));

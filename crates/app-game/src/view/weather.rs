@@ -2,7 +2,8 @@
 //! autumn. It is drawn over the world after the scene, from the sky, the season, the world's seed
 //! and the frame counter alone, so the same frame draws the same weather (integers only). Rain falls
 //! on the screen; snow, leaves, smoke and fog are fixed to the world and scroll with the camera.
-//! At most `MAX_PARTICLES` particles a frame.
+//! At most `MAX_PARTICLES` particles a frame. Every size, step and speed is in units of `Scene::unit`, which
+//! follows the tile.
 
 use crate::game::Game;
 use art::particles::{mix, wrap_track};
@@ -14,9 +15,9 @@ use std::ops::RangeInclusive;
 
 /// The most particles drawn in one frame.
 pub const MAX_PARTICLES: u32 = 400;
-/// The side of the squares of the world in which snow and leaves are placed, in pixels.
+/// The side of the squares of the world in which snow and leaves are placed, in units.
 const BLOCK: i32 = 96;
-/// The sway of snow and leaves across a frame, in pixels, over eight steps.
+/// The sway of snow and leaves across a frame, in units, over eight steps.
 const SWAY: [i32; 8] = [0, 1, 2, 1, 0, -1, -2, -1];
 
 /// What the weather is drawn from.
@@ -31,6 +32,15 @@ pub struct Scene<'a> {
     pub cam: (i32, i32),
     /// The chimney tops that smoke, in world pixels.
     pub chimneys: &'a [(i32, i32)],
+    /// The size of a tile, in pixels.
+    pub tile: i32,
+}
+
+impl Scene<'_> {
+    /// The pixels of one unit of the weather: one at a tile of 32.
+    fn unit(&self) -> i32 {
+        (self.tile / 32).max(1)
+    }
 }
 
 /// Draws the weather of the game over the view `v`. `cam` and `chimneys` are as the view has them.
@@ -43,6 +53,7 @@ pub(super) fn weather(c: &mut Canvas<'_>, g: &Game, v: Rect, cam: (i32, i32), ch
         view: v,
         cam,
         chimneys,
+        tile: g.tile,
     };
     draw(c, &scene);
 }
@@ -80,11 +91,19 @@ fn plot(c: &mut Canvas<'_>, s: &Scene, x: i32, y: i32, color: u8) {
     }
 }
 
+/// Draws a square of one unit with its top left at (x, y), where the view holds it.
+fn dot(c: &mut Canvas<'_>, s: &Scene, x: i32, y: i32, color: u8) {
+    let (k, v) = (s.unit(), s.view);
+    let (x0, y0, x1, y1) = (x.max(v.x), y.max(v.y), (x + k).min(v.x + v.w), (y + k).min(v.y + v.h));
+    c.fill(x0, y0, x1 - x0, y1 - y0, color);
+}
+
 /// The blocks of the world that the view shows, as ranges of block coordinates.
 fn blocks(s: &Scene) -> (RangeInclusive<i32>, RangeInclusive<i32>) {
     let (x0, y0) = (s.cam.0 + s.view.x, s.cam.1 + s.view.y);
     let (x1, y1) = (x0 + s.view.w - 1, y0 + s.view.h - 1);
-    (x0.div_euclid(BLOCK)..=x1.div_euclid(BLOCK), y0.div_euclid(BLOCK)..=y1.div_euclid(BLOCK))
+    let b = BLOCK * s.unit();
+    (x0.div_euclid(b)..=x1.div_euclid(b), y0.div_euclid(b)..=y1.div_euclid(b))
 }
 
 /// The seed of one block of the world.
@@ -103,8 +122,9 @@ fn smoke(c: &mut Canvas<'_>, s: &Scene, n: &mut u32) {
             // The age of the puff in frames of the loop: it rises for 36 steps, then starts again.
             let age = ((s.frame / 4 + phase % 36 + i * 12) % 36) as i32;
             let drift = ((phase >> (i * 3)) % 5) as i32 - 2;
-            let (x, y) = (cx - s.cam.0 + drift * age / 12, cy - s.cam.1 - age * 2);
-            disc(c, s, x, y, 1 + age / 9, pal::FIRE + 3);
+            let k = s.unit();
+            let (x, y) = (cx - s.cam.0 + drift * age / 12 * k, cy - s.cam.1 - age * 2 * k);
+            disc(c, s, x, y, (1 + age / 9) * k, pal::FIRE + 3);
         }
     }
 }
@@ -132,12 +152,13 @@ fn leaves(c: &mut Canvas<'_>, s: &Scene, n: &mut u32) {
             if !take(n) {
                 return;
             }
-            let (lx, ly) = wrap_track(seed, 3, s.frame / 6, BLOCK, BLOCK, 0, 1);
-            let sway = SWAY[((s.frame / 10) as usize + seed as usize) % 8];
-            let (x, y) = (bx * BLOCK + lx + sway - s.cam.0, by * BLOCK + ly - s.cam.1);
+            let (k, b) = (s.unit(), BLOCK * s.unit());
+            let (lx, ly) = wrap_track(seed, 3, s.frame / 6, b, b, 0, k);
+            let sway = SWAY[((s.frame / 10) as usize + seed as usize) % 8] * k;
+            let (x, y) = (bx * b + lx + sway - s.cam.0, by * b + ly - s.cam.1);
             let colour = if seed & 4 == 0 { pal::LEAF_AUTUMN } else { pal::LEAF_AUTUMN + 1 };
             for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
-                plot(c, s, x + dx, y + dy, colour);
+                dot(c, s, x + dx * k, y + dy * k, colour);
             }
         }
     }
@@ -152,11 +173,12 @@ fn snow(c: &mut Canvas<'_>, s: &Scene, n: &mut u32) {
                 return;
             }
             let seed = block_seed(s.seed, bx, by);
-            let (fx, fy) = wrap_track(seed, 1, s.frame / 4, BLOCK, BLOCK, 0, 1);
-            let sway = SWAY[((s.frame / 16) as usize + seed as usize) % 8];
-            let (x, y) = (bx * BLOCK + fx + sway - s.cam.0, by * BLOCK + fy - s.cam.1);
+            let (k, b) = (s.unit(), BLOCK * s.unit());
+            let (fx, fy) = wrap_track(seed, 1, s.frame / 4, b, b, 0, k);
+            let sway = SWAY[((s.frame / 16) as usize + seed as usize) % 8] * k;
+            let (x, y) = (bx * b + fx + sway - s.cam.0, by * b + fy - s.cam.1);
             for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
-                plot(c, s, x + dx, y + dy, pal::SNOW);
+                dot(c, s, x + dx * k, y + dy * k, pal::SNOW);
             }
         }
     }
@@ -167,15 +189,16 @@ fn snow(c: &mut Canvas<'_>, s: &Scene, n: &mut u32) {
 fn rain(c: &mut Canvas<'_>, s: &Scene, n: &mut u32) {
     // (seed salt, count, fall a frame, length, slant: the streak moves one pixel across per `slant` rows)
     let layers = [(1u64, 60u64, 2, 4, 2), (2u64, 36u64, 4, 7, 4)];
+    let unit = s.unit();
     for (salt, count, fall, len, slant) in layers {
         for i in 0..count {
             if !take(n) {
                 return;
             }
-            let (x, y) = wrap_track(s.seed, salt * 1000 + i, s.frame, s.view.w, s.view.h, -1, fall);
+            let (x, y) = wrap_track(s.seed, salt * 1000 + i, s.frame, s.view.w, s.view.h, -unit, fall * unit);
             let (x, y) = (s.view.x + x, s.view.y + y);
             for k in 0..len {
-                plot(c, s, x + k / slant, y - k, pal::RAIN);
+                dot(c, s, x + k / slant * unit, y - k * unit, pal::RAIN);
             }
         }
     }
@@ -190,27 +213,38 @@ fn rain(c: &mut Canvas<'_>, s: &Scene, n: &mut u32) {
         let (x, y) = wrap_track(s.seed, 500 + i, 0, s.view.w, s.view.h, 0, 0);
         let (x, y) = (s.view.x + x, s.view.y + y);
         for (dx, dy) in [(-1, 0), (1, 0), (0, -1)] {
-            plot(c, s, x + dx, y + dy, pal::FOAM);
+            dot(c, s, x + dx * unit, y + dy * unit, pal::FOAM);
         }
     }
 }
 
-/// Fog: an ordered dither of the fog colour, thickest at the top of the view and gone at the bottom.
-/// The pattern is fixed to the world.
+/// Fog: an ordered dither of the fog colour in cells of one unit, thickest at the top of the view and gone at the
+/// bottom. The pattern is fixed to the world.
 fn fog(c: &mut Canvas<'_>, s: &Scene) {
-    let h = s.view.h.max(1);
+    let (h, k) = (s.view.h.max(1), s.unit());
+    let mut line = vec![0u8; s.view.w.max(0) as usize];
+    let left = s.view.x + s.cam.0;
     for row in 0..s.view.h {
         // 192 of 256 at the top of the view, falling to none at the bottom.
         let f = 192 * (s.view.h - row) / h;
         if f <= 0 {
             continue;
         }
-        for col in 0..s.view.w {
-            let (x, y) = (s.view.x + col, s.view.y + row);
-            if art::lighting::lit_pixel(f as u32, x + s.cam.0, y + s.cam.1) {
-                c.pixel(x, y, pal::FOG);
+        let y = s.view.y + row;
+        let cell_y = (y + s.cam.1).div_euclid(k);
+        // The dither repeats every four cells across: which of the four are lit in this row.
+        let lit: [bool; 4] = std::array::from_fn(|i| art::lighting::lit_pixel(f as u32, i as i32, cell_y));
+        c.read_row(s.view.x, y, &mut line, 0);
+        let mut at = 0;
+        while at < line.len() {
+            let wx = left + at as i32;
+            let end = (at + (k - wx.rem_euclid(k)) as usize).min(line.len());
+            if lit[wx.div_euclid(k).rem_euclid(4) as usize] {
+                line[at..end].fill(pal::FOG);
             }
+            at = end;
         }
+        c.put_row(s.view.x, y, &line);
     }
 }
 
@@ -220,7 +254,7 @@ mod tests {
     use platform::Frame;
 
     fn scene(sky: Weather, frame: u64) -> Scene<'static> {
-        Scene { sky, autumn: false, seed: 7, frame, view: Rect::new(0, 0, 160, 120), cam: (0, 0), chimneys: &[] }
+        Scene { sky, autumn: false, seed: 7, frame, view: Rect::new(0, 0, 160, 120), cam: (0, 0), chimneys: &[], tile: 32 }
     }
 
     #[test]

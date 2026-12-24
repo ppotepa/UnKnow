@@ -75,7 +75,7 @@ fn tree(cell: &mut Cell, seed: u64, size: i32) {
         pen.trapezoid(48, 108, 8, 124, 15, p::TRUNK);
         pen.line(50, 86, 50, 108, 1, p::INK);
     }
-    let n = [3, 5, 8, 11][t as usize];
+    let n = [3, 5, 8, 11, 16][t as usize];
     let mut lumps_at = vec![(48, 48, 30)];
     for _ in 0..n {
         let (a, b) = (d.below(56) - 28, d.below(44) - 30);
@@ -103,7 +103,7 @@ fn bush(cell: &mut Cell, seed: u64, size: i32) {
     let (t, mut d) = (tier(size), Dice::new(seed, 11));
     let mut pen = Pen::new(cell, 64, 48);
     pen.ellipse(32, 42, 26, 5, p::LEAF_ALT);
-    let n = [1, 2, 3, 4][t as usize];
+    let n = [1, 2, 3, 4, 6][t as usize];
     let mut lumps_at = vec![(32, 28, 14)];
     for i in 0..n {
         lumps_at.push((14 + i * 12 + d.below(6), 30 + d.below(6) - 3, 9 + d.below(4)));

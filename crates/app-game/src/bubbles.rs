@@ -30,10 +30,10 @@ use world::{Attribute, Evidence, Skill};
 pub const SHOW: u64 = 240;
 /// Talk bubbles at once.
 const MOST: usize = 4;
-/// Half the width and half the height, in world pixels round the player, of the part
-/// of the town whose talks can be seen. Fixed, so that the frame's size decides nothing
-/// the character learns: the half of a 640 by 480 view less a margin, as before.
-const VIEW_HALF: (i32, i32) = (320 - 8, 240 - 24);
+/// Half the width and half the height, in quarters of a tile round the player, of the part
+/// of the town whose talks can be seen: 9.75 by 6.75 tiles. In tiles, so that neither the
+/// frame's size nor the fineness of the world decides what the character learns.
+const VIEW_HALF: (i32, i32) = (39, 27);
 /// Share of a sentence's words heard in the middle band, in percent.
 const HEARD: u32 = 50;
 /// Frames over which a talk's bubble fades before it goes: four steps of a quarter each.
@@ -431,31 +431,32 @@ struct Layout {
     pending: Vec<(PersonId, R, i32)>,
 }
 
-/// A point of the zoomed view (`g.view()`, what the world is drawn into at a zoom above one) on
-/// the frame. The bubbles are laid out and drawn on the frame itself, so that their size stays
-/// the same at every zoom (`frame` in view.rs draws them after the world is scaled up).
-fn on_frame(g: &Game, x: i32, y: i32) -> (i32, i32) {
-    let (v, z) = (g.screen.world, g.zoom.max(1));
-    (v.x + (x - v.x) * z, v.y + (y - v.y) * z)
+/// The frame point where words about one standing at `feet` (world pixels) hang, when that point
+/// is in the world's picture; one just below its foot still counts.
+fn head(g: &Game, (x, y): (i32, i32)) -> Option<(i32, i32)> {
+    let at = (x, y - crate::view::over_head(g.tile));
+    holds(g, at).then(|| g.on_frame(at))
+}
+
+/// Whether the world's picture holds a world point; one below its foot counts as at the foot.
+fn holds(g: &Game, (x, y): (i32, i32)) -> bool {
+    let ((cx, cy), view) = (g.camera(), g.view());
+    view.contains(x - cx, (y - cy).min(view.y + view.h - 1))
 }
 
 /// The boxes of the people in view, on the frame, that a bubble is placed beside rather than over:
 /// from the top of the head to the feet, a third of a tile either way.
-fn people_rects(g: &Game, cam: (i32, i32)) -> Vec<R> {
-    let (view, z) = (g.view(), g.zoom.max(1));
-    let mut out = Vec::new();
+fn people_rects(g: &Game) -> Vec<R> {
     let mut at = vec![(g.x, g.y)];
     at.extend((0..g.player.0).map(PersonId).filter(|&p| g.with_player(p) && g.in_view(p)).map(|p| g.feet(p)));
-    for (x, y) in at {
-        let (sx, sy) = (x - cam.0, y - cam.1);
-        if !view.contains(sx, sy.min(view.y + view.h - 1)) {
-            continue;
-        }
-        let (fx, fy) = on_frame(g, sx, sy);
-        let (hw, hh) = (g.tile / 3 * z, g.tile * 21 / 16 * z);
-        out.push((fx - hw, fy - hh, 2 * hw, hh));
-    }
-    out
+    let (hw, hh) = (g.shown_size(g.tile / 3), g.shown_size(g.person_height()));
+    at.into_iter()
+        .filter(|&feet| holds(g, feet))
+        .map(|feet| {
+            let (fx, fy) = g.on_frame(feet);
+            (fx - hw, fy - hh, 2 * hw, hh)
+        })
+        .collect()
 }
 
 /// The people whose dots show now: those the last line was for while a reply is due from the
@@ -472,25 +473,21 @@ fn dotted(g: &Game) -> Vec<PersonId> {
     who
 }
 
-fn layout(c: &Canvas, g: &Game, cam: (i32, i32)) -> Layout {
-    let (v, view) = (g.screen.world, g.view());
+fn layout(c: &Canvas, g: &Game) -> Layout {
+    let v = g.screen.world;
     let mut out = Layout { speech: Vec::new(), marks: Vec::new(), talks: Vec::new(), pending: Vec::new() };
     // An open window (drawn after the bubbles) is an obstacle like another bubble.
     let mut taken: Vec<R> = covered::open(g).into_iter().collect();
     if g.life.speech_mode() == SpeechMode::Organic {
         // Bubbles keep off the people (not off their own speaker's head: they stand above it).
-        let people = people_rects(g, cam);
+        let people = people_rects(g);
         for (i, b) in g.hearing.speech.bubbles.iter().enumerate() {
             let Some(level) = fade_of(b.until, g.age) else { continue };
             if !(b.who == g.player || (g.with_player(b.who) && g.in_view(b.who))) {
                 continue;
             }
             let (x, y) = if b.who == g.player { (g.x, g.y) } else { g.feet(b.who) };
-            let (sx, sy) = (x - cam.0, y - cam.1 - g.tile * 23 / 16);
-            if !view.contains(sx, sy.min(view.y + view.h - 1)) {
-                continue;
-            }
-            let (sx, sy) = on_frame(g, sx, sy);
+            let Some((sx, sy)) = head(g, (x, y)) else { continue };
             match &b.mark {
                 Mark::Words(text) => {
                     let avoid: Vec<R> = taken.iter().chain(people.iter()).copied().collect();
@@ -510,39 +507,29 @@ fn layout(c: &Canvas, g: &Game, cam: (i32, i32)) -> Layout {
             if who.index() >= g.sim.bodies().len() || !g.with_player(who) || !g.in_view(who) {
                 continue;
             }
-            let (x, y) = g.feet(who);
-            let (sx, sy) = (x - cam.0, y - cam.1 - g.tile * 23 / 16);
-            if !view.contains(sx, sy.min(view.y + view.h - 1)) {
-                continue;
-            }
-            let (sx, sy) = on_frame(g, sx, sy);
+            let Some((sx, sy)) = head(g, g.feet(who)) else { continue };
             let r = grey_rect(v, sx, sy);
             taken.push(r);
             // The tail points at the head, but never off the box: clamped to it.
             out.pending.push((who, r, sx.clamp(r.0 + 6, r.0 + r.2 - 7)));
         }
     }
-    out.talks = talk_rects(c, g, cam, &taken);
+    out.talks = talk_rects(c, g, &taken);
     out
 }
 
 /// The boxes of every bubble, dot and marker over heads now, on the frame: what a hint card must
 /// not cover.
-pub(crate) fn rects(c: &Canvas, g: &Game, cam: (i32, i32)) -> Vec<(i32, i32, i32, i32)> {
-    let l = layout(c, g, cam);
+pub(crate) fn rects(c: &Canvas, g: &Game) -> Vec<(i32, i32, i32, i32)> {
+    let l = layout(c, g);
     l.speech.iter().map(|(_, p, _)| p.rect).chain(l.marks.iter().map(|m| m.1)).chain(l.pending.iter().map(|m| m.1)).chain(l.talks.iter().map(|t| t.4)).collect()
 }
 
 /// Draws the bubbles over the heads: the speech the player perceived, the three dots of a reply
 /// due and the talks of villagers in view, the best heard first. None covers another. Reads the
 /// game only; the dots move with the frame counter.
-pub fn draw_talks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
-    // At a zoom above one the world is drawn small and scaled up: the bubbles wait and are drawn
-    // after it, on the frame (`defer_bubbles`), so their text keeps its size. Off for now: nothing sets it.
-    if g.pointer.combat.defer_bubbles {
-        return;
-    }
-    let l = layout(c, g, cam);
+pub fn draw_talks(c: &mut Canvas, g: &Game) {
+    let l = layout(c, g);
     for (i, pop, level) in &l.speech {
         let whisper = g.hearing.speech.bubbles[*i].whisper;
         fade_paint(c, *level, pop.rect, |c| draw_pop(c, pop, whisper));

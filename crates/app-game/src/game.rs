@@ -146,12 +146,12 @@ pub struct Game {
     pub(crate) hints_on: bool,
     /// Whether the player has folded the side away (V). Not part of the game's state.
     pub(crate) fold: bool,
-    /// The world's pixel scale: 1, 2 or 3, whole steps. Not part of the game's state.
+    /// The world's zoom: 1, 2 or 3, whole steps. Not part of the game's state.
     pub(crate) zoom: i32,
     /// How the portraits are made (L). Not part of the game's state.
     pub(crate) portraits: faces::Mode,
-    /// Scratch pixels for integer zoom. Rendering state only.
-    pub(crate) zoom_frame: Option<platform::Frame>,
+    /// The picture of the world, kept from frame to frame (`view::frame`). Rendering state only.
+    pub(crate) world_frame: Option<platform::Frame>,
     /// Where the camera stands against the player. Not part of the game's state.
     pub(crate) cam: crate::view::Cam,
     pub bubbles: Vec<Bubble>,
@@ -355,7 +355,7 @@ impl Game {
             fold: false,
             zoom: 1,
             portraits: faces::Mode::default(),
-            zoom_frame: None,
+            world_frame: None,
             cam: Default::default(),
             bubbles: Vec::new(),
             voice: RuleVoice,

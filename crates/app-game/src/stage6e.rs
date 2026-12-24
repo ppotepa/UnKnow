@@ -308,14 +308,12 @@ fn the_pointer_shows_what_it_is_over() {
     g.step();
     let who = outdoors(&g).into_iter().min_by_key(|&p| (g.feet(p).0 - g.x).abs() + (g.feet(p).1 - g.y).abs()).unwrap();
     let (fx, fy) = g.feet(who);
-    let (cx, cy) = g.camera();
     let goal = g.hit(fx, fy - 20);
     assert_eq!(goal, Goal::Person(who));
     let (label, (_, _, w, h)) = crate::hover::under(&g, goal).expect("a label");
     assert_eq!(label, crate::side::focus::title(&g, crate::game::Target::Person(who)), "the hover names a person as the focus card does");
     assert!(w > 0 && h > 0);
-    g.pointer.x = fx - cx;
-    g.pointer.y = fy - cy - 20;
+    (g.pointer.x, g.pointer.y) = g.on_frame((fx, fy - 20));
     g.pointer.shown = true;
     let mut plain = crate::screen::test_frame();
     let mut lit = crate::screen::test_frame();

@@ -2,15 +2,23 @@
 
 use super::*;
 
-/// The height a whole scale is measured against: a screen this tall or less is
-/// drawn at scale 1, one twice as tall at scale 2, and so on.
-pub(super) const BASE_H: i32 = 540;
+/// The height a whole scale is measured against: a screen less tall than this is
+/// drawn at scale 1, one at least this tall at scale 2, one twice this at scale 4, and so on.
+pub(super) const BASE_H: i32 = 1080;
 
-/// The frame for a screen or client area of `cw` by `ch`: the whole scale
-/// `max(1, ch / 540)`, and the area divided by it. Returns (width, height, scale).
-/// What the division leaves over is a dark border.
+/// The most colours a frame pixel is shown with each way (`Frame::fine`).
+const MOST_FINE: i32 = 2;
+
+/// The colours each way of a frame pixel in a window of `scale`: it divides the scale.
+pub(super) fn fine_for(scale: i32) -> usize {
+    scale.clamp(1, MOST_FINE) as usize
+}
+
+/// The frame for a screen or client area of `cw` by `ch`: the whole scale, 1 below
+/// 1080 lines and else `2 * (ch / 1080)`, and the area divided by it. Returns
+/// (width, height, scale). What the division leaves over is a dark border.
 pub(super) fn frame_for(cw: i32, ch: i32) -> (usize, usize, i32) {
-    let scale = (ch / BASE_H).max(1);
+    let scale = if ch < BASE_H { 1 } else { 2 * (ch / BASE_H) };
     ((cw / scale).max(1) as usize, (ch / scale).max(1) as usize, scale)
 }
 

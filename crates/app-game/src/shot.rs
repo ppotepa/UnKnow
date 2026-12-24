@@ -1,10 +1,10 @@
 //! Writes a frame to a file as a BMP, for checks that need no window: 24-bit from its colours when it has
-//! them, else 8-bit from its palette.
+//! them, `fine` of them each way to a pixel of the frame, else 8-bit from its palette.
 
 use platform::Frame;
 
 pub fn bmp(frame: &Frame) -> Vec<u8> {
-    if frame.rgb.len() == frame.w * frame.h {
+    if frame.rgb.len() == frame.w * frame.fine * frame.h * frame.fine {
         return bmp24(frame);
     }
     let (w, h) = (frame.w, frame.h);
@@ -34,9 +34,10 @@ pub fn bmp(frame: &Frame) -> Vec<u8> {
     out
 }
 
-/// A 24-bit BMP of the frame's colours (`rgb`, 0x00RRGGBB), rows from the top, each padded to four bytes.
+/// A 24-bit BMP of the frame's colours (`rgb`, 0x00RRGGBB), `fine` times the frame's size each way, rows from
+/// the top, each padded to four bytes.
 fn bmp24(frame: &Frame) -> Vec<u8> {
-    let (w, h) = (frame.w, frame.h);
+    let (w, h) = (frame.w * frame.fine, frame.h * frame.fine);
     let stride = (w * 3).div_ceil(4) * 4;
     let offset = 14 + 40;
     let data = stride * h;

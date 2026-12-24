@@ -5,13 +5,14 @@ use kernel::rng::draw;
 /// The index that means "nothing here": the cell shows what lies under it.
 pub const CLEAR: u8 = 255;
 
-/// Which detail tier a native size falls in: 0 below 20 pixels, 1 below 28, 2 below 40, else 3.
+/// Which detail tier a native size falls in: 0 below 20 pixels, 1 below 28, 2 below 40, 3 below 56, else 4.
 pub fn tier(size: i32) -> u8 {
     match size {
         i32::MIN..=19 => 0,
         20..=27 => 1,
         28..=39 => 2,
-        _ => 3,
+        40..=55 => 3,
+        _ => 4,
     }
 }
 

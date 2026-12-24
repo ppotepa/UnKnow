@@ -88,7 +88,8 @@ pub fn under(g: &Game, goal: Goal) -> Option<(String, (i32, i32, i32, i32))> {
         Goal::Person(p) => {
             // The name is the focus card's title of the person, so both cards name them alike.
             let (x, y) = g.feet(p);
-            Some((crate::side::focus::title(g, Target::Person(p)), (x - t / 2 + 2, y - t * 3 / 2, t - 4, t * 3 / 2 + 3)))
+            let tall = g.person_height();
+            Some((crate::side::focus::title(g, Target::Person(p)), (x - t / 2 + t / 16, y - tall, t - t / 8, tall + t * 3 / 32)))
         }
         Goal::Beast(i) => {
             let b = g.beasts.get(i)?;
@@ -300,6 +301,18 @@ fn lit(level: u8, x: i32, y: i32) -> bool {
     }
 }
 
+/// The width of a line of the marks, in world pixels: one at a tile of 32, two at 64.
+fn line(t: i32) -> i32 {
+    (t / 32).max(1)
+}
+
+/// An outline `thick` pixels wide, drawn inward from the rectangle's edge.
+fn band(c: &mut Canvas, x: i32, y: i32, w: i32, h: i32, thick: i32, color: u8) {
+    for i in 0..thick {
+        c.outline(x + i, y + i, w - 2 * i, h - 2 * i, color);
+    }
+}
+
 /// Draws an 8 by 8 sign, each of its dots `u` pixels, thinned to `level` (0 to 4).
 fn stamp(c: &mut Canvas, x: i32, y: i32, rows: &[u8; 8], color: u8, level: u8, u: i32) {
     for (ry, bits) in rows.iter().enumerate() {
@@ -319,7 +332,8 @@ fn stamp(c: &mut Canvas, x: i32, y: i32, rows: &[u8; 8], color: u8, level: u8, u
 
 /// A sign with a pale edge, so that it shows on any ground.
 fn sign(c: &mut Canvas, x: i32, y: i32, rows: &[u8; 8], color: u8, level: u8, u: i32) {
-    for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
+    let e = (u / 2).max(1);
+    for (dx, dy) in [(-e, 0), (e, 0), (0, -e), (0, e)] {
         stamp(c, x + dx, y + dy, rows, pal::PAPER, level, u);
     }
     stamp(c, x, y, rows, color, level, u);
@@ -348,8 +362,9 @@ pub(crate) fn marks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
         let Some((_, (wx, wy, w, h))) = under(g, goal) else { continue };
         let (x, y) = (wx - cam.0, wy - cam.1);
         let u = (g.tile / 16).max(1);
+        let s = line(g.tile);
         let mid = x + w / 2 - 4 * u;
-        let up = y - 8 * u - 3;
+        let up = y - 8 * u - 3 * s;
         match mark_of(g, goal) {
             Mark::Hidden | Mark::Hovered => {}
             Mark::Available => {
@@ -359,11 +374,11 @@ pub(crate) fn marks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
                 sign(c, mid, up - bob * u, &DIAMOND, pal::ACCENT, level, u);
             }
             Mark::Selected => {
-                c.outline(x - 2, y - 2, w + 4, h + 4, pal::INK);
-                c.outline(x - 1, y - 1, w + 2, h + 2, pal::ACCENT);
-                c.outline(x, y, w, h, pal::ACCENT);
+                band(c, x - 2 * s, y - 2 * s, w + 4 * s, h + 4 * s, s, pal::INK);
+                band(c, x - s, y - s, w + 2 * s, h + 2 * s, s, pal::ACCENT);
+                band(c, x, y, w, h, s, pal::ACCENT);
             }
-            Mark::Executing => marching(c, x - 1, y - 1, w + 2, h + 2, g.age),
+            Mark::Executing => marching(c, (x - s, y - s, w + 2 * s, h + 2 * s), s, g.age),
             Mark::Done | Mark::Failed => {
                 let Some(Ended { ok, until, .. }) = g.pointer.ended else { continue };
                 let left = until.saturating_sub(g.age);
@@ -417,7 +432,7 @@ fn draw_alt_marks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
         let u = (g.tile / 16).max(1);
         let n = i32::from(trade) + i32::from(work);
         let mut x = wx - cam.0 + w / 2 - n * 4 * u - (n - 1) * u;
-        let y = wy - cam.1 - 8 * u - 3;
+        let y = wy - cam.1 - 8 * u - 3 * line(g.tile);
         for (on, rows) in [(trade, &TRADE_MARK), (work, &WORK_MARK)] {
             if on {
                 sign(c, x, y, rows, pal::ACCENT, 4, u);
@@ -428,25 +443,28 @@ fn draw_alt_marks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
 }
 
 /// A dashed outline whose dashes walk round the rectangle, for a walk under way.
-fn marching(c: &mut Canvas, x: i32, y: i32, w: i32, h: i32, age: u64) {
-    let mut points: Vec<(i32, i32)> = Vec::new();
-    points.extend((x..x + w).map(|px| (px, y)));
-    points.extend((y + 1..y + h).map(|py| (x + w - 1, py)));
-    points.extend((x..x + w - 1).rev().map(|px| (px, y + h - 1)));
-    points.extend((y + 1..y + h - 1).rev().map(|py| (x, py)));
+/// The line is `s` pixels wide and each dash `4 * s` long.
+fn marching(c: &mut Canvas, (x, y, w, h): (i32, i32, i32, i32), s: i32, age: u64) {
     let shift = (age / 3) as usize;
-    for (i, &(px, py)) in points.iter().enumerate() {
-        c.pixel(px, py, if (i + shift) % 8 < 4 { pal::ACCENT } else { pal::INK });
+    for k in 0..s {
+        let (x, y, w, h) = (x + k, y + k, w - 2 * k, h - 2 * k);
+        let mut points: Vec<(i32, i32)> = Vec::new();
+        points.extend((x..x + w).map(|px| (px, y)));
+        points.extend((y + 1..y + h).map(|py| (x + w - 1, py)));
+        points.extend((x..x + w - 1).rev().map(|px| (px, y + h - 1)));
+        points.extend((y + 1..y + h - 1).rev().map(|py| (x, py)));
+        for (i, &(px, py)) in points.iter().enumerate() {
+            c.pixel(px, py, if (i / s as usize + shift) % 8 < 4 { pal::ACCENT } else { pal::INK });
+        }
     }
 }
 
-/// Draws the outline (pulsing) and the card of what lies under the pointer, when nothing is open.
+/// Draws the outline (pulsing) and the card of what lies under the pointer, when nothing is open, in frame pixels.
 pub fn draw(c: &mut Canvas, g: &Game) {
     let Some(goal) = hovered(g) else { return };
     let (px, py) = (g.pointer.x, g.pointer.y);
-    let (cx, cy) = g.camera();
-    let Some((label, (x, y, w, h))) = under(g, goal) else { return };
-    let (x, y) = (x - cx, y - cy);
+    let Some((label, (wx, wy, ww, wh))) = under(g, goal) else { return };
+    let ((x, y), w, h) = (g.on_frame((wx, wy)), g.shown_size(ww), g.shown_size(wh));
     let pulse = (g.age / 20).is_multiple_of(2);
     c.outline(x - 1, y - 1, w + 2, h + 2, pal::INK);
     c.outline(x, y, w, h, if pulse { pal::PAPER } else { pal::ACCENT });

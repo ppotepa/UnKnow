@@ -8,7 +8,7 @@ pub(crate) type Placed = (Band, i32, i32, String, (i32, i32, i32, i32), u8);
 /// The talk bubbles to draw: band, tail point on the frame, text, box (x, y, w, h) and fade level,
 /// the best heard first, each kept inside the world and none covering another or a box in
 /// `taken`. A speaker whose feet are outside the world is left out.
-pub(super) fn talk_rects(c: &Canvas, g: &Game, cam: (i32, i32), taken: &[R]) -> Vec<Placed> {
+pub(super) fn talk_rects(c: &Canvas, g: &Game, taken: &[R]) -> Vec<Placed> {
     let v = g.screen.world;
     let mut shown: Vec<(Band, &Talk)> = g.visible_talks().collect();
     shown.sort_by_key(|(b, t)| (std::cmp::Reverse(*b), t.born));
@@ -18,9 +18,8 @@ pub(super) fn talk_rects(c: &Canvas, g: &Game, cam: (i32, i32), taken: &[R]) -> 
         if out.len() >= MOST { break; }
         if speakers.contains(&t.speaker) { continue; }
         let (x, y) = g.feet(t.speaker);
-        let view = g.view();
-        if !view.contains(x - cam.0, (y - cam.1).min(view.y + view.h - 1)) { continue; }
-        let (sx, sy) = on_frame(g, x - cam.0, y - cam.1 - g.tile * 23 / 16);
+        if !holds(g, (x, y)) { continue; }
+        let (sx, sy) = g.on_frame((x, y - crate::view::over_head(g.tile)));
         let text = g.shown(t, band);
         let rect = if band == Band::Far { grey_rect(v, sx, sy) } else { place(c, v, sx, sy, bubble_lines(&text), taken).rect };
         if out.iter().any(|r| overlap(r.4, rect)) || taken.iter().any(|&r| near(r, rect)) {

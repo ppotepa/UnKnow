@@ -36,7 +36,7 @@ const TRUNK=curve([[1.09,.036,.036,-.008],[1.05,.048,.041,-.008],[1.01,.071,.046
 function axisOf(B){const {j,f,T,up}=B;return Y=>Y>=.52?add(j.chest,app(f.chest,[0,(Y-.52)*T,0])):Y>=.12?mixv(j.spine,j.chest,(Y-.12)/.4):Y>=0?mixv(j.pelvis,j.spine,Y/.12):add(j.pelvis,mul(up,Y*T));}
 function frameOf(B){const {f}=B;return Y=>{const a=step(.0,.24,Y),b=step(.36,.68,Y),X=mixv(mixv(f.pelvis[0],f.spine[0],a),f.chest[0],b),Z=mixv(mixv(f.pelvis[2],f.spine[2],a),f.chest[2],b);return [unit(X),unit(Z)];};}
 const COLS=40,FALL=.945; // below a raised knee the cloth falls back by this much from row to row
-function trunkCloth(B,t){const {sc,w,T,K,j,o,thick,up}=B,axis=axisOf(B),frame=frameOf(B),own=Y=>Y<0?Y/K.fall:Y,hem=Math.max(HEMS[t.hem]*K.fall,-(K.hipY-.03)/T),wide=t.wide||1,BY=.09,F=TUNE.folds*(t.stiff?.25:1),fat=clamp(o.build-1,-.2,.5),old=step(45,80,o.age),ys=[];
+function trunkCloth(B,t){const {sc,w,T,K,j,o,thick,up}=B,axis=axisOf(B),frame=frameOf(B),own=Y=>Y<0?Y/K.fall:Y,hem=Math.max(HEMS[t.hem]*K.fall,-(K.hipY-.03)/T),wide=t.wide||1,BY=.09,F=TUNE.folds*(t.stiff?.25:1),fat=clamp(shown(o,'build',TUNE.girth)-1,-.2,.5),old=step(45,80,o.age),ys=[];
   for(let y=1.075;y>-.02;y-=(y>.84?.03:.045)/sc.fine)ys.push(y);const m=Math.max(4,Math.round((-hem)/(.062/sc.fine)));for(let i=0;i<=m;i++)ys.push(mix(-.03,hem,i/m));
   const n=t.pipes||13,rows=[];
   const late=TUNE.drag,legs0=(q=>mul(add(add(q.kneeL,q.kneeR),add(q.footL,q.footR)),.25)),slip=mul(sub(legs0(B.past.j),legs0(j)),.5*late),sway=TUNE.wind*(ACTIONS[o.action].speed?.7:.3);

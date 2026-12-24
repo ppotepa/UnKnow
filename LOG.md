@@ -2,6 +2,17 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-24 · A finer world, saved half way
+
+Decision 434. The world is drawn into its own picture, twice as fine as the interface on a screen of 1080 lines: a tile is 64 pixels, a grown person 96, the text keeps its size. The light is worked out in bands of rows on up to six threads (`view/bands.rs`). New pictures of the ground, houses, yard and street things are begun; well, board, lamps, stalls and rooms still have the old ones. Work stopped here on the owner's word, who weighs a world of simple solids drawn like the figures.
+Release build and three pictures at 1920x1080 looked at. One run of the tests of the game, art, faces, platform, present and pane: 13 fail, one more (a missing source in a list) was mended and run again. Five are recorded state hashes: they hold at a tile of 32 and move at 64, because the hash holds the player's place in pixels; not recorded anew. One says a smile looks like the calm face, one a mark at the well that stays hidden. Six are in `art`: four of the unfinished pictures, and two that failed before (checkers in tree crowns, the reference sheets). A frame took 17 ms at noon, 25 at night, 27 in the tavern and 7 in rain before the bands (one run, goal 10); not measured since.
+
+## 2026-12-24 · Kinds of character, movement from the person, people from 45 degrees above
+
+On the owner's word (decisions 419 to 421). The prototype and the engine have ten kinds of character, set apart from the way of drawing: proportions, face, how much people differ. The figures of the game took the owner's style from the prototype's page (`crates/faces/src/figure-style.json`). Six bearings by calling, the years and the build now shape a walk and a stance; in the game they follow trade, wealth, age and health. On the street people are seen from 45 degrees above, in a room from 20; at 45 degrees one who lies or strikes was cut below the feet, so a frame of the engine now says how much room is left there.
+Checked in the engine: 378 pictures against the prototype, 110 of them in the ten kinds and the owner's style, have the same sheets; at most 16 points of a picture differ clearly. The figure tests pass, clippy is clean. In the prototype feet slide at most 0.027% of the height in a sixtieth of a second, and the page works without an error. Seven people were drawn with the engine and the game's palette at 42 and 96 pixels, from 14, 45 and 20 degrees, and looked at: 3.3 and 4.8 ms for one picture (one machine, one run). The reach of 14 people in 17 actions and 8 turns was measured at both angles and fits the picture.
+In the prototype one part shows through another in 1 to 5 of 204 pictures of a kind, and a basket still shows through a cloak.
+
 ## 2026-12-24 · Sixty days of a town without the player
 
 The owner's word: not everybody has to know everything, so let the town live sixty days before the game's first day, and say whether enough happens to leave a mark on the world and on minds, and whether the size of a mind is the limit (decision 418). `scripts/town_life.py` runs the game's town on the headless build (`run`), reports what its people did, learnt, said and kept (`report`, several towns side by side) and prints one resident's days (`diary`). The state is in `docs/overmind.md`, "The town before the game".

@@ -403,7 +403,7 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game, offers: &[(char, Strin
     }
     let v = crate::winter_view::strip_area(g);
     // What stands over heads, which the card and the prompt keep clear of.
-    let avoid = if g.teach.card().is_some() || !offers.is_empty() { crate::bubbles::rects(&present::canvas::Canvas::new(frame), g, g.camera()) } else { Vec::new() };
+    let avoid = if g.teach.card().is_some() || !offers.is_empty() { crate::bubbles::rects(&present::canvas::Canvas::new(frame), g) } else { Vec::new() };
     let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
     let theme = Theme::generate(g.sim.world().params.seed, &colors);
     let font = Font::proportional();
@@ -426,11 +426,12 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game, offers: &[(char, Strin
 
 type Box4 = (i32, i32, i32, i32);
 
-/// The box of a standing figure on the frame, from its feet: a tile wide, with the sign over the
-/// head counted in, so that nothing is laid over a head.
+/// The box of a standing figure on the frame, from its feet in world pixels: a tile wide, with the sign
+/// over the head counted in, so that nothing is laid over a head.
 fn figure_box(g: &Game, feet: (i32, i32)) -> Box4 {
-    let t = g.tile;
-    (feet.0 - t / 2, feet.1 - t * 2, t, t * 2)
+    let (x, y) = g.on_frame(feet);
+    let t = g.shown_size(g.tile);
+    (x - t / 2, y - t * 2, t, t * 2)
 }
 
 /// The boxes the prompt keeps clear of, on the frame: the player's figure and head, the figure or
@@ -439,9 +440,13 @@ pub(crate) fn prompt_keep_clear(g: &Game, bubbles: &[Box4]) -> Option<(Box4, Vec
     let target = g.offer.as_ref().map(|m| m.target).or_else(|| g.target())?;
     let (x, y) = crate::view::ring_point(g)?;
     let t = g.tile;
-    let at = if matches!(target, Target::Person(_)) { figure_box(g, (x, y)) } else { (x - t / 2, y - t, t, t) };
-    let (cam_x, cam_y) = g.camera();
-    let mut avoid = vec![figure_box(g, (g.x - cam_x, g.y - cam_y))];
+    let at = if matches!(target, Target::Person(_)) {
+        figure_box(g, (x, y))
+    } else {
+        let (fx, fy) = g.on_frame((x - t / 2, y - t));
+        (fx, fy, g.shown_size(t), g.shown_size(t))
+    };
+    let mut avoid = vec![figure_box(g, (g.x, g.y))];
     avoid.extend_from_slice(bubbles);
     Some((at, avoid))
 }

@@ -34,7 +34,7 @@ const wkStray=(o,b)=>{const r=.03*Math.pow(wkSkill(o),1.6)*wkOwn(o,402,b),a=Math
 const BENCH={
   hammer(m){const s=m.k,z=m.z+.31*s,top=.41*s;return {top,z,piece:[-.035*s,top+.016*s,z],grip:[.12*s,top+.1*s,z-.13*s]};},
   dig(m){const s=m.k,z=m.z+.56*s;return {at:[-.04*s,0,z],spot:[-.05*s,.02*s,z]};},
-  chop(m){const s=m.k,z=m.z+.67*s;return {z,stump:.17*s,top:.36*s,spot:[-.01*s,.357*s,z]};},
+  chop(m){const s=m.k,z=m.z+.67*s-Math.max(0,m.h-.28);/* under a very big head the arms reach less far */return {z,stump:.17*s,top:.36*s,spot:[-.01*s,.357*s,z]};},
   saw(m){const s=m.k,z=m.z+.36*s,top=.4*s;return {z,top,cut:[-.07*s,top,z]};},
   tend(m){const s=m.k,z=m.z+.32*s;return {z,top:.465*s,dough:[0,.465*s,z+.005]};},
   sew(m){const s=m.k;return {stitch:[.012,m.hipY+m.T*.5,m.D+.085*s]};},

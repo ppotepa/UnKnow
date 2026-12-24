@@ -179,14 +179,7 @@ fn picture<R>(b: Beast, seed: u64, pose: BeastPose, step: u8, w: i32, h: i32, f:
 
 /// Copies the visible pixels of a picture onto the canvas, its top left corner at (x, y).
 fn blit(c: &mut Canvas, x: i32, y: i32, cell: &art::Cell) {
-    for j in 0..cell.h {
-        for i in 0..cell.w {
-            let v = cell.px[(j * cell.w + i) as usize];
-            if v != art::CLEAR {
-                c.pixel(x + i, y + j, v);
-            }
-        }
-    }
+    c.blit(x, y, cell.w as usize, &cell.px, |v| v != art::CLEAR);
 }
 
 /// Two bright stars going round at `(x, y)`, for a dazed head.

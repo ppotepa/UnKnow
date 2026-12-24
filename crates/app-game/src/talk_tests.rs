@@ -364,8 +364,7 @@ fn examining_the_tavern_table_lists_what_is_on_it_and_never_the_notebooks_owner(
     assert!(text.starts_with("On the table:") || text.starts_with("Nothing"), "{text}");
     g.toast = None;
     let v = g.screen.world;
-    let (cx, cy) = g.camera();
-    let (px, py) = (at.x * g.tile + g.tile / 2 - cx, at.y * g.tile + g.tile / 2 - cy);
+    let (px, py) = g.on_frame((at.x * g.tile + g.tile / 2, at.y * g.tile + g.tile / 2));
     assert!(v.contains(px, py), "the table is out of the world part at {px},{py}");
     g.click(px, py);
     let (text, _) = g.toast.clone().expect("a click on a table says what is on it");

@@ -1,4 +1,5 @@
 // node check.mjs [people] [first]: draws many people without a screen and names what shows through what lies over it.
+// SHAPE=small before it: people of that kind of character.
 // ONLY=chop,sleep before it: these actions alone, without the pairs.
 // node check.mjs motion [people]: how even the moving is, the biggest move of a joint in 1/60 s and whether standing feet slide.
 // node check.mjs body: the build of a plain person beside measured people.
@@ -10,6 +11,7 @@ const dir=fileURLToPath(new URL('.',import.meta.url)),box0=vm.createContext({con
 // the page says which files there are and in what order
 for(const [,f] of fs.readFileSync(dir+'index.html','utf8').matchAll(/src="(\w+)\.js"/g))if(f!=='page')vm.runInContext(fs.readFileSync(dir+f+'.js','utf8'),box0,{filename:f+'.js'});
 const mode=/^[a-z]+$/.test(process.argv[2]||'')?process.argv[2]:'';
+if(process.env.SHAPE)vm.runInContext(`Object.assign(TUNE,shapeOf(${JSON.stringify(process.env.SHAPE)}))`,box0);
 box0.wanted=(process.env.ONLY||'').split(',').filter(Boolean);box0.people=+(process.argv[mode?3:2]||(mode?6:60));box0.first=+(process.argv[mode?4:3]||1);
 // people by number: what they feel and suffer, and what two hold toward each other, all follow from the number
 vm.runInContext(`const feelsOf=n=>{const f={...CALM,wounds:[]},k=Object.keys(FEEL);if(n%4){f[k[n%8]]=Math.round(40+60*hash(n*3.3));if(n%3===0)f[k[(n*5+3)%8]]=75;}

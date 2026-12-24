@@ -13,14 +13,17 @@ use procedural_characters::character as pc;
 use procedural_characters::figure::actor::{Action as Act, Actor, Passing};
 use procedural_characters::figure::person::{self as fp, Feelings, Wound, WoundPart};
 use procedural_characters::figure::picture::{Frame, Painter};
-use procedural_characters::figure::style::{Style, Styles, Value, View};
-use procedural_characters::figure::{paint, pass_time, tempo_of, travel, Seen};
+use procedural_characters::figure::style::{Style, Value, View};
+use procedural_characters::figure::{paint, pass_time, tempo_of, travel, Seen, Settings};
 use std::cell::RefCell;
 
-/// A grown person beside the width of a tile.
-const TALL: f64 = 21.0 / 16.0;
-/// The room round a figure, in heights of a grown person: for a spear held up and for one who lies.
-const ROOM: (f64, f64) = (2.2, 1.9);
+/// How far down the camera looks on the people of a room, in degrees. On the street it is the `pitch` of the style.
+const ROOM_PITCH: f64 = 20.0;
+/// A grown person beside the width of a tile: 96 pixels at a tile of 64.
+const TALL: f64 = 1.5;
+/// The room round a figure, in heights of a grown person: its width, over the foot and under it. A spear held up, one who
+/// lies and a blow toward the viewer all fit, seen from 45 degrees above.
+const ROOM: [f64; 3] = [2.4, 1.75, 0.7];
 /// The game's steps in a second.
 const SECOND: f64 = 60.0;
 
@@ -36,6 +39,8 @@ pub struct Moment {
 pub struct Stance {
     /// Eighths of a turn: 0 to the viewer, 2 to the right, 4 away, 6 to the left.
     pub turn: u8,
+    /// Seen in a room, where the camera comes down and faces show; the street is seen from high above.
+    pub indoors: bool,
     pub now: Moment,
     /// On the way from what they did before: that, and how much of the way is done, in sixteenths.
     pub from: Option<(Moment, u8)>,
@@ -43,7 +48,7 @@ pub struct Stance {
 
 impl Stance {
     pub fn at(turn: u8, action: Action) -> Stance {
-        Stance { turn, now: Moment { action, picture: 0 }, from: None }
+        Stance { turn, indoors: false, now: Moment { action, picture: 0 }, from: None }
     }
 }
 
@@ -134,12 +139,20 @@ fn act(action: Action) -> Act {
     }
 }
 
-/// The style of the figures, set apart from that of the portraits (`crate::style`).
+/// How the figures are drawn and what kind of people they are, as the page of the prototype writes it. It is set apart
+/// from the portraits' (`crate::style`).
+const STYLE_FILE: &str = include_str!("figure-style.json");
+
+/// The style of the figures. How people move is no part of it: that comes from who they are.
 fn style() -> Style {
-    let mut styles = Styles::default();
+    let mut settings = Settings::default();
+    let left = settings.read(STYLE_FILE).expect("figure-style.json is JSON");
+    assert!(left.is_empty(), "figure-style.json: not known {left:?}");
+    let own = &mut settings.styles.figure.own;
+    own.retain(|(name, _)| !Style::NUMBERS.iter().any(|n| n.group == "motion" && n.name == name));
     // The town walks fast for its size: longer steps, so that the legs need not hurry.
-    styles.figure.own.push(("stride".into(), Value::Number(1.35)));
-    styles.style(View::Figure)
+    own.push(("stride".into(), Value::Number(1.35)));
+    settings.styles.style(View::Figure)
 }
 
 thread_local! {
@@ -235,9 +248,8 @@ pub struct Drawn {
 /// The size of the box that holds every figure of tile size `t`, and the foot in it.
 pub fn room(t: i32) -> ((i32, i32), (i32, i32)) {
     let tall = f64::from(t) * TALL;
-    let (w, h) = ((tall * ROOM.0).ceil() as i32, (tall * ROOM.1).ceil() as i32);
-    // the engine leaves a tenth of the picture under the ground
-    ((w, h), (w / 2, h - (f64::from(h) * 0.1).round() as i32))
+    let [w, over, under] = ROOM.map(|share| (tall * share).ceil() as i32);
+    ((w, over + under), (w / 2, over))
 }
 
 /// The figure of a person at tile size `t`, cut to what is drawn of it.
@@ -250,8 +262,9 @@ pub fn figure(who: &people::Person, seed: u64, stance: &Stance, t: i32) -> Drawn
             let was = Box::new(known.at(style, was).0);
             one.from = Some(Passing { was, share: f64::from(share) / 16.0 });
         }
-        let seen = Seen { yaw: f64::from(stance.turn % 8) * 45.0, pitch: style.pitch };
-        let frame = Frame { width: w as usize, height: h as usize, tall: f64::from(t) * TALL, close: None };
+        let pitch = if stance.indoors { ROOM_PITCH } else { style.pitch };
+        let seen = Seen { yaw: f64::from(stance.turn % 8) * 45.0, pitch };
+        let frame = Frame { width: w as usize, height: h as usize, under: (h - foot.1) as usize, tall: f64::from(t) * TALL, close: None };
         PAINTER.with(|painter| paint(&mut painter.borrow_mut(), &[one], clock, &seen, frame))
     });
     let mut cell = Cell::new(w, h);
@@ -296,7 +309,8 @@ fn feelings_of(who: &people::Person) -> Feelings {
     let share = |level: u8| f64::from(level.min(3)) * 25.0;
     feel.hungry = share(who.marks.hollow);
     feel.cold = share(who.marks.flush);
-    feel.tired = feel.tired.max(share(who.marks.rings));
+    // one who is unwell drags the feet as a tired one does
+    feel.tired = feel.tired.max(share(who.marks.rings)).max(share(who.marks.pallor));
     let open = who.marks.hurts.iter().filter(|h| h.depth > 0 && matches!(h.healing, Healing::Fresh | Healing::Dressed));
     feel.wounds = open
         .map(|h| Wound {
@@ -330,7 +344,16 @@ fn person_of(who: &people::Person, seed: u64) -> fp::Person {
         hips: if who.woman && grown { 1.08 } else { 0.98 },
         age: f64::from(who.years.clamp(3, 85)),
         gait: pick(seed, 20, &[0.0, 100.0, 200.0, 300.0, 400.0, 500.0, 600.0, 700.0, 800.0, 900.0]) + (seed % 97) as f64,
-        skill: 70.0,
+        bearing: match who.bearing {
+            people::Bearing::Plain => fp::Bearing::Plain,
+            people::Bearing::Guard => fp::Bearing::Guard,
+            people::Bearing::Labourer => fp::Bearing::Labourer,
+            people::Bearing::Trader => fp::Bearing::Trader,
+            people::Bearing::Scholar => fp::Bearing::Scholar,
+            people::Bearing::Proud => fp::Bearing::Proud,
+        },
+        // a hand is learnt by the years
+        skill: (35.0 + 2.0 * (f64::from(who.years) - 16.0)).clamp(20.0, 90.0),
         brows: [1.0, 0.8, 1.35][usize::from(who.brow % 3)],
         jawline: if who.woman { 0.92 } else { 1.05 },
         chin: 1.0 + 0.2 * f64::from(who.shape.chin.clamp(-2, 2)),

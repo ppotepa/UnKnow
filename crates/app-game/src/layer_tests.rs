@@ -237,7 +237,7 @@ fn a_sign_is_drawn_with_its_own_figure() {
     let old = scene(|c| {
         for feet in [36, 40] {
             crate::figures::draw(c, 24, feet, 16, &person());
-            crate::view::sign_box(c, 24, feet - 23, 1, &ROWS, pal::INK, pal::INK, 8);
+            crate::view::sign_box(c, 24, feet - 26, 1, &ROWS, pal::INK, pal::INK, 8);
         }
     });
     assert_eq!(drawn, old, "each sign follows its figure in the sorted list");

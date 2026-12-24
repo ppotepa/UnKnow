@@ -5,22 +5,24 @@
 
 mod lamps;
 
-use super::layers::{silhouette, Layer};
+use super::layers::{silhouette, Layer, What};
 use super::lighting::stepped_sun;
 use super::sources::Scene;
 use crate::game::Game;
 use art::shadow::{project, Cast, Mask};
 use lamps::point_hits;
-pub(crate) use lamps::LampBits;
+pub(crate) use lamps::{LampBits, LampRow};
 use present::light;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 /// The moon casts a shadow only from this much of its light (half or more).
 const MOON_SHADOW: u32 = 128;
-/// How many sun projections the cache keeps; past it the least recently used one goes.
-const MASK_CACHE: usize = 4096;
+/// The most bytes of sun projections the cache keeps; past it the least recently used go.
+const MASK_BYTES: usize = 32 << 20;
+/// How many shared pictures have their hash kept before the dead ones are dropped.
+const HASH_LIMIT: usize = 4096;
 
 /// The shadow buffer over the world pixels in view.
 pub(crate) struct Shadows {
@@ -34,6 +36,26 @@ pub(crate) struct Shadows {
     lamps: Vec<LampBits>,
 }
 
+thread_local! {
+    /// The sun buffer of the last shadows dropped, filled again by the next.
+    static SPARE: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Drops the kept sun buffer, so that the next shadows are made in a new one.
+#[cfg(test)]
+pub(super) fn forget() {
+    SPARE.with(|s| *s.borrow_mut() = Vec::new());
+}
+
+impl Drop for Shadows {
+    fn drop(&mut self) {
+        if !self.sun.is_empty() {
+            let sun = std::mem::take(&mut self.sun);
+            SPARE.with(|s| *s.borrow_mut() = sun);
+        }
+    }
+}
+
 /// The shadows of the layers over the world rectangle `view` (x, y, w, h in world pixels). `statics` keys the
 /// cache of the static things' shadows: out of doors the map's tiles (`outdoor_statics`), in a room a hash of it.
 pub(crate) fn shadows(g: &Game, layers: &[Layer], scene: &Scene, view: (i32, i32, i32, i32), statics: u64) -> Shadows {
@@ -44,7 +66,12 @@ pub(crate) fn shadows(g: &Game, layers: &[Layer], scene: &Scene, view: (i32, i32
     let now = g.sim.now();
     let minute = now.hour() * 60 + now.minute();
     let casts = if scene.sun { sun_and_moon(minute, now.moon(), t) } else { Vec::new() };
-    let mut sun: Vec<u8> = if casts.is_empty() { Vec::new() } else { vec![0; n] };
+    let mut sun: Vec<u8> = Vec::new();
+    if !casts.is_empty() {
+        sun = SPARE.with(|s| std::mem::take(&mut *s.borrow_mut()));
+        sun.clear();
+        sun.resize(n, 0);
+    }
     if t > 1 && n > 0 && !casts.is_empty() {
         // The longest cast is four tiles: a layer farther than that from the view casts nothing into it.
         let reach = 4 * t;
@@ -55,10 +82,10 @@ pub(crate) fn shadows(g: &Game, layers: &[Layer], scene: &Scene, view: (i32, i32
             }
             let foot = (l.x, l.base);
             silhouette(l, t, |cell, cell_foot| {
-                let hash = hash_of(cell);
+                let hash = layer_hash(l, cell);
                 for (cast, level) in &casts {
                     let m = mask_of(cell, hash, cell_foot, *cast);
-                    stamp(&m, foot, origin, w, h, |i| sun[i] = sun[i].max(*level));
+                    stamp(&m, foot, origin, (w, h), &mut sun, *level);
                 }
             });
         }
@@ -119,34 +146,64 @@ fn hash_of(cell: &art::Cell) -> u64 {
     h ^ (h >> 29)
 }
 
-/// A cache of values by key that keeps the most recently used `cap` of them: when it is full, the entry used
-/// longest ago goes, one at a time, so a full cache never empties at once.
+thread_local! {
+    /// The hashes of the pictures that layers share, by their address; the weak handle keeps the address its own.
+    static HASHES: RefCell<BTreeMap<usize, (Weak<art::Cell>, u64)>> = const { RefCell::new(BTreeMap::new()) };
+}
+
+/// The hash of the cell a layer draws (`hash_of`), worked out once for a picture the layer shares.
+fn layer_hash(l: &Layer, cell: &art::Cell) -> u64 {
+    let What::Sprite(shared, _, _) = &l.what else { return hash_of(cell) };
+    HASHES.with(|m| {
+        let mut m = m.borrow_mut();
+        let at = Rc::as_ptr(shared) as usize;
+        if let Some((_, h)) = m.get(&at) {
+            return *h;
+        }
+        if m.len() >= HASH_LIMIT {
+            m.retain(|_, (w, _)| w.strong_count() > 0);
+            if m.len() >= HASH_LIMIT {
+                m.clear();
+            }
+        }
+        let h = hash_of(cell);
+        m.insert(at, (Rc::downgrade(shared), h));
+        h
+    })
+}
+
+/// A cache of values by key that keeps the most recently used up to a number of bytes: when it is full, the entries
+/// used longest ago go, one at a time, so a full cache never empties at once.
 struct Lru<K, V> {
-    entries: BTreeMap<K, (V, u64)>,
+    entries: BTreeMap<K, (V, u64, usize)>,
     tick: u64,
+    bytes: usize,
 }
 
 impl<K: Ord + Copy, V: Clone> Lru<K, V> {
     fn empty() -> Lru<K, V> {
-        Lru { entries: BTreeMap::new(), tick: 0 }
+        Lru { entries: BTreeMap::new(), tick: 0, bytes: 0 }
     }
 
-    /// The value of `key`, made by `make` when it is not kept; the entry is marked as used now.
-    fn get_or(&mut self, key: K, cap: usize, make: impl FnOnce() -> V) -> V {
+    /// The value of `key`, made by `make` when it is not kept, its size given by `size`; the entry is marked as used
+    /// now.
+    fn get_or(&mut self, key: K, cap: usize, size: impl FnOnce(&V) -> usize, make: impl FnOnce() -> V) -> V {
         self.tick += 1;
         let tick = self.tick;
         if let Some(e) = self.entries.get_mut(&key) {
             e.1 = tick;
             return e.0.clone();
         }
-        if self.entries.len() >= cap {
-            let old = self.entries.iter().min_by_key(|(_, e)| e.1).map(|(k, _)| *k);
-            if let Some(old) = old {
-                self.entries.remove(&old);
+        let v = make();
+        let n = size(&v);
+        while self.bytes + n > cap {
+            let Some(old) = self.entries.iter().min_by_key(|(_, e)| e.1).map(|(k, _)| *k) else { break };
+            if let Some(gone) = self.entries.remove(&old) {
+                self.bytes -= gone.2;
             }
         }
-        let v = make();
-        self.entries.insert(key, (v.clone(), tick));
+        self.bytes += n;
+        self.entries.insert(key, (v.clone(), tick, n));
         v
     }
 }
@@ -161,21 +218,24 @@ thread_local! {
 /// The projection of a cell standing with its foot at `foot` (in the cell), kept in the cache.
 fn mask_of(cell: &art::Cell, hash: u64, foot: (i32, i32), cast: Cast) -> Rc<Mask> {
     let key = (hash, cell.w, cell.h, foot.0, foot.1, cast.dx, cast.dy, cast.cap);
-    MASKS.with(|cache| cache.borrow_mut().get_or(key, MASK_CACHE, || Rc::new(project(cell, foot, cast))))
+    // An entry's own size is its mask and about a hundred bytes for the rest.
+    MASKS.with(|cache| cache.borrow_mut().get_or(key, MASK_BYTES, |m| m.bits.len() + 100, || Rc::new(project(cell, foot, cast))))
 }
 
-/// Calls `put` with the index in the buffer (origin, w, h) of every pixel of the mask, which is relative to
-/// the world foot `foot`. Pixels outside the buffer are dropped.
-fn stamp(m: &Mask, foot: (i32, i32), origin: (i32, i32), w: i32, h: i32, mut put: impl FnMut(usize)) {
-    for j in 0..m.h {
-        for i in 0..m.w {
-            if m.bits[(j * m.w + i) as usize] == 0 {
-                continue;
-            }
-            let (x, y) = (foot.0 + m.x + i - origin.0, foot.1 + m.y + j - origin.1);
-            if x >= 0 && y >= 0 && x < w && y < h {
-                put((y * w + x) as usize);
-            }
+/// Raises to `level` every pixel of the buffer (origin, `w` by `h`) under the mask, which is relative to the world
+/// foot `foot`. What lies outside the buffer is dropped.
+fn stamp(m: &Mask, foot: (i32, i32), origin: (i32, i32), (w, h): (i32, i32), sun: &mut [u8], level: u8) {
+    let (left, top) = (foot.0 + m.x - origin.0, foot.1 + m.y - origin.1);
+    let (i0, i1) = ((-left).max(0), (w - left).min(m.w));
+    let (j0, j1) = ((-top).max(0), (h - top).min(m.h));
+    if i0 >= i1 || j0 >= j1 {
+        return;
+    }
+    for j in j0..j1 {
+        let line = &m.bits[(j * m.w + i0) as usize..(j * m.w + i1) as usize];
+        let at = ((top + j) * w + left + i0) as usize;
+        for (d, &bit) in sun[at..at + line.len()].iter_mut().zip(line) {
+            *d = (*d).max(if bit != 0 { level } else { 0 });
         }
     }
 }
@@ -197,6 +257,11 @@ impl Shadows {
         self.lamps.get(k).is_some_and(|l| l.hidden(wx, wy))
     }
 
+    /// The shadow of the point `k` on the world row `wy`; none when nothing of it is there.
+    pub(crate) fn lamp_row(&self, k: usize, wy: i32) -> Option<LampRow<'_>> {
+        self.lamps.get(k)?.row(wy)
+    }
+
     /// Whether the buffers are over the world rectangle `origin` (x, y) of `w` by `h`: then a pixel's index in
     /// the view is its index here.
     pub(crate) fn covers(&self, origin: (i32, i32), w: i32, h: i32) -> bool {
@@ -211,7 +276,6 @@ impl Shadows {
 
 #[cfg(test)]
 mod tests {
-    use super::super::layers::What;
     use super::super::lights::lights;
     use super::super::sources::{outdoor_scene, Point};
     use super::*;

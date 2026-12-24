@@ -424,8 +424,7 @@ fn a_dropped_pile_is_picked_up() {
     drop_first(&mut h);
     let (place, at) = (h.ground[0].0, h.ground[0].1);
     assert_eq!(place, h.room_place());
-    let (cx, cy) = h.camera();
-    let (px, py) = (at.x * h.tile + h.tile / 2 - cx, at.y * h.tile + h.tile / 2 - cy);
+    let (px, py) = h.on_frame((at.x * h.tile + h.tile / 2, at.y * h.tile + h.tile / 2));
     press(&mut h, px, py);
     lift(&mut h, px, py);
     assert!(h.ground.is_empty(), "a click on the pile takes it");

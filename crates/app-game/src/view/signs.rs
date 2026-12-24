@@ -94,13 +94,15 @@ pub(super) fn kind_of(expression: Expression, heard: bool) -> u8 {
 /// While small it is an empty box; the sign shows once it is nearly full.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn sign_box(c: &mut Canvas, cx: i32, bottom: i32, u: i32, rows: &[u8; 8], ink: u8, edge: u8, eighths: i32) {
-    let side = (8 * u + 4) * eighths / 8;
+    let side = (8 * u + (2 * u).max(4)) * eighths / 8;
     if side < 3 {
         return;
     }
     let (left, top) = (cx - side / 2, bottom - side);
     c.fill(left, top, side, side, pal::PAPER);
-    c.outline(left, top, side, side, edge);
+    for k in 0..(u / 2).max(1) {
+        c.outline(left + k, top + k, side - 2 * k, side - 2 * k, edge);
+    }
     if eighths >= 7 {
         let off = (side - 8 * u) / 2;
         c.pattern(left + off, top + off, &rows[..], 8, u as u32, ink);

@@ -163,9 +163,9 @@ pub(super) fn water(
 }
 
 /// The world rectangle's indices once the world is drawn: a pixel still so at the end of the frame takes the light.
-pub(super) fn snapshot(c: &present::canvas::Canvas, v: pane::Rect) -> Vec<u8> {
+pub(super) fn snapshot(c: &present::canvas::Canvas, v: pane::Rect, mut out: Vec<u8>) -> Vec<u8> {
     let w = v.w.max(0) as usize;
-    let mut out = vec![0u8; w * v.h.max(0) as usize];
+    out.resize(w * v.h.max(0) as usize, 0);
     if w > 0 {
         for (k, row) in out.chunks_exact_mut(w).enumerate() {
             c.read_row(v.x, v.y + k as i32, row, 0);

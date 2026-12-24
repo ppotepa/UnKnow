@@ -55,10 +55,10 @@ function habits(p,o,sec,plus,dm){const v=Math.min(1,TUNE.vary);if(!v)return;
   else if(kind===5){plus('spine',0,-.16*on);plus('chest',0,-.15*on);plus('head',0,-.04*on);plus('hip',2,.02*on);for(const sh of['shoulderL','shoulderR']){plus(sh,0,.03*on);plus(sh,1,-.07*on);}
     for(const hand of['handL','handR'])reach(hand,[.24,-.88,-.1],.08,0);} // stretches the back
   else {const rub=.035*during*Math.sin(t*11);reach('handL',[-.3,-.45+rub,.52],0,.1);reach('handR',[-.33,-.47-rub,.55],0,.1);plus('head',0,.14*glance);}} // rubs the hands
-function livened(p,o,b,clock){const v=TUNE.vary,A=ACTIONS[o.action],sec=clock+50*(lot(o,4)+1),old=oldOf(o),plus=(n,i,x)=>{p[n]=p[n].slice();p[n][i]+=x;};
+function livened(p,o,b,clock){const v=TUNE.vary,A=ACTIONS[o.action],sec=clock+50*(lot(o,4)+1),old=oldOf(o),M=mannerOf(o),plus=(n,i,x)=>{p[n]=p[n].slice();p[n][i]+=x;};
   // how this person carries themselves
-  plus('spine',0,.035*trait(o,10)+.13*old);plus('chest',0,.03*trait(o,11)+.1*old);plus('chest',2,.035*trait(o,12));plus('head',0,-.03*trait(o,10)-.17*old);plus('head',2,.045*trait(o,13));p.toes=[.14*trait(o,14)+.1*old,.14*trait(o,15)+.1*old];
-  for(const [n,k] of[['footL',20],['footR',21]])plus(n,0,.035*trait(o,19)+.03*old);
+  plus('spine',0,.035*trait(o,10)+.13*old+M.back);plus('chest',0,.03*trait(o,11)+.1*old+M.chest);plus('chest',2,.035*trait(o,12));plus('head',0,-.03*trait(o,10)-.17*old+M.head);plus('head',2,.045*trait(o,13));p.toes=[.14*trait(o,14)+.1*old+M.toes,.14*trait(o,15)+.1*old+M.toes];
+  for(const [n,k] of[['footL',20],['footR',21]])plus(n,0,.035*trait(o,19)+.03*old+M.wide);
   p.act=o.action; // what this pose is of: a passing needs to know which tool is in the hand
   // breath and a gaze that wanders, whatever else is done
   plus('chest',0,.012*v*Math.sin(sec*1.7+Math.sin(sec*.31)));plus('head',1,.1*v*drift(o,30,sec*.45));plus('head',0,.035*v*drift(o,31,sec*.6));plus('spine',2,.014*v*drift(o,32,sec*.5));

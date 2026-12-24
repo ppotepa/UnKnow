@@ -214,8 +214,7 @@ fn worn_beliefs_show_as_worn_and_newest_come_first() {
 /// The screen position of a person's body, to click on.
 fn on_screen(g: &Game, who: PersonId) -> (i32, i32) {
     let (fx, fy) = g.feet(who);
-    let (cx, cy) = g.camera();
-    (fx - cx, fy - cy - g.tile / 2)
+    g.on_frame((fx, fy - g.tile / 2))
 }
 
 #[test]

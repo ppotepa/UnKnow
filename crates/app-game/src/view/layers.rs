@@ -112,7 +112,7 @@ pub(crate) fn paint(c: &mut Canvas, list: Vec<Layer>, cam: (i32, i32), t: i32) {
             What::Person(f, sign) => {
                 crate::figures::draw(c, x, y, t, f);
                 if let Some((rows, ink, eighths)) = sign {
-                    sign_box(c, x, y - 21 * t / 16 - 2, u, rows, *ink, pal::INK, *eighths);
+                    sign_box(c, x, y - 3 * t / 2 - (t / 16).max(2), u, rows, *ink, pal::INK, *eighths);
                 }
             }
             What::Ring => ring(c, x, y, u),
@@ -160,39 +160,18 @@ fn joint(kind: art::joint::Kind, mask: u8, seed: u64, size: i32) -> std::rc::Rc<
 
 /// An art `Cell` over the canvas with its top left at (x, y), see-through where it is clear.
 pub(crate) fn cell_over(c: &mut Canvas, x: i32, y: i32, cell: &art::Cell) {
-    for j in 0..cell.h {
-        for i in 0..cell.w {
-            let v = cell.px[(j * cell.w + i) as usize];
-            if v != art::CLEAR {
-                c.pixel(x + i, y + j, v);
-            }
-        }
-    }
+    c.blit(x, y, cell.w.max(0) as usize, &cell.px, |v| v != art::CLEAR);
 }
 
 /// An art `Cell` over the canvas at (x, y); with `keep_water` its water pixels are left to the tile under it.
 pub(super) fn joint_over(c: &mut Canvas, x: i32, y: i32, cell: &art::Cell, keep_water: bool) {
-    for j in 0..cell.h {
-        for i in 0..cell.w {
-            let v = cell.px[(j * cell.w + i) as usize];
-            if v != art::CLEAR && !(keep_water && (v == pal::WATER || v == pal::WATER_ALT)) {
-                c.pixel(x + i, y + j, v);
-            }
-        }
-    }
+    let water = |v: u8| v == pal::WATER || v == pal::WATER_ALT;
+    c.blit(x, y, cell.w.max(0) as usize, &cell.px, |v| v != art::CLEAR && !(keep_water && water(v)));
 }
 
 /// The gate of the art crate over its tile, turned to the fence line it stands in (`art::joint::gate`).
 pub(super) fn gate_over(c: &mut Canvas, x: i32, y: i32, t: i32, open: bool, variant: u32, mask: u8) {
-    let cell = art::joint::gate(mask, open, variant as u64, t);
-    for j in 0..cell.h {
-        for i in 0..cell.w {
-            let v = cell.px[(j * cell.w + i) as usize];
-            if v != art::CLEAR {
-                c.pixel(x + i, y + j, v);
-            }
-        }
-    }
+    cell_over(c, x, y, &art::joint::gate(mask, open, variant as u64, t));
 }
 
 /// A lamp on its tile: a post and a lantern box whose glass is the fire's flame colour, which keeps its brightness at

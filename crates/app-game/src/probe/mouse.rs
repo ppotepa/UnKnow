@@ -9,14 +9,14 @@ use crate::windows;
 use town::item_words::ItemWords;
 use world::Pos;
 
-/// The pixel of a point of the screen, in the frame. A tile's pixel is its middle, through the
-/// camera the way `to_world` reads a frame pixel back: a frame pixel plus the camera is a world pixel.
+/// The pixel of a point of the screen, in the frame. A tile's pixel is its middle, brought to the frame by
+/// `on_frame`, which `to_world` reverses.
 fn pixel(g: &Game, p: Point) -> Result<(i32, i32), String> {
     let (x, y, what) = match p {
         Point::Px(x, y) => (x, y, format!("at={x},{y}")),
         Point::Tile(tx, ty) => {
-            let (cx, cy) = g.camera();
-            (tx * g.tile + g.tile / 2 - cx, ty * g.tile + g.tile / 2 - cy, format!("tile={tx},{ty}"))
+            let (x, y) = g.on_frame((tx * g.tile + g.tile / 2, ty * g.tile + g.tile / 2));
+            (x, y, format!("tile={tx},{ty}"))
         }
     };
     if g.screen.world.contains(x, y) { Ok((x, y)) } else { Err(format!("{what} is not on the screen")) }

@@ -166,7 +166,7 @@ fn a_door_that_is_not_a_store_cannot_take_meat_by_the_menu_either() {
 }
 
 /// The text of every line of the game's own words that a player can read.
-const SOURCES: [&str; 43] = [
+const SOURCES: [&str; 44] = [
     include_str!("view.rs"),
     include_str!("game.rs"),
     include_str!("book.rs"),
@@ -175,6 +175,7 @@ const SOURCES: [&str; 43] = [
     include_str!("converse.rs"),
     include_str!("room.rs"),
     include_str!("side/composer.rs"),
+    include_str!("view/bands.rs"),
     include_str!("view/camera.rs"),
     include_str!("view/layers.rs"),
     include_str!("view/lighting.rs"),
@@ -213,7 +214,7 @@ const SOURCES: [&str; 43] = [
 ];
 
 /// The files of `SOURCES`, relative to `src`, in the same order.
-const SOURCE_PATHS: [&str; 43] = [
+const SOURCE_PATHS: [&str; 44] = [
     "view.rs",
     "game.rs",
     "book.rs",
@@ -222,6 +223,7 @@ const SOURCE_PATHS: [&str; 43] = [
     "converse.rs",
     "room.rs",
     "side/composer.rs",
+    "view/bands.rs",
     "view/camera.rs",
     "view/layers.rs",
     "view/lighting.rs",

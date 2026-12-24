@@ -9,6 +9,10 @@ use crate::game::Game;
 use present::light;
 use present::lighting::{lamp_light, sky_light, Fire, Light, SkyLight};
 
+/// The times of the points of the last frame drawn, for the benchmark.
+#[cfg(test)]
+pub(crate) use super::compose::marks as frame_marks;
+
 /// A point light of the frame: `x`, `y` the world pixel of the ground under its head, `h` the head's height in
 /// pixels, `reach` its reach on the ground in pixels, `light` its light (already times the fade and the flicker),
 /// `id` a stable key for the static-shadow caches, `shadows` whether things cast shadows from it, and `cone`

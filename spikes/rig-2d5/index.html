@@ -32,7 +32,7 @@
   label.s { display:grid; grid-template-columns:128px 1fr 38px; gap:8px; align-items:center; margin:3px 0; } label.s output { text-align:right; color:var(--dim); } input[type=range] { width:100%; min-width:0; accent-color:var(--on); }
   .group { margin-bottom:12px; }
   /* many sliders in two columns, the name above each */
-  .two { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; align-content:start; } .two.one { grid-template-columns:1fr; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; align-content:start; } .two.one { grid-template-columns:1fr; } .group.two { margin-bottom:8px; } .two>h2 { grid-column:1/-1; }
   .two label.s { grid-template-columns:1fr 30px; grid-template-areas:"n o" "i i"; gap:0 4px; margin:0 0 3px; line-height:17px; font-size:13px; } .two label.s span { grid-area:n; white-space:nowrap; overflow:hidden; } .two label.s input { grid-area:i; margin:0; height:17px; } .two label.s output { grid-area:o; }
   .sub { flex:1; min-height:0; display:none; flex-direction:column; } .sub.on { display:flex; }
   .row.bar { align-items:center; justify-content:flex-start; } .bar .row { margin:0; } button:disabled { opacity:.45; cursor:default; }
@@ -42,13 +42,13 @@
   #doing { align-items:flex-start; } #doing h2 { line-height:24px; } #doing .row { flex:1; gap:4px; } #doing button { padding:1px 7px; font-size:13px; }
   #box { flex:1; min-height:0; position:relative; } #stage { position:absolute; inset:0; width:100%; height:100%; display:block; border-radius:6px; cursor:grab; touch-action:none; } #stage:active { cursor:grabbing; }
   #under { flex:none; padding-top:8px; display:flex; flex-wrap:wrap; gap:6px 18px; } #doing { flex:1 1 100%; } .set { display:flex; gap:7px; align-items:center; } .set h2, .set .row { margin:0; } #turn { flex:1 1 100%; } #turn label.s { flex:1; order:-1; margin:0; grid-template-columns:34px 1fr 38px; } #info { flex:1 1 100%; }
-  #info, #note, #said, #lookNote { margin:0; color:var(--dim); font-size:12.5px; } #note, #lookNote { min-height:36px; }
+  #info, #note, #said, .noted { margin:0; color:var(--dim); font-size:12.5px; } #note, .noted { min-height:36px; }
   #sight { display:none; } #sight.on { display:grid; grid-template-columns:minmax(70px,150px) max-content; gap:14px; align-items:center; } #dial { width:100%; }
   #seen { font-size:12.5px; border-collapse:collapse; width:100%; } #seen td { padding:1px 4px; } #seen .no { color:#756e80; }
   #json { flex:1; min-height:120px; width:100%; background:#1a181f; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:8px; font:12px/1.45 Consolas,monospace; resize:none; }
   .file { background:#34303d; border:1px solid var(--line); border-radius:5px; padding:3px 9px; cursor:pointer; } .file:hover { border-color:var(--dim); } .file:focus-within { outline:2px solid var(--on); } .file input { position:absolute; opacity:0; width:1px; height:1px; }
-  #lookName { flex:1; min-width:90px; background:#1a181f; color:var(--ink); border:1px solid var(--line); border-radius:5px; padding:3px 8px; font:inherit; }
-  @media (max-width:1300px) { .tabs:not(.sub) button { font-size:13px; padding:4px 2px; } }
+  .named { flex:1; min-width:90px; background:#1a181f; color:var(--ink); border:1px solid var(--line); border-radius:5px; padding:3px 8px; font:inherit; }
+  @media (max-width:1500px) { .tabs:not(.sub) button { font-size:13px; padding:4px 2px; } }
   @media (max-width:900px) { main { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:minmax(0,1.1fr) minmax(0,1fr); } #middle { grid-row:1; grid-column:1/-1; } }
   @media (max-width:700px) { main { height:auto; grid-template-columns:minmax(0,1fr); grid-template-rows:none; } #middle { grid-row:auto; height:86dvh; } #left, #right { height:86dvh; } }
 </style>
@@ -67,7 +67,8 @@
       <h2>Eyes</h2><div class="row" data-key="eyes" data-of=""></div>
       <h2>Nose</h2><div class="row" data-key="nose" data-of=""></div>
       <h2>Mouth</h2><div class="row" data-key="mouth" data-of=""></div>
-      <h2>Marks</h2><div class="row" data-flags="freckles,flush,scar,bandage"></div></div>
+      <h2>Marks</h2><div class="row" data-flags="freckles,flush,scar,bandage"></div>
+      <h2>Moves like a</h2><div class="row" data-key="bearing" data-of=""></div></div>
     <div class="pane" data-pane="left:state">
       <div class="row bar"><span class="row" id="whose"><button data-is="who:0">First person</button><button data-is="who:1">Second person</button></span><button id="calm">Calm and well</button></div>
       <div class="sub" data-pane="state:feel"><div class="two" id="feels"></div><h2>Ready-made</h2><div class="fit on" id="moods"></div></div>
@@ -90,10 +91,15 @@
     <h1>Style<small>portrait and figure each have their own</small></h1>
     <div class="row bar" id="views"><span class="row"><button data-is="view:portrait">Portrait</button><button data-is="view:figure">Figure in the game</button></span><span class="row" data-key="kind" data-of="2d,3d"></span></div>
     <nav class="tabs" data-tabs="right" role="tablist"></nav>
+    <nav class="tabs sub" data-tabs="shape" role="tablist"></nav>
     <nav class="tabs sub" data-tabs="views" role="tablist"></nav>
     <div class="pane" data-pane="right:views"><div class="fit" id="ways" data-pane="views:ways"></div><div class="fit" id="steps" data-pane="views:steps"></div><div class="fit" id="work" data-pane="views:work"></div><div class="fit" id="folk" data-pane="views:folk"></div><div class="fit" id="sizes" data-pane="views:sizes"></div><div class="fit" id="heads" data-pane="views:heads"></div>
       <div id="sight" data-pane="views:sight"><canvas id="dial" width="300" height="300"></canvas><table id="seen"></table></div></div>
-    <div class="pane" data-pane="right:look"><div id="much"></div><div class="fit on" id="looks"></div><p id="lookNote"></p><div class="row bar" style="margin:6px 0 0"><input id="lookName" maxlength="24" placeholder="Name of a profile" aria-label="Name of a profile"><button id="keepLook">Keep as a profile for both</button><button id="dropLook">Remove it</button></div></div>
+    <div class="pane" data-pane="right:look"><div id="much"></div><div class="fit on" id="looks"></div><p class="noted" id="lookNote"></p><div class="row bar" style="margin:6px 0 0"><input class="named" id="lookName" maxlength="24" placeholder="Name of a profile" aria-label="Name of a profile"><button id="lookKeep">Keep as a profile for both</button><button id="lookDrop">Remove it</button></div></div>
+    <div class="pane" data-pane="right:shape">
+      <div class="sub" data-pane="shape:kinds"><div id="shapeMuch"></div><div class="fit on" id="shapes"></div><p class="noted" id="shapeNote"></p><div class="row bar" style="margin:6px 0 0"><input class="named" id="shapeName" maxlength="24" placeholder="Name of a kind of character" aria-label="Name of a kind of character"><button id="shapeKeep">Keep for both</button><button id="shapeDrop">Remove it</button></div></div>
+      <div class="sub" data-pane="shape:body"><div class="fit on" id="whole"></div></div>
+      <div class="sub" data-pane="shape:face"><div class="fit on" id="closeup"></div></div></div>
     <div class="pane" data-pane="right:picture"></div>
     <div class="pane" data-pane="right:colour"></div>
     <div class="pane" data-pane="right:edges"><div class="fit on" id="edges"></div><p id="note"></p></div>

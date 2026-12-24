@@ -1,6 +1,6 @@
 //! The pictures of the depth list (decision 342), drawn once and kept: a key names what is drawn and at what tile
-//! size, the cell is shared by every frame that shows it. The cache is bounded; when full the half used least
-//! recently is dropped, so what is in view (used every frame) is kept and drawn again at most once.
+//! size, the cell is shared by every frame that shows it. The cache is bounded by the bytes of its pixels; when full
+//! the half used least recently is dropped, so what is in view (used every frame) is kept and drawn again at most once.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -32,16 +32,17 @@ pub(crate) struct Placed {
     pub fy: i32,
 }
 
-/// Most pictures kept.
-const LIMIT: usize = 2048;
+/// The most pixels kept, in bytes: the trees, buildings, props and furniture of a view at a tile of 64 take far less.
+const BYTES: usize = 64 << 20;
 
 struct Store {
     cells: BTreeMap<SpriteKey, (u64, Rc<art::Cell>)>,
     next: u64,
+    bytes: usize,
 }
 
 thread_local! {
-    static STORE: RefCell<Store> = const { RefCell::new(Store { cells: BTreeMap::new(), next: 0 }) };
+    static STORE: RefCell<Store> = const { RefCell::new(Store { cells: BTreeMap::new(), next: 0, bytes: 0 }) };
 }
 
 /// Drops the older half of a cache by the age of its last use, so that what is in use stays.
@@ -74,10 +75,12 @@ pub(crate) fn sprite(key: SpriteKey, draw: impl FnOnce() -> art::Cell) -> Rc<art
             entry.0 = age;
             return entry.1.clone();
         }
-        if s.cells.len() >= LIMIT {
-            evict_half(&mut s.cells);
-        }
         let cell = Rc::new(draw());
+        while s.bytes + cell.px.len() > BYTES && s.cells.len() > 1 {
+            evict_half(&mut s.cells);
+            s.bytes = s.cells.values().map(|v| v.1.px.len()).sum();
+        }
+        s.bytes += cell.px.len();
         s.cells.insert(key, (age, cell.clone()));
         cell
     })

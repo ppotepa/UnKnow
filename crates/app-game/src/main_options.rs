@@ -75,7 +75,7 @@ pub(super) fn parse_options(args: &[String]) -> Options {
     let mut o = Options {
         seed: 1,
         scale: 2,
-        tile: 32,
+        tile: 64,
         frames: 0,
         palette: AUTO,
         shot: None,
@@ -125,7 +125,7 @@ pub(super) fn parse_options(args: &[String]) -> Options {
             },
             "--seed" => o.seed = value,
             "--scale" => o.scale = value.clamp(1, 8) as u32,
-            "--tile" => o.tile = (value.clamp(16, 64) as i32) & !1,
+            "--tile" => o.tile = (value.clamp(32, 96) as i32) & !1,
             "--frames" => o.frames = value,
             // `--size WxH` is the frame's size, read by `frame_size_of`.
             "--size" if !args[i + 1].contains('x') => o.size = value.clamp(40, 128) as u16,
@@ -191,6 +191,17 @@ pub(super) fn frame_size_of(args: &[String]) -> Result<(usize, usize), String> {
     Ok((w, h))
 }
 
+/// The colours each way of a frame pixel for shots, scripted runs and the probe, which have no window
+/// to ask: `--fine 1|2`, or 2.
+pub(super) fn fine_of(args: &[String]) -> Result<i32, String> {
+    let Some(i) = args.iter().position(|a| a == "--fine") else { return Ok(2) };
+    match args.get(i + 1).map(String::as_str) {
+        Some("1") => Ok(1),
+        Some("2") => Ok(2),
+        _ => Err("Expected --fine 1 or --fine 2".to_string()),
+    }
+}
+
 /// The profile of the game when none is asked for (`--profile`): the complete game. A scripted
 /// `--demo` keeps `dev`, its own old speech and plain town, as before.
 pub(super) fn default_profile(raw: &[String]) -> &'static str {
@@ -244,9 +255,11 @@ pub(super) fn frame_size() -> (usize, usize) {
     })
 }
 
-/// The screen chosen on the command line, at a frame of `size`; a bad choice ends the run.
+/// The screen chosen on the command line for a run with no window, at a frame of `size`, the world as fine as
+/// `--fine` says; a bad choice ends the run.
 pub(super) fn layout(size: (usize, usize)) -> screen::Screen {
-    layout_of(&args(), size).unwrap_or_else(|e| {
+    let args = args();
+    layout_of(&args, size).and_then(|s| Ok(s.finer(fine_of(&args)?))).unwrap_or_else(|e| {
         eprintln!("{e}");
         std::process::exit(2)
     })

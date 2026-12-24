@@ -59,11 +59,25 @@ impl Cam {
 }
 
 impl Game {
-    /// The part of the world's rectangle the world is drawn in at this zoom: one zoomed pixel
-    /// is `zoom` frame pixels, so the view holds a zoomth of the width and the height.
+    /// The picture of the world: it has a frame of its own (`view::frame`), `screen.fine` times finer than the interface
+    /// and a zoomth of that in size. Its corner is (0, 0); a world pixel minus the camera is a pixel of it.
     pub(crate) fn view(&self) -> pane::Rect {
-        let (v, z) = (self.screen.world, self.zoom.clamp(1, ZOOM_MAX));
-        pane::Rect::new(v.x, v.y, (v.w + z - 1) / z, (v.h + z - 1) / z)
+        let (v, f, z) = (self.screen.world, self.screen.fine.max(1), self.zoom.clamp(1, ZOOM_MAX));
+        pane::Rect::new(0, 0, (v.w * f + z - 1) / z, (v.h * f + z - 1) / z)
+    }
+
+    /// A length of the world in pixels of the frame, rounded up: what the interface keeps clear for it.
+    pub(crate) fn shown_size(&self, n: i32) -> i32 {
+        let f = self.screen.fine.max(1);
+        (n * self.zoom.clamp(1, ZOOM_MAX) + f - 1).div_euclid(f)
+    }
+
+    /// A point of the world, in world pixels, on the frame the interface is drawn in, whether it is in view or not.
+    /// The reverse of `to_world` (pointer.rs).
+    pub(crate) fn on_frame(&self, (x, y): (i32, i32)) -> (i32, i32) {
+        let ((cx, cy), v) = (self.camera(), self.screen.world);
+        let (f, z) = (self.screen.fine.max(1), self.zoom.clamp(1, ZOOM_MAX));
+        (v.x + ((x - cx) * z).div_euclid(f), v.y + ((y - cy) * z).div_euclid(f))
     }
 
     /// The camera follows the player; called once a frame after the step.
@@ -84,8 +98,7 @@ impl Game {
         }
     }
 
-    /// The mouse as the game reads it at this zoom: over the world a point of the frame is a
-    /// point of the zoomed view, and a wheel step with nothing open zooms.
+    /// The mouse as the game reads it: a wheel step over the world with nothing open zooms.
     pub(crate) fn zoomed_mouse(&mut self, mut m: platform::Mouse) -> platform::Mouse {
         let s = self.screen;
         let over_world = s.world.contains(m.x, m.y) && (self.side_hidden() || !s.side.contains(m.x, m.y)) && !s.dock.is_some_and(|d| d.contains(m.x, m.y));
@@ -96,10 +109,6 @@ impl Game {
         if m.wheel != 0 && quiet {
             self.zoom_by(m.wheel);
             m.wheel = 0;
-        }
-        if self.zoom > 1 {
-            m.x = s.world.x + (m.x - s.world.x) / self.zoom;
-            m.y = s.world.y + (m.y - s.world.y) / self.zoom;
         }
         m
     }

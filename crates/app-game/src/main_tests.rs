@@ -90,6 +90,21 @@ fn the_frame_size_is_read_apart_from_the_maps_size() {
 }
 
 #[test]
+fn the_world_is_fine_and_its_tiles_large_unless_told_otherwise() {
+    let args = |list: &[&str]| list.iter().map(|a| a.to_string()).collect::<Vec<_>>();
+    assert_eq!(fine_of(&args(&[])), Ok(2));
+    assert_eq!(fine_of(&args(&["--fine", "1"])), Ok(1));
+    assert_eq!(fine_of(&args(&["--seed", "3", "--fine", "2"])), Ok(2));
+    assert!(fine_of(&args(&["--fine", "3"])).is_err());
+    assert!(fine_of(&args(&["--fine"])).is_err());
+    assert_eq!(parse_options(&args(&[])).tile, 64);
+    for (given, tile) in [("16", 32), ("33", 32), ("48", 48), ("96", 96), ("200", 96)] {
+        assert_eq!(parse_options(&args(&["--tile", given])).tile, tile, "--tile {given}");
+    }
+    assert_eq!(parse_options(&args(&["--fine", "1", "--seed", "7"])).seed, 7);
+}
+
+#[test]
 fn the_player_is_organic_and_living_unless_told_otherwise() {
     use town::organic::SpeechMode::{Old, Organic};
     let args = |list: &[&str]| list.iter().map(|a| a.to_string()).collect::<Vec<_>>();

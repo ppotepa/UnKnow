@@ -43,7 +43,7 @@ fn spot(g: &mut Game, a: PersonId, band: Band) {
 /// The frame as the bubbles draw it over an empty world.
 fn picture(g: &Game) -> platform::Frame {
     let mut f = test_frame();
-    draw_talks(&mut Canvas::new(&mut f), g, g.camera());
+    draw_talks(&mut Canvas::new(&mut f), g);
     f
 }
 
@@ -59,7 +59,7 @@ fn count(f: &platform::Frame, colour: u8) -> usize {
 fn placed(g: &Game) -> Vec<Placed> {
     let mut f = test_frame();
     let c = Canvas::new(&mut f);
-    layout(&c, g, g.camera()).talks
+    layout(&c, g).talks
 }
 
 #[test]

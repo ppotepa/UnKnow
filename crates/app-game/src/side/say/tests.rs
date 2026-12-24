@@ -402,10 +402,9 @@ fn a_pending_reply_shows_three_dots_over_the_villager_until_one_speaks() {
         if g.life.chat().reply_pending(g.player) && g.say.waiting.contains(&a) {
             due += 1;
             let c = present::canvas::Canvas::new(&mut frame);
-            let boxes = crate::bubbles::rects(&c, &g, g.camera());
-            let (x, y) = g.feet(a);
-            let (cx, cy) = g.camera();
-            seen |= boxes.iter().any(|b| (b.0..b.0 + b.2 + 40).contains(&(x - cx)) && b.1 + b.3 <= y - cy);
+            let boxes = crate::bubbles::rects(&c, &g);
+            let (x, y) = g.on_frame(g.feet(a));
+            seen |= boxes.iter().any(|b| (b.0..b.0 + b.2 + 40).contains(&x) && b.1 + b.3 <= y);
         }
         g.step();
     }

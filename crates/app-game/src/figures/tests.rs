@@ -192,11 +192,12 @@ fn walk_run_and_chop_draw_different_figures() {
 fn each_expression_of_the_game_has_its_own_face() {
     let moods: Vec<Mood> = [Expression::Content, Expression::Neutral, Expression::Worried, Expression::Angry, Expression::Wary].into_iter().map(mood_of).collect();
     assert_eq!(moods, [Mood::Smile, Mood::Neutral, Mood::Surprise, Mood::Frown, Mood::Wary]);
-    // Each mood draws its own face in the figure; the calm one is the neutral face.
+    // Each mood draws its own face in the figure, seen in a room from close to its own height; the calm one is the neutral face.
     let bare = person_of(PersonId(4), Look { skin: 1, hair: 2, hair_style: 0, cloth: 3, build: 1 }, 30, &Holdings::default());
-    let calm = pixels(&dress(bare), 32);
+    let face = |who| pixels(&Dress { stance: faces::Stance { indoors: true, ..faces::Stance::at(0, Action::Idle) }, ..dress(who) }, 64);
+    let calm = face(bare);
     for m in moods {
-        assert_eq!(pixels(&dress(Person { mood: m, ..bare }), 32) == calm, m == Mood::Neutral, "{m:?} draws its own face");
+        assert_eq!(face(Person { mood: m, ..bare }) == calm, m == Mood::Neutral, "{m:?} draws its own face");
     }
 }
 

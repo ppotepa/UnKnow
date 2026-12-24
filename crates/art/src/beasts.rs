@@ -186,7 +186,7 @@ fn body(pen: &mut Pen, l: &Look, b: Beast, t: u8, d: &mut Dice, st: &Stance) {
         _ => -4,
     };
     pen.line(15 + st.along, cy - 4, 8 + st.along, cy + tail_up, 3, if b == Beast::Boar { p::SKIN + 2 } else { l.dark });
-    let bristles = [0, 3, 6, 9][t as usize];
+    let bristles = [0, 3, 6, 9, 14][t as usize];
     for i in 0..bristles {
         let x = 22 + st.along + i * 40 / bristles.max(1) + d.below(3);
         pen.line(x, cy - 15, x + 2, cy - 19, 2, l.dark);

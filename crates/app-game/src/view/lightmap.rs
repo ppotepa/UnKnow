@@ -9,16 +9,20 @@
 //! The work is by runs: the ground is filled with one value per sun share, then each point light and window adds its
 //! pattern (a falloff, centred on it, kept in a cache) over its own pool only. A point light is a `sources::Point`:
 //! a lamp, a fire, a candle, or a window in a back wall (`cone`: it lights only the ground south of it, widening).
+//! The rows are shared out in bands among a few threads (`view/bands.rs`); no row reads another, so the light does not
+//! depend on how many there are.
 
+use super::bands;
+use super::compose::Mark;
 use super::cover::Cover;
 use super::lighting::stops_light;
 use super::shadows::Shadows;
-use super::sources::Scene;
+use super::sources::{Point, Scene};
 use crate::game::Game;
 use present::light;
 use present::lighting::{lamp_light, Light};
 use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::Arc;
 
 /// The code of an object pixel with no lamp on it: the levels of the ground are 0 to 3 (the sun's share lost).
 const OBJECT: u8 = 4;
@@ -27,12 +31,11 @@ pub(crate) const LEVEL: u8 = 0x07;
 /// The bit of a code that says a lamp or a window reaches the pixel: its light is then in `LightMap::lamp`.
 pub(crate) const LIT: u8 = 0x80;
 
-/// The light of the world rectangle `v` as the compose step reads it, in three parts and never a light per pixel:
+/// The light of the world's view as the compose step reads it, in three parts and never a light per pixel:
 /// `code` a byte per pixel, row-major: its level (`LEVEL`), and `LIT` where a lamp or window reaches it; `level`
 /// the light of each level (the ground in four shares, then the object); `lamp` the light of the lamps and the
 /// windows, over the box `lamp_box` of the view (x, y from the view's corner, w, h), added to a `LIT` pixel's level.
 pub(crate) struct LightMap {
-    pub v: pane::Rect,
     pub code: Vec<u8>,
     pub level: [Light; 5],
     pub lamp: Vec<Light>,
@@ -40,22 +43,38 @@ pub(crate) struct LightMap {
 }
 
 impl LightMap {
-    /// The lamp and window light on the view pixel (x, y), zero outside the box.
+    /// The lamp and window light on the view pixel (x, y), one whose code says `LIT`.
     pub(crate) fn lamp_at(&self, x: i32, y: i32) -> Light {
-        let (bx, by, bw, bh) = self.lamp_box;
-        if x < bx || y < by || x >= bx + bw || y >= by + bh {
-            return Light::default();
-        }
+        let (bx, by, bw, _) = self.lamp_box;
         self.lamp[((y - by) * bw + (x - bx)) as usize]
     }
 }
 
-/// Adds the light of a lamp or a window to the view pixel `i` (local x, y), and marks the pixel as lit.
+thread_local! {
+    /// The buffers of the last light map dropped: the next one fills them again.
+    static SPARE: RefCell<(Vec<u8>, Vec<Light>)> = const { RefCell::new((Vec::new(), Vec::new())) };
+}
+
+/// Drops the kept buffers, so that the next light map is made in new ones.
+#[cfg(test)]
+pub(super) fn forget() {
+    SPARE.with(|s| *s.borrow_mut() = Default::default());
+}
+
+impl Drop for LightMap {
+    fn drop(&mut self) {
+        let (code, lamp) = (std::mem::take(&mut self.code), std::mem::take(&mut self.lamp));
+        SPARE.with(|s| *s.borrow_mut() = (code, lamp));
+    }
+}
+
+/// Adds the light of a lamp or a window to the view pixel `i` (local x, y), and marks the pixel as lit. The first
+/// light of a pixel is written over what the buffer holds, so the buffer needs no clearing.
 fn add_at(code: &mut [u8], lamp: &mut [Light], lamp_box: (i32, i32, i32, i32), i: usize, (x, y): (i32, i32), l: Light) {
-    code[i] |= LIT;
     let (bx, by, bw, _) = lamp_box;
     let a = ((y - by) * bw + (x - bx)) as usize;
-    lamp[a] = lamp[a].add(l);
+    lamp[a] = if code[i] & LIT == 0 { l } else { lamp[a].add(l) };
+    code[i] |= LIT;
 }
 
 /// The height of a lamp's head above the ground, in pixels: 1.5 tiles.
@@ -85,22 +104,22 @@ fn isqrt(n: i64) -> i64 {
 
 thread_local! {
     // The falloff tables by height and tile size, the last few kept.
-    static TABLES: RefCell<Vec<(i32, i32, Rc<Vec<u16>>)>> = const { RefCell::new(Vec::new()) };
+    static TABLES: RefCell<Vec<(i32, i32, Arc<Vec<u16>>)>> = const { RefCell::new(Vec::new()) };
     // The patterns by reach, height, tile size and cone, the last few kept.
-    static PATTERNS: RefCell<Vec<((i32, i32, i32, bool), Rc<Pattern>)>> = const { RefCell::new(Vec::new()) };
+    static PATTERNS: RefCell<Vec<((i32, i32, i32, bool), Arc<Pattern>)>> = const { RefCell::new(Vec::new()) };
 }
 
 /// The falloff of a light `h` pixels up: entry `d2` (a squared distance in pixels from the light's head) is
 /// `256 * h^3 / d2^(3/2)`, at most 256. Distances nearer than `h` count as `h`, so a point under the head is
 /// at full strength. The table is long enough for a light reaching `reach` pixels (at least five tiles), and a
 /// table made for a nearer reach is made again when a farther one asks.
-fn falloff_table(h: i32, t: i32, reach: i32) -> Rc<Vec<u16>> {
+fn falloff_table(h: i32, t: i32, reach: i32) -> Arc<Vec<u16>> {
     let (t64, r64) = (i64::from(t), i64::from(reach.max(0)));
     let len = (26 * t64 * t64).max(r64 * r64 + t64 * t64) + i64::from(h) * i64::from(h) + 2;
     TABLES.with(|tables| {
         let mut tables = tables.borrow_mut();
         if let Some(at) = tables.iter().position(|(hh, tt, tab)| *hh == h && *tt == t && tab.len() as i64 >= len) {
-            return Rc::clone(&tables[at].2);
+            return Arc::clone(&tables[at].2);
         }
         tables.retain(|(hh, tt, _)| !(*hh == h && *tt == t));
         let tab: Vec<u16> = (0..len)
@@ -110,11 +129,11 @@ fn falloff_table(h: i32, t: i32, reach: i32) -> Rc<Vec<u16>> {
                 (256 * i64::from(h).pow(3) / (d2 * d)).min(256) as u16
             })
             .collect();
-        let tab = Rc::new(tab);
+        let tab = Arc::new(tab);
         if tables.len() >= 4 {
             tables.remove(0);
         }
-        tables.push((h, t, Rc::clone(&tab)));
+        tables.push((h, t, Arc::clone(&tab)));
         tab
     })
 }
@@ -174,7 +193,14 @@ impl Pattern {
         self.spans[(dy + self.r) as usize]
     }
 
+    /// The `len` scalars of row `dy` from the column `dx` (offsets from the centre), all inside the square.
+    fn row(&self, dy: i32, dx: i32, len: usize) -> &[u16] {
+        let from = ((dy + self.r) * (2 * self.r + 1) + dx + self.r) as usize;
+        &self.data[from..from + len]
+    }
+
     /// The scalar at `d` pixels from the lamp's ground point; 0 outside the square.
+    #[cfg(test)]
     fn at(&self, d: (i32, i32)) -> u32 {
         let side = 2 * self.r + 1;
         let (x, y) = (d.0 + self.r, d.1 + self.r);
@@ -194,11 +220,11 @@ pub(crate) fn in_cone(d: (i32, i32), t: i32) -> bool {
 
 /// The pattern of a light `h` pixels up reaching `reach` pixels, at `t` pixels a tile: made once, then kept.
 /// A `cone` pattern is the falloff only where `in_cone`.
-fn pattern(reach: i32, h: i32, t: i32, cone: bool) -> Rc<Pattern> {
+fn pattern(reach: i32, h: i32, t: i32, cone: bool) -> Arc<Pattern> {
     PATTERNS.with(|cache| {
         let mut cache = cache.borrow_mut();
         if let Some((_, p)) = cache.iter().find(|(k, _)| *k == (reach, h, t, cone)) {
-            return Rc::clone(p);
+            return Arc::clone(p);
         }
         let tab = falloff_table(h, t, reach);
         let r = reach.max(0);
@@ -217,11 +243,11 @@ fn pattern(reach: i32, h: i32, t: i32, cone: bool) -> Rc<Pattern> {
                 lo.zip(hi).map(|(a, b)| (a as i32 - r, b as i32 - r))
             })
             .collect();
-        let p = Rc::new(Pattern { r, data, spans });
+        let p = Arc::new(Pattern { r, data, spans });
         if cache.len() >= 12 {
             cache.remove(0);
         }
-        cache.push(((reach, h, t, cone), Rc::clone(&p)));
+        cache.push(((reach, h, t, cone), Arc::clone(&p)));
         p
     })
 }
@@ -303,161 +329,249 @@ fn roof_point(foot: i32, ph: i32, t: i32) -> (i32, i32) {
     (foot - back, t + back)
 }
 
+/// A point of the scene with what its light needs: the head it is worked out for, the falloff and the pattern, and its
+/// pool cut to the view (world pixels: left, right, top, bottom).
+struct Lit<'a> {
+    k: usize,
+    p: &'a Point,
+    head: i32,
+    tab: Arc<Vec<u16>>,
+    pat: Arc<Pattern>,
+    pool: (i32, i32, i32, i32),
+}
+
+/// A tile that a window of the town lights: its part of the view (world pixels: left, right, top, bottom), the
+/// window's ground point and its pattern.
+struct Pane {
+    part: (i32, i32, i32, i32),
+    at: (i32, i32),
+    pat: Arc<Pattern>,
+}
+
+/// What every band of rows reads. World pixel (`ox`, `oy`) is the view's corner, and the view is `w` wide.
+struct Work<'a> {
+    ox: i32,
+    oy: i32,
+    w: i32,
+    t: i32,
+    /// Whether the shadow buffer shares the view's geometry, so that a pixel's index is its index there.
+    aligned: bool,
+    sh: &'a Shadows,
+    cover: &'a Cover,
+    points: Vec<Lit<'a>>,
+    panes: Vec<Pane>,
+    window: Light,
+    roofs: Vec<(i32, i32, i32)>,
+    lamp_box: (i32, i32, i32, i32),
+}
+
+/// The rows of the light map one thread fills: from the view's row `top`, their codes, and the lamps' light of those
+/// of them that are in the box.
+struct Band<'a> {
+    top: i32,
+    code: &'a mut [u8],
+    lamp: &'a mut [Light],
+}
+
 /// The light of the world rectangle `v` (screen pixels; `cam` is the world pixel of the screen's origin), as codes
 /// and the point lights' light beside them (`LightMap`), from the frame's `scene`. A ground pixel takes the sky
 /// less the shadows, the points and the windows that see it. An object pixel (`cover`) takes the sky in full, and
 /// the points at its 3D point, its foot's ground under it.
 pub(crate) fn light_map(g: &Game, v: pane::Rect, cam: (i32, i32), scene: &Scene, sh: &Shadows, cover: &Cover) -> LightMap {
+    super::compose::mark(Mark::MapIn);
     let t = g.tile.max(1);
-    let level = scene.level;
     let (w, h) = (v.w.max(0), v.h.max(0));
-    let n = (w * h) as usize;
+    let (ox, oy) = (v.x + cam.0, v.y + cam.1);
     debug_assert!(cover.v.w == v.w && cover.v.h == v.h, "the cover is over the view");
-    // The codes: the rows of the sun's levels, copied as they are, then the objects over them.
-    // The shadow buffer shares the view's geometry, so its index is the pixel's index; else it is asked by world pixel.
-    let aligned = sh.covers((v.x + cam.0, v.y + cam.1), w, h);
-    let mut code: Vec<u8> = Vec::with_capacity(n);
-    for y in 0..h {
-        if aligned {
-            match sh.sun_row(y as usize * w as usize, w as usize) {
-                Some(levels) => code.extend_from_slice(levels),
-                None => code.resize(code.len() + w as usize, 0),
+    // The points and windows: a pool cut to the view and, in a room, to its walls (no light falls on the dark round a
+    // room); the light is kept over the box of all of them.
+    let (bx0, by0, bx1, by1) = scene.bounds.unwrap_or((i32::MIN / 4, i32::MIN / 4, i32::MAX / 4, i32::MAX / 4));
+    let clip = |(a, b, c, d): (i32, i32, i32, i32)| (a.max(ox), b.min(ox + w), c.max(oy), d.min(oy + h));
+    let any = |&(a, b, c, d): &(i32, i32, i32, i32)| a < b && c < d;
+    let points = scene.points.iter().enumerate().filter_map(|(k, p)| {
+        let pool = clip(((p.x - p.reach).max(bx0), (p.x + p.reach + 1).min(bx1), (p.y - p.reach).max(by0), (p.y + p.reach + 1).min(by1)));
+        any(&pool).then(|| {
+            // Indoors the walls and the ceiling give the light back, so a low flame's pool is as broad as one hung a
+            // third of its reach up; its shadows are still cast from the flame itself (shadows.rs).
+            let head = if scene.sun { p.h } else { p.h.max(p.reach / 3) };
+            Lit { k, p, head, tab: falloff_table(head, t, p.reach), pat: pattern(p.reach, head, t, p.cone), pool }
+        })
+    });
+    let points: Vec<Lit> = points.collect();
+    let panes: Vec<Pane> = panes(g, &scene.windows, t).into_iter().map(|p| Pane { part: clip(p.part), ..p }).filter(|p| any(&p.part)).collect();
+    let (mut x0, mut x1, mut y0, mut y1) = (i32::MAX, i32::MIN, i32::MAX, i32::MIN);
+    for (a, b, c, d) in points.iter().map(|p| p.pool).chain(panes.iter().map(|p| p.part)) {
+        (x0, x1, y0, y1) = (x0.min(a), x1.max(b), y0.min(c), y1.max(d));
+    }
+    let lamp_box = if x0 < x1 { (x0 - ox, y0 - oy, x1 - x0, y1 - y0) } else { (0, 0, 0, 0) };
+    // Neither is cleared: each band writes the codes of its rows whole, and `add_at` a pixel's first light over what is
+    // there; only lit pixels are read.
+    let (mut code, mut lamp) = SPARE.with(|s| std::mem::take(&mut *s.borrow_mut()));
+    code.resize((w * h) as usize, 0);
+    lamp.resize((lamp_box.2 * lamp_box.3) as usize, Light::default());
+    let work = Work {
+        ox,
+        oy,
+        w,
+        t,
+        aligned: sh.covers((ox, oy), w, h),
+        sh,
+        cover,
+        roofs: if points.is_empty() { Vec::new() } else { buildings(g, v, cam, t) },
+        points,
+        panes,
+        window: window_light(g),
+        lamp_box,
+    };
+    let (mut codes, mut lamps) = (&mut code[..], &mut lamp[..]);
+    let bands = bands::rows(h).into_iter().map(|rows| {
+        let (top, down) = (rows.start, rows.end - rows.start);
+        let lit = (rows.end.min(lamp_box.1 + lamp_box.3) - top.max(lamp_box.1)).max(0);
+        let (a, rest) = std::mem::take(&mut codes).split_at_mut((down * w) as usize);
+        let (b, others) = std::mem::take(&mut lamps).split_at_mut((lit * lamp_box.2) as usize);
+        (codes, lamps) = (rest, others);
+        Band { top, code: a, lamp: b }
+    });
+    bands::each(bands.collect(), |band| fill(&work, band));
+    super::compose::mark(Mark::MapOut);
+    LightMap { code, level: scene.level, lamp, lamp_box }
+}
+
+/// The colour of a lit window's light now.
+fn window_light(g: &Game) -> Light {
+    let now = g.sim.now();
+    lamp_light(1, 0).scale(light::fade(now.hour() * 60 + now.minute()))
+}
+
+/// The tiles the town's lit windows light: small warm sources on their walls, seen by their tiles (`light::sees_tile`)
+/// and lighting the ground only.
+fn panes(g: &Game, sources: &[light::Source], t: i32) -> Vec<Pane> {
+    let map = &g.sim.world().map;
+    let blocks = |x: i32, y: i32| stops_light(map, x, y);
+    let mut out = Vec::new();
+    for s in sources {
+        let reach = s.reach * t;
+        let at = (s.x * t + t / 2, s.y * t + t / 2);
+        let pat = pattern(reach, window_height(t), t, false);
+        for ty in (at.1 - reach).div_euclid(t)..=(at.1 + reach).div_euclid(t) {
+            for tx in (at.0 - reach).div_euclid(t)..=(at.0 + reach).div_euclid(t) {
+                if light::sees_tile(s, (tx, ty), &blocks) {
+                    let part = ((tx * t).max(at.0 - reach), ((tx + 1) * t).min(at.0 + reach + 1), (ty * t).max(at.1 - reach), ((ty + 1) * t).min(at.1 + reach + 1));
+                    out.push(Pane { part, at, pat: Arc::clone(&pat) });
+                }
             }
+        }
+    }
+    out
+}
+
+/// Fills a band: the codes of its rows (the sun's levels as they are, then the objects over them), then the light of
+/// each point and each window on them.
+fn fill(work: &Work, band: Band) {
+    let Work { ox, oy, w, sh, cover, lamp_box, .. } = *work;
+    let Band { top, code, lamp } = band;
+    let rows = top..top + code.len() as i32 / w.max(1);
+    let first = (top * w) as usize;
+    let height = &cover.height[first..first + code.len()];
+    for (y, line) in rows.clone().zip(code.chunks_exact_mut(w.max(1) as usize)) {
+        if !work.aligned {
+            for (x, c) in (0..).zip(line.iter_mut()) {
+                *c = sh.sun_at(ox + x, oy + y).min(3);
+            }
+        } else if let Some(levels) = sh.sun_row((y * w) as usize, w as usize) {
+            line.copy_from_slice(levels);
         } else {
-            code.extend((0..w).map(|x| sh.sun_at(v.x + x + cam.0, v.y + y + cam.1).min(3)));
+            line.fill(0);
         }
     }
     debug_assert!(code.iter().all(|&c| c <= 3), "the sun's levels are 0 to 3");
-    for (c, &ph) in code.iter_mut().zip(&cover.height) {
+    for (c, &ph) in code.iter_mut().zip(height) {
         if ph != 0 {
             *c = OBJECT;
         }
     }
-    // The points and windows: each pool cut to the view; the light is kept over the box of all of them.
-    // A pool cut to the view and, in a room, to its walls: no light falls on the dark round a room.
-    let (bx0, by0, bx1, by1) = scene.bounds.unwrap_or((i32::MIN / 4, i32::MIN / 4, i32::MAX / 4, i32::MAX / 4));
-    let clip = |cx: i32, cy: i32, reach: i32| {
-        (
-            (cx - reach).max(bx0) - cam.0,
-            (cx + reach + 1).min(bx1) - cam.0,
-            (cy - reach).max(by0) - cam.1,
-            (cy + reach + 1).min(by1) - cam.1,
-        )
-    };
-    let clip = |cx: i32, cy: i32, reach: i32| {
-        let (a, b, c, d) = clip(cx, cy, reach);
-        (a.max(v.x), b.min(v.x + v.w), c.max(v.y), d.min(v.y + v.h))
-    };
-    let mut boxes: Vec<(i32, i32, i32, i32)> = scene.points.iter().map(|p| clip(p.x, p.y, p.reach)).collect();
-    boxes.extend(scene.windows.iter().map(|s| clip(s.x * t + t / 2, s.y * t + t / 2, s.reach * t)));
-    let (mut x0, mut x1, mut y0, mut y1) = (i32::MAX, i32::MIN, i32::MAX, i32::MIN);
-    for &(a, b, c, d) in boxes.iter().filter(|b| b.0 < b.1 && b.2 < b.3) {
-        (x0, x1, y0, y1) = (x0.min(a), x1.max(b), y0.min(c), y1.max(d));
-    }
-    let lamp_box = if x0 < x1 && y0 < y1 { (x0 - v.x, y0 - v.y, x1 - x0, y1 - y0) } else { (0, 0, 0, 0) };
-    let mut lamp = vec![Light::default(); (lamp_box.2 * lamp_box.3).max(0) as usize];
-    let roofs = if scene.points.is_empty() { Vec::new() } else { buildings(g, v, cam, t) };
+    // The box of the band's own part of the lamps' light.
+    let lamp_box = (lamp_box.0, lamp_box.1.max(top), lamp_box.2, lamp_box.3);
     let mut memo = vec![Column::default(); w as usize];
-    for (k, p) in scene.points.iter().enumerate() {
-        let (cx, cy, reach, flame) = (p.x, p.y, p.reach, p.h);
-        // Indoors the walls and the ceiling give the light back, so a low flame's pool is as broad as one hung a
-        // third of its reach up; its shadows are still cast from the flame itself (shadows.rs).
-        let head = if scene.sun { flame } else { flame.max(reach / 3) };
-        let tab = falloff_table(head, t, reach);
-        let pat = pattern(reach, head, t, p.cone);
-        let col = p.light;
-        let (sx0, sx1, sy0, sy1) = clip(cx, cy, reach);
-        for y in sy0..sy1 {
-            let wy = y + cam.1;
-            let ly = y - v.y;
-            let row = ly * w;
-            // The ground, where the falloff is not zero (the pattern's span of this row).
-            if let Some((lo, hi)) = pat.span(wy - cy) {
-                for x in (cx + lo - cam.0).max(sx0)..(cx + hi + 1 - cam.0).min(sx1) {
-                    let (wx, lx) = (x + cam.0, x - v.x);
-                    let i = (row + lx) as usize;
-                    if cover.height.get(i).copied().unwrap_or(0) != 0 {
-                        continue;
-                    }
-                    let s = pat.at((wx - cx, wy - cy));
-                    if s == 0 || (p.shadows && sh.lamp_hidden(k, wx, wy)) {
-                        continue;
-                    }
-                    add_at(&mut code, &mut lamp, lamp_box, i, (lx, ly), col.scale(s));
-                }
-            }
-            // The things standing on the ground, lit at their own 3D points.
-            for x in sx0..sx1 {
-                let (wx, lx) = (x + cam.0, x - v.x);
-                let i = (row + lx) as usize;
-                let ph = i32::from(cover.height.get(i).copied().unwrap_or(0));
-                if ph == 0 {
-                    continue;
-                }
-                let foot = cover.foot.get(i).copied().unwrap_or(wy);
-                if p.cone && !in_cone((wx - cx, foot - cy), t) {
-                    continue;
-                }
-                // What is of the column and the foot, not of the pixel, is worked out once for the run of pixels.
-                let m = &mut memo[lx as usize];
-                if (m.k, m.foot) != (k, foot) {
-                    let seen = !p.shadows || sees_foot(sh, k, (cx, cy), (wx, foot), t);
-                    let roof = roofs.iter().any(|r| r.2 == foot && (r.0..r.1).contains(&wx));
-                    *m = Column { k, foot, seen, roof, pool: pool(reach, (wx - cx, foot - cy)), facing: facing(cy, foot, t) };
-                }
-                if !m.seen {
-                    continue;
-                }
-                let s = if m.roof && ph > t {
-                    // A roof is no wall: its pixel is a point of the slope, further back and not as high as the
-                    // pixel's height over the building's foot says.
-                    let (gy, z) = roof_point(foot, ph, t);
-                    lamp_scalar(&tab, head, reach, (wx - cx, gy - cy), z) * facing(cy, gy, t) / 256 * above_head(z, head) / 256
-                } else {
-                    m.pool.map_or(0, |pl| at_height(&tab, head, ph, pl) * m.facing / 256 * above_head(ph, head) / 256)
-                };
-                if s != 0 {
-                    add_at(&mut code, &mut lamp, lamp_box, i, (lx, ly), col.scale(s));
+    let world = oy + rows.start..oy + rows.end;
+    for l in &work.points {
+        let (a, b, c, d) = l.pool;
+        for wy in c.max(world.start)..d.min(world.end) {
+            point_row(work, l, (a, b, wy), top, (code, lamp, lamp_box), &mut memo);
+        }
+    }
+    for p in &work.panes {
+        let (a, b, c, d) = p.part;
+        for wy in c.max(world.start)..d.min(world.end) {
+            let (lx, ly) = (a - ox, wy - oy);
+            let (at, len) = (((ly - top) * w + lx) as usize, (b - a) as usize);
+            let falloff = p.pat.row(wy - p.at.1, a - p.at.0, len);
+            for (j, (&ph, &s)) in height[at..at + len].iter().zip(falloff).enumerate() {
+                if ph == 0 && s != 0 {
+                    add_at(code, lamp, lamp_box, at + j, (lx + j as i32, ly), work.window.scale(u32::from(s)));
                 }
             }
         }
     }
-    // The windows: small warm sources on their walls, seen by their tiles and lighting the ground only.
-    if !scene.windows.is_empty() {
-        let world = g.sim.world();
-        let now = g.sim.now();
-        let win_h = window_height(t);
-        let win_col = lamp_light(1, 0).scale(light::fade(now.hour() * 60 + now.minute()));
-        let blocks = |x: i32, y: i32| stops_light(&world.map, x, y);
-        for s in &scene.windows {
-            let reach = s.reach * t;
-            let (cx, cy) = (s.x * t + t / 2, s.y * t + t / 2);
-            let pat = pattern(reach, win_h, t, false);
-            for ty in (cy - reach).div_euclid(t)..=(cy + reach).div_euclid(t) {
-                for tx in (cx - reach).div_euclid(t)..=(cx + reach).div_euclid(t) {
-                    if !light::sees_tile(s, (tx, ty), &blocks) {
-                        continue;
-                    }
-                    let (wx0, wx1) = ((tx * t).max(cx - reach), ((tx + 1) * t).min(cx + reach + 1));
-                    let (wy0, wy1) = ((ty * t).max(cy - reach), ((ty + 1) * t).min(cy + reach + 1));
-                    for wy in wy0.max(v.y + cam.1)..wy1.min(v.y + v.h + cam.1) {
-                        for wx in wx0.max(v.x + cam.0)..wx1.min(v.x + v.w + cam.0) {
-                            let (lx, ly) = (wx - cam.0 - v.x, wy - cam.1 - v.y);
-                            let i = (ly * w + lx) as usize;
-                            if cover.height.get(i).copied().unwrap_or(0) != 0 {
-                                continue;
-                            }
-                            let s = pat.at((wx - cx, wy - cy));
-                            if s != 0 {
-                                add_at(&mut code, &mut lamp, lamp_box, i, (lx, ly), win_col.scale(s));
-                            }
-                        }
-                    }
+}
+
+/// Adds the light of the point `l` to the world row `wy` from column `a` to `b`, in the band whose first row is `top`.
+fn point_row(work: &Work, l: &Lit, (a, b, wy): (i32, i32, i32), top: i32, out: (&mut [u8], &mut [Light], (i32, i32, i32, i32)), memo: &mut [Column]) {
+    let (code, lamp, lamp_box) = out;
+    let Work { ox, oy, w, t, sh, cover, .. } = *work;
+    let Lit { k, p, head, .. } = *l;
+    let (cx, cy, reach, col) = (p.x, p.y, p.reach, p.light);
+    let ly = wy - oy;
+    // The index of a row's first pixel in the view and in the band.
+    let (whole, part) = ((ly * w) as usize, ((ly - top) * w) as usize);
+    // The ground, where the falloff is not zero (the pattern's span of this row).
+    if let Some((lo, hi)) = l.pat.span(wy - cy) {
+        let (a, b) = ((cx + lo).max(a), (cx + hi + 1).min(b));
+        if a < b {
+            let (lx, len) = ((a - ox) as usize, (b - a) as usize);
+            let falloff = l.pat.row(wy - cy, a - cx, len);
+            let dark = if p.shadows { sh.lamp_row(k, wy) } else { None };
+            for (j, (&ph, &s)) in cover.height[whole + lx..whole + lx + len].iter().zip(falloff).enumerate() {
+                if ph != 0 || s == 0 || dark.is_some_and(|d| d.hidden(a + j as i32)) {
+                    continue;
                 }
+                add_at(code, lamp, lamp_box, part + lx + j, ((lx + j) as i32, ly), col.scale(u32::from(s)));
             }
         }
     }
-    LightMap { v, code, level, lamp, lamp_box }
+    // The things standing on the ground, lit at their own 3D points.
+    let (from, len) = (whole + (a - ox) as usize, (b - a) as usize);
+    for (j, (&ph, &foot)) in cover.height[from..from + len].iter().zip(&cover.foot[from..from + len]).enumerate() {
+        if ph == 0 {
+            continue;
+        }
+        let (wx, ph) = (a + j as i32, i32::from(ph));
+        let lx = wx - ox;
+        if p.cone && !in_cone((wx - cx, foot - cy), t) {
+            continue;
+        }
+        // What is of the column and the foot, not of the pixel, is worked out once for the run of pixels.
+        let m = &mut memo[lx as usize];
+        if (m.k, m.foot) != (k, foot) {
+            let seen = !p.shadows || sees_foot(sh, k, (cx, cy), (wx, foot), t);
+            let roof = work.roofs.iter().any(|r| r.2 == foot && (r.0..r.1).contains(&wx));
+            *m = Column { k, foot, seen, roof, pool: pool(reach, (wx - cx, foot - cy)), facing: facing(cy, foot, t) };
+        }
+        if !m.seen {
+            continue;
+        }
+        let s = if m.roof && ph > t {
+            // A roof is no wall: its pixel is a point of the slope, further back and not as high as the pixel's height
+            // over the building's foot says.
+            let (gy, z) = roof_point(foot, ph, t);
+            lamp_scalar(&l.tab, head, reach, (wx - cx, gy - cy), z) * facing(cy, gy, t) / 256 * above_head(z, head) / 256
+        } else {
+            m.pool.map_or(0, |pl| at_height(&l.tab, head, ph, pl) * m.facing / 256 * above_head(ph, head) / 256)
+        };
+        if s != 0 {
+            add_at(code, lamp, lamp_box, part + lx as usize, (lx, ly), col.scale(s));
+        }
+    }
 }
 
 #[cfg(test)]

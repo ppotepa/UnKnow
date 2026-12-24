@@ -44,7 +44,7 @@ fn stand(g: &mut Game, from: PersonId, dx: i32, dy: i32) {
 fn laid_out(g: &Game) -> Layout {
     let mut f = test_frame();
     let c = Canvas::new(&mut f);
-    layout(&c, g, g.camera())
+    layout(&c, g)
 }
 
 /// The nearest place round `a` where `shown` holds of what is laid out.
@@ -62,7 +62,7 @@ fn spot(g: &mut Game, a: PersonId, shown: impl Fn(&Layout) -> bool) {
 
 fn picture(g: &Game) -> platform::Frame {
     let mut f = test_frame();
-    draw_talks(&mut Canvas::new(&mut f), g, g.camera());
+    draw_talks(&mut Canvas::new(&mut f), g);
     f
 }
 

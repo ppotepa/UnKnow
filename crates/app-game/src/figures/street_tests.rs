@@ -8,7 +8,7 @@ fn somebody() -> Person {
 }
 
 fn sight(at: u64, x: i32, action: Action) -> Sight {
-    Sight { at, feet: (x, 60), tile: 32, turn: 2, action }
+    Sight { at, feet: (x, 60), tile: 32, turn: 2, indoors: false, action }
 }
 
 /// The picture of a walk goes by the ground passed, not by the clock: who does not get on does not move the legs.
@@ -127,6 +127,6 @@ fn new_figures_are_shared_out_over_the_frames() {
             assert!(n == 0 || g.anim - last[i].1 <= 8, "person {i} stands frozen");
         }
         let drawn = cache_state().1 - before;
-        assert!(n == 0 || drawn <= FRESH, "{drawn} new figures in frame {n}");
+        assert!(n == 0 || drawn <= fresh(g.tile), "{drawn} new figures in frame {n}");
     }
 }

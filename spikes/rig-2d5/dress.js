@@ -124,9 +124,9 @@ function legs(B){const {sc,j,f,c,o,K,r,thick}=B,t=OUTFITS[o.outfit],iron=t.plate
     tube(sc,'strap boot '+n,strap,way,(v,A)=>rad(v,A)+r(.0105),{rows:3,cols:14,v0:.9,v1:.935});const [p,q]=way(.918),side=unit(sub(way.side,mul(q,dot(way.side,q))));sc.ball('strap boot '+n,metal,add(p,mul(side,s*r(.033))),M,[.005,.008,.008],4,5,8);B.limbs.push([feet,sc.nv]);}}
 
 // ---------------------------------------------------------------- on top: belts, collars, aprons, cloaks, packs
-function trimmings(B){const {sc,c,o,w,T,f,W}=B,t=W.t,Y0=W.BY,wrapped=!!HATS[o.hat].wrap;
-  if(wrapped);else if(t.collar){const M=tex(B,t.collar==='linen'?c.linen:t.collar==='coat'?blendc(c.coat,'#ffffff',.08):c.trim);W.layer('collar',M,-172,172,1.07,.985,(A,Y)=>.006+.005*step(1.07,.99,Y));}
-  else if(!t.fur&&!t.plate)W.layer('collar',t.mail?tex(B,c.leather,'leather'):t.trim?tex(B,c.trim):W.t.color?tex(B,c.leather,'leather'):tex(B,blendc(c.coat,'#241a2c',.25)),-180,180,1.075,1.03,.0055);
+function trimmings(B){const {sc,c,o,w,T,f,W}=B,t=W.t,Y0=W.BY,wrapped=!!HATS[o.hat].wrap,rise=A=>.11*Math.max(0,B.thick-1.45)*bump(Math.abs(A)-90,55); /* a collar lies on a thick shoulder too */
+  if(wrapped);else if(t.collar){const M=tex(B,t.collar==='linen'?c.linen:t.collar==='coat'?blendc(c.coat,'#ffffff',.08):c.trim);W.layer('collar',M,-172,172,1.07,.985,(A,Y)=>.006+(.005+rise(A))*step(1.07,.99,Y));}
+  else if(!t.fur&&!t.plate)W.layer('collar',t.mail?tex(B,c.leather,'leather'):t.trim?tex(B,c.trim):W.t.color?tex(B,c.leather,'leather'):tex(B,blendc(c.coat,'#241a2c',.25)),-180,180,1.075,1.03,(A,Y)=>.0055+rise(A)*step(1.075,1.04,Y));
   if(t.fur){const Fm=B.m.fur;if(!wrapped)W.layer('collar',Fm,-180,180,1.07,.945,(A,Y)=>.018*bump(Y-1,.07)+.008);if(!wrapped)tufts(B,'fur',Fm,150,i=>{const s=W.at(i*137.5,mix(1.045,.96,hash(i)));return [add(s.p,mul(s.n,.009)),s.n,mul(B.up,-1)];},.026);tufts(B,'fur',Fm,130,i=>{const s=W.at(i*137.5,W.hem+.05*hash(i));return [s.p,s.n,mul(B.up,-1)];},.024);for(const q of[-1,1]){W.layer('fur',Fm,q*17-7,q*17+7,.9,W.hem+.01,.007);}tufts(B,'fur',Fm,260,i=>{const s=W.at((i&1?17:-17)+11*(hash(i)-.5),mix(.88,W.hem,hash(i+3)));return [add(s.p,mul(s.n,.004)),s.n,add(mul(B.up,-1),mul(f.chest[0],(i&2?.7:-.7)))];},.018);}
   if(t.plate)W.layer('collar',sc.mat(c.steel,'metal',(u,v,h)=>{const q=((1.05-v)%.045)/.045;h.l+=q<.2?-.35:.08;}),-180,180,1.07,.965,(A,Y)=>.008+.004*step(1.05,.95,Y));
   over(B);

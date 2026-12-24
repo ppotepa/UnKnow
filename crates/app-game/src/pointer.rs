@@ -354,22 +354,27 @@ impl Game {
         }
     }
 
-    /// Where the camera stands: the world pixel at the frame's top left, chosen
-    /// so that the player stands in the middle of `screen.world` (or the room is
-    /// shown whole in it). A world pixel minus the camera is a frame pixel.
+    /// Where the camera stands: the world pixel at the top left of the world's picture (`view`), chosen so that the
+    /// player stands in the middle of it (or the room is shown whole in it).
     pub(crate) fn camera(&self) -> (i32, i32) {
         let v = self.view();
-        let (x, y) = match &self.room {
+        match &self.room {
             Some(r) => crate::interior::camera(r, self.x, self.y, self.tile, (v.w, v.h)),
             None => (self.x + self.cam.off.0 - v.w / 2, self.y + self.cam.off.1 - v.h / 2 - self.tile / 4),
-        };
-        (x - v.x, y - v.y)
+        }
     }
 
     /// A frame pixel as a world pixel, or none when it is outside `screen.world`.
     pub(crate) fn to_world(&self, x: i32, y: i32) -> Option<(i32, i32)> {
-        let (cx, cy) = self.camera();
-        self.view().contains(x, y).then_some((x + cx, y + cy))
+        let ((cx, cy), v) = (self.camera(), self.screen.world);
+        let (f, z) = (self.screen.fine.max(1), self.zoom.clamp(1, crate::view::ZOOM_MAX));
+        v.contains(x, y).then(|| (cx + (x - v.x) * f / z, cy + (y - v.y) * f / z))
+    }
+
+    /// How tall a grown person stands on the world's picture, in world pixels: a tile and a half in a room; a street is
+    /// seen from 45 degrees above, which leaves 1.35 tiles of it.
+    pub(crate) fn person_height(&self) -> i32 {
+        if self.room.is_some() { self.tile * 3 / 2 } else { self.tile * 27 / 20 }
     }
 
     /// What lies under a point of the street or the room, in world pixels.
@@ -377,7 +382,7 @@ impl Game {
         let t = self.tile;
         let people = (0..self.player.0).map(PersonId).filter(|&p| self.with_player(p)).filter_map(|p| {
             let (fx, fy) = self.feet(p);
-            let near = (wx - fx).abs() <= t / 2 && wy <= fy + 4 && wy >= fy - t * 3 / 2;
+            let near = (wx - fx).abs() <= t / 2 && wy <= fy + t / 8 && wy >= fy - self.person_height();
             near.then_some(((wx - fx).abs() + (wy - fy + t / 2).abs(), p))
         });
         if let Some((_, p)) = people.min() {

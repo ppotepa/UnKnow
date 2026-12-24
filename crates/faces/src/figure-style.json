@@ -1,0 +1,30 @@
+{
+  "figure": {
+    "profile": "console",
+    "much": 1,
+    "shape": "real",
+    "shapeMuch": 1,
+    "own": {
+      "size": 96,
+      "pitch": 45,
+      "tones": 3,
+      "lightX": 0.4,
+      "contrast": 0.3,
+      "corners": 0.75,
+      "saturation": 1,
+      "soft": 1,
+      "levels": 16,
+      "dither": 0.25,
+      "hatchGap": 1.1,
+      "hatchHue": 1,
+      "outline": 0,
+      "innerDark": 0.11,
+      "step": 0.03,
+      "joint": 0.15,
+      "ink": 0.3,
+      "texture": 0.45,
+      "strands": 0.3,
+      "folds": 1.3
+    }
+  }
+}

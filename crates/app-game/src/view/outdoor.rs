@@ -3,7 +3,7 @@
 
 use super::layers::tile_here;
 use super::lighting::{in_footprint, lit_places};
-use super::{fence_mask, joint_mask, lights::Lights, scene, shadows, tall, Layer, What};
+use super::{fence_mask, lights::Lights, scene, shadows, tall, Layer, What};
 use crate::game::Game;
 use kernel::draw;
 use kernel::rng::stream;
@@ -12,7 +12,7 @@ use present::tiles;
 use world::{Pos, Tile};
 
 /// Puts the post, the beasts, the pictures and the standing tiles of the view into `list`, draws the ground,
-/// the flat tiles and the water, and gives the shadows of the list (view/shadows.rs).
+/// the flat tiles and what moves on the water, and gives the shadows of the list (view/shadows.rs).
 #[allow(clippy::too_many_arguments)]
 pub(super) fn outdoor(
     c: &mut Canvas,
@@ -52,7 +52,6 @@ pub(super) fn outdoor(
             let mask = match here {
                 Tile::Fence | Tile::Gate | Tile::GateOpen => fence_mask(&world.map, tx, ty),
                 Tile::Wall if lit.iter().any(|p| in_footprint(p, tx, ty)) => tiles::LIT,
-                Tile::Path | Tile::Water => joint_mask(&world.map, tx, ty, here),
                 _ => 0,
             };
             (variant, mask)
@@ -79,8 +78,10 @@ pub(super) fn outdoor(
             let at = (tx * t - cam_x, ty * t - cam_y);
             let by_sprite = scene::drawn_by_sprite(g, tx, ty, here);
             let standing = tall(here) > 0 && !scene::in_chunk(here) && !by_sprite;
-            // A flat tile the chunks do not hold (a road, water, a bridge, an open gate) is drawn here.
-            if !scene::in_chunk(here) && !by_sprite && !standing {
+            // Roads, water and bridges are part of the chunk's picture too.
+            let held = scene::in_chunk(here) || matches!(here, Tile::Path | Tile::Water | Tile::Bridge);
+            // A flat tile the chunks do not hold (an open gate) is drawn here.
+            if !held && !by_sprite && !standing {
                 tile_here(c, at.0, at.1, t, here, variant, g.anim, mask);
             }
         }

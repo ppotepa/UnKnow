@@ -241,7 +241,7 @@ fn get_user_data(h: HANDLE) -> isize {
 }
 
 mod geometry;
-use geometry::{frame_for, layout, client_to_frame, lparam_point};
+use geometry::{frame_for, fine_for, layout, client_to_frame, lparam_point};
 mod keymap;
 #[cfg(test)]
 use keymap::clip_text;
@@ -337,6 +337,8 @@ pub struct Win32Window {
     saved: Option<(isize, WINDOWPLACEMENT)>,
     /// The frame size wanted, from the client area as of the last `poll`.
     size: (usize, usize),
+    /// The colours each way a frame pixel can be shown with, as of the same `poll`.
+    fine: usize,
 }
 
 impl Win32Window {
@@ -382,13 +384,13 @@ impl Win32Window {
             info32.biSize = 40;
             info32.biPlanes = 1;
             info32.biBitCount = 32;
-            let mut window = Win32Window { hwnd, state, info, info32, mouse: Mouse::default(), saved: None, size: (DEFAULT_W, DEFAULT_H) };
+            let mut window = Win32Window { hwnd, state, info, info32, mouse: Mouse::default(), saved: None, size: (DEFAULT_W, DEFAULT_H), fine: 1 };
             if fullscreen {
                 window.enter_fullscreen();
             } else {
                 window.fit_to_monitor(scale);
             }
-            window.size = window.wanted_size();
+            (window.size, window.fine) = window.wanted_size();
             Some(window)
         }
     }
@@ -403,15 +405,15 @@ impl Win32Window {
         (cr.right, cr.bottom)
     }
 
-    /// The frame size for the client area now; the last one while the area is empty
-    /// (a minimised window).
-    fn wanted_size(&self) -> (usize, usize) {
+    /// The frame size and `fine` for the client area now; the last ones while the area
+    /// is empty (a minimised window).
+    fn wanted_size(&self) -> ((usize, usize), usize) {
         let (cw, ch) = self.client_size();
         if cw <= 0 || ch <= 0 {
-            return self.size;
+            return (self.size, self.fine);
         }
-        let (w, h, _) = frame_for(cw, ch);
-        (w, h)
+        let (w, h, scale) = frame_for(cw, ch);
+        ((w, h), fine_for(scale))
     }
 
     /// Makes a window opened at `scale` times the default frame smaller by whole
@@ -493,7 +495,7 @@ impl Window for Win32Window {
             }
             events.append(&mut (*self.state).events);
         }
-        self.size = self.wanted_size();
+        (self.size, self.fine) = self.wanted_size();
         self.mouse = self.read_mouse();
     }
 
@@ -503,6 +505,10 @@ impl Window for Win32Window {
 
     fn frame_size(&self) -> (usize, usize) {
         self.size
+    }
+
+    fn fine(&self) -> usize {
+        self.fine
     }
 
     fn toggle_fullscreen(&mut self) {
@@ -522,14 +528,18 @@ impl Window for Win32Window {
         if fw == 0 || fh == 0 {
             return;
         }
-        // A frame that carries its colours is shown as 32-bit pixels; otherwise as 8-bit indexes.
-        let full = frame.rgb.len() == fw * fh;
+        // A frame that carries its colours is shown as 32-bit pixels, `fine` of them each way to a pixel of the
+        // frame; otherwise as 8-bit indexes.
+        let (sw, sh) = (fw * frame.fine.max(1), fh * frame.fine.max(1));
+        let full = frame.rgb.len() == sw * sh;
         if !full && frame.pixels.len() < fw * fh {
             return;
         }
+        // The size of the picture handed over, in its own pixels.
+        let (sw, sh) = if full { (sw as i32, sh as i32) } else { (fw as i32, fh as i32) };
         if full {
-            self.info32.biWidth = fw as i32;
-            self.info32.biHeight = -(fh as i32);
+            self.info32.biWidth = sw;
+            self.info32.biHeight = -sh;
         } else {
             self.info.biWidth = fw as i32;
             self.info.biHeight = -(fh as i32);
@@ -555,14 +565,15 @@ impl Window for Win32Window {
             PatBlt(dc, 0, y0 + ih, cw, (ch - y0 - ih).max(0), BLACKNESS);
             PatBlt(dc, 0, y0, x0, ih, BLACKNESS);
             PatBlt(dc, x0 + iw, y0, (cw - x0 - iw).max(0), ih, BLACKNESS);
-            // SAFETY: `bits` is `fw * fh` pixels of 4 bytes (`rgb`) or of 1 byte (`pixels`, checked above to be
+            // SAFETY: `bits` is `sw * sh` pixels of 4 bytes (`rgb`) or of 1 byte (`pixels`, checked above to be
             // at least that long), matching the header chosen; the headers are owned boxes that live for the call.
             let (bits, info): (*const c_void, *const BITMAPINFO256) = if full {
                 (frame.rgb.as_ptr() as *const c_void, &*self.info32)
             } else {
                 (frame.pixels.as_ptr() as *const c_void, &*self.info)
             };
-            StretchDIBits(dc, x0, y0, iw, ih, 0, 0, fw as i32, fh as i32, bits, info, 0, SRCCOPY);
+            // The window's factor is a whole multiple of `fine`, so each colour becomes a whole block.
+            StretchDIBits(dc, x0, y0, iw, ih, 0, 0, sw, sh, bits, info, 0, SRCCOPY);
             ReleaseDC(self.hwnd, dc);
         }
     }

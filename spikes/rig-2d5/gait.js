@@ -77,20 +77,20 @@ function haulStep(t,o,b){const p=rest(),c=Math.cos(TAU*t),s=Math.sin(TAU*t);
     legsAt(p,'haul',t,o,b);
     p.hip=[-.028*s,0,0];p.pelvis=[0,.08*c,-.06*s];p.spine=[.02,-.04*c,.05*s];p.chest=[0,-.08*c,.02*s];p.head=[0,.04*c,0];
     if(o&&o.pace){const g=paceSize(o,b);for(const n of['hip','pelvis','spine','chest','head'])p[n]=mul(p[n],g);}return p;}
-const tempoOf=o=>feltTempo(o)*burdenTempo(o)*clamp(1+.09*trait(o,1)-.2*oldOf(o)-.25*TUNE.manner*(o.build-1),.55,1.5);
+const tempoOf=o=>feltTempo(o)*burdenTempo(o)*clamp(1+.09*trait(o,1)-.2*oldOf(o)-.25*TUNE.manner*(o.build-1)+mannerOf(o).tempo,.55,1.5);
 // A long skirt shortens the step and keeps the feet low.
-const strideOf=o=>{const k=feltStride(o)*burdenStride(o)*TUNE.stride*(OUTFITS[o.outfit].hem==='ankle'?.62:1)*clamp(1+.1*trait(o,2)-.3*oldOf(o),.4,1.4);return k>1.15?1.15+.2*Math.tanh((k-1.15)/.2):k;}; // legs are only so long
+const strideOf=o=>{const k=feltStride(o)*burdenStride(o)*TUNE.stride*(OUTFITS[o.outfit].hem==='ankle'?.62:1)*clamp(1+.1*trait(o,2)-.3*oldOf(o)+mannerOf(o).stride,.4,1.4);return k>1.15?1.15+.2*Math.tanh((k-1.15)/.2):k;}; // legs are only so long
 // The time of a cycle runs a little ahead and a little behind; the ground runs with it, so that feet do not slide.
 // Two who walk side by side keep the time of the first (pair.js puts the second at the greater x).
 const beatOf=(o,t)=>{const walks=ACTIONS[o.action].speed,you=walks&&o.partner&&o.partner.o,lead=you&&o.at&&you.at&&o.at[0]>you.at[0]?you:o;return t+(walks?.022:.03)*TUNE.vary*drift(lead,3,t*1.3);};
 // How far the ground has gone by under a body at time t (in cycles), in body heights. Whoever moves the ground asks here.
 const travel=(o,t)=>{const A=ACTIONS[o.action];return A.speed?A.speed*A.time*strideOf(o)*paceSum(o,beatOf(o,t))*bodyOf(o).L*sizeOf(o):0;};
 // What differs from person to person and from step to step.
-function stepped(p,o,b,plus){const v=TUNE.vary,A=ACTIONS[o.action];
-  const sway=1+.45*trait(o,16),c=Math.cos(TAU*b);p.hip[0]*=sway;p.pelvis=[p.pelvis[0],p.pelvis[1]*(1+.3*trait(o,17)),p.pelvis[2]*sway];
+function stepped(p,o,b,plus){const M=mannerOf(o),v=TUNE.vary*M.vary,A=ACTIONS[o.action];
+  const sway=(1+.45*trait(o,16))*M.sway,c=Math.cos(TAU*b);p.hip[0]*=sway;p.pelvis=[p.pelvis[0],p.pelvis[1]*(1+.3*trait(o,17)),p.pelvis[2]*sway];
     // each step has its own length, place and height; it is chosen while the foot is in the air
     for(const [n,h,k] of[['footL',.5,20],['footR',0,21]]){const far=A.duty+.16,x=b+h,i=Math.floor(x),t=step(far,1,x-i), /* after the longest a foot can stay down */ off=q=>mix(lot(o,k+q,i)*paceSize(o,i-h),lot(o,k+q,i+1)*paceSize(o,i+1-h),t); /* none while standing */ plus(n,2,.045*v*off(0));plus(n,0,.02*v*off(10));p[n][1]*=1+.3*v*lot(o,k+20,i);}
-    for(const [n,k,s] of[['handL',50,1],['handR',51,-1]]){const few=A.time<.8?.4:1,g=(1+.25*few*trait(o,k))*(1+.22*few*v*drift(o,k+2,b));p[n]=p[n].slice();p[n][2]=.1+(p[n][2]-.1)*g+.04*trait(o,k+4);p[n][1]+=.05*trait(o,57)+.03*v*drift(o,k+6,b);p[n][0]+=.05*Math.abs(trait(o,58));}}
+    for(const [n,k,s] of[['handL',50,1],['handR',51,-1]]){const few=A.time<.8?.4:1,g=(1+.25*few*trait(o,k))*(1+.22*few*v*drift(o,k+2,b));p[n]=p[n].slice();p[n][2]=.1+(p[n][2]-.1)*g+.04*trait(o,k+4);p[n][1]+=.05*trait(o,57)+.03*v*drift(o,k+6,b);p[n][0]+=.05*Math.abs(trait(o,58))+M.arms;}}
 // The body in a curve and in a change of speed; before the legs are placed, which then reach for it.
 function curving(p,o,m,t){const own=n=>p[n]=p[n].slice();for(const n of['hip','pelvis','spine','chest','neck','head','handL','handR'])own(n);
   if(o.pace){ // the body leads the change: it falls forward before the first foot leaves and leans far back to stop
@@ -116,9 +116,9 @@ function braking(o,t){const P=o.pace;if(!P)return 0;const gather=.045*gathered(o
   return TUNE.weight*((P.from-P.to)*(x>-.4&&x<1?.05*Math.sin(Math.PI*(x+.4)/1.4)**2:0)+.085*clamp(-a,0,1)+gather);}
 // The legs as they are at last: length of step, the swing of the arms, and from the knees the height of the hips and the way of the foot in the air.
 // p.hip[1] comes in as what sinks the body (0 or less), p.spring as how much it bounces, p.limp as a hurt leg.
-function strode(p,o){const G=GAITS[o.action],m=bodyOf(o),L=m.L,k=strideOf(o),b=o.phase,mood=moodOf(o),t0=p.beat??b,sink=Math.min(0,p.hip[1])*L,bounce=TUNE.bounce*(p.spring??1);
+function strode(p,o){const G=GAITS[o.action],m=bodyOf(o),L=m.L,k=strideOf(o),b=o.phase,mood=moodOf(o),t0=p.beat??b,M=mannerOf(o),sink=Math.min(0,p.hip[1])*L,bounce=TUNE.bounce*M.bounce*(p.spring??1);
   delete p.spring;delete p.beat;curving(p,o,m,t0);
-  for(const n of['handL','handR'])p[n][2]=.1+(p[n][2]-.1)*TUNE.swing;
+  for(const n of['handL','handR'])p[n][2]=.1+(p[n][2]-.1)*TUNE.swing*M.swing;
   const R=turn(p.pelvis),tame=.45+.55*Math.min(1,k),legs=['L','R'].map(side=>{const s=side==='L'?1:-1,n='foot'+side,l=gaitLeg(o.action,side,b,mood),was=footAt(l,l.u);
     return {...l,n,s,x:p[n][0],dz:p[n][2]-was[0],up:p[n][1]-was[1],tilt:p[n][3]-was[2],out:.14+p.toes[s>0?0:1],hip:mul(R[0],s*.047*m.w)};});
   // the foot of a leg at u: its pattern, carried over with what this person and this step add

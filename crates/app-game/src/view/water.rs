@@ -1,56 +1,40 @@
-//! Water over the ground: foam on the water's edge where it meets land, and glints in the water below the
-//! lamps and the lit windows. Both are drawn after the tiles, one pixel at a time, from integers only; the
-//! rules are pure functions of the tiles, the seed and the animation counter.
+//! Water over the ground: ripples of light that drift on the open water, and glints below the lamps and the
+//! lit windows. The banks and the deep and shallow water are part of the ground chunks (`art::ground`);
+//! only what moves is drawn here, from integers, as pure functions of the tiles, the seed and the counter.
 
-use super::trees::mix;
+use super::ground_cache::mat_of;
 use crate::game::Game;
+use art::ground::{self, Around};
 use present::canvas::Canvas;
 use present::palette as p;
-use world::{Pos, Tile};
+use world::{Map, Pos, Tile};
 
 /// One pixel of water-over: the tile x and y, and the pixel inside the tile.
 pub(crate) type Px = (i32, i32, i32, i32);
 
-/// The four neighbours and the edge each one is across: west, east, north, south.
-const SIDES: [((i32, i32), u8); 4] = [((-1, 0), 0), ((1, 0), 1), ((0, -1), 2), ((0, 1), 3)];
-
-/// Foam: on the edge pixels of each water tile in `first..first+n` that has land beside it, two of every
-/// three pixels. The gaps move with `phase`, so the line breaks differently in each of the four frames.
-pub(crate) fn foam(first: (i32, i32), n: (i32, i32), t: i32, seed: u64, phase: u64, is_water: impl Fn(i32, i32) -> bool) -> Vec<Px> {
-    let mut out = Vec::new();
-    let salt = seed ^ phase.wrapping_mul(0x9E37_79B9_7F4A_7C15);
-    for ty in first.1..first.1 + n.1 {
-        for tx in first.0..first.0 + n.0 {
-            if !is_water(tx, ty) {
-                continue;
-            }
-            for ((dx, dy), side) in SIDES {
-                if is_water(tx + dx, ty + dy) {
-                    continue;
-                }
-                for k in 0..t {
-                    let (lx, ly) = match side {
-                        0 => (0, k),
-                        1 => (t - 1, k),
-                        2 => (k, 0),
-                        _ => (k, t - 1),
-                    };
-                    if mix(salt, tx * 4 + side as i32, ty * t + k) % 3 != 0 {
-                        out.push((tx, ty, lx, ly));
-                    }
-                }
-            }
-        }
-    }
-    out
+/// The side of a dot of glint, in world pixels: two at a tile of 64, following the tile.
+fn dot(t: i32) -> i32 {
+    (t / 32).max(1)
 }
 
-/// Glints: for each lit tile, a short vertical column of two pixels on the water one to three tiles south
-/// of it. The column wobbles one pixel sideways as the animation counter moves.
+/// The ground round the tile (tx, ty).
+fn around(map: &Map, tx: i32, ty: i32) -> Around {
+    let mut a = Around::default();
+    for j in 0..3 {
+        for i in 0..3 {
+            a.mat[(j * 3 + i) as usize] = mat_of(map, Pos::new(tx + i - 1, ty + j - 1));
+        }
+    }
+    a
+}
+
+/// Glints: for each lit tile, a short vertical column of two dots on the water one to three tiles south
+/// of it. The column wobbles one dot sideways as the animation counter moves.
 pub(crate) fn glints(lights: &[(i32, i32)], t: i32, anim: u64, is_water: impl Fn(i32, i32) -> bool) -> Vec<Px> {
     let mut out = Vec::new();
     let wob = ((anim / 8) % 2) as i32;
-    let x = (t / 2 + wob).min(t - 1);
+    let s = dot(t);
+    let x = (t / 2 + wob * s).min(t - s);
     for &(lx, ly) in lights {
         for d in 1..=3 {
             let (tx, ty) = (lx, ly + d);
@@ -59,13 +43,13 @@ pub(crate) fn glints(lights: &[(i32, i32)], t: i32, anim: u64, is_water: impl Fn
             }
             let y = t / 4;
             out.push((tx, ty, x, y));
-            out.push((tx, ty, x, (y + 1).min(t - 1)));
+            out.push((tx, ty, x, (y + s).min(t - s)));
         }
     }
     out
 }
 
-/// Draws the foam and the glints of the tiles in view, after the tiles. `cam` is the camera's pixel
+/// Draws the ripples and the glints of the tiles in view, after the tiles. `cam` is the camera's pixel
 /// offset, `first` the first tile in view and `n` the tiles across and down, `lights` the lit tiles, and
 /// `v` the world rectangle in canvas pixels.
 pub(super) fn water_over(c: &mut Canvas, g: &Game, v: pane::Rect, cam: (i32, i32), first: (i32, i32), n: (i32, i32), lights: &[(i32, i32)]) {
@@ -75,19 +59,31 @@ pub(super) fn water_over(c: &mut Canvas, g: &Game, v: pane::Rect, cam: (i32, i32
         let q = Pos::new(x, y);
         world.map.contains(q) && world.map.get(q) == Tile::Water
     };
-    let seed = world.params.seed;
-    let phase = (g.anim / 16) % 4;
-    let mut put = |tx: i32, ty: i32, lx: i32, ly: i32, colour: u8| {
+    let mut put = |tx: i32, ty: i32, lx: i32, ly: i32, w: i32, h: i32, colour: u8| {
         let (x, y) = (tx * t - cam.0 + lx, ty * t - cam.1 + ly);
-        if v.contains(x, y) {
-            c.pixel(x, y, colour);
+        let (x0, y0, x1, y1) = (x.max(v.x), y.max(v.y), (x + w).min(v.x + v.w), (y + h).min(v.y + v.h));
+        if x0 < x1 && y0 < y1 {
+            c.fill(x0, y0, x1 - x0, y1 - y0, colour);
         }
     };
-    for (tx, ty, lx, ly) in foam(first, n, t, seed, phase, &is_water) {
-        put(tx, ty, lx, ly, p::FOAM);
+    let seed = world.params.seed;
+    let step = g.anim / 14;
+    for ty in first.1..first.1 + n.1 {
+        for tx in first.0..first.0 + n.0 {
+            if !is_water(tx, ty) {
+                continue;
+            }
+            for r in ground::ripples(&around(&world.map, tx, ty), seed, (tx, ty), step) {
+                let (x, y, len) = (r.x * t / 64, r.y * t / 64, (r.len * t / 64).max(1));
+                let h = (t / 64).max(1);
+                put(tx, ty, x, y, len, h, p::WATER_ALT);
+                put(tx, ty, x + len / 3, y + 2 * h, len * 2 / 3, h, p::WATER_DEEP);
+            }
+        }
     }
+    let s = dot(t);
     for (tx, ty, lx, ly) in glints(lights, t, g.anim, &is_water) {
-        put(tx, ty, lx, ly, p::GLINT);
+        put(tx, ty, lx, ly, s, s, p::GLINT);
     }
 }
 
@@ -98,18 +94,6 @@ mod tests {
     /// A lake: water from column 4 on, in rows 1 to 5.
     fn lake(tx: i32, ty: i32) -> bool {
         tx >= 4 && (1..6).contains(&ty)
-    }
-
-    #[test]
-    fn foam_lies_only_on_water_by_land() {
-        let px = foam((0, 0), (12, 8), 16, 7, 1, lake);
-        assert!(!px.is_empty());
-        for (tx, ty, lx, ly) in px {
-            assert!(lake(tx, ty), "foam on land at {tx},{ty}");
-            assert!([(-1, 0), (1, 0), (0, -1), (0, 1)].iter().any(|&(dx, dy)| !lake(tx + dx, ty + dy)), "foam at {tx},{ty} with no land beside");
-            assert!((0..16).contains(&lx) && (0..16).contains(&ly));
-            assert!(lx == 0 || lx == 15 || ly == 0 || ly == 15, "foam inside the tile at {lx},{ly}");
-        }
     }
 
     #[test]

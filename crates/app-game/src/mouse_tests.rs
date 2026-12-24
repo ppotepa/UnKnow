@@ -53,8 +53,7 @@ fn stand_away(g: &mut Game, thing: Pos, gap: u32) -> Option<Goal> {
 
 /// The pixel of the middle of a tile on the frame, when it is in the world.
 fn on_screen(g: &Game, p: Pos) -> Option<(i32, i32)> {
-    let (cx, cy) = g.camera();
-    let (x, y) = (p.x * g.tile + g.tile / 2 - cx, p.y * g.tile + g.tile / 2 - cy);
+    let (x, y) = g.on_frame((p.x * g.tile + g.tile / 2, p.y * g.tile + g.tile / 2));
     g.screen.world.contains(x, y).then_some((x, y))
 }
 
@@ -379,7 +378,7 @@ fn the_prompt_stands_beside_the_figure_and_never_over_the_players_head_or_a_bubb
             }
             g.step();
             let mut frame = platform::Frame::new(size.0 as usize, size.1 as usize);
-            let bubbles = crate::bubbles::rects(&present::canvas::Canvas::new(&mut frame), &g, g.camera());
+            let bubbles = crate::bubbles::rects(&present::canvas::Canvas::new(&mut frame), &g);
             let v = crate::winter_view::strip_area(&g);
             let region = pane::Rect::new(v.x, v.y, v.w, (v.h - crate::hints::strip_height(&g)).max(0));
             let (at, avoid) = crate::hints::prompt_keep_clear(&g, &bubbles).expect("in the ring");
@@ -458,7 +457,7 @@ fn mouse_pictures() {
         for _ in 0..3 {
             p.step();
         }
-        let (px, py) = (p.feet(who).0 - p.camera().0, p.feet(who).1 - p.camera().1 - p.tile / 2);
+        let (px, py) = p.on_frame((p.feet(who).0, p.feet(who).1 - p.tile / 2));
         p.word(Word::Move(px, py));
         snap(&p, "ring-prompt-and-hover-person");
         p.word(Word::RClick);
