@@ -274,7 +274,11 @@ fn look_case(b: &mut Bench, c: &Val, bin: &Bin, world: &Arc<World>) {
     picture(b, "looks, things to use", l, s, &boxes, &raws[1]);
     [a.raw, l.raw] = raws;
     a.shrink(0, a.rows - 1);
-    v.develop(None);
+    // colours as light gives them, as fixtures-paint.mjs takes the finish away: compare_scene compares it with the painter
+    for l in [a, l] {
+        (l.finish, l.palette) = (None, None);
+        l.develop();
+    }
     v.wind = c.n("wind");
     let place = |l: &Layer, s: &Sight, i: usize| at_point(l, s, l.cols, l.q * l.k, i);
     v.draw_live(None, c.n("clock"));

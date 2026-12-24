@@ -1,6 +1,7 @@
 // The yard with someone walking in it, stage by stage: every buffer of both layers, every map of the light, the finished
-// frame, and what a place of the screen answers. Then the yard in whole stylings (looks, palettes, two hours), from above
-// and in a room: the painted colours, both layers after their finish and palette, and the frame.
+// frame, and what a place of the screen answers. Then the yard in whole stylings (looks, palettes, three hours), from above
+// and in a room: the painted colours, both layers after their finish and palette, the frame, and two frames with someone
+// walking and wind in the leaves.
 //   node fixtures-scene.mjs OUT [case ...]      (no names: all of them; some names: into an empty folder, for the shared files are written anew)
 // Compare with `cargo run -p solid --example compare_scene -- OUT`. OUT/scene/index.json lists the cases, each a
 // <case>.json. Many arrays are the same for several cases, so all of them lie in files that the cases share: stages.bin
@@ -78,11 +79,13 @@ const STYLINGS={start(){},
   painting(s){all(s,{profile:'painting'},{profile:'cartoon'});s.palette={scope:'renderer',of:{'above.still':pal('scene',48,.3),'above.live':pal('scene',12,1),room:pal('scene',20,0)}};s.standOut={above:.6,room:0};},
   // light that spills far over a dark border, in all colours; what lives is smooth and takes some of the light
   glow(s){all(s,{profile:'old',own:{bloom:1.7,vignette:.8,lines:34}},{profile:'comic',own:{vignette:.6,warmth:.7,deep:.3}});s.renderers['room.still'].own.lines=0;s.palette.of.all=pal('none',64,.5);s.standOut={above:0,room:.4};}};
-const looks=[];for(const styling in STYLINGS)for(const [view,cam,hours] of[['above','flat',[15,20.2]],['room','room',[11,22]]])for(const hour of hours)looks.push({name:'look-'+styling+'-'+view+'-'+hour,styling,view,cam,hour});
+const looks=[];for(const styling in STYLINGS)for(const [view,cam,hours] of[['above','flat',[6.5,15,20.2]],['room','room',[6.5,11,22]]])for(const hour of hours)looks.push({name:'look-'+styling+'-'+view+'-'+hour,styling,view,cam,hour});
 for(const c of looks){if(!wants(c.name))continue;const s=freshStyling();STYLINGS[c.styling](s);const given=structuredClone(s),wrong=wrongStyling(s);if(wrong)throw new Error(c.name+': '+wrong);setStyling(s);
   const ids=[c.view+'.still',c.view+'.live'],camera=YARD_CAMERAS[c.cam],inside=!!camera.eye,hide=inside?['roof']:[],V=new View(W,H),A=V.still,B=V.live,put=a=>mapped('stages.bin',a);
   V.styled({still:styleFor(ids[0]),live:styleFor(ids[1]),standOut:STYLING.standOut[c.view],palettes:ids.map(paletteFor)});V.setWorld(F,{hour:c.hour,weather:'clear'},{hide,inside});V.look(camera);V.draw(moversOf(c.cam,0));
-  const out={...c,styling:given,W,H,camera,inside,hide,weather:'clear',stand:STANDS[c.cam][0],turn:35,scale:1,sizes:{still:sizes(A),live:sizes(B)},spills:!!A.finish.glow,palettes:[A,B].map(L=>L.palette&&L.palette.colours.flat()),col:put(A.col),liveCol:put(B.col),base:put(A.base),liveBase:put(B.base),frame:put(V.compose())};
+  const still={col:put(A.raw),liveCol:put(B.raw),base:put(A.base),liveBase:put(B.base),frame:put(V.compose())},frames=[];
+  V.wind=.7;for(let m=0;m<2;m++){const clock=.7+m*1.9;V.drawLive(moversOf(c.cam,m),clock);frames.push({stand:STANDS[c.cam][m],turn:35+m*50,scale:m?1.05:1,clock,still:put(A.out),live:put(B.out),frame:put(V.compose())});}
+  const out={...c,styling:given,W,H,camera,inside,hide,weather:'clear',stand:STANDS[c.cam][0],turn:35,scale:1,sizes:{still:sizes(A),live:sizes(B)},spills:!!A.finish.glow,palettes:[A,B].map(L=>L.palette&&L.palette.colours.flat()),...still,wind:V.wind,frames};
   fs.writeFileSync(path.join(dir,c.name+'.json'),JSON.stringify(out));console.log(c.name,A.W+'x'+A.H,'spills',out.spills,'colours',out.palettes.map(p=>p?p.length/3:'all').join());}
 for(const f in shared)shared[f].b.done();
 if(wants(''))fs.writeFileSync(path.join(dir,'index.json'),JSON.stringify([...cases,...looks].map(c=>c.name)));

@@ -100,7 +100,7 @@ pub struct View {
     pub live: Layer,
     /// How strong the wind is, 0 to 1.
     pub wind: f64,
-    /// How many metres are seen from top to bottom at the place looked at.
+    /// How many metres count as seen where the camera looks (`Camera::seen`).
     pub span: f64,
     palettes: [PaletteChoice; 2],
     one_palette: bool,
@@ -302,7 +302,8 @@ impl View {
         let s = b.t.see(p)?;
         Some([s[0] * b.point as f64 / b.q as f64, s[1] * b.point as f64 / b.q as f64])
     }
-    /// Both layers in one picture, as large as the screen: four bytes a point.
+    /// Both layers in one picture, as large as the screen: four bytes a point. Black where the layers do not reach, after
+    /// `resize` and before `styled`.
     pub fn compose(&self) -> Vec<u8> {
         let mut out = vec![0_u8; self.bw * self.bh * 4];
         if self.no_picture() {
@@ -312,7 +313,11 @@ impl View {
             for x in 0..self.bw {
                 let o = (y * self.bw + x) * 4;
                 for l in [&self.still, &self.live] {
-                    let i = ((y / l.point) * l.cols + x / l.point) * 4;
+                    let (a, b) = (x / l.point, y / l.point);
+                    if a >= l.cols || b >= l.rows {
+                        continue;
+                    }
+                    let i = (b * l.cols + a) * 4;
                     let a = f64::from(l.out[i + 3]) / 255.0;
                     if a == 0.0 {
                         continue;

@@ -3,8 +3,8 @@ use crate::json::Val;
 use crate::math::{add, app, clamp, len, mm, mul, rx, ry, rz, sub, unit, M3, RAD, V3};
 
 /// A camera: the place it looks at, yaw (degrees round it, 0 from the south, 90 from the east), pitch (degrees above
-/// the ground), roll, span (how many metres are seen from top to bottom at that place) and fov (degrees; 0: flat, as
-/// a map is, without perspective). A camera may instead say where its eye stands.
+/// the ground), roll, span (how many metres are seen from top to bottom at that place; 0: not said) and fov (degrees; 0:
+/// flat, as a map is, without perspective). A camera may instead say where its eye stands, which gives yaw, pitch and span.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Camera {
     pub at: V3,
@@ -19,7 +19,7 @@ pub struct Camera {
 }
 impl Default for Camera {
     fn default() -> Camera {
-        Camera { at: [0.0; 3], yaw: 0.0, pitch: 45.0, roll: 0.0, span: 14.0, fov: 0.0, eye: None, shift: 0.0 }
+        Camera { at: [0.0; 3], yaw: 0.0, pitch: 45.0, roll: 0.0, span: 0.0, fov: 0.0, eye: None, shift: 0.0 }
     }
 }
 impl Camera {
@@ -37,13 +37,19 @@ impl Camera {
             shift: c.at("shift").list().first().and_then(Val::num).unwrap_or(0.0),
         }
     }
-    /// How many metres are seen from top to bottom at the place looked at.
+    /// How wide the finer map of the sun is made (`View.span` of the mock-up): the span as it was said, else what the eye
+    /// sees at the place looked at, else 6 metres. The lens itself goes by the eye before the span, and by 14 metres
+    /// where neither was said.
     pub fn seen(&self) -> f64 {
         match self.eye {
-            Some(eye) => 2.0 * len(sub(eye, self.at)) * ((if self.fov != 0.0 { self.fov } else { 40.0 }) * RAD / 2.0).tan(),
-            None if self.span != 0.0 => self.span,
+            _ if self.span != 0.0 => self.span,
+            Some(eye) => self.eye_sees(len(sub(eye, self.at))),
             None => 6.0,
         }
+    }
+    /// How many metres an eye sees from top to bottom, so far away.
+    fn eye_sees(&self, far: f64) -> f64 {
+        2.0 * far * ((if self.fov != 0.0 { self.fov } else { 40.0 }) * RAD / 2.0).tan()
     }
 }
 
@@ -70,14 +76,14 @@ pub struct Lens {
 impl Lens {
     /// The lens of a camera for a picture `w` by `h` on the screen; `k`: how many finer points go to one point of the screen.
     pub fn of(c: &Camera, w: f64, h: f64, k: f64) -> Lens {
-        let (mut yaw, mut pitch, mut span, mut dist) = (c.yaw, c.pitch, c.span, 0.0);
+        let (mut yaw, mut pitch, mut span, mut dist) = (c.yaw, c.pitch, if c.span != 0.0 { c.span } else { 14.0 }, 0.0);
         if let Some(eye) = c.eye {
             let d = sub(eye, c.at);
             let l = len(d);
             yaw = d[0].atan2(d[2]) / RAD;
             pitch = clamp(d[1] / l, -1.0, 1.0).asin() / RAD;
             dist = l;
-            span = 2.0 * l * ((if c.fov != 0.0 { c.fov } else { 40.0 }) * RAD / 2.0).tan();
+            span = c.eye_sees(l);
         }
         let flat = c.eye.is_none() && c.fov < 1.0;
         let r = mm(&rz(c.roll * RAD), &mm(&rx(pitch * RAD), &ry(-yaw * RAD)));
@@ -124,5 +130,21 @@ impl Lens {
         } else {
             1.0 / key
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_camera_may_say_eye_and_span_or_neither() {
+        // as `look` and `lens` of the mock-up: the lens goes by the eye, the finer map of the sun by the span
+        let (none, eye) = (Camera::default(), Camera { eye: Some([0.0, 0.0, 5.0]), fov: 90.0, ..Camera::default() });
+        let both = Camera { span: 3.0, ..eye.clone() };
+        let metres = |c: &Camera| 100.0 / Lens::of(c, 160.0, 100.0, 1.0).s;
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+        assert_eq!((none.seen(), both.seen()), (6.0, 3.0));
+        assert!(near(metres(&none), 14.0) && near(eye.seen(), 10.0) && near(metres(&eye), 10.0) && near(metres(&both), 10.0));
     }
 }
