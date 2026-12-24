@@ -9,6 +9,9 @@ use solid::{BallOpt, BoxOpt, Draw, Kit, LatheOpt, Stuff, Turn, Val};
 /// Builds the chimney of a house and gives the height of its top.
 pub fn roof_chimney(k: &mut Kit, d: &Val, p: &Plan, r: &Roof, rnd: &mut Draw) -> f64 {
     let c = p.chimney;
+    if c.wide <= 0.0 {
+        return p.roof.top;
+    }
     let [u, v] = r.shape.local(c.x, c.z);
     let top = (r.surf(u, v) + 2.4).min((r.surf(u, v) + 0.95).max(r.top_y(u) + 0.35));
     let stone = d.is("walls", "stone") || d.n("wealth") < 30.0 && !d.is("walls", "brick");
@@ -40,18 +43,21 @@ pub fn roof_chimney(k: &mut Kit, d: &Val, p: &Plan, r: &Roof, rnd: &mut Draw) ->
             k.tag(tag, |k| k.block("chimney", m, [c.x, y0, z], [wide, y1 - y0, depth], BoxOpt { shift: y0, ..BoxOpt::default() }));
         }
     };
-    // inside: a hood that narrows into the stack, cut into storeys so a view can lift them away
-    let hy = first.y + 1.62;
-    k.block("hood", m, [c.x, hy, z], [wide + 0.42, 0.55, depth + 0.14], BoxOpt { taper: [wide / (wide + 0.42), depth / (depth + 0.14)], ..BoxOpt::default() });
-    k.block("hood", cap, [c.x, hy - 0.09, z], [wide + 0.5, 0.1, depth + 0.2], BoxOpt::default());
-    let mut y = hy + 0.55;
-    piece(k, y, first.y + first.h + 0.009, "");
-    y = first.y + first.h + 0.009;
-    if n > 1 {
-        piece(k, y, r.shape.foot - 0.05, "upper");
-        y = r.shape.foot - 0.05;
-    }
     let roof_low = r.surf(u, v) - 0.45;
+    let mut y = roof_low;
+    if c.inside {
+        // inside: a hood that narrows into the stack, cut into storeys so a view can lift them away
+        let hy = first.y + 1.62;
+        k.block("hood", m, [c.x, hy, z], [wide + 0.42, 0.55, depth + 0.14], BoxOpt { taper: [wide / (wide + 0.42), depth / (depth + 0.14)], ..BoxOpt::default() });
+        k.block("hood", cap, [c.x, hy - 0.09, z], [wide + 0.5, 0.1, depth + 0.2], BoxOpt::default());
+        y = hy + 0.55;
+        piece(k, y, first.y + first.h + 0.009, "");
+        y = first.y + first.h + 0.009;
+        if n > 1 {
+            piece(k, y, r.shape.foot - 0.05, "upper");
+            y = r.shape.foot - 0.05;
+        }
+    }
     let side = if rnd.next() < 0.5 { -1.0 } else { 1.0 };
     let lean = side * if rnd.next() < 0.25 { rnd.within(0.06, 0.11) } else { rnd.next() * 0.02 * (1.0 + p.wear * 2.0) };
     piece(k, y, roof_low, "roof");
