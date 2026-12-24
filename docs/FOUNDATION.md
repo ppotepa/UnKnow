@@ -24,7 +24,7 @@ This document wins over any other document here.
 
 **The plan.** [masterplan.md](masterplan.md) turns the briefs and the decisions into one graph of packets in nine stages, three lanes to a stage (language, society, game), with a table showing which packets carry each requirement. It says what is built next and in what order; the briefs say what is wanted and what exists.
 
-Kept beside them because tools need them: [probe.md](probe.md) (driving the game as text), [ui-baseline](ui-baseline/README.md) (pictures and digests to compare against), [art-study](art-study/README.md) (sprite sizes compared), [music-knowledge.md](music-knowledge.md) (the rules of the score). What was done, day by day, is in [LOG.md](../LOG.md).
+Kept beside them because tools need them: [probe.md](probe.md) (driving the game as text), [ui-baseline](ui-baseline/README.md) (pictures and digests to compare against), [music-knowledge.md](music-knowledge.md) (the rules of the score). What was done, day by day, is in [LOG.md](../LOG.md).
 
 **Where the work stands (2026-12-15).** Most of the code is the simulation of people, their knowledge and their speech; the part the player sees is the thinnest. The pieces of the living town exist but are not joined: the small neural minds and the model of feelings are built and switched off in ordinary play, where hand-written rules decide. Both status documents end with what to do first.
 
