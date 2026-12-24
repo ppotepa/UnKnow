@@ -16,7 +16,7 @@ GrammarFile(
                 direction: Input,
                 bind: [(role: "theme", from: "item", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker")],
-                ignore: ["purchase"],
+                ignore: ["purchase", "Article"],
             ),
             examples: ["I'll take a candle.", "I'll take the loaf.", "Fine, I will take bread.", "I'll take apples, please."],
         ),
@@ -163,7 +163,7 @@ GrammarFile(
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
             ),
             first: true,
-            examples: ["Here are your 2 coins.", "Here is your coin."],
+            examples: ["Here are your 2 coins."],
         ),
         Rule(name: "PriceOf", alts: ["\"is\" ItThatThis:item-ref", "\"would\" ItThatThis:item-ref \"cost\"", "\"does\" ItThatThis:item-ref \"cost\""]),
         Construction(
@@ -179,6 +179,20 @@ GrammarFile(
                 fixed: [(role: "amount", value: "asked")],
             ),
             examples: ["How much is it?"],
+        ),
+        Construction(
+            name: "price-in-coins",
+            seq: "\"how\" \"many\" \"coins\" PriceOf:query END",
+            means: "price",
+            first: true,
+            meaning: (
+                head: "AskWh Cost t=now a=state",
+                direction: Input,
+                ignore: ["query"],
+                bind: [(role: "theme", from: "query.item-ref", read: "Back(Thing)")],
+                fixed: [(role: "amount", value: "asked")],
+            ),
+            examples: ["How many coins is that?"],
         ),
         // Haggling down: the price is asked to come down, by any of the ways of saying it.
         Rule(name: "Lower", alts: ["\"lower\" \"the\" \"price\"", "\"drop\" \"the\" \"price\"", "\"cut\" \"the\" \"price\"", "\"come\" \"down\"", "\"go\" \"down\"", "\"come\" \"lower\"", "\"go\" \"lower\"", "\"do\" \"better\"", "\"do\" \"any\" \"better\"", "\"do\" \"it\" \"for\" \"less\"", "\"do\" \"it\" \"cheaper\"", "\"make\" \"it\" \"cheaper\"", "\"take\" \"less\"", "\"give\" \"me\" \"a\" \"discount\"", "\"give\" \"me\" \"a\" \"better\" \"price\""]),

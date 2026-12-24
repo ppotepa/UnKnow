@@ -403,3 +403,12 @@ fn a_question_of_what_was_meant_is_not_returned_to() {
     x.heard_by(ME, YOU, true, t(5));
     assert!(x.items().is_empty(), "{:?}", x.items());
 }
+
+#[test]
+fn an_apology_ends_a_talk_left_for_a_grudge() {
+    let mut turns = Turns::default();
+    turns.walk_on(ME, YOU, t(60), Leaving::Grudge);
+    assert!(turns.shuns(ME, YOU, t(1)));
+    turns.forgive(ME, YOU);
+    assert!(!turns.walking(ME, YOU, t(1)));
+}

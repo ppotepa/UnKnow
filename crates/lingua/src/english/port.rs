@@ -445,13 +445,23 @@ impl LanguagePort for English<'_> {
         let mut said: Vec<Said> = Vec::with_capacity(parts.len());
         // the things named in the parts so far
         let mut named: Vec<super::Concept> = Vec::new();
+        // the time said by the part before: it is not said again
+        let time_of = |m: &Message| match m.nodes.first() {
+            Some(mcl::Node::Ev { roles, .. }) => roles.iter().find(|(r, _)| *r == mcl::Role::Time).and_then(|(_, n)| m.nodes.get(usize::from(n.0))).cloned(),
+            _ => None,
+        };
+        let mut said_time: Option<mcl::Node> = None;
         for part in parts {
-            let mut wording = self.word_with(part.message, context, manner, &named)?;
+            let time = time_of(part.message);
+            let spoken = if time.is_some() && time == said_time { without_roles(part.message, &[mcl::Role::Time]) } else { None };
+            let spoken = spoken.as_ref().unwrap_or(part.message);
+            said_time = time;
+            let mut wording = self.word_with(spoken, context, manner, &named)?;
             let mut expressed = part.message.clone();
             if !wording.lost.is_empty() {
                 // the shorter plain sentence that says what can be said; a part that cannot be said is none for the turn
                 let lost = wording.lost.clone();
-                expressed = without_roles(part.message, &lost)?;
+                expressed = without_roles(spoken, &lost)?;
                 wording = self.word_with(&expressed, context, manner, &named)?;
                 if !wording.lost.is_empty() {
                     return None;

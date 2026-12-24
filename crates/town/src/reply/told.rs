@@ -80,6 +80,10 @@ pub(in crate::reply) fn told_origin(facts: &[crate::player_facts::Fact], reg: Re
     let placed = last.filter(|f| crate::player_facts::clause_message(&f.said).is_none_or(|m| m.nodes.iter().any(|n| {
         matches!(n, lingua::mcl::Node::Ev { roles, .. } if roles.iter().any(|(r, _)| matches!(r, lingua::mcl::Role::Source | lingua::mcl::Role::Place)))
     })));
+    // "I live at the inn." is a home, not where one comes from
+    if let Some(home) = last.filter(|f| f.said.pred == Some(Concept::Live)).and_then(|f| crate::player_facts::origin_np(&f.said)) {
+        return answers::Said::said(Say::new(Act::Assert, Concept::Live).agent(Np::Addressee).place(home).register(direct(reg)));
+    }
     if let Some(back) = placed.and_then(|f| crate::player_facts::said_back(&f.said, direct(reg))) {
         return back;
     }

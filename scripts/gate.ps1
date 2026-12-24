@@ -362,6 +362,8 @@ function Invoke-Full {
     $parallelism = if ($Sequential) { 1 } else { 8 }
     Invoke-TestsParallel -Parallelism $parallelism
     Invoke-Step 'clippy workspace' @('clippy', '--workspace', '--tests')
+    # The probe is behind a feature no workspace command turns on: it stopped compiling twice unseen (found 2026-12-24).
+    Invoke-Step 'check app-game --features probe' @('check', '-p', 'app-game', '--features', 'probe')
     Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
     Invoke-LineAndLayerChecks @()
     Invoke-V4Suites

@@ -6,7 +6,7 @@
 use super::group::{self, PartValue};
 use super::money;
 use super::{class_of, path_of, steps, token_of, Found};
-use crate::english::graph::classes::Word;
+use crate::english::graph::classes::{marked, Word};
 use crate::english::{entry, families, frames, lexicon, morph};
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{Aspect, Attrs, Concept, Ent, Modality, Node, Role, Tense};
@@ -113,10 +113,15 @@ pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Op
             return Some((ent, Some(class)));
         }
     }
+    if let [only] = words {
+        // "we" is more than the speaker: the reader of a clause says so
+        let is = |feature: &str| marked(only, "PRON", feature) && !marked(only, "PRON", "own") && !marked(only, "PRON", "1p");
+        if is("addressee") || is("speaker") {
+            return Some((if is("speaker") { Ent::Speaker } else { Ent::Addressee }, None));
+        }
+    }
     let spelled: Vec<&str> = words.iter().map(|w| w.text.as_str()).collect();
     match spelled.as_slice() {
-        ["you"] => return Some((Ent::Addressee, None)),
-        ["i"] | ["me"] => return Some((Ent::Speaker, None)),
         // the pronoun of the third person plural is the people already spoken of, two or more
         ["they"] | ["them"] => {
             let person = legend::concept("Person")?;
@@ -407,7 +412,7 @@ impl AttrSpec {
         let attrs = Attrs { tense, aspect: self.aspect, negative, modality: self.modality.unwrap_or(Modality::None) };
         match self.modal.as_ref().map(|path| words_at(path, tree, words)) {
             None => Some(attrs),
-            Some(Found::Words([modal])) => super::clause::under(&modal.text, attrs),
+            Some(Found::Words([modal])) => super::clause::under(modal, attrs),
             Some(_) => None,
         }
     }

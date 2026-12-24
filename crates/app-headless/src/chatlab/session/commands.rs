@@ -81,6 +81,7 @@ impl Session {
         self.evidence = None;
         match cmd {
             Command::Say(text) => self.say_line(text, self.who, Volume::Say, out),
+            Command::Open(text) => self.say_open(text, out),
             Command::Whisper(text) => self.say_line(text, self.who, Volume::Whisper, out),
             Command::To { name, text } => match self.named(name) {
                 Some(target) => self.say_line(text, target, Volume::Say, out),
@@ -197,7 +198,7 @@ impl Session {
         // overhearing: a resident's line to the person is not kept at all. So a resident tells the visitor with
         // the person beside them, and the person's own hearing decides.
         let to = if teller == self.visitor { self.who } else { self.visitor };
-        let (_, kept) = self.say_from(teller, teller_stand, text, to, self.who, Volume::Say, out);
+        let (_, kept) = self.say_from(teller, teller_stand, text, Some(to), self.who, Volume::Say, out);
         self.restand();
         out.push(Event::Info(format!("kept: {kept}")));
     }

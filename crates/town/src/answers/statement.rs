@@ -73,6 +73,24 @@ pub(crate) fn told(t: &Told, r: &Reading, ctx: &mut Context) -> Option<Reaction>
         .or_else(|| witnessed(t, &msg))
         .or_else(|| bid_on_condition(t, &msg))
         .or_else(|| sympathy(t, &msg))
+        .or_else(|| kind_word(t, &msg))
+}
+
+/// "I hope you feel better.", "It was nice talking to you.": a good wish for the listener, or a good word on the talk, is
+/// thanked.
+fn kind_word(t: &Told, m: &Message) -> Option<Reaction> {
+    let node = |id: &NodeId| m.nodes.get(usize::from(id.0));
+    let good = |n: Option<&Node>| matches!(n, Some(Node::En(Ent::Desc { concept, .. })) if matches!(lingua::mcl::legend::name_of(*concept), "Good" | "Better"));
+    let kind = match m.nodes.first()? {
+        Node::Op { op: lingua::mcl::Op::Wants, args } if args.len() == 2 => node(&args[0]) == Some(&Node::En(Ent::Speaker))
+            && matches!(node(&args[1]), Some(Node::Ev { roles, .. }) if roles.iter().any(|(r, id)| matches!(r, Role::Agent | Role::Theme) && node(id) == Some(&Node::En(Ent::Addressee)))
+                && roles.iter().any(|(r, id)| *r == Role::Quality && good(node(id)))),
+        Node::Ev { concept, roles, attrs } => lingua::mcl::legend::name_of(*concept) == "Seem" && !attrs.negative
+            && roles.iter().any(|(r, id)| *r == Role::Quality && good(node(id)))
+            && roles.iter().any(|(r, id)| *r == Role::Topic && matches!(node(id), Some(Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Talk")),
+        _ => false,
+    };
+    kind.then(|| Reaction { plans: vec![Say::bare(Act::Thank).register(t.reg).said()], basis: Basis::Formula, words: None })
 }
 
 /// "I owe you 2 coins.": the resident keeps its own ledger; a debt it does not hold is denied.
@@ -171,7 +189,7 @@ pub(crate) fn react(t: &Told, r: &Reading, ctx: &mut Context) -> Option<Reaction
     };
     reaction.or_else(|| known(t, r, &msg)).or_else(|| short_of(t, &msg)).or_else(|| uptake::tie(t, &msg))
         .or_else(|| uptake::deed_asked(t, r, &msg, ctx)).or_else(|| uptake::asked_back(t, &msg, ctx))
-        .or_else(|| news_heard(t, &msg)).or_else(|| uptake::remark(t, &msg))
+        .or_else(|| news_heard(t, &msg)).or_else(|| uptake::told_of_self(t, &msg)).or_else(|| uptake::remark(t, &msg))
 }
 
 /// "Nice shop." said where the listener works: the place spoken of as known is theirs.

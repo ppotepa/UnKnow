@@ -257,3 +257,11 @@ fn is_there_a_cheaper_one_asks_for_another_of_the_thing_in_hand() {
     let a = Engine.analyze("Is there a cheaper one?", &LanguageContext::everything());
     assert!(repair(&a, &[]).is_some());
 }
+
+#[test]
+fn it_with_a_quality_of_a_place_said_is_not_the_thing_named_last() {
+    let cx = after(&[price(Concept::Bread, 1, 3)]);
+    let (u, _) = first("Is it dangerous here at night?", &cx);
+    assert_ne!(content(&u).agent, thing(Concept::Bread, 1), "{u:?}");
+    assert_ne!(content(&u).thing, thing(Concept::Bread, 1), "{u:?}");
+}

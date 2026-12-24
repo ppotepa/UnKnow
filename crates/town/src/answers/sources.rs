@@ -72,6 +72,13 @@ fn withhold(a: &Ask) -> Option<Reply> {
 /// A question about what was said last in this talk: a thing of the account just told, which rests on the resident's
 /// own memory, a claim it told, or the ground the last part it said rests on (`Trade::said_on`). `None` only when the last
 /// thing said was none of these, so there is nothing to ask about.
+/// The doer of the telling a line is of ("Fana told me about it."); `None` for a line that tells of no telling.
+fn told_by_whom(m: &lingua::mcl::Message) -> Option<Option<&Node>> {
+    let Node::Ev { concept, roles, .. } = m.nodes.first()? else { return None };
+    matches!(lingua::mcl::legend::name_of(*concept), "Tell" | "Say")
+        .then(|| roles.iter().find(|(r, _)| *r == lingua::mcl::Role::Agent).and_then(|(_, id)| m.nodes.get(usize::from(id.0))))
+}
+
 pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
     // "Is it true?" after the visitor's own claim: they told it.
     if a.tr.claimed {
@@ -116,6 +123,8 @@ pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
     if let Some((basis, _)) = a.tr.said_on.filter(|_| from_story.is_none()) {
         return match basis.origin() {
             Origin::Teller(p) => by_teller(a, question, teller(a, p), false),
+            // with no claim held there is no teller to name
+            Origin::Hearsay if a.tr.assertion.is_none() && a.tr.reports.is_empty() => resting(cannot_say(a), Basis::Inferred("nothing-held")),
             Origin::Hearsay => by_teller(a, question, Np::Unknown, true),
             Origin::Own => Reply::fixed(a, Response::WasThere),
             Origin::Acquaintance => Reply::fixed(a, Response::KnowsThem),
@@ -147,9 +156,8 @@ fn own_line(a: &Ask, question: Known) -> Option<Reply> {
             by_teller(a, question, teller(a, who), false)
         }
         // "Fana told me about it.": what was told rests on the teller, never on the resident's own sight
-        Node::Ev { concept, roles, .. } if matches!(lingua::mcl::legend::name_of(*concept), "Tell" | "Say") => {
-            let agent = roles.iter().find(|(r, _)| *r == lingua::mcl::Role::Agent).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
-            let who = match agent {
+        Node::Ev { .. } if told_by_whom(&m).is_some() => {
+            let who = match told_by_whom(&m).flatten() {
                 Some(Node::En(Ent::Name(k))) => m.names.get(usize::from(*k)).and_then(|n| a.g.sim.world().people.iter().find(|p| p.name == *n)).map(|p| p.id),
                 Some(Node::En(Ent::Person(p))) => Some(PersonId(*p)),
                 _ => None,
@@ -303,3 +311,7 @@ pub(crate) fn is_it_true(a: &Ask, claim: &Claim) -> Option<Reply> {
     }
     who_says(a, claim)
 }
+
+#[cfg(test)]
+#[path = "sources_tests.rs"]
+mod tests;

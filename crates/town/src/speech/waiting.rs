@@ -247,7 +247,7 @@ impl Chat {
         }
         // The reply of last resort: a line read whole whose answer is only the bare acknowledgement or "what?" asks about the word
         // it lacks, once for each word, speaker and day.
-        if let Some(ask) = word_ask.take().filter(|_| !fixed && parts.len() == 1 && !p.looking && super::age_check::is_blank_answer(&plan)) {
+        if let Some(ask) = word_ask.take().filter(|_| !fixed && deed.is_none() && parts.len() == 1 && !p.looking && super::age_check::is_blank_answer(&plan)) {
             let rep = self.repertoires.entry(p.me.0).or_default();
             if rep.ask(p.speaker.0, ask.key, now.day() as u32) {
                 if self.organic.learning {

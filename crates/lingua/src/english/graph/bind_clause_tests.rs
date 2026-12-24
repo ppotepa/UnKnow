@@ -5,7 +5,7 @@ use crate::english::graph::{classify, meaning, run, with_grammar};
 use crate::english::LanguageContext;
 
 /// The message the general row `name` reads the line as, without who speaks to whom; none when it does not read it.
-fn read(name: &str, line: &str) -> Option<String> {
+pub(super) fn read(name: &str, line: &str) -> Option<String> {
     let words = classify(line);
     with_grammar(|g| {
         let out = run(g, line, &words).outcome;
@@ -17,7 +17,7 @@ fn read(name: &str, line: &str) -> Option<String> {
     .expect("the English grammar compiles")
 }
 
-fn holds(name: &str, line: &str, parts: &[&str]) {
+pub(super) fn holds(name: &str, line: &str, parts: &[&str]) {
     let message = read(name, line).unwrap_or_else(|| panic!("{name} does not read {line}"));
     for part in parts {
         assert!(message.contains(part), "{line}: no `{part}` in {message}");

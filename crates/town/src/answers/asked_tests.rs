@@ -139,7 +139,7 @@ fn family_is_the_household_and_origin_uses_recorded_residence() {
             let want = if has(world::Kin::Child) {
                 "I have a child."
             } else if has(world::Kin::Spouse) {
-                "I have a spouse."
+                "I am married."
             } else if has(world::Kin::Parent) {
                 "I have a parent."
             } else if has(world::Kin::Sibling) {
@@ -165,7 +165,7 @@ fn family_is_the_household_and_origin_uses_recorded_residence() {
     let said = say(&own::reply(&a, Act::AskWh(lingua::acts::Wh::Where), &from).expect("an answer"));
     if let Some(bio) = w.bio(p.id) {
         let unit = if bio.years_here == 1 { "year" } else { "years" };
-        assert_eq!(said, format!("I have lived in the town for {} {unit}.", bio.years_here));
+        assert_eq!(said, format!("I have lived in town for {} {unit}.", bio.years_here));
     } else {
         assert_eq!(said, format!("I live at {home}."));
     }
@@ -215,7 +215,7 @@ fn because_text(c: requests::Cause, me: &Me) -> Option<String> {
 #[test]
 fn each_cause_is_said_when_it_holds_and_only_then() {
     use requests::Cause::*;
-    assert_eq!(because_text(Working, &me_at(12, 0, true, 50)).as_deref(), Some("I won't come because I am working."));
+    assert_eq!(because_text(Working, &me_at(12, 0, true, 50)).as_deref(), Some("I can't come because I am working."));
     assert_eq!(because_text(Working, &me_at(12, 0, false, 50)), None);
     assert_eq!(because_text(Hungry, &me_at(12, 80, false, 50)).as_deref(), Some("I won't come because I am hungry."));
     assert_eq!(because_text(Hungry, &me_at(12, 10, false, 50)), None);
@@ -224,11 +224,11 @@ fn each_cause_is_said_when_it_holds_and_only_then() {
     assert_eq!(because_text(Stranger, &me_at(12, 0, false, 3)).as_deref(), Some("I won't come because I don't know you."));
     assert_eq!(because_text(Stranger, &me_at(12, 0, false, 60)), None);
     assert!(is_one_of(&because_text(NeedsCoins, &me_at(12, 0, false, 60)).unwrap(), &["I won't come because I need coins."]));
-    assert_eq!(because_text(Duty, &me_at(12, 0, false, 60)).as_deref(), Some("I won't come because I work at The Ember Plow."));
+    assert_eq!(because_text(Duty, &me_at(12, 0, false, 60)).as_deref(), Some("I can't come because I work at The Ember Plow."));
     let mut soon = me_at(12, 0, false, 60);
     soon.next = world::Activity::Work;
     soon.next_in = 10;
-    assert_eq!(because_text(Leaving, &soon).as_deref(), Some("I won't come because I am going to work."));
+    assert_eq!(because_text(Leaving, &soon).as_deref(), Some("I can't come because I am going to work."));
 }
 
 #[test]
@@ -276,7 +276,8 @@ fn begging_a_coin_is_refused_for_the_stranger_and_the_need() {
 fn lodging_work_and_help_offered_are_said_as_what_is_held() {
     let f = fx();
     let p = f.open_person();
-    assert_eq!(req_says(&f, p, 12, "Can I stay here tonight?"), "I don't have rooms.");
+    // the one asked keeps the inn and answers for its house
+    assert_eq!(req_says(&f, p, 12, "Can I stay here tonight?"), "You can sleep at the inn.");
     // the reader now takes "Can I work for you?" for the class of "work" (`paraphrase/intents-2.ron`), answered where the line is met
     assert_eq!(req_says(&f, p, 12, "Can I work for you?"), "(none)");
     // (likewise "Can I help you?": a class of the reader, met where the line is answered)
@@ -292,7 +293,7 @@ fn help_is_asked_what_for_when_nothing_stands_in_the_way() {
     let p = f.open_person();
     let text: Vec<String> = (8..18).map(|h| req_says(&f, p, h, "Can you help me?")).collect();
     assert!(text.iter().any(|t| t == "What do you need?"), "{text:?}");
-    assert!(text.iter().all(|t| t == "What do you need?" || t.starts_with("I won't help because ")), "{text:?}");
+    assert!(text.iter().all(|t| t == "What do you need?" || t.starts_with("I can't help ") || t.starts_with("I won't help because ")), "{text:?}");
 }
 
 #[test]
@@ -330,9 +331,9 @@ fn repeat_says_the_last_line_again_and_the_reasoned_one_shorter() {
     let f = fx();
     let p = f.open_person();
     let last = plan_of(Act::Refuse, Say::new(Act::Refuse, Concept::Come).agent(Np::Speaker).because(Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(Quality::Busy)), Certainty::Sure);
-    assert_eq!(say(&last), "I won't come because I am busy.");
+    assert_eq!(say(&last), "I can't come because I am busy.");
     for line in ["What did you say?", "Could you repeat that?", "Repeat that."] {
-        assert_eq!(talk_says(&f, p, Some(&last), line), "I won't come because I am busy.", "{line}");
+        assert_eq!(talk_says(&f, p, Some(&last), line), "I can't come because I am busy.", "{line}");
     }
     for line in ["Pardon?", "I do not understand."] {
         assert_eq!(talk_says(&f, p, Some(&last), line), "I won't come.", "{line}");

@@ -354,6 +354,11 @@ pub(super) fn each_arg(c: &mut Content, f: &mut dyn FnMut(&mut Arg)) {
     }
 }
 
+/// Whether the message of a line puts its quality at a place ("here"): then "it" is the surroundings.
+fn said_of_a_place(m: &crate::mcl::Message) -> bool {
+    matches!(m.nodes.first(), Some(crate::mcl::Node::Ev { roles, .. }) if roles.iter().any(|r| r.0 == crate::mcl::Role::Place))
+}
+
 /// Whether an utterance holds a pronoun that only the mention list of the listener can resolve ("it", "he", "she", "they"
 /// that is not the expletive "it"). A child clause with one is read in the listener's context, not alone.
 pub fn needs_mentions(u: &Utterance) -> bool {
@@ -450,7 +455,9 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
         // "Is it true?" and "Who told you that?" mean what was said, not a thing or a place
         let of_claim = c.pred == Concept::Be && c.quality == Some(Quality::Right) || matches!(c.pred, Concept::Tell | Concept::Say) && c.thing == Arg::Third(2)
             // "Who did it?", "I didn't do it.": what one does is a deed, never a place or a thing
-            || c.pred == Concept::Do && c.thing == Arg::Third(2);
+            || c.pred == Concept::Do && c.thing == Arg::Third(2)
+            // "Is it quiet here?": "it" with a quality of a place said is the place around, never the last thing named
+            || c.pred == Concept::Be && c.quality.is_some() && c.frame.as_ref().is_some_and(|f| f.message.as_deref().is_some_and(said_of_a_place));
         each_arg(c, &mut |x| match x {
             Arg::Thing { concept: Concept::Place, det: Det::The, referent: None } if (asks_where || spoken_place) && place.is_some() => {
                 if let Some(m) = &place {

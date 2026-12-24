@@ -236,7 +236,7 @@ fn a_question_that_parses_is_answered_and_only_nonsense_is_not_understood() {
     let (_, s) = f.ask_host("How goes the road?");
     let s = only(s);
     assert_ne!(s.plan.utt.act, Act::Clarify, "{}", s.utter.text);
-    assert_eq!(s.utter.text, "I don't know of a road.");
+    assert_eq!(s.utter.text, "I don't know of any road.");
     let (_, s) = f.ask_host("Qzx blorf wibble?");
     assert_eq!(only(s).plan.utt.act, Act::Clarify);
 }

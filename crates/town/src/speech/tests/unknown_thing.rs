@@ -83,7 +83,7 @@ fn a_question_of_existence_or_of_being_is_never_a_stock_denial() {
 #[test]
 fn a_span_of_several_words_is_no_thing_and_the_older_reply_stays() {
     let mut f = full_fix();
-    assert_eq!(said(&mut f, "Is the lake deep?"), "What do you mean, lake deep?");
+    assert_eq!(said(&mut f, "Is the lake deep?"), "What do you mean?");
 }
 
 #[test]

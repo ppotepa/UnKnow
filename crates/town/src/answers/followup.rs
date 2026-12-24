@@ -58,13 +58,27 @@ fn is(m: &Message, id: NodeId, e: Ent) -> bool {
 
 /// The follow-up a message of the reader's is: the elliptical question of one asked role, or a question of the source.
 pub fn want_message(m: &Message) -> Option<Follow> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let name = legend::name_of(*concept);
+    // "Do you believe it?": of a thing told to the one asked, whose source is the answer
+    if m.act == MAct::AskIf {
+        let ("Believe", [(Role::Agent, who), (Role::Topic, what)]) = (name, roles.as_slice()) else { return None };
+        let told_to_me = matches!(node(m, *what), Some(Node::Ev { concept, roles, .. }) if legend::name_of(*concept) == "Tell"
+            && roles.iter().any(|(r, id)| *r == Role::Recipient && is(m, *id, Ent::Addressee)));
+        return (is(m, *who, Ent::Addressee) && told_to_me).then_some(Follow::Source);
+    }
     if m.act != MAct::AskWh {
         return None;
     }
-    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
-    match (legend::name_of(*concept), roles.as_slice()) {
+    let present = !matches!(attrs.tense, Some((Tense::Past, _)));
+    match (name, roles.as_slice()) {
         ("Happen", [(role, id)]) if askable(*role) && is(m, *id, Ent::Asked) => Some(Follow::Role(*role)),
+        // "Where?": a place asked of nothing named ("Where is the smith?" names its theme)
+        ("Be", [(Role::Theme, what), (Role::Place, at)]) if present && is(m, *what, Ent::Unknown) && is(m, *at, Ent::Asked) => Some(Follow::Role(Role::Place)),
+        // "Who did it?" ("Who did the baking?" names its theme)
+        ("Do", [(Role::Agent, who), (Role::Theme, what)]) if is(m, *who, Ent::Asked) && is(m, *what, Ent::Unknown) => Some(Follow::Role(Role::Agent)),
         ("Tell", [(Role::Agent, who), (Role::Recipient, whom)]) if is(m, *who, Ent::Asked) && is(m, *whom, Ent::Addressee) => Some(Follow::Source),
+        ("Tell", [(Role::Agent, who), (Role::Recipient, whom), (Role::Topic, what)]) if is(m, *who, Ent::Asked) && is(m, *whom, Ent::Addressee) && is(m, *what, Ent::Unknown) => Some(Follow::Source),
         ("Know", [(Role::Agent, who), (Role::Source, from)]) if is(m, *who, Ent::Addressee) && is(m, *from, Ent::Asked) => Some(Follow::Source),
         _ => None,
     }
@@ -283,14 +297,14 @@ fn source_of(a: &Ask, plan: &SpeechPlan, t: &Told) -> Option<SpeechPlan> {
 pub fn answer(a: &Ask, act: Option<Act>, c: Option<&Content>, m: Option<&Message>) -> Option<SpeechPlan> {
     if let (Some(role), Some(news)) = (m.and_then(of_that), a.news) {
         let t = told(said_message(news)?)?;
-        t.teller?;
         return match filler(&t, role) {
             Some(_) => restated(&t, role, a.reg),
             None => not_known(news, Follow::Role(role), a.reg),
         };
     }
     let follow = m.and_then(want_message).or_else(|| want_content(act?, c))?;
-    let plan = a.again?;
+    // "Who did it?" after news: the deed is in the news when the last line carries no event of its own
+    let plan = a.again.filter(|p| said_message(p).is_some()).or(a.news.filter(|_| follow == Follow::Role(Role::Agent))).or(a.again)?;
     let msg = said_message(plan)?;
     let t = told(msg)?;
     match follow {

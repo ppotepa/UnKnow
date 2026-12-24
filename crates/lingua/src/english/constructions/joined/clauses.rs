@@ -57,6 +57,26 @@ pub(super) fn attitude(b: &B, op: Op, args: &[NodeId], shape: &Shape, neg: bool)
             joined: Vec::new(),
         });
     }
+    // one already named as the reporter is a pronoun inside what is reported; no sex is known, so "they"
+    if let Some(Node::En(Ent::Name(k))) = b.m.nodes.get(holder.0 as usize) {
+        if let Some(said_by) = b.m.names.get(usize::from(*k)) {
+            for (f, a) in inner.args.iter_mut() {
+                if matches!(a, Arg::Noun(NounGroup { head: NounHead::Name(x), .. }) if x == said_by) {
+                    let case = if *f == Function::Subject { Case::Subject } else { Case::Object };
+                    *a = Arg::Noun(NounGroup {
+                        det: Det::None,
+                        adjectives: Vec::new(),
+                        head: NounHead::Pronoun(Pronoun { person: Person::Third, number: Number::Plural, case, sex: None }),
+                        number: Number::Plural,
+                        quantity: None,
+                        of: None,
+                        relative: None,
+                        and: None,
+                    });
+                }
+            }
+        }
+    }
     if report {
         backshift(&mut inner.verb);
     }
@@ -322,4 +342,21 @@ pub(super) fn causes(b: &B, args: &[NodeId], neg: bool, style: Style) -> Result<
     let mut out = segment(&head, style)?;
     out.extend(words);
     Ok(out)
+}
+
+/// Whether a reason is something in the way (work, sleep, being busy or elsewhere, goods not had) and not one's
+/// own will or state.
+pub(super) fn in_the_way(b: &B, id: NodeId) -> bool {
+    match b.node(id) {
+        Some(Node::Op { op: Op::Not, args }) => args.first().is_some_and(|n| matches!(b.node(*n),
+            Some(Node::Ev { concept, .. }) if matches!(legend::name_of(*concept), "Have" | "Sell"))),
+        Some(Node::Ev { concept, roles, attrs }) => match legend::name_of(*concept) {
+            "Have" | "Sell" => attrs.negative,
+            "Labour" | "Sleep" | "Go" | "Make" => !attrs.negative,
+            "Be" => !attrs.negative && roles.iter().any(|(r, n)| *r == Role::Place || matches!(b.node(*n),
+                Some(Node::En(Ent::Desc { concept, .. })) if matches!(legend::name_of(*concept), "Busy" | "Sleepy"))),
+            _ => false,
+        },
+        _ => false,
+    }
 }

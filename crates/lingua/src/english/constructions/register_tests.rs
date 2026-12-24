@@ -248,5 +248,5 @@ fn born_and_left() {
 #[test]
 fn a_named_dweller_agrees_the_verb() {
     let line = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En name:0 | n2 En name:1 | names Malin Marler,Marler house";
-    assert_eq!(whole(line), "Malin Marler lives at Marler house.");
+    assert_eq!(whole(line), "Malin Marler lives at the Marler house.");
 }

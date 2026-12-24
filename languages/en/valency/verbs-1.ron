@@ -89,6 +89,7 @@ Valency(verbs: [
     (comps: [Np], roles: [Theme], example: "She teaches smithing."),
     (comps: [Np, Np2], roles: [Recipient, Theme], example: "She teaches him smithing."),
     (comps: [Np, PpTo], roles: [Theme, Recipient], example: "She teaches smithing to the boy."),
+    (comps: [Np, ToInf], roles: [Recipient, Topic], example: "She teaches him to hunt."),
 ]),
 (lemma: "donate", class: Transfer, patterns: [
     (comps: [Np, PpTo], roles: [Theme, Recipient], example: "They donate bread to the poor."),
@@ -219,6 +220,7 @@ Valency(verbs: [
     (comps: [Np], roles: [Theme], example: "I want bread."),
     (comps: [ToInf], roles: [Topic], example: "I want to go."),
     (comps: [Np, ToInf], roles: [Theme, Topic], example: "I want him to go."),
+    (comps: [Np, Adj], roles: [Theme, Topic], example: "I want it dead."),
 ]),
 (lemma: "go", class: Motion, patterns: [
     (comps: [PpTo], roles: [Goal], example: "We go to town."),
@@ -419,6 +421,7 @@ Valency(verbs: [
 ]),
 (lemma: "think", class: Cognition, patterns: [
     (comps: [That], roles: [Topic], example: "I think that he is right."),
+    (comps: [Np], roles: [Topic], example: "I think it."),
     (comps: [PpAbout], roles: [Topic], example: "I think about the road."),
 ]),
 (lemma: "understand", class: Cognition, patterns: [
@@ -432,9 +435,10 @@ Valency(verbs: [
     (comps: [PpOn], roles: [Topic], example: "They decide on a name."),
 ]),
 (lemma: "forget", class: Cognition, patterns: [
-    (comps: [Np], roles: [Topic], example: "I forget the name."),
+    (comps: [Np], roles: [Theme], example: "I forget the axe."),
     (comps: [ToInf], roles: [Topic], example: "I forget to pay."),
     (comps: [That], roles: [Topic], example: "I forget that he came."),
+    (comps: [Wh], roles: [Topic], example: "I forget where he lives."),
 ]),
 (lemma: "remember", class: Cognition, patterns: [
     (comps: [Np], roles: [Topic], example: "I remember her name."),

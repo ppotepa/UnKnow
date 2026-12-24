@@ -46,8 +46,8 @@ use std::cell::Cell;
 
 use super::classes::Word;
 use crate::mcl::legend::{self, Class};
-use crate::mcl::{Act, Attrs, Certainty, Concept, Ent, Message, Node, NodeId, Role, Source};
-pub(super) use cover::LIGHT;
+use crate::mcl::{Act, Attrs, Certainty, Concept, Ent, Message, Node, NodeId, Op, Role, Source};
+pub(super) use cover::light_word;
 use cover::{literal_of, unnamed};
 use ent::{AttrSpec, Reader, View};
 use graphs::GraphSpec;
@@ -69,6 +69,12 @@ mod valency;
 mod group;
 #[path = "bind_degree.rs"]
 mod degree;
+#[path = "bind_told.rs"]
+mod told;
+#[path = "bind_inner.rs"]
+mod inner;
+#[path = "bind_open.rs"]
+mod open;
 #[path = "bind_money.rs"]
 mod money;
 #[cfg(test)]
@@ -199,6 +205,8 @@ pub(crate) struct Recipe {
     saw: bool,   // `saw`: the speaker saw it
     /// `clause`: what the row does not name after the verb is bound by the valency of the verb and as adjuncts (bind_clause.rs).
     clause: bool,
+    /// `halves op=OP` in place of the event: two clauses read each alone and joined by the operator (bind_told.rs).
+    halves: Option<Op>,
     beneficiary: bool, // `beneficiary`: done for the one addressed, where the event takes one
     fixed: Vec<(Role, Fixed)>,
     binds: Vec<Bind>,
@@ -250,6 +258,9 @@ pub(super) fn steps(path: &[String]) -> Vec<&str> {
 pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
     if r.direction == Direction::Output {
         return Lowered::Refused;
+    }
+    if let Some(op) = r.halves {
+        return told::halves(op, tree, words).map_or(Lowered::NoMatch, Lowered::Meaning);
     }
     let left = unnamed(r, tree, words);
     // a clause binds the phrases under the root itself; anything else a recipe does not name is no shape of its own
@@ -326,16 +337,20 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
     }
     // a theme the row writes itself ("unknown", "asked") is no object the line names: it takes no role of the verb
     let placeholder = r.fixed.iter().any(|(role, what)| *role == Role::Theme && matches!(what, Fixed::Unknown | Fixed::Asked));
+    // "Who was killed?": but a passive asks for what is its object
+    let asked = r.clause && r.view.is_some() && r.fixed.contains(&(Role::Theme, Fixed::Asked));
     if r.clause {
         let asks = matches!(r.act, Act::AskIf | Act::AskWh);
-        let clause = clause::Clause { tree, words, phrases: left.into_iter().map(|(_, k)| k).collect(), roles, object: !placeholder && r.view.is_some(), asks };
-        let Some((ways, front)) = clause.bind(r.event, r.view.as_ref(), &mut ents, &mut names) else { return Lowered::NoMatch };
+        let clause = clause::Clause { tree, words, root: 0, phrases: left.into_iter().map(|(_, k)| k).collect(), roles, object: (!placeholder || asked) && r.view.is_some(), asks };
+        let Some((ways, front)) = clause.bind(r.event, r.view.as_ref().map(|v| v.verbs(tree, words)).as_deref(), &mut ents, &mut names) else { return Lowered::NoMatch };
         let Some(attrs) = r.attrs.resolve(r.negative, tree, words) else { return Lowered::NoMatch };
         // a question word in front asks for its role
         let act = if front && r.act == Act::AskIf { Act::AskWh } else { r.act };
         let read = ways.into_iter().find_map(|way| {
             let nodes = ents.iter().cloned().chain(way.nodes).collect();
-            finish(r, act, way.concept, way.roles, attrs, nodes, names.clone())
+            let inner = tree.nodes[0].kids.iter().any(|&k| matches!(tree.nodes[k].sym.as_str(), "Told" | "Bare"));
+            let m = finish(r, act, way.concept, way.roles, attrs, nodes, names.clone(), Over { purpose: way.purpose, which: way.which })?;
+            Some(if inner || way.small { told::attitude(m, told::act_within(tree, words)).canonical() } else { m })
         });
         return read.map_or(Lowered::NoMatch, Lowered::Meaning);
     }
@@ -356,11 +371,18 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
         let more = graphs::unsaid(concept, &mut roles, ents.len() + 1);
         ents.extend(more);
     }
-    finish(r, r.act, concept, roles, attrs, ents, names).map_or(Lowered::NoMatch, Lowered::Meaning)
+    finish(r, r.act, concept, roles, attrs, ents, names, Over::default()).map_or(Lowered::NoMatch, Lowered::Meaning)
+}
+
+/// What stands over the event of a clause: what it is for, or the one of a kind it is asked of.
+#[derive(Default)]
+struct Over {
+    purpose: Option<NodeId>,
+    which: Option<NodeId>,
 }
 
 /// The message of the event a recipe gave, with what the head says over it; none when it is no message.
-fn finish(r: &Recipe, act: Act, concept: Concept, mut roles: Vec<(Role, NodeId)>, attrs: Attrs, mut ents: Vec<Node>, names: Vec<String>) -> Option<Message> {
+fn finish(r: &Recipe, act: Act, concept: Concept, mut roles: Vec<(Role, NodeId)>, attrs: Attrs, mut ents: Vec<Node>, names: Vec<String>, over: Over) -> Option<Message> {
     if r.beneficiary && legend::signature(concept).may.contains(&Role::Beneficiary) {
         ents.push(Node::En(Ent::Addressee));
         roles.push((Role::Beneficiary, NodeId(ents.len() as u8)));
@@ -371,6 +393,11 @@ fn finish(r: &Recipe, act: Act, concept: Concept, mut roles: Vec<(Role, NodeId)>
     let certainty = if matches!(act, Act::AskIf | Act::AskWh) { Certainty::DontKnow } else if r.heard { Certainty::Heard } else { Certainty::Sure };
     let source = if r.saw { Source::Saw } else { Source::None };
     let m = Message { act, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty, source, nodes, names };
+    let m = over.purpose.map_or(m.clone(), |p| told::purposed(&m, p));
+    let m = match over.which {
+        Some(one) => told::which(&m, one)?,
+        None => m,
+    };
     let m = if r.wants { graphs::wished(&m, act, certainty) } else { m };
     m.validate().is_ok().then(|| m.canonical())
 }

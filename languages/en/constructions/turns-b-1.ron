@@ -188,6 +188,21 @@ GrammarFile(
             ),
             examples: ["Is the inn nearby?"],
         ),
+        Rule(name: "NextTo", alts: ["\"next\" \"to\"", "\"close\" \"to\""]),
+        // "What is next to the well?": what is there is asked, so it is no question of whether the well is near.
+        Construction(
+            name: "next-to-what",
+            seq: "\"what\" \"is\" NextTo:distance Destination:destination END",
+            means: "where",
+            meaning: (
+                head: "AskWh Be t=now a=state",
+                direction: Input,
+                ignore: ["distance"],
+                bind: [(role: "place", from: "destination", read: "Ref(Place)")],
+                fixed: [(role: "theme", value: "asked"), (role: "quality", value: "desc Near")],
+            ),
+            examples: ["What is next to the well?"],
+        ),
         Construction(
             name: "near-it",
             seq: "\"is\" \"it\":pronoun Nearby:distance END",
@@ -230,6 +245,30 @@ GrammarFile(
                 fixed: [(role: "quality", value: "asked")],
             ),
             examples: ["How far is it from here?"],
+        ),
+        Construction(
+            name: "which-way-bare",
+            seq: "\"which\" \"way\" END",
+            means: "bearing",
+            formula: "the set question of a direction to the place spoken of",
+            meaning: (
+                head: "AskWh Be t=now a=state",
+                direction: Input,
+                fixed: [(role: "theme", value: "unknown"), (role: "place", value: "asked")],
+            ),
+            examples: ["Which way?"],
+        ),
+        Construction(
+            name: "distance-bare",
+            seq: "\"how\" \"far\" END",
+            means: "distance",
+            formula: "the set question of a distance from the place spoken of",
+            meaning: (
+                head: "AskWh Be t=now a=state",
+                direction: Input,
+                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "asked")],
+            ),
+            examples: ["How far?"],
         ),
         Rule(name: "Walk", alts: ["\"the\" \"walk\"", "\"a\" \"walk\" \"there\""]),
         Construction(

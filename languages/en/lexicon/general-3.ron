@@ -517,7 +517,7 @@ General(classes: [
         name: "state adjective", cat: Adj, concept: "Shut",
         plain: ["sealed", "locked"],
         own: [
-            (word: "open", concept: "Free"),
+            (word: "open", concept: "BusinessOpen"),
             (word: "vacant", concept: "Empty"),
             (word: "occupied", concept: "Full"),
             (word: "crowded", concept: "Full"),

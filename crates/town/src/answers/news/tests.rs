@@ -131,7 +131,7 @@ fn what_happened_is_the_newest_most_confident_thing_held() {
     t.hold(me, theft(mara, bran, DAY - 1), 90, Evidence::Witnessed, None, 0);
     assert_eq!(t.tell(me, asker, Want::News), format!("{m} took {b}'s bread yesterday."));
     t.hold(me, theft(bran, mara, DAY), 90, Evidence::Witnessed, None, 0);
-    assert_eq!(t.tell(me, asker, Want::News), format!("{b} takes {m}'s bread today."));
+    assert_eq!(t.tell(me, asker, Want::News), format!("{b} is taking {m}'s bread today."));
     // Of one day, the more confident.
     let mut t = town();
     t.hold(me, theft(bran, mara, DAY - 1), 60, Evidence::Witnessed, None, 0);
@@ -204,7 +204,7 @@ fn what_cannot_be_worded_or_is_ones_own_is_passed_over() {
     assert_eq!(t.tell(me, asker, Want::News), format!("{} quarrelled with {} yesterday.", t.name(bran), t.name(mara)));
     // A newer thing is told before it.
     t.hold(me, Gist::new("Aid").agent(Who::Person(bran)).patient(Who::Person(mara)).on(Moment::Day(DAY)), 95, Evidence::Witnessed, None, 0);
-    assert_eq!(t.tell(me, asker, Want::News), format!("{} helps {} today.", t.name(bran), t.name(mara)));
+    assert_eq!(t.tell(me, asker, Want::News), format!("{} is helping {} today.", t.name(bran), t.name(mara)));
 }
 
 #[test]

@@ -136,6 +136,7 @@ impl Response {
                 }
                 let message = match (*when, *open, *request) {
                     (Hours::Opening, _, _) => schedule_transition(&message, *id, *opens, false),
+                    (Hours::Closing, _, _) => schedule_transition(&message, *id, *closes, true),
                     (Hours::Night, true, _) => {
                         add_time(&mut message, Role::Until, clock_hour(*closes));
                         message

@@ -66,7 +66,7 @@ fn the_option_reads_off_and_on_and_nothing_else() {
 /// Re-pinned 2026-12-23: wood and herbs are wares since 2026-12-21, and wounds heal (decision 389).
 #[test]
 fn affect_off_keeps_the_state_hash_and_on_is_deterministic() {
-    let pins = [(1, 0x36fae975b370bc39u64), (2, 0xc51adbfcb10aa089), (3, 0x7fcd9ce81538eb95)];
+    let pins = [(1, 0x30598003856081f9u64), (2, 0x001cf94ad6d9fef2), (3, 0x262d5303b712ffec)];
     // every seed is run before any is compared, so one failing run shows all the new values
     let got: Vec<String> = pins.iter().map(|&(seed, _)| format!("({seed}, {:#018x})", run(seed, false))).collect();
     assert_eq!(got, pins.iter().map(|&(seed, g)| format!("({seed}, {g:#018x})")).collect::<Vec<_>>());

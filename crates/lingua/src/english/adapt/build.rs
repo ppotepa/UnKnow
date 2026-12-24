@@ -249,7 +249,7 @@ impl Bld {
             // "What happened?", "What are people talking about?": what happens or is talked of is the topic
             // what one is told, asked, remembers or talks of is the topic, a person or a thing as well as a fact (decision 59)
             let cands: &[Role] = if matches!(c.pred, EConcept::Happen | EConcept::Talk | EConcept::Know |
-                EConcept::Tell | EConcept::Ask | EConcept::Remember) { &[Role::Topic] } else { &[Role::Theme, Role::Quality] };
+                EConcept::Say | EConcept::Tell | EConcept::Ask | EConcept::Remember) { &[Role::Topic] } else { &[Role::Theme, Role::Quality] };
             let cands: &[Role] = if self.free && cands.len() > 1 { &[Role::Theme, Role::Quality, Role::Purpose] } else { cands };
             // "What did I kill?", "What did you promise me?": an event with no theme has what is asked as its patient, or as its topic
             let cands: &[Role] = if c.thing == Arg::Asked && !ok(Role::Theme) && cands[0] == Role::Theme { &[Role::Patient, Role::Topic, Role::Quality] } else { cands };

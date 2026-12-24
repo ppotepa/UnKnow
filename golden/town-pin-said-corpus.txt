@@ -1,26 +1,26 @@
 lines 120
 000 smalltalk "Good morning!" -> [Greet] Greetings.
-001 smalltalk "Hello there, how are you doing today?" -> [Assert Greet Greet Greet] Hey. I am well. / Hey. / Greetings, Mata Nesk! / Greetings, Dad Woldham!
+001 smalltalk "Hello there, how are you doing today?" -> [Assert Greet Greet Greet] Hey. I am well. / Hey. / Hi. / Greetings, Dad Woldham! How are you?
 002 smalltalk "Nice to meet you." -> [Greet] Greetings.
 003 smalltalk "How's it going?" -> [Assert] I am well.
-004 smalltalk "Lovely weather today, isn't it?" -> [Assert Greet] It is cloudy. / Greetings, Elric Vennley!
+004 smalltalk "Lovely weather today, isn't it?" -> [Assert Greet] It is cloudy. / Greetings, Elric Vennley! How are you?
 005 smalltalk "It's been a long day." -> [Exclaim] I see.
-006 smalltalk "I hope I'm not bothering you." -> [Exclaim] That is all right.
-007 smalltalk "Sorry to interrupt, do you have a minute?" -> [Exclaim] That is all right.
+006 smalltalk "I hope I'm not bothering you." -> [Exclaim] No harm done.
+007 smalltalk "Sorry to interrupt, do you have a minute?" -> [Exclaim] No harm done.
 008 smalltalk "That's good to hear." -> [Clarify] Which one do you mean?
 009 smalltalk "You look busy." -> [Assert] I am busy.
-010 smalltalk "Thank you, that's very kind of you." -> [Exclaim Greet] You are welcome. / Greetings.
+010 smalltalk "Thank you, that's very kind of you." -> [Exclaim Greet] You are welcome. / Greetings. How are you?
 011 smalltalk "See you later!" -> [Farewell] Goodbye.
 012 intro "What's your name?" -> [Assert] My name is Vana Dray.
 013 intro "My name is Pawel." -> [Greet] Long time no see, Pawel. I am Vana Dray.
 014 intro "I'm new here, I arrived this morning." -> [Clarify] What do you mean?
-015 intro "Where are you from?" -> [Clarify Assert] What do you mean? / I lived in the town for 7 years.
+015 intro "Where are you from?" -> [Clarify Assert] What do you mean? / I lived in town for 7 years.
 016 intro "What do you do for a living?" -> [Assert] I am a host.
-017 intro "How long have you lived in this town?" -> [Assert] I lived in the town for 7 years.
-018 intro "Do you have a family?" -> [Assert] I have a spouse.
+017 intro "How long have you lived in this town?" -> [Assert] I lived in town for 7 years.
+018 intro "Do you have a family?" -> [Assert] I am married.
 019 intro "I come from a village in the north." -> [Exclaim] I see.
 020 intro "I used to be a carpenter before I came here." -> [Exclaim] I see.
-021 intro "Do you remember my name?" -> [Assert] I don't know.
+021 intro "Do you remember my name?" -> [Assert] Your name is Pawel.
 022 intro "Who is the man in red?" -> [Assert] I don't know.
 023 intro "Do you know the baker?" -> [Assert] I don't know the baker.
 024 place "Where am I?" -> [Assert] You are at The Mossy Plow.
@@ -30,9 +30,9 @@ lines 120
 028 place "Is there a shop nearby?" -> [Assert] Cordley Goods is a shop.
 029 place "Where could I sleep tonight?" -> [Offer] You can sleep at Mossy Plow.
 030 place "Could you tell me where the nearest farm is?" -> [Clarify] I don't know where farm is.
-031 place "Who runs this inn?" -> [Assert] I work at The Mossy Plow.
-032 place "What time is it?" -> [Assert] It are the morning.
-033 place "What is there to do around here?" -> [Assert] I don't know your job.
+031 place "Who runs this inn?" -> [Assert] I don't know.
+032 place "What time is it?" -> [Assert] It is morning.
+033 place "What is there to do around here?" -> [Assert] I don't know.
 034 place "Is the forest far from here?" -> [Assert] I don't know.
 035 place "Which way is the river?" -> [Clarify] What do you mean?
 036 trade "Do you have any bread?" -> [Assert] I have eight loaves.
@@ -45,31 +45,31 @@ lines 120
 043 trade "Can I pay you tomorrow?" -> [Assert] I don't know.
 044 trade "I have some hides, would you buy them?" -> [Assert] The bread costs 2 coins.
 045 trade "How much would you give me for a hide?" -> [Assert] I don't have hides.
-046 trade "Never mind, I'll take just one loaf." -> [Accept Greet] Done. / Hey.
-047 trade "Here you are." -> [Thank] Thank you.
+046 trade "Never mind, I'll take just one loaf." -> [Clarify Greet] What do you mean? / Hey.
+047 trade "Here you are." -> [Exclaim] I see.
 048 work "I'm looking for work." -> [Request] Can you ask Hera Jorlley?
 049 work "Is there anything I could help you with?" -> [Clarify] What do you mean?
-050 work "Do you know anyone who needs a hand?" -> [Assert] I heard that you need work.
+050 work "Do you know anyone who needs a hand?" -> [Assert] I don't know.
 051 work "I can chop wood if you need some." -> [Clarify] What do you mean?
 052 work "How much would you pay me for a day's work?" -> [Assert] I don't know.
 053 work "Could I borrow an axe?" -> [Assert] I don't have axes.
 054 work "I'll bring it back tomorrow, I promise." -> [Clarify] What do you mean?
-055 work "What needs to be done in this town?" -> [Assert] I heard that you need work.
+055 work "What needs to be done in this town?" -> [Assert] I don't know of any jobs.
 056 work "I've finished the job." -> [Exclaim] I see.
-057 work "Could you do me a favour?" -> [Greet AskWh(What)] Greetings, Elta Tarn! / What do you need?
+057 work "Could you do me a favour?" -> [Greet AskWh(What)] Greetings, Elta Tarn! How are you? / What do you need?
 058 work "I need a place to stay and something to eat." -> [Offer] You can sleep at Mossy Plow.
 059 work "Would you mind lending me a few coins?" -> [Refuse] I won't lend you 3 coins.
 060 news "What's new in town?" -> [Assert] Fana Dray said that Almon Vennley stole five coins from Fala Tarn at Harl Joinery earlier.
 061 news "Has anything interesting happened lately?" -> [Assert] Fana Dray said that Almon Vennley stole five coins from Fala Tarn at Harl Joinery earlier.
-062 news "What do you think about the mayor?" -> [Assert] I don't like mayors.
+062 news "What do you think about the mayor?" -> [Clarify] What do you mean?
 063 news "Who is in charge here?" -> [Assert] I don't know.
-064 news "Is it safe here at night?" -> [Assert] I don't know.
+064 news "Is it safe here at night?" -> [Clarify] Which one do you mean?
 065 news "I heard there was some trouble at the farm." -> [Assert] I don't know.
 066 news "Do people here get along with each other?" -> [Clarify] What do you mean?
 067 news "What are people talking about these days?" -> [Assert] Fana Dray said that Almon Vennley stole five coins from Fala Tarn at Harl Joinery earlier.
 068 news "Is winter hard here?" -> [Assert] I don't know.
 069 news "Do you like living here?" -> [Assert] I like the town.
-070 news "Who should I talk to if I want to settle here?" -> [Clarify] What do you mean?
+070 news "Who should I talk to if I want to settle here?" -> [Assert] I don't know.
 071 news "What is on the notice board?" -> [Assert] I don't know.
 072 grammarB2 "I have been walking since dawn." -> [Exclaim] I see.
 073 grammarB2 "I was told that the inn serves hot meals." -> [Exclaim] I see.
@@ -84,38 +84,38 @@ lines 120
 082 grammarB2 "She told me that you were looking for a helper." -> [Exclaim Greet] I see. / Hey.
 083 grammarB2 "I haven't eaten anything since yesterday." -> [Exclaim] I see.
 084 grammarC1 "I was wondering if you could possibly spare some bread." -> [Assert] The bread costs 2 coins.
-085 grammarC1 "Had I known the prices, I would have brought more coins." -> [Clarify] What do you mean?
-086 grammarC1 "To be honest, I'm not quite sure what I'm looking for." -> [Clarify] Say that again?
+085 grammarC1 "Had I known the prices, I would have brought more coins." -> [Assert] I don't know.
+086 grammarC1 "To be honest, I'm not quite sure what I'm looking for." -> [Clarify] What do you mean?
 087 grammarC1 "As far as I can tell, nobody here trusts strangers." -> [Clarify] What do you mean, trusts?
 088 grammarC1 "I'd rather not talk about it, if you don't mind." -> [Exclaim] I see.
 089 grammarC1 "It goes without saying that I'll pay you back." -> [Clarify] What do you mean?
 090 grammarC1 "Not only am I hungry, but I'm also exhausted." -> [Clarify] Say that again?
 091 grammarC1 "What I really need is a warm bed and a decent meal." -> [Clarify] I didn't catch that.
 092 grammarC1 "I can't help thinking that I've made a mistake coming here." -> [Clarify] I don't follow.
-093 grammarC1 "Would it be all right if I waited here until the rain stops?" -> [Assert] I don't have rooms.
+093 grammarC1 "Would it be all right if I waited here until the rain stops?" -> [Offer] You can sleep at the inn.
 094 grammarC1 "I gather you've been running this place for quite a while." -> [Clarify] Say that again?
 095 grammarC1 "Let's cut to the chase: what's your best price?" -> [Clarify] What do you mean?
-096 followup "Do you have any bread?" -> [Assert] I have seven loaves.
+096 followup "Do you have any bread?" -> [Assert] I have eight loaves.
 097 followup "And how much is it?" -> [Assert] The bread costs 2 coins.
 098 followup "Why?" -> [Assert] I don't know.
-099 followup "Really?" -> [Assert] Just so you know, I am not sure.
+099 followup "Really?" -> [Assert] I am not sure.
 100 followup "What do you mean?" -> [Assert] I am not sure.
 101 followup "Can you say that again?" -> [Assert] I am not sure.
 102 followup "Are you sure?" -> [Accept] Yes.
 103 followup "Yes." -> [Accept] Done.
-104 followup "No, thank you." -> [Exclaim] That is all right. You are welcome.
+104 followup "No, thank you." -> [Exclaim] No harm done. You are welcome.
 105 followup "Maybe later." -> [Exclaim] I see.
 106 followup "And you?" -> [Assert] I am well.
 107 followup "Never mind." -> [Accept] Yes.
 108 self "I'm hungry." -> [Exclaim] I see.
 109 self "I'm tired and I need to rest." -> [Offer] You can sleep at Mossy Plow.
-110 self "I lost my axe in the forest." -> [Exclaim] I am very sorry to hear that.
+110 self "I lost my axe in the forest." -> [Exclaim] I am sorry to hear that.
 111 self "I don't know anyone here." -> [Exclaim] I see.
-112 self "I'm afraid I can't pay you right now." -> [Clarify] What do you mean?
+112 self "I'm afraid I can't pay you right now." -> [AskWh(What)] What frightens you?
 113 self "I think I'm lost." -> [Exclaim] I see.
-114 self "I like this place." -> [Exclaim] I am very glad.
+114 self "I like this place." -> [Exclaim] I am glad.
 115 self "I don't like the way he looked at me." -> [Clarify] What do you mean?
-116 self "I'm sorry, I didn't mean to be rude." -> [Exclaim] That is all right.
+116 self "I'm sorry, I didn't mean to be rude." -> [Exclaim] No harm done.
 117 self "You're right." -> [Thank] Thank you.
 118 self "I disagree." -> [Clarify] What do you mean?
 119 self "That's not what I meant." -> [Clarify] Sorry?

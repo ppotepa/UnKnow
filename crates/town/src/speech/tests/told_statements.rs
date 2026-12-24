@@ -97,6 +97,8 @@ fn a_statement_about_the_listener_is_answered_as_its_question_is() {
 #[test]
 fn what_the_host_sells_is_agreed_to_and_what_the_visitor_says_of_themself_is_not_weighed() {
     assert_eq!(alone("You sell bread."), "I know.");
+    // What the host does not sell is not agreed to.
+    assert_ne!(alone("You sell swords."), "I know.");
     for (line, reply) in [("I sell bread.", "I see."), ("I am a baker.", "I see.")] {
         assert_eq!(alone(line), reply, "{line}");
     }
@@ -148,7 +150,7 @@ fn what_was_seen_is_believed() {
 
 #[test]
 fn a_purchase_on_a_condition_asks_which_thing() {
-    assert_eq!(alone("I would buy it if it was cheaper."), "Which item do you mean?");
+    assert_eq!(alone("I would buy it if it was cheaper."), "Which one do you mean?");
 }
 
 #[test]
@@ -174,7 +176,7 @@ fn act_to(line: &str) -> Act {
 fn discount_with_no_quote_asks_which() {
     let mut f = organic();
     said(&mut f, "Hello.");
-    assert_eq!(said(&mut f, "Can you give me a discount?"), "Which item do you mean?");
+    assert_eq!(said(&mut f, "Can you give me a discount?"), "Which one do you mean?");
 }
 
 #[test]
@@ -306,7 +308,7 @@ fn a_word_on_a_price_that_was_not_given_is_acknowledged() {
         let mut f = organic();
         assert!(said(&mut f, "How much is a basket?").contains("no basket"));
         let reply = said(&mut f, line);
-        assert!(!reply.is_empty() && !reply.contains("Which item"), "{line}: {reply}");
+        assert!(!reply.is_empty() && !reply.contains("Which one"), "{line}: {reply}");
     }
 }
 
@@ -316,4 +318,65 @@ fn a_bare_where_after_a_ware_not_to_be_had_says_who_sells_it() {
     said(&mut f, "How much is a basket?");
     let reply = said(&mut f, "Where?");
     assert!(reply.contains("sell"), "{reply}");
+}
+
+#[test]
+fn a_take_of_a_ware_not_to_be_had_asks_no_item() {
+    let mut f = organic();
+    said(&mut f, "How much is a basket?");
+    let reply = said(&mut f, "I will take it.");
+    assert!(!reply.is_empty() && !reply.contains("Which one"), "{reply}");
+}
+
+#[test]
+fn a_person_asked_after_at_a_place_is_not_asked_back_as_a_thing() {
+    let mut f = organic();
+    let reply = said(&mut f, "Who is at the inn now?");
+    assert!(!reply.contains("what"), "{reply}");
+}
+
+#[test]
+fn a_permission_asked_is_not_asked_back() {
+    let mut f = organic();
+    let reply = said(&mut f, "Can I carry a sword here?");
+    assert!(!reply.contains("mean"), "{reply}");
+}
+
+#[test]
+fn a_thing_with_no_legend_name_is_named_by_one_who_cannot_make_it() {
+    let mut f = organic();
+    let reply = said(&mut f, "Can you make me a sword?");
+    assert!(reply.contains("sword"), "{reply}");
+}
+
+#[test]
+fn a_hedge_and_leave_asked_are_agreed_plainly_and_a_horse_not_had_is_denied() {
+    for (line, expected) in [("Maybe.", "All right."), ("May I ask you something?", "All right."), ("Do you have a horse?", "I don't have horses.")] {
+        let mut f = organic();
+        assert_eq!(said(&mut f, line), expected, "{line}");
+    }
+}
+
+#[test]
+fn a_purchase_said_as_a_statement_is_an_order() {
+    for line in ["I will buy a loaf of bread.", "I'll buy two loaves."] {
+        let mut f = organic();
+        said(&mut f, "How much is the bread?");
+        assert_eq!(said(&mut f, line), "Done.", "{line}");
+    }
+    // a purchase that was made orders nothing
+    let mut f = organic();
+    said(&mut f, "How much is the bread?");
+    assert_ne!(said(&mut f, "I bought a loaf of bread."), "Done.");
+}
+
+#[test]
+fn a_wish_for_the_listeners_good_is_thanked_and_a_promise_with_its_time_is_agreed_to() {
+    let mut f = at_the_counter(1);
+    f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+    f.life.set_organic(crate::features::Organic::all());
+    for (line, reply) in [("I hope you feel better soon.", "Thank you."), ("When I come back, I will pay you.", "All right.")] {
+        let said: Vec<String> = f.ask_host(line).1.into_iter().map(|s| s.utter.text).collect();
+        assert!(said.iter().any(|t| t == reply || (reply == "Thank you." && t.contains("hank"))), "{line}: {said:?}");
+    }
 }

@@ -40,7 +40,7 @@ fn what_a_kind_is_says_the_kind_above_it_and_what_is_telling_of_it() {
 #[test]
 fn the_meaning_of_a_parent_kind_is_never_the_definition_of_the_child() {
     // "a story" and "a god" are ideas: no line says what an idea is as if it were their own
-    assert_eq!(said("What is a god?").as_deref(), Some("A god lives at a heaven."));
+    assert_eq!(said("What is a god?").as_deref(), Some("A god lives in heaven."));
     assert!(said("What is a story?").is_none_or(|t| !t.contains("thought")));
 }
 

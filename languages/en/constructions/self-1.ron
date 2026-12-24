@@ -174,14 +174,6 @@ GrammarFile(
         Construction(name: "mem-from-place", first: true, seq: "MemWho:s COP:x \"from\" MemPlace:p MemFar? END", means: "none", level: A2,
             meaning: (head: "Assert Come t=now", ignore: ["x", "MemFar"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Ref(Place)")], fixed: [(role: "goal", value: "unknown")], direction: Both),
             examples: ["I am from a village far away.", "He is from the north.", "You are from a small town."]),
-        Construction(name: "mem-come-from-name", first: true, seq: "MemWho:s MemCome \"from\" PersonName:p END", means: "none", level: A2,
-            // Input: not yet tried as a speaker: the check says its examples in other words.
-            meaning: (head: "Assert Come t=now", direction: Input, ignore: ["MemCome"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Name")], fixed: [(role: "goal", value: "unknown")]),
-            examples: ["I come from Varn.", "You come from Ostrel.", "He comes from Varn."]),
-        Construction(name: "mem-come-from-place", first: true, seq: "MemWho:s MemCome \"from\" MemPlace:p MemFar? END", means: "none", level: A2,
-            // Input: not yet tried as a speaker: the check says its examples in other words.
-            meaning: (head: "Assert Come t=now", direction: Input, ignore: ["MemCome", "MemFar"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Ref(Place)")], fixed: [(role: "goal", value: "unknown")]),
-            examples: ["I come from a village.", "She comes from the coast.", "I come from a town."]),
         Construction(name: "mem-came-from-name", first: true, seq: "MemWho:s \"came\" \"from\" PersonName:p END", means: "none", level: A2,
             meaning: (head: "Assert Come t=past", bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Name")], fixed: [(role: "goal", value: "unknown")], direction: Both),
             examples: ["I came from Varn.", "He came from Ostrel.", "You came from Varn."]),
@@ -203,12 +195,6 @@ GrammarFile(
             meaning: (head: "Assert Live t=past a=state", ignore: ["MemFar"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "place", from: "p", read: "Ref(Place)")], direction: Both),
             examples: ["I grew up in a village.", "She grew up in the forest.", "I grew up in the mountains."]),
         Rule(name: "MemLives", alts: ["\"live\"", "\"lives\""]),
-        Construction(name: "mem-lives-name", first: true, seq: "MemWho:s MemLives \"in\" PersonName:p END", means: "none", level: A2,
-            meaning: (head: "Assert Live t=now a=state", ignore: ["MemLives"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "place", from: "p", read: "Name")], direction: Input),
-            examples: ["I live in Varn.", "He lives in Ostrel.", "You live in Varn."]),
-        Construction(name: "mem-lives-place", first: true, seq: "MemWho:s MemLives \"in\" MemPlace:p MemFar? END", means: "none", level: A2,
-            meaning: (head: "Assert Live t=now a=state", ignore: ["MemLives", "MemFar"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "place", from: "p", read: "Ref(Place)")], direction: Input),
-            examples: ["I live in a small village.", "She lives in the town.", "I live in the mountains."]),
         Rule(name: "MemMyHome", alts: ["\"my\" \"home\" \"is\"", "\"my\" \"home\" \"is\" \"in\"", "\"my\" \"village\" \"is\"", "\"my\" \"town\" \"is\""]),
         Construction(name: "mem-my-home-name", first: true, seq: "MemMyHome PersonName:p END", means: "none", level: A2,
             // Input: not yet tried as a speaker: the check says its examples in other words.
@@ -423,9 +409,6 @@ GrammarFile(
         Construction(name: "mem-bought-any-when", first: true, seq: "MemDidWho:d \"buy\" \"any\" RelativeDay:w END", means: "none", level: A2,
             meaning: (head: "AskIf Buy t=past", bind: [(role: "agent", from: "d.a", read: "Anaphor"), (role: "time", from: "w", read: "Word(Time)")], fixed: [(role: "theme", value: "unknown")], direction: Input), // Input: the thing is the talk's, not the message's.
             examples: ["Did you buy any today?", "Did I buy any yesterday?", "Did you buy any yesterday?"]),
-        Construction(name: "mem-bought", first: true, seq: "MemDidWho:d \"buy\" MemWare:o MemFrom:f? RelativeDay:w? END", means: "none", level: A2,
-            meaning: (head: "AskIf Buy t=past", bind: [(role: "agent", from: "d.a", read: "Anaphor"), (role: "theme", from: "o", read: "Ref"), (role: "source", from: "f.p", read: "Anaphor", opt: true), (role: "time", from: "w", read: "Word(Time)", opt: true)], direction: Input), // Input: one wording of many; the town says the message another way.
-            examples: ["Did I buy anything from you?", "Did I buy two loaves from you yesterday?", "Did Alta buy bread from you?"]),
         Construction(name: "mem-bought-not", first: true, seq: "MemDidNotWho:d \"buy\" MemWare:o MemFrom:f? RelativeDay:w? END", means: "none", level: A2,
             meaning: (head: "AskIf Buy t=past neg", bind: [(role: "agent", from: "d.a", read: "Anaphor"), (role: "theme", from: "o", read: "Ref"), (role: "source", from: "f.p", read: "Anaphor", opt: true), (role: "time", from: "w", read: "Word(Time)", opt: true)], direction: Input), // Input: one wording of many; the town says the message another way.
             examples: ["Didn't I buy anything yesterday?", "Did I not buy two loaves from you today?", "Didn't you buy bread from me?"]),
@@ -444,20 +427,8 @@ GrammarFile(
             meaning: (head: "Assert Give t=past neg", bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")], direction: Input), // Input: one wording of many; the town says the message another way.
             examples: ["I haven't given you any wood yet.", "I have not given you the bread yet.", "I haven't given you anything yet."]),
         Rule(name: "MemAnySold", alts: ["\"anything\"", "\"something\""]),
-        Construction(name: "mem-sold-any", first: true, seq: "\"did\" \"you\" \"sell\" MemAnySold RelativeDay:w? END", means: "none", level: A2,
-            meaning: (head: "AskIf Sell t=past", ignore: ["MemAnySold"], bind: [(role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Thing")], direction: Input), // Input: one wording of many; the town says the message another way.
-            examples: ["Did you sell anything today?", "Did you sell something yesterday?", "Did you sell anything?"]),
-        Construction(name: "mem-what-you-sold", first: true, seq: "\"what\" \"did\" \"you\" \"sell\" RelativeDay:w? END", means: "none", level: A2,
-            meaning: (head: "AskWh Sell t=past", bind: [(role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")], direction: Input), // Input: one wording of many; the town says the message another way.
-            examples: ["What did you sell today?", "What did you sell yesterday?", "What did you sell?"]),
-        Construction(name: "mem-who-you-saw", first: true, seq: "\"who\" \"did\" \"you\" \"see\" RelativeDay:w? END", means: "none", level: A2,
-            meaning: (head: "AskWh See t=past", bind: [(role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")], direction: Input), // Input: one wording of many; the town says the message another way.
-            examples: ["Who did you see today?", "Who did you see yesterday?", "Who did you see?"]),
         Rule(name: "MemComer", alts: ["\"i\"", "\"anyone\"", "\"someone\"", "\"a\" \"person\"", "NAME"]),
         Rule(name: "MemCameIn", alts: ["\"in\"", "\"here\""]),
-        Construction(name: "mem-did-come", first: true, seq: "\"did\" MemComer:c \"come\" MemCameIn RelativeDay:w? END", means: "none", level: A2,
-            meaning: (head: "AskIf Come t=past", ignore: ["MemCameIn"], bind: [(role: "agent", from: "c", read: "Anaphor"), (role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "goal", value: "unknown")], direction: Input), // Input: one wording of many; the town says the message another way.
-            examples: ["Did I come here yesterday?", "Did anyone come in today?", "Did a person come here today?"]),
         Construction(name: "mem-who-came", first: true, seq: "\"who\" \"came\" MemCameIn RelativeDay:w? END", means: "none", level: A2,
             meaning: (head: "AskWh Come t=past", ignore: ["MemCameIn"], bind: [(role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "asked"), (role: "goal", value: "unknown")], direction: Input), // Input: one wording of many; the town says the message another way.
             examples: ["Who came in today?", "Who came here yesterday?", "Who came in?"]),

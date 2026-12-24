@@ -1,5 +1,6 @@
 //! Questions about what the asker told, and the speaker's own name.
 
+use crate::answers::Said as _;
 use super::*;
 
 /// "Where am I from?", "What do I do?", "Do you remember what I do?" from one who told it, by the message of the line:
@@ -27,7 +28,7 @@ pub(super) fn own_told_asked(a: &mut Arm) -> Option<Out> {
 /// "Where is my sister?", and "Where should I look?" after a search was told: what is not known is where the one sought is.
 fn sought_asked(a: &mut Arm) -> Option<Out> {
     use crate::player_facts::Kind;
-    use lingua::mcl::{legend, Act as MAct, Ent, Message, Node, Role};
+    use lingua::mcl::{legend, Act as MAct, Ent, Node, Role};
     let m = a.message.as_ref().filter(|m| m.act == MAct::AskWh)?;
     let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
     let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
@@ -49,10 +50,10 @@ fn sought_asked(a: &mut Arm) -> Option<Out> {
     if !matches!(legend::get(sought).map(|e| e.class), Some(legend::Class::Person)) {
         return None;
     }
-    let line = format!("mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 Op Not n1 | n1 Op Knows n2 n3 | n2 En speaker | n3 Op AsksFor.place n2 n4 | n4 Ev Be theme:n5 place:n6 t:now a:state | n5 En D {} of:n7 given | n6 En unknown | n7 En addressee", legend::name_of(sought));
     let Arm { reg, slow, .. } = *a;
-    let said = Message::parse(&line).ok().and_then(|m| crate::speech::default_tongue().plan_of(&m, reg))
-        .map_or_else(|| answers::nonanswer::not_known(None, reg), |p| SpeechPlan { certainty: Certainty::DontKnow, ..p });
+    let said = lingua::say::Say::new(Act::Assert, Concept::Know).agent(lingua::say::Np::Speaker)
+        .thing(lingua::say::Np::The(lingua::concepts::from_mcl(sought)?)).owner(lingua::say::Np::Addressee).negated(true).register(reg);
+    let said = SpeechPlan { certainty: Certainty::DontKnow, ..said.plan() };
     resting_on(a.tr, crate::basis::Basis::Inferred("nothing-held"));
     Some(Some((said, None, 3 + slow)))
 }
@@ -69,6 +70,9 @@ pub(super) fn itself(a: &mut Arm) -> Option<Out> {
     match legend::name_of(*concept) {
         // "Do you know my name?", "Do you remember my name?"
         "Know" | "Remember" if a.tr.organic && message.act == MAct::AskIf && you(Role::Agent) && (mine(Role::Topic, "Name") || mine(Role::Theme, "Name")) => Some(name_known_asked(a)),
+        // "Do you know me?"
+        "Know" if a.tr.organic && message.act == MAct::AskIf && roles.len() == 2 && you(Role::Agent) && of(Role::Topic) == Some(&Node::En(Ent::Speaker))
+            && matches!(message.nodes.first(), Some(Node::Ev { attrs, .. }) if !attrs.negative && attrs.modality == lingua::mcl::Modality::None && matches!(attrs.tense, Some((lingua::mcl::Tense::Now, _)))) => Some(met_asked(a)),
         // "Who am I?"
         "Be" if a.tr.organic && message.act == MAct::AskWh && of(Role::Theme) == Some(&Node::En(Ent::Asked)) && of(Role::Quality) == Some(&Node::En(Ent::Speaker)) => who_asked(a),
         // "Do I have a brother?" from one who told of one.
@@ -91,6 +95,24 @@ pub(super) fn itself(a: &mut Arm) -> Option<Out> {
             said.register = direct(reg);
             resting_on(tr, crate::basis::Basis::SelfModel);
             Some(Some((said, None, 3 + slow)))
+        }
+        // "What is the smith's name?" asked of the smith is its own name; of another it knows, that one's
+        "Be" if message.act == MAct::AskWh && of(Role::Quality) == Some(&Node::En(Ent::Asked)) => {
+            if matches!(message.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.negative || matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _)))) {
+                return None;
+            }
+            let Some(Node::En(Ent::Desc { concept, of: Some(owner), .. })) = of(Role::Theme) else { return None };
+            if legend::name_of(*concept) != "Name" { return None; }
+            let Some(Node::En(Ent::Desc { concept: trade, .. })) = message.nodes.get(usize::from(owner.0)) else { return None };
+            let trades = crate::concepts::trades_of_mcl(*trade);
+            let people = &a.g.sim.world().people;
+            if people.get(a.me.index()).is_some_and(|p| trades.contains(&p.trade.as_str())) {
+                return Some(your_name_asked(a));
+            }
+            let known = people.iter().find(|p| p.id != a.me && trades.contains(&p.trade.as_str()) && a.g.soc.minds.relation(a.me, p.id).familiarity > 0)?;
+            let said = Say::new(Act::Assert, Concept::Be).agent(Np::Name(known.name.clone())).thing(Np::The(lingua::concepts::from_mcl(*trade)?)).register(direct(a.reg));
+            resting_on(a.tr, crate::basis::Basis::World("town"));
+            Some(Some((answers::Said::said(said), None, 2 + a.slow)))
         }
         "Have" if message.act == MAct::AskIf && you(Role::Agent)
             && matches!(of(Role::Theme), Some(Node::En(Ent::Desc { concept, of: None, .. })) if legend::name_of(*concept) == "Name") => Some(your_name_asked(a)),
@@ -195,6 +217,23 @@ fn me_asked(a: &mut Arm) -> Option<Out> {
         }
     }
     Some(Some((first, None, 2 + slow)))
+}
+
+/// "Do you know me?": no to a stranger; yes to one met before, with the name it told.
+fn met_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, reg, slow, tr, .. } = *a;
+    let told = held(tr.facts, crate::player_facts::Kind::Name).is_some();
+    if !told && g.soc.minds.relation(me, asker).familiarity == 0 {
+        resting_on(tr, crate::basis::Basis::Inferred("nothing-held"));
+        let say = lingua::say::Say::new(Act::Assert, Concept::Know).agent(lingua::say::Np::Speaker).patient(lingua::say::Np::Addressee).negated(true);
+        return Some((say.register(reg).plan(), None, 2 + slow));
+    }
+    resting_on(tr, crate::basis::Basis::SelfModel);
+    if let Some(out) = tr.beside.filter(|_| told) {
+        let name = told_name(tr.facts, reg, |reg| not_told(Concept::Name, reg));
+        out.borrow_mut().get_or_insert_with(Default::default).more.push((name, crate::basis::Basis::Told(asker)));
+    }
+    Some((lingua::say::Say::bare(Act::Accept).certainty(Certainty::Sure).register(Register::Plain).said(), None, 2 + slow))
 }
 
 /// "Who am I?": what was told of the asker; with nothing told, the name is what is not known.

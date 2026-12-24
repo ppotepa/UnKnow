@@ -155,6 +155,38 @@ GrammarFile(
         ),
         Rule(name: "About", alts: ["\"and\"", "\"what\" \"about\"", "\"how\" \"about\""]),
         Rule(name: "TopicUnit", alts: ["\"jug\" \"of\"", "\"mug\" \"of\"", "\"cup\" \"of\"", "\"loaf\" \"of\"", "\"sack\" \"of\"", "\"bag\" \"of\""]),
+        // "No, I meant the inn.", "I said the smith, not the mayor.": the topic put right.
+        Rule(name: "Meant", alts: ["\"no\"? \"sorry\"? \"i\" \"meant\"", "\"no\" \"sorry\"? \"i\" \"said\""]),
+        Rule(name: "NotThe", alts: ["\"not\" \"the\"? N"]),
+        Construction(
+            name: "meant-topic",
+            seq: "Meant:link \"the\"? N:topic NotThe:other? END",
+            means: "topic",
+            first: true,
+            meaning: (
+                head: "AskIf Have",
+                direction: Input,
+                bind: [(role: "theme", from: "topic", read: "Thing|Material|Trade|Person|Place")],
+                fixed: [(role: "agent", value: "addressee")],
+                ignore: ["link", "other"],
+            ),
+            examples: ["I meant the bread.", "No, I meant the inn."],
+        ),
+        // "I said the smith, not the mayor.": without "no", only the "not" tells it from an answer
+        Construction(
+            name: "said-not",
+            seq: "\"i\" \"said\" \"the\"? N:topic NotThe:other END",
+            means: "topic",
+            first: true,
+            meaning: (
+                head: "AskIf Have",
+                direction: Input,
+                bind: [(role: "theme", from: "topic", read: "Thing|Material|Trade|Person|Place")],
+                fixed: [(role: "agent", value: "addressee")],
+                ignore: ["other"],
+            ),
+            examples: ["I said the smith, not the mayor."],
+        ),
         Construction(
             name: "change-topic",
             seq: "About:link \"the\"? \"a\"? TopicUnit:unit? N:topic END(q)",

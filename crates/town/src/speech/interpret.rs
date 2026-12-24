@@ -343,8 +343,11 @@ pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue
     let says_name = mv.meaning.nodes.iter().any(|n| matches!(n, Node::En(Ent::Name(k)) if mv.meaning.names.get(usize::from(*k)).is_some()));
     match (mv.meaning.act, name, utt.act, c.pred) {
         (M::Promise, "Take", Act::Promise, Concept::Take) if slot(Role::Theme, Open::Anaphor) && c.agent == Arg::Speaker => Some(Binding::Quote),
+        // "I will buy a loaf.": the purchase said as a statement orders (`carried::ordered`)
+        (M::Assert | M::Promise, "Buy", Act::Promise, Concept::Take) | (M::Request, "Have", Act::Promise, Concept::Take) if c.agent == Arg::Speaker => Some(Binding::Quote),
         (M::Request, "Borrow", Act::Request, Concept::Borrow) if slot(Role::Source, Open::Missing) && c.agent == Arg::Speaker => Some(Binding::Lender),
-        (M::Promise, "Bring", Act::Promise, Concept::Bring) if slot(Role::Goal, Open::Missing) && c.agent == Arg::Speaker => Some(Binding::Destination),
+        // "I will bring you hides." names to whom and what, if not how many
+        (M::Promise, "Bring", Act::Promise, Concept::Bring) if (slot(Role::Goal, Open::Missing) || c.patient == Arg::Addressee && matches!(c.thing, Arg::Thing { .. }) && mv.slots.iter().all(|s| s.role == Role::Theme)) && c.agent == Arg::Speaker => Some(Binding::Destination),
         (M::Offer, "Do", Act::Offer, Concept::Do) if slot(Role::Theme, Open::Anaphor) && c.agent == Arg::Speaker => Some(Binding::Job),
         // "I want that job.", "I'll take the job.": the job named takes up the offer that was told (`reply::take_offer`).
         (M::Assert | M::Promise, "Want" | "Take" | "Do", Act::Assert | Act::Promise, Concept::Want | Concept::Take | Concept::Do)

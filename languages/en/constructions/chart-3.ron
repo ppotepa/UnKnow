@@ -89,20 +89,6 @@ GrammarFile(
             level: A2,
             examples: ["Is that your best price?"],
         ),
-        Construction(
-            name: "how-big-town",
-            seq: "\"how\" \"big\" COP DET \"town\" END",
-            means: "none",
-            meaning: (
-                // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Town given | n2 En asked",
-                direction: Input,
-                ignore: ["COP", "DET"],
-            ),
-            first: true,
-            level: A2,
-            examples: ["How big is this town?", "How big is the town?", "How big is that town?"],
-        ),
         // "What is your opinion of the smith?", "How do you find the town?": whether the listener likes it.
         Rule(name: "OpinionAsked", alts: ["\"what\" COP \"your\" \"opinion\" \"of\"", "\"what\" COP \"your\" \"opinion\" \"on\"", "\"how\" \"do\" \"you\" \"find\"", "\"what\" COP \"your\" \"thoughts\" \"on\"", "\"what\" COP \"your\" \"thoughts\" \"about\"", "\"what\" COP \"your\" \"view\" \"of\"", "\"what\" \"do\" \"you\" \"make\" \"of\""]),
         Construction(
@@ -401,20 +387,6 @@ GrammarFile(
         ),
         Rule(name: "FavouriteWord", alts: ["\"favourite\"", "\"favorite\""]),
         Rule(name: "YourFavourite", alts: ["\"your\" FavouriteWord N"]),
-        Construction(
-            name: "what-favourite",
-            seq: "\"what\" COP:x YourFavourite:S END",
-            means: "none",
-            meaning: (
-                head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 ?S:Ref | n2 En asked",
-                direction: Input,
-                // Input: a question a player asks of a resident
-                ignore: ["x"],
-            ),
-            first: true,
-            level: A2,
-            examples: ["What is your favourite colour?", "What is your favorite food?", "What is your favourite season?"],
-        ),
         // "Fancy a drink?": an offer of a thing, the message of "Do you want it?".
         Construction(
             name: "fancy-thing",

@@ -145,7 +145,8 @@ impl Chat {
                     c.last_ground = ground;
                 }
                 // The news told last, kept while other lines are said: what "When was that?" and its source go back to.
-                if matches!(ground, Some((crate::basis::Basis::Inferred("news"), _))) {
+                if matches!(ground, Some((crate::basis::Basis::Inferred("news"), _)))
+                    && !matches!(p.dialogue, reply::Dialogue::Family(reply::Family::Known(_))) {
                     c.told_news = Some((p.me, plan.clone()));
                 }
             }

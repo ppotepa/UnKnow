@@ -22,6 +22,7 @@ impl Session {
                 let people = &self.town.sim.world().people;
                 out.extend(people.iter().map(|p| Event::Info(format!("{} {} ({})", p.id.0, first_name(&p.name), p.trade))));
             }
+            Command::Requests => self.request_lines(out),
             Command::Why => match &self.why {
                 Some(keys) => out.extend(keys.iter().map(|(key, value)| Event::Why { key: key.clone(), value: value.clone() })),
                 None => out.push(Event::Err("nothing said yet".into())),
@@ -66,6 +67,21 @@ impl Session {
                 }
             }
             other => out.push(Event::Err(format!("not a look: {other:?}"))),
+        }
+    }
+
+    /// One row for each request of the book: id, wish, author, backers with their shares, reward, open or done.
+    fn request_lines(&self, out: &mut Vec<Event>) {
+        let people = &self.town.sim.world().people;
+        let name = |id: PersonId| people.get(id.index()).map_or_else(|| "visitor".to_string(), |p| first_name(&p.name));
+        let requests = self.town.life.requests();
+        if requests.is_empty() {
+            out.push(Event::Info("no requests".into()));
+        }
+        for r in requests {
+            let backers = r.backers.iter().map(|&(who, share)| format!("{} {share}", name(who))).collect::<Vec<_>>().join(", ");
+            let state = if r.done.is_some() { "done" } else if r.lapsed { "lapsed" } else { "open" };
+            out.push(Event::Info(format!("r{} {} | by {} | backers {backers} | reward {} | {state}", r.id, r.want.message().spell(), name(r.author), r.reward())));
         }
     }
 

@@ -30,14 +30,16 @@ pub fn work_about(query: super::super::dialogue::Work, label: Option<String>) ->
             c.pred = Concept::Be;
             c.agent = label.clone().map(Arg::Name).unwrap_or_else(|| site(place.unwrap_or(Concept::Place)));
             c.quality = Some(Quality::Shut);
-            c.neg = true;
+            // closing asks when the place is shut, the rest when it is not
+            let closing = when == Hours::Closing;
+            c.neg = !closing;
             if when != Hours::Now {
-                let (act, mact, time) = if when == Hours::Opening {
+                let (act, mact, time) = if matches!(when, Hours::Opening | Hours::Closing) {
                     (Act::AskWh(Wh::When), mcl::Act::AskWh, Node::En(Ent::Asked))
                 } else { (Act::AskIf, mcl::Act::AskIf, description("Night")) };
                 let mut nodes = vec![
                     event("Be", &[(Role::Theme, 1), (Role::Quality, 2), (Role::Time, 3)],
-                        Attrs { negative: true, ..Attrs::NONE }),
+                        Attrs { negative: !closing, ..Attrs::NONE }),
                     Node::En(Ent::Desc { concept: place.unwrap_or(Concept::Place).mcl(),
                         count: None, qualities: Vec::new(), given: true, of: None }),
                     description("Shut"), time,

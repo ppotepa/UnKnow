@@ -10,6 +10,7 @@ use crate::lines::{Line, Source};
 use crate::side::{chat, focus as card, say, status};
 use kernel::{GameTime, PersonId};
 use town::handle::{self, Stand};
+use town::item_words::{ItemWords, ThingWords};
 use town::organic::{PerceivedAddress, PerceivedSpeaker, SpeechMode, SpeechTarget};
 use world::things::At;
 

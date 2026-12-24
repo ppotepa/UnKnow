@@ -65,7 +65,7 @@ pub fn asks_pay(a: &Ask, act: Act, c: &Content) -> bool {
     matches!(act, Act::Request | Act::AskIf | Act::AskWh(Wh::When)) && c.pred == Concept::Pay && !c.neg && c.link.is_none() && c.coins.is_none()
         && c.agent == Arg::Addressee && c.patient == Arg::Speaker
         && c.frame.as_ref().is_none_or(|f| f.tense != Some(Tense::Past))
-        && a.g.requests.iter().any(|r| answers_for(a, r))
+        && (a.g.requests.iter().any(|r| answers_for(a, r)) || super::takeup::posted_to(a, |_| true).is_some())
 }
 
 /// A request this one can answer a taker of: backed by it, and taken by the asker or still open.
@@ -75,7 +75,9 @@ fn answers_for(a: &Ask, r: &crate::request::Request) -> bool {
 
 /// Paid, owed on the deed, owed now, done by another, or never taken.
 pub fn pay_reply(a: &Ask) -> Option<SpeechPlan> {
-    let r = a.g.requests.iter().rev().find(|r| answers_for(a, r))?;
+    let Some(r) = a.g.requests.iter().rev().find(|r| answers_for(a, r)) else {
+        return super::takeup::posted_to(a, |_| true).and_then(|r| super::takeup::referral(a, r));
+    };
     if r.by.as_ref().is_some_and(|(by, _)| *by == a.asker) {
         return Some(paid(a));
     }
@@ -87,7 +89,7 @@ pub fn pay_reply(a: &Ask) -> Option<SpeechPlan> {
     let Some(t) = r.terms_of(a.asker).filter(|t| t.answer == Answer::Agree) else {
         return Some(sure(Say::new(Act::Assert, Concept::Take).agent(Np::Addressee).thing(Np::The(Concept::Job)).no().verb_group(Some(Tense::Past), None, Modality::None)));
     };
-    let pay = Say::new(Act::Promise, Concept::Pay).agent(Np::Speaker).patient(Np::Addressee).coins(u32::from(t.reward));
+    let pay = super::takeup::pay_say(r, u32::from(t.reward));
     if !kills_beast(r) || r.beast_gone(a.g.sim) {
         return Some(sure(pay));
     }

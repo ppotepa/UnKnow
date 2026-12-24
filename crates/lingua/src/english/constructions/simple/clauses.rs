@@ -88,7 +88,8 @@ impl<'a> B<'a> {
         };
         let negative = attrs.negative || negated || shape.negate;
         let said_negative = negative;
-        let negative = negative && !exist_there;
+        let nobody = negative && shape.kind == Kind::Statement && self.vague_they(*concept, get(Role::Agent));
+        let negative = negative && !exist_there && !nobody;
         // The passive (6L1): a statement whose doer is not known and whose thing is known ("The bread was
         // stolen.", "Mara was attacked."): the thing is the subject and the unknown doer is not said.
         // What somebody should or must do is not told in the passive: "Someone should kill the boar."
@@ -211,6 +212,7 @@ impl<'a> B<'a> {
                 && matches!(attrs.tense, None | Some((MTense::Now, _))) && matches!(attrs.modality, Modality::None) && get(Role::Recipient).is_none()
                 && matches!(self.node(n), Some(Node::En(Ent::Desc { count: None, of: None, given: false, .. })));
             let got = if standing { super::recipient::of_the_kind(got) } else { got };
+            let got = self.something_told(lemma, r, n, negative).unwrap_or(got);
             let unknown = matches!(self.node(n), Some(Node::En(Ent::Unknown)));
             if r == Role::Theme && matches!(self.node(n), Some(Node::Nx { .. })) {
                 return Err(Gap::Unsupported("a part not understood"));
@@ -219,7 +221,9 @@ impl<'a> B<'a> {
                 Role::Agent | Role::Patient | Role::Theme | Role::Topic => {
                     // What is said, told or promised is a clause: when it is the thing asked it is the object, with no "about" left behind.
                     let said = legend::signature(*concept).proposition.contains(&Role::Topic);
-                    let object_like = r != Role::Topic || matches!(lemma, "know" | "remember" | "believe" | "learn") || (said && matches!(got, Got::Asked));
+                    let object_like = r != Role::Topic || matches!(lemma, "know" | "remember" | "believe" | "learn") || (said && matches!(got, Got::Asked))
+                        // "I didn't say a thing.": a verb that takes its topic as an object has a thing so
+                        || lemma == "say" && matches!(self.node(n), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Thing");
                     let f = match (r, lemma) {
                         (Role::Patient, "quarrel") => Function::Prep(Prep::With),
                         // "I am angry with you."
@@ -286,25 +290,21 @@ impl<'a> B<'a> {
                         Some(Node::En(Ent::Record(_) | Ent::Place(_))) if asked.contains(&Role::Source) => {}
                         Some(Node::En(Ent::Record(_))) => adjuncts.push((AdjunctKind::Place, Arg::Adj("here"))),
                         Some(Node::En(e @ Ent::Place(p))) => {
-                            if let Some(label) = (self.who.name)(e) {
-                                let prep = if born { Prep::In } else if r == Role::Goal || matches!(lemma, "go" | "come") { Prep::To } else { Prep::At };
-                                args.push((Function::Prep(prep), named_arg(label)));
-                            } else {
-                                let here = super::super::voice::current().is_some_and(|s| s.here == Some(*p));
-                                adjuncts.push((AdjunctKind::Place, Arg::Adj(if here { "here" } else { "there" })));
+                            let here = !born && super::super::voice::current().is_some_and(|s| s.here == Some(*p));
+                            match (self.who.name)(e).filter(|_| !here) {
+                                Some(label) => {
+                                    let prep = if born || concept_name == "Die" { Prep::In } else if r == Role::Goal || matches!(lemma, "go" | "come") { Prep::To } else { Prep::At };
+                                    args.push((Function::Prep(prep), named_arg(label)));
+                                }
+                                None => adjuncts.push((AdjunctKind::Place, Arg::Adj(if here { "here" } else { "there" }))),
                             }
                         }
-                        // the town both know: "in town"
                         Some(Node::En(Ent::Desc { concept, of: None, given: true, qualities, count: None }))
-                            if r == Role::Place && qualities.is_empty() && legend::name_of(*concept) == "Town" => adjuncts.push((AdjunctKind::Place, Arg::Adj("in town"))),
-                        // "a place near X" is said by its preposition: "near Paskham Farm"
+                            if r == Role::Place && shape.kind != Kind::Wh && qualities.is_empty() && legend::name_of(*concept) == "Town" => args.insert(0, (Function::Prep(Prep::In), named_arg("town".into()))),
                         Some(Node::En(Ent::Desc { concept, qualities, of: Some(x), .. }))
-                            if legend::name_of(*concept) == "Place" && qualities.iter().any(|q| legend::name_of(*q) == "Near")
-                                && matches!(self.node(*x), Some(Node::En(e @ Ent::Place(_))) if (self.who.name)(e).is_some()) =>
+                            if legend::name_of(*concept) == "Place" && qualities.iter().any(|q| legend::name_of(*q) == "Near") && self.named(*x).is_some() =>
                         {
-                            if let Some(label) = self.node(*x).and_then(|n| match n { Node::En(e) => (self.who.name)(e), _ => None }) {
-                                args.push((Function::Prep(Prep::Near), named_arg(label)));
-                            }
+                            args.extend(self.named(*x).map(|label| (Function::Prep(Prep::Near), named_arg(label))));
                         }
                         // where something is, when the message names no place: away from the talk, "there"
                         Some(Node::En(Ent::Unknown)) if r == Role::Place && be_like && matches!(got, Got::Skip) => adjuncts.push((AdjunctKind::Place, Arg::Adj("there"))),
@@ -313,6 +313,8 @@ impl<'a> B<'a> {
                             Got::Arg(a) => {
                                 let prep = match nd {
                                     _ if born => Prep::In,
+                                    // one is in an entry of the world, a region: "in heaven"
+                                    Some(Node::En(Ent::Entry(_))) if r == Role::Place => Prep::In,
                                     // "I am going to work": a place of a verb of going is where one goes to
                                     Some(Node::En(Ent::Desc { .. } | Ent::Name(_))) if matches!(lemma, "go" | "come") => Prep::To,
                                     Some(Node::En(Ent::Desc { concept: pc, .. })) if r == Role::Place || lemma == "arrive" => place_prep(*pc),
@@ -435,8 +437,8 @@ impl<'a> B<'a> {
                 }
             }
         }
-        if concept_name == "Be" {
-            self.said_of_it(theme_node, &mut args);
+        if nobody {
+            args.iter_mut().filter(|(f, _)| *f == Function::Subject).for_each(|(_, a)| *a = named_arg("nobody".into()));
         }
         // A family or a spouse stays singular even under negation.
         let kin_whole = describes(theme_node, &["Family", "Spouse"]);
@@ -464,6 +466,8 @@ impl<'a> B<'a> {
         // The verb group.
         let mut verb = self.verb_group(lemma, attrs, negative, shape, command)?;
         verb.passive = passive;
+        verb.progressive |= self.going_on(*concept, attrs, get(Role::Time));
+        self.idioms(concept_name, theme_node, &mut verb, &mut args, adjuncts.is_empty());
         if duration && !takes {
             // "How long have you lived in this town?"
             if verb.tense == Tense::Present {
@@ -480,6 +484,7 @@ impl<'a> B<'a> {
         let kind = match shape.kind {
             // "Who is the mayor?": the thing asked is a person, said of a person.
             Kind::Wh if asked[0] == Role::Theme && who_is_asked(self, get(Role::Quality)) => ClauseType::Wh(Role::Agent),
+            Kind::Wh if asked[0] == Role::Agent && concept_name == "Frighten" => ClauseType::Wh(Role::Theme),
             Kind::Wh => ClauseType::Wh(asked[0]),
             Kind::YesNo => ClauseType::YesNo,
             Kind::Command if command => ClauseType::Command,

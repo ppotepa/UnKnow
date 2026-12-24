@@ -275,7 +275,7 @@ impl<'a> R<'a> {
                     match reg {
                         Register::Curt => "ok",
                         Register::Warm => "yes, gladly",
-                        Register::Polite => "yes of course",
+                        Register::Polite => "yes, of course",
                         Register::Plain => "yes",
                     }
                     .into(),

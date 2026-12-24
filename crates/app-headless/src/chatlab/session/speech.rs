@@ -1,4 +1,9 @@
 //! The speech of a session: a line said to someone, the time played on until the reply, and what the line did.
+//! What the lab fixes and the game does not: a typed line goes to the person cast (only `/open` says it to nobody);
+//! the visitor is put on their tile before each line, so distance, walls and walking off do not count;
+//! it starts at 10:00 and the clock runs only for a reply or `/wait`;
+//! residents name anyone, known to the player or not; no attention is set; the visitor's purse and goods are the
+//! lab's, not the player's; no offers of the game, no `set_player`, no typed trade route; the leader has no head start.
 
 use kernel::{GameTime, Hash64, PersonId};
 use town::handle::Stand;
@@ -17,7 +22,19 @@ impl Session {
     pub(super) fn say_line(&mut self, text: &str, target: PersonId, volume: Volume, out: &mut Vec<Event>) {
         self.restand();
         let from = play::stand_of(&self.town, self.who, self.visitor);
-        if !self.say_from(self.visitor, from, text, target, target, volume, out).0 {
+        if !self.say_from(self.visitor, from, text, Some(target), target, volume, out).0 {
+            out.push(Event::Info("no reply".into()));
+        }
+    }
+
+    /// A line said to nobody in particular, as the game sends a plain typed line: whoever the town picks answers.
+    /// `/why` shows what the person spoken with made of it.
+    pub(super) fn say_open(&mut self, text: &str, out: &mut Vec<Event>) {
+        self.restand();
+        let from = play::stand_of(&self.town, self.who, self.visitor);
+        let before = out.len();
+        self.say_from(self.visitor, from, text, None, self.who, Volume::Say, out);
+        if !out[before..].iter().any(|e| matches!(e, Event::Say { .. })) {
             out.push(Event::Info("no reply".into()));
         }
     }
@@ -26,13 +43,13 @@ impl Session {
     /// the patience is out, and records what the line did for `/why`. Returns whether `target` answered the
     /// visitor, and what `target` made of the line (`stored`, `refused: REASON` or `not taken in`), taken right
     /// after the line is said: the town clears that list on later ticks.
-    pub(super) fn say_from(&mut self, speaker: PersonId, from: Stand, text: &str, to: PersonId, target: PersonId, volume: Volume, out: &mut Vec<Event>) -> (bool, String) {
+    pub(super) fn say_from(&mut self, speaker: PersonId, from: Stand, text: &str, to: Option<PersonId>, target: PersonId, volume: Volume, out: &mut Vec<Event>) -> (bool, String) {
         let before = Possessions::of(self);
         let seller = Counterparty::of(self, target);
         let commitments = obligations(self);
         self.town.life.take_deed_trace();
         let id = self.town.life.next_line_id();
-        let u = Utter { id, speaker, from, text: text.to_string(), volume, to: Some(to) };
+        let u = Utter { id, speaker, from, text: text.to_string(), volume, to };
         // The lab has no board and no shift: the list holds the offers made in talk.
         let offers = town::opportunity::listed(&self.town.sim, &self.town.soc, &self.town.board, &self.town.life, kernel::CityId::default(), &[], &[], speaker);
         self.town.life.show_offers(offers);
@@ -83,7 +100,7 @@ impl Session {
             .filter(|d| d.trigger == id && d.actor == target && d.addressee == speaker)
             .map(|d| (d.deed, d.outcome)).collect();
         let volume_id = match volume { Volume::Whisper => 0, Volume::Say => 1, Volume::Call => 2 };
-        let input = Hash64::new().u32(speaker.0).u32(to.0).u32(target.0).u8(volume_id).bytes(text.as_bytes()).finish();
+        let input = Hash64::new().u32(speaker.0).u32(to.map_or(u32::MAX, |p| p.0)).u32(target.0).u8(volume_id).bytes(text.as_bytes()).finish();
         let obligations = if changes.is_empty() { "none".into() } else { changes.join(", ") };
         let reply = self.reply_mcl.take();
         let worded: Vec<_> = self.worded.drain(..).filter(|(trigger, _, _)| *trigger == id).collect();
@@ -211,16 +228,20 @@ impl Session {
     fn flow_noting(&mut self, until: u64, patient: bool, target: PersonId, line: Option<u64>, out: &mut Vec<Event>, kind: &mut Option<town::trace::ReplyKind>) -> bool {
         let mut tally = Tally::default();
         let mut answered = false;
+        let mut quiet_since: Option<u64> = None;
         while self.now() < until {
             let chat = self.town.life.chat();
             let waiting = chat.waiting();
             // Said to someone: the time runs only while a reply is due, so that an owed prompt or leave-taking
             // does not come at once ("Well?"); `/wait` lets them come.
             if patient && !chat.replying_any() {
-                break;
+                let since = *quiet_since.get_or_insert(self.now());
+                if self.now() >= since + AFTER_REPLY {
+                    break;
+                }
             }
             let left = until - self.now();
-            let step = if waiting { 1 } else { left.min(60) };
+            let step = if waiting || patient { 1 } else { left.min(60) };
             self.town.advance(step as u32, &mut tally).expect("advance without a file");
             let mut cx = Ctx { sim: &mut self.town.sim, soc: &mut self.town.soc, board: &mut self.town.board };
             self.town.life.tick(&mut cx);
@@ -249,6 +270,10 @@ impl Session {
         answered
     }
 }
+
+/// Game seconds the clock runs on after the last reply is out: a line that follows a reply at once (a parting)
+/// is heard before the next line, as in the game. The prompts of an unanswered question are due much later.
+const AFTER_REPLY: u64 = 10;
 
 fn describe_deed(deed: &town::reply::Deed) -> String {
     use town::reply::Deed;

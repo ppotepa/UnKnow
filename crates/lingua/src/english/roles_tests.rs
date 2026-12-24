@@ -345,7 +345,7 @@ fn the_composer_and_the_old_realizer_say_the_new_concepts_alike() {
         let mut c = Content::new(v);
         c.agent = Arg::Speaker;
         c.ongoing = true;
-        c.place = Arg::Name("Harlley house".into());
+        c.place = Arg::Name("Harlley Farm".into());
         plans.push((cn.into(), SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(c), cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false }));
     }
     for (n, q, th) in [("near", Some(Quality::Near), Arg::None), ("walk", None, Arg::Name("a short walk".into())), ("far", Some(Quality::Far), Arg::None)] {
@@ -358,7 +358,8 @@ fn the_composer_and_the_old_realizer_say_the_new_concepts_alike() {
     for (l, p) in plans {
         let old = realize_by(&p, &say, Variation::default(), 0, false).text;
         let new = realize_by(&p, &say, Variation::default(), 0, true).text;
-        assert_eq!(old, new, "{l}");
+        // the composer says "nearby" of what is near nothing named; the older realizer keeps "near"
+        assert_eq!(old.replace("It is near.", "It is nearby."), new, "{l}");
         // a speaker who has the verbs of the answers says them whatever else they lack
         if !matches!(l.as_str(), "What do you like?" | "Do you have a family?") {
             assert_eq!(realize_by(&p, &cx, Variation::default(), 0, true).text, new, "{l}");

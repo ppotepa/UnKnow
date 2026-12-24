@@ -17,7 +17,7 @@ fn shrine(a: &Ask) -> Option<PlaceId> {
 
 pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
-    if attrs.negative || attrs.tense.is_some_and(|(t, _)| t == lingua::mcl::Tense::Past) || !matches!(m.act, MAct::AskIf | MAct::AskWh) {
+    if attrs.negative || attrs.tense.is_some_and(|(t, _)| t == lingua::mcl::Tense::Past) || !(m.act == MAct::Request && legend::name_of(*concept) == "Pray" || matches!(m.act, MAct::AskIf | MAct::AskWh)) {
         return None;
     }
     let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));

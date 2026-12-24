@@ -32,7 +32,11 @@ pub(super) fn price_after_stock(
 pub(super) fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     let organic = tr.organic;
     let Arg::Thing { concept, .. } = c.thing else { return Some((answers::nonanswer::not_followed(None, reg), None, 2 + slow)) };
-    let Some(kind) = kind_for(concept, me, g, organic) else { return Some((no_have(concept, reg), None, 3 + slow)) };
+    let Some(kind) = kind_for(concept, me, g, organic) else {
+        // A deed or an idea is no ware to be out of ("healing").
+        let said = if !answers::fallback::no_ware(concept) { no_have(concept, reg) } else { answers::nonanswer::not_known(None, reg) };
+        return Some((said, None, 3 + slow));
+    };
     if g.living.is_none() {
         return Some((answers::nonanswer::not_known(None, reg), None, 3 + slow));
     }
@@ -138,6 +142,9 @@ pub(super) fn is_thing_in_focus(c: &Content, id: ThingId, concept: Concept, ctx:
 pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: QuoteView) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     // A night at the inn is no ware: sleeping there is free, and what the world holds is where that is.
     if c.pred == Concept::Cost && matches!(c.thing, Arg::Thing { concept: Concept::Room, .. }) {
+        if let Some(said) = crate::infer::lodging(me, g, direct(reg)) {
+            return Some((said, None, 3 + slow));
+        }
         let at = answers::place::Ask { me, asker, now: g.sim.now(), reg, g };
         if let Some(inn) = answers::place::known_inn(&at) {
             let said = Say::new(Act::Offer, Concept::Sleep).agent(Np::Addressee).place(Np::Name(inn)).register(direct(reg));
@@ -161,7 +168,7 @@ pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Contex
         }
         // A thing the town keeps no stock of ("water"): the seller says they have none, not that they do not know.
         if let Arg::Thing { concept, referent: None, .. } = c.thing {
-            if tr.organic && g.living.is_some() && kind_for(concept, me, g, tr.organic).is_none() && concept != Concept::Thing && !(c.pred == Concept::Buy && c.agent == Arg::Addressee) {
+            if tr.organic && g.living.is_some() && !answers::fallback::no_ware(concept) && kind_for(concept, me, g, tr.organic).is_none() && concept != Concept::Thing && !(c.pred == Concept::Buy && c.agent == Arg::Addressee) {
                 return Some((no_have(concept, reg), None, 3 + slow));
             }
         }

@@ -26,9 +26,10 @@ fn known_noun_person_keeps_its_concept_and_irregular_plural() {
 }
 
 #[test]
-fn known_verb_wish_keeps_its_note_level_and_missing_concept() {
+fn known_verb_wish_keeps_its_note_level_and_the_concept_of_wanting() {
     let wish = ENTRIES.iter().find(|e| e.lemma == "wish" && e.cat == Cat::Verb).expect("wish is a verb");
-    assert_eq!((wish.concept, wish.irregular, wish.class), (None, None, None));
+    assert_eq!(wish.concept.map(|c| format!("{c:?}")), ENTRIES.iter().find(|e| e.lemma == "want" && e.cat == Cat::Verb).and_then(|e| e.concept).map(|c| format!("{c:?}")));
+    assert_eq!((wish.irregular, wish.class), (None, None));
     assert_eq!((wish.register, wish.level), (Register::Neutral, Level::B2));
 }
 

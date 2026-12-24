@@ -7,7 +7,7 @@ use crate::dialogs::play;
 
 /// Whether a line of the log is one that is said to someone.
 fn is_said(cmd: &Command) -> bool {
-    matches!(cmd, Command::Say(_) | Command::Whisper(_) | Command::To { .. })
+    matches!(cmd, Command::Say(_) | Command::Open(_) | Command::Whisper(_) | Command::To { .. })
 }
 
 impl Session {
@@ -149,7 +149,7 @@ impl Session {
                 }),
                 Command::Mood(_) if !said => header.push(format!("mood {}", e.line.trim_start_matches("/mood ").trim())),
                 Command::Hunger(v) if !said => header.push(format!("need hunger={v}")),
-                Command::Mood(_) | Command::Hunger(_) | Command::Coins { .. } | Command::Believe { .. } | Command::Stock { .. } | Command::Offer { .. } | Command::Knows { .. } => {
+                Command::Open(_) | Command::Mood(_) | Command::Hunger(_) | Command::Coins { .. } | Command::Believe { .. } | Command::Stock { .. } | Command::Offer { .. } | Command::Knows { .. } => {
                     skipped.push(e.line.clone());
                     continue;
                 }

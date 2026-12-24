@@ -74,11 +74,11 @@ mod tests {
     }
 
     const PINS: &[(u64, Mode, u64)] = &[
-        (1, Mode::Net, 0xd1fc179928370b4e),
-        (1, Mode::Compare, 0x09680e0652947002),
-        (2, Mode::Net, 0x1acd5b8e8aa82aa0),
-        (2, Mode::Compare, 0x2e759ea48fbfbcce),
-        (3, Mode::Net, 0xbae8237bfbb13ce2),
-        (3, Mode::Compare, 0x6284f2a4145868d8),
+        (1, Mode::Net, 0x410b033244f00137),
+        (1, Mode::Compare, 0x1ef1e2c4d6b2b0b8),
+        (2, Mode::Net, 0x50391ac628c24929),
+        (2, Mode::Compare, 0x4139fdffa49e2076),
+        (3, Mode::Net, 0xfab46efcb739f4b8),
+        (3, Mode::Compare, 0x8cfa54b1c63258e4),
     ];
 }

@@ -379,13 +379,13 @@ fn only_the_final_valid_acceptance_of_the_current_terms_transfers_once() {
     // A price for one loaf: accepting "both" is not accepting these terms.
     assert!(asked(&mut f, "How much for one loaf?").contains("coins"));
     let wrong = asked(&mut f, "I'll take both.");
-    assert!(wrong.contains("Which item"), "{wrong}");
+    assert!(wrong.contains("Which one"), "{wrong}");
     assert_eq!((f.life.chat.counters.sales, coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (0, coins, loaves));
     // The price is revised to two loaves for three coins: those are the terms now standing, and only they can be accepted.
     assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
     assert_eq!(f.life.chat.counters.sales, 0, "a quote is not a sale");
     let said = asked(&mut f, "I'll take both.");
-    assert!(!said.contains("Which item"), "{said}");
+    assert!(!said.contains("Which one"), "{said}");
     assert_eq!((f.life.chat.counters.sales, coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (1, coins - 3, loaves + 2));
     // The same acceptance said again has nothing left to accept.
     let _ = asked(&mut f, "I'll take both.");

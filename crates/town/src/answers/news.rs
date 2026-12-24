@@ -89,7 +89,7 @@ pub fn want(act: Act, c: &Content) -> Option<Want> {
         }
         // "What happened?", "What is happening?", "What are people talking about these days?": the news. What
         // happened on a day, and not lately, is not read (the reader gives no such shape), so no time is asked.
-        (Act::AskWh(Wh::What), Concept::Happen) if !c.neg && c.thing == Arg::Asked && matches!(c.time, Time::None | Time::Now) => Some(Want::News),
+        (Act::AskWh(Wh::What), Concept::Happen) if !c.neg && c.thing == Arg::Asked && !matches!(c.patient, Arg::Thing { .. }) && matches!(c.time, Time::None | Time::Now) => Some(Want::News),
         (Act::AskWh(Wh::What), Concept::Talk)
             if !c.neg && c.thing == Arg::Asked && is_thing(&c.agent, &[Concept::Person]) && matches!(c.time, Time::None | Time::Now) =>
         {

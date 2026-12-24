@@ -133,11 +133,11 @@ mod tests {
     #[test]
     fn the_scope_pass_is_on_by_default_and_switching_it_off_leaves_the_older_scope() {
         assert!(scope_pass());
-        // The older scope already holds the two clauses a condition links; the third, said after them, is direct until the pass runs.
+        // A condition and what hangs on it are one move, which the older scope already holds; the clause said after it is direct until the pass runs.
         let line = "I will pay you ten coins if you bring flour and I will give you bread.";
         let off: Vec<Scope> = moves_of_line_with(line, false).iter().map(|mv| mv.scope).collect();
         let on: Vec<Scope> = moves_of_line_with(line, true).iter().map(|mv| mv.scope).collect();
-        assert_eq!(off, [Scope::Supposed, Scope::Supposed, Scope::Direct], "off: the pass makes nothing supposed: {off:?}");
+        assert_eq!(off, [Scope::Supposed, Scope::Direct], "off: the pass makes nothing supposed: {off:?}");
         assert!(on.iter().all(|scope| *scope == Scope::Supposed), "the pass makes the clauses of a condition supposed: {on:?}");
         set_scope_pass(true);
     }

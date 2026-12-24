@@ -38,7 +38,13 @@ pub(super) fn rest_group(a: &mut Arm) -> Option<Out> {
         Act::Request if tr.organic && w >= 25 => Some(request_not_grounded(a)),
         Act::Request if w >= 25 => Some(request_refused(a)),
         // "I see.", "Great.": a word on what was told is closed with one, never asked about.
-        Act::Exclaim if tr.organic && c.is_some_and(|c| c.pred == Concept::See && c.agent == Arg::Speaker) => Some(Some((cancelled(Register::Plain), None, 2 + slow))),
+        Act::Exclaim if tr.organic && c.is_some_and(|c| c.pred == Concept::See && c.agent == Arg::Speaker) => {
+            // the words are kept beside the plan: a bare acceptance is worded as any agreement is
+            if let Some(out) = tr.beside {
+                out.borrow_mut().get_or_insert_with(Default::default).words = Some(lingua::response::Response::Agreed);
+            }
+            Some(Some((cancelled(Register::Plain), None, 2 + slow)))
+        }
         Act::Assert if c.is_some_and(|c| c.pred == Concept::Name && matches!(c.owner, Arg::Speaker | Arg::None)) => Some(name_told(a)),
         Act::Assert | Act::Exclaim | Act::Warn if tr.organic => Some(told_nothing(a)),
         // Packet O7: a promise of the speaker that nothing above takes ("I will go to the mill.") is heard as any told thing.
@@ -198,6 +204,8 @@ pub(super) fn request_not_grounded(a: &mut Arm) -> Out {
         // "Be quiet.", "Keep the change.", "Enjoy your meal.": how the resident is to be, or what is left to them, is heard
         // and needs no doing.
         None if c.is_some_and(|c| c.agent == Arg::Addressee && matches!(c.pred, Concept::Be | Concept::Have | Concept::Like)) => Some((cancelled(reg), None, 2 + slow)),
+        // "Can I ...?": read whole; the town holds no rule of what a visitor may do
+        None if c.is_some_and(|c| c.agent == Arg::Speaker) => Some((answers::nonanswer::not_known(None, reg), None, 3 + slow)),
         None => Some((answers::nonanswer::not_followed(None, reg), None, 3 + slow)),
     }
 }

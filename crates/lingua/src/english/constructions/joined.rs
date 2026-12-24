@@ -82,7 +82,15 @@ pub(super) fn construct(m: &Message, who: &Who, style: Style) -> Result<Vec<Piec
             }
         }
         Op::If(kind) => Piece::Text(sentence(&conditional(&b, &args, kind, &shape, neg, style)?)),
-        Op::Because => Piece::Clause(subordinate(&b, &args, JOIN_BECAUSE, &shape, neg)?),
+        Op::Because => {
+            let mut c = subordinate(&b, &args, JOIN_BECAUSE, &shape, neg)?;
+            // "I can't come because I am working.", but "I won't eat because I am not hungry.": unable only when in the way
+            if m.act == Act::Refuse && c.verb.negative && c.verb.modal.is_none() && args.get(1).is_some_and(|n| clauses::in_the_way(&b, *n)) {
+                c.verb.modal = Some(Modal::Can);
+                c.verb.tense = Tense::Present;
+            }
+            Piece::Clause(c)
+        }
         Op::SoThat => Piece::Clause(subordinate(&b, &args, JOIN_SO_THAT, &shape, neg)?),
         Op::Before => Piece::Clause(subordinate(&b, &args, JOIN_BEFORE, &shape, neg)?),
         Op::After => Piece::Clause(subordinate(&b, &args, JOIN_AFTER, &shape, neg)?),

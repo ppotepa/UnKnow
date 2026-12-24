@@ -325,7 +325,7 @@ scenario c-memory\nresident role host\ntell My name is Ada.\nwait 15m\nsay Do yo
         let first = &plays[0].turns[0];
         assert!(!first.cells[4].is_crack(), "the repair question is not a reader fault");
         assert_eq!(first.answers[0].text, "What do you mean?");
-        assert_eq!(plays[0].turns[1].answers[0].text, "I see.");
+        assert_eq!(plays[0].turns[1].answers[0].text, "Where do you work?");
     }
 
     #[test]

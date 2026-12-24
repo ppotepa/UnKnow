@@ -6,7 +6,8 @@ pub(crate) fn beside(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
     let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
     let near = matches!(at(Role::Quality), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Near");
-    if m.act != MAct::AskWh || legend::name_of(*concept) != "Be" || !near || !matches!(at(Role::Theme), Some(Node::En(Ent::Asked))) {
+    let what = near && matches!(at(Role::Theme), Some(Node::En(Ent::Asked)));
+    if m.act != MAct::AskWh || legend::name_of(*concept) != "Be" || !what {
         return None;
     }
     let Some(Node::En(Ent::Desc { concept: kind, .. })) = at(Role::Place) else { return None };

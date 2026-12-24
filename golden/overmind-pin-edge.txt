@@ -109,7 +109,7 @@ edge seed 1 round 3 society 0f4bbb2956d7271e town 07b87a8a3118a0ae digest 7abb64
 edge seed 1 round 4 society e4e9e5c5d125117e town 07b87a8a3118a0ae digest 204412c75e80a56b
 edge seed 1 round 5 society bc32c419c6bd21d5 town 07b87a8a3118a0ae digest 5d04345b11a0eb2e
 edge seed 1 round 6 society e1495950b42ae107 town 07b87a8a3118a0ae digest b14d4034917ff9a7
-edge seed 1 round 7 society 8a10c4f59d01b548 town 07b87a8a3118a0ae digest 21dd6098588b4dce
+edge seed 1 round 7 society 12b483543c4f2194 town 07b87a8a3118a0ae digest 28fa39ae51f91541
 edge seed 1 round 8 society d4a21fe019e6aae5 town 07b87a8a3118a0ae digest 202cf9d58f090b29
 edge seed 1 round 9 society a22c18fb412b1367 town 949395839f20c5ea digest 5a7e29d157162160
 edge seed 2 round 0

@@ -19,10 +19,13 @@ pub(super) fn alarm(a: &Ask, what: Concept) -> SpeechPlan {
         let key = |h: &know::Held| (day_of(h.claim.gist().time), h.confidence.0, h.evidence);
         key(y).cmp(&key(x)).then_with(|| y.claim.cmp(&x.claim))
     });
-    held.into_iter()
-        .find_map(|h| made(a, h, event).map(|k| told_line(a, h, k)))
-        .or_else(|| work_request(a).filter(|r| boar(&r.want.gist().patient)).map(|r| work_line(a, r)))
-        .unwrap_or_else(|| crate::answers::nonanswer::not_known(None, a.reg))
+    // The notice is public: it outranks an older trouble, and is all that one who saw and heard nothing has.
+    let posted = || a.g.requests.iter().find(|r| r.open() && !r.beast_gone(a.g.sim) && boar(&r.want.gist().patient)).map(|r| work_line(a, r));
+    let today = a.now.day() as u32 + 1;
+    match held.into_iter().find_map(|h| made(a, h, event).map(|k| (day_of(h.claim.gist().time), told_line(a, h, k)))) {
+        Some((day, line)) if day == today || what == Concept::Boar => line,
+        older => posted().or(older.map(|(_, line)| line)).unwrap_or_else(|| crate::answers::nonanswer::not_known(None, a.reg)),
+    }
 }
 
 /// "Where is the boar?": the place of the newest deed held of it, while its trouble is on; with it the key of that claim.

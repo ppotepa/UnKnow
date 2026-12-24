@@ -68,7 +68,8 @@ fn the_notice_and_its_reward_are_answered_from_the_book() {
     let said = reply_posted(&ask(other), Act::AskIf, &post).expect("another answers");
     assert!(said.utt.content.is_some_and(|c| c.pred == Concept::Post && c.neg), "one who posted none did not post");
     let said = reply_posted(&ask(other), Act::AskWh(lingua::acts::Wh::What), &reward).expect("another answers");
-    assert_eq!(said.utt.act, Act::Clarify, "one who backs none asks which job");
+    let coins = said.utt.content.and_then(|c| c.coins);
+    assert_eq!(coins, Some(13), "one who backs none says the reward of the only notice");
 }
 
 #[test]

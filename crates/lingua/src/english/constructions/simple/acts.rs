@@ -75,6 +75,10 @@ pub(in super::super) fn construct(m: &Message, who: &Who, style: Style, reg: Reg
         if *concept == crate::concepts::Concept::Thing.mcl() {
             return Ok(vec![Piece::Text(SAY_WHICH_ITEM.to_string())]);
         }
+        // "Which place do you mean?": one of a kind, by the kind's own word
+        if let Some(word) = super::noun_lemma(*concept, false) {
+            return Ok(vec![Piece::Text(format!("Which {word} do you mean?"))]);
+        }
     }
     if nothing_much(m) {
         let text = if reg == Register::Polite { SAY_NOTHING_MUCH_POLITE } else { SAY_NOTHING_MUCH };
@@ -304,6 +308,11 @@ pub(super) fn asserted(b: &B, p: &Prop, style: Style, reg: Register) -> Result<O
     if b.m.act != Act::Assert {
         return Ok(None);
     }
+    // one does not think that one knows
+    if b.m.certainty == Certainty::Think && matches!(b.node(p.id), Some(Node::Ev { concept, roles, .. }) if legend::name_of(*concept) == "Know"
+        && roles.iter().any(|(r, n)| *r == Role::Agent && matches!(b.node(*n), Some(Node::En(Ent::Speaker))))) {
+        return Ok(None);
+    }
     let source = source_wording(b);
     let certainty = b.m.certainty;
     let (hedge, tail) = match (&source, certainty) {
@@ -311,7 +320,7 @@ pub(super) fn asserted(b: &B, p: &Prop, style: Style, reg: Register) -> Result<O
         (Some(("inferred" | "rumour", _, _)), _) => (None, None),
         (Some(_), Certainty::Heard) => (None, None),
         (Some(_), c) => (None, template("tail", c.name(), reg)),
-        (None, c) => (template("certainty", c.name(), hedge_register(reg)), None),
+        (None, c) => (template("certainty", c.name(), if c == Certainty::Think { hedge_register(reg) } else { reg }), None),
     };
     if source.is_none() && hedge.is_none() {
         return Ok(None);

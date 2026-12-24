@@ -106,7 +106,9 @@ impl Chat {
             && analysis.unknown.is_empty() && matches!(analysis.sentences.as_slice(), [] | [_])
             && analysis.readings.first().is_some_and(|r| r.confidence >= 50 && r.utt.act == Act::Accept && r.utt.content.is_none());
         let form = if agrees { Some(Form::Confirmation(true)) } else { form };
-        let parsed = parsed || agrees;
+        let ordered = if form.is_none() && !native && !refusal { super::carried::ordered(&analysis) } else { None };
+        let parsed = parsed || agrees || ordered.is_some();
+        let form = form.or(ordered);
         let dependent = form.as_ref().is_some_and(Form::needs_context);
         let can_fill_slot = !parsed || matches!(form, Some(Form::Nominal(_) | Form::Where));
         if parsed && form.is_none() {
@@ -193,6 +195,13 @@ impl Chat {
         if matches!(preceding, Anchor::NoStock { .. }) && reading.dialogue == Dialogue::WhichItem
             && matches!(said, Some(lingua::mcl::Act::Refuse | lingua::mcl::Act::Accept)) {
             reading.dialogue = Dialogue::Withdraw;
+        }
+        // "I'll take it." after the same: the ware is the one named, and it is not to be had.
+        if let Anchor::NoStock { item, .. } = preceding {
+            if reading.dialogue == Dialogue::WhichItem && said == Some(lingua::mcl::Act::Promise) {
+                analysis = self.tongue().move_goods(lingua::asked::Goods::Take { pair: false }, item, None, None);
+                reading.dialogue = Dialogue::Ordinary;
+            }
         }
         // What the line left open on purpose is settled here as open: nothing said before may fill it,
         // and it is no gap to ask about.

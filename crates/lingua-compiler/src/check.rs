@@ -309,6 +309,9 @@ fn grammar_checks(p: &Package, grammar: &Grammar, out: &mut Vec<Diag>) {
                     }
                     if has_header {
                         for alt in &rule.alts {
+                            for name in undeclared(alt, &features) {
+                                out.push(diag(p, rel, line, format!("rule {}: {name} is no feature of the header", rule.name)));
+                            }
                             for name in unknown(alt, &|s: &str| classes.contains(s) || rules.contains(s)) {
                                 out.push(diag(p, rel, line, format!("rule {}: {name} is no class and no rule", rule.name)));
                             }
@@ -342,6 +345,11 @@ fn grammar_checks(p: &Package, grammar: &Grammar, out: &mut Vec<Diag>) {
                     if !seen_constructions.insert(block.name.as_str()) {
                         out.push(diag(p, rel, line, format!("grammar {emit}: construction {} is declared twice", block.name)));
                     }
+                    if has_header {
+                        for name in undeclared(&effective_seq(block, &templates), &features) {
+                            out.push(diag(p, rel, line, format!("construction {}: {name} is no feature of the header", block.name)));
+                        }
+                    }
                     nests.push(nesting::Use { rel, line: seq_line(block, line, &cursor), name: &block.name, seq: effective_seq(block, &templates) });
                     construction(p, rel, block, line, &mut cursor, &|s: &str| classes.contains(s) || rules.contains(s), has_header, &templates, out);
                     recipe(p, rel, line, block, out);
@@ -350,6 +358,25 @@ fn grammar_checks(p: &Package, grammar: &Grammar, out: &mut Vec<Diag>) {
             }
         }
     }    nesting::check(p, &nests, out);
+}
+
+/// The features a sequence asks of a class, `CLASS(feature ...)`, that the header does not declare. Text in quotes
+/// is words, and a bracket that follows no name groups alternatives.
+fn undeclared(seq: &str, features: &BTreeSet<&str>) -> Vec<String> {
+    let mut found = Vec::new();
+    let (mut quoted, mut before) = (false, ' ');
+    let mut chars = seq.chars();
+    while let Some(c) = chars.next() {
+        if c == '"' {
+            quoted = !quoted;
+        } else if c == '(' && !quoted && before.is_ascii_uppercase() {
+            let inside: String = chars.by_ref().take_while(|c| *c != ')').collect();
+            let names = inside.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty());
+            found.extend(names.filter(|w| !features.contains(w)).map(str::to_string));
+        }
+        before = c;
+    }
+    found
 }
 
 /// The `seq` of a construction: its own, or its template's with the arguments put in; empty when it has none.

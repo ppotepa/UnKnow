@@ -48,7 +48,7 @@ impl Response {
             Self::DeclineDelivery(item) => return format!("No need to bring me any {}.", noun(item)),
             Self::AwaitDelivery => "Come back when you have the goods.",
             Self::NoBid { item, question, lot } => {
-                let good = noun(item);
+                let good = crate::english::lexicon::noun_word(item, !crate::english::lexicon::entry(item).mass);
                 return match question {
                     super::super::Act::Offer => format!("Thanks, but I'm not looking to buy {good}."),
                     super::super::Act::AskWh(_) => format!("I can't offer you anything for your {good}."),
@@ -96,6 +96,7 @@ impl Response {
                 use super::super::dialogue::Hours;
                 return match (when, open, request) {
                     (Hours::Opening, _, _) => format!("{site} opens at {opens}:00."),
+                    (Hours::Closing, _, _) => format!("{site} closes at {closes}:00."),
                     (Hours::Night, true, _) => format!("Yes, {site} is open at night until {closes}:00."),
                     (Hours::Night, false, _) => format!("No, {site} is shut at night. We close at {closes}:00."),
                     (_, true, true) => format!("{site} is already open."),
@@ -120,7 +121,7 @@ impl Response {
             },
             Self::Route { query, destination, name, dx, dy, range, .. } =>
                 return directions(query, destination, &name, dx, dy, range),
-            Self::WhichItem => "Which item do you mean?",
+            Self::WhichItem => "Which one do you mean?",
             Self::WhichJob => "Which job do you mean?",
             Self::CashOnly => "You'll need to pay up front.",
             Self::ComeBack => "Come back when you can pay.",

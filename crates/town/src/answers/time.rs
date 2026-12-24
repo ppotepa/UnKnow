@@ -114,7 +114,7 @@ fn target(act: Act, c: &Content, calendar: bool) -> Option<Target> {
     // The empty "it" of "What time is it?" and "Is it late?": left open, or "it" as the reader of older lines gives it.
     let it = matches!(c.agent, Arg::Third(2) | Arg::Unknown);
     match act {
-        Act::AskWh(Wh::When) if it && c.thing == Arg::None => Some(Target::Part),
+        Act::AskWh(Wh::When) if it && c.thing == Arg::None && c.quality.is_none() => Some(Target::Part),
         // "How is the weather?"
         Act::AskWh(Wh::What) if c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Weather, .. }) => Some(Target::Weather),
         Act::AskWh(Wh::What) if c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Day, .. }) => Some(Target::Day),
@@ -245,6 +245,44 @@ pub fn sky_more(seed: u64, a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan>
     Some(say.certainty(Certainty::Sure).register(a.reg).said())
 }
 
+/// "What was your worst day?": a past day of the one asked, set above or below the others.
+pub(crate) fn ranks_a_day(m: &lingua::mcl::Message) -> bool {
+    use lingua::mcl::{legend, Act as MAct, Ent, Node, Role, Tense};
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    m.act == MAct::AskWh && legend::name_of(*concept) == "Be" && !attrs.negative && matches!(attrs.tense, Some((Tense::Past, _)))
+        && at(Role::Quality) == Some(&Node::En(Ent::Asked))
+        && matches!(at(Role::Theme), Some(Node::En(Ent::Desc { concept, qualities, of: Some(o), .. }))
+            if legend::name_of(*concept) == "Day" && !qualities.is_empty() && m.nodes.get(usize::from(o.0)) == Some(&Node::En(Ent::Addressee)))
+}
+
+/// "How many days until winter?", "How long until evening?": counted from the clock and the calendar.
+pub(crate) fn until(a: &Ask, m: &lingua::mcl::Message) -> Option<SpeechPlan> {
+    use lingua::mcl::{legend, Act as MAct, Ent, Modality, Node, Role, Tense};
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    let name = |r: Role| match at(r) { Some(Node::En(Ent::Desc { concept, .. })) => Some(legend::name_of(*concept)), _ => None };
+    if m.act != MAct::AskWh || legend::name_of(*concept) != "Have" || attrs.negative || attrs.modality != Modality::None
+        || !matches!(attrs.tense, Some((Tense::Now, _))) || at(Role::Agent) != Some(&Node::En(Ent::Unknown))
+        || at(Role::Amount) != Some(&Node::En(Ent::Asked)) || !matches!(name(Role::Theme), Some("Day" | "Duration")) {
+        return None;
+    }
+    let goal = name(Role::Until)?;
+    let season = ["Spring", "Summer", "Autumn", "Winter"].iter().position(|s| *s == goal);
+    let text = if let Some(goal) = season {
+        let now = match a.now.season() { Season::Spring => 0, Season::Summer => 1, Season::Autumn => 2, Season::Winter => 3 };
+        let seasons = match (goal + 4 - now) % 4 { 0 => 4, n => n } as u64;
+        let days = seasons * GameTime::DAYS_PER_SEASON - a.now.day() % GameTime::DAYS_PER_SEASON;
+        format!("{days} day{}", if days == 1 { "" } else { "s" })
+    } else {
+        // the hour each part of the day begins (as `when::part` has it)
+        let start = match goal { "Morning" => 5, "Evening" => 17, "Night" => 21, _ => return None };
+        let hours = match (start + 24 - a.now.hour()) % 24 { 0 => 24, n => n };
+        format!("{hours} hour{}", if hours == 1 { "" } else { "s" })
+    };
+    Some(Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(text)).certainty(Certainty::Sure).register(a.reg).said())
+}
+
 /// `reply` for the world of a seed: the weather is that world's (`reply` uses seed 0, for a caller
 /// that has no world to hand).
 pub fn reply_in(seed: u64, a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
@@ -263,7 +301,9 @@ pub fn reply_in(seed: u64, a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan>
         Target::Day if a.calendar => {
             let (d, s) = (weekday_word(now.weekday()), season_word(now.season()));
             let text = format!("{d}, the {} day of {s}", ordinal(now.day_of_season_from_one()));
-            Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(text))
+            // the day asked is the subject
+            let subject = if ahead { Np::Name(lingua::mcl::legend::name_of(lingua::mcl::legend::concept("Tomorrow")?).to_string()) } else { Np::Third(2) };
+            Say::new(Act::Assert, Concept::Be).agent(subject).thing(Np::Name(text))
         }
         Target::Day => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(format!("day {}", super::when::displayed_day(now.day())))),
         // The weather of the day asked: a day that has not come is not known.
@@ -315,13 +355,13 @@ mod tests {
         let morning = at(60, 9);
         let evening = at(60, 19);
         // "When is it?" is answered with the part now.
-        assert_eq!(ask("When is it?", morning), "It is the morning.");
-        assert_eq!(ask("When is it?", evening), "It is the evening.");
+        assert_eq!(ask("When is it?", morning), "It is morning.");
+        assert_eq!(ask("When is it?", evening), "It is evening.");
         // "Is it evening?" is answered with the part now, which is not the one asked.
-        assert_eq!(ask("Is it evening?", morning), "It is the morning.");
-        assert_eq!(ask("Is it the morning?", morning), "It is the morning.");
+        assert_eq!(ask("Is it evening?", morning), "It is morning.");
+        assert_eq!(ask("Is it the morning?", morning), "It is morning.");
         assert_eq!(ask("Is it day now?", at(60, 12)), "It is the day.");
-        assert_eq!(ask("Is it night now?", at(60, 2)), "It is the night.");
+        assert_eq!(ask("Is it night now?", at(60, 2)), "It is night.");
     }
 
     #[test]
@@ -456,8 +496,8 @@ mod tests {
     #[test]
     fn the_reader_reads_the_questions_of_time_and_weather() {
         // 5L3: the lines of the gap list, now read, are answered from the clock and the calendar.
-        assert_eq!(ask("What time is it?", at(60, 9)), "It is the morning.");
-        assert_eq!(ask("What time is it?", at(60, 19)), "It is the evening.");
+        assert_eq!(ask("What time is it?", at(60, 9)), "It is morning.");
+        assert_eq!(ask("What time is it?", at(60, 19)), "It is evening.");
         assert_eq!(ask("What day is it?", at(60, 9)), "It is day 61.");
         assert_eq!(ask("Is it winter?", at(28, 9)), "It is summer.");
         assert_ne!(ask("Will it rain?", at(60, 9)), DONT);
@@ -490,7 +530,7 @@ mod tests {
                 println!("TIME seed 1 at {:02}:00 day {}: {line:?} -> {said:?}", now.hour(), now.day() + 1);
             }
         }
-        assert_eq!(ask("When is it?", s.now()), "It is the evening.");
+        assert_eq!(ask("When is it?", s.now()), "It is evening.");
         assert_eq!(ask("Is it late?", s.now()), "It is late.");
     }
 

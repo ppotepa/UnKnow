@@ -459,6 +459,13 @@ fn grammar_agree_lines_have_paths_and_declared_features() {
 }
 
 #[test]
+fn a_feature_a_row_asks_of_a_class_is_declared() {
+    let ask = |feature: &str| found(&[("constructions/chart-1.ron", "alts: [\"PRON:h\"]", format!("alts: [\"PRON({feature}):h\"]").as_str())]);
+    assert!(ask("base").is_empty(), "{:?}", ask("base"));
+    has(&ask("theme"), "constructions/chart-1.ron", &["Np", "theme is no feature"]);
+}
+
+#[test]
 fn grammar_recipe_with_bind_fixed_require_or_ignore_has_a_head() {
     let diags = found(&[("constructions/chart-2.ron", "meaning: (head: \"Have\")", "meaning: (bind: [(role: \"a\", from: \"S\", read: \"Ref\")])")]);
     has(&diags, "constructions/chart-2.ron", &["i-v", "no head"]);

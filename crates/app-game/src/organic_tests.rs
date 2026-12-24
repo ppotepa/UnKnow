@@ -305,3 +305,100 @@ mod quantity {
         assert_eq!(lines(&a), lines(&b));
     }
 }
+
+// ---------------------------------------------------------------- lines met in play
+
+/// The flagless game with the switches of the launched one (`--organic all`), which a test's own arguments do not give.
+fn launched() -> Game {
+    let mut g = flagless();
+    g.life.set_organic(town::features::Organic::all());
+    g
+}
+
+/// What others said after the first `from` lines of the day, with who said it.
+fn heard_since(g: &Game, from: usize) -> Vec<(PersonId, String)> {
+    g.lines.today().iter().skip(from).filter(|l| l.source == Source::Heard).filter_map(|l| l.speaker.filter(|&p| p != g.player).map(|p| (p, l.text.clone()))).collect()
+}
+
+/// A typed line and everything heard in the half minute after it, so that a parting is heard too.
+fn typed_and_after(g: &mut Game, text: &str) -> Vec<(PersonId, String)> {
+    let from = g.lines.today().len();
+    typed(g, text);
+    let until = g.sim.now().0 + 30;
+    while g.sim.now().0 < until {
+        g.step();
+    }
+    heard_since(g, from)
+}
+
+#[test]
+fn a_plain_line_with_no_addressee_is_answered_by_the_one_person_near() {
+    let mut g = launched();
+    // Someone awake outdoors with nobody else within eight tiles.
+    let free = |g: &Game, p: PersonId| g.sim.bodies()[p.index()].inside.is_none() && g.sim.bodies()[p.index()].activity != world::Activity::Sleep;
+    let alone = (0..g.player.0).map(PersonId).find(|&p| {
+        free(&g, p) && (0..g.player.0).map(PersonId).all(|q| q == p || g.sim.bodies()[q.index()].inside.is_some() || g.tile_of(q).steps_to(g.tile_of(p)) > 8)
+    }).expect("someone is alone outdoors at noon");
+    (g.x, g.y) = g.feet(alone);
+    g.sim.set_player(g.player_tile());
+    let heard = typed_and_after(&mut g, "What is your name?");
+    let name = g.sim.world().person(alone).name.split(' ').next().unwrap().to_string();
+    assert!(heard.iter().any(|(p, t)| *p == alone && t.contains(&name)), "{alone:?} {name} {heard:?}");
+}
+
+#[test]
+fn the_author_of_a_request_on_the_board_is_named() {
+    let mut g = launched();
+    g.post_opening();
+    let authors: Vec<PersonId> = g.life.requests().iter().map(|r| r.author).collect();
+    assert!(!authors.is_empty());
+    for &a in &authors {
+        g.known.introduce(a, crate::known::How::Greeted, 0);
+    }
+    enter(&mut g, "Sarner Goods");
+    typed(&mut g, "What does the board say?");
+    let heard = typed_and_after(&mut g, "Who posted it?");
+    let names: Vec<String> = authors.iter().map(|&a| g.sim.world().person(a).name.split(' ').next().unwrap().to_string()).collect();
+    assert!(heard.iter().any(|(_, t)| names.iter().any(|n| t.contains(n))), "the answers on the board are not repaired yet (town speech): {names:?} {heard:?}");
+}
+
+#[test]
+#[ignore = "town reply/pricing.rs `unquoted`: with no price said yet an order is answered with the price and nothing is sold"]
+fn a_loaf_bought_by_a_typed_line_is_in_hand_and_paid_for() {
+    let mut g = launched();
+    enter(&mut g, "The Ember Plow");
+    let before = (purse(&g), held(&g));
+    let heard = typed_and_after(&mut g, "I will buy a loaf of bread.");
+    assert!(purse(&g) < before.0 && held(&g) > before.1, "the sale by one sentence is not repaired yet (trade speech): {heard:?}");
+}
+
+#[test]
+fn an_apology_after_a_parting_is_answered_and_the_talk_goes_on() {
+    let mut g = launched();
+    enter(&mut g, "Sarner Goods");
+    typed(&mut g, "Hello.");
+    let insulted = typed_and_after(&mut g, "You are a liar.");
+    let &(who, _) = insulted.first().expect("the insult is answered");
+    assert!(insulted.iter().all(|(_, t)| !t.starts_with("What is")), "the insult is not taken as one yet (town speech): {insulted:?}");
+    let sorry = typed_and_after(&mut g, "I am sorry.");
+    assert!(sorry.iter().any(|(p, _)| *p == who), "an apology in the open is not repaired yet (town speech): {insulted:?} {sorry:?}");
+    let next = typed_and_after(&mut g, "What do you sell?");
+    assert!(next.iter().any(|(p, _)| *p == who), "{next:?}");
+}
+
+#[test]
+fn a_name_told_is_used_in_the_greeting_of_the_next_day() {
+    let mut g = launched();
+    enter(&mut g, "Sarner Goods");
+    typed(&mut g, "Hello.");
+    let told = typed_and_after(&mut g, "My name is Paul.");
+    g.leave();
+    // Twenty-two hours, as the probe's session waits: the next morning.
+    let until = g.sim.now().0 + 1320 * 60;
+    while g.sim.now().0 < until {
+        g.step();
+    }
+    enter(&mut g, "Sarner Goods");
+    let heard = typed_and_after(&mut g, "Hello.");
+    assert!(heard.iter().any(|(_, t)| t.contains("Paul")), "told: {told:?}, next day: {heard:?}");
+}

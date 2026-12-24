@@ -5,7 +5,7 @@
 
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::select::{role, root_event};
-use lingua::mcl::{Ent, Message, Node, NodeId, Role};
+use lingua::mcl::{Act as MAct, Ent, Message, Node, NodeId, Role};
 
 /// What a correction came to.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -155,7 +155,7 @@ pub fn amend(earlier: &Message, fix: &Message, wrong: Option<&Message>) -> Amend
             let (r, old) = match (hits.next(), hits.next()) {
                 (Some(hit), None) => hit,
                 // A thing of another kind ("the smith" after the inn): the one thing the question names, when it names one.
-                (None, _) if taken_back.is_none() => {
+                (None, _) if taken_back.is_none() && earlier.act == MAct::AskWh => {
                     let mut named = rows.iter().filter(|(_, o)| stands(o) && matches!(o, Node::En(e) if !matches!(e, Ent::Unknown | Ent::Speaker | Ent::Addressee)));
                     let (Some(only), None) = (named.next(), named.next()) else { return Amend::Ask };
                     only

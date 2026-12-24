@@ -137,7 +137,7 @@ pub(super) fn read(
         }
         for (t, sym) in leaves_of(tree, k) {
             // "just", "still" and "now" say when or how lately, which the tense of the clause says already
-            let light = matches!(sym, "ADV" | "TIME") && (bind::LIGHT.contains(&words[t].text.as_str()) || words[t].text == "now");
+            let light = matches!(sym, "ADV" | "TIME") && (bind::light_word(&words[t]) || words[t].text == "now");
             if !matches!(sym, "END" | "PLEASE") && !light && !(of_amount && words[t].text == "how" || sym == "QUANT") {
                 let ahead = kind == "tell" && s.is_some_and(|s| tree.nodes[k].from < tree.nodes[s].from);
                 if ahead { &mut fronted } else { &mut after }.push(word_text(words, t));

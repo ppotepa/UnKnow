@@ -141,8 +141,9 @@ fn hurt(a: &Ask) -> Option<Reply> {
     if held {
         return cannot_say(a);
     }
+    // the row is asked of the past only, and is answered of the past
     Reply::of(Say::new(Act::Assert, C::Be).agent(Np::Speaker).quality(lingua::marks::Quality::Hurt).negated(true)
-        .certainty(Certainty::Think).register(a.reg))
+        .verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).certainty(Certainty::Think).register(a.reg))
 }
 
 /// Row 25: the people of its household it provides for.

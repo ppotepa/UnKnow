@@ -43,23 +43,23 @@ fn a_cheaper_ware_is_priced_or_refused() {
 #[test]
 fn pay_is_asked_without_a_trade_begun() {
     let hide = talk(&["Would you buy a hide?", "How much will you pay for it?"]);
-    assert!(hide.contains("hide") && !hide.contains("Which item"), "{hide}");
-    assert!(!talk(&["What do you pay?"]).contains("Which item"));
+    assert!(hide.contains("hide") && !hide.contains("Which one"), "{hide}");
+    assert!(!talk(&["What do you pay?"]).contains("Which one"));
 }
 
 // B6
 #[test]
 fn a_sum_put_as_making_it_is_a_counter() {
     assert!(!talk(&["How much for a basket?", "Could you make it five coins?"]).contains("make"));
-    assert!(talk(&["Could you make it five coins?"]).contains("Which item"));
+    assert!(talk(&["Could you make it five coins?"]).contains("Which one"));
 }
 
 // B8
 #[test]
 fn help_in_the_shop_is_help_asked_of_the_keeper() {
-    // A lead-in such as "Hm," is manner, not the answer.
-    let bare = |s: String| s.strip_prefix("Hm, ").or_else(|| s.strip_prefix("Well, ")).map(str::to_string).unwrap_or(s);
-    assert_eq!(bare(talk(&["Do you need any help in the shop?"])), bare(talk(&["Do you need help?"])));
+    // The need is said with the pay it offers.
+    let said = talk(&["Do you need any help in the shop?"]);
+    assert!(said.contains("I need timber.") && said.contains("I can pay 5 coins for timber."), "{said}");
 }
 
 // B9

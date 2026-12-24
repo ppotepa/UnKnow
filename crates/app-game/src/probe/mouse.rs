@@ -6,6 +6,7 @@ use crate::game::Game;
 use crate::hover;
 use crate::pointer::{self, Act, Goal as Spot, LeftClick, Word};
 use crate::windows;
+use town::item_words::ItemWords;
 use world::Pos;
 
 /// The pixel of a point of the screen, in the frame. A tile's pixel is its middle, through the

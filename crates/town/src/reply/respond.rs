@@ -136,17 +136,17 @@ fn answer_one(
     let habit = message.as_ref().filter(|_| player && tr.intent && tr.peel && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none()).filter(|m| answers::habit::asks(m)).and_then(|m| {
         answers::habit::answer(&answers::habit::Ask { me, asker, reg: direct(reg), g, tr, tongue: crate::speech::default_tongue() }, m)
     });
-    let family = message.as_ref().filter(|_| player && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none()).and_then(|m| {
-        let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes, tongue: crate::speech::default_tongue() };
-        families::answer_traced(&ask, m, &tr.modes, tr.family_trace)
-    });
     // The resident's own life asked in a yes-or-no question or of the day (answers/selfmodel: its doings, its day, its friends
     // and kin): always answered from what it holds.
-    let lived = message.as_ref().filter(|_| player && tr.basis && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none() && family.is_none())
+    let lived = message.as_ref().filter(|_| player && tr.basis && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none())
         .and_then(|m| {
             let kin = answers::selfmodel::them_as_kin(m, tr.again);
             answers::selfmodel::lived(&answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: tr.intent }, kin.as_ref().unwrap_or(m), tr.worldgraph)
         });
+    let family = message.as_ref().filter(|_| player && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none() && lived.is_none()).and_then(|m| {
+        let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes, tongue: crate::speech::default_tongue() };
+        families::answer_traced(&ask, m, &tr.modes, tr.family_trace)
+    });
     // The board and the town's roles: what anyone here can tell.
     let around = message.as_ref().filter(|_| player && tr.basis && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none() && family.is_none() && lived.is_none())
         .and_then(|m| {
@@ -171,6 +171,65 @@ fn answer_one(
         if let Some(turn) = answers::canon::reply(&q, m, direct(reg), &[]) {
             return canon_out(tr, turn, slow);
         }
+    }
+    // "Who is the oldest in town?": nothing held ranks the town's people, so its existence is no answer
+    let superlative = message.as_ref().filter(|_| player && !grudge && known_words).is_some_and(|m| {
+        matches!(m.act, lingua::mcl::Act::AskWh) && matches!(m.nodes.first(), Some(lingua::mcl::Node::Ev { concept, roles, .. })
+            if lingua::mcl::legend::name_of(*concept) == "Be" && roles.iter().any(|(r, id)| *r == lingua::mcl::Role::Theme && m.nodes.get(usize::from(id.0)) == Some(&lingua::mcl::Node::En(lingua::mcl::Ent::Asked)))
+                && roles.iter().any(|(r, id)| *r == lingua::mcl::Role::Quality && matches!(m.nodes.get(usize::from(id.0)), Some(lingua::mcl::Node::En(lingua::mcl::Ent::Desc { qualities, .. }))
+                    if qualities.iter().any(|q| lingua::mcl::legend::name_of(*q) == "Best"))))
+    });
+    if superlative {
+        resting_on(tr, crate::basis::Basis::Inferred("nothing-held"));
+        return Some((answers::nonanswer::not_known(None, direct(reg)), None, 2 + slow));
+    }
+    // "What happened yesterday?" that no memory answered: nothing it knows of, not a not-known
+    let quiet = message.as_ref().filter(|_| player && !grudge && known_words).is_some_and(|m| {
+        matches!(m.act, lingua::mcl::Act::AskWh) && matches!(m.nodes.first(), Some(lingua::mcl::Node::Ev { concept, roles, attrs })
+            if lingua::mcl::legend::name_of(*concept) == "Happen" && !attrs.negative && attrs.modality == lingua::mcl::Modality::None && roles.len() == 2
+                && roles.iter().any(|(r, id)| *r == lingua::mcl::Role::Time && matches!(m.nodes.get(usize::from(id.0)), Some(lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept, .. }))
+                    if lingua::mcl::legend::name_of(*concept) == "Yesterday")))
+    });
+    if quiet {
+        resting_on(tr, crate::basis::Basis::Inferred("own-past"));
+        return Some((answers::news::nothing_much(direct(reg)), None, 2 + slow));
+    }
+    // "Who lives over there?" with nothing in focus: which place is asked back.
+    let there = player && !grudge && known_words && reading.is_some_and(|r| matches!(r.utt.act, Act::AskWh(lingua::acts::Wh::Who))
+        && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Live && c.agent == Arg::Asked && !c.neg
+            && (tr.again.is_none() && matches!(c.place, Arg::Thing { concept: Concept::Place, det: Det::The, referent: None })
+                || c.place == Arg::None && g.stands.iter().find(|s| s.who == me).is_some_and(|s| s.place.is_none()))));
+    if there {
+        let words = lingua::response::Response::WhichPlace;
+        let said = words.plan(direct(reg));
+        if let Some(out) = tr.beside {
+            out.borrow_mut().get_or_insert_with(Default::default).words = Some(words);
+        }
+        return Some((said, None, 2 + slow));
+    }
+    // "What was your worst day?": no day is held as better or worse than another.
+    if message.as_ref().filter(|_| player && !grudge && known_words).is_some_and(answers::time::ranks_a_day) {
+        resting_on(tr, crate::basis::Basis::Inferred("nothing-held"));
+        return Some((answers::nonanswer::not_known(None, direct(reg)), None, 2 + slow));
+    }
+    // "How many days until winter?": from the clock and the calendar.
+    if let Some(said) = message.as_ref().filter(|_| player && !grudge && known_words)
+        .and_then(|m| answers::time::until(&answers::time::Ask { now, reg: direct(reg), calendar: tr.intent }, m))
+    {
+        resting_on(tr, crate::basis::Basis::World("town"));
+        return Some((said, None, 2 + slow));
+    }
+    // "When do you close?": the hours of the place the one asked works at.
+    let hours = message.as_ref().filter(|_| player && !grudge && known_words && message.as_ref().is_some_and(answers::work::asks_closing))
+        .and_then(|_| answers::work::answer(&answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: tr.intent },
+            lingua::asked::Work::Hours { place: Some(Concept::Work), when: lingua::asked::Hours::Closing }, None));
+    if let Some(words) = hours {
+        let said = words.plan(reg);
+        if let Some(out) = tr.beside {
+            out.borrow_mut().get_or_insert_with(Default::default).words = Some(words);
+        }
+        resting_on(tr, crate::basis::Basis::World("places"));
+        return Some((said, None, 2 + slow));
     }
     // "Which way is north?": a place known that way is pointed to.
     if let Some(words) = message.as_ref().filter(|_| player && !grudge && known_words)
@@ -259,6 +318,12 @@ fn answer_one(
     }
     if let Some(answer) = around {
         resting_on(tr, crate::basis::Basis::World("town"));
+        if let (Some(out), Some(m)) = (tr.beside, message.as_ref()) {
+            let more = answers::posted::more(&answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: tr.intent }, m);
+            if !more.is_empty() {
+                out.borrow_mut().get_or_insert_with(Default::default).more = more.into_iter().map(|p| (p, crate::basis::Basis::World("town"))).collect();
+            }
+        }
         return Some((answer, None, 2 + slow));
     }
     if let Some(answer) = lived {
@@ -412,7 +477,7 @@ fn supposed_asked(tr: &Trade, m: &lingua::mcl::Message, me: PersonId, asker: Per
         resting_on(tr, crate::basis::Basis::SelfModel);
         return Some(Some((said, None, 2 + slow)));
     }
-    if legend::name_of(*concept) == "Tell" && by_me {
+    if matches!(legend::name_of(*concept), "Tell" | "Aid") && by_me {
         // "... would you tell me?": a condition binds nobody.
         let words = lingua::response::Response::WhenItComes;
         let said = words.plan(reg);

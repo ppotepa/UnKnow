@@ -190,3 +190,40 @@ say I come from the capital.
 say Where do I come from?
 say I am a hunter.
 say What do I do?
+
+scenario x-correct-inn
+resident role keeper
+say Where is the mill?
+say No, I meant the inn.
+
+scenario x-correct-well
+resident role keeper
+say Where is the inn?
+say Sorry, I meant the well.
+
+scenario x-carry
+resident role keeper
+say Where is the inn?
+say And the smith?
+
+scenario x-bored
+resident role keeper
+say I'm bored.
+
+scenario x-weather
+resident role keeper
+say It's a nice day.
+
+scenario x-mayor
+resident role keeper
+say Who is the mayor?
+say Who is in charge here?
+
+scenario x-wares
+resident role keeper
+say What do you sell?
+say What can I buy here?
+
+scenario x-lived
+resident role keeper
+say How long have you lived here?

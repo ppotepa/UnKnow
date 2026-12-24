@@ -4,7 +4,7 @@
 //! unit by the lexicon, the name by its capitals, the possessor by the class POSS of the determiner. No phrase or line is
 //! listed. The readers give nodes; the lowering of `bind.rs` puts them in the message.
 
-use crate::english::graph::classes::{has, Word};
+use crate::english::graph::classes::{has, marked, Word};
 use crate::english::lexicon;
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{Ent, Node, NodeId};
@@ -54,11 +54,8 @@ pub(super) fn name(words: &[Word], names: &mut Vec<String>) -> Option<Ent> {
 /// ("Tom" "'s").
 pub(super) fn possessor(before: &[Word], names: &mut Vec<String>) -> Option<Ent> {
     match before {
-        [det] if has(det, "POSS") => match det.text.as_str() {
-            "my" => Some(Ent::Speaker),
-            "your" => Some(Ent::Addressee),
-            _ => None,
-        },
+        [det] if marked(det, "POSS", "speaker") => Some(Ent::Speaker),
+        [det] if marked(det, "POSS", "addressee") => Some(Ent::Addressee),
         [owner @ .., ending] if ending.orig == "'s" => name(owner, names),
         _ => None,
     }

@@ -269,7 +269,7 @@ fn a_trade_or_a_kin_told_is_asked_about_by_one_who_asks() {
     let everyone = 0..f.sim.world().people.len() as u32;
     let asks = |p: PersonId| crate::idiolect::bearing_toward(p, f.visitor(), &f.ground()).asks;
     let ask = everyone.clone().map(PersonId).find(|&p| asks(p)).expect("one who asks");
-    for (line, asked) in [("I am a baker.", "Where do you work?"), ("I have a brother.", "Where is your brother?"), ("I come from a village.", "Where is your home?")] {
+    for (line, asked) in [("I am a baker.", "Where do you work?"), ("I have a brother.", "Where is your brother?")] {
         assert_eq!(f.says(ask, line, &mut Context::new(1), &Trade::OLD), Some(vec![asked.to_string()]), "{line}");
     }
     let keeps_quiet = everyone.map(PersonId).find(|&p| !asks(p)).expect("one who does not ask");

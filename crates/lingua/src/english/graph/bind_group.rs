@@ -3,7 +3,7 @@
 
 use super::ent;
 use super::{literal_of, steps, token_of, Bind};
-use crate::english::graph::classes::{has, Word};
+use crate::english::graph::classes::{has, marked, Word};
 use crate::english::{entry, lexicon, morph};
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{Concept, Ent, Node, NodeId};
@@ -58,6 +58,8 @@ pub(super) fn noun(word: &str) -> Option<(Concept, bool)> {
 fn between(words: &[Word]) -> Option<(Option<u16>, Vec<Concept>)> {
     let number = |w: &Word| lexicon::number_word(&w.text).or_else(|| w.text.parse::<u32>().ok()).and_then(|n| u16::try_from(n).ok()).filter(|n| *n > 0);
     let (count, rest) = match words.split_first() {
+        // "two more loaves": beside those had already, so many
+        Some((first, [more, rest @ ..])) if number(first).is_some() && more.text == "more" => (number(first), rest),
         Some((first, rest)) if number(first).is_some() => (number(first), rest),
         _ => (None, words),
     };
@@ -113,15 +115,24 @@ fn entry_ent(word: &str) -> Option<Ent> {
     crate::english::worldread::read_noun(&[word.to_string()])
 }
 
-/// A noun group with its possessor ("my good knife", "Tom's old axe"): the possessor, then the thing whose `of` points to it.
-/// `at` is the number the first node takes in the message.
+/// A noun group with its possessor ("my good knife", "Tom's old axe", "the mayor's name"): the possessor, itself a group with one of
+/// its own or not ("my brother's axe"), then the thing whose `of` points to it. `at` is the number the first node takes in the message.
 pub(super) fn owned(words: &[Word], names: &mut Vec<String>, at: usize) -> Option<(Vec<Node>, Class)> {
-    let split = words.iter().position(|w| has(w, "POSS") || w.orig == "'s")? + 1;
+    if let Some(all) = everyone_of(words, at) {
+        return Some((all, Class::Person));
+    }
+    let split = words.iter().rposition(|w| w.text == "'s").or_else(|| words.iter().position(|w| has(w, "POSS")))? + 1;
     let (owner, rest) = words.split_at(split);
     if rest.first().is_some_and(|w| has(w, "DET")) {
         return None;
     }
-    let owner = super::money::possessor(owner, names)?;
+    let mut nodes = match super::money::possessor(owner, names) {
+        Some(ent) => vec![Node::En(ent)],
+        None => match owner.split_last()? {
+            (ending, group) if ending.text == "'s" => holder(group, names, at)?,
+            _ => return None,
+        },
+    };
     let (thing, class) = described(rest)?;
     let Ent::Desc { concept, count, mut qualities, .. } = thing else { return None };
     if class == Class::Event {
@@ -130,8 +141,51 @@ pub(super) fn owned(words: &[Word], names: &mut Vec<String>, at: usize) -> Optio
     // what one owns is known, one or many: the mark of a plural of its kind has no place on it
     let kind: Vec<Concept> = crate::english::adapt::plural_quality().into_iter().collect();
     qualities.retain(|q| !kind.contains(q));
-    let of = NodeId(u8::try_from(at).ok()?);
-    Some((vec![Node::En(owner), Node::En(Ent::Desc { concept, count, qualities, of: Some(of), given: true })], class))
+    let of = NodeId(u8::try_from(at + nodes.len() - 1).ok()?);
+    nodes.push(Node::En(Ent::Desc { concept, count, qualities, of: Some(of), given: true }));
+    Some((nodes, class))
+}
+
+/// "all of you", "we all": every one of those the pronoun points to, as "everyone" is every person.
+fn everyone_of(words: &[Word], at: usize) -> Option<Vec<Node>> {
+    let only = match words {
+        [all, of, only] if all.text == "all" && of.text == "of" => only,
+        [only, all] if all.text == "all" => only,
+        _ => return None,
+    };
+    let whom = pointed(only)?;
+    let kind = crate::english::adapt::plural_quality().into_iter().collect();
+    Some(vec![Node::En(whom), Node::En(Ent::Desc { concept: legend::concept("Person")?, count: None, qualities: kind, of: Some(NodeId(u8::try_from(at).ok()?)), given: true })])
+}
+
+/// The one a pronoun says a thing is of, where no noun follows ("mine").
+pub(super) fn whose(words: &[Word]) -> Option<Ent> {
+    match words {
+        [only] if marked(only, "PRON", "own") => pointed(only),
+        _ => None,
+    }
+}
+
+/// The one a pronoun points to, by its person; one of the third person is whom the talk says.
+fn pointed(word: &Word) -> Option<Ent> {
+    if !word.cls.iter().any(|c| c.class == "PRON") {
+        return None;
+    }
+    Some(if marked(word, "PRON", "speaker") {
+        Ent::Speaker
+    } else if marked(word, "PRON", "addressee") {
+        Ent::Addressee
+    } else {
+        Ent::Unknown
+    })
+}
+
+/// The nodes of a possessor that is no name and no one of the talk ("the mayor", "my brother"), the last the possessor.
+fn holder(words: &[Word], names: &mut Vec<String>, at: usize) -> Option<Vec<Node>> {
+    match described(words) {
+        Some((ent, _)) => Some(vec![Node::En(ent)]),
+        None => owned(words, names, at).map(|(nodes, _)| nodes),
+    }
 }
 
 /// A noun phrase a bind reaches: its concept and whether the hearer is held to know it.

@@ -248,6 +248,8 @@ pub(super) fn dress(text: String, plan: &SpeechPlan, cx: &LanguageContext, phras
     let cand = match phrase - (PHRASES as usize - 3) {
         0 => format!("Well, {}{e}", lower_first(&b)),
         1 if plan.utt.act == Act::Request => format!("Well, {}{e}", lower_first(&b)),
+        // no end tag after hearsay, a hedge or a bare count: it stays on a feeling, a need or a judgement
+        1 if plan.certainty != Certainty::Sure || plan.utt.content.as_ref().is_some_and(|c| c.source != Arg::None || c.qty.is_some() || c.coins.is_some()) => base.clone(),
         1 => format!("{b}, {}{e}", if stock { "indeed" } else { "really" }),
         _ if stock => format!("Just so you know, {}{e}", lower_first(&b)),
         _ => format!("Say, {}{e}", lower_first(&b)),

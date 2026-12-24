@@ -181,6 +181,11 @@ pub fn has(w: &Word, class: &str) -> bool {
     w.cls.iter().any(|c| c.class == class)
 }
 
+/// Whether the word has the class with the feature the function words give it (languages/en/function/classes.ron).
+pub fn marked(w: &Word, class: &str, feature: &str) -> bool {
+    w.cls.iter().any(|c| c.class == class && c.feats.contains(&feature))
+}
+
 fn cls(class: &'static str, feats: &[&'static str], lemma: Option<&'static str>, penalty: u8) -> Cls {
     Cls { class, feats: feats.to_vec(), lemma, penalty }
 }

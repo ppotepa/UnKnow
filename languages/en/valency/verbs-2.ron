@@ -8,6 +8,7 @@ Valency(verbs: [
 (lemma: "tell", class: Communication, patterns: [
     (comps: [Np, Np2], roles: [Recipient, Topic], example: "I tell her the news."),
     (comps: [Np, That], roles: [Recipient, Topic], example: "I tell her that it is late."),
+    (comps: [Np, ToInf], roles: [Recipient, Topic], example: "I tell her to wait."),
     (comps: [Np, PpAbout], roles: [Recipient, Topic], example: "I tell her about the war."),
     (comps: [Np, PpTo], roles: [Topic, Recipient], example: "I tell the story to him."),
     (comps: [Np], roles: [Recipient], example: "She tells me."),
@@ -20,6 +21,7 @@ Valency(verbs: [
 (lemma: "ask", class: Communication, patterns: [
     (comps: [Np, Np2], roles: [Recipient, Topic], example: "I ask him a question."),
     (comps: [Np, Wh], roles: [Recipient, Topic], example: "I ask him where it is."),
+    (comps: [Np, ToInf], roles: [Recipient, Topic], example: "I ask him to wait."),
     (comps: [PpFor], roles: [Topic], example: "I ask for bread."),
     (comps: [Np, PpAbout], roles: [Recipient, Topic], example: "I ask her about the road."),
 ]),

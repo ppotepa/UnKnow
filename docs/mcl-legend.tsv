@@ -1,5 +1,5 @@
 concept	class	signature	joins	legend version 2
-Be	event	theme quality|place [time]	english Be
+Be	event	theme quality|place [time topic]	english Be
 Have	event	agent theme [amount time]	english Have; StateKey has; Own
 Want	event	agent theme|topic [amount]	english Want; Mode::Wants
 Need	event	agent theme [amount purpose]	english Need
@@ -26,7 +26,7 @@ Do	event	agent theme	english Do
 Own	event	agent theme	english Own; Have
 Find	event	agent theme [place beneficiary]	english Find
 Look	event	agent theme|place	english Look
-Eat	event	agent theme	english Eat; Op::Use on food
+Eat	event	agent theme [side]	english Eat; Op::Use on food
 Sleep	event	agent [place time]	english Sleep
 Labour	event	agent [place theme]	english WorkV; Op::Practise
 Promise	event	agent recipient topic:p	english Promise; commitment
@@ -38,7 +38,7 @@ Open	event	agent theme	english Open; Deed::Open; Close is Open under not
 Attack	event	agent [patient instrument side topic]	Op::Wound
 Flee	event	agent source	
 Kill	event	agent patient [beneficiary]	
-Hunt	event	agent [patient beneficiary]	
+Hunt	event	agent [patient beneficiary side]	
 Steal	event	agent theme source	
 Insult	event	agent patient	Social::Insult
 Lie	event	agent recipient [topic:p]	admit::Intent::Deceive
@@ -377,7 +377,7 @@ Repair	event	agent theme [instrument place time beneficiary]	to mend; fix, mend;
 Hate	event	agent patient|theme|topic	to feel hatred; hate; docs/lingua.md 22.22
 Teach	event	agent [theme recipient patient topic]	to teach; teach; docs/lingua.md 22.22
 Heal	event	agent [patient theme]	to heal; heal, cure; docs/lingua.md 22.22
-Forget	event	agent [theme topic]	to forget; forget; docs/lingua.md 22.22
+Forget	event	agent [theme patient topic]	to forget; forget; docs/lingua.md 22.22
 Run	event	agent [goal source place time]	to run; run; docs/lingua.md 22.22
 Climb	event	agent [goal place time]	to climb; climb; docs/lingua.md 22.22
 Visit	event	agent [patient goal place time]	to visit; visit; docs/lingua.md 22.22
@@ -528,3 +528,5 @@ Threaten	event	agent patient	threaten; world::social gravity
 Lair	place	[place]	where a beast lives
 End	thing	-	the end of a tale or of a time
 Thirsty	quality	-	thirst felt
+Manage	event	agent theme	manage; who holds the running of a town or a workplace
+Belong	event	theme recipient	belong; whose a thing is

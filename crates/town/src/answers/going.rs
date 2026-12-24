@@ -174,10 +174,17 @@ fn not_known_day(a: &Ask) -> Option<Reply> {
 fn seen_asked(a: &Ask, e: &Event) -> Option<Reply> {
     let whom = match e.who(a, mcl_role::THEME) {
         Who::Person(p) => p,
+        // a thing of no kind of its own: nothing of it was seen
+        Who::Kind(c) if lingua::mcl::legend::name_of(c) == "Thing" => return Reply::of(Say::bare(Act::Refuse).register(a.reg)),
         Who::Kind(c) => {
             let trades = crate::concepts::trades_of_mcl(c);
-            a.g.sim.world().people.iter()
-                .find(|p| p.id != a.me && trades.contains(&p.trade.as_str()) && a.g.soc.minds.relation(a.me, p.id).familiarity > 0)?.id
+            let known = a.g.sim.world().people.iter()
+                .find(|p| p.id != a.me && trades.contains(&p.trade.as_str()) && a.g.soc.minds.relation(a.me, p.id).familiarity > 0);
+            match known {
+                Some(p) => p.id,
+                // a trade nobody it knows holds
+                None => return Reply::of(Say::new(Act::Assert, C::Know).agent(Np::Speaker).patient(Np::A(lingua::concepts::from_mcl(c)?)).negated(true).register(a.reg)),
+            }
         }
         _ => return None,
     };
@@ -193,10 +200,11 @@ fn seen_asked(a: &Ask, e: &Event) -> Option<Reply> {
     };
     let Some(memory) = a.memory else { return not_known_day(a) };
     let Some(Seen::Remembered { place, at, .. }) = movement::remembered(a.me, whom, memory, a.now) else {
-        return if day.is_none() { Reply::of(Say::bare(Act::Refuse).register(a.reg)) } else { not_known_day(a) };
+        return if day.is_none() || day == Some(a.now.day()) { Reply::of(Say::bare(Act::Refuse).register(a.reg)) } else { not_known_day(a) };
     };
     if day.is_some_and(|d| d != at.day()) {
-        return not_known_day(a);
+        // nothing of it seen today; of another day only the last sight is held, so no more is known
+        return if day == Some(a.now.day()) { Reply::of(Say::bare(Act::Refuse).register(a.reg)) } else { not_known_day(a) };
     }
     let mut s = Say::new(Act::Assert, C::See).agent(Np::Speaker).thing(np_person(a, whom)?).register(a.reg);
     if let Some(p) = place {

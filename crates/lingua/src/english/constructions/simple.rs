@@ -26,6 +26,7 @@ use self::acts::assert_shape;
 mod nodes;
 mod clauses;
 mod recipient;
+mod idioms;
 mod short;
 pub(super) use self::short::short_answer;
 pub(in crate::english) use self::clauses::with_recipient_after_to;
@@ -187,7 +188,7 @@ fn place_prep(c: Concept) -> Prep {
     match legend::name_of(c) {
         "Table" | "Shelf" | "Counter" | "Bench" | "Altar" | "Anvil" | "Coast" => Prep::On,
         "Chest" | "Barrel" | "Basket" | "Bowl" | "Cup" | "Bag" | "Crate" | "Town" | "Forest" | "Field" | "Room"
-        | "Square" | "River" | "Home" | "North" => Prep::In,
+        | "Square" | "River" | "Home" | "North" | "Heaven" => Prep::In,
         _ => Prep::At,
     }
 }

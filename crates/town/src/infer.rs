@@ -177,11 +177,32 @@ fn who_is_who(me: PersonId, asker: PersonId, g: &Ground, reg: Register) -> Optio
     answers::own::reply(&a, Act::AskWh(Wh::What), &k)
 }
 
+/// Lodging asked of one who works at the inn: it answers for its own house. None for anyone else.
+pub(crate) fn lodging(me: PersonId, g: &Ground, reg: Register) -> Option<SpeechPlan> {
+    let world = g.sim.world();
+    let p = world.people.get(me.index())?;
+    (world.place(p.work).kind == world::PlaceKind::Tavern)
+        .then(|| Say::new(Act::Offer, Concept::Sleep).agent(lingua::say::Np::Addressee).place(lingua::say::Np::This(Concept::Inn)).register(reg).plan())
+}
+
 /// What the resident says to a state the speaker names: the offer of the row, else sympathy. None when the line says no state of the table.
 pub(crate) fn meet(me: PersonId, asker: PersonId, c: &Content, g: &Ground, reg: Register, tr: &Trade) -> Option<SpeechPlan> {
     let offer = offer_for(c)?;
+    // "I'd like some bread, but I have no money.": what is wished for is the matter, and work is not asked for.
+    if matches!(offer, Offer::Work) && std::iter::once(c).chain(c.link.iter().flat_map(|l| l.others.iter())).any(|k| matches!(k.pred, Concept::Want | Concept::Buy) && !k.neg) {
+        return None;
+    }
     let ask = answers::place::Ask { me, asker, now: g.sim.now(), reg, g };
+    let world = g.sim.world();
+    let works_at = |kind: world::PlaceKind| world.people.get(me.index()).is_some_and(|p| world.place(p.work).kind == kind);
     let said = match offer {
+        // One is never sent to oneself: the inn answers for its own house, and a hurt told to the shrine gets sympathy.
+        Offer::Sleep if works_at(world::PlaceKind::Tavern) => lodging(me, g, reg),
+        Offer::Eat if works_at(world::PlaceKind::Tavern) => {
+            Some(Say::new(Act::Offer, Concept::Eat).agent(lingua::say::Np::Addressee).place(lingua::say::Np::This(Concept::Inn)).register(reg).plan())
+        }
+        // nobody of the town can heal: a hurt is met with sympathy and sends nowhere
+        Offer::Help => Some(crate::reply::reaction::acknowledge(Quality::Bad, reg)),
         Offer::Sleep => {
             let mut k = Content::new(Concept::Sleep);
             k.agent = Arg::Speaker;
@@ -205,7 +226,6 @@ pub(crate) fn meet(me: PersonId, asker: PersonId, c: &Content, g: &Ground, reg: 
         Offer::Shelter => answers::place::known_inn(&ask).map(|inn| {
             Say::new(Act::Assert, Concept::Be).agent(lingua::say::Np::Name(inn)).quality(Quality::Warm).register(reg).plan()
         }),
-        Offer::Help => place_of(&ask, &where_is(Concept::Acolyte)).or_else(|| place_of(&ask, &where_is(Concept::Shrine))),
         Offer::Who => welcomed(me, g, reg, tr).or_else(|| who_is_who(me, asker, g, reg)),
     };
     Some(said.unwrap_or_else(|| sympathise(reg)))
@@ -314,10 +334,11 @@ mod tests {
         let t = town();
         let me = PersonId(0);
         let inn = t.name(PlaceKind::Tavern);
-        assert_eq!(t.said(me, "Today I'm exhausted.", true), format!("You can sleep at {inn}."));
-        assert_eq!(t.said(me, "I am hungry.", true), format!("You can eat at {inn}."));
+        // the one asked keeps the inn: it answers for its own house
+        assert_eq!(t.said(me, "Today I'm exhausted.", true), "You can sleep at the inn.");
+        assert_eq!(t.said(me, "I am hungry.", true), "You can eat at the inn.");
         assert_eq!(t.said(me, "I am cold.", true), format!("{inn} is warm."));
-        assert!(t.said(me, "I am hurt.", true).contains(&t.name(PlaceKind::Shrine)));
+        assert_eq!(t.said(me, "I am hurt.", true), "I am sorry to hear that.");
         assert!(t.said(me, "I am lost.", true).starts_with("You are "));
         let who = t.said(me, "I am new here.", true);
         println!("who: {who}");
@@ -330,9 +351,10 @@ mod tests {
         };
         let none = stranger("Today I am exhausted.");
         println!("sympathy: {none}");
-        for (line, _) in READ.iter().filter(|(_, o)| matches!(o, Offer::Sleep | Offer::Eat | Offer::Shelter | Offer::Help)) {
+        for (line, _) in READ.iter().filter(|(_, o)| matches!(o, Offer::Sleep | Offer::Eat | Offer::Shelter)) {
             assert_eq!(stranger(line), none, "{line}");
         }
+        assert_eq!(stranger("I am hurt."), "I am sorry to hear that.");
         assert!(!none.contains(&inn));
     }
 
@@ -347,5 +369,13 @@ mod tests {
         for line in ["The bread is cold.", "My friend is tired."] {
             assert_eq!(t.said(PersonId(0), line, true), t.said(PersonId(0), line, false), "{line}");
         }
+    }
+
+    #[test]
+    fn one_is_never_sent_to_itself() {
+        let t = town();
+        let works = |trade: &str| t.sim.world().people.iter().find(|p| p.trade == trade).map(|p| p.id).expect("one of the trade");
+        assert!(!t.said(works("acolyte"), "I am hurt.", true).contains(&t.name(PlaceKind::Shrine)));
+        assert!(!t.said(works("host"), "I am tired.", true).contains(&t.name(PlaceKind::Tavern)));
     }
 }

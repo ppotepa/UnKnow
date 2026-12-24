@@ -164,7 +164,7 @@ fn where_am_i_and_what_is_this_place_called() {
     let mut t = town();
     let me = PersonId(0);
     let here = t.sim.world().place(t.stands[0].place.expect("at home at the start")).name.clone();
-    assert_eq!(t.ask(me, "Where am I?", 1), format!("You are at {here}."));
+    assert_eq!(t.ask(me, "Where am I?", 1), format!("You are at {}.", the(&here)));
     let a = tongue().analyze("What is this place called?", &LanguageContext::everything());
     let c = a.readings[0].utt.content.clone().expect("a clause");
     let said = |t: &Town, who| {
@@ -172,7 +172,7 @@ fn where_am_i_and_what_is_this_place_called() {
         let ask = Ask { me: who, asker: who, now: GameTime(0), reg: Register::Plain, g: &g };
         reply(&ask, a.readings[0].utt.act, &c).map(|p| tongue().realize(&p, &LanguageContext::everything()).text)
     };
-    assert_eq!(said(&t, me), Some(format!("The place is {here}.")));
+    assert_eq!(said(&t, me), Some(format!("The place is {}.", the(&here))));
     assert_eq!(said(&t, t.visitor), Some(DONT.to_string()));
     assert_eq!(t.ask(t.visitor, "Where am I?", 1), DONT);
     // Standing in a place, a stranger can read its name.
@@ -244,7 +244,7 @@ fn how_far_is_told_from_the_map_in_three_steps() {
     let door = t.place(PlaceKind::Tavern).entry;
     let (me, v) = (PersonId(0), t.visitor);
     let at = |dx: i32| Some(Pos::new(door.x + dx, door.y));
-    for (dx, said) in [(0, "It is near."), (NEAR, "It is near."), (NEAR + 1, "It is a short walk."), (WALK, "It is a short walk."), (WALK + 1, "It is far.")] {
+    for (dx, said) in [(0, "It is nearby."), (NEAR, "It is nearby."), (NEAR + 1, "It is a short walk."), (WALK, "It is a short walk."), (WALK + 1, "It is far.")] {
         assert_eq!(ask_from(&mut t, v, at(dx), me, "How far is the inn?"), said, "{dx} tiles");
         assert_eq!(ask_from(&mut t, v, at(dx), me, "Is the inn far?"), said, "{dx} tiles");
     }
@@ -262,7 +262,7 @@ fn a_place_called_and_a_place_nearby() {
     let (inn, shop) = (t.place(PlaceKind::Tavern).name.clone(), t.place(PlaceKind::Store).name.clone());
     let (me, v) = (PersonId(0), t.visitor);
     let here = t.sim.world().place(t.stands[0].place.expect("at home at the start")).name.clone();
-    assert_eq!(t.ask(me, "What is this place called?", 1), format!("The place is {here}."));
+    assert_eq!(t.ask(me, "What is this place called?", 1), format!("The place is {}.", the(&here)));
     assert_eq!(t.ask(t.visitor, "What is this place called?", 1), DONT);
     assert_eq!(t.ask(me, "What is the inn called?", 1), format!("The inn is {inn}."));
     assert_eq!(t.ask(me, "What is the shop called?", 1), format!("The shop is {shop}."));
@@ -271,7 +271,7 @@ fn a_place_called_and_a_place_nearby() {
     assert_eq!(t.ask(v, "What is this town called?", 1), DONT);
     // nearby: the place of the kind is within NEAR tiles of the asker, or it is a walk, or far
     let at = |dx: i32| Some(Pos::new(door.x + dx, door.y));
-    for (dx, said) in [(0, "The inn is near."), (NEAR, "The inn is near."), (NEAR + 1, "The inn is a short walk."), (WALK + 1, "The inn is far.")] {
+    for (dx, said) in [(0, "The inn is nearby."), (NEAR, "The inn is nearby."), (NEAR + 1, "The inn is a short walk."), (WALK + 1, "The inn is far.")] {
         assert_eq!(ask_from(&mut t, v, at(dx), me, "Is there an inn nearby?"), said, "{dx} tiles");
     }
     assert_eq!(ask_from(&mut t, v, None, me, "Is there an inn nearby?"), DONT);
@@ -413,4 +413,9 @@ fn a_shop_is_the_store_and_a_kind_the_town_lacks_has_no_way() {
     let route = route_for(&t, PersonId(0), t.visitor, Concept::Shop, false).expect("the store");
     assert_eq!(route.name, store);
     assert!(route_for(&t, PersonId(0), t.visitor, Concept::Mill, false).is_none());
+}
+
+/// A house or a shrine is named with its article.
+fn the(name: &str) -> String {
+    if name.ends_with(" house") || name.starts_with("Shrine of ") { format!("the {name}") } else { name.to_string() }
 }

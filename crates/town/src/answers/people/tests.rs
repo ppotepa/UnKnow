@@ -116,7 +116,7 @@ fn who_is_names_trade_and_home() {
     // Trusted, the place of work is told too.
     t.set(me, asker, 10, 0, OPEN_AT);
     let said = t.ask(me, asker, &line, 1);
-    assert!(said.ends_with(&format!(" at {work}.")), "{said}");
+    assert!(said.ends_with(&format!(" at {}.", the(&work))), "{said}");
     println!("{said}");
 }
 
@@ -144,7 +144,7 @@ fn do_you_know_follows_familiarity() {
     t.set(me, tom, 0, 0, 0);
     assert_eq!(t.ask(me, asker, &line, 1), format!("I don't know {}.", t.first(tom)));
     t.set(me, tom, 20, 0, 0);
-    assert_eq!(t.ask(me, asker, &line, 1), format!("I think I know {full}."));
+    assert_eq!(t.ask(me, asker, &line, 1), format!("I know {full}."));
     t.set(me, tom, 70, 0, 0);
     assert_eq!(t.ask(me, asker, &line, 1), format!("I know {full}."));
 }
@@ -311,4 +311,9 @@ fn a_family_the_rule_of_telling_keeps_back_is_refused_not_unknown() {
     let name = t.first(tom);
     let said = tongue().realize(&held::family(&a, &name, Concept::Family), &LanguageContext::everything()).text;
     assert!(!said.contains("know"), "{said}");
+}
+
+/// A house or a shrine is named with its article.
+fn the(name: &str) -> String {
+    if name.ends_with(" house") || name.starts_with("Shrine of ") { format!("the {name}") } else { name.to_string() }
 }

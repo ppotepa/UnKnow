@@ -65,13 +65,18 @@ impl Game {
     pub(crate) fn morning(&mut self) {
         self.jot_snapshot();
         let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
-        // The opening requests, once, on the first morning, when the switch is on (off by default).
-        if self.board_view.seed_opening && cx.sim.now().day() == 0 {
-            self.life.seed_opening(&mut cx);
-        }
         let reports = self.life.morning(&mut cx);
         self.write_town(&reports);
         self.leader_morning();
+    }
+
+    /// The opening requests of a new town. Its first morning has run by the time the game is set up, so they are
+    /// posted here, on that morning.
+    pub(crate) fn post_opening(&mut self) {
+        let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
+        self.life.seed_opening(&mut cx);
+        let reports = self.life.take();
+        self.write_town(&reports);
     }
 
     /// Sets how many entries of each section the board shows.

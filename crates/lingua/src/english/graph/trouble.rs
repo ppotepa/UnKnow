@@ -88,12 +88,13 @@ fn unfinished(words: &[Word], out: &Outcome) -> Option<Trouble> {
         Slot::Noun
     } else {
         let labelled = |l: &str| out.open.iter().any(|o| o.label.as_deref() == Some(l));
-        if labelled("S") {
+        // where a verb may come next the subject is said
+        if labelled("L") {
+            Slot::Verb
+        } else if labelled("S") {
             Slot::Subject
         } else if labelled("P") {
             Slot::Predicate
-        } else if labelled("L") {
-            Slot::Verb
         } else {
             Slot::Other
         }

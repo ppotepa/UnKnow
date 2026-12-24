@@ -255,7 +255,7 @@ fn wrong_quantities_ambiguous_offers_and_withdrawals_never_settle_a_purchase() {
             assert!(f.life.chat.convs[i].open.is_empty() && f.life.chat.convs[i].quote.is_none());
         }
         let said = asked(&mut f, "I'll take both.");
-        assert!(said.contains("Which item"), "{price} {extra} => {said}");
+        assert!(said.contains("Which one"), "{price} {extra} => {said}");
         assert_eq!(f.life.chat.counters.sales, sales);
     }
     let mut f = at_the_counter(1);
@@ -265,7 +265,7 @@ fn wrong_quantities_ambiguous_offers_and_withdrawals_never_settle_a_purchase() {
     let q = f.life.chat.convs[i].quote.unwrap();
     f.life.chat.convs[i].open.push(Quote { thing: ThingId(q.thing.0 + 1), ..q });
     let sales = f.life.chat.counters.sales;
-    assert!(asked(&mut f, "I'll take them.").contains("Which item"));
+    assert!(asked(&mut f, "I'll take them.").contains("Which one"));
     assert_eq!(f.life.chat.counters.sales, sales);
 }
 

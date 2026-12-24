@@ -294,6 +294,8 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
                 (said(Say::new(Act::Assert, Concept::Stay).agent(Np::Speaker).ongoing().place(Np::Name(here))), None)
             }
         },
+        // the keeper of the inn answers for its own house
+        Req::Lodge(_) if world.place(p.work).kind == world::PlaceKind::Tavern => (crate::infer::lodging(a.me, a.g, a.reg)?, None),
         // A bed is not let on a word: the town's beds are the winter offers, so what is said is what is held.
         Req::Lodge(pred) => {
             let at = super::place::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };

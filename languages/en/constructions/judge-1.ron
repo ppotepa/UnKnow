@@ -8,21 +8,6 @@ GrammarFile(
         // The plain statement stands first: it is what a resident says.
         // "Your bread is good.", "The smith is a very honest man" is not of this shape: here the quality stands alone.
         Construction(
-            name: "judge-that-is",
-            seq: "ItThatThis:p COP:x NOT:neg? DegreeWord? ADJ:q END",
-            means: "none",
-            meaning: (
-                // Input: no row says the message it reads back.
-                head: "Assert Be t=@x? neg=@neg",
-                direction: Input,
-                ignore: ["DegreeWord"],
-                bind: [(role: "theme", from: "p", read: "Anaphor"), (role: "quality", from: "q", read: "Word(Quality)")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["That is not true.", "That is wrong.", "This is very good."],
-        ),
-        Construction(
             name: "judge-thing-is",
             seq: "Np:S COP:x NOT:neg? DegreeWord? ADJ:q TIME:t? IsNotIt? END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],

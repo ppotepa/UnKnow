@@ -377,3 +377,13 @@ forget
   is: learn_act
   frame: learn
     theme: name
+
+belong
+  is: trade_act
+  frame: owe
+    coin: coin
+
+manage
+  is: trade_act
+  frame: hire
+    employer: merchant

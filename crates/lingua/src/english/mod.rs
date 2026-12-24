@@ -217,5 +217,6 @@ mod tests_lex;
 #[cfg(test)]
 mod reference_tests;
 #[cfg(test)] mod number_tests;
+#[cfg(test)] mod wording_tests;
 #[cfg(test)] mod limit_tests;
 #[cfg(test)] mod compat_tests;

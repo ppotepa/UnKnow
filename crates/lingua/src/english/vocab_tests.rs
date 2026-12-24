@@ -60,7 +60,7 @@ fn harvest_is_a_thing() {
 
 #[test]
 fn mill_and_market_are_places() {
-    round_trip(HEAD, "n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Mill given | n2 En D Town given", "The mill is in the town.");
+    round_trip(HEAD, "n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Mill given | n2 En D Town given", "The mill is in town.");
     round_trip(HEAD, "n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Market given | n2 En D Square given", "The market is in the square.");
 }
 

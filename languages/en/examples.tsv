@@ -76,7 +76,7 @@ table	conditional/first conditional	B1	If it rains, I will stay here.	read	Promi
 table	clause/defining relative clause	B1	The man who sold it is away.	none		
 table	clause/when and while clause	B1	I will pay when I have the coins.	none		
 table	clause/so that	B1	I save coins so that I can buy a room.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op SoThat n1 n4 | n1 Ev Save agent:n2 theme:n3 t:now | n2 En speaker | n3 En D Coin q:Plural | n4 Ev Buy agent:n2 theme:n5 t:now m:can | n5 En D Room
-table	clause/although	B1	Although it is late, I will work.	none		
+table	clause/although	B1	Although it is late, I will work.	weak	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 t:fut | n1 En speaker
 table	clause/that-clause after think	B1	I think the bread is ready.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Ready
 table	clause/that-clause after hear	B1	I heard that the bridge is broken.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Heard s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bridge given | n2 En D Broken
 table	clause/maybe	B1	Maybe the bread is ready.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Guess s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Ready
@@ -152,7 +152,7 @@ table	clause/non-defining relative clause	B2	The smith, who lives by the river, 
 table	clause/relative clause with that	B2	This is the road that leads to the farm.	none		
 table	clause/relative clause with where	B2	This is the town where I was born.	none		
 table	clause/so ... that	B2	The road was so wet that we turned back.	none		
-table	clause/even though	B2	Even though it is late, I will work.	none		
+table	clause/even though	B2	Even though it is late, I will work.	weak	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 t:fut | n1 En speaker
 table	clause/as soon as	B2	I will pay as soon as I can.	none		
 table	noun/neither ... nor	B2	Neither the baker nor the smith knows him.	none		
 table	noun/both ... and	B2	Both the baker and the smith know him.	none		
@@ -173,7 +173,7 @@ table	inversion/under no circumstances	C1	Under no circumstances would I sell th
 table	inversion/so ... that with inversion	C1	So hungry was I that I ate it all.	none		
 table	inversion/had I known	C1	Had I known the prices, I would have brought more.	none		
 table	inversion/were you to	C1	Were you to lower the price, I would buy two.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.counter n1 n5 | n1 Ev Be theme:n2 place:n3 quality:n4 t:now a:state | n2 En addressee | n3 En unknown | n4 En D Price given | n5 Ev Buy agent:n6 theme:n7 amount:n8 t:now | n6 En speaker | n7 En unknown | n8 Nu 2
-table	inversion/should you need	C1	Should you need anything, just ask.	none		
+table	inversion/should you need	C1	Should you need anything, just ask.	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Thing
 table	mood/subjunctive after suggest	C1	I suggest that he leave today.	none		
 table	mood/if it weren't for	C1	If it weren't for the baker, we would be hungry.	read	Propose	mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Op If.unlikely n1 n4 | n1 Ev Be theme:n2 quality:n3 neg | n2 En unknown | n3 En unknown | n4 Ev Be theme:n5 quality:n6 | n5 En unknown | n6 En D Hungry
 table	mood/would have thought	C1	I would have thought the road was busier.	none		
@@ -206,14 +206,14 @@ table	inversion/no sooner ... than	C2	No sooner had I sat than the rain stopped.
 table	inversion/so much as	C2	He did not so much as look at me.	none		
 table	inversion/fronted predicate	C2	Gone are the days of cheap bread.	none		
 table	mood/were it to	C2	Were it to rain, the harvest would be saved.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.counter n1 n4 | n1 Ev Be theme:n2 place:n3 t:now a:state | n2 En unknown | n3 En D Rain | n4 Ev Be theme:n5 quality:n6 t:now a:state | n5 En D Harvest given | n6 En unknown
-table	mood/if need be	C2	I will walk, if need be.	none		
+table	mood/if need be	C2	I will walk, if need be.	weak	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 t:fut | n1 En speaker | n2 En unknown
 table	mood/so be it	C2	So be it, I will go.	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En unknown
 table	mood/far be it from me	C2	Far be it from me to tell you your trade.	none		
 table	mood/lest	C2	Take care lest you fall.	none		
-table	mood/come what may	C2	Come what may, I will pay you.	none		
+table	mood/come what may	C2	Come what may, I will pay you.	weak	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:fut | n1 En speaker | n2 En addressee
 table	clause/the man to whom	C2	The man to whom I spoke is away.	none		
 table	clause/whomever	C2	Give it to whomever you trust.	none		
-table	clause/be it ... or	C2	Be it bread or fish, I will take it.	none		
+table	clause/be it ... or	C2	Be it bread or fish, I will take it.	weak	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Thing given
 table	clause/to the extent that	C2	I trust him to the extent that he is paid.	none		
 table	clause/inasmuch as	C2	He is honest inasmuch as it suits him.	none		
 table	clause/for all that	C2	For all that, I like the place.	none		
@@ -295,7 +295,7 @@ battery	11	-	Did we talk yesterday?	read	AskIf	mcl1 AskIf sp:speaker ad:addresse
 battery	12	-	Do you remember when we talked?	read	AskWh(When)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Talk agent:n1 time:n2 t:past | n1 En speaker | n2 En asked
 battery	13	-	Do you remember what I asked you?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:now | n1 En speaker | n2 En addressee | n3 En asked
 battery	14	-	What did I ask you yesterday?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday | n4 En asked
-battery	15	-	What did I tell you?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:now | n1 En speaker | n2 En addressee | n3 En asked
+battery	15	-	What did I tell you?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
 battery	16	-	Did I tell you my name?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Name of:n1 given
 battery	17	-	What did you say?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En addressee | n2 En asked
 battery	18	-	What did you tell me yesterday?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En addressee | n2 En speaker | n3 En D Yesterday | n4 En asked
@@ -331,6 +331,7 @@ grammar	what-things-are-there	A2	What work is there?	none
 grammar	how-is-business	A2	How is business?	weak	AskWh(What)	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Go agent:n1 goal:n2 t:now | n1 En unknown | n2 En unknown
 grammar	how-is-business	A2	How is your work?	none		
 grammar	how-is-thing	A2	How is the smith?	none		
+grammar	how-is-thing	A2	How was the harvest this year?	none		
 grammar	what-do-you-think-of	B1	What do you think of Yora?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En name:0 | names Yora
 grammar	what-do-you-think-of	B1	What do you think of the mayor?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D Mayor given
 grammar	what-do-you-think-of	B1	What do you think about my friend?	none		
@@ -343,13 +344,12 @@ grammar	what-do-you-think-of-thing	B1	What do you think of my bread?	none
 grammar	what-do-you-think-of-pronoun	B1	What do you think of him?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En unknown
 grammar	what-do-you-think-of-pronoun	B1	What do you think about her?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En unknown
 grammar	what-do-you-think-of-pronoun	B1	What do you think of them?	none		
-grammar	wh-object-patient	A2	Who do you like?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 patient:n2 t:now | n1 En addressee | n2 En asked
-grammar	wh-object-theme	A2	What do you sell?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
+grammar	what-want-most	A2	What do you want most in life?	none		
+grammar	what-want-most	A2	What do you want most?	none		
 grammar	wh-object-unnamed-verb	B1	What do you love?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
 grammar	do-question-unnamed-verb	B1	Do you dream?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Dream agent:n1 t:now | n1 En addressee
 grammar	can-question-unnamed-verb	B1	Can you sing?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sing agent:n1 t:now m:can | n1 En addressee
 grammar	believe-in-question	B1	Do you believe in dragons?	none		
-grammar	believe-question	B1	Do you believe me?	none		
 grammar	ever-in-love	B1	Have you ever been in love?	none		
 grammar	is-this-a-adjective-noun	A2	Is this a good town?	none		
 grammar	is-subject-a-adjective-noun	A2	Is the smith a good man?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Smith given | n2 En D Man q:Good
@@ -436,13 +436,13 @@ grammar	ans4-may-i-with	A2	Can I pay with wool?	read	Request	mcl1 Request sp:spe
 grammar	ans4-may-i-with	A2	May I pay with a knife?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En speaker | n2 En unknown
 grammar	ans4-have-free	A2	Can I have it for free?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 grammar	ans4-have-free	A2	Can I have some bread for free?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
-grammar	ans4-have-free	A2	May I have the rope for nothing?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Rope given
+grammar	ans4-have-free	A2	May I have the rope for nothing?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Rope given
 grammar	ans4-may-i-free	A2	Can I get it for free?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En unknown
-grammar	ans4-may-i-free	A2	Can I take the bread for nothing?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread given
+grammar	ans4-may-i-free	A2	Can I take the bread for nothing?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread given
 grammar	ans4-may-i-free	A2	May I take some water for free?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Water
-grammar	ans4-you-to-me-free	A2	Can you give it to me for nothing?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En unknown | n3 En speaker
+grammar	ans4-you-to-me-free	A2	Can you give it to me for nothing?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En unknown | n3 En speaker
 grammar	ans4-you-to-me-free	A2	Could you sell me the knife for free?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Knife given | n3 En speaker
-grammar	ans4-you-to-me-free	A2	Will you give the rope for nothing?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Rope given | n3 En unknown
+grammar	ans4-you-to-me-free	A2	Will you give the rope for nothing?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Rope given | n3 En unknown
 grammar	ans4-do-for-less	B1	Can you do it for less?	read	Refuse	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 grammar	ans4-do-for-less	B1	Could you make the coat for less?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 theme:n2 | n1 En addressee | n2 En D Coat given
 grammar	ans4-do-for-less	B1	Can you do that for less?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En unknown
@@ -511,7 +511,7 @@ grammar	ans5-you-are-a	A2	You are a healer.	read	Assert	mcl1 Assert sp:speaker a
 grammar	ans5-you-are-a	A2	You are a miller.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Miller
 grammar	ans5-what-is-a	A2	What is a dream?	weak	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En asked
 grammar	ans5-what-is-a	A2	What is a peddler?	weak	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En asked
-grammar	ans5-what-is-a	A2	What is a thief?	weak	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En asked
+grammar	ans5-what-is-a	A2	What is a thief?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bad | n2 En asked
 grammar	ans5-difference	B1	What is the difference between a merchant and a peddler?	none		
 grammar	ans5-difference	B1	What is the difference between an ale and a wine?	none		
 grammar	ans5-difference	B1	What is the difference between a thief and a bandit?	none		
@@ -521,9 +521,9 @@ grammar	ans5-lying	A2	The baker is lying.	weak	Assert	mcl1 Assert sp:speaker ad:
 grammar	ans5-is-lying	A2	Are you lying?	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En unknown
 grammar	ans5-is-lying	A2	Is Bran lying?	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En name:0 | n2 En unknown | names Bran
 grammar	ans5-is-lying	A2	Is the smith lying?	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Smith given | n2 En unknown
-grammar	ans5-did-lie	A2	Did you lie to me?	none		
-grammar	ans5-did-lie	A2	Did Bran lie to Anna?	none		
-grammar	ans5-did-lie	A2	Did the baker lie to you?	none		
+grammar	ans5-did-lie	A2	Did you lie to me?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Lie agent:n1 recipient:n2 t:past | n1 En addressee | n2 En speaker
+grammar	ans5-did-lie	A2	Did Bran lie to Anna?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Lie agent:n1 recipient:n2 t:past | n1 En name:0 | n2 En name:1 | names Bran,Anna
+grammar	ans5-did-lie	A2	Did the baker lie to you?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Lie agent:n1 recipient:n2 t:past | n1 En D Baker given | n2 En addressee
 grammar	ans5-hurry	A2	Hurry up.	none		
 grammar	ans5-had-enough	A2	Have you had enough bread?	none		
 grammar	ans5-had-enough	A2	Have you had enough salt?	none		
@@ -639,13 +639,13 @@ grammar	who-do-you-not-like	A2	Who do you not like?	read	AskWh(Who)	mcl1 AskWh s
 grammar	what-do-you-like-to-eat	A2	What do you like to eat?	none		
 grammar	is-it-adjective-here	A2	Is it safe here?	none		
 grammar	what-do-you-know-about	A2	What do you know about Yora?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 En asked | names Yora
-grammar	what-do-you-know-about	A2	What can you tell me about the inn?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:now | n1 En addressee | n2 En speaker | n3 En asked
+grammar	what-do-you-know-about	A2	What can you tell me about the inn?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 theme:n2 recipient:n3 topic:n4 t:now m:can | n1 En addressee | n2 En asked | n3 En speaker | n4 En D Inn given
 grammar	what-do-you-know-about	A2	What do you know of the forest?	none		
 grammar	what-can-you-tell-me-about	A2	What can you tell me about him?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:now | n1 En addressee | n2 En speaker | n3 En asked
 grammar	what-can-you-tell-me-about	A2	What can you tell me about her?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:now | n1 En addressee | n2 En speaker | n3 En asked
 grammar	what-can-you-tell-me-about	A2	What can you tell me about it?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:now | n1 En addressee | n2 En speaker | n3 En asked
 grammar	who-leads-the-town	A2	Who leads the town?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Go agent:n1 goal:n2 t:now | n1 En asked | n2 En unknown
-grammar	who-leads-the-town	A2	Who runs this place?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 place:n2 t:now | n1 En asked | n2 En D Place given
+grammar	who-leads-the-town	A2	Who runs this place?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Manage agent:n1 theme:n2 t:now | n1 En asked | n2 En D Place given
 grammar	who-leads-the-town	A2	Who rules here?	none		
 grammar	what-is-there-to-see	A2	What places are there?	none		
 grammar	what-is-there-to-see	A2	What is there to see in town?	none		
@@ -755,7 +755,9 @@ grammar	mem-who-with	A2	Who am I speaking with?	none
 grammar	mem-who-with	A2	Who am I talking to here?	none		
 grammar	mem-who-yourself	A2	Tell me about yourself.	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En unknown
 grammar	mem-who-yourself	A2	Introduce yourself.	none		
-grammar	mem-who-yourself	A2	Say me about yourself.	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 Nx 0+0
+grammar	mem-who-yourself	A2	Say me about yourself.	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+grammar	mem-who-yourself	A2	Tell me something about yourself.	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D Thing
+grammar	mem-who-yourself	A2	Tell me about your life.	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En unknown
 grammar	mem-job-your	A2	What is your job?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Job of:n2 given | n2 En addressee | n3 En asked
 grammar	mem-job-your	A2	Whats ur trade?	weak	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En asked
 grammar	mem-job-your	A2	What is your daily work?	weak	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Work of:n2 given | n2 En addressee | n3 En asked
@@ -780,36 +782,24 @@ grammar	mem-from-name	A2	She is from Varn.	read	Assert	mcl1 Assert sp:speaker ad
 grammar	mem-from-place	A2	I am from a village far away.	none		
 grammar	mem-from-place	A2	He is from the north.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En unknown | n2 En D North given
 grammar	mem-from-place	A2	You are from a small town.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En addressee | n2 En D Town | n3 En D Small
-grammar	mem-come-from-name	A2	I come from Varn.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 t:now | n1 En speaker | n2 En unknown | n3 En name:0 | names Varn
-grammar	mem-come-from-name	A2	You come from Ostrel.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 t:now | n1 En addressee | n2 En unknown | n3 En name:0 | names Ostrel
-grammar	mem-come-from-name	A2	He comes from Varn.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 t:now | n1 En unknown | n2 En unknown | n3 En name:0 | names Varn
-grammar	mem-come-from-place	A2	I come from a village.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 source:n2 goal:n3 place:n4 t:now | n1 En speaker | n2 En D Town | n3 En unknown | n4 En D Town
-grammar	mem-come-from-place	A2	She comes from the coast.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 source:n2 goal:n3 place:n4 t:now | n1 En unknown | n2 En D Coast given | n3 En unknown | n4 En D Coast given
-grammar	mem-come-from-place	A2	I come from a town.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 source:n2 goal:n3 place:n4 t:now | n1 En speaker | n2 En D Town | n3 En unknown | n4 En D Town
 grammar	mem-came-from-name	A2	I came from Varn.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 t:now | n1 En speaker | n2 En unknown | n3 En name:0 | names Varn
 grammar	mem-came-from-name	A2	He came from Ostrel.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 t:now | n1 En unknown | n2 En unknown | n3 En name:0 | names Ostrel
 grammar	mem-came-from-name	A2	You came from Varn.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 t:now | n1 En addressee | n2 En unknown | n3 En name:0 | names Varn
 grammar	mem-came-from-place	A2	I came from the forest.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 source:n2 goal:n3 place:n4 t:now | n1 En speaker | n2 En D Forest given | n3 En unknown | n4 En D Forest given
 grammar	mem-came-from-place	A2	She came from the mountains.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 source:n2 goal:n3 place:n4 t:now | n1 En unknown | n2 En D Mountains given | n3 En unknown | n4 En D Mountains given
 grammar	mem-came-from-place	A2	I came from a village.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 source:n2 goal:n3 place:n4 t:now | n1 En speaker | n2 En D Town | n3 En unknown | n4 En D Town
-grammar	mem-born-in-name	A2	I was born in Varn.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En speaker | n2 En name:0 | n3 En unknown | names Varn
-grammar	mem-born-in-name	A2	You were born in Ostrel.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En addressee | n2 En name:0 | n3 En unknown | names Ostrel
-grammar	mem-born-in-name	A2	She was born in Varn.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En unknown | n2 En name:0 | n3 En unknown | names Varn
-grammar	mem-born-in-place	A2	I was born in a village.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En speaker | n2 En D Town | n3 En unknown
-grammar	mem-born-in-place	A2	He was born in the town.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En unknown | n2 En D Town given | n3 En unknown
-grammar	mem-born-in-place	A2	I was born in the mountains.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En speaker | n2 En D Mountains given | n3 En unknown
+grammar	mem-born-in-name	A2	I was born in Varn.	none		
+grammar	mem-born-in-name	A2	You were born in Ostrel.	none		
+grammar	mem-born-in-name	A2	She was born in Varn.	none		
+grammar	mem-born-in-place	A2	I was born in a village.	none		
+grammar	mem-born-in-place	A2	He was born in the town.	none		
+grammar	mem-born-in-place	A2	I was born in the mountains.	none		
 grammar	mem-grew-up-name	A2	I grew up in Varn.	none		
 grammar	mem-grew-up-name	A2	He grew up in Ostrel.	none		
 grammar	mem-grew-up-name	A2	You grew up in Varn.	none		
 grammar	mem-grew-up-place	A2	I grew up in a village.	none		
 grammar	mem-grew-up-place	A2	She grew up in the forest.	none		
 grammar	mem-grew-up-place	A2	I grew up in the mountains.	none		
-grammar	mem-lives-name	A2	I live in Varn.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En speaker | n2 En name:0 | names Varn
-grammar	mem-lives-name	A2	He lives in Ostrel.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En unknown | n2 En name:0 | names Ostrel
-grammar	mem-lives-name	A2	You live in Varn.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En addressee | n2 En name:0 | names Varn
-grammar	mem-lives-place	A2	I live in a small village.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En speaker | n2 En D Town
-grammar	mem-lives-place	A2	She lives in the town.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En unknown | n2 En D Town given
-grammar	mem-lives-place	A2	I live in the mountains.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En speaker | n2 En D Mountains given
 grammar	mem-my-home-name	A2	My home is in Varn.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n3 t:now a:state | n1 En D Home of:n2 given | n2 En speaker | n3 En name:0 | names Varn
 grammar	mem-my-home-name	A2	My village is Ostrel.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Town of:n2 given | n2 En speaker | n3 En name:0 | names Ostrel
 grammar	mem-my-home-name	A2	My home is Varn.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Home of:n2 given | n2 En speaker | n3 En name:0 | names Varn
@@ -819,9 +809,9 @@ grammar	mem-my-home-place	A2	My home is in the forest.	read	Assert	mcl1 Assert s
 grammar	mem-where-came	A2	Where did you come from?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 place:n3 t:now | n1 En addressee | n2 En unknown | n3 En asked
 grammar	mem-where-came	A2	Where did I come from?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 place:n3 t:now | n1 En speaker | n2 En unknown | n3 En asked
 grammar	mem-where-came	A2	Where did he come from?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 place:n3 t:now | n1 En unknown | n2 En unknown | n3 En asked
-grammar	mem-where-born	A2	Where were you born?	weak	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En addressee | n2 En asked | n3 En unknown
-grammar	mem-where-born	A2	Where was I born?	weak	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En speaker | n2 En asked | n3 En unknown
-grammar	mem-where-born	A2	Where was she born?	weak	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En unknown | n2 En asked | n3 En unknown
+grammar	mem-where-born	A2	Where were you born?	none		
+grammar	mem-where-born	A2	Where was I born?	none		
+grammar	mem-where-born	A2	Where was she born?	none		
 grammar	mem-where-from	A2	Where are you from?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 place:n3 t:now | n1 En addressee | n2 En unknown | n3 En asked
 grammar	mem-where-from	A2	Where am I from?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 place:n3 t:now | n1 En speaker | n2 En unknown | n3 En asked
 grammar	mem-where-from	A2	Where is she from?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 place:n3 t:now | n1 En unknown | n2 En unknown | n3 En asked
@@ -829,9 +819,9 @@ grammar	mem-where-come	A2	Where do you come from?	read	AskWh(Where)	mcl1 AskWh s
 grammar	mem-where-come	A2	Where do I come from?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 place:n3 t:now | n1 En speaker | n2 En unknown | n3 En asked
 grammar	mem-where-come	A2	Where does he come from?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 place:n3 t:now | n1 En unknown | n2 En unknown | n3 En asked
 grammar	mem-where-home	A2	Where is your home?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En addressee | n2 En asked
-grammar	mem-when-born	A2	When were you born?	weak	AskWh(When)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:now a:state | n1 En addressee | n2 En asked | n3 En unknown
-grammar	mem-when-born	A2	When was I born?	weak	AskWh(When)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:now a:state | n1 En speaker | n2 En asked | n3 En unknown
-grammar	mem-when-born	A2	When was she born?	weak	AskWh(When)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:now a:state | n1 En unknown | n2 En asked | n3 En unknown
+grammar	mem-when-born	A2	When were you born?	none		
+grammar	mem-when-born	A2	When was I born?	none		
+grammar	mem-when-born	A2	When was she born?	none		
 grammar	mem-age-is	A2	I am twenty years old.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En speaker | n2 En unknown | n3 En D Year x20
 grammar	mem-age-is	A2	He is ten years old.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En unknown | n2 En unknown | n3 En D Year x10
 grammar	mem-age-is	A2	You are thirty years.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Year x30
@@ -898,7 +888,7 @@ grammar	mem-came-from-road	A2	He came from the north road.	read	Assert	mcl1 Asse
 grammar	mem-came-from-road	A2	You came from the south road.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 source:n2 goal:n3 place:n4 t:now | n1 En addressee | n2 En D South given | n3 En unknown | n4 En D South given
 grammar	mem-from-bare	A2	From the coast.	none		
 grammar	mem-from-bare	A2	From the north.	none		
-grammar	mem-from-bare	A2	From a small village.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Exist agent:n1 t:now a:state | n1 En D Town
+grammar	mem-from-bare	A2	From a small village.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Exist agent:n1 t:now a:state | n1 En D Town given
 grammar	mem-from-hereabout	A2	I am from around here.	none		
 grammar	mem-from-hereabout	A2	She is from these parts.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En unknown
 grammar	mem-from-hereabout	A2	He is from round here.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En unknown | n2 En D Town given | n3 En unknown
@@ -944,9 +934,6 @@ grammar	mem-bought-any	A2	Did I buy any from you yesterday?	none
 grammar	mem-bought-any-when	A2	Did you buy any today?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Today
 grammar	mem-bought-any-when	A2	Did I buy any yesterday?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 t:past | n1 En speaker | n2 En D Yesterday
 grammar	mem-bought-any-when	A2	Did you buy any yesterday?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Yesterday
-grammar	mem-bought	A2	Did I buy anything from you?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En speaker | n2 En D Thing | n3 En addressee
-grammar	mem-bought	A2	Did I buy two loaves from you yesterday?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 time:n4 t:past | n1 En speaker | n2 En D Bread x2 | n3 En addressee | n4 En D Yesterday
-grammar	mem-bought	A2	Did Alta buy bread from you?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En name:0 | n2 En D Bread | n3 En addressee | names Alta
 grammar	mem-bought-not	A2	Didn't I buy anything yesterday?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past neg | n1 En speaker | n2 En D Thing | n3 En D Yesterday
 grammar	mem-bought-not	A2	Did I not buy two loaves from you today?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 time:n4 t:past neg | n1 En speaker | n2 En D Bread x2 | n3 En addressee | n4 En D Today
 grammar	mem-bought-not	A2	Didn't you buy bread from me?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past neg | n1 En addressee | n2 En D Bread | n3 En speaker
@@ -962,18 +949,6 @@ grammar	mem-given-not	A2	Haven't I given you the axe?	read	AskIf	mcl1 AskIf sp:s
 grammar	mem-not-given-yet	A2	I haven't given you any wood yet.	none		
 grammar	mem-not-given-yet	A2	I have not given you the bread yet.	none		
 grammar	mem-not-given-yet	A2	I haven't given you anything yet.	none		
-grammar	mem-sold-any	A2	Did you sell anything today?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 time:n3 t:now | n1 En addressee | n2 En D Thing | n3 En D Today
-grammar	mem-sold-any	A2	Did you sell something yesterday?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En D Thing | n3 En D Yesterday
-grammar	mem-sold-any	A2	Did you sell anything?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Thing
-grammar	mem-what-you-sold	A2	What did you sell today?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Today
-grammar	mem-what-you-sold	A2	What did you sell yesterday?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Yesterday
-grammar	mem-what-you-sold	A2	What did you sell?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:past | n1 En addressee | n2 En asked
-grammar	mem-who-you-saw	A2	Who did you see today?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 En asked
-grammar	mem-who-you-saw	A2	Who did you see yesterday?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 En asked
-grammar	mem-who-you-saw	A2	Who did you see?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 En asked
-grammar	mem-did-come	A2	Did I come here yesterday?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:past | n1 En speaker | n2 En unknown | n3 En D Yesterday
-grammar	mem-did-come	A2	Did anyone come in today?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:now | n1 En D Person | n2 En unknown | n3 En D Today
-grammar	mem-did-come	A2	Did a person come here today?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:now | n1 En D Person | n2 En unknown | n3 En D Today
 grammar	mem-who-came	A2	Who came in today?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:now | n1 En asked | n2 En unknown | n3 En D Today
 grammar	mem-who-came	A2	Who came here yesterday?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:past | n1 En asked | n2 En unknown | n3 En D Yesterday
 grammar	mem-who-came	A2	Who came in?	none		
@@ -995,6 +970,9 @@ grammar	mem-news-new	A2	What is happening?	read	AskWh(What)	mcl1 AskWh sp:speake
 grammar	mem-news-happened	A2	What happened here?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen place:n1 topic:n2 t:now | n1 En D Town given | n2 En asked
 grammar	mem-news-happened	A2	What has been happening?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen topic:n1 t:now a:ong | n1 En asked
 grammar	mem-news-happened	A2	What has happened lately?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen topic:n1 t:now | n1 En asked
+grammar	what-happened-to	A2	What happened to you?	none		
+grammar	what-happened-to	A2	What happened to the baker?	none		
+grammar	what-happened-to	A2	What is the worst thing that happened to you?	weak	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Thing given | n2 En unknown | n3 En asked
 grammar	mem-news-any	A2	Any news?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Exist agent:n1 t:now a:state | n1 En D News
 grammar	mem-news-any	A2	Any word from town?	none		
 grammar	mem-news-any	A2	Any gossip around here?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Exist agent:n1 t:now a:state | n1 En D News
@@ -1006,7 +984,7 @@ grammar	mem-news-heard	A2	Have you heard any news?	read	AskIf	mcl1 AskIf sp:spea
 grammar	mem-news-heard	A2	Heard anything new?	none		
 grammar	mem-news-did	A2	Did anything happen today?	none		
 grammar	mem-news-did	A2	Did anything happen lately?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen topic:n1 t:now | n1 En unknown
-grammar	mem-news-did	A2	Did anything happen in town?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen place:n1 topic:n2 t:now | n1 En D Town | n2 En unknown
+grammar	mem-news-did	A2	Did anything happen in town?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen place:n1 topic:n2 t:now | n1 En D Town given | n2 En unknown
 grammar	mem-news-tell	A2	Tell me the news.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D News given
 grammar	mem-news-tell	A2	Give me the news.	read	Request	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D News given | n3 En speaker
 grammar	mem-deed-what-theme	A2	What did I make?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Make agent:n1 theme:n2 t:past | n1 En speaker | n2 En asked
@@ -1042,15 +1020,15 @@ grammar	mem-deed-when-patient	A2	When did I kill the wolf?	read	AskWh(When)	mcl1
 grammar	mem-deed-what-gave	A2	What did I give?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En asked | n3 En unknown
 grammar	mem-deed-what-gave	A2	What did I give today?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 time:n4 t:past | n1 En speaker | n2 En asked | n3 En unknown | n4 En D Today
 grammar	mem-deed-what-gave	A2	What did I give yesterday?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 time:n4 t:past | n1 En speaker | n2 En asked | n3 En unknown | n4 En D Yesterday
-grammar	mem-deed-what-ask	A2	What did I ask you?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:now | n1 En speaker | n2 En addressee | n3 En asked
-grammar	mem-deed-what-ask	A2	What did I ask Wina?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:now | n1 En speaker | n2 En name:0 | n3 En asked | names Wina
+grammar	mem-deed-what-ask	A2	What did I ask you?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+grammar	mem-deed-what-ask	A2	What did I ask Wina?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En name:0 | n3 En asked | names Wina
 grammar	mem-deed-what-ask	A2	What did I ask him yesterday?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En unknown | n3 En D Yesterday | n4 En asked
-grammar	mem-deed-what-tell	A2	What did I tell you?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:now | n1 En speaker | n2 En addressee | n3 En asked
-grammar	mem-deed-what-tell	A2	What did I tell Wina?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:now | n1 En speaker | n2 En name:0 | n3 En asked | names Wina
+grammar	mem-deed-what-tell	A2	What did I tell you?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+grammar	mem-deed-what-tell	A2	What did I tell Wina?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En name:0 | n3 En asked | names Wina
 grammar	mem-deed-what-tell	A2	What did I tell him yesterday?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En unknown | n3 En D Yesterday | n4 En asked
 grammar	mem-promise-what	A2	What did I promise?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Promise agent:n1 recipient:n2 topic:n3 t:now | n1 En speaker | n2 En unknown | n3 En asked
-grammar	mem-promise-what	A2	What did I promise you?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Promise agent:n1 recipient:n2 topic:n3 t:now | n1 En speaker | n2 En addressee | n3 En asked
-grammar	mem-promise-what	A2	What did you promise me?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Promise agent:n1 recipient:n2 topic:n3 t:now | n1 En addressee | n2 En speaker | n3 En asked
+grammar	mem-promise-what	A2	What did I promise you?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Promise agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+grammar	mem-promise-what	A2	What did you promise me?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Promise agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 En asked
 grammar	mem-promise-remember	A2	Do you remember what I promised?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Promise agent:n1 recipient:n2 topic:n3 t:now | n1 En speaker | n2 En unknown | n3 En asked
 grammar	mem-promise-remember	A2	Do you remember what you promised me?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Promise agent:n1 recipient:n2 topic:n3 t:now | n1 En addressee | n2 En speaker | n3 En asked
 grammar	mem-promise-remember	A2	Do you remember what she promised?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Promise agent:n1 recipient:n2 topic:n3 t:now | n1 En unknown | n2 En unknown | n3 En asked
@@ -1063,14 +1041,14 @@ grammar	mem-broke-am	A2	I feel poor.	read	Assert	mcl1 Assert sp:speaker ad:addre
 grammar	mem-broke-no	A2	I have no money.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Coin q:Plural
 grammar	mem-broke-no	A2	I have no coins.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Coin q:Plural
 grammar	mem-broke-no	A2	I got no cash.	none		
-grammar	mem-broke-nothing	A2	I have nothing left.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En unknown
-grammar	mem-broke-nothing	A2	I have nothing to my name.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 place:n3 t:now a:state | n1 En speaker | n2 En unknown | n3 En D Name of:n1 given
-grammar	mem-broke-nothing	A2	I has nothing left.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En unknown
+grammar	mem-broke-nothing	A2	I have nothing left.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En unknown
+grammar	mem-broke-nothing	A2	I have nothing to my name.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 place:n3 t:now a:state | n1 En speaker | n2 En unknown | n3 En D Name of:n1 given
+grammar	mem-broke-nothing	A2	I has nothing left.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En unknown
 grammar	mem-broke-afford	A2	I cannot afford anything.	read	Refuse	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En speaker | n2 En unknown
 grammar	mem-broke-afford	A2	I can not afford anything.	read	Refuse	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En speaker | n2 En unknown
 grammar	mem-broke-afford	A2	I do not afford anything.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:now neg | n1 En speaker | n2 En unknown
 grammar	mem-new-am	A2	I am new here.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D New
-grammar	mem-new-am	A2	I am a stranger in town.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En speaker | n2 En D Town given | n3 En D Stranger
+grammar	mem-new-am	A2	I am a stranger in town.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En speaker | n2 En D Town q:Plural | n3 En D Stranger
 grammar	mem-new-am	A2	I feel new to this town.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En speaker | n2 En D Town given | n3 En D New
 grammar	mem-new-arrived	A2	I just arrived.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Arrive agent:n1 goal:n2 t:now | n1 En speaker | n2 En unknown
 grammar	mem-new-arrived	A2	I just got here today.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 time:n3 t:now | n1 En speaker | n2 En unknown | n3 En D Today
@@ -1157,15 +1135,9 @@ grammar	mem-have-from-name	A2	I have a knife from Bran.	read	Assert	mcl1 Assert 
 grammar	mem-have-from-one	A2	I have a letter for the baker.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Letter
 grammar	mem-have-from-one	A2	I have bread for the smith.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Bread
 grammar	mem-have-from-one	A2	I have news from the mill.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 place:n3 t:now a:state | n1 En speaker | n2 En D News | n3 En D Mill given
-grammar	mem-my-deed	A2	I sold my knife.	read	Offer	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:past | n1 En speaker | n2 En D Knife of:n1 given
-grammar	mem-my-deed	A2	I lost my axe.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lose agent:n1 theme:n2 t:past | n1 En speaker | n2 En D Axe of:n1 given
-grammar	mem-my-deed	A2	I sold my cart.	read	Offer	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:past | n1 En speaker | n2 En D Cart of:n1 given
 grammar	mem-not-do	A2	I don't drink.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Drink agent:n1 t:now neg | n1 En speaker
 grammar	mem-not-do	A2	I don't hunt.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hunt agent:n1 t:now neg | n1 En speaker
 grammar	mem-not-do	A2	I don't sing.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sing agent:n1 t:now neg | n1 En speaker
-grammar	mem-been-here	A2	Have I been here before?	none		
-grammar	mem-been-here	A2	Have you been here before?	none		
-grammar	mem-been-here	A2	Have I been here already?	none		
 grammar	mem-was-here	A2	Was I here before?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En unknown
 grammar	mem-was-here	A2	Was he here earlier?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En unknown | n2 En D Earlier | n3 En unknown
 grammar	mem-was-here	A2	Was Bran here?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En name:0 | n2 En unknown | names Bran
@@ -1175,9 +1147,6 @@ grammar	mem-when-here	A2	When was Bran last here?	none
 grammar	mem-here-last	A2	I was here last week.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En speaker | n2 En D Earlier | n3 En unknown
 grammar	mem-here-last	A2	I was here last month.	none		
 grammar	mem-here-last	A2	I was here last spring.	none		
-grammar	mem-good-trade	A2	I am a good smith.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Smith q:Good
-grammar	mem-good-trade	A2	I am a poor farmer.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Farmer q:Poor
-grammar	mem-good-trade	A2	She is a fine weaver.	none		
 grammar	mem-people-in	A2	How many people live in the village?	read	AskWh(HowMany)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Town given
 grammar	mem-people-in	A2	How many people work in the mill?	read	AskWh(HowMany)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 theme:n2 place:n3 t:now | n1 En asked | n2 En D Person q:Plural | n3 En D Mill given
 grammar	mem-people-in	A2	How many people live in the city?	read	AskWh(HowMany)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D City given
@@ -1255,9 +1224,9 @@ grammar	mem-deed-first-ask	A2	What did I ask Wina first?	none
 grammar	mem-deed-first-tell	A2	What did I tell you first?	none		
 grammar	mem-deed-first-tell	A2	What did I tell him first?	none		
 grammar	mem-deed-first-tell	A2	What did I tell Wina first?	none		
-grammar	mem-deed-just-ask	A2	What did I just ask you?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:now | n1 En speaker | n2 En addressee | n3 En asked
+grammar	mem-deed-just-ask	A2	What did I just ask you?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
 grammar	mem-deed-just-ask	A2	What did I last ask him?	none		
-grammar	mem-deed-just-ask	A2	What did I just ask Ada?	none		
+grammar	mem-deed-just-ask	A2	What did I just ask Ada?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En name:0 | n3 En asked | names Ada
 grammar	mem-new-bare	A2	new in town	none		
 grammar	mem-new-bare	A2	New here.	none		
 grammar	mem-new-bare	A2	New to this town.	none		
@@ -1279,15 +1248,9 @@ grammar	mem-we-talked	A2	We talked.	read	Assert	mcl1 Propose sp:speaker ad:addre
 grammar	mem-we-talked-about	A2	We talked about bread.	read	Assert	mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 t:past m:intend | n1 En speaker | n2 En D Bread
 grammar	mem-we-talked-about	A2	We spoke about the boar yesterday.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 time:n2 topic:n3 t:past | n1 En unknown | n2 En D Yesterday | n3 En D Boar given
 grammar	mem-we-talked-about	A2	We talked about my name.	read	Assert	mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 t:past m:intend | n1 En speaker | n2 En D Name of:n1 given
-grammar	mem-i-talked	A2	I talked to you yesterday.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 time:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday
-grammar	mem-i-talked	A2	I spoke to you today.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 time:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Today
-grammar	mem-i-talked	A2	I talked to you.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past | n1 En speaker | n2 En addressee
 grammar	mem-we-talked-what	A2	What did we talk about?	none		
 grammar	mem-we-talked-what	A2	What did we speak about yesterday?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Talk agent:n1 time:n2 topic:n3 t:past | n1 En unknown | n2 En D Yesterday | n3 En asked
 grammar	mem-we-talked-what	A2	What did we talk about today?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Talk agent:n1 time:n2 topic:n3 t:now | n1 En unknown | n2 En D Today | n3 En asked
-grammar	mem-who-talked	A2	Who did you talk to today?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Talk agent:n1 recipient:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Today
-grammar	mem-who-talked	A2	Who did you speak to yesterday?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Talk agent:n1 recipient:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Yesterday
-grammar	mem-who-talked	A2	Who did you talk to?	none		
 grammar	mem-did-we-meet	A2	Did we meet today?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Meet agent:n1 patient:n2 time:n3 t:now | n1 En unknown | n2 En unknown | n3 En D Today
 grammar	mem-did-we-meet	A2	Did we meet yesterday?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Meet agent:n1 patient:n2 time:n3 t:past | n1 En unknown | n2 En unknown | n3 En D Yesterday
 grammar	mem-did-we-meet	A2	Did we meet?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Meet agent:n1 patient:n2 t:past | n1 En unknown | n2 En unknown
@@ -1312,36 +1275,15 @@ grammar	mem-remember-you-did	A2	Do you remember when you sold me a knife?	read	A
 grammar	mem-remember-i-did	A2	Do you remember when I sold you bread?	none		
 grammar	mem-remember-i-did	A2	Do you remember when I gave you the axe?	read	AskWh(When)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 time:n4 t:past | n1 En speaker | n2 En D Axe given | n3 En addressee | n4 En asked
 grammar	mem-remember-i-did	A2	Do you remember when I sold you a knife?	read	AskWh(When)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 time:n4 t:past | n1 En speaker | n2 En D Knife | n3 En addressee | n4 En asked
-grammar	mem-did-ask-day	A2	Did I ask you today about apples?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:now | n1 En speaker | n2 En addressee | n3 En D Today | n4 En D Apple q:Plural
-grammar	mem-did-ask-day	A2	Did I ask you yesterday about the boar?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday | n4 En D Boar given
-grammar	mem-did-ask-day	A2	Did I ask you today about my name?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:now | n1 En speaker | n2 En addressee | n3 En D Today | n4 En D Name of:n1 given
 grammar	mem-did-ask-morning	A2	Did I ask you this morning about bread?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:now | n1 En speaker | n2 En addressee | n3 En D Today | n4 En D Bread
 grammar	mem-did-ask-morning	A2	Did I ask you this morning about the boar?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:now | n1 En speaker | n2 En addressee | n3 En D Today | n4 En D Boar given
 grammar	mem-did-ask-morning	A2	Did I ask you this morning about apples?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:now | n1 En speaker | n2 En addressee | n3 En D Today | n4 En D Apple q:Plural
-grammar	mem-did-tell	A2	Did I tell you my name?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Name of:n1 given
-grammar	mem-did-tell	A2	Did I tell you about the boar?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Boar given
-grammar	mem-did-tell	A2	Did I tell you about bread yesterday?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday | n4 En D Bread
-grammar	mem-did-you-hear	A2	Did you hear about the boar?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hear agent:n1 topic:n2 t:past | n1 En addressee | n2 En D Boar given
-grammar	mem-did-you-hear	A2	Did you hear about the fire?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hear agent:n1 topic:n2 t:past | n1 En addressee | n2 En D Fire given
-grammar	mem-did-you-hear	A2	Did you hear about my name?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hear agent:n1 topic:n2 t:past | n1 En addressee | n2 En D Name of:n3 given | n3 En speaker
-grammar	mem-you-asked	A2	You asked me about an apple.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Apple
-grammar	mem-you-asked	A2	You asked me about apples.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Apple q:Plural
-grammar	mem-you-asked	A2	You asked me about the boar.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Boar given
 grammar	mem-when-ask-about	A2	When did I ask about wood?	read	AskWh(When)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:now | n1 En speaker | n2 En unknown | n3 En asked | n4 En D Wood
 grammar	mem-when-ask-about	A2	When did I ask you about wood?	read	AskWh(When)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En asked | n4 En D Wood
 grammar	mem-when-ask-about	A2	When did I ask you about the boar?	read	AskWh(When)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En asked | n4 En D Boar given
-grammar	mem-what-you-told	A2	What did you tell me yesterday?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En addressee | n2 En speaker | n3 En D Yesterday | n4 En asked
-grammar	mem-what-you-told	A2	What did you tell me today?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 time:n3 topic:n4 t:now | n1 En addressee | n2 En speaker | n3 En D Today | n4 En asked
-grammar	mem-what-you-told	A2	What did you tell me?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:now | n1 En addressee | n2 En speaker | n3 En asked
-grammar	mem-what-you-said	A2	What did you say yesterday?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 time:n2 topic:n3 t:past | n1 En addressee | n2 En D Yesterday | n3 En asked
-grammar	mem-what-you-said	A2	What did you say today?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 time:n2 topic:n3 t:past | n1 En addressee | n2 En D Today | n3 En asked
-grammar	mem-what-you-said	A2	what did you say yesterday	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 time:n2 topic:n3 t:past | n1 En addressee | n2 En D Yesterday | n3 En asked
 grammar	mem-just-ask-bare	A2	What did I just ask?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:now | n1 En speaker | n2 En unknown | n3 En asked
 grammar	mem-just-ask-bare	A2	What did I last ask?	none		
 grammar	mem-just-ask-bare	A2	what did i just ask	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:now | n1 En speaker | n2 En unknown | n3 En asked
-grammar	mem-seen-me	A2	Have you seen me before?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev See agent:n1 theme:n2 t:now a:done | n1 En addressee | n2 En speaker
-grammar	mem-seen-me	A2	Have you seen me around?	none		
-grammar	mem-seen-me	A2	Have you seen me around	none		
 grammar	tell-more	A2	Tell me more.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 En D Thing
 grammar	tell-more	A2	What else?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 En D Thing
 grammar	tell-more	A2	Anything else?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 En D Thing
@@ -1482,6 +1424,8 @@ grammar	ask-again	A2	Can you say it once more, please?	none
 grammar	did-you-take-it-in	A2	Do you know what I mean?	none		
 grammar	did-you-take-it-in	A2	You understand me?	none		
 grammar	did-you-take-it-in	A2	Do you see what I mean?	none		
+grammar	what-do-you-mean	A2	What do you mean by that?	none		
+grammar	what-do-you-mean	A2	What did you mean by that?	none		
 grammar	guide-me	A2	Could you guide me?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Guide agent:n1 patient:n2 t:past m:can | n1 En addressee | n2 En speaker
 grammar	guide-me	A2	Can you lead me?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 | n1 En addressee | n2 En speaker
 grammar	guide-me	A2	Will you escort me?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 | n1 En addressee | n2 En speaker
@@ -1491,11 +1435,13 @@ grammar	guide-me-to	A2	Could you guide me to the inn?	read	AskIf	mcl1 AskIf sp:s
 grammar	guide-me-to	A2	Can you take me to the mill?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 source:n3 place:n4 | n1 En addressee | n2 En unknown | n3 En speaker | n4 En D Mill given
 grammar	guide-me-to	A2	Will you lead me to the forge?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 source:n2 goal:n3 place:n4 | n1 En addressee | n2 En speaker | n3 En D Forge given | n4 En D Forge given
 grammar	tell-me-one	A2	Can you tell me a secret?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En unknown
-grammar	tell-me-one	A2	Tell me a story.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D Legend
+grammar	tell-me-one	A2	Tell me a tale.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D News
 grammar	tell-me-one	A2	Could you tell me a joke?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D News
 grammar	can-i-have-a-drink	A2	Could I have a drink?	none		
 grammar	can-i-have-a-drink	A2	Can I get something to drink?	none		
 grammar	can-i-have-a-drink	A2	May I have a drink?	none		
+grammar	where-get-a-drink	A2	Where can I get a drink?	none		
+grammar	where-get-a-drink	A2	Where could I get something to drink?	none		
 grammar	can-i-have-a-bite	A2	Could I have a bite to eat?	none		
 grammar	can-i-have-a-bite	A2	Can I get something to eat?	none		
 grammar	can-i-have-a-bite	A2	May I have a bite?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En unknown
@@ -1511,8 +1457,8 @@ grammar	offer-thing	A2	Do you fancy an apple?	read	AskIf	mcl1 AskIf sp:speaker a
 grammar	do-you-speak	A2	Do you speak my language?	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Talk agent:n1 topic:n2 t:now | n1 En addressee | n2 En unknown
 grammar	do-you-speak	A2	Do you speak my tongue?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Talk agent:n1 topic:n2 t:now | n1 En addressee | n2 En D Thing of:n3 given | n3 En speaker
 grammar	do-you-speak	A2	Do you speak English?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Talk agent:n1 recipient:n2 t:now | n1 En addressee | n2 En name:0 | names English
-grammar	are-you-lying-to-me	A2	Are you lying to me?	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En unknown
-grammar	are-you-lying-to-me	A2	Were you lying to me?	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En unknown
+grammar	are-you-lying-to-me	A2	Are you lying to me?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Lie agent:n1 recipient:n2 t:now a:ong | n1 En addressee | n2 En speaker
+grammar	are-you-lying-to-me	A2	Were you lying to me?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Lie agent:n1 recipient:n2 t:past a:ong | n1 En addressee | n2 En speaker
 grammar	are-you-lying-to-me	A2	are you lying to me	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En unknown
 grammar	yes-please	A2	Yes, please.	read	Accept	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 grammar	yes-please	A2	Please.	none		
@@ -1537,9 +1483,6 @@ grammar	who-should-i-ask	A2	Who could we ask?	read	AskWh(Who)	mcl1 AskWh sp:spea
 grammar	office-is-name	A1	The mayor is Kana.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Mayor given | n2 En name:0 | names Kana
 grammar	office-is-name	A1	The smith is Bran.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Smith given | n2 En name:0 | names Bran
 grammar	office-is-name	A1	The baker is Yora.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Baker given | n2 En name:0 | names Yora
-grammar	name-is-office	A1	Kana is the mayor.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En name:0 | n2 En D Mayor given | names Kana
-grammar	name-is-office	A1	Bran is the smith.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En name:0 | n2 En D Smith given | names Bran
-grammar	name-is-office	A1	Yora is the baker.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En name:0 | n2 En D Baker given | names Yora
 grammar	are-you-name	A1	Are you Wina?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En name:0 | names Wina
 grammar	are-you-name	A1	Are you Bran?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En name:0 | names Bran
 grammar	are-you-name	A1	Are you Alta Garr?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En name:0 | names Alta Garr
@@ -1552,9 +1495,6 @@ grammar	is-so-and-does	A2	He is poor and needs help.	none
 grammar	look-at-this	A2	Look at this.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 place:n2 | n1 En addressee | n2 En unknown
 grammar	look-at-this	A2	Look at that.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 place:n2 | n1 En addressee | n2 En unknown
 grammar	look-at-this	A2	Look here.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 | n1 En addressee | n2 En unknown
-grammar	look-at-thing	A2	Look at the mill.	read	Request	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 place:n2 | n1 En addressee | n2 En D Mill given
-grammar	look-at-thing	A2	Look at my axe.	read	Request	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 place:n2 | n1 En addressee | n2 En D Axe of:n3 given | n3 En speaker
-grammar	look-at-thing	A2	Look at Bran.	read	Request	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names Bran
 grammar	do-not-move	A2	Do not move.	none		
 grammar	do-not-move	A2	Don't budge.	none		
 grammar	do-not-move	A2	Do not stir.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 neg | n1 En addressee
@@ -1564,15 +1504,15 @@ grammar	stay-there	A2	Hold still.	none
 grammar	who-will-theme	A2	Who will bring the wood?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 t:now | n1 En asked | n2 En D Wood given | n3 En unknown
 grammar	who-will-theme	A2	Who will sell my axe?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:fut | n1 En asked | n2 En D Axe of:n3 given | n3 En speaker
 grammar	who-will-theme	A2	Who will make bread?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Make agent:n1 theme:n2 t:fut | n1 En asked | n2 En D Bread
-grammar	who-will-patient	A2	Who will kill the boar?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En asked | n2 En D Boar given
-grammar	who-will-patient	A2	Who will hunt the wolf?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hunt agent:n1 patient:n2 t:fut | n1 En asked | n2 En D Wolf given
-grammar	who-will-patient	A2	Who shall attack the town?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Attack agent:n1 patient:n2 t:now | n1 En asked | n2 En unknown
+grammar	who-will-theme	A2	Who will kill the boar?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En asked | n2 En D Boar given
+grammar	who-will-theme	A2	Who will hunt the wolf?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hunt agent:n1 patient:n2 t:fut | n1 En asked | n2 En D Wolf given
+grammar	who-will-theme	A2	Who shall attack the town?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Attack agent:n1 patient:n2 t:now | n1 En asked | n2 En D Town given
 grammar	who-can-theme	A2	Who can make a table?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Make agent:n1 theme:n2 t:now m:can | n1 En asked | n2 En D Table
 grammar	who-can-theme	A2	Who can sell bread?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:now m:can | n1 En asked | n2 En D Bread
 grammar	who-can-theme	A2	Who could repair the roof?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Repair agent:n1 theme:n2 t:past m:can | n1 En asked | n2 En D Roof given
-grammar	who-can-patient	A2	Who can kill the boar?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Kill agent:n1 patient:n2 t:now m:can | n1 En asked | n2 En D Boar given
-grammar	who-can-patient	A2	Who could hunt the wolf?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hunt agent:n1 patient:n2 t:past m:can | n1 En asked | n2 En D Wolf given
-grammar	who-can-patient	A2	Who can kill a deer?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Kill agent:n1 patient:n2 t:now m:can | n1 En asked | n2 En D Deer
+grammar	who-can-theme	A2	Who can kill the boar?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Kill agent:n1 patient:n2 t:now m:can | n1 En asked | n2 En D Boar given
+grammar	who-can-theme	A2	Who could hunt the wolf?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hunt agent:n1 patient:n2 t:past m:can | n1 En asked | n2 En D Wolf given
+grammar	who-can-theme	A2	Who can kill a deer?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Kill agent:n1 patient:n2 t:now m:can | n1 En asked | n2 En D Deer
 grammar	who-asked-you-to	A2	Who asked you to bring the bread?	none		
 grammar	who-asked-you-to	A2	Who sent you to sell my axe?	none		
 grammar	who-asked-you-to	A2	Who asked you to build a wall?	none		
@@ -1604,6 +1544,7 @@ grammar	place-to-stay	A2	I am looking for somewhere to sleep.	none
 grammar	place-to-stay	A2	I need a place to stay and something to eat.	none		
 grammar	anything-happened	B1	Has anything new happened?	none		
 grammar	anything-happened	B1	Has anything interesting happened lately?	none		
+grammar	anything-happened	B1	Anything interesting happen lately?	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Thing
 grammar	like-living-here	A2	Do you like living here?	none		
 grammar	like-living-here	A2	Do you enjoy living in this town?	none		
 grammar	not-eaten	B1	I haven't eaten anything since yesterday.	none		
@@ -1612,7 +1553,7 @@ grammar	on-the-road	B1	I have been walking since dawn.	none
 grammar	on-the-road	B1	I have been travelling all day.	none		
 grammar	spare-some	B1	Could you spare some bread?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past m:can | n1 En addressee | n2 En D Bread | n3 En unknown
 grammar	spare-some	B1	I was wondering if you could possibly spare some bread.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Bread | n3 En unknown
-grammar	spare-some	B1	Can you spare me some water?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Water | n3 En speaker
+grammar	spare-some	B1	Can you spare me some water?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 En D Water | n3 En speaker
 grammar	not-now	B1	Maybe later.	read	Propose	mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 grammar	not-now	B1	Perhaps another time.	read	Propose	mcl1 Propose sp:speaker ad:addressee c:Guess s:None | n0 En unknown
 grammar	not-now	B1	I'd rather not.	none		
@@ -1620,16 +1561,65 @@ grammar	not-now	B1	I would rather not talk about it.	read	Refuse	mcl1 Refuse sp:
 grammar	not-now	B1	I'd rather not talk about it, if you don't mind.	read	Refuse	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En unknown
 grammar	pay-back	B1	I will pay you back.	none		
 grammar	pay-back	B1	It goes without saying that I'll pay you back.	none		
+grammar	pay-back	B1	I will pay you back tomorrow.	read	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 t:fut | n1 En speaker | n2 En addressee | n3 En D Tomorrow
+grammar	would-do-if-were	B1	I would buy it if it was cheaper.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.unlikely n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En unknown | n3 En unknown | n4 Ev Buy agent:n5 theme:n6 t:now | n5 En speaker | n6 En unknown
+grammar	would-do-if-were	B1	I would take the knife if it was good.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.unlikely n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En unknown | n3 En D Good | n4 Ev Take agent:n5 theme:n6 t:now | n5 En speaker | n6 En D Knife given
+grammar	give-or-hurt	B1	Give me your money or I will hurt you.	none		
+grammar	give-or-hurt	B1	Give me the bread or I'll hurt you.	none		
+grammar	tell-that-will-do	B1	Tell Bran that I will cut the wood.	none		
+grammar	tell-that-will-do	B1	Tell the baker I will find the axe.	none		
+grammar	tell-that-will-do	B1	Tell Alta that I will kill the boar.	none		
+grammar	want-me-to-bring	B1	Do you want me to bring you wood?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Bring agent:n3 theme:n1 goal:n4 t:fut | n3 En speaker | n4 En unknown
+grammar	want-me-to-bring	B1	Would you like me to bring you a fish?	none		
+grammar	want-me-to-bring-from	B1	Do you want me to bring you wood from the forest?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Bring agent:n3 theme:n1 goal:n4 place:n5 t:fut | n3 En speaker | n4 En unknown | n5 En D Forest given
+grammar	want-me-to-bring-from	B1	Would you like me to bring you meat from the forest?	none		
+grammar	anyone-who-could-help	B1	Is there anyone who could help me?	none		
+grammar	anyone-who-could-help	B1	Is there someone who can help me?	none		
 grammar	do-not-agree	A2	I disagree.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:now | n1 En speaker | n2 En unknown
 grammar	do-not-agree	A2	That's not what I meant.	none		
 grammar	do-not-agree	A2	That is not what I said.	none		
 grammar	come-down	B1	Couldn't you lower the price?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 neg | n1 En addressee | n2 En D Price given
 grammar	come-down	B1	Can't you go lower?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 neg | n1 En addressee | n2 En unknown
 grammar	come-down	B1	Could you come down a little?	read	Refuse	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+grammar	come-down	B1	Can you give me a discount?	read	Refuse	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 grammar	believe-you	A2	I believe you.	none		
 grammar	believe-you	A2	I believe that.	none		
 grammar	believe-not	A2	I don't believe you.	none		
 grammar	believe-not	A2	I do not believe that.	none		
+grammar	trust-you	A2	I trust you.	none		
+grammar	trust-you	A2	I trust Fana.	none		
+grammar	trust-not	A2	I don't trust you.	none		
+grammar	trust-not	A2	I do not trust Fana.	none		
+grammar	talk-of-other	B1	Let us talk about something else.	read	Propose	mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En unknown | n2 En D Thing
+grammar	talk-of-other	B1	Can we talk about something else?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Talk agent:n1 topic:n2 t:now | n1 En unknown | n2 En D Thing
+grammar	keep-secret	B1	Can you keep a secret?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+grammar	keep-secret	B1	Could you keep it to yourself?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En unknown
+grammar	what-is-this-building	A2	What is this building?	none		
+grammar	what-is-this-building	A2	What is that building?	none		
+grammar	hiding-from-me	B1	You are hiding something from me.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En addressee | n2 En D Thing | n3 En unknown
+grammar	have-what-would-you-give	B1	I have two hides, how much would you give me?	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Hide x2
+grammar	have-what-would-you-give	B1	I have a hide, how much will you give me for it?	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Hide
+grammar	who-founded-town	B2	Who founded this town?	none		
+grammar	who-founded-town	B2	Who founded the village?	none		
+grammar	what-worries-you	B1	What worries you?	none		
+grammar	what-worries-you	B1	What frightens you?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Frighten agent:n1 patient:n2 t:now | n1 En asked | n2 En addressee
+grammar	get-along-with	B1	Do you get along with him?	none		
+grammar	i-will-think-about	B1	I'll think about it.	none		
+grammar	i-will-think-about	B1	I will think about it.	none		
+grammar	i-will-be-careful	A2	I'll be careful.	none		
+grammar	i-will-come-back	A2	I'll come back later.	none		
+grammar	i-will-come-back	A2	I will come back.	none		
+grammar	good-to-know	A2	Good to know.	none		
+grammar	not-much	A2	That's not much.	none		
+grammar	anything-i-can-do	A2	Is there anything I can do?	none		
+grammar	what-kind-of-work	A2	What kind of work is it?	none		
+grammar	what-kind-of-work	A2	What kind of work is that?	none		
+grammar	how-long-would-it-take	A2	How long would it take?	none		
+grammar	how-long-does-it-take	A2	How long does it take?	none		
+grammar	is-it-any-good	B1	Is the inn any good?	none		
+grammar	safe-at-night	A2	Is it safe at night?	none		
+grammar	safe-at-night	A2	Is it dangerous at night?	none		
+grammar	which-god-pray	B1	Which god do you pray to?	none		
 grammar	wonder-open	B1	I wonder whether the shop is still open.	none		
 grammar	wonder-open	B1	I wonder if the inn is open.	none		
 grammar	all-right-to-wait	B2	Would it be all right if I waited here?	none		
@@ -1685,6 +1675,8 @@ grammar	farewell-journey	A1	Happy journeys.	none
 grammar	wish-luck	A1	Good luck.	read	Exclaim	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 grammar	wish-luck	A1	Best of luck with that.	none		
 grammar	wish-luck	A1	I wish you good luck.	none		
+grammar	take-care-of-yourself	A2	Take care of yourself.	none		
+grammar	are-we-good	B1	Are we good now?	none		
 grammar	wish-set	A1	Sleep well.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 | n1 En addressee
 grammar	wish-set	A1	All the best.	read	Exclaim	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 grammar	wish-set	A1	Fair winds.	none		
@@ -1708,7 +1700,7 @@ grammar	shoo	A1	Get lost.	none
 grammar	shoo	A1	Be gone.	none		
 grammar	leave-me	A1	Leave me alone.	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Leave agent:n1 source:n2 | n1 En addressee | n2 En speaker
 grammar	leave-me	A1	Just leave me be.	none		
-grammar	leave-me	A1	Leave me in peace.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Leave agent:n1 source:n2 | n1 En addressee | n2 En speaker
+grammar	leave-me	A1	Leave me in peace.	read	Request	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Leave agent:n1 source:n2 | n1 En addressee | n2 En speaker
 grammar	wish-me-luck	A2	Wish me luck.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Thing q:Plural
 grammar	wish-me-luck	A2	Wish me well.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Well q:Plural
 grammar	wish-me-luck	A2	Wish me success.	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En unknown
@@ -1791,7 +1783,7 @@ grammar	welcome-set	A1	Not at all.	read	Exclaim	mcl1 Exclaim sp:speaker ad:addre
 grammar	welcome-set	A1	Do not mention it.	weak	Exclaim	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
 grammar	welcome-set	A1	Any time.	read	Exclaim	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
 grammar	welcome-pleasure	A1	My pleasure.	read	Exclaim	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
-grammar	welcome-pleasure	A1	It was nothing.	weak	Exclaim	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+grammar	welcome-pleasure	A1	It was nothing.	read	Exclaim	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
 grammar	welcome-pleasure	A1	That is my honour.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Thing of:n3 given | n3 En speaker
 grammar	welcome-you-are	A1	You are welcome.	read	Exclaim	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
 grammar	welcome-you-are	A1	You are very welcome.	read	Exclaim	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
@@ -1800,7 +1792,7 @@ grammar	welcome-to-help	A1	Happy to help.	read	Exclaim	mcl1 Exclaim sp:speaker a
 grammar	welcome-to-help	A1	Glad to help.	read	Exclaim	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
 grammar	welcome-to-help	A1	Pleased to help.	read	Exclaim	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
 grammar	wellbeing-how	A1	How are you doing?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Fine
-grammar	wellbeing-how	A1	How is everything going?	weak	AskWh(What)	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Go agent:n1 goal:n2 t:now | n1 En unknown | n2 En unknown
+grammar	wellbeing-how	A1	How is everything going?	read	AskWh(What)	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Go agent:n1 goal:n2 t:now | n1 En unknown | n2 En unknown
 grammar	wellbeing-how	A1	How do you feel today?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Feel agent:n1 time:n2 quality:n3 t:now | n1 En addressee | n2 En D Today | n3 En asked
 grammar	wellbeing-alright	A1	Are you well?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Fine
 grammar	wellbeing-alright	A1	Is everything alright?	none		
@@ -1875,9 +1867,6 @@ grammar	asked-slept	A2	Have you slept enough?	none
 grammar	self-well-too	A2	I am well too.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Well q:Plural
 grammar	self-well-too	A2	I am fine too.	none		
 grammar	self-well-too	A2	I am very good too.	none		
-grammar	judge-that-is	A2	That is not true.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state neg | n1 En unknown | n2 En unknown
-grammar	judge-that-is	A2	That is wrong.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En unknown
-grammar	judge-that-is	A2	This is very good.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Good
 grammar	judge-thing-is	A2	Your bread is good.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Bread of:n2 given | n2 En addressee | n3 En D Good
 grammar	judge-thing-is	A2	The inn is very quiet today.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Inn given | n2 En D Today
 grammar	judge-thing-is	A2	You are so kind.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Kind
@@ -1898,6 +1887,8 @@ grammar	judge-it-is-a	A2	That is a very fair price.	none
 grammar	judge-is-it-a	A2	Is it a good inn?	none		
 grammar	judge-is-it-a	A2	Is this a safe road?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Road
 grammar	judge-is-it-a	A2	Was it a long day?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Day
+grammar	judge-that-seems	A2	That looks good.	none		
+grammar	judge-that-seems	A2	This looks very old.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now | n1 En unknown | n2 En unknown
 grammar	judge-seems	A2	You look tired.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now | n1 En addressee | n2 En unknown
 grammar	judge-seems	A2	You seem very angry.	none		
 grammar	judge-seems	A2	The smith looks ill.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now | n1 En D Smith given | n2 En unknown
@@ -1925,7 +1916,7 @@ grammar	judge-hush	A2	Hush!	none
 grammar	what-news-there	A2	What news is there?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D News given | n2 En asked
 grammar	any-news	A2	Is there any news?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D News | n2 En unknown
 grammar	hear-a-thing	A2	I hear the news.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Heard s:None | n0 Ev Exist agent:n1 t:now | n1 En D News given
-grammar	topic-board	A2	What is at the board?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En asked | n2 En D Plank given
+grammar	topic-board	A2	What is at the board?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En asked | n2 En D NoticeBoard given
 grammar	topic-board	A2	What is on the noticeboard?	weak	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En unknown
 grammar	topic-talk	A2	What are people talking about?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Talk agent:n1 topic:n2 t:now a:ong | n1 En D Person q:Plural | n2 En asked
 grammar	topic-talk	A2	What are they talking about lately?	none		
@@ -1945,6 +1936,7 @@ grammar	have-heard-of	A2	Have you heard of Yora?	none
 grammar	tell-me-a	A2	Tell me a joke.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D News
 grammar	tell-me-a	A2	Tell me a secret.	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En unknown
 grammar	tell-me-a	A2	Tell me another legend.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D Legend x1
+grammar	tell-me-a	A2	Tell me a story.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D Legend
 grammar	warned-of	A2	Watch out, there are wolves nearby.	read	Warn	mcl1 Warn sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Wolf q:Plural | n2 En unknown | n3 En D Near
 grammar	warned-of	A2	Look out, there is a boar here.	none		
 grammar	warned-of	A2	Careful, there are deer about.	none		
@@ -2008,7 +2000,7 @@ grammar	ans-work-where	A2	Where can I find work?	read	AskWh(Where)	mcl1 AskWh sp
 grammar	ans-work-where	A2	Where could I get a job?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Find agent:n1 theme:n2 place:n3 t:now m:can | n1 En speaker | n2 En D Job | n3 En asked
 grammar	ans-work-where	A2	Where do I look for some work?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Find agent:n1 theme:n2 place:n3 t:now m:can | n1 En speaker | n2 En D Job | n3 En asked
 grammar	ans-work-looking-for-help	A2	Are you looking for help?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hire agent:n1 t:now a:ong | n1 En addressee
-grammar	ans-work-looking-for-help	A2	Is anybody looking for workers?	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Look agent:n1 theme:n2 t:now | n1 En unknown | n2 En D Keeper
+grammar	ans-work-looking-for-help	A2	Is anybody looking for workers?	none		
 grammar	ans-work-looking-for-help	A2	Are they looking for hands?	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Look agent:n1 theme:n2 t:now | n1 En D Person x2 given | n2 En unknown
 grammar	ans-work-searching	A2	I am looking for work.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now a:ong | n1 En speaker | n2 En D Work
 grammar	ans-work-searching	A2	I will be searching for a job.	read	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Job
@@ -2021,7 +2013,7 @@ grammar	ans-work-need	A2	I need some work.	read	Assert	mcl1 Assert sp:speaker ad
 grammar	ans-work-need	A2	I need some employment.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Work
 grammar	ans-work-may-i	A2	Can I work for you?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 | n1 En speaker
 grammar	ans-work-may-i	A2	Can I work here?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 | n1 En speaker
-grammar	ans-work-may-i	A2	Can I do some work?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+grammar	ans-work-may-i	A2	Can I do some work?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Work
 grammar	ans-work-help-you	A2	Can I help you?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En speaker | n2 En addressee
 grammar	ans-work-help-you	A2	Can I assist you?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 grammar	ans-work-need-hands	A2	Do you need a hand?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Help
@@ -2048,7 +2040,7 @@ grammar	ans-notice-from-you	A2	Is the notice from you?	read	AskIf	mcl1 AskIf sp:
 grammar	ans-notice-from-you	A2	Is this notice from you?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Notice given | n2 En unknown
 grammar	ans-notice-from-you	A2	Is that notice from you?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Notice given | n2 En unknown
 grammar	ans-who-needs	A2	Is somebody in trouble?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Person | n2 En D Trouble
-grammar	ans-who-needs	A2	Is anybody in trouble?	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En unknown | n2 En D Trouble
+grammar	ans-who-needs	A2	Is anybody in trouble?	none		
 grammar	ans-road-needed	A2	The town needs a road.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En D Town given | n2 En D Road
 grammar	ans-road-needed	A2	Our village needs a road.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En D Town given | n2 En D Road of:n3 | n3 En unknown
 grammar	ans-road-needed	A2	This town needs a road.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En D Town given | n2 En D Road
@@ -2193,7 +2185,7 @@ grammar	ans-price-bare	A2	How much apples?	none
 grammar	ans-buy-wish	A2	I would like to purchase bread.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 place:n3 t:now a:state | n1 En speaker | n2 En unknown | n3 En D Bread
 grammar	ans-buy-wish	A2	I want to purchase two apples.	none		
 grammar	ans-buy-wish	A2	I will purchase a hammer.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Hammer
-grammar	ans-buy-may	A2	May I purchase some bread?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+grammar	ans-buy-may	A2	May I purchase some bread?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:now m:may | n1 En speaker | n2 En D Bread
 grammar	ans-buy-may	A2	Can I buy two apples?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Apple x2
 grammar	ans-buy-may	A2	Could I buy a hammer?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:past m:can | n1 En speaker | n2 En D Hammer
 grammar	ans-buy-sell-me	A2	Sell me bread.	read	Request	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Bread | n3 En speaker
@@ -2233,8 +2225,8 @@ grammar	ans-need-bring	A2	I need two hammers, can you bring them?	read	Assert	mc
 grammar	ans-will-get	A2	You will get your wood tomorrow.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 time:n3 t:fut | n1 En addressee | n2 En D Wood of:n1 given | n3 En D Tomorrow
 grammar	ans-will-get	A2	You will have the wheat tomorrow.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 time:n3 t:fut | n1 En addressee | n2 En D Wheat given | n3 En D Tomorrow
 grammar	ans-will-get	A2	You will get bread tomorrow.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 time:n3 t:fut | n1 En addressee | n2 En D Bread | n3 En D Tomorrow
-grammar	ans-take-deal	A2	Fine, I will take it.	none		
-grammar	ans-take-deal	A2	Deal, I will take them.	none		
+grammar	ans-take-deal	A2	Fine, I will take it.	read	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Thing given
+grammar	ans-take-deal	A2	Deal, I will take them.	read	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En unknown
 grammar	ans-take-deal	A2	All right, I will take that.	read	Accept	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 grammar	ans-take-deal	A2	Ok, I will buy it.	read	Accept	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 grammar	ans-lack-own-now	A2	We are out of bread.	none		
@@ -2285,6 +2277,8 @@ grammar	ans-where-lead-is	A2	Can you tell me where the farm is?	read	AskWh(Where
 grammar	ans-where-seek	A2	I am looking for the inn.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now a:ong | n1 En speaker | n2 En D Inn given
 grammar	ans-where-seek	A2	I need to get to the well.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 m:must | n1 En speaker | n2 En unknown | n3 En D Well given
 grammar	ans-where-seek	A2	I am trying to find the farm.	none		
+grammar	ans-where-seek-trade	A2	I am looking for the smith.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now a:ong | n1 En speaker | n2 En D Smith given
+grammar	ans-where-seek-trade	A2	I need to find the baker.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 m:must | n1 En speaker | n2 En D Baker given
 grammar	ans-far-from-here	A2	How far is the inn?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Inn given | n2 En asked
 grammar	ans-far-from-here	A2	How far is the well from here?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Well given | n2 En asked
 grammar	ans-far-from-here	A2	How far is the river?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D River given | n2 En asked
@@ -2308,8 +2302,13 @@ grammar	what-lies-toward	A2	What is to the south?	read	AskWh(What)	mcl1 AskWh sp
 grammar	have-one	A2	Do you have one?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 t:now a:state | n1 En addressee | n2 En unknown | n3 Nu 1
 grammar	have-you-been-to	B1	Have you been to London?	none		
 grammar	have-you-been-to	B1	Have you ever been to the forest?	none		
-grammar	perfect-question-ever	B1	Have you ever met the mayor?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Meet agent:n1 patient:n2 t:now a:done | n1 En addressee | n2 En D Mayor given
-grammar	perfect-question-ever	B1	Have you ever seen the sea?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev See agent:n1 theme:n2 t:now a:done | n1 En addressee | n2 En D Sea given
+grammar	did-anyone-do-to	A2	Did anyone attack you?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Attack agent:n1 patient:n2 t:past | n1 En D Person | n2 En addressee
+grammar	did-anyone-do-to	A2	Did anybody insult you?	none		
+grammar	has-anyone-done-to	B1	Has anyone ever attacked you?	none		
+grammar	has-anyone-done-to	B1	Has anyone ever insulted you?	none		
+grammar	did-get-state	B1	Did anybody get hurt?	none		
+grammar	did-get-state	B1	Did you get hurt?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Take agent:n1 theme:n2 t:past | n1 En addressee | n2 En unknown
+grammar	anything-bad-happened-to	B1	Has anything bad ever happened to you?	none		
 grammar	where-is-sold	A2	Where is bread sold?	none		
 grammar	where-is-sold	A2	Where are lamps sold?	none		
 grammar	where-is-sold	A2	Where is rope sold?	none		
@@ -2320,7 +2319,7 @@ grammar	anything-interesting	A2	Anything interesting?	read	AskIf	mcl1 AskIf sp:s
 grammar	what-is-new	A2	What is new?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D New
 grammar	that-is-all	A2	That is all.	none		
 grammar	that-is-all	A2	That will be all, thank you.	none		
-grammar	that-is-all	A2	That is everything, thanks.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En unknown
+grammar	that-is-all	A2	That is everything, thanks.	none		
 grammar	who-keeps	A2	Who keeps the inn?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Inn given
 grammar	who-keeps	A2	Who keeps the mill?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Mill given
 grammar	who-keeps	A2	Who keeps this shop?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Shop given
@@ -2351,18 +2350,26 @@ grammar	safe-to	A2	Is it safe to go there?	none
 grammar	any-advice	A2	Any advice?	none		
 grammar	any-advice	A2	What would you do?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
 grammar	any-advice	A2	What would you suggest?	weak	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
-grammar	fronted-where	A2	And the mill, where is that?	none		
+grammar	fronted-where	A2	And the mill, where is that?	weak	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En unknown | n2 En asked
 grammar	fronted-where	A2	The forge, where is that?	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Exist agent:n1 t:now a:state | n1 En D Forge given
-grammar	fronted-where	A2	And the well, where is that?	none		
+grammar	fronted-where	A2	And the well, where is that?	weak	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En unknown | n2 En asked
 grammar	fronted-who	A2	And the smith, who is that?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Smith given
-grammar	fronted-who	A2	The baker, who is that?	none		
-grammar	fronted-who	A2	And the mayor, who is that?	none		
+grammar	fronted-who	A2	The baker, who is that?	weak	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En asked
+grammar	fronted-who	A2	And the mayor, who is that?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Mayor given
 grammar	fronted-adjective	A2	The inn, is it far?	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Exist agent:n1 t:now a:state | n1 En D Inn given
 grammar	fronted-adjective	A2	The mill, is it near?	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Exist agent:n1 t:now a:state | n1 En D Mill given
 grammar	fronted-adjective	A2	And the forest, is it safe?	none		
 grammar	what-like-you	A2	What are you like?	none		
 grammar	what-kind-of-person	A2	What kind of person are you?	none		
 grammar	what-kind-of-person	A2	What sort of person are you?	none		
+grammar	got-into	A2	I just got into town.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 t:now | n1 En speaker | n2 En unknown | n3 En D Town q:Plural
+grammar	got-into	A2	I got to the mill.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 t:now | n1 En speaker | n2 En unknown | n3 En D Mill given
+grammar	saw-it-myself	A2	I saw it myself.	none		
+grammar	saw-it-myself	A2	I saw it with my own eyes.	none		
+grammar	heard-there-is	B1	I heard there is a boar around here.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Heard s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Boar | n2 En D Town given | n3 En unknown
+grammar	why-want-thing-so	B1	Why does she want the boar dead?	none		
+grammar	give-me-count	A2	Give me one.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En unknown | n3 Nu 1
+grammar	give-me-count	A2	Fine, give me one.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En unknown | n3 Nu 1
 grammar	not-followed-explain	A2	Explain that, please.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En unknown | n3 En unknown
 grammar	not-followed-meaning	A2	What does that mean?	none		
 grammar	what-is-yours	A2	What is yours?	weak	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En asked
@@ -2371,9 +2378,6 @@ grammar	what-is-yours	A2	What was yours?	weak	AskWh(What)	mcl1 AskWh sp:speaker 
 grammar	i-think-so	A2	I think so.	none		
 grammar	i-do-not-agree	A2	I do not agree.	none		
 grammar	best-price	A2	Is that your best price?	read	Refuse	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown
-grammar	how-big-town	A2	How big is this town?	none		
-grammar	how-big-town	A2	How big is the town?	none		
-grammar	how-big-town	A2	How big is that town?	none		
 grammar	opinion-of	A2	What is your opinion of the smith?	none		
 grammar	opinion-of	A2	How do you find the town?	none		
 grammar	opinion-of	A2	What is your opinion on the mayor?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n3 quality:n4 t:now a:state | n1 En D Thing of:n2 given | n2 En addressee | n3 En D Mayor given | n4 En asked
@@ -2423,12 +2427,12 @@ grammar	i-like-trade	A2	I like the farmer.	read	Assert	mcl1 Assert sp:speaker ad
 grammar	i-like	A2	I like turtles.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En speaker | n2 En unknown
 grammar	i-like	A2	I love fresh bread.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Bread
 grammar	i-like	A2	I enjoy the forest.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Forest given
-grammar	what-favourite	A2	What is your favourite colour?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Colour of:n2 given | n2 En addressee | n3 En asked
-grammar	what-favourite	A2	What is your favorite food?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Food of:n2 given | n2 En addressee | n3 En asked
-grammar	what-favourite	A2	What is your favourite season?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Season of:n2 given | n2 En addressee | n3 En asked
 grammar	fancy-thing	A2	Fancy a drink?	none		
 grammar	fancy-thing	A2	Fancy a loaf?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
 grammar	fancy-thing	A2	Fancy some water?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Water
+grammar	feels-toward	B1	I am tired of bread.	none		
+grammar	feels-toward	B1	He is happy with the axe.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Happy
+grammar	feels-toward-question	B1	Is he happy with the axe?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Happy
 grammar	i-see	A1	They see.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:now | n1 En D Person x2 given | n2 En unknown
 grammar	not-heard-pardon	A1	Pardon?	read	Clarify	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 grammar	not-heard-pardon	A1	Pardon me?	read	Clarify	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
@@ -2441,52 +2445,188 @@ grammar	not-heard-missed	A2	Sorry, I didn't hear you.	read	Clarify	mcl1 Clarify 
 grammar	not-followed-follow	A2	I don't follow.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Follow agent:n1 t:now neg | n1 En speaker
 grammar	not-followed-follow	A2	I don't follow you.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Follow agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En addressee
 grammar	not-followed-get	A2	I don't get it.	read	Clarify	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+grammar	not-followed-understand	A2	I don't understand.	read	Clarify	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+grammar	not-followed-understand	A2	I do not understand you.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now a:state neg | n1 En speaker | n2 En addressee
 grammar	keeper-question	A2	Who runs it?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Own agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En unknown
 grammar	no-object-statement	A2	She sees no wolf.	none		
 grammar	simple-statement	A1	He eats bread.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:now | n1 En unknown | n2 En D Bread
 grammar	simple-statement	A1	I have bread.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Bread
 grammar	simple-statement	A1	I went to the farm yesterday.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:past | n1 En speaker | n2 En D Farm given | n3 En D Yesterday
 grammar	simple-statement	A1	I always eat here.	none		
+grammar	simple-statement	A1	Kana stole bread from the store.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 t:now | n1 En name:0 | n2 En D Bread | n3 En unknown | n4 En D Shop given | names Kana
+grammar	simple-statement	A1	I see bread right there.	none		
+grammar	simple-statement	A1	I saw a boar over there.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past | n1 En speaker | n2 En D Boar
 grammar	do-statement	A1	I don't have bread.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Bread
 grammar	do-statement	A1	I didn't eat yesterday.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 time:n3 t:past neg | n1 En speaker | n2 En unknown | n3 En D Yesterday
-grammar	can-statement	A1	I can swim.	read	Offer	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Swim agent:n1 t:now m:can | n1 En speaker
-grammar	can-statement	A1	I could sing.	read	Offer	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sing agent:n1 t:past m:can | n1 En speaker
-grammar	can-statement	A1	I can read.	read	Offer	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Read agent:n1 t:now m:can | n1 En speaker
+grammar	offer-can-for-you	A2	I can kill it for you.	read	Offer	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En addressee
+grammar	offer-can-for-you	A2	I can open the door for you.	read	Offer	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Open agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Door given
+grammar	offer-can-for-you	A2	I could mend the axe for you.	weak	Offer	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Axe given
 grammar	modal-statement	A1	He can swim.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Swim agent:n1 t:now m:can | n1 En unknown
 grammar	modal-statement	A1	She will bring bread tomorrow.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:fut | n1 En unknown | n2 En D Bread | n3 En unknown | n4 En D Tomorrow
 grammar	modal-statement	A1	They won't lend it.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now neg | n1 En D Person x2 given | n2 En unknown | n3 En unknown
 grammar	modal-statement	A1	You must see the baker.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:now m:must | n1 En addressee | n2 En D Baker given
 grammar	modal-statement	A1	It might rain.	none		
+grammar	have-got	A2	I have got work.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:now a:done | n1 En speaker | n2 En D Work
+grammar	have-got	A2	He has got an axe.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:now a:done | n1 En unknown | n2 En D Axe
 grammar	perfect-statement	B1	I have lost my axe.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lose agent:n1 theme:n2 t:now a:done | n1 En speaker | n2 En D Axe of:n1 given
 grammar	progressive-statement	A2	I was walking home.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 t:now | n1 En speaker | n2 En unknown
 grammar	progressive-statement	A2	She is baking bread.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 theme:n2 t:now a:ong | n1 En unknown | n2 En D Bread
 grammar	passive-statement	B1	Bread is made here.	none		
-grammar	passive-statement	B1	The wall was built last year.	none		
-grammar	copula-statement	A1	The baker is my friend.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Baker given | n2 En D Friend of:n3 given | n3 En speaker
-grammar	copula-statement	A1	He is my friend.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Friend of:n3 given | n3 En speaker
+grammar	passive-statement	B1	The wall was built yesterday.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 time:n3 t:past | n1 En unknown | n2 En D Wall given | n3 En D Yesterday
+grammar	copula-kind-statement	A1	The baker is my friend.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Baker given | n2 En D Friend of:n3 given | n3 En speaker
+grammar	copula-kind-statement	A1	He is my friend.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Friend of:n3 given | n3 En speaker
 grammar	copula-statement	A1	She was at the mill yesterday.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En unknown | n2 En D Mill given | n3 En D Yesterday
+grammar	condition-first	B1	If you ask the smith, he will help you.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 t:now | n2 En addressee | n3 En D Smith given | n4 Nx 0+0 | n5 Ev Aid agent:n6 recipient:n2 t:now | n6 En unknown
+grammar	condition-order	B1	If you see the smith, tell him I'm at the inn.	none		
+grammar	condition-question	B1	If I asked, would you help me?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
+grammar	condition-last	B1	He will help you if you ask him.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 t:now | n2 En addressee | n3 En unknown | n4 Nx 0+0 | n5 Ev Aid agent:n6 recipient:n2 t:now | n6 En unknown
+grammar	order-condition	B1	Come to the inn if it rains.	none		
+grammar	question-condition	B1	Would you help me if I asked?	none		
+grammar	question-condition	B1	What happens if someone steals here?	none		
+grammar	statement-until	B1	I will wait until you come back.	none		
+grammar	order-until	B1	Wait here until I come back.	none		
+grammar	statement-after	B1	I will go after you eat.	read	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op After n1 n4 | n1 Ev Go agent:n2 goal:n3 t:fut | n2 En speaker | n3 En unknown | n4 Ev Eat agent:n5 theme:n6 t:fut | n5 En addressee | n6 En unknown
+grammar	order-after	B1	Come here after you eat.	none		
+grammar	statement-once	B1	He will be here when you come back.	none		
+grammar	order-once	B1	Be here when I come back.	none		
+grammar	once-statement	B1	When I come back, I will pay you.	weak	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:fut | n1 En speaker | n2 En addressee
+grammar	once-order	B1	When you see the smith, tell him.	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En unknown | n3 Nx 0+0
+grammar	until-statement	B1	Until you pay me, I will wait here.	none		
+grammar	until-order	B1	Before you go, eat.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 t:now | n1 En addressee | n2 En unknown
+grammar	after-statement	B1	After you eat, I will go.	read	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op After n1 n4 | n1 Ev Go agent:n2 goal:n3 t:fut | n2 En speaker | n3 En unknown | n4 Ev Eat agent:n5 theme:n6 t:fut | n5 En addressee | n6 En unknown
+grammar	after-order	B1	After you eat, come here.	none		
+grammar	since-then	B1	I have lived here since I was a boy.	none		
+grammar	since-so	B1	I will help you since you asked.	none		
+grammar	two-deeds-statement	A2	He went to the inn and bought ale.	none		
+grammar	two-deeds-command	A2	Come and see me tomorrow.	none		
+grammar	two-deeds-command	A2	Take the axe and go home.	none		
+grammar	two-deeds-command	A2	Go home and sleep.	none		
+grammar	bare-statement	B1	He helped me find the mill.	none		
+grammar	bare-modal-statement	B1	I can help you find the mill.	none		
+grammar	bare-modal-question	B1	Can you help me find the mill?	none		
+grammar	bare-command	B1	Help me find the mill.	none		
+grammar	would-like-to	B1	I would like to buy an axe and a basket.	none		
+grammar	would-you-like-to	B1	Would you like to buy an axe and a basket?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op And n1 n4 | n1 Ev Buy agent:n2 theme:n3 t:now a:hab | n2 En addressee | n3 En D Axe | n4 Ev Buy agent:n2 theme:n5 t:now a:hab | n5 En D Basket
+grammar	told-statement	B1	I like talking to you.	none		
+grammar	told-statement	B1	He hopes that she is well.	none		
+grammar	said-statement	B1	He told me that you are the mayor.	read	Assert	mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En addressee | n4 En D Mayor given
+grammar	said-statement	B1	He says the inn is closed.	read	Assert	mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En D Inn given | n4 En D Shut
+grammar	told-do-statement	B1	I don't like talking to him.	none		
+grammar	told-do-statement	B1	I don't know that he is here.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+grammar	told-modal-statement	B1	I can say that he is here.	read	Assert	mcl1 Report sp:speaker ad:addressee c:Heard s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En unknown | n4 En unknown
+grammar	told-subject-question	B1	Who taught you to hunt?	none		
+grammar	told-subject-question	B1	Who said that he is a thief?	none		
+grammar	told-do-question	B1	Do you think he is right?	none		
+grammar	told-do-question	B1	Do you like working here?	none		
+grammar	told-modal-question	B1	Could you teach me to hunt?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En unknown
+grammar	how-so-is-it	A2	How big is the inn?	none		
+grammar	how-so-is-it	A2	How late is it?	none		
+grammar	how-many-there-are	A2	How many houses are there?	read	AskWh(HowMany)	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Home q:Plural | n2 En unknown
+grammar	how-many-there-are	A2	How many mills are there in town?	read	AskWh(HowMany)	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Mill q:Plural | n2 En D Town q:Plural
+grammar	it-is-so-to-do	B1	It was nice talking to you.	none		
+grammar	it-is-so-to-do	B1	It is hard to find work.	none		
+grammar	is-it-so-to-do	B1	Is it hard to find work?	none		
+grammar	feels-so-to-do	B1	I am happy that you came.	none		
+grammar	feels-so-to-do	B1	He is ready to go.	none		
+grammar	feels-so-to-do	B1	I am tired of working.	none		
+grammar	feel-so-to-do-question	B1	Are you ready to go?	none		
+grammar	told-command	B1	Tell the smith I'm looking for him.	none		
+grammar	told-command	B1	Tell him that I am at the inn.	none		
+grammar	topmost-statement	B1	The mill is the oldest in town.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Mill given | n2 En D Town q:Plural | n3 En unknown
+grammar	topmost-statement	B1	This is the most expensive.	none		
+grammar	topmost-question	B1	Is the smith the richest in town?	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Smith given | n2 En D Town q:Plural | n3 En unknown
+grammar	topmost-subject-question	B1	Who is the oldest in town?	weak	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En unknown | n2 En D Town q:Plural | n3 En asked
+grammar	topmost-subject-question	B1	Who is the richest here?	weak	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En asked
 grammar	do-question	A1	When do you open?	read	AskWh(When)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev BusinessOpen theme:n1 time:n2 t:now | n1 En addressee | n2 En asked
 grammar	do-question	A1	Where did you see me?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev See agent:n1 theme:n2 place:n3 t:past | n1 En addressee | n2 En speaker | n3 En asked
 grammar	do-question	A1	Who do I talk to?	none		
 grammar	do-question	A1	Don't you have bread?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En addressee | n2 En D Bread
+grammar	what-have-to-do	B1	What would I have to do?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En asked
+grammar	what-have-to-do	B1	What will I have to do?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En asked
 grammar	modal-question	A1	Can I open the door?	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Open agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Door given
 grammar	modal-question	A1	Where can I sell apples?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 place:n3 t:now m:can | n1 En speaker | n2 En D Apple q:Plural | n3 En asked
 grammar	modal-question	A1	May I come in?	none		
 grammar	modal-question	A1	Shall I carry it?	read	Offer	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 t:fut | n1 En speaker | n2 En unknown | n3 En unknown
+grammar	modal-question	A1	Can he swim?	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 t:now | n1 En unknown | n2 En unknown
+grammar	modal-question	A1	Can I trust him?	none		
+grammar	modal-question	A1	Will he come back tomorrow?	none		
+grammar	modal-question	A1	Who can they trust?	none		
+grammar	modal-question	A1	Where can he sleep?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sleep agent:n1 place:n2 t:now a:state | n1 En unknown | n2 En asked
+grammar	how-long-did-question	B1	How long did you wait?	none		
+grammar	how-long-did-question	B1	How long did he work at the mill?	read	AskWh(HowMuch)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 place:n2 time:n3 amount:n4 t:now | n1 En unknown | n2 En D Mill given | n3 En D Duration | n4 En asked
+grammar	how-long-will-question	B1	How long will you stay?	none		
+grammar	how-long-will-question	B1	How long can he work?	none		
+grammar	how-long-have-question	B1	How long have you had this shop?	none		
 grammar	have-got-question	A2	Has she got a knife?	none		
 grammar	have-got-question	A2	Have they got bread?	none		
 grammar	perfect-question	B1	Has he seen the mill?	none		
+grammar	perfect-question	B1	Have you ever met the mayor?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Meet agent:n1 patient:n2 t:now a:done | n1 En addressee | n2 En D Mayor given
+grammar	perfect-question	B1	Have you ever seen the sea?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev See agent:n1 theme:n2 t:now a:done | n1 En addressee | n2 En D Sea given
+grammar	perfect-question	B1	Have you ever insulted anyone?	none		
+grammar	what-is-this-kind	A2	What is that house?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Home given | n2 En asked
 grammar	progressive-question	A2	Are you looking for work?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Look agent:n1 theme:n2 t:now a:ong | n1 En addressee | n2 En D Work
 grammar	progressive-question	A2	Where are you going?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Go agent:n1 goal:n2 t:now a:ong | n1 En addressee | n2 En asked
 grammar	wh-copula-question	A1	Where is your axe?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n3 t:now a:state | n1 En D Axe of:n2 given | n2 En addressee | n3 En asked
 grammar	wh-copula-question	A1	Who are they?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En D Person x2 given | n2 En asked
 grammar	wh-copula-question	A1	What is this?	read	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En asked
 grammar	wh-copula-question	A1	Where was Alta this morning?	read	AskWh(Where)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En name:0 | n2 En asked | n3 En D Morning x1 given | names Alta
+grammar	feel-toward-question	A2	Are you angry at me?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En addressee | n2 En speaker | n3 En D Angry
 grammar	copula-question	A2	Is your house old?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Home of:n2 given | n2 En addressee | n3 En D Old
 grammar	copula-question	A2	Are you hungry?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Hungry
 grammar	copula-question	A2	Was I here yesterday?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En speaker | n2 En D Yesterday | n3 En unknown
+grammar	passive-question	B1	Were you attacked?	none		
+grammar	passive-question	B1	Were you ever attacked?	none		
+grammar	passive-question	B1	Was the wall built yesterday?	none		
+grammar	passive-perfect-question	B1	Have you ever been attacked?	none		
+grammar	passive-perfect-question	B1	Have you been attacked?	none		
+grammar	passive-modal-question	B1	Can the axe be repaired?	weak	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Axe given | n2 En unknown
+grammar	passive-modal-question	B1	When can the axe be repaired?	weak	AskWh(When)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:now a:state | n1 En D Axe given | n2 En asked | n3 En unknown
+grammar	passive-modal-statement	B1	The axe must be repaired.	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Axe given | n2 En unknown
+grammar	passive-modal-statement	B1	Bread will be sold here tomorrow.	none		
+grammar	passive-subject-question	B1	What was stolen?	weak	AskWh(What)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En asked
+grammar	passive-subject-question	B1	Who was killed yesterday?	weak	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Yesterday | n2 En asked
+grammar	passive-subject-question	B1	What is sold here?	none		
+grammar	passive-modal-subject-question	B1	Who can be trusted?	weak	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En unknown
+grammar	passive-modal-subject-question	B1	What must be done?	none		
+grammar	carried-do-question	A2	Do you?	none		
+grammar	carried-do-question	A2	Didn't he?	none		
+grammar	carried-do-question	A2	Why did he?	none		
+grammar	carried-modal-question	A2	Can you?	none		
+grammar	carried-modal-question	A2	Will he?	none		
+grammar	carried-modal-question	A2	Why can't you?	none		
+grammar	carried-do-subject-question	A2	Who does?	none		
+grammar	carried-do-subject-question	A2	Who did?	none		
+grammar	carried-do-subject-question	A2	Who doesn't?	none		
+grammar	carried-modal-subject-question	A2	Who can?	none		
+grammar	carried-modal-subject-question	A2	Who will?	none		
+grammar	what-time-do-question	A1	What time do you close?	none		
+grammar	what-time-modal-question	A1	What time will he come?	none		
+grammar	which-do-question	A2	Which axe do you want?	none		
+grammar	which-do-question	A2	What bread do you have?	none		
+grammar	which-do-question	A2	What kind of bread do you sell?	none		
+grammar	which-modal-question	A2	Which axe can I take?	none		
+grammar	which-subject-question	A2	Which smith sells axes?	none		
+grammar	which-subject-question	A2	What man stole the bread?	none		
+grammar	which-copula-question	A2	Which inn is cheaper?	none		
+grammar	which-copula-question	A2	Which axe is good?	none		
+grammar	which-topmost-question	A2	Which smith is the best?	none		
+grammar	whose-is-question	A2	Whose is this axe?	read	AskWh(Whose)	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Axe given | n2 En unknown
+grammar	thing-please	A1	One loaf of bread, please.	none		
+grammar	one-more-thing	A2	One more thing.	none		
+grammar	one-more-thing	A2	Another question.	none		
+grammar	another-one-please	A2	Another one, please.	none		
+grammar	another-one-please	A2	Another one.	none		
+grammar	take-long	A2	Will it take long?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Take agent:n1 theme:n2 t:now | n1 En unknown | n2 En unknown
+grammar	how-long-until	A2	How long until evening?	none		
+grammar	how-many-until	A2	How many days until winter?	none		
+grammar	when-last-question	A2	When did you last see her?	none		
+grammar	when-last-question	A2	When did you last eat?	none		
+grammar	subject-progressive-question	A2	Who is working here?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 place:n2 t:now | n1 En asked | n2 En D Town given
+grammar	subject-progressive-question	A2	Who else is staying here?	none		
 grammar	subject-question	A1	Who has the axe?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Axe given
 grammar	subject-question	A1	Who bought bread today?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En asked | n2 En D Bread | n3 En D Today
+grammar	which-of-two	B1	Who is older, you or the smith?	none		
+grammar	which-of-two	B1	Which is more expensive, bread or meat?	none		
 grammar	subject-copula-question	A2	Who was at the market yesterday?	read	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En asked | n2 En D Market given | n3 En D Yesterday
 grammar	command	A1	Give me bread.	read	Request	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Bread | n3 En speaker
 grammar	command	A1	Give it to me.	read	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En unknown | n3 En speaker
@@ -2505,12 +2645,14 @@ grammar	there-is	A2	There is no bread in the inn.	none
 grammar	there-is	A2	There is no bread.	none		
 grammar	is-there	A2	Was there any flour here?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Flour | n2 En unknown
 grammar	lets	A2	Let's go to the farm.	read	Propose	mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 place:n3 | n1 En unknown | n2 En D Farm given | n3 En D Farm given
+grammar	lets	A2	Let's talk about the boar.	read	Propose	mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En unknown | n2 En D Boar given
 grammar	fronted-time-statement	B1	Tomorrow I'll bring the wood.	read	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood given | n3 En unknown | n4 En D Tomorrow
+grammar	fronted-time-statement	B1	Yesterday I saw a boar.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En D Boar | n3 En D Yesterday
 grammar	how-about	A2	How about one coin?	read	Propose	mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 Nu 1c
 grammar	too-much	A2	Too heavy.	none		
-grammar	how-much-fragment	A1	One loaf, how much?	none		
+grammar	how-much-fragment	A1	One loaf, how much?	weak	AskWh(HowMuch)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En unknown | n2 En asked
 grammar	how-much-fragment	A1	Bread how much?	none		
-grammar	how-much-fragment	A1	Two lamps, how much?	none		
+grammar	how-much-fragment	A1	Two lamps, how much?	weak	AskWh(HowMuch)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En unknown | n2 En asked
 grammar	how-old	A1	How old are you?	none		
 grammar	please-fragment	A1	Bread, please.	read	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Exist agent:n1 t:now a:state | n1 En D Bread
 grammar	please-fragment	A1	Two loaves, please.	none		
@@ -2540,9 +2682,9 @@ grammar	reported-doing	A2	Did Bran say when he is coming?	none
 grammar	reported-where	A2	Did he say where the mill is?	none		
 grammar	reported-where	A2	Did she say where my axe is?	none		
 grammar	reported-where	A2	Did Bran say where the boar is?	none		
-grammar	reported-about	A2	Did he say anything about the mill?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 t:past | n1 En unknown | n2 En D Mill given | n3 Nx 0+0
-grammar	reported-about	A2	Did she say anything about me?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 t:past | n1 En unknown | n2 En speaker | n3 Nx 0+0
-grammar	reported-about	A2	Did Yora say anything about the boar?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 t:past | n1 En name:0 | n2 En D Boar given | n3 Nx 0+0 | names Yora
+grammar	reported-about	A2	Did he say anything about the mill?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 t:past | n1 En unknown | n2 En D Mill given | n3 En D Thing
+grammar	reported-about	A2	Did she say anything about me?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 t:past | n1 En unknown | n2 En speaker | n3 En D Thing
+grammar	reported-about	A2	Did Yora say anything about the boar?	read	AskIf	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 t:past | n1 En name:0 | n2 En D Boar given | n3 En D Thing | names Yora
 grammar	true-that-doing	A2	Is it true that the smith is leaving?	none		
 grammar	true-that-doing	A2	Is it true that Bran is building a house?	none		
 grammar	true-that-doing	A2	Is it true that the baker is selling bread?	none		
@@ -2552,27 +2694,27 @@ grammar	true-that-does	A2	Is it true that the baker makes bread?	none
 grammar	know-how-to	A2	Do you know how to make bread?	none		
 grammar	know-how-to	A2	Do you know how to cut wood?	none		
 grammar	know-how-to	A2	Do you know how to build a house?	none		
-grammar	if-bring-will-pay	A2	If I bring you wood, will you pay me?	none		
-grammar	if-bring-will-pay	A2	If I bring you three fish, will you pay me?	none		
-grammar	if-bring-will-pay	A2	If I bring the axe, would you pay me?	none		
+grammar	if-bring-will-pay	A2	If I bring you wood, will you pay me?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
+grammar	if-bring-will-pay	A2	If I bring you three fish, will you pay me?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
+grammar	if-bring-will-pay	A2	If I bring the axe, would you pay me?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
 grammar	will-pay-if-bring	A2	Will you pay me if I bring you wood?	none		
 grammar	will-pay-if-bring	A2	Would you pay me if I bring the axe?	none		
 grammar	will-pay-if-bring	A2	Will you pay me if I bring you eggs?	none		
-grammar	if-bring-will-give	A2	If I bring you wood, will you give me bread?	none		
-grammar	if-bring-will-give	A2	If I bring you a fish, will you give me two coins?	none		
-grammar	if-bring-will-give	A2	If I bring water, would you give me food?	none		
-grammar	if-do-will-pay	A2	If I cut the wood, will you pay me?	none		
-grammar	if-do-will-pay	A2	If I repair the roof, would you pay me?	none		
-grammar	if-do-will-pay	A2	If I find the axe, will you pay me?	none		
-grammar	if-help-will-pay	A2	If I help you, will you pay me?	none		
-grammar	if-help-will-pay	A2	If I help you, would you pay me?	none		
-grammar	if-help-will-pay	A2	If I help you, can you pay me?	none		
-grammar	if-give-will-give	A2	If you give me ten coins, I will give you bread.	none		
+grammar	if-bring-will-give	A2	If I bring you wood, will you give me bread?	weak	Request	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:fut | n1 En addressee | n2 En D Bread | n3 En speaker
+grammar	if-bring-will-give	A2	If I bring you a fish, will you give me two coins?	weak	Request	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:fut | n1 En addressee | n2 Nu 2c | n3 En speaker
+grammar	if-bring-will-give	A2	If I bring water, would you give me food?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Food | n3 En speaker
+grammar	if-do-will-pay	A2	If I cut the wood, will you pay me?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
+grammar	if-do-will-pay	A2	If I repair the roof, would you pay me?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
+grammar	if-do-will-pay	A2	If I find the axe, will you pay me?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
+grammar	if-help-will-pay	A2	If I help you, will you pay me?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
+grammar	if-help-will-pay	A2	If I help you, would you pay me?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
+grammar	if-help-will-pay	A2	If I help you, can you pay me?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
+grammar	if-give-will-give	A2	If you give me ten coins, I will give you bread.	weak	Promise	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:fut | n1 En speaker | n2 En D Bread | n3 En addressee
 grammar	if-give-will-give	A2	If you give me wood, I will give you a knife.	read	Promise	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n5 | n1 Ev Give agent:n2 theme:n3 recipient:n4 t:now | n2 En addressee | n3 En D Wood | n4 En speaker | n5 Ev Give agent:n4 theme:n6 recipient:n2 t:fut | n6 En D Knife
 grammar	if-give-will-give	A2	If you give me two eggs, I will give you a coin.	read	Promise	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n5 | n1 Ev Give agent:n2 theme:n3 recipient:n4 t:now | n2 En addressee | n3 En D Egg x2 | n4 En speaker | n5 Ev Give agent:n4 theme:n6 recipient:n2 t:fut | n6 En D Coin
-grammar	if-had-would-sell	A2	If you had bread, would you sell me two loaves?	none		
-grammar	if-had-would-sell	A2	If you had an axe, would you sell me the axe?	none		
-grammar	if-had-would-sell	A2	If you had fish, would you sell me three fish?	none		
+grammar	if-had-would-sell	A2	If you had bread, would you sell me two loaves?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Bread x2 | n3 En speaker
+grammar	if-had-would-sell	A2	If you had an axe, would you sell me the axe?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Axe given | n3 En speaker
+grammar	if-had-would-sell	A2	If you had fish, would you sell me three fish?	weak	Request	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Fish x3 | n3 En speaker
 grammar	need-to-do	A2	I need a tool to cut wood.	none		
 grammar	need-to-do	A2	I need flour to make bread.	none		
 grammar	need-to-do	A2	I need stone to build a wall.	none		

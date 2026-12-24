@@ -431,6 +431,10 @@ fn own_deed_asked(q: &Query, question: &Message, reg: Register) -> Option<Turn> 
 
 /// The refusal that says a belief answers the question but the resident does not tell it to this asker (never "I don't know.").
 pub(super) fn refusal(q: &Query, question: &Message) -> Option<Turn> {
+    // the doer of a deed nothing names is only not known: nothing of it is kept back
+    if super::doer_of_nothing(question) {
+        return None;
+    }
     let mut found = Vec::new();
     let done = event(question).is_some_and(|(c, _, a)| tense(a) == Tense::Past && !is_state(c));
     let state = !done && super::family_of(question) == Some(Family::People) && event(question).is_some_and(|(_, _, a)| tense(a) == Tense::Now);

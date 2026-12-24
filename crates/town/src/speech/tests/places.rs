@@ -177,7 +177,7 @@ fn a_conditional_delivery_keeps_both_events_and_spends_nothing() {
 fn asking_whether_a_sum_would_do_never_pays_it() {
     let mut f = at_the_counter(1);
     f.life.set_organic(conversation_on());
-    assert!(asked(&mut f, "Can I give you two coins?").contains("Which item"));
+    assert!(asked(&mut f, "Can I give you two coins?").contains("Which one"));
     let _ = asked(&mut f, "How much for two loaves?");
     let low = asked(&mut f, "May I pay one coin?");
     assert!(low.contains("No") && low.contains("2 coins"), "{low}");

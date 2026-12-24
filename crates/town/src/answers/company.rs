@@ -62,6 +62,14 @@ fn declined(a: &requests::Ask, pred: Concept) -> Option<Answer> {
     one(requests::refusal(a, requests::Req::Escort(pred), pred, &me)?)
 }
 
+/// A word to be carried to another ("Tell the smith ..."): said to by the one asked, to neither of the two who talk.
+fn errand(m: &Message, n: &Node) -> bool {
+    let Node::Ev { concept, roles, attrs } = n else { return false };
+    !attrs.negative && matches!(legend::name_of(*concept), "Say" | "Tell")
+        && is(role(m, roles, Role::Agent), Ent::Addressee)
+        && matches!(role(m, roles, Role::Recipient), Some(Node::En(Ent::Desc { .. } | Ent::Name(_) | Ent::Person(_) | Ent::Unknown)))
+}
+
 /// "Will you come to the inn tonight?": yes when the routine has the resident there then, else no and where it will be.
 fn invited(a: &requests::Ask, m: &Message, place: PlaceId) -> Option<Answer> {
     let world = a.g.sim.world();
@@ -84,8 +92,31 @@ pub(crate) fn reply(a: &requests::Ask, m: &Message) -> Option<Answer> {
     if m.nodes.iter().any(|n| matches!(n, Node::Ev { attrs, .. } if attrs.tense.is_some_and(|(t, _)| t == lingua::mcl::Tense::Past) || attrs.aspect == Some(lingua::mcl::Aspect::Done))) {
         return None;
     }
+    // "I'd like to stay two nights.": the keeper of an inn answers for its house
     if let Some(Node::Op { op: Op::Wants, args }) = m.nodes.first() {
+        if args.iter().any(|id| matches!(node(m, *id), Some(Node::Ev { concept, roles, attrs }) if !attrs.negative
+            && matches!(legend::name_of(*concept), "Stay" | "Sleep") && is(role(m, roles, Role::Agent), Ent::Speaker))) {
+            if let Some(plan) = crate::infer::lodging(a.me, a.g, a.reg) {
+                return Some(Answer { plan, more: Vec::new(), words: None });
+            }
+        }
         return wished_together(a, m, args);
+    }
+    if let Some(Node::Op { op, args }) = m.nodes.first() {
+        if m.act != MAct::Request {
+            return None;
+        }
+        return match op {
+            // "Come and see me tomorrow."
+            Op::And if args.iter().any(|id| matches!(node(m, *id), Some(Node::Ev { concept, roles, .. })
+                if legend::name_of(*concept) == "Come" && is(role(m, roles, Role::Agent), Ent::Addressee))) => declined(a, Concept::Come),
+            // "If you see the smith, tell him ..."
+            Op::If(_) if args.get(1).and_then(|id| node(m, *id)).is_some_and(|n| errand(m, n)) => declined(a, Concept::HelpV),
+            _ => None,
+        };
+    }
+    if m.act == MAct::Request && m.nodes.first().is_some_and(|n| errand(m, n)) {
+        return declined(a, Concept::HelpV);
     }
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
     if attrs.negative {
@@ -118,6 +149,18 @@ pub(crate) fn reply(a: &requests::Ask, m: &Message) -> Option<Answer> {
             None => say.register(a.reg).said(),
         });
     }
+    // "Could you wait a moment?" ("Stay at the inn." names a place and is not this)
+    if asked_of_me && name == "Stay" && matches!(role(m, roles, Role::Place), None | Some(Node::En(Ent::Entry(_)))) {
+        let me = Me::of(a.me, a.asker, a.now, a.g)?;
+        if let Some(no) = requests::refusal(a, requests::Req::Wait, Concept::Stay, &me) {
+            return one(no);
+        }
+        // nothing calls it away: it is where it is
+        let world = a.g.sim.world();
+        let slot = world.people.get(a.me.index())?.slot_at((a.now.hour() * 60 + a.now.minute()) as u16);
+        let here = world.places.get(slot.place.index())?.name.clone();
+        return one(Say::new(Act::Assert, Concept::Stay).agent(Np::Speaker).ongoing().place(Np::Name(here)).register(a.reg).said());
+    }
     // "Let's go to the well."
     if m.act == MAct::Propose && moving(name) {
         return declined(a, pred);
@@ -142,7 +185,11 @@ pub(crate) fn reply(a: &requests::Ask, m: &Message) -> Option<Answer> {
         && is(agent, Ent::Speaker) && is(role(m, roles, Role::Recipient), Ent::Addressee)
         && matches!(role(m, roles, Role::Topic), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Thing")
     {
-        return one(Say::bare(if a.willing >= 25 { Act::Accept } else { Act::Refuse }).register(a.reg).said());
+        if a.willing < 25 {
+            return one(Say::bare(Act::Refuse).register(a.reg).said());
+        }
+        let words = lingua::response::Response::Agreed;
+        return Some(Answer { plan: words.plan(a.reg), more: Vec::new(), words: Some(words) });
     }
     // "Will you come to the inn tonight?", "Come to the inn."
     if matches!(m.act, MAct::Request | MAct::Invite | MAct::AskIf) && matches!(name, "Come" | "Go") && is(agent, Ent::Addressee) {
@@ -181,6 +228,12 @@ fn wished_together(a: &requests::Ask, m: &Message, args: &[NodeId]) -> Option<An
 pub(crate) fn unowed(m: &Message, owed: bool, reg: lingua::marks::Register) -> Option<Answer> {
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
     let coins = |r: Role| matches!(role(m, roles, r), Some(Node::Nu { coins: true, .. }));
+    // "Could you make it five coins?" with no price open: nothing to lower. A thing not yet named ("a cup") is an order.
+    if !owed && !attrs.negative && m.act == MAct::Request && legend::name_of(*concept) == "Make" && coins(Role::Amount)
+        && matches!(role(m, roles, Role::Theme), Some(Node::En(Ent::Desc { given: true, .. } | Ent::Unknown)))
+    {
+        return Some(Answer { plan: Say::bare(Act::Refuse).register(reg).said(), more: Vec::new(), words: None });
+    }
     if owed || attrs.negative || !matches!(attrs.tense, None | Some((Tense::Now, _))) || !matches!(m.act, MAct::Assert | MAct::Offer)
         || legend::name_of(*concept) != "Give" || !is(role(m, roles, Role::Agent), Ent::Speaker)
         || !is(role(m, roles, Role::Recipient), Ent::Addressee) || !(coins(Role::Theme) || coins(Role::Amount))

@@ -351,3 +351,14 @@ fn loneliness_is_answered_from_kin_and_friends() {
     let said = t.ask(me, 12, &format!("{IF} | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Alone"));
     assert!(said.as_ref().is_some_and(|s| !s.contains("don't know")), "{said:?}");
 }
+
+#[test]
+fn them_is_the_family_only_after_the_family_was_spoken_of() {
+    let ask = |line: &str| Message::parse(line).expect("a message");
+    let miss = ask(&format!("{IF} | n0 Ev Miss agent:n1 patient:n2 t:now a:state | n1 En addressee | n2 En unknown"));
+    let kin = ask("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Die agent:n1 t:past | n1 En D Parent");
+    let none = ask("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Rain t:now");
+    let plan = |m: &Message| crate::speech::default_tongue().plan_of(m, lingua::marks::Register::Plain);
+    assert!(super::them_as_kin(&miss, plan(&kin).as_ref()).is_some());
+    assert!(super::them_as_kin(&miss, plan(&none).as_ref()).is_none() && super::them_as_kin(&miss, None).is_none());
+}

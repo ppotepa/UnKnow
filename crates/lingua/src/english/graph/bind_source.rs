@@ -140,7 +140,7 @@ pub(crate) fn compile(c: &Construction) -> Result<Option<Recipe>, String> {
     let act = words.next().and_then(Act::from_name).ok_or_else(|| fault(head, "meaning needs an act of MCL".to_string()))?;
     let name = words.next().ok_or_else(|| fault(head, "meaning needs an event".to_string()))?;
     let mut r = Recipe {
-        act, event: None, attrs: AttrSpec::default(), view: None, graph: None, negative: false, wants: false, heard: false, saw: false, clause: false, beneficiary: false,
+        act, event: None, attrs: AttrSpec::default(), view: None, graph: None, negative: false, wants: false, heard: false, saw: false, clause: false, halves: None, beneficiary: false,
         fixed: Vec::new(), binds: Vec::new(), requires: Vec::new(), ignore: Vec::new(), direction: Direction::Input,
         parts: group::parts_of(c).map_err(|why| fault(head, why))?,
     };
@@ -149,6 +149,17 @@ pub(crate) fn compile(c: &Construction) -> Result<Option<Recipe>, String> {
         let text = rest.split_once("graph").map_or("", |(_, t)| t).trim();
         let graph = GraphSpec::compile(text, act).map_err(|why| fault(head, why))?;
         r.graph = Some(graph);
+        tail.clear();
+    } else if name == "halves" {
+        let op = match tail.iter().find_map(|w| w.strip_prefix("op=")) {
+            Some("if") => Op::If(crate::mcl::IfKind::Open),
+            Some("and") => Op::And,
+            Some("before") => Op::Before,
+            Some("after") => Op::After,
+            Some("because") => Op::Because,
+            other => return Err(fault(head, format!("halves needs op=if|and|before|after|because, not {other:?}"))),
+        };
+        r.halves = Some(op);
         tail.clear();
     } else if let Some(view) = name.strip_prefix('@') {
         r.view = Some(View::parse(view).map_err(|why| fault(head, why))?);

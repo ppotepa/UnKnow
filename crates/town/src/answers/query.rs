@@ -232,8 +232,42 @@ pub(crate) fn agent_is(m: &Message, who: PersonId) -> bool {
     roles.iter().find(|(r, _)| *r == Role::Agent).and_then(|(_, id)| node(m, *id)).is_some_and(|n| *n == Node::En(Ent::Person(who.0)))
 }
 
+/// "Who did it?": the doer of a deed nothing names. Only the talk says which; no record of any deed answers it.
+fn doer_of_nothing(m: &Message) -> bool {
+    let Some((c, roles, _)) = event(m) else { return false };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| node(m, *id));
+    m.act == MAct::AskWh && lingua::mcl::legend::name_of(c) == "Do" && at(Role::Agent) == Some(&Node::En(Ent::Asked))
+        && at(Role::Theme) == Some(&Node::En(Ent::Unknown))
+}
+
+/// "Does anyone here sell meat?": "here" and "in town" name the town of the talk, which narrows no seller out.
+fn anyone_in_town(q: &Query, m: &Message) -> Option<Message> {
+    let (c, roles, attrs) = event(m)?;
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| node(m, *id));
+    let here = q.g.stands.iter().find(|s| s.who == q.me).and_then(|s| s.place);
+    let town = match at(Role::Place)? {
+        Node::En(Ent::Place(p)) => here.is_some_and(|h| h.0 == *p),
+        Node::En(Ent::Desc { concept, .. }) => lingua::mcl::legend::name_of(*concept) == "Town",
+        _ => false,
+    };
+    let anyone = matches!(at(Role::Agent), Some(Node::En(Ent::Desc { concept, .. })) if lingua::mcl::legend::name_of(*concept) == "Person");
+    if !(town && anyone && m.act == MAct::AskIf && lingua::mcl::legend::name_of(c) == "Sell" && !attrs.negative && attrs.modality == Modality::None) {
+        return None;
+    }
+    let mut out = m.clone();
+    if let Some(Node::Ev { roles, .. }) = out.nodes.first_mut() {
+        roles.retain(|(r, _)| *r != Role::Place);
+    }
+    Some(out.canonical())
+}
+
 /// Every answer the sources give to the question, best first: by certainty, then source, then the text of the record.
 pub(crate) fn ask(q: &Query, question: &Message) -> Vec<Found> {
+    let widened = anyone_in_town(q, question);
+    let question = widened.as_ref().unwrap_or(question);
+    if doer_of_nothing(question) {
+        return Vec::new();
+    }
     // A question word asks one role; a yes-or-no question asks none and is answered by the record that says it.
     let canon_question = q.tr.canon && canon_asked(q.g, question);
     let yes_no = q.tr.basis && question.act == MAct::AskIf && !held::unsaid(question);

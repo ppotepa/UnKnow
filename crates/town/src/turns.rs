@@ -450,9 +450,12 @@ impl Turns {
     /// `me` has left the talk with `to` and does not take it up until `until`.
     pub fn walk_on(&mut self, me: PersonId, to: PersonId, until: GameTime, why: Leaving) {
         self.walked.retain(|w| !(w.me == me && w.to == to));
-        let parting = if matches!(why, Leaving::Busy | Leaving::Work | Leaving::Bored) {
-            Parting::CanDefer
-        } else { Parting::Done };
+        let parting = match why {
+            // A talk ended for a grudge is a turning away: an apology ends it.
+            Leaving::Grudge => Parting::Shunned,
+            Leaving::Busy | Leaving::Work | Leaving::Bored => Parting::CanDefer,
+            Leaving::Hunger | Leaving::Late => Parting::Done,
+        };
         self.walked.push(Departure { me, to, until, parting });
         self.end(me, to);
     }

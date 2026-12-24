@@ -27,8 +27,25 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
         (MAct::AskWh, "Come") if past && me && !attrs.negative && asked(Role::Time)
             && (matches!(at(Role::Goal), None | Some(Node::En(Ent::Place(_)))) || desc(Role::Goal) == Some(Concept::Town.mcl())) => crate::answers::own::years(a),
         (MAct::AskWh, "Labour") if me && !attrs.negative && asked(Role::Cause) => Some(crate::answers::own::trade(a)),
+        // "Have you lived here long?": the years, as "How long ...?" is answered
+        (MAct::AskIf, "Live") if me && !attrs.negative && attrs.aspect == Some(Aspect::Done) && at(Role::Place) == Some(&Node::En(Ent::Unknown)) =>
+            crate::answers::own::years(a),
+        // "Have you lived here long?" read as the duration asked: the years in town
+        (MAct::AskWh, "Live") if me && !attrs.negative && asked(Role::Amount) && desc(Role::Time).map(legend::name_of) == Some("Duration")
+            && here_or_town(a, at(Role::Place)) => crate::answers::own::years(a),
+        // "Have you ever lived at the forge?": only its home is where it lives
+        (MAct::AskIf, "Live") if me && !attrs.negative => lives_at(a, at(Role::Place)?),
+        // "Why don't you like the host?": of its own tie it knows, whatever it holds
         (MAct::AskWh, "Like") if me && attrs.negative && asked(Role::Cause) =>
-            crate::answers::own::opinion_of_trade(a, lingua::concepts::from_mcl(desc(Role::Patient)?)?),
+            tie_to_trade(a, lingua::concepts::from_mcl(desc(Role::Patient)?)?),
+        // "What do you want in life?": what it is short of
+        (MAct::AskWh, "Want") if me && !attrs.negative && !past && roles.len() == 2 && asked(Role::Theme) => {
+            let item = super::wants::needed(a.me, a.g, a.now)?;
+            Some(Say::new(Act::Assert, Concept::Want).agent(Np::Speaker).thing(Np::Bare(item)).register(a.reg).said())
+        }
+        // "Nobody was there.": taken in, never a word about itself
+        (MAct::Assert, "Be") if past && matches!(at(Role::Theme), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Person")
+            && attrs.negative => Some(Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Dummy).register(a.reg).plan()),
         (MAct::AskWh, "Go") if me && asked(Role::Time) && attrs.aspect == Some(Aspect::Habit) => goes(a, desc(Role::Goal)?),
         (MAct::AskWh, "Have") if me && asked(Role::Amount) && desc(Role::Theme) == Some(Concept::Coin.mcl()) => purse(a),
         (MAct::AskWh, "Be") if !past && !attrs.negative && roles.iter().all(|(r, _)| matches!(r, Role::Theme | Role::Place | Role::Cause)) && matches!(at(Role::Theme), Some(Node::En(Ent::Addressee))) && asked(Role::Cause) =>
@@ -48,6 +65,57 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
         }
         _ => None,
     }
+}
+
+/// No place said, the town, or the place where the talk is: "here".
+fn here_or_town(a: &Ask, place: Option<&Node>) -> bool {
+    match place {
+        None | Some(Node::En(Ent::Unknown)) => true,
+        Some(Node::En(Ent::Place(p))) => a.g.stands.iter().any(|s| s.who == a.me && s.place.is_some_and(|h| h.0 == *p)),
+        Some(Node::En(Ent::Desc { concept, .. })) => legend::name_of(*concept) == "Town",
+        _ => false,
+    }
+}
+
+/// A place asked as where it lives that is not its home: the home is told instead.
+fn lives_at(a: &Ask, asked: &Node) -> Option<SpeechPlan> {
+    // A kind of place that the home is not ("at the forge") is not where it lives.
+    if let Node::En(Ent::Desc { concept, .. }) = asked {
+        let kinds = crate::concepts::place_kinds_of_mcl(*concept);
+        let world = a.g.sim.world();
+        let home = world.people.get(a.me.index())?.home;
+        if kinds.is_empty() || kinds.contains(&world.places.get(home.index())?.kind) {
+            return None;
+        }
+        let there = Np::The(lingua::concepts::from_mcl(*concept)?);
+        return Some(Say::new(Act::Assert, Concept::Live).agent(Np::Speaker).place(there).register(a.reg).no().said());
+    }
+    let Node::En(Ent::Place(id)) = asked else { return None };
+    let world = a.g.sim.world();
+    let home = world.people.get(a.me.index())?.home;
+    if home.0 == *id {
+        return None;
+    }
+    let name = world.places.get(home.index())?.name.clone();
+    Some(Say::new(Act::Assert, Concept::Live).agent(Np::Speaker).place(Np::Name(name)).register(a.reg).said())
+}
+
+/// The liking it has for the one of that trade it knows, else that it knows none; a dislike held is for the telling rules.
+fn tie_to_trade(a: &Ask, trade: Concept) -> Option<SpeechPlan> {
+    let trades = crate::concepts::trades_of_mcl(trade.mcl());
+    // of its own trade it says nothing of another
+    if a.g.sim.world().people.get(a.me.index()).is_none_or(|p| trades.contains(&p.trade.as_str())) {
+        return None;
+    }
+    let known = a.g.sim.world().people.iter()
+        .find(|p| p.id != a.me && trades.contains(&p.trade.as_str()) && a.g.soc.minds.relation(a.me, p.id).familiarity > 0);
+    let say = match known {
+        Some(p) if a.g.soc.minds.relation(a.me, p.id).liking < 0 => return crate::answers::own::opinion_of_trade(a, trade),
+        Some(p) if a.g.soc.minds.relation(a.me, p.id).liking == 0 => return None,
+        Some(_) => Say::new(Act::Assert, Concept::Like).agent(Np::Speaker).patient(Np::The(trade)),
+        None => Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::The(trade)).negated(true),
+    };
+    Some(say.register(a.reg).said())
 }
 
 /// "Why are you here?": its work, its home, else what the round has it do at this hour.

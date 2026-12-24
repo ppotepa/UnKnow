@@ -287,7 +287,11 @@ fn best_known_of(a: &Ask, c: Concept) -> Option<PersonId> {
 /// "Do you know the baker?": a person of the trade whom the listener has met, the best known first.
 fn do_you_know_trade(a: &Ask, c: Concept) -> SpeechPlan {
     match best_known_of(a, c) {
-        Some(who) => do_you_know(a, &a.g.sim.world().people[who.index()].name),
+        // who the smith is is plain to one who knows any: the name is said without doubt
+        Some(who) => {
+            let name = a.g.sim.world().people[who.index()].name.clone();
+            Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Name(name)).certainty(Certainty::Sure).register(a.reg).said()
+        }
         None => {
             Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::The(c)).no().register(a.reg).said()
         }

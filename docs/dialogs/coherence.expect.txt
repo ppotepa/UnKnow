@@ -75,3 +75,35 @@ w-told | 4 | basis | told
 w-told | 4 | kind | answer
 w-told | 6 | basis | told
 w-told | 6 | kind | answer
+x-correct-inn | 1 | basis | world
+x-correct-inn | 1 | kind | not-known
+x-correct-inn | 2 | basis | world
+x-correct-inn | 2 | kind | answer
+x-correct-inn | 2 | must | Ember Plow
+x-correct-well | 2 | basis | world
+x-correct-well | 2 | kind | answer
+x-correct-well | 2 | must | well
+x-carry | 2 | basis | inferred
+x-carry | 2 | kind | answer
+x-carry | 2 | must | Venn Forge
+x-bored | 1 | basis | formula
+x-bored | 1 | kind | answer
+x-bored | 1 | must | sorry
+x-weather | 1 | basis | world
+x-weather | 1 | kind | answer
+x-weather | 1 | must | rain
+x-mayor | 1 | basis | world
+x-mayor | 1 | kind | answer
+x-mayor | 1 | must | Wila Woldham
+x-mayor | 2 | basis | world
+x-mayor | 2 | kind | answer
+x-mayor | 2 | must | Wila Woldham
+x-wares | 1 | basis | world
+x-wares | 1 | kind | answer
+x-wares | 1 | must | baskets, candles and cups
+x-wares | 2 | basis | world
+x-wares | 2 | kind | answer
+x-wares | 2 | must | baskets, candles and cups
+x-lived | 1 | basis | self
+x-lived | 1 | kind | answer
+x-lived | 1 | must | I have lived in town for

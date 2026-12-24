@@ -215,6 +215,11 @@ fn a_meal(m: &Message, theme: Option<NodeId>) -> bool {
 /// place the line holds by its number is put by its name (the writer words a place it holds only by a number as "there"),
 /// when the name is one a message can carry.
 fn mirror(a: &Ask, m: &Message, no: bool) -> Option<SpeechPlan> {
+    said_back(a.g, a.reg, a.tongue, m, no)
+}
+
+/// The line said back by the one asked, as `mirror` says it, for a caller with no habit asked.
+pub(crate) fn said_back(g: &crate::speech::Ground, reg: lingua::marks::Register, tongue: &dyn lingua::bridge::Tongue, m: &Message, no: bool) -> Option<SpeechPlan> {
     let mut said = m.clone();
     said.act = MAct::Assert;
     said.certainty = MCertainty::Sure;
@@ -231,7 +236,7 @@ fn mirror(a: &Ask, m: &Message, no: bool) -> Option<SpeechPlan> {
     if let Some(Node::Ev { attrs, .. }) = said.nodes.first_mut() {
         attrs.negative = no;
     }
-    let world = a.g.sim.world();
+    let world = g.sim.world();
     for i in 0..said.nodes.len() {
         let Node::En(Ent::Place(id)) = &said.nodes[i] else { continue };
         let Some(place) = world.places.get(*id as usize) else { continue };
@@ -250,7 +255,7 @@ fn mirror(a: &Ask, m: &Message, no: bool) -> Option<SpeechPlan> {
     }
     let said = said.canonical();
     said.validate().ok()?;
-    a.tongue.plan_of(&said, a.reg)
+    tongue.plan_of(&said, reg)
 }
 
 /// 1. The routine: the answer to a question about being, going, working, sleeping or eating.

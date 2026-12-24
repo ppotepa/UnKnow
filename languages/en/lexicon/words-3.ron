@@ -100,7 +100,7 @@ Lexicon(words: [
     (lemma: "example", cat: Noun, level: B1),
     (lemma: "fun", cat: Noun, mass: true, level: B1),
     (lemma: "goods", cat: Noun, mass: true, level: B1),
-    (lemma: "ware", cat: Noun, level: B1),
+    (lemma: "ware", cat: Noun, concept: "Thing", level: B1),
     (lemma: "loss", cat: Noun, level: B1),
     (lemma: "guide", cat: Verb, concept: "Guide", class: Motion, level: B1),
     // Words for what nobody in the town has heard of: each is read as a thing, or a beast, in its slot.

@@ -4,7 +4,7 @@
 use super::acts::{completed, counted_coins};
 use crate::english::frame::{self, Clause};
 use crate::english::plan::{Tense, VerbGroup};
-use crate::english::LanguageContext;
+use crate::english::{entry, morph, LanguageContext};
 use crate::mcl::{self, Ent, Message, Node, NodeId, Op};
 
 /// The words of the line that the deed is made of.
@@ -23,11 +23,16 @@ pub(super) struct Wish<'a> {
     pub asks: bool,
 }
 
+/// Whether the lexicon gives the verb the event of that name.
+fn names(verb: &str, event: &str) -> bool {
+    entry::entries_for(verb).any(|e| e.cat == morph::Cat::Verb && e.concept.is_some_and(|c| mcl::legend::name_of(c) == event))
+}
+
 /// The message of a wish or a promise; none when the verb is neither or the deed is no clause.
 pub(super) fn message(w: &Wish, cx: &LanguageContext) -> Option<Message> {
     let own = w.holder.len() == 1 && matches!(w.holder[0].to_ascii_lowercase().as_str(), "i" | "we");
-    let promises = w.verb == "promise" && own && w.of.is_empty() && !w.negative && !w.asks;
-    let wants = matches!(w.verb, "want" | "wish" | "hope") || (w.verb == "like" && w.modal == Some("would"));
+    let promises = names(w.verb, "Promise") && own && w.of.is_empty() && !w.negative && !w.asks;
+    let wants = names(w.verb, "Want") || (w.verb == "like" && w.modal == Some("would"));
     if !promises && !wants {
         return None;
     }

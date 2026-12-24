@@ -1,5 +1,6 @@
 //! The message of a gist and its events.
 
+use super::super::rungs::{site_near, site_town};
 use super::*;
 
 pub(super) fn near_far(name: &str) -> Vec<Concept> {
@@ -47,8 +48,7 @@ pub(super) fn value(f: &Gist, fr: Facet, b: &mut B) -> Option<NodeId> {
                 of: None,
                 given: false,
             }))),
-            // the town of the talk is the one both know
-            Site::InTown => Some(b.push(Node::En(Ent::Desc { concept: cn("Town"), count: None, qualities: Vec::new(), of: None, given: true }))),
+            Site::InTown => Some(b.push(site_town())),
             Site::Wild(n) => Some(b.push(Node::En(Ent::Desc {
                 concept: cn("Place"),
                 count: Some(u16::from(n)),
@@ -58,13 +58,7 @@ pub(super) fn value(f: &Gist, fr: Facet, b: &mut B) -> Option<NodeId> {
             }))),
             Site::Near(p) => {
                 let x = b.push(Node::En(Ent::Place(p.0)));
-                Some(b.push(Node::En(Ent::Desc {
-                    concept: cn("Place"),
-                    count: None,
-                    qualities: near_far("Near"),
-                    of: Some(x),
-                    given: false,
-                })))
+                Some(b.push(site_near(x)))
             }
             Site::At(p) => Some(b.push(Node::En(Ent::Place(p.0)))),
         },

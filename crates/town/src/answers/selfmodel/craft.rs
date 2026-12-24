@@ -1,0 +1,111 @@
+//! What the one asked makes by its trade, and what it cannot do for anyone: from the pack's files and the town's deeds.
+use kernel::PersonId;
+use lingua::mcl::{dict, legend, Act as MAct, Certainty as MCertainty, Concept as MConcept, Ent, Message, Modality, Node, Role, Source as MSource, Tense};
+use lingua::speech_plan::SpeechPlan;
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::say::{Np, Say};
+use worldgraph::graph;
+
+use crate::answers::habit;
+use crate::answers::own::Ask;
+use crate::answers::Said as _;
+use crate::speech::Ground;
+
+/// The things the pack says `who`'s trade makes and the dictionary holds it sells (what the town believes of it), in the
+/// pack's order.
+pub(crate) fn wares_made(g: &Ground, who: PersonId) -> Vec<MConcept> {
+    let Some(p) = g.sim.world().people.get(who.index()) else { return Vec::new() };
+    let (Some(entry), Some(trade)) = (crate::graph_view::trade_entry(&p.trade), crate::concepts::mcl_of_trade(&p.trade)) else { return Vec::new() };
+    let files = graph();
+    files.rels.iter().filter(|r| r.r == "makes" && r.a == entry)
+        .filter_map(|r| files.names_of("legend", r.b).find_map(legend::concept))
+        .filter(|&c| dict::related(c, dict::Rel::SoldBy).contains(&trade))
+        .collect()
+}
+
+pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    if attrs.negative || attrs.tense.is_some_and(|(t, _)| t != Tense::Now) {
+        return None;
+    }
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    let Some(person) = a.g.sim.world().people.get(a.me.index()) else { return None };
+    // "What are you good at?": its trade is what it is good at
+    if m.act == MAct::AskWh && legend::name_of(*concept) == "Be" && roles.len() == 3 && at(Role::Theme) == Some(&Node::En(Ent::Addressee))
+        && at(Role::Place) == Some(&Node::En(Ent::Asked))
+        && matches!(at(Role::Quality), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Good") {
+        return Some(crate::answers::own::trade(a));
+    }
+    // "What is your best work?": no work of its own is held above another
+    if m.act == MAct::AskWh && attrs.aspect == Some(lingua::mcl::Aspect::State) && legend::name_of(*concept) == "Be" && roles.len() == 2
+        && matches!(at(Role::Theme), Some(Node::En(Ent::Desc { concept, qualities, of: Some(of), .. }))
+            if legend::name_of(*concept) == "Work" && qualities.iter().any(|q| legend::name_of(*q) == "Best") && m.nodes.get(usize::from(of.0)) == Some(&Node::En(Ent::Addressee))) {
+        return Some(crate::answers::nonanswer::not_known(None, a.reg));
+    }
+    // "What's for dinner?": a kind of food asked of one who sells food, never the meaning of the word
+    if attrs.aspect.is_none_or(|x| x == lingua::mcl::Aspect::State) && m.act == MAct::AskWh && legend::name_of(*concept) == "Be" && roles.len() == 2 && at(Role::Theme) == Some(&Node::En(Ent::Asked))
+        && matches!(at(Role::Quality), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Meal") {
+        let trade = crate::concepts::mcl_of_trade(&person.trade)?;
+        let food = legend::concept("Food")?;
+        let ware = dict::inverse(trade, dict::Rel::SoldBy).into_iter().find(|&c| dict::is_a(c, food) && c != food)?;
+        return Some(Say::new(Act::Assert, Concept::Sell).agent(Np::Speaker).thing(Np::Bare(lingua::concepts::from_mcl(ware)?)).register(a.reg).said());
+    }
+    if at(Role::Agent) != Some(&Node::En(Ent::Addressee)) {
+        return None;
+    }
+    // "What are you making?": nothing is made off its hours of work, and at work it works
+    if m.act == MAct::AskWh && legend::name_of(*concept) == "Make" && attrs.aspect == Some(lingua::mcl::Aspect::Ongoing) && at(Role::Theme) == Some(&Node::En(Ent::Asked)) {
+        let working = person.slot_at((a.now.hour() * 60 + a.now.minute()) as u16).activity == world::Activity::Work;
+        let say = if working {
+            Say::new(Act::Assert, Concept::WorkV).agent(Np::Speaker).ongoing()
+        } else {
+            Say::new(Act::Assert, Concept::Make).agent(Np::Speaker).thing(Np::Bare(Concept::Thing)).ongoing().no()
+        };
+        return Some(say.register(a.reg).said());
+    }
+    if attrs.aspect.is_some() {
+        return None;
+    }
+    // "What do you do at the shrine?": what its trade does there
+    if m.act == MAct::AskWh && legend::name_of(*concept) == "Do" && at(Role::Theme) == Some(&Node::En(Ent::Asked))
+        && matches!(at(Role::Place), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Shrine")
+        && a.g.sim.world().places.get(person.work.index()).is_some_and(|p| p.kind == world::PlaceKind::Shrine) {
+        return super::ties::said(a, "Pray", vec![(Role::Agent, Ent::Speaker), (Role::Place, Ent::Place(person.work.0))], None, Vec::new(), false, false);
+    }
+    let tongue = crate::speech::default_tongue();
+    match (m.act, legend::name_of(*concept)) {
+        // The town has no deed of mending or healing: said back as what one cannot do.
+        (MAct::Request | MAct::AskIf, "Repair" | "Heal") => {
+            let mut asked = m.clone();
+            if let Some(Node::Ev { attrs, .. }) = asked.nodes.first_mut() {
+                attrs.modality = Modality::Can;
+            }
+            habit::said_back(a.g, a.reg, tongue, &asked, true)
+        }
+        // "What do you make?": at most three of its wares, as one sentence.
+        (MAct::AskWh, "Make") if roles.len() == 2 && at(Role::Theme) == Some(&Node::En(Ent::Asked)) => {
+            let theme = roles.iter().position(|(r, _)| *r == Role::Theme)?;
+            let said: Vec<Message> = wares_made(a.g, a.me).into_iter().take(3).map(|ware| {
+                let mut one = m.clone();
+                one.act = MAct::Assert;
+                one.certainty = MCertainty::Sure;
+                one.source = MSource::None;
+                let id = usize::from(roles[theme].1.0);
+                one.nodes[id] = Node::En(Ent::Kind(ware));
+                if let Some(Node::Ev { attrs, .. }) = one.nodes.first_mut() {
+                    attrs.aspect = Some(lingua::mcl::Aspect::Habit);
+                }
+                for n in &mut one.nodes {
+                    if *n == Node::En(Ent::Addressee) {
+                        *n = Node::En(Ent::Speaker);
+                    }
+                }
+                one
+            }).collect();
+            let joined = tongue.joined_values(&said).and_then(|j| tongue.plan_of(&j, a.reg).filter(|p| tongue.preserves_plan(&j, p)));
+            joined.or_else(|| tongue.plan_of(said.first()?, a.reg))
+        }
+        _ => None,
+    }
+}

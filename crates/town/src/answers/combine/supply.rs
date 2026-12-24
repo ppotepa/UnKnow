@@ -99,7 +99,9 @@ pub(super) fn parse_supply_query(
             .into_iter()
             .any(|r| matches!(role_node(q_msg, ev_roles, r), Some(Node::En(Ent::Asked))))
             || reading.utt.act == Act::AskWh(Wh::Where);
-        if asks_where && matches!(ev_name, "Buy" | "Take" | "Find" | "Sell" | "Make" | "Build" | "Have") {
+        // where the one asked gets its own stuff is a question of its source, not of who sells it
+    let own_source = ev_name == "Take" && matches!(role_node(q_msg, ev_roles, Role::Agent), Some(Node::En(Ent::Addressee)));
+    if asks_where && !own_source && matches!(ev_name, "Buy" | "Take" | "Find" | "Sell" | "Make" | "Build" | "Have") {
             let target_c = good_from_roles()?;
             let purpose_v = extract_purpose_verb(reading, q_msg, ev_roles);
             return Some(SupplyQuery { kind: SupplyQueryKind::Where, verb_name: ev_name, target_c, purpose_v, plural: asks_plural(q_msg, ev_roles) });

@@ -114,6 +114,10 @@ pub(super) fn through_dispatch(t: &Told, r: &Reading, stated: &Message, ctx: &Co
         return None;
     }
     let (plan, basis) = put_as_question(t, r, ctx)?;
+    // A bare "yes" to the question form: the listener holds what was said of them as true.
+    if about_listener && plan.utt.act == Act::Accept && plan.utt.content.is_none() {
+        return Some(Reaction { plans: vec![super::know(t.reg)], basis, words: None });
+    }
     if !matches!(plan.utt.act, Act::Assert | Act::Refuse) {
         return None;
     }

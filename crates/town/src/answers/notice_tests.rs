@@ -112,3 +112,91 @@ fn a_resident_who_knows_the_square_says_where_the_board_stands_after_the_deed() 
     assert_eq!(at.pred, Concept::Be);
     assert!(board_where(&a, &board_pay(&a, &line).expect("pay")).is_none(), "only after the deed line itself");
 }
+
+fn visitor(sim: &Sim) -> PersonId {
+    PersonId(sim.world().people.len() as u32)
+}
+
+fn taker<'a>(g: &'a Ground<'a>, asker: PersonId) -> crate::answers::takeup::Ask<'a> {
+    crate::answers::takeup::Ask { me: PersonId(2), asker, now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g, again: None }
+}
+
+#[test]
+fn one_who_backs_nothing_sends_the_taker_to_the_author_and_says_the_pay() {
+    use crate::answers::takeup::{referral_pay, reply, reply_posted};
+    use lingua::concepts::Concept;
+    use lingua::say::Arg;
+    use lingua::speech_plan::Content;
+    let (sim, soc, mut life) = up();
+    life.requests.push(boar_request(PersonId(0), PersonId(1)));
+    let projects = Projects::new();
+    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: life.requests() };
+    let ask = taker(&g, visitor(&sim));
+    let mut kill = Content::new(Concept::Kill);
+    kill.agent = Arg::Speaker;
+    kill.patient = Arg::Thing { concept: Concept::Boar, det: lingua::marks::Det::The, referent: None };
+    let (said, deed) = reply(&ask, lingua::acts::Act::Promise, &kill).expect("an offer is answered");
+    assert!(deed.is_none());
+    assert_eq!(said.utt.content.as_ref().map(|c| c.pred), Some(Concept::Ask));
+    assert_eq!(referral_pay(&ask, &said).and_then(|p| p.utt.content).and_then(|c| c.coins), Some(13));
+    let mut reward = Content::new(Concept::Be);
+    reward.agent = Arg::Thing { concept: Concept::Reward, det: lingua::marks::Det::The, referent: None };
+    reward.thing = Arg::Asked;
+    let pay = reply_posted(&ask, lingua::acts::Act::AskWh(lingua::acts::Wh::What), &reward).expect("the reward is asked");
+    assert_eq!(pay.utt.content.and_then(|c| c.coins), Some(13));
+}
+
+#[test]
+fn the_boar_of_a_question_of_who_posted_is_the_notice() {
+    let (sim, soc, mut life) = up();
+    life.requests.push(boar_request(PersonId(0), PersonId(1)));
+    let projects = Projects::new();
+    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: life.requests() };
+    let a = crate::answers::own::Ask { me: PersonId(2), asker: visitor(&sim), now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g, intent: true };
+    let m = lingua::mcl::Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Post agent:n1 theme:n2 t:past | n1 En asked | n2 En D Boar given").expect("a message");
+    let said = crate::answers::posted::answer(&a, &m).expect("the notice has an author");
+    let author = sim.world().people[0].name.clone();
+    let c = said.utt.content.expect("content");
+    assert_eq!(c.pred, lingua::concepts::Concept::Post);
+    assert_eq!(c.agent, lingua::say::Arg::Name(author));
+}
+
+#[test]
+fn a_count_of_days_is_to_a_season_and_coins_are_no_time() {
+    let ask = crate::answers::time::Ask { now: GameTime(20 * 86_400 + 10 * 3600), reg: Register::Plain, calendar: true };
+    let read = |line: &str| lingua::mcl::Message::parse(line).expect("a message");
+    let winter = read("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 until:n4 t:now a:state | n1 En unknown | n2 En D Day | n3 En asked | n4 En D Winter");
+    assert!(crate::answers::time::until(&ask, &winter).is_some());
+    let coins = read("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 t:now a:state | n1 En speaker | n2 En D Coin | n3 En asked");
+    assert!(crate::answers::time::until(&ask, &coins).is_none());
+}
+
+#[test]
+fn the_payers_of_the_notice_are_one_clause() {
+    let (sim, soc, mut life) = up();
+    life.requests.push(boar_request(PersonId(0), PersonId(1)));
+    let projects = Projects::new();
+    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: life.requests() };
+    let a = crate::answers::own::Ask { me: PersonId(2), asker: visitor(&sim), now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g, intent: true };
+    let m = lingua::mcl::Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Pay agent:n1 recipient:n2 purpose:n3 t:now | n1 En asked | n2 En unknown | n3 En D Boar given").expect("a message");
+    assert!(crate::answers::posted::answer(&a, &m).is_some());
+    assert!(crate::answers::posted::more(&a, &m).is_empty());
+}
+
+#[test]
+fn a_duration_of_living_here_is_the_years_in_town_and_of_another_place_is_not() {
+    let (sim, soc, _life) = up();
+    let projects = Projects::new();
+    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: &[] };
+    let a = crate::answers::own::Ask { me: PersonId(2), asker: visitor(&sim), now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g, intent: true };
+    let here = g.stands.iter().find(|s| s.who == a.me).and_then(|s| s.place).expect("it stands somewhere").0;
+    let asked = |place: u32| lingua::mcl::Message::parse(&format!("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 time:n3 amount:n4 t:now | n1 En addressee | n2 En L{place} | n3 En D Duration | n4 En asked")).expect("a message");
+    assert!(crate::answers::selfmodel::lived(&a, &asked(here), true).is_some());
+    assert!(crate::answers::selfmodel::lived(&a, &asked(here + 1), true).is_none());
+}
+
+#[test]
+fn the_yes_to_a_question_of_the_beast_is_yes() {
+    let line = lingua::say::Say::bare(lingua::acts::Act::Accept).certainty(lingua::marks::Certainty::Sure).register(Register::Plain).plan();
+    assert_eq!(crate::test_tongue::tongue().realize(&line, &LanguageContext::everything()).text, "Yes.");
+}

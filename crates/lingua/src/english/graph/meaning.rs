@@ -4,9 +4,9 @@
 
 use super::acts::{bare_act, counted_coins};
 use super::bind;
-use super::classes::{Cls, Word};
+use super::classes::{marked, Cls, Word};
 use super::verdict::{Slip, SlipKind};
-use crate::english::{adapt, frame, speech, Act, Certainty, Concept, Content, Frame, LanguageContext, Reading, Utterance, Wh};
+use crate::english::{adapt, frame, speech, Act, Certainty, Concept, Content, Frame, LanguageContext, Link, Reading, Utterance, Wh};
 use crate::mcl::{self, Message, Node};
 use grammar::{Grammar, Parse, Tree};
 
@@ -130,14 +130,9 @@ pub(in crate::english) fn fill_line(line: &str, tree: &Tree, words: &[Word]) -> 
 
 /// The question word of a line as the reading's act names it ("who", "whose", "where", "when", "why", else "what").
 fn wh_of(words: &[Word]) -> Wh {
-    match words.first().map(|w| w.text.as_str()) {
-        Some("who" | "whom") => Wh::Who,
-        Some("whose") => Wh::Whose,
-        Some("where") => Wh::Where,
-        Some("when") => Wh::When,
-        Some("why") => Wh::Why,
-        _ => Wh::What,
-    }
+    let asks = [("agent", Wh::Who), ("patient", Wh::Who), ("owner", Wh::Whose), ("place", Wh::Where), ("time", Wh::When), ("cause", Wh::Why)];
+    let said = words.first().and_then(|w| asks.into_iter().find(|(feature, _)| marked(w, "WH", feature)));
+    said.map_or(Wh::What, |(_, wh)| wh)
 }
 
 /// Whether a message is a candidate: valid, and every concept of it known to the listener.
@@ -157,7 +152,19 @@ pub(super) fn of_message(m: Message, words: &[Word], cx: &LanguageContext) -> Op
 
 /// A checked MCL message as the reading returned by the chart.
 pub(super) fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
-    let will_you = words.len() > 2 && words[0].text.eq_ignore_ascii_case("will") && words[1].text.eq_ignore_ascii_case("you");
+    let mut reading = plain_reading(m, f, words);
+    // the plan of a conditional is the plan of its main clause, linked to that of its condition
+    if let (Some(mcl::Node::Op { op: op @ mcl::Op::If(_), args }), Some(content)) = (m.nodes.first(), reading.utt.content.as_mut()) {
+        let mut condition = Message { act: mcl::Act::Assert, ..m.clone() };
+        condition.nodes[0] = m.nodes[usize::from(args[0].0)].clone();
+        let supposed = speech::plan_of_heard(&condition.canonical()).and_then(|p| p.utt.content);
+        content.link = content.link.take().or(supposed.map(|c| Box::new(Link { op: *op, others: vec![c], holder: crate::english::Arg::None })));
+    }
+    reading
+}
+
+fn plain_reading(m: &Message, f: &Frame, words: &[Word]) -> Reading {
+    let will_you = words.len() > 2 && marked(&words[0], "MOD", "fut") && marked(&words[1], "PRON", "addressee");
     let foreseen = will_you.then(|| super::acts::foreseen(m)).flatten();
     let m = foreseen.as_ref().unwrap_or(m);
     if let Some(plan) = speech::plan_of_heard(m) {
@@ -174,8 +181,12 @@ pub(super) fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
             utt.act = Act::AskIf;
         }
         utt.act = bare_act(m).unwrap_or(utt.act);
+        // "Who was hurt?": the asked one of the message is a person, which only the question word says
+        if matches!(utt.act, Act::AskWh(_)) && wh_of(words) == Wh::Who {
+            utt.act = Act::AskWh(Wh::Who);
+        }
         // "What is at the board?": the line asks with "what", which the message's asked one does not keep
-        if matches!(utt.act, Act::AskWh(_)) && words.first().is_some_and(|w| w.text == "what") {
+        if matches!(utt.act, Act::AskWh(_)) && words.first().is_some_and(|w| marked(w, "WH", "theme")) {
             if let Some(c) = utt.content.as_mut().filter(|c| c.pred == Concept::Be && c.agent == crate::english::Arg::Asked && c.thing == crate::english::Arg::None && c.place != crate::english::Arg::None) {
                 // the message does not keep "what", so this one is worded from the plan
                 c.frame = None;

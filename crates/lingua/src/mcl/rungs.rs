@@ -128,6 +128,16 @@ enum Step {
     Drop,
 }
 
+/// The town as the place of a site: the one town both know, so it is given. The only builder of it.
+pub(super) fn site_town() -> Node {
+    Node::En(Ent::Desc { concept: cn("Town"), count: None, qualities: Vec::new(), of: None, given: true })
+}
+
+/// A place near the place at node `x`, as the place of a site. The only builder of it.
+pub(super) fn site_near(x: NodeId) -> Node {
+    Node::En(Ent::Desc { concept: cn("Place"), count: None, qualities: vec![cn("Near")], of: Some(x), given: false })
+}
+
 fn desc(name: &str, count: Option<u16>, qualities: Vec<Concept>) -> Node {
     Node::En(Ent::Desc { concept: cn(name), count, qualities, of: None, given: false })
 }
@@ -170,7 +180,7 @@ fn place_step(n: &Node, needed: bool) -> Step {
                 ("Place", Some(k), [q], None) if *q == cn("Far") && u8::try_from(*k).is_ok() => {
                     Step::To(desc("Place", None, vec![cn("Far")]))
                 }
-                ("Place", None, [q], Some(_)) if *q == cn("Near") => Step::To(desc("Town", None, Vec::new())),
+                ("Place", None, [q], Some(_)) if *q == cn("Near") => Step::To(site_town()),
                 _ => Step::Same,
             }
         }
@@ -224,8 +234,7 @@ pub fn blur_role(m: &Message, facet: Facet, kind_of: &dyn Fn(PersonId) -> u8, to
         Step::NearOf(p) => {
             out.nodes.push(Node::En(Ent::Place(p)));
             let x = NodeId((out.nodes.len() - 1) as u8);
-            out.nodes[id.0 as usize] =
-                Node::En(Ent::Desc { concept: cn("Place"), count: None, qualities: vec![cn("Near")], of: Some(x), given: false });
+            out.nodes[id.0 as usize] = site_near(x);
         }
         Step::Drop => {
             out.nodes[id.0 as usize] = Node::En(Ent::Unknown);

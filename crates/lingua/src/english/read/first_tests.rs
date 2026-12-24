@@ -187,3 +187,96 @@ fn coins_had_and_the_time_a_job_takes_are_worded() {
         "Ok(\"How long does the job take?\")",
     ]);
 }
+
+#[test]
+fn a_home_a_near_place_and_a_region_are_worded() {
+    use crate::english::constructions::{say, Who};
+    use crate::mcl::{Ent, Message};
+    let name = |e: &Ent| matches!(e, Ent::Place(_)).then(|| "Paskham Farm".to_string());
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &|_| None, name: &name };
+    let mut out = Vec::new();
+    for body in [
+        "n0 Ev Live agent:n1 place:n2 amount:n3 t:now a:state | n1 En speaker | n2 En D Town given | n3 En D Year x31",
+        "n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 t:past | n1 En D Boar | n2 En speaker | n3 En D Place of:n5 q:Near | n4 En D Today | n5 En L4",
+        "n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En entry:god | n2 En entry:heaven",
+    ] {
+        let m = Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | {body}")).unwrap_or_else(|e| panic!("{body}: {e:?}"));
+        out.push(format!("{:?}", say(&m, &who, crate::english::compose::Style { contract: true })));
+    }
+    assert_eq!(out, ["Ok(\"I live in town for 31 years.\")", "Ok(\"A boar attacked me near Paskham Farm today.\")", "Ok(\"A god lives in heaven.\")"]);
+}
+
+#[test]
+fn what_residents_say_is_worded_as_one_says_it() {
+    use crate::english::constructions::{say, Who};
+    use crate::mcl::{Ent, Message};
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &|_| None, name: &|_| None };
+    for (body, line) in [
+        ("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Day x1 given | n2 En D Good", "It's a good day."),
+        ("n0 Ev Labour agent:n1 time:n2 t:now | n1 En speaker | n2 En D Today", "I'm working today."),
+        ("n0 Ev Bring agent:n1 theme:n2 recipient:n3 t:now neg | n1 En D Person x2 given | n2 En D Flour | n3 En speaker", "Nobody brings me flour."),
+        ("n0 Ev Attack agent:n1 patient:n2 place:n3 t:past | n1 En D Boar | n2 En speaker | n3 En D Place of:n4 q:Near | n4 En name:0 | names Paskham Farm", "A boar attacked me near Paskham Farm."),
+    ] {
+        let m = Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | {body}")).unwrap_or_else(|e| panic!("{body}: {e:?}"));
+        assert_eq!(say(&m, &who, crate::english::compose::Style { contract: true }).ok().as_deref(), Some(line), "{body}");
+    }
+}
+
+#[test]
+fn managing_has_its_own_event() {
+    use crate::english::*;
+    let cx = LanguageContext::everything();
+    let read = |line: &str| Engine.analyze(line, &cx).readings.first().and_then(|r| crate::english::adapt::reading_to_mcl(r).0.nodes.first().cloned());
+    let manage = crate::mcl::legend::concept("Manage");
+    assert!(matches!(read("Who runs this inn?"), Some(crate::mcl::Node::Ev { concept, .. }) if Some(concept) == manage));
+}
+
+#[test]
+fn next_to_keeps_near_and_a_day_to_come_is_a_subject() {
+    use crate::english::*;
+    use crate::english::say::{Np, Say};
+    let cx = LanguageContext::everything();
+    let read = |line: &str| Engine.analyze(line, &cx).readings.first().map(|r| crate::english::adapt::reading_to_mcl(r).0);
+    let next = read("What is next to the well?").expect("next to");
+    assert_eq!(Some(next), read("What is near the well?"));
+    let plan = Say::new(Act::Assert, crate::concepts::Concept::Be)
+        .agent(Np::Bare(crate::concepts::Concept::Tomorrow)).thing(Np::Bare(crate::concepts::Concept::Saturday)).plan();
+    assert_eq!(crate::english::realize::composed(&plan, &cx, Default::default()).ok().as_deref(), Some("Tomorrow is Saturday."));
+}
+
+#[test]
+fn a_clarification_about_nothing_has_a_subject() {
+    use crate::english::say::{Np, Say};
+    use crate::english::*;
+    let plan = Say::new(Act::Clarify, crate::concepts::Concept::Be).agent(Np::Unknown).plan();
+    let text = realize::composed(&plan, &LanguageContext::everything(), Default::default()).ok();
+    let bare = realize::composed(&Say::bare(Act::Clarify).plan(), &LanguageContext::everything(), Default::default()).ok();
+    assert_eq!(text, bare);
+    let which = crate::english::say::which_of(crate::concepts::Concept::Place, Register::Plain);
+    assert_eq!(realize::composed(&which, &LanguageContext::everything(), Default::default()).ok().as_deref(), Some("Which place do you mean?"));
+}
+
+#[test]
+fn a_question_within_a_clause_has_the_order_of_a_statement() {
+    use crate::english::constructions::{say, Who};
+    use crate::mcl::{Ent, Message};
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &|_| None, name: &|_| None };
+    let m = Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Op Knows n2 n3 | n2 En speaker | n3 Op AsksFor.theme n2 n4 | n4 Ev Be theme:n5 quality:n6 t:now a:state | n5 En unknown | n6 En D Miller given");
+    let line = say(&m.expect("the message parses"), &who, crate::english::compose::Style { contract: true }).expect("it is worded");
+    assert!(line.ends_with("who the miller is."), "{line}");
+}
+
+#[test]
+fn english_habits_of_a_spouse_and_a_part_of_the_day() {
+    use crate::english::constructions::{say, Who};
+    use crate::mcl::{Ent, Message};
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &|_| None, name: &|_| None };
+    for (body, line) in [
+        ("n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Spouse", "I'm married."),
+        ("n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Baker given | n2 En D Work given", "The baker is at work."),
+    ] {
+        let m = Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | {body}")).unwrap_or_else(|e| panic!("{body}: {e:?}"));
+        let said = say(&m, &who, crate::english::compose::Style { contract: true }).ok().unwrap_or_default();
+        assert_eq!(said.replace("I am", "I'm").replace("It is", "It's"), line, "{body}");
+    }
+}

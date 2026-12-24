@@ -79,9 +79,9 @@ GrammarFile(
             means: "manager",
             meaning: (
                 // Input: not yet tried as a speaker: the check says its examples in other words.
-                head: "AskWh Labour t=now",
+                head: "AskWh Manage t=now",
                 direction: Input,
-                bind: [(role: "place", from: "place", read: "Place")],
+                bind: [(role: "theme", from: "place", read: "Place")],
                 fixed: [(role: "agent", value: "asked")],
                 ignore: ["person", "role"],
             ),

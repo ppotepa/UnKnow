@@ -1,7 +1,7 @@
 //! The roles the valency of a verb gives to the phrases of its clause (docs/lingua.md 22.25): the patterns of the verb, the ways to give
 //! their complements to the phrases, and the roles of the phrases beside a pattern. The phrases are read in bind_clause.rs.
 
-use super::clause::{Bound, Item, Shape};
+use super::clause::{Asks, Bound, Item, Shape};
 use crate::english::analyze::{generic_reading, Generic};
 use crate::english::{attach, families};
 use crate::english::frames::{self, Comp};
@@ -68,9 +68,9 @@ fn fits(role: Role, item: &Item) -> bool {
     let time = class == Some(Class::Time);
     let person = someone(&item.held) || class == Some(Class::Animal);
     let group = item.shape == Shape::Group;
-    match item.asks.as_deref() {
-        Some("who" | "whom") if group => return matches!(role, Role::Recipient | Role::Patient | Role::Theme | Role::Topic),
-        Some("what" | "which") if group => return !matches!(role, Role::Recipient | Role::Goal | Role::Source | Role::Place | Role::Time),
+    match item.asks {
+        Some(Asks::Person) if group => return matches!(role, Role::Recipient | Role::Patient | Role::Theme | Role::Topic),
+        Some(Asks::Thing) if group => return !matches!(role, Role::Recipient | Role::Goal | Role::Source | Role::Place | Role::Time),
         Some(_) => return !matches!(role, Role::Time),
         None => {}
     }
@@ -104,6 +104,7 @@ fn fill(frame: &Frame, at: usize, items: &[Item], done: &mut Vec<Option<Role>>, 
             (Shape::Prep(p), _) => !items[i].barred && prep_of(comp) == Some(p.as_str()) && fits(role, &items[i]),
             (Shape::Quality, Comp::Adj) => true,
             (Shape::Adverb(a), Comp::Particle(p)) => a == p,
+            (Shape::Told(told), _) => *told == comp,
             _ => false,
         })
         .collect();
@@ -144,6 +145,9 @@ pub(super) fn ways(patterns: &[Frame], items: &[Item], family: Option<families::
             if frame.0.len() == 1 && all[patterns.len()..].iter().any(|(_, r)| r.contains(&Role::Recipient)) && items.iter().zip(&way).any(talker) {
                 continue;
             }
+            // "Don't forget me.": where the event may have either, a person alone is one it is done to
+            let may = legend::signature(concept).may;
+            let done_to = |item: &Item| frame.0[..] == [Comp::Np] && [Role::Theme, Role::Patient].iter().all(|r| may.contains(r)) && item.asks.is_none() && !item.thing && someone(&item.held);
             let particle = |item: &Item| matches!(&item.shape, Shape::Adverb(a) if frame.0.iter().any(|c| matches!(c, Comp::Particle(p) if p == a)));
             let times = items.iter().zip(&way).filter(|(i, r)| r.is_some_and(|r| r != Role::Time) && class_of(&i.held) == Some(Class::Time)).count();
             let left = items.len() - frame.0.len();
@@ -151,7 +155,8 @@ pub(super) fn ways(patterns: &[Frame], items: &[Item], family: Option<families::
             for (item, role) in items.iter().zip(&way) {
                 let roles = match role {
                     // "What do you love?" asks for no one: the thing, where the event has a place for one
-                    Some(Role::Patient) if matches!(item.asks.as_deref(), Some("what" | "which")) && legend::signature(concept).needs.iter().any(|n| n.contains(&Role::Theme)) => vec![Role::Theme],
+                    Some(Role::Patient) if item.asks == Some(Asks::Thing) && legend::signature(concept).needs.iter().any(|n| n.contains(&Role::Theme)) => vec![Role::Theme],
+                    Some(Role::Theme) if done_to(item) => vec![Role::Patient],
                     Some(role) => vec![*role],
                     None if particle(item) => continue,
                     None => aside(item, patterns, family, concept),
@@ -162,13 +167,13 @@ pub(super) fn ways(patterns: &[Frame], items: &[Item], family: Option<families::
         }
     }
     found.sort_by_key(|(score, _)| *score);
-    out.extend(found.into_iter().map(|(_, roles)| Bound { concept, roles, nodes: Vec::new(), minds: false }));
+    out.extend(found.into_iter().map(|(_, roles)| Bound { concept, roles, nodes: Vec::new(), class: None, purpose: None, small: false, which: None }));
 }
 
 /// The kind of what the phrase stands for, as the table of families names it.
 fn kind(item: &Item) -> Option<families::Kind> {
-    match (item.asks.as_deref(), &item.held) {
-        (Some("who" | "whom"), _) => Some(families::Kind::Person),
+    match (item.asks, &item.held) {
+        (Some(Asks::Person), _) => Some(families::Kind::Person),
         (Some(_), _) => Some(families::Kind::Goods),
         (None, Node::Nu { coins: true, .. }) => Some(families::Kind::Money),
         (None, held) => kind_of(held).or((!item.thing && someone(held)).then_some(families::Kind::Person)),
@@ -179,7 +184,7 @@ fn kind(item: &Item) -> Option<families::Kind> {
 /// from the inn": one buys from a person), or may mean one of two ("fight with him": against him, or at his side).
 fn barred(item: &Item, family: Option<families::ViewId>) -> bool {
     use families::Kind::{Animal, Being, Goods, Money, Person, Place};
-    let (Shape::Prep(p), Some(view), Some(kind), None) = (&item.shape, family, kind(item), item.asks.as_deref()) else { return false };
+    let (Shape::Prep(p), Some(view), Some(kind), None) = (&item.shape, family, kind(item), item.asks) else { return false };
     // whom a thing is made for is asked of the event (`aside`)
     if matches!(p.as_str(), "about" | "for") {
         return false;
@@ -218,7 +223,7 @@ fn aside(item: &Item, patterns: &[Frame], family: Option<families::ViewId>, conc
         }
         Shape::Prep(p) if lone(item, p, patterns).is_some() => lone(item, p, patterns).into_iter().collect(),
         Shape::Prep(p) if time => match p.as_str() {
-            "at" | "in" | "on" | "for" => vec![Role::Time],
+            "at" | "in" | "on" | "for" | "since" => vec![Role::Time],
             "until" => vec![Role::Until],
             _ => Vec::new(),
         },
@@ -229,11 +234,17 @@ fn aside(item: &Item, patterns: &[Frame], family: Option<families::ViewId>, conc
             }
             let kind = kind(item);
             // "Can you make a table for my brother?": the one a thing is made or got for
-            let whom = !item.thing && someone(&item.held) && !matches!(item.asks.as_deref(), Some("what" | "which"));
+            let whom = !item.thing && someone(&item.held) && item.asks != Some(Asks::Thing);
             if p == "for" && whom && legend::signature(concept).may.contains(&Role::Beneficiary) {
                 return vec![Role::Beneficiary];
             }
+            // "Eat with me.": company, never what is eaten; where the event has no place for company it is not said
+            let company = p == "with" && whom;
+            if company && legend::signature(concept).may.contains(&Role::Side) {
+                return vec![Role::Side];
+            }
             match generic_reading(attach::table(), family, p, kind) {
+                Generic::Role(Role::Theme | Role::Patient) if company => return Vec::new(),
                 // what is said about a thing is said to nobody
                 Generic::Role(role) if p == "about" && role != Role::Topic => return Vec::new(),
                 Generic::Role(role) => return vec![role],
@@ -243,7 +254,7 @@ fn aside(item: &Item, patterns: &[Frame], family: Option<families::ViewId>, conc
             }
             // "What are you working on?" asks for no place, as "where" does, but for what the deed is done to
             let sig = legend::signature(concept);
-            if matches!(item.asks.as_deref(), Some("what" | "which")) && PLACING.contains(&p.as_str()) && (sig.may.contains(&Role::Theme) || sig.needs.iter().any(|n| n.contains(&Role::Theme))) {
+            if item.asks == Some(Asks::Thing) && PLACING.contains(&p.as_str()) && (sig.may.contains(&Role::Theme) || sig.needs.iter().any(|n| n.contains(&Role::Theme))) {
                 return vec![Role::Theme];
             }
             let place = item.asks.is_none() && !matches!(class_of(&item.held), Some(c) if !matches!(c, Class::Place | Class::Thing | Class::Person | Class::Trade));
@@ -254,7 +265,8 @@ fn aside(item: &Item, patterns: &[Frame], family: Option<families::ViewId>, conc
             }
         }
         // "The inn is warm.": after "be" the adjective or the noun group is the predicate
-        Shape::Quality | Shape::Group if legend::name_of(concept) == "Be" => vec![Role::Quality],
-        Shape::Group | Shape::Quality | Shape::Adverb(_) => Vec::new(),
+        Shape::Quality if legend::name_of(concept) == "Be" => vec![Role::Quality],
+        Shape::Group if legend::name_of(concept) == "Be" && item.asks.is_none() && !matches!(item.held, Node::Nu { .. }) => vec![Role::Quality],
+        Shape::Group | Shape::Quality | Shape::Whose | Shape::Adverb(_) | Shape::Told(_) => Vec::new(),
     }
 }

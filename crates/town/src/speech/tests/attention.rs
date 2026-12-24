@@ -404,3 +404,38 @@ mod back_reference {
         assert_eq!(one.len(), 1);
     }
 }
+
+#[test]
+fn an_apology_said_in_the_open_reaches_the_one_who_turned_away() {
+    let mut f = at_the_counter(1);
+    f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+    f.life.set_organic(crate::features::Organic::all());
+    let until = f.sim.now().plus(300);
+    f.life.chat.turns.walk_on(f.host, f.visitor, until, lingua::response::Leaving::Grudge);
+    f.say("I am sorry.", Volume::Say, None);
+    assert!(!f.life.chat.turns.walking(f.host, f.visitor, f.sim.now()));
+    assert!(f.wait(12).iter().any(|s| s.utter.speaker == f.host));
+}
+
+/// An insult, the parting, then the apology said to nobody.
+#[test]
+fn an_open_apology_is_answered_after_insults() {
+    let mut f = at_the_counter(1);
+    f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+    f.life.set_organic(crate::features::Organic::all());
+    let host = f.host;
+    for line in ["You are a liar.", "You are a thief."] {
+        // The visitor stays beside the host, who may step away from the counter.
+        let place = f.sim.bodies()[host.index()].inside;
+        f.place_visitor(place, None);
+        f.say(line, Volume::Say, Some(host));
+        f.wait(14);
+    }
+    let place = f.sim.bodies()[host.index()].inside;
+    f.place_visitor(place, None);
+    // The fixture's patient host does not take leave by itself: the parting is made as turns makes it.
+    let until = f.sim.now().plus(300);
+    f.life.chat.turns.walk_on(host, f.visitor, until, lingua::response::Leaving::Grudge);
+    f.say("I am sorry.", Volume::Say, None);
+    assert!(f.wait(14).iter().any(|s| s.utter.speaker == host));
+}

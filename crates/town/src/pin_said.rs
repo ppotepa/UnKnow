@@ -298,7 +298,7 @@ fn the_family_reply_agrees_with_the_hosts_kinship_record() {
     assert!(bio.kin.iter().all(|&(_, kind)| kind != world::Kin::Child));
     scene.soc.minds.adjust(scene.host, scene.visitor, 30, 0, 0);
     let response = scene.ask("Do you have a family?");
-    assert!(response.iter().any(|(_, words)| words == "I have a spouse."), "{response:?}");
+    assert!(response.iter().any(|(_, words)| words == "I am married."), "{response:?}");
 }
 
 #[test]

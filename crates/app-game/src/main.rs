@@ -300,7 +300,7 @@ fn keep_records(game: &mut Game, path: &Option<String>) -> std::io::Result<()> {
 #[path = "main_keys.rs"]
 mod keys;
 use keys::{feed, print_log};
-#[cfg(test)]
+#[cfg(any(test, feature = "probe"))]
 use keys::parse_keys;
 
 /// `try_play_in` on the default screen.

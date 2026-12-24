@@ -15,16 +15,6 @@ GrammarFile(
             examples: ["The mayor is Kana.", "The smith is Bran.", "The baker is Yora."],
         ),
         Construction(
-            name: "name-is-office",
-            // Input: not tried as a speaker; the engine keeps its own wording of this message.
-            seq: "PersonName:n COP:x \"the\" N:o END",
-            means: "none",
-            meaning: (head: "Assert Be t=now a=state", direction: Input, ignore: ["x"], bind: [(role: "theme", from: "n", read: "Name"), (role: "quality", from: "o", read: "Given")]),
-            first: true,
-            level: A1,
-            examples: ["Kana is the mayor.", "Bran is the smith.", "Yora is the baker."],
-        ),
-        Construction(
             name: "are-you-name",
             // Input: not tried as a speaker; the engine keeps its own wording of this message.
             seq: "COP:x \"you\" PersonName:n END(q)",
@@ -67,17 +57,6 @@ GrammarFile(
             first: true,
             level: A2,
             examples: ["Look at this.", "Look at that.", "Look here."],
-        ),
-        Construction(
-            name: "look-at-thing",
-            // Input: not tried as a speaker; the engine keeps its own wording of this message.
-            seq: "\"look\" \"at\" Np:o END",
-            means: "none",
-            meaning: (head: "Request Look", direction: Input, bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "addressee")]),
-            first: true,
-            penalty: 1,
-            level: A2,
-            examples: ["Look at the mill.", "Look at my axe.", "Look at Bran."],
         ),
         Rule(name: "Stir", alts: ["\"move\"", "\"budge\"", "\"stir\""]),
         Construction(

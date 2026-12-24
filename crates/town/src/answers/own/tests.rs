@@ -146,7 +146,7 @@ fn what_do_you_do_falls_back_to_the_workplace_for_an_unmapped_trade() {
     let t = town_of(world);
     let host = &t.sim.world().people[0];
     let work = t.sim.world().place(host.work).name.clone();
-    assert_eq!(t.ask(host.id, "What do you do?"), format!("I work at {work}."));
+    assert_eq!(t.ask(host.id, "What do you do?"), format!("I work at {}.", the(&work)));
     assert_eq!(crate::concepts::mcl_of_trade("unmapped occupation"), None);
 }
 
@@ -155,9 +155,9 @@ fn where_do_you_live_is_the_home() {
     let t = town();
     let p = &t.sim.world().people[0];
     let home = t.sim.world().place(p.home).name.clone();
-    assert_eq!(t.ask(p.id, "Where do you live?"), format!("I live at {home}."));
-    assert_eq!(t.ask(p.id, "Where is your home?"), format!("I live at {home}."));
-    assert_eq!(t.ask(p.id, "Where do you sleep?"), format!("I sleep at {home}."));
+    assert_eq!(t.ask(p.id, "Where do you live?"), format!("I live at {}.", the(&home)));
+    assert_eq!(t.ask(p.id, "Where is your home?"), format!("I live at {}.", the(&home)));
+    assert_eq!(t.ask(p.id, "Where do you sleep?"), format!("I sleep at {}.", the(&home)));
 }
 
 /// "How old are you?" asks for the years: the answer holds the number, never a bare yes or no.
@@ -176,7 +176,7 @@ fn where_do_you_work_is_the_workplace() {
     let t = town();
     let p = &t.sim.world().people[1];
     let work = t.sim.world().place(p.work).name.clone();
-    assert_eq!(t.ask(p.id, "Where do you work?"), format!("I work at {work}."));
+    assert_eq!(t.ask(p.id, "Where do you work?"), format!("I work at {}.", the(&work)));
 }
 
 #[test]
@@ -219,7 +219,7 @@ fn household_queries_are_scoped_to_kin_and_their_actual_homes() {
     family_home_names.sort_unstable();
     let t = town_of(world);
 
-    assert_eq!(t.ask_household(me, Household::Spouse).as_deref(), Some("I have a spouse."));
+    assert_eq!(t.ask_household(me, Household::Spouse).as_deref(), Some("I am married."));
     assert_eq!(t.ask_household(me, Household::Children).as_deref(), Some("I have a child."));
     assert_eq!(t.ask_household(me, Household::Family).as_deref(), Some("I have a child."));
     assert_eq!(t.ask_relative_names(me, Household::Spouse), Some(vec![spouse_name.clone()]));
@@ -241,7 +241,7 @@ fn negative_spouse_children_and_family_are_singular_or_scoped() {
     world.bios[me.index()].kin.clear();
     let t = town_of(world);
 
-    assert_eq!(t.ask_household(me, Household::Spouse).as_deref(), Some("I don't have a spouse."));
+    assert_eq!(t.ask_household(me, Household::Spouse).as_deref(), Some("I am not married."));
     assert_eq!(t.ask_household(me, Household::Children).as_deref(), Some("I don't have children."));
     assert_eq!(t.ask_household(me, Household::Family).as_deref(), Some("I don't have a family."));
     assert_eq!(t.ask_relative_names(me, Household::Spouse), Some(Vec::new()));
@@ -329,13 +329,13 @@ fn what_are_you_doing_follows_the_routine() {
         t.stands.push(stand(place));
     };
     at(&mut t, 9, Some(work.id));
-    assert_eq!(t.ask(p.id, "What are you doing?"), format!("I am working at {}.", work.name));
+    assert_eq!(t.ask(p.id, "What are you doing?"), format!("I am working at {}.", the(&work.name)));
     at(&mut t, 9, Some(home.id));
     assert_eq!(t.ask(p.id, "What are you doing?"), "I am going to work.");
     at(&mut t, 23, Some(home.id));
-    assert_eq!(t.ask(p.id, "What are you doing?"), format!("I am sleeping at {}.", home.name));
+    assert_eq!(t.ask(p.id, "What are you doing?"), format!("I am sleeping at {}.", the(&home.name)));
     at(&mut t, 23, None);
-    assert_eq!(t.ask(p.id, "What are you doing?"), format!("I am going to {}.", home.name));
+    assert_eq!(t.ask(p.id, "What are you doing?"), format!("I am going to {}.", the(&home.name)));
 }
 
 /// Two residents of seed 1 are asked about themselves: the lines are printed for the record.
@@ -444,4 +444,9 @@ fn the_asker_is_not_the_known_person_of_a_trade() {
     let by = |asker: PersonId| Ask { me, asker, now: t.now, reg: Register::Plain, g: &g, intent: false };
     assert!(trade::opinion_of_trade(&by(PersonId(t.sim.world().people.len() as u32)), Concept::Smith).is_some());
     assert!(trade::opinion_of_trade(&by(smith), Concept::Smith).is_none());
+}
+
+/// A house or a shrine is named with its article.
+fn the(name: &str) -> String {
+    if name.ends_with(" house") || name.starts_with("Shrine of ") { format!("the {name}") } else { name.to_string() }
 }

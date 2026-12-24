@@ -190,13 +190,15 @@ pub(super) fn origin(r: &Reading) -> Option<Said> {
         Some(Ent::Desc { concept, qualities, .. }) if legend::name_of(*concept) != "Road" => Some((*concept, qualities.clone())),
         _ => None,
     });
+    // one who says where they live tells of a home, not of where they come from
+    let home = event == "Live";
     tells.then(|| match (named, described) {
         (Some(n), _) => record(Kind::Origin, None, n.trim().to_string()),
         (None, Some((place, qualities))) if found.is_none() || !qualities.is_empty() => {
             record(Kind::Origin, found, come_from(place, qualities).unwrap_or_default())
         }
         (None, _) => record(Kind::Origin, found, String::new()),
-    })
+    }).map(|said| Said { pred: home.then_some(Concept::Live), ..said })
 }
 
 /// The spelling of "I come from" the described kind of place.

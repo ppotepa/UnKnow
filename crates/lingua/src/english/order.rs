@@ -145,6 +145,25 @@ fn ordered(c: &Clause, embedded: bool, shared: Option<(Person, Number)>) -> Resu
         (None, Some(_)) => return Err("an asked argument outside a wh-clause"),
         _ => {}
     }
+    // "I don't know who the miller is.": within a clause the one spoken of is the subject of "be", and what is asked
+    // of it stands first, as a question word.
+    let turned = (embedded && c.verb.lemma == "be" && matches!(asked, Some(Some(Function::Subject))))
+        .then(|| c.args.iter().position(|(f, a)| *f == Function::Complement && matches!(a, Arg::Noun(g) if !matches!(g.det, super::plan::Det::A | super::plan::Det::Some))))
+        .flatten();
+    let swapped;
+    let (c, asked) = match turned {
+        Some(i) => {
+            let mut t = c.clone();
+            let known = t.args[i].1.clone();
+            t.args.remove(i);
+            t.args.retain(|(f, _)| *f != Function::Subject);
+            t.args.push((Function::Subject, known));
+            swapped = t;
+            (&swapped, Some(None))
+        }
+        None => (c, asked),
+    };
+    let kind = &c.kind;
     let asked_subject = matches!(asked, Some(Some(Function::Subject)));
     let bare_object = matches!(asked, Some(Some(Function::Object | Function::SecondObject)));
     let subjects: Vec<&Arg> = c.args.iter().filter(|(f, _)| *f == Function::Subject).map(|(_, a)| a).collect();

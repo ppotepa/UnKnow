@@ -36,7 +36,7 @@ pub(crate) fn request(message: &mcl::Message) -> Option<Day> {
     // "What happened yesterday?": what the one asked did that day is what it knows of it
     if message.act == mcl::Act::AskWh && legend::name_of(*concept) == "Happen" && !attrs.negative && matches!(attrs.tense, Some((Tense::Past, _)))
         // of nobody and no place in particular
-        && roles.iter().all(|(role, id)| *role == Role::Time || *role == Role::Theme && matches!(message.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Asked))))
+        && roles.iter().all(|(role, id)| *role == Role::Time || matches!(role, Role::Theme | Role::Topic) && matches!(message.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Asked))))
         && roles.iter().any(|(role, id)| *role == Role::Time && matches!(message.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Yesterday"))
     {
         return Some(Day::Yesterday);

@@ -4,6 +4,9 @@ use super::*;
 
 mod jobs;
 mod sums;
+mod wish;
+
+use wish::{wish_met, wished};
 
 /// The lines about work and counts that no other group may take first: they are the meeting of the resident's offers and
 /// open price with a line that the readings give a shape the older groups would answer by hearsay or by asking back.
@@ -74,6 +77,13 @@ pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
     if threat {
         return None;
     }
+    // A room asked of one who keeps the inn is answered from its own house.
+    if player && c.is_some_and(|c| !c.neg && matches!(c.thing, Arg::Thing { concept: Concept::Room, .. }) && !crate::reply::reaction::in_the_past(c)
+        && matches!((c.pred, &c.agent), (Concept::Have, Arg::Addressee | Arg::None) | (Concept::Take, Arg::Speaker))) {
+        if let Some(said) = crate::infer::lodging(me, g, direct(a.reg)) {
+            return Some(Some((said, None, 2 + a.slow)));
+        }
+    }
     match utt.act {
         // "I'll buy the bread.", "Some flour.": the ware the visitor means to buy is priced, so that a yes can close it.
         // "I want to sell my knife.": what the resident would pay for it, or no.
@@ -123,7 +133,7 @@ pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
         Act::Promise if player && open_quote(g, me, asker).is_some() && c.is_some_and(|c| c.agent == Arg::Speaker && c.pred == Concept::Give && !c.neg && c.coins.is_some() && matches!(c.time, Time::None | Time::Now) && matches!(c.patient, Arg::None | Arg::Addressee)) => Some(pay_promised(a)),
         // With norms a promise of any verb the speaker does themselves is taken (it makes a duty, `norms.rs`); an offer to do
         // a posted request is `answers::takeup`'s, above.
-        Act::Promise if c.is_some_and(|c| c.agent == Arg::Speaker && (matches!(c.pred, Concept::Bring | Concept::Give) || (tr.norms && player && !c.neg && c.link.is_none()))) => Some(promise_taken(a)),
+        Act::Promise if c.is_some_and(|c| (c.agent == Arg::Speaker || a.message.as_ref().is_some_and(wish::own_timed_deed)) && (matches!(c.pred, Concept::Bring | Concept::Give) || (tr.norms && player && !c.neg && c.link.is_none()))) => Some(promise_taken(a)),
         Act::AskWh(Wh::What) if c.is_some_and(|c| c.pred == Concept::Build && c.patient == Arg::Asked) => Some(build_status(a)),
         // What nothing above takes and would end in "what do you mean?" is answered from its message.
         _ if player && tr.organic => unanswered(a).map(Some),
@@ -151,14 +161,6 @@ pub(super) fn unanswered_out(tr: &Trade, said: answers::unanswered::Answer, slow
     (said.plan, None, 2 + slow)
 }
 
-/// What a statement of the visitor's own dealing is after: a ware to buy, or goods to sell.
-enum Wish {
-    Buys(Concept),
-    Sells(Option<Content>),
-    /// "I would like to buy something."
-    Browses,
-}
-
 fn nothing_owed(a: &mut Arm) -> Out {
     Some((lingua::english::say::coins_unwanted(a.reg), None, 2 + a.slow))
 }
@@ -172,68 +174,6 @@ fn coins_shown(a: &Arm) -> bool {
     let role = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
     matches!(role(Role::Theme), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Coin")
         && matches!(role(Role::Quality), Some(Node::En(Ent::Unknown)))
-}
-
-/// The wish of a statement: "I will buy flour.", "I want to sell my knife.", and a ware named on its own ("Some flour."),
-/// which the reader gives as talk of it and which counts when this resident has the ware to sell.
-fn wished(a: &Arm) -> Option<Wish> {
-    let c = a.c?;
-    // a wish that another should deal, or one only reported, is not the speaker's own
-    if c.agent != Arg::Speaker || !matches!(c.inner_agent, Arg::None) || !matches!(c.source, Arg::None) {
-        return None;
-    }
-    match (&c.pred, &c.thing) {
-        (Concept::Want, Arg::Thing { concept: Concept::Buy, .. }) => match &c.patient {
-            Arg::Thing { concept: Concept::Thing, .. } | Arg::None => Some(Wish::Browses),
-            Arg::Thing { concept, .. } => kind_for(*concept, a.me, a.g, true).map(|_| Wish::Buys(*concept)),
-            _ => None,
-        },
-        (Concept::Buy, Arg::Thing { concept: Concept::Thing, .. }) => Some(Wish::Browses),
-        (Concept::Buy, Arg::Thing { concept, .. }) => kind_for(*concept, a.me, a.g, true).map(|_| Wish::Buys(*concept)),
-        (Concept::Want, Arg::Thing { concept: Concept::Sell, .. }) => Some(Wish::Sells(answers::buying::for_bid(c))),
-        (Concept::Talk, _) if matches!(c.time, Time::None | Time::Now) => {
-            let concept = topic_of(a.message.as_ref()?)?;
-            kind_for(concept, a.me, a.g, true).map(|_| Wish::Buys(concept))
-        }
-        _ => None,
-    }
-}
-
-/// The kind a talking clause is of.
-fn topic_of(m: &Message) -> Option<Concept> {
-    use lingua::mcl::{Ent, Node, Role};
-    let Node::Ev { roles, .. } = m.nodes.first()? else { return None };
-    let (_, id) = roles.iter().find(|(r, _)| *r == Role::Topic)?;
-    match m.nodes.get(usize::from(id.0))? {
-        Node::En(Ent::Desc { concept, .. }) => lingua::concepts::from_mcl(*concept),
-        _ => None,
-    }
-}
-
-pub(super) fn wish_met(a: &mut Arm) -> Out {
-    let wish = wished(a)?;
-    let Arm { me, asker, g, now, reg, slow, tr, .. } = *a;
-    let ctx = &mut *a.ctx;
-    match wish {
-        Wish::Buys(concept) => {
-            resting_on(tr, crate::basis::Basis::World("prices"));
-            let mut k = Content::new(Concept::Cost);
-            k.thing = Arg::Thing { concept, det: Det::The, referent: None };
-            price(me, asker, &k, ctx, g, reg, slow, tr.quote())
-        }
-        Wish::Browses => {
-            resting_on(tr, crate::basis::Basis::World("stock"));
-            Some((wares(me, asker, None, g, reg, tr), None, 3 + slow))
-        }
-        Wish::Sells(k) => {
-            resting_on(tr, crate::basis::Basis::World("stock"));
-            match k {
-                Some(k) => bid_for(me, &k, g, now, reg, slow),
-                // goods the town keeps no price of are not bought
-                None => Some((lingua::response::Response::NotBuying.plan(reg), None, 3 + slow)),
-            }
-        }
-    }
 }
 
 pub(super) fn whose_asked(a: &mut Arm) -> Out {
@@ -554,7 +494,7 @@ pub(super) fn job_asked(a: &mut Arm) -> Out {
         WorkAsk::When => answers::offers::issuer_line(&q, &op, reg),
     };
     // What the resident does not hold, it says it does not know.
-    let said = said.or_else(|| Say::of_content(utt.act, c?).not_known().map(|p| SpeechPlan { register: reg, ..p }));
+    let said = said.or_else(|| crate::answers::nonanswer::asked_back_as_it_stands(utt.act, c?).not_known().map(|p| SpeechPlan { register: reg, ..p }));
     Some((said.unwrap_or_else(|| answers::nonanswer::not_known(None, reg)), None, 3 + slow))
 }
 

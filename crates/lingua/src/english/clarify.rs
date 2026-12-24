@@ -129,8 +129,20 @@ fn half_heard(line: &str) -> Option<String> {
         let held = super::lexicon::lookup(&word);
         word.len() > 3 && (held.noun.is_some() || w.starts_with(char::is_uppercase) && words.first() != Some(*w) && held.verb.is_none() && !super::repair_word_is_non_noun(&word, false))
     };
-    let best = words.iter().filter(named).map(|w| clean(w)).max_by_key(|w| w.len());
-    Some(best.map_or_else(|| "Pardon?".to_string(), |w| format!("{}, you said?", cap(&w))))
+    let best = words.iter().enumerate().filter(|(_, w)| named(w)).max_by_key(|(_, w)| clean(w).len());
+    let Some((at, word)) = best else { return Some("Pardon?".to_string()) };
+    if !word.starts_with(char::is_uppercase) {
+        return Some(format!("{}, you said?", cap(&clean(word))));
+    }
+    // a name is said back whole, without its possessive ending: "Paskham Farm, you said?"
+    let capital = |w: &&str| w.starts_with(char::is_uppercase) && clean(w).len() > 1;
+    let from = at - words[..at].iter().rev().take_while(|w| capital(w) && !w.ends_with(['.', ',', '!', '?'])).count();
+    let mut to = at + 1;
+    while to < words.len() && capital(&words[to]) && !words[to - 1].ends_with(['.', ',', '!', '?']) {
+        to += 1;
+    }
+    let name: Vec<&str> = words[from..to].iter().map(|w| w.trim_matches(|c: char| !c.is_alphabetic())).map(|w| w.strip_suffix("'s").unwrap_or(w)).collect();
+    Some(format!("{}, you said?", name.join(" ")))
 }
 
 /// The pronoun of a person in the line, when the reference that could not be settled is one.
@@ -213,6 +225,10 @@ fn named(line: &str, request: Clarification<'_>, seed: u64) -> Option<(String, b
             if w.is_empty() {
                 return None;
             }
+            // only one content word can be asked about by saying it
+            if w.contains(' ') || super::lexicon::is_function(&w) {
+                return Some(("What do you mean?".to_string(), false));
+            }
             if super::repair_word_is_non_noun(&w, class_only) {
                 return Some((format!("What do you mean, {w}?"), false));
             }
@@ -272,6 +288,7 @@ mod tests {
         assert_eq!(repair(None, "Do you sell the ... at the bakery?", false, 0).unwrap().0, "The bakery, you said?");
         assert_eq!(repair(None, "Do you sell bread?", false, 0), None);
         assert_eq!(half_heard("They stole ... from ..."), Some("Pardon?".to_string()));
+        assert_eq!(half_heard("I was at Paskham Farm's ... today"), Some("Paskham Farm, you said?".to_string()));
         assert_eq!(half_heard("Did you sell the timber ... or ..."), Some("The timber, you said?".to_string()));
     }
 }

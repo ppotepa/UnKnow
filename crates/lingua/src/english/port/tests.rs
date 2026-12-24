@@ -149,3 +149,20 @@ fn a_turn_is_said_as_the_graph_its_words_carry_and_a_lost_term_of_a_deal_leaves_
         }
     }
 }
+
+#[test]
+fn a_day_word_is_said_once_in_a_turn() {
+    let mut settings = LanguageContext::everything();
+    settings.says = super::super::Concept::every();
+    settings.says.sort();
+    let english = English::new(&settings);
+    let went = |day: &str| Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 t:past | n1 En speaker | n2 En D {day}")).unwrap();
+    let turn = |second: &str| {
+        let (one, two) = (went("Today"), went(second));
+        let parts = [TurnPart { message: &one, link: Link::First }, TurnPart { message: &two, link: Link::Next }];
+        let words = english.word_turn(&parts, &Context::default(), super::super::manner::WHOLE).expect("the turn is said");
+        words.iter().map(|w| format!("{w:?}").to_lowercase()).collect::<Vec<_>>()
+    };
+    assert!(!turn("Today")[1].contains("today"), "{:?}", turn("Today"));
+    assert!(turn("Yesterday")[1].contains("yesterday"), "{:?}", turn("Yesterday"));
+}

@@ -132,3 +132,139 @@ fn the_need_is_the_work_and_its_price_follows() {
     let start = short(who, &["Is there any work?", "When can I start?"]);
     assert!(start.contains("Come back when you have the goods"), "{start}");
 }
+
+#[test]
+fn what_is_beside_a_place_and_a_home_told_are_answered() {
+    assert!(said("What is near the well?").contains("near"));
+    let home = words(&replied(&["I live at the inn.", "Where do I live?"]));
+    assert!(home.contains("You live"), "{home}");
+    let from = words(&replied(&["I come from the north.", "Where do I live?"]));
+    assert!(!from.contains("You live"), "{from}");
+}
+
+#[test]
+fn a_rich_town_asked_is_not_that_there_is_one() {
+    let answer = said("Is this a rich town?");
+    assert!(!answer.starts_with("There is"), "{answer}");
+}
+
+#[test]
+fn friendship_and_the_weather_are_answered_and_other_lines_are_not() {
+    let friend = words(&replied(&["Who is the smith?", "Is she your friend?"]));
+    assert!(friend.contains("Vad") || friend.contains("friend"), "{friend}");
+    assert_eq!(said("It's a nice day."), "It is rainy.");
+    assert!(said("What day is tomorrow?").contains("6th"));
+    assert!(!said("What day is it?").contains("6th"));
+    assert_eq!(said("Nobody was there."), "I see.");
+}
+
+#[test]
+fn there_with_nothing_spoken_of_is_asked_back_and_here_is_not() {
+    let asked = |line: &str| {
+        let mut t = super::counter(1);
+        t.life.set_organic(crate::features::Organic::all());
+        let host = t.host;
+        t.stand_by(host);
+        words(&t.say_to(host, line))
+    };
+    let there = asked("Who lives over there?");
+    assert!(there.contains("Which place"), "{there}");
+    assert!(!asked("Who lives here?").contains("Which place"));
+}
+
+#[test]
+fn the_smith_makes_and_mends_as_its_trade_lets_it() {
+    let line = |l: &str| {
+        let mut t = super::counter(1);
+        t.life.set_organic(crate::features::Organic::all());
+        let smith = t.sim.world().people.iter().find(|p| p.trade == "smith").expect("a smith").id;
+        t.stand_by(smith);
+        words(&t.say_to(smith, l))
+    };
+    assert!(line("What do you make?").contains("xes"));
+    assert!(line("Can you fix my axe?").contains("cannot mend"));
+    assert!(!line("What do you sell?").contains("cannot mend"));
+    assert_eq!(line("Do you like your work?"), "It is work.");
+    assert_eq!(line("What day is tomorrow?").split(' ').next(), Some("Tomorrow"));
+}
+
+#[test]
+fn the_narrowed_hooks_leave_their_neighbours() {
+    let asked = |lines: &[&str]| {
+        let mut t = super::counter(1);
+        t.life.set_organic(crate::features::Organic::all());
+        let host = t.host;
+        t.stand_by(host);
+        lines.iter().fold(String::new(), |_, line| words(&t.say_to(host, line)))
+    };
+    assert_eq!(asked(&["Nobody was hurt."]), "I see.");
+    assert!(!asked(&["Have you ever lived at the forge?"]).contains("I live there"));
+    assert!(!asked(&["Who is the oldest in town?"]).contains("village"));
+    assert!(asked(&["Who protects the town?"]).contains("guard"));
+    assert!(asked(&["How many houses are there?"]).contains("homes"));
+    assert!(!asked(&["How big is the forge in this town?"]).contains("homes"));
+    assert!(asked(&["Tell the smith I am looking for him."]).contains("can't"));
+    assert!(!asked(&["Tell me about wolves."]).contains("won't help"));
+}
+
+#[test]
+fn its_own_day_and_the_one_sought_are_answered_from_what_it_holds() {
+    let asked = |lines: &[&str]| {
+        let mut t = super::counter(1);
+        t.life.set_organic(crate::features::Organic::all());
+        let host = t.host;
+        t.stand_by(host);
+        lines.iter().fold(String::new(), |_, line| words(&t.say_to(host, line)))
+    };
+    assert_eq!(asked(&["What happened yesterday?"]), "Nothing much.");
+    assert!(asked(&["Have you seen the hunter today?"]).contains("hunter"));
+    let sought = asked(&["I'm looking for my sister.", "Where should I look?"]);
+    assert!(sought.contains("your"), "{sought}");
+    assert!(!asked(&["Where should I look?"]).contains("your"));
+}
+
+#[test]
+fn do_you_know_me_and_the_questions_no_older_arm_takes() {
+    let mut t = counter(1);
+    t.life.set_organic(crate::features::Organic::all());
+    let host = t.host;
+    t.stand_by(host);
+    macro_rules! ask { ($line:expr) => { words(&t.say_to(host, $line)) }; }
+    assert_eq!(ask!("Do you know me?"), "I don't know you.");
+    assert_eq!(ask!("Did you see anything strange?"), "No.");
+    assert_eq!(ask!("What is your best work?"), "I don't know.");
+    assert_ne!(ask!("What's for dinner?"), "A meal is food.");
+    t.soc.minds.adjust(t.host, t.player, 5, 0, 0);
+    ask!("My name is Paul.");
+    let met = ask!("Do you know me?");
+    assert!(met.contains("Paul") && !met.contains("don't"), "{met}");
+}
+
+#[test]
+fn the_count_of_days_the_doer_of_nothing_and_what_it_is_good_at() {
+    let mut t = counter(1);
+    t.life.set_organic(crate::features::Organic::all());
+    let host = t.host;
+    t.stand_by(host);
+    macro_rules! ask { ($line:expr) => { words(&t.say_to(host, $line)) }; }
+    let winter = ask!("How many days until winter?");
+    assert!(winter.contains("day"), "{winter}");
+    let did = ask!("Who did it?");
+    assert!(!did.contains("yesterday"), "{did}");
+    assert!(ask!("What are you good at?").starts_with("I am"));
+    assert!(ask!("Does anyone here sell meat?").contains("meat"));
+    assert!(ask!("What did you do yesterday?") != did);
+}
+
+#[test]
+fn a_ranked_day_and_the_size_of_the_town() {
+    let mut t = counter(1);
+    t.life.set_organic(crate::features::Organic::all());
+    let host = t.host;
+    t.stand_by(host);
+    macro_rules! ask { ($line:expr) => { words(&t.say_to(host, $line)) }; }
+    assert_eq!(ask!("What was your worst day?"), "I don't know.");
+    assert_ne!(ask!("What day is it?"), "I don't know.");
+    let big = ask!("How big is this town?");
+    assert!(big.contains("people"), "{big}");
+}

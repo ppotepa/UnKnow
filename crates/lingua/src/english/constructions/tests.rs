@@ -142,7 +142,7 @@ fn corpus_examples_compose() {
         ("E41.1", "I'm looking for work."),
         ("E42.1", "I can help you."),
         ("E43.1", "Who needs help?"),
-        ("E45.1", "What is in town?"),
+        ("E45.1", "What is in the town?"),
         ("E48.1", "Who is the mayor?"),
         ("E52.1", "I'm hungry."),
         ("E54.1", "I don't have my axe."),

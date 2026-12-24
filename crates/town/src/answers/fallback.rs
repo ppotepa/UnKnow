@@ -222,7 +222,12 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
         }
     }
     // (2) who would know
-    let referable = referable(act, c);
+    // what is asked of the kind of place one works at is not sent elsewhere
+    let ours = kind.is_some_and(|k| {
+        let world = a.g.sim.world();
+        world.people.get(a.me.index()).is_some_and(|p| crate::concepts::place_kinds_of_mcl(k.mcl()).contains(&world.place(p.work).kind))
+    });
+    let referable = referable(act, c) && !ours;
     if let Some(trade) = kind.filter(|_| referable).and_then(|k| trade_of_topic_for(a, k)) {
         let own = a.g.sim.world().people.get(a.me.index()).is_some_and(|p| p.trade == trade);
         if !own && lives(a, trade) {
@@ -253,6 +258,10 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
     // (4) the question itself, under "I don't know"
     // Who a person is, asked by their name: the name is not what is unknown, so no slot is named.
     let named = act == Act::AskWh(Wh::Who) && [&c.agent, &c.thing, &c.patient].into_iter().any(|x| matches!(x, Arg::Name(_)));
+    // Who is at a place is a person, and the question said back would ask what is there: the bare line says nothing wrong.
+    if act == Act::AskWh(Wh::Who) && c.pred == Concept::Be && matches!(c.place, Arg::Thing { .. } | Arg::Name(_)) {
+        return dont_know(a);
+    }
     not_known(a, act, c).unwrap_or_else(|| if named { dont_know(a) } else { unknown_slot(a, act, Some(c)) })
 }
 
@@ -298,6 +307,13 @@ pub(crate) fn can_be_had(k: Concept) -> bool {
     matches!(get(k.mcl()).map(|e| e.class), Some(Class::Thing | Class::Material))
 }
 
+/// A deed, a state or an idea ("theft", "healing"): no ware, so nobody is said to be out of it. An animal or a place is a
+/// thing one can be without ("I don't have a horse.").
+pub(crate) fn no_ware(k: Concept) -> bool {
+    use lingua::mcl::legend::{get, Class};
+    matches!(get(k.mcl()).map(|e| e.class), Some(Class::Event | Class::Feeling | Class::Quality | Class::Time | Class::Skill | Class::Need | Class::Relation))
+}
+
 /// "I don't know where the boar is.": the question under a denial of knowing, said as the speaker is wont to say it. None for a
 /// question with no content and for one the language cannot carry whole; the bare "I don't know." stands then.
 fn not_known(a: &Lad, act: Act, c: &Content) -> Option<SpeechPlan> {
@@ -317,7 +333,7 @@ fn not_known(a: &Lad, act: Act, c: &Content) -> Option<SpeechPlan> {
             }
         }
     }
-    Say::of_content(act, c).not_known().map(|p| SpeechPlan { register: bare.register, ..p })
+    super::nonanswer::asked_back_as_it_stands(act, c).not_known().map(|p| SpeechPlan { register: bare.register, ..p })
 }
 
 /// "Who needs a hand?" with nothing held: no one.

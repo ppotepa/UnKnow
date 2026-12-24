@@ -562,33 +562,36 @@ The owner's measure of the town's speech (decision 390). Whatever a resident say
 | C1 | Kin, faith, ties and the resident's own life are asked of its own stores | `answers/selfmodel/` (`ties.rs`, `faith.rs`, `asked_life.rs`) |
 | C9 | A hook takes only its own line (decision 408); the question before is carried by a short line, a new topic or a correction (decision 409, being built) | `know/src/context/amend.rs`, `speech/interpret/further.rs` |
 
-**State (2026-12-24).** Measured once in the chat lab after the wave compiled: release engine, profile `full`, seed 1, the town of the game; the same scripts as before the wave, graded by the coordinator. The tests of the workspace are not green (LOG, 2026-12-24).
+**State (2026-12-24, after the repair iteration).** Measured in the chat lab on a release engine of the tree frozen at 08:42: profile `full`, seed 1; the same scripts as before the wave plus 475 lines of new thread sets, graded by the coordinator. The game itself was driven through its probe in eight sessions, on a build older than the last repairs. Tests of the frozen tree: lingua 1,427 passed and 1 failed, town 1,860 and 4, the game 709 and 2, the lab 348 and 9; what the last repair round left red is listed in LOG (2026-12-24).
 
-| Measure | Before | After |
-|---|---|---|
-| Of 97 everyday lines, no message read | 24 | 6 |
-| Of 97, "I don't know.", "I see." or a question back (shopkeeper, smith, host) | 45, 45, 45 | 28, 29, 28 |
-| Of 97, the shopkeeper's reply graded good or usable | 46 | 65 |
-| Ten control lines, a cold curt shopkeeper against a warm talkative one: lines that differ | 0 | 9 |
-| The suite `docs/dialogs/coherence.txt`: expectations met | no suite | 22 of 25 |
-| One example of each of 1,127 constructions: bare not-known, "I see." or a question back | 328 | 320 |
+| Measure | Before the wave | First end round | Now |
+|---|---|---|---|
+| Of 97 everyday lines, the shopkeeper's reply graded good or usable | 46 | 65 | 89 |
+| 391 lines of the thread sets x1 to x4 (talk between lines, trades, feelings, requests) | not measured | 202 on the second repair engine | 336 |
+| 84 lines of the set x5 (follow-ups, corrections, short lines, numbers) | not measured | 55 at its first run | 77 |
+| 84 lines of talk with the host, smith, warden and acolyte about their trade | not measured | 23 | 48 |
+| One example of each of 1,127 constructions: bare not-known, "I see." or a question back | 328 | 320 | 266 |
+| Ten control lines, a cold curt shopkeeper against a warm talkative one: lines that differ | 0 | 9 | not measured again |
+| The suite `docs/dialogs/coherence.txt`: expectations met | no suite | 22 of 25 | 98 of 98 |
 
 | Source or rule | Holds | Broken |
 |---|---|---|
-| S1 self | trade, home, kin, likes, hunger; a life in parts | "Where were you born?" is "I left from Ravmere."; "How long have you worked here?" is "There is a village."; "Which god do you pray to?" is the trade |
-| S2 own past | yesterday's work; "Did I threaten you?" is "You threatened me at Sarner Goods yesterday."; "Have you ever been attacked?" is "No." | no worst day |
-| S3 talks | the name by either question; a brother's home once told; "What did we talk about yesterday?" gives the lines | "What do I like?" and "What did I just tell you?" are not known, and were answered before; a fact is said twice; the promise is no longer recalled at the next greeting |
-| S4 others | a neighbour's home, trade and wares from what is held, with its doubt | "Malin Marler live in Marler house."; a theft told of a named third person gets "I see." |
-| S5 bonds | an insult gets "No."; a threat ends the talk and the resident turns away until an apology or the next day; liking and trust fall; "Do you like Bedre Harlley?" from the bond | the next day "Are you angry with me?" is "I do you now."; "Can we be friends?" |
-| S6 at hand | "Who is in charge here?", "Where can I get a drink?"; tomorrow's rain is not known | with no trouble, "Is there any trouble in town?" gives unrelated news; "Do you sell quuxes?" is "I don't have quuxes." |
-| S7 wider world | a tale in parts, each resident with its own share and ending | "Who founded this town?" is not read |
-| S8 intentions | tomorrow's work, a need | "How much does it pay?" with no job in the talk; a job offered in the lab town ("Nobody needs help.") |
-| C3 | "Did you insult Wiric?" is "I won't say."; a debt is refused to a stranger | "What do you mean by that?" is "I didn't say a thing."; 3 expectations of the suite |
-| C8 | the short answer and the bearing are heard | "Hello. Could you tell me how you are?"; at low attention "I sell baskets, I sell candles, and I sell cups." |
+| S1 self | trade, home, kin, likes, hunger; born where, years in town and at work; a life in parts; "I don't pray." | "What was your worst day?" is not known |
+| S2 own past | yesterday's work and talks; "Did I threaten you?"; a day with nothing to tell is "Nothing much." | |
+| S3 talks | the name by either question; what was told is said back ("You like fish."); "What did we talk about yesterday?"; on the second day of the game "Good to see you again, Paul." | |
+| S4 others | a neighbour's home, trade and wares from what is held, with its doubt; a theft told of a third person is met with "May I ask who told you that?" | "Have you ever lived at the forge?" is confirmed |
+| S5 bonds | an insult gets "No." and the resident turns away; an apology ends it, said to them or aloud to nobody; "Are you angry with me?" from the feeling | the apology aloud gets no spoken answer |
+| S6 at hand | who leads, the smith, the inn, a drink; houses, shops and people counted; the notice on the board with its author, backers and pay | "Do you sell quuxes?" is "I don't have quuxes."; "Who runs this town?" is not known though "Who is the mayor?" is answered |
+| S7 wider world | a tale in parts, each resident with its own share and ending | the canon holds nothing of the shrine's god |
+| S8 intentions | tomorrow's work; an unmet need is the work a resident has for a visitor, with its pay; an offer to do the board's deed is sent to its author | the pay of a typed job is not followed to its end in the game |
+| C3 | "Did you insult Wiric?" is "I won't say."; a debt is refused to a stranger; a not-known keeps the question asked ("I do not know who the miller is.") | |
+| C8 | the short answer and the bearing are heard; the wording audit of 618 distinct replies is applied but for contractions (decision 410) | "Who was hurt?" is "I don't know what was hurt." |
 | C10 | requests and notices have authors and come from the simulation | no resident goes to the board to write |
-| C11 | | six everyday lines give no message; the general constructions barely moved the examples |
+| C11 | the general clause reads statements, questions, degree, complement clauses and joined clauses by valency | about thirty tests of a word left in the general clause's code; 31 examples of the constructions not read |
 
-Not checked: the boar from trouble to pay, news between residents in a talk, the suggestions and the journal in the game, lies, more than one seed. Two days of the small town run 1.2 to 1.7 times slower than before the wave (two runs, busy machine).
+**The game and the lab.** Every number above is the lab's. The lab fixes what the game does not: the addressee of every line, distance and hearing, movement, the running clock, which names the player has learnt, attention, the visitor's goods and the typed-trade route. Found by driving the game: no resident knew the mayor on the first day, an apology said to nobody never reached the one who had turned away, the notice about the boar could be quoted and not talked about, a purchase stated in one sentence was only quoted a price; the first three are repaired in the code and the lab, the fourth is open (its test is ignored with the cause). None of the repairs is replayed in the game yet. The game's typed path has pins of its own (`app-game/src/organic_tests.rs`), and the full gate compiles the game with its probe.
+
+Not checked: the repairs replayed in the game, the pay of a typed job in the game, lies, speed, other seeds line by line (bare replies on seeds 2, 3 and 7 were counted once: 16, 14 and 13 of 97 against 14 on seed 1), pictures.
 
 ## Remembering and telling a day (proposal, 2026-12-19)
 

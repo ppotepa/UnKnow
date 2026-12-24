@@ -2,7 +2,7 @@
 //! nothing of what is meant.
 
 use super::{found, sole_token, steps, Recipe};
-use crate::english::graph::classes::Word;
+use crate::english::graph::classes::{marked, Word};
 use grammar::Tree;
 
 /// The word of a literal of the pattern (a leaf that stands for no class and is no unknown word, such as the "the" of
@@ -15,14 +15,12 @@ pub(super) fn literal_of<'a>(tree: &Tree, n: usize, words: &'a [Word]) -> Option
 
 /// A word that changes nothing of what is asked ("Who else buys hides?", "Have you lived here long?"): no recipe keeps it.
 fn light(tree: &Tree, n: usize, words: &[Word]) -> bool {
-    matches!(tree.nodes[n].sym.as_str(), "ADV" | "ADJ") && sole_token(tree, n).is_some_and(|t| light_word(&words[t].text))
+    matches!(tree.nodes[n].sym.as_str(), "ADV" | "ADJ") && sole_token(tree, n).is_some_and(|t| light_word(&words[t]))
 }
 
-/// The adverbs of degree and stance the legend has no place for: every reader of a clause drops them.
-pub(in crate::english::graph) const LIGHT: [&str; 6] = ["just", "still", "also", "already", "honestly", "too"];
-
-pub(super) fn light_word(word: &str) -> bool {
-    matches!(word, "else" | "long" | "exactly" | "really")
+/// An adverb of stance, which the legend has no place for: every reader of a clause drops it.
+pub(in crate::english::graph) fn light_word(word: &Word) -> bool {
+    marked(word, "ADV", "stance")
 }
 
 /// The kids of the nodes the recipe walks through that it does not name, each with the node it is under. Named is what stands in a

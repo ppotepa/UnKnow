@@ -169,7 +169,7 @@ pub enum Work {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Hours { Now, Night, Opening }
+pub enum Hours { Now, Night, Opening, Closing }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Residence { Where, Here, There }

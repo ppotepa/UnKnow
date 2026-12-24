@@ -17,6 +17,10 @@ pub enum Leader {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Command {
     Say(String),
+    /// A line said to nobody in particular (`/open`).
+    Open(String),
+    /// The request book of the town (`/requests`).
+    Requests,
     To { name: String, text: String },
     Whisper(String),
     Wait(Wait),
@@ -87,6 +91,7 @@ impl Command {
     pub fn class(&self) -> Class {
         match self {
             Command::Say(_)
+            | Command::Open(_)
             | Command::To { .. }
             | Command::Whisper(_)
             | Command::Wait(_)
@@ -113,6 +118,7 @@ impl Command {
             | Command::Switch { .. } => Class::Scene,
             Command::Who
             | Command::People
+            | Command::Requests
             | Command::Why
             | Command::Memory
             | Command::Mem(_)
@@ -157,6 +163,7 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
                 .ok_or_else(|| usage("to", "write a name, then the text"))?;
             Command::To { name: name.to_string(), text: text.to_string() }
         }
+        "open" => Command::Open(required("open", rest)?),
         "whisper" => Command::Whisper(required("whisper", rest)?),
         "wait" => Command::Wait(scenario::wait(rest).map_err(|e| usage("wait", if e.contains("too long") { "that is too long a wait" } else { "" }))?),
         "seed" => Command::Seed(rest.parse().map_err(|_| usage("seed", "write a number"))?),
@@ -250,6 +257,7 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
         "who" => bare("who", rest, Command::Who)?,
         "people" => bare("people", rest, Command::People)?,
         "why" => bare("why", rest, Command::Why)?,
+        "requests" => bare("requests", rest, Command::Requests)?,
         "digest" => bare("digest", rest, Command::Digest)?,
         "memory" => bare("memory", rest, Command::Memory)?,
         "mem" => Command::Mem(if rest.is_empty() { None } else { Some(one_word("mem", rest)?) }),
@@ -322,6 +330,7 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
 /// The slash commands with their arguments as shown, and a one-line help, for `/help`.
 pub const HELP: &[(&str, &str, &str)] = &[
     ("/to", "NAME TEXT", "says TEXT to that person of the cast"),
+    ("/open", "TEXT", "says TEXT to nobody in particular, as a plain line typed in the game"),
     ("/whisper", "TEXT", "whispers TEXT"),
     ("/wait", "30m | 2h | 1d | next day", "lets game time pass"),
     ("/seed", "N", "the seed of the town; rebuilds"),
@@ -345,6 +354,7 @@ pub const HELP: &[(&str, &str, &str)] = &[
     ("/knows", "\"TEXT\" [from SEL]", "SEL (the visitor when left out) says TEXT to the person"),
     ("/who", "", "looks; changes nothing"),
     ("/people", "", "looks; changes nothing"),
+    ("/requests", "", "the request book: id, wish, author, backers with shares, reward, open or done"),
     ("/why", "", "looks; changes nothing"),
     ("/memory", "", "looks; changes nothing"),
     ("/mem", "[NAME]", "the records of the memory of the person (or NAME), newest last; changes nothing"),

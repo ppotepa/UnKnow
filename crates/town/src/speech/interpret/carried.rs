@@ -54,3 +54,23 @@ pub(super) fn who_sells(item: Concept, line: &Analysis) -> Option<Analysis> {
     ask.validate().ok()?;
     whole(&ask, line)
 }
+
+/// "I will buy a loaf of bread.": a purchase of one's own that is yet to come, said as a statement to the one spoken to,
+/// is the order "I will take a loaf." is.
+pub(super) fn ordered(a: &Analysis) -> Option<Form> {
+    use lingua::mcl::{legend, Act as M, Ent, Modality, Node, Role, Tense};
+    let m = super::message(a)?;
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let node = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    let coming = matches!(m.act, M::Assert | M::Promise) && legend::name_of(*concept) == "Buy" && attrs.modality == Modality::None
+        && matches!(attrs.tense, Some((Tense::Future, _)));
+    // "One loaf of bread, please.": a ware asked for by its count
+    let asked = m.act == M::Request && legend::name_of(*concept) == "Have" && attrs.modality == Modality::Can
+        && matches!(node(Role::Theme), Some(Node::En(Ent::Desc { count: Some(_), .. })));
+    if !(coming || asked) || attrs.negative || node(Role::Agent) != Some(&Node::En(Ent::Speaker)) {
+        return None;
+    }
+    let Some(Node::En(Ent::Desc { concept, count, .. })) = node(Role::Theme) else { return None };
+    let item = lingua::concepts::from_mcl(*concept).filter(|c| crate::reply::kind_of(*c).is_some())?;
+    Some(Form::TakeNamed { item, count: count.map(u32::from) })
+}

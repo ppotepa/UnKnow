@@ -48,6 +48,8 @@ impl Game {
     pub fn enable_leader(&mut self, character: Character) {
         if let Some(mut chain) = Chain::new(&self.soc, character) {
             chain.head_start = 1;
+            // the residents' talk knows who leads from the first line, not only after the first morning
+            self.life.show_tasks(&chain);
             self.chain = Some(chain);
         }
     }

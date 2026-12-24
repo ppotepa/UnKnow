@@ -144,6 +144,12 @@ pub(crate) fn reply(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Opti
     });
     let when = query::asked_role(m) == Some(Role::Time);
     let said = |f: &query::Found| if when { query::said_plan(q, f, reg) } else { query::said_unasked(q, f, reg) };
+    // "Is there a legend about this place?": the tale held, as when asked to tell one
+    if m.act == MAct::AskIf && root_name(m) == Some("Be") && !matches!(m.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.negative)
+        && matches!(role_node(m, Role::Theme), Some(Node::En(Ent::Desc { concept, .. })) if lingua::mcl::legend::name_of(*concept) == "Legend") {
+        let none = || Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::A(Concept::Legend)).no().register(reg).said();
+        return tale(q, reg, told).or_else(|| Some(turn(vec![(none(), Basis::Inferred("nothing-held"))])));
+    }
     // "Have you ever seen a dragon?": what one saw is said; else that one has not, and the tale when it is held.
     if root_name(m) == Some("See") && matches!(role_node(m, Role::Agent), Some(Node::En(Ent::Addressee))) {
         if let Some(own) = found.iter().find(|f| query::agent_is(&f.message, q.me)) {

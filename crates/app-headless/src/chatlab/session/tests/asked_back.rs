@@ -50,10 +50,13 @@ fn how_many_children_is_answered_as_whether_there_are_any() {
 // B5, B6
 #[test]
 fn questions_on_its_own_life_are_answered() {
-    for (q, want) in [("How often do you go to the inn?", "inn"), ("How much money do you have?", "coins"), ("Where were you last night?", "was"), ("Have you ever been to the capital?", "capital"), ("When did you come here?", "years"), ("Why do you work here?", "I am"), ("Why don't you like the host?", "like")] {
+    for (q, want) in [("How often do you go to the inn?", "inn"), ("How much money do you have?", "coins"), ("Where were you last night?", "was"), ("Have you ever been to the capital?", "capital"), ("When did you come here?", "years"), ("Why do you work here?", "I am")] {
         let r = said(&mut keeper(), q);
         assert!(r.contains(want) && !r.contains("don't know") && !r.contains("can't say"), "{q}: {r}");
     }
+    // an own view kept back from a stranger is a refusal
+    let r = said(&mut keeper(), "Why don't you like the host?");
+    assert!(r.contains("won't say"), "{r}");
 }
 
 // B7

@@ -315,6 +315,15 @@ impl Chat {
             // "Who posted it?": the board answers what is posted, and whether anything is (`answers/posted.rs`)
             || p.heard.readings.first().is_some_and(|r| matches!(r.utt.act, Act::AskWh(_)) && r.utt.content.as_ref()
                 .is_some_and(|c| c.pred == Concept::Post && c.agent == Arg::Asked))
+            // "Who did it?": the deed just told is "it" (`answers/followup.rs`)
+            || p.heard.readings.first().is_some_and(|r| matches!(r.utt.act, Act::AskWh(_)) && r.utt.content.as_ref()
+                .is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Asked))
+            // "I won't do it again.": a promise to refrain names nothing to ask after
+            || p.heard.readings.first().is_some_and(|r| r.utt.act == Act::Refuse && r.utt.content.as_ref()
+                .is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Speaker))
+            // "Nobody told me that.": a denial of having been told
+            || p.heard.readings.first().is_some_and(|r| r.utt.act == Act::Assert && r.utt.content.as_ref()
+                .is_some_and(|c| c.neg && c.pred == Concept::Tell && c.patient == Arg::Speaker))
             // "I can do it.": the work just told is what "it" is (`dealing::takes_offer`), and which one is no question
             || p.heard.readings.first().is_some_and(|r| matches!(r.utt.act, Act::Assert | Act::Offer | Act::Promise) && r.utt.content.as_ref()
                 .is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Speaker && !c.neg && !crate::reply::reaction::in_the_past(c)));

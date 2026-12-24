@@ -64,12 +64,25 @@ pub(crate) fn want(act: Act, c: &Content) -> Option<Want> {
 pub(crate) fn holder_asked(m: &Message) -> Option<Concept> {
     use lingua::mcl::Act as MAct;
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    let now = !matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _)));
+    // "Who runs this town?": the one who manages the town holds its office
+    if m.act == MAct::AskWh && !attrs.negative && now && attrs.modality == lingua::mcl::Modality::None && roles.len() == 2 && legend::name_of(*concept) == "Manage"
+        && at(Role::Agent) == Some(&Node::En(Ent::Asked)) && matches!(at(Role::Theme), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Town") {
+        return Some(Concept::Mayor);
+    }
     if m.act != MAct::AskWh || attrs.negative || legend::name_of(*concept) != "Be" {
         return None;
     }
-    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
     // a person's class or a trade, as the legend says
     let holds = |c: &MConcept| legend::get(*c).is_some_and(|e| matches!(e.class, legend::Class::Person | legend::Class::Trade));
+    // "What is the mayor's name?" asks who holds the office
+    if let (Some(Node::En(Ent::Desc { concept: name, of: Some(owner), .. })), Some(Node::En(Ent::Asked))) = (at(Role::Theme), at(Role::Quality)) {
+        return match m.nodes.get(usize::from(owner.0)) {
+            Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*name) == "Name" && holds(concept) => lingua::concepts::from_mcl(*concept),
+            _ => None,
+        };
+    }
     match (at(Role::Theme), at(Role::Quality)) {
         (Some(Node::En(Ent::Asked)), Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)))) if holds(concept) => lingua::concepts::from_mcl(*concept),
         _ => None,
@@ -288,8 +301,60 @@ fn says_here(m: Option<&Message>) -> bool {
     roles.iter().any(|(r, _)| *r == Role::Place)
 }
 
+/// "How big is this town?": the degree of its size asked, which is the count of its people.
+fn size_asked(m: &Message) -> bool {
+    use lingua::mcl::Act as MAct;
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
+    if m.act != MAct::AskWh || attrs.negative || legend::name_of(*concept) != "Be" || attrs.modality != lingua::mcl::Modality::None
+        || matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _))) || roles.iter().any(|(r, _)| !matches!(r, Role::Theme | Role::Quality | Role::Amount)) {
+        return false;
+    }
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    let named = |n: Option<&Node>, want: &[&str]| matches!(n, Some(Node::En(Ent::Desc { concept, .. })) if want.contains(&legend::name_of(*concept)));
+    let asked = |r: Role| at(r) == Some(&Node::En(Ent::Asked));
+    named(at(Role::Theme), &["Town"]) && named(at(Role::Quality), &["Big"]) && asked(Role::Amount)
+        || matches!(at(Role::Theme), Some(Node::En(Ent::Desc { of: Some(o), .. })) if named(m.nodes.get(usize::from(o.0)), &["Town"]))
+            && named(at(Role::Theme), &["Size"]) && asked(Role::Quality)
+        // the same with the degree asked of the quality itself
+        || roles.len() == 2 && named(at(Role::Theme), &["Town"]) && named(at(Role::Quality), &["Big"])
+            && matches!(at(Role::Quality), Some(Node::En(Ent::Desc { of: Some(o), .. })) if m.nodes.get(usize::from(o.0)) == Some(&Node::En(Ent::Asked)))
+}
+
+/// "Who protects the town?": the holder of the warden's trade. "How many houses are there?": the places of the kind.
+fn warded_or_counted(q: &Query, reg: Register, m: &Message) -> Option<SpeechPlan> {
+    use lingua::mcl::Act as MAct;
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    if m.act != MAct::AskWh || attrs.negative || matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _))) {
+        return None;
+    }
+    match legend::name_of(*concept) {
+        "Protect" if at(Role::Agent) == Some(&Node::En(Ent::Asked))
+            && matches!(at(Role::Theme), Some(Node::En(Ent::Entry(_))) | Some(Node::En(Ent::Desc { .. }))) => Some(has_trade(q, Concept::Guard, reg)),
+        "Have" if at(Role::Amount) == Some(&Node::En(Ent::Asked)) && at(Role::Agent) == Some(&Node::En(Ent::Unknown)) => {
+            let Some(Node::En(Ent::Desc { concept: kind, .. })) = at(Role::Theme) else { return None };
+            let kinds = crate::concepts::place_kinds_of_mcl(*kind);
+            let world = q.g.sim.world();
+            let n = u32::try_from(world.places.iter().filter(|p| kinds.contains(&p.kind)).count()).ok()?;
+            let what = lingua::concepts::from_mcl(*kind)?;
+            (n > 0).then(|| sure(Say::new(Act::Assert, Concept::Have).agent(Np::Name(world.name.clone())).thing(Np::Bare(what)).qty(n), reg))
+        }
+        _ => None,
+    }
+}
+
 /// The answer to a question of the town: what the content or the message asks, or none when it is not one of these.
 pub(crate) fn reply(q: &Query, reg: Register, act: Act, c: Option<&Content>, m: Option<&Message>) -> Option<Answered> {
+    // the holder of an office is told before the line is read as a question of a place
+    if let Some(plan) = m.and_then(holder_asked).filter(|&c| c == Concept::Mayor).and_then(|_| leads(q, reg)) {
+        return Some(Answered::of(plan, Vec::new()));
+    }
+    if m.is_some_and(size_asked) {
+        return Some(Answered::of(count(q, reg), Vec::new()));
+    }
+    if let Some(plan) = m.and_then(|m| warded_or_counted(q, reg, m)) {
+        return Some(Answered::of(plan, Vec::new()));
+    }
     let wanted = match c.and_then(|c| want(act, c)) {
         // "What can I do there?" names its place in the message only (the content keeps no "there")
         Some(Want::Do) => Some(match elsewhere_id(q, m) {
@@ -316,4 +381,18 @@ pub(crate) fn reply(q: &Query, reg: Register, act: Act, c: Option<&Content>, m: 
         Want::Do if !says_here(m) => return None,
         Want::Do => tell(q, reg, false),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use lingua::mcl::Message;
+
+    #[test]
+    fn the_town_run_and_its_size_are_asked_of_the_town_only() {
+        let ask = |nodes: &str| Message::parse(&format!("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | {nodes}")).expect("a message");
+        // one who works there is not the one who runs it
+        assert!(super::holder_asked(&ask("n0 Ev Labour agent:n1 place:n2 t:now | n1 En asked | n2 En D Town given")).is_none());
+        assert!(super::size_asked(&ask("n0 Ev Be theme:n1 quality:n2 amount:n3 t:now a:state | n1 En D Town given | n2 En D Big | n3 En asked")));
+        assert!(!super::size_asked(&ask("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Town given | n2 En asked")));
+    }
 }

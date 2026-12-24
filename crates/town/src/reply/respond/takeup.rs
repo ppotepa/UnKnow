@@ -8,6 +8,7 @@ pub(super) fn takeup_group(a: &mut Arm) -> Option<Out> {
         // "I will kill the boar for 15 coins.": taken up, weighed and answered as the menu would (answers/takeup.rs).
         Act::Promise | Act::Offer if player && c.is_some_and(|c| answers::takeup::asks(utt.act, c)) => Some(takeup_taken(a)),
         Act::Promise | Act::Offer if player && c.is_some_and(|c| answers::takeup::slays_in_talk(&answers::takeup::Ask { me, asker, now: a.now, reg: direct(a.reg), g, again: tr.again }, utt.act, c)) => Some(takeup_taken(a)),
+        Act::Promise | Act::Offer if player && c.is_some_and(|c| answers::takeup::takes_unbacked(&answers::takeup::Ask { me, asker, now: a.now, reg: direct(a.reg), g, again: tr.again }, utt.act, c)) => Some(referred(a)),
         // "I can bring you timber." to one short of it: welcomed with what it would pay.
         Act::Offer if player && c.is_some_and(|c| c.pred == Concept::Bring && c.agent == Arg::Speaker && !c.neg
             && matches!(c.thing, Arg::Thing { concept, .. } if answers::selfmodel::wants::needs(me, concept, g, a.now))) => Some(bid_asked(a)),
@@ -43,7 +44,25 @@ pub(super) fn takeup_taken(a: &mut Arm) -> Out {
     let (said, deed) = answers::takeup::reply(&ask, utt.act, c?)?;
     resting_on(tr, crate::basis::Basis::World("requests"));
     decided_because(tr, answers::takeup::decline_reason(&ask, &said, deed.as_ref()));
+    with_pay(tr, &ask, &said);
     Some((said, deed, 3 + slow))
+}
+
+/// The pay beside a referral.
+fn with_pay(tr: &Trade, ask: &answers::takeup::Ask, said: &SpeechPlan) {
+    if let (Some(out), Some(pay)) = (tr.beside, answers::takeup::referral_pay(ask, said)) {
+        out.borrow_mut().get_or_insert_with(Default::default).more = vec![(pay, crate::basis::Basis::World("requests"))];
+    }
+}
+
+/// "I will take the job." to one who backs nothing: whom to ask, and the pay.
+pub(super) fn referred(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, .. } = *a;
+    let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
+    let said = answers::takeup::job_said(&ask).and_then(|r| answers::takeup::referral(&ask, r))?;
+    resting_on(tr, crate::basis::Basis::World("requests"));
+    with_pay(tr, &ask, &said);
+    Some((said, None, 3 + slow))
 }
 
 pub(super) fn meat_gift(a: &mut Arm) -> Out {
@@ -90,5 +109,7 @@ pub(super) fn pay_me(a: &mut Arm) -> Out {
     let Arm { me, asker, g, now, reg, slow, tr, .. } = *a;
     let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
     resting_on(tr, crate::basis::Basis::World("requests"));
-    Some((answers::takeup_done::pay_reply(&ask)?, None, 3 + slow))
+    let said = answers::takeup_done::pay_reply(&ask)?;
+    with_pay(tr, &ask, &said);
+    Some((said, None, 3 + slow))
 }

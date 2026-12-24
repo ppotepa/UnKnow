@@ -7,6 +7,7 @@ use super::Event;
 mod asked_back;
 mod gaps;
 mod lines;
+mod neighbours;
 mod look;
 mod parity;
 mod scene;

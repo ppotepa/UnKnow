@@ -14,7 +14,7 @@ use worldgraph::graph;
 
 use crate::answers::me::Me;
 use crate::answers::own::{refuse_kin, withhold, Ask};
-use crate::answers::people::{tells, Tells, LIKED_AT};
+use crate::answers::people::{tells, Tells, LIKED_AT, OPEN_AT};
 
 /// The kin of the household with the legend's name of its kind, the feature the world's files give the words of it, and
 /// the word the answer says. No relation joins `world::Kin` to a concept, so the table is here.
@@ -52,6 +52,10 @@ enum Of {
     Friends,
     /// "Who do you like?": the persons it likes.
     Likes,
+    /// "Who is your best friend?": the one it likes best.
+    Best,
+    /// "Who can I trust?": the one it trusts itself, as its own view.
+    Trusted,
     /// "Who don't you like?"
     Dislikes,
     /// "Who should I avoid?": the one it likes least.
@@ -89,6 +93,14 @@ fn asks(m: &Message) -> Option<(Of, bool)> {
         (MAct::AskWh, "Be") if !neg && asked(at(Role::Quality)) => Some((kind(at(Role::Theme)?)?, true)),
         // "Who are your friends?" as the reader gives it: the friends of the one asked, had, with the person asked after.
         (MAct::AskWh, "Have") if !neg && asked(at(Role::Theme)) && matches!(at(Role::Agent), Some(n) if is_friend(n)) => Some((Of::Friends, true)),
+        // "Who is your husband?" as the reader gives it: the kin of the one asked, had, with the person asked after.
+        (MAct::AskWh, "Have") if !neg && asked(at(Role::Theme)) && at(Role::Agent).is_some_and(|n| !theirs(n) && kin_of(n).is_some()) => Some((Of::Kin(kin_of(at(Role::Agent)?)?), true)),
+        // "Who can I trust?": the ones it would name as friends
+        (MAct::AskWh, "Have") if !neg && matches!(at(Role::Agent), Some(Node::En(Ent::Speaker))) && matches!(at(Role::Theme), Some(Node::En(Ent::Desc { concept, of: Some(o), .. }))
+            if legend::name_of(*concept) == "Trust" && m.nodes.get(usize::from(o.0)) == Some(&Node::En(Ent::Asked))) => Some((Of::Trusted, true)),
+        // "Who is your best friend?"
+        (MAct::AskWh, "Be") if !neg && roles.len() == 2 && asked(at(Role::Quality)) && matches!(at(Role::Theme), Some(Node::En(Ent::Desc { concept, qualities, of: Some(o), .. }))
+            if legend::name_of(*concept) == "Friend" && qualities.iter().any(|q| legend::name_of(*q) == "Best") && m.nodes.get(usize::from(o.0)) == Some(&Node::En(Ent::Addressee))) => Some((Of::Best, true)),
         // "Who do you like?"
         (MAct::AskWh, "Avoid") if !neg && asked(at(Role::Patient)) && matches!(at(Role::Agent), Some(Node::En(Ent::Speaker))) => Some((Of::Avoid, true)),
         (MAct::AskWh, "Like") if !neg && asked(at(Role::Patient)) && matches!(at(Role::Agent), Some(Node::En(Ent::Addressee))) => Some((Of::Likes, true)),
@@ -109,6 +121,28 @@ pub(super) fn liked(a: &Ask) -> Vec<kernel::PersonId> {
         .collect();
     known.sort_unstable_by_key(|&(liking, p)| (std::cmp::Reverse(liking), p));
     known.into_iter().take(3).map(|(_, p)| p).collect()
+}
+
+fn best(a: &Ask, me: &Me) -> Option<SpeechPlan> {
+    if (me.reserved() && me.familiarity < 25) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
+        return Some(refuse_kin(a));
+    }
+    let first = *liked(a).first()?;
+    let name = a.g.sim.world().people.get(first.index())?.name.clone();
+    Some(Say::new(Act::Assert, Concept::Like).agent(Np::Speaker).patient(Np::Name(name)).register(a.reg).said())
+}
+
+/// The one it trusts most, from the bar of open trust, said as its own view; not known when it trusts none so far.
+fn trusted(a: &Ask, me: &Me) -> Option<SpeechPlan> {
+    if (me.reserved() && me.familiarity < 25) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
+        return Some(refuse_kin(a));
+    }
+    let world = a.g.sim.world();
+    let best = world.people.iter().filter(|p| p.id != a.me && p.id != a.asker)
+        .map(|p| (a.g.soc.minds.relation(a.me, p.id), p))
+        .filter(|(r, _)| r.familiarity > 0 && r.trust >= OPEN_AT)
+        .max_by_key(|(r, p)| (r.trust, std::cmp::Reverse(p.id)))?;
+    Some(Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Trust)).owner(Np::Name(best.1.name.clone())).register(a.reg).said())
 }
 
 /// "Do you have friends?" says whether it has any, and names the one it likes most when it tells the asker openly; "Who are
@@ -183,7 +217,8 @@ fn avoid(a: &Ask, me: &Me) -> Option<SpeechPlan> {
 }
 
 fn kin(a: &Ask, me: &Me, which: usize, who: bool) -> Option<SpeechPlan> {
-    if let Some(p) = withhold(a, me) {
+    let kept = a.g.sim.world().bio(a.me).is_some_and(|b| b.kin.iter().any(|(_, k)| *k == KINDS[which].0));
+    if let Some(p) = withhold(a, me).filter(|_| kept || !who) {
         return Some(p);
     }
     let world = a.g.sim.world();
@@ -233,6 +268,8 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     match what {
         Of::One(id) => one(a, m, id),
         Of::Friends => friends(a, &me, who),
+        Of::Trusted => trusted(a, &me),
+        Of::Best => best(a, &me),
         Of::Likes => likes(a, &me),
         Of::Dislikes => dislikes(a, &me),
         Of::Avoid => avoid(a, &me),

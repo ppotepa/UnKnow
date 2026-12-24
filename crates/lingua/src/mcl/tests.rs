@@ -55,7 +55,7 @@ fn legend_matches_the_tsv() {
     }
     let go = legend::signature(legend::concept("Be").unwrap());
     assert_eq!(go.needs, vec![vec![Role::Theme], vec![Role::Quality, Role::Place]]);
-    assert_eq!(go.may, vec![Role::Time]);
+    assert_eq!(go.may, vec![Role::Time, Role::Topic]);
 }
 
 #[test]

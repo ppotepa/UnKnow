@@ -123,7 +123,7 @@ fn here_is_the_place_of_the_talk_when_the_context_has_it() {
     let m = read(&here(7), "Was I here yesterday?");
     assert_eq!(
         m.spell(),
-        "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En speaker | n2 En L7 | n3 En D Yesterday"
+        "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En speaker | n2 En L7 | n3 En D Yesterday"
     );
     let m = read(&here(7), "Do I come here often?");
     assert!(m.spell().contains("Ev Come agent:n1 goal:n2") && m.spell().contains("n2 En L7"), "{}", m.spell());

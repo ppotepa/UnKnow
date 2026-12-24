@@ -5,7 +5,7 @@ use super::super::NOW_PARTS;
 use crate::english::families::binding::Said;
 
 impl<'a> B<'a> {
-    pub(super) fn node(&self, id: NodeId) -> Option<&'a Node> {
+    pub(in super::super) fn node(&self, id: NodeId) -> Option<&'a Node> {
         self.m.nodes.get(id.0 as usize)
     }
 
@@ -107,6 +107,11 @@ impl<'a> B<'a> {
     ) -> Result<NounGroup, Gap> {
         if depth > 3 {
             return Err(Gap::Unsupported("descriptions nested too deep"));
+        }
+        // "Tomorrow is Saturday.": a day of the week is a name, with no article
+        let weekday = legend::name_of(concept);
+        if count.is_none() && qualities.is_empty() && of.is_none() && ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].contains(&weekday) {
+            return Ok(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Name(weekday.to_string()), number: Number::Singular, quantity: None, of: None, relative: None, and: None });
         }
         let set = super::super::voice::current();
         // A thing counted that has no plural of its own is counted in a unit, with a voice or without: "six pieces of wood",
@@ -220,11 +225,47 @@ impl<'a> B<'a> {
         (coins, takes)
     }
 
+    /// The name of an entity that has one: a name the message carries, or a place the talk can name.
+    /// What one is told of and is no thing in particular: "told me about something", never "about a thing".
+    pub(in super::super) fn something_told(&self, lemma: &str, role: Role, n: NodeId, negative: bool) -> Option<Got> {
+        let vague = lemma == "tell" && role == Role::Topic && matches!(self.node(n),
+            Some(Node::En(Ent::Desc { concept, of: None, given: false, count: None, qualities })) if qualities.is_empty() && legend::name_of(*concept) == "Thing");
+        vague.then(|| Got::Arg(bare_noun(if negative { "anything" } else { "something" })))
+    }
+
+    pub(in super::super) fn named(&self, id: NodeId) -> Option<String> {
+        match self.node(id) {
+            Some(Node::En(Ent::Name(k))) => self.m.names.get(*k as usize).cloned(),
+            Some(Node::En(e @ Ent::Place(_))) => (self.who.name)(e),
+            _ => None,
+        }
+    }
+
+    /// "Nobody brings me flour now.": the vague "they" who do not do a deed are nobody.
+    pub(in super::super) fn vague_they(&self, concept: Concept, agent: Option<NodeId>) -> bool {
+        !crate::mcl::implied::is_state(concept) && legend::name_of(concept) != "Like"
+            && matches!(agent.and_then(|n| self.node(n)), Some(Node::En(Ent::Desc { concept, count: Some(2), qualities, of: None, given: true }))
+                if legend::name_of(*concept) == "Person" && qualities.is_empty())
+    }
+
+    /// "I am working today.": a deed said of the stretch of time that is now is going on.
+    pub(in super::super) fn going_on(&self, concept: Concept, attrs: &crate::mcl::Attrs, time: Option<NodeId>) -> bool {
+        let now = match time.and_then(|n| self.node(n)) {
+            Some(Node::En(Ent::Desc { concept, count, .. })) => {
+                let name = legend::name_of(*concept);
+                name == "Today" || *count == Some(1) && NOW_PARTS.iter().any(|(n, _)| *n == name)
+            }
+            _ => false,
+        };
+        now && attrs.aspect.is_none() && matches!(attrs.modality, Modality::None) && matches!(attrs.tense, None | Some((MTense::Now, _)))
+            && !crate::mcl::implied::is_state(concept) && !matches!(legend::name_of(concept), "Like" | "Sell" | "Miss" | "Pray")
+    }
+
     /// "It is a good evening.": a part of the day or the weather with a quality is said of "it".
     pub(in super::super) fn said_of_it(&self, theme: Option<NodeId>, args: &mut [(Function, Arg)]) {
         let Some(Node::En(Ent::Desc { concept, of: None, .. })) = theme.map(|t| self.node(t)).unwrap_or(None) else { return };
         let weather = legend::concept("Weather").is_some_and(|w| crate::mcl::dict::is_a(*concept, w));
-        let day = legend::concept("Day").is_some_and(|d| *concept != d && crate::mcl::dict::is_a(*concept, d));
+        let day = legend::concept("Day").is_some_and(|d| crate::mcl::dict::is_a(*concept, d));
         if !(day || weather) || !args.iter().any(|(f, a)| *f == Function::Complement && matches!(a, Arg::Adj(_))) {
             return;
         }

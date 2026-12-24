@@ -254,6 +254,13 @@ snare
   made_of: rope 60
   coins: 3
 
+nail
+  is: item
+  made_of: iron
+
+offering
+  is: item
+
 rope
   is: tool
   has: used:tying

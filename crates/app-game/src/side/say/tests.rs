@@ -547,3 +547,32 @@ fn a_reply_to_the_player_shows_at_least_sixty_frames_after_its_dots_began() {
     let (dots, shown) = (first_dots.expect("no dots were shown"), shown_at.expect("the reply never showed"));
     assert!(shown - dots >= 60, "the reply showed {} frames after the dots began", shown - dots);
 }
+
+#[test]
+fn a_new_town_has_its_opening_requests_on_the_first_morning() {
+    let args: Vec<String> = ["--seed", "1", "--living", "on"].iter().map(|a| a.to_string()).collect();
+    let mut g = crate::session(&parse_options(&args), false);
+    let before = g.life.requests().len();
+    g.post_opening();
+    assert!(g.life.requests().len() > before, "{before}");
+}
+
+#[test]
+fn a_resident_knows_who_the_mayor_is_on_the_first_day() {
+    let args: Vec<String> = ["--seed", "1", "--living", "on"].iter().map(|a| a.to_string()).collect();
+    let mut g = crate::session(&parse_options(&args), false);
+    g.hints_on = false;
+    g.life.set_organic(town::features::Organic::all());
+    g.enable_leader(overmind::leader::Character::from_neuroticism(90));
+    let who = (0..g.player.0)
+        .map(PersonId)
+        .find(|p| g.sim.bodies()[p.index()].inside.is_none() && g.sim.bodies()[p.index()].activity != world::Activity::Sleep)
+        .expect("someone is awake outdoors at noon");
+    let at = g.tile_of(who);
+    g.x = (at.x + 1) * g.tile + g.tile / 2;
+    g.y = at.y * g.tile + g.tile / 2;
+    g.sim.set_player(g.player_tile());
+    g.known.introduce(who, How::Greeted, 0);
+    let said = said_back(&mut g, who, "Who is the mayor?");
+    assert!(said.iter().any(|t| t.ends_with("is the mayor.") || t == "I am the mayor."), "{said:?}");
+}

@@ -2,12 +2,12 @@
 //! held (the certainty says it otherwise), `Inferred("telling")` for not told, `Inferred("word")` for a word not
 //! understood, none for a line not followed.
 
-use lingua::acts::Act;
+use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Register};
 use lingua::response::Response;
-use lingua::say::{Np, Say};
-use lingua::speech_plan::SpeechPlan;
+use lingua::say::{Arg, Np, Say};
+use lingua::speech_plan::{Content, SpeechPlan};
 
 use super::Said;
 
@@ -15,6 +15,17 @@ use super::Said;
 pub(crate) fn not_known(question: Option<Say>, reg: Register) -> SpeechPlan {
     question.and_then(|q| q.register(reg).not_known())
         .unwrap_or_else(|| Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(reg).said())
+}
+
+/// The question of a line as it is said back under "I don't know", keeping its own open role. The flat content of "Who is
+/// the miller?" holds the one asked about as the doer and the open word as the thing: in the clause it is the other way,
+/// and said back as it stands it would ask how the miller is.
+pub(crate) fn asked_back_as_it_stands(act: Act, c: &Content) -> Say {
+    let said = Say::of_content(act, c);
+    match &c.agent {
+        Arg::Thing { concept, .. } if matches!(act, Act::AskWh(Wh::Who | Wh::What)) && c.pred == Concept::Be && c.thing == Arg::Asked => said.agent(Np::Asked).thing(Np::The(*concept)),
+        _ => said,
+    }
 }
 
 /// "I would rather not say."

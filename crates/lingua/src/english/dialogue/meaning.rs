@@ -181,6 +181,8 @@ fn form(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
                 (c, Class::Thing | Class::Material | Class::Animal) => Form::Topic(c),
                 (c, Class::Place) => Form::Route { query: Route::Continue, destination: Some(c) },
                 (c, Class::Trade) => Form::TradeRole(c),
+                // an office is a person one looks for at a place of their own: not a child or a stranger
+                (c, Class::Person) if !crate::mcl::dict::related(c.mcl(), crate::mcl::dict::Rel::FoundAt).is_empty() => Form::TradeRole(c),
                 _ => return None,
             }
         }

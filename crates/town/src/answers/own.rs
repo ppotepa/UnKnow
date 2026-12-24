@@ -421,7 +421,8 @@ pub(crate) fn liking_concept(l: Liking) -> Concept {
 /// person with no bio, so they refuse.
 fn likes(a: &Ask, asked: Option<Concept>) -> Option<SpeechPlan> {
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
-    if let Some(p) = withhold(a, &me) {
+    // of its own work it says what it feels, to anyone
+    if let Some(p) = withhold(a, &me).filter(|_| !matches!(asked, Some(Concept::Work | Concept::Job))) {
         return Some(p);
     }
     let bio = a.g.sim.world().bio(a.me)?;

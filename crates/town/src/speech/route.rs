@@ -43,6 +43,8 @@ impl Chat {
         let mut readings = Vec::new();
         let mut line_reads = Vec::new();
         let mut res_kept = 0u32;
+        // The one who had turned away and was apologised to in the open: they answer it.
+        let mut forgiven: Option<PersonId> = None;
         let organic = self.mode == SpeechMode::Organic;
         let awake = |g: &Ground, who: PersonId| !(g.resident(who) && reply::asleep(g, who));
         let sounding: Vec<Stand> = if organic { g.stands.iter().filter(|s| awake(g, s.who)).copied().collect() } else { Vec::new() };
@@ -110,7 +112,9 @@ impl Chat {
             let engaged = self.conv_of(s.who, u.speaker).is_some_and(|i| {
                 !self.convs[i].closed && self.convs[i].members.iter().any(|m| m.who == s.who && m.engagement > 0)
             });
-            let attention = addressed || named || engaged;
+            // One who has turned away from the visitor still listens for a word said in the open.
+            let shunned = may_answer && !g.resident(u.speaker) && u.to.is_none() && self.organic.turns && self.turns.shuns(s.who, u.speaker, now);
+            let attention = addressed || named || engaged || shunned;
             if !g.resident(s.who) {
                 let reach = if blurred {
                     Reach::Heard
@@ -132,7 +136,7 @@ impl Chat {
             }
             // A visitor who speaks to someone is never met with silence: one too stirred to talk turns away, says so
             // once a line, and still hears an apology.
-            let turns_away = unwilling && !asleep && addressed && may_answer && organic && self.organic.turns && !g.resident(u.speaker);
+            let turns_away = unwilling && !asleep && (addressed || shunned) && may_answer && organic && self.organic.turns && !g.resident(u.speaker);
             if turns_away && !self.turns.walking(s.who, u.speaker, now) {
                 self.turns.shun(s.who, u.speaker, now.plus(crate::slight::STIRRED_SHUN));
             }
@@ -181,7 +185,10 @@ impl Chat {
             // A plausible first reading may still need a role or a choice of referent.
             let understood = clear && !blurred && a.missing.is_empty() && !a.ambiguous_ref && a.seq.tie().is_none();
             // An apology is heard by one who turned away, and answered.
-            if player && addressed && understood && a.readings.first().is_some_and(|r| r.utt.act == Act::Apologize) {
+            if player && (addressed || shunned) && understood && a.readings.first().is_some_and(|r| r.utt.act == Act::Apologize) {
+                if shunned {
+                    forgiven = forgiven.or(Some(s.who));
+                }
                 self.turns.forgive(s.who, u.speaker);
             }
             if player && self.organic.turns && self.turns.walking(s.who, u.speaker, now) {
@@ -198,7 +205,7 @@ impl Chat {
             }
             // A reply may settle the very request that made the listener pay attention.
             let level = (organic && attention && understood && !of_resident && !third)
-                .then(|| reading.level.unwrap_or_else(|| self.player_listening(s.who, &u, &a, addressed || named, reads, g, now)));
+                .then(|| reading.level.unwrap_or_else(|| self.player_listening(s.who, &u, &a, addressed || named || shunned, reads, g, now)));
             reading.level = level;
             if !understood && reading.dialogue != reply::Dialogue::Ordinary {
                 reading.dialogue = reply::Dialogue::Unclear;
@@ -304,7 +311,8 @@ impl Chat {
             heard_by.iter().position(|h| h.0 == to).map(|i| (i, false)).into_iter().collect()
         } else {
             let named = heard_by.iter().position(|h| g.name(h.0).is_some_and(|n| names_in(if organic { &h.1.heard } else { &u.text }, &n)));
-            let one = named.or_else(|| {
+            let apologised = forgiven.and_then(|p| heard_by.iter().position(|h| h.0 == p));
+            let one = named.or(apologised).or_else(|| {
                 heard_by
                     .iter()
                     .enumerate()

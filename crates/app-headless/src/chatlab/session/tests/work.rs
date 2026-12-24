@@ -40,12 +40,12 @@ fn the_visitor_is_told_the_price_of_a_count_across_the_shelf_and_may_name_the_co
 
 #[test]
 fn work_is_asked_for_in_every_form_and_gets_the_answer_of_the_plain_question() {
-    // With no offer standing each gets the plain denial, up to the lead-in ("Well,") the register may put before it.
+    // With no offer standing each gets what the plain question gets (a need of the keeper is work for a visitor), up to the lead-in ("Well,") the register may put before it.
     let bare = |l: &[String]| l.iter().map(|x| x.strip_prefix("Well, ").unwrap_or(x).to_string()).collect::<Vec<_>>();
     let plain = bare(&said(&keeper().apply("Do you have work for me?")));
     assert_eq!(plain.len(), 1);
     for line in ["Can I work here?", "Can I work for you?", "I can work for you."] {
-        assert_eq!(bare(&said(&keeper().apply(line))), ["I don't have work."], "{line}");
+        assert_eq!(bare(&said(&keeper().apply(line))), plain, "{line}");
     }
     // With an offer of their own they tell it, as to "I need work.".
     let mut s = keeper();
@@ -60,7 +60,7 @@ fn a_bare_count_after_a_price_buys_that_many_and_alone_it_is_asked_about() {
     s.apply("How much is a candle?");
     let two = said(&s.apply("Two, please."));
     assert_eq!(two, ["Here you are."], "{two:?}");
-    assert_eq!(said(&keeper().apply("Two, please.")), ["Which item do you mean?"]);
+    assert_eq!(said(&keeper().apply("Two, please.")), ["Which one do you mean?"]);
 }
 
 #[test]
@@ -92,7 +92,7 @@ fn the_job_told_is_the_topic_of_the_talk() {
     assert_eq!(said(&s.apply("I need work.")), ["I need two loaves at Sarner Goods for 4 coins."]);
     assert_eq!(said(&s.apply("How do I get this job?")), ["You should ask me at Sarner Goods."]);
     assert_eq!(said(&s.apply("Where do I begin?")), ["The job is at Sarner Goods."]);
-    assert_eq!(said(&s.apply("I want that job.")), ["Yes of course."]);
+    assert_eq!(said(&s.apply("I want that job.")), ["Yes, of course."]);
 }
 
 #[test]
@@ -101,7 +101,7 @@ fn a_need_of_a_ware_not_kept_is_denied_as_the_question_of_having_it_is() {
     assert_eq!(bare(said(&keeper().apply("I need a rope."))), bare(said(&keeper().apply("Do you have a rope?"))));
     // The steps of work and of a kept ware stay as they were.
     let work = said(&keeper().apply("I need work."));
-    assert!(work[0].contains("work") || work[0].contains("jobs"), "{work:?}");
+    assert!(work[0].contains("I need timber."), "{work:?}");
     assert!(said(&keeper().apply("I need a candle."))[0].contains("costs"));
 }
 

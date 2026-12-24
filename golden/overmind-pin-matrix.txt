@@ -149,7 +149,7 @@ act tell variant 0 outcome Yields tone Warm society c8e9d00b7dddff8b town abecee
 act tell variant 1 outcome Partly tone Warm society e5fd2584a3491687 town 7622f59c995f121b digest 6e02ed835f7f08e8
 act tell variant 2 outcome Holds tone Warm society c8947ef245e68695 town abecee46b743e41c digest bb7a90b31cdcda95
 act tell variant 3 outcome Hardens tone Warm society 20df908c31a0009f town abecee46b743e41c digest 9884623de1f3c01c
-act tell variant 4 outcome Yields tone Firm society 6af399234d9d8d39 town abecee46b743e41c digest 9723bbb508d5c251
+act tell variant 4 outcome Yields tone Firm society 777d8ded2e427b4b town abecee46b743e41c digest 120c9b30aee12489
 act tell variant 5 outcome Partly tone Firm society ebe46a8a895ceaff town ae2ab2e8a2c7bc00 digest c38d76bbb1c8f06f
 act tell variant 6 outcome Holds tone Firm society 394507ddb0b65f5f town abecee46b743e41c digest e4ecc9730b48f094
 act tell variant 7 outcome Hardens tone Firm society 20df908c31a0009f town abecee46b743e41c digest e2a5da67339568f4
@@ -158,7 +158,7 @@ act confirm variant 0 outcome Partly tone Sly society 9a7792eab7bf96a7 town abec
 act confirm variant 1 outcome Holds tone Sly society 1268d2a527eb5b32 town abecee46b743e41c digest ec5ac65b13e799ee
 act confirm variant 2 outcome Hardens tone Sly society 20df908c31a0009f town abecee46b743e41c digest 6cc05e72af7f2b8f
 act confirm variant 3 outcome Yields tone Plain society fafb1d322ccefee3 town aeca618030807a46 digest 8b34662ec626a859
-act confirm variant 4 outcome Partly tone Plain society 6d0f9a1457a11953 town abecee46b743e41c digest 6d2aef27fe721b9d
+act confirm variant 4 outcome Partly tone Plain society 2b5737d9a5bdab17 town abecee46b743e41c digest ff87da36dfa403d0
 act confirm variant 5 outcome Holds tone Plain society 2b738b1d8336acb2 town abecee46b743e41c digest dd4455ee10c567cb
 act confirm variant 6 outcome Hardens tone Plain society 20df908c31a0009f town abecee46b743e41c digest 656e7fab9f3a2987
 act confirm variant 7 outcome Yields tone Warm society 69cb2be2eb950fc9 town acd972c5262c3142 digest 85b4a268f1f61944
@@ -185,7 +185,7 @@ act gossip variant 0 outcome Yields tone Firm society 752d654af25261a2 town abec
 act gossip variant 1 outcome Partly tone Firm society e9bf3103441ddd44 town 7622f59c995f121b digest 14f41b1de32268c2
 act gossip variant 2 outcome Holds tone Firm society c8947ef245e68695 town abecee46b743e41c digest 40ca62405efc2276
 act gossip variant 3 outcome Hardens tone Firm society 20df908c31a0009f town abecee46b743e41c digest 09cc679301b43069
-act gossip variant 4 outcome Yields tone Sly society 6af399234d9d8d39 town abecee46b743e41c digest a2934a6187992c5e
+act gossip variant 4 outcome Yields tone Sly society 777d8ded2e427b4b town abecee46b743e41c digest 5fc7e22ecb3dff35
 act gossip variant 5 outcome Partly tone Sly society 2a77bb8c94546b24 town ae2ab2e8a2c7bc00 digest 0c92ef2a7a13397c
 act gossip variant 6 outcome Holds tone Sly society 394507ddb0b65f5f town abecee46b743e41c digest b610b03f07cff993
 act gossip variant 7 outcome Hardens tone Sly society 20df908c31a0009f town abecee46b743e41c digest cd0d5d273d883cc9
@@ -194,7 +194,7 @@ act warn variant 0 outcome Partly tone Plain society 2d9c6fa4f3c3557e town abece
 act warn variant 1 outcome Holds tone Plain society 1268d2a527eb5b32 town abecee46b743e41c digest f611b1c128ed6eaa
 act warn variant 2 outcome Hardens tone Plain society 20df908c31a0009f town abecee46b743e41c digest 5ccc567a605a1b0a
 act warn variant 3 outcome Yields tone Warm society c4d673e7e8378bd4 town aeca618030807a46 digest 76afe21b3a8795fc
-act warn variant 4 outcome Partly tone Warm society 6af399234d9d8d39 town abecee46b743e41c digest 5e476eaf073f60cc
+act warn variant 4 outcome Partly tone Warm society 777d8ded2e427b4b town abecee46b743e41c digest 8ff89eb6ad1cb51e
 act warn variant 5 outcome Holds tone Warm society 2b738b1d8336acb2 town abecee46b743e41c digest 9e6806010296993b
 act warn variant 6 outcome Hardens tone Warm society 20df908c31a0009f town abecee46b743e41c digest c35bcb13f128b87c
 act warn variant 7 outcome Yields tone Firm society 73c8cf1e5d534c78 town acd972c5262c3142 digest 0ce22a96c7380a2a
@@ -203,7 +203,7 @@ act vouch variant 0 outcome Holds tone Firm society f255c663379786a3 town abecee
 act vouch variant 1 outcome Hardens tone Firm society 20df908c31a0009f town abecee46b743e41c digest 3705dc49c3ce9472
 act vouch variant 2 outcome Yields tone Sly society ee0ed55c9aa1136a town 4a2804dff1ebc623 digest 6ac9417876e911ba
 act vouch variant 3 outcome Partly tone Sly society 56af7f20816e0311 town 34f1226d5f82d0d3 digest 17a95b82b8a2f9b3
-act vouch variant 4 outcome Holds tone Sly society 1035f354dd77cd75 town abecee46b743e41c digest 4bdc0669a530a475
+act vouch variant 4 outcome Holds tone Sly society 293602f824bbb2b4 town abecee46b743e41c digest 991eacf340e67908
 act vouch variant 5 outcome Hardens tone Sly society 20df908c31a0009f town abecee46b743e41c digest 141dacae8e361311
 act vouch variant 6 outcome Yields tone Plain society 5e0fdd1f97435444 town 331874749117c8df digest 1a920f93d1bd29bc
 act vouch variant 7 outcome Partly tone Plain society 3c19932ceede2f26 town af051e244da887a8 digest 73ef2526d6708052

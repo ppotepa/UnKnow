@@ -102,10 +102,9 @@ pub(super) fn session_with(o: &Options, logged: bool, speech: Option<town::organ
         std::process::exit(2)
     }) {
         game.enable_leader(character);
-        // The opening requests go up on the first morning wherever the game runs with the leader, which is
-        // the `full` profile the game binary expands to (`launch_args`); the tests, `session_old` and the
-        // `dev` profile have no leader and so no opening.
-        game.board_view.seed_opening = true;
+        // The opening requests go up wherever the game runs with the leader, which is the `full` profile the game
+        // binary expands to (`launch_args`); the tests, `session_old` and the `dev` profile have no leader.
+        game.post_opening();
     }
     game.audible = audible::audible_of(&args());
     game.resize_board(o.board);

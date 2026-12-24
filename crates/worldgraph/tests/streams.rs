@@ -41,8 +41,8 @@ fn root() -> PathBuf {
 fn the_split_concept_files_make_the_stream_of_the_single_files() {
     let dir = root().join("../../world/packs/core/concepts");
     check(&dir, &["20-people.txt", "21-people-kin.txt"], 10617, 718, 0xcd2f_f13b_afc7_f29c);
-    check(&dir, &["30-items.txt", "31-items-home.txt", "32-items-goods.txt"], 16645, 1163, 0x96fa_45a2_e08f_d549);
-    check(&dir, &["80-activities.txt", "81-activities-social.txt"], 13274, 971, 0x68c3_7284_3066_65d2);
+    check(&dir, &["30-items.txt", "31-items-home.txt", "32-items-goods.txt"], 16699, 1170, 0xe004_aa25_f74b_a7e2);
+    check(&dir, &["80-activities.txt", "81-activities-social.txt"], 13387, 981, 0x8ff4_2148_2a82_bd68);
 }
 
 #[test]
@@ -64,14 +64,14 @@ fn the_parts_of_a_concept_file_are_read_next_to_each_other_in_order() {
     assert_eq!(plain, names);
     // The graph built from them has what the single files gave (`tests/golden.rs::counts` pins the same numbers).
     let g = worldgraph::load(Some(&["core"])).unwrap();
-    assert_eq!((g.nodes.len(), g.frames.len(), g.acts.len()), (1130, 40, 139));
+    assert_eq!((g.nodes.len(), g.frames.len(), g.acts.len()), (1134, 40, 141));
 }
 
 #[test]
 fn the_split_meanings_and_hints_make_the_stream_of_the_single_files() {
     let dir = root().join("../../world/packs/core/en");
-    check(&dir, &["meanings-1.txt", "meanings-2.txt"], 52458, 1054, 0x09d6_d280_2902_34a4);
-    check(&dir, &["hints-1.txt", "hints-2.txt"], 88573, 994, 0xbfee_2f62_2a66_3021);
+    check(&dir, &["meanings-1.txt", "meanings-2.txt"], 52546, 1056, 0x7154_9217_0b07_ab5c);
+    check(&dir, &["hints-1.txt", "hints-2.txt"], 88737, 996, 0xf196_0b5d_f8cf_dc13);
     // The reader takes the parts in this order, next to each other, and nothing else of the folder between them.
     let mut found: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| format!("packs/core/en/{}", e.unwrap().file_name().to_string_lossy())).filter(|p| source::kind(p).is_some()).collect();
     found.sort_by(|a, b| source::order(a, b));

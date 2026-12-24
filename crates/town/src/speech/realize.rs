@@ -54,6 +54,10 @@ impl Chat {
             var.item = 0;
             var.idiom = Default::default();
         }
+        // A sure yes answers what was asked: it is "yes", not the speaker's word for agreeing.
+        if plan.utt.act == Act::Accept && plan.certainty == lingua::marks::Certainty::Sure {
+            var.idiom.yes = 0;
+        }
         // A greeting that is a part of a longer turn is worded by its own variant.
         if plan.utt.act != Act::Greet {
             if let Some(gp) = parts.iter().map(|part| &part.said.plan).find(|plan| plan.utt.act == Act::Greet) {

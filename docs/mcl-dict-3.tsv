@@ -346,3 +346,7 @@ Horse	KindOf	Animal
 Lair	KindOf	Place
 End	KindOf	Thing
 Lose	KindOf	Bad
+Happy	KindOf	Good
+Bored	KindOf	Bad
+Alone	KindOf	Bad
+Fine	KindOf	Good

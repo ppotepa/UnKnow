@@ -5,9 +5,11 @@
 use know::context::Context;
 use lingua::acts::Act;
 use lingua::marks::Quality;
-use lingua::mcl::gist::{Gist, Stance};
+use lingua::mcl::gist::Stance;
 use lingua::mcl::rungs::Facet;
 use lingua::mcl::{dict, legend, Ent, Message, Node, NodeId, Role, Tense};
+use lingua::concepts::Concept;
+use lingua::say::{Np, Say};
 use lingua::speech_plan::{LanguageContext, Reading, SpeechPlan};
 
 use super::{event, is_trade, negative, side, Reaction, Told};
@@ -26,7 +28,9 @@ fn node<'a>(m: &'a Message, roles: &[(Role, NodeId)], role: Role) -> Option<&'a 
 
 /// "The smith is my friend.": what the one told thinks of the person spoken of.
 pub(super) fn tie(t: &Told, m: &Message) -> Option<Reaction> {
-    if !forthcoming(t) || negative(m) {
+    // a dislike of a person is met with one's own tie to them; any other denial says no tie
+    let likes = matches!(m.nodes.first(), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Like");
+    if !forthcoming(t) || negative(m) && !likes {
         return None;
     }
     let (roles, _) = event(m)?;
@@ -34,14 +38,35 @@ pub(super) fn tie(t: &Told, m: &Message) -> Option<Reaction> {
     let name = [Role::Theme, Role::Patient].into_iter().find_map(|r| match node(m, roles, r)? {
         Node::En(Ent::Name(k)) => m.names.get(usize::from(*k)).cloned(),
         Node::En(Ent::Desc { concept, of: None, .. }) if is_trade(*concept) => people.iter()
-            .find(|p| p.id != t.me && p.id != t.asker && crate::concepts::mcl_of_trade(&p.trade) == Some(*concept))
+            // only one the listener has met: a name is said from what it knows, never from the town's books
+            .find(|p| p.id != t.me && p.id != t.asker && crate::concepts::mcl_of_trade(&p.trade) == Some(*concept)
+                && t.g.soc.minds.relation(t.me, p.id).familiarity > 0)
             .map(|p| p.name.clone()),
         _ => None,
     })?;
     let ask = crate::answers::people::Ask { me: t.me, asker: t.asker, now: t.now, reg: t.reg, g: t.g };
     let plan = crate::answers::people::likes(&ask, &name);
-    // nobody asked: a liking that would be refused is left unsaid
+    // nobody asked: a liking that would be refused is left unsaid, and with none either way the tie is that it knows them
+    let plan = match plan.utt.content.as_ref().map(|c| c.pred) {
+        Some(Concept::Like) if plan.certainty != lingua::marks::Certainty::DontKnow => plan,
+        _ if people.iter().any(|p| p.name == name && t.g.soc.minds.relation(t.me, p.id).familiarity > 0) =>
+            Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::Name(name)).register(t.reg).plan(),
+        _ => return None,
+    };
     (plan.utt.act != Act::Refuse).then(|| Reaction { plans: vec![plan], basis: Basis::Inferred("bond"), words: None })
+}
+
+/// "Kana owes me five coins.", "I live at the inn.": a debt or a home told whole is taken to memory.
+pub(super) fn told_of_self(t: &Told, m: &Message) -> Option<Reaction> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    if attrs.negative || !matches!(attrs.tense, None | Some((Tense::Now, _))) || !matches!(legend::name_of(*concept), "Owe" | "Live")
+        || !roles.iter().any(|(_, id)| m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Speaker)))
+        || roles.iter().any(|(_, id)| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Unknown | Ent::Asked))))
+    {
+        return None;
+    }
+    let words = lingua::response::Response::Learnt;
+    Some(Reaction { plans: vec![words.plan(t.reg)], basis: Basis::Told(t.asker), words: Some(words) })
 }
 
 /// A question of the resident's own, once in a talk for its verb; none when it cannot be worded.
@@ -58,8 +83,7 @@ fn put(t: &Told, question: &Message, verb: lingua::mcl::Concept, ctx: &mut Conte
     Some(Reaction { plans: vec![plan], basis: Basis::Formula, words: None })
 }
 
-/// What the speaker says of themself with one thing left open: where they work at their trade, where their kin or
-/// their home is.
+/// What the speaker says of themself with one thing left open: where they work at their trade, where their kin are.
 pub(super) fn asked_back(t: &Told, m: &Message, ctx: &mut Context) -> Option<Reaction> {
     if negative(m) || !bearing_toward(t.me, t.asker, t.g).asks {
         return None;
@@ -84,15 +108,10 @@ pub(super) fn asked_back(t: &Told, m: &Message, ctx: &mut Context) -> Option<Rea
     } else {
         None
     };
-    let origin = name == "Come" && speaker(Role::Agent) && matches!(node(m, roles, Role::Source), Some(n) if !matches!(n, Node::En(Ent::Name(_))));
     let nodes = if trade {
         "n0 Ev Labour agent:n1 place:n2 t:now a:state | n1 En addressee | n2 En asked".to_string()
     } else {
-        let of = match relative {
-            Some(c) => legend::name_of(c),
-            None if origin => "Home",
-            None => return None,
-        };
+        let of = legend::name_of(relative?);
         format!("n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D {of} of:n3 given | n2 En asked | n3 En addressee")
     };
     let question = Message::parse(&format!("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | {nodes}")).ok()?.canonical();
