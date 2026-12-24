@@ -21,6 +21,12 @@ fn walker(x: f64) -> Arc<World> {
     Arc::new(w)
 }
 
+/// The colours of the points that a layer covers, with their places. Where it covers nothing the painter leaves the colour
+/// of the point before, which hangs on where the rows were cut.
+fn covered(l: &Layer) -> Vec<(usize, [f32; 4])> {
+    l.raw.as_chunks::<4>().0.iter().copied().enumerate().filter(|(_, p)| p[3] != 0.0).collect()
+}
+
 #[test]
 fn a_picture_in_parts_is_the_same_picture() {
     let (mut whole, mut slow) = (a_view(true), a_view(true));
@@ -29,7 +35,7 @@ fn a_picture_in_parts_is_the_same_picture() {
     assert_eq!((steps[0], steps[steps.len() - 1]), (0.0, 1.0));
     assert!(steps.len() > 10 && steps.windows(2).all(|s| s[0] <= s[1]), "{steps:?}");
     assert_eq!(whole.compose(), slow.compose());
-    assert!(whole.live.boxes.len() == 1 && whole.still.raw == slow.still.raw);
+    assert!(whole.live.boxes.len() == 1 && whole.still.raw == slow.still.raw && covered(&whole.live) == covered(&slow.live));
 }
 
 #[test]
@@ -61,7 +67,7 @@ fn people_between_two_steps_leave_no_trace() {
     // what is done is not taken away by asking once more
     slow.draw_live(Some(walker(0.9)), 0.1);
     assert!(slow.advance(&mut work).is_none() && slow.sight.movers.is_some());
-    assert!(whole.still.raw == slow.still.raw && whole.live.raw == slow.live.raw);
+    assert!(whole.still.raw == slow.still.raw && covered(&whole.live) == covered(&slow.live) && !covered(&whole.live).is_empty());
     assert_eq!(whole.compose(), slow.draw_live(None, 0.2).compose());
 }
 
@@ -111,17 +117,25 @@ fn each_layer_gets_its_palette_or_both_the_first() {
 #[test]
 fn light_of_the_background_falls_on_what_lives() {
     let mut v = a_view(false);
-    let mut set = Styles::default();
-    set.still.bloom = 1.0;
-    let mut lit = |stand_out: f64| {
-        v.styled(&Styles { stand_out, ..set.clone() }, false).draw(None);
-        // a window as bright as can be, painted by hand
-        v.still.raw[..4 * 80 * 25].fill(255.0);
-        v.develop(None);
+    v.draw(None);
+    // a window as bright as can be, painted by hand
+    v.still.raw[..4 * 80 * 25].fill(255.0);
+    // only finish and palettes are made anew: the painter lifts what stands out by itself
+    let mut lit = |stand_out: f64, bloom: f64| {
+        v.styled(&Styles { still: Style { bloom, ..Style::plain() }, stand_out, ..Styles::default() }, false).develop(None);
         shown(&v.live).iter().flatten().map(|&c| u64::from(c)).sum::<u64>()
     };
-    let (near, less, none) = (lit(0.0), lit(0.8), lit(0.96));
-    assert!(near > less && less > none, "{near} {less} {none}");
+    let (near, less, none, dark) = (lit(0.0, 1.0), lit(0.8, 1.0), lit(0.96, 1.0), lit(0.0, 0.0));
+    assert!(near > less && less > none && none == dark, "{near} {less} {none} {dark}");
+}
+
+#[test]
+fn another_size_before_its_styles_shows_what_there_is() {
+    let mut v = a_view(false);
+    let small = v.draw(None).compose();
+    let large = v.resize(100, 60).compose();
+    assert_eq!((large.len(), &large[..80 * 4], &large[80 * 4..100 * 4]), (100 * 60 * 4, &small[..80 * 4], &[0, 0, 0, 255].repeat(20)[..]));
+    assert_eq!(v.resize(40, 20).compose()[..40 * 4], small[..40 * 4]);
 }
 
 #[test]

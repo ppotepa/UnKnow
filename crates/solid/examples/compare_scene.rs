@@ -1,10 +1,11 @@
 //! Compares light, shadow maps, layers and the view with the mock-up:
 //! `cargo run -p solid --example compare_scene -- FIXTURES [case ...]`.
 //!
-//! FIXTURES is the folder `node spikes/world-2d5/fixtures-scene.mjs FIXTURES` wrote. What the painter does is not
-//! compared here: a stage after it starts from the mock-up's painted buffers. The cases named `look-` are whole stylings
-//! of the page: their layers after finish and palette, and their frames. The last lines tell how long one picture
-//! takes (build with `--release` for that). Exit code 1 when a stage differs.
+//! FIXTURES is the folder `node spikes/world-2d5/fixtures-scene.mjs FIXTURES` wrote. Every stage follows from the ones
+//! before it in this crate, up to the finished frame; `compare_paint` compares the painter alone, from the mock-up's
+//! buffers on. The cases named `look-` are whole stylings of the page with finish and palettes, someone walking and wind
+//! in the leaves. The last lines tell how long one picture takes (build with `--release` for that). Exit code 1 when a
+//! stage differs.
 use solid::fixtures::{read_json, Bin};
 use solid::layer::Layer;
 use solid::looks::start;
@@ -230,22 +231,16 @@ fn the_sizes(b: &mut Bench, c: &Val, v: &View) {
     }
 }
 
-/// A case in a whole styling: from the mock-up's painted colours to both layers and the frame.
+/// A case in a whole styling: what is painted, both layers after finish and palette, the frame, and the frames with
+/// someone walking and wind in the leaves.
 fn the_look(b: &mut Bench, case: &Case, world: &Arc<World>) -> Result<(), String> {
     let c = case.json;
     let view = ViewKind::ALL.into_iter().find(|v| c.is("view", v.name())).ok_or("a view of no known name")?;
     let mut v = view_of(c, &Styles::of(&mut Styling::read(c.at("styling"))?, view), world);
     the_sizes(b, c, &v);
-    let who = Arc::new(movers(c));
-    v.draw(Some(Arc::clone(&who)));
-    let col = case.files.get(c.at("col"), Bin::f32s);
-    if v.still.k > 1 {
-        v.still.col = col;
-    } else {
-        v.still.raw = col;
-    }
-    v.live.raw = case.files.get(c.at("liveCol"), Bin::f32s);
-    v.develop(Some(&who));
+    v.draw(Some(Arc::new(movers(c))));
+    b.floats("look, still layer painted", &v.still.raw, &case.files.get(c.at("col"), Bin::f32s));
+    b.floats("look, live layer painted", &v.live.raw, &case.files.get(c.at("liveCol"), Bin::f32s));
     let spills = v.still.finish.as_ref().is_some_and(|f| f.for_live(0.0).is_some());
     b.same("look, light spills over", &[spills], &[c.at("spills").truthy()]);
     let colours = |p: &Option<Palette>| p.as_ref().map_or(Vec::new(), |p| p.colours.iter().flatten().map(|&c| f64::from(c)).collect::<Vec<_>>());
@@ -255,6 +250,13 @@ fn the_look(b: &mut Bench, case: &Case, world: &Arc<World>) -> Result<(), String
     b.bytes("look, still layer", &v.still.base, &case.files.get(c.at("base"), Bin::u8s));
     b.bytes("look, live layer", &v.live.base, &case.files.get(c.at("liveBase"), Bin::u8s));
     b.bytes("look, frame", &v.compose(), &case.files.get(c.at("frame"), Bin::u8s));
+    v.wind = c.n("wind");
+    for m in c.at("frames").list() {
+        v.draw_live(Some(Arc::new(movers(m))), m.n("clock"));
+        b.bytes("look, still layer while one walks", &v.still.out, &case.files.get(m.at("still"), Bin::u8s));
+        b.bytes("look, live layer while one walks", &v.live.out, &case.files.get(m.at("live"), Bin::u8s));
+        b.bytes("look, frame while one walks", &v.compose(), &case.files.get(m.at("frame"), Bin::u8s));
+    }
     Ok(())
 }
 
@@ -278,14 +280,11 @@ fn the_picture(b: &mut Bench, case: &Case, v: &mut View) {
     b.floats("live, distances", &l.z, &case.f32s("live.outline", "z"));
     b.same("live, parts", &l.part, &case.i32s("live.outline", "part"));
     b.numbers("boxes of things to use", &flat(&l.boxes), &areas(c.at("stages").at("live.fill").at("boxes")));
-    // from the mock-up's colours on
-    v.still.raw = case.f32s("still.paint", "raw");
-    v.live.raw = case.f32s("live.paint", "raw");
-    if v.still.k > 1 {
-        v.still.shrink(0, v.still.rows - 1);
-        b.floats("still, made small", &v.still.col, &case.f32s("still.shrink", "col"));
+    b.floats("still, painted", &a.raw, &case.f32s("still.paint", "raw"));
+    b.floats("live, painted", &l.raw, &case.f32s("live.paint", "raw"));
+    if a.k > 1 {
+        b.floats("still, made small", &a.col, &case.f32s("still.shrink", "col"));
     }
-    v.develop(None);
     b.bytes("still, developed", &v.still.base, &case.u8s("still.develop", "base"));
     b.bytes("live, developed", &v.live.base, &case.u8s("live.develop", "base"));
     let who = movers(&c.at("moments").list()[0]);
@@ -367,9 +366,8 @@ fn a_moment(b: &mut Bench, case: &Case, v: &mut View, n: usize) {
     b.note("what is at a place", [asked.len(), at, 0], 0.0, at > 0 || asked.len() != 24, "");
     let (got, want): (Vec<_>, Vec<_>) = see.into_iter().unzip();
     b.numbers("where a place is seen", &got.concat(), &want.concat());
-    // the finished frame from the mock-up's layers
-    v.still.out = case.u8s(&stage("end"), "stillOut");
-    v.live.out = case.u8s(&stage("end"), "liveOut");
+    b.bytes("moment, still layer", &v.still.out, &case.u8s(&stage("end"), "stillOut"));
+    b.bytes("moment, live layer", &v.live.out, &case.u8s(&stage("end"), "liveOut"));
     b.bytes("frame", &v.compose(), &case.u8s(&stage("end"), "frame"));
 }
 
@@ -406,9 +404,17 @@ fn times(world: &Arc<World>) {
             std::hint::black_box(v.compose());
             compose = compose.min(ms(t));
         }
-        v.styled(&Styles::of(&mut start(), if camera.eye.is_some() { ViewKind::Room } else { ViewKind::Above }), false).look(&camera).draw(Some(Arc::clone(&who)));
-        let develop = (0..8).map(|_| Instant::now()).map(|t| (v.develop(Some(&who)), ms(t)).1).fold(f64::MAX, f64::min);
-        println!("time {name}: lights and maps {light:.1} ms; picture {:.1} ms (still depth with the finer map of the sun {:.1}, live depth {:.1}, still colours by the painter as it is {:.1}); who moves {live:.1} ms; compose {compose:.1} ms; finish and palette of the first styling {develop:.1} ms", parts[4], parts[0], parts[1], parts[2]);
+        v.styled(&Styles::of(&mut start(), if camera.eye.is_some() { ViewKind::Room } else { ViewKind::Above }), false).look(&camera);
+        v.wind = 0.5;
+        let mut least = |f: &dyn Fn(&mut View)| (0..8).map(|_| Instant::now()).map(|t| (f(&mut v), ms(t)).1).fold(f64::MAX, f64::min);
+        let first_still = least(&|v| {
+            v.draw(Some(Arc::clone(&who)));
+        });
+        let develop = least(&|v| v.develop(Some(&who)));
+        let first_live = least(&|v| {
+            v.draw_live(Some(Arc::clone(&who)), 0.3);
+        });
+        println!("time {name}: lights and maps {light:.1} ms; picture {:.1} ms (still depth with the finer map of the sun {:.1}, live depth {:.1}, still colours {:.1}); who moves {live:.1} ms; compose {compose:.1} ms; the first styling: still picture {first_still:.1} ms, of it finish and palette {develop:.1}, then who moves with wind {first_live:.1} ms", parts[4], parts[0], parts[1], parts[2]);
     }
 }
 
