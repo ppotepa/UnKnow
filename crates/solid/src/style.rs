@@ -8,7 +8,24 @@ use crate::json::Val;
 /// How a layer is drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Drawing {
+    /// Clear points.
     Pixels,
+    /// Smooth.
+    Smooth,
+    /// Made fine, then small.
+    Fine,
+}
+impl Drawing {
+    /// Every way with the name the style file uses for it.
+    pub const ALL: [(Drawing, &'static str); 3] = [(Drawing::Pixels, "pixels"), (Drawing::Smooth, "smooth"), (Drawing::Fine, "fine")];
+    /// The name in the style file.
+    pub fn name(self) -> &'static str {
+        Drawing::ALL.iter().find(|(d, _)| *d == self).map_or("pixels", |(_, n)| n)
+    }
+    /// The way of this name.
+    pub fn named(name: &str) -> Option<Drawing> {
+        Drawing::ALL.iter().find(|(_, n)| *n == name).map(|(d, _)| *d)
+    }
 }
 /// Which edges get a line: `EDGES` of the character mock-up's `config.js`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
