@@ -301,4 +301,9 @@ impl Setting {
     pub fn metres(&self, at: Spot) -> [f64; 3] {
         self.town.metres(at)
     }
+    /// How finely the trees of a wood are made in the street: 0.3 unless the game says otherwise, 1 for the full make
+    /// that a single tree always has (`scenery`'s setting `detail`).
+    pub fn detail(&mut self, detail: f64) {
+        self.street.detail(detail);
+    }
 }

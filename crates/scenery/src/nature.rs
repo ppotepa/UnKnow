@@ -11,7 +11,7 @@ use crate::kinds::{range, Choice, Kind, Range};
 use solid::math::{add, cross, hash, len, mix, mixv, mul, noise, sub, unit, TAU, V3};
 use solid::mesh::tex;
 use solid::tex::seen_at;
-use solid::{Draw, Kit, Stuff, TubeOpt};
+use solid::{Draw, Kit, Stuff, TubeOpt, Val};
 use std::f64::consts::PI;
 
 const SEASONS: [&str; 4] = ["spring", "summer", "autumn", "winter"];
@@ -67,7 +67,12 @@ fn leaf(k: &mut Kit, part: &str, mat: usize, p: V3, flat: V3, n: V3, l: f64, w: 
 /// A leaf of one triangle: enough for the small leaves of a crown, and twice as many of them for the same cost.
 #[allow(clippy::too_many_arguments)]
 fn blade(k: &mut Kit, part: &str, mat: usize, p: V3, flat: V3, n: V3, l: f64, w: f64, r: &mut Draw) {
-    let (a, b) = leaf_axes(flat, r);
+    let axes = leaf_axes(flat, r);
+    blade_on(k, part, mat, p, axes, n, l, w);
+}
+/// The same leaf with its two directions already drawn.
+#[allow(clippy::too_many_arguments)]
+fn blade_on(k: &mut Kit, part: &str, mat: usize, p: V3, (a, b): (V3, V3), n: V3, l: f64, w: f64) {
     let q = add(p, mul(a, -l * 0.45));
     let i = k.vert(add(q, mul(b, w * 0.5)), n, 0.0, 0.0);
     k.vert(add(q, mul(b, -w * 0.5)), n, 0.0, w);
@@ -103,17 +108,19 @@ fn snow_line(k: &mut Kit, mat: usize, pts: &[V3], r0: f64, r1: f64) {
     }
 }
 /// A ragged pad of snow round `p`.
-fn snow_pad(k: &mut Kit, mat: usize, p: V3, s: f64, r: &mut Draw) {
+fn snow_pad(k: &mut Kit, mat: usize, p: V3, s: f64, r: &mut Draw, lean: &mut Lean) {
+    let built = lean.keeps(lean.detail);
+    let wide = if lean.full() { 1.0 } else { lean.detail.powf(-0.3) };
     let top = add(p, [0.0, s * 0.32, 0.0]);
     let a0 = r.next() * TAU;
     let mut ring = [[0.0; 3]; 5];
     for (i, at) in ring.iter_mut().enumerate() {
         let a = a0 + i as f64 / 5.0 * TAU;
-        let q = s * r.within(0.6, 1.25);
+        let q = s * r.within(0.6, 1.25) * wide;
         let high = r.within(-0.12, 0.08) * s;
         *at = add(p, [a.cos() * q, high, a.sin() * q]);
     }
-    for i in 0..5 {
+    for i in 0..if built { 5 } else { 0 } {
         let (a, b) = (ring[i], ring[(i + 1) % 5]);
         let n = unit([(a[0] + b[0]) / 2.0 - p[0], s * 1.6, (a[2] + b[2]) / 2.0 - p[2]]);
         tri(k, "snow", mat, a, b, top, n);
@@ -157,7 +164,7 @@ impl Default for Clump<'_> {
 /// Leaves high in the crown and on the upper side of a clump are light, those under it dark, so that the crown reads
 /// as one mass.
 #[allow(clippy::too_many_arguments)]
-fn clump(k: &mut Kit, r: &mut Draw, c: V3, size: V3, count: f64, l: f64, set: [usize; 3], crown: V3, high: f64) {
+fn clump(k: &mut Kit, r: &mut Draw, c: V3, size: V3, count: f64, l: f64, set: [usize; 3], crown: V3, high: f64, lean: &mut Lean) {
     let Clump { part, wide } = Clump::default();
     let out = unit(add(sub(c, crown), [0.0, 0.01, 0.0]));
     let tint = r.within(-0.18, 0.18);
@@ -182,11 +189,81 @@ fn clump(k: &mut Kit, r: &mut Draw, c: V3, size: V3, count: f64, l: f64, set: [u
         let flat = unit(add(d, mul(rand3(r), 0.85)));
         let long = l * r.within(0.75, 1.25);
         let across = l * wide * r.within(0.8, 1.2);
-        blade(k, part, mat, p, flat, n, long, across, r);
+        let axes = leaf_axes(flat, r);
+        if let Some((mut longer, mut wider)) = lean.leaf(deep || d[1] < -0.25) {
+            if p[1] - (long * longer * 0.65 + across * wider * 0.5) < lean.head {
+                (longer, wider) = (1.0, 1.0);
+            }
+            // drawn in a little, so that the larger leaves do not widen the outline
+            let p = add(c, mul(sub(p, c), 1.0 - (longer - 1.0) * PULL));
+            blade_on(k, part, mat, p, axes, n, long * longer, across * wider);
+        }
         i += 1.0;
     }
 }
 
+// ---- the lighter make
+/// The share of the leaves a lighter make keeps, against `detail`: of those a clump shows, and of those under or in it.
+const SHOWN: f64 = 0.57;
+const HIDDEN: f64 = 0.62;
+/// How far grown leaves are drawn toward the middle of their clump, for each part they grew in length.
+const PULL: f64 = 0.12;
+/// The share of the twigs of a bare crown a lighter make keeps, against `detail`.
+const TWIGS: f64 = 0.55;
+/// How much thicker the twigs that are kept become: by `detail` to the power of minus this.
+const THICK: f64 = 0.9;
+/// How a kept leaf grows as `detail` falls: its length and its width by `detail` to the power of minus these.
+const LONGER: f64 = 0.55;
+const WIDER: f64 = 1.0;
+/// The make of a thing that grows, by the setting `detail`: 1, or nothing said, is the mock-up's. Below 1 fewer and
+/// larger pieces are built, for a look from above. Every number is still drawn as for the full make, and only then is a
+/// piece left out: the shape does not change.
+#[derive(Clone, Copy)]
+struct Lean {
+    /// The setting, 0.05 to 1.
+    detail: f64,
+    /// Pieces that have asked to be built.
+    asked: u32,
+    /// The height a body walks under: a leaf that would reach below it does not grow. 0 where none walks under.
+    head: f64,
+}
+impl Lean {
+    fn of(d: &Val) -> Lean {
+        Lean { detail: d.at("detail").num_or(1.0).clamp(0.05, 1.0), asked: 0, head: 0.0 }
+    }
+    fn full(&self) -> bool {
+        self.detail >= 1.0
+    }
+    /// Whether the next piece of its sort is built, `part` of them being so, spread evenly.
+    fn keeps(&mut self, part: f64) -> bool {
+        if self.full() {
+            return true;
+        }
+        self.asked += 1;
+        (f64::from(self.asked) * 0.618_033_988_749_895).fract() < part
+    }
+    /// Whether the next leaf is built, and how much longer and wider then. `hidden`: it is under a clump or deep in
+    /// it; those keep their share, or the crown would turn light.
+    fn leaf(&mut self, hidden: bool) -> Option<(f64, f64)> {
+        if self.full() {
+            return Some((1.0, 1.0));
+        }
+        let part = self.detail * if hidden { HIDDEN } else { SHOWN };
+        self.keeps(part).then(|| (self.detail.powf(-LONGER), self.detail.powf(-WIDER)))
+    }
+    /// A wooden path and its sides as this make builds them: a lighter one has its two ends, three sides.
+    fn wood(&self, pts: &[V3], radii: &[f64], sides: usize) -> (Vec<V3>, Vec<f64>, usize) {
+        if self.full() {
+            return (pts.to_vec(), radii.to_vec(), sides);
+        }
+        // a straight piece would cut under a bent bough where a body walks: such a one keeps its bends
+        if pts.iter().any(|p| p[1] > 0.6 && p[1] < self.head + 0.2) {
+            return (pts.to_vec(), radii.to_vec(), 3);
+        }
+        let at = [0, pts.len() - 1];
+        (at.map(|i| pts[i]).to_vec(), at.map(|i| radii[i.min(radii.len() - 1)]).to_vec(), 3)
+    }
+}
 // ---- bark
 /// The bark of a sort of wood.
 fn bark(k: &mut Kit, sort: &str) -> usize {
@@ -254,26 +331,34 @@ fn bend(r: &mut Draw, a: V3, b: V3, n: usize, wob: f64, lift: f64) -> Vec<V3> {
         .collect()
 }
 /// A limb of wood along `pts`, thinning from `r0` to `r1`, with snow on it where there is a material for it.
-fn limb(k: &mut Kit, mat: usize, pts: &[V3], r0: f64, r1: f64, sides: usize, snow: Option<usize>) {
+#[allow(clippy::too_many_arguments)]
+fn limb(k: &mut Kit, mat: usize, pts: &[V3], r0: f64, r1: f64, sides: usize, snow: Option<usize>, lean: &Lean) {
     let n = pts.len();
     let radii: Vec<f64> = (0..n).map(|i| mix(r0, r1, i as f64 / (n - 1) as f64)).collect();
-    k.tube("wood", mat, pts, &radii, TubeOpt { sides, cap: false });
+    let (path, radii, sides) = lean.wood(pts, &radii, sides);
+    k.tube("wood", mat, &path, &radii, TubeOpt { sides, cap: false });
     if let Some(snow) = snow {
         snow_line(k, snow, pts, r0, r1);
     }
 }
 /// Bare ends of a winter branch: thin rods with forks.
 #[allow(clippy::too_many_arguments)]
-fn twigs(k: &mut Kit, r: &mut Draw, mat: usize, p: V3, dir: V3, reach: f64, n: usize, thick: f64, snow: Option<usize>) {
+fn twigs(k: &mut Kit, r: &mut Draw, mat: usize, p: V3, dir: V3, reach: f64, n: usize, thick: f64, snow: Option<usize>, lean: &mut Lean) {
     for _ in 0..n {
         let d = unit(add(add(sphere(r), mul(dir, 0.9)), [0.0, 0.35, 0.0]));
         let e = add(p, mul(d, reach * r.within(0.55, 1.15)));
         let m = add(mixv(p, e, 0.55), mul(rand3(r), reach * 0.14));
-        k.tube("wood", mat, &[p, m, e], &[thick, thick * 0.65, thick * 0.25], TubeOpt { sides: 3, cap: false });
+        let built = lean.keeps(lean.detail * TWIGS);
+        // fewer twigs are thicker ones
+        let thick = if lean.full() { thick } else { thick * lean.detail.powf(-THICK) };
+        if built {
+            let (path, radii, sides) = lean.wood(&[p, m, e], &[thick, thick * 0.65, thick * 0.25], 3);
+            k.tube("wood", mat, &path, &radii, TubeOpt { sides, cap: false });
+        }
         if let Some(snow) = snow {
             if r.is(0.55) {
                 let size = r.within(0.025, 0.055);
-                snow_pad(k, snow, add(m, [0.0, thick * 0.5, 0.0]), size, r);
+                snow_pad(k, snow, add(m, [0.0, thick * 0.5, 0.0]), size, r, lean);
             }
         }
         for j in 0..3 {
@@ -281,12 +366,14 @@ fn twigs(k: &mut Kit, r: &mut Draw, mat: usize, p: V3, dir: V3, reach: f64, n: u
             let way = unit(add(add(d, rand3(r)), [0.0, 0.3, 0.0]));
             let f = add(a, mul(way, reach * r.within(0.22, 0.45)));
             let s = unit(cross(sub(f, a), [0.0, 0.0, 1.0]));
-            tri(k, "wood", mat, add(a, mul(s, thick * 0.45)), add(a, mul(s, -thick * 0.45)), f, [0.0, 0.6, 0.8]);
+            if built && (lean.full() || j == 1) {
+                tri(k, "wood", mat, add(a, mul(s, thick * 0.45)), add(a, mul(s, -thick * 0.45)), f, [0.0, 0.6, 0.8]);
+            }
         }
     }
 }
 /// The roots that spread from the foot of a trunk of the radius `thick`.
-fn roots(k: &mut Kit, r: &mut Draw, mat: usize, thick: f64, n: usize) {
+fn roots(k: &mut Kit, r: &mut Draw, mat: usize, thick: f64, n: usize, lean: &Lean) {
     let a0 = r.next() * TAU;
     for i in 0..n {
         let a = a0 + i as f64 / n as f64 * TAU + r.within(-0.4, 0.4);
@@ -296,7 +383,8 @@ fn roots(k: &mut Kit, r: &mut Draw, mat: usize, thick: f64, n: usize) {
         let x = c * l + r.within(-0.3, 0.3) * thick;
         let p3 = [x, 0.0, s * l + r.within(-0.3, 0.3) * thick];
         let pts = [[c * thick * 0.45, thick * 1.5, s * thick * 0.45], [c * thick * 1.25, thick * 0.42, s * thick * 1.25], p2, p3];
-        k.tube("wood", mat, &pts, &[thick * 0.5, thick * 0.4, thick * 0.2, thick * 0.04], TubeOpt { sides: 6, cap: false });
+        let (pts, radii, sides) = lean.wood(&pts, &[thick * 0.5, thick * 0.4, thick * 0.2, thick * 0.04], 6);
+        k.tube("wood", mat, &pts, &radii, TubeOpt { sides, cap: false });
     }
 }
 

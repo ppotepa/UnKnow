@@ -87,6 +87,8 @@ pub(crate) struct Street {
     styling: Styling,
     size: (usize, usize),
     things: Vec<Lying>,
+    /// The make of the trees of a wood.
+    detail: f64,
     parts: BTreeMap<Part, (f64, bool)>,
     version: u64,
     cache: Cache,
@@ -101,11 +103,18 @@ pub(crate) struct Street {
 }
 impl Street {
     pub fn new(town: Arc<Town>, styling: Styling) -> Street {
-        Street { town, styling, size: (0, 0), things: Vec::new(), parts: BTreeMap::new(), version: 0, cache: Cache::default(), now: [0; 2], moment: None, kept: None, next: None, spare: None, shown: None, frame: Vec::new(), times: Times::default() }
+        Street { town, styling, size: (0, 0), things: Vec::new(), detail: stand::WOOD_DETAIL, parts: BTreeMap::new(), version: 0, cache: Cache::default(), now: [0; 2], moment: None, kept: None, next: None, spare: None, shown: None, frame: Vec::new(), times: Times::default() }
     }
     /// How long the steps of the last pictures took.
     pub fn times(&self) -> Times {
         self.times
+    }
+    /// Sets the make of the trees of a wood, 1 for the full one; the picture is drawn anew.
+    pub fn detail(&mut self, detail: f64) {
+        if detail != self.detail {
+            self.detail = detail;
+            self.changed();
+        }
     }
     fn measure(&self) -> Measure {
         Measure::of(land::tile_m(&self.town))
@@ -151,7 +160,7 @@ impl Street {
         next.stage = match next.stage {
             Stage::Build => {
                 let shown = self.measure().shown(next.centre, bw, bh);
-                let built = build::build(&self.town, &mut self.cache, &self.things, &self.parts, shown, next.moment.season, next.moment.hour);
+                let built = build::build(&self.town, &mut self.cache, &self.things, &self.parts, shown, next.moment.season, next.moment.hour, self.detail);
                 (self.times.build, self.times.triangles) = (ms(from), built.world.nt());
                 Stage::Set(built)
             }

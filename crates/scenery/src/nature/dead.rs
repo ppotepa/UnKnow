@@ -1,5 +1,5 @@
 //! Stump, rock and log.
-use super::{bark, leaf, season, snow_mat, snow_pad, tri};
+use super::{bark, leaf, season, snow_mat, snow_pad, tri, Lean};
 use crate::kinds::{range, Choice, Kind};
 use solid::math::{add, cross, dot, mix, mixv, mul, noise, round, step, sub, unit, whole, TAU, V3};
 use solid::mesh::tex;
@@ -120,7 +120,7 @@ fn stump(k: &mut Kit, d: &Val, r: &mut Draw) {
             let a = r.next() * TAU;
             let f = r.next().sqrt() * 0.62 * thick;
             let size = thick * r.within(0.22, 0.4);
-            snow_pad(k, sn, [a.sin() * f, top_y((a / TAU) % 1.0) + 0.006, a.cos() * f], size, r);
+            snow_pad(k, sn, [a.sin() * f, top_y((a / TAU) % 1.0) + 0.006, a.cos() * f], size, r, &mut Lean::of(d));
         }
     }
     if d.s("top") == "chopping" {
@@ -348,7 +348,7 @@ fn log(k: &mut Kit, d: &Val, r: &mut Draw) {
             let s = r.next();
             let p = at(s, (r.within(-0.1, 0.1) + 1.0) % 1.0);
             let size = thick * r.within(0.25, 0.55);
-            snow_pad(k, sn, [p[0], p[1] + 0.008, p[2]], size, r);
+            snow_pad(k, sn, [p[0], p[1] + 0.008, p[2]], size, r, &mut Lean::of(d));
         }
     }
     let g = grass(k, winter);

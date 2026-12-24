@@ -79,7 +79,7 @@ pub fn house(town: &Town, cache: &mut Cache, id: PlaceId) -> Option<Arc<House>> 
 /// Builds what a picture that shows the ground of `shown` (`[x0, z0, x1, z1]`, metres) needs. A door that is a key of
 /// `parts` has been moved.
 #[allow(clippy::too_many_arguments)]
-pub fn build(town: &Town, cache: &mut Cache, things: &[Lying], parts: &BTreeMap<Part, (f64, bool)>, shown: [f64; 4], season: Season, hour: f64) -> Built {
+pub fn build(town: &Town, cache: &mut Cache, things: &[Lying], parts: &BTreeMap<Part, (f64, bool)>, shown: [f64; 4], season: Season, hour: f64, detail: f64) -> Built {
     let t = tile_m(town);
     let wide = [shown[0] - BEYOND[0], shown[1] - BEYOND[1], shown[2] + BEYOND[2], shown[3] + BEYOND[3]];
     let region: Tiles = land::tiles_of(town, wide);
@@ -87,7 +87,7 @@ pub fn build(town: &Town, cache: &mut Cache, things: &[Lying], parts: &BTreeMap<
         let (x, z) = (i.at[0], i.at[2]);
         x >= wide[0] - t && x <= wide[2] + t && z >= wide[1] - t && z <= wide[3] + t
     };
-    let mut items = stand::standing(town, region, season, hour);
+    let mut items = stand::standing(town, region, season, hour, detail);
     let fixed_things = items.len();
     items.extend(stand::lying(town, things).into_iter().filter(inside));
 

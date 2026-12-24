@@ -75,16 +75,21 @@ fn nothing_floats() {
     for kind in kinds() {
         let mut seen: Vec<String> = Vec::new();
         for seed in 1..=SEEDS {
-            let d = settings(kind, seed);
-            let mut k = Kit::new();
-            (kind.make)(&mut k, &d, &mut Draw::new(f64::from(seed)));
-            for fault in faults_of(&k.mesh, kind, &d) {
-                let what = fault.split(':').next().unwrap_or("").to_string();
-                if seen.contains(&what) || KNOWN.iter().any(|(n, w, _)| *n == kind.name && *w == what) {
-                    continue;
+            let mut d = settings(kind, seed);
+            // what grows is checked at its lighter make too
+            let makes: &[f64] = if kind.group == "nature" { &[1.0, 0.3] } else { &[1.0] };
+            for &make in makes {
+                d.set("detail", make);
+                let mut k = Kit::new();
+                (kind.make)(&mut k, &d, &mut Draw::new(f64::from(seed)));
+                for fault in faults_of(&k.mesh, kind, &d) {
+                    let what = fault.split(':').next().unwrap_or("").to_string();
+                    if seen.contains(&what) || KNOWN.iter().any(|(n, w, _)| *n == kind.name && *w == what) {
+                        continue;
+                    }
+                    seen.push(what);
+                    faults.push(format!("{}: {fault} (first at {})", kind.name, d.write()));
                 }
-                seen.push(what);
-                faults.push(format!("{}: {fault} (first at {})", kind.name, d.write()));
             }
         }
     }
