@@ -7,13 +7,14 @@ use town::handle::Stand;
 use town::motive;
 use town::speech::Volume;
 use town::Ctx;
+use town::handle::lies_at;
 use world::things::{At, Owner};
-use world::{rooms, Pos};
 
 use super::names::{first_name, person_of, selector};
 use super::{folded, rebuild, Entry, Event, Session};
 use crate::chatlab::command::{Class, Command};
 use crate::dialogs::play;
+use crate::spot;
 
 /// The reason of the ledger's entries that `/coins` writes: a laboratory edit, not a reason of the town.
 const WHY_LAB: u32 = 0x5055_00F0;
@@ -185,11 +186,12 @@ impl Session {
         }
         self.restand();
         let base = play::stand_of(&self.town, self.who, self.visitor);
-        let mut placed: Vec<Stand> = self.by.iter().map(|(b, d)| Stand { who: *b, place: base.place, tile: Pos::new(base.tile.x + d, base.tile.y) }).collect();
+        let world = self.town.sim.world();
+        let mut placed: Vec<Stand> = self.by.iter().map(|(b, d)| spot::beside(world, base, *b, *d)).collect();
         let teller_stand = if teller == self.visitor {
             base
         } else {
-            let stand = Stand { who: teller, place: base.place, tile: Pos::new(base.tile.x - 1, base.tile.y) };
+            let stand = spot::beside(world, base, teller, -1);
             placed.push(stand);
             stand
         };
@@ -292,17 +294,18 @@ impl Session {
             return;
         };
         let want = i32::from(amount);
-        let have = admit::world_stock(&living.things, good, Holder::Place(place));
+        let have = admit::world_stock(world, &living.things, good, Holder::Place(place));
         let done = if want > have {
-            let here = living.things.ids().into_iter().find_map(|id| match living.things.root(id) {
-                At::Room(r, pos) if r == place && living.things.get(id).is_some_and(|t| t.owner == Owner::Place(place)) => Some(pos),
-                _ => None,
+            // Where the place's own things already lie on its floor or ground, else a spot of its plan.
+            let here = living.things.ids().into_iter().find_map(|id| {
+                let lies = living.things.get(id).is_some_and(|t| t.owner == Owner::Place(place) && matches!(t.at, At::Floor { .. } | At::Tile(_)));
+                (lies && lies_at(world, &living.things, id) == Some(place)).then(|| living.things.root(id))
             });
-            let Some(pos) = here.or_else(|| rooms::lay(world, place).spots.first().copied()) else {
-                out.push(Event::Err("the workplace has no room tile to put goods on".into()));
+            let Some(at) = here.or_else(|| spot::goods_spot(world, place)) else {
+                out.push(Event::Err("the workplace has no spot to put goods on".into()));
                 return;
             };
-            living.ledger.import(&mut living.things, good, (want - have) as u16, At::Room(place, pos), Owner::Place(place)).map(|_| ())
+            living.ledger.import(&mut living.things, good, (want - have) as u16, at, Owner::Place(place)).map(|_| ())
         } else {
             let mut left = have - want;
             let mut result = Ok(());
@@ -311,7 +314,7 @@ impl Session {
                     break;
                 }
                 let Some(t) = living.things.get(id) else { continue };
-                if t.kind != good || !matches!(living.things.root(id), At::Room(r, _) if r == place) {
+                if t.kind != good || lies_at(world, &living.things, id) != Some(place) {
                     continue;
                 }
                 let take = i32::from(t.qty).min(left) as u16;
@@ -325,7 +328,7 @@ impl Session {
         };
         match done {
             Ok(()) => {
-                let now = admit::world_stock(&living.things, good, Holder::Place(place));
+                let now = admit::world_stock(world, &living.things, good, Holder::Place(place));
                 out.push(Event::Info(format!("stock of {good:?} at the workplace: now {now}")));
             }
             Err(e) => out.push(Event::Err(format!("the ledger refused the change: {e:?}"))),

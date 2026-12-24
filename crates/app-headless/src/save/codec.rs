@@ -56,6 +56,7 @@ impl Save {
         put(format!("seed={}", self.params.seed));
         put(format!("size={}", self.params.size));
         put(format!("people={}", self.params.people));
+        put(format!("tile_cm={}", self.params.tile_cm));
         for line in self.opts.lines(self.params.scenario, &self.without) {
             put(line);
         }
@@ -143,7 +144,7 @@ impl Save {
             engine: get("engine")?.to_string(),
             minds: get("minds")?.to_string(),
             world: hex("world")?,
-            params: Params { seed: num("seed")?, size: parts::narrow_u16("size", num("size")?)?, people: parts::narrow_u16("people", num("people")?)?, scenario, tile_cm: world::TILE_CM },
+            params: Params { seed: num("seed")?, size: parts::narrow_u16("size", num("size")?)?, people: parts::narrow_u16("people", num("people")?)?, scenario, tile_cm: parts::narrow_u16("tile_cm", num("tile_cm")?)? },
             opts,
             at: num("at")?,
             state: hex("state")?,

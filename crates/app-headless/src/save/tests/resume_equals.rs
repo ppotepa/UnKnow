@@ -68,7 +68,7 @@ fn save_in_the_middle_of_a_conversation_resumes_to_the_same_world() {
             let mut look = Session::new(&p, &o, false).unwrap();
             look.advance_to(at(0, h, m, 0));
             let tavern = look.town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id);
-            let Some(who) = look.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else { continue };
+            let Some(who) = look.town.sim.bodies().iter().position(|b| b.inside().is_some() && b.inside() == tavern) else { continue };
             let name = look.town.sim.world().people[who].name.clone();
             let inputs = vec![
                 say(at(0, h, m, 0), Some(&name), "Good day. Do you have any bread?"),
@@ -202,7 +202,7 @@ mod slow {
             let mut look = Session::new(&p, &o, false).unwrap();
             look.advance_to(at(0, h, m, 0));
             let tavern = look.town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id);
-            let Some(who) = look.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else { continue };
+            let Some(who) = look.town.sim.bodies().iter().position(|b| b.inside().is_some() && b.inside() == tavern) else { continue };
             let name = look.town.sim.world().people[who].name.clone();
             let inputs = vec![say(at(0, h, m, 0), Some(&name), "I can bring wood tomorrow.")];
             // The promise must have been made, or the cuts below prove nothing.

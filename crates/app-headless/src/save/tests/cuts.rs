@@ -136,7 +136,7 @@ fn visitor_scene() -> (Params, Options, String, u64) {
         let mut s = Session::new(&p, &o, false).unwrap();
         s.advance_to(start);
         let tavern = s.town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id);
-        let Some(who) = s.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else {
+        let Some(who) = s.town.sim.bodies().iter().position(|b| b.inside().is_some() && b.inside() == tavern) else {
             tried.push((seed, "nobody in the inn at noon"));
             continue;
         };
@@ -229,7 +229,7 @@ fn a_save_cut_just_before_a_retraction_resumes_with_the_telling_withdrawn_once()
         let mut s = Session::new(&p, &o, false).unwrap();
         s.advance_to(start);
         let tavern = s.town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id);
-        let Some(who) = s.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else { continue };
+        let Some(who) = s.town.sim.bodies().iter().position(|b| b.inside().is_some() && b.inside() == tavern) else { continue };
         let name = s.town.sim.world().people[who].name.clone();
         let (host, visitor) = (kernel::PersonId(who as u32), kernel::PersonId(s.town.sim.world().people.len() as u32));
         s.input(say(start, Some(&name), "I have no bread."));

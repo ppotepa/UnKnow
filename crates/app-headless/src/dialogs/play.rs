@@ -300,13 +300,12 @@ fn place_name(town: &Town, id: Option<kernel::PlaceId>, tile: Pos) -> String {
 }
 
 pub(crate) fn stand_of(town: &Town, who: PersonId, visitor: PersonId) -> Stand {
-    let b = &town.sim.bodies()[who.index()];
-    Stand { who: visitor, place: b.inside, tile: Pos::new(b.x.div_euclid(256), b.y.div_euclid(256)) }
+    crate::spot::with(town, who, visitor)
 }
 
 fn in_place_kind(town: &Town, who: PersonId, want: &str) -> bool {
     let b = &town.sim.bodies()[who.index()];
-    let Some(p) = b.inside.and_then(|id| town.sim.world().places.iter().find(|p| p.id == id)) else { return false };
+    let Some(p) = b.inside().and_then(|id| town.sim.world().places.iter().find(|p| p.id == id)) else { return false };
     let kind = format!("{:?}", p.kind).to_lowercase();
     let want = match want {
         "inn" => "tavern",

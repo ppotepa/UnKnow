@@ -186,7 +186,7 @@ fn the_far_farmer_does_not_hear_the_keeper() {
     let place = |f: &town::fixtures::Flour| town::speech::resident_stands(&f.sim)[town::fixtures::FARMER.index()].place;
     assert_eq!(place(&near), Some(near.at.inn));
     assert_ne!(place(&far), Some(far.at.inn));
-    let at = |f: &town::fixtures::Flour, w: kernel::PersonId| town::speech::resident_stands(&f.sim)[w.index()].tile;
+    let at = |f: &town::fixtures::Flour, w: kernel::PersonId| town::speech::resident_stands(&f.sim)[w.index()].tile();
     let (k, p) = (at(&far, town::fixtures::KEEPER), at(&far, town::fixtures::FARMER));
     assert!((k.x - p.x).abs().max((k.y - p.y).abs()) > 12, "the farmer is far from the keeper: {k:?} {p:?}");
 }

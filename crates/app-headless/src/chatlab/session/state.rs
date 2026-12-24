@@ -1,7 +1,6 @@
 //! The state of a session and its construction: the town built from a scene, one line applied, the status.
 
 use kernel::{GameTime, PersonId};
-use world::Pos;
 
 use super::names::{clock_text, first_name, genesis_world, person_of, profile_text, selector};
 use super::{Event, Scene, Session};
@@ -166,7 +165,8 @@ impl Session {
         let stand = play::stand_of(&self.town, self.who, self.visitor);
         self.town.life.set_visitors(vec![stand], PURSE);
         if !self.by.is_empty() {
-            let placed = self.by.iter().map(|(b, d)| town::handle::Stand { who: *b, place: stand.place, tile: Pos::new(stand.tile.x + d, stand.tile.y) }).collect();
+            let world = self.town.sim.world();
+            let placed = self.by.iter().map(|(b, d)| crate::spot::beside(world, stand, *b, *d)).collect();
             self.town.life.place_residents(placed);
         }
     }

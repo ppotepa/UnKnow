@@ -122,7 +122,7 @@ mod slow {
                 let mut look_around = Session::new(&p, &o, false).unwrap();
                 look_around.advance_to(start);
                 let tavern = look_around.town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id);
-                let Some(who) = look_around.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else { continue };
+                let Some(who) = look_around.town.sim.bodies().iter().position(|b| b.inside().is_some() && b.inside() == tavern) else { continue };
                 let name = look_around.town.sim.world().people[who].name.clone();
                 let inputs = vec![say(start, Some(&name), "Hello"), say(start + 40, Some(&name), "Good day.")];
                 // The first second at which someone's customs differ from what they were before the line: a transfer.

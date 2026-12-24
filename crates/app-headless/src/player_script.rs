@@ -18,11 +18,12 @@ use town::item_words::{ItemWords, ThingWords};
 use kernel::{GameTime, PersonId, PlaceId};
 use overmind::{Flow, Moment, Note, Op};
 use town::handle::{act, Deed, Done as Handled, Stand};
+use crate::spot;
 use town::ledger::{Account, Entry, KINDS};
 use town::purse::WHY_WINDOW;
 use world::items::Item;
-use world::things::{At, Kind as Thing, Owner};
-use world::{Pos, Tension};
+use world::things::{Kind as Thing, Owner};
+use world::Tension;
 
 use crate::{Tally, Town};
 
@@ -150,8 +151,9 @@ impl Player {
     /// before the first day, with the living world on.
     pub fn open(town: &mut Town) -> Player {
         let who = PersonId(town.sim.world().people.len() as u32);
-        let place = town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).or_else(|| town.sim.world().places.first()).map(|p| (p.id, p.entry)).unwrap_or((PlaceId(0), Pos::new(0, 0)));
-        let stand = Stand { who, place: Some(place.0), tile: place.1 };
+        let places = &town.sim.world().places;
+        let place = places.iter().find(|p| p.kind == world::PlaceKind::Tavern).or_else(|| places.first());
+        let stand = place.map_or_else(|| Stand::outdoors(who, world::Pos::new(0, 0)), |p| spot::visit(town.sim.world(), p, who));
         // The society's coins are taken into the ledger first, so the visitor's purse is minted
         // into an account that already is the one purse.
         settle(town);
@@ -270,7 +272,7 @@ impl Player {
                 let Some(l) = town.life.living_mut() else { return "no living world".into() };
                 match l.things.held_by(me).first().copied() {
                     Some(id) => {
-                        let r = act(town.sim.world(), &mut l.things, &stand, &[], &Deed::Put(id, At::Room(stand.place.unwrap_or(PlaceId(0)), stand.tile)));
+                        let r = act(town.sim.world(), &mut l.things, &stand, &[], &Deed::Put(id, spot::underfoot(&stand)));
                         format!("drop thing {}: {}", id.0, handled(&r))
                     }
                     None => "drop: none held".to_string(),
@@ -279,8 +281,8 @@ impl Player {
             Step::TakeThing => {
                 let stand = self.stand;
                 let Some(l) = town.life.living_mut() else { return "no living world".into() };
-                let here = l.things.at_tile(stand.place, stand.tile);
-                let pick = here.into_iter().find(|id| l.things.get(*id).is_some_and(|t| t.owner == Owner::Person(me) && t.at == At::Room(stand.place.unwrap_or(PlaceId(0)), stand.tile)));
+                let here = spot::underfoot(&stand);
+                let pick = l.things.ids().into_iter().find(|id| l.things.get(*id).is_some_and(|t| t.owner == Owner::Person(me) && t.at == here));
                 match pick {
                     Some(id) => {
                         let qty = l.things.get(id).map_or(1, |t| t.qty);
@@ -293,7 +295,7 @@ impl Player {
             Step::GiveThing => {
                 let stand = self.stand;
                 let r = PersonId(0);
-                let near = Stand { who: r, place: stand.place, tile: stand.tile };
+                let near = Stand { who: r, ..stand };
                 let Some(l) = town.life.living_mut() else { return "no living world".into() };
                 match l.things.held_by(me).first().copied() {
                     Some(id) => {

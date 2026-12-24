@@ -356,6 +356,16 @@ fn stand_at(town: &Town, who: PersonId, visitor: PersonId) -> town::handle::Stan
     crate::dialogs::play::stand_of(town, who, visitor)
 }
 
+/// Somebody out of doors `tiles` tiles from `from`: east of it, else west, south or north, on the first ground that
+/// can be walked. No building is that wide, so whoever stands away is outside whatever `from` is in.
+fn out_from(town: &Town, from: town::handle::Stand, tiles: i32) -> town::handle::Stand {
+    let at = from.tile();
+    let map = &town.sim.world().map;
+    let ways = [(tiles, 0), (-tiles, 0), (0, tiles), (0, -tiles)];
+    let tile = ways.iter().map(|&(x, y)| world::Pos::new(at.x + x, at.y + y)).find(|&t| map.walkable(t));
+    town::handle::Stand::outdoors(from.who, tile.unwrap_or(world::Pos::new(at.x + tiles, at.y)))
+}
+
 /// The resident farthest from `clerk`: in another place first, then by tiles, then the lower id.
 fn farthest_from(town: &Town, clerk: PersonId) -> PersonId {
     let at = stand_at(town, clerk, PersonId(u32::MAX));
@@ -364,7 +374,7 @@ fn farthest_from(town: &Town, clerk: PersonId) -> PersonId {
         .filter(|&p| p != clerk)
         .max_by_key(|&p| {
             let s = stand_at(town, p, PersonId(u32::MAX));
-            (s.place != at.place, (s.tile.x - at.tile.x).abs().max((s.tile.y - at.tile.y).abs()), std::cmp::Reverse(p.0))
+            (s.place != at.place, (s.tile().x - at.tile().x).abs().max((s.tile().y - at.tile().y).abs()), std::cmp::Reverse(p.0))
         })
         .expect("a town with two people")
 }
@@ -494,9 +504,9 @@ pub(super) fn run(spec: &Spec) -> Obs {
         Where::Beside | Where::Away(_) => (clerk, clerk_at),
     };
     if let Where::Away(tiles) = spec.at {
-        stand.tile.x += tiles;
+        stand = out_from(&town, clerk_at, tiles);
     }
-    let distance = (stand.tile.x - clerk_at.tile.x).abs().max((stand.tile.y - clerk_at.tile.y).abs());
+    let distance = (stand.tile().x - clerk_at.tile().x).abs().max((stand.tile().y - clerk_at.tile().y).abs());
     town.life.set_visitors(vec![stand], 50);
     town.life.set_lab(true);
 

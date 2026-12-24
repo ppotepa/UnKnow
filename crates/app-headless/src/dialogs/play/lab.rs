@@ -33,7 +33,8 @@ impl Lab<'_> {
         self.stand = stand_of(self.town, self.who, self.visitor);
         self.town.life.set_visitors(vec![self.stand], PURSE);
         if !self.by.is_empty() {
-            let placed = self.by.iter().map(|(b, d)| Stand { who: *b, place: self.stand.place, tile: Pos::new(self.stand.tile.x + d, self.stand.tile.y) }).collect();
+            let world = self.town.sim.world();
+            let placed = self.by.iter().map(|(b, d)| crate::spot::beside(world, self.stand, *b, *d)).collect();
             self.town.life.place_residents(placed);
         }
     }
@@ -152,7 +153,7 @@ impl Lab<'_> {
             line,
             clock: stamp(at),
             at,
-            place: place_name(self.town, self.stand.place, self.stand.tile),
+            place: place_name(self.town, self.stand.place, self.stand.tile()),
             reach: "-".into(),
             waited: 0,
             timeout: false,
