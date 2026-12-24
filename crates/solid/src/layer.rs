@@ -12,6 +12,9 @@ use crate::palette::Palette;
 use crate::style::Style;
 
 mod steps;
+mod window;
+
+pub use window::Window;
 
 /// Ids from here on are triangles of what moves: the triangle's number in the world of movers is `id - P0`.
 pub const P0: i32 = 1 << 28;
@@ -99,6 +102,8 @@ pub struct Layer {
     pub leafy: Vec<u8>,
     /// What the painter keeps between calls. Written by `paint::prepare`.
     pub tones: Tones,
+    /// The place of the first point in the picture this layer is a window of. Written by `window`; else 0, 0.
+    pub first: [i64; 2],
     /// The finish at work (`finish`). Written by `View::colours`.
     pub finish: Option<Finish>,
     /// The palette at work (`palette`). Written by `View::colours`.
@@ -142,6 +147,7 @@ impl Layer {
             leaves: None,
             leafy: Vec::new(),
             tones: Tones::default(),
+            first: [0; 2],
             finish: None,
             palette: None,
             threads: 1,

@@ -5,6 +5,7 @@ use crate::world::World;
 use std::sync::Arc;
 
 /// The worlds and their light at a moment: the fields of the mock-up's `View` that its painter reads.
+#[derive(Clone)]
 pub struct Sight {
     /// What stands still (`F`): ground, things, and last the things that can be used.
     pub world: Arc<World>,

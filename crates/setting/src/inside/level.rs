@@ -327,11 +327,13 @@ impl Level {
     /// The solid of a description brought onto the floor of its thing, made once.
     fn fitted(&self, i: usize, t: &Thing, d: &Val, at: V3, turn: f64) -> Option<Arc<Mesh>> {
         let key = format!("{i}{}", d.write());
-        let mut kept = self.kept.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some(m) = kept.get(&key) {
+        let kept = || self.kept.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(m) = kept().get(&key) {
             return Some(m.clone());
         }
+        // made without the lock: the painter's thread and the game's both come here
         let m = Arc::new(t.fit.of(&*solid_of(d)?, at, turn));
+        let mut kept = kept();
         if kept.len() > 400 {
             kept.clear();
         }

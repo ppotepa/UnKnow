@@ -53,6 +53,9 @@ impl Camera {
     }
 }
 
+/// So many parts of a point corners fall on in a window of a wider picture (`Lens::snap`).
+pub const SNAP: f64 = 64.0;
+
 /// View: x right, y up, z toward the eye. A key is what a map keeps for each point; larger is nearer.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Lens {
@@ -71,6 +74,9 @@ pub struct Lens {
     /// Corners jump from point to point, as on machines that counted in whole points: how much, and the size of a point.
     pub jump: f64,
     pub grid: f64,
+    /// Corners fall on whole parts of a point, so many to one; 0: where they fall. Two windows of one picture whose
+    /// middles lie whole points apart then cover the same points, whatever the size of their numbers.
+    pub snap: f64,
 }
 
 impl Lens {
@@ -95,7 +101,7 @@ impl Lens {
     }
     pub fn new(r: M3, at: V3, s: f64, cx: f64, cy: f64, dist: f64, flat: bool) -> Lens {
         let back = add(at, mul([r[0][2], r[1][2], r[2][2]], dist));
-        Lens { r, at, s, cx, cy, dist, flat, near: 0.12, eye: back, to_eye: unit(sub(back, at)), jump: 0.0, grid: 1.0 }
+        Lens { r, at, s, cx, cy, dist, flat, near: 0.12, eye: back, to_eye: unit(sub(back, at)), jump: 0.0, grid: 1.0, snap: 0.0 }
     }
     /// A place of the world in the space of the view.
     pub fn view(&self, p: V3) -> V3 {

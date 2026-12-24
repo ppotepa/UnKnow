@@ -1,32 +1,48 @@
 //! The street: the map as ground and things, and the outsides of the buildings, seen flat from above. The still picture
-//! is drawn larger than the screen and shifted by whole points as the watcher walks; when the camera has left it or the
-//! light has moved, the next one is drawn in parts while the kept one is shown.
+//! is drawn in pieces fixed to the map, on the painter's thread (`maker`); here they are laid on a canvas (`piece`) that
+//! is shifted by whole points as the watcher walks, and what moves is drawn over them.
 
 mod build;
 mod land;
+mod maker;
+mod piece;
+mod reach;
 mod stand;
+#[cfg(test)]
+mod seams;
 #[cfg(test)]
 mod tests;
 mod view;
 
-use crate::frame::Frame;
 use crate::plan::Town;
-use crate::{Lies, Lying, Moment, Part, Pick, Scene, Season, Spot};
-use build::{Built, Cache};
-use solid::view::Work;
-use solid::{Show, Styles, Styling, Take, View, ViewKind, Weather, World, V3};
+use crate::things::foot;
+use crate::{Lies, Lying, Moment, Part, Pick, Scene, Spot, Work};
+use maker::{Answer, Job, Spare, Steps, Wish};
+pub(crate) use maker::{Maker, Wish as StreetWish};
+use piece::{Canvas, Key, Piece};
+use solid::layer::P0;
+use solid::{Light, Styles, Styling, Take, ViewKind, World, V3};
 use stand::What;
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::sync::mpsc::{channel, Receiver};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
-use view::{cut, far, off, Centre, Measure, AHEAD, PAD};
+use view::{each, meet, wider, Centre, Id, Ids, Measure, Points};
 
-/// How strong the wind is.
-const WIND: f64 = 0.5;
-/// Rows of the still picture worked out at a time.
-const ROWS: usize = 32;
 /// Things of the street among the people's numbers: they are counted from here.
 const OURS: i32 = 1 << 30;
+/// Points of the screen that a canvas reaches beyond it, how many of them it is made ahead of a walker, and how few may
+/// be left before the next one is asked for.
+const PAD: i64 = 192;
+const LEAD: i64 = 64;
+const NEAR: i64 = 112;
+/// A change of the light runs over the screen in about so many seconds.
+const WAVE: f64 = 1.2;
+/// So many changes of what lies in the street are remembered.
+const CHANGES: usize = 64;
+/// Loose things and doors are no wider and no higher, in metres.
+const THING: [f64; 2] = [1.3, 1.3];
+const DOOR: [f64; 2] = [1.6, 2.4];
 
 /// How long the steps of the last pictures took, in milliseconds, and how large the world is.
 #[derive(Clone, Copy, Debug, Default)]
@@ -35,163 +51,295 @@ pub struct Times {
     pub build: f64,
     /// The maps of what the lights see.
     pub maps: f64,
-    /// The still picture.
+    /// The pieces drawn since the last world or light, together.
     pub still: f64,
     /// Those who move, drawn over it, at the last `draw`.
     pub live: f64,
-    /// The screen's part of both layers put together, at the last `draw`.
+    /// Both layers put together, at the last `draw`.
     pub compose: f64,
     /// Triangles of the still world.
     pub triangles: usize,
 }
 
-/// What a kept picture was drawn for.
-#[derive(Clone, Copy, PartialEq, Debug)]
-struct Key {
-    quarter: i64,
-    weather: Weather,
-    season: Season,
-    version: u64,
-}
-
-/// A finished still picture.
-struct Picture {
-    view: View,
-    centre: Centre,
-    key: Key,
-    built: Built,
-}
-enum Stage {
-    Build,
-    Set(Built),
-    Paint(Built, Box<View>, Work, f64),
-}
-/// A picture that is being drawn.
-struct Pending {
-    centre: Centre,
-    key: Key,
-    moment: Moment,
-    stage: Stage,
-}
-
-/// What the last `draw` showed, for questions.
-struct Shown {
-    frame: Frame,
-    /// Where the screen begins in the larger picture.
-    from: [usize; 2],
-}
-
 /// The scene of the street.
 pub(crate) struct Street {
     town: Arc<Town>,
-    styling: Styling,
-    size: (usize, usize),
-    things: Vec<Lying>,
+    styles: Arc<Styles>,
+    measure: Option<Measure>,
+    threads: [usize; 2],
+    things: Arc<Vec<Lying>>,
     parts: BTreeMap<Part, (f64, bool)>,
+    moved: Arc<BTreeSet<Part>>,
+    /// Counts the changes of what stands still; which pieces each of them touched.
     version: u64,
-    cache: Cache,
+    changes: VecDeque<(u64, Ids)>,
+    /// Pieces older than this may lack a change that is forgotten.
+    oldest: u64,
     now: Centre,
-    moment: Option<Moment>,
-    kept: Option<Picture>,
-    next: Option<Pending>,
-    spare: Option<View>,
-    shown: Option<Shown>,
+    /// Where the watcher walks to: the signs of across and down, from a place a little way back.
+    heading: [i64; 2],
+    from: Centre,
+    key: Option<Key>,
+    present: bool,
+    pieces: HashMap<Id, Arc<Piece>>,
+    canvas: Option<Box<Canvas>>,
+    coming: Option<Box<Canvas>>,
+    answers: Receiver<Answer>,
+    got: u64,
+    asked: Option<(Key, u64, u64, Vec<Option<Id>>)>,
+    spare: Spare,
+    steps: Arc<Mutex<Steps>>,
+    /// When a piece last changed its light.
+    turned: Instant,
+    /// The place the last picture looked at.
+    drawn: Option<Centre>,
     frame: Vec<u8>,
-    times: Times,
+    live: [f64; 2],
 }
+
+/// The still picture has nothing of a kind that only a room has, and what depends on the edges of the screen cannot be
+/// drawn piece by piece.
+fn styles_of(styling: &mut Styling) -> Styles {
+    let mut s = Styles::of(styling, ViewKind::Above);
+    (s.still.bloom, s.still.vignette, s.live.vignette) = (0.0, 0.0, 0.0);
+    // what moves is drawn on the same net as the pieces under it
+    (s.live.lines, s.live.samples) = (s.still.lines, s.still.samples);
+    s.palettes[1] = s.palettes[0].clone();
+    s
+}
+
 impl Street {
-    pub fn new(town: Arc<Town>, styling: Styling) -> Street {
-        Street { town, styling, size: (0, 0), things: Vec::new(), parts: BTreeMap::new(), version: 0, cache: Cache::default(), now: [0; 2], moment: None, kept: None, next: None, spare: None, shown: None, frame: Vec::new(), times: Times::default() }
+    /// The scene, and who draws for it on the painter's thread.
+    pub fn new(town: Arc<Town>, mut styling: Styling) -> (Street, Maker) {
+        let (send, answers) = channel();
+        let (spare, steps) = (Spare::default(), Arc::<Mutex<Steps>>::default());
+        let maker = Maker::new(town.clone(), send, spare.clone(), steps.clone());
+        let street = Street {
+            town,
+            styles: Arc::new(styles_of(&mut styling)),
+            measure: None,
+            threads: [1; 2],
+            things: Arc::default(),
+            parts: BTreeMap::new(),
+            moved: Arc::default(),
+            version: 0,
+            changes: VecDeque::new(),
+            oldest: 0,
+            now: [0; 2],
+            heading: [0; 2],
+            from: [0; 2],
+            key: None,
+            present: false,
+            pieces: HashMap::new(),
+            canvas: None,
+            coming: None,
+            answers,
+            got: 0,
+            asked: None,
+            spare,
+            steps,
+            turned: Instant::now(),
+            drawn: None,
+            frame: Vec::new(),
+            live: [0.0; 2],
+        };
+        (street, maker)
     }
     /// How long the steps of the last pictures took.
     pub fn times(&self) -> Times {
-        self.times
+        let s = *self.steps.lock().unwrap_or_else(PoisonError::into_inner);
+        Times { build: s.build, maps: s.maps, still: s.still, live: self.live[0], compose: self.live[1], triangles: s.triangles }
     }
-    fn measure(&self) -> Measure {
-        Measure::of(land::tile_m(&self.town))
+    /// About how many bytes the pieces, the canvases and the world take.
+    pub fn bytes(&self) -> usize {
+        let world = self.steps.lock().unwrap_or_else(PoisonError::into_inner).bytes;
+        let canvases = self.canvas.iter().chain(&self.coming).map(|c| c.bytes()).sum::<usize>();
+        self.pieces.values().map(|p| p.bytes()).sum::<usize>() + canvases + world
     }
-    /// The size of the larger picture.
-    fn large(&self) -> (usize, usize) {
-        (self.size.0 + 2 * PAD as usize, self.size.1 + 2 * PAD as usize)
+    /// How many pieces of the last picture were not drawn yet.
+    pub fn gaps(&self) -> usize {
+        let (Some(m), Some(at)) = (&self.measure, self.drawn) else { return 1 };
+        let seen = m.seen(at);
+        let laid = |id: &Id| self.canvas.as_ref().is_some_and(|c| c.covers(&seen) && c.laid.contains_key(id));
+        each(m.pieces(seen)).filter(|id| !laid(id)).count()
     }
-    fn key(&self, moment: &Moment) -> Key {
-        Key { quarter: (moment.hour * 4.0).floor() as i64, weather: moment.weather, season: moment.season, version: self.version }
+
+    fn key_of(moment: &Moment) -> Key {
+        Key { quarter: (moment.hour.rem_euclid(24.0) * 4.0).floor() as i64, weather: moment.weather, season: moment.season }
     }
-    fn centre_of(&self, eye: Spot) -> Centre {
+    /// The watcher is, or will be, here at this moment.
+    fn stand(&mut self, eye: Spot, moment: &Moment) {
+        self.key = Some(Street::key_of(moment));
+        let Some(m) = &self.measure else { return };
         let [x, _, z] = self.town.metres(eye);
-        self.measure().centre(x, z)
+        self.now = m.centre(x, z);
+        let off = [0, 1].map(|n| self.now[n] - self.from[n]);
+        let far = off[0].abs().max(off[1].abs());
+        if far >= 24 {
+            self.heading = off.map(|v| if far < 600 && v.abs() * 2 >= far { v.signum() } else { 0 });
+            self.from = self.now;
+        }
     }
-    /// Begins the picture for a centre unless the kept one or the one begun serves.
-    fn want(&mut self, centre: Centre, moment: &Moment) {
-        let key = self.key(moment);
-        if self.size.0 == 0 || self.kept.as_ref().is_some_and(|k| k.key == key && far(k.centre, centre) <= AHEAD) {
+    /// Whether a piece shows the street as it is now, in the present light.
+    fn fresh(&self, p: &Piece) -> bool {
+        Some(p.key) == self.key && p.version >= self.oldest && !self.changes.iter().any(|(version, ids)| *version > p.version && meet(ids, &[p.id[0], p.id[1], p.id[0], p.id[1]]))
+    }
+    /// Something has changed at a place of the ground, so wide and so high: the pieces that show it or its shadow, in
+    /// the light before or after, have to be drawn anew. Far away nothing is drawn yet.
+    fn change(&mut self, [x, z]: [f64; 2], [wide, tall]: [f64; 2]) {
+        let (Some(m), Some(key)) = (&self.measure, &self.key) else {
+            self.version += 1;
+            self.oldest = self.version;
+            return;
+        };
+        let light = Light::of(&key.light());
+        let [dx, dz] = [light.dir[0], light.dir[2]].map(|d| -d / light.dir[1].max(0.1) * tall);
+        let (x0, x1, z0, z1) = (x - wide + dx.min(0.0), x + wide + dx.max(0.0), z - wide - tall + dz.min(0.0), z + wide + dz.max(0.0));
+        let on = |v: f64, by: f64| ((v * by) as i64).div_euclid(m.point);
+        let ids = m.pieces([on(x0, m.across), on(z0, m.down), on(x1, m.across), on(z1, m.down)]);
+        if !meet(&ids, &wider(m.pieces(m.seen(self.now)), 5)) {
             return;
         }
-        if self.next.as_ref().is_some_and(|n| n.key == key && far(n.centre, centre) <= PAD - AHEAD) {
-            return;
+        if self.changes.back().is_none_or(|c| c.0 != self.version + 1) && self.changes.len() >= CHANGES {
+            self.oldest = self.changes.pop_front().map_or(self.oldest, |c| c.0);
         }
-        self.next = Some(Pending { centre, key, moment: *moment, stage: Stage::Build });
+        self.changes.push_back((self.version + 1, ids));
     }
-    /// Begins anew what has changed under the camera.
+    /// The changes said since the last time count as one.
     fn changed(&mut self) {
-        self.version += 1;
-        if let Some(moment) = self.moment {
-            self.want(self.now, &moment);
+        if self.changes.back().is_some_and(|c| c.0 > self.version) {
+            self.version += 1;
         }
     }
-    /// One step of the picture that is being drawn.
-    fn step(&mut self) {
-        let Some(mut next) = self.next.take() else {
+    /// Where a loose thing of the street lies on the ground.
+    fn lies(&self, all: &[Lying], t: &Lying) -> Option<[f64; 2]> {
+        match foot(all, t)?.0 {
+            Lies::Tile(p) => Some(land::middle(&self.town, p)),
+            Lies::Floor(s) => Some(self.town.metres(s)).map(|p| [p[0], p[2]]),
+            _ => None,
+        }
+    }
+
+    /// The pieces to keep and to draw ahead: those on the screen, a ring round them, and one more where the watcher walks.
+    fn round(&self, m: &Measure) -> Ids {
+        let ([x0, y0, x1, y1], [hx, hy]) = (wider(m.pieces(m.seen(self.now)), 1), self.heading.map(|v| v as i32));
+        [x0 + hx.min(0), y0 + hy.min(0), x1 + hx.max(0), y1 + hy.max(0)]
+    }
+    /// The points a canvas should cover now.
+    fn covering(&self, m: &Measure) -> Points {
+        let [x0, y0, ..] = m.seen(self.now);
+        let four = |v: i64| v.div_euclid(4) * 4;
+        let pad = PAD / m.point;
+        let first = [x0, y0].iter().zip(self.heading).map(|(v, h)| four(v - pad + h * LEAD / m.point)).collect::<Vec<_>>();
+        let [w, h] = m.full().map(|v| four(v as i64 + 2 * pad + 8));
+        [first[0], first[1], first[0] + w - 1, first[1] + h - 1]
+    }
+    /// What should be drawn now, the first thing first.
+    fn jobs(&self, m: &Measure, key: &Key) -> Vec<Job> {
+        let seen = m.seen(self.now);
+        let (view, round) = (m.pieces(seen), self.round(m));
+        let mid = [(seen[0] + seen[2]) / 2 + self.heading[0] * m.side, (seen[1] + seen[3]) / 2 + self.heading[1] * m.side];
+        let far = |id: &Id| {
+            let off = [0, 1].map(|n| i64::from(id[n]) * m.side + m.side / 2 - mid[n]);
+            off[0] * off[0] + off[1] * off[1]
+        };
+        let state = |id: &Id| self.pieces.get(id).map(|p| self.fresh(p));
+        let mut order: Vec<Id> = each(round).collect();
+        order.sort_by_key(far);
+        let of = |on: bool, wanted: Option<bool>| order.iter().filter(move |id| meet(&view, &[id[0], id[1], id[0], id[1]]) == on && state(id) == wanted).map(|id| Job::Piece(*id));
+        // what will come into view soon is wanted more than the light of what is there
+        let mut jobs: Vec<Job> = of(true, None).collect();
+        let shown = self.coming.as_ref().or(self.canvas.as_ref());
+        let short = shown.is_none_or(|c| !c.covers(&wider(seen, NEAR / m.point)));
+        let stale: Vec<Job> = of(true, Some(false)).collect();
+        // the light of what moves follows when the pieces have changed
+        let dull = shown.is_some_and(|c| c.key != *key || c.version < self.version);
+        if short || dull && stale.is_empty() {
+            let laid = self.canvas.as_ref().map(|c| c.laid.clone()).unwrap_or_default();
+            let mut pieces = self.pieces.clone();
+            pieces.extend(laid);
+            jobs.push(Job::Canvas(self.covering(m), pieces));
+        }
+        jobs.extend(of(false, None));
+        jobs.extend(stale);
+        jobs.extend(of(false, Some(false)));
+        jobs
+    }
+
+    /// Puts a new canvas in the place of the old one, with all that the old one shows, when nothing would vanish by it.
+    fn adopt(&mut self, m: &Measure, hurry: bool) {
+        let Some(mut next) = self.coming.take() else { return };
+        let seen = m.pieces(m.seen(self.now));
+        let mut lay = Vec::new();
+        let mut whole = true;
+        for id in next.room(m) {
+            let (old, new) = (self.canvas.as_ref().and_then(|c| c.laid.get(&id)), self.pieces.get(&id));
+            // as it is shown, else as it was drawn last
+            let Some(piece) = [old, new].into_iter().flatten().find(|p| next.suits(p)) else {
+                whole &= old.is_none() || !meet(&seen, &[id[0], id[1], id[0], id[1]]);
+                continue;
+            };
+            if !next.laid.get(&id).is_some_and(|p| Arc::ptr_eq(p, piece)) {
+                lay.push(piece.clone());
+            }
+        }
+        let enough = self.canvas.as_ref().is_some_and(|c| c.covers(&m.seen(self.now)));
+        if !whole && !hurry && enough {
+            self.coming = Some(next);
             return;
-        };
-        let (bw, bh) = self.large();
-        let from = Instant::now();
-        let ms = |t: Instant| t.elapsed().as_secs_f64() * 1000.0;
-        let camera = self.measure().camera(next.centre, bh);
-        next.stage = match next.stage {
-            Stage::Build => {
-                let shown = self.measure().shown(next.centre, bw, bh);
-                let built = build::build(&self.town, &mut self.cache, &self.things, &self.parts, shown, next.moment.season, next.moment.hour);
-                (self.times.build, self.times.triangles) = (ms(from), built.world.nt());
-                Stage::Set(built)
-            }
-            Stage::Set(built) => {
-                let mut view = self.spare.take().unwrap_or_else(|| View::new(bw, bh));
-                view.resize(bw, bh).styled(&Styles::of(&mut self.styling, ViewKind::Above), false);
-                view.wind = WIND;
-                view.set_world(built.world.clone(), &next.moment.light(), &Show::default()).look(&camera);
-                let work = view.start(ROWS, None);
-                (self.times.maps, self.times.still) = (ms(from), 0.0);
-                Stage::Paint(built, Box::new(view), work, 0.0)
-            }
-            Stage::Paint(built, mut view, mut work, _) => {
-                let done = view.advance(&mut work).unwrap_or(1.0);
-                self.times.still += ms(from);
-                if done >= 1.0 {
-                    let old = self.kept.replace(Picture { view: *view, centre: next.centre, key: next.key, built });
-                    self.spare = old.map(|p| p.view);
-                    return;
-                }
-                Stage::Paint(built, view, work, done)
-            }
-        };
-        self.next = Some(next);
+        }
+        for piece in lay {
+            next.lay(m, &piece);
+        }
+        if let Some(old) = self.canvas.replace(next) {
+            *self.spare.lock().unwrap_or_else(PoisonError::into_inner) = Some(old.view);
+        }
     }
-    /// The people with what moves in the street: flames, and doors that have been moved.
-    fn movers(&self, folk: Option<Arc<World>>, clock: f64) -> Arc<World> {
-        let mut world = folk.map_or_else(World::new, Arc::unwrap_or_clone);
-        let Some(kept) = &self.kept else {
-            return Arc::new(world);
-        };
-        let people = world.lumps.len();
-        for (thing, item) in &kept.built.flames {
-            let mut d = item.d.clone();
-            d.set("flicker", ((clock * scenery::scene::FLICKER).floor() + f64::from(*thing) * 3.0).rem_euclid(8.0));
-            if let Some(k) = scenery::scene::solid_of(&d) {
-                world.take(&k, &Take { at: item.at, turn: item.turn, scale: item.scale, thing: *thing, useful: true, quiet: true, ..Take::default() });
+    /// Lays the pieces that have come: new ones and changed ones at once, those that differ by their light one after
+    /// another. `hurry`: all of them.
+    fn settle(&mut self, hurry: bool) {
+        let Some(m) = self.measure else { return };
+        self.adopt(&m, hurry);
+        let Some(canvas) = &mut self.canvas else { return };
+        let seen = m.seen(self.now);
+        let view = m.pieces(seen);
+        let mid = [(seen[0] + seen[2]) / 2, (seen[1] + seen[3]) / 2];
+        let many = each(view).count();
+        let mut wave: Vec<(i64, Arc<Piece>)> = Vec::new();
+        let ids: Vec<Id> = canvas.room(&m).collect();
+        for id in ids {
+            let Some(new) = self.pieces.get(&id).filter(|p| canvas.suits(p)) else { continue };
+            let jump = match canvas.laid.get(&id) {
+                Some(old) if Arc::ptr_eq(old, new) => continue,
+                Some(old) => old.key.quarter.abs_diff(new.key.quarter) <= 4 && old.key.season == new.key.season,
+                None => false,
+            };
+            if !jump || hurry || canvas.laid[&id].key == new.key || !meet(&view, &[id[0], id[1], id[0], id[1]]) {
+                canvas.lay(&m, new);
+            } else {
+                let off = [0, 1].map(|n| i64::from(id[n]) * m.side + m.side / 2 - mid[n]);
+                wave.push((off[0] * off[0] + off[1] * off[1], new.clone()));
             }
         }
-        for leaf in &kept.built.leaves {
+        if let Some((_, piece)) = wave.into_iter().min_by_key(|w| w.0) {
+            if self.turned.elapsed().as_secs_f64() >= WAVE / many as f64 {
+                canvas.lay(&m, &piece);
+                self.turned = Instant::now();
+            }
+        }
+    }
+
+    /// The people with what moves in the street: flames, and doors that have been moved.
+    fn movers(&self, canvas: &Canvas, folk: Option<Arc<World>>, clock: f64) -> Arc<World> {
+        let mut world = folk.map_or_else(World::new, Arc::unwrap_or_clone);
+        let people = world.lumps.len();
+        for f in &canvas.lively.flames {
+            let step = ((clock * scenery::scene::FLICKER).floor() + f64::from(f.thing) * 3.0).rem_euclid(scenery::scene::FLICKER);
+            if let Some(k) = f.steps.get(step as usize) {
+                world.take(k, &Take { at: f.item.at, turn: f.item.turn, scale: f.item.scale, thing: f.thing, useful: true, quiet: true, ..Take::default() });
+            }
+        }
+        for leaf in &canvas.lively.leaves {
             let open = self.parts.get(&leaf.part).map_or(0.0, |p| p.0);
             leaf.take(&mut world, open, &Take { useful: true, ..Take::default() });
         }
@@ -200,141 +348,224 @@ impl Street {
         }
         Arc::new(world)
     }
-    /// The thing of the street that a number of a hit means.
-    fn what(&self, thing: i32) -> Option<What> {
-        let i = usize::try_from(if thing >= OURS { thing - OURS } else { thing }).ok()?;
-        self.kept.as_ref()?.built.whats.get(i).copied()
+    /// The canvas, the measure and the first point of the screen of the last picture.
+    fn last(&self) -> Option<(&Canvas, &Measure, [i64; 2])> {
+        let m = self.measure.as_ref()?;
+        Some((self.canvas.as_ref()?, m, m.corner(self.drawn?)))
+    }
+    /// The thing of the street that a number among those who move means.
+    fn ours(canvas: &Canvas, thing: i32) -> Option<What> {
+        canvas.lively.whats.get(usize::try_from(thing - OURS).ok()?).copied()
     }
 }
+/// Whether a thing of the street is what was picked.
+fn is(what: What, pick: &Pick) -> bool {
+    match (what, pick) {
+        (What::Tile(a), Pick::Tile(b)) => a == *b,
+        (What::Thing(a), Pick::Thing(b)) => a == *b,
+        (What::Door { place, opening }, Pick::Door { place: p, level: 0, opening: o }) => place == *p && opening == *o,
+        _ => false,
+    }
+}
+
 impl Scene for Street {
-    fn size(&mut self, w: usize, h: usize, _threads: usize) {
-        if self.size == (w, h) {
+    fn size(&mut self, w: usize, h: usize, threads: usize) {
+        let live = (threads / 3).clamp(1, 4);
+        self.threads = [(threads.max(2) - live).max(1), live];
+        let measure = (w * h > 0).then(|| Measure::of(land::tile_m(&self.town), &self.styles.still, w, h));
+        if measure == self.measure {
             return;
         }
-        self.size = (w, h);
-        (self.kept, self.next, self.spare, self.shown) = (None, None, None, None);
+        (self.measure, self.asked) = (measure, None);
+        self.pieces.clear();
+        (self.canvas, self.coming, self.drawn) = (None, None, None);
+        // what was drawn for the size before is not taken
+        self.version += 1;
+        self.oldest = self.version;
+        self.changes.clear();
         self.frame = [0, 0, 0, 255].repeat(w * h);
-        if let Some(moment) = self.moment {
-            self.want(self.now, &moment);
-        }
     }
     fn lay(&mut self, things: &[Lying]) {
         let street = |l: &&Lying| matches!(l.lies, Lies::Tile(_) | Lies::OnThing(_) | Lies::Floor(Spot { floor: crate::Floor::Out, .. }));
         let things: Vec<Lying> = things.iter().filter(street).cloned().collect();
-        if things != self.things {
-            self.things = things;
-            self.changed();
+        if things == *self.things {
+            return;
         }
+        // where a thing has gone from or come to
+        type Known = BTreeMap<u32, (Lying, Option<[f64; 2]>)>;
+        let known = |all: &[Lying]| -> Known { all.iter().map(|t| (t.id, (t.clone(), self.lies(all, t)))).collect() };
+        let (old, new) = (known(&self.things), known(&things));
+        let other = |a: &Known, b: &Known| -> Vec<[f64; 2]> { b.iter().filter(|&(id, t)| a.get(id) != Some(t)).filter_map(|(_, t)| t.1).collect() };
+        for at in other(&old, &new).into_iter().chain(other(&new, &old)) {
+            self.change(at, THING);
+        }
+        self.things = Arc::new(things);
+        self.changed();
     }
     fn part(&mut self, part: Part, open: f64, burning: bool) {
-        if !matches!(part, Part::Door { level: 0, .. }) || (open <= 0.0 && !self.parts.contains_key(&part)) {
+        let Part::Door { place, level: 0, .. } = part else { return };
+        if open <= 0.0 && !self.parts.contains_key(&part) {
             return;
         }
         // a door that moves for the first time leaves the still picture; after that only the live one changes
         if self.parts.insert(part, (open, burning)).is_none() {
-            self.changed();
+            self.moved = Arc::new(self.parts.keys().copied().collect());
+            if let Some(entry) = self.town.place(place).map(|p| p.entry) {
+                self.change(land::middle(&self.town, entry), DOOR);
+                self.changed();
+            }
         }
     }
     fn watch(&mut self, eye: Spot, moment: &Moment) -> bool {
-        (self.now, self.moment) = (self.centre_of(eye), Some(*moment));
-        self.want(self.now, moment);
+        self.present = true;
+        self.stand(eye, moment);
         false
     }
     fn leave(&mut self) {
-        self.moment = None;
+        if std::mem::take(&mut self.present) {
+            (self.key, self.drawn) = (None, None);
+        }
     }
     fn prepare(&mut self, eye: Spot, moment: &Moment) {
-        let centre = self.centre_of(eye);
-        self.now = centre;
-        self.want(centre, moment);
+        if !self.present {
+            self.stand(eye, moment);
+        }
     }
     fn ready(&self) -> f64 {
-        let moment = self.moment.or(self.next.as_ref().map(|n| n.moment));
-        let served = self.kept.as_ref().is_some_and(|k| far(k.centre, self.now) <= PAD && moment.is_none_or(|m| k.key == self.key(&m)));
-        match &self.next {
-            _ if served => 1.0,
-            Some(Pending { stage: Stage::Build, .. }) => 0.0,
-            Some(Pending { stage: Stage::Set(_), .. }) => 0.05,
-            Some(Pending { stage: Stage::Paint(.., done), .. }) => 0.1 + 0.89 * done,
-            None => f64::from(u8::from(self.kept.is_some())),
-        }
+        let (Some(m), Some(key)) = (&self.measure, &self.key) else { return 0.0 };
+        let seen = m.seen(self.now);
+        let canvas = self.canvas.as_ref().filter(|c| c.covers(&seen));
+        let ids: Vec<Id> = each(m.pieces(seen)).collect();
+        let good = |id: &&Id| canvas.map_or(self.pieces.get(*id), |c| c.laid.get(*id)).is_some_and(|p| self.fresh(p));
+        let done = ids.iter().filter(good).count() as f64 / ids.len() as f64;
+        done * 0.95 + if canvas.is_some_and(|c| c.key == *key) { 0.05 } else { 0.0 }
     }
-    fn work(&mut self, budget_ms: f64) -> f64 {
-        let from = Instant::now();
-        // the watcher may have walked on while the last picture was drawn
-        if let (None, Some(moment)) = (&self.next, self.moment) {
-            self.want(self.now, &moment);
-        }
-        while self.next.is_some() {
-            self.step();
-            if from.elapsed().as_secs_f64() * 1000.0 >= budget_ms {
-                break;
+    fn take(&mut self, hurry: bool) {
+        for answer in self.answers.try_iter() {
+            self.got += 1;
+            match answer {
+                Answer::Piece(p) => {
+                    // one drawn for another size, or later than a newer one
+                    let side = self.measure.map_or(0, |m| m.side as usize);
+                    if p.cut.cols == side && p.version >= self.oldest {
+                        self.pieces.insert(p.id, p);
+                    }
+                }
+                Answer::Canvas(c) => {
+                    if c.version >= self.oldest {
+                        self.coming = Some(c);
+                    }
+                }
             }
         }
-        self.ready()
+        if let Some(m) = &self.measure {
+            let keep = wider(self.round(m), 1);
+            self.pieces.retain(|id, _| meet(&keep, &[id[0], id[1], id[0], id[1]]));
+        }
+        if hurry {
+            self.settle(true);
+        }
+    }
+    fn waits(&self) -> bool {
+        !self.present && self.key.is_some() && self.ready() < 1.0
+    }
+    fn wish(&mut self) -> Option<Work> {
+        let (m, key) = (self.measure?, self.key?);
+        let jobs = self.jobs(&m, &key);
+        let names = jobs.iter().map(|j| if let Job::Piece(id) = j { Some(*id) } else { None }).collect();
+        let asked = Some((key, self.version, self.got, names));
+        if self.asked == asked {
+            return None;
+        }
+        self.asked = asked;
+        let wish = Wish { got: self.got, measure: m, styles: self.styles.clone(), threads: self.threads, key, version: self.version, things: self.things.clone(), moved: self.moved.clone(), round: self.round(&m), jobs };
+        Some(Work::Street(Arc::new(wish)))
     }
     fn draw(&mut self, folk: Option<Arc<World>>, clock: f64) -> &[u8] {
-        let movers = self.movers(folk, clock);
-        let (w, h) = self.size;
-        let now = self.now;
-        let Some(kept) = &mut self.kept else {
+        self.settle(false);
+        self.drawn = Some(self.now);
+        let (Some(m), Some(mut canvas)) = (self.measure, self.canvas.take()) else {
+            self.frame.as_chunks_mut::<4>().0.fill([0, 0, 0, 255]);
             return &self.frame;
         };
         let t = Instant::now();
-        kept.view.draw_live(Some(movers), clock);
-        self.times.live = t.elapsed().as_secs_f64() * 1000.0;
+        let movers = self.movers(&canvas, folk, clock);
+        let (seen, p) = (m.seen(self.now), canvas.points);
+        let on = |v: i64, first: i64, last: i64| (v.clamp(first, last) - first) as usize;
+        canvas.view.show([on(seen[0], p[0], p[2]), on(seen[1], p[1], p[3]), on(seen[2], p[0], p[2]), on(seen[3], p[1], p[3])]);
+        canvas.view.draw_live(Some(movers), clock);
+        self.live[0] = t.elapsed().as_secs_f64() * 1000.0;
         let t = Instant::now();
-        let [dx, dy] = off(now, kept.centre, PAD);
-        let from = [(PAD + dx) as usize, (PAD + dy) as usize];
-        self.frame.fill(0);
-        cut(&kept.view, from, w, h, &mut self.frame);
-        self.times.compose = t.elapsed().as_secs_f64() * 1000.0;
-        self.shown = Some(Shown { frame: Frame::of(&kept.view), from });
+        let corner = m.corner(self.now);
+        // where the watcher has run off the canvas its edge is shown
+        let from = [0, 1].map(|n| (corner[n] - p[n] * m.point).clamp(0, ((p[n + 2] + 1 - p[n]) * m.point - [m.w, m.h][n] as i64).max(0)) as usize);
+        canvas.view.compose_part(from, [m.w, m.h], &mut self.frame);
+        self.live[1] = t.elapsed().as_secs_f64() * 1000.0;
+        self.canvas = Some(canvas);
         &self.frame
     }
     fn see(&self, p: V3) -> Option<[f64; 2]> {
-        let shown = self.shown.as_ref()?;
-        let q = shown.frame.see(p)?;
-        let q = [q[0] - shown.from[0] as f64, q[1] - shown.from[1] as f64];
-        (q[0] >= 0.0 && q[1] >= 0.0 && q[0] < self.size.0 as f64 && q[1] < self.size.1 as f64).then_some(q)
+        let (_, m, corner) = self.last()?;
+        let s = m.lens().see(p)?;
+        let q = [0, 1].map(|n| s[n] * m.point as f64 - corner[n] as f64);
+        (q[0] >= 0.0 && q[1] >= 0.0 && q[0] < m.w as f64 && q[1] < m.h as f64).then_some(q)
     }
     fn pick(&self, x: f64, y: f64) -> Option<Pick> {
-        let shown = self.shown.as_ref()?;
-        if !(x >= 0.0 && y >= 0.0 && x < self.size.0 as f64 && y < self.size.1 as f64) {
+        let (canvas, m, corner) = self.last()?;
+        if !(x >= 0.0 && y >= 0.0 && x < m.w as f64 && y < m.h as f64) {
             return None;
         }
-        let hit = shown.frame.at(x + shown.from[0] as f64, y + shown.from[1] as f64)?;
-        if hit.moving && (0..OURS).contains(&hit.thing) {
-            return Some(Pick::Person(hit.thing as u32));
-        }
-        let t = land::tile_m(&self.town);
-        let tile = Pick::Tile(world::Pos::new((hit.place[0] / t).floor() as i32, (hit.place[2] / t).floor() as i32));
-        Some(match self.what(hit.thing) {
+        let at = [x, y].map(|v| v.floor() as i64);
+        let (what, flat) = match canvas.mover(m, corner, at) {
+            Some(thing) if thing < OURS => return u32::try_from(thing).ok().map(Pick::Person),
+            Some(thing) => (Street::ours(canvas, thing), false),
+            None => canvas.thing(m, [0, 1].map(|n| (at[n] + corner[n]).div_euclid(m.point))).map_or((None, true), |(what, flat)| (Some(what), flat)),
+        };
+        Some(match what {
             Some(What::Thing(id)) => Pick::Thing(id),
             Some(What::Door { place, opening }) => Pick::Door { place, level: 0, opening },
-            Some(What::Tile(p)) if !hit.ground => Pick::Tile(p),
-            _ => tile,
+            Some(What::Tile(p)) if !flat => Pick::Tile(p),
+            _ => {
+                let (place, t) = (canvas.place(m, corner, [x, y])?, land::tile_m(&self.town));
+                Pick::Tile(world::Pos::new((place[0] / t).floor() as i32, (place[2] / t).floor() as i32))
+            }
         })
     }
     fn runs(&self, pick: &Pick) -> Vec<(u32, u32, u32)> {
-        let Some(shown) = &self.shown else {
-            return Vec::new();
-        };
-        let runs = shown.frame.runs(|thing, _, moving| {
-            if moving && (0..OURS).contains(&thing) {
-                return *pick == Pick::Person(thing as u32);
+        let Some((canvas, m, corner)) = self.last() else { return Vec::new() };
+        // the triangles of those who move that are meant, and in each piece the numbers that are
+        let movers = canvas.view.sight.movers.as_ref().map_or(&[][..], |w| &w.lumps);
+        let meant = |thing: i32| if thing < OURS { u32::try_from(thing).is_ok_and(|id| *pick == Pick::Person(id)) } else { Street::ours(canvas, thing).is_some_and(|w| is(w, pick)) };
+        let spans: Vec<(i32, i32)> = movers.iter().filter(|l| meant(l.thing)).map(|l| (P0 + l.t0 as i32, P0 + l.t1 as i32)).collect();
+        let numbers: HashMap<Id, Vec<u16>> = canvas.laid.iter().map(|(id, p)| (*id, (0..p.shown.len()).filter(|n| is(p.shown[*n].0, pick)).map(|n| n as u16).collect::<Vec<_>>())).filter(|(_, n)| !n.is_empty()).collect();
+        let mut out = Vec::new();
+        if spans.is_empty() && numbers.is_empty() {
+            return out;
+        }
+        let ids = &canvas.view.live;
+        for y in 0..m.h {
+            let mut from: Option<usize> = None;
+            for x in 0..=m.w {
+                let on = x < m.w
+                    && canvas.finer(m, corner, [x as i64, y as i64]).is_some_and(|(a, b)| {
+                        let id = ids.ids[b * ids.w + a];
+                        if id >= P0 {
+                            return spans.iter().any(|(a, b)| id >= *a && id < *b);
+                        }
+                        let [px, py] = [(x as i64 + corner[0]).div_euclid(m.point), (y as i64 + corner[1]).div_euclid(m.point)];
+                        let id = [px.div_euclid(m.side) as i32, py.div_euclid(m.side) as i32];
+                        !numbers.is_empty() && numbers.get(&id).is_some_and(|n| n.contains(&canvas.laid[&id].at[(py.rem_euclid(m.side) * m.side + px.rem_euclid(m.side)) as usize]))
+                    });
+                match (on, from) {
+                    (true, None) => from = Some(x),
+                    (false, Some(a)) => {
+                        out.push((y as u32, a as u32, x as u32 - 1));
+                        from = None;
+                    }
+                    _ => {}
+                }
             }
-            match (self.what(thing), pick) {
-                (Some(What::Tile(a)), Pick::Tile(b)) => a == *b,
-                (Some(What::Thing(a)), Pick::Thing(b)) => a == *b,
-                (Some(What::Door { place, opening }), Pick::Door { place: p, level: 0, opening: o }) => place == *p && opening == *o,
-                _ => false,
-            }
-        });
-        let ([fx, fy], (w, h)) = (shown.from.map(|v| v as u32), (self.size.0 as u32, self.size.1 as u32));
-        runs.into_iter()
-            .filter(|&(y, x0, x1)| y >= fy && y < fy + h && x1 >= fx && x0 < fx + w)
-            .map(|(y, x0, x1)| (y - fy, x0.max(fx) - fx, x1.min(fx + w - 1) - fx))
-            .collect()
+        }
+        out
     }
 }

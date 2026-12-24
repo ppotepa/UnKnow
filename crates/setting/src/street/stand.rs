@@ -152,7 +152,7 @@ fn beside(town: &Town, p: Pos, is: impl Fn(Tile) -> bool) -> Option<(i32, i32, f
 }
 
 /// A lamp of the map, lit by the hour.
-fn lamp(town: &Town, p: Pos, hour: f64) -> Item {
+pub fn lamp(town: &Town, p: Pos, hour: f64) -> Item {
     let t = tile_m(town);
     let kind = lamp_kind(&town.map, &town.places, p);
     let [mut x, mut z] = middle(town, p);

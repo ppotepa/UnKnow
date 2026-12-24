@@ -49,7 +49,7 @@ impl Iterator for Parts<'_> {
 }
 
 /// Paints a box of the picture before it is made small into the layer's `raw`.
-fn paint_area(layer: &mut Layer, sight: &Sight, area: Area) {
+pub(super) fn paint_area(layer: &mut Layer, sight: &Sight, area: Area) {
     let mut raw = std::mem::take(&mut layer.raw);
     let row = layer.gw * 4;
     paint::paint(layer, sight, area, &mut raw[area[1] * row..(area[3] + 1) * row]);
@@ -126,7 +126,7 @@ impl View {
         }
     }
 
-    fn fill_still(&mut self) {
+    pub(super) fn fill_still(&mut self) {
         self.sharpen();
         self.told("finer map of the sun");
         let (a, s, hidden) = (&mut self.still, &self.sight, &self.hidden);

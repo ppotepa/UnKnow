@@ -134,6 +134,14 @@ impl<'a> Painter<'a> {
         }
     }
 
+    /// The slope and the material of what stands still at a finer point, the `o`-th of the layer.
+    pub fn slope_at(&self, px: usize, py: usize, o: usize) -> Option<(V3, Stuff)> {
+        let l = self.layer;
+        let t = usize::try_from(l.ids[o]).ok()?;
+        let spot = self.read(&self.still, t, l.t.place(px as f64 + 0.5, py as f64 + 0.5, f64::from(l.key[o])));
+        Some((spot.slope, self.still.tint(spot.m).m.kind))
+    }
+
     /// The colour of a point into `c`, 0 to 255; gives how much it covers: 0 to 255, `SKIN` for skin. At 0 the colour
     /// is left as it was.
     pub fn point(&self, desk: &mut Desk<'a>, x: usize, y: usize, c: &mut V3) -> f64 {

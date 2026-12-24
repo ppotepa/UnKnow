@@ -92,7 +92,7 @@ impl Palette {
         Palette::made(1, choice, seen)
     }
     /// The same palette, made on at most `threads` threads.
-    pub(crate) fn made(threads: usize, choice: &PaletteChoice, seen: &Seen) -> Option<Palette> {
+    pub fn made(threads: usize, choice: &PaletteChoice, seen: &Seen) -> Option<Palette> {
         let (colours, skin) = match choice.from {
             PaletteUse::None => return None,
             PaletteUse::Scene => scene::from_scene(threads, seen, clamp(choice.count.trunc(), 2.0, 256.0) as usize),

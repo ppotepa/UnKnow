@@ -1,11 +1,11 @@
 //! A view of a light: a map of what is nearest to it, and what the map answers about a place (`Shade` of
 //! `spikes/world-2d5/draw.js`).
 use crate::fill::{Fill, Near, Scratch};
-use crate::lens::Lens;
+use crate::lens::{Lens, SNAP};
 use crate::math::{add, app, clamp, mm, mul, rx, ry, unit, RAD, V3};
 use crate::whole::{floor, round};
 use crate::world::{Lump, World};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 /// The six sides a lamp looks to, in the order of `LitLamp::maps`.
 pub const SIDES: [V3; 6] = [[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, -1.0]];
@@ -38,8 +38,9 @@ fn wide_places() -> &'static [[f64; 3]; 13] {
 pub struct Shade {
     /// Points along each side of the map.
     pub n: usize,
-    /// Keys, `n` by `n`, larger is nearer to the light; -1e9 where nothing is. f32, written by `draw` (the fill).
-    pub key: Vec<f32>,
+    /// Keys, `n` by `n`, larger is nearer to the light; -1e9 where nothing is. f32, written by `draw` (the fill). A copy
+    /// of the map shares them; a map that is drawn anew while a copy lives gets others.
+    pub key: Arc<[f32]>,
     /// The lens the light sees through (`T`). Written by `fit` and `aim`.
     pub t: Lens,
 }
@@ -52,11 +53,16 @@ fn seen(t: &Lens, x: f64, y: f64, z: f64) -> V3 {
     [r[0][0] * a + r[1][0] * b + r[2][0] * c, r[0][1] * a + r[1][1] * b + r[2][1] * c, r[0][2] * a + r[1][2] * b + r[2][2] * c]
 }
 
+/// The keys of a map without anything in it.
+fn empty(n: usize) -> Arc<[f32]> {
+    std::iter::repeat_n(-1e9, n * n).collect()
+}
+
 impl Shade {
     /// An empty map of `n` by `n` points that looks at nothing yet.
     pub fn new(n: usize) -> Shade {
         let half = n as f64 / 2.0;
-        Shade { n, key: vec![-1e9; n * n], t: Lens::new([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3], 1.0, half, half, 400.0, true) }
+        Shade { n, key: empty(n), t: Lens::new([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3], 1.0, half, half, 400.0, true) }
     }
     /// The sun or the sky: everything between `lo` and `hi`, seen along `dir`. What the map shows is old until `draw`.
     pub fn fit(&mut self, dir: V3, lo: V3, hi: V3) -> &mut Shade {
@@ -72,6 +78,30 @@ impl Shade {
         self.t = Lens::new(r, mid, n * 0.49 / ex.max(ey), n / 2.0, n / 2.0, 400.0, true);
         self
     }
+    /// The sun or the sky over a box of the world, `s` points to a metre, counted from the place `from`: a map of another
+    /// box beside it has its points at the same places, so that both answer alike. The map gets the size it needs. What
+    /// it shows is old until `draw`.
+    pub fn over(&mut self, dir: V3, from: V3, s: f64, lo: V3, hi: V3) -> &mut Shade {
+        let r = mm(&rx(clamp(dir[1], -1.0, 1.0).asin()), &ry(-dir[0].atan2(dir[2])));
+        let (mut least, mut most) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+        for c in 0..8 {
+            let v = app(&r, std::array::from_fn(|a| if c & (1 << a) != 0 { hi[a] - from[a] } else { lo[a] - from[a] }));
+            for a in 0..2 {
+                (least[a], most[a]) = (least[a].min(v[a] * s), most[a].max(v[a] * s));
+            }
+        }
+        // room for those who ask beside a place, 1.25 metres at the most
+        let room = (1.25 * s).ceil() + 8.0;
+        let (cx, cy) = (room - least[0].floor(), room + most[1].ceil());
+        let n = (most[0].ceil() - least[0].floor()).max(most[1].ceil() - least[1].floor()) + 2.0 * room;
+        let n = (n as usize).next_multiple_of(64);
+        if n != self.n {
+            *self = Shade::new(n);
+        }
+        self.t = Lens::new(r, from, s, cx, cy, 400.0, true);
+        self.t.snap = SNAP;
+        self
+    }
     /// A lamp at `p` that looks along `dir`, `wide` degrees; nothing nearer than `near` is seen. What the map shows is
     /// old until `draw`.
     pub fn aim(&mut self, p: V3, dir: V3, wide: f64, near: f64) -> &mut Shade {
@@ -85,7 +115,12 @@ impl Shade {
     /// Empties the map and draws lumps of a world into it, on at most `threads` threads. `skip`: (part, material) -> throws
     /// no shadow.
     pub fn draw(&mut self, threads: usize, world: &World, lumps: &[Lump], skip: &dyn Fn(usize, usize) -> bool, near: Option<Near>, scratch: &mut Scratch) -> &mut Shade {
-        Fill { world, lumps, lens: &self.t, w: self.n, h: self.n, mark: 0, skip: Some(skip), near, only: None }.run_on(threads, scratch, true, &mut self.key, None);
+        if Arc::get_mut(&mut self.key).is_none() {
+            self.key = empty(self.n);
+        }
+        if let Some(key) = Arc::get_mut(&mut self.key) {
+            Fill { world, lumps, lens: &self.t, w: self.n, h: self.n, mark: 0, skip: Some(skip), near, only: None }.run_on(threads, scratch, true, key, None);
+        }
         self
     }
 

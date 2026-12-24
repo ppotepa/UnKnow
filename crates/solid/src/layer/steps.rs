@@ -16,10 +16,7 @@ impl Layer {
     /// by `point` of them, so that the picture has about `style.lines` lines. It is worked out from `q` by `q` finer
     /// ones, or, with a style made fine, as a picture `k` times as large that is made small afterwards. `rough`: a quick look.
     pub fn size(&mut self, bw: usize, bh: usize, style: &Style, rough: bool) {
-        if self.style != *style {
-            self.style = style.clone();
-            self.tones = Tones::default();
-        }
+        self.restyle(style);
         let least = if rough { 2.0 } else { 1.0 };
         let p = f64::max(least, if style.lines != 0.0 { round(bh as f64 / style.lines) } else { 1.0 });
         let (cols, rows) = ((bw as f64 / p).ceil() as usize, (bh as f64 / p).ceil() as usize);
@@ -29,6 +26,17 @@ impl Layer {
             n -= 1;
         }
         let (q, k, point) = (if fine { 1 } else { n }, if fine { n } else { 1 }, p as usize);
+        self.first = [0; 2];
+        self.shape(cols, rows, q, k, point);
+    }
+    pub(super) fn restyle(&mut self, style: &Style) {
+        if self.style != *style {
+            self.style = style.clone();
+            self.tones = Tones::default();
+        }
+    }
+    /// Makes the buffers for `cols` by `rows` points, unless they are there.
+    pub(super) fn shape(&mut self, cols: usize, rows: usize, q: usize, k: usize, point: usize) {
         if [cols, rows, q, k, point] == [self.cols, self.rows, self.q, self.k, self.point] {
             return;
         }

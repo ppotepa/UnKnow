@@ -17,6 +17,7 @@ mod lines;
 mod lit;
 mod marks;
 mod painter;
+pub(crate) mod plain;
 mod sky;
 mod surface;
 #[cfg(test)]
@@ -175,6 +176,7 @@ pub fn sway(layer: &mut Layer, sight: &Sight, clock: f64, wind: f64) {
         }
         list
     });
+    let [layer_x, layer_y] = layer.first;
     let metre = layer.t.s / f as f64;
     let big = clamp(metre * 0.03 * wind, 0.0, 2.4) + wind * 0.55;
     let threads = crew::worth(layer.threads, leaves.len(), 3000);
@@ -188,7 +190,7 @@ pub fn sway(layer: &mut Layer, sight: &Sight, clock: f64, wind: f64) {
     crew::each(threads, jobs.filter(|job| !job.1.is_empty()).collect(), || (), |_, (from, leaves, out)| {
         for &i in leaves {
             let i = i as usize;
-            let (u, v) = ((i % w) as f64 / metre, (i / w) as f64 / metre);
+            let (u, v) = (((i % w) as i64 + layer_x) as f64 / metre, ((i / w) as i64 + layer_y) as f64 / metre);
             let g = (u * 0.8 + v * 0.5 - clock * 1.7).sin() * 0.6 + (u * 5.1 - v * 4.3 + clock * 3.9).sin() * 0.5;
             let down = round((u * 4.7 + v * 6.1 + clock * 3.1).sin() * big * 0.45) as isize * w as isize;
             let j = i.checked_add_signed(round(g * big) as isize + down).filter(|&j| leafy.get(j) == Some(&1)).unwrap_or(i);

@@ -1,0 +1,128 @@
+//! Which things have to do with a part of the street's picture: those seen in it, and those that stand between it and
+//! the sun, the sky or a lamp that lights it. What is left out here changes no point of the part.
+
+use solid::math::{app, mm, rx, ry};
+use solid::{Lamp, When, M3, V3};
+
+/// The sky is asked for so far beside a place, in metres.
+const SKY: f64 = 1.4;
+/// No lamp of a town reaches farther, in metres.
+const LAMPS: f64 = 7.5;
+/// People stand and walk in every part, so high.
+const PEOPLE: f64 = 2.6;
+
+/// A box of the world.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Bounds {
+    pub lo: V3,
+    pub hi: V3,
+}
+impl Bounds {
+    fn meets(&self, o: &Bounds) -> bool {
+        (0..3).all(|a| self.lo[a] <= o.hi[a] && self.hi[a] >= o.lo[a])
+    }
+    fn wider(&self, by: V3) -> Bounds {
+        Bounds { lo: std::array::from_fn(|a| self.lo[a] - by[a]), hi: std::array::from_fn(|a| self.hi[a] + by[a]) }
+    }
+    /// The box round this one as the sun sees it: across, up, and toward it.
+    fn turned(&self, r: &M3) -> Bounds {
+        let mut out = Bounds { lo: [f64::INFINITY; 3], hi: [f64::NEG_INFINITY; 3] };
+        for c in 0..8 {
+            let v = app(r, std::array::from_fn(|a| if c & (1 << a) != 0 { self.hi[a] } else { self.lo[a] }));
+            for (a, v) in v.into_iter().enumerate() {
+                (out.lo[a], out.hi[a]) = (out.lo[a].min(v), out.hi[a].max(v));
+            }
+        }
+        out
+    }
+}
+
+/// What a part of the picture has to do with.
+pub struct Reach {
+    /// The ground it shows, `[x0, z0, x1, z1]` in metres. What stands farther south reaches up into it.
+    pub ground: [f64; 4],
+    /// The box of all places whose light is asked.
+    pub lit: Bounds,
+    /// The way to the sun at each hour it serves, as turns, with `lit` seen from there.
+    suns: Vec<(M3, Bounds)>,
+    /// Lamps burn by night at one of these hours.
+    dark: bool,
+    /// What stands round the lamps that reach into `lit`.
+    lamps: Vec<Bounds>,
+}
+impl Reach {
+    /// `suns`: the ways to the sun at the hours it shall serve; `dark`: it is dark enough for lamps at one of them.
+    pub fn of(ground: [f64; 4], suns: &[V3], dark: bool) -> Reach {
+        let r = |d: &V3| mm(&rx(d[1].clamp(-1.0, 1.0).asin()), &ry(-d[0].atan2(d[2])));
+        let empty = Bounds { lo: [0.0; 3], hi: [0.0; 3] };
+        let mut out = Reach { ground, lit: empty, suns: suns.iter().map(|d| (r(d), empty)).collect(), dark, lamps: Vec::new() };
+        out.raise(0.0, PEOPLE);
+        out
+    }
+    /// The places between two heights that the part shows.
+    fn raise(&mut self, low: f64, high: f64) {
+        let [x0, z0, x1, z1] = self.ground;
+        self.lit = Bounds { lo: [x0, low - 0.1, z0 + low - 0.1], hi: [x1, high, z1 + high] };
+        for (r, b) in &mut self.suns {
+            *b = self.lit.turned(r);
+        }
+    }
+    /// Whether a thing no wider and no higher than this may have to do with the part, before `learn`.
+    pub fn may(&self, at: [f64; 2], wide: f64, tall: f64) -> bool {
+        let b = Bounds { lo: [at[0] - wide, -1.0, at[1] - wide], hi: [at[0] + wide, tall, at[1] + wide] };
+        let [x0, z0, x1, z1] = self.ground;
+        let lit = Bounds { lo: [x0, -1.0, z0 - 1.0], hi: [x1, tall, z1 + tall] };
+        b.meets(&lit.wider([2.0 * LAMPS; 3])) || self.suns.iter().any(|(r, _)| shades(&b.turned(r), &lit.turned(r)))
+    }
+    /// Takes in the boxes of all things that may count, and their lamps.
+    pub fn learn(&mut self, all: impl Iterator<Item = Bounds>, lamps: Vec<Lamp>) {
+        let (low, high) = all.filter(|b| self.shows(b)).fold((0.0_f64, PEOPLE), |(low, high), b| (low.min(b.lo[1]), high.max(b.hi[1])));
+        self.raise(low, high);
+        let round = |l: &Lamp| Bounds { lo: l.p.map(|v| v - l.reach), hi: l.p.map(|v| v + l.reach) };
+        let burns = |l: &&Lamp| l.when == When::Always || l.when == When::Night && self.dark;
+        self.lamps = lamps.iter().filter(burns).map(round).filter(|b| b.meets(&self.lit)).collect();
+    }
+    /// Whether the part shows some of a box.
+    pub fn shows(&self, b: &Bounds) -> bool {
+        shown_on(&self.ground, b)
+    }
+    /// Whether something in a box may change a point of the part. Good after `learn`.
+    pub fn needs(&self, b: &Bounds) -> bool {
+        b.meets(&self.lit.wider([SKY, 100.0, SKY])) || self.lamps.iter().any(|l| l.meets(b)) || self.suns.iter().any(|(r, lit)| shades(&b.turned(r), lit))
+    }
+}
+/// Whether some of a box is seen where the picture shows this ground.
+pub fn shown_on([x0, z0, x1, z1]: &[f64; 4], b: &Bounds) -> bool {
+    b.lo[0] <= *x1 && b.hi[0] >= *x0 && b.lo[2] - b.hi[1] <= *z1 && b.hi[2] - b.lo[1] >= *z0
+}
+/// Whether what is in `b` may stand between the sun and a place in `lit`, both as the sun sees them.
+fn shades(b: &Bounds, lit: &Bounds) -> bool {
+    let near = 0.1;
+    (0..2).all(|a| b.lo[a] <= lit.hi[a] + near && b.hi[a] >= lit.lo[a] - near) && b.hi[2] >= lit.lo[2]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_house_far_toward_a_low_sun_counts_and_one_behind_does_not() {
+        let e = 10.0_f64.to_radians();
+        // the sun in the west
+        let sun = [-e.cos(), e.sin(), 0.0];
+        let mut reach = Reach::of([0.0, 0.0, 5.0, 7.0], &[sun], false);
+        reach.learn(std::iter::empty(), Vec::new());
+        let house = |x: f64| Bounds { lo: [x, 0.0, 2.0], hi: [x + 6.0, 8.0, 7.0] };
+        assert!(reach.needs(&house(-40.0)) && reach.may([-37.0, 4.5], 4.0, 8.0));
+        assert!(!reach.needs(&house(-90.0)) && !reach.needs(&house(30.0)));
+        assert!(reach.shows(&Bounds { lo: [1.0, 0.0, 9.0], hi: [2.0, 4.0, 10.0] }) && !reach.shows(&Bounds { lo: [1.0, 0.0, 9.0], hi: [2.0, 1.0, 10.0] }));
+    }
+    #[test]
+    fn a_lamp_brings_what_stands_in_its_light() {
+        let mut reach = Reach::of([0.0, 0.0, 5.0, 5.0], &[[0.0, 1.0, 0.0]], true);
+        let lamp = Lamp { p: [-5.0, 2.0, 2.0], reach: 6.0, ..Lamp::default() };
+        reach.learn(std::iter::empty(), vec![lamp]);
+        assert!(reach.needs(&Bounds { lo: [-9.0, 0.0, 1.0], hi: [-8.0, 2.0, 2.0] }));
+        assert!(!reach.needs(&Bounds { lo: [-19.0, 0.0, 1.0], hi: [-18.0, 2.0, 2.0] }));
+    }
+}

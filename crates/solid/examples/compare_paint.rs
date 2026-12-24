@@ -190,7 +190,7 @@ impl Maps {
         if !self.read.contains_key(file) {
             self.read.insert(file.to_string(), Bin::read(&self.dir.join(file))?);
         }
-        map.key = self.read[file].f32s(slot);
+        map.key = self.read[file].f32s(slot).into();
         Ok(())
     }
 }

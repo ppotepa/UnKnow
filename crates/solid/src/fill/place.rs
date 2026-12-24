@@ -115,7 +115,10 @@ impl Placing<'_> {
         let vx = r[0][0] * x + r[1][0] * y + r[2][0] * z;
         let vy = r[0][1] * x + r[1][1] * y + r[2][1] * z;
         let vz = r[0][2] * x + r[1][2] * y + r[2][2] * z;
-        let mut out = if t.flat {
+        let mut out = if t.flat && t.snap != 0.0 {
+            let whole = |v: f64| (round(v * t.snap) / t.snap) as f32;
+            [whole(t.cx + vx * t.s), whole(t.cy - vy * t.s), vz as f32]
+        } else if t.flat {
             [(t.cx + vx * t.s) as f32, (t.cy - vy * t.s) as f32, vz as f32]
         } else {
             let d = t.dist - vz;
