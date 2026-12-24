@@ -198,7 +198,7 @@ impl Sim {
             }
             Goal::Person(q) => {
                 let b = self.bodies[q.index()];
-                match b.inside {
+                match b.inside() {
                     Some(p) => (p, self.world.place(p).entry),
                     None => {
                         let at = tile_of(b.x, b.y);
@@ -271,7 +271,7 @@ impl Sim {
             .filter(|&i| {
                 let b = self.bodies[i];
                 let at = tile_of(b.x, b.y);
-                b.inside.is_none() && b.activity != Activity::Sleep && self.world.wild.iter().any(|w| w.steps_to(at) <= PROWL_REACH)
+                b.inside().is_none() && b.activity != Activity::Sleep && self.world.wild.iter().any(|w| w.steps_to(at) <= PROWL_REACH)
             })
             .collect()
     }

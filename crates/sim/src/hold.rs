@@ -7,7 +7,7 @@
 use kernel::{Hash64, PersonId, PlaceId};
 use world::{Activity, Pos};
 
-use super::path::{center, hash_pos, tile_of};
+use super::path::hash_pos;
 use super::{look_toward, Sim};
 
 /// What the town calls a held person to.
@@ -23,8 +23,8 @@ pub enum Call {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) struct Hold {
     who: u32,
-    /// The tile they face: where the player stands.
-    face: Pos,
+    /// The position they face, in units: where the player stands.
+    face: (i32, i32),
     /// The latest walk asked for while held: the place and the tile.
     pending: Option<(PlaceId, Pos)>,
     /// The first call of the town while held.
@@ -32,9 +32,10 @@ pub(crate) struct Hold {
 }
 
 impl Sim {
-    /// Holds a person where they stand, facing a tile, until `release`. A walk under way
-    /// pauses where it is. Holding one already held turns them to the new tile.
-    pub fn hold(&mut self, who: PersonId, face: Pos) {
+    /// Holds a person where they stand, facing a position (in units), until `release`. A walk
+    /// under way pauses where it is. Holding one already held turns them to the new position.
+    pub fn hold(&mut self, who: PersonId, x: i32, y: i32) {
+        let face = (x, y);
         let i = who.index();
         if i >= self.bodies.len() {
             return;
@@ -45,9 +46,7 @@ impl Sim {
         }
         let b = &mut self.bodies[i];
         b.moving = false;
-        let (x, y) = center(face);
-        let (bx, by) = center(tile_of(b.x, b.y));
-        b.facing = look_toward(x - bx, y - by, b.facing);
+        b.facing = look_toward(x - b.x, y - b.y, b.facing);
     }
 
     /// Lets a held person go: a paused walk goes on, and a walk asked for while they were
@@ -105,7 +104,7 @@ impl Sim {
         h.bytes(b"holds").u64(self.holds.len() as u64);
         for k in &self.holds {
             h.u32(k.who);
-            hash_pos(h, k.face);
+            h.i32(k.face.0).i32(k.face.1);
             match k.pending {
                 None => h.u8(0),
                 Some((place, at)) => {
@@ -122,6 +121,7 @@ impl Sim {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::path::{center, tile_of};
     use crate::Goal;
     use kernel::GameTime;
     use world::{PlaceKind, Slot};
@@ -153,8 +153,8 @@ mod tests {
         assert!(sim.walkers[who.index()].is_some(), "on the way home");
         let before = sim.bodies[who.index()];
         let at = tile_of(before.x, before.y);
-        let face = Pos::new(at.x + 1, at.y);
-        sim.hold(who, face);
+        let (x, y) = center(Pos::new(at.x + 1, at.y));
+        sim.hold(who, x, y);
         assert!(sim.held(who));
         sim.advance(GameTime::HOUR as u32);
         let b = sim.bodies[who.index()];
@@ -170,7 +170,7 @@ mod tests {
     #[test]
     fn a_walk_asked_for_while_held_waits_and_an_errand_is_a_call() {
         let (mut sim, who, _, square) = walker();
-        sim.hold(who, Pos::new(0, 0));
+        sim.hold(who, 0, 0);
         let held = sim.hash();
         sim.send(who, Goal::Place(square), sim.now().plus(GameTime::HOUR));
         assert_eq!(sim.called(who), Some(Call::Errand));
@@ -182,7 +182,7 @@ mod tests {
     #[test]
     fn being_sent_to_bed_while_held_is_a_call() {
         let (mut sim, who, _, _) = walker();
-        sim.hold(who, Pos::new(0, 0));
+        sim.hold(who, 0, 0);
         sim.bodies[who.index()].activity = Activity::Sleep;
         let home = sim.world.people[who.index()].home;
         let entry = sim.world.place(home).entry;
@@ -196,7 +196,7 @@ mod tests {
         let mut h = Hash64::new();
         sim.hash_holds(&mut h);
         assert_eq!(h.finish(), Hash64::new().finish());
-        sim.hold(who, Pos::new(0, 0));
+        sim.hold(who, 0, 0);
         let mut h = Hash64::new();
         sim.hash_holds(&mut h);
         assert_ne!(h.finish(), Hash64::new().finish());

@@ -193,10 +193,10 @@ impl Sim {
                 .filter(|&k| {
                     let b = self.bodies[k];
                     if place.indoor {
-                        b.inside == Some(place.id)
+                        b.inside() == Some(place.id)
                     } else {
                         let t = tile_of(b.x, b.y);
-                        b.inside.is_none()
+                        b.inside().is_none()
                             && t.x >= place.corner.x - 1
                             && t.x <= place.corner.x + place.width
                             && t.y >= place.corner.y - 1

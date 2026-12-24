@@ -27,7 +27,7 @@ impl Sim {
         let r2 = (SHOCK_RADIUS as i64 * 256) * (SHOCK_RADIUS as i64 * 256);
         for i in 0..self.bodies.len() {
             let b = self.bodies[i];
-            if b.inside.is_some() && b.activity == Activity::Sleep {
+            if b.inside().is_some() && b.activity == Activity::Sleep {
                 continue;
             }
             let d2 = dist2(b.x, b.y, ax, ay);
@@ -67,7 +67,7 @@ impl Sim {
 
     pub(super) fn near(&self, i: usize, j: usize) -> bool {
         let (a, b) = (&self.bodies[i], &self.bodies[j]);
-        match (a.inside, b.inside) {
+        match (a.inside(), b.inside()) {
             (None, None) => dist2(a.x, a.y, b.x, b.y) <= 512 * 512,
             (Some(p), Some(q)) => p == q,
             _ => false,
@@ -131,15 +131,14 @@ impl Sim {
                 }
             }
         }
-        if let Some(player) = self.player {
-            let (px, py) = center(player);
+        if let Some((px, py, _)) = self.player {
             for i in 0..n {
                 let b = self.bodies[i];
-                if b.inside.is_none() && !b.moving && self.tension[i].suspicion > pct(40) && dist2(b.x, b.y, px, py) <= 2 * 256 * 2 * 256 {
-                    self.keep_away(i, player);
+                if b.inside().is_none() && !b.moving && self.tension[i].suspicion > pct(40) && dist2(b.x, b.y, px, py) <= 2 * 256 * 2 * 256 {
+                    self.keep_away(i, tile_of(px, py));
                 }
                 let b = self.bodies[i];
-                if b.inside.is_none() && dist2(b.x, b.y, px, py) <= 3 * 256 * 3 * 256 {
+                if b.inside().is_none() && dist2(b.x, b.y, px, py) <= 3 * 256 * 3 * 256 {
                     let open = self.world.people[i].temperament.openness;
                     // A calm town shrugs at a stranger and a troubled one does not: the
                     // effect is nothing at a mood of 20% and full from 45%. Without this
@@ -164,7 +163,7 @@ impl Sim {
                 continue;
             }
             let (b, a) = (self.bodies[k], self.bodies[i]);
-            let near = match (b.inside, a.inside) {
+            let near = match (b.inside(), a.inside()) {
                 (None, None) => dist2(a.x, a.y, b.x, b.y) <= 3 * 256 * 3 * 256,
                 (Some(p), Some(q)) => p == q,
                 _ => false,
@@ -212,7 +211,7 @@ impl Sim {
                 if !self.world.map.walkable(p) {
                     continue;
                 }
-                let taken = (0..self.bodies.len()).any(|k| k != i && self.bodies[k].inside.is_none() && tile_of(self.bodies[k].x, self.bodies[k].y) == p);
+                let taken = (0..self.bodies.len()).any(|k| k != i && self.bodies[k].inside().is_none() && tile_of(self.bodies[k].x, self.bodies[k].y) == p);
                 if taken {
                     continue;
                 }

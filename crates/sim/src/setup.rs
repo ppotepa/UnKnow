@@ -18,14 +18,14 @@ impl Sim {
             let idx = slot_index_at(&person.routine, 360);
             let slot = person.routine[idx];
             let place = world.place(slot.place);
-            let (at, inside) = if place.indoor {
-                (place.entry, Some(place.id))
+            let (at, floor) = if place.indoor {
+                (place.entry, Floor::In { place: place.id, level: 0 })
             } else {
-                (spot(&world, place, person.id.0, idx as u64), None)
+                (spot(&world, place, person.id.0, idx as u64), Floor::Out)
             };
             let (x, y) = center(at);
             at_place.push(Some(place.id));
-            bodies.push(Body { x, y, facing: Facing::Down, inside, moving: false, activity: slot.activity });
+            bodies.push(Body { x, y, facing: Facing::Down, floor, moving: false, activity: slot.activity });
         }
         let mut mean_rest = Tension::ZERO;
         let seed = world.params.seed;
@@ -174,15 +174,15 @@ impl Sim {
         sim
     }
 
-    /// Version 3 of the simulation domain digest. Pending output is excluded
+    /// Version 4 of the simulation domain digest. Pending output is excluded
     /// so draining it for logging does not change domain state; compare
     /// `pending_hash` separately when checking an undrained transition.
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
-        h.bytes(b"sim-domain").u32(3).u64(self.world_hash).u64(self.now.0).u64(self.seq).u64(self.bodies.len() as u64);
+        h.bytes(b"sim-domain").u32(4).u64(self.world_hash).u64(self.now.0).u64(self.seq).u64(self.bodies.len() as u64);
         for (i, b) in self.bodies.iter().enumerate() {
             h.i32(b.x).i32(b.y).u8(b.facing as u8).u8(b.moving as u8).u8(b.activity as u8);
-            h.u32(b.inside.map_or(u32::MAX, |p| p.0));
+            hash_floor(&mut h, b.floor);
             match &self.walkers[i] {
                 None => {
                     h.u8(0);
@@ -265,8 +265,9 @@ impl Sim {
             h.u32(*a).u32(*b).u64(*t);
         }
         h.u8(self.player.is_some() as u8);
-        if let Some(p) = self.player {
-            hash_pos(&mut h, p);
+        if let Some((x, y, floor)) = self.player {
+            h.i32(x).i32(y);
+            hash_floor(&mut h, floor);
         }
         self.hash_errands(&mut h);
         self.hash_holds(&mut h);

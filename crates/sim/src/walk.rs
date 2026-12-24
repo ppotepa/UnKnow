@@ -13,13 +13,19 @@ pub(super) fn slot_index_at(routine: &[world::Slot], minute: u16) -> usize {
 }
 
 impl Sim {
-    /// The tiles a person is walking through now: the tile they leave first, then the rest of
-    /// the route. Empty while they stand. For the developer's view only; nothing here changes.
-    pub fn route(&self, who: PersonId) -> Vec<Pos> {
-        match self.walkers.get(who.index()).and_then(|w| w.as_ref()) {
-            Some(w) => std::iter::once(w.from).chain(w.path.iter().copied()).collect(),
-            None => Vec::new(),
-        }
+    /// The way a person has still to go: where they are, then the end of each stretch, as a level and a position in
+    /// units (level 0 out of doors). Empty while they stand.
+    pub fn route(&self, who: PersonId) -> Vec<(i8, i32, i32)> {
+        let i = who.index();
+        let Some(w) = self.walkers.get(i).and_then(|w| w.as_ref()) else { return Vec::new() };
+        let b = &self.bodies[i];
+        let on = w.path.iter().map(|&p| center(p)).map(|(x, y)| (0, x, y));
+        std::iter::once((b.floor.level(), b.x, b.y)).chain(on).collect()
+    }
+
+    /// The station a person holds or walks to: the building's place, the level, the index into its `stations`.
+    pub fn station_of(&self, _who: PersonId) -> Option<(PlaceId, i8, usize)> {
+        None
     }
 
     pub(super) fn push(&mut self, time: u64, event: Event) {
@@ -161,7 +167,7 @@ impl Sim {
             self.emit(Happening::Departed { who: PersonId(i as u32), place: from });
         }
         let b = &mut self.bodies[i];
-        b.inside = None;
+        b.floor = Floor::Out;
         b.moving = true;
         b.facing = facing_of(first.x - start.x, first.y - start.y, b.facing);
         self.walkers[i] = Some(Walker { from: start, path: path.into(), progress: 0, place, face: None });
@@ -176,7 +182,7 @@ impl Sim {
         let b = &mut self.bodies[i];
         b.moving = false;
         if p.indoor {
-            b.inside = Some(place);
+            b.floor = Floor::In { place, level: 0 };
         }
     }
 

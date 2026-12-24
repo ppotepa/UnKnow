@@ -27,7 +27,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use kernel::{chance, decay_toward, draw_below, stream, GameTime, GroupId, Hash64, PersonId, PlaceId, Unit};
 use world::{Activity, Pos, Tension, World};
 
-use path::{center, hash_pos, spot, tile_of, Pathfinder};
+use path::{center, hash_floor, hash_pos, spot, tile_of, Pathfinder};
 
 pub use errand::{Errand, Goal};
 pub use hold::Call;
@@ -113,6 +113,33 @@ pub enum Facing {
     Right,
 }
 
+/// Which floor somebody is on: the ground out of doors, or a level of a building. A building's floor is its place's
+/// rectangle on the map, on every level, so a position means the same on each of them.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Floor {
+    /// Out of doors, on the map.
+    Out,
+    /// On a level of the building of a place: 0 is the ground floor, -1 a cellar.
+    In { place: PlaceId, level: i8 },
+}
+
+impl Floor {
+    /// The building the floor is in.
+    pub const fn place(self) -> Option<PlaceId> {
+        match self {
+            Floor::Out => None,
+            Floor::In { place, .. } => Some(place),
+        }
+    }
+    /// The level; 0 out of doors.
+    pub const fn level(self) -> i8 {
+        match self {
+            Floor::Out => 0,
+            Floor::In { level, .. } => level,
+        }
+    }
+}
+
 /// A person's changing state.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Body {
@@ -121,12 +148,19 @@ pub struct Body {
     pub y: i32,
     /// The way the person faces.
     pub facing: Facing,
-    /// Set while the person is inside a building and should not be drawn.
-    pub inside: Option<PlaceId>,
+    /// The floor the person is on.
+    pub floor: Floor,
     /// True while walking.
     pub moving: bool,
     /// What the person is doing now.
     pub activity: Activity,
+}
+
+impl Body {
+    /// The building the person is inside.
+    pub const fn inside(&self) -> Option<PlaceId> {
+        self.floor.place()
+    }
 }
 
 /// Something notable that just happened, for the game to show.
@@ -268,7 +302,8 @@ pub struct Sim {
     seq: u64,
     last_talk: BTreeMap<(u32, u32), u64>,
     last_quarrel: Vec<u64>,
-    player: Option<Pos>,
+    /// Where the player stands: the position in units, and the floor.
+    player: Option<(i32, i32, Floor)>,
     out: Vec<Timed>,
     at_place: Vec<Option<PlaceId>>,
     mean_rest: Tension,
@@ -416,9 +451,10 @@ impl Sim {
         }
     }
 
-    /// Tells the simulation where the player stands, in tiles. A stranger nearby raises suspicion a little.
-    pub fn set_player(&mut self, at: Pos) {
-        self.player = Some(at);
+    /// Tells the simulation where the player stands: a position in 1/256 of a tile and the floor. The game moves the
+    /// player itself. A stranger nearby raises suspicion a little.
+    pub fn set_player(&mut self, x: i32, y: i32, floor: Floor) {
+        self.player = Some((x, y, floor));
     }
 
     /// Removes the player's presence from simulation contacts.
