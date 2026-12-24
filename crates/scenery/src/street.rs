@@ -3,6 +3,10 @@
 //! The first half of the mock-up's kinds is in `stores`, `timber`, `market` and `cart`, the second in `b`; the parts
 //! they share are in `parts`, `vessels`, `cloth`, `wares` and `hay`.
 mod b;
+mod cart;
+mod market;
+mod stores;
+mod timber;
 pub(crate) mod cloth;
 pub(crate) mod hay;
 pub(crate) mod parts;
@@ -23,5 +27,9 @@ pub(crate) fn thing(name: &'static str, label: &'static str, range: Vec<Range>, 
 
 /// Adds the kinds of this file, in the mock-up's order.
 pub fn register(all: &mut Vec<Kind>) {
+    stores::register(all);
+    timber::register(all);
+    market::register(all);
+    cart::register(all);
     b::register(all);
 }
