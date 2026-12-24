@@ -748,16 +748,18 @@ Goal: a resident says what it has lived, and the game starts in a town that has 
 | Touches oneself or one's own | weight +20 |
 | Finding the beast on an evening | 1 in 4, 2 in 4, 3 in 4, then sure |
 
-**How it is judged** (three seeds, sixty days, and the 97 everyday lines in the game's town):
+**How it is judged** (`scripts/town_check.py`: three seeds, sixty days, and the 97 everyday lines in the game's town):
 
-| Measure | 2026-12-24 | Wanted |
+| Measure | Second wave, 2026-12-24 | Wanted |
 |---|---|---|
-| Residents who refuse a plain question | 7 of 15 | 0 |
-| Empty replies in the 97 lines | 31 | 10 or fewer |
-| Replies that fit in the 97 lines | 56 | 75 or more |
-| Deeds with a doer or a doer known to be unknown | 0 | all |
-| Knowledge that came from a person | 1 to 4 % | 40 % or more |
-| Lines about people and deeds | 0 to 3 % | 25 % or more |
-| Mean liking of known people after 60 days, against the start | -28 (one resident, seed 1) | within 5 (the whole town) |
-| Sales by the host | over 99 % | 60 % or less |
-| Start of a new game | none | 10 s or less |
+| Residents who refuse a plain question | 0 of 16 | 0 |
+| Empty replies in the 97 lines | 9 | 10 or fewer |
+| Replies that fit in the 97 lines | 73 on the first day, 60 after sixty days (15 and 27 not graded yet) | 75 or more |
+| Incidents no deed came of | 0, 1 and 0 of 105, 37 and 94 | 0 |
+| Knowledge that came from a person | 54 to 81 % | 40 % or more |
+| Lines about people and deeds | 38 to 46 % | 25 % or more |
+| Change of the mean liking over 60 days (the whole town) | 3.1 to 4.1 points | within 5 |
+| Sales by the one who sells most | 25 to 27 % | 60 % or less |
+| Start of a new game | 4.2 s on the build of the first wave, not measured since | 10 s or less |
+
+Open: the residents of a lived town kill the boar before the player's first day, which leaves the first day without its work; what the player tells one resident is not passed on to another (three tests red); a thief can be the recorded teller of their own theft; haggling changes nothing.

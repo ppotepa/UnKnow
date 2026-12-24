@@ -49,7 +49,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
             debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes, tongue: crate::speech::default_tongue() };
         let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, me);
         let hearing = crate::hear::Hearing { listener: me, speaker: asker,
-            trust: g.soc.minds.relation(me, asker).trust, now: hearing_at, known: &known, likely: None };
+            trust: g.soc.minds.relation(me, asker).trust, now: hearing_at, known: &known, places: &g.sim.world().places, likely: None };
         let answer = families::choose(AnswerFamily::Sources, &tr.modes, tr.family_trace, || {
             let claim = crate::hear::proposition(heard.readings.first()?, &hearing, tr.wide_memory)?;
             answers::sources::is_it_true(&ask, &claim)
@@ -413,7 +413,9 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
         || (tr.intent && r.utt.act == Act::Promise && r.utt.content.as_ref().is_some_and(|c| c.agent == Arg::Speaker));
     let r = reading.filter(|r| told(r) && r.confidence >= 50)?;
     let clear = !whole || (heard.unknown.is_empty() && heard.unsupported.is_none() && heard.missing.is_empty() && !heard.ambiguous_ref);
-    let unknown = r.utt.content.as_ref().is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown));
+    let unknown = r.utt.content.as_ref().is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown))
+        // an entry of the world's files ("in the war") is no part left open, though the flat content has no word for it
+        && crate::speech::default_tongue().heard(r).0.nodes.contains(&lingua::mcl::Node::En(lingua::mcl::Ent::Unknown));
     if !clear || unknown {
         return None;
     }
@@ -465,7 +467,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
     // What is told is weighed for how likely it is (`plausible.rs`); under a fifth it is doubted aloud and not taken in.
     if (tr.canon || tr.norms) && r.utt.act == Act::Assert {
         let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, me);
-        let h = crate::hear::Hearing { listener: me, speaker: asker, trust: 0, now, known: &known, likely: None };
+        let h = crate::hear::Hearing { listener: me, speaker: asker, trust: 0, now, known: &known, places: &g.sim.world().places, likely: None };
         if let Ok(heard_line) = crate::hear::normalise_with(r, &h, tr.wide_memory, 100) {
             let (percent, rule) = crate::plausible::plausible_with(&heard_line.held.claim, me, asker, g, tr.worldgraph);
             if percent < crate::plausible::DOUBTED_BELOW {

@@ -63,6 +63,9 @@ impl Chat {
                 for source in s.told.iter().chain(&s.recent) { h.u64(*source); }
                 if let Some(topic) = &s.topic { h.bytes(&topic.to_bytes()); }
             }
+            if let Some((by, to, asked)) = &c.which {
+                h.u8(0x7B).u32(by.0).u32(to.0).bytes(&asked.to_bytes());
+            }
             if let Some((by, to, source)) = c.dispute {
                 h.u8(0x70).u32(by.0).u32(to.0).u64(source);
             }
@@ -213,6 +216,7 @@ impl Chat {
                 h.u32(*a).u32(*b).u32(u32::from(c.held.confidence.0)).bytes(&c.held.claim.message().to_bytes());
             }
         }
+        self.tellings.hash_into(h);
         if !self.secrets.is_empty() {
             h.u8(0x5E).u64(self.secrets.len() as u64);
             for (who, claim) in self.secrets.keys() {

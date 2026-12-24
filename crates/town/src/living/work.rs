@@ -105,19 +105,6 @@ impl Living {
         None
     }
 
-    /// The forester's axe. A worn-out axe is replaced by one the traders bring (a declared import,
-    /// the old one spoiled): nobody makes axes in the town, and without a new one the wood, and
-    /// the oven, would fail after thirty-four trees (packet 2S9). An axe that was never held is
-    /// not replaced.
-    pub(super) fn axe_of(&mut self, who: PersonId) -> Option<ThingId> {
-        if let Some(axe) = self.tool_of(who, Kind::Axe) {
-            return Some(axe);
-        }
-        let worn = self.things.held_by(who).into_iter().find(|&i| self.things.get(i).is_some_and(|t| t.kind == Kind::Axe))?;
-        self.ledger.discard(&mut self.things, worn, 1).ok()?;
-        self.ledger.import(&mut self.things, Kind::Axe, 1, At::Held(who), Owner::Person(who)).ok()
-    }
-
     /// The forester fells mature trees, up to `MAX_FELLS` a day, while the town holds less wood than
     /// `wood_target` (packet 2S9: one tree a day left the oven short when thirty people eat).
     pub(super) fn fell_trees(&mut self, world: &World, day: u32, rep: &mut LivingReport) {
@@ -129,7 +116,7 @@ impl Living {
             if self.things.total(Kind::Wood) >= wood_target(world) {
                 return;
             }
-            let Some(axe) = self.axe_of(who) else {
+            let Some(axe) = self.tool_of(who, Kind::Axe) else {
                 rep.idle_for_lack.push((who, Kind::Axe));
                 return;
             };
@@ -259,13 +246,13 @@ impl Living {
         }
     }
 
-    /// The surfaces of a tavern that can carry food for sale, the counter first.
+    /// The surfaces of an inn or a shop that can carry goods for sale, the counter first.
     pub(super) fn surfaces(&self, tavern: PlaceId) -> Vec<ThingId> {
         let on: Vec<ThingId> = self
             .things
             .ids()
             .into_iter()
-            .filter(|&i| self.things.get(i).is_some_and(|t| matches!(t.kind, Kind::Counter | Kind::Table)) && self.find_root(i) == tavern)
+            .filter(|&i| self.things.get(i).is_some_and(|t| matches!(t.kind, Kind::Counter | Kind::Table | Kind::Shelf)) && self.find_root(i) == tavern)
             .collect();
         let (counters, tables): (Vec<ThingId>, Vec<ThingId>) = on.into_iter().partition(|&i| self.things.get(i).is_some_and(|t| t.kind == Kind::Counter));
         counters.into_iter().chain(tables).collect()
@@ -353,7 +340,7 @@ impl Living {
         }
     }
 
-    /// Each innkeeper keeps a till of a day's meals for the whole town (everyone eats daily, so
+    /// Each earner keeps a till and passes the day's takings above it on. An innkeeper's is a day's meals for the whole town (everyone eats daily, so
     /// `PRICE` for each person) and pays the day's takings above it out as wages, in equal shares to
     /// every other resident, in id order (packet 2S9: the coins of every meal ended in one pocket,
     /// 520 of 630 by day 60, and by day 9 people could no longer pay). Packet W9: only the day's
@@ -362,10 +349,9 @@ impl Living {
     pub(super) fn pay_wages(&mut self, world: &World, day: u32) {
         let others = world.people.len().saturating_sub(1) as u32;
         let till = PRICE * world.people.len() as u32;
-        for tavern in self.ovens.clone() {
-            let Some(host) = seller_of(world, &self.job, tavern) else { continue };
-            let from = Account::Person(host);
-            let takings = self.takings(host, world);
+        for (who, till) in self.earners(world, till) {
+            let from = Account::Person(who);
+            let takings = self.takings(who, world);
             let pay = self.ledger.coins(from).saturating_sub(till).min(takings);
             if others == 0 || pay == 0 {
                 continue;
@@ -375,7 +361,7 @@ impl Living {
             // were `pay / others`, so a day's takings under 29 coins paid nothing, the host kept all
             // of them, and by day 60 held 690 of the town's 706 coins while nobody could buy bread).
             let (share, extra) = (pay / others, (pay % others) as usize);
-            let others_list: Vec<PersonId> = world.people.iter().filter(|p| p.id != host).map(|p| p.id).collect();
+            let others_list: Vec<PersonId> = world.people.iter().filter(|p| p.id != who).map(|p| p.id).collect();
             let start = day as usize % others_list.len();
             for (k, &p) in others_list.iter().cycle().skip(start).take(others_list.len()).enumerate() {
                 let coins = share + u32::from(k < extra);
@@ -385,6 +371,20 @@ impl Living {
             }
         }
         self.wage_mark = self.ledger.entries().len();
+    }
+
+    /// Who passes takings on, and the till each keeps: the hosts, the keepers, the makers and the farmers.
+    fn earners(&self, world: &World, host_till: u32) -> Vec<(PersonId, u32)> {
+        let mut out: Vec<(PersonId, u32)> = self.ovens.iter().filter_map(|&t| seller_of(world, &self.job, t)).map(|h| (h, host_till)).collect();
+        let rest = self.shops(world).into_iter().map(|s| s.1).chain(
+            world.people.iter().filter(|p| matches!(p.trade.as_str(), "smith" | "carpenter" | "potter" | "basketmaker" | "farmer")).map(|p| p.id),
+        );
+        for who in rest {
+            if !out.iter().any(|e| e.0 == who) {
+                out.push((who, OTHER_TILL));
+            }
+        }
+        out
     }
 
     /// Coins customers paid `who` since the last wages, read from the ledger entries after

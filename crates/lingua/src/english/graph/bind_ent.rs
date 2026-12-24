@@ -6,7 +6,7 @@
 use super::group::{self, PartValue};
 use super::money;
 use super::{class_of, path_of, steps, token_of, Found};
-use crate::english::graph::classes::{marked, Word};
+use crate::english::graph::classes::{marked, named_with_article, Word};
 use crate::english::{entry, families, frames, lexicon, morph};
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{Aspect, Attrs, Concept, Ent, Modality, Node, Role, Tense};
@@ -142,6 +142,10 @@ pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Op
             });
             return Some((Ent::Name(u8::try_from(k).ok()?), Some(Class::Person)));
         }
+    }
+    // the article belongs to the name where it is written with a capital ("The Ember Plow")
+    if named_with_article(words) && words[2].cap {
+        return Some((money::name_of(if words[0].cap { words } else { &words[1..] }, names)?, Some(Class::Place)));
     }
     if let Some((ent, class)) = group::described(words) {
         return Some((ent, Some(class)));

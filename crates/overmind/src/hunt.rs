@@ -73,8 +73,13 @@ impl Beast {
 /// hits back does so half the time, for its tusk plus a draw of 0 to 9, less two
 /// per point of guard, never under 2; the rest of the time it runs.
 pub fn strike(beast: Beast, body: u8, attack: u8, guard: u8, seed: u64, salt: u64) -> Blow {
+    strike_together(beast, body, attack, guard, 0, seed, salt)
+}
+
+/// `strike` with a second hunter at the striker's side: `help` is added to the power.
+pub fn strike_together(beast: Beast, body: u8, attack: u8, guard: u8, help: u8, seed: u64, salt: u64) -> Blow {
     let roll = |what: u64, n: u32| draw_below(seed, stream::TALK, HUNT, what, salt, n);
-    let power = body.min(10) as u32 * 3 + attack as u32 * 2 + roll(0, 20);
+    let power = body.min(10) as u32 * 3 + attack as u32 * 2 + help as u32 + roll(0, 20);
     if power >= beast.toughness() {
         return Blow::Killed;
     }

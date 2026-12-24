@@ -36,7 +36,7 @@ mod town;
 mod trade;
 pub mod wounds;
 
-pub use hunt::{strike, thanks_claim, Beast, Blow};
+pub use hunt::{strike, strike_together, thanks_claim, Beast, Blow};
 #[cfg(feature = "fx")]
 pub use doors::{claim_of, group_catch, group_correction, group_hear, spell_frame, thanks};
 pub use group::{group_catch_claim, group_correction_claim, group_hear_claim};

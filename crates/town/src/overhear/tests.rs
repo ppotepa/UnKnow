@@ -264,7 +264,7 @@ fn a_blurred_line_keeps_the_facets_that_came_through_and_the_rest_unknown() {
     let (other, text) = (s.first(s.d), format!("{name} gave {} ... yesterday.", s.first(s.d)));
     let _ = other;
     let mut log = Log::default();
-    let l = Line { id: 9, seed: 3, listener: b, speaker: s.player, heard: &text, clarity: Unit(20_000), trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+    let l = Line { id: 9, seed: 3, listener: b, speaker: s.player, heard: &text, clarity: Unit(20_000), trust: 0, now: s.sim.now(), people: &s.sim.world().people, places: &s.sim.world().places, minds: &s.soc.minds };
     let got = keep(&mut log, &l, &read(&text), &read);
     println!("{text:?} -> {got:?}");
     let heard = got.expect("a partial claim").remove(0);
@@ -297,7 +297,7 @@ fn a_name_half_heard_may_be_taken_for_one_that_sounds_alike() {
     let mut taken = [0u32; 2];
     for id in 1..200u64 {
         let mut log = Log::default();
-        let l = Line { id, seed: 3, listener: b, speaker: s.player, heard: text, clarity: Unit(16_000), trust: 0, now: s.sim.now(), people: &people, minds: &s.soc.minds };
+        let l = Line { id, seed: 3, listener: b, speaker: s.player, heard: text, clarity: Unit(16_000), trust: 0, now: s.sim.now(), people: &people, places: &[], minds: &s.soc.minds };
         if let Ok(hs) = keep(&mut log, &l, &read(text), &read) {
             if log.entries()[0].kind == Kind::Misheard {
                 assert!(log.entries()[0].confidence.0 > 0);
@@ -314,7 +314,7 @@ fn a_name_half_heard_may_be_taken_for_one_that_sounds_alike() {
     assert!(taken[0] > 0 && taken[1] > 0, "{taken:?}: sometimes, not always");
     // a clear line is never taken for another name
     let mut log = Log::default();
-    let l = Line { id: 1, seed: 3, listener: b, speaker: s.player, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &people, minds: &s.soc.minds };
+    let l = Line { id: 1, seed: 3, listener: b, speaker: s.player, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &people, places: &[], minds: &s.soc.minds };
     keep(&mut log, &l, &read(text), &read).unwrap();
     assert_eq!(log.entries()[0].kind, Kind::Clear);
 }
@@ -368,7 +368,7 @@ fn a_shortage_said_in_the_second_sentence_of_an_overheard_line_is_kept() {
     let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     let text = "I am well. I have no bread.";
     let mut log = Log::default();
-    let l = Line { id: 11, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+    let l = Line { id: 11, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, places: &s.sim.world().places, minds: &s.soc.minds };
     let kept = kept_of_line(keep_wide(&mut log, &l, &read(text), &read, true), &mut log);
     assert!(kept.iter().any(|h| says_none(&h.claim)), "the shortage of the second sentence is kept: {} claims", kept.len());
     assert!(kept.iter().all(|h| h.teller == Some(c) && h.evidence == Evidence::Hearsay), "each is overheard from the speaker");
@@ -381,7 +381,7 @@ fn the_shortage_is_kept_whichever_sentence_of_the_line_it_is_in() {
     let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     for text in ["I have no bread. I am well.", "I am well. I have no bread."] {
         let mut log = Log::default();
-        let l = Line { id: 12, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+        let l = Line { id: 12, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, places: &s.sim.world().places, minds: &s.soc.minds };
         let kept = kept_of_line(keep_wide(&mut log, &l, &read(text), &read, true), &mut log);
         assert!(kept.iter().any(|h| says_none(&h.claim)), "{text}: the shortage is kept");
     }
@@ -394,7 +394,7 @@ fn a_question_as_a_clause_asserts_nothing_and_takes_the_other_clause_with_it_not
     let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     for text in ["I have no bread. Do you have bread?", "Do you have bread? I have no bread."] {
         let mut log = Log::default();
-        let l = Line { id: 13, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+        let l = Line { id: 13, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, places: &s.sim.world().places, minds: &s.soc.minds };
         let kept = kept_of_line(keep_wide(&mut log, &l, &read(text), &read, true), &mut log);
         assert!(kept.iter().any(|h| says_none(&h.claim)), "{text}: the shortage beside the question is kept");
         assert_eq!(kept.len(), 1, "{text}: the question clause is refused alone, so only the shortage is kept");
@@ -409,7 +409,7 @@ fn the_same_claim_said_twice_in_an_overheard_line_is_kept_once() {
     let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     let text = "I have no bread. I have no bread.";
     let mut log = Log::default();
-    let l = Line { id: 14, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+    let l = Line { id: 14, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, places: &s.sim.world().places, minds: &s.soc.minds };
     let kept = kept_of_line(keep_wide(&mut log, &l, &read(text), &read, true), &mut log);
     assert_eq!(kept.len(), 1, "one claim for two equal clauses");
     assert_eq!(log.entries().len(), 1, "one entry for it");
@@ -420,7 +420,7 @@ fn the_same_claim_said_twice_in_an_overheard_line_is_kept_once() {
 fn kept_by_bystander(s: &Scene, text: &str) -> Vec<Held> {
     let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     let mut log = Log::default();
-    let l = Line { id: 15, seed: 3, listener: s.b, speaker: s.c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+    let l = Line { id: 15, seed: 3, listener: s.b, speaker: s.c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, places: &s.sim.world().places, minds: &s.soc.minds };
     kept_of_line(keep_wide(&mut log, &l, &read(text), &read, true), &mut log)
 }
 
@@ -444,7 +444,7 @@ fn a_statement_of_stock_is_overheard_by_a_wide_listener_and_refused_with_its_cau
     let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     let text = "I have no bread.";
     let mut log = Log::default();
-    let l = Line { id: 16, seed: 3, listener: s.b, speaker: s.c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+    let l = Line { id: 16, seed: 3, listener: s.b, speaker: s.c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, places: &s.sim.world().places, minds: &s.soc.minds };
     let wide = keep_wide(&mut log, &l, &read(text), &read, true).expect("a wide listener keeps the shortage");
     assert!(wide.iter().any(|h| says_none(&h.held.claim)), "the shortage is the claim kept");
     let narrow = keep(&mut log, &l, &read(text), &read);

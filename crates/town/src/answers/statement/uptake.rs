@@ -163,7 +163,7 @@ pub(super) fn deed_asked(t: &Told, r: &Reading, msg: &Message, ctx: &mut Context
     }
     let people = &t.g.sim.world().people;
     let met = crate::hear::met(people, &t.g.soc.minds, t.me);
-    let hearing = crate::hear::Hearing { listener: t.me, speaker: t.asker, trust: 0, now: t.now, known: &met, likely: None };
+    let hearing = crate::hear::Hearing { listener: t.me, speaker: t.asker, trust: 0, now: t.now, known: &met, places: &t.g.sim.world().places, likely: None };
     let claim = crate::hear::normalise_with(r, &hearing, t.tr.wide_memory, 100).ok()?.held.claim;
     let role = match claim.question().gist().mode {
         Stance::Asks(Facet::Place) => Role::Place,

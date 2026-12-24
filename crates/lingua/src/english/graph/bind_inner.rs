@@ -2,7 +2,8 @@
 //! "where to go". Its verb binds what follows it as the verb of a line does, over the nodes of the outer clause, with the doer, the
 //! tense and the modality the outer clause or its own form gives it.
 
-use super::clause::{thing, under, Bound, Clause};
+use super::clause::{under, Bound, Clause};
+use super::things::thing;
 use super::told;
 use crate::english::frames::Comp;
 use crate::english::graph::classes::{marked, Word};

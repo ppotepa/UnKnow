@@ -216,7 +216,9 @@ impl Grammar {
         if let Some(b) = block.take() {
             s.close(b)?;
         }
-        s.resolve()
+        // FNV-1a over the bytes of the text
+        let print = src.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
+        s.resolve().map(|g| Grammar { print, ..g })
     }
 }
 

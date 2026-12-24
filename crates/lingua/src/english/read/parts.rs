@@ -152,7 +152,7 @@ fn clause_pair(text: &str, comma: usize, from: usize, whole: Analysis, lead: Ana
     if reads && clause && (whole.unsupported.is_some() || dropped || unheard) {
         return assemble(text, from, whole, lead, rest);
     }
-    if !acts || tag || bound || !lead.sentences.is_empty() || whole.unsupported.is_none() {
+    if !acts || tag || !lead.sentences.is_empty() || whole.unsupported.is_none() {
         return whole;
     }
     let head = &text[..comma];

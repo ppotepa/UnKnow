@@ -526,6 +526,7 @@ pub fn doubt_reply(
         trust,
         now,
         known: &known,
+        places: &g.sim.world().places,
         likely: None,
     };
     let incoming = crate::hear::normalise_with(reading, &h, wide, listening)

@@ -86,6 +86,8 @@ pub trait Reader {
     fn repair_request(&self, text: &str, cx: &LanguageContext) -> Option<RepairRequest>;
     fn asked_word(&self, text: &str) -> Option<String>;
     fn asked_noun(&self, text: &str) -> Option<String>;
+    /// The name a line consists of, when it is one name and nothing else.
+    fn named_alone(&self, text: &str) -> Option<String>;
     fn family_question(&self, text: &str) -> Option<Analysis>;
     fn truth_question(&self, t: &TurnReadings, text: &str) -> Option<Analysis>;
     fn vocatives(&self, text: &str) -> Vec<Vocative>;

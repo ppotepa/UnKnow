@@ -66,7 +66,8 @@ pub(super) fn validate(m: &Message) -> Result<(), Invalid> {
                         if !matches!(child, Node::En(_)) {
                             return Err(Invalid::HolderNotEntity(*a));
                         }
-                    } else if !is_prop(child) {
+                    } else if !is_prop(child) && !(*op == Op::Or && m.act == Act::Clarify && matches!(child, Node::En(Ent::Name(_)))) {
+                        // "Do you mean Ada or Bran?" asks between names
                         return Err(Invalid::ArgumentNotProposition(*a));
                     }
                 }

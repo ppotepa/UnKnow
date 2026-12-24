@@ -142,6 +142,25 @@ mod tests {
     }
 
     #[test]
+    fn those_who_hunted_together_share_the_reward() {
+        let (mut sim, mut soc, mut board, mut life) = town(3);
+        let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+        life.seed_opening(&mut cx);
+        let r = life.requests()[0].clone();
+        let mut others = (0..16).map(PersonId).filter(|p| !r.backs(*p));
+        let (taker, mate) = (others.next().expect("a resident"), others.next().expect("a second"));
+        life.take_up(taker, r.author, r.id, r.reward(), Cause::None, &mut cx);
+        let terms = *life.request(r.id).and_then(|q| q.terms_of(taker)).expect("terms");
+        let q = life.requests.iter_mut().find(|q| q.id == r.id).expect("the request");
+        q.terms.push(crate::Terms { taker: mate, reward: 0, ..terms });
+        let now = cx.sim.now();
+        cx.soc.minds.learn_held(r.author, Held { claim: r.deed_by(taker), confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
+        let reports = life.settle(&mut cx);
+        let paid = |who| reports.iter().filter_map(|x| match x.what { What::Op { op: Op::Pay { from, to, n }, .. } if from == taker && to == who => Some(n), _ => None }).sum::<u32>();
+        assert_eq!(paid(mate), u32::from(r.reward()) / 2);
+    }
+
+    #[test]
     fn a_request_taken_can_be_given_back_once_and_only_by_its_taker() {
         let (mut sim, mut soc, mut board, mut life) = town(3);
         let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };

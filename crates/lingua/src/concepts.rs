@@ -335,6 +335,10 @@ pub enum Concept {
     Born,
     Pastime,
     Afternoon,
+    Break,
+    Father,
+    Mother,
+    Sister,
 }
 
 use Concept::*;

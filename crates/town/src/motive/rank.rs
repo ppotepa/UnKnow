@@ -151,6 +151,7 @@ pub(crate) fn cooldown_of(c: &Candidate) -> u64 {
     match tag(c) {
         0x20 => 3 * GameTime::HOUR,
         0x21 => 4 * GameTime::HOUR,
+        0x30 | 0x31 if matches!(c.intent, Intent::Held(_)) => GameTime::HOUR,
         0x30 | 0x31 => 2 * GameTime::HOUR,
         0x32 => 6 * GameTime::HOUR,
         0x33 | 0x34 => 0,

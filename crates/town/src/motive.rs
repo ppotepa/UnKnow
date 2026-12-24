@@ -379,6 +379,9 @@ pub struct Motives {
     suspicion: BTreeMap<(u32, u32), (i32, GameTime)>,
     tally: Tally,
     sched: Scheduler,
+    /// The claim each resident's line of news or passing on would tell: to whom, and of which intent.
+    passing: BTreeMap<u32, (PersonId, know::claim::Claim, Option<u32>)>,
+    small: SmallTalk,
     /// Promises and loans said and admitted, and how they ended (packet L5).
     spoken: crate::commitment::Promises,
     /// The fingerprint of the context of the last decision of a resident's own line, and how many
@@ -417,11 +420,15 @@ use words::plan;
 mod candidates;
 mod murmur;
 mod news;
+mod passed;
+mod people;
 mod rank;
 
 pub use rank::{score, terms, CandKind, Candidate, ScoreState, Terms};
 pub(crate) use rank::{cooldown_of, tag};
 use rank::{chosen, scores_order};
+pub(crate) use passed::{Tellings, Wordings};
+use passed::SmallTalk;
 
 #[cfg(test)]
 mod flour_tests;

@@ -15,12 +15,14 @@ use crate::{Ctx, Life, Step};
 pub const HIGH: u8 = 60;
 /// Points a telling adds to the strength of a frame in the town's talk.
 const TOLD_STRENGTH: i8 = 3;
+/// The weight from which a claim is grave (`know::lore::claim_weight`).
+pub(crate) const WEIGHTY: u8 = 40;
 
 impl Life {
-    /// True in `--speech organic`: the legacy talk paths do not run, and no fact passes between
-    /// residents except through a delivered line (`Chat`), so none passes here.
+    /// Whether facts pass between residents by lines only: organic speech that is not muted. In the unseen
+    /// days no line is worded, and a calm meeting passes a claim here.
     pub(crate) fn organic_speech(&self) -> bool {
-        self.speech_mode() == crate::organic::SpeechMode::Organic
+        self.speech_mode() == crate::organic::SpeechMode::Organic && !self.mute
     }
 
     /// Called only after reach and availability have been checked. A remembered
@@ -62,11 +64,18 @@ impl Life {
         }
         let now = cx.sim.now();
         let minds = &cx.soc.minds;
+        let organic = self.speech_mode() == crate::organic::SpeechMode::Organic;
+        if organic && !self.chat.tellings.may_tell(a, now) {
+            return None;
+        }
         let mut direct: Option<(GameTime, Claim)> = None;
         let mut relayed: Option<(GameTime, Claim)> = None;
         // The cheap tests run on the stored frame; a claim is made only for a candidate that passes them.
         for bel in minds.held_of(a) {
-            if bel.hops >= 5 || !bel.claim.gist().is_deed() || now.since(bel.acquired) > GameTime::DAY {
+            // A feeling between two others and a need are passed on as deeds are; a grave thing stays news longer.
+            let state = organic && ((bel.claim.is_feeling() && !bel.claim.involves(a) && !bel.claim.involves(b)) || (bel.claim.gist().verb == "Need" && !bel.claim.involves(b)));
+            let fresh = if organic && know::lore::claim_weight(&bel.claim) >= WEIGHTY { 3 * GameTime::DAY } else { GameTime::DAY };
+            if bel.hops >= 5 || !(bel.claim.gist().is_deed() || state) || now.since(bel.acquired) > fresh {
                 continue;
             }
             let best = if bel.hops < 3 { &mut direct } else { &mut relayed };
@@ -74,7 +83,7 @@ impl Life {
                 continue;
             }
             let c = bel.claim.clone();
-            if minds.held(b, &c).is_none() && !self.keeps_for_own_claim(a, b, &c, cx) {
+            if minds.held(b, &c).is_none() && !self.keeps_for_own_claim(a, b, &c, cx) && (!organic || (!self.chat.tellings.told(a, b, &c) && self.news_sayable(a, &c, cx))) {
                 *best = Some((bel.acquired, c));
             }
         }
@@ -159,6 +168,9 @@ impl Life {
                 self.note(place, What::Told { from: a, to: b, claim: f.clone(), told: answer, whole: None },
                     [Cause::Mark(question), source]);
             }
+        }
+        if self.speech_mode() == crate::organic::SpeechMode::Organic {
+            self.chat.tellings.note(a, b, f, now);
         }
         (mark, news)
     }

@@ -147,6 +147,7 @@ pub struct Line<'a> {
     pub trust: i8,
     pub now: GameTime,
     pub people: &'a [Person],
+    pub places: &'a [world::Place],
     pub minds: &'a Minds,
 }
 
@@ -270,7 +271,7 @@ pub fn keep_wide(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) 
     let lost = (gaps * 100 / words) as u8;
     let said = mishear(l);
     let known = hear::met(l.people, l.minds, l.listener);
-    let h = Hearing { listener: l.listener, speaker: l.speaker, trust: l.trust, now: l.now, known: &known, likely: None };
+    let h = Hearing { listener: l.listener, speaker: l.speaker, trust: l.trust, now: l.now, known: &known, places: l.places, likely: None };
     let text = said.as_deref().unwrap_or(l.heard);
     let takes = |a: &Analysis| a.readings.first().is_some_and(|r| clause_claim(r, &h, l.speaker, gaps, lost, wide).is_ok());
     let reading = if said.is_none() && clear(first) && (gaps == 0 || takes(first)) {

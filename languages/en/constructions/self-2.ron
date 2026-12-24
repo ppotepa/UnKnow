@@ -25,6 +25,10 @@ GrammarFile(
         Construction(name: "what-happened-to", first: true, seq: "WhatBefell Np:o END", means: "none", level: A2,
             meaning: (head: "AskWh Happen t=past", direction: Input, ignore: ["WhatBefell"], bind: [(role: "patient", from: "o", read: "Anaphor")], fixed: [(role: "topic", value: "asked")]),
             examples: ["What happened to you?", "What happened to the baker?", "What is the worst thing that happened to you?"]),
+        Rule(name: "NothingCame", alts: ["\"nothing\" \"happened\"", "\"nothing\" \"much\" \"happened\"", "\"nothing\" \"has\" \"happened\""]),
+        Construction(name: "nothing-happened-to", first: true, seq: "NothingCame \"to\" Np:o END", means: "none", level: A2,
+            meaning: (head: "Assert Happen t=past neg", direction: Both, ignore: ["NothingCame"], bind: [(role: "patient", from: "o", read: "Anaphor")], fixed: [(role: "topic", value: "unknown")]),
+            examples: ["Nothing happened to me.", "Nothing much happened to me.", "Nothing has happened to me."]),
         Rule(name: "MemNewsN", alts: ["\"news\"", "\"word\"", "\"gossip\""]),
         Construction(name: "mem-news-any", first: true, seq: "\"any\" MemNewsN MemWhen? END", means: "none", level: A2, formula: "a stock way to ask for the news",
             // Input: not yet tried as a speaker: the check says its examples in other words.

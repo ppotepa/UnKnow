@@ -239,8 +239,8 @@ impl Chat {
                         } else if !repaired && !worded {
                             self.language.asserted_together(&complete_plans())
                         } else { None };
-                        // What the resident now claims is newer than what the visitor claimed.
-                        if proposition.is_some() {
+                        // What the resident now claims is newer than what the visitor claimed; who told it is no claim of its own.
+                        if proposition.is_some() && !matches!(p.dialogue, reply::Dialogue::Family(reply::Family::Known(_))) {
                             self.last_claim.remove(&(p.me.0, p.speaker.0));
                         }
                         Some(interpret::Claim { by: p.me, to: p.speaker, question: remembered, lied, interrupted: false,
@@ -311,6 +311,13 @@ impl Chat {
                             _ => None,
                         };
                     }
+                    c.which = match p.heard.sentences.first() {
+                        Some(r) if plan.utt.act == Act::Clarify => {
+                            let asked = self.language.heard(r).0;
+                            asked.names.iter().any(|n| !crate::answers::which::bearers(&g, p.me, n).is_empty()).then_some((p.me, p.speaker, asked))
+                        }
+                        _ => None,
+                    };
                     c.follow_topic = if self.organic.focus && p.understood && plan.utt.act != Act::Clarify {
                         interpret::follow_topic(&p.heard, reminder)
                     } else { None };

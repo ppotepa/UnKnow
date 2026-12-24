@@ -15,7 +15,7 @@ fn day(d: u64) -> GameTime {
 }
 
 fn grave() -> Claim {
-    deed("Attack", P(3), Who::Person(P(4)), Stuff::None, PlaceId(2), 0)
+    deed("Steal", P(3), Who::Person(P(4)), Stuff::None, PlaceId(2), 0)
 }
 
 fn light() -> Claim {
@@ -37,20 +37,19 @@ fn a_grave_deed_outlives_its_source_as_a_rumour() {
     assert!(claim_weight(&grave()) > claim_weight(&light()));
     let mut m = town(true);
     m.learn_held(P(0), heard(grave()));
-    m.fade(day(13));
+    m.fade(day(61));
     let h = m.held_of(P(0));
-    assert_eq!(h.len(), 1, "kept past the twelfth day");
-    assert_eq!((h[0].teller, h[0].via, h[0].evidence), (None, None, Evidence::Hearsay));
+    assert_eq!(h.len(), 1, "kept past the sixtieth day");
+    assert_eq!((h[0].teller, h[0].via, h[0].evidence), (Some(P(1)), Some(P(2)), Evidence::Hearsay));
     assert!(h[0].confidence <= Unit::from_percent(45) && h[0].confidence >= Unit::from_percent(35));
-    assert_eq!(m.rumours_without_source(P(0)).len(), 1);
-    assert_eq!(m.rumours_made(), 1);
+    assert_eq!(m.rumours_made(), 0, "a heavy matter keeps its teller");
 }
 
 #[test]
 fn off_it_is_forgotten_with_its_source_as_before() {
     let mut m = town(false);
     m.learn_held(P(0), heard(grave()));
-    m.fade(day(13));
+    m.fade(day(61));
     assert!(m.held_of(P(0)).is_empty());
     assert_eq!(m.rumours_made(), 0);
 }
@@ -93,9 +92,9 @@ fn the_town_can_give_a_belief_a_feeling() {
 fn a_kept_rumour_fades_in_the_end() {
     let mut m = town(true);
     m.learn_held(P(0), heard(grave()));
-    m.fade(day(13));
+    m.fade(day(61));
     assert_eq!(m.held_of(P(0)).len(), 1);
-    m.fade(day(26));
+    m.fade(day(122));
     assert!(m.held_of(P(0)).is_empty(), "kept once, not for ever");
 }
 

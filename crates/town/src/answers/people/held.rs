@@ -1,9 +1,45 @@
 //! What the one asked holds of another person: their home, trade and workplace, from its beliefs and never from the world.
 use kernel::PersonId;
+use lingua::concepts::Concept;
+use lingua::acts::{Act, Wh};
+use lingua::say::Arg;
+use lingua::speech_plan::{Content, SpeechPlan};
 use lingua::mcl::{Ent, Node, Role};
 
 use super::Ask;
+use crate::answers::Said as _;
 use crate::speech::Ground;
+
+/// Days within which a held deed still counts as recent.
+const RECENT_DAYS: u32 = 30;
+
+/// "What do you know about Fana?" goes on with the weightiest recent deed held of them, of equals the latest, when the one
+/// asked does not distrust the asker and the language can word it.
+pub(crate) fn also_held(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
+    if act != Act::AskWh(Wh::What) || c.pred != Concept::Know || c.agent != Arg::Addressee {
+        return None;
+    }
+    let name = [&c.patient, &c.thing, &c.owner, &c.place].into_iter().find_map(|x| match x {
+        Arg::Name(n) => Some(n),
+        _ => None,
+    })?;
+    let who = super::met(a, name)?;
+    if super::tells(a.g.soc.minds.relation(a.me, a.asker).trust) == super::Tells::Not {
+        return None;
+    }
+    let news = crate::answers::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
+    let today = a.now.day() as u32;
+    let mut held: Vec<(u8, u32, &know::Held)> = a.g.soc.minds.held_of(a.me).iter()
+        .filter(|h| h.claim.doer() == Some(who) && h.claim.is_deed() && h.claim.asserts()
+            && u32::from(h.confidence.0) * 100 / 65_535 >= super::HELD_AT)
+        .filter_map(|h| {
+            let day = h.claim.day()?;
+            (today.saturating_sub(day) <= RECENT_DAYS).then(|| (know::lore::claim_weight(&h.claim), day, h))
+        })
+        .collect();
+    held.sort_by_key(|&(weight, day, _)| std::cmp::Reverse((weight, day)));
+    held.into_iter().find_map(|(_, _, h)| crate::answers::news::event(&news, h.claim.gist())).map(|say| say.register(a.reg).said())
+}
 
 /// The home of a person as the one asked believes it, the surest such belief.
 pub(crate) fn home_held<'a>(a: &Ask<'a>, who: PersonId) -> Option<&'a know::Held> {

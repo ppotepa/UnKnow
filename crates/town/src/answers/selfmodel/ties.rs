@@ -92,7 +92,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     };
     let kin = |n: Option<&Node>| n.and_then(kin_of).is_some() || kind_name(n) == Some("Family");
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
-    let alive_asked = m.act == MAct::AskIf && name == "Be" && kind_name(at(Role::Theme)) == Some("Parent")
+    let alive_asked = m.act == MAct::AskIf && name == "Be" && matches!(kind_name(at(Role::Theme)), Some("Parent" | "Father" | "Mother"))
         && matches!(kind_name(at(Role::Quality)), Some("Alive" | "Dead"));
     let home_asked = m.act == MAct::AskWh && name == "Live" && kin(at(Role::Agent)) && at(Role::Place) == Some(&Node::En(Ent::Asked));
     // only of kin named: of others nothing is told of its own family

@@ -28,6 +28,17 @@ pub(crate) fn asked_back_as_it_stands(act: Act, c: &Content) -> Say {
     }
 }
 
+/// "I don't know who hurt Kana.": the question under a not-knowing. An event the flat content has no word for is said back
+/// from the message of the question, which keeps it.
+pub(crate) fn question_not_known(act: Act, c: &Content) -> Option<SpeechPlan> {
+    let exact = c.frame.as_ref().and_then(|f| f.message.as_deref()).filter(|m| c.pred == Concept::Do
+        && matches!(m.nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) != "Do"));
+    match (act, exact) {
+        (Act::AskWh(wh), Some(m)) => lingua::say::not_known_message(m.clone(), wh, Register::Plain),
+        _ => asked_back_as_it_stands(act, c).not_known(),
+    }
+}
+
 /// "I would rather not say."
 pub(crate) fn not_told(_reg: Register) -> SpeechPlan {
     // Always worded politely, whatever the manner of the speaker.

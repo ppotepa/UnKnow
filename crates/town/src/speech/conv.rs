@@ -52,6 +52,8 @@ pub(super) struct Conv {
     pub(super) last_ground: Option<(crate::basis::Basis, Option<u64>)>,
     /// The news told last and who told it: what a later question of when and from whom goes back to.
     pub(super) told_news: Option<(PersonId, SpeechPlan)>,
+    /// A line with a name in doubt that a resident asked about: the resident, the speaker and what was asked.
+    pub(super) which: Option<(PersonId, PersonId, lingua::mcl::Message)>,
     /// The novel forms residents said in this talk, waiting for the exchange to settle: who, the form, the line and when
     /// (`Variants::settle_form`; bounded by `FORMS_WAIT_MAX`, in no hash).
     pub(super) forms: Vec<FormWait>,
@@ -469,6 +471,7 @@ mod tests {
             last_parts: None,
             last_ground: None,
             told_news: None,
+            which: None,
             forms: Vec::new(),
             dispute: None,
             locations: Vec::new(),

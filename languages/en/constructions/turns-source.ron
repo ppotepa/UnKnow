@@ -46,7 +46,7 @@ GrammarFile(
         Construction(
             name: "source-is-true", formula: "a question whether the line just said is true; its parts have no other reading",
             seq: "\"is\" ItThatThis \"true\" END",
-            means: "held-how",
+            means: "held-true",
             examples: ["Is it true?", "Is that true?"],
         ),
         Construction(

@@ -97,6 +97,8 @@ class Run:
         self.lines = []
         self.said = []
         self.head = []
+        # the incidents no deed came of: nobody did them, nobody had them done to them
+        self.unexplained = set()
         self.parse()
 
     def parse(self):
@@ -116,6 +118,8 @@ class Run:
             self.lines.append((day, clock, place, kind, rest))
             if kind == "WORLD":
                 sub = words[0]
+                if sub == "incident":
+                    self.unexplained.add(raw.split(" ", 1)[0])
                 if sub in ("incident", "shock", "strain", "tidings", "trouble"):
                     sub = sub + " " + words[1]
                 elif sub == "hit":
@@ -148,6 +152,7 @@ class Run:
                     if w.startswith("drive:"):
                         self.drives[(words[1], w[6:])] += 1
             elif kind == "DEED":
+                self.unexplained.discard(rest.rsplit(" because:", 1)[-1])
                 self.deeds[" ".join(words[1:4])] += 1
                 self.per_person[words[0]]["deed"] += 1
             elif kind == "BOARD":
@@ -328,7 +333,7 @@ def measures(run):
     shares = dict((k, int(v)) for k, v in re.findall(r"(\w+):(\d+)", (re.search(r"kind_share_pm=(\S+)", head) or [""])[0]))
     bonds = dict((k, int(v)) for k, v in re.findall(r"(\w+)=(-?\d+)", (re.search(r"^bonds .*$", head, re.M) or [""])[0]))
     sold = sorted((c["sold"] for c in run.per_person.values()), reverse=True)
-    incidents = sum(n for k, n in run.world.items() if k.startswith("incident"))
+    incidents = len(run.unexplained)
     return [
         ("knowledge that came from a person, %", 100 * run.learnt["told by a person"] / learnt if learnt else None, 40, True),
         ("lines about people and deeds, %", sum(shares.get(k, 0) for k in ("news", "hearsay", "ask_after", "people")) / 10 if shares else None, 25, True),

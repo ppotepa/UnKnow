@@ -465,7 +465,6 @@ General(classes: [
         name: "distance adjective", cat: Adj, concept: "Far",
         plain: ["distant", "remote", "faraway"],
         own: [
-            (word: "close", concept: "Near"),
             (word: "adjacent", concept: "Near"),
             (word: "neighbouring", concept: "Near"),
         ],

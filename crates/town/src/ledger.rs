@@ -199,6 +199,10 @@ pub enum Entry {
     Import { kind: Kind, qty: u16, to: Account },
     /// Visitor deliveries retain the kind even after the recipient has used up the lot.
     Moved { id: ThingId, qty: u16, from: Owner, to: Owner, delivered: Option<Kind> },
+    /// Goods taken without the owner's leave: no sale and no gift.
+    Taken { id: ThingId, qty: u16, from: Owner, by: PersonId },
+    /// One new thing from its maker, out of `wood` pieces of wood.
+    Crafted { by: PersonId, wood: u16, kind: Kind },
 }
 
 /// Why an operation was refused. A refused operation changes nothing.
@@ -380,6 +384,11 @@ impl Ledger {
         self.entries.push(Entry::Moved { id, qty, from, to, delivered: None });
     }
 
+    /// Records that `by` took goods that were not theirs.
+    pub(crate) fn record_taken(&mut self, id: ThingId, qty: u16, from: Owner, by: PersonId) {
+        self.entries.push(Entry::Taken { id, qty, from, by });
+    }
+
     pub fn entries(&self) -> &[Entry] {
         &self.entries
     }
@@ -408,6 +417,10 @@ impl Ledger {
                     for &(k, n) in outputs {
                         m.entry(k as u8).or_default().0 += n as i64;
                     }
+                }
+                Entry::Crafted { wood, kind, .. } => {
+                    m.entry(Kind::Wood as u8).or_default().1 += i64::from(*wood);
+                    m.entry(*kind as u8).or_default().0 += 1;
                 }
                 Entry::Felled { wood, .. } => m.entry(Kind::Wood as u8).or_default().0 += *wood as i64,
                 Entry::Import { kind, qty, .. } => m.entry(*kind as u8).or_default().0 += *qty as i64,

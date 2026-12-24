@@ -94,6 +94,9 @@ impl Reader for English<'_> {
     fn asked_noun(&self, text: &str) -> Option<String> {
         learn::asked_noun(text)
     }
+    fn named_alone(&self, text: &str) -> Option<String> {
+        super::graph::classes::named_alone(text)
+    }
     fn family_question(&self, text: &str) -> Option<Analysis> {
         speech::family_question(text)
     }

@@ -7,6 +7,27 @@ GrammarFile(
         Rule(name: "AgainPhrase", alts: ["\"repeat\" ItThatThis? AgainTail?", "\"repeat\" \"yourself\"", "\"say\" ItThatThis AgainTail", "\"tell\" \"me\" AgainTail"]),
         // "Sorry, could you repeat that?", "Say it once more, please.": the last line wanted again. `reference::repair_request`
         // names these rows as a request to hear the line again.
+        // Which of two people is meant, each by a whole name.
+        Construction(
+            name: "which-of-two-meant",
+            seq: "DoDid \"you\" \"mean\" PersonName:a \"or\" PersonName:b END",
+            means: "none",
+            meaning: (head: "Clarify graph n0 Op Or n1 n2 | n1 Ev Be theme:n3 quality:n5 | n2 Ev Be theme:n4 quality:n6 | n3 ?a | n4 ?b | n5 En unknown | n6 En unknown", direction: Input, ignore: ["DoDid"]),
+            first: true,
+            level: A2,
+            examples: ["Do you mean Bedre Harlley or Bedre Brantham?"],
+        ),
+        // A greeting that was given.
+        Construction(
+            name: "i-said-hello",
+            formula: "a greeting told of after it was given: the word is a fixed one",
+            seq: "\"i\" \"said\" \"hello\" END",
+            means: "none",
+            meaning: (head: "Assert graph n0 Ev Greet agent:n1 t:past | n1 En speaker", direction: Input),
+            first: true,
+            level: A1,
+            examples: ["I said hello."],
+        ),
         Construction(
             name: "ask-again",
             // Input: not tried as a speaker; the engine keeps its own wording of this message.
@@ -83,6 +104,42 @@ GrammarFile(
             level: A2,
             formula: "a set question of one's company at work",
             examples: ["Who do you work with?"],
+        ),
+        Construction(
+            name: "thing-broke",
+            seq: "Np:o \"broke\" END",
+            means: "none",
+            meaning: (head: "Assert graph n0 Ev Break theme:n1 t:past | n1 ?o:Anaphor", direction: Both),
+            first: true,
+            level: A2,
+            examples: ["My axe broke.", "Kana's axe broke."],
+        ),
+        Construction(
+            name: "made-up-with",
+            seq: "\"i\" \"made\" \"up\" \"with\" Np:o END",
+            means: "none",
+            meaning: (head: "Assert graph n0 Ev Forgive agent:n1 patient:n2 t:past | n1 En speaker | n2 ?o:Anaphor", direction: Input),
+            first: true,
+            level: A2,
+            examples: ["I made up with Wiric."],
+        ),
+        Construction(
+            name: "at-odds",
+            seq: "Np:a \"and\" Np:b \"are\" \"at\" \"odds\" END",
+            means: "none",
+            meaning: (head: "Assert graph n0 Ev Quarrel agent:n1 patient:n2 t:now a:state | n1 ?a:Anaphor | n2 ?b:Anaphor", direction: Both),
+            first: true,
+            level: A2,
+            examples: ["Kana and Wiric are at odds."],
+        ),
+        Construction(
+            name: "who-stole-from",
+            seq: "\"who\" \"stole\" \"from\" Np:o END",
+            means: "none",
+            meaning: (head: "AskWh graph n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En asked | n2 En unknown | n3 ?o:Anaphor", direction: Input),
+            first: true,
+            level: A2,
+            examples: ["Who stole from you?"],
         ),
     ],
 )

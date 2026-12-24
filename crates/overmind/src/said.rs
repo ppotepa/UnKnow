@@ -11,8 +11,9 @@ use know::Minds;
 
 /// The claim of a message a `world::social` builder made: those messages are exact (a test of
 /// `world` proves each equal to its frame's), so the view is read back from the message.
+#[track_caller]
 pub fn claim_from(m: &lingua::mcl::Message) -> Claim {
-    Claim::try_from_message(m).expect("a builder's message is one a frame holds")
+    Claim::try_from_message(m).unwrap_or_else(|e| panic!("a builder's message is one a frame holds: {e:?} in {}", m.spell().replace('\n', " | ")))
 }
 
 /// True when what I hold says what was asked, with as much detail or more.

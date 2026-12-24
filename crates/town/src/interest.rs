@@ -127,7 +127,7 @@ fn direct_interest_without_floor(who: PersonId, c: mcl::Concept, g: &Ground) -> 
     if has_kin
         && matches!(
             legend::name_of(c),
-            "Family" | "Child" | "Spouse" | "Parent" | "Sibling" | "Home"
+            "Family" | "Child" | "Spouse" | "Parent" | "Sibling" | "Father" | "Mother" | "Sister" | "Home"
         )
     {
         score += if person.character.loyalty >= 70 { 35 } else { 25 };

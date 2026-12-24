@@ -67,7 +67,13 @@ pub fn asks(act: Act, c: &Content) -> bool {
 pub fn slays_in_talk(a: &Ask, act: Act, c: &Content) -> bool {
     offer(act, c).is_some_and(|(named, _)| named == Named::Slay)
         && (a.g.requests.iter().any(|r| r.open() && r.backs(a.me) && !r.beast_gone(a.g.sim) && kills_beast(r))
-            || posted_to(a, kills_beast).is_some())
+            || posted_to(a, kills_beast).is_some() || beast_killed(a).is_some())
+}
+
+/// Who killed the beast, as held, once its trouble is over: what one who offers to kill it is told.
+fn beast_killed(a: &Ask) -> Option<SpeechPlan> {
+    let ask = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
+    super::news::beast_killed(&ask)
 }
 
 /// What the posted job against the beast pays, for one who backs none.
@@ -252,7 +258,11 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
         let plan = super::news::work_request(&ask).map(|r| super::news::work_line(&ask, r)).unwrap_or_else(|| match named {
             // "I'll do it." with no request open: the word is taken, and nothing is owed.
             Named::It => Say::bare(Act::Accept).certainty(Certainty::Sure).register(a.reg).said(),
-            Named::Deed | Named::Slay => crate::answers::nonanswer::not_known(None, a.reg),
+            // the beast is dead: who killed it; one still about, with no notice up, is welcome help
+            Named::Deed | Named::Slay => beast_killed(a).unwrap_or_else(|| match a.g.sim.trouble() {
+                Some(_) => Say::bare(Act::Thank).register(a.reg).said(),
+                None => crate::answers::nonanswer::not_known(None, a.reg),
+            }),
         });
         return Some((plan, None));
     };

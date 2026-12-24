@@ -138,10 +138,12 @@ fn pronoun_arg(p: Pronoun) -> Arg {
 pub(super) fn verb_lemma(c: Concept) -> Option<&'static str> {
     let has = |e: &&crate::english::entry::Entry| e.cat == Cat::Verb && e.concept == Some(c);
     ENTRIES.iter().find(has).or_else(|| VERB_OVERLAY.iter().find(has)).map(|e| e.lemma)
+        // the lexicon's "break" is a ruining; a tool that gives way is said with the same verb
+        .or_else(|| (legend::name_of(c) == "Break").then_some("break"))
 }
 
 /// The lemma of a noun concept; with a count, a countable noun is preferred ("loaf" for "bread").
-fn noun_lemma(c: Concept, counted: bool) -> Option<&'static str> {
+pub(in crate::english) fn noun_lemma(c: Concept, counted: bool) -> Option<&'static str> {
     let mut nouns = ENTRIES.iter().filter(|e| e.cat == Cat::Noun && e.concept == Some(c));
     if counted {
         if let Some(e) = ENTRIES.iter().find(|e| e.cat == Cat::Noun && e.concept == Some(c) && !UNCOUNTABLE.contains(&e.lemma)) {

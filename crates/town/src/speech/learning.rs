@@ -6,6 +6,7 @@
 //! player or by a resident, counts once as a use of a form the listener learnt (`note_form_use`), bounded and by speech.
 
 use super::*;
+use super::route::analysed;
 use crate::repertoire::{Coin, Grounding, Teaching};
 
 /// How long after its question was heard a guess about a new form may be answered.
@@ -238,24 +239,42 @@ impl Chat {
         Some(fits.swap_remove(chosen.unwrap_or(0)))
     }
 
+    /// The line as the adapter reads it for a listener. The listeners of a line mostly share the context, and it
+    /// is read once for each context there is.
+    pub(super) fn read_line(&mut self, text: &str, cx: &LanguageContext) -> lingua::plan::ListenerReading {
+        if let Some((_, read)) = self.line_reads.iter().find(|k| k.0 == *cx) {
+            return read.clone();
+        }
+        let facts = self.language.listener_facts(cx);
+        let read = self.language.read_for_listener(text, &lingua::mcl::Context::default(), &facts.view());
+        self.line_reads.push((cx.clone(), read.clone()));
+        read
+    }
+
+    /// The words of a line as one who attends reads them.
+    fn concepts_heard(&mut self, text: &str, cx: &LanguageContext, everything: &LanguageContext) -> Vec<Concept> {
+        let with = LanguageContext {
+            referents: cx.referents.clone(),
+            last: cx.last.clone(),
+            mentions: cx.mentions.clone(),
+            speaker_name: cx.speaker_name.clone(),
+            addressee_name: cx.addressee_name.clone(),
+            ..everything.clone()
+        };
+        let full = analysed(&mut self.line_analyses, &*self.language, text, &with);
+        let mut used = Vec::new();
+        if let Some(c) = full.readings.first().filter(|r| r.confidence >= 50).and_then(|r| r.utt.content.as_ref()) {
+            concepts_of(c, &mut used);
+        }
+        used
+    }
+
     /// Organic mode: a word heard in a sentence that was understood becomes understood at once; it
     /// is never said before it is grounded (`perceive`). What is spoken of enters the working context.
     pub(super) fn acquire(&mut self, who: PersonId, text: &str, cx: &LanguageContext, everything: &LanguageContext) {
-        let full = self.language.analyze(
-            text,
-            &LanguageContext {
-                referents: cx.referents.clone(),
-                last: cx.last.clone(),
-                mentions: cx.mentions.clone(),
-                speaker_name: cx.speaker_name.clone(),
-                addressee_name: cx.addressee_name.clone(),
-                ..everything.clone()
-            },
-        );
-        let Some(r) = full.readings.first().filter(|r| r.confidence >= 50) else { return };
-        let mut used = Vec::new();
-        if let Some(c) = &r.utt.content {
-            concepts_of(c, &mut used);
+        let used = self.concepts_heard(text, cx, everything);
+        if used.is_empty() {
+            return;
         }
         let Some(v) = self.vocab.get_mut(&who.0) else { return };
         let rep = self.repertoires.entry(who.0).or_default();
@@ -297,21 +316,9 @@ impl Chat {
     /// Counts the concepts a listener who paid attention would have read had
     /// they known the word; at the third hearing it is theirs.
     pub(super) fn learn(&mut self, who: PersonId, text: &str, cx: &LanguageContext, everything: &LanguageContext) {
-        let full = self.language.analyze(
-            text,
-            &LanguageContext {
-                referents: cx.referents.clone(),
-                last: cx.last.clone(),
-                mentions: cx.mentions.clone(),
-                speaker_name: cx.speaker_name.clone(),
-                addressee_name: cx.addressee_name.clone(),
-                ..everything.clone()
-            },
-        );
-        let Some(r) = full.readings.first().filter(|r| r.confidence >= 50) else { return };
-        let mut used = Vec::new();
-        if let Some(c) = &r.utt.content {
-            concepts_of(c, &mut used);
+        let used = self.concepts_heard(text, cx, everything);
+        if used.is_empty() {
+            return;
         }
         let Some(v) = self.vocab.get_mut(&who.0) else { return };
         for c in used {

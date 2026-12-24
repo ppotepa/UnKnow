@@ -163,7 +163,8 @@ pub(in crate::reply) fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ct
     }
     // "I need a rope.": a need of a ware told to a seller is a request for it; what none here keeps is denied, as to "Do you have a
     // rope?" (a ware kept is the offer of `infer::meet`, above; work, a kind of Work, and food, a kind of Food, have their own steps in `react`).
-    if matches!(c.pred, Concept::Need | Concept::Want) && c.agent == Arg::Speaker && !c.neg && c.link.is_none() && matches!(c.inner_agent, Arg::None) {
+    // "I need a cup because I am hungry." is met as "I need a cup." is: the reason changes no price.
+    if matches!(c.pred, Concept::Need | Concept::Want) && c.agent == Arg::Speaker && !c.neg && c.link.as_ref().is_none_or(|l| l.op == lingua::mcl::Op::Because) && matches!(c.inner_agent, Arg::None) {
         if let Arg::Thing { concept, .. } = c.thing {
             if !lingua::mcl::dict::is_a(concept.mcl(), Concept::Work.mcl()) && !lingua::mcl::dict::is_a(concept.mcl(), Concept::Food.mcl()) && answers::fallback::can_be_had(concept) && kind_for(concept, me, g, true).is_none_or(|kind| own_things(g, me, kind).is_empty()) {
                 resting_on(tr, crate::basis::Basis::World("stock"));

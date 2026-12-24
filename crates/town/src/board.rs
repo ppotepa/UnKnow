@@ -13,11 +13,11 @@ use phrase::Notice;
 use sim::{Happening, Sim};
 use world::items::{stock_for, wanted_by, Item};
 use world::social::incident;
-use world::{About, Activity, Evidence, Feeling, Person, PlaceKind, Pos, Who, Relation, Skill, Stuff, World};
+use world::{About, Activity, Evidence, Person, PlaceKind, Pos, Who, Relation, Skill, Stuff, World};
 
 use crate::names::SpeechNames;
 use crate::report::{Answer, Cause, What};
-use crate::claims::{feeling_claim, incident_claim, killed_beast, needs_help, needs_item, offers_help, offers_stores};
+use crate::claims::{incident_claim, killed_beast, needs_help, needs_item, offers_help, offers_stores};
 use crate::intent::Intent;
 use crate::{Ctx, Life};
 
@@ -228,7 +228,7 @@ impl Draft {
     }
 }
 
-/// What happened on one day: incidents by kind and place, and quarrels.
+/// What happened on one day: incidents by kind and place, and quarrels (not on the board).
 #[derive(Clone, Debug, Default)]
 pub struct DayLog {
     pub day: u64,

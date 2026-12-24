@@ -90,7 +90,7 @@ fn line_of(words: &[Word]) -> String {
 
 /// The words with a space between them, a name and "I" as they are written.
 fn spoken(words: &[Word]) -> String {
-    let said: Vec<&str> = words.iter().map(|w| if w.text == "i" { "I" } else if w.cls.iter().any(|c| c.class == "NAME") { w.orig.as_str() } else { w.text.as_str() }).collect();
+    let said: Vec<&str> = words.iter().map(|w| if w.text == "i" { "I" } else if w.cls.iter().any(|c| matches!(c.class, "NAME" | "SITESTART" | "SITEMIDDLE" | "SITEHEAD")) { w.orig.as_str() } else { w.text.as_str() }).collect();
     said.join(" ")
 }
 

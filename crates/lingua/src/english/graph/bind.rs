@@ -61,6 +61,8 @@ mod graphs;
 mod cover;
 #[path = "bind_clause.rs"]
 mod clause;
+#[path = "bind_thing.rs"]
+mod things;
 #[path = "bind_source.rs"]
 mod source;
 #[path = "bind_valency.rs"]

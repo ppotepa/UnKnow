@@ -105,7 +105,7 @@ impl Chat {
         let worldgraph = self.organic.worldgraph;
         let rule = |c: &know::claim::Claim| crate::plausible::plausible_with(c, listener, speaker, g, worldgraph).0;
         let likely: Option<&dyn Fn(&know::claim::Claim) -> u8> = (self.organic.canon || self.organic.norms).then_some(&rule as &dyn Fn(&know::claim::Claim) -> u8);
-        let h = crate::hear::Hearing { listener, speaker, trust, now, known: &known, likely };
+        let h = crate::hear::Hearing { listener, speaker, trust, now, known: &known, places: &g.sim.world().places, likely };
         // A joined line about oneself keeps the facts of each of its clauses (lingua.md 22.20).
         let parts: Vec<&lingua::speech_plan::Reading> = if a.sentences.len() > 1 { a.sentences.iter().collect() } else { vec![r] };
         for part in &parts {
@@ -209,6 +209,7 @@ impl Chat {
                     last_parts: None,
                     last_ground: None,
                     told_news: None,
+                    which: None,
                     forms: Vec::new(),
                     dispute: None,
                     locations: Vec::new(),

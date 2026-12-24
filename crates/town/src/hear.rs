@@ -14,6 +14,11 @@ use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{self, Attrs, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense};
 use world::Evidence;
 
+pub(crate) mod spots;
+mod when;
+
+use when::when_with;
+
 /// What the listener's language makes of a reading as a message.
 fn reading_to_mcl(r: &Reading) -> (Message, lingua::speech_plan::Lost) {
     crate::speech::default_tongue().heard(r)
@@ -43,6 +48,8 @@ pub struct Hearing<'a> {
     /// A name the listener knows, turned into the person it stands for; None when the listener
     /// has not met anyone of that name.
     pub known: &'a dyn Fn(&str) -> Option<PersonId>,
+    /// The places of the town, which everybody knows by name.
+    pub places: &'a [world::Place],
     /// How likely the claim is to the listener, in percent (`plausible.rs`); `None` is the old reckoning, by trust alone.
     pub likely: Option<&'a dyn Fn(&Claim) -> u8>,
 }
@@ -175,15 +182,19 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
     // "I" in a report is the one reported, "you" is the listener; names become the people the
     // listener knows.
     let me = via.unwrap_or(h.speaker);
+    // the owners of the homes that became places: nothing points at them any more
+    let mut gone: Vec<NodeId> = Vec::new();
     for i in 0..nodes.len() {
-        if !live[i] {
+        if !live[i] || gone.iter().any(|id| usize::from(id.0) == i) {
             continue;
         }
         let rewritten = match &nodes[i] {
             Node::En(Ent::Name(k)) => {
                 let name = m.names.get(usize::from(*k)).ok_or(refuse(Why::Name))?;
-                let who = (h.known)(name).ok_or(refuse(Why::Name))?;
-                Node::En(Ent::Person(who.0))
+                match (h.known)(name) {
+                    Some(who) => Node::En(Ent::Person(who.0)),
+                    None => Node::En(Ent::Place(spots::called(h.places, name).ok_or(refuse(Why::Name))?.0)),
+                }
             }
             Node::En(Ent::Speaker) => Node::En(Ent::Person(me.0)),
             Node::En(Ent::Addressee) => Node::En(Ent::Person(h.listener.0)),
@@ -191,6 +202,11 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
             // "something": a thing that is not said
             Node::En(Ent::Desc { concept, count: None, qualities, of: None, given: false })
                 if qualities.is_empty() && legend::name_of(*concept) == "Thing" => Node::En(Ent::Unknown),
+            Node::En(Ent::Desc { concept, count: None, qualities, of, given: true }) if qualities.is_empty() => {
+                let Some(place) = spots::described(h.places, m, *concept, *of) else { continue };
+                gone.extend(*of);
+                Node::En(Ent::Place(place.0))
+            }
             Node::Op { op, .. } => return Err(refuse(if i == 0 && *op == Op::Wants { Why::Wish } else { Why::Condition })),
             _ => continue,
         };
@@ -507,37 +523,6 @@ fn reachable(nodes: &[Node]) -> Vec<bool> {
         }
     }
     live
-}
-
-/// The day of the claim, absolute: `None` is the unknown day. A past tense with no day is the
-/// unknown day, never today; a future is refused unless `allow_future` is set (wide promises).
-fn when_with(
-    tense: Option<(Tense, Option<i16>)>,
-    time: Option<&Node>,
-    now: GameTime,
-    allow_future: bool,
-) -> Result<Option<u32>, Why> {
-    if !allow_future && matches!(tense, Some((Tense::Future, _))) {
-        return Err(Why::Future);
-    }
-    let today = u32::try_from(now.day()).unwrap_or(u32::MAX);
-    match time {
-        Some(Node::Nu { n, coins: false }) => Ok(Some(*n)),
-        Some(Node::En(Ent::Desc { concept, count: None, qualities, of: None, .. })) if qualities.is_empty() => {
-            match legend::name_of(*concept) {
-                "Today" => Ok(Some(today)),
-                "Yesterday" => today.checked_sub(1).map(Some).ok_or(Why::Time),
-                "Tomorrow" if allow_future => today.checked_add(1).map(Some).ok_or(Why::Time),
-                "Tomorrow" => Err(Why::Future),
-                _ => Err(Why::Time),
-            }
-        }
-        Some(_) => Err(Why::Time),
-        None => Ok(match tense {
-            Some((Tense::Now, _)) => Some(today),
-            _ => None,
-        }),
-    }
 }
 
 /// What a claim just heard does to what the listener already holds from the same teller or another (packet P29a).

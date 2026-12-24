@@ -199,7 +199,10 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
         // An offer or a proposal nothing above takes up is still understood; one with a part left open is asked about.
         MAct::Offer if !leaves_open(m) => one(seen(a)),
         // "Let's talk about something else.": agreed; the topic is the visitor's to pick.
-        MAct::Propose if name == "Talk" => one(Say::bare(Act::Accept).register(a.reg).said()),
+        MAct::Propose if name == "Talk" => {
+            let words = lingua::response::Response::Agreed;
+            Some(Answer { plan: words.plan(a.reg), more: Vec::new(), words: Some(words) })
+        }
         MAct::Propose if !leaves_open(m) => one(dont_know(a)),
         // "Can I carry a sword here?": read whole, and the town holds no rule of what a visitor may do.
         // "May I ask you about the boar?", "May I come in?": leave is granted or declined by one's bearing

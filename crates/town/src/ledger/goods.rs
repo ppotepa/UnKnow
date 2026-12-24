@@ -157,6 +157,14 @@ impl Ledger {
         Ok(())
     }
 
+    /// `by` makes one `kind` at `to`, using one of the pile `wood` when there is one.
+    pub(crate) fn craft(&mut self, things: &mut Things, by: PersonId, wood: Option<ThingId>, kind: Kind, to: At, owner: Owner) -> Result<ThingId, No> {
+        let id = things.spawn(kind, to, 1, owner).map_err(No::Store)?;
+        let used = u16::from(wood.is_some_and(|w| things.consume(w, 1).is_ok()));
+        self.entries.push(Entry::Crafted { by, wood: used, kind });
+        Ok(id)
+    }
+
     /// Goods arrive from outside the town, declared.
     pub fn import(&mut self, things: &mut Things, kind: Kind, qty: u16, to: At, owner: Owner) -> Result<ThingId, No> {
         let id = things.spawn(kind, to, qty, owner).map_err(No::Store)?;

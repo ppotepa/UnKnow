@@ -80,9 +80,9 @@ fn source_is_worded() {
     // "It seems that" is itself the hedge, so no further hedge follows it.
     let inferred_think = "mcl1 Assert sp:speaker ad:addressee c:Think s:Inferred | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Ready";
     assert_eq!(said(inferred_think, Register::Plain), "It seems that the bread is ready.");
-    // A saw or a told source with a hedge: the hedge comes after the clause as a tail.
+    // With a hedge: what one saw keeps it as a tail; a named teller carries the doubt, so no tail follows.
     let told_think = "mcl1 Assert sp:speaker ad:addressee c:Think s:Told(name:0) | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Ready | names Mara";
-    assert_eq!(said(told_think, Register::Plain), "Mara told me that the bread is ready, I think.");
+    assert_eq!(said(told_think, Register::Plain), "Mara told me that the bread is ready.");
     let saw_guess = "mcl1 Assert sp:speaker ad:addressee c:Guess s:Saw | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Ready";
     assert_eq!(said(saw_guess, Register::Plain), "I saw that the bread is ready, I guess.");
     let saw_dontknow = "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:Saw | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Ready";
@@ -249,4 +249,26 @@ fn born_and_left() {
 fn a_named_dweller_agrees_the_verb() {
     let line = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En name:0 | n2 En name:1 | names Malin Marler,Marler house";
     assert_eq!(whole(line), "Malin Marler lives at the Marler house.");
+}
+
+/// What `Engine.realize` words for a plan of the town.
+fn realized(plan: &crate::english::SpeechPlan) -> String {
+    use crate::english::{Engine, LanguageContext, LanguageEngine};
+    Engine.realize(plan, &LanguageContext::everything()).text
+}
+
+#[test]
+fn a_line_with_one_wording_is_worded_so_from_the_plan_too() {
+    use crate::concepts::Concept;
+    use crate::acts::Act as Said;
+    use crate::marks::Det;
+    use crate::say::{Np, Say};
+    let alive = |kin| Say::new(Said::AskIf, Concept::Live).agent(Np::Det(kin, Det::Your, None)).plan();
+    assert_eq!(realized(&alive(Concept::Father)), "Is your father still alive?");
+    assert_eq!(realized(&alive(Concept::Parent)), "Is your parent still alive?");
+    let spear = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Spear given | n2 En D Better";
+    assert_eq!(said(spear, Register::Plain), "The spear is better.");
+    assert_eq!(said(spear, Register::Curt), "The spear.");
+    let greeted = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Greet agent:n1 t:past | n1 En speaker";
+    assert_eq!(said(greeted, Register::Plain), "I said hello.");
 }

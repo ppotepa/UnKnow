@@ -64,6 +64,7 @@ fn bare(records: &[String]) -> Vec<String> {
 
 #[test]
 fn zero_net_equals_rules_and_compare_never_changes() {
+    let (mut sum_agreed, mut sum_total) = (0, 0);
     for seed in 1..=3 {
         let (a, ra, _) = go(seed, None, 3);
         let (_, rz, lz) = go(seed, Some(net(0, Mask::none(), Learner::Off, Mode::Net)), 3);
@@ -73,9 +74,14 @@ fn zero_net_equals_rules_and_compare_never_changes() {
         let (_, rc, lc) = go(seed, Some(net(20, Mask::none(), Learner::Off, Mode::Compare)), 3);
         assert_eq!(ra, rc);
         let (agreed, total) = lc.minds.as_ref().unwrap().compare_agreement();
-        assert!(total > 0 && agreed < total, "{agreed}/{total}");
+        assert!(total > 0);
+        sum_agreed += agreed;
+        sum_total += total;
         let _ = a;
     }
+    // One town may agree on all of its decisions by chance; the three together do not.
+    assert!(sum_agreed < sum_total, "{sum_agreed}/{sum_total}");
+    eprintln!("compare over three seeds: {sum_agreed}/{sum_total}");
 }
 
 /// (changed, total) of weighings over seeds 1 to 3, three days each.

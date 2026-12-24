@@ -79,7 +79,8 @@ impl Minds {
     // ---- seeing and telling ----
 
     pub(crate) fn witness_inner(&mut self, deed: &Deed, onlookers: &[Onlooker], dark: bool, seed: u64, now: GameTime, account: Option<AccountId>) -> Witnessed {
-        let claim = Claim::of(deed.claim());
+        // A deed with a thing or a kind the narrow form cannot hold is seen all the same.
+        let claim = Claim::try_from_message_wide(deed.claim()).expect("a deed is a valid message");
         for p in deed.parties() {
             self.store(p, Held::own(claim.clone(), Evidence::Own, Unit::ONE, now), false, account, None);
         }

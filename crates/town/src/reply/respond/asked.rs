@@ -136,6 +136,11 @@ pub(super) fn who_asked(a: &mut Arm) -> Out {
     } else {
         crate::basis::Basis::Inferred("people")
     });
+    if let (Some(k), Some(out)) = (c, tr.beside) {
+        if let Some(more) = answers::people::also_held(&ask, utt.act, k).filter(|_| said.utt.act == Act::Assert) {
+            out.borrow_mut().get_or_insert_with(Default::default).more.push((more, crate::basis::Basis::Inferred("people")));
+        }
+    }
     Some((said, None, 3 + slow))
 }
 

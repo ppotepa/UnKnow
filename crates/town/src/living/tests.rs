@@ -66,6 +66,10 @@ fn every_surface_stands_where_the_room_has_furniture_and_holds_its_own_things() 
                 Kind::Barrel => &[Furn::Barrel],
                 _ => continue,
             };
+            // The stall on the square is carried there: no furniture of the place.
+            if w.place(place).kind == PlaceKind::Square {
+                continue;
+            }
             let lay = rooms::lay(&w, place);
             assert!(lay.furniture.iter().any(|&(f, p)| p == at && furn.contains(&f)), "{:?} at {at:?} of place {} stands on no furniture", t.kind, place.0);
         }
@@ -229,10 +233,16 @@ fn a_person_without_food_or_coins_stays_hungry_and_hunger_falls_only_by_eating()
     let w = town(3);
     let mut l = Living::seed(&w, 3);
     let who = w.people.iter().find(|p| p.trade != "host" && p.trade != "cook").unwrap().id;
-    let coins = l.ledger.coins(Account::Person(who));
-    l.ledger.sink(Account::Person(who), coins, 0).unwrap();
-    // Strip this person's own food: everything at home and in their hands.
     let home = w.person(who).home;
+    // The whole household is penniless, so nobody stocks its chest for this person.
+    let penniless = |l: &mut Living| {
+        for p in w.people.iter().filter(|p| p.home == home) {
+            let coins = l.ledger.coins(Account::Person(p.id));
+            l.ledger.sink(Account::Person(p.id), coins, 0).unwrap();
+        }
+    };
+    penniless(&mut l);
+    // Strip this person's own food: everything at home and in their hands.
     for id in l.things.ids() {
         let Some(t) = l.things.get(id).copied() else { continue };
         if edible(t.kind) && matches!(l.things.root(id), At::Room(p, _) if p == home) {
@@ -244,9 +254,8 @@ fn a_person_without_food_or_coins_stays_hungry_and_hunger_falls_only_by_eating()
     let mut last = l.hunger(who);
     for d in 1..=8 {
         let rep = l.day(&w, d, 3);
-        // The day's wage is taken back: this person never holds a coin.
-        let paid = l.ledger.coins(Account::Person(who));
-        l.ledger.sink(Account::Person(who), paid, 0).unwrap();
+        // The day's wages are taken back.
+        penniless(&mut l);
         assert!(l.hunger(who) >= last);
         last = l.hunger(who);
         if d >= 3 {

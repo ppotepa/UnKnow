@@ -66,7 +66,7 @@ pub(super) fn yes_no_held(a: &mut Arm) -> Out {
     let dont_know = |reg| answers::nonanswer::not_known(None, reg);
     let no_answer = |old: SpeechPlan| ladder_or(me, asker, now, reg, g, tr, utt, c, old);
     let known = crate::hear::met(&g.sim.world().people, &g.soc.minds, me);
-    let h = crate::hear::Hearing { listener: me, speaker: asker, trust: rel.trust, now, known: &known, likely: None };
+    let h = crate::hear::Hearing { listener: me, speaker: asker, trust: rel.trust, now, known: &known, places: &g.sim.world().places, likely: None };
     if let Some((content, certainty)) = reading.and_then(|r| crate::hear::recall_plan(r, &h, &g.soc.minds)) {
         resting_on(tr, crate::basis::Basis::Inferred("held"));
         return Some((plan(Act::Assert, Some(content), certainty, reg), None, 3 + slow));

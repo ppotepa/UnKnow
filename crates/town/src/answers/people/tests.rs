@@ -317,3 +317,46 @@ fn a_neighbours_marriage_is_told_as_it_is_held() {
 fn the(name: &str) -> String {
     if name.ends_with(" house") || name.starts_with("Shrine of ") { format!("the {name}") } else { name.to_string() }
 }
+
+#[test]
+fn what_is_known_of_a_person_goes_on_with_the_weightiest_recent_deed() {
+    let mut t = town();
+    let (me, asker, tom) = trio(&t);
+    t.set(me, tom, 20, 0, 0);
+    t.set(me, asker, 10, 0, 10);
+    let mut c = Content::new(Concept::Know);
+    c.agent = Arg::Addressee;
+    c.patient = Arg::Name(t.first(tom));
+    let at = |t: &Town, day: u32| {
+        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let a = Ask { me, asker, now: GameTime(u64::from(day) * 86_400), reg: Register::Plain, g: &g };
+        also_held(&a, Act::AskWh(Wh::What), &c).map(|p| tongue().realize(&p, &LanguageContext::everything()).text)
+    };
+    assert_eq!(at(&t, 3), None, "nothing held of them");
+    t.hold(me, Gist::new("Steal").agent(Who::Person(tom)).patient(Who::Person(asker)).thing(Stuff::Item(world::items::Item::Bread as u8)).on(Moment::Day(2)), 90);
+    assert!(at(&t, 3).is_some_and(|s| s.contains("bread")), "{:?}", at(&t, 3));
+    assert_eq!(at(&t, 90), None, "long ago is not recent");
+}
+
+#[test]
+fn a_killed_beast_is_told_even_to_one_distrusted() {
+    let mut t = town();
+    let (me, asker, tom) = trio(&t);
+    t.set(me, asker, 0, -50, -50);
+    t.hold(me, Gist::new("Kill").agent(Who::Person(tom)).patient(Who::Beast(world::beast::BOAR)).on(Moment::Day(2)), 90);
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let q = crate::answers::query::Query { me, asker, now: GameTime(3 * 86_400), g: &g, tr: &crate::reply::Trade::OLD };
+    let h = t.soc.minds.held_of(me).iter().find(|h| h.claim.doer() == Some(tom)).expect("held");
+    assert!(crate::answers::query::may_tell(&q, h));
+}
+
+#[test]
+fn a_swap_for_what_is_not_held_is_answered_by_the_lack_alone() {
+    let t = town();
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let analysis = tongue().analyze("If I bring you wood, will you give me bread?", &LanguageContext::everything());
+    let m = analysis.readings[0].utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.clone()).expect("a message");
+    let turn = crate::answers::weighed::deal(&g, PersonId(0), &m, Register::Plain).expect("a deal");
+    let said: Vec<String> = turn.parts.iter().map(|p| tongue().realize(&p.said.plan, &LanguageContext::everything()).text).collect();
+    assert_eq!(said, ["I don't have bread."]);
+}

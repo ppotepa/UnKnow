@@ -370,7 +370,11 @@ impl Player {
                     Entry::Felled { wood, .. } => things[idx(Thing::Wood)] += i64::from(*wood),
                     Entry::Import { kind, qty, .. } => things[idx(*kind)] += i64::from(*qty),
                     Entry::Eaten { kind, qty, .. } | Entry::Spoiled { kind, qty } => things[idx(*kind)] -= i64::from(*qty),
-                    Entry::Pay { .. } | Entry::Moved { .. } => {}
+                    Entry::Crafted { wood, kind, .. } => {
+                        things[idx(Thing::Wood)] -= i64::from(*wood);
+                        things[idx(*kind)] += 1;
+                    }
+                    Entry::Pay { .. } | Entry::Moved { .. } | Entry::Taken { .. } => {}
                 }
             }
         }

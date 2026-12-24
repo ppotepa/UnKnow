@@ -106,6 +106,19 @@ pub(super) fn put_entry(e: &Entry, o: &mut Vec<u8>) {
             o.extend_from_slice(&qty.to_le_bytes());
             put_account(*to, o);
         }
+        Entry::Taken { id, qty, from, by } => {
+            o.push(11);
+            o.extend_from_slice(&id.0.to_le_bytes());
+            o.extend_from_slice(&qty.to_le_bytes());
+            put_owner(*from, o);
+            o.extend_from_slice(&by.0.to_le_bytes());
+        }
+        Entry::Crafted { by, wood, kind } => {
+            o.push(12);
+            o.extend_from_slice(&by.0.to_le_bytes());
+            o.extend_from_slice(&wood.to_le_bytes());
+            o.push(*kind as u8);
+        }
         Entry::Moved { id, qty, from, to, delivered } => {
             o.push(if delivered.is_some() { 10 } else { 9 });
             o.extend_from_slice(&id.0.to_le_bytes());
@@ -194,6 +207,8 @@ pub(super) fn get_entry(r: &mut Reader) -> Option<Entry> {
             id: ThingId(r.u32()?), qty: r.u16()?, from: r.owner()?, to: r.owner()?,
             delivered: if tag == 10 { Some(r.kind()?) } else { None },
         },
+        11 => Entry::Taken { id: ThingId(r.u32()?), qty: r.u16()?, from: r.owner()?, by: PersonId(r.u32()?) },
+        12 => Entry::Crafted { by: PersonId(r.u32()?), wood: r.u16()?, kind: r.kind()? },
         _ => return None,
     })
 }

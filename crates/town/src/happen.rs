@@ -33,6 +33,10 @@ impl Life {
         if let Happening::Talk { a, b, heated: true } = t.what {
             self.feel_quarrel(a, b, cx);
         }
+        if let Happening::Talk { a, b, heated: false } = t.what {
+            self.feel_talk(a, b, cx);
+            self.good_turn(a, b, cx);
+        }
         if let (Happening::Talk { a, b, heated }, true) = (t.what, talk) {
             self.culture_talk(a, b, heated, cx.sim.now().day() as u32);
         }
@@ -64,6 +68,10 @@ impl Life {
                         self.tell(from, to, &frame, Cause::event(event), cx).1
                     }
                 })
+            }
+            Happening::Incident { kind, at } => {
+                self.befall(kind, at, event, cx);
+                None
             }
             Happening::Attacked { who, beast, at, hurt } => {
                 self.attacked(who, beast, at, hurt, event, cx);

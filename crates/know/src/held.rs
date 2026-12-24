@@ -54,6 +54,13 @@ impl Minds {
         self.store(who, h, false, None, None)
     }
 
+    /// A matter that is closed, as a debt paid, is held no longer.
+    pub fn close_held(&mut self, who: PersonId, c: &Claim) {
+        let Some(memories) = self.memories.get_mut(who.index()) else { return };
+        memories.retain(|m| m.view.claim != *c);
+        self.refresh(who);
+    }
+
     /// Stores a held claim alongside a compatible fragment already held, keeping each source
     /// while making a fuller claim available for questions.
     pub fn absorb_held(&mut self, who: PersonId, h: Held) -> Learnt {

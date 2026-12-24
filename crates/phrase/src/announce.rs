@@ -45,7 +45,6 @@ pub enum Notice {
     /// A frame the town's talk holds strongly, given as talk.
     Talk(Box<Claim>),
     /// Two people quarrelled on a day.
-    Quarrel { a: PersonId, b: PersonId, day: u32 },
     /// The price of one of an item at a place moved between yesterday and today.
     Price { item: &'static str, place: PlaceId, before: u32, now: u32 },
     /// What the town's common stores hold, in days of food.
@@ -66,7 +65,6 @@ impl std::fmt::Debug for Notice {
             Notice::Trouble { place, since } => f.debug_struct("Trouble").field("place", place).field("since", since).finish(),
             Notice::Fact(c) => f.debug_tuple("Fact").field(c).finish(),
             Notice::Talk(c) => f.debug_tuple("Talk").field(c).finish(),
-            Notice::Quarrel { a, b, day } => f.debug_struct("Quarrel").field("a", a).field("b", b).field("day", day).finish(),
             Notice::Price { item, place, before, now } => f.debug_struct("Price").field("item", item).field("place", place).field("before", before).field("now", now).finish(),
             Notice::Stores { days } => f.debug_struct("Stores").field("days", days).finish(),
             Notice::Hours { place, open, close } => f.debug_struct("Hours").field("place", place).field("open", open).field("close", close).finish(),
@@ -113,7 +111,6 @@ pub fn notice(n: &Notice, today: u32, names: &dyn Namer, seed: u64) -> String {
         }
         Notice::Fact(c) => cx.clause(&face(c), false, false),
         Notice::Talk(c) => format!("{}: {}", ["It is said", "Talk in the town has it"][k as usize], cx.clause(&face(c), false, false)),
-        &Notice::Quarrel { a, b, day } => format!("{} and {} {} {}", names.person(a), names.person(b), lingua::tongues::english().verb("quarrel", lingua::voice::VerbForm::Past), cx.when(day)),
         &Notice::Price { item, place, before, now } => {
             let (way, article) = (if now > before { "up" } else { "down" }, lingua::tongues::english().article(item));
             format!("{article} {item} costs {} at {}, {way} from {}", coins(now), names.place(place), num(before))

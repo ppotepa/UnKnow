@@ -64,9 +64,9 @@ fn prep_of(comp: Comp) -> Option<&'static str> {
 /// Whether what a phrase stands for can fill the role.
 fn fits(role: Role, item: &Item) -> bool {
     let sum = matches!(item.held, Node::Nu { .. });
-    let class = class_of(&item.held);
+    let class = item.class();
     let time = class == Some(Class::Time);
-    let person = someone(&item.held) || class == Some(Class::Animal);
+    let person = item.someone() || class == Some(Class::Animal);
     let group = item.shape == Shape::Group;
     match item.asks {
         Some(Asks::Person) if group => return matches!(role, Role::Recipient | Role::Patient | Role::Theme | Role::Topic),
@@ -94,7 +94,7 @@ fn fill(frame: &Frame, at: usize, items: &[Item], done: &mut Vec<Option<Role>>, 
         }
         return;
     };
-    let earlier = |i: usize| items[i].asks.is_none() && items[..i].iter().zip(used.iter()).any(|(o, u)| !u && o.shape == Shape::Group && o.asks.is_none() && class_of(&o.held) != Some(Class::Time));
+    let earlier = |i: usize| items[i].asks.is_none() && items[..i].iter().zip(used.iter()).any(|(o, u)| !u && o.shape == Shape::Group && o.asks.is_none() && o.class() != Some(Class::Time));
     let takes: Vec<usize> = (0..items.len())
         .filter(|&i| !used[i])
         .filter(|&i| match (&items[i].shape, comp) {
@@ -135,7 +135,7 @@ pub(super) fn ways(patterns: &[Frame], items: &[Item], family: Option<families::
         for way in ways {
             // "Ask the smith.": of the two things such a verb takes, a lone person is the one it is said or given to
             let person = |(item, role): (&Item, &Option<Role>)| {
-                role.is_some_and(|r| r != Role::Recipient) && item.asks.is_none() && !item.thing && someone(&item.held)
+                role.is_some_and(|r| r != Role::Recipient) && item.asks.is_none() && !item.thing && item.someone()
             };
             if (patterns.len()..all.len() - 1).contains(&rank) && items.iter().zip(&way).any(person) {
                 continue;
@@ -147,9 +147,9 @@ pub(super) fn ways(patterns: &[Frame], items: &[Item], family: Option<families::
             }
             // "Don't forget me.": where the event may have either, a person alone is one it is done to
             let may = legend::signature(concept).may;
-            let done_to = |item: &Item| frame.0[..] == [Comp::Np] && [Role::Theme, Role::Patient].iter().all(|r| may.contains(r)) && item.asks.is_none() && !item.thing && someone(&item.held);
+            let done_to = |item: &Item| frame.0[..] == [Comp::Np] && [Role::Theme, Role::Patient].iter().all(|r| may.contains(r)) && item.asks.is_none() && !item.thing && item.someone();
             let particle = |item: &Item| matches!(&item.shape, Shape::Adverb(a) if frame.0.iter().any(|c| matches!(c, Comp::Particle(p) if p == a)));
-            let times = items.iter().zip(&way).filter(|(i, r)| r.is_some_and(|r| r != Role::Time) && class_of(&i.held) == Some(Class::Time)).count();
+            let times = items.iter().zip(&way).filter(|(i, r)| r.is_some_and(|r| r != Role::Time) && i.class() == Some(Class::Time)).count();
             let left = items.len() - frame.0.len();
             let mut options: Vec<Vec<(Role, NodeId)>> = vec![Vec::new()];
             for (item, role) in items.iter().zip(&way) {
@@ -176,6 +176,7 @@ fn kind(item: &Item) -> Option<families::Kind> {
         (Some(Asks::Person), _) => Some(families::Kind::Person),
         (Some(_), _) => Some(families::Kind::Goods),
         (None, Node::Nu { coins: true, .. }) => Some(families::Kind::Money),
+        (None, _) if item.site => Some(families::Kind::Place),
         (None, held) => kind_of(held).or((!item.thing && someone(held)).then_some(families::Kind::Person)),
     }
 }
@@ -207,7 +208,7 @@ fn lone(item: &Item, prep: &str, patterns: &[Frame]) -> Option<Role> {
 /// which any event has. None for any other phrase.
 fn aside(item: &Item, patterns: &[Frame], family: Option<families::ViewId>, concept: Concept) -> Vec<Role> {
     let goal = legend::signature(concept).needs.iter().any(|n| n.contains(&Role::Goal));
-    let time = class_of(&item.held) == Some(Class::Time);
+    let time = item.class() == Some(Class::Time);
     match &item.shape {
         // "Where are you going?" asks the goal of a motion, "Where did you come?" and "Where do you sleep?" the place
         Shape::Asked([Role::Goal, rest @ ..]) if !rest.is_empty() && (!goal || legend::name_of(concept) == "Come") => vec![Role::Place, Role::Goal],
@@ -218,7 +219,7 @@ fn aside(item: &Item, patterns: &[Frame], family: Option<families::ViewId>, conc
         Shape::There => vec![Role::Place],
         // "He stole bread from the shop.": where it was done, for the one it was taken from is a person
         Shape::Prep(p) if item.barred => {
-            let place = class_of(&item.held) == Some(Class::Place) && (p == "from" || PLACING.contains(&p.as_str()));
+            let place = item.class() == Some(Class::Place) && (p == "from" || PLACING.contains(&p.as_str()));
             if place { vec![Role::Place] } else { Vec::new() }
         }
         Shape::Prep(p) if lone(item, p, patterns).is_some() => lone(item, p, patterns).into_iter().collect(),
@@ -234,7 +235,7 @@ fn aside(item: &Item, patterns: &[Frame], family: Option<families::ViewId>, conc
             }
             let kind = kind(item);
             // "Can you make a table for my brother?": the one a thing is made or got for
-            let whom = !item.thing && someone(&item.held) && item.asks != Some(Asks::Thing);
+            let whom = !item.thing && item.someone() && item.asks != Some(Asks::Thing);
             if p == "for" && whom && legend::signature(concept).may.contains(&Role::Beneficiary) {
                 return vec![Role::Beneficiary];
             }
@@ -257,7 +258,7 @@ fn aside(item: &Item, patterns: &[Frame], family: Option<families::ViewId>, conc
             if item.asks == Some(Asks::Thing) && PLACING.contains(&p.as_str()) && (sig.may.contains(&Role::Theme) || sig.needs.iter().any(|n| n.contains(&Role::Theme))) {
                 return vec![Role::Theme];
             }
-            let place = item.asks.is_none() && !matches!(class_of(&item.held), Some(c) if !matches!(c, Class::Place | Class::Thing | Class::Person | Class::Trade));
+            let place = item.asks.is_none() && !matches!(item.class(), Some(c) if !matches!(c, Class::Place | Class::Thing | Class::Person | Class::Trade));
             match p.as_str() {
                 "into" if place => vec![Role::Goal],
                 p if place && !matches!(item.held, Node::Nu { .. }) && PLACING.contains(&p) => vec![Role::Place],

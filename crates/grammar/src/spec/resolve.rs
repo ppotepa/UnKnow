@@ -76,6 +76,7 @@ impl Source {
             prods,
             constructions,
             gives: self.gives.iter().map(|(_, g)| g.clone()).collect(),
+            print: 0,
         })
     }
 

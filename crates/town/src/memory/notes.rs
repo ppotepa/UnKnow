@@ -185,7 +185,8 @@ impl Memory {
                     first: newest.first,
                     last: newest.last,
                     n: u16::try_from(sources.len()).unwrap_or(u16::MAX),
-                    strength: p.gain[Kind::Summary as usize],
+                    // A habit weighs no less than the strongest of the times it sums up.
+                    strength: sources.iter().map(|m| m.strength).fold(p.gain[Kind::Summary as usize], |a, b| a.max(b)),
                     clarity: sources.iter().map(|m| m.clarity).max().unwrap_or(100),
                     ev: newest.ev,
                     from: None,

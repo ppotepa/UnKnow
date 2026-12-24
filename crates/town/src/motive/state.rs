@@ -312,6 +312,7 @@ impl Motives {
                 self.asked.pop_first();
             }
         }
+        self.small.note(who, c, now);
         self.last_said.insert(who.0, now);
         self.by_motive.insert((who.0, tag(c)), now);
         if let (CandKind::Greet, SpeechTarget::Person(o)) = (c.kind, to) {

@@ -109,6 +109,8 @@ impl Form {
 pub enum Held {
     /// "How do you know?"
     HowKnow,
+    /// "Is it true?"
+    True,
     /// "Who says so?"
     WhoSays,
     /// "Does Tom say the same?"

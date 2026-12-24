@@ -249,19 +249,6 @@ GrammarFile(
         ),
         Rule(name: "Ans6FromHere", alts: ["\"from\" \"here\""]),
         Construction(
-            name: "ans6-far-named",
-            seq: "\"is\" \"the\"? Ans6Proper:p \"far\" Ans6FromHere:origin? END",
-            means: "none",
-            meaning: (
-                // Input: no resident says it.
-                head: "AskIf graph n0 Ev Be theme:n1 quality:n2 | n1 ?p:Name | n2 En D Far",
-                direction: Input,
-                ignore: ["origin"],
-            ),
-            first: true,
-            examples: ["Is The Ember Plow far?", "Is Sarner Goods far from here?", "Is The Ember Plow far from here?"],
-        ),
-        Construction(
             name: "ans6-far-kind",
             seq: "\"is\" Np:x \"far\" Ans6FromHere:origin END",
             means: "none",
@@ -272,22 +259,9 @@ GrammarFile(
                 ignore: ["origin"],
             ),
             first: true,
-            examples: ["Is the inn far from here?", "Is the well far from here?", "Is the forge far from here?"],
+            examples: ["Is the inn far from here?", "Is the well far from here?", "Is the forge far from here?", "Is Sarner Goods far from here?", "Is The Ember Plow far from here?"],
         ),
         Rule(name: "Ans6At", alts: ["\"at\"", "\"in\""]),
-        Construction(
-            name: "ans6-do-at-named",
-            seq: "\"what\" CanCould:aux \"i\" \"do\" Ans6At:at \"the\"? Ans6Proper:p END",
-            means: "none",
-            meaning: (
-                // Input: no resident says it.
-                head: "AskWh graph n0 Ev Do agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 ?p:Name",
-                direction: Input,
-                ignore: ["aux", "at"],
-            ),
-            first: true,
-            examples: ["What can I do at The Ember Plow?", "What could I do in Sarner Goods?", "What can I do at the Ember Plow?"],
-        ),
         Construction(
             name: "ans6-do-at-kind",
             seq: "\"what\" CanCould:aux IWe:who \"do\" Ans6At:at Np:x END",
@@ -299,7 +273,7 @@ GrammarFile(
                 ignore: ["aux", "who", "at"],
             ),
             first: true,
-            examples: ["What can I do at the inn?", "What could I do at the forge?", "What can we do in the shop?"],
+            examples: ["What can I do at the inn?", "What could I do at the forge?", "What can we do in the shop?", "What can I do at The Ember Plow?", "What could I do in Sarner Goods?"],
         ),
         // "Is there a doctor here?": somebody or a place asked after, here. A ware asked after is the stock's.
     ],

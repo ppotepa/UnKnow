@@ -351,7 +351,7 @@ in_code legend Brave Clever Wise Beautiful Pretty Gentle Polite Friendly Lazy St
 in_code legend Plural Often Daily Earlier Distance Duration ClockHour
 in_code legend City Hill Reason Number Forever Born Guide Drink Walk Show Repeat Bored Confused Upset Real
 in_code legend Lair End
-in_code legend Angle Pastime Afternoon Mean
+in_code legend Angle Pastime Afternoon Mean Break Father Mother Sister
 
 # -- what can be held: world::things::Kind
 thing Table = table

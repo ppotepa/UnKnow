@@ -445,3 +445,56 @@ fn a_correction_can_interrupt_a_claim_once_without_refreshing_it_forever() {
     assert!(recalled.clone().after(interrupt, None, false).unwrap().lied);
     assert_eq!(recalled.after(reply::Dialogue::Ordinary, Some(41), false), None);
 }
+
+#[test]
+fn a_parent_told_of_is_asked_about_and_a_house_pointed_at_is_asked_which() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    assert!(asked(&mut f, "My father was a hunter.").ends_with('?'));
+    assert!(asked(&mut f, "Who lives in that house?").ends_with('?'));
+}
+
+#[test]
+fn a_reason_given_with_a_need_changes_no_answer() {
+    let mut plain = at_the_counter(1);
+    plain.life.set_organic(conversation_on());
+    let mut reasoned = at_the_counter(1);
+    reasoned.life.set_organic(conversation_on());
+    assert_eq!(asked(&mut reasoned, "I need a rope because I am hungry."), asked(&mut plain, "I need a rope."));
+}
+
+#[test]
+fn a_name_two_known_residents_bear_is_asked_about_and_one_known_is_meant() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    let g = crate::speech::Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects, stands: Vec::new(), quote: None, requests: &[] };
+    let known: Vec<_> = g.sim.world().people.iter().filter(|p| p.id != f.host && g.soc.minds.relation(f.host, p.id).familiarity > 0).collect();
+    let single = known.iter().find(|p| {
+        let first = p.name.split_whitespace().next().unwrap_or("");
+        known.iter().filter(|o| o.name.split_whitespace().next() == Some(first)).count() == 1
+    }).expect("a name the host knows one bearer of");
+    let first = single.name.split_whitespace().next().unwrap_or("");
+    assert!(crate::answers::which::ask(&g, f.host, first, lingua::marks::Register::Plain).is_none());
+}
+
+#[test]
+fn a_price_refused_after_it_was_said_is_answered_with_a_price() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    let _ = asked(&mut f, "How much is bread?");
+    let answer = asked(&mut f, "I would buy it if it was cheaper.");
+    assert!(!answer.starts_with("Which one"), "{answer}");
+}
+
+#[test]
+fn a_better_weapon_a_swap_and_a_greeting_are_answered_from_what_they_are() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    let better = asked(&mut f, "Which is better, the spear or the knife?");
+    assert!(better.to_lowercase().contains("spear"), "{better}");
+    let deal = asked(&mut f, "If I bring you wood, will you give me bread?");
+    assert!(deal.contains("coin"), "{deal}");
+    asked(&mut f, "Hello.");
+    let meant = asked(&mut f, "What do you mean by that?");
+    assert!(!meant.starts_with("Hello"), "{meant}");
+}

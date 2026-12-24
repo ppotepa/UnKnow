@@ -113,6 +113,7 @@ impl<P: LanguagePort> Reader for Over<P> {
     fn repair_request(&self, text: &str, cx: &LanguageContext) -> Option<RepairRequest> { self.english.repair_request(text, cx) }
     fn asked_word(&self, text: &str) -> Option<String> { self.english.asked_word(text) }
     fn asked_noun(&self, text: &str) -> Option<String> { self.english.asked_noun(text) }
+    fn named_alone(&self, text: &str) -> Option<String> { self.english.named_alone(text) }
     fn family_question(&self, text: &str) -> Option<Analysis> { self.english.family_question(text) }
     fn truth_question(&self, t: &TurnReadings, text: &str) -> Option<Analysis> { self.english.truth_question(t, text) }
     fn vocatives(&self, text: &str) -> Vec<Vocative> { self.english.vocatives(text) }
