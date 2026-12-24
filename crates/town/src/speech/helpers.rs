@@ -114,9 +114,13 @@ pub(super) fn short_line(tongue: &dyn Tongue, seed: u64, line: u64, named: bool)
 
 pub(super) const SHORT_SALT: u64 = 0x5348_4F52;
 
-/// Whether one standing at `at` and looking `facing` has `to` in front of them (the same tile counts).
+/// Whether one standing at `at` and looking `facing` has `to` in front of them (the same spot counts): by tiles in
+/// the open, by the exact position on a floor of a building, where a counter is less than a tile across.
 pub(super) fn faces_toward(facing: sim::Facing, at: &Stand, to: &Stand) -> bool {
-    let (dx, dy) = (to.tile.x - at.tile.x, to.tile.y - at.tile.y);
+    let (dx, dy) = match at.place {
+        None => (to.tile().x - at.tile().x, to.tile().y - at.tile().y),
+        Some(_) => (to.x - at.x, to.y - at.y),
+    };
     match facing {
         sim::Facing::Right => dx > 0 || (dx == 0 && dy == 0),
         sim::Facing::Left => dx < 0 || (dx == 0 && dy == 0),

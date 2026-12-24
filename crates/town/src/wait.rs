@@ -14,7 +14,7 @@
 use kernel::{GameTime, Hash64, PersonId, Unit};
 use overmind::Society;
 use sim::{Call, Sim};
-use world::{Activity, Pos};
+use world::Activity;
 
 use crate::report::{Cause, What};
 use crate::{Ctx, Life};
@@ -228,9 +228,9 @@ impl Wait {
 }
 
 impl Life {
-    /// The player opened a talk with `who`, standing at `at`: they stop, turn to the player
+    /// The player opened a talk with `who`, standing at (`x`, `y`) in units: they stop, turn to the player
     /// and wait. A wait already running for someone else ends first, without a report.
-    pub fn hold_talk(&mut self, who: PersonId, player: PersonId, at: Pos, cx: &mut Ctx) {
+    pub fn hold_talk(&mut self, who: PersonId, player: PersonId, x: i32, y: i32, cx: &mut Ctx) {
         if who.index() >= self.folk || who.index() >= cx.sim.bodies().len() {
             return;
         }
@@ -240,7 +240,7 @@ impl Life {
         let now = cx.sim.now();
         let length = patience(&Person::of(who, player, cx.sim, cx.soc));
         self.wait = Some(Wait { who, with: player, length, since: now, began: now, mood: Mood::Attending, lines: 0 });
-        cx.sim.hold(who, at);
+        cx.sim.hold(who, x, y);
     }
 
     /// The wait under way, if a talk holds someone.

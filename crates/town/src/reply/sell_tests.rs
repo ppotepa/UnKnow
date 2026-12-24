@@ -3,7 +3,7 @@ use crate::ledger::Account;
 use crate::living::Living;
 use kernel::hash::Hash64;
 use world::things::{At, Kind, Lot, Operation, Reason, Things};
-use world::{Params, Pos};
+use world::Params;
 
 fn dig(t: &Things) -> u64 {
     let mut h = Hash64::new();
@@ -12,23 +12,23 @@ fn dig(t: &Things) -> u64 {
 }
 
 /// A worker standing in the room of their own workplace, and a buyer with coins.
-fn fixture() -> (world::World, Living, PersonId, PersonId, PlaceId, Pos) {
+fn fixture() -> (world::World, Living, PersonId, PersonId, PlaceId, At) {
     let world = genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
     let l = Living::seed(&world, 1);
-    let me = PersonId(0);
+    let me = world.people.iter().find(|p| world.place(p.work).indoor).expect("a worker indoors").id;
     let inn = world.people[me.index()].work;
-    (world, l, me, PersonId(1), inn, Pos::new(2, 2))
+    let spot = crate::living::loose(&world, inn, 0);
+    let buyer = world.people.iter().map(|p| p.id).find(|&p| p != me).unwrap();
+    (world, l, me, buyer, inn, spot)
 }
 
 #[test]
 fn store_inventory_excludes_the_keepers_pocket_and_includes_the_counter() {
     let mut f = crate::graph_view::fixture::fx();
-    let me = f.sim.world().people[0].id;
-    let shop = f.sim.world().people[0].work;
-    let tile = Pos::new(2, 2);
+    let (me, shop) = f.sim.world().people.iter().find(|p| f.sim.world().place(p.work).indoor).map(|p| (p.id, p.work)).unwrap();
+    let tile = crate::living::loose(f.sim.world(), shop, 0);
     let stand = f.stands.iter_mut().find(|s| s.who == me).unwrap();
-    stand.place = Some(shop);
-    stand.tile = tile;
+    *stand = handle::stand_at(me, tile);
     let mut l = Living::seed(f.sim.world(), 1);
     l.things = Things::new();
     l.things.spawn(Kind::Loaf, At::Held(me), 1, Owner::Person(me)).unwrap();
@@ -38,7 +38,7 @@ fn store_inventory_excludes_the_keepers_pocket_and_includes_the_counter() {
     };
     assert!(listed(&l, None));
     assert!(!listed(&l, Some(shop)));
-    let counter = l.things.spawn(Kind::Counter, At::Room(shop, tile), 1, Owner::Place(shop)).unwrap();
+    let counter = l.things.spawn(Kind::Counter, tile, 1, Owner::Place(shop)).unwrap();
     l.things.spawn(Kind::Loaf, At::On(counter), 1, Owner::Place(shop)).unwrap();
     assert!(listed(&l, Some(shop)));
 }
@@ -48,8 +48,8 @@ fn sell_from_place_refuses_stock_of_another_place() {
     let (world, mut l, _keeper, buyer, inn, tile) = fixture();
     // Someone who does not work at the inn, standing in its room beside the inn's barrel.
     let other = (0..world.people.len() as u32).map(PersonId).find(|p| world.people[p.index()].work != inn).unwrap();
-    let stands = [Stand { who: other, place: Some(inn), tile }];
-    let barrel = l.things.spawn(Kind::Barrel, At::Room(inn, tile), 1, Owner::Place(inn)).unwrap();
+    let stands = [handle::stand_at(other, tile)];
+    let barrel = l.things.spawn(Kind::Barrel, tile, 1, Owner::Place(inn)).unwrap();
     let grain = l.things.spawn(Kind::Grain, At::In(barrel), 2, Owner::Place(inn)).unwrap();
     l.things.set_open(barrel, false).unwrap();
     l.ledger.open(Account::Person(buyer), 10);
@@ -65,8 +65,8 @@ fn sell_from_place_refuses_stock_of_another_place() {
 #[test]
 fn sell_from_place_sells_an_item_on_the_counter_in_reach() {
     let (world, mut l, me, buyer, inn, tile) = fixture();
-    let stands = [Stand { who: me, place: Some(inn), tile }];
-    let table = l.things.spawn(Kind::Table, At::Room(inn, tile), 1, Owner::Place(inn)).unwrap();
+    let stands = [handle::stand_at(me, tile)];
+    let table = l.things.spawn(Kind::Table, tile, 1, Owner::Place(inn)).unwrap();
     let loaf = l.things.spawn(Kind::Loaf, At::On(table), 1, Owner::Place(inn)).unwrap();
     l.ledger.open(Account::Person(buyer), 10);
     let (purse, till) = (l.ledger.coins(Account::Person(buyer)), l.ledger.coins(Account::Place(inn)));
@@ -86,10 +86,11 @@ fn store_fixture() -> (crate::graph_view::fixture::Fx, Living, PlaceId, ThingId,
     (f, l, store, lamp, owner, clerk)
 }
 
-/// The tile the lot lies at, so that a worker standing there reaches it.
-fn tile_of(l: &Living, lot: ThingId) -> Pos {
-    let At::Room(_, tile) = l.things.root(lot) else { panic!("the lot lies in a room") };
-    tile
+/// The spot the lot lies at, so that a worker standing there reaches it.
+fn tile_of(l: &Living, lot: ThingId) -> At {
+    let at = l.things.root(lot);
+    assert!(matches!(at, At::Floor { .. }), "the lot lies in a room");
+    at
 }
 
 fn organic() -> Trade<'static> {
@@ -98,9 +99,9 @@ fn organic() -> Trade<'static> {
 
 #[test]
 fn a_stores_seller_names_its_wares_and_their_prices_from_the_files() {
-    let (mut f, l, store, lamp, owner, _) = store_fixture();
+    let (mut f, l, _, lamp, owner, _) = store_fixture();
     let tile = tile_of(&l, lamp);
-    f.stands.iter_mut().find(|s| s.who == owner).map(|s| { s.place = Some(store); s.tile = tile; });
+    f.stands.iter_mut().find(|s| s.who == owner).map(|s| *s = handle::stand_at(s.who, tile));
     let g = Ground { living: Some(&l), ..f.ground() };
     let tr = organic();
     let asker = f.player();
@@ -120,9 +121,9 @@ fn a_stores_seller_names_its_wares_and_their_prices_from_the_files() {
 
 #[test]
 fn a_co_worker_sells_the_owners_lot_and_the_owner_is_paid() {
-    let (mut f, mut l, store, lamp, owner, clerk) = store_fixture();
+    let (mut f, mut l, _, lamp, owner, clerk) = store_fixture();
     let tile = tile_of(&l, lamp);
-    f.stands.iter_mut().filter(|s| s.who == clerk || s.who == owner).for_each(|s| { s.place = Some(store); s.tile = tile; });
+    f.stands.iter_mut().filter(|s| s.who == clerk || s.who == owner).for_each(|s| *s = handle::stand_at(s.who, tile));
     let buyer = f.player();
     let tr = organic();
     let price = {
@@ -152,17 +153,17 @@ fn goods_named(f: &crate::graph_view::fixture::Fx, l: &Living, me: PersonId, tr:
 fn the_store_sells_what_lies_on_its_shelves_and_the_tavern_host_keeps_to_bread_and_grain() {
     use crate::answers::exchange::Wares;
     use lingua::concepts::Concept;
-    let (mut f, l, store, lamp, owner, _) = store_fixture();
+    let (mut f, l, _, lamp, owner, _) = store_fixture();
     let tr = organic();
     let tile = tile_of(&l, lamp);
-    f.stands.iter_mut().find(|s| s.who == owner).map(|s| { s.place = Some(store); s.tile = tile; });
+    f.stands.iter_mut().find(|s| s.who == owner).map(|s| *s = handle::stand_at(s.who, tile));
     assert_eq!(goods_named(&f, &l, owner, &tr), Wares::Goods(vec![Concept::Cup, Concept::Candle, Concept::Basket]));
     // The host stands at the tavern's counter: bread lies there; the bowls, cups and the regular's notebook lie on tables.
     let host = f.sim.world().people.iter().find(|p| p.trade == "host").expect("a host").id;
     let inn = f.sim.world().people[host.index()].work;
-    let loaf = l.things.ids().into_iter().find(|&id| l.things.get(id).is_some_and(|t| t.kind == Kind::Loaf && matches!(l.things.root(id), At::Room(p, _) if p == inn))).expect("the tavern's bread");
+    let loaf = l.things.ids().into_iter().find(|&id| l.things.get(id).is_some_and(|t| t.kind == Kind::Loaf && handle::lies_at(f.sim.world(), &l.things, id) == Some(inn))).expect("the tavern's bread");
     let tile = tile_of(&l, loaf);
-    f.stands.iter_mut().find(|s| s.who == host).map(|s| { s.place = Some(inn); s.tile = tile; });
+    f.stands.iter_mut().find(|s| s.who == host).map(|s| *s = handle::stand_at(s.who, tile));
     let Wares::Goods(goods) = goods_named(&f, &l, host, &tr) else { panic!("the host sells") };
     assert!(goods.contains(&Concept::Bread), "{goods:?}");
     assert!(goods.iter().all(|c| !matches!(c, Concept::Bowl | Concept::Cup | Concept::Notebook | Concept::Table)), "{goods:?}");
@@ -176,7 +177,7 @@ fn a_notebook_of_another_person_is_never_offered() {
     let stranger = f.sim.world().people.iter().map(|p| p.id).find(|&p| f.sim.world().people[p.index()].work != store).expect("someone elsewhere");
     let book = l.things.spawn(Kind::Notebook, At::On(shelf), 1, Owner::Person(stranger)).expect("a notebook");
     let mate = l.things.spawn(Kind::Notebook, At::On(shelf), 1, Owner::Person(clerk)).expect("a co-worker's notebook");
-    f.stands.iter_mut().filter(|s| s.who == owner).for_each(|s| { s.place = Some(store); s.tile = tile; });
+    f.stands.iter_mut().filter(|s| s.who == owner).for_each(|s| *s = handle::stand_at(s.who, tile));
     let g = Ground { living: Some(&l), ..f.ground() };
     let lots = shelf_lots(&g, owner, Kind::Notebook);
     assert!(!lots.iter().any(|&(id, _)| id == book), "a stranger's notebook is not for sale at this store");
@@ -185,10 +186,10 @@ fn a_notebook_of_another_person_is_never_offered() {
 
 #[test]
 fn a_count_is_met_from_two_lots_and_things_and_coins_are_conserved() {
-    let (mut f, mut l, store, lamp, owner, _) = store_fixture();
+    let (mut f, mut l, _, lamp, owner, _) = store_fixture();
     let tile = tile_of(&l, lamp);
     let buyer = f.player();
-    f.stands.iter_mut().filter(|s| s.who == owner).for_each(|s| { s.place = Some(store); s.tile = tile; });
+    f.stands.iter_mut().filter(|s| s.who == owner).for_each(|s| *s = handle::stand_at(s.who, tile));
     // Two lamps lie as two lots of one; give the second the first's shelf so one stand reaches both.
     let shelf = match l.things.get(lamp).map(|t| t.at) { Some(At::On(s)) => s, _ => panic!("on a shelf") };
     let second = l.things.spawn(Kind::Lamp, At::On(shelf), 1, Owner::Person(owner)).expect("a second lamp");
@@ -212,10 +213,10 @@ fn a_count_is_met_from_two_lots_and_things_and_coins_are_conserved() {
 
 #[test]
 fn a_failed_sale_of_several_lots_moves_nothing() {
-    let (mut f, mut l, store, lamp, owner, _) = store_fixture();
+    let (mut f, mut l, _, lamp, owner, _) = store_fixture();
     let tile = tile_of(&l, lamp);
     let buyer = f.player();
-    f.stands.iter_mut().filter(|s| s.who == owner).for_each(|s| { s.place = Some(store); s.tile = tile; });
+    f.stands.iter_mut().filter(|s| s.who == owner).for_each(|s| *s = handle::stand_at(s.who, tile));
     let shelf = match l.things.get(lamp).map(|t| t.at) { Some(At::On(s)) => s, _ => panic!("on a shelf") };
     l.things.spawn(Kind::Lamp, At::On(shelf), 1, Owner::Person(owner)).expect("a second lamp");
     l.ledger.open(Account::Person(buyer), 50);
@@ -237,10 +238,10 @@ fn a_failed_sale_of_several_lots_moves_nothing() {
 
 #[test]
 fn a_quote_for_a_count_that_several_lots_meet_is_priced_and_stands() {
-    let (mut f, l, store, lamp, owner, _) = store_fixture();
+    let (mut f, l, _, lamp, owner, _) = store_fixture();
     let tile = tile_of(&l, lamp);
     let buyer = f.player();
-    f.stands.iter_mut().filter(|s| s.who == owner).for_each(|s| { s.place = Some(store); s.tile = tile; });
+    f.stands.iter_mut().filter(|s| s.who == owner).for_each(|s| *s = handle::stand_at(s.who, tile));
     let g = Ground { living: Some(&l), ..f.ground() };
     let tr = organic();
     let lots = sale_lots(&g, owner, Kind::Lamp);

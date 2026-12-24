@@ -15,7 +15,8 @@ use crate::living::Without;
 use kernel::Unit;
 use overmind::Persona;
 use sim::Sim;
-use world::things::{At, Owner};
+use world::things::Owner;
+use crate::handle::lies_at;
 use world::{Params, Sheet, Skill, Temperament};
 
 fn persona() -> Persona {
@@ -181,22 +182,21 @@ fn a_failed_or_lapsed_task_leaves_no_wage_reserved() {
 
 #[test]
 fn a_transfer_moves_goods_between_places_and_spares_shops_and_tools() {
-    use world::things::{At, Kind, Owner};
+    use world::things::{Kind, Owner};
     let world = genesis::generate(&Params { seed: 2, size: 64, people: 30, ..Params::default() });
     let mut l = crate::living::Living::seed(&world, 2);
     let of = |k: PlaceKind| world.places.iter().filter(|p| p.kind == k).map(|p| p.id).collect::<Vec<_>>();
     let (homes, farms, stores) = (of(PlaceKind::Home), of(PlaceKind::Farm), of(PlaceKind::Store));
     let to = of(PlaceKind::Tavern)[0];
     let put = |l: &mut crate::living::Living, kind, qty, p: PlaceId| {
-        let spots = world::rooms::lay(&world, p).spots;
-        l.ledger.import(&mut l.things, kind, qty, At::Room(p, spots[0]), Owner::Place(p)).unwrap();
+        l.ledger.import(&mut l.things, kind, qty, crate::living::loose(&world, p, 0), Owner::Place(p)).unwrap();
     };
     put(&mut l, Kind::Grain, 20, homes[0]);
     put(&mut l, Kind::Axe, 1, homes[0]);
     let shop = stores.first().copied().expect("a store");
     put(&mut l, Kind::Grain, 30, shop);
     let at = |l: &crate::living::Living, kind: Kind, ps: &[PlaceId]| -> u32 {
-        l.things.ids().into_iter().filter_map(|id| l.things.get(id)).filter(|t| t.kind == kind && matches!(l.things.root(t.id), At::Room(p, _) if ps.contains(&p))).map(|t| u32::from(t.qty)).sum()
+        l.things.ids().into_iter().filter_map(|id| l.things.get(id)).filter(|t| t.kind == kind && lies_at(&world, &l.things, t.id).is_some_and(|p| ps.contains(&p))).map(|t| u32::from(t.qty)).sum()
     };
     let spare: Vec<PlaceId> = homes.iter().chain(&farms).copied().collect();
     let (src0, dst0, shop0, axe0, tot0) = (at(&l, Kind::Grain, &spare), at(&l, Kind::Grain, &[to]), at(&l, Kind::Grain, &[shop]), at(&l, Kind::Axe, &[homes[0]]), l.things.total(Kind::Grain));
@@ -222,18 +222,15 @@ fn food_task_taken(chain: &mut Chain, hand: PersonId) -> u32 {
 }
 
 /// The grain in stacks whose room is `p`.
-fn grain_in(l: &Living, p: PlaceId) -> u32 {
-    l.things.ids().into_iter().filter_map(|id| l.things.get(id)).filter(|t| t.kind == Kind::Grain && matches!(l.things.root(t.id), At::Room(q, _) if q == p)).map(|t| u32::from(t.qty)).sum()
+fn grain_in(world: &World, l: &Living, p: PlaceId) -> u32 {
+    l.things.ids().into_iter().filter_map(|id| l.things.get(id)).filter(|t| t.kind == Kind::Grain && lies_at(world, &l.things, t.id) == Some(p)).map(|t| u32::from(t.qty)).sum()
 }
 
 /// Uses up the grain of every home and farm, so that no place can spare any.
 fn no_spare_grain(world: &World, l: &mut Living) {
     for id in l.things.ids() {
         let Some(t) = l.things.get(id).copied() else { continue };
-        let in_home_or_farm = match l.things.root(id) {
-            At::Room(p, _) => world.places.get(p.index()).is_some_and(|pl| matches!(pl.kind, PlaceKind::Home | PlaceKind::Farm)),
-            _ => false,
-        };
+        let in_home_or_farm = lies_at(world, &l.things, id).is_some_and(|p| world.places.get(p.index()).is_some_and(|pl| matches!(pl.kind, PlaceKind::Home | PlaceKind::Farm)));
         if t.kind == Kind::Grain && in_home_or_farm {
             // Through the ledger, so that the books still balance with the grain gone.
             let _ = l.ledger.discard(&mut l.things, id, t.qty);
@@ -263,14 +260,13 @@ fn the_grain_lands_when_a_home_can_spare_it() {
     let id = food_task_taken(&mut chain, hand);
     {
         let l = life.living_mut().unwrap();
-        let spots = world::rooms::lay(&world, home).spots;
-        l.ledger.import(&mut l.things, Kind::Grain, 20, At::Room(home, spots[0]), Owner::Place(home)).unwrap();
+        l.ledger.import(&mut l.things, Kind::Grain, 20, crate::living::loose(&world, home, 0), Owner::Place(home)).unwrap();
     }
-    let before = grain_in(life.living().unwrap(), tavern);
+    let before = grain_in(&world, life.living().unwrap(), tavern);
     chain.run_errands(&world, &mut life, 0);
     chain.run_errands(&world, &mut life, 2);
     assert!(chain.carried > 0, "a home had grain to spare");
-    assert!(grain_in(life.living().unwrap(), tavern) > before, "the tavern gained the grain");
+    assert!(grain_in(&world, life.living().unwrap(), tavern) > before, "the tavern gained the grain");
     assert!(chain.errands.is_empty(), "the errand is done");
     assert!(chain.log.iter().any(|e| e.1 == Event::Done { task: id, who: hand }));
 }

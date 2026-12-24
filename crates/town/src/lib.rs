@@ -53,6 +53,7 @@ pub mod conversation;
 pub mod council;
 pub mod demo;
 pub mod handle;
+pub mod sight;
 pub mod leader;
 pub mod listening;
 pub mod lore_seed;
@@ -446,7 +447,7 @@ impl Life {
     pub(crate) fn place_of(&self, who: PersonId, sim: &Sim) -> Option<PlaceId> {
         let b = sim.bodies().get(who.index())?;
         let at = world::Pos::new(b.x.div_euclid(256), b.y.div_euclid(256));
-        b.inside.or_else(|| Some(nearest_place(sim.world(), at, None)))
+        b.inside().or_else(|| Some(nearest_place(sim.world(), at, None)))
     }
 }
 

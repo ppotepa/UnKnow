@@ -1,8 +1,8 @@
 //! What a resident has, and what another person may be said to have (packet P33a, commit 2). Read only: nothing here
 //! words, decides or writes, and nothing calls it yet (P33 wires it in).
 //!
-//! Where a thing lies is `Thing.at`: `At::Held` in a person's hands, `At::Room` on a room's tiles, `In` or `On` another
-//! thing. `Things::root` climbs the containers to the outer place. Whom a thing belongs to is `Thing.owner`:
+//! Where a thing lies is `Thing.at`: `At::Held` in a person's hands, `At::Floor` on a level of a building, `In` or
+//! `On` another thing. `handle::lies_at` climbs the containers to the place it lies at, in whatever room. Whom a thing belongs to is `Thing.owner`:
 //! `Owner::Person`, or `Owner::Place` for the stock of a workplace. The two are kept apart. A borrowed thing is held
 //! and not owned, so it is not the resident's; the stock of its workplace is owned by the place, so it is not the
 //! resident's either.
@@ -28,9 +28,9 @@ use crate::speech::Ground;
 pub(crate) enum How {
     /// In the resident's hands: `At::Held(me)`, or inside a container the resident holds.
     InHand,
-    /// On a tile of the resident's home: the root of the thing is `At::Room(home, _)`.
+    /// In the resident's home, on any level (`handle::lies_at`).
     AtHome,
-    /// On a tile of the resident's workplace: the root of the thing is `At::Room(work, _)`.
+    /// At the resident's workplace, on any level or on its ground.
     AtWork,
 }
 
@@ -70,21 +70,20 @@ pub(crate) fn own(me: PersonId, g: &Ground, _now: GameTime) -> Vec<Hold> {
     let (Some(l), Some(person)) = (g.living, g.sim.world().people.get(me.index())) else { return Vec::new() };
     let Some(stand) = g.stands.iter().find(|s| s.who == me).copied() else { return Vec::new() };
     let others: Vec<Stand> = g.stands.iter().filter(|o| o.who != me).copied().collect();
-    let seen = handle::visible(&l.things, &stand, &others);
+    let seen = handle::visible(g.sim.world(), &l.things, &stand, &others);
     let mut out: Vec<Hold> = Vec::new();
     for id in l.things.ids() {
         let Some(t) = l.things.get(id) else { continue };
         if t.owner != Owner::Person(me) {
             continue;
         }
-        let how = match l.things.root(id) {
-            At::Held(p) if p == me => How::InHand,
-            At::Room(p, _) if p == person.home => How::AtHome,
-            At::Room(p, _) if p == person.work => How::AtWork,
-            // Outside the list on purpose: in another person's hands, in a room that is neither home nor work,
-            // or on a tile outdoors. `root` climbs `In` and `On` to the outer place, so they never reach this match.
-            At::Held(_) | At::Room(_, _) | At::Tile(_) => continue,
-            At::In(_) | At::On(_) => continue,
+        let how = match handle::lies_at(g.sim.world(), &l.things, id) {
+            Some(p) if p == person.home => How::AtHome,
+            Some(p) if p == person.work => How::AtWork,
+            None if l.things.root(id) == At::Held(me) => How::InHand,
+            // Outside the list on purpose: in another person's hands, at a place that is neither home nor work,
+            // or out on the road.
+            Some(_) | None => continue,
         };
         let standing = if seen.iter().any(|(s, _)| *s == id) { Standing::Held } else { Standing::Believed };
         out.push(Hold { kind: t.kind, qty: t.qty, how, owner: t.owner, standing });
@@ -103,7 +102,7 @@ pub(crate) fn of(me: PersonId, whom: PersonId, g: &Ground, _now: GameTime) -> Ve
     let Some(l) = g.living else { return Vec::new() };
     let Some(stand) = g.stands.iter().find(|s| s.who == me).copied() else { return Vec::new() };
     let others: Vec<Stand> = g.stands.iter().filter(|o| o.who != me).copied().collect();
-    handle::visible(&l.things, &stand, &others)
+    handle::visible(g.sim.world(), &l.things, &stand, &others)
         .into_iter()
         .filter_map(|(id, _)| l.things.get(id).copied().map(|t| (id, t)))
         .filter(|(id, _)| l.things.root(*id) == At::Held(whom))

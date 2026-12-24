@@ -11,11 +11,11 @@ impl Floor {
     /// line actually said). A permit is a reservation of the caller's own turn: the caller says the line at once, which
     /// takes the floor, so a second bid in the same instant meets `Overlap`. Callers visit residents by ascending
     /// person id, which breaks a tie of equal new bids; a bid held back queues by (time, person id).
-    pub fn permit(&mut self, me: &Stand, stands: &[Stand], near: usize, value: Value, answer: bool, now: GameTime) -> Permit {
+    pub fn permit(&mut self, me: &Stand, sight: &Sight, near: usize, value: Value, answer: bool, now: GameTime) -> Permit {
         if near + 1 < GROUP_MIN {
             return Permit::Allow;
         }
-        let Some(gi) = self.locate(me, stands) else {
+        let Some(gi) = self.locate(me, sight) else {
             self.tally.allowed += 1;
             return Permit::Allow;
         };

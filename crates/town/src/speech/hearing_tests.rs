@@ -96,14 +96,29 @@ mod reaches {
     use crate::delivery::{self, TownTopology};
     use crate::handle::Stand;
     use kernel::PlaceId;
+    use world::built::{Building, Cell, Level, Rect, Room, RoomUse, UNIT};
     use world::Pos;
 
     fn stand(who: u32, place: Option<PlaceId>, x: i32) -> Stand {
-        Stand { who: PersonId(who), place, tile: Pos::new(x, 0) }
+        match place {
+            Some(p) => Stand::inside(PersonId(who), p, 0, x * UNIT + 300, 300),
+            None => Stand::outdoors(PersonId(who), Pos::new(x, 0)),
+        }
+    }
+
+    /// A building of one long room, and next to it another of the same kind.
+    fn halls() -> Vec<Building> {
+        let cells = Rect::new(0, 0, 80, 8);
+        let level = Level { nr: 0, cells, rooms: vec![Room { cells: Rect::new(1, 1, 79, 7), purpose: RoomUse::Hall }], openings: Vec::new(), fixtures: Vec::new(), stations: Vec::new() };
+        [1, 2].map(|p| Building { place: PlaceId(p), levels: vec![level.clone()], links: Vec::new(), door: Cell::new(1, 7), step: Pos::new(0, 2) }).to_vec()
+    }
+
+    fn reaches(from: &Stand, to: &Stand, v: Volume, mode: SpeechMode) -> bool {
+        super::reaches(&Sight { built: &halls(), stands: &[] }, from, to, v, mode)
     }
 
     fn delivered(from: &Stand, to: &Stand, v: Volume) -> bool {
-        delivery::clarity(v, from, to, &TownTopology, delivery::noise_at(from, to), delivery::sensitivity_of(to.who)).0 > 0
+        delivery::clarity(v, from, to, &TownTopology(Sight { built: &halls(), stands: &[] }), delivery::noise_at(from, to), delivery::sensitivity_of(to.who)).0 > 0
     }
 
     #[test]
@@ -135,7 +150,7 @@ mod reaches {
         let (a, b) = (stand(0, Some(PlaceId(1)), 0), stand(1, Some(PlaceId(2)), 0));
         assert!(!reaches(&a, &b, Volume::Call, SpeechMode::Organic), "another room is a wall");
         assert!(!reaches(&a, &b, Volume::Call, SpeechMode::Old));
-        // The original mode: indoors a line is heard in the whole room, a whisper only within one tile.
+        // The original mode: indoors a line is heard by everybody in sight, a whisper only within one tile.
         let room = Some(PlaceId(1));
         assert!(reaches(&stand(0, room, 0), &stand(1, room, 9), Volume::Say, SpeechMode::Old));
         assert!(!reaches(&stand(0, room, 0), &stand(1, room, 9), Volume::Say, SpeechMode::Organic));

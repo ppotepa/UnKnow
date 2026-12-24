@@ -78,7 +78,7 @@ impl Life {
         }
         // A hungry resident complains to one who is liked and near: "I have no bread." (packet 2S8).
         if let (Some(l), Some(&o)) = (living, audience.first()) {
-            if l.hunger(who) >= HUNGRY && admit::world_stock(&l.things, Stuff::Loaf, Holder::Person(who)) + admit::world_stock(&l.things, Stuff::Stew, Holder::Person(who)) == 0 {
+            if l.hunger(who) >= HUNGRY && admit::world_stock(world, &l.things, Stuff::Loaf, Holder::Person(who)) + admit::world_stock(world, &l.things, Stuff::Stew, Holder::Person(who)) == 0 {
                 let p = Say::new(Act::Exclaim, Concept::Have).agent(Np::Speaker).thing(thing(Concept::Bread)).no().plan();
                 if follows(&mut self.chat, o, &p) {
                     push(mk(CandKind::Remark, SpeechTarget::Person(o), Motive::Hunger, l.hunger(who), 60, 5, p, None, Intent::Sincere));

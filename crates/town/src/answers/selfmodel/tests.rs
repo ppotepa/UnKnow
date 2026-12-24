@@ -26,7 +26,7 @@ fn town() -> Town {
     let mut soc = Society::from_world(sim.world(), persona, sim.now());
     soc.minds.cap_held(0);
     let mut stands = resident_stands(&sim);
-    stands.push(Stand { who: PersonId(sim.world().people.len() as u32), place: None, tile: Pos::new(0, 0) });
+    stands.push(Stand::outdoors(PersonId(sim.world().people.len() as u32), Pos::new(0, 0)));
     Town { sim, soc, projects: Projects::new(), stands, requests: Vec::new() }
 }
 

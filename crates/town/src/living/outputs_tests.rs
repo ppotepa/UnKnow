@@ -13,13 +13,13 @@ fn full_counter(stack: Option<(Kind, Owner)>, free: usize) -> (World, Living, Pl
     let tavern = l.ovens[0];
     let host = host_of(&w, &l);
     if let Some((kind, owner)) = stack {
-        let counter = l.surfaces(tavern)[0];
+        let counter = l.surfaces(&w, tavern)[0];
         l.ledger.import(&mut l.things, kind, 1, At::On(counter), owner).unwrap();
     }
-    fill_surfaces(&mut l, tavern);
+    fill_surfaces(&w, &mut l, tavern);
     // Frees `free` places by taking cups off.
     for _ in 0..free {
-        let cup = l.surfaces(tavern).into_iter().flat_map(|s| l.things.contents(s)).find(|&o| l.things.get(o).is_some_and(|t| t.kind == Kind::Cup)).expect("a cup");
+        let cup = l.surfaces(&w, tavern).into_iter().flat_map(|s| l.things.contents(s)).find(|&o| l.things.get(o).is_some_and(|t| t.kind == Kind::Cup)).expect("a cup");
         let qty = l.things.get(cup).unwrap().qty;
         l.ledger.discard(&mut l.things, cup, qty.min(1)).unwrap();
     }
@@ -32,7 +32,7 @@ const STEW: (Kind, u16) = (Kind::Stew, 1);
 #[test]
 fn a_full_counter_takes_only_the_foods_that_join_a_stack() {
     let (w, l, tavern, host) = full_counter(Some((Kind::Loaf, Owner::Person(host_id()))), 0);
-    assert_eq!(l.room_for_food(tavern), 0);
+    assert_eq!(l.room_for_food(&w, tavern), 0);
     let fits = |outs: &[(Kind, u16)]| l.room_for_outputs(&w, tavern, host, outs);
     assert!(fits(&[LOAF]));
     assert!(!fits(&[STEW]), "no stack of stew and no free place");
@@ -65,7 +65,7 @@ fn a_stack_of_another_owner_is_not_a_stack_to_join() {
 fn each_new_kind_needs_its_own_free_place() {
     // One free place, two new kinds: the production does not fit; one kind (even twice) does.
     let (w, l, tavern, host) = full_counter(None, 1);
-    assert_eq!(l.room_for_food(tavern), 1);
+    assert_eq!(l.room_for_food(&w, tavern), 1);
     let fits = |outs: &[(Kind, u16)]| l.room_for_outputs(&w, tavern, host, outs);
     assert!(!fits(&[LOAF, STEW]) && !fits(&[STEW, LOAF]));
     assert!(fits(&[LOAF]) && fits(&[STEW]) && fits(&[LOAF, LOAF]));
@@ -87,7 +87,7 @@ fn the_oven_fires_only_for_a_production_that_has_its_place() {
     assert_eq!(super::tests::made(&l, Recipe::Stew), 0, "no place for stew");
     for id in l.things.ids() {
         let t = l.things.get(id).unwrap();
-        if edible(t.kind) && l.find_root(id) == tavern {
+        if edible(t.kind) && lies_at(&w, &l.things, id) == Some(tavern) {
             assert!(matches!(t.at, At::On(_)) && t.owner == Owner::Person(host), "{:?} {:?} {:?}", t.kind, t.at, t.owner);
         }
     }

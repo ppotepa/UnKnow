@@ -17,7 +17,7 @@ enum Loaf {
 /// The counter of seed 1 with every loaf in town gone and one put back as `loaf`; gives the chest and the loaves.
 fn inn_with(loaf: Loaf) -> (Fix, ThingId, ThingId) {
     let mut f = at_the_counter(1);
-    let (me, inn, tile) = (f.host, f.inn, f.host_stand().tile);
+    let (me, inn, at) = (f.host, f.inn, floor_under(&f.host_stand()));
     let l = f.things();
     let all: Vec<ThingId> = l.things.ids().into_iter().filter(|&id| l.things.get(id).is_some_and(|t| t.kind == Kind::Loaf && t.qty > 0)).collect();
     for id in all {
@@ -25,7 +25,7 @@ fn inn_with(loaf: Loaf) -> (Fix, ThingId, ThingId) {
         l.things.consume(id, qty).expect("a loaf taken away");
     }
     let owner = if loaf == Loaf::Inns { Owner::Place(inn) } else { Owner::Person(me) };
-    let chest = l.things.spawn(Kind::Chest, At::Room(inn, tile), 1, owner).expect("a chest");
+    let chest = l.things.spawn(Kind::Chest, at, 1, owner).expect("a chest");
     let loaves = l.things.spawn(Kind::Loaf, At::In(chest), 4, owner).expect("four loaves");
     if loaf == Loaf::PrivateShut {
         l.things.set_open(chest, false).expect("shut");
@@ -36,7 +36,7 @@ fn inn_with(loaf: Loaf) -> (Fix, ThingId, ThingId) {
 /// The visitor stands by `to` and says `line` to them; gives the words of the replies to the visitor.
 fn said_to(f: &mut Fix, to: PersonId, line: &str) -> String {
     let at = speech_stand(&f.sim, to);
-    f.life.set_visitors(vec![Stand { who: f.visitor, place: at.place, tile: Pos::new(at.tile.x + 1, at.tile.y) }], 0);
+    f.life.set_visitors(vec![Stand { who: f.visitor, ..at }], 0);
     f.say(line, Volume::Say, Some(to));
     let visitor = f.visitor;
     texts(f.wait(14).into_iter().filter(|s| s.utter.to == Some(visitor)).collect())

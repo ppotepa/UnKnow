@@ -360,7 +360,7 @@ fn answer_in(gr: &Graph, work: Work, me: PersonId, g: &Ground) -> Option<(Messag
 /// The inputs of the recipe that those `making::missing` finds lacking at the place the one asked works.
 fn lacking_of(recipe: Recipe, me: PersonId, g: &Ground) -> Option<Vec<Kind>> {
     Some(match g.living {
-        Some(l) => missing(l, recipe, g.sim.world().people.get(me.index())?.work, me),
+        Some(l) => missing(g.sim.world(), l, recipe, g.sim.world().people.get(me.index())?.work, me),
         None => Vec::new(),
     })
 }

@@ -50,11 +50,10 @@ fn scene_of(kind: Kind, honesty: u8, held: u16) -> Scene {
     }
     let mut stands = resident_stands(&sim);
     for s in stands.iter_mut() {
-        s.place = Some(kernel::PlaceId(1));
-        s.tile = Pos::new(40, 40);
+        *s = Stand::outdoors(s.who, Pos::new(40, 40));
     }
-    stands[ME.index()] = Stand { who: ME, place: Some(kernel::PlaceId(0)), tile: Pos::new(10, 10) };
-    stands.push(Stand { who: asker, place: Some(kernel::PlaceId(0)), tile: Pos::new(20, 10) });
+    stands[ME.index()] = Stand::outdoors(ME, Pos::new(10, 10));
+    stands.push(Stand::outdoors(asker, Pos::new(20, 10)));
     Scene { sim, soc, living, projects: crate::project::Projects::new(), stands, asker, log: Log::default(), heard: Default::default() }
 }
 
@@ -67,7 +66,7 @@ impl Scene {
     fn near(&mut self, near: bool) {
         let a = self.asker;
         if let Some(s) = self.stands.iter_mut().find(|s| s.who == a) {
-            s.tile = Pos::new(if near { 11 } else { 20 }, 10);
+            *s = Stand::outdoors(a, Pos::new(if near { 11 } else { 20 }, 10));
         }
     }
 

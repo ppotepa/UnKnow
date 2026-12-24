@@ -286,3 +286,35 @@ fn the_world_holds_its_buildings_and_hashes_them() {
     let hashes = [w.hash(), world(other, 120).hash(), world(Vec::new(), 120).hash(), world(two(), 128).hash()];
     assert!((0..4).all(|i| (0..i).all(|j| hashes[i] != hashes[j])));
 }
+
+#[test]
+fn a_position_names_the_furniture_it_is_on_and_a_rug_only_where_nothing_stands() {
+    let mut l = hut();
+    let at = |l: &Level, c: Cell| l.fixture_at(c.middle().0, c.middle().1);
+    assert_eq!(at(&l, Cell::new(5, 5)), Some(0));
+    assert_eq!(at(&l, Cell::new(10, 3)), Some(1));
+    assert_eq!(at(&l, Cell::new(2, 8)), None);
+    // a table put on the rug is what the position is on, though the rug comes first in the list
+    l.fixtures.swap(0, 1);
+    l.fixtures[1].floor = Rect::new(9, 2, 11, 4).in_units();
+    assert_eq!(at(&l, Cell::new(10, 3)), Some(1));
+}
+
+#[test]
+fn spare_cells_are_free_and_hold_no_station_and_no_end_of_a_link() {
+    let b = Building::sample(PlaceId(0), Pos::new(0, 0));
+    for level in &b.levels {
+        for room in 0..level.rooms.len() {
+            let spare = b.spare_cells(level.nr, room, 120);
+            assert!(!spare.is_empty(), "level {} room {room}", level.nr);
+            for c in spare {
+                let (x, y) = c.middle();
+                assert_eq!(level.room_at(x, y), Some(room));
+                assert!(level.lattice(120).free(c));
+                assert!(level.stations.iter().all(|s| s.stand != c));
+                assert!(b.links_of(level.nr).all(|(here, _, _)| here != c));
+            }
+        }
+    }
+    assert!(b.spare_cells(9, 0, 120).is_empty() && b.spare_cells(0, 99, 120).is_empty());
+}

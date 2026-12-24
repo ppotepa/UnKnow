@@ -7,6 +7,7 @@
 use kernel::{draw_below, stream, GameTime, PersonId, Unit};
 
 use crate::handle::Stand;
+use crate::sight::{gap, Sight};
 use crate::organic::{HeardSpeech, PerceivedAddress, PerceivedSpeaker, SpeechId};
 use crate::speech::Volume;
 
@@ -16,7 +17,7 @@ const SALT: u64 = 0x4845_4152;
 /// How the way between two bodies is blocked.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Barrier {
-    /// Open air, or one room.
+    /// Open air, one room, or rooms joined by a doorway that stands open.
     None,
     /// Another room behind an open door: reachable with loss.
     OpenDoor,
@@ -39,16 +40,16 @@ pub trait Topology {
     fn path(&self, from: &Stand, to: &Stand) -> Path;
 }
 
-/// The topology of the town: one room or open air is open; any other pair of places is
-/// walled off (the town keeps no door state yet, so no line crosses a threshold).
-#[derive(Clone, Copy, Debug, Default)]
-pub struct TownTopology;
+/// The topology of the town: open air is open; in a building two who see each other on one level (`Sight::sees`: one
+/// room, or an open doorway between) hear each other; everything else, the street against the inside of a house
+/// too, is walled off. The tiles are those between where they stand.
+#[derive(Clone, Copy, Debug)]
+pub struct TownTopology<'a>(pub Sight<'a>);
 
-impl Topology for TownTopology {
+impl Topology for TownTopology<'_> {
     fn path(&self, from: &Stand, to: &Stand) -> Path {
-        if from.place == to.place {
-            let tiles = (from.tile.x - to.tile.x).abs().max((from.tile.y - to.tile.y).abs());
-            Path { tiles, barrier: Barrier::None }
+        if self.0.sees(from, to) {
+            Path { tiles: gap(from, to), barrier: Barrier::None }
         } else {
             Path { tiles: 1, barrier: Barrier::Wall }
         }
@@ -150,7 +151,7 @@ pub fn hear(
     c: Unit,
 ) -> (HeardSpeech, bool) {
     let (surface, lost) = perceive(text, c, seed, id, listener);
-    // Seen or known only in the open or in the room, and near enough to see.
+    // Seen or known only with nothing in between, and near enough to see.
     let perceived_speaker = if path.barrier == Barrier::None && path.tiles <= CALL_REACH {
         if path.tiles <= reach(Volume::Say) {
             PerceivedSpeaker::Known(speaker)
@@ -193,14 +194,14 @@ mod tests {
 
     impl Topology for Fixture {
         fn path(&self, from: &Stand, to: &Stand) -> Path {
-            let tiles = (from.tile.x - to.tile.x).abs().max((from.tile.y - to.tile.y).abs());
+            let tiles = gap(&Stand { place: None, ..*from }, &Stand { place: None, ..*to });
             let barrier = if from.place == to.place { Barrier::None } else { self.door };
             Path { tiles, barrier }
         }
     }
 
     fn at(who: u32, place: Option<u32>, x: i32) -> Stand {
-        Stand { who: PersonId(who), place: place.map(kernel::PlaceId), tile: Pos::new(x, 0) }
+        Stand { place: place.map(kernel::PlaceId), ..Stand::outdoors(PersonId(who), Pos::new(x, 0)) }
     }
 
     fn c(v: Volume, d: i32) -> u16 {

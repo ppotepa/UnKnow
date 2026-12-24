@@ -437,10 +437,6 @@ fn np_of(a: &Arg) -> Option<Np> {
     })
 }
 
-fn tiles(a: &Stand, b: &Stand) -> i32 {
-    (a.tile.x - b.tile.x).abs().max((a.tile.y - b.tile.y).abs())
-}
-
 fn household(g: &Ground, a: PersonId, b: PersonId) -> bool {
     let w = g.sim.world();
     match (w.people.get(a.index()), w.people.get(b.index())) {

@@ -77,7 +77,7 @@ fn a_greeting_form_reaches_c_only_through_two_delivered_lines_and_c_later_picks_
     // Later B and C stand together, far from A: B says it to C.
     let mut apart = stands.clone();
     for (who, x) in [(b, 300), (c, 301)] {
-        apart.iter_mut().find(|s| s.who == who).unwrap().tile = Pos::new(x, 300);
+        *apart.iter_mut().find(|s| s.who == who).unwrap() = Stand::outdoors(who, Pos::new(x, 300));
     }
     let g = ground(&f, &apart);
     let (l2, d2) = line(&mut chat, &g, at(b, &apart), Some(c), "Hello", LineVar { greeting: Some(v), item: None }, now.plus(30));

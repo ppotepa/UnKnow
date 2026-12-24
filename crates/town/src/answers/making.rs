@@ -91,7 +91,7 @@ pub(crate) fn now_making(me: PersonId, g: &Ground, now: GameTime) -> Option<Work
         let cooks = living::cook_recipes();
         let done = if todays { cook_done(&l.last_report.made, me, &cooks) } else { None };
         let seller = living::seller_of(world, &job, t).unwrap_or(me);
-        return Some(cook_work(&cooks, done, |r| missing(l, r, t, me), |r| l.room_for_outputs(world, t, seller, r.info().outputs)));
+        return Some(cook_work(&cooks, done, |r| missing(world, l, r, t, me), |r| l.room_for_outputs(world, t, seller, r.info().outputs)));
     }
 
     // The carpenter: the engine's filter on the trade (`Living::saw_planks`), at the workplace.
@@ -104,7 +104,7 @@ pub(crate) fn now_making(me: PersonId, g: &Ground, now: GameTime) -> Option<Work
         if l.things.total(Kind::Plank) >= living::PLANK_CAP {
             return Some(not_mine(Some(Task::Recipe(Recipe::Saw))));
         }
-        let lacks = missing(l, Recipe::Saw, shop, me);
+        let lacks = missing(world, l, Recipe::Saw, shop, me);
         let state = if !lacks.is_empty() {
             State::Lacks(lacks)
         } else if !in_hand(l, me, Kind::Saw) {
@@ -212,14 +212,14 @@ pub(crate) fn made(me: PersonId, memory: &Memory, day: u32) -> Vec<(Product, u64
 
 /// The stock of a kind the engine's check counts for a run at `at`: the lots rooted at the place, and those the
 /// resident holds (`admit::world_stock`). Negative counts are not possible; zero when none.
-fn stock(l: &Living, kind: Kind, at: PlaceId, who: PersonId) -> u32 {
-    let n = admit::world_stock(&l.things, kind, Holder::Place(at)) + admit::world_stock(&l.things, kind, Holder::Person(who));
+fn stock(world: &world::World, l: &Living, kind: Kind, at: PlaceId, who: PersonId) -> u32 {
+    let n = admit::world_stock(world, &l.things, kind, Holder::Place(at)) + admit::world_stock(world, &l.things, kind, Holder::Person(who));
     n.max(0) as u32
 }
 
 /// The input kinds a recipe lacks at `at`, in the order of `RecipeInfo::inputs`.
-pub(crate) fn missing(l: &Living, r: Recipe, at: PlaceId, who: PersonId) -> Vec<Kind> {
-    r.info().inputs.iter().filter(|&&(k, n)| stock(l, k, at, who) < u32::from(n)).map(|&(k, _)| k).collect()
+pub(crate) fn missing(world: &world::World, l: &Living, r: Recipe, at: PlaceId, who: PersonId) -> Vec<Kind> {
+    r.info().inputs.iter().filter(|&&(k, n)| stock(world, l, k, at, who) < u32::from(n)).map(|&(k, _)| k).collect()
 }
 
 /// Whether the resident holds a usable thing of a kind (condition above zero, as `Living::tool_of` checks).
@@ -319,13 +319,11 @@ mod tests {
                 l.things.consume(id, t.qty).unwrap();
             }
         }
-        let spot = world::rooms::lay(world, tavern).spots[0];
+        let spot = living::loose(world, tavern, 0);
         for &(k, n) in Recipe::Bake.info().inputs {
-            l.ledger.import(&mut l.things, k, n * 2, At::Room(tavern, spot), Owner::Place(tavern)).unwrap();
+            l.ledger.import(&mut l.things, k, n * 2, spot, Owner::Place(tavern)).unwrap();
         }
-        let surfaces: Vec<_> = l.things.ids().into_iter()
-            .filter(|&i| l.things.get(i).is_some_and(|t| matches!(t.kind, Kind::Counter | Kind::Table)) && matches!(l.things.root(i), At::Room(p, _) if p == tavern))
-            .collect();
+        let surfaces = l.surfaces(world, tavern);
         for &s in &surfaces {
             let cap = l.things.get(s).unwrap().kind.info().capacity as usize;
             while l.things.contents(s).len() < cap {

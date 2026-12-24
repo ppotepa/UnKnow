@@ -14,15 +14,52 @@ pub(super) fn default_coins(trade: &str) -> u32 {
     }
 }
 
-/// The tiles of one kind of furniture in a place's room, in the order the room draws them.
-pub(super) fn furniture(world: &World, place: PlaceId, f: Furn) -> Vec<Pos> {
-    rooms::lay(world, place).furniture.into_iter().filter(|t| t.0 == f).map(|t| t.1).collect()
+/// Which of the spare spots of a place the wood and the goods brought in lie on, and what is just made: two spots, so
+/// that one pile does not hide the other.
+pub(super) const LOOSE_WOOD: usize = 4;
+pub(super) const LOOSE_MADE: usize = 3;
+
+/// The kind of thing a fixture is to the game, when it is one: what other things lie on or in. A cupboard is a shelf.
+const fn thing_of(kind: FixtureKind) -> Option<Kind> {
+    match kind {
+        FixtureKind::Table => Some(Kind::Table),
+        FixtureKind::Counter => Some(Kind::Counter),
+        FixtureKind::Shelf | FixtureKind::Cupboard => Some(Kind::Shelf),
+        FixtureKind::Barrel => Some(Kind::Barrel),
+        FixtureKind::Chest => Some(Kind::Chest),
+        _ => None,
+    }
 }
 
-/// A free floor tile of a place's room, by number: where goods lie that stand on no furniture.
-pub(super) fn spot(world: &World, place: PlaceId, n: i32) -> Pos {
-    let spots = rooms::lay(world, place).spots;
-    spots[n as usize % spots.len().max(1)]
+/// Where goods lie that stand on no furniture: the `n`th spare spot (counted round) of the place's store room, else of
+/// its cellar, else of the room its work is done in. On an open place a tile of its ground, the farthest from its
+/// entry first.
+pub(crate) fn loose(world: &World, place: PlaceId, n: usize) -> At {
+    let p = world.place(place);
+    let Some(b) = world.building(place) else {
+        let mut ground: Vec<Pos> = (p.corner.y..p.corner.y + p.height).flat_map(|y| (p.corner.x..p.corner.x + p.width).map(move |x| Pos::new(x, y))).collect();
+        ground.retain(|&t| world.map.walkable(t) && t != p.entry && place_at(world, At::Tile(t)) == Some(place));
+        ground.sort_by_key(|&t| (std::cmp::Reverse(t.steps_to(p.entry)), t.y, t.x));
+        return At::Tile(ground.get(n % ground.len().max(1)).copied().unwrap_or(p.entry));
+    };
+    let mut rooms: Vec<(bool, u8, i8, usize)> = Vec::new();
+    for l in &b.levels {
+        rooms.extend(l.rooms.iter().enumerate().map(|(i, r)| (r.purpose != RoomUse::Store, l.nr.unsigned_abs(), l.nr, i)));
+    }
+    rooms.sort_unstable();
+    let spare = rooms.into_iter().map(|(_, _, nr, i)| (nr, b.spare_cells(nr, i, i32::from(world.params.tile_cm)))).find(|(_, cells)| !cells.is_empty());
+    let (level, cell) = spare.map_or((0, b.door), |(nr, cells)| (nr, cells[n % cells.len()]));
+    let (x, y) = cell.middle();
+    At::Floor { place, level, x, y }
+}
+
+/// What stands in a place: every thing that is furniture, by its kind, in the order of the plan.
+struct Furniture(Vec<(Kind, ThingId)>);
+
+impl Furniture {
+    fn of(&self, kind: Kind) -> impl Iterator<Item = ThingId> + '_ {
+        self.0.iter().filter(move |f| f.0 == kind).map(|f| f.1)
+    }
 }
 
 impl Living {
@@ -78,20 +115,34 @@ impl Living {
         self.ledger.import(&mut self.things, kind, qty, at, owner).ok()
     }
 
-    /// Seeds one piece of furniture of kind `kind` at each place of the room's `f` furniture, owned
-    /// by the place, and returns the things in the order the room draws them.
-    pub(super) fn stand(&mut self, world: &World, id: PlaceId, f: Furn, kind: Kind, limit: usize) -> Vec<ThingId> {
-        let place = Owner::Place(id);
-        furniture(world, id, f).into_iter().take(limit).filter_map(|p| self.put(kind, At::Room(id, p), 1, place)).collect()
+    /// A thing at each fixture of the place's building that other things lie on or in, at the middle of the floor it
+    /// takes, owned by the place, in the order of the plan.
+    fn stand(&mut self, world: &World, place: PlaceId) -> Furniture {
+        let mut out = Vec::new();
+        for level in world.building(place).iter().flat_map(|b| &b.levels) {
+            for f in &level.fixtures {
+                let Some(kind) = thing_of(f.kind) else { continue };
+                let at = At::Floor { place, level: level.nr, x: (f.floor.x0 + f.floor.x1) / 2, y: (f.floor.y0 + f.floor.y1) / 2 };
+                out.extend(self.put(kind, at, 1, Owner::Place(place)).map(|id| (kind, id)));
+            }
+        }
+        Furniture(out)
+    }
+
+    /// The surfaces of one kind that goods are sold from (`surfaces`).
+    fn tops(&self, world: &World, place: PlaceId, kind: Kind) -> Vec<ThingId> {
+        self.surfaces(world, place).into_iter().filter(|&s| self.things.get(s).is_some_and(|t| t.kind == kind)).collect()
     }
 
     pub(super) fn furnish(&mut self, world: &World, seed: u64, id: PlaceId, kind: PlaceKind) {
         let place = Owner::Place(id);
+        let stands = self.stand(world, id);
         match kind {
             PlaceKind::Tavern => {
                 self.ovens.push(id);
                 let seller = seller_of(world, &self.job, id).map_or(place, Owner::Person);
-                let tables = self.stand(world, id, Furn::Table, Kind::Table, usize::MAX);
+                // the tables of the taproom, not the cook's
+                let tables = self.tops(world, id, Kind::Table);
                 for _ in 0..2 {
                     if let Some(&t) = tables.first() {
                         self.put(Kind::Bowl, At::On(t), 1, place);
@@ -100,18 +151,17 @@ impl Living {
                         self.put(Kind::Cup, At::On(t), 1, place);
                     }
                 }
-                let counters = self.stand(world, id, Furn::Counter, Kind::Counter, usize::MAX);
-                if let Some(&c) = counters.first() {
+                if let Some(c) = stands.of(Kind::Counter).next() {
                     self.put(Kind::Loaf, At::On(c), 8, seller);
                 }
-                let barrels = self.stand(world, id, Furn::Barrel, Kind::Barrel, usize::MAX);
+                let barrels: Vec<ThingId> = stands.of(Kind::Barrel).collect();
                 if let Some(&b) = barrels.first() {
                     self.put(Kind::Grain, At::In(b), 10, place);
                 }
                 for &b in &barrels {
                     let _ = self.things.set_open(b, false);
                 }
-                self.put(Kind::Wood, At::Room(id, spot(world, id, 4)), 4, place);
+                self.put(Kind::Wood, loose(world, id, LOOSE_WOOD), 4, place);
                 // A notebook left on a table by one of the regulars.
                 let regulars: Vec<PersonId> = world
                     .people
@@ -126,26 +176,28 @@ impl Living {
                 }
             }
             PlaceKind::Workshop => {
-                // The first bench of the room is the town's work table.
-                if let Some(&bench) = self.stand(world, id, Furn::Bench, Kind::Table, 1).first() {
-                    self.put(Kind::Saw, At::On(bench), 1, place);
-                    self.put(Kind::Hammer, At::On(bench), 1, place);
-                    self.put(Kind::Plank, At::On(bench), 3, place);
-                }
-                self.put(Kind::Wood, At::Room(id, spot(world, id, 4)), 6, place);
+                // The first table is the bench; a workshop with no room for one keeps its tools on the floor.
+                let bench = stands.of(Kind::Table).next().map_or(loose(world, id, LOOSE_MADE), At::On);
+                self.put(Kind::Saw, bench, 1, place);
+                self.put(Kind::Hammer, bench, 1, place);
+                self.put(Kind::Plank, bench, 3, place);
+                self.put(Kind::Wood, loose(world, id, LOOSE_WOOD), 6, place);
             }
             PlaceKind::Store => {
                 let owner = worker_of(world, &self.job, id, &["keeper", "clerk"]).map_or(place, Owner::Person);
-                // A shelf at every shelf of the room; the goods lie along it, one stack to a shelf.
-                let shelves = self.stand(world, id, Furn::Shelf, Kind::Shelf, usize::MAX);
+                // The goods lie on the shelves of the shop by turns, and on its counter when it has none.
+                let mut shelves = self.tops(world, id, Kind::Shelf);
+                if shelves.is_empty() {
+                    shelves = self.tops(world, id, Kind::Counter);
+                }
                 let goods = [(Kind::Lamp, 1), (Kind::Lamp, 1), (Kind::Cup, 1), (Kind::Cup, 1), (Kind::Basket, 1), (Kind::Seed, 4)];
-                for (&(k, n), &shelf) in goods.iter().zip(&shelves) {
+                for (&(k, n), &shelf) in goods.iter().zip(shelves.iter().cycle()) {
                     self.put(k, At::On(shelf), n, owner);
                 }
             }
             PlaceKind::Farm => {
-                let at = Pos::new(rooms::lay(world, id).w - 2, 2);
-                if let Some(chest) = self.put(Kind::Chest, At::Room(id, at), 1, place) {
+                // The chest stands in a corner of the field.
+                if let Some(chest) = self.put(Kind::Chest, loose(world, id, 0), 1, place) {
                     // Last season's grain: the town's share of the twenty-four days to the first
                     // harvest (day 24), divided among the farms (packet 2S9: forty grain did not
                     // last fifteen days).
@@ -160,10 +212,10 @@ impl Living {
                 if residents == 0 {
                     return;
                 }
-                self.stand(world, id, Furn::Table, Kind::Table, 1);
-                // A chest by the hearth: the room draws none, but it lies on a free floor tile.
-                let at = Pos::new(rooms::lay(world, id).w - 2, 2);
-                if let Some(chest) = self.put(Kind::Chest, At::Room(id, at), 1, place) {
+                // The household keeps its bread and its wares in the first of its chests; one whose plan had no room
+                // for any keeps a chest on the floor.
+                let own = stands.of(Kind::Chest).next().or_else(|| self.put(Kind::Chest, loose(world, id, 0), 1, place));
+                if let Some(chest) = own {
                     self.put(Kind::Loaf, At::In(chest), 3 * residents, place);
                     // The household's wares, each already used for a while.
                     if let Some(owner) = world.people.iter().find(|p| p.home == id) {
@@ -176,9 +228,7 @@ impl Living {
                 }
             }
             PlaceKind::Square => {
-                if let Some(&spot) = rooms::lay(world, id).spots.first() {
-                    self.put(Kind::Counter, At::Room(id, spot), 1, place);
-                }
+                self.put(Kind::Counter, loose(world, id, 0), 1, place);
             }
             _ => {}
         }

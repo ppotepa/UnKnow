@@ -6,7 +6,9 @@ use crate::{Cause, Ctx, Life, What};
 use talk::{Act, Move, Tone};
 use know::claim::Claim;
 use overmind::{group_catch_claim, group_correction_claim, group_hear_claim};
-use world::{About, Gist, Pos};
+use world::{About, Gist};
+
+use crate::sight::{gap, Sight};
 
 const TURN_SECONDS: u64 = 120;
 const MAX_TURNS: usize = 12;
@@ -65,7 +67,7 @@ impl Life {
             return false;
         }
         let Some(place) = self.place_of(from, cx.sim) else { return false; };
-        let inside = cx.sim.bodies()[from.index()].inside.is_some();
+        let inside = cx.sim.bodies()[from.index()].inside().is_some();
         let listeners: Vec<_> = (0..self.folk as u32).map(PersonId)
             .filter(|&who| who != from && who != to && cx.sim.close(from, who))
             .filter(|&who| !self.conversations.active.iter().any(|group| group.circle.members().contains(&who)))
@@ -191,7 +193,7 @@ impl Life {
             let departed: Vec<_> = group.circle.members().iter().copied()
                 .filter(|&who| {
                     let Some(body) = cx.sim.bodies().get(who.index()) else { return false; };
-                    body.inside.is_some() != group.inside
+                    body.inside().is_some() != group.inside
                         || self.place_of(who, cx.sim) != Some(group.place)
                 }).collect();
             for who in departed {
@@ -218,12 +220,13 @@ fn topics_overlap(a: &Gist, b: &Gist) -> bool {
     )
 }
 
+/// The tiles between two residents who are together (`Sight::sees`): none for two whom a wall or a floor parts.
 fn npc_distance(cx: &Ctx, a: PersonId, b: PersonId) -> Option<u32> {
-    let a = cx.sim.bodies().get(a.index())?;
-    let b = cx.sim.bodies().get(b.index())?;
-    if a.inside != b.inside { return None; }
-    Some(Pos::new(a.x.div_euclid(256), a.y.div_euclid(256))
-        .steps_to(Pos::new(b.x.div_euclid(256), b.y.div_euclid(256))))
+    let stands = crate::speech::resident_stands(cx.sim);
+    let (a, b) = (stands.get(a.index())?, stands.get(b.index())?);
+    if !Sight::of(cx.sim.world(), &stands).sees(a, b) { return None; }
+    if a.place.is_none() { return Some(a.tile().steps_to(b.tile())); }
+    Some(gap(a, b) as u32)
 }
 
 impl Life {

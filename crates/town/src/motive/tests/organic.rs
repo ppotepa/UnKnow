@@ -362,7 +362,7 @@ fn a_neighbour_believed_ignorant_is_told_in_full_and_what_it_really_holds_change
     f.soc.minds.adjust(cook, other, 40, 30, 0);
     f.run(1);
     let (now, inn) = (f.sim.now(), f.inn);
-    perceive(cook, inn, f.life.living().expect("living"), &mut f.soc.minds, now, None);
+    perceive(cook, inn, f.sim.world(), f.life.living().expect("living"), &mut f.soc.minds, now, None);
     let before = candidates_beside(&mut f, cook, other);
     let news: Vec<&Candidate> = before.iter().filter(|c| c.kind == CandKind::Tell && c.target == SpeechTarget::Person(other)).collect();
     assert_eq!(news.len(), 1, "something seen at the work is news to a liked neighbour: {before:?}");

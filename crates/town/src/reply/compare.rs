@@ -39,7 +39,7 @@ pub(in crate::reply) fn compared(me: PersonId, asker: PersonId, m: &Message, g: 
         }
         "Near" | "Far" => {
             let ask = answers::place::Ask { me, asker, now: g.sim.now(), reg, g };
-            let here = g.stands.iter().find(|s| s.who == me)?.tile;
+            let here = g.stands.iter().find(|s| s.who == me)?.tile();
             let away = |c: Concept| {
                 let id = answers::place::meant(&ask, &Arg::Thing { concept: c, det: Det::The, referent: None })?;
                 Some(answers::place::dist(here, g.sim.world().place(id).entry))

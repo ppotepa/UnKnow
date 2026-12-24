@@ -358,11 +358,11 @@ fn two_listeners(without_bread: Option<usize>, order: [usize; 2]) -> [(Act, Opti
     let second = *awake.iter().find(|&&p| name(&f, p) != name(&f, first)).expect("two listeners with different names");
     let who = [first, second];
     let mut stands: Vec<Stand> = (0..f.sim.bodies().len() as u32)
-        .map(|i| Stand { who: PersonId(i), place: None, tile: Pos::new(80 + i as i32 * 20, 80) })
+        .map(|i| Stand::outdoors(PersonId(i), Pos::new(80 + i as i32 * 20, 80)))
         .collect();
-    stands[first.index()].tile = Pos::new(11, 10);
-    stands[second.index()].tile = Pos::new(12, 10);
-    let me = Stand { who: f.visitor, place: None, tile: Pos::new(10, 10) };
+    stands[first.index()] = Stand::outdoors(first, Pos::new(11, 10));
+    stands[second.index()] = Stand::outdoors(second, Pos::new(12, 10));
+    let me = Stand::outdoors(f.visitor, Pos::new(10, 10));
     stands.push(me);
     let all: Vec<Concept> = Concept::ALL.to_vec();
     let without: Vec<Concept> = all.iter().copied().filter(|c| *c != Concept::Bread).collect();

@@ -33,7 +33,7 @@ impl Living {
         let wanted = (world.people.len() as u32 / 4).max(3);
         for (shop, keeper) in self.shops(world) {
             for _ in 0..SHOP_RUNS {
-                if self.for_sale(shop) >= wanted || !self.bake_for(world, shop, keeper, day) {
+                if self.for_sale(world, shop) >= wanted || !self.bake_for(world, shop, keeper, day) {
                     break;
                 }
             }
@@ -45,12 +45,12 @@ impl Living {
         let mine = Account::Person(keeper);
         let Some(&tavern) = self.ovens.first() else { return false };
         let Some(host) = seller_of(world, &self.job, tavern) else { return false };
-        if self.ledger.coins(mine) < 2 * GRAIN_PRICE + OVEN_PRICE || self.surfaces(shop).is_empty() {
+        if self.ledger.coins(mine) < 2 * GRAIN_PRICE + OVEN_PRICE || self.surfaces(world, shop).is_empty() {
             return false;
         }
         let wood = self.things.ids().into_iter().find(|&i| {
             self.things.get(i).is_some_and(|t| t.kind == Kind::Wood && t.owner == Owner::Place(tavern))
-                && matches!(self.things.root(i), At::Room(p, _) if p == tavern)
+                && lies_at(world, &self.things, i) == Some(tavern)
         });
         let farm = world.people.iter().filter(|p| p.trade == "farmer" && !self.gone.contains(&p.id)).find_map(|p| {
             let farm = self.job[p.id.index()];
@@ -60,7 +60,7 @@ impl Living {
             Some((p.id, farm, pile))
         });
         let (Some(wood), Some((farmer, farm, pile))) = (wood, farm) else { return false };
-        let chest = self.find_at(Kind::Chest, farm);
+        let chest = self.find_at(world, Kind::Chest, farm);
         if let Some(c) = chest {
             let _ = self.things.set_open(c, true);
         }
@@ -84,7 +84,7 @@ impl Living {
         }
         let Ok(loaves) = self.ledger.make(world, &mut self.things, Recipe::Bake, keeper, at, true) else { return false };
         for id in loaves {
-            self.serve(shop, id, keeper);
+            self.serve(world, shop, id, keeper);
         }
         true
     }

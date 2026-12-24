@@ -12,6 +12,7 @@ use sim::ShockKind;
 use world::{beast, Activity, PlaceKind, Pos, Site, Who};
 
 use crate::ledger::Account;
+use crate::sight::Sight;
 use crate::{nearest_place, Ctx, Life};
 use tell::{Deeded, Parties};
 
@@ -84,7 +85,7 @@ impl Life {
             .map(PersonId)
             .filter(|&p| {
                 let b = &cx.sim.bodies()[p.index()];
-                let near = match b.inside {
+                let near = match b.inside() {
                     Some(inside) => inside == place,
                     None => Pos::new(b.x.div_euclid(256), b.y.div_euclid(256)).steps_to(at) <= THERE,
                 };
@@ -160,7 +161,10 @@ impl Life {
     fn stolen(&mut self, thief: PersonId, owner: PersonId, kind: world::things::Kind, place: PlaceId, at: Pos, why: &str, event: Option<EventId>, cx: &mut Ctx) {
         let day = cx.sim.now().day() as u32;
         let Some(full) = tell::theft(Who::Person(thief), owner, kind, place, day) else { return };
-        let onlookers: Vec<PersonId> = self.there(place, at, cx).into_iter().filter(|&p| p != thief).collect();
+        let mut onlookers = self.there(place, at, cx);
+        let stands = crate::speech::resident_stands(cx.sim);
+        let sight = Sight::of(cx.sim.world(), &stands);
+        onlookers.retain(|&p| p != thief && sight.sees(&stands[p.index()], &stands[thief.index()]));
         let deed = Deeded { claim: full, at, place, event, text: format!("theft {why}") };
         let seen = self.tell_deed(&deed, Parties { doer: Some(thief), wronged: None, onlookers }, cx);
         let saw = seen.contains(&owner);
@@ -186,12 +190,20 @@ impl Life {
         self.tell_deed(&deed, Parties { doer: Some(owner), wronged: None, onlookers: Vec::new() }, cx);
     }
 
-    /// Where two are at hand nearest the tile, one loses their temper, the more likely the more irritable,
+    /// Where two who see each other are at hand nearest the tile, one loses their temper, the more likely the more irritable,
     /// at the one of the others they like least.
     fn insult(&mut self, at: Pos, event: Option<EventId>, cx: &mut Ctx) {
         let mut places: Vec<(u32, PlaceId)> = cx.sim.world().places.iter().map(|p| (p.entry.steps_to(at), p.id)).collect();
         places.sort_by_key(|&(far, id)| (far, id.0));
-        let Some((place, there)) = places.iter().map(|&(_, place)| (place, self.there(place, at, cx))).find(|(_, there)| there.len() > 1) else { return };
+        let stands = crate::speech::resident_stands(cx.sim);
+        let sight = Sight::of(cx.sim.world(), &stands);
+        let sees = |a: PersonId, b: PersonId| a != b && sight.sees(&stands[a.index()], &stands[b.index()]);
+        // Of those there, the ones who have somebody in front of them.
+        let company = |place: PlaceId| -> Vec<PersonId> {
+            let there = self.there(place, at, cx);
+            there.iter().copied().filter(|&a| there.iter().any(|&b| sees(a, b))).collect()
+        };
+        let Some((place, there)) = places.iter().map(|&(_, place)| (place, company(place))).find(|(_, there)| !there.is_empty()) else { return };
         let weight = |p: PersonId| 1 + u32::from(cx.sim.tension(p).irritability.0 >> 8);
         let total: u32 = there.iter().map(|&p| weight(p)).sum();
         let mut roll = draw_below(self.seed, stream::TALK, u64::from(place.0), cx.sim.now().0, TEMPER, total);
@@ -200,10 +212,10 @@ impl Life {
             roll = roll.saturating_sub(weight(p));
             lost
         }) else { return };
-        let Some(&victim) = there.iter().filter(|&&p| p != doer).min_by_key(|&&p| (cx.soc.minds.relation(doer, p).liking, p.0)) else { return };
+        let Some(&victim) = there.iter().filter(|&&p| sees(doer, p)).min_by_key(|&&p| (cx.soc.minds.relation(doer, p).liking, p.0)) else { return };
         let day = cx.sim.now().day() as u32;
         let claim = tell::insult(doer, victim, place, day);
-        let onlookers: Vec<PersonId> = there.iter().copied().filter(|&p| p != doer && p != victim).collect();
+        let onlookers: Vec<PersonId> = there.iter().copied().filter(|&p| p != victim && sees(p, doer)).collect();
         let deed = Deeded { claim, at, place, event, text: "insult temper".into() };
         self.tell_deed(&deed, Parties { doer: Some(doer), wronged: Some(victim), onlookers }, cx);
         if !cx.soc.affect_on() {

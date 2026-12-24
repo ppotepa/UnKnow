@@ -19,7 +19,7 @@ enum Caught {
 /// The seed, the clarity and the listener are those `route` uses, so the same id gives the same words in the run.
 fn id_for(f: &Fix, text: &str, want: impl Fn(&[&str], Caught) -> bool) -> (u64, String) {
     let seed = f.sim.world().params.seed;
-    let c = delivery::clarity(Volume::Say, &f.visitor_stand(), &f.host_stand(), &delivery::TownTopology,
+    let c = delivery::clarity(Volume::Whisper, &f.visitor_stand(), &f.host_stand(), &delivery::TownTopology(Sight::of(f.sim.world(), &[])),
         delivery::noise_at(&f.visitor_stand(), &f.host_stand()), delivery::sensitivity_of(f.host));
     for id in 1_000..9_000u64 {
         let (heard, lost) = delivery::perceive(text, c, seed, SpeechId(id), f.host);
@@ -31,9 +31,9 @@ fn id_for(f: &Fix, text: &str, want: impl Fn(&[&str], Caught) -> bool) -> (u64, 
     panic!("no id gives the wanted loss of {text:?} at clarity {c:?}");
 }
 
-/// The visitor says `text` to the host with a chosen id, as `Fix::say` does; gives what the host heard.
+/// The visitor whispers `text` to the host with a chosen id, as `Fix::say` says one; gives what the host heard.
 fn say_as(f: &mut Fix, id: u64, text: &str) -> String {
-    let u = Utter { id, speaker: f.visitor, from: f.visitor_stand(), text: text.to_string(), volume: Volume::Say, to: Some(f.host) };
+    let u = Utter { id, speaker: f.visitor, from: f.visitor_stand(), text: text.to_string(), volume: Volume::Whisper, to: Some(f.host) };
     let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
     let deliveries = f.life.say(u, &mut cx);
     deliveries.into_iter().find(|d| d.listener == f.host).expect("the host is delivered the line").heard
@@ -43,9 +43,8 @@ fn two_goods_wait_for_a_count() -> Fix {
     let mut f = Fix::new();
     f.life.set_speech_mode(SpeechMode::Organic);
     f.life.set_organic(crate::features::Organic { turns: true, ..conversation_on() });
-    let (inn, tile) = (f.inn, f.host_stand().tile);
-    // Far enough that words are lost, near enough to be delivered (a spoken line carries 6 tiles).
-    f.place_visitor(Some(inn), Some(Pos::new(tile.x + 5, tile.y)));
+    // Far enough that words are lost, near enough to be delivered (a whisper carries 2 tiles).
+    f.visitor_off(2);
     let now = f.sim.now();
     let (host, visitor) = (f.host, f.visitor);
     f.life.chat.turns.asked_quantity(host, visitor, now, 1, "How many bags of flour?", Some(Concept::Flour), (20, 40));
@@ -92,8 +91,7 @@ fn a_sale_in_words_that_arrived_in_part_is_not_made_and_the_whole_line_makes_it(
         let mut f = at_the_counter(1);
         f.life.set_organic(conversation_on());
         assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
-        let (place, tile) = (f.host_stand().place, f.host_stand().tile);
-        f.life.set_visitors(vec![Stand { who: f.visitor, place, tile: Pos::new(tile.x + 5, tile.y) }], 0);
+        f.visitor_off(2);
         let said = "I'll take both.";
         let (id, expected) = id_for(&f, said, |_, c| c == caught);
         let sales = f.life.chat.counters.sales;
@@ -170,8 +168,7 @@ fn a_loan_a_promise_or_a_gift_of_meat_whose_condition_was_lost_makes_nothing_and
     for case in DEEDS {
         for caught in [Caught::Lost, Caught::All] {
             let mut f = (case.scene)();
-            let (place, tile) = (f.host_stand().place, f.host_stand().tile);
-            f.life.set_visitors(vec![Stand { who: f.visitor, place, tile: Pos::new(tile.x + 5, tile.y) }], 0);
+            f.visitor_off(2);
             let before = made(&mut f);
             assert_eq!(before, Made::default(), "{}: nothing before the line", case.name);
             let (id, expected) = id_for(&f, case.line, |w, c| c == caught &&
@@ -181,7 +178,7 @@ fn a_loan_a_promise_or_a_gift_of_meat_whose_condition_was_lost_makes_nothing_and
             assert_eq!(heard, expected, "{}: the run delivers what the draw gave", case.name);
             // A loan is handed from hand to hand (`reply::lending::borrow` asks one more than a tile away to come): once the
             // line is heard the borrower steps up to the host. The words were lost or kept at the distance above.
-            f.life.set_visitors(vec![Stand { who: f.visitor, place, tile: Pos::new(tile.x + 1, tile.y) }], 0);
+            f.visitor_off(1);
             let mut replies: Vec<String> = f.wait(14).into_iter().map(|s| s.utter.text).collect();
             // `borrow` only asks the borrower to come ("Could you please come?") and makes no loan from a line said from afar: the
             // loan is made by the line said again from hand to hand (the red run of 78fa4366 had the borrower step up but never ask

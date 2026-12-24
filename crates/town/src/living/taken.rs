@@ -24,7 +24,8 @@ fn household_ware(kind: Kind) -> bool {
 }
 
 impl Living {
-    /// One portable thing lying at `from` that is not `by`'s goes into `by`'s hands, unpaid.
+    /// One portable thing lying at `from` that is not `by`'s goes into `by`'s hands, unpaid. A matter of the place, not
+    /// of an arm's reach: a thief who is in the house goes to what they take, in whatever room it lies.
     pub(crate) fn taken(&mut self, world: &World, from: PlaceId, by: PersonId, _day: u32) -> Option<Taken> {
         world.places.get(from.index())?;
         let (_, id) = self
@@ -33,7 +34,7 @@ impl Living {
             .into_iter()
             .filter_map(|id| {
                 let t = self.things.get(id)?;
-                let here = matches!(self.things.root(id), At::Room(p, _) if p == from);
+                let here = lies_at(world, &self.things, id) == Some(from);
                 (here && portable(t.kind) && t.owner != Owner::Person(by) && self.things.contents(id).is_empty()).then_some((rank(t.kind), id))
             })
             .min()?;
@@ -43,11 +44,12 @@ impl Living {
         Some(Taken { kind: was.kind, qty: 1, owner: was.owner })
     }
 
-    /// One piece of food, or else a household thing to spare, given for nothing.
+    /// One piece of food, or else a household thing to spare, given for nothing: from the giver's hands, or fetched for
+    /// it from anywhere in their home.
     pub(crate) fn hand_over(&mut self, world: &World, from: PersonId, to: PersonId, _day: u32) -> Option<Kind> {
         let home = world.people.get(from.index())?.home;
         world.people.get(to.index())?;
-        let near = |l: &Living, id: ThingId| l.things.root(id) == At::Held(from) || matches!(l.things.root(id), At::Room(p, _) if p == home);
+        let near = |l: &Living, id: ThingId| l.things.root(id) == At::Held(from) || lies_at(world, &l.things, id) == Some(home);
         let own = |l: &Living, kind: Kind| {
             l.things.ids().into_iter().filter(|&i| l.things.get(i).is_some_and(|t| t.kind == kind && t.owner == Owner::Person(from))).count()
         };

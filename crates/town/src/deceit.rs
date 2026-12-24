@@ -135,7 +135,7 @@ fn entrusted(g: &Ground, mine: &[(world::things::ThingId, u16)], me: PersonId) -
 pub fn in_sight(g: &Ground, asker: PersonId, ids: &[world::things::ThingId]) -> bool {
     let (Some(l), Some(s)) = (g.living, g.stands.iter().find(|s| s.who == asker)) else { return false };
     let others: Vec<_> = g.stands.iter().filter(|o| o.who != asker).copied().collect();
-    handle::visible(&l.things, s, &others).iter().any(|(id, _)| ids.contains(id))
+    handle::visible(g.sim.world(), &l.things, s, &others).iter().any(|(id, _)| ids.contains(id))
 }
 
 /// The honesty from which a resident never lies, and the honesty below which it is called dishonest.

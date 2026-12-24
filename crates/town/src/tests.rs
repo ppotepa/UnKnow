@@ -17,9 +17,34 @@ fn persona() -> Persona {
 
 /// A small town with a wild, its people and their life, at 06:00.
 fn town(seed: u64) -> (Sim, Society, Board, Life) {
-    let world = genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() });
-    let board = Board::on_square(&world);
-    let sim = Sim::new(world);
+    town_of(Sim::new(genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() })))
+}
+
+/// The same town at the first minute when three residents awake are together, the first within a
+/// tile of the others and nobody else by, and who they are.
+fn three_together(seed: u64) -> (Sim, Society, Board, Life, [PersonId; 3]) {
+    let mut sim = Sim::new(genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() }));
+    for _ in 0..24 * 60 {
+        let up: Vec<PersonId> = (0..16).map(PersonId).filter(|&p| !crate::asleep(&sim, p)).collect();
+        for &a in &up {
+            let near: Vec<PersonId> = up.iter().copied().filter(|&b| b != a && sim.close(a, b)).collect();
+            if let [b, c] = near[..] {
+                let stands = crate::speech::resident_stands(&sim);
+                let beside = |x: PersonId, y: PersonId| crate::sight::gap(&stands[x.index()], &stands[y.index()]) <= 1;
+                if !sim.close(b, c) || !beside(a, b) || !beside(a, c) {
+                    continue;
+                }
+                let (sim, soc, board, life) = town_of(sim);
+                return (sim, soc, board, life, [a, b, c]);
+            }
+        }
+        sim.advance(60);
+    }
+    panic!("no three together in a day");
+}
+
+fn town_of(sim: Sim) -> (Sim, Society, Board, Life) {
+    let board = Board::on_square(sim.world());
     let mut soc = Society::from_world(sim.world(), persona(), sim.now());
     let life = Life::new(&sim, &mut soc);
     (sim, soc, board, life)
@@ -28,8 +53,7 @@ fn town(seed: u64) -> (Sim, Society, Board, Life) {
 #[test]
 fn private_group_turn_reaches_only_its_addressee() {
     use crate::conversation::GroupEvent;
-    let (mut sim, mut soc, mut board, mut life) = town(1);
-    let (speaker, target, bystander) = (PersonId(0), PersonId(1), PersonId(2));
+    let (mut sim, mut soc, mut board, mut life, [speaker, target, bystander]) = three_together(1);
     let place = life.place_of(speaker, &sim).unwrap();
     let now = sim.now();
     let claim = deed("Attack", speaker, Who::Person(target), Stuff::None, place, now.day() as u32);
@@ -38,7 +62,7 @@ fn private_group_turn_reaches_only_its_addressee() {
         teller: None, via: None, acquired: now, hops: 0, worn: 0,
     });
     life.enable_group_conversations();
-    let inside = sim.bodies()[speaker.index()].inside.is_some();
+    let inside = sim.bodies()[speaker.index()].inside().is_some();
     let id = life.start_group(place, inside, speaker, target, now, Cause::Snap).unwrap();
     assert!(life.join_group(id, bystander, Cause::None));
     let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
@@ -67,9 +91,8 @@ fn private_group_turn_reaches_only_its_addressee() {
 #[test]
 fn private_group_turn_is_overheard_by_a_member_with_overhear_on() {
     use crate::conversation::GroupEvent;
-    let (mut sim, mut soc, mut board, mut life) = town(1);
+    let (mut sim, mut soc, mut board, mut life, [speaker, target, bystander]) = three_together(1);
     life.set_organic(crate::features::Organic { overhear: true, ..Default::default() });
-    let (speaker, target, bystander) = (PersonId(0), PersonId(1), PersonId(2));
     let place = life.place_of(speaker, &sim).unwrap();
     let now = sim.now();
     let claim = deed("Attack", speaker, Who::Person(target), Stuff::None, place, now.day() as u32);
@@ -78,7 +101,7 @@ fn private_group_turn_is_overheard_by_a_member_with_overhear_on() {
         teller: None, via: None, acquired: now, hops: 0, worn: 0,
     });
     life.enable_group_conversations();
-    let inside = sim.bodies()[speaker.index()].inside.is_some();
+    let inside = sim.bodies()[speaker.index()].inside().is_some();
     let id = life.start_group(place, inside, speaker, target, now, Cause::Snap).unwrap();
     assert!(life.join_group(id, bystander, Cause::None));
     let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
@@ -110,8 +133,7 @@ fn a_third_resident_can_correct_a_group_report_without_the_player() {
 
 fn group_witness_case(witness_leaves: bool) {
     use crate::conversation::GroupEvent;
-    let (mut sim, mut soc, mut board, mut life) = town(1);
-    let (speaker, target, witness) = (PersonId(0), PersonId(1), PersonId(2));
+    let (mut sim, mut soc, mut board, mut life, [speaker, target, witness]) = three_together(1);
     let place = PlaceId(0);
     let now = sim.now();
     let precise = deed("Kill", speaker, Who::Beast(0), Stuff::None, place, now.day() as u32);

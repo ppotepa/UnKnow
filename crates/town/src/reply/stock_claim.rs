@@ -4,7 +4,7 @@
 use super::*;
 
 /// Whether the inn keeps a loaf for sale: one that is its stock by the same rule a price is made from (`place_stock`):
-/// in the room of the inn and owned by the inn, or laid out on a surface of the room by someone who works there. What a
+/// anywhere in the inn and owned by the inn, or laid out on a surface of it by someone who works there. What a
 /// person keeps in a chest of their own, open or shut, is not the inn's stock, and a loaf is a lot only when its own
 /// owner and position allow a sale. The price of a concrete lot is still vetted separately (`in_stock`).
 pub(super) fn loaf_for_sale(l: &crate::living::Living, world: &world::World, inn: PlaceId) -> bool {

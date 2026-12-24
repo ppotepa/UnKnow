@@ -2,7 +2,12 @@ use super::*;
 use world::Pos;
 
 fn at(who: u32, x: i32) -> Stand {
-    Stand { who: PersonId(who), place: Some(PlaceId(1)), tile: Pos::new(x, 0) }
+    Stand::outdoors(PersonId(who), Pos::new(x, 0))
+}
+
+/// The same people in the open, where only the distance parts them.
+fn open(stands: &[Stand]) -> Sight<'_> {
+    Sight { built: &[], stands }
 }
 
 fn t(s: u64) -> GameTime {
@@ -16,11 +21,11 @@ fn room() -> Vec<Stand> {
 /// Person `w` says a line to `to`, heard by the others.
 fn say(f: &mut Floor, st: &[Stand], w: u32, to: Option<u32>, secs: u64, id: u64) -> Roles {
     let hearers: Vec<PersonId> = st.iter().filter(|s| s.who.0 != w).map(|s| s.who).collect();
-    f.note_turn(id, &st[w as usize], to.map(PersonId), &hearers, st, 3, t(secs))
+    f.note_turn(id, &st[w as usize], to.map(PersonId), &hearers, &open(st), 3, t(secs))
 }
 
 fn ask(f: &mut Floor, st: &[Stand], w: u32, value: Value, answer: bool, secs: u64) -> Permit {
-    f.permit(&st[w as usize], st, st.len() - 1, value, answer, t(secs))
+    f.permit(&st[w as usize], &open(st), st.len() - 1, value, answer, t(secs))
 }
 
 #[test]
@@ -29,7 +34,7 @@ fn two_people_have_no_floor_and_a_group_of_three_does() {
     let st = room();
     say(&mut f, &st, 0, Some(1), 0, 1);
     // Two: nobody waits.
-    assert_eq!(f.permit(&st[2], &st[..2], 1, Value::Normal, false, t(1)), Permit::Allow);
+    assert_eq!(f.permit(&st[2], &open(&st[..2]), 1, Value::Normal, false, t(1)), Permit::Allow);
     // Three or more: while it is being said and for a beat after, the floor is not theirs.
     assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 1), Permit::Defer(Why::Overlap));
     assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 10), Permit::Defer(Why::TheirTurn));
@@ -123,8 +128,8 @@ fn roles_addressee_side_bystander() {
     assert_eq!(r.of(PersonId(3)), Some(Role::Bystander));
     assert_eq!(f.roles_of(3), Some(&r));
     // A line to nobody is for the group when it has others near.
-    assert_eq!(f.target_group(&st[0], &st), f.group_of(PersonId(0)));
-    assert!(f.target_group(&st[0], &st[..2]).is_none());
+    assert_eq!(f.target_group(&st[0], &open(&st)), f.group_of(PersonId(0)));
+    assert!(f.target_group(&st[0], &open(&st[..2])).is_none());
 }
 
 #[test]
@@ -151,29 +156,29 @@ fn leaving_has_a_reason() {
     f.join(PersonId(2), PersonId(0), Concept::Wheat, t(41)).unwrap();
     say(&mut f, &st, 0, Some(1), 60, 3);
     let never = |_: PersonId| false;
-    assert!(f.review(&st, t(100), &never).is_empty(), "all still near and recent");
+    assert!(f.review(&open(&st), t(100), &never).is_empty(), "all still near and recent");
     // Person 3 (never a member) is not reviewed. Person 2 has heard nothing that concerns it
     // for a quarter of an hour, the pair 0 and 1 keep talking: 2 leaves, the topic over.
     for k in 1..=3u64 {
         say(&mut f, &st, 0, Some(1), 60 + k * 400, 10 + k);
         say(&mut f, &st, 1, Some(0), 90 + k * 400, 20 + k);
     }
-    let gone = f.review(&st, t(1300), &never);
+    let gone = f.review(&open(&st), t(1300), &never);
     assert_eq!(gone.iter().map(|l| (l.who, l.reason)).collect::<Vec<_>>(), vec![(PersonId(2), LeaveReason::TopicOver)]);
     assert_eq!(f.leaves().last().unwrap().reason, LeaveReason::TopicOver);
     assert!(!f.members_of(PersonId(0)).contains(&PersonId(2)));
     // Work calls: 1 walks off to its work and is no longer beside the others.
     let mut away = st.clone();
-    away[1].tile = Pos::new(40, 0);
+    away[1] = at(1, 40);
     say(&mut f, &st, 0, Some(1), 1400, 30);
-    let gone = f.review(&away, t(1500), &|w| w == PersonId(1));
+    let gone = f.review(&open(&away), t(1500), &|w| w == PersonId(1));
     assert!(gone.iter().any(|l| l.who == PersonId(1) && l.reason == LeaveReason::WorkCalls), "{gone:?}");
     // And one who simply wanders off has walked.
     let mut f2 = Floor::default();
     say(&mut f2, &st, 0, Some(1), 0, 1);
     let mut away = st.clone();
-    away[1].tile = Pos::new(40, 0);
-    let gone = f2.review(&away, t(100), &never);
+    away[1] = at(1, 40);
+    let gone = f2.review(&open(&away), t(100), &never);
     assert!(gone.iter().any(|l| l.who == PersonId(1) && l.reason == LeaveReason::Walked), "{gone:?}");
 }
 
@@ -181,15 +186,15 @@ fn leaving_has_a_reason() {
 fn walking_to_a_group_ends_on_arrival_or_when_time_runs_out() {
     let mut f = Floor::default();
     let mut st = room();
-    st[3].tile = Pos::new(30, 0);
+    st[3] = at(3, 30);
     f.walks(PersonId(3), PersonId(0), t(600));
     assert!(f.is_walking(PersonId(3)));
-    assert!(f.arrived(&st, t(10)).is_empty());
-    st[3].tile = Pos::new(2, 0);
-    assert_eq!(f.arrived(&st, t(20)), vec![(PersonId(3), true)]);
+    assert!(f.arrived(&open(&st), t(10)).is_empty());
+    st[3] = at(3, 2);
+    assert_eq!(f.arrived(&open(&st), t(20)), vec![(PersonId(3), true)]);
     f.walks(PersonId(3), PersonId(0), t(30));
-    st[3].tile = Pos::new(30, 0);
-    assert_eq!(f.arrived(&st, t(40)), vec![(PersonId(3), false)]);
+    st[3] = at(3, 30);
+    assert_eq!(f.arrived(&open(&st), t(40)), vec![(PersonId(3), false)]);
     assert!(!f.is_walking(PersonId(3)));
 }
 

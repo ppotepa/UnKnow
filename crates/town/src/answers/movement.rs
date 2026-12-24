@@ -11,6 +11,7 @@ use sim::Goal;
 use world::Activity;
 
 use crate::memory::{Ev, Kind, Memory};
+use crate::sight::gap;
 use crate::speech::Ground;
 
 /// Whether the resident's own walk is under way, or its body stands in the place it was walking to.
@@ -34,7 +35,7 @@ pub(crate) struct Trip {
 /// How a resident tells of another person's walk.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Seen {
-    /// Seen now, standing still: in the same place as the resident, or outdoors within its sight.
+    /// Seen now, standing still: in sight of the resident in a building, or outdoors within its sight.
     Here,
     /// Seen now, walking. `towards` is None: the witness rule (speech.rs:3188-3197) hands an onlooker a position
     /// and no heading, so the engine shows where the walk leads to nobody who watches it.
@@ -82,7 +83,7 @@ pub(crate) fn own(me: PersonId, g: &Ground, _now: GameTime) -> Option<Trip> {
         return Some(Trip { to, from: None, state: State::Walking });
     }
     let indoor = sim.world().places.get(to.index())?.indoor;
-    if indoor && body.inside != Some(to) {
+    if indoor && body.inside() != Some(to) {
         return None;
     }
     Some(Trip { to, from: None, state: State::Arrived })
@@ -120,7 +121,7 @@ pub(crate) fn next(me: PersonId, g: &Ground, now: GameTime) -> Option<(PlaceId, 
 }
 
 /// Whether another person is in sight of `me` now, by the witness rule speech.rs:3188-3197 (`remember_sights`):
-/// both in the same place, or both outdoors within the resident's sight in tiles (`Profile::sight_tiles`). A
+/// seeing each other on one level of a building, or both outdoors within the resident's sight in tiles (`Profile::sight_tiles`). A
 /// sleeping resident sees nobody (speech.rs:3183).
 fn witnessed(me: PersonId, whom: PersonId, g: &Ground) -> bool {
     let sim = g.sim;
@@ -131,12 +132,7 @@ fn witnessed(me: PersonId, whom: PersonId, g: &Ground) -> bool {
     }
     let Some(person) = sim.world().people.get(me.index()) else { return false };
     let sight = i32::from(crate::memory::Profile::of(person).sight_tiles);
-    let distance = (a.tile.x - b.tile.x).abs().max((a.tile.y - b.tile.y).abs());
-    match (a.place, b.place) {
-        (Some(x), Some(y)) => x == y,
-        (None, None) => distance <= sight,
-        _ => false,
-    }
+    g.sight().sees(a, b) && (a.place.is_some() || gap(a, b) <= sight)
 }
 
 /// What `me` may say of `whom`'s walk, from what `me` sees now. Returns Unknown when `me` does not see `whom`:

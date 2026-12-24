@@ -325,7 +325,7 @@ pub(super) fn resolve_target_place(
     known_places: &[PlaceId],
 ) -> Option<PlaceId> {
     let world = g.sim.world();
-    let from = g.stands.iter().find(|s| s.who == me).map(|s| s.tile);
+    let from = g.stands.iter().find(|s| s.who == me).map(|s| s.tile());
     let dist = |a: world::Pos, b: world::Pos| (a.x - b.x).abs().max((a.y - b.y).abs());
     let nearest_of_kinds = |kind: lingua::mcl::Concept| -> Option<PlaceId> {
         let kinds = concepts::place_kinds_of_mcl(kind);

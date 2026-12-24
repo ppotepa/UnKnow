@@ -21,6 +21,7 @@ use world::{Evidence, Person};
 use crate::delivery;
 use crate::handle::Stand;
 use crate::hear::{self, Hearing, Heard};
+use crate::sight::Sight;
 
 /// The salt of the draws of a half-heard name.
 const SALT_NAME: u64 = 0x4F56_4E4D;
@@ -112,15 +113,11 @@ impl Log {
     }
 }
 
-/// The noise at a listener beyond the old nothing: other bodies near them talking, and work going on
-/// where they stand. At most a quarter of a line's strength, so that the one next to the speaker still
-/// hears whole.
-pub fn noise(listener: &Stand, speaker: PersonId, awake: &[Stand], at_work: bool) -> Unit {
-    let near = awake
-        .iter()
-        .filter(|s| s.who != listener.who && s.who != speaker && s.place == listener.place)
-        .filter(|s| (s.tile.x - listener.tile.x).abs().max((s.tile.y - listener.tile.y).abs()) <= NEAR)
-        .count() as i32;
+/// The noise at a listener beyond the old nothing: other bodies near them talking, in sight of them (a crowd behind a
+/// wall is no noise), and work going on where they stand. At most a quarter of a line's strength, so that the one next to
+/// the speaker still hears whole.
+pub fn noise(listener: &Stand, speaker: PersonId, awake: &Sight, at_work: bool) -> Unit {
+    let near = awake.stands.iter().filter(|s| s.who != listener.who && s.who != speaker && awake.together(s, listener, NEAR)).count() as i32;
     let n = (near * CROWD_STEP).min(CROWD_CAP) + if at_work { WORK_COST } else { 0 };
     Unit(n as u16)
 }

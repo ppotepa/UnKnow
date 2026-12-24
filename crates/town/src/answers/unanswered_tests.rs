@@ -16,7 +16,7 @@ fn said(text: &str, again: Option<&SpeechPlan>) -> Option<(String, Vec<String>)>
     let soc = Society::from_world(sim.world(), persona, sim.now());
     let visitor = PersonId(sim.world().people.len() as u32);
     let mut stands = resident_stands(&sim);
-    stands.push(Stand { who: visitor, place: None, tile: Pos::new(0, 0) });
+    stands.push(Stand::outdoors(visitor, Pos::new(0, 0)));
     let projects = Projects::new();
     let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands, quote: None, requests: &[] };
     let tr = Trade { ..Trade::OLD };

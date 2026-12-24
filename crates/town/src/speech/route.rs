@@ -50,8 +50,10 @@ impl Chat {
         let organic = self.mode == SpeechMode::Organic;
         let awake = |g: &Ground, who: PersonId| !(g.resident(who) && reply::asleep(g, who));
         let sounding: Vec<Stand> = if organic { g.stands.iter().filter(|s| awake(g, s.who)).copied().collect() } else { Vec::new() };
+        // Everybody holds a door open by standing in it; the noise and the floor are of those awake.
+        let (sight, about) = (g.sight(), Sight::of(g.sim.world(), &sounding));
         if organic {
-            let group = if u.to.is_none() { self.floor.target_group(&u.from, &sounding) } else { None };
+            let group = if u.to.is_none() { self.floor.target_group(&u.from, &about) } else { None };
             self.emit(&u, now, g.resident(u.speaker), group);
         }
         let mut listeners: Vec<&Stand> = g.stands.iter().filter(|s| s.who != u.speaker).collect();
@@ -62,7 +64,7 @@ impl Chat {
             let addressed = u.to == Some(s.who);
             let mut at_clarity = kernel::Unit::ONE;
             let (text, blurred) = if organic {
-                let topo = delivery::TownTopology;
+                let topo = delivery::TownTopology(sight);
                 // A whisper to someone is meant for them alone: nobody else catches it.
                 if u.volume == Volume::Whisper && u.to.is_some() && !addressed {
                     out.push(Delivery { listener: s.who, reach: Reach::OutOfRange, understood: false, heard: String::new() });
@@ -71,7 +73,7 @@ impl Chat {
                 // Overhearing (packet OA): a crowd and work cost clarity, and each ear is its own.
                 let (crowd, ear) = if self.organic.overhear {
                     let work = g.resident(s.who) && reply::workplace(g.sim.world(), &g.stands, s.who) == s.place && s.place.is_some();
-                    (crate::overhear::noise(s, u.speaker, &sounding, work), crate::overhear::ear(seed, s.who))
+                    (crate::overhear::noise(s, u.speaker, &about, work), crate::overhear::ear(seed, s.who))
                 } else {
                     (kernel::Unit::ZERO, kernel::Unit::ZERO)
                 };
@@ -104,7 +106,7 @@ impl Chat {
                 self.log_heard(h);
                 (text, lost)
             } else {
-                let Some(eff) = hearing(&u.from, s, u.volume, addressed) else {
+                let Some(eff) = hearing(&sight, &u.from, s, u.volume, addressed) else {
                     out.push(Delivery { listener: s.who, reach: Reach::OutOfRange, understood: false, heard: String::new() });
                     continue;
                 };
@@ -356,7 +358,7 @@ impl Chat {
                             _ => false,
                         };
                         let s = g.stands.iter().find(|s| s.who == h.0)?;
-                        ok.then_some((std::cmp::Reverse(tiles(u.from.tile, s.tile)), reply::willing_toward(h.0, u.speaker, g), std::cmp::Reverse(h.0 .0), i))
+                        ok.then_some((std::cmp::Reverse(gap(&u.from, s)), reply::willing_toward(h.0, u.speaker, g), std::cmp::Reverse(h.0 .0), i))
                     })
                     .max()
                     .map(|x| (x.3, false))
@@ -436,7 +438,7 @@ impl Chat {
             // The line takes the floor, and each one who heard it has its part in it.
             let hearers: Vec<PersonId> = out.iter().filter(|d| d.reach != Reach::OutOfRange).map(|d| d.listener).collect();
             let words = u.text.split_whitespace().count() as u32;
-            self.floor.note_turn(u.id, &u.from, u.to, &hearers, &sounding, (words / 2).max(1), now);
+            self.floor.note_turn(u.id, &u.from, u.to, &hearers, &Sight::of(g.sim.world(), &sounding), (words / 2).max(1), now);
         }
         self.seen.push(Seen { id: u.id, speaker: u.speaker, text: u.text.clone(), deliveries: out.clone() });
         if self.seen.len() > SEEN {
@@ -463,7 +465,7 @@ impl Chat {
                 let at = u.from.place?;
                 let s = g.stands.iter().find(|s| s.who == h.0)?;
                 let mine = g.resident(h.0) && s.place == Some(at) && reply::workplace(g.sim.world(), &g.stands, h.0) == Some(at);
-                (mine && understood(h) && asks(r.utt.act)).then_some((tiles(u.from.tile, s.tile), h.0 .0, i))
+                (mine && understood(h) && asks(r.utt.act)).then_some((gap(&u.from, s), h.0 .0, i))
             })
             .min();
         if let Some((_, _, i)) = keeper {
@@ -497,7 +499,7 @@ impl Chat {
                     act if asks(act) => second || faces,
                     _ => false,
                 };
-                ok.then_some((std::cmp::Reverse(tiles(u.from.tile, s.tile)), reply::willing_toward(h.0, u.speaker, g), std::cmp::Reverse(h.0 .0), i))
+                ok.then_some((std::cmp::Reverse(gap(&u.from, s)), reply::willing_toward(h.0, u.speaker, g), std::cmp::Reverse(h.0 .0), i))
             })
             .max()
             .map(|x| (x.3, false))
@@ -520,8 +522,8 @@ impl Chat {
                 continue;
             }
             let Some(s) = g.stands.iter().find(|s| s.who == me) else { continue };
-            let d = tiles(u.from.tile, s.tile);
-            if s.place != u.from.place || d > crate::floor::NEAR {
+            let d = gap(&u.from, s);
+            if !g.sight().together(&u.from, s, crate::floor::NEAR) {
                 continue;
             }
             let w = reply::willing_toward(me, u.speaker, g);

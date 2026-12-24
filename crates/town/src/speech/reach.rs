@@ -23,17 +23,14 @@ pub(super) const LEARN: u8 = 3;
 
 pub(super) const SALT: u64 = 0x4348_4154;
 
-pub(super) fn tiles(a: Pos, b: Pos) -> i32 {
-    (a.x - b.x).abs().max((a.y - b.y).abs())
-}
-
 /// How far, for hearing, a line travels to a listener; `None` when it does not
-/// reach. Indoors a line is heard in the whole room and by nobody outside it.
-pub fn hearing(from: &Stand, to: &Stand, v: Volume, addressed: bool) -> Option<i32> {
-    if from.place != to.place {
+/// reach. Indoors a line is heard by everybody together with the speaker (`Sight::sees`: the room, and what an open
+/// doorway joins to it) and by nobody else.
+pub fn hearing(sight: &Sight, from: &Stand, to: &Stand, v: Volume, addressed: bool) -> Option<i32> {
+    if !sight.sees(from, to) {
         return None;
     }
-    let d = tiles(from.tile, to.tile);
+    let d = gap(from, to);
     match v {
         Volume::Whisper => (addressed && d <= 1).then_some(d),
         Volume::Say | Volume::Call if from.place.is_some() => Some(0),
@@ -43,14 +40,15 @@ pub fn hearing(from: &Stand, to: &Stand, v: Volume, addressed: bool) -> Option<i
 }
 
 /// Whether a line of `from` at `volume` reaches `to` at all, by the rule `route` delivers with: in organic mode the
-/// clarity of `delivery::clarity` over the town's topology (open air and one room carry `delivery::reach` tiles, any
-/// other pair of places is a wall), otherwise `hearing`. Pure and non-mutating, so a reply that is only planned can be
-/// checked against the way it will be delivered. Crowd noise and the ear of the listener, which `route` adds, are
-/// drawn per delivery and not known here; the base noise and sensitivity are the ones `route` starts from.
-pub(super) fn reaches(from: &Stand, to: &Stand, volume: Volume, mode: SpeechMode) -> bool {
+/// clarity of `delivery::clarity` over the town's topology (open air and people in sight of each other indoors carry
+/// `delivery::reach` tiles, everything else is a wall), otherwise `hearing`. Pure and non-mutating, so a reply that is
+/// only planned can be checked against the way it will be delivered. Crowd noise and the ear of the listener, which
+/// `route` adds, are drawn per delivery and not known here; the base noise and sensitivity are the ones `route` starts
+/// from.
+pub(super) fn reaches(sight: &Sight, from: &Stand, to: &Stand, volume: Volume, mode: SpeechMode) -> bool {
     match mode {
-        SpeechMode::Organic => delivery::clarity(volume, from, to, &delivery::TownTopology, delivery::noise_at(from, to), delivery::sensitivity_of(to.who)).0 > 0,
-        SpeechMode::Old => hearing(from, to, volume, true).is_some(),
+        SpeechMode::Organic => delivery::clarity(volume, from, to, &delivery::TownTopology(*sight), delivery::noise_at(from, to), delivery::sensitivity_of(to.who)).0 > 0,
+        SpeechMode::Old => hearing(sight, from, to, volume, true).is_some(),
     }
 }
 

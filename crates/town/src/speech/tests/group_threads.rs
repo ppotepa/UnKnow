@@ -4,7 +4,8 @@
 
 use crate::floor::{CloseWhy, Floor, Permit, Recheck, Resolved, ThreadState, Value, Why, REST_MAX, THREAD_FOR};
 use crate::handle::Stand;
-use kernel::{GameTime, PersonId, PlaceId};
+use crate::sight::Sight;
+use kernel::{GameTime, PersonId};
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
@@ -12,7 +13,12 @@ use lingua::speech_plan::SpeechPlan;
 use world::Pos;
 
 fn at(who: u32, x: i32) -> Stand {
-    Stand { who: PersonId(who), place: Some(PlaceId(1)), tile: Pos::new(x, 0) }
+    Stand::outdoors(PersonId(who), Pos::new(x, 0))
+}
+
+/// The same people in the open, where only the distance parts them.
+fn open(stands: &[Stand]) -> Sight<'_> {
+    Sight { built: &[], stands }
 }
 
 fn t(s: u64) -> GameTime {
@@ -30,11 +36,11 @@ fn p(n: u32) -> PersonId {
 /// Person `w` says a line to `to`, heard by the others.
 fn say(f: &mut Floor, st: &[Stand], w: u32, to: Option<u32>, secs: u64, id: u64) {
     let hearers: Vec<PersonId> = st.iter().filter(|s| s.who.0 != w).map(|s| s.who).collect();
-    f.note_turn(id, &st[w as usize], to.map(PersonId), &hearers, st, 3, t(secs));
+    f.note_turn(id, &st[w as usize], to.map(PersonId), &hearers, &open(st), 3, t(secs));
 }
 
 fn ask(f: &mut Floor, st: &[Stand], w: u32, value: Value, answer: bool, secs: u64) -> Permit {
-    f.permit(&st[w as usize], st, st.len() - 1, value, answer, t(secs))
+    f.permit(&st[w as usize], &open(st), st.len() - 1, value, answer, t(secs))
 }
 
 /// Person 0 asked person 1 something in two parts (speech 10) and said the first; person 2 broke in urgently and took the floor.
@@ -123,15 +129,15 @@ fn an_interrupted_reply_is_taken_up_once_with_the_missing_part_only_when_the_flo
     let (mut f, st) = interrupted();
     let awake = |_: PersonId| true;
     // The interrupter is still speaking: nothing is resumed into its line.
-    assert!(f.tend_threads(&st, t(2), &awake).is_empty());
+    assert!(f.tend_threads(&open(&st), t(2), &awake).is_empty());
     assert!(matches!(f.thread(10).map(|x| x.state), Some(ThreadState::Suspended { .. })));
     // The line has ended: the second part, and only it, comes back.
-    let back = f.tend_threads(&st, t(60), &awake);
+    let back = f.tend_threads(&open(&st), t(60), &awake);
     assert_eq!(back.len(), 1);
     assert_eq!((back[0].speech, back[0].by, back[0].to, back[0].from_part, back[0].left), (10, p(0), p(1), 1, 1));
     assert_eq!(f.thread(10).map(|x| x.state), Some(ThreadState::Resumed { at: t(60) }));
     // Once: it is not taken up again, by a look or by a direct call.
-    assert!(f.tend_threads(&st, t(61), &awake).is_empty());
+    assert!(f.tend_threads(&open(&st), t(61), &awake).is_empty());
     assert_eq!(f.resume(10, t(61), Recheck { near: true, awake: true, needed: true }), None);
     assert_eq!(f.resumed().len(), 1);
 }
@@ -141,11 +147,11 @@ fn a_reply_is_not_taken_up_when_the_pair_moved_apart_one_fell_asleep_or_the_rest
     // Apart: the listener walked off.
     let (mut f, mut st) = interrupted();
     st[1] = at(1, 40);
-    assert!(f.tend_threads(&st, t(60), &|_| true).is_empty());
+    assert!(f.tend_threads(&open(&st), t(60), &|_| true).is_empty());
     assert_eq!(f.thread(10).map(|x| x.state), Some(ThreadState::Closed(CloseWhy::Exit)));
     // Asleep: the listener cannot hear a rest.
     let (mut f, st) = interrupted();
-    assert!(f.tend_threads(&st, t(60), &|w| w != p(1)).is_empty());
+    assert!(f.tend_threads(&open(&st), t(60), &|w| w != p(1)).is_empty());
     assert_eq!(f.thread(10).map(|x| x.state), Some(ThreadState::Closed(CloseWhy::Exit)));
     // Not wanted: asked directly, the rest is dropped as a closed topic and never said.
     let (mut f, _) = interrupted();
@@ -154,7 +160,7 @@ fn a_reply_is_not_taken_up_when_the_pair_moved_apart_one_fell_asleep_or_the_rest
     assert!(f.resumed().is_empty());
     // Too late: a rest nobody took up in time expires.
     let (mut f, st) = interrupted();
-    assert!(f.tend_threads(&st, t(0).plus(THREAD_FOR + 1), &|_| true).is_empty());
+    assert!(f.tend_threads(&open(&st), t(0).plus(THREAD_FOR + 1), &|_| true).is_empty());
     assert_eq!(f.thread(10).map(|x| x.state), Some(ThreadState::Closed(CloseWhy::Expired)));
 }
 
@@ -200,7 +206,7 @@ fn a_member_who_walks_out_of_the_group_takes_its_threads_with_it() {
     f.open_thread(11, p(2), p(3), None, 1, t(0));
     // Person 1 is no longer anywhere near: the review lets it go and closes what was owed to it.
     let rest: Vec<Stand> = st.iter().copied().filter(|s| s.who != p(1)).collect();
-    let gone = f.review(&rest, t(100), &|_| false);
+    let gone = f.review(&open(&rest), t(100), &|_| false);
     assert!(gone.iter().any(|l| l.who == p(1)), "{gone:?}");
     assert_eq!(f.thread(10).map(|x| x.state), Some(ThreadState::Closed(CloseWhy::Exit)));
     assert_eq!(f.thread(11).map(|x| x.state), Some(ThreadState::Open), "a pair that stayed keeps its thread");
@@ -242,17 +248,17 @@ fn an_interrupted_reply_keeps_only_the_parts_not_said_and_the_speech_they_belong
 fn the_rest_of_a_reply_is_said_once_and_only_what_was_missing_after_the_floor_is_free_again() {
     let (mut f, st) = broken_in(3, 1);
     // The interrupter is still speaking: nothing is due.
-    assert!(f.tend_threads(&st, t(2), &|_| true).is_empty());
+    assert!(f.tend_threads(&open(&st), t(2), &|_| true).is_empty());
     assert!(f.rests_due().is_empty());
     // The line has ended and the two are near and awake: the rest is due, for the speaker of the reply and its listener.
-    let back = f.tend_threads(&st, t(60), &|_| true);
+    let back = f.tend_threads(&open(&st), t(60), &|_| true);
     assert_eq!(back.len(), 1);
     assert_eq!((back[0].from_part, back[0].left), (1, 2));
     assert_eq!(f.rests_due(), vec![(10, p(0), p(1))]);
     assert_eq!(f.take_rest(10), vec![part(2), part(3)], "only the missing parts, in order");
     assert!(f.take_rest(10).is_empty(), "a second taking gives nothing: the rest is said once");
     assert!(f.rests_due().is_empty());
-    assert!(f.tend_threads(&st, t(61), &|_| true).is_empty(), "and it is not taken up again");
+    assert!(f.tend_threads(&open(&st), t(61), &|_| true).is_empty(), "and it is not taken up again");
     assert!(f.rest_said(10));
     assert_eq!(f.thread(10).map(|x| (x.state, x.said, x.rest.len())), Some((ThreadState::Answered, 3, 0)));
     assert!(!f.rest_said(10), "done once");
@@ -263,18 +269,18 @@ fn a_reply_cut_off_is_not_said_when_the_pair_parted_the_listener_slept_or_the_ta
     // Apart.
     let (mut f, mut st) = broken_in(2, 1);
     st[1] = at(1, 40);
-    assert!(f.tend_threads(&st, t(60), &|_| true).is_empty());
+    assert!(f.tend_threads(&open(&st), t(60), &|_| true).is_empty());
     assert_eq!(f.thread(10).map(|x| (x.state, x.rest.len())), Some((ThreadState::Closed(CloseWhy::Exit), 0)));
     assert!(f.take_rest(10).is_empty() && f.rests_due().is_empty());
     // Asleep.
     let (mut f, st) = broken_in(2, 1);
-    assert!(f.tend_threads(&st, t(60), &|w| w != p(1)).is_empty());
+    assert!(f.tend_threads(&open(&st), t(60), &|w| w != p(1)).is_empty());
     assert!(f.take_rest(10).is_empty() && f.rests_due().is_empty());
     // The topic was closed: the rest is dropped with the thread.
     let (mut f, st) = broken_in(2, 1);
     assert_eq!(f.close_pair(p(1), p(0), None, CloseWhy::Topic), 1);
     assert_eq!(f.thread(10).map(|x| (x.state, x.rest.len())), Some((ThreadState::Closed(CloseWhy::Topic), 0)));
-    assert!(f.tend_threads(&st, t(60), &|_| true).is_empty());
+    assert!(f.tend_threads(&open(&st), t(60), &|_| true).is_empty());
     assert!(f.resumed().is_empty());
     // One who walked out of the talk takes its threads, the rest of its reply included.
     let (mut f, _) = broken_in(2, 1);
@@ -284,7 +290,7 @@ fn a_reply_cut_off_is_not_said_when_the_pair_parted_the_listener_slept_or_the_ta
     let (mut f, st) = broken_in(2, 1);
     assert!(f.end_thread(10, CloseWhy::Exit));
     assert!(!f.end_thread(10, CloseWhy::Exit), "ended once");
-    assert!(f.tend_threads(&st, t(60), &|_| true).is_empty() && f.rests_due().is_empty());
+    assert!(f.tend_threads(&open(&st), t(60), &|_| true).is_empty() && f.rests_due().is_empty());
 }
 
 #[test]
@@ -333,18 +339,18 @@ fn two_dyads_with_the_same_question_keep_each_rest_with_its_own_pair_through_an_
     let mut st = room();
     st.push(at(4, 4));
     let hearers = |w: u32| -> Vec<PersonId> { st.iter().filter(|s| s.who.0 != w).map(|s| s.who).collect() };
-    f.note_turn(10, &st[0], Some(p(1)), &hearers(0), &st, 3, t(0));
+    f.note_turn(10, &st[0], Some(p(1)), &hearers(0), &open(&st), 3, t(0));
     assert!(f.open_thread(10, p(0), p(1), Some(Concept::Bread), 2, t(0)));
     assert!(f.keep_rest(10, vec![part(1), part(2)]));
     assert_eq!(ask(&mut f, &st, 4, Value::Urgent, false, 2), Permit::Interrupt);
-    f.note_turn(11, &st[4], Some(p(0)), &hearers(4), &st, 3, t(2));
-    f.note_turn(20, &st[2], Some(p(3)), &hearers(2), &st, 3, t(10));
+    f.note_turn(11, &st[4], Some(p(0)), &hearers(4), &open(&st), 3, t(2));
+    f.note_turn(20, &st[2], Some(p(3)), &hearers(2), &open(&st), 3, t(10));
     assert!(f.open_thread(20, p(2), p(3), Some(Concept::Bread), 2, t(10)));
     assert!(f.keep_rest(20, vec![part(7), part(8)]));
     // Person 3 walks off while pair (0,1) is taken up again: only the first pair's rest comes back, and it is its own.
     let mut away = st.clone();
     away[3] = at(3, 40);
-    let back = f.tend_threads(&away, t(60), &|_| true);
+    let back = f.tend_threads(&open(&away), t(60), &|_| true);
     assert_eq!(back.iter().map(|r| (r.speech, r.by, r.to)).collect::<Vec<_>>(), vec![(10, p(0), p(1))]);
     assert_eq!(f.thread(20).map(|x| (x.state, x.rest.len())), Some((ThreadState::Closed(CloseWhy::Exit), 0)));
     assert!(f.take_rest(20).is_empty(), "nothing of the pair that was left is said");

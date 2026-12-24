@@ -260,7 +260,7 @@ mod tests {
         let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
         let soc = Society::from_world(sim.world(), persona, sim.now());
         let mut stands = resident_stands(&sim);
-        stands.push(Stand { who: visitor, place: None, tile: Pos::new(0, 0) });
+        stands.push(Stand::outdoors(visitor, Pos::new(0, 0)));
         Town { sim, soc, projects: Projects::new(), stands, visitor }
     }
 

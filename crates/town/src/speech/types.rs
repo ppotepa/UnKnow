@@ -162,6 +162,11 @@ pub struct GroundMut<'a> {
 }
 
 impl GroundMut<'_> {
+    /// Who is together with whom, of everybody about.
+    pub fn sight(&self) -> Sight<'_> {
+        Sight::of(self.sim.world(), &self.stands)
+    }
+
     pub fn ground(&self) -> Ground<'_> {
         Ground {
             sim: self.sim,
@@ -176,6 +181,11 @@ impl GroundMut<'_> {
 }
 
 impl Ground<'_> {
+    /// Who is together with whom, of everybody about.
+    pub fn sight(&self) -> Sight<'_> {
+        Sight::of(self.sim.world(), &self.stands)
+    }
+
     pub(crate) fn with_quote(&self, quote: Option<Quote>) -> Ground<'_> {
         Ground {
             sim: self.sim,
@@ -202,10 +212,6 @@ pub fn resident_stands(sim: &Sim) -> Vec<Stand> {
     sim.bodies()
         .iter()
         .enumerate()
-        .map(|(i, b)| Stand {
-            who: PersonId(i as u32),
-            place: b.inside,
-            tile: Pos::new(b.x.div_euclid(256), b.y.div_euclid(256)),
-        })
+        .map(|(i, b)| Stand { who: PersonId(i as u32), place: b.inside(), level: b.floor.level(), x: b.x, y: b.y })
         .collect()
 }

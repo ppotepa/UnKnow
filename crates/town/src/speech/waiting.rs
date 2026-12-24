@@ -97,12 +97,13 @@ impl Chat {
         }
         let g = gm.ground();
         let sounding: Vec<Stand> = g.stands.iter().filter(|s| !(g.resident(s.who) && reply::asleep(&g, s.who))).copied().collect();
+        let sight = Sight::of(g.sim.world(), &sounding);
         let at = sounding.iter().find(|s| s.who == me)?;
-        let near = sounding.iter().filter(|s| s.who != me && crate::floor::close(s, at)).count();
+        let near = sounding.iter().filter(|s| s.who != me && crate::floor::close(&sight, s, at)).count();
         if near + 1 < crate::floor::GROUP_MIN {
             return None;
         }
-        self.floor.busy_until(at, &sounding, now)
+        self.floor.busy_until(at, &sight, now)
     }
 
     pub(super) fn speak(&mut self, p: Pending, now: GameTime, gm: &mut GroundMut) -> Option<(Spoken, Vec<Delivery>)> {
@@ -143,7 +144,7 @@ impl Chat {
             let g = gm.ground();
             let me_at = g.stands.iter().find(|s| s.who == p.me).copied();
             let from_at = g.stands.iter().find(|s| s.who == p.speaker).copied();
-            let in_range = matches!((me_at, from_at), (Some(m), Some(f)) if reaches(&m, &f, p.volume, self.mode));
+            let in_range = matches!((me_at, from_at), (Some(m), Some(f)) if reaches(&g.sight(), &m, &f, p.volume, self.mode));
             let newest = self.convs[ci].newest.iter().find(|n| n.0 == p.speaker).map(|n| n.1);
             if !in_range || newest != Some(p.because) || reply::asleep(&g, p.me) {
                 self.counters.cancelled += 1;

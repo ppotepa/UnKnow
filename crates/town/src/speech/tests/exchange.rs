@@ -91,9 +91,9 @@ fn organic_hash_covers_floor_repertoire_variants() {
     let h2 = f.life.hash();
     assert_ne!(h1, h2, "variants");
     // The floor.
-    let at = |i: u32, x: i32| Stand { who: PersonId(i), place: None, tile: Pos::new(x, 0) };
+    let at = |i: u32, x: i32| Stand::outdoors(PersonId(i), Pos::new(x, 0));
     let yard = [at(0, 0), at(1, 1), at(2, 2)];
-    f.life.chat.floor_mut().note_turn(9, &yard[0], None, &[PersonId(1), PersonId(2)], &yard, 2, f.sim.now());
+    f.life.chat.floor_mut().note_turn(9, &yard[0], None, &[PersonId(1), PersonId(2)], &Sight { built: &[], stands: &yard }, 2, f.sim.now());
     assert_ne!(h2, f.life.hash(), "floor");
     // Old mode hashes none of it.
     let mut old = Fix::new();
@@ -127,10 +127,12 @@ fn s2_an_open_question_goes_to_the_last_partner_when_near_else_to_the_nearest_fa
         let Some((mut f, ..)) = open_pair(seed) else { continue };
         let at = f.visitor_stand();
         // Everyone who hears the line, awake, and whether they face the speaker.
-        let hearers: Vec<(PersonId, i32, bool)> = resident_stands(&f.sim)
+        let about = resident_stands(&f.sim);
+        let sight = Sight::of(f.sim.world(), &about);
+        let hearers: Vec<(PersonId, i32, bool)> = about
             .iter()
-            .filter(|s| s.place == at.place && tiles(at.tile, s.tile) <= 5 && !reply::asleep(&Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] }, s.who))
-            .map(|s| (s.who, tiles(at.tile, s.tile), faces_toward(f.sim.bodies()[s.who.index()].facing, s, &at)))
+            .filter(|s| sight.together(&at, s, 5) && !reply::asleep(&Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] }, s.who))
+            .map(|s| (s.who, gap(&at, s), faces_toward(f.sim.bodies()[s.who.index()].facing, s, &at)))
             .collect();
         let nearest = hearers.iter().filter(|h| h.2).map(|h| h.1).min();
         let Some(nearest) = nearest else { continue };
@@ -145,7 +147,7 @@ fn s2_an_open_question_goes_to_the_last_partner_when_near_else_to_the_nearest_fa
         // A fresh scene: the speaker talks with one who is not the nearest facing, takes leave, and asks the open question.
         let Some((mut f, a, b)) = open_pair(seed) else { continue };
         let other = if expect.contains(&a) { b } else { a };
-        if tiles(at.tile, resident_stands(&f.sim)[other.index()].tile) > 4 || expect.contains(&other) {
+        if gap(&at, &resident_stands(&f.sim)[other.index()]) > 4 || expect.contains(&other) {
             continue;
         }
         f.say("Good day.", Volume::Say, Some(other));
@@ -353,7 +355,7 @@ fn an_unwilling_listener_answers_a_statement_curtly() {
             continue;
         }
         let at = stands[me.index()];
-        f.life.set_visitors(vec![Stand { who: visitor, place: at.place, tile: Pos::new(at.tile.x + 1, at.tile.y) }], 0);
+        f.life.set_visitors(vec![Stand { who: visitor, ..at }], 0);
         let mut fe = overmind::affect::Feelings::rest(&f.soc.people[me.index()].temperament);
         fe.set(overmind::affect::Channel::Sadness, Unit::ONE);
         fe.set(overmind::affect::Channel::Shame, Unit::ONE);

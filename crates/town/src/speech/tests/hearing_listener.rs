@@ -185,13 +185,13 @@ fn a_negation_never_turns_into_its_opposite_on_the_way() {
     assert_eq!(held_after("I have no bread."), vec![true]);
     assert_eq!(held_after("I have bread."), vec![false]);
     let mut blurred = 0;
-    for seed in 1..=2u64 {
-        for d in 3..=9 {
+    // A whisper fades within a room; a spoken line loses no word across the taproom.
+    for seed in 1..=6u64 {
+        for d in 1..=2 {
             let mut f = counter(seed);
             let (host, visitor) = (f.host, f.visitor);
-            let at = f.host_stand().tile;
-            f.place_visitor(Some(f.inn), Some(Pos::new(at.x + d, at.y)));
-            let out = say_from(&mut f, visitor, "I have no bread.", Volume::Say, Some(host));
+            f.visitor_off(d);
+            let out = say_from(&mut f, visitor, "I have no bread.", Volume::Whisper, Some(host));
             let heard = out.iter().find(|x| x.listener == host).map(|x| x.heard.clone()).unwrap_or_default();
             let lost = !heard.is_empty() && heard != "I have no bread.";
             blurred += u32::from(lost);
@@ -208,16 +208,18 @@ fn a_negation_never_turns_into_its_opposite_on_the_way() {
 
 #[test]
 fn a_line_said_out_of_earshot_reaches_no_one_and_the_clerk_beside_hears_it() {
-    let (near, far) = (1, 9);
-    for (d, reached) in [(near, true), (far, false)] {
+    for reached in [true, false] {
         let mut f = counter(1);
         let (host, visitor) = (f.host, f.visitor);
-        let at = f.host_stand().tile;
-        f.place_visitor(Some(f.inn), Some(Pos::new(at.x + d, at.y)));
+        if reached {
+            f.visitor_off(1);
+        } else {
+            f.visitor_elsewhere();
+        }
         let out = say_from(&mut f, visitor, "I have no bread.", Volume::Say, Some(host));
         let reach = reach_of(&out, host);
-        assert_eq!(reach != Some(Reach::OutOfRange), reached, "distance {d}: {reach:?}");
-        assert_eq!(told_stocks(&f, host).len(), usize::from(reached), "distance {d}: {:?}", f.life.chat().kept_of(host));
+        assert_eq!(reach != Some(Reach::OutOfRange), reached, "{reach:?}");
+        assert_eq!(told_stocks(&f, host).len(), usize::from(reached), "{:?}", f.life.chat().kept_of(host));
         if !reached {
             assert_eq!(f.life.chat().kept_of(host), None);
         }
@@ -233,11 +235,10 @@ fn a_whisper_is_kept_only_by_the_one_it_is_for_and_only_within_two_tiles() {
     let out = say_from(&mut f, visitor, "I have no bread.", Volume::Whisper, Some(other));
     assert_eq!(reach_of(&out, host), Some(Reach::OutOfRange), "{out:?}");
     assert!(told_stocks(&f, host).is_empty());
-    // For the host, from a tile away: kept. From five tiles away: not.
-    for (d, reached) in [(1, true), (5, false)] {
+    // For the host, from a tile away: kept. From three tiles away: not.
+    for (d, reached) in [(1, true), (3, false)] {
         let mut f = counter(1);
-        let at = f.host_stand().tile;
-        f.place_visitor(Some(f.inn), Some(Pos::new(at.x + d, at.y)));
+        f.visitor_off(d);
         let out = say_from(&mut f, visitor, "I have no bread.", Volume::Whisper, Some(host));
         assert_eq!(reach_of(&out, host) != Some(Reach::OutOfRange), reached, "{d}: {out:?}");
         assert_eq!(told_stocks(&f, host).len(), usize::from(reached), "{d}: {:?}", f.life.chat().kept_of(host));
@@ -258,7 +259,7 @@ fn a_sleeper_hears_nothing_the_visitor_says() {
         }
     }
     let sleeper = sleeper.expect("someone sleeps within a day and a half");
-    f.life.set_visitors(vec![Stand { who: visitor, place: sleeper.place, tile: sleeper.tile }], 0);
+    f.life.set_visitors(vec![Stand { who: visitor, ..sleeper }], 0);
     let out = say_from(&mut f, visitor, "I have no bread.", Volume::Say, Some(sleeper.who));
     assert_eq!(f.sim.bodies()[sleeper.who.index()].activity, world::Activity::Sleep, "still asleep");
     assert_eq!(reach_of(&out, sleeper.who), Some(Reach::Ignored), "{out:?}");

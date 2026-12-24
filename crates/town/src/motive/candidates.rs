@@ -138,7 +138,7 @@ impl Life {
         }
         let jobs: Vec<PlaceId> = world.people.iter().map(|p| p.work).collect();
         let seller = crate::living::seller_of(world, &jobs, here).filter(|s| near.iter().any(|n| n.1 == *s));
-        let food = admit::world_stock(&l.things, Stuff::Loaf, Holder::Person(who)) + admit::world_stock(&l.things, Stuff::Stew, Holder::Person(who));
+        let food = admit::world_stock(world, &l.things, Stuff::Loaf, Holder::Person(who)) + admit::world_stock(world, &l.things, Stuff::Stew, Holder::Person(who));
         Some(InnView { seller, food })
     }
 
@@ -157,12 +157,13 @@ impl Life {
     pub(super) fn candidates_with(&mut self, rules: &[Rule], who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, variants: bool, working: bool, cx: &mut Ctx) -> Vec<Candidate> {
         let mut out = vec![Candidate { id: 0, kind: CandKind::Wait, target: SpeechTarget::SelfTalk, motive: Motive::Question, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, intent: Intent::Sincere, alt_of: None }];
         // Who stands within hearing, nearest first, awake residents and visitors alike.
+        let sight = &Sight::of(cx.sim.world(), stands);
         let mut near: Vec<(i32, PersonId)> = grid
             .column(me)
             .map(|i| &stands[i])
-            .filter(|s| s.who != who && within(me, s))
+            .filter(|s| s.who != who && within(sight, me, s))
             .filter(|s| s.who.index() >= self.folk || !asleep(cx.sim, s.who))
-            .map(|s| (tile_gap(me, s), s.who))
+            .map(|s| (gap(me, s), s.who))
             .collect();
         near.sort();
         self.chat.motives_mut().passing.remove(&who.0);
@@ -457,7 +458,7 @@ impl Life {
             let Some(concept) = self.news_plans.wanted(&text, || wanted_in(&text)) else { continue };
             for &kind in kinds_for(concept) {
                 // The resident sees what it carries.
-                let n = self.living.as_ref().map_or(0, |l| admit::world_stock(&l.things, kind, Holder::Person(who)));
+                let n = self.living.as_ref().map_or(0, |l| admit::world_stock(cx.sim.world(), &l.things, kind, Holder::Person(who)));
                 let key = person_key(kind, who);
                 cx.soc.minds.observe_state(who, key, n, now, now, Stability::Mutable);
                 cx.soc.minds.resolve_reports(who, key, now);

@@ -10,7 +10,7 @@ use kernel::hash::Hash64;
 use kernel::id::{PersonId, PlaceId};
 use std::collections::BTreeMap;
 use world::terrain::{Edit, Terrain};
-use crate::handle::{at_lot, hands, vet};
+use crate::handle::{at_lot, hands, place_at, vet};
 use world::things::{At, Kind, Lot, Operation, Owner, Reason, Refuse, ThingId, Things};
 use world::{Pos, World};
 mod goods;
@@ -290,17 +290,13 @@ fn account_of(o: Owner) -> Account {
     }
 }
 
-/// Whether `by`, working at `at`, may use the thing `id`.
-fn usable(things: &Things, id: ThingId, by: PersonId, at: At) -> bool {
-    let here = match at {
-        At::Room(pl, _) => Some(pl),
-        _ => None,
-    };
-    let place_ok = match (things.root(id), at) {
-        (At::Held(p), _) => p == by,
-        (At::Tile(a), At::Tile(b)) => a == b,
-        (At::Room(a, _), At::Room(b, _)) => a == b,
-        _ => false,
+/// Whether `by`, working at `at`, may use the thing `id`. A matter of the place, not of an arm's reach: a run of work
+/// takes a while, and whoever does it fetches what it needs from the store room and the cellar of the building.
+fn usable(world: &World, things: &Things, id: ThingId, by: PersonId, at: At) -> bool {
+    let here = place_at(world, at);
+    let place_ok = match things.root(id) {
+        At::Held(p) => p == by,
+        root => root == at || (here.is_some() && place_at(world, root) == here),
     };
     if !place_ok {
         return false;

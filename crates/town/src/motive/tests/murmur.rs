@@ -96,13 +96,13 @@ fn a_telling_out_of_earshot_does_not_teach_the_listener() {
     f.soc.minds.adjust(cook, other, 40, 30, 0);
     f.run(1);
     let now = f.sim.now();
-    perceive(cook, f.inn, f.life.living().unwrap(), &mut f.soc.minds, now, None);
+    perceive(cook, f.inn, f.sim.world(), f.life.living().unwrap(), &mut f.soc.minds, now, None);
     let candidate = candidates_beside(&mut f, cook, other).into_iter()
         .find(|c| c.kind == CandKind::Tell && c.target == SpeechTarget::Person(other)).unwrap();
     let key = candidate.claim().unwrap().key;
     // The two were together when the plan was made. At delivery they are far apart.
     let target = crate::speech::resident_stands(&f.sim)[other.index()];
-    let far = Stand { who: cook, place: None, tile: world::Pos::new(if target.tile.x < 22 { 43 } else { 0 }, 0) };
+    let far = Stand::outdoors(cook, world::Pos::new(if target.tile().x < 22 { 43 } else { 0 }, 0));
     let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
     assert!(f.life.say_candidate(cook, &far, &candidate, &mut cx));
     let line = f.life.chat().recent().last().unwrap();
@@ -119,7 +119,7 @@ fn news_goes_to_who_does_not_know() {
     f.soc.minds.adjust(cook, other, 40, 30, 0);
     f.run(1);
     let (now, inn) = (f.sim.now(), f.inn);
-    perceive(cook, inn, f.life.living().expect("living"), &mut f.soc.minds, now, None);
+    perceive(cook, inn, f.sim.world(), f.life.living().expect("living"), &mut f.soc.minds, now, None);
     let news = |c: &[Candidate]| c.iter().filter(|c| c.kind == CandKind::Tell).cloned().collect::<Vec<_>>();
     let first = news(&candidates_beside(&mut f, cook, other));
     assert_eq!(first.len(), 1, "something seen at the work is news to a liked neighbour");
@@ -139,7 +139,7 @@ fn news_goes_to_who_does_not_know() {
     cold.soc.minds.adjust(cook, other, 40, -40, 0);
     cold.run(1);
     let (now, inn) = (cold.sim.now(), cold.inn);
-    perceive(cook, inn, cold.life.living().expect("living"), &mut cold.soc.minds, now, None);
+    perceive(cook, inn, cold.sim.world(), cold.life.living().expect("living"), &mut cold.soc.minds, now, None);
     assert!(news(&candidates_beside(&mut cold, cook, other)).is_empty());
 }
 

@@ -8,7 +8,7 @@ use super::*;
 
 const P1: PersonId = PersonId(1);
 const HOME: PlaceId = PlaceId(1);
-const ROOM: At = At::Room(HOME, Pos { x: 2, y: 2 });
+const ROOM: At = At::Floor { place: HOME, level: 0, x: 640, y: 640 };
 
 fn town() -> World {
     genesis::generate(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() })

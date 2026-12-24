@@ -37,7 +37,8 @@ mod work;
 mod eating;
 
 mod setup;
-use setup::spot;
+pub(crate) use setup::loose;
+use setup::{LOOSE_MADE, LOOSE_WOOD};
 
 mod transfer;
 
@@ -47,12 +48,13 @@ mod taken;
 
 mod wear;
 
+use crate::handle::{lies_at, place_at};
 use crate::ledger::{Account, Ledger, No, Recipe, KINDS};
 use kernel::hash::Hash64;
 use kernel::{draw_below, PersonId, PlaceId};
 use world::terrain::{Edit, Terrain, MATURE};
 use world::things::{At, Kind, Owner, ThingId, Things};
-use world::rooms::{self, Furn};
+use world::built::{FixtureKind, RoomUse};
 use world::{PlaceKind, Pos, Tile, World};
 
 /// Hunger a day adds.
@@ -337,18 +339,18 @@ impl Living {
         for id in self.things.ids() {
             let Some(t) = self.things.get(id) else { continue };
             let q = u32::from(t.qty);
-            let root = self.things.root(id);
+            let (root, lies) = (self.things.root(id), lies_at(world, &self.things, id));
             let tavern = |pl: PlaceId| world.place(pl).kind == PlaceKind::Tavern;
             match t.kind {
-                Kind::Loaf | Kind::Stew => match root {
-                    At::Room(pl, _) if tavern(pl) && matches!(t.at, At::On(_)) && matches!(t.owner, Owner::Person(_)) => sale += q,
-                    At::Room(pl, _) if world.people.iter().any(|p| p.home == pl) => home += q,
-                    At::Held(_) => held += q,
+                Kind::Loaf | Kind::Stew => match lies {
+                    Some(pl) if tavern(pl) && matches!(t.at, At::On(_)) && matches!(t.owner, Owner::Person(_)) => sale += q,
+                    Some(pl) if world.people.iter().any(|p| p.home == pl) => home += q,
+                    _ if matches!(root, At::Held(_)) => held += q,
                     _ => other += q,
                 },
-                Kind::Grain => match root {
-                    At::Room(pl, _) if tavern(pl) => g_bar += q,
-                    At::Room(pl, _) if world.people.iter().any(|p| p.work == pl && p.trade == "farmer") => g_farm += q,
+                Kind::Grain => match lies {
+                    Some(pl) if tavern(pl) => g_bar += q,
+                    Some(pl) if world.people.iter().any(|p| p.work == pl && p.trade == "farmer") => g_farm += q,
                     _ => g_other += q,
                 },
                 Kind::Flour => flour += q,
@@ -427,6 +429,9 @@ mod tests;
 
 #[cfg(test)]
 mod outputs_tests;
+#[cfg(test)]
+#[path = "living/plan_tests.rs"]
+mod plan_tests;
 
 #[cfg(test)]
 mod wear_tests;

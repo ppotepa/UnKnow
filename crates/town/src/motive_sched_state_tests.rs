@@ -12,7 +12,7 @@ fn s07_world(delay: Option<u64>) -> Fix {
     f.life.set_visitors(vec![v], 0);
     let (cook, now) = (f.cook, f.sim.now());
     let work = f.sim.world().person(cook).work;
-    perceive(cook, work, f.life.living().expect("living"), &mut f.soc.minds, now, None);
+    perceive(cook, work, f.sim.world(), f.life.living().expect("living"), &mut f.soc.minds, now, None);
     if let Some(delay) = delay {
         let c = ask_of(&f, CandKind::Answer, v.who);
         schedule(&mut f, c, delay);

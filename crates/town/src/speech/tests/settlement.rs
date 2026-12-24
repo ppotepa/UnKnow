@@ -234,7 +234,7 @@ fn leaving_before_the_quote_is_delivered_cannot_authorize_a_purchase() {
         f.say("How much for two loaves?", Volume::Say, Some(host));
         assert!(f.life.chat.pending.iter().any(|p| p.me == host && p.speaker == buyer));
         if leaves {
-            let far = Stand { tile: Pos::new(stand.tile.x + 40, stand.tile.y), ..stand };
+            let far = Stand::outdoors(stand.who, stand.tile());
             f.life.set_visitors(vec![far], 0);
         }
         let replies = f.wait(14);
@@ -272,9 +272,7 @@ fn accepting_a_price_after_the_conversation_expires_moves_nothing() {
     // Advance the clock before saying the next line, which runs normal expiry.
     f.sim.advance(STALE as u32 + 1);
     let at = f.host_stand();
-    f.life.set_visitors(vec![Stand {
-        who: buyer, place: at.place, tile: Pos::new(at.tile.x + 2, at.tile.y),
-    }], 0);
+    f.life.set_visitors(vec![Stand { who: buyer, ..at }], 0);
     let _ = asked(&mut f, "I'll take it.");
     assert_eq!((coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (coins, loaves));
     assert_eq!(*f.things().things.get(price.thing).unwrap(), lot);
@@ -402,13 +400,13 @@ fn a_third_person_cannot_accept_the_price_quoted_to_another() {
     let (host, buyer) = (f.host, f.visitor);
     let other = PersonId(buyer.0 + 1);
     let at = f.host_stand();
-    let near = |who, dy| Stand { who, place: at.place, tile: Pos::new(at.tile.x + 2, at.tile.y + dy) };
-    f.life.set_visitors(vec![near(buyer, 0), near(other, 1)], 0);
+    let near = |who| Stand { who, ..at };
+    f.life.set_visitors(vec![near(buyer), near(other)], 0);
     assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
     let (coins, loaves) = (coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf));
     // Another person at the counter says the acceptance: it is not theirs to make.
     let id = f.life.chat.fresh_id();
-    let u = Utter { id, speaker: other, from: near(other, 1), text: "I'll take both.".to_string(), volume: Volume::Say, to: Some(host) };
+    let u = Utter { id, speaker: other, from: near(other), text: "I'll take both.".to_string(), volume: Volume::Say, to: Some(host) };
     let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
     f.life.say(u, &mut cx);
     f.wait(14);

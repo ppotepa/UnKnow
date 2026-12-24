@@ -38,7 +38,7 @@ fn seeding_furnishes_every_tavern_and_reconciles() {
         assert!(!taverns.is_empty());
         for t in taverns {
             let table = l.things.ids().into_iter().find(|&i| {
-                l.things.get(i).is_some_and(|x| x.kind == Kind::Table) && matches!(l.things.root(i), At::Room(p, _) if p == t.id)
+                l.things.get(i).is_some_and(|x| x.kind == Kind::Table) && lies_at(&w, &l.things, i) == Some(t.id)
             });
             let table = table.expect("a table in the tavern");
             assert!(!l.things.contents(table).is_empty());
@@ -52,31 +52,33 @@ fn seeding_furnishes_every_tavern_and_reconciles() {
 }
 
 #[test]
-fn every_surface_stands_where_the_room_has_furniture_and_holds_its_own_things() {
+fn every_surface_stands_at_a_fixture_of_the_plan_and_holds_its_own_things() {
     for seed in 1..=3 {
         let w = town(seed);
         let l = Living::seed(&w, seed);
         for id in l.things.ids() {
             let t = l.things.get(id).unwrap();
-            let At::Room(place, at) = t.at else { continue };
-            let furn = match t.kind {
-                Kind::Table => &[Furn::Table, Furn::Bench][..],
-                Kind::Counter => &[Furn::Counter],
-                Kind::Shelf => &[Furn::Shelf],
-                Kind::Barrel => &[Furn::Barrel],
+            // The stall on the square and the chest of a farm stand on open ground: no plan has them.
+            let At::Floor { place, level, x, y } = t.at else { continue };
+            let fixtures = match t.kind {
+                Kind::Table => &[FixtureKind::Table][..],
+                Kind::Counter => &[FixtureKind::Counter],
+                Kind::Shelf => &[FixtureKind::Shelf, FixtureKind::Cupboard],
+                Kind::Barrel => &[FixtureKind::Barrel],
+                Kind::Chest => &[FixtureKind::Chest],
                 _ => continue,
             };
-            // The stall on the square is carried there: no furniture of the place.
-            if w.place(place).kind == PlaceKind::Square {
-                continue;
+            let plan = w.building(place).and_then(|b| b.level(level)).expect("a level");
+            if t.kind == Kind::Chest && w.building(place).unwrap().levels.iter().all(|v| v.fixtures_of(FixtureKind::Chest).next().is_none()) {
+                continue; // a chest of a household whose plan has none
             }
-            let lay = rooms::lay(&w, place);
-            assert!(lay.furniture.iter().any(|&(f, p)| p == at && furn.contains(&f)), "{:?} at {at:?} of place {} stands on no furniture", t.kind, place.0);
+            let stands = plan.fixture_at(x, y).map(|f| plan.fixtures[f].kind);
+            assert!(stands.is_some_and(|k| fixtures.contains(&k)), "{:?} at {x}, {y} of place {} stands at {stands:?}", t.kind, place.0);
         }
-        // What lies on a table lies in the room of that table, on its tile.
+        // What lies on a table lies where that table stands.
         for id in l.things.ids() {
             if let At::On(s) = l.things.get(id).unwrap().at {
-                assert!(matches!(l.things.get(s).unwrap().at, At::Room(..)), "on a surface that stands nowhere");
+                assert!(matches!(l.things.get(s).unwrap().at, At::Floor { .. } | At::Tile(_)), "on a surface that stands nowhere");
             }
         }
     }
@@ -245,7 +247,7 @@ fn a_person_without_food_or_coins_stays_hungry_and_hunger_falls_only_by_eating()
     // Strip this person's own food: everything at home and in their hands.
     for id in l.things.ids() {
         let Some(t) = l.things.get(id).copied() else { continue };
-        if edible(t.kind) && matches!(l.things.root(id), At::Room(p, _) if p == home) {
+        if edible(t.kind) && lies_at(&w, &l.things, id) == Some(home) {
             l.ledger.discard(&mut l.things, id, t.qty).unwrap();
         }
     }
@@ -311,8 +313,8 @@ fn save_round_trip_and_same_seed_same_digest() {
 }
 
 /// Fills every free place of the surfaces of a tavern with cups.
-pub(super) fn fill_surfaces(l: &mut Living, tavern: PlaceId) {
-    for s in l.surfaces(tavern) {
+pub(super) fn fill_surfaces(w: &World, l: &mut Living, tavern: PlaceId) {
+    for s in l.surfaces(w, tavern) {
         let cap = l.things.get(s).unwrap().kind.info().capacity as usize;
         while l.things.contents(s).len() < cap {
             l.ledger.import(&mut l.things, Kind::Cup, 1, At::On(s), Owner::Place(tavern)).unwrap();
@@ -359,7 +361,7 @@ fn home_bread_is_eaten() {
     l.hunger.fill(0);
     let coins = l.ledger.coins(Account::Person(p.id));
     l.ledger.sink(Account::Person(p.id), coins, 0).unwrap();
-    let chest = l.find_at(Kind::Chest, p.home).expect("a chest at home");
+    let chest = l.find_at(&w, Kind::Chest, p.home).expect("a chest at home");
     l.things.set_open(chest, true).unwrap();
     l.ledger.import(&mut l.things, Kind::Loaf, 2, At::In(chest), Owner::Place(p.home)).unwrap();
     l.things.set_open(chest, false).unwrap();
@@ -368,7 +370,7 @@ fn home_bread_is_eaten() {
     l.meals(&w, 1, &mut rep);
     assert_eq!(rep.eaten, 1);
     assert_eq!(rep.eaten_home, 1, "the household's bread was not eaten");
-    assert_eq!(l.total_at(Kind::Loaf, p.home), 1);
+    assert_eq!(l.total_at(&w, Kind::Loaf, p.home), 1);
     assert!(!l.things.get(chest).unwrap().open, "the chest is closed again");
     assert_eq!(l.hunger(p.id), 0);
     l.reconcile().unwrap();
@@ -449,7 +451,7 @@ fn the_counter_does_not_fill_with_stews() {
         let mut blocked = 0;
         for d in 1..=30u32 {
             blocked += l.day(&w, d, seed).blocked;
-            let stacks = l.surfaces(tavern).into_iter().flat_map(|s| l.things.contents(s)).filter(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Stew)).count();
+            let stacks = l.surfaces(&w, tavern).into_iter().flat_map(|s| l.things.contents(s)).filter(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Stew)).count();
             assert!(stacks <= 2, "seed {seed} day {d}: {stacks} stacks of stew");
             l.reconcile().unwrap();
         }
@@ -468,7 +470,7 @@ fn a_talk_sale_is_in_the_days_takings() {
     let tavern = l.ovens[0];
     let buyer = w.people.iter().find(|p| p.id != host).unwrap().id;
     l.ledger.mint(Account::Person(buyer), 50, 0);
-    let loaf = l.surfaces(tavern).into_iter().flat_map(|s| l.things.contents(s)).find(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Loaf)).unwrap();
+    let loaf = l.surfaces(&w, tavern).into_iter().flat_map(|s| l.things.contents(s)).find(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Loaf)).unwrap();
     let owner = l.things.get(loaf).unwrap().owner;
     l.things.set_owner(loaf, Owner::Person(host)).unwrap();
     let _ = owner;
@@ -486,7 +488,7 @@ fn takings_survive_a_save() {
     let tavern = l.ovens[0];
     let buyer = w.people.iter().find(|p| p.id != host).unwrap().id;
     l.ledger.mint(Account::Person(buyer), 50, 0);
-    let loaf = l.surfaces(tavern).into_iter().flat_map(|s| l.things.contents(s)).find(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Loaf)).unwrap();
+    let loaf = l.surfaces(&w, tavern).into_iter().flat_map(|s| l.things.contents(s)).find(|&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Loaf)).unwrap();
     l.things.set_owner(loaf, Owner::Person(host)).unwrap();
     l.ledger.sell(&w, &mut l.things, loaf, 1, host, buyer, 50, 3).unwrap();
     let mut bytes = Vec::new();
@@ -521,16 +523,16 @@ fn baked_bread_reaches_the_counter() {
     let w = town(1);
     let mut l = Living::seed(&w, 1);
     let tavern = l.ovens[0];
-    fill_surfaces(&mut l, tavern);
-    assert_eq!(l.room_for_food(tavern), 0);
-    let before = l.for_sale(tavern);
+    fill_surfaces(&w, &mut l, tavern);
+    assert_eq!(l.room_for_food(&w, tavern), 0);
+    let before = l.for_sale(&w, tavern);
     let mut rep = LivingReport::default();
     l.cook(&w, &mut rep);
     assert!(made(&l, Recipe::Bake) > 0, "nothing was baked");
-    assert!(l.for_sale(tavern) > before);
+    assert!(l.for_sale(&w, tavern) > before);
     for id in l.things.ids() {
         let t = l.things.get(id).unwrap();
-        if edible(t.kind) && l.find_root(id) == tavern {
+        if edible(t.kind) && lies_at(&w, &l.things, id) == Some(tavern) {
             assert!(matches!(t.at, At::On(_)), "{:?} of the tavern lies off the counter: {:?}", t.kind, t.at);
         }
     }
@@ -538,7 +540,7 @@ fn baked_bread_reaches_the_counter() {
     // With no loaf on the counter to join and no free place, the oven is left cold.
     let mut l = Living::seed(&w, 1);
     strip(&mut l, &[Kind::Loaf, Kind::Stew]);
-    fill_surfaces(&mut l, tavern);
+    fill_surfaces(&w, &mut l, tavern);
     let mut rep = LivingReport::default();
     l.cook(&w, &mut rep);
     assert_eq!(made(&l, Recipe::Bake) + made(&l, Recipe::Stew), 0);

@@ -36,9 +36,10 @@ impl Life {
     pub(crate) fn floor_allows(&mut self, who: PersonId, me: &Stand, c: &Candidate, cx: &Ctx) -> bool {
         let now = cx.sim.now();
         let stands = self.sounding(cx.sim);
-        let near = stands.iter().filter(|s| s.who != who && close(s, me)).count();
+        let sight = Sight::of(cx.sim.world(), &stands);
+        let near = stands.iter().filter(|s| s.who != who && close(&sight, s, me)).count();
         let answer = c.kind == CandKind::Answer;
-        matches!(self.chat.floor_mut().permit(me, &stands, near, value_of(c), answer, now), Permit::Allow | Permit::Interrupt)
+        matches!(self.chat.floor_mut().permit(me, &sight, near, value_of(c), answer, now), Permit::Allow | Permit::Interrupt)
     }
 
     /// Once a look: residents who walked over have arrived, members whose part is over leave, and
@@ -46,14 +47,16 @@ impl Life {
     pub(crate) fn floor_look(&mut self, cx: &mut Ctx) {
         let now = cx.sim.now();
         let stands = self.sounding(cx.sim);
-        for (who, _) in self.chat.floor_mut().arrived(&stands, now) {
+        let arrived = self.chat.floor_mut().arrived(&Sight::of(cx.sim.world(), &stands), now);
+        for (who, _) in arrived {
             if matches!(cx.sim.errand(who), Some(e) if matches!(e.goal, Goal::Person(_))) {
                 cx.sim.end_errand(who);
             }
         }
+        let sight = Sight::of(cx.sim.world(), &stands);
         let folk = self.folk;
         let works = |w: PersonId| w.index() < folk && cx.sim.bodies()[w.index()].activity == Activity::Work;
-        let gone = self.chat.floor_mut().review(&stands, now, &works);
+        let gone = self.chat.floor_mut().review(&sight, now, &works);
         // Whoever went out of the talk takes its threads with it (`Floor::review`), and the replies queued by it or for it are not said (D-R5-3).
         for left in &gone {
             self.chat.drop_replies_of(left.who);
@@ -62,7 +65,7 @@ impl Life {
         // the line in the way has ended, when the two are still near, awake and want it (`Floor::tend_threads`).
         {
             let awake = |w: PersonId| !asleep(&*cx.sim, w);
-            self.chat.floor_mut().tend_threads(&stands, now, &awake);
+            self.chat.floor_mut().tend_threads(&sight, now, &awake);
         }
         // What residents overheard since the last look, oldest first.
         let heard: Vec<(PersonId, PersonId, String)> = self
@@ -87,7 +90,7 @@ impl Life {
             }
             // Come over, when not at work or on the way elsewhere, and the speaker is a townsman to walk to.
             let (me, them) = (stands.iter().find(|s| s.who == who), stands.iter().find(|s| s.who == from));
-            let far = matches!((me, them), (Some(a), Some(b)) if !close(a, b));
+            let far = matches!((me, them), (Some(a), Some(b)) if !close(&Sight::of(cx.sim.world(), &stands), a, b));
             let free = cx.sim.errand(who).is_none() && !matches!(cx.sim.bodies()[who.index()].activity, Activity::Work | Activity::Errand);
             if far && free && from.index() < folk {
                 let until = now.plus(WALK_FOR);

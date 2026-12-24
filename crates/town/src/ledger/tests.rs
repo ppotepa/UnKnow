@@ -4,10 +4,15 @@ use world::{Map, Tile};
 const P1: PersonId = PersonId(1);
 const P2: PersonId = PersonId(2);
 const HOME: PlaceId = PlaceId(1);
-const ROOM: At = At::Room(HOME, Pos { x: 2, y: 2 });
+const ROOM: At = At::Floor { place: HOME, level: 0, x: 640, y: 640 };
 
+/// The generated town with the sample house for `HOME`: `ROOM` is a spot in its front room.
 fn town() -> World {
-    genesis::generate(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() })
+    let mut w = genesis::generate(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() });
+    w.built.retain(|b| b.place != HOME);
+    w.built.push(world::built::Building::sample(HOME, Pos::new(0, 0)));
+    w.built.sort_by_key(|b| b.place);
+    w
 }
 
 fn forest() -> Terrain {

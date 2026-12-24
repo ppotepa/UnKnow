@@ -29,7 +29,7 @@ fn town_of(world: world::World) -> Town {
     let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
     let soc = Society::from_world(sim.world(), persona, sim.now());
     let mut stands = resident_stands(&sim);
-    stands.push(Stand { who: PersonId(sim.world().people.len() as u32), place: None, tile: Pos::new(0, 0) });
+    stands.push(Stand::outdoors(PersonId(sim.world().people.len() as u32), Pos::new(0, 0)));
     let now = sim.now();
     Town { sim, soc, projects: Projects::new(), stands, now }
 }
@@ -323,7 +323,7 @@ fn what_are_you_doing_follows_the_routine() {
     let slot = |minute, activity, place| world::Slot { minute, activity, place };
     world.people[0].routine = vec![slot(360, Activity::Work, work.id), slot(1320, Activity::Sleep, home.id)];
     let mut t = town_of(world);
-    let stand = |place: Option<PlaceId>| Stand { who: p.id, place, tile: Pos::new(0, 0) };
+    let stand = |place: Option<PlaceId>| Stand { place, ..Stand::outdoors(p.id, Pos::new(0, 0)) };
     let at = |t: &mut Town, hour: u64, place| {
         t.now = GameTime(hour * GameTime::HOUR);
         t.stands.retain(|s| s.who != p.id);

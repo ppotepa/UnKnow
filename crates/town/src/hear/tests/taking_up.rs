@@ -23,7 +23,7 @@ pub(super) fn counter(seed: u64) -> (Sim, Society, Board, Life, PersonId, Person
     life.one_purse(&mut soc);
     life.set_speech_mode(crate::organic::SpeechMode::Organic);
     for _ in 0..(24 * 60) {
-        if sim.bodies()[host.index()].inside == Some(inn) {
+        if sim.bodies()[host.index()].inside() == Some(inn) {
             break;
         }
         sim.advance(60);
@@ -35,7 +35,7 @@ pub(super) fn counter(seed: u64) -> (Sim, Society, Board, Life, PersonId, Person
 /// The player at two tiles from `host`, where the host stands now.
 pub(super) fn stand_by(sim: &Sim, life: &mut Life, host: PersonId, player: PersonId) {
     let at = crate::speech::resident_stands(sim)[host.index()];
-    life.set_visitors(vec![Stand { who: player, place: at.place, tile: world::Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+    life.set_visitors(vec![Stand { who: player, ..at }], 0);
 }
 
 /// Lets game seconds pass, a second at a time, and returns the replies spoken.
@@ -199,7 +199,7 @@ fn one_who_backs_nothing_takes_nothing_up() {
     assert!(!life.request(1).expect("request").backs(other));
     // the player stands by another resident, who backs nothing
     let at = crate::speech::resident_stands(&sim)[other.index()];
-    life.set_visitors(vec![Stand { who: player, place: at.place, tile: world::Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+    life.set_visitors(vec![Stand { who: player, ..at }], 0);
     say_to(&mut sim, &mut soc, &mut board, &mut life, player, other, "I will kill the boar for 13 coins.");
     assert!(life.request(1).is_some_and(|r| r.terms.is_empty()), "nothing written");
 }

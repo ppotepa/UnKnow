@@ -19,6 +19,7 @@ use sim::{Goal, Sim};
 use world::Activity;
 
 use crate::handle::Stand;
+use crate::sight::Sight;
 use crate::motive::{CandKind, Candidate};
 use crate::organic::{PerceivedAddress, PerceivedSpeaker};
 use crate::{asleep, Ctx, Life};
@@ -254,13 +255,9 @@ pub struct Floor {
     tally: Tally,
 }
 
-fn gap(a: &Stand, b: &Stand) -> i32 {
-    (a.tile.x - b.tile.x).abs().max((a.tile.y - b.tile.y).abs())
-}
-
-/// Whether two stand within hearing of each other for the floor.
-pub fn close(a: &Stand, b: &Stand) -> bool {
-    a.place == b.place && gap(a, b) <= NEAR
+/// Whether two stand within hearing of each other for the floor: together (`Sight::sees`) and near.
+pub fn close(sight: &Sight, a: &Stand, b: &Stand) -> bool {
+    sight.together(a, b, NEAR)
 }
 
 fn push_bounded<T>(v: &mut Vec<T>, x: T, max: usize) {
@@ -358,25 +355,25 @@ impl Floor {
 
     /// The index of the group `me` belongs to, or the one in `me`'s place that a member of stands
     /// within hearing of `me`.
-    fn locate(&self, me: &Stand, stands: &[Stand]) -> Option<usize> {
+    fn locate(&self, me: &Stand, sight: &Sight) -> Option<usize> {
         if let Some(i) = self.groups.iter().position(|g| g.place == me.place && g.members.iter().any(|m| m.who == me.who)) {
             return Some(i);
         }
-        self.groups.iter().position(|g| g.place == me.place && g.members.iter().any(|m| stands.iter().any(|s| s.who == m.who && close(s, me))))
+        self.groups.iter().position(|g| g.place == me.place && g.members.iter().any(|m| sight.stands.iter().any(|s| s.who == m.who && close(sight, s, me))))
     }
 
     /// Lets go of members whose interest in the topic has lapsed, and of groups with too few left.
-    /// A member who is not in `stands` any more has walked off. Returns who left, with why.
-    pub fn review(&mut self, stands: &[Stand], now: GameTime, works: &dyn Fn(PersonId) -> bool) -> Vec<Left> {
+    /// A member who is not in `sight.stands` any more has walked off. Returns who left, with why.
+    pub fn review(&mut self, sight: &Sight, now: GameTime, works: &dyn Fn(PersonId) -> bool) -> Vec<Left> {
         let mut gone = Vec::new();
         for g in &mut self.groups {
             let (place, gid) = (g.place, g.id);
             let others: Vec<PersonId> = g.members.iter().map(|m| m.who).collect();
             g.members.retain(|m| {
-                let me = stands.iter().find(|s| s.who == m.who);
+                let me = sight.stands.iter().find(|s| s.who == m.who);
                 // Away: not beside any other member any more.
                 let away = match me {
-                    Some(me) => !others.iter().any(|&o| o != m.who && stands.iter().any(|s| s.who == o && s.place == place && close(s, me))),
+                    Some(me) => !others.iter().any(|&o| o != m.who && sight.stands.iter().any(|s| s.who == o && s.place == place && close(sight, s, me))),
                     None => true,
                 };
                 let reason = if away && now.since(m.last) > BEAT {
@@ -430,24 +427,24 @@ impl Floor {
     }
 
     /// When the line being said in `me`'s group ends, if it is still being said.
-    pub fn busy_until(&self, me: &Stand, stands: &[Stand], now: GameTime) -> Option<GameTime> {
-        let g = &self.groups[self.locate(me, stands)?];
+    pub fn busy_until(&self, me: &Stand, sight: &Sight, now: GameTime) -> Option<GameTime> {
+        let g = &self.groups[self.locate(me, sight)?];
         g.last.filter(|t| t.speaker != me.who && now < t.ends).map(|t| t.ends)
     }
 
     /// The group a line to nobody in particular is for: the group of the speaker, when it has
     /// two other members standing within hearing.
-    pub fn target_group(&self, speaker: &Stand, stands: &[Stand]) -> Option<u32> {
-        let g = &self.groups[self.locate(speaker, stands)?];
-        let here = g.members.iter().filter(|m| m.who != speaker.who && stands.iter().any(|s| s.who == m.who && close(s, speaker))).count();
+    pub fn target_group(&self, speaker: &Stand, sight: &Sight) -> Option<u32> {
+        let g = &self.groups[self.locate(speaker, sight)?];
+        let here = g.members.iter().filter(|m| m.who != speaker.who && sight.stands.iter().any(|s| s.who == m.who && close(sight, s, speaker))).count();
         (here >= 2).then_some(g.id)
     }
 
     /// A line was said: it takes the floor, spends the speaker's credit, earns the others', makes
     /// members of the speaker and the one spoken to, and records the roles of everyone who heard it.
     #[allow(clippy::too_many_arguments)]
-    pub fn note_turn(&mut self, speech: u64, speaker: &Stand, to: Option<PersonId>, hearers: &[PersonId], stands: &[Stand], duration: u32, now: GameTime) -> Roles {
-        let gi = match self.locate(speaker, stands) {
+    pub fn note_turn(&mut self, speech: u64, speaker: &Stand, to: Option<PersonId>, hearers: &[PersonId], sight: &Sight, duration: u32, now: GameTime) -> Roles {
+        let gi = match self.locate(speaker, sight) {
             Some(i) => i,
             None => {
                 self.next += 1;
@@ -517,11 +514,11 @@ impl Floor {
     }
 
     /// The residents who were walking to join and have arrived (or whose time ran out), no longer walking.
-    pub fn arrived(&mut self, stands: &[Stand], now: GameTime) -> Vec<(PersonId, bool)> {
+    pub fn arrived(&mut self, sight: &Sight, now: GameTime) -> Vec<(PersonId, bool)> {
         let mut out = Vec::new();
         self.walking.retain(|&(who, to, until)| {
-            let here = match (stands.iter().find(|s| s.who == who), stands.iter().find(|s| s.who == to)) {
-                (Some(a), Some(b)) => close(a, b),
+            let here = match (sight.stands.iter().find(|s| s.who == who), sight.stands.iter().find(|s| s.who == to)) {
+                (Some(a), Some(b)) => close(sight, a, b),
                 _ => false,
             };
             if here || now >= until {

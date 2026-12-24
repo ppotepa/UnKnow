@@ -9,7 +9,7 @@ use crate::{Board, Ctx, Life};
 use know::Held;
 use overmind::{Persona, Society};
 use sim::Sim;
-use world::{Bio, Character, Params, PlaceKind, Pos, Sheet, Skill, Temperament};
+use world::{Bio, Character, Params, PlaceKind, Sheet, Skill, Temperament};
 
 fn persona() -> Persona {
     let h = Unit::HALF;
@@ -325,7 +325,7 @@ fn attentive_host_doubts_you_have_no_bread_when_holding_loaves() {
     life.set_organic(Organic::all());
 
     for _ in 0..(24 * 60) {
-        if sim.bodies()[host.index()].inside == Some(inn) {
+        if sim.bodies()[host.index()].inside() == Some(inn) {
             break;
         }
         sim.advance(60);
@@ -337,8 +337,7 @@ fn attentive_host_doubts_you_have_no_bread_when_holding_loaves() {
     life.set_visitors(
         vec![Stand {
             who: player,
-            place: at.place,
-            tile: Pos::new(at.tile.x + 1, at.tile.y),
+            ..at
         }],
         50,
     );

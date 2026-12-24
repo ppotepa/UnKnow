@@ -20,16 +20,16 @@ impl Living {
             self.things.wear(spade, 1);
             let farm = self.job[p.id.index()];
             if let Some(&tavern) = self.ovens.first() {
-                if let Some(barrel) = self.find_at(Kind::Barrel, tavern) {
+                if let Some(barrel) = self.find_at(world, Kind::Barrel, tavern) {
                     let _ = self.things.set_open(barrel, true);
-                    let need = grain_keep(world).saturating_sub(self.total_at(Kind::Grain, tavern)).min(u32::from(yield_each)) as u16;
+                    let need = grain_keep(world).saturating_sub(self.total_at(world, Kind::Grain, tavern)).min(u32::from(yield_each)) as u16;
                     if need > 0 {
                         self.carry(grain, need, At::In(barrel), Owner::Place(tavern));
                     }
                     let _ = self.things.set_open(barrel, false);
                 }
             }
-            if let Some(chest) = self.find_at(Kind::Chest, farm) {
+            if let Some(chest) = self.find_at(world, Kind::Chest, farm) {
                 if self.things.get(grain).is_some() {
                     // What the barrel did not take is shut in the farm chest, which must be opened
                     // for it (packet 2S9: the closed chest refused it and the farmers kept it in hand).
@@ -46,17 +46,17 @@ impl Living {
     /// idle for three weeks of four while grain piled up at the farms).
     pub(super) fn supply_grain(&mut self, world: &World) {
         let Some(&tavern) = self.ovens.first() else { return };
-        let Some(barrel) = self.find_at(Kind::Barrel, tavern) else { return };
+        let Some(barrel) = self.find_at(world, Kind::Barrel, tavern) else { return };
         let gone = self.gone.clone();
         for p in world.people.iter().filter(|p| p.trade == "farmer" && !gone.contains(&p.id)) {
-            let need = grain_keep(world).saturating_sub(self.total_at(Kind::Grain, tavern));
+            let need = grain_keep(world).saturating_sub(self.total_at(world, Kind::Grain, tavern));
             if need == 0 {
                 return;
             }
             let farm = self.job[p.id.index()];
-            let Some(chest) = self.find_at(Kind::Chest, farm) else { continue };
+            let Some(chest) = self.find_at(world, Kind::Chest, farm) else { continue };
             let _ = self.things.set_open(chest, true);
-            let pile = self.find_at(Kind::Grain, farm);
+            let pile = self.find_at(world, Kind::Grain, farm);
             if let Some(pile) = pile {
                 let qty = self.things.get(pile).map_or(0, |t| u32::from(t.qty)).min(need) as u16;
                 let _ = self.things.set_open(barrel, true);
@@ -136,9 +136,9 @@ impl Living {
         let qty = self.things.get(wood).map_or(0, |t| t.qty);
         if let Some(&tavern) = self.ovens.first() {
             // The oven comes first: its pile is filled up to `wood_keep` before the saw gets any.
-            let need = wood_keep(world).saturating_sub(self.total_at(Kind::Wood, tavern)).min(u32::from(qty)) as u16;
+            let need = wood_keep(world).saturating_sub(self.total_at(world, Kind::Wood, tavern)).min(u32::from(qty)) as u16;
             if need > 0 {
-                let at = At::Room(tavern, spot(world, tavern, 4));
+                let at = loose(world, tavern, LOOSE_WOOD);
                 self.carry(wood, need, at, Owner::Place(tavern));
             }
         }
@@ -146,7 +146,7 @@ impl Living {
         let shop = shop.or_else(|| world.places.iter().find(|p| p.kind == PlaceKind::Workshop).map(|p| p.id));
         if let Some(shop) = shop {
             if self.things.get(wood).is_some() {
-                let at = At::Room(shop, spot(world, shop, 4));
+                let at = loose(world, shop, LOOSE_WOOD);
                 self.carry(wood, u16::MAX, at, Owner::Place(shop));
             }
         }
@@ -159,17 +159,17 @@ impl Living {
             let shop = self.job[p.id.index()];
             // Wood the oven lacks goes back to it from the workshop before anything is sawn.
             if let Some(&tavern) = self.ovens.first() {
-                let need = wood_keep(world).saturating_sub(self.total_at(Kind::Wood, tavern));
-                if let Some(pile) = self.find_at(Kind::Wood, shop).filter(|_| need > 0) {
+                let need = wood_keep(world).saturating_sub(self.total_at(world, Kind::Wood, tavern));
+                if let Some(pile) = self.find_at(world, Kind::Wood, shop).filter(|_| need > 0) {
                     let qty = self.things.get(pile).map_or(0, |t| u32::from(t.qty)).min(need) as u16;
-                    let at = At::Room(tavern, spot(world, tavern, 4));
+                    let at = loose(world, tavern, LOOSE_WOOD);
                     self.carry(pile, qty, at, Owner::Place(tavern));
                 }
             }
-            if self.total_at(Kind::Plank, shop) >= PLANK_CAP {
+            if self.total_at(world, Kind::Plank, shop) >= PLANK_CAP {
                 continue;
             }
-            let at = At::Room(shop, spot(world, shop, 4));
+            let at = loose(world, shop, LOOSE_WOOD);
             match self.ledger.make(world, &mut self.things, Recipe::Saw, p.id, at, false) {
                 Ok(ids) => {
                     rep.made.push((p.id, Recipe::Saw));
@@ -196,9 +196,9 @@ impl Living {
                 continue;
             }
             let Some(seller) = seller_of(world, &self.job, tavern) else { continue };
-            let at = At::Room(tavern, spot(world, tavern, 3));
+            let at = loose(world, tavern, LOOSE_MADE);
             let barrels: Vec<ThingId> =
-                self.things.ids().into_iter().filter(|&i| self.things.get(i).is_some_and(|t| t.kind == Kind::Barrel) && self.find_root(i) == tavern).collect();
+                self.things.ids().into_iter().filter(|&i| self.things.get(i).is_some_and(|t| t.kind == Kind::Barrel) && lies_at(world, &self.things, i) == Some(tavern)).collect();
             for &b in &barrels {
                 let _ = self.things.set_open(b, true);
             }
@@ -207,7 +207,7 @@ impl Living {
             let mut runs = 0u16;
             let mut lacking = None;
             let mut blocked = 0u32;
-            while runs < max_runs && self.for_sale(tavern) < wanted {
+            while runs < max_runs && self.for_sale(world, tavern) < wanted {
                 // The list is turned by the run count, so with two recipes the first one alternates from run to run, as before.
                 let mut order = cooks.clone();
                 let turn = if order.is_empty() { 0 } else { runs as usize % order.len() };
@@ -246,21 +246,26 @@ impl Living {
         }
     }
 
-    /// The surfaces of an inn or a shop that can carry goods for sale, the counter first.
-    pub(super) fn surfaces(&self, tavern: PlaceId) -> Vec<ThingId> {
-        let on: Vec<ThingId> = self
-            .things
-            .ids()
-            .into_iter()
-            .filter(|&i| self.things.get(i).is_some_and(|t| matches!(t.kind, Kind::Counter | Kind::Table | Kind::Shelf)) && self.find_root(i) == tavern)
-            .collect();
-        let (counters, tables): (Vec<ThingId>, Vec<ThingId>) = on.into_iter().partition(|&i| self.things.get(i).is_some_and(|t| t.kind == Kind::Counter));
-        counters.into_iter().chain(tables).collect()
+    /// The surfaces of an inn or a shop that can carry goods for sale, the counter first: what stands in the taproom or
+    /// the shop, and on the ground of the square. A shelf in a bedroom upstairs sells nothing.
+    pub(crate) fn surfaces(&self, world: &World, tavern: PlaceId) -> Vec<ThingId> {
+        let sells = |at: At| match at {
+            At::Floor { place, level, x, y } => {
+                let room = world.building(place).and_then(|b| b.room_at(level, x, y));
+                place == tavern && room.is_some_and(|(l, r)| matches!(l.rooms[r].purpose, RoomUse::Taproom | RoomUse::Shop))
+            }
+            at => place_at(world, at) == Some(tavern),
+        };
+        let all = self.things.ids().into_iter().filter_map(|i| self.things.get(i));
+        let mut on: Vec<(bool, ThingId)> =
+            all.filter(|t| matches!(t.kind, Kind::Counter | Kind::Table | Kind::Shelf) && sells(t.at)).map(|t| (t.kind != Kind::Counter, t.id)).collect();
+        on.sort();
+        on.into_iter().map(|(_, id)| id).collect()
     }
 
     /// Free places for new stacks on the surfaces of a tavern.
-    pub(crate) fn room_for_food(&self, tavern: PlaceId) -> usize {
-        self.surfaces(tavern)
+    pub(crate) fn room_for_food(&self, world: &World, tavern: PlaceId) -> usize {
+        self.surfaces(world, tavern)
             .into_iter()
             .filter_map(|s| self.things.get(s).map(|t| (s, t.kind.info().capacity as usize)))
             .map(|(s, cap)| cap.saturating_sub(self.things.contents(s).len()))
@@ -271,19 +276,19 @@ impl Living {
     /// a kind with a stack of `seller` to join needs no place, every other kind (counted once) needs a free place.
     /// Pure, and the executor (`cook`) asks the same, so an answer and the action cannot differ. Outputs that are not
     /// food are not served and need nothing.
-    pub(crate) fn room_for_outputs(&self, _world: &World, tavern: PlaceId, seller: PersonId, outputs: &[(Kind, u16)]) -> bool {
+    pub(crate) fn room_for_outputs(&self, world: &World, tavern: PlaceId, seller: PersonId, outputs: &[(Kind, u16)]) -> bool {
         let mut new_kinds: Vec<Kind> = Vec::new();
         for &(kind, _) in outputs {
-            if edible(kind) && !new_kinds.contains(&kind) && self.stack_on_surface(tavern, kind, seller).is_none() {
+            if edible(kind) && !new_kinds.contains(&kind) && self.stack_on_surface(world, tavern, kind, seller).is_none() {
                 new_kinds.push(kind);
             }
         }
-        new_kinds.len() <= self.room_for_food(tavern)
+        new_kinds.len() <= self.room_for_food(world, tavern)
     }
 
     /// A stack of `kind` for sale from `seller` on a surface of the tavern that new food can join.
-    pub(super) fn stack_on_surface(&self, tavern: PlaceId, kind: Kind, seller: PersonId) -> Option<ThingId> {
-        self.surfaces(tavern).into_iter().flat_map(|s| self.things.contents(s)).find(|&o| {
+    pub(super) fn stack_on_surface(&self, world: &World, tavern: PlaceId, kind: Kind, seller: PersonId) -> Option<ThingId> {
+        self.surfaces(world, tavern).into_iter().flat_map(|s| self.things.contents(s)).find(|&o| {
             self.things.get(o).is_some_and(|u| u.kind == kind && u.owner == Owner::Person(seller) && u.condition == 100)
         })
     }
@@ -291,16 +296,16 @@ impl Living {
     /// Sets food just made on a surface of the tavern for the seller: it joins a stack of the same
     /// food even when the surface is full, else takes a free place (packet W9: a full counter
     /// refused loaves that would have merged; packet 2S9: the rest goes to the tables).
-    pub(super) fn serve(&mut self, tavern: PlaceId, id: ThingId, seller: PersonId) -> bool {
+    pub(super) fn serve(&mut self, world: &World, tavern: PlaceId, id: ThingId, seller: PersonId) -> bool {
         let Some(t) = self.things.get(id).copied() else { return false };
         if t.condition == 100 && self.things.set_owner(id, Owner::Person(seller)).is_ok() {
-            if let Some(o) = self.stack_on_surface(tavern, t.kind, seller).filter(|&o| o != id) {
+            if let Some(o) = self.stack_on_surface(world, tavern, t.kind, seller).filter(|&o| o != id) {
                 if self.things.merge(id, o).is_ok() {
                     return true;
                 }
             }
         }
-        for s in self.surfaces(tavern) {
+        for s in self.surfaces(world, tavern) {
             if self.carry(id, u16::MAX, At::On(s), Owner::Person(seller)) {
                 return true;
             }
@@ -329,7 +334,7 @@ impl Living {
             Ok(ids) => {
                 rep.made.push((cook, r));
                 for id in ids {
-                    if !(self.things.get(id).is_some_and(|t| edible(t.kind)) && self.serve(tavern, id, seller)) {
+                    if !(self.things.get(id).is_some_and(|t| edible(t.kind)) && self.serve(world, tavern, id, seller)) {
                         self.absorb(id);
                     }
                 }
@@ -401,12 +406,5 @@ impl Living {
                 _ => 0,
             })
             .sum()
-    }
-
-    pub(super) fn find_root(&self, id: ThingId) -> PlaceId {
-        match self.things.root(id) {
-            At::Room(p, _) => p,
-            _ => PlaceId(u32::MAX),
-        }
     }
 }

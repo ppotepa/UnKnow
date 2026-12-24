@@ -283,7 +283,7 @@ impl Chat {
             speaker: u.speaker,
             target: u.to.map_or(group.map_or(SpeechTarget::Open, SpeechTarget::Group), SpeechTarget::Person),
             at: now,
-            place: organic::SpeechPlace { tile: u.from.tile, room: u.from.place },
+            place: organic::SpeechPlace { tile: u.from.tile(), room: u.from.place, level: u.from.level },
             surface,
             volume: u.volume,
             duration: (words / 2).max(1),

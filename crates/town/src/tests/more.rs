@@ -140,7 +140,7 @@ fn tiredness_and_cold_rise_and_fall_at_their_rates() {
                 woke += 1;
                 assert_eq!(nr, (r[i] + (REST_RISE / 100) as u8).min(100), "awake: rest rises");
             }
-            if b.inside.is_some() {
+            if b.inside().is_some() {
                 inn += 1;
                 assert_eq!(nc, c[i].saturating_sub((COLD_FALL / 100) as u8), "indoors: cold falls");
             } else {
