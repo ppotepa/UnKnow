@@ -257,6 +257,21 @@ GrammarFile(
             level: A2,
             examples: ["What do you do for fun?", "What do you do in your spare time?", "What do you do for pleasure?"],
         ),
+        Construction(
+            name: "what-like-doing",
+            seq: "\"what\" \"do\" \"you\" LikesDoing Pastime? END",
+            means: "none",
+            meaning: (
+                head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Pastime of:n3 | n3 En addressee",
+                // Input: the same question as "what-for-fun".
+                direction: Input,
+                ignore: ["LikesDoing", "Pastime"],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What do you like to do?", "What do you like doing?", "What do you like to do in your free time?", "What do you enjoy doing?"],
+        ),
+        Rule(name: "LikesDoing", alts: ["\"like\" \"to\" \"do\"", "\"like\" \"doing\"", "\"enjoy\" \"doing\"", "\"love\" \"to\" \"do\"", "\"love\" \"doing\""]),
         Rule(name: "Hobbies", alts: ["\"hobbies\"", "\"pastimes\"", "\"a\" \"hobby\"", "\"a\" \"pastime\"", "\"any\" \"hobbies\"", "\"any\" \"pastimes\""]),
         Construction(
             name: "have-hobbies",

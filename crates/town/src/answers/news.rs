@@ -537,7 +537,7 @@ mod need;
 pub(crate) use need::{need_price, own_need};
 mod pay;
 pub(crate) use pay::pay_asked;
-pub(crate) use alarm::{beast_belief, posted_boar, whereabouts};
+pub(crate) use alarm::{beast_belief, beast_killed, posted_boar, whereabouts};
 
 #[cfg(test)]
 mod tests;

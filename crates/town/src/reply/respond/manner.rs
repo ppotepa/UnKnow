@@ -107,6 +107,8 @@ pub(super) fn meaning_asked(a: &mut Arm) -> Out {
     let ask = answers::talk::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
     let said = match answers::talk::meant(&ask, tr.said_on.map(|(basis, _)| basis)) {
         Some(said) => said,
+        // A greeting says nothing to explain: the news told last, else what the greeting was.
+        None if tr.again.is_some_and(|p| p.utt.act == Act::Greet) => tr.news.cloned().or_else(|| answers::weighed::greeted(direct(reg))).unwrap_or_else(|| answers::talk::nothing_said(reg)),
         None => tr.again.cloned().unwrap_or_else(|| answers::talk::nothing_said(reg)),
     };
     resting_on(tr, crate::basis::Basis::Inferred("last-line"));

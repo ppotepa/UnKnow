@@ -2,8 +2,10 @@ use know::fx::GistForms;
 use super::*;
 use crate::fixtures::{flour, FARMER, KEEPER};
 use world::social::{deed, feels};
+use kernel::GameTime;
+use sim::Happening;
 use know::fx::Belief;
-use world::{Gist};
+use world::{Feeling, Gist};
 
 fn note(claim: Option<Claim>) -> Note {
     Note { id: 1, section: Section::News, source: Source::Warning(1), claim, text: String::new(), read: false, author: None, backers: Vec::new(), reward: 0, day: 1 }
@@ -108,4 +110,24 @@ fn an_old_notice_is_not_new() {
     assert!(!old.is_new(12, None), "posted nine days ago, no reading on record");
     assert!(!old.is_new(12, Some(5)), "posted before the last reading");
     assert!(old.is_new(12, Some(2)), "posted after an earlier reading");
+}
+
+#[test]
+fn a_quarrel_is_not_put_on_the_board_by_itself() {
+    let mut t = flour(false);
+    t.life.note_day(&t.sim, Happening::Talk { a: KEEPER, b: FARMER, heated: true });
+    t.sim.advance(GameTime::DAY as u32);
+    t.life.days.roll(t.sim.now().day());
+    let notices = t.life.notices(&t.sim, &t.soc, &t.board);
+    assert!(notices.iter().all(|(_, c)| c.as_ref().is_none_or(|c| !c.is_feeling())), "{notices:?}");
+    assert!(notices.iter().any(|(n, _)| matches!(n, Notice::Quiet { .. })));
+}
+
+#[test]
+fn a_theft_somebody_posts_is_on_the_board() {
+    let mut t = flour(false);
+    let theft = Claim::from_gist(&deed("Steal", FARMER, Who::Person(KEEPER), Stuff::None, PlaceId(1), 1));
+    let mut cx = Ctx { sim: &mut t.sim, soc: &mut t.soc, board: &mut t.board };
+    t.life.post(KEEPER, &theft, 7, &mut cx);
+    assert!(cx.board.notes.iter().any(|n| n.claim.as_ref() == Some(&theft)));
 }

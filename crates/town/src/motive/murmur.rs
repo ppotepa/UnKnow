@@ -37,8 +37,7 @@ impl Life {
             .iter()
             .filter(|&&(_, o)| o.index() < self.folk)
             .filter(|&&(_, o)| {
-                let r = cx.soc.minds.relation(who, o);
-                r.liking >= 10 || (r.familiarity >= 30 && r.liking >= 0)
+                cx.soc.minds.relation(who, o).liking > super::people::ON_TERMS
             })
             .map(|&(_, o)| o)
             .collect();

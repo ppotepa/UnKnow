@@ -182,7 +182,12 @@ pub(super) fn place_name(words: &[String]) -> bool {
     words.len() >= 2
         && words.iter().all(capital)
         && !words.iter().any(|w| PRONOUNS.contains(&lower(w).as_str()) || DETS.contains(&lower(w).as_str()))
-        && noun_concept(&words[words.len() - 1..]).is_some_and(|(c, _)| legend::get(c).is_some_and(|e| e.class == Class::Place))
+        && is_place(&words[words.len() - 1])
+}
+
+/// Whether the word is a kind of place ("square", "house").
+pub(super) fn is_place(word: &String) -> bool {
+    noun_concept(std::slice::from_ref(word)).is_some_and(|(c, _)| legend::get(c).is_some_and(|e| e.class == Class::Place))
 }
 
 /// Whether word `i` is in a run of capitalised words, not at the start of the line, that names a place ("Market Square").

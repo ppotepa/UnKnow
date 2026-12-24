@@ -324,3 +324,14 @@ fn being_married_brings_no_second_person_to_point_at() {
         }
     }
 }
+
+#[test]
+fn which_of_two_surnamed_people_is_meant_reads_back() {
+    use crate::english::{Engine, LanguageContext, LanguageEngine};
+    let line = "Do you mean Bedre Harlley or Bedre Brantham?";
+    let read = Engine.analyze(line, &LanguageContext::everything());
+    let m = crate::english::adapt::reading_to_mcl(&read.readings[0]).0;
+    assert_eq!(m.names, ["Bedre Harlley", "Bedre Brantham"]);
+    let who = crate::english::constructions::Who { speaker: &crate::mcl::Ent::Speaker, addressee: &crate::mcl::Ent::Addressee, sex: &|_| None, name: &crate::english::constructions::nobody };
+    assert_eq!(crate::english::constructions::say_in(&m, &who, crate::english::compose::Style { contract: true }, crate::english::Register::Plain).as_deref().ok(), Some(line));
+}

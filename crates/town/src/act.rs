@@ -67,7 +67,9 @@ impl Life {
     fn pursue(&mut self, who: PersonId, cx: &mut Ctx) {
         let i = who.index();
         let Some(plan) = self.plans[i].first().cloned() else { return };
-        if cx.sim.now() >= plan.until {
+        // A grave thing is carried two days past the usual limit.
+        let grave = matches!(&plan.intent, Intent::Tell { claim, .. } | Intent::Warn { claim } if know::lore::claim_weight(claim) >= crate::talk::WEIGHTY);
+        if cx.sim.now() >= if grave { plan.until.plus(2 * GameTime::DAY) } else { plan.until } {
             self.give_up(who, &plan, cx);
             return;
         }
@@ -75,8 +77,9 @@ impl Life {
             return;
         }
         // In organic speech a telling is a line: the teller goes to the listener; the line is the news candidate
-        // (`Life::news_candidate`) and `Life::told_news` ends the intent once it was caught.
-        if self.organic_speech() {
+        // (`Life::news_candidate`) and `Life::told_news` ends the intent once it was caught. In the unseen days
+        // no line is worded and the telling is done here, by the same rules.
+        if self.speech_mode() == crate::organic::SpeechMode::Organic {
             let to = match &plan.intent {
                 Intent::Tell { to, claim } => Some((Some(*to).filter(|&t| cx.soc.minds.held(t, claim).is_none()), claim)),
                 Intent::Warn { claim } => Some((cx.soc.minds.kin_of(who).iter().copied().filter(|&k| k.index() < self.folk && !plan.told.contains(&k) && cx.soc.minds.held(k, claim).is_none()).min_by_key(|&k| (steps(cx, who, k), k)), claim)),
@@ -84,12 +87,25 @@ impl Life {
             };
             match to {
                 Some((Some(t), claim)) => {
-                    // News that is not said as a line (hearsay, or too many mouths) is given up on meeting: nobody
+                    let lines = self.organic_speech();
+                    // News that is not to be said (secret, too many mouths, too faint) is given up on meeting: nobody
                     // stands waiting beside a listener for a line that never comes.
-                    if self.meet(who, t, &plan, cx) && !self.news_sayable(who, claim, cx) {
-                        self.give_up(who, &plan, cx);
+                    let sayable = self.news_sayable(who, claim, cx);
+                    if lines {
+                        if self.meet(who, t, &plan, cx) && !sayable {
+                            self.give_up(who, &plan, cx);
+                        }
+                        return;
                     }
-                    return;
+                    if !sayable {
+                        if self.meet(who, t, &plan, cx) {
+                            self.give_up(who, &plan, cx);
+                        }
+                        return;
+                    }
+                    if !self.chat.tellings.may_tell(who, cx.sim.now()) {
+                        return;
+                    }
                 }
                 Some((None, _)) => {
                     self.credit(who, plan.mark, crate::minds::DONE, cx.sim.now().day() as u32);
@@ -349,7 +365,8 @@ mod tests {
         assert_eq!(f.life.plans(f.a).len(), 1, "still on its way");
         assert_eq!(gave_up(&f.life.take(), f.a), 0);
         let until = f.life.plans(f.a)[0].until;
-        cx.sim.advance(((until.0 - cx.sim.now().0) + 1) as u32);
+        // The claim is grave: two more days are allowed it.
+        cx.sim.advance(((until.0 + 2 * GameTime::DAY - cx.sim.now().0) + 1) as u32);
         f.life.pursue(f.a, &mut cx);
         f.life.pursue(f.a, &mut cx);
         assert!(f.life.plans(f.a).is_empty());

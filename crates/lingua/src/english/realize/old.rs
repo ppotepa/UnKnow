@@ -191,6 +191,10 @@ pub(super) fn realize_inner(plan: &SpeechPlan, cx: &LanguageContext, var: Variat
             }
         }
     }
+    // A line with one wording of its own is said so, whichever realizer is on.
+    if let Some(text) = set_line(plan) {
+        return Some(Realization { text, used: Vec::new(), lost: Vec::new() });
+    }
     let mut fresh: Option<(String, Vec<Concept>, Vec<Role>)> = None;
     if composer {
         let (used, lost) = coverage(plan, cx, var);
@@ -333,4 +337,11 @@ impl R<'_> {
             None
         }
     }
+}
+
+fn set_line(plan: &SpeechPlan) -> Option<String> {
+    let content = plan.utt.content.as_ref()?;
+    let own = content.frame.as_ref().and_then(|f| f.message.as_deref().cloned());
+    let message = own.unwrap_or_else(|| crate::english::adapt::reading_to_mcl_free(&Reading { utt: plan.utt.clone(), confidence: 100, certainty: plan.certainty }).0);
+    crate::english::constructions::set_lines::wording(&message, plan.register)
 }

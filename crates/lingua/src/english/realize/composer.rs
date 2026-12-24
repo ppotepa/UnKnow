@@ -105,7 +105,7 @@ fn worded(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, question: Opt
     let nothing = |a: &Arg| matches!(a, Arg::None | Arg::Unknown | Arg::Asked);
     let empty = plan.utt.act == Act::Clarify
         && plan.utt.content.as_ref().is_some_and(|c| c.pred == crate::concepts::Concept::Be && c.quality.is_none() && nothing(&c.agent) && nothing(&c.thing) && nothing(&c.place))
-        && !own.as_ref().is_some_and(|m| matches!(m.nodes.first(), Some(crate::mcl::Node::En(crate::mcl::Ent::Desc { .. }))));
+        && !own.as_ref().is_some_and(|m| matches!(m.nodes.first(), Some(crate::mcl::Node::En(crate::mcl::Ent::Desc { .. }) | crate::mcl::Node::Op { .. })));
     let own = if empty { Some(crate::english::say::Say::bare(Act::Clarify).message()) } else { own };
     let message = match own {
         // A line reported from someone ("Mara told me that ...", `Say::said_by`) carries the teller in its own

@@ -21,8 +21,16 @@ use world::{About, Stance, Pos, Who, Stuff, Site};
 
 use crate::request::Request;
 
+#[track_caller]
 fn claim(m: &Message) -> Claim {
     claim_from(m)
+}
+
+/// A claim made over from a held one. What is held may be wider than the town's own builders make ("I need flour."), so the
+/// message is taken in the wider reading where the narrow one has no place for it.
+#[track_caller]
+fn remade(m: &Message) -> Claim {
+    Claim::try_from_message(m).or_else(|_| Claim::try_from_message_wide(m)).unwrap_or_else(|_| claim(m))
 }
 
 /// The value of a thing in a role (what the reading held in its thing).
@@ -77,6 +85,7 @@ pub(crate) fn killed_beast(beast: u8) -> Claim {
 }
 
 /// Request: a taker offers, to another, to do a thing, on a day.
+#[track_caller]
 pub(crate) fn offered_on(taker: PersonId, with: PersonId, thing: Stuff, day: u32) -> Claim {
     let m = edit::event("Offer");
     let m = edit::with_role(&m, MRole::Agent, &edit::person(taker.0));
@@ -102,8 +111,9 @@ pub(crate) fn wish_to_kill(beast: u8, by: PersonId) -> Claim {
 }
 
 /// Lib: what a request wants, as one of its backers wishes it.
+#[track_caller]
 pub(crate) fn wish_of(r: &Request, backer: PersonId) -> Claim {
-    claim(&edit::wanted_by(r.want.message(), &edit::person(backer.0)))
+    remade(&edit::wanted_by(r.want.message(), &edit::person(backer.0)))
 }
 
 /// Register: a guest gives help to a worker.
@@ -169,14 +179,16 @@ pub(crate) fn deed_by_claim(want: &Claim, doer: PersonId) -> Claim {
 }
 
 /// The claim denied: the same message, held as not so (a reading in the denying mode).
+#[track_caller]
 pub(crate) fn denied(c: &Claim) -> Claim {
-    claim(&edit::as_not(c.message()))
+    remade(&edit::as_not(c.message()))
 }
 
 /// Register: the signed receipt of a help given, dated and placed at the square.
+#[track_caller]
 pub(crate) fn receipt(help: &Claim, day: u32, place: PlaceId) -> Claim {
     let m = edit::with_role(help.message(), MRole::Time, &edit::day(day));
-    claim(&edit::with_role(&m, MRole::Place, &edit::place(place.0)))
+    remade(&edit::with_role(&m, MRole::Place, &edit::place(place.0)))
 }
 
 /// True when `held` says the deed of `deed` was done: same verb and victim, the same exact doer, held as so.
@@ -215,11 +227,11 @@ pub fn question_of(c: &Claim) -> Claim {
     let f = c.gist();
     let m = c.message();
     if !matches!(f.agent, Who::Person(_) | Who::Beast(_)) {
-        claim(&edit::ask_role(m, MRole::Agent))
+        remade(&edit::ask_role(m, MRole::Agent))
     } else if !matches!(f.place, Site::At(_) | Site::Near(_) | Site::Wild(_)) && f.takes(world::Facet::Place) {
-        claim(&edit::ask_role(m, MRole::Place))
+        remade(&edit::ask_role(m, MRole::Place))
     } else {
-        claim(&edit::as_asks_if(m))
+        remade(&edit::as_asks_if(m))
     }
 }
 

@@ -30,23 +30,7 @@ impl Life {
         let all = deeds.clone();
         deeds.retain(|d| !all.iter().any(|o| o != d && o.covers(d)));
         out.extend(deeds.into_iter().map(|c| (Notice::fact(&c), Some(c))));
-        let log = &self.days.yesterday;
-        let mut seen: Vec<(u8, PlaceId)> = Vec::new();
-        for &(what, place) in &log.incidents {
-            if !seen.contains(&(what, place)) && seen.len() < 2 {
-                seen.push((what, place));
-                let c = incident_claim(what, place, yesterday);
-                out.push((Notice::fact(&c), Some(c)));
-            }
-        }
-        for &(a, b) in log.quarrels.iter().take(2) {
-            out.push((Notice::Quarrel { a, b, day: yesterday }, Some(feeling_claim(a, Feeling::Contempt, b))));
-        }
-        let mut talk: Vec<_> = soc.town.rumours().iter().filter(|r| r.claim.gist().is_deed()).collect();
-        talk.sort_by(|a, b| b.strength.cmp(&a.strength).then(a.claim.cmp(&b.claim)));
-        let said: Vec<Claim> = talk.iter().map(|r| r.claim.clone()).filter(|c| !out.iter().any(|(_, o)| o.as_ref() == Some(c))).take(2).collect();
-        out.extend(said.into_iter().map(|c| (Notice::talk(&c), Some(c))));
-        if log.day > 0 && log.incidents.is_empty() && log.quarrels.is_empty() {
+        if today > 0 && !self.posted.iter().any(|p| p.until + 1 >= today + POSTED_DAYS) {
             out.push((Notice::Quiet { day: yesterday }, None));
         }
         out.push((Notice::Stores { days: sim.stores() / STORES_PER_DAY }, None));
@@ -56,14 +40,6 @@ impl Life {
             }
         }
         out.push((Notice::Folk { count: sim.bodies().len() as u16 }, None));
-        // When little happened, more of what the town talks about fills the board.
-        let more: Vec<Claim> = talk
-            .iter()
-            .map(|r| r.claim.clone())
-            .chain(soc.town.rumours().iter().filter(|r| r.claim.gist().is_feeling()).map(|r| r.claim.clone()))
-            .filter(|c| !out.iter().any(|(_, o)| o.as_ref() == Some(c)))
-            .collect();
-        out.extend(more.into_iter().map(|c| (Notice::talk(&c), Some(c))));
         out
     }
 

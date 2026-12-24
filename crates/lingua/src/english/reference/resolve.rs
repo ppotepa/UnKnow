@@ -433,9 +433,12 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
     // the two who talk are never "he" or "she", and a person no longer spoken of is not either
     let talks = |n: &str| [&cx.speaker_name, &cx.addressee_name].into_iter().flatten()
         .any(|t| t.eq_ignore_ascii_case(n) || t.split_whitespace().next().is_some_and(|first| first.eq_ignore_ascii_case(n)));
+    // "Alta is married.": the one named is spoken of, the husband only said to be there
+    let named = cx.mentions.iter().filter(|m| m.kind == Kind::Person && m.name.is_some()).map(|m| m.ago).min();
     let (person, person_amb) = pick_kind(cx, |m| m.kind == Kind::Person && m.ago <= PERSON_REACH
         // one of the speaker's kin ("my sister ... her name") is a person too; the family of "married" is not one
-        && (m.name.is_some() || m.id.is_some() || is_trade(m.concept) || matches!(m.concept, Concept::Spouse | Concept::Child | Concept::Parent | Concept::Sibling))
+        && (m.name.is_some() || m.id.is_some() || is_trade(m.concept) || named.is_none_or(|n| n > m.ago)
+            && matches!(m.concept.kin(), Concept::Spouse | Concept::Child | Concept::Parent | Concept::Sibling))
         && !m.name.as_deref().is_some_and(|n| talks(n)));
     let (plural, plural_amb) = pick_kind(cx, |m| m.kind == Kind::Thing && m.plural);
     let ago = |m: &Option<Mention>| m.as_ref().map(|m| m.ago);

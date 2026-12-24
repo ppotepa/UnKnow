@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 
 use crate::report::What;
+use world::About;
 
 /// The counts, by key: `intent <word>` for an intent made, `act <Name>` for an act of carrying one
 /// out, `op <Name>` for an operation written to the report.
@@ -21,8 +22,19 @@ impl Usage {
             What::Intent { intent, .. } => format!("intent {}", intent.kind().word()),
             What::Act(act) => format!("act {}", variant(&format!("{act:?}"))),
             What::Op { op, .. } => format!("op {}", variant(&format!("{op:?}"))),
+            // The deed, who it is noted of, and the doer and the one done to that its claim names.
+            What::Deed { who, claim, text } => {
+                let name = |p: Option<kernel::PersonId>| p.map_or("-".to_string(), |p| p.0.to_string());
+                let gist = claim.as_ref().map(|c| c.gist());
+                format!("deed {text}|{}|{}|{}", who.0, name(gist.and_then(|g| g.doer())), name(gist.and_then(|g| g.done_to())))
+            }
             _ => return,
         };
+        self.tally(key);
+    }
+
+    /// Counts a key that no report carries.
+    pub(crate) fn tally(&mut self, key: String) {
         *self.counts.entry(key).or_insert(0) += 1;
     }
 

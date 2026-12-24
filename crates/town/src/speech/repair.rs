@@ -153,6 +153,21 @@ pub(super) struct BindTrace {
     pub(super) why: BindWhy,
 }
 
+/// Puts the full reading a fragment stands for in the line. A line nothing read is now read whole: nothing of it is left over.
+fn put_whole(heard: &mut lingua::speech_plan::Analysis, full: lingua::speech_plan::Reading, had_reading: bool) {
+    match heard.readings.first_mut() {
+        Some(first) if had_reading => *first = full,
+        _ => {
+            heard.sentences = vec![full.clone()];
+            heard.readings.insert(0, full);
+            heard.unknown.clear();
+            heard.class_only.clear();
+            heard.missing.clear();
+            heard.unsupported = None;
+        }
+    }
+}
+
 impl Chat {
     /// With `learning`: a definition, a taught fragment, or the guess about a new form (`learn_step`). A line read again
     /// as another line is changed in `p`. Gives the fixed answer, the word told, and the guess to keep once it is asked.
@@ -212,6 +227,16 @@ impl Chat {
             };
             if let Some((mut fragment, confidence, had_reading)) = taken {
                 why = BindWhy::NoFit;
+                // A surname or a trade said to "Do you mean A or B?" asks the first question again with the name whole.
+                let which = self.convs[ci].which.take().filter(|w| w.0 == p.me && w.1 == p.speaker);
+                let filled = which.and_then(|(_, _, asked)| crate::answers::which::fill(&gm.ground(), p.me, &asked, &fragment));
+                if let Some(plan) = filled.and_then(|full| self.language.plan_of(&full, Register::Plain)) {
+                    let completed = lingua::speech_plan::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
+                    put_whole(&mut p.heard, completed, had_reading);
+                    p.reconstructed = true;
+                    p.understood = true;
+                    why = BindWhy::Bound;
+                } else {
                 // Keep the live queue intact until the listener can use the entire answer.
                 let mut proposed = self.convs[ci].opens.clone();
                 // A line that points back to an earlier question ("About the bread you asked, ..."): the question is the pair's own, by
@@ -278,15 +303,13 @@ impl Chat {
                         }
                         self.convs[ci].opens = proposed;
                         let completed = lingua::speech_plan::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
-                        match p.heard.readings.first_mut() {
-                            Some(first) if had_reading => *first = completed,
-                            _ => p.heard.readings.insert(0, completed),
-                        }
+                        put_whole(&mut p.heard, completed, had_reading);
                         p.reconstructed = true;
                         p.understood = true;
                         self.turns.answered(p.me, p.speaker);
                         why = BindWhy::Bound;
                     }
+                }
                 }
             }
         }
@@ -331,7 +354,9 @@ impl Chat {
             // "I can do it.": the work just told is what "it" is (`dealing::takes_offer`), and which one is no question
             || p.heard.readings.first().is_some_and(|r| matches!(r.utt.act, Act::Assert | Act::Offer | Act::Promise) && r.utt.content.as_ref()
                 .is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Speaker && !c.neg && !crate::reply::reaction::in_the_past(c)));
-        let repairing = if organic && p.dialogue == reply::Dialogue::Ordinary && !denies_nothing { language.repair(&p.heard, &reply::open_offers(&open, &g2)) } else { None };
+        // A resident's remark that asks nothing is not asked back about ("Pardon?"): nothing hangs on it.
+        let remark = g.resident(p.speaker) && p.heard.readings.first().is_some_and(|r| matches!(r.utt.act, Act::Assert | Act::Greet | Act::Thank));
+        let repairing = if organic && p.dialogue == reply::Dialogue::Ordinary && !denies_nothing && !remark { language.repair(&p.heard, &reply::open_offers(&open, &g2)) } else { None };
         // A line read whole is answered by what it asks. The question about its lacking word waits as the reply of last resort.
         let mut word = None;
         // A thing of the world's files that no ware stands behind has no word the reader lacks, and is answered the same way.
@@ -385,7 +410,9 @@ impl Chat {
             }
             _ => true,
         });
-        let repair = if organic && p.dialogue == reply::Dialogue::Ordinary && self.organic.repair && !hush {
+        let repair = if remark {
+            None
+        } else if organic && p.dialogue == reply::Dialogue::Ordinary && self.organic.repair && !hush {
             // Packet OF: the trouble is named (answers/fallback.rs).
             let have = p.heard.readings.first().is_some_and(|r| {
                 matches!(r.utt.act, Act::AskIf | Act::Request) && r.utt.content.as_ref().is_some_and(|c| matches!(c.pred, Concept::Have | Concept::Sell | Concept::Buy))

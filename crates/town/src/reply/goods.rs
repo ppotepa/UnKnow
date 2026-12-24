@@ -75,6 +75,15 @@ pub fn kind_for(c: Concept, _me: PersonId, _g: &Ground, _organic: bool) -> Optio
     kind_of(c)
 }
 
+/// The good a word means to one who has goods: the good it names, else, for a wider word ("food", "a tool"), the first held
+/// here that is one.
+pub(in crate::reply) fn ware_meant(c: Concept, me: PersonId, g: &Ground) -> Option<Kind> {
+    kind_of(c).or_else(|| {
+        let wider = |k: &Kind| concept_of(*k).is_some_and(|x| lingua::mcl::dict::is_a(x.mcl(), c.mcl()));
+        GOODS.into_iter().filter(|_| c != Concept::Thing).find(|k| wider(k) && !own_things(g, me, *k).is_empty())
+    })
+}
+
 pub(crate) const GOODS: [Kind; 16] = [
     Kind::Loaf, Kind::Stew, Kind::Axe, Kind::Saw, Kind::Hammer, Kind::Wood, Kind::Plank, Kind::Notebook,
     Kind::Table, Kind::Bowl, Kind::Cup, Kind::Key, Kind::Lamp, Kind::Basket, Kind::Grain, Kind::Flour,

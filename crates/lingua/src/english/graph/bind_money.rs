@@ -44,6 +44,11 @@ pub(super) fn name(words: &[Word], names: &mut Vec<String>) -> Option<Ent> {
     if words.iter().any(|w| !w.cap) || (words.len() == 1 && !has(&words[0], "TOLD") && lexicon::lookup(&words[0].text).noun.is_some()) {
         return None;
     }
+    name_of(words, names)
+}
+
+/// The words as one name, as they are written.
+pub(super) fn name_of(words: &[Word], names: &mut Vec<String>) -> Option<Ent> {
     let name = words.iter().map(|w| w.orig.as_str()).collect::<Vec<_>>().join(" ");
     crate::mcl::good_name(&name).then_some(())?;
     Some(Ent::Name(name_index(name, names)?))

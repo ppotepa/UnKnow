@@ -91,7 +91,11 @@ pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
     match utt.act {
         // "I'll buy the bread.", "Some flour.": the ware the visitor means to buy is priced, so that a yes can close it.
         // "I want to sell my knife.": what the resident would pay for it, or no.
-        Act::Assert if player && tr.organic && open_quote(g, me, asker).is_none() && c.is_some_and(|c| !c.neg && c.link.is_none()) && wished(a).is_some() => Some(wish_met(a)),
+        Act::Assert if player && tr.organic && open_quote(g, me, asker).is_none() && c.is_some_and(|c| !c.neg && c.link.as_ref().is_none_or(|l| l.op == lingua::mcl::Op::Because)) && wished(a).is_some() => Some(wish_met(a)),
+        // "Can I work here?", "I need work." to one short of a thing: the need and what it pays, as the plain question gets.
+        Act::Assert if player && tr.intent && open_quote(g, me, asker).is_none() && c.is_some_and(|c| c.pred == Concept::Need && c.agent == Arg::Speaker && !c.neg && c.link.is_none()
+            && matches!(c.thing, Arg::Thing { concept: Concept::Work | Concept::Job, .. }))
+            && answers::news::own_need(&answers::news::Ask { me, asker, now: a.now, reg: direct(a.reg), g, mentioned: &[] }).is_some() => Some(work_asked(a)),
         // "Who has work?", "Is anyone hiring?": the same answer as to "I need work."
         Act::AskWh(Wh::Who) if player && tr.intent && c.is_some_and(|c| c.pred == Concept::Have && !c.neg && c.agent == Arg::Asked
             && matches!(c.thing, Arg::Thing { concept: Concept::Work | Concept::Job, .. })) => Some(work_asked(a)),
@@ -208,7 +212,7 @@ pub(super) fn price_asked(a: &mut Arm) -> Out {
     let c = c?;
     let unnamed = !matches!(c.thing, Arg::Thing { concept, .. } if concept != Concept::Thing);
     if a.player && c.pred == Concept::Cost && unnamed && open_quote(g, me, asker).is_none()
-        && priced(me, c, ctx, g, tr.organic, tr.focus_on).is_none() && !price_list(me, asker, g, reg, tr).is_empty() {
+        && priced(me, c, ctx, g, tr.focus_on).is_none() && !price_list(me, asker, g, reg, tr).is_empty() {
         return unheld_price(a, None);
     }
     let said = price(me, asker, c, ctx, g, reg, slow, tr.quote());
@@ -562,7 +566,7 @@ pub(super) fn job_asked(a: &mut Arm) -> Out {
         WorkAsk::When => answers::offers::issuer_line(&q, &op, reg),
     };
     // What the resident does not hold, it says it does not know.
-    let said = said.or_else(|| crate::answers::nonanswer::asked_back_as_it_stands(utt.act, c?).not_known().map(|p| SpeechPlan { register: reg, ..p }));
+    let said = said.or_else(|| crate::answers::nonanswer::question_not_known(utt.act, c?).map(|p| SpeechPlan { register: reg, ..p }));
     Some((said.unwrap_or_else(|| answers::nonanswer::not_known(None, reg)), None, 3 + slow))
 }
 

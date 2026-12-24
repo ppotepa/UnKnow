@@ -72,6 +72,12 @@ fn withhold(a: &Ask) -> Option<Reply> {
 /// A question about what was said last in this talk: a thing of the account just told, which rests on the resident's
 /// own memory, a claim it told, or the ground the last part it said rests on (`Trade::said_on`). `None` only when the last
 /// thing said was none of these, so there is nothing to ask about.
+/// Whether the last deed the asker told of is held as more likely than not.
+fn believes_asker(a: &Ask) -> bool {
+    a.g.soc.minds.held_of(a.me).iter().filter(|h| h.teller == Some(a.asker) && h.claim.is_deed()).max_by_key(|h| h.acquired)
+        .is_some_and(|h| u32::from(h.confidence.0) * 100 / 65_535 >= THINK_AT)
+}
+
 /// The doer of the telling a line is of ("Fana told me about it."); `None` for a line that tells of no telling.
 fn told_by_whom(m: &lingua::mcl::Message) -> Option<Option<&Node>> {
     let Node::Ev { concept, roles, .. } = m.nodes.first()? else { return None };
@@ -81,6 +87,9 @@ fn told_by_whom(m: &lingua::mcl::Message) -> Option<Option<&Node>> {
 
 pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
     // "Is it true?" after the visitor's own claim: they told it.
+    if a.tr.claimed && question == Known::True {
+        return Reply::fixed(a, if believes_asker(a) { Response::Believed } else { Response::Doubtful });
+    }
     if a.tr.claimed {
         return by_teller(a, question, Np::Addressee, false);
     }
@@ -98,7 +107,7 @@ pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
                 Known::WhoSays => who_says(a, &claim),
                 Known::SameSay(whom) => same_as(a, whom, &claim),
                 Known::WhoElse => who_else(a, &claim),
-                Known::HowKnow | Known::Saw | Known::Heard => how_known(a, &claim),
+                Known::HowKnow | Known::True | Known::Saw | Known::Heard => how_known(a, &claim),
             };
         }
     }
@@ -127,6 +136,8 @@ pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
             Origin::Hearsay if a.tr.assertion.is_none() && a.tr.reports.is_empty() => resting(cannot_say(a), Basis::Inferred("nothing-held")),
             Origin::Hearsay => by_teller(a, question, Np::Unknown, true),
             Origin::Own => Reply::fixed(a, Response::WasThere),
+            // A line about itself is not about somebody known: it was there.
+            Origin::Acquaintance if a.tr.again.and_then(|p| p.utt.content.as_ref()).is_some_and(|c| c.agent == lingua::say::Arg::Speaker) => Reply::fixed(a, Response::WasThere),
             Origin::Acquaintance => Reply::fixed(a, Response::KnowsThem),
             Origin::Common => Reply::fixed(a, Response::KnownToAll),
         };
@@ -134,7 +145,7 @@ pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
     let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
     let claim = super::news::claim_told(&news, a.tr.assertion?)?;
     match question {
-        Known::HowKnow => how_known(a, &claim),
+        Known::HowKnow | Known::True => how_known(a, &claim),
         Known::WhoSays => who_says(a, &claim),
         Known::SameSay(whom) => same_as(a, whom, &claim),
         Known::WhoElse => who_else(a, &claim),

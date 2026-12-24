@@ -15,7 +15,9 @@ GrammarFile(
         Rule(name: "Topmost", alts: ["\"the\" Deg:g? ADJ"]),
         Rule(name: "Than", alts: ["\"than\" Np:o"]),
         Rule(name: "Pp", alts: ["PREP:p Np:o"]),
-        Rule(name: "Rest", alts: ["Np", "Pp", "ADJ", "ADV", "TIME", "THERE", "\"right\" THERE", "\"over\" THERE", "Than"]),
+        // How long ago: "two days ago", "a week ago".
+        Rule(name: "Ago", alts: ["NUM:n N:h \"ago\"", "\"a\" N:h \"ago\""]),
+        Rule(name: "Rest", alts: ["Np", "Pp", "ADJ", "ADV", "TIME", "Ago", "THERE", "\"right\" THERE", "\"over\" THERE", "Than"]),
         Rule(name: "Pred", alts: ["ADJ", "Np", "Pp", "ADV", "THERE", "Deg:g ADJ"]),
         Rule(name: "Aux", alts: ["COP", "DO", "MOD", "HAVE"]),
         // A word that opens a statement and says nothing of it: "Yes, I will kill the boar." (docs/lingua.md 22.14)

@@ -22,7 +22,7 @@ Make	event	agent [theme source instrument beneficiary amount]	english Make; Reci
 Go	event	agent goal [source time side]	english Go; report::Act::Go
 Come	event	agent goal [source time]	english Come
 Live	event	agent place	english Live
-Do	event	agent theme	english Do
+Do	event	agent theme [patient]	english Do
 Own	event	agent theme	english Own; Have
 Find	event	agent theme [place beneficiary]	english Find
 Look	event	agent theme|place	english Look
@@ -534,3 +534,7 @@ Angle	event	agent [place time]	to fish; fish; docs/lingua.md 22.22
 Pastime	thing	-	what one does for pleasure
 Afternoon	time	-	Daypart Day
 Mean	event	agent [theme topic]	what one means by a thing said; docs/lingua.md 22.22
+Break	event	theme [agent place time]	a thing that gives way, as a tool at work; docs/lingua.md 22.22
+Father	person	-	a parent who is a man
+Mother	person	-	a parent who is a woman
+Sister	person	-	a sibling who is a woman

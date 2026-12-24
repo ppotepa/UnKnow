@@ -342,9 +342,3 @@ fn the_question_names_the_open_slot() {
 fn words(ws: &[&str]) -> Vec<String> {
     ws.iter().map(|w| w.to_string()).collect()
 }
-
-#[test]
-fn zz_dump_tmp() {
-    let all = inventory();
-    std::fs::write(std::env::var("ZZ_DUMP").unwrap(), tsv(&all, &read_all(&all))).unwrap();
-}

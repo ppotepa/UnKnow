@@ -92,7 +92,7 @@ pub fn true_state(sim: &Sim, soc: &Society, life: &Life, ledger_from: usize) -> 
 }
 
 /// What an observer who reads the board learns of the town: the stores notice tells of food, a
-/// quiet day or the day's incidents and quarrels tell of safety. Nothing else reaches them here,
+/// quiet day or the deeds put up tell of safety. Nothing else reaches them here,
 /// so a shortage in the homes that no notice shows is not in their picture.
 pub fn board_reports(board: &Board, day: u32) -> Vec<Report> {
     let mut out = Vec::new();
@@ -106,7 +106,7 @@ pub fn board_reports(board: &Board, day: u32) -> Vec<Report> {
                     out.push(Report { measure: Measure::Food, value: (d * 100 / FULL_DAYS).min(100) as u8, evidence: Evidence::Told, day: n.day });
                 }
                 Notice::Quiet { .. } => quiet = true,
-                Notice::Quarrel { .. } | Notice::Fact(_) => troubles += 1,
+                Notice::Fact(_) => troubles += 1,
                 _ => {}
             }
         }

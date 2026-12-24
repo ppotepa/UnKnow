@@ -34,6 +34,15 @@ pub(crate) fn beast_belief<'a>(a: &Ask<'a>, old: &dyn Fn(&know::Held) -> bool) -
         .max_by_key(|h| (day_of(h.claim.gist().time), h.confidence.0, h.evidence))
 }
 
+/// "Bedre Brantham killed the boar.": its death as held, when no such trouble is on.
+pub(crate) fn beast_killed(a: &Ask) -> Option<SpeechPlan> {
+    if a.g.sim.trouble().is_some() {
+        return None;
+    }
+    let dead = |h: &know::Held| { let g = h.claim.gist(); g.verb == "Kill" && boar(&g.patient) };
+    beast_belief(a, &dead).and_then(|h| belief_line(a, h))
+}
+
 /// The open notice against the beast, as its work line.
 pub(crate) fn posted_boar(a: &Ask) -> Option<SpeechPlan> {
     a.g.requests.iter().find(|r| r.open() && !r.beast_gone(a.g.sim) && boar(&r.want.gist().patient)).map(|r| work_line(a, r))

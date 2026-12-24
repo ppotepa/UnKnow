@@ -88,7 +88,8 @@ impl<'a> B<'a> {
         };
         let negative = attrs.negative || negated || shape.negate;
         let said_negative = negative;
-        let nobody = negative && shape.kind == Kind::Statement && self.vague_they(*concept, get(Role::Agent));
+        let nobody = negative && shape.kind == Kind::Statement
+            && (self.vague_they(*concept, get(Role::Agent)) || self.unnamed_person(get(Role::Agent).or_else(|| get(Role::Theme))));
         let negative = negative && !exist_there && !nobody;
         // The passive (6L1): a statement whose doer is not known and whose thing is known ("The bread was
         // stolen.", "Mara was attacked."): the thing is the subject and the unknown doer is not said.
@@ -109,7 +110,7 @@ impl<'a> B<'a> {
             Role::Place
         } else if passive {
             if get(Role::Patient).is_some() { Role::Patient } else { Role::Theme }
-        } else if matches!(concept_name, "Be" | "Cost") {
+        } else if matches!(concept_name, "Be" | "Cost") || concept_name == "Break" && get(Role::Agent).is_none() {
             Role::Theme
         } else {
             Role::Agent
@@ -438,8 +439,10 @@ impl<'a> B<'a> {
                 }
             }
         }
-        if nobody {
-            args.iter_mut().filter(|(f, _)| *f == Function::Subject).for_each(|(_, a)| *a = named_arg("nobody".into()));
+        // One not named is "nobody" of whom something is denied, "anyone" when it is asked, else "someone".
+        if nobody || !passive && !exist_there && self.unnamed_person(get(subject_role)) {
+            let word = if nobody { "nobody" } else if shape.kind == Kind::YesNo { "anyone" } else { "someone" };
+            args.iter_mut().filter(|(f, _)| *f == Function::Subject).for_each(|(_, a)| *a = named_arg(word.into()));
         }
         // A family or a spouse stays singular even under negation.
         let kin_whole = describes(theme_node, &["Family", "Spouse"]);

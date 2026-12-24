@@ -12,6 +12,9 @@ const NOW: GameTime = GameTime(5 * GameTime::DAY);
 fn theft(who: u32) -> Claim {
     deed("Steal", p(who), Who::Person(p(9)), Stuff::Coins(5), PlaceId(1), 5)
 }
+fn slur(who: u32) -> Claim {
+    deed("Insult", p(who), Who::Person(p(9)), Stuff::None, PlaceId(1), 5)
+}
 fn looker(who: u32, steps: u32, busy: bool) -> Onlooker {
     Onlooker { who: p(who), steps, senses: 0, busy }
 }
@@ -134,13 +137,13 @@ fn distrust_leaves_less_confidence() {
 fn fade_drops_old_weak_hearsay() {
     let mut m = Minds::new(3);
     // A theft by someone else: hearsay of one's own deeds wears slowly.
-    let mut weak = saw(theft(3));
+    let mut weak = saw(slur(3));
     weak.evidence = Evidence::Hearsay;
     weak.confidence = Unit::from_percent(20);
     m.learn_held(p(0), weak.clone());
-    m.learn_held(p(1), saw(theft(1)));
+    m.learn_held(p(1), saw(slur(1)));
     let mut strong = weak;
-    strong.claim = theft(2);
+    strong.claim = slur(2);
     strong.confidence = Unit::from_percent(60);
     m.learn_held(p(0), strong);
     let later = NOW.plus(4 * GameTime::DAY);

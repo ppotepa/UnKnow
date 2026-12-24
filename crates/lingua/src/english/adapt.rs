@@ -40,7 +40,7 @@ pub(crate) fn to_legend(c: EConcept) -> Option<Concept> {
 
 pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
     // the concepts of the questions villagers ask (5L3b) and of the news and the board (5L3c) read back too; the rest of `MORE` do not
-    const ASKED: [EConcept; 82] = [
+    const ASKED: [EConcept; 86] = [
         // the trades a town is asked for ("Is there a weaver in town?")
         EConcept::Newcomer,
         EConcept::Host,
@@ -133,6 +133,10 @@ pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
         // a pastime, a part of the day, and a beast nobody has made out
         EConcept::Pastime,
         EConcept::Afternoon,
+        EConcept::Break,
+        EConcept::Father,
+        EConcept::Mother,
+        EConcept::Sister,
         EConcept::Animal,
     ];
     EConcept::ALL.into_iter().chain(ASKED).find(|e| e.mcl() == c)
@@ -483,6 +487,8 @@ fn to_plan(m: &Message, heard: bool) -> (Option<SpeechPlan>, Lost) {
             }
             None => return (None, Lost(rd.lost)),
         },
+        // "Do you mean Ada or Bran?": the names are worded from the message
+        Node::Op { op: Op::Or, .. } if super::constructions::set_lines::which_of_names(m).is_some() => Some(Content::new(EConcept::Be)),
         Node::Op { op: Op::Wants, .. } => match rd.content(NodeId(0)) {
             Some(c) => Some(c),
             None => return (None, Lost(rd.lost)),

@@ -28,6 +28,8 @@ impl Chat {
         }
         let seed = g.sim.world().params.seed;
         let everything = LanguageContext::everything();
+        self.line_reads.clear();
+        self.line_analyses.clear();
         let mut out: Vec<Delivery> = Vec::new();
         let mut heard_by: Vec<(PersonId, Delivery, Option<Analysis>)> = Vec::new();
         let clarification = if may_answer && !g.resident(u.speaker) { self.take_clarification(&u, g) } else { None };
@@ -154,8 +156,7 @@ impl Chat {
             // One read of the adapter, handed the neutral view of this listener alone (contract C2), made from the same
             // `cx`: what it knows and says, whom it heard of, who speaks, when and where. No English type crosses the
             // port. `cx` itself stays for the English readers further down (interpret, overhearing, the lab's trace).
-            let facts = self.language.listener_facts(&cx);
-            let read = self.language.read_for_listener(&text, &lingua::mcl::Context::default(), &facts.view());
+            let read = self.read_line(&text, &cx);
             // Compatibility only: what English adds is its own analysis when the adapter is English, one made now when
             // the adapter passed the line on, and none when the adapter refused it (`compat::analysis_for`). It asks the
             // adapter nothing.
@@ -266,9 +267,13 @@ impl Chat {
                     trust: g.soc.minds.relation(s.who, u.speaker).trust,
                     now,
                     people: &g.sim.world().people,
+                    places: &g.sim.world().places,
                     minds: &g.soc.minds,
                 };
-                match crate::overhear::keep_wide(&mut self.overheard, &line, &a, &|t| self.language.analyze(t, &cx), self.organic.wide_memory) {
+                let memo = std::cell::RefCell::new(std::mem::take(&mut self.line_analyses));
+                let kept = crate::overhear::keep_wide(&mut self.overheard, &line, &a, &|t| analysed(&mut memo.borrow_mut(), &*self.language, t, &cx), self.organic.wide_memory);
+                self.line_analyses = memo.into_inner();
+                match kept {
                     Ok(claims) => {
                         for heard in claims {
                             self.kept.push((s.who, Kept::Stored(Box::new(heard.clone()))));
@@ -546,4 +551,19 @@ impl Chat {
         cands.truncate(GREET_ANSWERS);
         cands.into_iter().map(|c| (c.3, c.4)).collect()
     }
+}
+
+/// A line analysed in a context, once for each pair.
+pub(super) fn analysed(
+    kept: &mut Vec<(String, LanguageContext, lingua::speech_plan::Analysis)>,
+    language: &dyn lingua::bridge::Tongue,
+    text: &str,
+    cx: &LanguageContext,
+) -> lingua::speech_plan::Analysis {
+    if let Some((_, _, a)) = kept.iter().find(|k| k.0 == text && k.1 == *cx) {
+        return a.clone();
+    }
+    let a = language.analyze(text, cx);
+    kept.push((text.to_string(), cx.clone(), a.clone()));
+    a
 }

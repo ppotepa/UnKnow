@@ -43,6 +43,10 @@ pub(super) fn takeup_taken(a: &mut Arm) -> Out {
     let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
     let (said, deed) = answers::takeup::reply(&ask, utt.act, c?)?;
     resting_on(tr, crate::basis::Basis::World("requests"));
+    // "Sounds good, I'll do it.": agreed to, never a bare "yes" to no question
+    if let (Act::Accept, None, None, Some(out)) = (said.utt.act, &said.utt.content, &deed, tr.beside) {
+        out.borrow_mut().get_or_insert_with(Default::default).words = Some(lingua::response::Response::Agreed);
+    }
     decided_because(tr, answers::takeup::decline_reason(&ask, &said, deed.as_ref()));
     with_pay(tr, &ask, &said);
     Some((said, deed, 3 + slow))

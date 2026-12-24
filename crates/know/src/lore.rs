@@ -52,7 +52,44 @@ pub(crate) struct Lore {
 /// The emotional weight a claim carries by itself, 0 to 100: a deed weighs 20 for each step of its gravity (0 to 4: an insult 20, a theft 60, a blow 80), a
 /// feeling between two people a fixed 30.
 pub fn claim_weight(c: &Claim) -> u8 {
-    if c.is_feeling() { 30 } else { c.gravity().min(5) * 20 }
+    if c.is_feeling() {
+        30
+    } else if c.gist().verb == "Owe" {
+        // A debt is remembered as a loss is, though it is no deed.
+        HEAVY_FROM
+    } else {
+        c.gravity().min(5) * 20
+    }
+}
+
+/// From this weight a claim is never wholly forgotten by the same table that drops the lighter ones.
+const NEVER_FROM: u8 = 70;
+/// From this weight a belief keeps its teller, and what was seen or done is not worn away.
+pub(crate) const HEAVY_FROM: u8 = 40;
+/// From this weight a claim stays for the twelve days of news.
+const MIDDLE_FROM: u8 = 20;
+/// What a claim weighs more for one whom it touches, or their kin.
+pub(crate) const NEAR_WEIGHT: u8 = 20;
+
+/// How long a claim stays, in days of age.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Stays {
+    /// The age from which it blurs, one step every `every` days.
+    pub fade_from: u64,
+    pub every: u64,
+    /// The age after which it is forgotten; never when `None`, and then only when and where blur.
+    pub drop_after: Option<u64>,
+}
+
+/// The one table of how long a claim of this weight stays.
+pub fn stays(weight: u8) -> Stays {
+    let (fade_from, every, drop_after) = match weight {
+        w if w >= NEVER_FROM => (20, 12, None),
+        w if w >= HEAVY_FROM => (20, 12, Some(60)),
+        w if w >= MIDDLE_FROM => (4, 2, Some(12)),
+        _ => (2, 1, Some(4)),
+    };
+    Stays { fade_from, every, drop_after }
 }
 
 impl Lore {
@@ -83,7 +120,8 @@ impl Lore {
         if self.worth(who, memory, &h.claim) < KEEP_WORTH {
             return None;
         }
-        let sourced = h.teller.is_some() || h.via.is_some();
+        let strip = claim_weight(&h.claim) < HEAVY_FROM;
+        let sourced = strip && (h.teller.is_some() || h.via.is_some());
         self.traces.entry((who.0, memory)).or_default().kept += 1;
         if sourced {
             self.made += 1;
@@ -91,8 +129,10 @@ impl Lore {
         let max = Unit::from_percent(RUMOUR_MAX_PCT);
         let min = Unit::from_percent(RUMOUR_MIN_PCT);
         let mut r = h.clone();
-        r.teller = None;
-        r.via = None;
+        if strip {
+            r.teller = None;
+            r.via = None;
+        }
         r.evidence = Evidence::Hearsay;
         r.hops = r.hops.max(1);
         r.confidence = if r.confidence > max { max } else if r.confidence < min { min } else { r.confidence };

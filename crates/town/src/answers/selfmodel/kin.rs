@@ -49,6 +49,8 @@ fn is_friend(n: &Node) -> bool {
 enum Of {
     /// "Is Alta your friend?": the one the line names, a node of the message.
     One(NodeId),
+    /// "Is Lemon your brother?": the one the line names, and the kind of kin.
+    OneKin(NodeId, usize),
     Friends,
     /// "Who do you like?": the persons it likes.
     Likes,
@@ -82,6 +84,13 @@ fn asks(m: &Message) -> Option<(Of, bool)> {
         // "Is Alta your friend?"
         (MAct::AskIf, "Be") if !neg && matches!(at(Role::Quality), Some(n) if is_friend(n) && !theirs(n)) => {
             roles.iter().find(|(r, _)| *r == Role::Theme).map(|(_, id)| (Of::One(*id), false))
+        }
+        // "Is Lemon your brother?"
+        (MAct::AskIf, "Be") if !neg && at(Role::Quality).is_some_and(|n| !theirs(n) && kin_of(n).is_some())
+            && matches!(at(Role::Theme), Some(Node::En(Ent::Person(_) | Ent::Name(_)))) =>
+        {
+            let which = kin_of(at(Role::Quality)?)?;
+            roles.iter().find(|(r, _)| *r == Role::Theme).map(|(_, id)| (Of::OneKin(*id, which), false))
         }
         // "Do you have friends?", "Do you have a wife?"
         (MAct::AskIf, "Have") if !neg && matches!(at(Role::Agent), Some(Node::En(Ent::Addressee))) => Some((kind(at(Role::Theme)?)?, false)),
@@ -237,16 +246,35 @@ fn kin(a: &Ask, which: usize, who: bool) -> Option<SpeechPlan> {
     Some(say.register(a.reg).said())
 }
 
-fn one(a: &Ask, m: &Message, id: NodeId) -> Option<SpeechPlan> {
-    let world = a.g.sim.world();
-    let p = match m.nodes.get(usize::from(id.0))? {
-        Node::En(Ent::Person(p)) => kernel::PersonId(*p),
+/// The person a node of the line points at or names.
+fn person(a: &Ask, m: &Message, id: NodeId) -> Option<kernel::PersonId> {
+    match m.nodes.get(usize::from(id.0))? {
+        Node::En(Ent::Person(p)) => Some(kernel::PersonId(*p)),
         Node::En(Ent::Name(k)) => {
             let name = m.names.get(usize::from(*k))?;
-            world.people.iter().find(|p| p.name == *name || p.name.split_whitespace().next() == Some(name.as_str()))?.id
+            a.g.sim.world().people.iter().find(|p| p.name == *name || p.name.split_whitespace().next() == Some(name.as_str())).map(|p| p.id)
         }
-        _ => return None,
+        _ => None,
+    }
+}
+
+/// "Lemon Marler is my parent.", or that the one named is no such kin; refused as other matters of kin are.
+fn one_kin(a: &Ask, m: &Message, id: NodeId, which: usize) -> Option<SpeechPlan> {
+    let world = a.g.sim.world();
+    let p = person(a, m, id)?;
+    let Some(bio) = world.bio(a.me) else { return Some(refuse_kin(a)) };
+    let is = Say::new(Act::Assert, Concept::Be).agent(Np::Name(world.people.get(p.index())?.name.clone())).owner(Np::Speaker);
+    let kin = bio.kin.iter().find(|(q, _)| *q == p).and_then(|(_, k)| KINDS.iter().find(|(kind, ..)| kind == k));
+    let say = match kin {
+        Some((_, _, _, word)) => is.thing(Np::A(*word)),
+        None => is.thing(Np::A(KINDS[which].3)).no(),
     };
+    Some(say.register(a.reg).said())
+}
+
+fn one(a: &Ask, m: &Message, id: NodeId) -> Option<SpeechPlan> {
+    let world = a.g.sim.world();
+    let p = person(a, m, id)?;
     let name = Np::Name(world.people.get(p.index())?.name.clone());
     let openly = tells(a.g.soc.minds.relation(a.me, a.asker).trust) == Tells::Openly;
     let say = if openly && liked(a).contains(&p) {
@@ -263,6 +291,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
     match what {
         Of::One(id) => one(a, m, id),
+        Of::OneKin(id, which) => one_kin(a, m, id, which),
         Of::Friends => friends(a, &me, who),
         Of::Trusted => trusted(a, &me),
         Of::Best => best(a, &me),

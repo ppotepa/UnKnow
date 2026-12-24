@@ -21,8 +21,9 @@ pub(crate) mod challenge;
 pub(crate) mod introduced;
 pub(crate) mod joined;
 pub mod read;
+pub(in crate::english) mod set_lines;
 mod register;
-mod simple;
+pub(in crate::english) mod simple;
 pub mod spoken;
 mod voice;
 pub mod errors;
@@ -171,6 +172,13 @@ pub(in crate::english) fn short_set(m: &Message, q: &Message, who: &Who, set: &S
 
 /// The text of the pieces in a register (packet 4L9).
 pub fn say_in(m: &Message, who: &Who, style: Style, reg: Register) -> Result<String, Gap> {
+    if let Some(line) = set_lines::wording(m, reg) {
+        return Ok(line);
+    }
+    let sure = from_somebody_named(m).then(|| Message { certainty: crate::mcl::Certainty::Sure, ..m.clone() });
+    let m = sure.as_ref().unwrap_or(m);
+    let owned = reworded(m);
+    let m = owned.as_ref().unwrap_or(m);
     let mut out: Vec<String> = Vec::new();
     for p in construct_in(m, who, style, reg)? {
         match p {
@@ -180,4 +188,36 @@ pub fn say_in(m: &Message, who: &Who, style: Style, reg: Register) -> Result<Str
         }
     }
     Ok(out.join(" "))
+}
+
+/// Whether the message names who it is from: then the line carries no doubt of its own.
+fn from_somebody_named(m: &Message) -> bool {
+    use crate::mcl::{Ent, Node, Op, Source};
+    let named = |e: &Ent| matches!(e, Ent::Name(_) | Ent::Person(_));
+    matches!(&m.source, Source::Told(e) if named(e))
+        || matches!(m.nodes.first(), Some(Node::Op { op: Op::Says, args }) if args.first().is_some_and(|a| matches!(m.nodes.get(usize::from(a.0)), Some(Node::En(e)) if named(e))))
+}
+
+/// What a message of the town is said as where it has no words of its own: a tool that broke is its owner's ("Kana's axe
+/// broke.").
+fn reworded(m: &Message) -> Option<Message> {
+    use crate::mcl::{legend, Ent, Node, Role};
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
+    let role = |r: Role| roles.iter().find(|x| x.0 == r).map(|x| x.1);
+    let agent = role(Role::Agent)?;
+    let mut out = m.clone();
+    match legend::name_of(*concept) {
+        "Break" => {
+            let theme = role(Role::Theme)?;
+            match out.nodes.get_mut(usize::from(theme.0)) {
+                Some(Node::En(Ent::Desc { of, given, .. })) if of.is_none() => (*of, *given) = (Some(agent), true),
+                _ => return None,
+            }
+            if let Some(Node::Ev { roles, .. }) = out.nodes.first_mut() {
+                roles.retain(|r| r.0 != Role::Agent);
+            }
+        }
+        _ => return None,
+    }
+    Some(out.canonical())
 }

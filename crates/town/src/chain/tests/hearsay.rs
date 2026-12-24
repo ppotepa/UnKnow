@@ -14,7 +14,7 @@ pub(super) fn told_line(who: PersonId, speaker: PersonId, text: &str, at: GameTi
         None
     }
     let known = nobody;
-    let h = Hearing { listener: who, speaker, trust: 0, now: at, known: &known, likely: None };
+    let h = Hearing { listener: who, speaker, trust: 0, now: at, known: &known, places: &[], likely: None };
     let reading = tongue().analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading");
     let mut held = normalise_with(&reading, &h, true, 100).expect("kept").held;
     held.evidence = Evidence::Told;

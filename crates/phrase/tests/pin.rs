@@ -274,7 +274,6 @@ fn trade_notice_heed_and_greeting() {
         Notice::fact(&steal.not()),
         Notice::talk(&steal),
         Notice::talk(&feels(PersonId(3), Feeling::Fear, PersonId(4))),
-        Notice::Quarrel { a: PersonId(1), b: PersonId(5), day: 7 },
         Notice::Price { item: "apple", place: PlaceId(3), before: 2, now: 5 },
         Notice::Price { item: "knife", place: PlaceId(0), before: 9, now: 4 },
         Notice::Stores { days: 0 },

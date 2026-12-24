@@ -19,7 +19,7 @@ fn player(world: &World) -> PersonId {
 fn heard(minds: &know::Minds, text: &str, listener: PersonId, speaker: PersonId, at: GameTime) -> Option<Heard> {
     let reading = tongue().analyze(text, &LanguageContext::everything()).readings.into_iter().next()?;
     let known = |_: &str| -> Option<PersonId> { None };
-    let h = Hearing { listener, speaker, trust: minds.relation(listener, speaker).trust, now: at, known: &known, likely: None };
+    let h = Hearing { listener, speaker, trust: minds.relation(listener, speaker).trust, now: at, known: &known, places: &[], likely: None };
     normalise_line(&reading, &h, true, 100).ok()?.into_iter().next()
 }
 

@@ -161,7 +161,7 @@ fn combine_recalls_told_trade_need_origin_and_liking() {
     seed_residents(&mut soc.minds, sim.world(), now);
 
     let no_names = |_: &str| -> Option<PersonId> { None };
-    let h = Hearing { listener: host, speaker: player, trust: 0, now, known: &no_names, likely: None };
+    let h = Hearing { listener: host, speaker: player, trust: 0, now, known: &no_names, places: &[], likely: None };
     for told in [
         "I am a carpenter.",
         "I come from the coast.",

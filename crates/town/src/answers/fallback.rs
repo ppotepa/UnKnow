@@ -333,7 +333,7 @@ fn not_known(a: &Lad, act: Act, c: &Content) -> Option<SpeechPlan> {
             }
         }
     }
-    super::nonanswer::asked_back_as_it_stands(act, c).not_known().map(|p| SpeechPlan { register: bare.register, ..p })
+    super::nonanswer::question_not_known(act, c).map(|p| SpeechPlan { register: bare.register, ..p })
 }
 
 /// "Who needs a hand?" with nothing held: no one.

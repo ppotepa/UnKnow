@@ -86,6 +86,7 @@ fn direct(life: &mut Life, who: PersonId, me: &Stand, stands: &[Stand], grid: &G
     }
     life.murmur_candidates(who, me, &near, working, cx, &mut |c| append(&mut out, c));
     life.player_candidates(who, &near, working, cx, &mut |c| append(&mut out, c));
+    life.src_people(&super::super::candidates::Gather { who, me: *me, near: near.clone(), working, variants }, cx, &mut out);
     if variants {
         let first = near.first().map(|&(_, o)| o);
         let bases: Vec<Candidate> = out.iter().filter(|c| c.kind == CandKind::ExpressNeed && c.target == SpeechTarget::Person(first.unwrap_or(who))).cloned().collect();
@@ -155,7 +156,7 @@ fn the_registry_gives_the_candidates_ranks_and_winner_of_the_direct_path() {
 #[test]
 fn the_sources_run_in_one_fixed_order_and_silence_stays_first() {
     let names: Vec<&str> = SOURCES.iter().map(|s| s.0).collect();
-    assert_eq!(names, ["keep_working", "needs", "customer", "volunteer", "greeting", "murmur", "player", "news", "variants"]);
+    assert_eq!(names, ["keep_working", "needs", "customer", "volunteer", "greeting", "murmur", "player", "news", "people", "variants"]);
     let (cands, ..) = run_path(0, true, true);
     assert_eq!(cands[0].kind, CandKind::Wait);
     assert!(cands.iter().enumerate().all(|(i, c)| usize::from(c.id) == i), "an id is the place in the list");

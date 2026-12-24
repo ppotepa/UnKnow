@@ -132,7 +132,11 @@ fn who(q: &Query, m: &Message, e: &Ent) -> Who {
         Ent::Place(p) => Who::Place(*p),
         Ent::Thing(t) => Who::Thing(*t),
         Ent::Name(k) => m.names.get(usize::from(*k)).cloned().map_or(Who::Open, Who::Name),
-        Ent::Desc { concept, .. } | Ent::Kind(concept) => Who::Kind(*concept),
+        // "the Brantham house" is that house
+        Ent::Desc { concept, of, given, .. } => of.filter(|_| *given)
+            .and_then(|of| crate::hear::spots::described(&q.g.sim.world().places, m, *concept, Some(of)))
+            .map_or(Who::Kind(*concept), |p| Who::Place(p.0)),
+        Ent::Kind(concept) => Who::Kind(*concept),
         Ent::Canon(id) => Who::Canon(*id),
         Ent::Entry(k) => Who::Entry(*k),
         Ent::Record(_) | Ent::Unknown | Ent::Asked => Who::Open,
@@ -393,6 +397,8 @@ pub(crate) fn said_unasked(q: &Query, f: &Found, reg: Register) -> Option<Speech
 }
 
 pub(crate) use held::{answer, answer_early, beliefs, found_of};
+#[cfg(test)]
+pub(crate) use held::may_tell;
 
 /// The best answer of those `keep` lets stand: the same, for a family that reads only some of the sources.
 pub(crate) fn answer_from(q: &Query, question: &Message, reg: Register, keep: impl Fn(&Found) -> bool) -> Option<Turn> {

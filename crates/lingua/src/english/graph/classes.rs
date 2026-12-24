@@ -124,10 +124,11 @@ pub fn classify(text: &str) -> Vec<Word> {
                 // A competing one-word name plus a second noun phrase
                 // otherwise wins the equal-cost chart state at the end.
                 for c in &mut span[0].cls { c.penalty = c.penalty.saturating_add(1); }
-                for (w, class) in span.iter_mut().zip(["SITESTART", "SITEMIDDLE", "SITEHEAD"]) {
-                    add(&mut w.cls, cls(class, &["3s"], None, 0));
-                }
+                site(span);
             }
+        }
+        if j >= 2 && named_with_article(&out[j - 2..=j]) {
+            site(&mut out[j - 2..=j]);
         }
     }
     told_names(&mut out);
@@ -142,6 +143,30 @@ pub fn classify(text: &str) -> Vec<Word> {
         });
     }
     out
+}
+
+/// Marks three words as one name of a place.
+fn site(span: &mut [Word]) {
+    for (w, class) in span.iter_mut().zip(["SITESTART", "SITEMIDDLE", "SITEHEAD"]) {
+        add(&mut w.cls, cls(class, &["3s"], None, 0));
+    }
+}
+
+/// Whether the words are the name of a place.
+pub(super) fn is_site(words: &[Word]) -> bool {
+    match words {
+        [a, b, c] => has(a, "SITESTART") && has(b, "SITEMIDDLE") && has(c, "SITEHEAD"),
+        [a, b] => super::super::frame::place_name(&[a.orig.clone(), b.orig.clone()]),
+        _ => false,
+    }
+}
+
+/// A place called by its name with the article: two words written with a capital ("the Quiet Barrel"), or the name of a
+/// family and the kind of place ("the Brantham house").
+pub(in crate::english) fn named_with_article(words: &[Word]) -> bool {
+    let [the, first, last] = words else { return false };
+    let named = super::super::frame::is_name(&first.orig) && super::super::frame::is_place(&last.orig);
+    the.text == "the" && first.cap && !has(first, "TOLD") && (last.cap || named)
 }
 
 /// Whether the word is a pronoun for one not named ("anybody", "nobody"): the grammar reads it, so it is no unknown word.
@@ -174,6 +199,18 @@ fn told_names(out: &mut [Word]) {
         add(&mut w.cls, cls("NAME", &["3s"], None, 0));
         add(&mut w.cls, cls("TOLD", &[], None, 0));
     }
+}
+
+/// The name a line consists of, when it is one name and nothing else ("Harlley.", "Bedre Harlley").
+pub(in crate::english) fn named_alone(text: &str) -> Option<String> {
+    let words = classify(text);
+    let (end, name) = words.split_last()?;
+    let only_name = |w: &Word| w.cap && !w.cls.is_empty() && w.cls.iter().all(|c| c.class == "NAME");
+    if !(has(end, "END") && matches!(name.len(), 1 | 2) && name.iter().all(only_name)) {
+        return None;
+    }
+    let label = name.iter().map(|w| w.orig.as_str()).collect::<Vec<_>>().join(" ");
+    crate::mcl::good_name(&label).then_some(label)
 }
 
 /// Whether the word has the class.

@@ -351,5 +351,9 @@ Bored	KindOf	Bad
 Alone	KindOf	Bad
 Fine	KindOf	Good
 Angle	KindOf	Do
+Break	KindOf	Do
+Father	KindOf	Parent
+Mother	KindOf	Parent
+Sister	KindOf	Sibling
 Pastime	KindOf	Thing
 Afternoon	KindOf	Day

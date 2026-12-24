@@ -58,6 +58,8 @@ impl Family {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Known {
     HowKnow,
+    /// "Is it true?"
+    True,
     WhoSays,
     SameSay(PersonId),
     WhoElse,

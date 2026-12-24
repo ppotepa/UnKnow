@@ -223,6 +223,33 @@ pub(crate) fn unseen(q: &Query, m: &Message, reg: Register) -> Option<Turn> {
     }
     Some(super::canon::turn(vec![(Say::bare(Act::Refuse).register(reg).said_plan(), Basis::Inferred("own-past"))]))
 }
+/// "Did you kill a boar?" with no kill of its own held: it says that it did not.
+pub(crate) fn not_done(q: &Query, m: &Message, reg: Register) -> Option<Turn> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    if m.act != MAct::AskIf || attrs.negative || !matches!(attrs.tense, Some((Tense::Past, _))) || lingua::mcl::legend::name_of(*concept) != "Kill" {
+        return None;
+    }
+    let asked = roles.iter().find(|(r, _)| *r == Role::Agent).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    if asked != Some(&Node::En(Ent::Addressee)) || query::beliefs(q, false).any(|h| h.claim.doer() == Some(q.me) && matches!(h.claim.message().nodes.first(), Some(Node::Ev { concept: c, .. }) if c == concept)) {
+        return None;
+    }
+    let mut no = m.clone();
+    no.act = MAct::Assert;
+    no.certainty = lingua::mcl::Certainty::Sure;
+    for n in &mut no.nodes {
+        if let Node::En(e @ Ent::Addressee) = n {
+            *e = Ent::Speaker;
+        }
+    }
+    if let Some(Node::Ev { attrs, .. }) = no.nodes.first_mut() {
+        attrs.negative = true;
+    }
+    let no = no.canonical();
+    no.validate().ok()?;
+    let plan = crate::speech::default_tongue().plan_of(&no, reg)?;
+    Some(super::canon::turn(vec![(plan, Basis::Inferred("own-past"))]))
+}
+
 /// What was done to the one asked: its beliefs of deeds done to it, newest first, at most three.
 pub(crate) fn befell(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Option<Turn> {
     let asked = done_asked(m)?;
@@ -252,11 +279,20 @@ pub(crate) fn befell(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Opt
         }
         query::said_plan(q, &f, reg).map(|plan| (plan, f.basis))
     }).filter(|(plan, _)| key_of(plan).is_none_or(|k| !told.contains(&k))).take(crate::reply::PARTS).collect();
+    if parts.is_empty() && m.act == MAct::AskWh && asked.any && told.is_empty() {
+        return nothing_happened(reg).map(|plan| super::canon::turn(vec![(plan, Basis::Inferred("own-past"))]));
+    }
     if parts.is_empty() {
         return (m.act == MAct::AskIf && told.is_empty())
             .then(|| super::canon::turn(vec![(Say::bare(Act::Refuse).register(reg).said_plan(), Basis::Inferred("own-past"))]));
     }
     Some(super::canon::turn(parts))
+}
+
+/// "Nothing happened to me."
+fn nothing_happened(reg: Register) -> Option<SpeechPlan> {
+    let m = Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen patient:n1 topic:n2 t:past neg | n1 En speaker | n2 En unknown").ok()?;
+    crate::speech::default_tongue().plan_of(&m, reg)
 }
 
 /// `Say` to plan, through the same `Said` that every answer uses (a message the legend cannot hold is dropped).

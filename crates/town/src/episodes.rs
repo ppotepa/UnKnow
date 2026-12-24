@@ -86,6 +86,15 @@ pub struct Episode {
     /// The prices quoted and not taken when it ended.
     pub quotes: Vec<Quote>,
     pub ending: Ending,
+    /// Something was promised and still owed when it ended.
+    pub owing: bool,
+}
+
+impl Episode {
+    /// A talk with a promise, a debt or a quarrel in it: kept past thirty days and past the count of a pair.
+    fn grave(&self) -> bool {
+        self.owing || !self.promises.is_empty() || self.ending == Ending::Quarrel
+    }
 }
 
 /// A talk that is going on, as the resident keeps it so far.
@@ -108,6 +117,7 @@ struct Draft {
     shared: Option<(u64, bool)>,
     quotes: Vec<Quote>,
     left: bool,
+    owing: bool,
 }
 
 /// The line said, with what is needed to remember and use it.
@@ -275,9 +285,12 @@ impl Episodes {
                 Ending::WalkedAway
             };
             let list = self.done.entry((d.me.0, d.with.0)).or_default();
-            list.push(Episode { with: d.with, start: d.start, end: d.last, place: d.place, topics: d.topics, asked: d.asked, promises: d.promises, quotes: d.quotes, ending });
+            list.push(Episode { with: d.with, start: d.start, end: d.last, place: d.place, topics: d.topics, asked: d.asked, promises: d.promises, quotes: d.quotes, ending, owing: d.owing });
+            // The light talks make room first; the newest stays.
             if list.len() > PER_PAIR {
-                list.remove(0);
+                if let Some(i) = list[..list.len() - 1].iter().position(|e| !e.grave()) {
+                    list.remove(i);
+                }
             }
         }
         self.fade(day_of(now));
@@ -298,7 +311,7 @@ impl Episodes {
                 if age >= BLUR_ASKED {
                     e.asked.clear();
                 }
-                age < FORGET
+                age < FORGET || e.grave()
             });
         }
         self.done.retain(|_, l| !l.is_empty());
@@ -322,7 +335,7 @@ impl Episodes {
         let at = match self.drafts.iter().position(|d| d.conv == conv && d.me == me) {
             Some(i) => i,
             None => {
-                self.drafts.push(Draft { conv, me, with, start: now, last: now, place: None, topics: Vec::new(), asked: Vec::new(), promises: Vec::new(), closed: false, refused: false, haggled: 0, replies: 0, shared: None, quotes: Vec::new(), left: false });
+                self.drafts.push(Draft { conv, me, with, start: now, last: now, place: None, topics: Vec::new(), asked: Vec::new(), promises: Vec::new(), closed: false, refused: false, haggled: 0, replies: 0, shared: None, quotes: Vec::new(), left: false, owing: false });
                 self.drafts.len() - 1
             }
         };
@@ -353,7 +366,7 @@ impl Episodes {
         let at = match self.drafts.iter().position(|d| d.conv == t.conv && d.me == t.me) {
             Some(i) => i,
             None => {
-                self.drafts.push(Draft { conv: t.conv, me: t.me, with: t.other, start: t.now, last: t.now, place: t.place, topics: Vec::new(), asked: Vec::new(), promises: Vec::new(), closed: false, refused: false, haggled: 0, replies: 0, shared: None, quotes: Vec::new(), left: false });
+                self.drafts.push(Draft { conv: t.conv, me: t.me, with: t.other, start: t.now, last: t.now, place: t.place, topics: Vec::new(), asked: Vec::new(), promises: Vec::new(), closed: false, refused: false, haggled: 0, replies: 0, shared: None, quotes: Vec::new(), left: false, owing: false });
                 self.drafts.len() - 1
             }
         };
@@ -421,6 +434,7 @@ impl Episodes {
         }
         d.last = t.now;
         d.replies += 1;
+        d.owing |= t.open_promise;
         d.topics = t.mentions;
         d.closed |= t.closed;
         d.haggled = t.haggled;
@@ -481,6 +495,9 @@ impl Episodes {
                 h.u64(e.start.0).u64(e.end.0).u32(e.place.map_or(u32::MAX, |p| p.0)).u8(e.ending as u8);
                 feed(h, &e.topics, &e.asked, &e.promises);
                 feed_quotes(h, &e.quotes);
+                if e.owing {
+                    h.u8(0x0E);
+                }
             }
         }
         h.u64(self.drafts.len() as u64);
@@ -491,6 +508,9 @@ impl Episodes {
                 h.u8(0x56).u64(key).u8(u8::from(reminded));
             }
             feed_quotes(h, &d.quotes);
+            if d.owing {
+                h.u8(0x0E);
+            }
         }
     }
 }

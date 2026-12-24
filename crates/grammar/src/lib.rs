@@ -68,6 +68,8 @@ pub struct Grammar {
     gives: Vec<Given>,
     /// What each production can begin with, for the chart.
     firsts: chart::Firsts,
+    /// The fingerprint of the text ([`Grammar::print`]).
+    print: u64,
 }
 
 /// What an alternative of a rule stands for (`gives NAME "w" "w" = VALUE`): the words of the alternative, all literal, and a
@@ -391,6 +393,11 @@ impl Grammar {
             .iter()
             .position(|f| f == name)
             .map(|i| 1u64 << i)
+    }
+
+    /// A number of the text the grammar was compiled from: another text has another number.
+    pub fn print(&self) -> u64 {
+        self.print
     }
 
     /// The constructions, in the order of the text.

@@ -109,13 +109,14 @@ impl Living {
         })
     }
 
-    /// The food for sale to `p` on the nearest tavern counter, with its seller; none without the price.
-    fn food_for_sale(&self, world: &World, p: &world::Person) -> Option<(ThingId, PersonId)> {
+    /// The food for sale to `p` on the nearest counter, with its seller; none without the price. `home` shops
+    /// for the household, at the store or the stall before the inn.
+    fn food_for_sale(&self, world: &World, p: &world::Person, home: bool) -> Option<(ThingId, PersonId)> {
         if self.ledger.coins(Account::Person(p.id)) < PRICE {
             return None;
         }
         let from = world.place(p.home).entry;
-        let mut best: Option<(u32, ThingId, PersonId)> = None;
+        let mut best: Option<((bool, u32), ThingId, PersonId)> = None;
         for id in self.things.ids() {
             let Some(t) = self.things.get(id) else { continue };
             let (Owner::Person(seller), At::On(_)) = (t.owner, t.at) else { continue };
@@ -123,10 +124,11 @@ impl Living {
                 continue;
             }
             let At::Room(pl, _) = self.things.root(id) else { continue };
-            if world.place(pl).kind != PlaceKind::Tavern {
+            let kind = world.place(pl).kind;
+            if !matches!(kind, PlaceKind::Tavern | PlaceKind::Store | PlaceKind::Square) {
                 continue;
             }
-            let d = from.steps_to(world.place(pl).entry);
+            let d = (home && kind == PlaceKind::Tavern, from.steps_to(world.place(pl).entry));
             if best.is_none_or(|(bd, _, _)| d < bd) {
                 best = Some((d, id, seller));
             }
@@ -136,20 +138,20 @@ impl Living {
 
     /// What `p` can eat from: its own food, else what it can buy at a counter.
     pub(crate) fn meal_kind(&self, world: &World, p: &world::Person) -> Option<Kind> {
-        let found = self.own_food(p).or_else(|| self.food_for_sale(world, p).map(|(item, _)| item))?;
+        let found = self.own_food(p).or_else(|| self.food_for_sale(world, p, false).map(|(item, _)| item))?;
         self.things.get(found).map(|t| t.kind)
     }
 
     pub(super) fn buy_meal(&mut self, world: &World, p: &world::Person, day: u32) -> bool {
-        match self.buy_food(world, p, day) {
+        match self.buy_food(world, p, day, false) {
             Some(bought) => self.ledger.eat(world, &mut self.things, p.id, bought).is_ok(),
             None => false,
         }
     }
 
-    /// Buys one food thing at the nearest tavern counter; it is then in the buyer's hands.
-    pub(super) fn buy_food(&mut self, world: &World, p: &world::Person, day: u32) -> Option<ThingId> {
-        let (item, seller) = self.food_for_sale(world, p)?;
+    /// Buys one food thing at a counter; it is then in the buyer's hands.
+    pub(super) fn buy_food(&mut self, world: &World, p: &world::Person, day: u32, home: bool) -> Option<ThingId> {
+        let (item, seller) = self.food_for_sale(world, p, home)?;
         self.ledger.sell(world, &mut self.things, item, 1, seller, p.id, PRICE, day).ok()?;
         self.things.held_by(p.id).into_iter().find(|&i| self.things.get(i).is_some_and(|t| edible(t.kind)))
     }
@@ -165,11 +167,12 @@ impl Living {
         let residents = world.people.iter().filter(|q| q.home == p.home).count() as u32;
         let Some(chest) = self.find_at(Kind::Chest, p.home) else { return };
         let at_home = |l: &Living| l.total_at(Kind::Loaf, p.home) + l.total_at(Kind::Stew, p.home);
-        let on_sale = |l: &Living| l.ovens.iter().map(|&t| l.for_sale(t)).sum::<u32>();
+        let shops = self.shops(world);
+        let on_sale = |l: &Living| l.ovens.iter().copied().chain(shops.iter().map(|s| s.0)).map(|t| l.for_sale(t)).sum::<u32>();
         if at_home(self) >= residents || on_sale(self) <= world.people.len() as u32 {
             return;
         }
-        let Some(bought) = self.buy_food(world, p, day) else { return };
+        let Some(bought) = self.buy_food(world, p, day, true) else { return };
         let _ = self.things.set_open(chest, true);
         let kept = self.carry(bought, u16::MAX, At::In(chest), Owner::Place(p.home));
         let _ = self.things.set_open(chest, false);
@@ -222,7 +225,7 @@ impl Living {
             .sum()
     }
 
-    /// Food lying on a surface of a tavern: the only food that can be bought there (a loaf in the
+    /// Food lying on a surface of an inn or a shop: the only food that can be bought there (a loaf in the
     /// barrel is not for sale, packet W9), and owned by a person: `buy_food` buys only from one.
     pub(super) fn for_sale(&self, tavern: PlaceId) -> u32 {
         self.things

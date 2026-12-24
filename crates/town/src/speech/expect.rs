@@ -144,7 +144,11 @@ fn class_of(e: &Ent) -> Option<Class> {
 /// The fragment a bare noun line ("Bread.") is, by its typed construction (`Form::Nominal`): the noun as a one-node message.
 /// The reader gives such a line no reading of its own, because it means nothing without the question before it; the
 /// resident's own open question is that question. `None` for any other line.
+/// A line that is only a name ("Harlley.") is that name.
 pub(super) fn nominal_fragment(tongue: &dyn lingua::bridge::Tongue, line: &str) -> Option<Message> {
+    if let Some(name) = tongue.named_alone(line) {
+        return Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En name:0 | names {name}")).ok();
+    }
     let Some(lingua::asked::Form::Nominal(item)) = tongue.form_of(line) else { return None };
     Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En D {}", legend::name_of(item.mcl()))).ok()
 }

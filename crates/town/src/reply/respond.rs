@@ -362,7 +362,7 @@ fn answer_one(
     // What was done to the one asked: "Did I insult you?", "What happened to you?".
     if let Some(m) = message.as_ref().filter(|_| player && tr.basis && !grudge) {
         let q = answers::query::Query { me, asker, now, g, tr };
-        if let Some(turn) = answers::telling::befell(&q, m, direct(reg), &[]).or_else(|| answers::telling::unseen(&q, m, direct(reg))) {
+        if let Some(turn) = answers::weighed::better(m, direct(reg)).or_else(|| answers::weighed::unknown_doer(g, me, m, direct(reg))).or_else(|| answers::telling::befell(&q, m, direct(reg), &[])).or_else(|| answers::telling::not_done(&q, m, direct(reg))).or_else(|| answers::telling::unseen(&q, m, direct(reg))) {
             return canon_out(tr, turn, slow);
         }
     }
@@ -496,7 +496,7 @@ fn supposed_asked(tr: &Trade, m: &lingua::mcl::Message, me: PersonId, asker: Per
         }
         let ask = answers::news::Ask { me, asker, now, reg: direct(reg), g, mentioned: &[] };
         let posted = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
-        let said = answers::news::pay_asked(&ask).or_else(|| answers::takeup::posted_pay(&posted)).unwrap_or_else(|| {
+        let said = answers::news::pay_asked(&ask).or_else(|| answers::takeup::posted_pay(&posted)).or_else(|| answers::news::beast_killed(&ask)).unwrap_or_else(|| {
             // No request for the deed is open: there is no job that pays for it.
             let words = lingua::response::Response::NoJobs;
             let said = words.plan(reg);
@@ -507,6 +507,16 @@ fn supposed_asked(tr: &Trade, m: &lingua::mcl::Message, me: PersonId, asker: Per
         });
         resting_on(tr, crate::basis::Basis::World("requests"));
         return Some(Some((said, None, 2 + slow)));
+    }
+    // "If I bring you wood, will you give me bread?": answered from the price of both.
+    if let Some(mut turn) = answers::weighed::deal(g, me, m, direct(reg)) {
+        let mut parts = std::mem::take(&mut turn.parts).into_iter();
+        let first = parts.next()?;
+        if let Some(out) = tr.beside {
+            out.borrow_mut().get_or_insert_with(Default::default).more = parts.map(|p| (p.said.plan, p.basis)).collect();
+        }
+        resting_on(tr, first.basis);
+        return Some(Some((first.said.plan, None, 2 + slow)));
     }
     let words = lingua::response::Response::WhenItComes;
     let said = words.plan(reg);

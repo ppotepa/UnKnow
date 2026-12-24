@@ -12,7 +12,7 @@
 use kernel::{Hash64, PersonId};
 use lingua::mcl::gist::{Gist, Moment, Site, Stance, Stuff, Who};
 use lingua::mcl::rungs::{blur_role, gist_contradicts, takes, Facet};
-use lingua::mcl::Message;
+use lingua::mcl::{Ent, Message, Node, Role};
 use std::cmp::Ordering;
 use std::hash::{Hash, Hasher};
 use world::About;
@@ -83,6 +83,34 @@ impl Claim {
     /// source is a legend. Such a belief is not worn away with age (`Minds::fade`).
     pub fn beyond(&self) -> bool {
         beyond_message(&self.msg)
+    }
+
+    /// True for what does not wear away with age: what lies beyond the town, and the public facts of a
+    /// townsman (where they work and live, what they sell, their trade and their kin).
+    pub fn lasting(&self) -> bool {
+        self.beyond() || self.townsfact()
+    }
+
+    fn townsfact(&self) -> bool {
+        if !self.is_fact() || !self.view.is_absent(Facet::Time) {
+            return false;
+        }
+        let Some(Node::Ev { roles, .. }) = self.msg.nodes.first() else { return false };
+        let ent = |role: Role| roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| match self.msg.nodes.get(usize::from(id.0)) {
+            Some(Node::En(e)) => Some(e),
+            _ => None,
+        });
+        match self.view.verb {
+            "Labour" | "Live" | "Sell" => matches!(ent(Role::Agent), Some(Ent::Person(_))),
+            "Be" => {
+                matches!(ent(Role::Theme), Some(Ent::Person(_)))
+                    && match ent(Role::Quality) {
+                        Some(Ent::Desc { of, .. }) => of.is_some() || ent(Role::Place).is_some(),
+                        _ => false,
+                    }
+            }
+            _ => false,
+        }
     }
 
     /// True when this claim required the wider reading (`Gist::of` rejected its message).

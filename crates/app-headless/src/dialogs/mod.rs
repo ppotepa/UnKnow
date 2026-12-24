@@ -12,6 +12,8 @@
 pub mod expect;
 pub mod gen;
 pub mod judge;
+#[cfg(test)]
+mod lived_measure;
 pub mod oracle;
 pub mod organic;
 pub mod play;

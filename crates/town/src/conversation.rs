@@ -59,7 +59,7 @@ impl Life {
         &mut self, from: PersonId, to: PersonId, topic: &Claim, cause: Cause, cx: &mut Ctx,
     ) -> bool {
         if !self.conversations.enabled
-            || self.organic_speech()
+            || self.speech_mode() == crate::organic::SpeechMode::Organic
             || self.keeps_for_own_claim(from, PersonId(u32::MAX), topic, cx)
             || !self.in_mood(from, cx, u64::from(to.0)) {
             return false;
@@ -78,7 +78,7 @@ impl Life {
     }
 
     pub fn group_turn(&mut self, id: u32, speech: Move, private: bool, cx: &mut Ctx) -> bool {
-        if self.organic_speech() { return false; }
+        if self.speech_mode() == crate::organic::SpeechMode::Organic { return false; }
         let Some(index) = self.conversations.active.iter().position(|group| group.id == id) else {
             return false;
         };
@@ -260,7 +260,7 @@ impl Life {
         &mut self, place: PlaceId, inside: bool, first: PersonId, second: PersonId,
         now: GameTime, cause: Cause,
     ) -> Option<u32> {
-        if !self.conversations.enabled || self.organic_speech() || self.group_at(place, inside).is_some() {
+        if !self.conversations.enabled || self.speech_mode() == crate::organic::SpeechMode::Organic || self.group_at(place, inside).is_some() {
             return None;
         }
         if self.conversations.active.iter().any(|group|

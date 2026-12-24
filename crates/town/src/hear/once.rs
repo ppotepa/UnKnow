@@ -20,7 +20,7 @@ fn read(text: &str) -> Reading {
 }
 
 fn hearing<'a>(known: &'a dyn Fn(&str) -> Option<PersonId>) -> Hearing<'a> {
-    Hearing { listener: LISTENER, speaker: SPEAKER, trust: 0, now: GameTime(10 * GameTime::DAY), known, likely: None }
+    Hearing { listener: LISTENER, speaker: SPEAKER, trust: 0, now: GameTime(10 * GameTime::DAY), known, places: &[], likely: None }
 }
 
 #[test]

@@ -113,7 +113,7 @@ pub(super) type Source = fn(&mut Life, &Gather, &mut Ctx, &mut Vec<Candidate>);
 
 /// The sources in emission order. The order fixes the ids, and so the third key of the ranking; it
 /// is not the rank. The variants source reads what the others appended and stays last.
-pub(super) const SOURCES: [(&str, Source); 9] = [
+pub(super) const SOURCES: [(&str, Source); 10] = [
     ("keep_working", Life::src_keep_working),
     ("needs", Life::src_needs),
     ("customer", Life::src_customer),
@@ -122,6 +122,7 @@ pub(super) const SOURCES: [(&str, Source); 9] = [
     ("murmur", Life::src_murmur),
     ("player", Life::src_player),
     ("news", Life::src_news),
+    ("people", Life::src_people),
     ("variants", Life::src_variants),
 ];
 
@@ -164,6 +165,7 @@ impl Life {
             .map(|s| (tile_gap(me, s), s.who))
             .collect();
         near.sort();
+        self.chat.motives_mut().passing.remove(&who.0);
         let g = Gather { who, me: *me, near, working, variants };
         for (_, source) in SOURCES {
             source(self, &g, cx, &mut out);
@@ -315,7 +317,14 @@ impl Life {
     }
 
     fn src_murmur(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
-        self.murmur_candidates(g.who, &g.me, &g.near, g.working, cx, &mut |c| append(out, c));
+        let now = cx.sim.now();
+        let mut said = Vec::new();
+        self.murmur_candidates(g.who, &g.me, &g.near, g.working, cx, &mut |c| said.push(c));
+        for c in said {
+            if !self.chat.motives().small.held_back(g.who, &c, now) {
+                append(out, c);
+            }
+        }
     }
 
     /// A deed the resident means to tell of or warn of, to one who stands near.
@@ -444,14 +453,8 @@ impl Life {
             if rel.liking < 10 && rel.familiarity < 30 {
                 continue;
             }
-            let a = crate::speech::default_tongue().analyze(&text, &LanguageContext::everything());
-            let Some(r) = a.readings.first().filter(|r| r.confidence >= 50) else { continue };
-            let wants = match r.utt.act {
-                Act::Request => true,
-                Act::Assert => r.utt.content.as_ref().is_some_and(|c| matches!(c.pred, Concept::Need | Concept::Want) && c.agent == Arg::Speaker),
-                _ => false,
-            };
-            let Some(Arg::Thing { concept, .. }) = r.utt.content.as_ref().map(|c| c.thing.clone()).filter(|_| wants) else { continue };
+            // A line is read once: every look goes over the same lines again.
+            let Some(concept) = self.news_plans.wanted(&text, || wanted_in(&text)) else { continue };
             for &kind in kinds_for(concept) {
                 // The resident sees what it carries.
                 let n = self.living.as_ref().map_or(0, |l| admit::world_stock(&l.things, kind, Holder::Person(who)));
@@ -477,5 +480,20 @@ impl Life {
                 break;
             }
         }
+    }
+}
+
+/// The thing a heard line asks for, if it asks for one.
+fn wanted_in(text: &str) -> Option<Concept> {
+    let a = crate::speech::default_tongue().analyze(text, &LanguageContext::everything());
+    let r = a.readings.first().filter(|r| r.confidence >= 50)?;
+    let wants = match r.utt.act {
+        Act::Request => true,
+        Act::Assert => r.utt.content.as_ref().is_some_and(|c| matches!(c.pred, Concept::Need | Concept::Want) && c.agent == Arg::Speaker),
+        _ => false,
+    };
+    match r.utt.content.as_ref()?.thing {
+        Arg::Thing { concept, .. } if wants => Some(concept),
+        _ => None,
     }
 }

@@ -30,7 +30,7 @@ fn room() -> Room {
 fn kept(r: &Room, heard: &str) -> Vec<Held> {
     let read = |t: &str| tongue().analyze(t, &LanguageContext::everything());
     let mut log = Log::default();
-    let l = Line { id: 1, seed: 3, listener: PersonId(1), speaker: PersonId(2), heard, clarity: Unit::ONE, trust: 0, now: r.sim.now(), people: &r.sim.world().people, minds: &r.soc.minds };
+    let l = Line { id: 1, seed: 3, listener: PersonId(1), speaker: PersonId(2), heard, clarity: Unit::ONE, trust: 0, now: r.sim.now(), people: &r.sim.world().people, places: &[], minds: &r.soc.minds };
     keep_wide(&mut log, &l, &read(heard), &read, true).unwrap_or_default().into_iter().map(|h| h.held).collect()
 }
 

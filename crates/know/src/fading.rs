@@ -4,6 +4,7 @@
 use super::*;
 use crate::claim::Claim;
 use crate::held::Held;
+use crate::lore::{claim_weight, stays, HEAVY_FROM, NEAR_WEIGHT};
 
 impl Minds {
     // ---- knowing less ----
@@ -51,13 +52,10 @@ impl Minds {
 
     // ---- forgetting ----
 
-    /// Forgetting. What was only heard blurs by steps as it ages, from the
-    /// fourth day one step every two days (the day first, then the place, then
-    /// who), and is dropped after twelve days, or after three when held
-    /// weakly. What was heard of oneself or one's own people wears far more
-    /// slowly: from the twelfth day one step every six, dropped after forty.
-    /// What was seen or done stays. Calling it twice at the same `now`
-    /// changes nothing more. Returns every memory that changed.
+    /// Forgetting by weight (`stays`): a light matter blurs and goes within days, even when seen;
+    /// a heavy one stays for weeks or for good, and what concerns oneself or one's kin weighs more.
+    /// A townsman's public facts and what lies beyond the town are not worn. Calling it twice at
+    /// the same `now` changes nothing more. Returns every memory that changed.
     pub fn fade(&mut self, now: GameTime) -> Vec<Faded> {
         let mut out = Vec::new();
         let mut lore = self.lore.take();
@@ -68,7 +66,8 @@ impl Minds {
                 let before = out.len();
                 let mid = m.id.0;
                 m.sources.retain_mut(|b| {
-                    let mut aged = self.aged(who, &b.held, now);
+                    let felt = lore.as_ref().map_or(0, |l| l.trace(who, mid).feeling);
+                    let mut aged = self.aged(who, &b.held, felt, now);
                     let mut rescued = false;
                     if let (None, Some(l)) = (&aged, lore.as_mut()) {
                         aged = l.rescue(who, mid, &b.held, now);
@@ -82,7 +81,7 @@ impl Minds {
                     if let Some(aged) = aged {
                         b.replace(aged);
                         b.recompute_confidence();
-                        if rescued {
+                        if rescued && b.held.teller.is_none() && b.held.via.is_none() {
                             b.origins = crate::lore::unattributed();
                             b.credited = Default::default();
                         }
@@ -119,26 +118,35 @@ impl Minds {
         out
     }
 
-    /// A belief as it stands at `now`: worn down to its age, or none when forgotten.
-    fn aged(&self, who: PersonId, b: &Held, now: GameTime) -> Option<Held> {
+    /// A belief as it stands at `now`: worn down to its age, or none when forgotten. `felt` is
+    /// the weight the town has given it beside its own.
+    fn aged(&self, who: PersonId, b: &Held, felt: u8, now: GameTime) -> Option<Held> {
         const DAY: u64 = GameTime::DAY;
         let mut b = b.clone();
-        // What is known of the canon is not worn away: it is old, and told by no one in particular.
-        if b.evidence >= Evidence::Witnessed || b.claim.beyond() {
+        // The canon and a townsman's public facts are not worn away.
+        if b.claim.lasting() {
             return Some(b);
         }
         let near = self.concerns_claim(who, &b.claim);
-        let (from, every, drop) = if near { (NEAR_FROM, NEAR_EVERY, NEAR_DROP) } else { (FADE_FROM, FADE_EVERY, DROP_AFTER) };
+        let own = claim_weight(&b.claim).max(felt);
+        let weight = if near { own.saturating_add(NEAR_WEIGHT) } else { own };
+        if b.evidence >= Evidence::Witnessed && weight >= HEAVY_FROM {
+            return Some(b);
+        }
+        let s = stays(weight);
         let age = now.since(b.acquired);
-        let weak = !near && age > WEAK_DAYS * DAY && (b.confidence.0 as i32) < pct(30);
-        if age > drop * DAY || weak {
+        let weak = !near && weight < HEAVY_FROM && age > WEAK_DAYS * DAY && (b.confidence.0 as i32) < pct(30);
+        if s.drop_after.is_some_and(|drop| age > drop * DAY) || weak {
             return None;
         }
-        let due = if age > from * DAY { ((age - from * DAY) / (every * DAY) + 1) as u8 } else { 0 };
+        let due = if age > s.fade_from * DAY { ((age - s.fade_from * DAY) / (s.every * DAY) + 1).min(200) as u8 } else { 0 };
         const ORDER: [Facet; 5] = [Facet::Time, Facet::Place, Facet::Agent, Facet::Patient, Facet::Thing];
+        // What is never forgotten still says who did what to whom.
+        const KEPT: [Facet; 5] = [Facet::Time, Facet::Place, Facet::Time, Facet::Place, Facet::Time];
+        let order = if s.drop_after.is_some() { &ORDER } else { &KEPT };
         let mut c = b.claim.clone();
         while b.worn < due {
-            c = self.lower_one(&c, b.worn as usize % 5, &ORDER, now.day() as u32);
+            c = self.lower_one(&c, b.worn as usize % 5, order, now.day() as u32);
             b.worn += 1;
         }
         b.claim = c;
@@ -196,8 +204,12 @@ mod boundary {
         Claim::event("Attack").agent(Who::Beast(beast::BOAR)).patient(Who::Person(PersonId(2))).at(Site::At(PlaceId(4))).on(Moment::Day(9))
     }
 
+    fn insult() -> Claim {
+        Claim::event("Insult").agent(Who::Beast(beast::BOAR)).patient(Who::Person(PersonId(2))).at(Site::At(PlaceId(4))).on(Moment::Day(9))
+    }
+
     fn heard(confidence: u8) -> Held {
-        Held { claim: attack(), confidence: Unit::from_percent(confidence), evidence: Evidence::Told, teller: None, via: None, hops: 0, acquired: NOW, worn: 0 }
+        Held { claim: insult(), confidence: Unit::from_percent(confidence), evidence: Evidence::Told, teller: None, via: None, hops: 0, acquired: NOW, worn: 0 }
     }
 
     /// What a holder of one told belief has `after` seconds on, and what that run reported.
@@ -210,14 +222,14 @@ mod boundary {
 
     #[test]
     fn heard_news_is_blurred_but_kept_on_the_last_day_and_gone_one_second_later() {
-        let edge = DROP_AFTER * GameTime::DAY;
+        let edge = stays(20).drop_after.unwrap() * GameTime::DAY;
         let (before, _) = after(heard(70), 1, edge - 1);
         let (at, _) = after(heard(70), 1, edge);
         let (past, gone) = after(heard(70), 1, edge + 1);
         for held in [&before, &at] {
             assert_eq!(held.len(), 1);
             // Old evidence supports only a qualified account: less exact than the original, never the original.
-            assert!(held[0].claim != attack() && attack().covers(&held[0].claim));
+            assert!(held[0].claim != insult() && insult().covers(&held[0].claim));
             assert!(held[0].confidence.0 <= Unit::from_percent(70).0, "age never makes a belief surer");
         }
         assert!(past.is_empty());
@@ -236,6 +248,7 @@ mod boundary {
     fn what_was_witnessed_is_not_aged_away_and_the_same_second_changes_nothing() {
         let mut seen = heard(95);
         seen.evidence = Evidence::Witnessed;
+        seen.claim = attack();
         let (held, gone) = after(seen, 1, 400 * GameTime::DAY);
         assert_eq!((held.len(), held[0].claim.clone(), gone.len()), (1, attack(), 0));
         let mut m = Minds::new(4);

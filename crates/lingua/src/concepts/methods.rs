@@ -15,7 +15,7 @@ impl Concept {
     ];
 
     /// The concepts the reader understands that a villager does not yet say, in order of the enum.
-    pub const MORE: [Concept; 171] = [
+    pub const MORE: [Concept; 175] = [
         Newcomer, Host, Keeper, Clerk, Acolyte, Weaver, Potter, Tailor, Cooper, Basketmaker, Seed, Spade, Spear, Bow,
         Jerkin, Coat, Draught, Tonic, Meat, Hide, Lamp, Shelf, Counter, Barrel, Chest, Bench, Hearth, Altar, Anvil,
         Crate, Bush, Flower, Stores, Iron, Clay, Cloth, Paper, Grain, Shrine, Square, Well, Boar, Wolf, Deer,
@@ -30,7 +30,7 @@ impl Concept {
         Dragon, King, Sea, Capital, Mountains, Legend, Exist, Grandfather, Grandmother, Refuse, East, South, West, Fight,
         Steal,
         Herb,
-        City, Hill, Miller, Soldier, Hunter, Wife, Husband, Son, Daughter, Reason, Number, Horse, Colour, Month, Lair, End, Born, Pastime, Afternoon,
+        City, Hill, Miller, Soldier, Hunter, Wife, Husband, Son, Daughter, Reason, Number, Horse, Colour, Month, Lair, End, Born, Pastime, Afternoon, Break, Father, Mother, Sister,
     ];
 
     /// Every concept: [`Concept::ALL`] and [`Concept::MORE`].
@@ -42,7 +42,7 @@ impl Concept {
 
     /// True for the verbs.
     pub fn is_verb(self) -> bool {
-        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || matches!(self, Like | Happen | Talk | Arrive | Remember | Lose | Start | Leave | Hear | Use | Wash | Fight | Attack | Kill | Quarrel | Frighten | Ruin | Steal | Post | Exist | Refuse | Born)
+        ((self as u16) >= (Be as u16) && (self as u16) <= (Open as u16)) || matches!(self, Like | Happen | Talk | Arrive | Remember | Lose | Start | Leave | Hear | Use | Wash | Fight | Attack | Kill | Quarrel | Frighten | Ruin | Steal | Post | Exist | Refuse | Born | Break)
     }
 
     /// The concept of this number in `ALL`.
@@ -342,6 +342,19 @@ impl Concept {
             Born => 515,
             Pastime => 532,
             Afternoon => 533,
+            Break => 535,
+            Father => 536,
+            Mother => 537,
+            Sister => 538,
         })
+    }
+
+    /// The kind of kin a word with a sex in it is of: a father and a mother are parents, a sister is a sibling.
+    pub fn kin(self) -> Concept {
+        match self {
+            Concept::Father | Concept::Mother => Concept::Parent,
+            Concept::Sister => Concept::Sibling,
+            other => other,
+        }
     }
 }

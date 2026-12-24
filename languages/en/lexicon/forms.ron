@@ -4,4 +4,5 @@
 Lexicon(words: [
     (lemma: "many", cat: Adj, comparative: "more", superlative: "most", level: A1, forms_only: true),
     (lemma: "much", cat: Adj, comparative: "more", superlative: "most", level: A1, forms_only: true),
+    (lemma: "crime", cat: Noun, concept: "Trouble", level: A2),
 ])

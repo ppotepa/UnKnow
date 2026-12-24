@@ -53,10 +53,13 @@ pub(super) fn react(t: &Told, r: &Reading, msg: &Message) -> Option<Reaction> {
         };
     }
     let teller = t.g.soc.minds.relation(t.me, t.asker);
-    let h = Hearing { listener: t.me, speaker: t.asker, trust: teller.trust, now: t.now, known: &known, likely: None };
+    let h = Hearing { listener: t.me, speaker: t.asker, trust: teller.trust, now: t.now, known: &known, places: &world.places, likely: None };
     let line = match crate::hear::normalise_with(r, &h, t.tr.wide_memory, 100) {
         Ok(line) => line,
-        Err(e) if e.why == Why::Name && doer_named(msg) => return Some(unknown(t, msg.names.first()?.clone())),
+        Err(e) if e.why == Why::Name && doer_named(msg) => {
+            let strange = msg.names.iter().find(|n| known(n).is_none() && crate::hear::spots::called(&world.places, n).is_none())?;
+            return Some(unknown(t, strange.clone()));
+        }
         Err(_) => return None,
     };
     let claim = &line.held.claim;
@@ -69,8 +72,11 @@ pub(super) fn react(t: &Told, r: &Reading, msg: &Message) -> Option<Reaction> {
     judged(t, accused, percent, line.held.evidence >= world::Evidence::Witnessed, Some(claim))
 }
 
-/// "I don't know Bedre."
+/// "I don't know Bedre.", or "Do you mean Bedre Harlley or Bedre Brantham?" of a name two of the known bear.
 fn unknown(t: &Told, name: String) -> Reaction {
+    if let Some(which) = crate::answers::which::ask(t.g, t.me, &name, t.reg) {
+        return Reaction { plans: vec![which], basis: Basis::Inferred("people"), words: None };
+    }
     let plan = Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::Name(name)).negated(true).register(t.reg).said();
     Reaction { plans: vec![plan], basis: Basis::Inferred("people"), words: None }
 }
@@ -87,7 +93,9 @@ fn judged(t: &Told, accused: PersonId, percent: u8, witnessed: bool, claim: Opti
     if teller.trust <= DOUBTS_TRUST || percent < DOUBTS_BELOW {
         return Some(fixed(Response::Doubtful, Basis::Inferred("doubt")));
     }
-    if !witnessed && teller.trust < TRUSTS_TELLER {
+    // One who was there itself is not asked who told it: "Kana attacked me."
+    let party = claim.is_some_and(|c| c.involves(t.asker));
+    if !witnessed && !party && teller.trust < TRUSTS_TELLER {
         return Some(Reaction { plans: vec![who_told(t)], basis: Basis::Inferred("source"), words: None });
     }
     claim.and_then(|c| super::held::of_claim(t, c)).or_else(|| Some(fixed(Response::Learnt, Basis::Told(t.asker))))

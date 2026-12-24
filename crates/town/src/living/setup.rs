@@ -165,6 +165,19 @@ impl Living {
                 let at = Pos::new(rooms::lay(world, id).w - 2, 2);
                 if let Some(chest) = self.put(Kind::Chest, At::Room(id, at), 1, place) {
                     self.put(Kind::Loaf, At::In(chest), 3 * residents, place);
+                    // The household's wares, each already used for a while.
+                    if let Some(owner) = world.people.iter().find(|p| p.home == id) {
+                        for (k, &kind) in super::wear::WARES.iter().enumerate() {
+                            if let Some(ware) = self.put(kind, At::In(chest), 1, Owner::Person(owner.id)) {
+                                self.things.wear(ware, draw_below(seed, STREAM, id.0 as u64, 2 + k as u64, 0, 60) as u8);
+                            }
+                        }
+                    }
+                }
+            }
+            PlaceKind::Square => {
+                if let Some(&spot) = rooms::lay(world, id).spots.first() {
+                    self.put(Kind::Counter, At::Room(id, spot), 1, place);
                 }
             }
             _ => {}

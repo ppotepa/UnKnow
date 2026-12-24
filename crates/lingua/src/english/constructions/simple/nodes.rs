@@ -254,6 +254,12 @@ impl<'a> B<'a> {
                 if legend::name_of(*concept) == "Person" && qualities.is_empty())
     }
 
+    /// "Nobody is ill.": a person not said who, of whom something is denied, is nobody.
+    pub(in super::super) fn unnamed_person(&self, subject: Option<NodeId>) -> bool {
+        matches!(subject.and_then(|n| self.node(n)), Some(Node::En(Ent::Desc { concept, count: None, qualities, of: None, given: false }))
+            if legend::name_of(*concept) == "Person" && qualities.is_empty())
+    }
+
     /// "I am working today.": a deed said of the stretch of time that is now is going on.
     pub(in super::super) fn going_on(&self, concept: Concept, attrs: &crate::mcl::Attrs, time: Option<NodeId>) -> bool {
         let now = match time.and_then(|n| self.node(n)) {

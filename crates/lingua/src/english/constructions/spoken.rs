@@ -343,9 +343,14 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
         Fix::Addressee => Some((Person::Second, Number::Singular)),
         _ => None,
     });
+    // what follows "to" is no subject: "Nothing happened to me."
+    let after_to = |place: usize| {
+        let at = spec.binds[place].path.first().and_then(|key| items.iter().position(|i| i.lit.is_none() && i.key() == key));
+        at.and_then(|at| at.checked_sub(1)).is_some_and(|before| items[before].lit.as_deref() == Some("to"))
+    };
     let subject_place = named("S")
         .or_else(|| spec.binds.iter().position(|b| b.role == Role::Agent))
-        .or_else(|| if fixed_agent.is_none() && !spec.binds.is_empty() { Some(0) } else { None });
+        .or_else(|| (fixed_agent.is_none() && !spec.binds.is_empty() && !after_to(0)).then_some(0));
     let subject = subject_place.and_then(node_at).and_then(|id| said(b, id, Case::Subject, false, false)).map(|(_, p, n)| (p, n));
     let spoken_subject = subject.is_some();
     let (person, number) = subject.or(fixed_agent).unwrap_or((Person::Third, Number::Singular));

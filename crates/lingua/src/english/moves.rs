@@ -152,7 +152,7 @@ pub fn held(question: &super::dialogue::Held) -> Analysis {
     use super::dialogue::Held;
     let mut c = Content::new(Concept::Know);
     let act = match question {
-        Held::HowKnow => { c.agent = Arg::Addressee; Act::AskWh(Wh::Why) }
+        Held::HowKnow | Held::True => { c.agent = Arg::Addressee; Act::AskWh(Wh::Why) }
         Held::WhoSays => { c = Content::new(Concept::Say); c.agent = Arg::Asked; Act::AskWh(Wh::Who) }
         Held::SameSay { name } => { c = Content::new(Concept::Say); c.agent = Arg::Name(name.clone()); Act::AskIf }
         Held::WhoElse => { c.agent = Arg::Asked; Act::AskWh(Wh::Who) }

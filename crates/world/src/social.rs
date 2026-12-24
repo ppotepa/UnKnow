@@ -230,15 +230,15 @@ impl About for Gist {
         match self.verb {
             "Attack" | "Aid" | "Kill" => 4,
             "Steal" | "Threaten" | "Harm" | "Burn" => 3,
-            "Give" | "BreakPromise" | "Lie" => 2,
-            "Insult" => 1,
+            "Give" | "BreakPromise" | "Lie" | "Lose" => 2,
+            "Insult" | "Break" => 1,
             _ => 0,
         }
     }
 
     fn wrong(&self) -> bool {
         match self.verb {
-            "Aid" | "Give" => false,
+            "Aid" | "Give" | "Lose" | "Break" => false,
             "Kill" => matches!(self.patient, Who::Person(_) | Who::Kind(_) | Who::Someone),
             _ => self.gravity() > 0,
         }

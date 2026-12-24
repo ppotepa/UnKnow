@@ -21,6 +21,7 @@
 //! 5. each carpenter saws wood into planks;
 //! 6. the tavern cook mills grain, bakes flour with wood for fuel in the oven, and
 //!    stocks the counter, where the host sells;
+//!    the store and the stall buy grain and have it baked, worn things are replaced from their makers;
 //! 7. terrain grows; saplings that reached full size are counted as regrown.
 //!
 //! Anyone who lacks an input or a tool is listed in `idle_for_lack`. Tools wear in the
@@ -40,6 +41,12 @@ use setup::spot;
 
 mod transfer;
 
+mod shops;
+
+mod taken;
+
+mod wear;
+
 use crate::ledger::{Account, Ledger, No, Recipe, KINDS};
 use kernel::hash::Hash64;
 use kernel::{draw_below, PersonId, PlaceId};
@@ -57,8 +64,10 @@ pub(crate) const WANTS_MEAL: u8 = 25;
 /// Hunger from which a person is listed as hungry (`LivingReport::hungry`, and the headless run's
 /// `hungry` line of packet 2S9).
 pub const HUNGRY: u8 = 60;
-/// Coins a meal costs at the tavern.
+/// Coins a meal costs at a counter.
 const PRICE: u32 = 2;
+/// Coins a keeper, a maker or a farmer keeps before takings are passed on.
+const OTHER_TILL: u32 = 30;
 /// Meals' worth of coins a person keeps back before buying food to take home.
 const KEEP_COINS: u32 = 4;
 /// Steps on foot from the workshop within which the forester looks for trees.
@@ -384,6 +393,8 @@ impl Living {
         self.fell_trees(world, day, &mut rep);
         self.saw_planks(world, &mut rep);
         self.cook(world, &mut rep);
+        self.stock_shops(world, day);
+        self.upkeep(world, day);
         self.pay_wages(world, day);
         let before = self.mature();
         self.terrain.grow(day);
@@ -416,3 +427,6 @@ mod tests;
 
 #[cfg(test)]
 mod outputs_tests;
+
+#[cfg(test)]
+mod wear_tests;

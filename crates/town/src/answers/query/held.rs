@@ -48,6 +48,10 @@ pub(crate) fn may_tell(q: &Query, h: &Held) -> bool {
     if overmind::own_wrong(q.me, c) {
         return false;
     }
+    // Killing a beast is no wrong: there is nothing to keep back.
+    if world::About::is_hunt(c.gist()) {
+        return true;
+    }
     if h.teller == Some(q.asker) || c.involves(q.me) || c.involves(q.asker) || (c.doer().is_none() && c.done_to().is_none()) {
         return true;
     }
@@ -165,7 +169,9 @@ pub(crate) fn found_of(q: &Query, h: &Held, concept: MConcept) -> Found {
         }
     }
     let by_telling = matches!(h.evidence, Evidence::Told | Evidence::Hearsay);
-    let basis = match h.teller.filter(|t| by_telling && told_by(q, &mut message, *t)) {
+    // "Elna told me that Elna stole": one who told of their own deed is not said twice, the ground keeps them
+    let confessed = by_telling && h.teller.is_some() && h.teller == h.claim.doer();
+    let basis = match h.teller.filter(|t| by_telling && (confessed && *t != q.asker || told_by(q, &mut message, *t))) {
         Some(teller) => Basis::Told(teller),
         None => {
             let mut hash = Hash64::new();
@@ -177,7 +183,7 @@ pub(crate) fn found_of(q: &Query, h: &Held, concept: MConcept) -> Found {
     if own {
         untimed(&mut message);
     }
-    Found { message, basis, certainty: if own { Certainty::Sure } else { super::certainty_of(h) } }
+    Found { message, basis, certainty: if own || confessed { Certainty::Sure } else { super::certainty_of(h) } }
 }
 
 fn untimed(m: &mut Message) {
@@ -218,7 +224,8 @@ fn instead(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
     for (differs, needs_object) in [(Role::Agent, true), (Role::Place, false)] {
         let Some(Node::En(given)) = role_node(question, differs) else { continue };
         let given = who(q, question, given);
-        if given == Who::Open || (needs_object && !object) {
+        // "Did you steal something?" is not answered by who did: of its own deeds one says yes or no
+        if given == Who::Open || (needs_object && !object) || differs == Role::Agent && given == Who::Person(q.me.0) {
             continue;
         }
         let used = |r: Role| r != differs && r != Role::Time;

@@ -30,9 +30,8 @@ pub(super) fn price_after_stock(
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
-    let organic = tr.organic;
     let Arg::Thing { concept, .. } = c.thing else { return Some((answers::nonanswer::not_followed(None, reg), None, 2 + slow)) };
-    let Some(kind) = kind_for(concept, me, g, organic) else {
+    let Some(kind) = ware_meant(concept, me, g) else {
         // A deed or an idea is no ware to be out of ("healing").
         let said = if !answers::fallback::no_ware(concept) { no_have(concept, reg) } else { answers::nonanswer::not_known(None, reg) };
         return Some((said, None, 3 + slow));
@@ -40,6 +39,8 @@ pub(super) fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ct
     if g.living.is_none() {
         return Some((answers::nonanswer::not_known(None, reg), None, 3 + slow));
     }
+    // "Do you have food?" is answered by the good itself ("I have six loaves.")
+    let concept = if kind_of(concept).is_some() { concept } else { concept_of(kind).unwrap_or(concept) };
     let mine = own_things(g, me, kind);
     if let Some(p) = crate::deceit::lie(me, asker, now, g, &tr.og, kind, concept, &mine, reg) {
         return Some((p, None, 3 + slow));
@@ -56,7 +57,7 @@ pub(super) fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ct
 }
 
 /// The thing a price is asked of: named, or the last thing spoken of.
-pub(super) fn priced(me: PersonId, c: &Content, ctx: &Context, g: &Ground, organic: bool, focus_on: bool) -> Option<(ThingId, Kind, Concept)> {
+pub(super) fn priced(me: PersonId, c: &Content, ctx: &Context, g: &Ground, focus_on: bool) -> Option<(ThingId, Kind, Concept)> {
     let l = g.living?;
     let count = c.qty.unwrap_or(1).clamp(1, 99) as u16;
     let by_id = |id: u32| l.things.get(ThingId(id)).filter(|t| sale_stands(g, me, t.id, count)).map(|t| (t.id, t.kind));
@@ -74,7 +75,7 @@ pub(super) fn priced(me: PersonId, c: &Content, ctx: &Context, g: &Ground, organ
     let (id, kind) = match &c.thing {
         Arg::Thing { referent: Some(id), .. } => by_id(*id)?,
         Arg::Thing { concept, .. } => {
-            let kind = kind_for(*concept, me, g, organic)?;
+            let kind = ware_meant(*concept, me, g)?;
             lot(kind)?
         }
         _ if focus_on => match ctx.resolve_scored(know::context::RefFilter::ThingOrKind) {
@@ -152,10 +153,10 @@ pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Contex
         }
     }
     let dk = |reg| Some((answers::nonanswer::not_known(None, reg), None, 3 + slow));
-    let Some((id, kind, concept)) = priced(me, c, ctx, g, tr.organic, tr.focus_on) else {
+    let Some((id, kind, concept)) = priced(me, c, ctx, g, tr.focus_on) else {
         // A thing the language names and a seller who holds none: "I don't have bread.", as `have` says it.
         if let Arg::Thing { concept, referent: None, .. } = c.thing {
-            if let Some(kind) = kind_for(concept, me, g, tr.organic) {
+            if let Some(kind) = ware_meant(concept, me, g) {
                 // More asked for than is for sale: the stock is said, as a bare count after a price says it.
                 let stock = sale_stock(g, me, kind);
                 if g.living.is_some() && stock > 0 && c.qty.is_some_and(|n| n > stock) {
@@ -168,7 +169,7 @@ pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Contex
         }
         // A thing the town keeps no stock of ("water"): the seller says they have none, not that they do not know.
         if let Arg::Thing { concept, referent: None, .. } = c.thing {
-            if tr.organic && g.living.is_some() && !answers::fallback::no_ware(concept) && kind_for(concept, me, g, tr.organic).is_none() && concept != Concept::Thing && !(c.pred == Concept::Buy && c.agent == Arg::Addressee) {
+            if tr.organic && g.living.is_some() && !answers::fallback::no_ware(concept) && ware_meant(concept, me, g).is_none() && concept != Concept::Thing && !(c.pred == Concept::Buy && c.agent == Arg::Addressee) {
                 return Some((no_have(concept, reg), None, 3 + slow));
             }
         }

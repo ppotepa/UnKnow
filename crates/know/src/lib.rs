@@ -43,18 +43,8 @@ use memory::{new_memory_id, one_role, uncontested, Memory};
 
 /// Separates the draws of knowing less from every other use of the talk stream.
 const BLUR: u64 = 0x424C_5552;
-/// A memory starts to blur after this many days, and loses one step every `FADE_EVERY` days.
-const FADE_FROM: u64 = 4;
-const FADE_EVERY: u64 = 2;
-/// Heard news is dropped after this many days, or after `WEAK_DAYS` when held weakly.
-const DROP_AFTER: u64 = 12;
+/// A belief held weakly is dropped after this many days, unless it is heavy or concerns the holder.
 const WEAK_DAYS: u64 = 3;
-/// What concerns oneself or one's kin wears far more slowly: it starts to blur
-/// after this many days, loses a step every `NEAR_EVERY` days, and is dropped
-/// after `NEAR_DROP` days, never for being held weakly.
-const NEAR_FROM: u64 = 12;
-const NEAR_EVERY: u64 = 6;
-const NEAR_DROP: u64 = 40;
 
 /// How many steps away a person with these Senses sees all of a deed: half
 /// as far in the dark, and half again when busy.

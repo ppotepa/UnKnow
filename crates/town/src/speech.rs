@@ -154,6 +154,9 @@ pub struct Chat {
     /// The people whose names the player has learnt, sorted (None: every name may be said). Residents
     /// name a person in their speech only when this lets them; in no hash.
     known_names: Option<Vec<u32>>,
+    /// The line being heard, as read in each context: caches of one line, not state.
+    line_reads: Vec<(lingua::speech_plan::LanguageContext, lingua::plan::ListenerReading)>,
+    line_analyses: Vec<(String, lingua::speech_plan::LanguageContext, lingua::speech_plan::Analysis)>,
     /// What residents hold of the player's claims about themself (masterplan 4S7).
     facts: crate::player_facts::PlayerFacts,
     /// What residents remember of their past talks (packet OB; kept and hashed only with `episodes` on).
@@ -190,6 +193,8 @@ pub struct Chat {
     last_claim: BTreeMap<(u32, u32), crate::hear::Heard>,
     /// Claims a listener promised not to pass on, by the listener and the claim's bytes.
     secrets: BTreeMap<(u32, Vec<u8>), know::claim::Claim>,
+    /// The claims residents have passed on (in the hash).
+    pub(crate) tellings: crate::motive::Tellings,
     /// Cuts of meat a resident took from a visitor in talk, (giver, taker); the game moves the meat; in no hash.
     meat: Vec<MeatOrder>,
 }
@@ -260,6 +265,8 @@ impl Chat {
             open_greets: Vec::new(),
             last_item: BTreeMap::new(),
             known_names: None,
+            line_reads: Vec::new(),
+            line_analyses: Vec::new(),
             facts: Default::default(),
             episodes: Default::default(),
             turns: Default::default(),
@@ -277,6 +284,7 @@ impl Chat {
             slights: Vec::new(),
             last_claim: BTreeMap::new(),
             secrets: BTreeMap::new(),
+            tellings: Default::default(),
             meat: Vec::new(),
         }
     }

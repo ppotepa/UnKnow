@@ -80,6 +80,14 @@ impl Chat {
         };
         var.idiom.opener = 0;
         let at = main.min(parts.len() - 1);
+        // "No, thank you." turns an offer down; a question is answered with a plain no.
+        if p.heard.readings.first().is_some_and(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_))) {
+            for part in parts.iter_mut().filter(|part| part.said.plan.utt.act == Act::Refuse && part.said.plan.utt.content.is_none()) {
+                part.said.plan.register = match part.said.plan.register { Register::Curt => Register::Curt, _ => Register::Plain };
+                // of the words for no only "no" and "nope" say that a thing is not so
+                var.idiom.no = if var.idiom.no > 1 { 0 } else { var.idiom.no };
+            }
+        }
         // One who says little answers a visitor with the asked part alone; a hesitant answer stays whole.
         let short_now = var.profile.wordiness == 0 && mend.is_none() && parts.len() == 1 && p.report == Report::None
             && hesitation.opener == 0 && !gm.ground().resident(p.speaker);

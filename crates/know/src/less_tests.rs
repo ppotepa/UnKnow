@@ -19,6 +19,16 @@ fn attack() -> Claim {
     Claim::event("Attack").agent(Who::Beast(beast::BOAR)).patient(Who::Person(EDDA)).at(Site::At(MILL)).on(Moment::Day(9))
 }
 
+/// A matter of the weight of an insult: news that blurs and goes within twelve days.
+fn slight() -> Claim {
+    Claim::event("Insult").agent(Who::Beast(beast::BOAR)).patient(Who::Person(EDDA)).at(Site::At(MILL)).on(Moment::Day(9))
+}
+
+/// A matter of the weight of a theft: heard of, it stays sixty days.
+fn loss() -> Claim {
+    Claim::event("Steal").agent(Who::Beast(beast::BOAR)).patient(Who::Person(EDDA)).at(Site::At(MILL)).on(Moment::Day(9))
+}
+
 fn saw(c: Claim) -> Held {
     Held { claim: c, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: NOW, worn: 0 }
 }
@@ -238,7 +248,7 @@ fn provenance_and_retention_inputs_change_the_state_hash() {
 
 #[test]
 fn fading_reports_blur_then_removal_for_the_same_memory() {
-    let claim = attack();
+    let claim = slight();
     let mut m = Minds::new(6);
     tell(&mut m, p(0), p(3), &claim, NOW);
     let original = m.held(p(3), &claim).unwrap().clone();
@@ -270,7 +280,7 @@ fn refuting_one_account_reports_what_changed_in_that_account() {
 
 #[test]
 fn a_reported_name_stays_reported_beside_a_sighting_in_either_order() {
-    let full = attack().agent(Who::Person(p(0)));
+    let full = loss().agent(Who::Person(p(0)));
     let partial = full.agent(Who::Someone);
     let rival = full.agent(Who::Person(p(4)));
     for sight_first in [true, false] {
@@ -289,7 +299,7 @@ fn a_reported_name_stays_reported_beside_a_sighting_in_either_order() {
         assert_eq!(told.heard, Heard::Doubted);
         assert_eq!(told.contradicted.map(|b| b.teller), Some(Some(p(1))));
         assert_eq!(m.relation(p(3), p(5)).trust, 0);
-        m.fade(NOW.plus(13 * GameTime::DAY));
+        m.fade(NOW.plus(61 * GameTime::DAY));
         assert!(m.held(p(3), &full).is_none());
         assert_eq!(m.held(p(3), &partial).cloned(), Some(saw(partial.clone())));
     }
@@ -297,7 +307,7 @@ fn a_reported_name_stays_reported_beside_a_sighting_in_either_order() {
 
 #[test]
 fn a_later_direct_sighting_upgrades_a_reported_name() {
-    let full = attack().agent(Who::Person(p(0)));
+    let full = loss().agent(Who::Person(p(0)));
     let mut m = Minds::new(5);
     tell(&mut m, p(1), p(3), &full, NOW);
     let deed = Deed::new(full.message().clone(), Pos::default());
@@ -306,13 +316,13 @@ fn a_later_direct_sighting_upgrades_a_reported_name() {
     assert!(report.newly.is_empty());
     let seen = Held { acquired: later, ..saw(full.clone()) };
     assert_eq!(m.held(p(3), &full).cloned(), Some(seen.clone()));
-    m.fade(NOW.plus(13 * GameTime::DAY));
+    m.fade(NOW.plus(61 * GameTime::DAY));
     assert_eq!(m.held(p(3), &full).cloned(), Some(seen));
 }
 
 #[test]
 fn correcting_an_actor_keeps_reported_location_with_its_source_and_age() {
-    let wrong = attack().agent(Who::Person(p(0)));
+    let wrong = loss().agent(Who::Person(p(0)));
     let right = wrong.agent(Who::Person(p(4))).at(Site::Unknown);
     let retained = wrong.agent(Who::Unknown);
     let mut m = Minds::new(6);
@@ -330,14 +340,14 @@ fn correcting_an_actor_keeps_reported_location_with_its_source_and_age() {
         tell(&mut m, p(5), p(3), &right, later);
     }
     assert_eq!(m.memories[p(3).index()].iter().map(|m| m.sources.len()).sum::<usize>(), total);
-    m.fade(NOW.plus(13 * GameTime::DAY));
+    m.fade(NOW.plus(61 * GameTime::DAY));
     assert!(m.held(p(3), &retained).is_none(), "correction must not refresh reported location retention");
 }
 
 #[test]
 fn overlapping_deeds_keep_their_own_sources() {
-    let yesterday = attack().agent(Who::Person(p(0))).on(Moment::Day(8));
-    let today = attack().agent(Who::Person(p(1)));
+    let yesterday = loss().agent(Who::Person(p(0))).on(Moment::Day(8));
+    let today = loss().agent(Who::Person(p(1)));
     let earlier_seen = yesterday.agent(Who::Someone);
     let later_seen = today.agent(Who::Someone);
     let mut m = Minds::new(6);
@@ -347,19 +357,19 @@ fn overlapping_deeds_keep_their_own_sources() {
     tell(&mut m, p(5), p(3), &today, NOW);
     assert_eq!(m.held(p(3), &yesterday).unwrap().teller, Some(p(4)));
     assert_eq!(m.held(p(3), &today).unwrap().teller, Some(p(5)));
-    m.fade(NOW.plus(13 * GameTime::DAY));
+    m.fade(NOW.plus(61 * GameTime::DAY));
     assert_eq!(m.held_of(p(3)), &[saw(earlier_seen), saw(later_seen)]);
 }
 
 #[test]
 fn aging_can_split_compatible_time_descriptions() {
-    let day = attack();
+    let day = loss();
     let around = day.on(Moment::About(12));
     let mut m = Minds::new(6);
     m.learn_held(p(3), saw(around.clone()));
     tell(&mut m, p(4), p(3), &day, NOW);
     assert_eq!(m.held_of(p(3)).len(), 1);
-    m.fade(NOW.plus(5 * GameTime::DAY));
+    m.fade(NOW.plus(21 * GameTime::DAY));
     let faded = day.on(Moment::About(9));
     assert_eq!(m.held_of(p(3)).len(), 2);
     assert_eq!(m.held(p(3), &faded).unwrap().teller, Some(p(4)));
@@ -404,17 +414,17 @@ fn a_dull_teller_wears_news_down_more_often() {
 #[test]
 fn a_memory_blurs_by_steps_before_it_is_dropped() {
     let mut m = Minds::new(3);
-    let mut heard = saw(attack());
+    let mut heard = saw(slight());
     heard.evidence = Evidence::Told;
     heard.confidence = Unit::from_percent(70);
     m.learn_held(p(1), heard);
     m.learn_held(p(2), saw(attack()));
-    let mut last = attack().specificity();
+    let mut last = slight().specificity();
     for day in [5, 7, 9, 11] {
         let at = NOW.plus(day * GameTime::DAY);
         m.fade(at);
         let b = m.held_of(p(1))[0].clone();
-        assert!(b.claim.specificity() < last && attack().covers(&b.claim), "day {day}: {}", b.claim.spell_view());
+        assert!(b.claim.specificity() < last && slight().covers(&b.claim), "day {day}: {}", b.claim.spell_view());
         last = b.claim.specificity();
         let once = m.hash();
         m.fade(at);
@@ -429,7 +439,7 @@ fn a_memory_blurs_by_steps_before_it_is_dropped() {
 fn what_concerns_oneself_or_ones_kin_wears_far_more_slowly() {
     let mut m = Minds::new(6);
     m.set_kin(p(3), vec![EDDA]);
-    let mut heard = saw(attack());
+    let mut heard = saw(slight());
     heard.evidence = Evidence::Told;
     heard.confidence = Unit::from_percent(25);
     for who in [1, 3, 2] {
@@ -438,12 +448,12 @@ fn what_concerns_oneself_or_ones_kin_wears_far_more_slowly() {
     m.fade(NOW.plus(5 * GameTime::DAY));
     assert!(m.held_of(p(1)).is_empty(), "hearsay held weakly is gone");
     for who in [2, 3] {
-        assert_eq!(m.held_of(p(who))[0].claim, attack(), "{who} still holds it whole");
+        assert_eq!(m.held_of(p(who))[0].claim, slight(), "{who} still holds it whole");
     }
-    m.fade(NOW.plus(15 * GameTime::DAY));
+    m.fade(NOW.plus(21 * GameTime::DAY));
     let worn = m.held_of(p(3))[0].claim.clone();
-    assert!(worn != attack() && attack().covers(&worn));
-    m.fade(NOW.plus(41 * GameTime::DAY));
+    assert!(worn != slight() && slight().covers(&worn));
+    m.fade(NOW.plus(61 * GameTime::DAY));
     assert!(m.held_of(p(2)).is_empty() && m.held_of(p(3)).is_empty());
 }
 

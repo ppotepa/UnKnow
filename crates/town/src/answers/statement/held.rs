@@ -86,7 +86,7 @@ pub(super) fn known(t: &Told, r: &Reading, msg: &Message) -> Option<Reaction> {
         return Some(known);
     }
     let met = crate::hear::met(&t.g.sim.world().people, &t.g.soc.minds, t.me);
-    let hearing = crate::hear::Hearing { listener: t.me, speaker: t.asker, trust: 0, now: t.now, known: &met, likely: None };
+    let hearing = crate::hear::Hearing { listener: t.me, speaker: t.asker, trust: 0, now: t.now, known: &met, places: &t.g.sim.world().places, likely: None };
     let claim = crate::hear::normalise_with(r, &hearing, t.tr.wide_memory, 100).ok()?.held.claim;
     if let Some(known) = of_claim(t, &claim) {
         return Some(known);

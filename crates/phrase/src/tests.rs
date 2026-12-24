@@ -249,7 +249,6 @@ fn the_board_names_everyone_and_ends_each_line() {
         Notice::Trouble { place: PlaceId(2), since: 7 },
         Notice::fact(&hunt),
         Notice::talk(&did(2, Some(3))),
-        Notice::Quarrel { a: PersonId(4), b: PersonId(5), day: 9 },
         Notice::Price { item: "loaf of bread", place: PlaceId(3), before: 2, now: 3 },
         Notice::Stores { days: 4 },
         Notice::Hours { place: PlaceId(3), open: 9, close: 17 },

@@ -141,10 +141,16 @@ pub(super) fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mu
     if let Some(c) = own.filter(|c| matches!(c.pred, Concept::Look | Concept::Find) && !crate::reply::reaction::in_the_past(c)) {
         if let Some(kin) = [&c.thing, &c.patient].into_iter().find_map(|x| match x {
             Arg::Thing { concept, .. } if lingua::mcl::dict::is_a(concept.mcl(), Concept::Family.mcl()) || lingua::mcl::dict::is_a(concept.mcl(), Concept::Sibling.mcl())
-                || matches!(concept, Concept::Spouse | Concept::Child | Concept::Parent) => Some(*concept),
+                || matches!(concept.kin(), Concept::Spouse | Concept::Child | Concept::Parent) => Some(*concept),
             _ => None,
         }) {
             plans.push(Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Det(kin, Det::Your, None)).no().register(reg).plan());
+        }
+    }
+    // Of the speaker's own father or mother one thing is asked, by one who is willing to talk.
+    if let Some(Arg::Thing { concept: kin, .. }) = c.filter(|c| c.pred == Concept::Be && !c.neg && in_the_past(c)).map(|c| &c.agent).filter(|a| matches!(a, Arg::Thing { concept, .. } if concept.kin() == Concept::Parent)) {
+        if reg != Register::Curt && g.soc.minds.relation(me, asker).liking > -20 {
+            plans.push(Say::new(Act::AskIf, Concept::Live).agent(Np::Det(*kin, Det::Your, None)).register(reg).plan());
         }
     }
     if bare_ack && plans.len() > 1 {

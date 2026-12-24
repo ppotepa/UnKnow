@@ -2,7 +2,7 @@
 //! one thinks when it was just said ("Don't you think?"), and what a person believed has told.
 
 use super::clause::{Asks, Bound, Item, Shape};
-use super::valency::someone;
+
 use crate::english::frames;
 use crate::mcl::legend;
 use crate::mcl::{Aspect, Attrs, Concept, Ent, Modality, Node, NodeId, Role, Tense};
@@ -41,7 +41,7 @@ pub(super) fn opined(way: &Bound, items: &[Item], ents: &[Node]) -> Option<Bound
     let k = usize::from(id.0);
     let held = ents.iter().chain(&way.nodes).nth(k.wrapping_sub(1));
     // "He believes in dragons.": that there are any
-    if items.iter().any(|i| i.node == id && i.shape == Shape::Prep("in".to_string()) && i.asks.is_none() && !someone(&i.held)) {
+    if items.iter().any(|i| i.node == id && i.shape == Shape::Prep("in".to_string()) && i.asks.is_none() && !i.someone()) {
         way.nodes.push(Node::Ev { concept: legend::concept("Exist")?, roles: vec![(Role::Agent, id)], attrs: STATE });
         way.roles[topic].1 = NodeId(u8::try_from(from + way.nodes.len()).ok()?);
         return Some(way);
@@ -69,7 +69,7 @@ pub(super) fn voiced(way: &Bound, items: &[Item], ents: &[Node]) -> Option<Bound
     let topic = way.roles.iter().position(|(r, _)| *r == Role::Topic)?;
     let agent = way.roles.iter().find(|(r, _)| *r == Role::Agent)?.1;
     let item = items.iter().find(|i| i.node == way.roles[topic].1 && i.shape == Shape::Group)?;
-    let voice = someone(&item.held) && item.asks != Some(Asks::Thing);
+    let voice = item.someone() && item.asks != Some(Asks::Thing);
     if way.class != Some(frames::VerbClass::Cognition) || !voice || !legend::signature(way.concept).proposition.contains(&Role::Topic) {
         return None;
     }

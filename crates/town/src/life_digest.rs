@@ -112,6 +112,8 @@ impl Life {
             h.u8(0x7D);
             self.trades.hash_into(&mut h);
         }
+        self.bonds.hash_into(&mut h);
+        self.deeds.hash_into(&mut h);
         h.finish()
     }
 }

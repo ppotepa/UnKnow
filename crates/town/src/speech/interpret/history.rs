@@ -23,6 +23,7 @@ impl OneTurn<'_> {
                 use dialogue::Held;
                 let known = match &question {
                     Held::HowKnow => Some(Known::HowKnow),
+                    Held::True => Some(Known::True),
                     Held::WhoSays => Some(Known::WhoSays),
                     Held::WhoElse => Some(Known::WhoElse),
                     Held::Saw => Some(Known::Saw),

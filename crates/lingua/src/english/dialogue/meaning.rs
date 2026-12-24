@@ -132,6 +132,7 @@ fn form(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
         "waiting" => Form::Waiting { name: if has("name") { Some(label("name")?) } else { None } },
         "withdraw-said" => Form::Withdraw,
         "held-how" => Form::Held(Held::HowKnow),
+        "held-true" => Form::Held(Held::True),
         "held-who" => Form::Held(Held::WhoSays),
         "held-same" => Form::Held(Held::SameSay { name: label("name")? }),
         "held-else" => Form::Held(Held::WhoElse),

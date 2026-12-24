@@ -58,7 +58,7 @@ impl Fx {
     fn held_claim(&self, text: &str) -> know::claim::Claim {
         let people = &self.sim.world().people;
         let met = crate::hear::met(people, &self.soc.minds, PersonId(0));
-        let h = crate::hear::Hearing { listener: PersonId(0), speaker: self.visitor(), trust: 0, now: now(), known: &met, likely: None };
+        let h = crate::hear::Hearing { listener: PersonId(0), speaker: self.visitor(), trust: 0, now: now(), known: &met, places: &[], likely: None };
         crate::hear::normalise_with(&self.reading(text), &h, false, 100).expect("kept").held.claim
     }
     /// The visitor tells `me` the line, and `me` keeps it (a told belief, as the town keeps a line before it answers).
@@ -67,7 +67,7 @@ impl Fx {
         let heard = {
             let people = &self.sim.world().people;
             let met = crate::hear::met(people, &self.soc.minds, me);
-            let h = crate::hear::Hearing { listener: me, speaker: self.visitor(), trust: 0, now: GameTime(GameTime::DAY + GameTime::HOUR), known: &met, likely: None };
+            let h = crate::hear::Hearing { listener: me, speaker: self.visitor(), trust: 0, now: GameTime(GameTime::DAY + GameTime::HOUR), known: &met, places: &[], likely: None };
             crate::hear::normalise_with(&r, &h, false, 100).expect("kept")
         };
         self.soc.minds.hear_held(me, heard.held, GameTime(GameTime::DAY + GameTime::HOUR));

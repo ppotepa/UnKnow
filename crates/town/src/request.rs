@@ -484,6 +484,14 @@ impl Life {
         if let Some(t) = terms.filter(|t| t.reward > r.reward()) {
             self.pay(t.with, by, (t.reward - r.reward()) as u32, mark, cx);
         }
+        // Those who hunted with the doer, under the same mark, have an equal part.
+        if let Some(t) = terms {
+            let party: Vec<PersonId> = r.terms.iter().filter(|o| o.mark == t.mark && o.taker != by).map(|o| o.taker).collect();
+            let share = u32::from(t.reward.max(r.reward())) / (party.len() as u32 + 1);
+            for p in party {
+                self.pay(by, p, share, mark, cx);
+            }
+        }
         for &(who, _) in &r.backers {
             self.relate(who, by, Bond::Liking, THANKS.0, mark, cx);
             self.relate(who, by, Bond::Trust, THANKS.1, mark, cx);

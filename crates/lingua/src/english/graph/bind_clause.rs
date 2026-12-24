@@ -11,11 +11,12 @@
 
 use super::cover::light_word;
 use super::ent;
+use super::things::{days_ago, thing};
 use super::valency::{class_of, patterns, someone, ways};
 use super::open::{opined, small, undergone, voiced};
-use super::{degree, group, money, told, Found, Recipe};
+use super::{degree, group, told, Found, Recipe};
 use crate::english::frames;
-use crate::english::graph::classes::{marked, Word};
+use crate::english::graph::classes::{is_site, marked, Word};
 use crate::english::morph::AForm;
 use crate::english::{attach, entry, morph};
 use crate::mcl::legend::{self, Class};
@@ -82,11 +83,23 @@ pub(super) struct Item {
     pub barred: bool,
     /// The noun group a question word asks one of ("which axe").
     pub kind: bool,
+    /// A place called by its name ("The Ember Plow"): a name that is nobody's.
+    pub site: bool,
 }
 
 impl Item {
     fn new(shape: Shape, node: NodeId, held: Node) -> Item {
-        Item { shape, node, held, asks: None, thing: false, barred: false, kind: false }
+        Item { shape, node, held, asks: None, thing: false, barred: false, kind: false, site: false }
+    }
+
+    /// The class of what it stands for.
+    pub(super) fn class(&self) -> Option<Class> {
+        if self.site { Some(Class::Place) } else { class_of(&self.held) }
+    }
+
+    /// Whether it may be one who gives, hears and is spoken to.
+    pub(super) fn someone(&self) -> bool {
+        !self.site && someone(&self.held)
     }
 }
 
@@ -275,6 +288,7 @@ impl Clause<'_> {
                 "Np" => {
                     let nodes = thing(said, names, ents.len() + 1)?;
                     push(Shape::Group, nodes, items, ents)?;
+                    items.last_mut()?.site = is_site(said);
                     items.last_mut()?.thing = matches!(said, [w] if matches!(w.text.as_str(), "it" | "this" | "that" | "these" | "those"));
                 }
                 "Pp" if first == "of" && matches!(compared, Some((_, AForm::Superlative))) => {
@@ -299,6 +313,7 @@ impl Clause<'_> {
                 "Pp" => {
                     let nodes = thing(said.get(1..)?, names, ents.len() + 1)?;
                     push(Shape::Prep(first.to_string()), nodes, items, ents)?;
+                    items.last_mut()?.site = is_site(&said[1..]);
                 }
                 // "Do you think so?": a word of degree with nothing to grade is what was just said
                 "ADV" if said.first().is_some_and(grades) && self.asks && node.to >= self.words.len() - 1 => {}
@@ -346,7 +361,7 @@ impl Clause<'_> {
                 "Told" | "Bare" => {
                     let agent = self.roles.iter().find(|(r, _)| *r == Role::Agent).map(|(_, id)| *id);
                     let groups = || items.iter().filter(|i| i.shape == Shape::Group && i.asks.is_none());
-                    let (mut doer, thing) = (groups().rfind(|i| someone(&i.held)).map(|i| i.node).or(agent), groups().rfind(|i| !someone(&i.held)).map(|i| i.node));
+                    let (mut doer, thing) = (groups().rfind(|i| i.someone()).map(|i| i.node).or(agent), groups().rfind(|i| !i.someone()).map(|i| i.node));
                     // "It was nice talking to you.": with nobody named it is the speaker who did it, and in a question anyone
                     if doer.is_none() {
                         ents.push(Node::En(if self.asks { Ent::Unknown } else { Ent::Speaker }));
@@ -364,6 +379,7 @@ impl Clause<'_> {
                 // the tense says "now" already
                 "TIME" if first == "now" => {}
                 "TIME" => push(Shape::When, vec![plain(ent::quality_of(first, Class::Time)?.0)], items, ents)?,
+                "Ago" => push(Shape::When, vec![Node::En(days_ago(said)?)], items, ents)?,
                 "WH" if node.label.as_deref() == Some("w") => front = Some(Asks::of(said.first()?)?),
                 "PREP" if node.label.as_deref() == Some("strand") => strand = Some(first),
                 _ => return None,
@@ -467,39 +483,6 @@ fn measured(at: usize, nodes: Vec<Node>, ents: &mut Vec<Node>) -> Option<()> {
     Some(())
 }
 
-/// The nodes a noun group stands for, the last the thing itself. A sum of coins is an amount. A group with "no"
-/// denies the clause, which its row must say.
-pub(super) fn thing(said: &[Word], names: &mut Vec<String>, at: usize) -> Option<Vec<Node>> {
-    // "every day" is a habit, no day
-    if said.first().is_some_and(|w| matches!(w.text.as_str(), "no" | "every" | "each")) {
-        return None;
-    }
-    if let Some(sum) = money::coins(said) {
-        return Some(vec![sum]);
-    }
-    // "Do you have one?", "Will you take five?": so many of what was spoken of, or so many coins, which the talk so far says
-    if money::count(said).is_some() {
-        return None;
-    }
-    // "we" are the speaker and those with them, as the older clause reader has it
-    if matches!(said, [w] if marked(w, "PRON", "speaker") && !marked(w, "PRON", "own")) {
-        return Some(vec![Node::En(Ent::Speaker)]);
-    }
-    if let Some((mut held, _)) = ent::entity(said, names) {
-        // "this morning" is the one of today
-        if let (Ent::Desc { concept, count, .. }, Some("this")) = (&mut held, said.first().map(|w| w.text.as_str())) {
-            if legend::get(*concept).is_some_and(|e| e.class == Class::Time) {
-                *count = Some(1);
-            }
-        }
-        return Some(vec![Node::En(held)]);
-    }
-    match said {
-        [only] if ent::points_back(only) => Some(vec![Node::En(Ent::Unknown)]),
-        _ => group::owned(said, names, at).map(|(nodes, _)| nodes),
-    }
-}
-
 /// "He will be cold.": the subject of "be" is what is so, not one who does a thing; to be back is to have come back ("I will be back
 /// tomorrow.").
 fn be(items: &mut Vec<Item>, held: &mut Vec<(Role, NodeId)>, ents: &[Node], within: bool, out: &mut Vec<Bound>) {
@@ -527,7 +510,7 @@ fn be(items: &mut Vec<Item>, held: &mut Vec<(Role, NodeId)>, ents: &[Node], with
 /// "The bread was stolen by a boy.": in a passive, a phrase with "by" that names someone is the doer the row leaves unknown.
 fn done_by(items: &mut Vec<Item>, held: &mut [(Role, NodeId)], ents: &[Node]) {
     let Some(agent) = held.iter_mut().find(|(r, id)| *r == Role::Agent && matches!(ents.get(usize::from(id.0).wrapping_sub(1)), Some(Node::En(Ent::Unknown)))) else { return };
-    let doer = |i: &Item| i.shape == Shape::Prep("by".to_string()) && (someone(&i.held) || class_of(&i.held) == Some(Class::Animal));
+    let doer = |i: &Item| i.shape == Shape::Prep("by".to_string()) && (i.someone() || i.class() == Some(Class::Animal));
     if let Some(at) = items.iter().position(doer) {
         agent.1 = items.remove(at).node;
     }

@@ -114,6 +114,7 @@ FunctionWords(rows: [
     (word: "since", class: "PREP"),
     (word: "today", class: "TIME"),
     (word: "yesterday", class: "TIME"),
+    (word: "earlier", class: "TIME"),
     (word: "tomorrow", class: "TIME"),
     (word: "tonight", class: "TIME"),
     (word: "now", class: "TIME"),
