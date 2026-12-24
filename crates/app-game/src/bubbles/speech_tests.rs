@@ -168,15 +168,24 @@ fn a_bubble_keeps_clear_of_the_boxes_given_and_stays_in_the_world() {
     let mut frame = crate::screen::test_frame();
     let c = Canvas::new(&mut frame);
     let v = pane::Rect::new(0, 0, 400, 300);
-    let first = place(&c, v, 200, 150, bubble_lines("Good day to you, friend."), &[]);
-    let second = place(&c, v, 210, 150, bubble_lines("And to you, a fine morning."), &[first.rect]);
+    // a person of forty pixels under the point, as tall as sixty
+    let at = |x: i32, y: i32| Speaker { head: (x, y), body: Some((x - 20, y + 3, 40, 60)), rows: Vec::new() };
+    let first = place(&c, v, &at(200, 150), bubble_lines("Good day to you, friend."), &[], &[]);
+    let second = place(&c, v, &at(210, 150), bubble_lines("And to you, a fine morning."), &[first.rect], &[]);
     assert!(!near(first.rect, second.rect), "{:?} {:?}", first.rect, second.rect);
     for r in [first.rect, second.rect] {
         assert!(r.0 >= 0 && r.1 >= 0 && r.0 + r.2 <= 400 && r.1 + r.3 <= 300, "{r:?}");
     }
-    // Near the top edge a bubble goes below its point.
-    let top = place(&c, v, 200, 6, bubble_lines("Hello"), &[]);
-    assert!(!top.above && top.rect.1 >= 2);
+    // Near the edges it goes beside the speaker or under them, never over them; at the edge itself it hangs on the point.
+    for (x, y) in [(200, 6), (8, 6), (392, 6), (4, 150), (396, 290)] {
+        let who = at(x, y);
+        let pop = place(&c, v, &who, bubble_lines("Hello, a fine morning to you and to yours."), &[], &[]);
+        let (r, b) = (pop.rect, who.body.unwrap());
+        assert!(r.0 >= 0 && r.1 >= 0 && r.0 + r.2 <= 400 && r.1 + r.3 <= 300, "{r:?}");
+        assert!(r.0 >= b.0 + b.2 || b.0 >= r.0 + r.2 || r.1 >= b.1 + b.3 || b.1 >= r.1 + r.3, "{r:?} is over the speaker {b:?}");
+    }
+    let edge = place(&c, v, &Speaker { head: (10, 2), body: None, rows: Vec::new() }, bubble_lines("Hello"), &[], &[]);
+    assert!(edge.rect.0 >= 0 && edge.rect.1 >= 0);
 }
 
 #[test]

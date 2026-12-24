@@ -75,11 +75,11 @@ Each command opens its own connection, so a crashed exchange never blocks the ne
 | `research id=N` | Reports research item N as the research panel shows it. Needs `--research`. | `card ...` |
 | `speech [n=N]` | Lists the last N (default 10, at most 256) organic records the player perceived, as the `speech` lines of `state` (see above). Needs organic speech (the default outside `--demo`); `err` with `--speech old`. | `speech id=14 at=08:02 from="You" to=open volume=say text="Good day"` |
 | `hover tile=X,Y` / `hover at=PX,PY` | Moves the mouse pointer to a world tile (its middle) or to a pixel of the screen, and says what is under it. `hover none` on bare ground. | `hover person "a broad middle-aged balding stranger in orange"` |
-| `click tile=X,Y` / `click at=PX,PY` | A left click there, as the window's click does. Says the walk it began (`walk to X,Y then <act>`), or the act it did at once (`act <act>`, `act none`; `list` opens the list of offers). A click that lands in a window, a talk or an open list says `act none`; read `state` for what it did. | `walk to 12,8 then look` |
-| `rclick tile=X,Y` / `rclick at=PX,PY` | A right click there: opens the menu of what is there (an open menu is put away first). One `menu <kind> <name>` line, then one `row <n> <label> <ok\|dimmed: reason>` line per row, numbered from 1. `err` when nothing there offers anything. | `row 2 Chat ok` |
+| `click tile=X,Y` / `click at=PX,PY` | A left click there, as the window's click does. Says the walk it began (`walk to X,Y then <act>`), or the act it did at once (`act <act>`, `act none`; `list` opens the list of offers, `climb` takes the stairs or the ladder, `through` goes through a door that is open to all). A click that lands in a window, a talk or an open list says `act none`; read `state` for what it did. | `walk to 12,8 then look` |
+| `rclick tile=X,Y` / `rclick at=PX,PY` | A right click there: opens the menu of what is there (an open menu is put away first). One `menu <kind> <name>` line, then one `row <n> <label> <ok\|dimmed: reason>` line per row, numbered from 1. `err` when nothing there offers anything. | `row 1 Talk ok` |
 | `drag item=NAME to=figure` / `drag item=NAME to=world` | Presses on the row of an item on the open page of the book (things or gear, keys `I` and `G`), carries the pointer to the character's figure on the side's card or to the middle of the world, and lets go, as the window's mouse does; the same checks as the key, so a refusal is the same toast. Says `drag NAME to figure` or `to world`; `state` and `inventory` say what came of it. `err` when the item is not on the open page. | `drag bread to world` |
-| `choose N` | Chooses row N of the open menu, as a click on that row does: a walk up first when the act needs one. Answers as `click` does. `err no menu` when no menu is open. | `walk to 12,8 then chat` |
-| `shot PATH` | Writes a picture of the screen to PATH (a last resort). | `shot "D:\Temp\x.bmp"` |
+| `choose N` | Chooses row N of the open menu, as a click on that row does: a walk up first when the act needs one. Answers as `click` does. `err no menu` when no menu is open. | `walk to 12,8 then talk` |
+| `shot PATH` | Writes a picture of the screen to PATH (a last resort); the picture of the world is drawn to its end first. | `shot "D:\Temp\x.bmp"` |
 | `quit` | Ends the game. | `end` |
 
 The examples in the table are illustrative; the field names of a response are the game's, and `state` is the place to look for them.
@@ -88,17 +88,19 @@ The examples in the table are illustrative; the field names of a response are th
 
 `state` prints one line for each kind of fact, in this order:
 
-- `time` - the clock: `time day=61 clock=08:00 frame=1200`. The day counts from the calendar the game was seeded with (the seeded calendar starts at day 61), not from 1.
+- `time` - the clock: `time day=1 clock=08:00 frame=1200`. The day is the player's: the days the town lived before the game are not counted.
 - `player` - where the player is and what it holds: `player x=4 y=7 place="The Inn" inside=1 facing=s health=well coins=38`. With `--living on` the line also has `purse=N`, the balance the town's ledger holds for the player. With the living world on, `coins` is the same number as `purse` (the ledger is what the game spends; `purse` is the truth); without it `coins` is the old holdings.
 - `focus` - who has the keys: `focus part=world` (`world`, `book`, `chat` or `line`). A talk menu or a window shows as `world`; send `close` to leave it.
-- `hover` - what the mouse pointer is over: `hover person "..."`, `hover thing "a well"`, or `hover none`.
+- `where` - the place in the solid world and the camera of the picture: `where building="The Ember Plow" level=0 room=taproom:0 camera=2/4 camera_room=0`. `room` is what the room is for and its number on the level (`doorway` between two); `camera` is the number of the camera in use of how many the level has. Out of doors `where building=none camera=follows`.
+- `hover` - what the mouse pointer is over: `hover person "..."`, `hover thing "a well"`, `hover fixture "a table"`, `hover way "a door"` (between two rooms), `hover exit "the way out"`, or `hover none`.
+- `pointer` - the pixel the pointer is at and what a click there is for, bare floor too: `pointer x=310 y=220 on=floor at=2656,3104`, the place in units (256 a tile); `on=nothing` on a wall, on a roof and where nobody can stand.
 - `menu` - while the right-click menu is open: `menu <kind> <name>`, then one `row <n> <label> <ok|dimmed: reason>` line for each row, as `rclick` answers.
 - `object` and `action` - with an object in reach (a tree, a well, a chest, a bed, a chair, a fire, a table, a gate, the door at hand): `object tree`, then `action <n> <label> <ok|dimmed: reason>` for the look and each action it offers now.
 - `board` and `paper` - while the notice board is open: `board tab=requests papers=1 cursor=0 paper=open|shut`, then one `paper n=K id=N category=.. date=".." by=".." new=0|1 read=0|1 noted=0|1 text=".."` line for each paper of the open tab. On the board, `key Z` or `E` reads (opens the paper; again puts it back), `key J` notes it in the journal, `key T` accepts a job or request, `key Left`/`Right` change tab, `key Esc` closes.
 - `terrain rev=N` - with `--living on`: the revision of the town's terrain, which rises when a road tile or a felled tree changes it.
 - `project id=N kind=road state=Working tiles=K/M day=D` - with `--living on`: one line per shared project; `state` is `Proposed`, `Gathering`, `Working`, `Stalled(..)`, `Done` or `Abandoned(..)`; `tiles` is the tiles done of the plan; `day` is the day the project last changed state.
 - `person …` - one line per person in view: `person id=3 desc="..." x=2 y=1 dist=3 activity=work expression=neutral` (as `look`).
-- `thing …` - one line per visible thing: `thing id=12 kind=table qty=1 x=5 y=7 room="The Inn"`. A thing inside a building has `room=<place name>`, and then its `x` and `y` are room tiles, the same tiles the room is drawn in, not town tiles.
+- `thing …` - one line per visible thing: `thing id=12 kind=table qty=1 x=5 y=7`. `x` and `y` are the tile of the map it is on or, in a building, over; a thing in a building also has `room=<place name> level=N at=X,Y`, its place in units.
 - `line …` - the last chat lines, oldest first: `line t=12:03 who="Ilse" text="Good day." src=heard`.
 - `toast text="..."` - a message on screen, if any.
 - `audible music=on effects=off volume=100` - the player's sound setting (`--music`, `--effects`, `--volume`, the two buttons in the world's top-left corner); always present, after the toast and the card.

@@ -205,6 +205,7 @@ pub fn posed(c: &mut Canvas, b: Beast, pose: BeastPose, seed: u64, x: i32, y: i3
             let pulse = 8 + (age / 24 % 2) as i32;
             crate::view::sign_box(c, cx, back, u, &mark, pal::ACCENT, pal::ACCENT, pulse);
         }
+        (Beast::Squirrel, BeastPose::Sleep) => z_sign(c, cx, top + h * 2 / 3, u, age),
         (_, BeastPose::Sleep) => z_sign(c, cx, back, u, age),
         (_, BeastPose::Stunned) => stars(c, x + t / 5, top + h / 5, u, age),
         (_, BeastPose::Hit) => {
@@ -222,6 +223,11 @@ pub fn posed(c: &mut Canvas, b: Beast, pose: BeastPose, seed: u64, x: i32, y: i3
 #[cfg(test)]
 pub(crate) fn cache_state() -> (usize, usize) {
     CACHE.with(|c| (c.borrow().cells.len(), c.borrow().draws))
+}
+
+/// The height of the board on a tile of `t` pixels, from the foot of the tile to the top of its roof.
+pub fn board_height(t: i32) -> i32 {
+    21 * (t / 16).max(1)
 }
 
 /// The notice board on its two posts, standing on the tile at `(x, y)`.

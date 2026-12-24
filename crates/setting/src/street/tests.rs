@@ -238,3 +238,54 @@ fn a_thing_and_a_tree_can_be_picked_and_outlined() {
     let t = tile_m(&town);
     assert_eq!(land::tiles_of(&town, [0.0, 0.0, t * 1.5, t * 2.5]), [0, 0, 1, 2]);
 }
+
+#[test]
+fn what_lies_over_the_street_finds_its_place() {
+    let (world, town) = town_of(1);
+    let mut setting = pictured(&world);
+    let here = open_ground(&town);
+    let at = Pos::new(here.x + 1, here.y + 1);
+    setting.lay(&[crate::Lying { id: 7, kind: world::things::Kind::Barrel, count: 1, lies: crate::Lies::Tile(at) }]);
+    look(&mut setting, spot(here));
+    // somebody as wide as a hand, a metre high, on the tile west of the watcher
+    let west = Pos::new(here.x - 1, here.y);
+    let mut k = solid::Kit::new();
+    let m = k.mat([200.0, 60.0, 60.0], solid::Stuff::Cloth, None);
+    k.block("body", m, [0.0, 0.0, 0.0], [0.3, 1.0, 0.3], solid::BoxOpt::default());
+    let mut folk = Solids::new();
+    folk.take(&k.mesh, &Take { at: setting.metres(spot(west)), thing: 3, ..Take::default() });
+    setting.draw(Some(Arc::new(folk)), 1.0);
+
+    let (barrel, person) = (Pick::Thing(7), Pick::Person(3));
+    let points = |runs: Vec<(u32, u32, u32)>| runs.into_iter().flat_map(|(y, a, b)| (a..=b).map(move |x| (y, x))).collect::<std::collections::BTreeSet<_>>();
+    let (one, two) = (points(setting.runs(&barrel)), points(setting.runs(&person)));
+    assert!(!one.is_empty() && !two.is_empty());
+    assert_eq!(points(setting.runs_of(&[barrel.clone(), person.clone()])), one.union(&two).copied().collect());
+    for (pick, seen, tile) in [(&barrel, &one, at), (&person, &two, west)] {
+        let [lo, hi] = setting.extent(pick).expect("a box");
+        let mid = setting.metres(spot(tile));
+        assert!(lo[0] <= mid[0] && mid[0] <= hi[0] && lo[2] <= mid[2] && mid[2] <= hi[2] && hi[1] - lo[1] > 0.3, "{pick:?}: {lo:?} {hi:?}");
+        // all that is seen of it lies in the box round its corners
+        let corners = (0..8).map(|n| [0, 1, 2].map(|a| if n >> a & 1 == 0 { lo[a] } else { hi[a] })).map(|p| setting.toward_place(p).expect("a picture"));
+        let (mut a, mut b) = ([f64::MAX; 2], [f64::MIN; 2]);
+        for q in corners {
+            (a, b) = ([a[0].min(q[0]), a[1].min(q[1])], [b[0].max(q[0]), b[1].max(q[1])]);
+        }
+        let inside = |&(y, x): &(u32, u32)| (a[0] - 4.0..=b[0] + 4.0).contains(&f64::from(x)) && (a[1] - 4.0..=b[1] + 4.0).contains(&f64::from(y));
+        assert!(seen.iter().all(inside), "{pick:?}");
+        let &(y, x) = seen.iter().nth(seen.len() / 2).expect("a point");
+        let (_, over) = setting.floor_at(f64::from(x), f64::from(y)).expect("a floor");
+        assert_eq!(over.is_infinite(), *pick == person, "{pick:?} is {over} over the floor");
+    }
+    // bare ground is the floor, where the picture says it is
+    let q = setting.see(spot(here), 0).expect("in view");
+    let (found, over) = setting.floor_at(q[0], q[1]).expect("a floor");
+    assert!(over.abs() < 0.05 && (found.x - spot(here).x).abs() < 8 && (found.y - spot(here).y).abs() < 8, "{found:?}, {over}");
+    assert!(setting.before(q[0], q[1], spot(Pos::new(here.x, here.y - 1))) && !setting.before(q[0], q[1], spot(Pos::new(here.x, here.y + 1))));
+    // out of the picture there is still a way toward a place
+    let far = spot(Pos::new(here.x + 12, here.y));
+    assert_eq!(setting.see(far, 0), None);
+    assert!(setting.toward(far, 0).expect("a picture")[0] > 480.0);
+    assert_eq!((setting.looking(), setting.extent(&Pick::Thing(99))), (None, None));
+    assert_eq!(setting.spot_under(setting.metres(far)), Some(far));
+}

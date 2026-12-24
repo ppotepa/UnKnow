@@ -37,7 +37,7 @@ fn spot(g: &mut Game, a: PersonId, band: Band) {
             continue;
         }
         crate::view::settle(g);
-        if placed(g).iter().any(|p| p.0 == band) {
+        if placed(g).iter().any(|p| p.band == band) {
             return;
         }
     }
@@ -106,7 +106,7 @@ fn partly_heard_blurs() {
     assert_ne!(words, SENTENCE);
     let on_frame = placed(&g);
     assert_eq!(on_frame.len(), 1);
-    assert_eq!((on_frame[0].0, on_frame[0].3.as_str()), (Band::Middle, words.as_str()));
+    assert_eq!((on_frame[0].band, on_frame[0].text.as_str()), (Band::Middle, words.as_str()));
     assert!(lit(&picture(&g)) > 0);
 }
 
@@ -116,7 +116,7 @@ fn fully_heard_shows_the_line() {
     spot(&mut g, a, Band::Near);
     assert_eq!(g.shown(&g.hearing.talks[0], Band::Near), SENTENCE);
     let on_frame = placed(&g);
-    assert_eq!((on_frame[0].0, on_frame[0].3.as_str()), (Band::Near, SENTENCE));
+    assert_eq!((on_frame[0].band, on_frame[0].text.as_str()), (Band::Near, SENTENCE));
 }
 
 #[test]

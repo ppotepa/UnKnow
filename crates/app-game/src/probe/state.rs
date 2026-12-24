@@ -1,7 +1,7 @@
 //! What the game shows, as text: the rows of `state`, `look`, `inventory`, `research` and `speech`,
 //! and the baseline a command is reported against.
 
-use super::mouse::{hover_line, menu_lines, trade_lines};
+use super::mouse::{hover_line, menu_lines, pointer_line, trade_lines};
 use super::protocol::{facing, Row};
 use crate::bubbles::{self, Mark};
 use crate::focus::Holder;
@@ -268,6 +268,23 @@ pub(crate) fn inventory(g: &Game) -> Vec<String> {
     out
 }
 
+/// Where the player is in the solid world and through which camera they are seen: the building, the level, the room by
+/// its use and its number on the level (none in a doorway), the camera by its number of how many the level has and the
+/// number of its room. Out of doors the camera follows the player.
+fn where_row(g: &Game) -> String {
+    let row = Row::new("where");
+    let Some(level) = g.building().and_then(|b| b.level(g.floor.level())) else {
+        return row.kv("building", "none").kv("camera", "follows").done();
+    };
+    let named = |r: usize| format!("{}:{r}", format!("{:?}", level.rooms[r].purpose).to_lowercase());
+    let row = row.kv("building", here_name(g)).kv("level", level.nr).kv("room", level.room_at(g.x, g.y).map_or("doorway".to_string(), named));
+    match crate::view::camera(g) {
+        Some(l) => row.kv("camera", format!("{}/{}", l.nr + 1, l.of)).kv("camera_room", l.room),
+        None => row.kv("camera", "none"),
+    }
+    .done()
+}
+
 pub(crate) fn state(g: &Game) -> Vec<String> {
     let now = g.sim.now();
     let mut out = vec![Row::new("time").kv("day", status::day_number(g, now.day())).kv("clock", clock((now.0 % GameTime::DAY) as u32)).kv("frame", g.age).done()];
@@ -298,7 +315,9 @@ pub(crate) fn state(g: &Game) -> Vec<String> {
         Holder::Composer => "chat",
     };
     out.push(Row::new("focus").kv("part", part).done());
+    out.push(where_row(g));
     out.push(hover_line(g));
+    out.push(pointer_line(g));
     out.extend(menu_lines(g));
     out.extend(crate::objects::probe_lines(g));
     out.extend(crate::board_screen::probe_lines(g));

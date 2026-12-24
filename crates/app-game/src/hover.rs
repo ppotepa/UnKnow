@@ -114,6 +114,7 @@ pub fn label(g: &Game, goal: Goal) -> Option<String> {
         }
         Goal::Board => Some("the board".to_string()),
         Goal::Exit => Some("the way out".to_string()),
+        Goal::Way(..) => Some("a door".to_string()),
         Goal::Thing(_) | Goal::Fixture(_) => piece_at(g, goal).map(|p| name_of(p).to_string()),
         Goal::Tile(_) | Goal::Cell(..) => None,
     }
@@ -133,6 +134,10 @@ pub fn about(g: &Game, goal: Goal) -> String {
             n => format!("{n} notices are pinned here."),
         },
         Goal::Exit => format!("Back out to {}.", world.name),
+        Goal::Way(level, opening) => match g.beyond(level, opening).and_then(|c| Some(room_name(g.building()?.level(level)?, c))) {
+            Some(room) => format!("It leads to {room}."),
+            None => "It leads on.".to_string(),
+        },
         Goal::Thing(_) | Goal::Fixture(_) => match piece_at(g, goal) {
             Some(Piece::Tree) => "Its bark is rough.".to_string(),
             Some(Piece::Well) => "The water is cold.".to_string(),
@@ -144,12 +149,13 @@ pub fn about(g: &Game, goal: Goal) -> String {
                 None => "Nobody is selling now.".to_string(),
             },
             Some(Piece::Fixture(f)) => match f {
-                FixtureKind::Counter | FixtureKind::Shelf | FixtureKind::Table => "Nothing is on it.",
+                FixtureKind::Counter | FixtureKind::Shelf | FixtureKind::Table => "Its boards are worn.",
                 FixtureKind::Bench | FixtureKind::Chair | FixtureKind::Stool => "Worn smooth by use.",
                 FixtureKind::Bed => "Someone sleeps here at night.",
                 FixtureKind::Cradle => "It rocks at a touch.",
                 FixtureKind::Chest => "It has an iron lock.",
                 FixtureKind::Cupboard => "Its doors are shut.",
+                FixtureKind::Hearth if matches!(goal, Goal::Fixture(f) if crate::view::burns(g, f.place)) => "The fire is burning.",
                 FixtureKind::Hearth => "The embers are warm.",
                 FixtureKind::Oven => "It smells of bread.",
                 FixtureKind::Forge => "The coals glow.",
@@ -168,6 +174,23 @@ pub fn about(g: &Game, goal: Goal) -> String {
             None => String::new(),
         },
         Goal::Tile(_) | Goal::Cell(..) => String::new(),
+    }
+}
+
+/// What the room a cell lies in is called, with its article.
+fn room_name(level: &world::built::Level, c: world::built::Cell) -> &'static str {
+    use world::built::RoomUse;
+    let (x, y) = c.middle();
+    match level.room_at(x, y).map(|r| level.rooms[r].purpose) {
+        Some(RoomUse::Living) => "the living room",
+        Some(RoomUse::Bedroom) => "a bedroom",
+        Some(RoomUse::Shop) => "the shop",
+        Some(RoomUse::Workshop) => "the workshop",
+        Some(RoomUse::Taproom) => "the taproom",
+        Some(RoomUse::Store) => "a store room",
+        Some(RoomUse::Shrine) => "the shrine",
+        Some(RoomUse::Hall) => "the hall",
+        None => "a doorway",
     }
 }
 
@@ -257,8 +280,8 @@ pub enum Mark {
     Failed,
 }
 
-/// The goal the pointer is over, when it can be acted on and nothing is open over the world.
-pub fn hovered(g: &Game) -> Option<Goal> {
+/// What a click where the pointer is would be for, bare floor too, when nothing is open over the world.
+pub(crate) fn pointed(g: &Game) -> Option<Goal> {
     if !g.pointer.shown || g.busy() || g.pointer.menu.is_some() {
         return None;
     }
@@ -267,8 +290,12 @@ pub fn hovered(g: &Game) -> Option<Goal> {
     if g.pointer.y >= v.y + v.h - crate::hints::strip_height(g) {
         return None;
     }
-    let goal = project::pick(g, g.pointer.x, g.pointer.y)?;
-    label(g, goal).map(|_| goal)
+    project::pick(g, g.pointer.x, g.pointer.y)
+}
+
+/// The goal the pointer is over, when it can be acted on and nothing is open over the world.
+pub fn hovered(g: &Game) -> Option<Goal> {
+    pointed(g).filter(|&goal| label(g, goal).is_some())
 }
 
 /// The goal whose list or menu is open now.
@@ -328,13 +355,6 @@ fn line(t: i32) -> i32 {
     (t / 32).max(1)
 }
 
-/// An outline `thick` pixels wide, drawn inward from the rectangle's edge.
-fn band(c: &mut Canvas, x: i32, y: i32, w: i32, h: i32, thick: i32, color: u8) {
-    for i in 0..thick {
-        c.outline(x + i, y + i, w - 2 * i, h - 2 * i, color);
-    }
-}
-
 /// Draws an 8 by 8 sign, each of its dots `u` pixels, thinned to `level` (0 to 4).
 fn stamp(c: &mut Canvas, x: i32, y: i32, rows: &[u8; 8], color: u8, level: u8, u: i32) {
     for (ry, bits) in rows.iter().enumerate() {
@@ -382,25 +402,31 @@ pub(crate) fn marks(c: &mut Canvas, g: &Game) {
     }
     draw_alt_marks(c, g);
     for goal in goals {
-        let Some((x, y, w, h)) = project::box_of(g, goal) else { continue };
-        let u = (tile / 16).max(1);
+        let mark = mark_of(g, goal);
         let s = line(tile);
-        let mid = x + w / 2 - 4 * u;
-        let up = y - 8 * u - 3 * s;
-        match mark_of(g, goal) {
-            Mark::Hidden | Mark::Hovered => {}
+        match mark {
+            Mark::Selected => project::outline(g, goal, 2 * s as u8, |x, y, out| c.pixel(x, y, if i32::from(out) <= s { pal::ACCENT } else { pal::INK })),
+            // dashes that walk along the edge of the thing
+            Mark::Executing => {
+                let shift = (g.age / 3) as i32;
+                project::outline(g, goal, s as u8, |x, y, _| c.pixel(x, y, if ((x + y) / s + shift).rem_euclid(8) < 4 { pal::ACCENT } else { pal::INK }));
+            }
+            _ => {}
+        }
+        // the signs stand on top of the thing
+        let Some((x, y)) = project::top(g, goal) else { continue };
+        // over the sign of a mood, when the person shows one
+        let y = if let Goal::Person(p) = goal { y - crate::view::sign_height(g, p) } else { y };
+        let u = (tile / 16).max(1);
+        let (mid, up) = (x - 4 * u, y - 8 * u - 3 * s);
+        match mark {
+            Mark::Hidden | Mark::Hovered | Mark::Selected | Mark::Executing => {}
             Mark::Available => {
                 let since = g.pointer.reach.map_or(0, |r| r.1);
                 let level = (((g.age.saturating_sub(since)) * 4 / FADE_FRAMES) + 1).min(4) as u8;
                 let bob = ((g.anim / 24) % 2) as i32;
                 sign(c, mid, up - bob * u, &DIAMOND, pal::ACCENT, level, u);
             }
-            Mark::Selected => {
-                band(c, x - 2 * s, y - 2 * s, w + 4 * s, h + 4 * s, s, pal::INK);
-                band(c, x - s, y - s, w + 2 * s, h + 2 * s, s, pal::ACCENT);
-                band(c, x, y, w, h, s, pal::ACCENT);
-            }
-            Mark::Executing => marching(c, (x - s, y - s, w + 2 * s, h + 2 * s), s, g.age),
             Mark::Done | Mark::Failed => {
                 let Some(Ended { ok, until, .. }) = g.pointer.ended else { continue };
                 let left = until.saturating_sub(g.age);
@@ -451,11 +477,11 @@ pub(crate) fn alt_marks_of(g: &Game) -> Vec<(kernel::PersonId, bool, bool)> {
 fn draw_alt_marks(c: &mut Canvas, g: &Game) {
     let tile = project::tile_px(g);
     for (p, trade, work) in alt_marks_of(g) {
-        let Some((left, top, w, _)) = project::box_of(g, Goal::Person(p)) else { continue };
+        let Some((x, top)) = project::head(g, p) else { continue };
         let u = (tile / 16).max(1);
         let n = i32::from(trade) + i32::from(work);
-        let mut x = left + w / 2 - n * 4 * u - (n - 1) * u;
-        let y = top - 8 * u - 3 * line(tile);
+        let mut x = x - n * 4 * u - (n - 1) * u;
+        let y = top - crate::view::sign_height(g, p) - 8 * u - 3 * line(tile);
         for (on, rows) in [(trade, &TRADE_MARK), (work, &WORK_MARK)] {
             if on {
                 sign(c, x, y, rows, pal::ACCENT, 4, u);
@@ -465,30 +491,17 @@ fn draw_alt_marks(c: &mut Canvas, g: &Game) {
     }
 }
 
-/// A dashed outline whose dashes walk round the rectangle, for a walk under way.
-/// The line is `s` pixels wide and each dash `4 * s` long.
-fn marching(c: &mut Canvas, (x, y, w, h): (i32, i32, i32, i32), s: i32, age: u64) {
-    let shift = (age / 3) as usize;
-    for k in 0..s {
-        let (x, y, w, h) = (x + k, y + k, w - 2 * k, h - 2 * k);
-        let mut points: Vec<(i32, i32)> = Vec::new();
-        points.extend((x..x + w).map(|px| (px, y)));
-        points.extend((y + 1..y + h).map(|py| (x + w - 1, py)));
-        points.extend((x..x + w - 1).rev().map(|px| (px, y + h - 1)));
-        points.extend((y + 1..y + h - 1).rev().map(|py| (x, py)));
-        for (i, &(px, py)) in points.iter().enumerate() {
-            c.pixel(px, py, if (i / s as usize + shift) % 8 < 4 { pal::ACCENT } else { pal::INK });
-        }
-    }
-}
-
-/// Draws the outline (pulsing) and the card of what lies under the pointer, when nothing is open, in frame pixels.
+/// Draws the outline (pulsing) and the card of what lies under the pointer, when nothing is open, in frame pixels. On
+/// bare floor it is the mark of the spot a click would walk to; none where nobody can stand.
 pub fn draw(c: &mut Canvas, g: &Game) {
-    let Some(goal) = hovered(g) else { return };
+    let Some(goal) = pointed(g) else { return };
+    if matches!(goal, Goal::Tile(_) | Goal::Cell(..)) {
+        return project::ring(g, goal, |x, y| c.pixel(x, y, pal::PAPER));
+    }
     let (px, py) = (g.pointer.x, g.pointer.y);
     let Some(label) = label(g, goal) else { return };
     let color = if (g.age / 20).is_multiple_of(2) { pal::PAPER } else { pal::ACCENT };
-    project::outline(g, goal, |x, y| c.pixel(x, y, color));
+    project::outline(g, goal, line(project::tile_px(g)) as u8, |x, y, _| c.pixel(x, y, color));
     let line = about(g, goal);
     let v = g.screen.world;
     // A long label wraps to the world; the line of the card wraps to the label, or to a short width.

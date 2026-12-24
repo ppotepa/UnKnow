@@ -14,7 +14,7 @@ use crate::worker::Spares;
 use crate::{Floor, Lying, Moment, Part, Pick, Scene, Spot, Work};
 use cameras::shot_at;
 use kernel::PlaceId;
-use level::{States, What, BASE};
+use level::{Level, States, What, BASE};
 use maker::{alike, Answer, Drawn, Name, Want, Who};
 pub(crate) use maker::{Maker, Wish as InsideWish};
 use rooms::{lying_on, Room, Rooms};
@@ -330,16 +330,40 @@ impl Scene for Inside {
             plan.floor(c).then_some(Pick::Floor(Spot { floor: Floor::In { place: level.place, level: level.nr }, x, y }))
         })
     }
-    fn runs(&self, pick: &Pick) -> Vec<(u32, u32, u32)> {
+    fn runs(&self, picks: &[Pick]) -> Vec<(u32, u32, u32)> {
         let Some((Drawn { level, .. }, frame)) = self.last() else { return Vec::new() };
-        frame.runs(|thing, part, moving| match pick {
-            Pick::Person(id) => moving && thing < BASE && u32::try_from(thing) == Ok(*id),
-            // a thing with all its parts, or one of its parts
-            Pick::Fixture { place, level: nr, fixture, part: wanted } => {
-                level.place == *place && level.what(thing) == Some(&What::Fixture { level: *nr, fixture: *fixture }) && (wanted.is_empty() || wanted == part)
-            }
-            Pick::Thing(_) | Pick::Door { .. } => thing >= BASE && level.pick(thing, part).as_ref() == Some(pick),
-            Pick::Tile(_) | Pick::Floor(_) => false,
-        })
+        frame.runs(|thing, part, moving| picks.iter().any(|pick| shows(level, pick, thing, part, moving)))
+    }
+    fn toward(&self, p: V3) -> Option<[f64; 2]> {
+        Some(self.last()?.1.toward(p))
+    }
+    fn level_at(&self, [x, y]: [f64; 2], up: f64) -> Option<(V3, f64)> {
+        self.last()?.1.level_at(x, y, up)
+    }
+    fn before(&self, [x, y]: [f64; 2], board: V3) -> bool {
+        self.last().is_some_and(|(_, frame)| frame.before(x, y, board))
+    }
+    fn extent(&self, pick: &Pick) -> Option<[V3; 2]> {
+        let (Drawn { level, .. }, frame) = self.last()?;
+        frame.extent(|thing, part, moving| shows(level, pick, thing, part, moving))
+    }
+    fn looking(&self) -> Option<crate::Looking> {
+        let name = &self.pictures[self.best()?].name;
+        let shots = &self.rooms.find(name.place, name.nr)?.shots;
+        let shot = shots.get(name.shot)?;
+        Some(crate::Looking { nr: name.shot, of: shots.len(), room: shot.room, eye: shot.camera.eye? })
+    }
+}
+
+/// Whether a thing of the worlds of a level, or a part of one, is what `pick` names.
+fn shows(level: &Level, pick: &Pick, thing: i32, part: &str, moving: bool) -> bool {
+    match pick {
+        Pick::Person(id) => moving && thing < BASE && u32::try_from(thing) == Ok(*id),
+        // a thing with all its parts, or one of its parts
+        Pick::Fixture { place, level: nr, fixture, part: wanted } => {
+            level.place == *place && level.what(thing) == Some(&What::Fixture { level: *nr, fixture: *fixture }) && (wanted.is_empty() || wanted == part)
+        }
+        Pick::Thing(_) | Pick::Door { .. } => thing >= BASE && level.pick(thing, part).as_ref() == Some(pick),
+        Pick::Tile(_) | Pick::Floor(_) => false,
     }
 }
