@@ -14,7 +14,9 @@
 pub mod frame;
 mod inside;
 pub mod plan;
+mod solids;
 mod street;
+mod things;
 pub use street::Times;
 
 use kernel::PlaceId;
@@ -129,6 +131,16 @@ pub struct Change {
 pub enum Passage {
     Door { place: PlaceId, into: bool },
     Stairs { place: PlaceId, up: bool },
+}
+
+/// A set camera of a room and the part of the room it belongs to.
+#[derive(Clone, Debug)]
+pub struct Set {
+    /// The room, an index into the rooms of its level.
+    pub room: usize,
+    /// The part of the room, in cells of the plan.
+    pub zone: world::built::Rect,
+    pub camera: solid::Camera,
 }
 
 /// One of the two ways the world is shown: a building from the inside, or the street. `Setting` asks the one the
@@ -272,6 +284,18 @@ impl Setting {
     /// The points of the last picture that show this, as runs `(y, x0, x1)` with both ends in it, for an outline.
     pub fn runs(&self, pick: &Pick) -> Vec<(u32, u32, u32)> {
         self.now().runs(pick)
+    }
+    /// The set cameras of a level of a building; the watcher's zone picks one.
+    pub fn cameras(&mut self, place: PlaceId, level: i8) -> Vec<Set> {
+        self.inside.cameras(place, level)
+    }
+    /// What stands still on a level as a world of solids, for tests and tools.
+    pub fn level_world(&mut self, place: PlaceId, level: i8) -> Option<Solids> {
+        self.inside.world(place, level)
+    }
+    /// What a thing of `level_world` is, by its number.
+    pub fn named(&mut self, place: PlaceId, level: i8, thing: i32) -> Option<Pick> {
+        self.inside.named(place, level, thing)
     }
     /// World coordinates in metres of a spot, for who builds the people.
     pub fn metres(&self, at: Spot) -> [f64; 3] {

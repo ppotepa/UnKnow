@@ -4,7 +4,7 @@
 //! camera: {...}, light: {hour, weather, haze}}`. A thing with `inside: n` stands in the house that is `things[n]`: its
 //! place is counted from the middle of that house. A thing of a kind that does not exist is left out.
 use crate::kinds::{kind_of, whole_of, Kind};
-use crate::plan::{hole_at, house_plan, Side};
+use crate::plan::{hole_at, house_plan, Plan, Side};
 use crate::usable::{parts_of, usable};
 use solid::math::{add, app, fixed, mix, ry, RAD, V3};
 use solid::{Draw, Kit, Lamp, Mesh, Take, Val, When, World};
@@ -204,15 +204,21 @@ fn windows(house: &Val, at: V3, turn: f64, n: usize, into: &mut World) {
         k += 1;
         k <= n || l.when != When::Always
     });
-    let (plan, m) = (house_plan(&whole_of(house)), ry(turn * RAD));
+    let m = ry(turn * RAD);
+    into.lamps.extend(window_lamps(&house_plan(&whole_of(house)), 0).into_iter().map(|l| Lamp { p: add(at, app(&m, l.p)), ..l }));
+}
+/// The day that comes in through each window of a storey: lamps before the windows, in the house's own metres.
+pub fn window_lamps(plan: &Plan, storey: usize) -> Vec<Lamp> {
+    let mut out = Vec::new();
     for side in Side::ALL {
-        for h in plan.holes(side, 0).iter().filter(|h| h.what == "window") {
-            let (q, out) = hole_at(&plan, side, h, 0);
-            let (s, c) = (out * RAD).sin_cos();
+        for h in plan.holes(side, storey).iter().filter(|h| h.what == "window") {
+            let (q, turn) = hole_at(plan, side, h, storey);
+            let (s, c) = (turn * RAD).sin_cos();
             let p = [q[0] - s * (plan.wall + 0.3), (h.y0 + h.y1) / 2.0 + 0.15, q[2] - c * (plan.wall + 0.3)];
-            into.lamps.push(Lamp { p: add(at, app(&m, p)), color: [0.72, 0.78, 0.9], reach: 4.6, strength: 0.62, when: When::Day });
+            out.push(Lamp { p, color: [0.72, 0.78, 0.9], reach: 4.6, strength: 0.62, when: When::Day });
         }
     }
+    out
 }
 
 /// A thing that is just being used, or a part of one, as it is now. While it moves, or is being carried off, `world_of`
