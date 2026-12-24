@@ -21,19 +21,17 @@ pub(crate) struct GroupLine {
 }
 
 impl Game {
-    /// An active group at this exact place, with at least one member in reach.
+    /// An active group at this place with at least one member in reach.
     pub(crate) fn group_conversation_here(&self) -> Option<(u32, Vec<PersonId>)> {
         let inside_place = self.room_place();
         let (place, inside) = match inside_place {
             Some(place) => (place, true),
             None => (self.place_here(), false),
         };
-        let (id, members) = self.life.group_at(place, inside)?;
-        let near = members.iter().any(|&who| {
-            who != self.player && self.with_player(who)
-                && self.tile_of(who).steps_to(self.player_tile()) <= PLAYER_REACH
-        });
-        near.then(|| (id, members.to_vec()))
+        // a building may have a circle in each room: the one with a member by the player
+        let near = |who: PersonId| who != self.player && self.with_player(who) && self.tile_of(who).steps_to(self.player_tile()) <= PLAYER_REACH;
+        let (id, members) = self.life.group_with(place, inside, near)?;
+        Some((id, members.to_vec()))
     }
 
     /// Opens the shared transcript and controls for a group in reach.
