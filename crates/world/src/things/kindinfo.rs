@@ -79,12 +79,10 @@ impl Kind {
         }
         // What a thing holds, whether things go on it and whether it can be shut are lines of its entry
         // in the files of the world; the rest of the properties stay with the code.
-        if let Some(&(room, surface, opens)) = file_lines().get(self as usize) {
-            if let Some(room) = room {
-                i.capacity = room;
-                i.surface = surface;
-                i.openable = opens;
-            }
+        if let Some(&(Some(room), surface, opens)) = file_lines().get(self as usize) {
+            i.capacity = room;
+            i.surface = surface;
+            i.openable = opens;
         }
         i
     }

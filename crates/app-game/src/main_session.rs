@@ -78,7 +78,7 @@ pub(super) fn session_with(o: &Options, logged: bool, speech: Option<town::organ
     let towns = args().windows(2).any(|w| w[0] == "--scenario" && w[1] == "towns");
     let scenario = if o.road { world::Scenario::Road } else if towns { world::Scenario::Towns } else { world::Scenario::Town };
     let lived = lived_of(&args()).unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) });
-    let mut game = Game::start_on(&Params { seed: o.seed, size: o.size, people: o.people, scenario }, o.tile, journal, sim::day_before(lived));
+    let mut game = Game::start_on(&Params { seed: o.seed, size: o.size, people: o.people, scenario, tile_cm: world::TILE_CM }, o.tile, journal, sim::day_before(lived));
     let speech = speech.map(Ok).unwrap_or_else(|| speech_of(&args(), o.demo.is_some())).unwrap_or_else(|e: String| {
         eprintln!("{e}");
         std::process::exit(2)

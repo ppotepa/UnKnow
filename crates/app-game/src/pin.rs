@@ -52,7 +52,7 @@ fn put(out: &mut String, whole: bool, label: &str, body: &str) {
 }
 
 fn params(seed: u64) -> Params {
-    Params { seed, size: 44, people: 16, scenario: world::Scenario::Town }
+    Params { seed, size: 44, people: 16, scenario: world::Scenario::Town, tile_cm: world::TILE_CM }
 }
 
 /// The demo town at noon, with a chronicle kept.

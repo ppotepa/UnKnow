@@ -143,7 +143,7 @@ impl Save {
             engine: get("engine")?.to_string(),
             minds: get("minds")?.to_string(),
             world: hex("world")?,
-            params: Params { seed: num("seed")?, size: parts::narrow_u16("size", num("size")?)?, people: parts::narrow_u16("people", num("people")?)?, scenario },
+            params: Params { seed: num("seed")?, size: parts::narrow_u16("size", num("size")?)?, people: parts::narrow_u16("people", num("people")?)?, scenario, tile_cm: world::TILE_CM },
             opts,
             at: num("at")?,
             state: hex("state")?,

@@ -54,7 +54,7 @@ impl Character {
     /// the order of `NAMES`), at most `n`.
     pub fn strongest(&self, n: usize) -> Vec<(&'static str, u8)> {
         let mut all: Vec<(&'static str, u8)> = NAMES.iter().copied().zip(self.values()).filter(|&(_, v)| v >= 70).collect();
-        all.sort_by(|a, b| b.1.cmp(&a.1));
+        all.sort_by_key(|a| std::cmp::Reverse(a.1));
         all.truncate(n);
         all
     }

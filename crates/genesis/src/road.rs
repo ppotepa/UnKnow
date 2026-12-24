@@ -102,7 +102,7 @@ pub fn generate(params: &Params) -> World {
     let mut people = folk::people(seed, &b.places, &sizes, &families);
     commuters(&b.places, &mut people, first_hamlet, seed);
     let bios = folk::bios(seed, &people);
-    World { params, name, map: b.map, places: b.places, people, bios, lair: None, wild: Vec::new(), canon: Default::default() }
+    World { params, name, map: b.map, places: b.places, people, bios, lair: None, wild: Vec::new(), built: Vec::new(), canon: Default::default() }
 }
 
 /// Makes sure that at least four people live on one side and work on the other.
