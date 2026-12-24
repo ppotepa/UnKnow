@@ -91,7 +91,7 @@ fn the_tall_table_matches_the_art() {
 
 fn person() -> Dress {
     let look = world::Look { skin: 1, hair: 2, hair_style: 0, cloth: 3, build: 1 };
-    Dress { who: crate::figures::person_of(kernel::PersonId(1), look, 30, &Default::default()), seed: 2, facing: art::people::Facing::Down, step: 0 }
+    Dress { who: crate::figures::person_of(kernel::PersonId(1), look, 30, &Default::default()), seed: 2, stance: faces::Stance::at(0, art::people::Action::Idle) }
 }
 
 fn is_figure(colour: u8, ink: bool) -> bool {
@@ -245,9 +245,10 @@ fn a_sign_is_drawn_with_its_own_figure() {
 
 #[test]
 fn the_boxes_cover_the_arms_of_a_broad_build_and_the_boars_snout() {
-    // A broad figure is the widest the art crate draws.
+    // A broad figure lying across the view is the widest.
     let mut broad = person();
     broad.who.build = art::people::Build::Stocky;
+    broad.stance = faces::Stance::at(2, art::people::Action::Sleep);
     let mut f = Frame::new(64, 64);
     let mut c = Canvas::new(&mut f);
     c.clear(BLANK);

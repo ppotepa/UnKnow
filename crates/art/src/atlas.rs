@@ -130,7 +130,7 @@ mod tests {
 
     #[test]
     fn the_atlas_is_deterministic() {
-        let mut keys = keys_of(Category::Characters, &SEEDS, &LODS);
+        let mut keys = keys_of(Category::Creatures, &SEEDS, &LODS);
         keys.extend(keys_of(Category::Items, &SEEDS, &LODS));
         let mut cache = Cache::new();
         let forward = pack(&mut cache, &keys).unwrap();
@@ -145,11 +145,11 @@ mod tests {
         assert_eq!(forward.index, a.index, "the index depends on the order of the keys");
         assert_eq!(forward.cell, b.cell);
         assert_eq!(forward.cell, c.cell, "a repeated key changed the picture");
-        let (png_a, text_a) = exported(&forward, Category::Characters);
-        let (png_b, text_b) = exported(&a, Category::Characters);
+        let (png_a, text_a) = exported(&forward, Category::Creatures);
+        let (png_b, text_b) = exported(&a, Category::Creatures);
         assert_eq!(png_a, png_b, "the exported bytes depend on the order of the keys");
         assert_eq!(text_a, text_b);
-        assert_eq!(text_a, exported(&b, Category::Characters).1);
+        assert_eq!(text_a, exported(&b, Category::Creatures).1);
     }
 
     #[test]

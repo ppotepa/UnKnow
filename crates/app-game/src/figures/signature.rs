@@ -5,7 +5,7 @@
 //! What the record has no field for is drawn from the person's id. The words for a stranger (`looks.rs`) come from the
 //! same `world::Look`, so a cut is picked only among those of the look's kind: short, long, balding or covered.
 
-use art::people::{Accessory, Action, Age, BodyWear, Build, Clothing, Cut, Dirt, FacialHair, Garment, Gear, HairStyle, HeadWear, Healing, Held, Hurt, HurtKind, HurtPart, Marks, Mood, Outfit, Pattern, Person, Posture, Shape};
+use art::people::{Accessory, Age, BodyWear, Build, Cut, Dirt, FacialHair, Garment, Gear, Healing, Held, Hurt, HurtKind, HurtPart, Marks, Mood, Outfit, Pattern, Person, Shape};
 use kernel::{PersonId, Unit};
 use overmind::wounds;
 use present::palette as pal;
@@ -152,12 +152,12 @@ fn facial_of(id: PersonId, years: u8) -> FacialHair {
     }
 }
 
-fn garment_of(id: PersonId, clothing: Clothing, means: Means) -> Garment {
-    match (clothing, means) {
-        (Clothing::Tunic, Means::Poor) => pick(id, 6, &[Garment::Shirt, Garment::Tunic]),
-        (Clothing::Tunic, _) => pick(id, 6, &[Garment::Tunic, Garment::LacedShirt]),
-        (Clothing::Coat, Means::Wealthy) => pick(id, 6, &[Garment::Kaftan, Garment::FurCoat]),
-        (other, _) => Garment::of(other),
+fn garment_of(id: PersonId, kind: Garment, means: Means) -> Garment {
+    match (kind, means) {
+        (Garment::Tunic, Means::Poor) => pick(id, 6, &[Garment::Shirt, Garment::Tunic]),
+        (Garment::Tunic, _) => pick(id, 6, &[Garment::Tunic, Garment::LacedShirt]),
+        (Garment::Kaftan, Means::Wealthy) => pick(id, 6, &[Garment::Kaftan, Garment::FurCoat]),
+        (other, _) => other,
     }
 }
 
@@ -177,17 +177,17 @@ pub(crate) fn person_with(id: PersonId, look: Look, age: u8, goods: &Holdings, f
     let adult = age != Age::Child;
     let means = means_of(facts.estate);
     let poor = means == Means::Poor;
-    let clothing = [Clothing::Tunic, Clothing::Tunic, Clothing::Coat, Clothing::Dress, Clothing::Dress, Clothing::Robe][(h % 6) as usize];
+    let kind = [Garment::Tunic, Garment::Tunic, Garment::Kaftan, Garment::Gown, Garment::Gown, Garment::Robe][(h % 6) as usize];
     // A balding head is a man's, whatever the id would give him to wear.
     let balding = look.hair_style % 4 == 2;
-    let clothing = if balding && clothing == Clothing::Dress { Clothing::Tunic } else { clothing };
-    let woman = clothing == Clothing::Dress || (!balding && pick(id, 7, &[true, false, false, false]));
+    let kind = if balding && kind == Garment::Gown { Garment::Tunic } else { kind };
+    let woman = kind == Garment::Gown || (!balding && pick(id, 7, &[true, false, false, false]));
     let wear = if adult { trade_wear(facts.trade) } else { TradeWear::default() };
     let (cut, gear) = head_of(id, look, woman, means, facts.trade, &wear);
     let garment = match wear.garment {
         // A gown stays a gown under an apron or a waistcoat.
-        Some(own) if clothing != Clothing::Dress || matches!(own, Garment::Robe | Garment::Kaftan) => own,
-        _ => garment_of(id, clothing, means),
+        Some(own) if kind != Garment::Gown || matches!(own, Garment::Robe | Garment::Kaftan) => own,
+        _ => garment_of(id, kind, means),
     };
     let trim = if poor { 0 } else { pal::TRIM + ((h >> 53) % 8) as u8 };
     let pattern = if poor {
@@ -198,25 +198,15 @@ pub(crate) fn person_with(id: PersonId, look: Look, age: u8, goods: &Holdings, f
     // The nose and the brow come down in the family; the id's own without one.
     let root = facts.family.unwrap_or(id);
     let line = mix(root);
-    let posture = if years >= 65 {
-        Posture::Stooped
-    } else if facts.sociability.0 >= 45_000 {
-        Posture::Swaying
-    } else {
-        Posture::Straight
-    };
-    let who = Person {
+    Person {
         build: [Build::Slight, Build::Average, Build::Stocky][(look.build % 3) as usize],
         age,
         woman,
         years,
         skin: look.skin % 4,
-        hair_style: HairStyle::Short,
         cut,
         hair: look.hair % 8,
         grey: crate::looks::greying(look, years),
-        beard: false,
-        clothing,
         garment,
         cloth: look.cloth % 8,
         held: match goods.wielded {
@@ -225,7 +215,6 @@ pub(crate) fn person_with(id: PersonId, look: Look, age: u8, goods: &Holdings, f
             Some(Item::Bow) => Held::Bow,
             _ => Held::Nothing,
         },
-        head: HeadWear::Bare,
         gear,
         head_color: pick(id, 9, &[0, 1, 2, 3, 4, 5, 6, 7]),
         body: match goods.worn {
@@ -235,9 +224,6 @@ pub(crate) fn person_with(id: PersonId, look: Look, age: u8, goods: &Holdings, f
         },
         accessory: wear.beside.unwrap_or([Accessory::Nothing, Accessory::Nothing, Accessory::Nothing, Accessory::Pouch, Accessory::Scarf][((h >> 24) % 5) as usize]),
         mood: Mood::Neutral,
-        blink: false,
-        breath: false,
-        action: Action::Idle,
         carrying: false,
         brow: ((line >> 36) % 3) as u8,
         nose: ((line >> 32) % 4) as u8,
@@ -264,13 +250,10 @@ pub(crate) fn person_with(id: PersonId, look: Look, age: u8, goods: &Holdings, f
         },
         trim,
         pattern,
-        facial: FacialHair::None,
-        posture,
+        facial: if adult && !woman { facial_of(id, years) } else { FacialHair::None },
         outfit: wear.over,
         barefoot: poor,
-    };
-    let facial = if adult && !woman { facial_of(id, years) } else { FacialHair::None };
-    who.with_cut(cut).with_gear(gear).with_garment(garment).with_facial(facial)
+    }
 }
 
 /// The mean worth of the people of a household, the person among them; their own for the player.

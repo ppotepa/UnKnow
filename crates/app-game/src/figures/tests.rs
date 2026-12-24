@@ -1,5 +1,6 @@
 use super::*;
 use crate::game::Game;
+use present::Canvas;
 use art::people::{BodyWear, Held};
 use world::items::{Holdings, Item};
 use world::Look;
@@ -9,7 +10,7 @@ fn game() -> Game {
 }
 
 fn dress(who: Person) -> Dress {
-    Dress { who, seed: 1, facing: Facing::Down, step: 0 }
+    Dress { who, seed: 1, stance: faces::Stance::at(0, Action::Idle) }
 }
 
 fn pixels(d: &Dress, t: i32) -> Vec<u8> {
@@ -24,6 +25,8 @@ fn pixels(d: &Dress, t: i32) -> Vec<u8> {
 #[test]
 fn each_trade_has_its_motion() {
     assert_eq!(work_action("smith"), Action::Hammer);
+    assert_eq!(work_action("carpenter"), Action::Saw);
+    assert_eq!(work_action("tailor"), Action::Sew);
     assert_eq!(work_action("farmer"), Action::Dig);
     assert_eq!(work_action("host"), Action::Tend);
     assert_eq!(work_action("warden"), Action::Idle);
@@ -116,8 +119,8 @@ fn people_asleep_lie_down() {
             }
             seen += 1;
             assert_eq!(action_of(&g, who, false), Action::Sleep, "person {i}");
-            let up = pixels(&crate::view::dress_for(&g, who, sim::Facing::Down, 0, Action::Idle), 32);
-            let down = pixels(&crate::view::dress_for(&g, who, sim::Facing::Down, 0, Action::Sleep), 32);
+            let up = pixels(&dress_for(&g, who, sim::Facing::Down, Action::Idle, 0), 32);
+            let down = pixels(&dress_for(&g, who, sim::Facing::Down, Action::Sleep, 0), 32);
             assert_ne!(up, down);
         }
         if seen > 0 {
@@ -127,14 +130,14 @@ fn people_asleep_lie_down() {
     assert!(seen > 0, "somebody sleeps in forty rounds");
 }
 
-/// A person drawn lying draws the same way through the game's cache: each of the six new actions is a picture
-/// of its own on the canvas.
+/// A person drawn lying draws the same way through the game's cache: each action of a fight and of rest is a
+/// picture of its own on the canvas.
 #[test]
-fn each_new_action_is_a_picture_of_its_own() {
+fn each_plight_is_a_picture_of_its_own() {
     let g = game();
     let who = g.player;
     let all = [Action::Attack, Action::Defend, Action::Hit, Action::Stunned, Action::Sleep, Action::Death];
-    let pics: Vec<Vec<u8>> = all.iter().map(|&a| pixels(&crate::view::dress_for(&g, who, sim::Facing::Right, 0, a), 32)).collect();
+    let pics: Vec<Vec<u8>> = all.iter().map(|&a| pixels(&dress_for(&g, who, sim::Facing::Right, a, 0), 32)).collect();
     for i in 0..pics.len() {
         for j in i + 1..pics.len() {
             assert_ne!(pics[i], pics[j], "{:?} and {:?} are drawn alike", all[i], all[j]);
@@ -161,8 +164,8 @@ fn people_at_work_show_their_trade_and_differ_from_idle() {
             assert_eq!(action_of(&g, who, false), want, "person {i}");
             if want != Action::Idle {
                 seen += 1;
-                let idle = crate::view::dress_for(&g, who, sim::Facing::Right, 0, Action::Idle);
-                let work: Vec<Vec<u8>> = (0..4).map(|f| pixels(&Dress { step: f, ..crate::view::dress_for(&g, who, sim::Facing::Right, 0, want) }, 32)).collect();
+                let idle = dress_for(&g, who, sim::Facing::Right, Action::Idle, 0);
+                let work: Vec<Vec<u8>> = (0..4).map(|n| pixels(&dress_for(&g, who, sim::Facing::Right, want, n * 3), 32)).collect();
                 assert!(work.iter().any(|w| *w != pixels(&idle, 32)), "{want:?} differs from idle");
                 assert!(work.iter().any(|w| *w != work[0]), "{want:?} moves");
             }
@@ -179,7 +182,7 @@ fn people_at_work_show_their_trade_and_differ_from_idle() {
 fn walk_run_and_chop_draw_different_figures() {
     let g = game();
     let me = g.player;
-    let pic = |a: Action, step: u8| pixels(&Dress { step, ..crate::view::dress_for(&g, me, sim::Facing::Right, 1, a) }, 32);
+    let pic = |a: Action, picture: u16| pixels(&dress_for(&g, me, sim::Facing::Right, a, picture), 32);
     assert_ne!(pic(Action::Walk, 1), pic(Action::Run, 1));
     assert_ne!(pic(Action::Walk, 1), pic(Action::Chop, 2));
     assert_ne!(pic(Action::Idle, 0), pic(Action::Talk, 1));
@@ -195,36 +198,6 @@ fn each_expression_of_the_game_has_its_own_face() {
     for m in moods {
         assert_eq!(pixels(&dress(Person { mood: m, ..bare }), 32) == calm, m == Mood::Neutral, "{m:?} draws its own face");
     }
-}
-
-#[test]
-fn a_blink_is_one_frame_in_210_and_out_of_step_by_id() {
-    let who = person_of(PersonId(2), Look::default(), 30, &Holdings::default());
-    let blinks = |id: u32| -> Vec<u64> {
-        (0..2100).filter(|&a| {
-            let mut p = who;
-            alive(&mut p, a, PersonId(id), true);
-            p.blink
-        }).collect()
-    };
-    let (a, b) = (blinks(1), blinks(2));
-    assert_eq!(a.len(), 10, "one frame in 210");
-    assert_ne!(a, b, "people blink out of step");
-    let mut walking = who;
-    alive(&mut walking, 0, PersonId(1), false);
-    assert!(!walking.blink && !walking.breath, "a walker neither blinks nor breathes");
-}
-
-#[test]
-fn a_standing_figure_breathes_on_a_slow_cycle() {
-    let who = person_of(PersonId(2), Look::default(), 30, &Holdings::default());
-    let breath: Vec<bool> = (0..360).map(|a| {
-        let mut p = who;
-        alive(&mut p, a, PersonId(3), true);
-        p.breath
-    }).collect();
-    let runs = breath.windows(2).filter(|w| w[0] != w[1]).count();
-    assert!((6..=8).contains(&runs), "a breath every 90 frames: {runs} changes in 360 frames");
 }
 
 #[test]
@@ -246,26 +219,6 @@ fn equipment_worn_and_held_maps_to_its_layers() {
 }
 
 #[test]
-fn a_figure_is_drawn_once_and_keeps_its_tile_footprint_and_feet() {
-    let who = person_of(PersonId(2), Look { skin: 0, hair: 1, hair_style: 1, cloth: 5, build: 2 }, 40, &Holdings::default());
-    let d = dress(who);
-    for t in [16, 32, 48] {
-        let before = cache_state().1;
-        let first = pixels(&d, t);
-        assert_eq!(cache_state().1, before + 1, "the first draw at {t}");
-        assert_eq!(first, pixels(&d, t));
-        assert_eq!(cache_state().1, before + 1, "the second draw at {t} came from the cache");
-        let (w, h) = (64usize, 80usize);
-        let cols: Vec<usize> = (0..w).filter(|&x| (0..h).any(|y| first[y * w + x] != 255)).collect();
-        let rows: Vec<usize> = (0..h).filter(|&y| (0..w).any(|x| first[y * w + x] != 255)).collect();
-        let t = t as usize;
-        assert!(cols.last().unwrap() - cols[0] < t, "wider than a tile at {t}");
-        assert!(cols[0] >= 32 - t / 2 && *cols.last().unwrap() < 32 + t / 2, "outside the tile's columns at {t}");
-        assert!((60..=60 + t / 8).contains(rows.last().unwrap()), "the feet moved at {t}: last row {}", rows.last().unwrap());
-    }
-}
-
-#[test]
 fn the_card_follows_what_the_player_holds_at_once() {
     let mut g = game();
     let before = crate::side::focus::model(&g).portrait.unwrap();
@@ -273,41 +226,9 @@ fn the_card_follows_what_the_player_holds_at_once() {
     g.soc.goods[g.player.index()].wielded = Some(Item::Knife);
     let after = crate::side::focus::model(&g).portrait.unwrap();
     assert_ne!(before, after, "a knife in the hand shows on the card");
-    let me = Dress { who: of(&g, g.player), seed: seed_of(g.player), facing: Facing::Down, step: 0 };
-    assert_eq!(me.who.held, Held::Knife);
+    assert_eq!(of(&g, g.player).held, Held::Knife);
     g.soc.goods[g.player.index()].wielded = None;
     assert_eq!(before, crate::side::focus::model(&g).portrait.unwrap(), "put away, the card is as it was");
-}
-
-/// The shadow is the ground beneath the feet in its shadow copy (the palette darkens it): on grass the
-/// grass's shadow copy, on the path the path's, and never the old green of the figure's own shadow.
-#[test]
-fn the_shadow_takes_the_colour_of_the_ground_beneath() {
-    let who = person_of(PersonId(2), Look { skin: 0, hair: 1, hair_style: 1, cloth: 5, build: 2 }, 40, &Holdings::default());
-    let (t, d) = (32, dress(who));
-    let shadow = art::people::shadow(&who, t);
-    let figure = art::people::figure(&who, Facing::Down, 0, d.seed, t);
-    let (left, top, _, _) = bounds(32, 60, t);
-    let under = |ground: u8| -> Vec<(u8, u8)> {
-        let mut f = platform::Frame::new(64, 80);
-        let mut c = Canvas::new(&mut f);
-        c.clear(ground);
-        draw(&mut c, 32, 60, t, &d);
-        let mut out = Vec::new();
-        for j in 0..shadow.h {
-            for i in 0..shadow.w {
-                if shadow.get(i, j) == art::people::SHADOW_MARK && figure.get(i, j) == art::CLEAR {
-                    out.push((ground, f.pixels[((top + j) * 64 + left + i) as usize]));
-                }
-            }
-        }
-        out
-    };
-    let (grass, path) = (under(present::palette::GRASS), under(present::palette::PATH));
-    assert!(grass.len() > 10, "the figure has a shadow beyond its own pixels: {}", grass.len());
-    assert!(grass.iter().all(|&(_, p)| p == present::palette::GRASS | present::palette::SHADOW), "grass shadow {grass:?}");
-    assert!(path.iter().all(|&(_, p)| p == present::palette::PATH | present::palette::SHADOW), "path shadow {path:?}");
-    assert!(grass.iter().chain(&path).all(|&(_, p)| p != present::palette::LEAF_ALT));
 }
 
 #[test]

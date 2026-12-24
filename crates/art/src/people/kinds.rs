@@ -1,10 +1,7 @@
 //! The fine choices of a person's look: the exact cut, headgear and garment, the marks of their life and the shape of
-//! their face. The street figure draws the broad kinds (`HairStyle`, `HeadWear`, `Clothing`) and as much of these as its
-//! size allows; the portraits draw all of them.
+//! their face.
 
-use super::{Clothing, HairStyle, HeadWear};
-
-/// The exact cut. Each belongs to one `HairStyle`, which the figure and the words for a stranger go by.
+/// The cut of the hair.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Cut {
     Buzz,
@@ -38,40 +35,7 @@ pub enum Cut {
     Shaved,
 }
 
-impl Cut {
-    pub fn style(self) -> HairStyle {
-        match self {
-            Cut::Buzz | Cut::Crop | Cut::SidePart | Cut::Tousled => HairStyle::Short,
-            Cut::CloseCurls | Cut::Curls => HairStyle::Curly,
-            Cut::Bowl => HairStyle::LongFringe,
-            Cut::ShavedSides => HairStyle::ShavedSides,
-            Cut::Long | Cut::Waves | Cut::Ringlets | Cut::CentrePart | Cut::HalfUp | Cut::Bob => HairStyle::Long,
-            Cut::Ponytail | Cut::HighTail => HairStyle::Tied,
-            Cut::Braid | Cut::TwinBraids => HairStyle::Braid,
-            Cut::Crown | Cut::LowBun | Cut::Bun => HairStyle::Bun,
-            Cut::Receding | Cut::Tonsure | Cut::Forelock => HairStyle::Receding,
-            Cut::Shaved => HairStyle::Bald,
-        }
-    }
-
-    /// The plainest cut of a style, for a person described by the style alone.
-    pub fn of(style: HairStyle) -> Cut {
-        match style {
-            HairStyle::Bald => Cut::Shaved,
-            HairStyle::Short => Cut::Crop,
-            HairStyle::Long => Cut::Long,
-            HairStyle::Tied => Cut::Ponytail,
-            HairStyle::Curly => Cut::Curls,
-            HairStyle::Braid => Cut::Braid,
-            HairStyle::Bun => Cut::Bun,
-            HairStyle::Receding => Cut::Receding,
-            HairStyle::LongFringe => Cut::Bowl,
-            HairStyle::ShavedSides => Cut::ShavedSides,
-        }
-    }
-}
-
-/// The exact headgear. Each belongs to one `HeadWear`.
+/// The headgear.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Gear {
     #[default]
@@ -93,28 +57,7 @@ pub enum Gear {
     Helmet,
 }
 
-impl Gear {
-    pub fn wear(self) -> HeadWear {
-        match self {
-            Gear::None => HeadWear::Bare,
-            Gear::Hood | Gear::Headscarf => HeadWear::Hood,
-            Gear::Helmet => HeadWear::Helmet,
-            Gear::Coif | Gear::Kerchief | Gear::FeltCap | Gear::Beret | Gear::Brimmed | Gear::Straw => HeadWear::Hat,
-        }
-    }
-
-    /// The plainest gear of a kind.
-    pub fn of(wear: HeadWear) -> Gear {
-        match wear {
-            HeadWear::Bare => Gear::None,
-            HeadWear::Hat => Gear::FeltCap,
-            HeadWear::Helmet => Gear::Helmet,
-            HeadWear::Hood => Gear::Hood,
-        }
-    }
-}
-
-/// The exact garment. Each belongs to one `Clothing`; a jerkin or mail worn over it is `BodyWear`.
+/// The garment; a jerkin or mail worn over it is `BodyWear`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Garment {
     /// A plain round-necked shirt.
@@ -131,27 +74,6 @@ pub enum Garment {
     Robe,
     /// A cloak with a broad fur collar.
     FurCoat,
-}
-
-impl Garment {
-    pub fn clothing(self) -> Clothing {
-        match self {
-            Garment::Shirt | Garment::Tunic | Garment::LacedShirt => Clothing::Tunic,
-            Garment::Kaftan | Garment::FurCoat => Clothing::Coat,
-            Garment::Gown => Clothing::Dress,
-            Garment::Robe => Clothing::Robe,
-        }
-    }
-
-    /// The plainest garment of a kind.
-    pub fn of(clothing: Clothing) -> Garment {
-        match clothing {
-            Clothing::Tunic => Garment::Tunic,
-            Clothing::Coat => Garment::Kaftan,
-            Clothing::Dress => Garment::Gown,
-            Clothing::Robe => Garment::Robe,
-        }
-    }
 }
 
 /// What a trade leaves on the hands and the face.

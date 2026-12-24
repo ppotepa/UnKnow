@@ -29,7 +29,7 @@ fn pictures(g: &Game, who: PersonId) -> [Vec<u8>; 3] {
     let p = of(g, who);
     let seed = super::super::seed_of(who);
     let card = |mode| faces::portrait(mode, &p, seed, faces::Shot::Bust, 42, 60, faces::Motion::default());
-    [art::people::figure(&p, art::people::Facing::Down, 0, seed, 48).px, card(faces::Mode::Flat), card(faces::Mode::Solid)]
+    [faces::figure(&p, seed, &faces::Stance::at(0, art::people::Action::Idle), 48).cell.px, card(faces::Mode::Flat), card(faces::Mode::Solid)]
 }
 
 /// One ordinary day: eight hours resting, eight working, eight neither.

@@ -1,13 +1,17 @@
+//! People drawn by the character engine: the whole figure in the world (`figure`) and the portraits.
+//!
 //! Portraits: a person of the game made by the character engine, as a flat drawing or as a solid head, and brought
 //! down to the game's palette in a retro mode (few colours, an ordered dither, an ink outline). Both ways take the same
 //! person, face and motion and fill the same frame: what is added to one is added to the other.
 //!
 //! The picture is only shown: nothing of the simulation reads it, so the engine's floating point stays here.
 
+mod figure;
 mod motion;
 mod person;
 mod retro;
 
+pub use figure::{figure, pace, passing, room, After, Drawn, Moment, Pace, Stance};
 pub use motion::{Motion, Mouth, HOLD};
 
 use art::cell::{tier, Cell, Pen};
@@ -100,7 +104,7 @@ thread_local! {
 
 /// Runs `f` on the model of a person, whatever their face and hands do now.
 fn model<R>(who: &Person, seed: u64, mode: Mode, f: impl FnOnce(&mut Model) -> R) -> R {
-    let still = Person { mood: Mood::Neutral, blink: false, held: Held::Nothing, ..*who };
+    let still = Person { mood: Mood::Neutral, held: Held::Nothing, ..*who };
     DRAWN.with(|kept| {
         let mut kept = kept.borrow_mut();
         let found = kept.iter().position(|(p, s, l, _)| (p, *s, *l) == (&still, seed, mode));
@@ -159,11 +163,9 @@ pub fn portrait(mode: Mode, who: &Person, seed: u64, shot: Shot, w: i32, h: i32,
 fn held(held: Held, w: i32) -> Option<Cell> {
     let (x, y, k) = match held {
         Held::Nothing => return None,
-        Held::Axe => (55, 42, 100),
         Held::Spear => (57, 58, 100),
         Held::Bow => (55, 40, 100),
         Held::Knife => (56, 62, 190),
-        Held::Basket => (50, 58, 140),
     };
     let mut cell = Cell::new(w, w);
     equip::draw(&mut Pen::new(&mut cell, 64, 64), held, equip::Grip { x, y, k, tier: tier(w) });

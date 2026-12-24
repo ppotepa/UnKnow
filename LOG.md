@@ -2,6 +2,18 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-24 · Bodies by measured people; the engine's figure in the street
+
+On the owner's word the figures got the anatomy they lacked (shoulders, hips, trunk, arms, legs, measured against grown people), the actions a street needs (listen, defend, hit, stunned, sleep, death), children by their age, things held between blows, and a passing from any action to any other. All but the held things are in the prototype too. Then the street moved to them (decision 417): `faces/src/figure.rs` maps a person of the game to the engine, `app-game/src/figures/street.rs` follows the ground, the turn and the change of action. Deleted in `art`: the layered figure and portrait, their category, sheets, examples and tests, and the coarse fields of the description that only they read.
+Checked in the engine: 268 pictures of one person against the prototype, the same sheets, at most 16 of about 2,700 points differ but for one picture with 6 far points; 48 pictures of two, at most 5; 272 changes of action agree within 1e-9. 61 tests and the example of the README pass, clippy is clean. A figure at a tile of 32 takes about 3.4 ms (one machine).
+Not checked: the game was neither compiled nor run after the move, by the owner's rule; its files were only parsed. Pictures of frames recorded in goldens will differ. Shown in 96 of 2,784 pictures of the prototype (3.4%): one part through another.
+
+## 2026-12-24 · No size limit; portrait and figure set apart
+
+On the owner's word the size limit is lifted (decision 403): the rule in `AGENTS.md`, the foundation and the warning of `scripts/size.sh` are changed. Decision 404: the portrait and the figure in the game each have their own style, flat or solid, over shared profiles. It is built in the prototype of the jointed figure (its settings, its page and its text form) and in Rust, as the module `figure` of the character engine: skeleton, motion, feelings, two people together, works, clothes, hair, hats, loads, drawing, styles and their text form. 
+Checked in the prototype: 88 pictures of figures are the same byte for byte before and after; the page works at five window sizes without an error.
+Checked once against the prototype: 268 whole pictures over all actions, 110 of them with feelings, wounds and talk, have the same sheets, and at most 10 of about 2,500 points of a picture differ; 110 changes of action agree within 1e-11. Not compared as pictures: two people together (their poses agree within 3e-9). A picture of a figure takes 5.4 ms on average, 75 to 92 ms in the prototype (one machine, other work running). The engine's tests, 57 with the example of its README, pass; the game's tests were not run.
+
 ## 2026-12-24 · The coherence wave: the repair iteration (eight hours, the owner's free hand)
 
 On the owner's word ("check lingua scenarios, repair the gaps, as organic and natural as possible") the coordinator ran scenario sets against a release engine, had read-only investigators write change blocks for what failed (30 audits, 387 blocks: 301 in the tree, 12 left, 64 no change by design), and five lanes of workers applied them; each round was compiled, measured and graded. Nothing is pushed. Decisions 405 to 416.

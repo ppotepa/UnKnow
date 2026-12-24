@@ -45,13 +45,12 @@ fn the_cut_is_of_the_kind_the_words_name() {
     for i in 0..400 {
         for hair_style in 0..4 {
             let who = person_of(PersonId(i), Look { hair_style, ..look_of(1, 2) }, 30, &Holdings::default());
-            let kind = who.cut.style();
-            assert_eq!((who.hair_style, who.head, who.clothing, who.beard), (kind, who.gear.wear(), who.garment.clothing(), who.facial.is_beard()));
+            use Cut::*;
             match hair_style {
-                0 => assert!(matches!(kind, HairStyle::Short | HairStyle::Curly | HairStyle::LongFringe | HairStyle::ShavedSides)),
-                1 => assert!(matches!(kind, HairStyle::Long | HairStyle::Tied | HairStyle::Braid | HairStyle::Bun)),
-                2 => assert!(matches!(kind, HairStyle::Receding | HairStyle::Bald) && who.head == HeadWear::Bare && !who.woman),
-                _ => assert_ne!(who.head, HeadWear::Bare),
+                0 => assert!(matches!(who.cut, Buzz | Crop | SidePart | Tousled | CloseCurls | Curls | Bowl | ShavedSides)),
+                1 => assert!(!matches!(who.cut, Buzz | Crop | SidePart | Tousled | CloseCurls | Curls | Bowl | ShavedSides | Receding | Tonsure | Forelock | Shaved)),
+                2 => assert!(matches!(who.cut, Receding | Tonsure | Forelock | Shaved) && who.gear == Gear::None && !who.woman),
+                _ => assert_ne!(who.gear, Gear::None),
             }
         }
     }
@@ -203,8 +202,9 @@ fn town_sheet() {
                 sheet[(y + top + k / wide) * w + x + left + k % wide] = c;
             }
         };
-        let figure = art::people::figure(&Person { mood: Mood::Neutral, ..p }, art::people::Facing::Down, 0, seed, 32);
-        put(&figure.px, figure.w as usize, 0, 12);
+        let stance = faces::Stance::at(0, art::people::Action::Idle);
+        let faces::Drawn { cell, foot } = faces::figure(&Person { mood: Mood::Neutral, ..p }, seed, &stance, 32);
+        put(&cell.px, cell.w as usize, (16 - foot.0).max(0) as usize, (58 - foot.1).max(0) as usize);
         for (mode, left) in [(Mode::Flat, 33), (Mode::Solid, 77)] {
             put(&super::super::card(mode, &p, seed, Motion::default()).px, 42, left, 2);
         }

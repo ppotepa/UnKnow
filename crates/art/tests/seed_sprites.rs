@@ -2,7 +2,7 @@
 //! the crate can make draws something on seeds 1 to 50, at every level of detail, with palette
 //! indexes that the palette defines (0 to 63) or the clear value. Tests only.
 
-use art::asset::{draw, keys_of, levels_of};
+use art::asset::{draw, keys_of, LEVELS};
 use art::{Cell, CATEGORIES, CLEAR};
 
 fn visible(cell: &Cell) -> usize {
@@ -15,7 +15,7 @@ fn every_key_of_every_category_draws_over_fifty_seeds() {
     let mut failures = Vec::new();
     let mut total = 0usize;
     for cat in CATEGORIES {
-        let keys = keys_of(cat, &seeds, levels_of(cat));
+        let keys = keys_of(cat, &seeds, &LEVELS);
         total += keys.len();
         for key in keys {
             match draw(&key) {

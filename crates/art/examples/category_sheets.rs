@@ -92,7 +92,6 @@ fn sheet(cat: Category) -> (usize, usize, Vec<u8>) {
 /// The leaf at another frame of its loop.
 fn with_step(leaf: Leaf, step: u8) -> Leaf {
     match leaf {
-        Leaf::Figure(f, _) => Leaf::Figure(f, step),
         Leaf::Beast(k, _) => Leaf::Beast(k, step),
         Leaf::Effect(k, _) => Leaf::Effect(k, step),
         Leaf::Light(k, _) => Leaf::Light(k, step),

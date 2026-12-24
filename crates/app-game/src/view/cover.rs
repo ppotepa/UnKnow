@@ -83,12 +83,7 @@ mod tests {
 
     /// A small list of every kind of layer that paints a silhouette, with a figure's foot blob on the ground.
     fn list(g: &crate::game::Game) -> Vec<Layer> {
-        let dress = crate::figures::Dress {
-            who: crate::figures::of(g, g.player),
-            seed: crate::figures::seed_of(g.player),
-            facing: art::people::Facing::Down,
-            step: 0,
-        };
+        let dress = crate::figures::dress_for(g, g.player, sim::Facing::Down, art::people::Action::Idle, 0);
         vec![
             Layer { base: 32, rank: 0, x: 16, what: What::Tile(world::Tile::Rock, 0, 0, 16) },
             Layer { base: 80, rank: 3, x: 56, what: What::Person(dress, None) },

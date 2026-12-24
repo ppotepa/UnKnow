@@ -1,6 +1,6 @@
 //! Reading the command line of the studio into requests, and the listing of what can be asked.
 
-use art::asset::{kinds, levels_of, params_of, LEVELS, LOD_RANGE};
+use art::asset::{kinds, params_of, LEVELS, LOD_RANGE};
 use art::{Category, CATEGORIES};
 use std::fmt::Write as _;
 
@@ -49,18 +49,6 @@ pub(crate) struct AtlasRequest {
     pub(crate) out: String,
 }
 
-/// A parsed request for the animation sheet: every action of the figure, four frames of each, for each
-/// of some people (`studio animation`).
-#[derive(Debug, PartialEq)]
-pub(crate) struct AnimationRequest {
-    pub(crate) seeds: Vec<u64>,
-    pub(crate) size: i32,
-    pub(crate) facing: art::people::Facing,
-    pub(crate) scale: usize,
-    pub(crate) night: bool,
-    pub(crate) out: String,
-}
-
 /// A parsed request for the sheet of a joined kind: every mask of its neighbour rule.
 #[derive(Debug, PartialEq)]
 pub(crate) struct JointRequest {
@@ -79,7 +67,6 @@ pub(crate) enum Command {
     Draw(Request),
     Atlas(AtlasRequest),
     Joints(JointRequest),
-    Animation(AnimationRequest),
 }
 
 /// The category with this name, or an error that lists the categories.
@@ -100,7 +87,6 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
     let mut seed: Option<u64> = None;
     let mut seeds: Option<(u64, u64)> = None;
     let mut lods: Option<Vec<i32>> = None;
-    // `--lod all` is resolved once the category is known: the characters have one level more.
     let mut all_levels = false;
     let mut scale: Option<usize> = None;
     let mut night = false;
@@ -171,7 +157,6 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
     if seed.is_some() && seeds.is_some() {
         return Err("give either --seed or --seeds, not both".to_string());
     }
-    let asked_seeds = seed.is_some() || seeds.is_some();
     let seeds: Vec<u64> = match (seed, seeds) {
         (_, Some((a, b))) => (a..=b).collect(),
         (Some(s), None) => vec![s],
@@ -188,33 +173,10 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
         return Ok(Command::Atlas(AtlasRequest {
             category,
             seeds,
-            lods: if all_levels { levels_of(category).to_vec() } else { lods.unwrap_or_else(|| vec![DEFAULT_LOD]) },
+            lods: if all_levels { LEVELS.to_vec() } else { lods.unwrap_or_else(|| vec![DEFAULT_LOD]) },
             scale: scale.unwrap_or(ATLAS_SCALE),
             night,
             out: out.unwrap_or_else(|| DEFAULT_ATLAS_OUT.to_string()),
-        }));
-    }
-    if pos.first() == Some(&"animation") {
-        if pos.len() > 1 {
-            return Err(format!("unexpected argument '{}'", pos[1]));
-        }
-        let mut facing = art::people::Facing::Right;
-        for (n, v) in &params {
-            facing = match (n.as_str(), v.as_str()) {
-                ("facing", "down") => art::people::Facing::Down,
-                ("facing", "up") => art::people::Facing::Up,
-                ("facing", "left") => art::people::Facing::Left,
-                ("facing", "right") => art::people::Facing::Right,
-                _ => return Err("animation takes only --param facing=down|up|left|right".to_string()),
-            };
-        }
-        return Ok(Command::Animation(AnimationRequest {
-            seeds: if asked_seeds { seeds } else { vec![1, 2, 3, 4] },
-            size: lods.as_ref().and_then(|l| l.last().copied()).unwrap_or(DEFAULT_LOD),
-            facing,
-            scale: scale.unwrap_or(DEFAULT_SCALE),
-            night,
-            out: out.unwrap_or_else(|| DEFAULT_OUT.to_string()),
         }));
     }
     if pos.first() == Some(&"joints") {
@@ -276,7 +238,7 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
         category,
         kind: kind.to_string(),
         seeds,
-        lods: if all_levels { levels_of(category).to_vec() } else { lods.unwrap_or_else(|| vec![DEFAULT_LOD]) },
+        lods: if all_levels { LEVELS.to_vec() } else { lods.unwrap_or_else(|| vec![DEFAULT_LOD]) },
         scale: scale.unwrap_or(DEFAULT_SCALE),
         night,
         params,
@@ -306,7 +268,7 @@ pub(crate) fn listing() -> String {
             }
         }
     }
-    s.push_str("every kind also takes --seed N or --seeds A..B, --lod L (a size) or --lod all (16 and 32; the characters also 64),\n");
+    s.push_str("every kind also takes --seed N or --seeds A..B, --lod L (a size) or --lod all (16 and 32),\n");
     let _ = writeln!(s, "--scale 1..{MAX_SCALE}, --night (the night palette) and --out PATH (default {DEFAULT_OUT}).");
     let _ = writeln!(s, "--atlas <category> --out DIR writes DIR/<category>.png and DIR/<category>.txt, the category packed (default folder {DEFAULT_ATLAS_OUT}).");
     let _ = writeln!(s, "joints <kind|all> [--seed N] [--lod L] [--out PATH] writes the sheet of every joint of a kind ({}), or of all of them and the gates.", names(art::joint::ALL.iter().map(|k| k.name().to_string())));

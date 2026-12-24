@@ -9,8 +9,6 @@
 //!       [--scale K] [--night]: writes DIR/<category>.png, the category packed into one picture, and
 //!       DIR/<category>.txt, its index (key -> rectangle). The same arguments write the same bytes.
 //!   cargo run -p art --example studio -- joints <fence|road|wall|river|shore|all> [--seed N] [--lod L] [--out PATH]
-//!   cargo run -p art --example studio -- animation [--seeds A..B] [--lod L] [--param facing=down|up|left|right] [--out PATH]
-//!       writes the sheet of every action of the figure: a row for each, four frames of each for each person (default seeds 1..4).
 //!       writes the sheet of a joined kind: one cell for each of the 16 neighbour masks, in order (and for
 //!       the fence, the gate closed and open, and variants by seed).
 //! A bad name or value prints the list and exits with status 2.
@@ -212,66 +210,6 @@ fn joints_all_picture(req: &JointRequest) -> Picture {
     Picture { w: pw, h: ph, rgb, caption }
 }
 
-/// The people of the animation sheet in the pose of an action at a frame: what a person holds is what the
-/// action needs (an axe to chop, nothing to hammer or dig, whose tool the figure draws), a standing
-/// person breathes in the last two frames and blinks in the last.
-fn acting(seed: u64, action: art::people::Action, carrying: bool, frame: u8) -> art::people::Person {
-    use art::people::{Action, Held};
-    let mut who = art::people::Person::from_seed(seed);
-    who.action = action;
-    who.carrying = carrying;
-    who.held = match action {
-        Action::Chop => Held::Axe,
-        Action::Hammer | Action::Dig => Held::Nothing,
-        _ => who.held,
-    };
-    if action == Action::Idle {
-        who.breath = frame >= 2;
-        who.blink = frame == 3;
-    }
-    who
-}
-
-/// The animation sheet: a row for each action (and one for a walk with a load), four frames of each for each person.
-fn animation_picture(req: &AnimationRequest) -> Picture {
-    let rows: Vec<(String, art::people::Action, bool)> = art::people::ACTIONS.iter().map(|&a| (a.name().to_string(), a, false)).chain([("carry".to_string(), art::people::Action::Walk, true)]).collect();
-    let (fw, fh) = art::people::figure_size(req.size);
-    let (label_w, slot_w, slot_h) = (6 * GLYPH + PAD, fw + 2, fh + PAD);
-    let tiles_w = req.seeds.len() as i32 * (4 * slot_w + PAD);
-    let caption = format!("animation lod {} facing {:?}: seeds {:?}, four frames each", req.size, req.facing, req.seeds);
-    let w = (label_w + tiles_w + PAD).max(caption.chars().count() as i32 * GLYPH + 2 * PAD);
-    let h = CAPTION_H + rows.len() as i32 * slot_h + PAD;
-    let (usual, background, ink) = look(Category::Characters);
-    let pal: &Palette = if req.night { &palette::PALETTES[3] } else { &palette::PALETTES[usual] };
-    let mut frame = Frame::new(w as usize, h as usize);
-    palette::apply(pal, &mut frame);
-    {
-        let mut c = Canvas::new(&mut frame);
-        c.clear(background);
-        c.text(PAD, 3, &caption, ink, 1);
-        for (r, (name, action, carrying)) in rows.iter().enumerate() {
-            let y = CAPTION_H + r as i32 * slot_h;
-            c.text(PAD, y + fh / 2, name, ink, 1);
-            for (s, &seed) in req.seeds.iter().enumerate() {
-                for f in 0..4u8 {
-                    let who = acting(seed, *action, *carrying, f);
-                    let cell = art::people::figure(&who, req.facing, f, seed, req.size);
-                    put(&mut c, &cell, label_w + s as i32 * (4 * slot_w + PAD) + f as i32 * slot_w, y);
-                }
-            }
-        }
-    }
-    let (pw, ph) = (frame.w * req.scale, frame.h * req.scale);
-    let mut rgb = Vec::with_capacity(pw * ph * 3);
-    for y in 0..ph {
-        for x in 0..pw {
-            let c = frame.palette[frame.pixels[(y / req.scale) * frame.w + x / req.scale] as usize];
-            rgb.extend_from_slice(&[c.r, c.g, c.b]);
-        }
-    }
-    Picture { w: pw, h: ph, rgb, caption }
-}
-
 /// Writes a category's atlas: `<category>.png`, every key packed into one picture on the category's
 /// usual background, and `<category>.txt`, the index of key -> rectangle. Returns what was written.
 /// The PNG bytes and the index text of one atlas request: what the two files of `export` hold.
@@ -295,29 +233,17 @@ fn export(req: &AtlasRequest) -> std::io::Result<String> {
     Ok(format!("wrote {} and {} ({} bytes)", png_path.display(), txt_path.display(), png.len()))
 }
 
-/// The seeds and scale of the reference sheets in `docs/art-study/sheets`: four seeds at scale 2 for each
-/// category, three seeds at scale 1 for the characters (their 64 level makes the sheet large; each sheet
-/// stays under 2 MB).
-#[cfg(test)]
-fn reference_request(cat: Category) -> (std::ops::RangeInclusive<u64>, usize) {
-    if cat == Category::Characters {
-        (1..=3, 1)
-    } else {
-        (1..=4, ATLAS_SCALE)
-    }
-}
-
+/// The reference sheets are of seeds 1 to 4 at scale 2; each stays under 2 MB.
 #[test]
 fn reference_sheets_match_the_generator() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/art-study/sheets");
     for cat in art::CATEGORIES {
-        let (seeds, scale) = reference_request(cat);
-        let req = AtlasRequest { category: cat, seeds: seeds.collect(), lods: art::asset::levels_of(cat).to_vec(), scale, night: false, out: String::new() };
+        let req = AtlasRequest { category: cat, seeds: (1..=4).collect(), lods: art::asset::LEVELS.to_vec(), scale: ATLAS_SCALE, night: false, out: String::new() };
         let (png, index) = atlas_files(&req);
         let name = cat.name();
         let stored_png = std::fs::read(folder.join(format!("{name}.png"))).unwrap_or_default();
         let stored_txt = std::fs::read_to_string(folder.join(format!("{name}.txt"))).unwrap_or_default();
-        assert!(png == stored_png, "{name}: docs/art-study/sheets/{name}.png is not the generator's sheet; run studio --atlas {name} --out docs/art-study/sheets --lod all (see reference_request)");
+        assert!(png == stored_png, "{name}: docs/art-study/sheets/{name}.png is not the generator's sheet; run studio --atlas {name} --out docs/art-study/sheets --seeds 1..4 --lod all");
         assert!(index == stored_txt, "{name}: the index in docs/art-study/sheets/{name}.txt is out of date");
         assert!(png.len() <= 2 * 1024 * 1024, "{name}: the sheet is {} bytes, over 2 MB", png.len());
     }
@@ -346,10 +272,6 @@ fn main() {
         },
         Ok(Command::Draw(req)) => {
             let pic = render(&req);
-            write_picture(&req.out, &pic);
-        }
-        Ok(Command::Animation(req)) => {
-            let pic = animation_picture(&req);
             write_picture(&req.out, &pic);
         }
         Ok(Command::Joints(req)) => {

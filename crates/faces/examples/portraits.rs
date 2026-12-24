@@ -1,8 +1,9 @@
 //! A sheet of portraits as the game shows them: `portraits <out.ppm> [first-seed]`, each pixel three times its size.
-//! Rows: the card (42x60), the You page (48 and 72 square), the chat's face, the five moods, things in hand, and the motions.
+//! Rows: the card (42x60), the You page (48 and 72 square), the chat's face, the five moods, things in hand, the motions,
+//! and the figures of the street at tiles of 32 and 48: every action from four sides.
 //! With a line of text as the third argument it writes the frames of that line instead, 96 pixels square, for a film.
-use art::people::{Held, Mood, Person};
-use faces::{Mode, Motion, Mouth, Shot, HOLD};
+use art::people::{Held, Mood, Person, ACTIONS};
+use faces::{Mode, Moment, Motion, Mouth, Shot, Stance, HOLD};
 use present::palette::PALETTES;
 
 fn portrait(who: &Person, seed: u64, shot: Shot, w: i32, h: i32) -> Vec<u8> {
@@ -41,7 +42,7 @@ fn main() {
         }
     }
     sheet.next();
-    for held in [Held::Axe, Held::Spear, Held::Knife, Held::Bow, Held::Basket] {
+    for held in [Held::Spear, Held::Knife, Held::Bow] {
         for (w, h) in [(42, 60), (72, 72)] {
             sheet.put(&portrait(&Person { held, ..Person::from_seed(first + 1) }, first + 1, Shot::Bust, w, h), w as usize);
             n += 1;
@@ -63,7 +64,19 @@ fn main() {
         }
     }
     sheet.next();
-    println!("{n} portraits in {:.1?}", start.elapsed());
+    for (k, action) in ACTIONS.into_iter().enumerate() {
+        let seed = first + k as u64;
+        for t in [32, 48] {
+            for turn in [0, 2, 4, 6] {
+                let stance = Stance { now: Moment { action, picture: turn.into() }, ..Stance::at(turn, action) };
+                let cell = faces::figure(&Person::from_seed(seed), seed, &stance, t).cell;
+                sheet.put(&cell.px, cell.w as usize);
+                n += 1;
+            }
+        }
+    }
+    sheet.next();
+    println!("{n} pictures in {:.1?}", start.elapsed());
     // What one new picture of a moving face costs, for a person already drawn.
     for (w, h) in [(42, 60), (72, 72), (96, 96)] {
         let mut times: Vec<_> = (0..60_u64)
@@ -129,8 +142,8 @@ impl Sheet {
         }
         let h = picture.len() / w;
         self.px.resize(self.px.len().max((self.y + h + 4) * W), present::palette::PAPER);
-        for (j, row) in picture.chunks(w).enumerate() {
-            self.px[(self.y + j) * W + self.x..][..w].copy_from_slice(row);
+        for (k, &p) in picture.iter().enumerate().filter(|(_, &p)| p != art::CLEAR) {
+            self.px[(self.y + k / w) * W + self.x + k % w] = p;
         }
         self.x += w + 4;
         self.row = self.row.max(h);

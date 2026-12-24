@@ -70,11 +70,6 @@ pub(crate) fn mark(expression: Expression) -> Option<&'static [u8; 8]> {
     }
 }
 
-/// The step frame, 1 to 4, of a walker: a new frame every six frames, people out of step by id.
-fn stride(age: u64, who: u32) -> u32 {
-    ((age / 6 + who as u64) % 4 + 1) as u32
-}
-
 mod signs;
 pub(crate) use signs::{sign_box};
 use signs::{track, sign_rows, kind_of};
@@ -110,10 +105,6 @@ mod room;
 mod room_light;
 /// The point lights and levels of a frame (decision 350).
 pub(crate) mod sources;
-mod dress;
-#[cfg(test)]
-pub(crate) use dress::dress_for;
-use dress::dress;
 mod water;
 mod weather;
 pub(crate) use camera::{ZOOM_MAX, Cam};
@@ -182,17 +173,18 @@ fn game_lit(c: &mut Canvas, g: &Game) -> Option<(Vec<u8>, lightmap::LightMap)> {
         }
         let (x, y) = g.feet(who);
         let (left, top) = (cam_x + v.x, cam_y + v.y);
-        if x < left - t || x > left + v.w + t || y < top - t || y > top + v.h + 2 * t {
+        // One who lies reaches over a tile to each side.
+        if x < left - 2 * t || x > left + v.w + 2 * t || y < top - t || y > top + v.h + 2 * t {
             continue;
         }
         let expression = g.sim.tension(who).expression();
         let (turn, walking) = if g.room.is_some() { (sim::Facing::Down, false) } else { (body.facing, body.moving) };
-        let figure = dress(g, who, turn, if walking { stride(g.anim, who.0) } else { 0 });
+        let figure = crate::figures::dress(g, who, turn, walking, (x, y));
         let heard = g.marks.iter().any(|m| m.0 == who);
         actors.push((y, x, figure, kind_of(expression, heard), who));
     }
-    let step = if g.walked > 0 { (g.walked / (6 * g.speeds.of(crate::speeds::Rate::Animation))) % 4 + 1 } else { 0 };
-    actors.push((g.y, g.x, dress(g, g.player, g.facing, step), 0, g.player));
+    let me = crate::figures::dress(g, g.player, g.facing, g.walked > 0, (g.x, g.y));
+    actors.push((g.y, g.x, me, 0, g.player));
     actors.sort_by_key(|a| (a.0, a.1));
     // One list, from the back of the scene to the front, by the base of each thing: a figure
     // north of a standing thing is under it, a figure south of it is over it. Built before the ground,

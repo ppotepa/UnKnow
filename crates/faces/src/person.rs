@@ -6,13 +6,13 @@ use procedural_characters::character as pc;
 use procedural_characters::character::{Beard, Color, Cut, Feeling, Hat, Head, Neckline, Neckwear, Outfit, Over, Pose, Wear, Weave};
 
 /// The daylight colour of a palette index.
-fn color(index: u8) -> Color {
+pub(crate) fn color(index: u8) -> Color {
     let c = PALETTES[0].colors[index as usize & 127];
     Color([c.r, c.g, c.b])
 }
 
 /// Small choices from the seed, each from its own bits.
-fn pick<T: Copy>(seed: u64, salt: u64, pool: &[T]) -> T {
+pub(crate) fn pick<T: Copy>(seed: u64, salt: u64, pool: &[T]) -> T {
     let mut z = seed.wrapping_add(salt).wrapping_mul(0x9E37_79B9_7F4A_7C15);
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     z ^= z >> 31;
@@ -20,7 +20,7 @@ fn pick<T: Copy>(seed: u64, salt: u64, pool: &[T]) -> T {
 }
 
 /// The shades of the four eye colours: brown, blue-green, blue, green.
-const IRIS: [[u32; 4]; 4] = [[0x4a3126, 0x6b4730, 0x8a6244, 0x3a2620], [0x52736d, 0x63827a, 0x798078, 0x445c58], [0x526b85, 0x6f8494, 0x3f5a7d, 0x7f95a8], [0x596b42, 0x718250, 0x85885b, 0x46533a]];
+pub(crate) const IRIS: [[u32; 4]; 4] = [[0x4a3126, 0x6b4730, 0x8a6244, 0x3a2620], [0x52736d, 0x63827a, 0x798078, 0x445c58], [0x526b85, 0x6f8494, 0x3f5a7d, 0x7f95a8], [0x596b42, 0x718250, 0x85885b, 0x46533a]];
 
 fn cut(of: people::Cut) -> Cut {
     use people::Cut as C;
@@ -53,16 +53,19 @@ fn cut(of: people::Cut) -> Cut {
     }
 }
 
-/// The headgear with its colour.
-fn hat(who: &people::Person) -> Option<(Hat, Color)> {
-    // The working clothes of a person made from a seed may bring their own.
-    let gear = match (who.gear, who.outfit) {
+/// What is on the head: the working clothes of a person made from a seed may bring their own.
+pub(crate) fn gear(who: &people::Person) -> Gear {
+    match (who.gear, who.outfit) {
         (Gear::None, people::Outfit::StrawHat) => Gear::Straw,
         (Gear::None, people::Outfit::Hood) => Gear::Hood,
         (own, _) => own,
-    };
+    }
+}
+
+/// The headgear with its colour.
+pub(crate) fn hat(who: &people::Person) -> Option<(Hat, Color)> {
     let (dark, light) = (color(pal::CLOTH_DARK + who.head_color % 8), color(pal::CLOTH + who.head_color % 8));
-    Some(match gear {
+    Some(match gear(who) {
         Gear::None => return None,
         Gear::Coif => (Hat::Coif, color(pal::PLASTER)),
         Gear::Kerchief => (Hat::Kerchief, light),
@@ -92,7 +95,7 @@ fn beard(of: FacialHair) -> Option<Beard> {
 }
 
 /// The garment with its colour; armour is worn in its place.
-fn outfit(who: &people::Person) -> (Outfit, Color) {
+pub(crate) fn outfit(who: &people::Person) -> (Outfit, Color) {
     let cloth = color(who.cloth_color());
     match who.body {
         BodyWear::Mail => return (Outfit::Mail, color(pal::ROCK)),
@@ -111,7 +114,7 @@ fn outfit(who: &people::Person) -> (Outfit, Color) {
     (garment, cloth)
 }
 
-fn wear(who: &people::Person) -> Wear {
+pub(crate) fn wear(who: &people::Person) -> Wear {
     let plain = Wear::default();
     let (over, over_color) = match who.outfit {
         people::Outfit::Plain | people::Outfit::StrawHat | people::Outfit::Hood => (None, plain.over_color),
@@ -257,17 +260,17 @@ pub fn of(who: &people::Person, seed: u64) -> pc::Person {
 /// The face the person makes now: the engine's targets for joy, anger, surprise and distrust, played large because
 /// the picture is small.
 pub fn pose(who: &people::Person) -> Pose {
-    let rest = Pose { blink: if who.blink { 1.0 } else { 0.0 }, ..Pose::default() };
+    let rest = Pose::default();
     match who.mood {
         Mood::Neutral => rest,
         Mood::Smile => Pose { smile: 95.0, lids: -14.0, cheek: 60.0, open: 14.0, ..rest },
         Mood::Frown => Pose { smile: -85.0, worry: -100.0, brow: -40.0, tension: 40.0, ..rest },
         Mood::Surprise => Pose { brow: 95.0, worry: 60.0, lids: 70.0, open: 55.0, jaw: Some(60.0), round: 40.0, ..rest },
-        Mood::Pain => Pose { blink: rest.blink, ..Pose::of(Feeling::Pain) },
-        Mood::Fear => Pose { blink: rest.blink, ..Pose::of(Feeling::Fear) },
-        Mood::Sad => Pose { blink: rest.blink, ..Pose::of(Feeling::Sadness) },
-        Mood::Ashamed => Pose { blink: rest.blink, ..Pose::of(Feeling::Shame) },
-        Mood::Tired => Pose { blink: rest.blink, ..Pose::of(Feeling::Weariness) },
+        Mood::Pain => Pose::of(Feeling::Pain),
+        Mood::Fear => Pose::of(Feeling::Fear),
+        Mood::Sad => Pose::of(Feeling::Sadness),
+        Mood::Ashamed => Pose::of(Feeling::Shame),
+        Mood::Tired => Pose::of(Feeling::Weariness),
         Mood::Wary => Pose { asym: 90.0, lids: -45.0, gaze: 60.0, smile: -30.0, ..rest },
     }
 }

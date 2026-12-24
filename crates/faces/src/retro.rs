@@ -2,6 +2,7 @@
 
 use present::palette::{self as pal, PALETTES};
 use procedural_characters::ColorPalette;
+use std::cell::RefCell;
 
 /// The colours a portrait may use: ink, paper, skins, hairs, cloths, wood, plaster, straw, slate and trims. The
 /// ground, leaf and water greens and blues stay out, so a shaded cheek never turns to grass.
@@ -59,10 +60,18 @@ impl Swatches {
     }
 
     fn nearest(&self, rgb: [u8; 3], x: usize, y: usize) -> u8 {
-        let threshold = (f64::from(BAYER[y % 4][x % 4]) + 0.5) / 16.0;
+        self.swatch(rgb, (f64::from(BAYER[y % 4][x % 4]) + 0.5) / 16.0, DITHER)
+    }
+
+    /// Without a dither.
+    fn plain(&self, rgb: [u8; 3]) -> u8 {
+        self.swatch(rgb, 0.5, 0.0)
+    }
+
+    fn swatch(&self, rgb: [u8; 3], threshold: f64, dither: f64) -> u8 {
         // Skin, hair and leather are warm and keep to warm swatches; blue and green cloth uses them all.
         let warm = rgb[0] > rgb[2] && rgb[0] >= rgb[1];
-        let chosen = self.palette.quantize(rgb, threshold, DITHER, warm);
+        let chosen = self.palette.quantize(rgb, threshold, dither, warm);
         let at = self.colors.iter().position(|c| *c == chosen).expect("the palette answers with a swatch");
         self.indexes[at]
     }
@@ -98,6 +107,36 @@ fn sharpened(rgba: &[u8], [w, h]: [usize; 2], x: usize, y: usize) -> [u8; 3] {
     std::array::from_fn(|k| {
         let own = f32::from(p[k]);
         (own + (own - sum[k] / n) * SHARPEN).round().clamp(0.0, 255.0) as u8
+    })
+}
+
+/// Colours are looked up this finely: so many steps to a channel.
+const FINE: usize = 32;
+
+thread_local! {
+    /// The swatch of every colour asked for so far; `CLEAR` where nobody asked.
+    static NEAR: RefCell<Vec<u8>> = RefCell::new(vec![art::CLEAR; FINE * FINE * FINE]);
+}
+
+/// Palette indexes of a painted figure (straight RGBA), clear round it. The engine drew its lines already, and a dither
+/// would crawl over a body that moves.
+pub fn figure(rgba: &[u8]) -> Vec<u8> {
+    let step = 256 / FINE;
+    NEAR.with(|near| {
+        let mut near = near.borrow_mut();
+        let pixel = |p: &[u8]| {
+            if p[3] < 128 {
+                return art::CLEAR;
+            }
+            let cell = [p[0], p[1], p[2]].map(|c| usize::from(c) / step);
+            let at = (cell[0] * FINE + cell[1]) * FINE + cell[2];
+            if near[at] == art::CLEAR {
+                let rgb = cell.map(|c| (c * step + step / 2) as u8);
+                near[at] = SWATCHES.with(|swatches| swatches.plain(rgb));
+            }
+            near[at]
+        };
+        rgba.chunks_exact(4).map(pixel).collect()
     })
 }
 

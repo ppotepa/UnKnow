@@ -13,7 +13,7 @@ These add to the workspace's instructions.
 
 1. **Read [docs/FOUNDATION.md](docs/FOUNDATION.md) first.** Section 1 for the whole, then the brief your task touches: [docs/overmind.md](docs/overmind.md) for minds and the town, [docs/lingua.md](docs/lingua.md) for language and the notation of meaning, [docs/gameplay.md](docs/gameplay.md) for the world, graphics and interface. A packet of work comes from [docs/masterplan.md](docs/masterplan.md), which also says which crates each of the three lanes owns. The foundation wins over any other document here.
 2. **Documents first, and few.** Describe a mechanism in one of those documents before coding it; do not add a document for a packet or a wave. Record every decision in section 4 of the foundation with its date. When work changes what exists, update the state in the brief it belongs to. Record what you did in [LOG.md](LOG.md).
-3. **Keep it small.** The shipped package targets about 500 KB. Every build reports the size. No external crates in the game binary without a written reason and a measured size.
+3. **Keep it plain.** The package has no size limit (decision 403); a build may report its size. No external crates in the game binary without a written reason.
 4. **Keep the simulation deterministic.** In the core crates: no floating point, no iteration over hash maps, no wall clock, no threads, no files, no network. Random draws are pure functions of the seed.
 5. **Respect the dependency direction.** Core crates define ports. Adapters implement them. `unsafe` only in the platform adapter.
 6. **The model never decides.** A language model words a plan or reads a typed line. Outcomes, facts and memory belong to the engine.

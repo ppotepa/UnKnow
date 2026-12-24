@@ -1,7 +1,6 @@
 use super::*;
-use art::asset::{draw_tile, kind_name, kinds};
+use art::asset::{kind_name, kinds};
 use art::CATEGORIES;
-use art::people::Person;
 
 fn words(s: &str) -> Vec<String> {
     s.split_whitespace().map(String::from).collect()
@@ -46,7 +45,7 @@ fn the_list_names_every_category() {
 fn the_same_arguments_write_the_same_bytes() {
     for line in [
         "lighting lamp --seeds 1..6 --night",
-        "characters figure --seed 3 --lod all --param build=stocky --param step=all",
+        "creatures boar --seed 3 --lod all --param step=all",
         "particles smoke --param step=all --scale 2",
         "architecture fence --seeds 2..4 --lod 16",
     ] {
@@ -79,11 +78,8 @@ fn a_bad_name_is_refused() {
     assert!(e.contains("terrain") && e.contains("lighting"), "{e}");
     let e = err("lighting nonsense");
     assert!(e.contains("lamp") && e.contains("torch"), "{e}");
-    let e = err("characters figure --param hat=1");
-    assert!(e.contains("build") && e.contains("facing"), "{e}");
-    let e = err("characters figure --param build=tiny");
-    assert!(e.contains("slight"), "{e}");
-    assert!(err("characters portrait --param facing=up").contains("no parameter 'facing'"));
+    assert!(err("creatures boar --param hat=1").contains("step"));
+    assert!(err("creatures boar --param step=9").contains("all"));
     assert!(err("creatures boar --seed 1 --seeds 1..2").contains("either"));
     assert!(err("creatures boar --seeds 5..2").contains("A <= B"));
     assert!(err("creatures boar --scale 0").contains("--scale"));
@@ -102,9 +98,5 @@ fn every_category_draws_by_name() {
             assert!(pic.w > 0 && pic.h > 0, "{} {name} drew nothing", cat.name());
             assert_eq!(pic.rgb.len(), pic.w * pic.h * 3);
         }
-    }
-    for leaf in art::all_leaves() {
-        let who = Person::from_seed(5);
-        assert_eq!(draw_tile(leaf, &who, 5, 32), art::draw(leaf, 5, 32), "{leaf:?} is drawn differently");
     }
 }

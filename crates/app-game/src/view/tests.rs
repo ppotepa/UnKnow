@@ -79,12 +79,6 @@ fn a_sign_seen_in_the_first_frames_is_full_size() {
     assert!(matches!(track(902, 1, 40), Some((1, 8..=9))));
 }
 
-#[test]
-fn walkers_cycle_through_four_frames() {
-    assert_eq!((0..4).map(|a| stride(a * 6, 0)).collect::<Vec<_>>(), [1, 2, 3, 4]);
-    assert_ne!(stride(0, 0), stride(0, 1), "people are out of step by id");
-}
-
 /// Writes the signs growing and going to `target-A/shots/signs.ppm` to look at.
 #[test]
 #[ignore]

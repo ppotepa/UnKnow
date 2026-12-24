@@ -1,0 +1,486 @@
+//! The whole person in the world: the character engine's figure on its skeleton, small, in the game's palette.
+//!
+//! A figure is one of a finite set of pictures: for a walk they go by the ground passed, so that the feet stand still
+//! on it, and for the rest by the clock. The game keeps each picture it has shown. The figure has a style of its own,
+//! apart from the portrait's, over the engine's shared profiles.
+
+use crate::person::{color, gear, hat, outfit, pick, wear, IRIS};
+use crate::retro;
+use art::cell::Cell;
+use art::people::{self, Action, BodyWear, Garment, Gear, Healing, Held, HurtPart, Mood};
+use present::palette as pal;
+use procedural_characters::character as pc;
+use procedural_characters::figure::actor::{Action as Act, Actor, Passing};
+use procedural_characters::figure::person::{self as fp, Feelings, Wound, WoundPart};
+use procedural_characters::figure::picture::{Frame, Painter};
+use procedural_characters::figure::style::{Style, Styles, Value, View};
+use procedural_characters::figure::{paint, pass_time, tempo_of, travel, Seen};
+use std::cell::RefCell;
+
+/// A grown person beside the width of a tile.
+const TALL: f64 = 21.0 / 16.0;
+/// The room round a figure, in heights of a grown person: for a spear held up and for one who lies.
+const ROOM: (f64, f64) = (2.2, 1.9);
+/// The game's steps in a second.
+const SECOND: f64 = 60.0;
+
+/// What a person does and which picture of it is shown.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Moment {
+    pub action: Action,
+    pub picture: u16,
+}
+
+/// How a person stands in the world now.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Stance {
+    /// Eighths of a turn: 0 to the viewer, 2 to the right, 4 away, 6 to the left.
+    pub turn: u8,
+    pub now: Moment,
+    /// On the way from what they did before: that, and how much of the way is done, in sixteenths.
+    pub from: Option<(Moment, u8)>,
+}
+
+impl Stance {
+    pub fn at(turn: u8, action: Action) -> Stance {
+        Stance { turn, now: Moment { action, picture: 0 }, from: None }
+    }
+}
+
+/// What follows the last picture.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum After {
+    /// The first again.
+    Again,
+    /// The same pictures backward: for what has no beat, so that nothing jumps.
+    Back,
+    /// It stays.
+    Stay,
+}
+
+/// When the next picture is due.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Pace {
+    /// By the ground passed, in 256ths of a tile.
+    Ground { way: u64, count: u16 },
+    /// By the game's steps.
+    Clock { hold: u64, count: u16, after: After },
+}
+
+impl Pace {
+    pub fn picture(self, steps: u64, ground: u64) -> u16 {
+        let (n, count, after) = match self {
+            Pace::Ground { way, count } => (ground / way.max(1), u64::from(count), After::Again),
+            Pace::Clock { hold, count, after } => (steps / hold.max(1), u64::from(count), after),
+        };
+        let count = count.max(1);
+        let at = match after {
+            After::Again => n % count,
+            After::Stay => n.min(count - 1),
+            After::Back => {
+                let round = (2 * (count - 1)).max(1);
+                let k = n % round;
+                if k < count { k } else { round - k }
+            }
+        };
+        at as u16
+    }
+}
+
+/// How the pictures of an action lie on its time.
+enum Plan {
+    /// Pictures to a cycle of the legs, and cycles before the first comes again.
+    Steps(u16, u16),
+    /// The steps a picture is held, the cycles shown, and what follows.
+    Beats(u64, f64, After),
+    /// Once, from one phase to another: the steps a picture is held, and how many there are.
+    Once(u64, u16, [f64; 2]),
+}
+
+fn plan(action: Action) -> Plan {
+    match action {
+        Action::Walk | Action::Run => Plan::Steps(12, 2),
+        Action::Idle | Action::Talk | Action::Listen => Plan::Beats(10, 4.0, After::Back),
+        Action::Stunned => Plan::Beats(6, 2.0, After::Again),
+        Action::Sleep => Plan::Beats(12, 2.0, After::Again),
+        Action::Death => Plan::Once(1, 1, [0.0, 0.0]),
+        // the game shows a blow as it falls: the end of the swing, the hit, the way out of it
+        Action::Attack => Plan::Once(3, 10, [0.32, 0.8]),
+        Action::Chop => Plan::Once(3, 14, [0.42, 0.95]),
+        Action::Hit => Plan::Once(3, 14, [0.02, 0.62]),
+        Action::Defend => Plan::Once(4, 10, [0.0, 0.4]),
+        Action::Hammer | Action::Dig | Action::Tend | Action::Saw | Action::Sew => Plan::Beats(5, 3.0, After::Again),
+    }
+}
+
+fn act(action: Action) -> Act {
+    match action {
+        Action::Idle | Action::Talk => Act::Idle,
+        Action::Walk => Act::Walk,
+        Action::Run => Act::Run,
+        Action::Listen => Act::Listen,
+        Action::Hammer => Act::Hammer,
+        Action::Dig => Act::Dig,
+        Action::Tend => Act::Tend,
+        Action::Saw => Act::Saw,
+        Action::Sew => Act::Sew,
+        Action::Chop => Act::Chop,
+        Action::Attack => Act::Strike,
+        Action::Defend => Act::Defend,
+        Action::Hit => Act::Hit,
+        Action::Stunned => Act::Stunned,
+        Action::Sleep => Act::Sleep,
+        Action::Death => Act::Death,
+    }
+}
+
+/// The style of the figures, set apart from that of the portraits (`crate::style`).
+fn style() -> Style {
+    let mut styles = Styles::default();
+    // The town walks fast for its size: longer steps, so that the legs need not hurry.
+    styles.figure.own.push(("stride".into(), Value::Number(1.35)));
+    styles.style(View::Figure)
+}
+
+thread_local! {
+    static STYLE: Style = style();
+    static PAINTER: RefCell<Painter> = RefCell::new(Painter::default());
+}
+
+/// A person of the game as the engine's figure takes them.
+struct Known {
+    person: fp::Person,
+    feel: Feelings,
+}
+
+impl Known {
+    fn new(who: &people::Person, seed: u64) -> Known {
+        Known { person: person_of(who, seed), feel: feelings_of(who) }
+    }
+
+    fn actor<'a>(&'a self, style: &'a Style, action: Action) -> Actor<'a> {
+        Actor {
+            talk: action == Action::Talk,
+            // the tree that is felled stands in the world already
+            place: action != Action::Chop,
+            ..Actor::new(style, &self.person, &self.feel, act(action))
+        }
+    }
+
+    /// The person in a moment, and the seconds that go with it.
+    fn at<'a>(&'a self, style: &'a Style, moment: Moment) -> (Actor<'a>, f64) {
+        let mut who = self.actor(style, moment.action);
+        let n = f64::from(moment.picture);
+        let cycle = who.action.time() / tempo_of(&who);
+        let cycles = match plan(moment.action) {
+            Plan::Steps(to_cycle, _) => n / f64::from(to_cycle),
+            Plan::Beats(hold, rounds, _) => n / f64::from(beats(cycle, hold, rounds)) * rounds,
+            Plan::Once(_, count, [from, to]) => from + (to - from) * n / f64::from(count),
+        };
+        (who.cycle, who.phase) = (cycles.floor(), cycles - cycles.floor());
+        (who, cycles * cycle)
+    }
+}
+
+/// How many pictures some cycles take.
+fn beats(cycle: f64, hold: u64, rounds: f64) -> u16 {
+    ((rounds * cycle * SECOND / hold as f64).round() as u16).max(1)
+}
+
+/// How the pictures of what a person does follow each other.
+pub fn pace(who: &people::Person, seed: u64, action: Action) -> Pace {
+    STYLE.with(|style| {
+        let known = Known::new(who, seed);
+        let one = known.actor(style, action);
+        match plan(action) {
+            Plan::Steps(to_cycle, rounds) => {
+                let cycle = (travel(&one, f64::from(rounds)) - travel(&one, 0.0)) / f64::from(rounds);
+                let tiles = cycle * TALL / f64::from(to_cycle);
+                Pace::Ground { way: (tiles * 256.0).round() as u64, count: to_cycle * rounds }
+            }
+            Plan::Beats(hold, rounds, after) => {
+                let count = beats(one.action.time() / tempo_of(&one), hold, rounds);
+                Pace::Clock { hold, count, after }
+            }
+            Plan::Once(hold, count, _) => Pace::Clock { hold, count, after: After::Stay },
+        }
+    })
+}
+
+/// How many steps of the game it takes to go over from one action to another. A blow does not wait, and neither do
+/// legs that have to be off.
+pub fn passing(who: &people::Person, seed: u64, was: Action, now: Action) -> u64 {
+    if was == now {
+        return 0;
+    }
+    STYLE.with(|style| {
+        let known = Known::new(who, seed);
+        let time = pass_time(&known.actor(style, was), &known.actor(style, now));
+        let most = match now {
+            Action::Attack | Action::Hit | Action::Defend | Action::Chop => 0.1,
+            _ if was.strides() || now.strides() => 0.25,
+            _ => 1.2,
+        };
+        (time.min(most) * SECOND).round() as u64
+    })
+}
+
+/// A drawn figure and the pixel of it that stands on the ground.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Drawn {
+    pub cell: Cell,
+    pub foot: (i32, i32),
+}
+
+/// The size of the box that holds every figure of tile size `t`, and the foot in it.
+pub fn room(t: i32) -> ((i32, i32), (i32, i32)) {
+    let tall = f64::from(t) * TALL;
+    let (w, h) = ((tall * ROOM.0).ceil() as i32, (tall * ROOM.1).ceil() as i32);
+    // the engine leaves a tenth of the picture under the ground
+    ((w, h), (w / 2, h - (f64::from(h) * 0.1).round() as i32))
+}
+
+/// The figure of a person at tile size `t`, cut to what is drawn of it.
+pub fn figure(who: &people::Person, seed: u64, stance: &Stance, t: i32) -> Drawn {
+    let ((w, h), foot) = room(t);
+    let known = Known::new(who, seed);
+    let picture = STYLE.with(|style| {
+        let (mut one, clock) = known.at(style, stance.now);
+        if let Some((was, share)) = stance.from {
+            let was = Box::new(known.at(style, was).0);
+            one.from = Some(Passing { was, share: f64::from(share) / 16.0 });
+        }
+        let seen = Seen { yaw: f64::from(stance.turn % 8) * 45.0, pitch: style.pitch };
+        let frame = Frame { width: w as usize, height: h as usize, tall: f64::from(t) * TALL, close: None };
+        PAINTER.with(|painter| paint(&mut painter.borrow_mut(), &[one], clock, &seen, frame))
+    });
+    let mut cell = Cell::new(w, h);
+    if let Some(picture) = picture {
+        cell.px = retro::figure(&picture.rgba);
+    }
+    cut(cell, foot)
+}
+
+/// A cell without its empty border, and the foot in it.
+fn cut(cell: Cell, (fx, fy): (i32, i32)) -> Drawn {
+    let full = |x: i32, y: i32| cell.get(x, y) != art::CLEAR;
+    let columns: Vec<i32> = (0..cell.w).filter(|&x| (0..cell.h).any(|y| full(x, y))).collect();
+    let rows: Vec<i32> = (0..cell.h).filter(|&y| (0..cell.w).any(|x| full(x, y))).collect();
+    let (Some(&x0), Some(&y0)) = (columns.first(), rows.first()) else {
+        return Drawn { cell: Cell::new(1, 1), foot: (0, 0) };
+    };
+    let (x1, y1) = (columns[columns.len() - 1], rows[rows.len() - 1]);
+    let mut out = Cell::new(x1 - x0 + 1, y1 - y0 + 1);
+    for y in y0..=y1 {
+        for x in x0..=x1 {
+            out.set(x - x0, y - y0, cell.get(x, y));
+        }
+    }
+    Drawn { cell: out, foot: (fx - x0, fy - y0) }
+}
+
+/// What a face and a body show of the mood and the marks of a life.
+fn feelings_of(who: &people::Person) -> Feelings {
+    let mut feel = Feelings::default();
+    match who.mood {
+        Mood::Neutral | Mood::Smile => {}
+        Mood::Frown => feel.anger = 65.0,
+        Mood::Surprise => feel.anxiety = 70.0,
+        Mood::Wary => (feel.anxiety, feel.fear) = (35.0, 20.0),
+        Mood::Pain => (feel.sadness, feel.tired) = (40.0, 50.0),
+        Mood::Fear => feel.fear = 75.0,
+        Mood::Sad => feel.sadness = 75.0,
+        Mood::Ashamed => feel.shame = 75.0,
+        Mood::Tired => feel.tired = 75.0,
+    }
+    let share = |level: u8| f64::from(level.min(3)) * 25.0;
+    feel.hungry = share(who.marks.hollow);
+    feel.cold = share(who.marks.flush);
+    feel.tired = feel.tired.max(share(who.marks.rings));
+    let open = who.marks.hurts.iter().filter(|h| h.depth > 0 && matches!(h.healing, Healing::Fresh | Healing::Dressed));
+    feel.wounds = open
+        .map(|h| Wound {
+            part: match h.part {
+                HurtPart::Brow => WoundPart::Head,
+                HurtPart::Cheek | HurtPart::Jaw => WoundPart::Face,
+                HurtPart::Arm => WoundPart::Arm,
+                HurtPart::Body => WoundPart::Body,
+                HurtPart::Leg => WoundPart::Leg,
+            },
+            right: h.right,
+            depth: h.depth.min(3),
+        })
+        .collect();
+    feel
+}
+
+fn person_of(who: &people::Person, seed: u64) -> fp::Person {
+    let wear = wear(who);
+    let line = if who.family == 0 { seed } else { u64::from(who.family) };
+    let scarred = who.marks.hurts.iter().any(|h| h.depth > 0 && h.healing == Healing::Scar && matches!(h.part, HurtPart::Brow | HurtPart::Cheek | HurtPart::Jaw));
+    let grown = who.age != people::Age::Child;
+    fp::Person {
+        build: match who.build {
+            people::Build::Slight => 0.86,
+            people::Build::Average => 1.0,
+            people::Build::Stocky => 1.24,
+        },
+        // as far apart as grown people are on average
+        shoulders: if who.woman && grown { 0.95 } else { 1.02 },
+        hips: if who.woman && grown { 1.08 } else { 0.98 },
+        age: f64::from(who.years.clamp(3, 85)),
+        gait: pick(seed, 20, &[0.0, 100.0, 200.0, 300.0, 400.0, 500.0, 600.0, 700.0, 800.0, 900.0]) + (seed % 97) as f64,
+        skill: 70.0,
+        brows: [1.0, 0.8, 1.35][usize::from(who.brow % 3)],
+        jawline: if who.woman { 0.92 } else { 1.05 },
+        chin: 1.0 + 0.2 * f64::from(who.shape.chin.clamp(-2, 2)),
+        cheeks: 1.0,
+        cut: cut_of(who.cut),
+        hat: hat_of(gear(who)),
+        beard: beard_of(who.facial),
+        outfit: outfit_of(who),
+        over: match wear.over {
+            None => fp::Over::None,
+            Some(pc::Over::Apron | pc::Over::Smock) => fp::Over::Apron,
+            Some(pc::Over::LeatherApron) => fp::Over::LeatherApron,
+            Some(pc::Over::Tabard) => fp::Over::Tabard,
+            Some(pc::Over::Waistcoat) => fp::Over::Waistcoat,
+        },
+        weave: match wear.weave {
+            pc::Weave::Plain => fp::Weave::Plain,
+            pc::Weave::Stripes => fp::Weave::Stripes,
+            pc::Weave::Check => fp::Weave::Check,
+            pc::Weave::Patches => fp::Weave::Patches,
+        },
+        eyes: match who.shape.eye_tilt {
+            i8::MIN..=-1 => fp::Eyes::Drooping,
+            0 => fp::Eyes::Round,
+            _ => fp::Eyes::Almond,
+        },
+        nose: match (who.shape.bridge, who.nose % 2) {
+            (2.., _) => fp::Nose::Hooked,
+            (i8::MIN..=-2, _) => fp::Nose::Button,
+            (_, 1) => fp::Nose::Broad,
+            _ => fp::Nose::Straight,
+        },
+        mouth: match (who.mood, who.shape.lips) {
+            (Mood::Smile, _) => fp::Mouth::Smile,
+            (Mood::Frown, _) => fp::Mouth::Stern,
+            (_, 1..) => fp::Mouth::Full,
+            (_, i8::MIN..=-1) => fp::Mouth::Thin,
+            _ => fp::Mouth::Plain,
+        },
+        scar: who.marks.scar > 0 || scarred,
+        bandage: who.marks.bandage > 0,
+        freckles: who.freckles,
+        flush: who.marks.flush > 0,
+        carry: if who.carrying { fp::Carry::Sack } else { fp::Carry::None },
+        held: match who.held {
+            Held::Nothing => fp::Held::None,
+            Held::Knife => fp::Held::Knife,
+            Held::Spear => fp::Held::Spear,
+            Held::Bow => fp::Held::Bow,
+        },
+        colors: colors_of(who, seed, line, &wear),
+    }
+}
+
+fn colors_of(who: &people::Person, seed: u64, line: u64, wear: &pc::Wear) -> fp::Colors {
+    let plain = fp::Colors::PLAIN;
+    let head = hat(who).map_or(plain.cloth, |(_, c)| c.0);
+    let skin = color(who.skin_color()).0;
+    let over = |of: pc::Over, usual: fp::Rgb| if wear.over == Some(of) { wear.over_color.0 } else { usual };
+    fp::Colors {
+        skin,
+        hair: color(who.hair_color()).0,
+        eyes: pc::Color::hex(pick(line, 7, &IRIS[who.eyes as usize % 4])).0,
+        coat: outfit(who).1 .0,
+        trousers: pick(seed, 21, &[plain.trousers, [0x4a, 0x4a, 0x5c], [0x7d, 0x6a, 0x4a]]),
+        // Who has no boots goes barefoot.
+        boots: if who.barefoot { skin } else { plain.boots },
+        leather: over(pc::Over::LeatherApron, plain.leather),
+        linen: over(pc::Over::Apron, over(pc::Over::Smock, color(pal::PLASTER).0)),
+        trim: color(if who.trim == 0 { pal::PLASTER + 1 } else { who.trim }).0,
+        cloth: head,
+        wool: head,
+        felt: head,
+        straw: color(pal::THATCH + 2).0,
+        ..plain
+    }
+}
+
+fn cut_of(of: people::Cut) -> fp::Cut {
+    use {fp::Cut as F, people::Cut as C};
+    match of {
+        C::Buzz => F::Buzz,
+        C::Crop => F::Crop,
+        C::SidePart => F::SidePart,
+        C::Tousled => F::Pixie,
+        C::CloseCurls => F::CloseCurls,
+        C::Curls => F::Curls,
+        C::Bowl => F::Bowl,
+        C::ShavedSides => F::Undercut,
+        C::Long => F::Long,
+        C::Waves => F::Waves,
+        C::Ringlets => F::Ringlets,
+        C::CentrePart => F::CentrePart,
+        C::HalfUp => F::HalfUp,
+        C::Bob => F::Bob,
+        C::Ponytail => F::Ponytail,
+        C::HighTail => F::HighTail,
+        C::Braid => F::Braid,
+        C::TwinBraids => F::TwinBraids,
+        C::Crown => F::Crown,
+        C::LowBun => F::LowBun,
+        C::Bun => F::Bun,
+        C::Receding => F::Receding,
+        C::Tonsure => F::Tonsure,
+        C::Forelock => F::Forelock,
+        C::Shaved => F::Shaved,
+    }
+}
+
+fn hat_of(of: Gear) -> fp::Hat {
+    match of {
+        Gear::None => fp::Hat::None,
+        Gear::Coif => fp::Hat::Coif,
+        Gear::Kerchief => fp::Hat::Kerchief,
+        Gear::Headscarf => fp::Hat::Headscarf,
+        Gear::Hood => fp::Hat::Hood,
+        Gear::FeltCap => fp::Hat::FeltCap,
+        Gear::Beret => fp::Hat::Beret,
+        Gear::Brimmed => fp::Hat::Brimmed,
+        Gear::Straw => fp::Hat::Straw,
+        Gear::Helmet => fp::Hat::Helmet,
+    }
+}
+
+fn beard_of(of: people::FacialHair) -> fp::Beard {
+    use people::FacialHair as F;
+    match of {
+        F::None => fp::Beard::None,
+        F::Stubble => fp::Beard::Stubble,
+        F::Beard => fp::Beard::Full,
+        F::Moustache => fp::Beard::Moustache,
+        F::LongMoustache => fp::Beard::LongMoustache,
+        F::Sideburns => fp::Beard::Sideburns,
+        F::Goatee => fp::Beard::Goatee,
+        F::Trimmed => fp::Beard::Trimmed,
+        F::LongBeard => fp::Beard::Long,
+        F::BraidedBeard => fp::Beard::Braided,
+    }
+}
+
+/// The garment; armour is worn in its place.
+fn outfit_of(who: &people::Person) -> fp::Outfit {
+    match (who.body, who.garment) {
+        (BodyWear::Mail, _) => fp::Outfit::Mail,
+        (BodyWear::Jerkin, _) => fp::Outfit::Jerkin,
+        (_, Garment::Shirt | Garment::Tunic) => fp::Outfit::Tunic,
+        (_, Garment::LacedShirt) => fp::Outfit::LacedShirt,
+        (_, Garment::Kaftan) => fp::Outfit::Kaftan,
+        (_, Garment::Gown) => fp::Outfit::Gown,
+        (_, Garment::Robe) => fp::Outfit::Robe,
+        (_, Garment::FurCoat) => fp::Outfit::FurCoat,
+    }
+}

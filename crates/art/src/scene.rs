@@ -1,4 +1,4 @@
-//! Small scenes for study: the same village corner at any native tile size, and a sheet of people.
+//! A small scene for study: the same village corner at any native tile size.
 //! Everything is placed in tiles, so the same layout stands at every size.
 
 use crate::beasts::{self, Beast};
@@ -6,7 +6,6 @@ use crate::buildings::{self, Part};
 use crate::cell::Cell;
 use crate::effects::{self, Effect};
 use crate::ground::{self, Ground};
-use crate::people::{self, Accessory, Age, Build, BodyWear, Clothing, Facing, HairStyle, Held, HeadWear, Mood, Person, Action};
 use crate::plants::{self, Plant};
 use crate::things::{self, Thing};
 use platform::Frame;
@@ -27,56 +26,6 @@ pub fn put(c: &mut Canvas, cell: &Cell, x: i32, y: i32) {
 /// A seed for the tile at a place: the same place always gets the same variation.
 fn tile_seed(seed: u64, col: i32, row: i32) -> u64 {
     kernel::draw(seed, 91, col as u64, row as u64, 0)
-}
-
-/// The woodcutter of the scene: stocky, with an axe, a hat and a leather jerkin.
-pub fn woodcutter() -> Person {
-    Person {
-        build: Build::Stocky,
-        age: Age::Adult,
-        skin: 1,
-        hair_style: HairStyle::Short,
-        hair: 2,
-        beard: true,
-        clothing: Clothing::Tunic,
-        cloth: 3,
-        held: Held::Axe,
-        head: HeadWear::Hat,
-        head_color: 1,
-        body: BodyWear::Jerkin,
-        accessory: Accessory::Pouch,
-        mood: Mood::Neutral,
-        blink: false,
-        breath: false,
-        action: Action::Walk,
-        carrying: false,
-        ..Person::from_seed(0)
-    }
-}
-
-/// The second person of the scene: slight, long hair, a blue dress and a basket.
-pub fn villager() -> Person {
-    Person {
-        build: Build::Slight,
-        age: Age::Adult,
-        skin: 2,
-        hair_style: HairStyle::Long,
-        hair: 5,
-        beard: false,
-        clothing: Clothing::Dress,
-        cloth: 5,
-        held: Held::Basket,
-        head: HeadWear::Bare,
-        head_color: 0,
-        body: BodyWear::Nothing,
-        accessory: Accessory::Scarf,
-        mood: Mood::Neutral,
-        blink: false,
-        breath: false,
-        action: Action::Walk,
-        carrying: false,
-        ..Person::from_seed(0)
-    }
 }
 
 /// How many pixels tall the interface strip at the bottom is for a native size.
@@ -104,7 +53,7 @@ pub fn study_scene(frame: &mut Frame, size: i32, seed: u64, lines: &[String]) {
     wild(&mut c, size, seed, rows);
     village(&mut c, size, seed);
     c.fill(0, view_h, w, h - view_h, palette::VOID);
-    interface(&mut c, size, seed, view_h, lines);
+    interface(&mut c, view_h, lines);
 }
 
 /// Trees and bushes standing about outside the village corner, so the whole view has a world in it.
@@ -161,11 +110,6 @@ fn village(c: &mut Canvas, size: i32, seed: u64) {
     let tree = plants::draw(Plant::Tree, 5, size);
     let (x, y) = at(10, 3);
     put(c, &tree, x + size / 2 - tw / 2, y + size - th + size / 12);
-    for (col, row, who, facing) in [(5, 5, woodcutter(), Facing::Down), (8, 5, villager(), Facing::Right)] {
-        let fig = people::figure(&who, facing, 0, 11 + col as u64, size);
-        let (x, y) = at(col, row);
-        put(c, &fig, x, y + size - fig.h + size / 16);
-    }
     let boar = beasts::draw(Beast::Boar, 9, 1, size).mirrored();
     let (x, y) = at(10, 5);
     put(c, &boar, x, y + size - boar.h + size / 12);
@@ -201,47 +145,13 @@ fn house(c: &mut Canvas, size: i32, seed: u64, at: &dyn Fn(i32, i32) -> (i32, i3
     }
 }
 
-/// The interface strip: a panel with the portrait of the woodcutter and some lines of text.
-fn interface(c: &mut Canvas, size: i32, seed: u64, y: i32, lines: &[String]) {
+/// The interface strip: a panel with some lines of text.
+fn interface(c: &mut Canvas, y: i32, lines: &[String]) {
     let (w, h) = c.size();
     ui::panel(c, 0, y, w, h - y);
-    let portrait = people::portrait(&woodcutter(), seed, 2 * size);
-    put(c, &portrait, 6, y + 6);
     let mut ty = y + 8;
     for line in lines {
-        c.text(2 * size + 16, ty, line, palette::INK, 1);
+        c.text(8, ty, line, palette::INK, 1);
         ty += 10;
-    }
-}
-
-/// A sheet of twelve people made from seeds, each figure beside its portrait, and a row of
-/// the first person's walk and facings.
-pub fn people_sheet(frame: &mut Frame, size: i32, seed: u64) {
-    palette::apply(&palette::PALETTES[0], frame);
-    let mut c = Canvas::new(frame);
-    c.clear(palette::GRASS);
-    let (fw, fh) = people::figure_size(size);
-    let block_w = fw + 2 * size + 8;
-    let block_h = (2 * size).max(fh) + 8;
-    let across = (c.width() / block_w).max(1);
-    for i in 0..12 {
-        let who = Person::from_seed(kernel::draw(seed, 92, i as u64, 0, 0));
-        let (x, y) = (4 + (i % across) * block_w, 4 + (i / across) * block_h);
-        let s = kernel::draw(seed, 93, i as u64, 0, 0);
-        put(&mut c, &people::figure(&who, Facing::Down, 0, s, size), x, y + block_h - 8 - fh);
-        put(&mut c, &people::portrait(&who, s, 2 * size), x + fw + 2, y);
-    }
-    let who = Person::from_seed(kernel::draw(seed, 92, 3, 0, 0));
-    let y = 8 + ((11 + across) / across) * block_h;
-    let mut x = 4;
-    for (facing, step) in [(Facing::Down, 0), (Facing::Down, 1), (Facing::Down, 3), (Facing::Up, 0), (Facing::Right, 0), (Facing::Right, 1), (Facing::Right, 2), (Facing::Right, 3), (Facing::Left, 0)] {
-        put(&mut c, &people::figure(&who, facing, step, 1, size), x, y);
-        x += fw + 4;
-    }
-    let (bw, _) = beasts::cell_size(size);
-    x = 4;
-    for b in beasts::ALL {
-        put(&mut c, &beasts::draw(b, 2, 1, size), x, y + fh + 6);
-        x += bw + 8;
     }
 }

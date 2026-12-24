@@ -40,7 +40,6 @@ impl Layer {
     pub(crate) fn bounds(&self, t: i32) -> (i32, i32, i32, i32) {
         let u = (t / 16).max(1);
         match self.what {
-            // The arms of a broad build reach a column past the 10 of the body on each side.
             What::Person(..) => crate::figures::bounds(self.x, self.base, t),
             What::Post => (self.x, self.base - (POST_HEIGHT + 1) * u, t, (POST_HEIGHT + 1) * u),
             What::Tile(..) => (self.x, self.base - t, t, t),
@@ -306,12 +305,7 @@ mod silhouette_tests {
     fn every_kind_of_layer_has_a_silhouette_but_the_ring() {
         let t = 32;
         let g = crate::game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
-        let dress = crate::figures::Dress {
-            who: crate::figures::of(&g, g.player),
-            seed: crate::figures::seed_of(g.player),
-            facing: art::people::Facing::Down,
-            step: 0,
-        };
+        let dress = crate::figures::dress_for(&g, g.player, sim::Facing::Down, art::people::Action::Idle, 0);
         let sil = |l: &Layer| silhouette(l, t, |c, f| (c.w, c.h, f));
         assert_eq!(sil(&at(What::Ring)), None);
         assert_eq!(sil(&at(What::Sprite(std::rc::Rc::new(art::Cell::filled(4, 6, 1)), 2, 3))), Some((4, 6, (2, 3))));
@@ -329,12 +323,7 @@ mod silhouette_tests {
     fn a_person_north_of_a_table_is_behind_it() {
         let t = 32;
         let g = crate::game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
-        let dress = crate::figures::Dress {
-            who: crate::figures::of(&g, g.player),
-            seed: crate::figures::seed_of(g.player),
-            facing: art::people::Facing::Down,
-            step: 0,
-        };
+        let dress = crate::figures::dress_for(&g, g.player, sim::Facing::Down, art::people::Action::Idle, 0);
         let room = crate::room::Room { place: kernel::PlaceId(7), w: 9, h: 7, door: 4, things: vec![(crate::room::Furn::Table, world::Pos::new(4, 4))], spots: Vec::new() };
         let mut list = crate::interior::layers(&room, t, None, 0, None, false);
         let (strip, table) = (0, list.len() - 1);

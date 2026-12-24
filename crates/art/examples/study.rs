@@ -1,5 +1,5 @@
 //! Writes the study pictures as BMP files into a folder (the first argument, default `.`):
-//! `scene-N.bmp` and `people-N.bmp` for the native tile sizes N = 16, 24, 32 and 48.
+//! `scene-N.bmp` for the native tile sizes N = 16, 24, 32 and 48.
 //! Each is a whole 640 by 480 frame; `docs/art-study/make_png.py` scales and converts them.
 
 use art::scene;
@@ -42,14 +42,9 @@ fn main() {
         let lines = vec![
             format!("Native tile {size} px, frame {SCREEN_W}x{SCREEN_H}, scale 2"),
             format!("Visible: {} x {} tiles", SCREEN_W as i32 / size, (SCREEN_H as i32 - scene::panel_height(size)) / size),
-            format!("Portrait {} px, figure {} x {} px", 2 * size, size, size * 3 / 2),
-            "The woodcutter: axe, hat, leather jerkin.".to_string(),
         ];
         let mut f = Frame::new(SCREEN_W, SCREEN_H);
         scene::study_scene(&mut f, size, 2024, &lines);
         std::fs::write(format!("{dir}/scene-{size}.bmp"), bmp(&f)).unwrap();
-        let mut g = Frame::new(SCREEN_W, SCREEN_H);
-        scene::people_sheet(&mut g, size, 777);
-        std::fs::write(format!("{dir}/people-{size}.bmp"), bmp(&g)).unwrap();
     }
 }
