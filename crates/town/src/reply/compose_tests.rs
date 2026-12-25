@@ -3,7 +3,8 @@ use lingua::concepts::Concept;
 use lingua::say::{Np, Say};
 use lingua::speech_plan::SpeechPlan;
 
-use super::say_once;
+use super::{say_once, told_whether};
+use crate::basis::Basis;
 use crate::reply::Turn;
 
 fn like(c: Concept) -> SpeechPlan {
@@ -13,7 +14,7 @@ fn like(c: Concept) -> SpeechPlan {
 #[test]
 fn the_same_part_is_not_said_twice() {
     let mut turn = Turn::of(vec![like(Concept::Bread), like(Concept::Bread)], 1, None, 0);
-    say_once(&mut turn, None);
+    say_once(&mut turn, None, false);
     assert_eq!(turn.parts.len(), 1);
     assert_eq!(turn.main, 0);
 }
@@ -22,14 +23,36 @@ fn the_same_part_is_not_said_twice() {
 fn the_last_reply_is_left_out_only_when_something_else_is_said() {
     let last = like(Concept::Bread);
     let mut turn = Turn::of(vec![like(Concept::Bread), like(Concept::Fish)], 0, None, 0);
-    say_once(&mut turn, Some(&last));
+    say_once(&mut turn, Some(&last), false);
     assert_eq!(turn.parts.len(), 1);
     assert_eq!(turn.plan(), &like(Concept::Fish));
     let of_wheat = |c: Concept| Say::new(Act::Assert, c).agent(Np::Speaker).thing(Np::Bare(Concept::Wheat)).plan();
     let mut same = Turn::of(vec![of_wheat(Concept::Have), of_wheat(Concept::Make)], 0, None, 0);
-    say_once(&mut same, Some(&of_wheat(Concept::Have)));
+    say_once(&mut same, Some(&of_wheat(Concept::Have)), false);
     assert_eq!(same.plan(), &of_wheat(Concept::Have));
     let mut alone = Turn::of(vec![like(Concept::Bread)], 0, None, 0);
-    say_once(&mut alone, Some(&last));
+    say_once(&mut alone, Some(&last), false);
     assert_eq!(alone.parts.len(), 1);
+}
+
+#[test]
+fn a_greeting_returned_is_not_dropped_as_said_already() {
+    let hello = Say::bare(Act::Greet).plan();
+    let turn = || Turn::of(vec![hello.clone(), like(Concept::Bread)], 1, None, 0);
+    let mut returned = turn();
+    say_once(&mut returned, Some(&hello), true);
+    assert_eq!(returned.parts.len(), 2);
+    let mut unasked = turn();
+    say_once(&mut unasked, Some(&hello), false);
+    assert_eq!(unasked.parts.len(), 1);
+}
+
+#[test]
+fn what_was_told_answers_whether_it_happened() {
+    use lingua::mcl::Message;
+    let asked = |act: &str| Message::parse(&format!("mcl1 {act} sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Give agent:n1 t:past | n1 En name:0 | names Jola")).unwrap();
+    let told = Basis::Told(kernel::PersonId(1));
+    assert!(told_whether(&asked("AskIf"), told));
+    assert!(!told_whether(&asked("AskWh"), told));
+    assert!(!told_whether(&asked("AskIf"), Basis::SelfModel));
 }

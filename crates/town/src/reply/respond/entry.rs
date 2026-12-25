@@ -152,7 +152,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
             }
             // A missing ground never stops the game: the statement stays `Unset` and the `source` stage of the trace shows it.
         }
-        if tr.guard_sales && t.parts[t.main].response.is_none() && t.parts.len() == 1 && t.deed().is_none()
+        if tr.guard_sales && t.parts[t.main].response.is_none() && alone(t) && t.deed().is_none()
             && t.lies.is_empty() && t.recalled.is_none() {
             t.parts[t.main].response = trade_response(dialogue, heard, t.plan(), g, tr).map(Into::into);
         }
@@ -564,4 +564,11 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
         }
     }
     Some(older)
+}
+
+/// Whether the answer stands alone for its wording: nothing beside it but that the ware denied is one the speaker makes,
+/// so that a price or a sale asked of it is still answered in its own words ("I can't quote a price. I have no wheat.").
+fn alone(turn: &Turn) -> bool {
+    turn.parts.iter().enumerate().all(|(i, part)| i == turn.main || part.said.plan.utt.act == Act::Assert
+        && part.said.plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Make && c.agent == Arg::Speaker && !c.neg))
 }
