@@ -189,6 +189,11 @@ pub(super) fn entry_wordings(line: &str) -> Rc<Vec<String>> {
     made
 }
 
+/// Whether the wordings of entries are compared now.
+pub(super) fn entries_open() -> bool {
+    ENTRIES_OPEN.with(Cell::get)
+}
+
 /// Reads with the wordings of entries compared or not. They are for a line with a word the older parser left unread: a line it
 /// read whole keeps its article and number, which an entry does not hold.
 pub(super) fn with_entries<T>(open: bool, read: impl FnOnce() -> T) -> T {
