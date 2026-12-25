@@ -45,7 +45,7 @@ pub(crate) fn guards(trade: &str) -> bool {
 }
 
 /// All of a wrong told: what the one asked will do, by its trade, else who to go to.
-pub(super) fn taken_up(t: &Told) -> Option<SpeechPlan> {
+pub(crate) fn taken_up(t: &Told) -> Option<SpeechPlan> {
     let people = &t.g.sim.world().people;
     if guards(&people.get(t.me.index())?.trade) {
         return put(t, "Promise", "n0 Ev Aid agent:n1 recipient:n2 t:fut | n1 En speaker | n2 En addressee", None);

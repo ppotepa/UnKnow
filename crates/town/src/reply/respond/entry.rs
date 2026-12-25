@@ -385,6 +385,12 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
         }) && heard.seq.messages.iter().any(|part| part.reading.as_ref() == reading)
     };
     let reading = meant.as_ref().or(reading);
+    // "What should I do?" after a wrong told is about that wrong (reply/compose.rs).
+    if let (Some(r), Some(asker)) = (reading, ctx.owner.filter(|&a| a != me)) {
+        if let Some(plan) = super::compose::on_the_wrong_told(me, asker, heard, r, whole, g, now, bias, tr) {
+            return Some(Turn::one(plan, None, 2 + slowness(me, g)).with_basis(crate::basis::Basis::Told(asker)));
+        }
+    }
     let said = respond_one(me, heard, reading, whole, known_words, ctx, g, now, bias, tr);
     // The work line of a request is two parts: the deed, then what the job pays (answers/news.rs `job_pay`).
     if let (Some((have, None, latency)), Some(asker)) = (&said, ctx.owner.filter(|&a| a != me)) {

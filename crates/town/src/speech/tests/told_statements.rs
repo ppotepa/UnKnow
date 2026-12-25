@@ -389,3 +389,21 @@ fn a_wish_for_the_listeners_good_is_thanked_and_a_promise_with_its_time_is_agree
         assert!(said.iter().any(|t| t == reply || (reply == "Thank you." && t.contains("hank"))), "{line}: {said:?}");
     }
 }
+
+#[test]
+fn what_should_i_do_after_a_theft_is_about_the_theft() {
+    let mut f = organic();
+    said(&mut f, "Someone stole my purse.");
+    let reply = said(&mut f, "What should I do?").to_lowercase();
+    assert!(!reply.contains("boar") && !reply.contains("flour"), "{reply}");
+    assert!(reply.contains("talk") || reply.contains("help"), "{reply}");
+}
+
+#[test]
+fn how_do_you_know_asks_about_what_i_said() {
+    let mut f = organic();
+    said(&mut f, "I lost my bag.");
+    said(&mut f, "What do you do?");
+    let reply = said(&mut f, "How do you know?");
+    assert!(!reply.starts_with("You told me"), "{reply}");
+}

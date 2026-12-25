@@ -1,0 +1,75 @@
+use lingua::mcl::{Message, Role};
+
+use super::{cover, Cover};
+
+fn msg(head: &str, nodes: &str) -> Message {
+    let (act, certainty) = match head {
+        "if" => ("AskIf", "DontKnow"),
+        "wh" => ("AskWh", "DontKnow"),
+        _ => ("Assert", "Sure"),
+    };
+    Message::parse(&format!("mcl1 {act} sp:speaker ad:addressee c:{certainty} s:None | {nodes}")).unwrap_or_else(|e| panic!("{nodes}: {e:?}"))
+}
+
+#[test]
+fn a_liking_of_something_else_drops_what_was_asked() {
+    let q = msg("if", "n0 Ev Like agent:n1 topic:n2 t:now | n1 En addressee | n2 Ev Sew agent:n1");
+    let a = msg("say", "n0 Ev Like agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Bread");
+    assert_eq!(cover(&q, &a), Cover::DropsRole(Role::Topic));
+}
+
+#[test]
+fn a_thing_of_the_town_is_no_answer_to_how_one_is() {
+    let q = msg("if", "n0 Ev Feel agent:n1 quality:n2 t:now | n1 En addressee | n2 En D Happy");
+    let a = msg("say", "n0 Ev Be theme:n1 t:now | n1 En D Village");
+    assert_eq!(cover(&q, &a), Cover::OffEvent);
+}
+
+#[test]
+fn what_a_kind_is_does_not_answer_about_these() {
+    let q = msg("if", "n0 Ev Be theme:n1 quality:n2 t:now | n1 En D Apple given | n2 En D Fresh");
+    let a = msg("say", "n0 Ev Be theme:n1 quality:n2 t:now neg | n1 En D Apple | n2 En D Fresh");
+    assert_eq!(cover(&q, &a), Cover::DropsRole(Role::Theme));
+}
+
+#[test]
+fn advice_and_how_one_knows_are_left_alone() {
+    let q = msg("wh", "n0 Ev Do agent:n1 theme:n2 m:should | n1 En speaker | n2 En asked");
+    let a = msg("say", "n0 Ev Kill agent:n1 patient:n2 m:should | n1 En unknown | n2 En D Boar");
+    assert_eq!(cover(&q, &a), Cover::Unchecked);
+    let q = msg("if", "n0 Ev Know agent:n1 t:now | n1 En addressee");
+    let a = msg("say", "n0 Ev Tell agent:n1 recipient:n2 t:past | n1 En addressee | n2 En speaker");
+    assert_eq!(cover(&q, &a), Cover::Unchecked);
+}
+
+/// The pairs of the answer arms (`answers/own.rs`, `place.rs`, `people.rs`, the prices) whose answer has another event or
+/// other words than the question by design: none of them may be replaced.
+#[test]
+fn answers_in_other_terms_stay() {
+    let pairs = [
+        // "What is your job?" / "I am a smith."
+        ("wh", "n0 Ev Be theme:n1 agent:n2 t:now | n1 En asked | n2 En D Job of:n3 | n3 En addressee", "n0 Ev Be theme:n1 quality:n2 t:now | n1 En speaker | n2 En D Smith"),
+        // "How old are you?" / "I am 47 years old."
+        ("wh", "n0 Ev Have agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Year", "n0 Ev Be theme:n1 quality:n2 t:now | n1 En speaker | n2 En D Old"),
+        // "Are you hungry?" / "I want to eat."
+        ("if", "n0 Ev Be theme:n1 quality:n2 t:now | n1 En addressee | n2 En D Hungry", "n0 Ev Want agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Food"),
+        // "Do you need food?" / "I don't need food."
+        ("if", "n0 Ev Need agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Food", "n0 Ev Need agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Food"),
+        // "Do you have a family?" / "I have a child."
+        ("if", "n0 Ev Have agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Family", "n0 Ev Have agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Child"),
+        // "Where do you live?" / "I live at the inn."
+        ("wh", "n0 Ev Live agent:n1 place:n2 t:now | n1 En addressee | n2 En asked", "n0 Ev Live agent:n1 place:n2 t:now | n1 En speaker | n2 En D Inn"),
+        // "What are you doing?" / "I am going to work."
+        ("wh", "n0 Ev Do agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked", "n0 Ev Go agent:n1 goal:n2 t:now | n1 En speaker | n2 En D Work"),
+        // "What do you think of the smith?" / "The smith is friendly."
+        ("wh", "n0 Ev Think agent:n1 topic:n2 t:now | n1 En addressee | n2 En D Smith", "n0 Ev Be theme:n1 quality:n2 t:now | n1 En D Smith | n2 En D Good"),
+        // "Do you have bread?" / "The bread costs 2 coins."
+        ("if", "n0 Ev Have agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Bread", "n0 Ev Cost theme:n1 amount:n2 t:now | n1 En D Bread | n2 Nu 2c"),
+        // "Is the bread dear?" / "The bread costs 2 coins."
+        ("if", "n0 Ev Be theme:n1 quality:n2 t:now | n1 En D Bread given | n2 En D Good", "n0 Ev Cost theme:n1 amount:n2 t:now | n1 En D Bread given | n2 Nu 2c"),
+    ];
+    for (act, asked, said) in pairs {
+        let got = cover(&msg(act, asked), &msg("say", said));
+        assert!(matches!(got, Cover::Covers | Cover::Unchecked), "{asked} / {said}: {got:?}");
+    }
+}

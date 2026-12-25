@@ -2,10 +2,15 @@
 //! resident's own is added (switch `initiative`, `own_move.rs`).
 use kernel::{GameTime, PersonId};
 use know::context::Context;
-use lingua::mcl::Message;
+use lingua::acts::Act;
+use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, Role as MRole};
+use lingua::speech_plan::{Analysis, Reading, SpeechPlan};
 
-use super::{Trade, Turn};
+use super::covering::{cover, Cover};
+use super::{ReplyPart, Role, Trade, Turn};
+use crate::answer::Said;
 use crate::appraise::Appraisal;
+use crate::basis::Basis;
 use crate::speech::Ground;
 
 /// The line the turn answers, as it was read, and what it means to the one who answers.
@@ -16,6 +21,80 @@ pub(crate) struct Heard<'a> {
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn compose(turn: Turn, _heard: &Heard, _me: PersonId, _asker: PersonId, _ctx: &mut Context, _g: &Ground, _now: GameTime, _tr: &Trade) -> Turn {
+pub(crate) fn compose(turn: Turn, heard: &Heard, me: PersonId, asker: PersonId, _ctx: &mut Context, g: &Ground, now: GameTime, tr: &Trade) -> Turn {
+    let mut turn = turn;
+    if tr.basis {
+        covered(&mut turn, heard, me, asker, g, now, tr);
+    }
     turn
+}
+
+/// Whether a part is an answer that may be taken back: an answer to the first sentence, with no deed, no fixed words,
+/// nothing told from memory and no lie.
+fn replaceable(part: &ReplyPart) -> bool {
+    part.id.sentence == 0 && !matches!(part.role, Role::Stock | Role::Price) && part.deed.is_none() && part.response.is_none()
+        && part.source.is_none() && !matches!(part.basis, Basis::Lie(_) | Basis::Mem(_))
+}
+
+/// An answer that is off what was asked gives way to what the ladder says of the question, and the parts said beside it
+/// go with it.
+#[allow(clippy::too_many_arguments)]
+fn covered(turn: &mut Turn, heard: &Heard, me: PersonId, asker: PersonId, g: &Ground, now: GameTime, tr: &Trade) {
+    let Some(asked) = heard.message.filter(|m| matches!(m.act, MAct::AskIf | MAct::AskWh)) else { return };
+    if turn.recalled.is_some() || !turn.lies.is_empty() {
+        return;
+    }
+    let at = turn.main;
+    let Some(main) = turn.parts.get(at).filter(|p| replaceable(p)) else { return };
+    let tongue = crate::speech::default_tongue();
+    if !matches!(cover(asked, &tongue.said(&main.said.plan).0), Cover::OffEvent | Cover::DropsRole(_)) {
+        return;
+    }
+    let reg = main.said.plan.register;
+    let to = match &main.said.op {
+        lingua::mcl::Operation::Say { to, .. } => *to,
+        _ => None,
+    };
+    let old = crate::answers::nonanswer::not_known(None, reg);
+    let new = match tongue.plan_of(asked, reg) {
+        Some(q) => super::respond::ladder_or(me, asker, now, reg, g, tr, &q.utt, q.utt.content.as_ref(), old),
+        None => old,
+    };
+    let part = &mut turn.parts[at];
+    part.said = Said::of(new, to);
+    part.basis = Basis::Inferred("uncovered");
+    part.why = None;
+    let keep: Vec<bool> = turn.parts.iter().enumerate()
+        .map(|(i, p)| i == at || !(replaceable(p) && p.said.plan.utt.act == Act::Assert))
+        .collect();
+    retain(turn, &keep);
+}
+
+/// Takes the parts not kept out of the turn; the main part is kept by the caller.
+fn retain(turn: &mut Turn, keep: &[bool]) {
+    turn.main = keep.iter().take(turn.main).filter(|k| **k).count();
+    let mut at = 0;
+    turn.parts.retain(|_| {
+        at += 1;
+        keep[at - 1]
+    });
+}
+
+/// "What should I do?" from one who told of a wrong today: what is to be done about that wrong, never what the board asks.
+#[allow(clippy::too_many_arguments)]
+pub(in crate::reply) fn on_the_wrong_told(me: PersonId, asker: PersonId, heard: &Analysis, reading: &Reading, whole: bool,
+    g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<SpeechPlan> {
+    if !tr.basis || !matches!(reading.utt.act, Act::AskWh(_)) {
+        return None;
+    }
+    let m = crate::speech::default_tongue().heard(reading).0;
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let by_me = roles.iter().any(|(r, id)| *r == MRole::Agent && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Speaker)));
+    if m.act != MAct::AskWh || legend::name_of(*concept) != "Do" || attrs.modality != Modality::Should || !by_me {
+        return None;
+    }
+    crate::answers::hush::held_of(&g.soc.minds, me)
+        .find(|h| h.teller == Some(asker) && h.acquired.day() == now.day() && h.claim.wrong() && h.claim.doer() != Some(asker))?;
+    let told = crate::answers::statement::Told { me, asker, now, reg: super::register_for(me, asker, g), g, tr, heard, whole, bias };
+    crate::answers::statement::heeds::taken_up(&told)
 }
