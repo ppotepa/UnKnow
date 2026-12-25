@@ -1,5 +1,6 @@
 //! The developer's view (packet 7G5): what the player cannot stand on, the player's feet,
-//! each villager's route, the points of interaction, the person ids, the seed and the frame timings.
+//! each villager's route, the points of interaction, the person ids, the seed, the frame timings and
+//! the counts of the people's poses.
 //! Drawn only with `--dev` and the view on (key 0). The corner line of the rates (speeds.rs) is drawn
 //! with `--dev` alone. The world's part (`draw`) is clipped to the world view and drawn before the
 //! panels of the world, so no box covers a panel or the side; the top layer (`top`) is drawn last.
@@ -90,11 +91,15 @@ pub(crate) fn top(c: &mut Canvas, g: &Game) {
         Some((step, draw)) => (step.to_string(), draw.to_string()),
         None => ("-".to_string(), "-".to_string()),
     };
+    // whether the building of poses keeps up: with "stale" near zero it does
+    let poses = faces::folk::tally();
     let body = [
         "developer view".to_string(),
         format!("seed {seed:#x}  people {n}"),
         format!("walk {walking}  tile {},{}", g.player_tile().x, g.player_tile().y),
         format!("step {step} us  draw {draw} us"),
+        format!("poses {} wait {}", poses.kept, poses.waiting),
+        format!("stale {} built {}", poses.stale, poses.built),
         "8 sim  7 player  6 anim  5 draw  0 view".to_string(),
     ];
     let (x, y, w, most) = room(g);
@@ -132,7 +137,7 @@ mod tests {
         for (w, h) in [(640, 480), (960, 540), (400, 200)] {
             g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
             let (x, y, wide, most) = room(&g);
-            let bottom = y + 12 + 12 * most.min(7) as i32;
+            let bottom = y + 12 + 12 * most.min(10) as i32;
             let map = crate::minimap::covers(&g).expect("the small map");
             assert!(x + wide <= map.0 || map.1 + map.3 <= y || map.1 >= bottom, "{w}x{h}: {map:?}");
             assert!(bottom <= g.screen.world.y + g.screen.world.h - crate::hints::strip_height(&g), "{w}x{h}");
