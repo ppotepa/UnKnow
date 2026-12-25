@@ -226,7 +226,8 @@ fn equipment_worn_and_held_maps_to_its_layers() {
     }
     // What cannot be held or worn changes nothing.
     assert_eq!(person_of(PersonId(4), look, 30, &Holdings { wielded: Some(Item::Bread), ..Default::default() }), bare);
-    assert_ne!(pixels(&dress(bare), 32), pixels(&dress(Person { held: Held::Knife, ..bare }), 32));
+    // at the size of the game: a knife in a hand that hangs is a few points
+    assert_ne!(pixels(&dress(bare), 64), pixels(&dress(Person { held: Held::Knife, ..bare }), 64));
 }
 
 #[test]
