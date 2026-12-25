@@ -43,10 +43,12 @@ def _sibling(name):
 
 
 _sibling("check_talk_graph")
+_sibling("check_talk_batch")
+from check_talk_batch import play_alone, play_batch, sample_names, verify  # noqa: E402
 from check_talk_graph import (  # noqa: E402
-    BUY_PROJECTIONS, Mcl, _ENTITY_WORDS, _MCL_FIELDS, _NODE_ID, _OPERATORS, _TOKEN, _Term, _children,
+    BUY_PROJECTIONS, EFFECTS, TRACE_CHECKS, Mcl, _ENTITY_WORDS, _MCL_FIELDS, _NODE_ID, _OPERATORS, _TOKEN, _Term, _children,
     _directive_parts, _event_terms, _match, _match_args, _mcl_trace, _parse_term, buying_desire, graph_matches,
-    graph_messages, lint_attrs, parse_mcl,
+    graph_messages, lint_attrs, parse_mcl, check_directives, unobserved,
 )
 
 FIXTURE = Path(__file__).resolve().parents[1] / "docs/dialogs/conversations-50.txt"
@@ -65,8 +67,6 @@ COLUMNS = ("case", "turn", "player", "speaker", "response", "issue", "evidence",
            "obligations", "chart_message", "later")
 # The longest talk of the one file; the other suites stop at ten lines.
 LONGEST = 100
-EFFECTS = ("change", "counterpart", "obligations")
-TRACE_CHECKS = ("reader", "delivered_parts", "open_question", "deeds")
 CHECK_KINDS = ("projection", "mcl", "expect", "reject", "speaker", "chosen", "decision", "graph", "composition", "earlier", "basis", *TRACE_CHECKS, *EFFECTS)
 STATE_LINES = ("hunger", "mood", "knows", "wait", "coins", "believe", "place", "trait", "town")
 
@@ -316,92 +316,6 @@ def lint_files():
     return 0
 
 
-def unobserved(case, index, fields, duplicate_fields=()):
-    """Identify missing evidence independently of the semantic verdict."""
-    required = set()
-    for kind, pattern in case["checks"].get(index, ()):
-        if kind in TRACE_CHECKS or kind in ("projection", "mcl"):
-            required.add("choice_schema")
-        if kind in ("composition", "earlier", "graph"):
-            if fields.get("choice_schema") == "1":
-                required.add("turn_graph" if kind == "graph" else kind)
-            else:
-                required.add("choice")
-        elif kind == "mcl":
-            required.add(pattern.key)
-        elif kind not in ("expect", "reject", "speaker"):
-            required.add({"basis": "stage.source", "decision": "reply", "projection": "chosen"}.get(kind, kind))
-    return sorted(key for key in required
-                  if key in duplicate_fields or fields.get(key, "").strip().casefold() in ("", "unobserved"))
-
-
-def check_directives(case, index, words, fields, duplicate_fields=()):
-    """Return mechanical failures for this turn's reply and /why trace."""
-    failures = []
-    for kind, pattern in case["checks"].get(index, ()):
-        if kind == "expect":
-            if not pattern.search(words):
-                failures.append("meaning")
-        elif kind == "reject":
-            if pattern.search(words):
-                failures.append("rejected reply")
-        elif kind == "projection":
-            if ("chosen" in duplicate_fields or "choice_schema" in duplicate_fields or fields.get("choice_schema") != "1"
-                    or not buying_desire(fields.get("chosen", ""), pattern.pattern)):
-                failures.append("wrong chosen projection")
-        elif kind == "mcl":
-            # Relations and variable identity of a graph; node numbers never matter. See Mcl.
-            messages = graph_messages(fields.get(pattern.key, ""), pattern.key)
-            if (fields.get("choice_schema") != "1" or pattern.key in duplicate_fields or "choice_schema" in duplicate_fields
-                    or not messages or not all(_mcl_trace(m) for m in messages)):
-                failures.append(f"missing {pattern.field} MCL")
-            elif not any(graph_matches(m, pattern) for m in messages):
-                failures.append(f"wrong {pattern.field} relation")
-        elif kind == "basis":
-            # What the reply rests on: the name in stage.source ("basis=held by=arm").
-            found = re.match(r"basis=(\w+)", fields.get("stage.source", ""))
-            if not found or "stage.source" in duplicate_fields or not pattern.fullmatch(found[1]):
-                failures.append("wrong basis")
-        elif kind == "speaker":
-            if not pattern.fullmatch(fields.get("speaker", "")):
-                failures.append("wrong speaker")
-        elif kind in EFFECTS:
-            if kind in duplicate_fields or not pattern.fullmatch(fields.get(kind, "")):
-                failures.append("wrong visitor change" if kind == "change" else f"wrong {kind}")
-        elif kind in TRACE_CHECKS:
-            value = fields.get(kind, "")
-            if fields.get("choice_schema") != "1" or kind in duplicate_fields or "choice_schema" in duplicate_fields or not pattern.search(value):
-                failures.append(f"wrong {kind.replace('_', ' ')}")
-        elif kind == "graph":
-            field = "turn_graph" if fields.get("choice_schema") == "1" else "choice"
-            legacy = re.search(r", graph ([\w-]+), anchor ", fields.get("choice", "")) if field == "choice" else None
-            name = legacy[1] if legacy else fields.get("turn_graph", "")
-            if field in duplicate_fields or "choice_schema" in duplicate_fields or not pattern.fullmatch(name):
-                failures.append("wrong turn graph")
-        elif kind == "composition":
-            field = "composition" if fields.get("choice_schema") == "1" else "choice"
-            name = fields.get(field, "")
-            if field == "choice":
-                name = name.partition(",")[0]
-            if field in duplicate_fields or "choice_schema" in duplicate_fields or not pattern.fullmatch(name):
-                failures.append("wrong composition")
-        elif kind == "earlier":
-            field = "earlier" if fields.get("choice_schema") == "1" else "choice"
-            legacy = re.search(r", earlier (mcl\d+ .+?), final ", fields.get("choice", "")) if field == "choice" else None
-            first = legacy[1] if legacy else fields.get("earlier", "")
-            if field in duplicate_fields or "choice_schema" in duplicate_fields or not _mcl_trace(first) or not pattern.search(first):
-                failures.append("wrong earlier question")
-        else:
-            field = "chosen" if kind == "chosen" else "reply"
-            label = "chosen MCL" if kind == "chosen" else "decision MCL"
-            value = fields.get(field, "").strip()
-            if field in duplicate_fields or not _mcl_trace(value):
-                failures.append(f"missing {label}")
-            elif not pattern.search(value):
-                failures.append(f"wrong {label}")
-    return failures
-
-
 def _trace_fields(why):
     pairs = re.findall(r"^  ([\w.]+): (.*)$", why, flags=re.M)
     fields = {}
@@ -420,63 +334,6 @@ def write_script(case, out):
     path = (out / case["id"]).with_suffix(".chat")
     path.write_text(source, encoding="utf-8")
     return path
-
-
-def play_alone(path, engine):
-    """One talk in a process of its own."""
-    return subprocess.run([engine, "chat", "--script", path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
-
-
-def play_batch(chosen, engine, out, jobs):
-    """Every talk in one process (`chat --batch`): each case id to what a process of its own would have returned."""
-    for case in chosen:
-        write_script(case, out)
-    ran = subprocess.run([engine, "chat", "--batch", out, "--jobs", str(jobs)], stdout=subprocess.PIPE,
-                         stderr=subprocess.PIPE, timeout=max(3600, 30 * len(chosen)))
-    if ran.stderr:
-        (out / "batch.stderr").write_bytes(ran.stderr)
-    if ran.returncode:
-        raise RuntimeError(f"chat --batch exited {ran.returncode}: {ran.stderr.decode('utf-8', 'replace')[-2000:]}")
-    codes = {}
-    for row in (out / "batch.tsv").read_text(encoding="utf-8").splitlines():
-        name, code, _ = row.split("\t")
-        codes[name] = int(code)
-    played = {}
-    for case in chosen:
-        path = out / case["id"]
-        said, errors = path.with_suffix(".out"), path.with_suffix(".err")
-        stdout = said.read_bytes() if said.is_file() else b""
-        said.unlink(missing_ok=True)
-        stderr = errors.read_bytes() if errors.is_file() else b""
-        if case["id"] not in codes:
-            raise RuntimeError(f"batch.tsv has no row for {case['id']}")
-        played[case["id"]] = subprocess.CompletedProcess([], codes[case["id"]], stdout, stderr)
-    return played
-
-
-def sample_names(names, count):
-    """The talks played a second time: a fixed rule from their names, the same whatever the order or the machine."""
-    return sorted(names, key=lambda name: (hashlib.sha256(name.encode()).hexdigest(), name))[:count]
-
-
-def verify(names, played, engine, out, jobs):
-    """Plays the named talks in processes of their own and returns the names whose output or exit code differ."""
-    folder = out / "alone"
-    folder.mkdir()
-
-    def differs(name):
-        path = folder / f"{name}.chat"
-        path.write_bytes((out / f"{name}.chat").read_bytes())
-        try:
-            alone = play_alone(path, engine)
-        except subprocess.TimeoutExpired:
-            return name
-        path.with_suffix(".txt").write_bytes(alone.stdout)
-        same = alone.returncode == played[name].returncode and alone.stdout == played[name].stdout
-        return None if same else name
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-        return [name for name in pool.map(differs, names) if name]
 
 
 def run(case, engine, out, played=None):
@@ -634,7 +491,7 @@ def main():
               f"fixture {hashlib.sha256(data).hexdigest()}"]
     engine = args.engine.resolve()
     folder = args.out.resolve()
-    played = None if args.fresh else play_batch(chosen, engine, folder, args.jobs)
+    played = None if args.fresh else play_batch(chosen, engine, folder, args.jobs, write_script)
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
         play = attempt if args.suite == "all" else run
         results = list(pool.map(lambda c: play(c, engine, args.out, played), chosen))
