@@ -2,7 +2,7 @@
 //!
 //! One action for each kind. A kind not yet translated has no range `open` here, so it answers as one that is shut
 //! when it says nothing itself.
-use crate::kinds::kind_of;
+use crate::kinds::{kind_of, Kind};
 use solid::Val;
 
 /// What using a thing does: `does` (open, light, take, draw water, buy, read, work, sleep), the label, the seconds
@@ -17,8 +17,49 @@ pub struct Use {
     pub to: Val,
 }
 
-/// Kinds whose fire is used through a part: their state is theirs, and the masonry is background.
-const BODIES: [&str; 3] = ["hearth", "forge", "oven"];
+/// What the thing of a kind does when nothing else is said of it.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Action {
+    Nothing,
+    /// Opens and shuts, in so many seconds.
+    Open(f64),
+    /// Is lit and put out.
+    Light,
+    /// A fire that is used through a part: its state is its own, and the masonry is background.
+    LightByPart,
+    /// Does the thing named, with a label, in so many seconds.
+    Act(&'static str, &'static str, f64),
+}
+
+impl Kind {
+    /// What the thing of the kind of this name does: by name, for a description may name a kind that is not built.
+    pub fn action(name: &str) -> Action {
+        use Action::{Act, Light, LightByPart, Nothing, Open};
+        match name {
+            "door" => Open(0.6),
+            "chest" | "cupboard" | "hatchLid" => Open(0.7),
+            "lantern" | "wallLamp" | "candles" | "candle" | "fire" => Light,
+            "hearth" | "forge" | "oven" => LightByPart,
+            "well" => Act("draw water", "Draw water", 2.0),
+            "trough" => Act("draw water", "Draw water", 1.5),
+            "stall" | "counter" => Act("buy", "Buy", 0.0),
+            "notice" | "signpost" => Act("read", "Read", 0.0),
+            "anvil" => Act("work", "Forge", 3.0),
+            "loom" => Act("work", "Weave", 3.0),
+            "spinning" => Act("work", "Spin", 3.0),
+            "chopping" => Act("work", "Chop wood", 3.0),
+            "woodpile" => Act("work", "Take firewood", 1.0),
+            "wheelbarrow" => Act("work", "Push", 0.0),
+            "cart" => Act("work", "Load", 2.0),
+            "beehive" => Act("work", "Tend", 2.0),
+            "sack" | "crate" | "crates" | "barrel" => Act("work", "Search", 1.0),
+            "ladder" | "ladderIn" | "hatch" | "stairs" => Act("work", "Climb", 1.5),
+            "bed" => Act("sleep", "Sleep", 0.0),
+            "loaf" | "cheese" | "apples" | "cabbage" | "fish" | "jug" | "mug" | "plate" | "book" | "bottle" | "cloth" | "basket" | "bucket" => Act("take", "Take", 0.0),
+            _ => Nothing,
+        }
+    }
+}
 
 fn act(does: &'static str, label: &'static str, time: f64) -> Use {
     Use { does, label, time, key: None, from: Val::Null, to: Val::Null }
@@ -38,28 +79,12 @@ fn light(t: &Val) -> Use {
 }
 /// The action of the kind's own, if it has one.
 fn of_kind(t: &Val) -> Option<Use> {
-    Some(match t.s("kind") {
-        "door" => open(t, 0.6),
-        "chest" | "cupboard" | "hatchLid" => open(t, 0.7),
-        "lantern" | "wallLamp" | "candles" | "candle" | "fire" | "hearth" | "forge" | "oven" => light(t),
-        "well" => act("draw water", "Draw water", 2.0),
-        "trough" => act("draw water", "Draw water", 1.5),
-        "stall" | "counter" => act("buy", "Buy", 0.0),
-        "notice" | "signpost" => act("read", "Read", 0.0),
-        "anvil" => act("work", "Forge", 3.0),
-        "loom" => act("work", "Weave", 3.0),
-        "spinning" => act("work", "Spin", 3.0),
-        "chopping" => act("work", "Chop wood", 3.0),
-        "woodpile" => act("work", "Take firewood", 1.0),
-        "wheelbarrow" => act("work", "Push", 0.0),
-        "cart" => act("work", "Load", 2.0),
-        "beehive" => act("work", "Tend", 2.0),
-        "sack" | "crate" | "crates" | "barrel" => act("work", "Search", 1.0),
-        "ladder" | "ladderIn" | "hatch" | "stairs" => act("work", "Climb", 1.5),
-        "bed" => act("sleep", "Sleep", 0.0),
-        "loaf" | "cheese" | "apples" | "cabbage" | "fish" | "jug" | "mug" | "plate" | "book" | "bottle" | "cloth" | "basket" | "bucket" => act("take", "Take", 0.0),
-        _ => return None,
-    })
+    match Kind::action(t.s("kind")) {
+        Action::Nothing => None,
+        Action::Open(time) => Some(open(t, time)),
+        Action::Light | Action::LightByPart => Some(light(t)),
+        Action::Act(does, label, time) => Some(act(does, label, time)),
+    }
 }
 /// What a thing says of itself: `live` yes or no.
 fn live(t: &Val) -> Option<bool> {
@@ -78,7 +103,10 @@ pub fn use_of(t: &Val) -> Option<Use> {
 }
 /// Whether a player can use it.
 pub fn usable(t: &Val) -> bool {
-    live(t).unwrap_or_else(|| of_kind(t).is_some() && !BODIES.contains(&t.s("kind")))
+    live(t).unwrap_or_else(|| match Kind::action(t.s("kind")) {
+        Action::Nothing | Action::LightByPart => false,
+        Action::Open(_) | Action::Light | Action::Act(..) => true,
+    })
 }
 /// Things that belong to `t` and live by themselves (a door, a fire), in the metres of `t` before it is turned; their
 /// state is kept in `t`: the parts of its kind, else none.

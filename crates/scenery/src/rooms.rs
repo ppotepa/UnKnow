@@ -2,6 +2,7 @@
 //!
 //! Everything is worked out from the house's description alone, in the house's own metres. Footprints are measured on
 //! the built solids, so that nothing is placed by a guessed size. A kind that is not there yet is left out of the room.
+use crate::shapes::seed_or_one;
 use crate::kinds::whole_of;
 use crate::plan::{house_plan, Plan, PlanRoom, Side};
 use solid::{Camera, Draw, Val, V3};
@@ -148,7 +149,7 @@ impl Room {
         let seed = d.n("seed");
         let gate = [dx, r.z1 - 0.55];
         Room {
-            draw: Draw::new(if seed != 0.0 { seed } else { 1.0 } * 29.0 + 11.0),
+            draw: Draw::new(seed_or_one(seed) * 29.0 + 11.0),
             keep: vec![Block { x0: dx - w, x1: dx + w, z0: r.z1 - 1.0, z1: r.z1, ..Block::default() }],
             gate,
             goals: vec![gate],

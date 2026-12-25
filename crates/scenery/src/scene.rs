@@ -3,48 +3,63 @@
 //! `{ground: {...}, things: [{kind, at: [x,z] or [x,y,z], turn, seed, ...settings of its kind}], people: [...],
 //! camera: {...}, light: {hour, weather, haze}}`. A thing with `inside: n` stands in the house that is `things[n]`: its
 //! place is counted from the middle of that house. A thing of a kind that does not exist is left out.
-use crate::kinds::{kind_of, whole_of, Kind};
+use crate::kinds::{kind_of, whole_of, Group, Kind};
 use crate::plan::{hole_at, house_plan, Plan, Side};
 use crate::usable::{parts_of, usable};
 use solid::math::{add, app, fixed, mix, ry, RAD, V3};
-use solid::{Draw, Kit, Lamp, Mesh, Take, Val, When, World};
-use std::collections::{BTreeSet, HashMap, VecDeque};
+use solid::{Lamp, Mesh, Take, Val, When, World};
+use std::cell::Cell;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-/// The solids already made, by their descriptions, and the order in which they were made.
+/// The solids already made, by their descriptions, those used least recently the first to go.
 #[derive(Default)]
 struct Solids {
-    by_key: HashMap<String, Arc<Mesh>>,
-    order: VecDeque<String>,
+    /// Each solid with the count of the use that was its last.
+    by_key: HashMap<String, (u64, Arc<Mesh>)>,
+    used: u64,
+}
+impl Solids {
+    fn get(&mut self, key: &str) -> Option<Arc<Mesh>> {
+        self.used += 1;
+        let (last, mesh) = self.by_key.get_mut(key)?;
+        *last = self.used;
+        Some(mesh.clone())
+    }
 }
 /// How many solids are kept.
 const KEPT: usize = 400;
+
+thread_local! {
+    static MISSES: Cell<u64> = const { Cell::new(0) };
+}
+/// How many solids this thread has had to make, because they were not kept.
+pub fn misses() -> u64 {
+    MISSES.get()
+}
 
 /// The solid of a whole description, made once.
 fn kept(kind: &Kind, d: &Val) -> Arc<Mesh> {
     static SOLIDS: OnceLock<Mutex<Solids>> = OnceLock::new();
     let solids = SOLIDS.get_or_init(Mutex::default);
     let key = d.write();
-    if let Some(k) = solids.lock().unwrap_or_else(PoisonError::into_inner).by_key.get(&key) {
-        return k.clone();
+    if let Some(mesh) = solids.lock().unwrap_or_else(PoisonError::into_inner).get(&key) {
+        return mesh;
     }
+    MISSES.set(MISSES.get() + 1);
     // made with the lock open: two threads may make the same solid, and one of them is kept
-    let mut k = Kit::new();
-    let seed = d.n("seed");
-    (kind.make)(&mut k, d, &mut Draw::new(if seed != 0.0 { seed } else { 1.0 }));
-    let mesh = Arc::new(k.mesh);
+    let mesh = Arc::new(kind.kit(d).mesh);
     let mut solids = solids.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some(k) = solids.by_key.get(&key) {
-        return k.clone();
+    if let Some(mesh) = solids.get(&key) {
+        return mesh;
     }
-    while solids.by_key.len() > KEPT {
-        let Some(old) = solids.order.pop_front() else {
-            break;
-        };
-        solids.by_key.remove(&old);
+    if solids.by_key.len() >= KEPT {
+        let old = solids.by_key.iter().min_by_key(|(_, (last, _))| *last).map(|(k, _)| k.clone());
+        old.and_then(|k| solids.by_key.remove(&k));
     }
-    solids.order.push_back(key.clone());
-    solids.by_key.insert(key, mesh.clone());
+    solids.used += 1;
+    let used = solids.used;
+    solids.by_key.insert(key, (used, mesh.clone()));
     mesh
 }
 
@@ -87,7 +102,7 @@ pub fn place_of(scene: &Val, t: &Val) -> (V3, f64) {
 
 /// Whether a thing grows.
 fn grows(t: &Val) -> bool {
-    kind_of(t.s("kind")).is_some_and(|k| k.group == "nature")
+    kind_of(t.s("kind")).is_some_and(|k| k.group == Group::Nature)
 }
 
 /// Where things stand nothing grows: circles `{at, r}` that cover the feet of all of them.

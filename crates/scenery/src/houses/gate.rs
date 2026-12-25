@@ -1,6 +1,8 @@
 //! A gateway of the town's fence: two posts, two leaves and a little roof.
 use super::parts::{slab, tone};
-use crate::kinds::{plain_of, range, Choice, Kind};
+use crate::shapes::seed_or_one;
+use crate::shapes::SEASON;
+use crate::kinds::{plain_of, range, Choice, Kind, Group};
 use crate::roofs::{roof_mats, roof_slope, Slope};
 use solid::math::{clamp, fixed, rgb, round, RAD};
 use solid::tex::{self as t, Rough, Stone, Wood};
@@ -13,7 +15,7 @@ pub(super) fn kind() -> Kind {
     Kind {
         name: "gate",
         label: "Gate",
-        group: "houses",
+        group: Group::Houses,
         range: vec![
             range("wide", "Opening", 3.0, 2.2, 4.5, 0.1),
             range("high", "Height", 3.0, 2.6, 4.0, 0.1),
@@ -21,7 +23,7 @@ pub(super) fn kind() -> Kind {
             range("age", "Age and wear", 40.0, 0.0, 100.0, 1.0),
         ],
         choose: vec![
-            Choice::new("season", "Season", &["summer", "autumn", "winter", "spring"]),
+            Choice::new("season", "Season", &SEASON),
             Choice::new("posts", "Posts", &["timber", "stone"]),
             Choice::new("roof", "Roof", &["shingles", "tiles", "thatch", "slate"]),
         ],
@@ -116,7 +118,7 @@ pub fn gate_parts(t: &Val) -> Vec<Val> {
     let lw = d.n("wide") / 2.0 - 0.02;
     let lh = (d.n("high") - 0.95).min(2.4);
     let seed = d.n("seed");
-    let seed = if seed != 0.0 { seed } else { 1.0 };
+    let seed = seed_or_one(seed);
     [-1.0, 1.0]
         .into_iter()
         .map(|s| {

@@ -1,49 +1,21 @@
 //! What every solid must be, whatever it shows: the mesh checks of `spikes/world-2d5/check.mjs` (its timing and its
 //! ready scenes are not translated).
 use crate::kinds::Kind;
+use crate::shapes::seed_of;
 use solid::math::{fixed, round};
-use solid::{Draw, Kit, Mesh, Val};
+use solid::{Mesh, Val};
 
-/// The kinds with their own budget of triangles.
-const SPECIAL: [(&str, f64); 7] = [("beehive", 6500.0), ("stall", 6500.0), ("crate", 7500.0), ("fence", 7500.0), ("well", 6500.0), ("cart", 6500.0), ("pots", 6500.0)];
-/// The trees, which are dear in triangles.
-const TREES: [&str; 5] = ["oak", "birch", "pine", "apple", "tree"];
-/// The groups that stand out of doors, whose lowest point is checked (`extra` holds the game's own such things).
-const OUT: [&str; 4] = ["nature", "houses", "things", "extra"];
 /// How far a part may stand from the ground or from another part and still count as touching.
 const NEAR: f64 = 0.02;
 
 /// The most triangles a kind may have with this description.
 pub fn budget_of(kind: &Kind, d: &Val) -> f64 {
-    let n = kind.name;
-    if n == "ground" {
-        30000.0
-    } else if n == "hedge" {
-        3000f64.max(1200.0 * d.n("long"))
-    } else if TREES.contains(&n) {
-        14000.0
-    } else if kind.group == "houses" {
-        40000.0
-    } else {
-        SPECIAL.iter().find(|(name, _)| *name == n).map_or(4500.0, |s| s.1)
-    }
-}
-
-/// The seed a description is built with: 1 when it says none.
-fn seed_of(d: &Val) -> f64 {
-    let seed = d.n("seed");
-    if seed != 0.0 {
-        seed
-    } else {
-        1.0
-    }
+    kind.budget(d)
 }
 
 /// The solid of a description of a kind, built anew.
 fn built(kind: &Kind, d: &Val) -> Mesh {
-    let mut k = Kit::new();
-    (kind.make)(&mut k, d, &mut Draw::new(seed_of(d)));
-    k.mesh
+    kind.kit(d).mesh
 }
 
 /// Whether two meshes differ in their corners, triangles or the materials of their triangles.
@@ -125,7 +97,7 @@ pub fn faults_of(mesh: &Mesh, kind: &Kind, d: &Val) -> Vec<String> {
     if differs(mesh, &built(kind, d)) {
         faults.push("unstable: the same description gives other triangles".to_string());
     }
-    if seed_of(d) <= 3.0 && kind.group != "goods" {
+    if seed_of(d) <= 3.0 && kind.group.varies() {
         let mut other = d.clone();
         other.set("seed", seed_of(d) + 100.0);
         if !differs(mesh, &built(kind, &other)) {
@@ -136,7 +108,7 @@ pub fn faults_of(mesh: &Mesh, kind: &Kind, d: &Val) -> Vec<String> {
     if mesh.nt() as f64 > top {
         faults.push(format!("budget: {} triangles, budget {}", mesh.nt(), round(top)));
     }
-    if OUT.contains(&kind.group) {
+    if kind.group.outdoors() {
         let low = (0..mesh.nv()).fold(1e9, |low: f64, i| low.min(mesh.place(i)[1]));
         if low > 0.01 {
             faults.push(format!("floats: lowest point {} cm over the ground", fixed(low * 100.0, 1)));

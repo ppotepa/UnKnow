@@ -1,6 +1,6 @@
 //! Every registered kind with twelve seeds and settings drawn as `spikes/world-2d5/check.mjs` draws them.
 use scenery::check::faults_of;
-use scenery::{kinds, plain_of, Kind};
+use scenery::{kinds, plain_of, Group, Kind};
 use solid::math::fixed;
 use solid::{Draw, Kit, Val};
 
@@ -105,7 +105,7 @@ fn in_the_air(k: &mut Kit, _d: &Val, _r: &mut Draw) {
 
 #[test]
 fn the_check_finds_what_floats() {
-    let kind = Kind { name: "air", label: "Air", group: "things", range: Vec::new(), choose: Vec::new(), make: in_the_air, parts: None };
+    let kind = Kind { name: "air", label: "Air", group: Group::Things, range: Vec::new(), choose: Vec::new(), make: in_the_air, parts: None };
     let d = Val::map();
     let mut k = Kit::new();
     in_the_air(&mut k, &d, &mut Draw::new(1.0));

@@ -1,6 +1,8 @@
 //! A shed: a lean-to of boards, high at the back.
 use super::parts::{slab, tone};
-use crate::kinds::{plain_of, range, Choice, Kind};
+use crate::shapes::seed_or_one;
+use crate::shapes::SEASON;
+use crate::kinds::{plain_of, range, Choice, Kind, Group};
 use crate::roofs::{roof_mats, roof_slope, Slope};
 use solid::math::{add, clamp, fixed, mul, rgb, round, TAU};
 use solid::tex::{self as t, Rough, Wood};
@@ -13,7 +15,7 @@ pub(super) fn kind() -> Kind {
     Kind {
         name: "shed",
         label: "Shed",
-        group: "houses",
+        group: Group::Houses,
         range: vec![
             range("open", "Door open", 0.0, 0.0, 1.0, 0.05),
             range("wide", "Width", 2.6, 1.6, 5.0, 0.1),
@@ -22,7 +24,7 @@ pub(super) fn kind() -> Kind {
             range("age", "Age and wear", 45.0, 0.0, 100.0, 1.0),
         ],
         choose: vec![
-            Choice::new("season", "Season", &["summer", "autumn", "winter", "spring"]),
+            Choice::new("season", "Season", &SEASON),
             Choice::new("front", "Front", &["open", "door"]),
             Choice::new("roof", "Roof", &["shingles", "thatch", "tiles", "slate"]),
         ],
@@ -168,7 +170,7 @@ pub fn shed_parts(t: &Val) -> Vec<Val> {
     let seed = d.n("seed");
     let mut v = Val::map();
     v.set("kind", "door").set("name", "door").set("at", [-dw / 2.0, 0.04, d.n("deep") / 2.0 + 0.082]).set("turn", 0.0);
-    v.set("seed", if seed != 0.0 { seed } else { 1.0 } * 13.0 + 3.0).set("wide", dw).set("high", fixed(d.n("high") - 0.2, 3));
+    v.set("seed", seed_or_one(seed) * 13.0 + 3.0).set("wide", dw).set("high", fixed(d.n("high") - 0.2, 3));
     v.set("hinge", "left").set("style", "shed");
     match t.at("open") {
         Val::Null => v.set("open", 0.0),

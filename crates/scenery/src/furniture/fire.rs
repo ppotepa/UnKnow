@@ -1,8 +1,10 @@
 //! A fire: what lives in a hearth, a forge or a bread oven. The masonry round it is background (the fire is a part of
 //! its own). Flames, embers that glow stronger and weaker, logs, ash and the kettle over them; unlit: ash, logs and
 //! the kettle.
-use super::parts::{bare, fire_mats, flame, iron, light, lump, rough, round_rod, sides, soft, stick, FireMats};
-use crate::kinds::{range, Choice, Kind};
+use super::parts::{bare, fire_mats, iron, light, lump, rough, round_rod, sides, soft, stick, FireMats};
+use crate::shapes::seed_or_one;
+use crate::kinds::{range, Choice, Group, Kind};
+use crate::materials::{flame, INDOOR_FLAME};
 use solid::math::TAU;
 use solid::{Draw, Kit, Stuff, Val};
 
@@ -41,7 +43,7 @@ impl Fire {
     /// One tongue of flame.
     #[allow(clippy::too_many_arguments)]
     fn tongue(&self, k: &mut Kit, m: usize, x: f64, y: f64, z: f64, h: f64, w: f64, r: &mut Draw) {
-        flame(k, m, x, y, z, h, w, r, self.lit, self.flicker);
+        flame(k, m, [x, y, z], h, w, self.flicker, r, self.lit, &INDOOR_FLAME);
     }
 }
 
@@ -140,7 +142,7 @@ fn fire(k: &mut Kit, d: &Val, r: &mut Draw) {
 pub(super) fn fire_part(t: &Val, at: [f64; 3], more: &Val) -> Val {
     let seed = t.n("seed");
     let mut out = Val::map();
-    out.set("kind", "fire").set("name", "fire").set("at", at).set("turn", 0.0).set("seed", (if seed != 0.0 { seed } else { 1.0 }) * 7.0 + 2.0);
+    out.set("kind", "fire").set("name", "fire").set("at", at).set("turn", 0.0).set("seed", seed_or_one(seed) * 7.0 + 2.0);
     let lit = t.at("lit");
     out.set("lit", if lit.is_null() { Val::from("yes") } else { lit.clone() });
     let flicker = t.at("flicker");
@@ -153,7 +155,7 @@ pub(super) fn register(all: &mut Vec<Kind>) {
     all.push(Kind {
         name: "fire",
         label: "Fire",
-        group: "parts",
+        group: Group::Parts,
         range: vec![
             range("wide", "Width", 0.8, 0.3, 1.6, 0.02),
             range("much", "Height of the flames", 1.0, 0.4, 1.3, 0.05),

@@ -1,5 +1,6 @@
 //! Materials used all over the street, and the round pieces made of them.
 use crate::goods::{blendc, goods, grain, m};
+use crate::shapes;
 use solid::math::{add, cross, fixed, mul, noise, sub, unit, TAU, V3};
 use solid::mesh::{self, Tex};
 use solid::tex::{self, seen_at, Rough, Thatch, Wood};
@@ -74,10 +75,7 @@ pub(crate) fn water(k: &mut Kit) -> usize {
 /// A flat disc of `n` corners, its middle at (x, y, z).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn disc(k: &mut Kit, name: &str, mat: usize, y: f64, big: f64, n: usize, x: f64, z: f64) {
-    let angle = |i: usize| i as f64 / n as f64 * TAU;
-    let pts: Vec<V3> = (0..n).map(|i| [x + angle(i).sin() * big, y, z + angle(i).cos() * big]).collect();
-    let uv: Vec<[f64; 2]> = (0..n).map(|i| [angle(i).sin() * big, angle(i).cos() * big]).collect();
-    k.face(name, mat, &pts, Some(&uv));
+    shapes::disc(k, name, mat, [x, y, z], big, n, true);
 }
 /// An iron hoop round a cask at height `y`.
 pub(crate) fn hoop(k: &mut Kit, y: f64, big: f64, h: f64, sides: usize) {

@@ -1,6 +1,6 @@
 //! Stump, rock and log.
 use super::{bark, leaf, season, snow_mat, snow_pad, tri, Lean};
-use crate::kinds::{range, Choice, Kind};
+use crate::kinds::{range, Choice, Kind, Group};
 use solid::math::{add, cross, dot, mix, mixv, mul, noise, round, step, sub, unit, whole, TAU, V3};
 use solid::mesh::tex;
 use solid::tex::{Rough, Wood};
@@ -8,7 +8,7 @@ use solid::{BeamOpt, BoxOpt, Draw, Kit, LatheOpt, Stuff, TubeOpt, Val};
 use std::collections::HashMap;
 use std::f64::consts::PI;
 
-const G: &str = "nature";
+const G: Group = Group::Nature;
 
 /// The end grain of sawn wood, its years round the place (`cx`, `cz`).
 fn wood_rings(k: &mut Kit, cx: f64, cz: f64) -> usize {

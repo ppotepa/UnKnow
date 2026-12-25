@@ -1,6 +1,7 @@
 //! The lantern on its arm.
 use super::{alone, wall_thing};
-use crate::furniture::parts::{beam, bx, cloth, fire_mats, flame, iron, light, round_rod, sides, stick};
+use crate::furniture::parts::{beam, bx, cloth, fire_mats, iron, light, round_rod, sides, stick};
+use crate::materials::{flame, INDOOR_FLAME};
 use crate::kinds::{range, Choice, Kind};
 use solid::{Draw, Kit, Val};
 use std::f64::consts::PI;
@@ -23,7 +24,7 @@ fn lantern(k: &mut Kit, d: &Val, r: &mut Draw) {
     let wax = cloth(k, "#ddd0aa");
     k.lathe("wax", wax, [0.0, y - 0.1, z], &[[0.02, 0.0], [0.018, 0.07], [0.0, 0.075]], sides(7));
     let lit = !d.is("lit", "no");
-    flame(k, f.yellow, 0.0, y - 0.025, z, 0.08, 0.026, r, lit, d.n("flicker"));
+    flame(k, f.yellow, [0.0, y - 0.025, z], 0.08, 0.026, d.n("flicker"), r, lit, &INDOOR_FLAME);
     if lit {
         light(k, [0.0, y, z + 0.16], [1.28, 0.82, 0.42], 6.8, 1.45);
     }

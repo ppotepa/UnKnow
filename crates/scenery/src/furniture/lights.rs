@@ -1,5 +1,6 @@
 //! The ring of candles and the ladder stair.
-use super::parts::{beam, cloth, fire_mats, flame, iron, light, open_rod, round_rod, sides, turned, wd};
+use super::parts::{beam, cloth, fire_mats, iron, light, open_rod, round_rod, sides, turned, wd};
+use crate::materials::{flame, INDOOR_FLAME};
 use super::piece;
 use crate::kinds::{range, Choice, Kind};
 use solid::math::{mix, round, TAU, V3};
@@ -39,7 +40,7 @@ fn candles(k: &mut Kit, d: &Val, r: &mut Draw) {
         let tall = r.within(0.07, 0.14);
         k.lathe("cup", fe, [x, y + 0.015, z], &[[0.0, 0.0], [0.042, 0.008], [0.048, 0.025], [0.02, 0.02], [0.0, 0.02]], sides(8));
         k.lathe("candle", wax, [x, y + 0.03, z], &[[0.018, 0.0], [0.017, tall], [0.0, tall + 0.008]], sides(7));
-        flame(k, f.yellow, x, y + 0.035 + tall, z, 0.065, 0.017, r, lit, d.n("flicker"));
+        flame(k, f.yellow, [x, y + 0.035 + tall, z], 0.065, 0.017, d.n("flicker"), r, lit, &INDOOR_FLAME);
     }
     if lit {
         light(k, [0.0, y + 0.16, 0.0], [1.25, 0.86, 0.48], 7.0, 1.5);

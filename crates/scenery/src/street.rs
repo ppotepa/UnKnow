@@ -13,8 +13,8 @@ pub(crate) mod parts;
 pub(crate) mod vessels;
 pub(crate) mod wares;
 
-use crate::goods::SEASON;
-use crate::kinds::{Choice, Kind, Range};
+use crate::shapes::SEASON;
+use crate::kinds::{Choice, Kind, Range, Group};
 use solid::{Draw, Kit, Val};
 
 /// A kind of the group `things`; one that stands outdoors has a choice of the season, after its own choices.
@@ -22,7 +22,7 @@ pub(crate) fn thing(name: &'static str, label: &'static str, range: Vec<Range>, 
     if outdoor {
         choose.push(Choice::new("season", "Season", &SEASON));
     }
-    Kind { name, label, group: "things", range, choose, make, parts: None }
+    Kind { name, label, group: Group::Things, range, choose, make, parts: None }
 }
 
 /// Adds the kinds of this file, in the mock-up's order.

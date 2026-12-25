@@ -2,15 +2,10 @@
 use super::{extra, iron, ring_at, wood};
 use crate::goods::{blendc, handle};
 use crate::kinds::{range, Choice, Kind};
+use crate::shapes::disc;
 use solid::math::{add, noise, TAU, V3};
 use solid::tex::{self, Rough};
 use solid::{BallOpt, Draw, Kit, LatheOpt, SheetOpt, Stuff, TubeOpt, Val};
-
-/// A flat round face of so many corners at the height `y`, looking up.
-fn disc(k: &mut Kit, name: &str, mat: usize, at: V3, rad: f64, sides: usize) {
-    let pts: Vec<V3> = (0..sides).map(|i| add(at, ring_at(rad, 0.0, i as f64 / sides as f64))).collect();
-    k.face(name, mat, &pts, None);
-}
 
 /// An eating bowl, empty or with something in it.
 fn bowl(k: &mut Kit, d: &Val, r: &mut Draw) {
@@ -33,7 +28,7 @@ fn bowl(k: &mut Kit, d: &Val, r: &mut Draw) {
     let holds = d.s("holds");
     if holds != "nothing" {
         let food = k.mat(if holds == "porridge" { "#c2a874" } else { "#54707c" }, if holds == "porridge" { Stuff::Leather } else { Stuff::Water }, None);
-        disc(k, "filling", food, [0.0, deep * 0.72, 0.0], big * 0.86, 18);
+        disc(k, "filling", food, [0.0, deep * 0.72, 0.0], big * 0.86, 18, false);
     }
 }
 
@@ -50,7 +45,7 @@ fn stew(k: &mut Kit, d: &Val, r: &mut Draw) {
     k.lathe("pot", black, [0.0; 3], &[[big * 0.95, high], [big * 0.82, high * 0.98], [big * 0.82, high * 0.7]], LatheOpt { sides: 18, ..LatheOpt::default() });
     let full = d.n("full") / 100.0;
     let level = high * (0.55 + 0.37 * full);
-    disc(k, "stew", liquid, [0.0, level, 0.0], big * 0.83, 18);
+    disc(k, "stew", liquid, [0.0, level, 0.0], big * 0.83, 18, false);
     let n = r.within(7.0, 11.0).floor() as usize;
     for i in 0..n {
         let a = i as f64 * 0.382 + r.next() * 0.1;

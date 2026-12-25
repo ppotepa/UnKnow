@@ -1,4 +1,5 @@
 //! The tavern table, the vegetable bed and the rose arch.
+use crate::shapes::seed_or_one;
 use crate::goods::{blendc, goods, litter, on_top, plank, snow_m, snow_on};
 use crate::kinds::{range, Choice, Kind};
 use crate::street::cloth::{dye_of, DYE};
@@ -309,7 +310,7 @@ fn garden(k: &mut Kit, d: &Val, r: &mut Draw) {
     edging(k, r, edge, long, wide);
     let greens = Greens { autumn };
     let seed = d.n("seed");
-    let turn = if seed != 0.0 { seed } else { 1.0 };
+    let turn = seed_or_one(seed);
     for row in 0..n as usize {
         let z = ((row as f64 + 0.5) / n - 0.5) * (wide - 0.16);
         let what = if crop == "mixed" {

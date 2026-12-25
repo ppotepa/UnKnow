@@ -7,7 +7,7 @@ mod things;
 mod ware;
 mod wear;
 
-use crate::kinds::{kind_of, plain_of, range, Choice, Kind, Range};
+use crate::kinds::{kind_of, plain_of, range, Choice, Group, Kind, Range};
 use solid::math::{mix, rgb, round, V3};
 use solid::tex::{self, Rough};
 use solid::{Draw, Kit, More, Stuff, Tex, Turn, Val};
@@ -15,7 +15,8 @@ use solid::{Draw, Kit, More, Stuff, Tex, Turn, Val};
 pub use food::{apple, bun, cabbage, fish, heap, APPLE, FISH};
 pub use things::DYES;
 pub use ware::{handle, pot, POTTERY};
-pub use wear::{grain, litter, on_round, on_top, plank, snow_m, snow_on, SEASON};
+pub use wear::{grain, litter, on_round, on_top, plank, snow_m, snow_on};
+pub use crate::shapes::SEASON;
 
 /// One material for each colour and surface in a kit, however many goods use it.
 pub fn m(k: &mut Kit, color: &str, kind: Stuff, tex: impl Into<Option<Tex>>, key: &str, more: More) -> usize {
@@ -43,7 +44,7 @@ pub fn blendc(a: &str, b: &str, t: f64) -> String {
 /// Builds one of the goods into a running kit, foot at `at`; `opts` are settings laid over the kind's plain ones.
 /// `r`: the caller's draws, or `None` for `Draw::new(1.0)`. A name that is no goods builds nothing.
 pub fn goods(k: &mut Kit, name: &str, at: V3, turn: impl Into<Turn>, r: Option<&mut Draw>, opts: &Val) {
-    let kind = kind_of(name).filter(|kind| kind.group == "goods");
+    let kind = kind_of(name).filter(|kind| kind.group == Group::Goods);
     debug_assert!(kind.is_some(), "no goods {name}");
     let Some(kind) = kind else {
         return;
@@ -56,7 +57,7 @@ pub fn goods(k: &mut Kit, name: &str, at: V3, turn: impl Into<Turn>, r: Option<&
 
 /// A kind of the group `goods`.
 fn good(name: &'static str, label: &'static str, range: Vec<Range>, choose: Vec<Choice>, make: fn(&mut Kit, &Val, &mut Draw)) -> Kind {
-    Kind { name, label, group: "goods", range, choose, make, parts: None }
+    Kind { name, label, group: Group::Goods, range, choose, make, parts: None }
 }
 
 /// Adds the kinds of this file, in the mock-up's order.

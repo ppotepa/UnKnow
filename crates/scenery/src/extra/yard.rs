@@ -1,5 +1,6 @@
 //! A wicket gate, a fire basket and the den of a beast.
 use super::{extra, flame, glows, iron, light, ring_at, rough, season, wood};
+use crate::materials::BASKET_FLAME;
 use crate::goods::{blendc, on_round, on_top};
 use crate::kinds::{range, Choice, Kind};
 use solid::math::{mix, noise, TAU, V3};
@@ -111,7 +112,7 @@ fn firebasket(k: &mut Kit, d: &Val, r: &mut Draw) {
             let a = f64::from(i) / 5.0 + r.next() * 0.1;
             let q = if i == 0 { 0.0 } else { big * 0.45 };
             let high = if i == 0 { 0.4 } else { r.within(0.18, 0.3) };
-            flame(k, glow[usize::from(i == 0 || i % 2 == 0)], ring_at(q, base + 0.14, a), high, 0.055, flicker, r);
+            flame(k, glow[usize::from(i == 0 || i % 2 == 0)], ring_at(q, base + 0.14, a), high, 0.055, flicker, r, true, &BASKET_FLAME);
         }
         light(k, [0.0, base + 0.5, 0.0], [1.4, 0.72, 0.3], 6.5, 1.5);
     }

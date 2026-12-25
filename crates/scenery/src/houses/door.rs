@@ -7,7 +7,8 @@
 //! has no such door, and its list is compared with ours.
 use super::materials::materials;
 use super::parts::{slab, tone};
-use crate::kinds::{plain_of, range, Choice, Kind};
+use crate::shapes::seed_or_one;
+use crate::kinds::{plain_of, range, Choice, Kind, Group};
 use crate::plan::{house_plan, Plan};
 use solid::math::{fixed, rgb, round, TAU};
 use solid::tex::{self as t, Wood};
@@ -18,7 +19,7 @@ pub(super) fn kind() -> Kind {
     Kind {
         name: "door",
         label: "Door",
-        group: "parts",
+        group: Group::Parts,
         range: vec![range("wide", "Width", 1.0, 0.6, 2.3, 0.01), range("high", "Height", 1.96, 1.3, 2.8, 0.01), range("open", "Open", 0.0, 0.0, 1.0, 0.05)],
         choose: vec![Choice::new("hinge", "Hung on the", &["left", "right"]), Choice::new("style", "Make", &["house", "shed", "gate"])],
         make: door,
@@ -213,7 +214,7 @@ pub fn door_parts(t: &Val) -> Vec<Val> {
 pub fn door_parts_with(t: &Val, p: &Plan) -> Vec<Val> {
     let d = plain_of("house").with(t);
     let seed = d.n("seed");
-    let seed = if seed != 0.0 { seed } else { 1.0 };
+    let seed = seed_or_one(seed);
     let Some(h) = p.front_door() else { return Vec::new() };
     let mut k = Kit::new();
     let m = materials(&mut k, &d, p, &mut Draw::new(seed));

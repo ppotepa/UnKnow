@@ -2,6 +2,7 @@
 use super::bake::Yard;
 use super::look::{Floor, Look};
 use super::{damp, grass_colours};
+use crate::shapes;
 use solid::math::{mix, noise, rgb, round, step, whole, TAU, V3};
 use solid::{Draw, Kit, Stuff, Val};
 
@@ -21,10 +22,7 @@ impl Strew<'_> {
     }
     /// One triangle without a surface of its own.
     fn tri(&mut self, mat: usize, a: V3, b: V3, c: V3, n: V3) {
-        let i = self.k.vert(a, n, 0.0, 0.0);
-        self.k.vert(b, n, 0.0, 0.0);
-        self.k.vert(c, n, 0.0, 0.0);
-        self.k.tri(i, i + 1, i + 2, mat, self.part);
+        shapes::tri(self.k, self.part, mat, [a, b, c], n, [[0.0; 2]; 3]);
     }
     /// One standing blade, leaning a little toward `g`.
     #[allow(clippy::too_many_arguments)]

@@ -1,12 +1,12 @@
 //! Bush, hedge and flower bed.
 use super::{bend, blade, clump, leaf, leaf_mats, limb, Lean, rand3, season, snow_mat, snow_pad, sphere, tri, twigs};
-use crate::kinds::{range, Choice, Kind};
+use crate::kinds::{range, Choice, Kind, Group};
 use solid::math::{add, cross, hash, mul, noise, round, sign, step, sub, unit, whole, TAU, V3};
 use solid::tex::{self, Rough};
 use solid::{BallOpt, Draw, Kit, SheetOpt, Stuff, Val};
 use std::f64::consts::PI;
 
-const G: &str = "nature";
+const G: Group = Group::Nature;
 
 /// A clump of stems a bush is made of: where its leaves sit and how big it is.
 struct Spot {

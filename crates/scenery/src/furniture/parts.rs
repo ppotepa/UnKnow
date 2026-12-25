@@ -1,10 +1,10 @@
 //! What the furniture is put together from: its materials, sticks, planks, soft lumps, covers and flames.
 use crate::goods::goods;
-use solid::math::{mix, noise, sign, TAU, V3};
-use solid::mesh::{Lamp, When};
+use crate::materials::{flame, shine, wood, INDOOR_FLAME};
+pub(super) use crate::materials::{light, rough};
+use solid::math::{mix, noise, sign, V3};
 use solid::tex::{self, Cloth, Rough, Wood};
-use solid::{BallOpt, BeamOpt, BoxOpt, Draw, Kit, LatheOpt, More, SheetOpt, Stuff, TubeOpt, Turn, Val};
-use std::f64::consts::PI;
+use solid::{BallOpt, BeamOpt, BoxOpt, Draw, Kit, LatheOpt, SheetOpt, Stuff, TubeOpt, Turn, Val};
 
 /// The colours of oak.
 pub(super) const OAK: [&str; 6] = ["#80593a", "#66462f", "#96714a", "#5e4334", "#9c7a52", "#855a38"];
@@ -24,11 +24,11 @@ pub(super) fn oak(k: &mut Kit, r: &mut Draw) -> usize {
     // the colour is drawn before the seed of the grain, as the mock-up's call works its arguments out
     let c = *r.of(&OAK);
     let seed = r.next() * 9.0;
-    wd(k, c, Wood { grain: 1.2, seed, ..Wood::default() })
+    wood(k, c, seed)
 }
 /// Forged iron.
 pub(super) fn iron(k: &mut Kit) -> usize {
-    k.mat("#4c4e55", Stuff::Metal, tex::rough(Rough { size: 0.1, much: 0.08, ..Rough::default() }))
+    rough(k, "#4c4e55", Stuff::Metal, 0.1, 0.08, Rough::default().seed)
 }
 /// Cloth of a colour.
 pub(super) fn cloth(k: &mut Kit, c: &str) -> usize {
@@ -37,10 +37,6 @@ pub(super) fn cloth(k: &mut Kit, c: &str) -> usize {
 /// Cloth with stripes so wide, though of no second material.
 pub(super) fn striped(k: &mut Kit, c: &str, stripe: f64) -> usize {
     k.mat(c, Stuff::Cloth, tex::cloth(Cloth { stripe, ..Cloth::default() }))
-}
-/// A rough skin of a colour.
-pub(super) fn rough(k: &mut Kit, c: &str, kind: Stuff, size: f64, much: f64, seed: f64) -> usize {
-    k.mat(c, kind, tex::rough(Rough { size, much, seed }))
 }
 /// A material without anything drawn on it.
 pub(super) fn bare(k: &mut Kit, c: &str, kind: Stuff) -> usize {
@@ -169,27 +165,6 @@ pub(super) fn cover(k: &mut Kit, name: &str, m: usize, o: Cover) {
     k.sheet(name, m, rows, cols, at, out([0.0, 1.0, 0.0]));
 }
 
-/// A flame: a bent drop that only shines, never throws a shadow. An unlit flame still takes its two draws, so that
-/// nothing else changes with it. `flicker` 0..7: eight shapes that follow one another round.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn flame(k: &mut Kit, m: usize, x: f64, y: f64, z: f64, h: f64, w: f64, r: &mut Draw, lit: bool, flicker: f64) {
-    let lean = r.within(-0.25, 0.25);
-    let ph = r.next() * 6.0;
-    let p = flicker / 8.0 * TAU;
-    let tall = h * (1.0 + 0.2 * (p + ph).sin() + 0.1 * (2.0 * p + ph * 2.3).sin());
-    let bend = lean + 0.16 * (p + ph * 1.7).sin();
-    if !lit {
-        return;
-    }
-    let at = |s: f64, t: f64| {
-        let rad = w * (PI * (s * 0.72 + 0.14).min(0.98)).sin() * (1.0 - s * s * 0.8) * (1.0 + 0.22 * (s * 7.0 - p + ph).sin() * s);
-        let a = t * TAU;
-        let sw = (s * 5.0 + ph - p).sin() * w * 0.75 * s;
-        [x + a.sin() * rad + bend * tall * s * s + sw, y + tall * s, z + a.cos() * rad * 0.7]
-    };
-    let uv = |s: f64, t: f64| [t, s];
-    k.sheet("flame", m, 5, 5, at, SheetOpt { closed: true, uv: Some(&uv), out: None });
-}
 /// The materials of a fire.
 pub(super) struct FireMats {
     pub hot: usize,
@@ -200,17 +175,12 @@ pub(super) struct FireMats {
 }
 /// The materials of a fire, made anew at every call.
 pub(super) fn fire_mats(k: &mut Kit) -> FireMats {
-    let shine = |k: &mut Kit, c: &str, glow: f64| k.mat_more(c, Stuff::Glow, None, More { glow, always: true, ..More::default() });
     let hot = shine(k, "#ffb44a", 0.85);
     let red = shine(k, "#d2552a", 0.75);
     let yellow = shine(k, "#ffd878", 1.0);
     let ember = shine(k, "#8a2c1c", 0.55);
     let charred = rough(k, "#2e2522", Stuff::Bark, 0.05, 0.25, 0.0);
     FireMats { hot, red, yellow, ember, charred }
-}
-/// A light that burns by day too.
-pub(super) fn light(k: &mut Kit, p: V3, color: [f64; 3], reach: f64, strength: f64) {
-    k.lamp(Lamp { p, color, reach, strength, when: When::Always });
 }
 /// A candle in its holder, lit.
 pub(super) fn candle_at(k: &mut Kit, x: f64, y: f64, z: f64, r: &mut Draw) {
@@ -220,6 +190,6 @@ pub(super) fn candle_at(k: &mut Kit, x: f64, y: f64, z: f64, r: &mut Draw) {
     k.lathe("holder", fe, [x, y, z], &[[0.0, 0.0], [0.06, 0.0], [0.065, 0.014], [0.018, 0.02], [0.022, 0.04], [0.0, 0.04]], sides(8));
     let wax = cloth(k, "#ddd0aa");
     k.lathe("candle", wax, [x, y + 0.036, z], &[[0.019, 0.0], [0.017, h], [0.0, h + 0.008]], sides(7));
-    flame(k, f.yellow, x, y + 0.042 + h, z, 0.075, 0.019, r, true, 0.0);
+    flame(k, f.yellow, [x, y + 0.042 + h, z], 0.075, 0.019, 0.0, r, true, &INDOOR_FLAME);
     light(k, [x, y + h + 0.2, z], [1.25, 0.84, 0.46], 5.4, 1.15);
 }

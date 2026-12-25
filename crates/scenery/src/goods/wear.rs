@@ -6,9 +6,6 @@ use solid::tex::{self, seen_at, Rough};
 use solid::{Draw, Kit, LatheOpt, More, SheetOpt, Stuff, Turn};
 use std::f64::consts::PI;
 
-/// The seasons, the first one the usual.
-pub const SEASON: [&str; 4] = ["summer", "autumn", "winter", "spring"];
-
 /// The material of snow.
 pub fn snow_m(k: &mut Kit) -> usize {
     kept(k, "#bcc3cc", Stuff::Stone, tex::rough(Rough { size: 0.09, much: 0.3, seed: 3.0 }), "snow", More::default())

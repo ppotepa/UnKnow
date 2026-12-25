@@ -13,13 +13,15 @@ pub mod ground;
 pub mod houses;
 pub mod inside;
 pub mod kinds;
+mod materials;
 pub mod nature;
 pub mod plan;
 pub mod roofs;
 pub mod rooms;
 pub mod scene;
+mod shapes;
 pub mod street;
 pub mod town;
 pub mod usable;
 
-pub use kinds::{build, kind_of, kinds, plain_of, whole_of, Choice, Kind, Range};
+pub use kinds::{build, kind_of, kinds, plain_of, whole_of, Choice, Group, Kind, Range};

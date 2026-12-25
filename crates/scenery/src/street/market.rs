@@ -4,6 +4,7 @@ use super::parts::{kept, pick, wood, worn};
 use super::thing;
 use super::vessels::{basket_at, crate_box, sack_at, small_cask, Basket, Sack};
 use super::wares::{wares, Stall};
+use crate::shapes::seed_of;
 use crate::goods::{on_top, plank};
 use crate::kinds::{range, Choice, Kind};
 use solid::math::{clamp, noise, round};
@@ -17,7 +18,7 @@ fn stall(k: &mut Kit, d: &Val, r: &mut Draw) {
     let season = d.s("season");
     let trade = pick(r, d.s("trade"), &TRADES);
     // without a choice the colour goes by the seed
-    let seed = if d.n("seed") != 0.0 { d.n("seed") } else { 1.0 };
+    let seed = seed_of(d);
     let colour = if d.s("colour") == "any" { DYE[((seed * 5.0 + 1.0) % 6.0) as usize].0 } else { d.s("colour") };
     let weave = pick(r, d.s("weave"), &["striped", "striped", "plain", "edged"]);
     let front = pick(r, d.s("front"), &["boards", "drape", "planks"]);

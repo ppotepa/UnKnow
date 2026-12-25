@@ -1,6 +1,7 @@
 //! Finding a place for a thing: at a wall, free in the room, on the floor, under the ceiling.
 use super::extent::{box_at, cap, extent_of, meet, name_of, Block, EDGE};
 use super::{Room, Spot};
+use crate::shapes::seed_or_one;
 use crate::kinds::kind_of;
 use crate::plan::Side;
 use solid::math::{fixed, whole};
@@ -66,7 +67,7 @@ impl Room {
     pub fn make(&mut self, kind: &str, opts: Val) -> Val {
         self.made += 1.0;
         let seed = self.d.n("seed");
-        let seed = (if seed != 0.0 { seed } else { 1.0 } * 37.0 + self.made * 13.0) % 997.0 + 1.0;
+        let seed = (seed_or_one(seed) * 37.0 + self.made * 13.0) % 997.0 + 1.0;
         opts! {kind: kind, seed: seed}.with(&opts)
     }
 

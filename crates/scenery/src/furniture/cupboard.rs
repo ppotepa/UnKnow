@@ -1,6 +1,7 @@
 //! The cupboard with two pairs of doors, and the crockery behind them.
 use super::parts::{bare, bx, cloth, frust, goods_on, iron, oak, open_rod, shifted, sides, turned, wd, wd_seed, PAINT};
 use super::piece;
+use crate::shapes::seed_or_one;
 use crate::goods::blendc;
 use crate::kinds::{range, Choice, Kind};
 use solid::math::{add, round, whole, V3};
@@ -106,7 +107,7 @@ fn cupboard(k: &mut Kit, d: &Val, r: &mut Draw) {
     let open = d.n("open");
     if open > 0.0 {
         let seed = d.n("seed");
-        load(k, d, &mut Draw::new((if seed != 0.0 { seed } else { 1.0 }) * 13.0 + 7.0), long, h, mid);
+        load(k, d, &mut Draw::new(seed_or_one(seed) * 13.0 + 7.0), long, h, mid);
     }
     doors(k, r, &c, open, mid);
     if h < 1.6 {

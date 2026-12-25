@@ -4,19 +4,11 @@ use crate::goods::blendc;
 use crate::houses::materials::{materials, stone_span, Materials, COURSE, STONE_LONG};
 use crate::kinds::plain_of;
 use crate::plan::house_plan;
+pub(super) use crate::shapes::seed_of;
 use crate::street::parts::{wood, wood_colour};
 use solid::math::{cross, dot, sub, V3};
 use solid::{Draw, Hole, Kit, Val};
 
-/// The seed of a description: 1 when it says none.
-pub(super) fn seed_of(d: &Val) -> f64 {
-    let seed = d.n("seed");
-    if seed != 0.0 {
-        seed
-    } else {
-        1.0
-    }
-}
 
 /// How the house a thing belongs to looks.
 pub(super) struct Look {

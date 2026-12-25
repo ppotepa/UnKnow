@@ -2,6 +2,7 @@
 use super::fire::fire_part;
 use super::parts::{bare, beam, bx, frust, goods_on, iron, lump, oak, planks, round_rod, rough, sides, stick, wd};
 use super::G;
+use crate::shapes::seed_or_one;
 use crate::goods::blendc;
 use crate::kinds::{range, Choice, Kind};
 use solid::math::{fixed, hash, mix, V3};
@@ -24,7 +25,7 @@ struct Mats {
 
 /// Which side of the hearth the crane stands on.
 fn crane_side(seed: f64) -> f64 {
-    let seed = if seed != 0.0 { seed } else { 1.0 };
+    let seed = seed_or_one(seed);
     if hash(seed * 5.7 + 1.3) < 0.5 {
         1.0
     } else {

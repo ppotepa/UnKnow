@@ -7,7 +7,7 @@ use super::parts::{clear, floor_boards, heap, in_frame, in_trimmer, slab, timber
 use super::signs::{forge_yard, lantern, sign};
 use super::walls::{framing, logs, quoins};
 use super::door_parts;
-use crate::kinds::{range, Kind};
+use crate::kinds::{range, Kind, Group};
 use crate::plan::{beam_runs, house_choices, house_plan, house_ranges, round_wells, Plan, Side, Well};
 use crate::roofs::{roof_build, roof_chimney, roof_dormer, roof_shape, DormerMats};
 use solid::math::{round, sign as signum, RAD};
@@ -21,7 +21,7 @@ fn make(k: &mut Kit, d: &Val, r: &mut Draw) {
 pub(super) fn kind() -> Kind {
     let mut range_list = house_ranges();
     range_list.push(range("open", "Door open", 0.0, 0.0, 1.0, 0.05));
-    Kind { name: "house", label: "House", group: "houses", range: range_list, choose: house_choices(), make, parts: Some(door_parts) }
+    Kind { name: "house", label: "House", group: Group::Houses, range: range_list, choose: house_choices(), make, parts: Some(door_parts) }
 }
 
 /// Builds a house of the plan the caller gives: what its description says (materials, season, trade) and where the

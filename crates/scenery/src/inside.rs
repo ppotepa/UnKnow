@@ -12,10 +12,10 @@ mod rack;
 mod stairs;
 mod vault;
 
-use crate::kinds::Kind;
+use crate::kinds::{Group, Kind};
 
 /// The group of these kinds.
-const G: &str = "inside";
+const G: Group = Group::Inside;
 /// The woods a stair, a hatch or a rack may be of, the usual one first.
 const WOOD: [&str; 4] = ["oak", "pine", "dark", "weathered"];
 

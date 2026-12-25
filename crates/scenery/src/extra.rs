@@ -65,13 +65,11 @@ mod stock;
 mod tools;
 mod yard;
 
-use crate::goods::SEASON;
-use crate::kinds::{Choice, Kind, Range};
+use crate::kinds::{Choice, Group, Kind, Range};
+use crate::materials::{flame, light, rough, shine, wood};
+use crate::shapes::SEASON;
 use solid::math::{TAU, V3};
-use solid::mesh::{Lamp, When};
-use solid::tex::{self, Rough, Wood};
-use solid::{Draw, Kit, More, SheetOpt, Stuff, Val};
-use std::f64::consts::PI;
+use solid::{Draw, Kit, Stuff, Val};
 
 /// The kind of solid, with its settings, that shows a thing of the game, by the game's name (`"Kind::Bowl"`).
 pub fn shown_as(what: &str) -> Option<(&'static str, Val)> {
@@ -139,21 +137,13 @@ pub fn shown_as(what: &str) -> Option<(&'static str, Val)> {
 
 /// A kind of the group `extra`.
 fn extra(name: &'static str, label: &'static str, range: Vec<Range>, choose: Vec<Choice>, make: fn(&mut Kit, &Val, &mut Draw)) -> Kind {
-    Kind { name, label, group: "extra", range, choose, make, parts: None }
+    Kind { name, label, group: Group::Extra, range, choose, make, parts: None }
 }
 /// The choice of the season, summer when nothing is said.
 fn season() -> Choice {
     Choice::new("season", "Season", &SEASON)
 }
 
-/// Wood of a colour with a grain drawn from a seed.
-fn wood(k: &mut Kit, color: &str, seed: f64) -> usize {
-    k.mat(color, Stuff::Wood, tex::wood(Wood { grain: 1.2, seed, ..Wood::default() }))
-}
-/// A rough skin of a colour.
-fn rough(k: &mut Kit, color: &str, kind: Stuff, size: f64, much: f64, seed: f64) -> usize {
-    k.mat(color, kind, tex::rough(Rough { size, much, seed }))
-}
 /// Forged iron, rusty by `wear` (0 to 100).
 fn iron(k: &mut Kit, wear: f64) -> usize {
     let color = crate::goods::blendc("#565a63", "#7a5438", wear / 100.0 * 0.75);
@@ -162,6 +152,11 @@ fn iron(k: &mut Kit, wear: f64) -> usize {
 /// A point of a circle of radius `rad` round (0, `y`, 0), `a` of a turn.
 fn ring_at(rad: f64, y: f64, a: f64) -> V3 {
     [(a * TAU).sin() * rad, y, (a * TAU).cos() * rad]
+}
+
+/// The shining materials of a flame: the outer, the inner and the embers below.
+fn glows(k: &mut Kit) -> [usize; 3] {
+    [("#e8702a", 0.8), ("#ffd070", 1.0), ("#98301c", 0.55)].map(|(c, glow)| shine(k, c, glow))
 }
 
 /// A flat slab with a convex outline in (x, z), counter-clockwise when z is taken as up, from `y0` to `y1`.
@@ -175,31 +170,6 @@ fn slab(k: &mut Kit, name: &str, mat: usize, outline: &[[f64; 2]], y0: f64, y1: 
         let (a, b) = (outline[i], outline[(i + 1) % outline.len()]);
         k.face(name, mat, &[at(b, y0), at(a, y0), at(a, y1), at(b, y1)], None);
     }
-}
-
-/// The shining materials of a flame: the outer, the inner and the embers below.
-fn glows(k: &mut Kit) -> [usize; 3] {
-    [("#e8702a", 0.8), ("#ffd070", 1.0), ("#98301c", 0.55)].map(|(c, glow)| k.mat_more(c, Stuff::Glow, None, More { glow, always: true, ..More::default() }))
-}
-/// A bent drop of flame, `h` high and `w` wide, standing at `p`; `flicker` 0 to 7 turns through eight shapes.
-#[allow(clippy::too_many_arguments)]
-fn flame(k: &mut Kit, mat: usize, p: V3, h: f64, w: f64, flicker: f64, r: &mut Draw) {
-    let lean = r.within(-0.2, 0.2);
-    let ph = r.next() * 6.0;
-    let turn = flicker / 8.0 * TAU;
-    let tall = h * (1.0 + 0.2 * (turn + ph).sin());
-    let at = |s: f64, t: f64| {
-        let rad = w * (PI * (s * 0.72 + 0.14).min(0.98)).sin() * (1.0 - s * s * 0.8);
-        let a = t * TAU;
-        let sway = (s * 5.0 + ph - turn).sin() * w * 0.7 * s;
-        [p[0] + a.sin() * rad + lean * tall * s * s + sway, p[1] + tall * s, p[2] + a.cos() * rad * 0.8]
-    };
-    let uv = |s: f64, t: f64| [t, s];
-    k.sheet("flame", mat, 5, 6, at, SheetOpt { closed: true, uv: Some(&uv), out: None });
-}
-/// A light that burns by day too.
-fn light(k: &mut Kit, p: V3, color: [f64; 3], reach: f64, strength: f64) {
-    k.lamp(Lamp { p, color, reach, strength, when: When::Always });
 }
 
 /// Adds the kinds of this file.

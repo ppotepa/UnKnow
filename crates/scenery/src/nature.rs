@@ -8,17 +8,16 @@ mod shrubs;
 mod trees;
 
 use crate::kinds::{range, Choice, Kind, Range};
+use crate::shapes::{self, YEAR};
 use solid::math::{add, cross, hash, len, mix, mixv, mul, noise, sub, unit, TAU, V3};
 use solid::mesh::tex;
 use solid::tex::seen_at;
 use solid::{Draw, Kit, Stuff, TubeOpt, Val};
 use std::f64::consts::PI;
 
-const SEASONS: [&str; 4] = ["spring", "summer", "autumn", "winter"];
-
 /// The choice of the season, summer when nothing is said.
 fn season() -> Choice {
-    Choice { key: "season", label: "Season", plain: "summer", values: SEASONS.to_vec() }
+    Choice { key: "season", label: "Season", plain: "summer", values: YEAR.to_vec() }
 }
 /// A direction of no order in a unit cube.
 fn rand3(r: &mut Draw) -> V3 {
@@ -38,10 +37,7 @@ fn times(a: V3, b: V3) -> V3 {
 /// One triangle with its own normals.
 fn tri(k: &mut Kit, part: &str, mat: usize, a: V3, b: V3, c: V3, n: V3) {
     let p = k.part(part);
-    let i = k.vert(a, n, 0.0, 0.0);
-    k.vert(b, n, 1.0, 0.0);
-    k.vert(c, n, 0.0, 1.0);
-    k.tri(i, i + 1, i + 2, mat, p);
+    shapes::tri(k, p, mat, [a, b, c], n, [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]]);
 }
 /// The long and the across direction of a leaf that lies across `flat`.
 fn leaf_axes(flat: V3, r: &mut Draw) -> (V3, V3) {

@@ -3,6 +3,8 @@
 //! Origin: the middle of the house on the ground. The front, with the door, looks toward +z. Metres. The ridge runs
 //! along x unless the gable is at the front. Walls, roof and windows (`houses`), rooms and furniture all read this, so
 //! that a window seen from the street is the window over the bench.
+use crate::shapes::seed_or_one;
+use crate::shapes::SEASON;
 use crate::kinds::{range, Choice, Range};
 use solid::math::{hash, round, RAD, V3};
 use solid::{Draw, Val};
@@ -24,7 +26,7 @@ pub fn house_choices() -> Vec<Choice> {
         Choice::new("walls", "Walls", &["timber", "plaster", "stone", "log", "brick"]),
         Choice::new("roof", "Roof", &["tiles", "thatch", "shingles", "slate"]),
         Choice::new("gable", "Gable", &["side", "front"]),
-        Choice::new("season", "Season", &["summer", "autumn", "winter", "spring"]),
+        Choice::new("season", "Season", &SEASON),
         Choice::new("trade", "Who lives there", &["home", "smith", "baker", "tailor", "tavern", "store"]),
     ]
 }
@@ -299,7 +301,7 @@ impl Plan {
 /// The plan of a house from its description.
 pub fn house_plan(d: &Val) -> Plan {
     let seed = d.n("seed");
-    let mut r = Draw::new(if seed != 0.0 { seed } else { 1.0 } * 7.0 + 3.0);
+    let mut r = Draw::new(seed_or_one(seed) * 7.0 + 3.0);
     let (w, dp, rich) = (d.n("wide"), d.n("deep"), d.n("wealth") / 100.0);
     let (walls, trade) = (d.s("walls"), d.s("trade"));
     let wall = match walls {

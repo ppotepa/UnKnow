@@ -1,6 +1,7 @@
 //! The chest, and what lies in it.
 use super::parts::{beam, bx, cloth, iron, oak, out, planks, round_rod, shifted, sides, soft, turned, wd, PAINT, bare, rough};
 use super::piece;
+use crate::shapes::seed_or_one;
 use crate::goods::goods;
 use crate::kinds::{range, Choice, Kind};
 use solid::math::{RAD, V3};
@@ -124,7 +125,7 @@ fn chest(k: &mut Kit, d: &Val, r: &mut Draw) {
     let open = d.n("open");
     if open > 0.0 {
         let seed = d.n("seed");
-        load(k, d, &mut Draw::new((if seed != 0.0 { seed } else { 1.0 }) * 13.0 + 5.0), long);
+        load(k, d, &mut Draw::new(seed_or_one(seed) * 13.0 + 5.0), long);
     }
     // the lid and all that is fixed to it turn about the back edge of the body
     // (chests stand at walls, so the hinge arms bring the lid forward as it rises: it never goes more than 2 cm behind the back)

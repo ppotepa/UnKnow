@@ -9,7 +9,8 @@ mod bake;
 mod look;
 mod strew;
 
-use crate::kinds::{range, Choice, Kind};
+use crate::kinds::{range, Choice, Group, Kind};
+use crate::shapes::{self, YEAR};
 use solid::math::{rgb, V3};
 use solid::mesh::tex;
 use solid::{Draw, Kit, Stuff, Val};
@@ -18,8 +19,6 @@ use std::sync::Arc;
 pub use bake::{bake, bake_about, cells, grid_about, grid_of, near_path, near_yard, Baked, Cell, Grid, Path, Surface, Yard};
 pub use look::{Floor, Look};
 pub use strew::{strew, strew_patch};
-
-const SEASONS: [&str; 4] = ["spring", "summer", "autumn", "winter"];
 
 /// Five greens close to one another round the main one (the third), then a warmer straw; a season moves them all.
 fn grass_colours(season: &str) -> [&'static str; 6] {
@@ -73,8 +72,7 @@ pub fn look_of(d: &Val, mats: Materials) -> (Look, Vec<Yard>) {
     (look, calm)
 }
 fn seed_of(d: &Val) -> f64 {
-    let seed = d.n("seed");
-    (if seed != 0.0 { seed } else { 1.0 }) * 5.17
+    shapes::seed_of(d) * 5.17
 }
 /// The `middle` of a ground that is a part of a wider land, else the origin.
 fn middle_of(d: &Val) -> [f64; 2] {
@@ -119,14 +117,14 @@ pub fn register(all: &mut Vec<Kind>) {
     all.push(Kind {
         name: "ground",
         label: "Ground",
-        group: "ground",
+        group: Group::Ground,
         range: vec![
             range("size", "Half width", 60.0, 20.0, 100.0, 5.0),
             range("wet", "Wetness", 0.0, 0.0, 1.0, 0.05),
             range("worn", "Worn borders", 40.0, 0.0, 100.0, 5.0),
             range("strewn", "Tufts and stones", 60.0, 0.0, 100.0, 5.0),
         ],
-        choose: vec![Choice { key: "season", label: "Season", plain: "summer", values: SEASONS.to_vec() }],
+        choose: vec![Choice { key: "season", label: "Season", plain: "summer", values: YEAR.to_vec() }],
         make: ground,
         parts: None,
     });

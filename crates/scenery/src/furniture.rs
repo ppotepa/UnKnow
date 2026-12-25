@@ -17,11 +17,11 @@ mod shelf;
 mod table;
 mod wall;
 
-use crate::kinds::{Choice, Kind, Range};
+use crate::kinds::{Choice, Kind, Range, Group};
 use solid::{Draw, Kit, Val};
 
 /// The group of the furniture.
-const G: &str = "furniture";
+const G: Group = Group::Furniture;
 
 /// A kind of the group `furniture`.
 fn piece(name: &'static str, label: &'static str, range: Vec<Range>, choose: Vec<Choice>, make: fn(&mut Kit, &Val, &mut Draw)) -> Kind {
