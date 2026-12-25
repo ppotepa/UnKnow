@@ -2,10 +2,18 @@
  gate: the one check every worker and the coordinator runs (docs/masterplan.md section 6a, W3).
    gate.ps1 [-Fast] [-Base REF]     the crates changed against REF (default main; committed and uncommitted): cargo test and clippy; lingua-bench --check when crates/lingua changed (the default)
                                     -Base REF: the commits of REF...HEAD (a commit, branch or tag). An unknown REF is bad use (exit 2) before anything is built. -Base applies to -Fast only.
-   gate.ps1 -Full                   the whole workspace: its test binaries built once and run 8 at a time (83 s became 29 s, the same 1,935 tests), doc tests, clippy, lingua-bench --check
-   gate.ps1 -Full -Sequential      the same workspace checks with test executables run sequentially by Cargo
-   -Fast skips the slow tests (unit tests in a module `slow`, integration tests named slow_*) and prints how many; -Full runs them.
-   -Times (with -Fast or -Full): per-test seconds (--report-time) in the -Evidence file, default <log folder>\tests-times.tsv; prints the 15 slowest and the sum per binary.
+   gate.ps1 -Merge                  before a merge: the whole workspace without the slow tests, doc tests, clippy, lingua-bench --check, the line and
+                                    layer checks, every talk of docs/dialogs/all.txt in one process with a sample in processes of their own, and the town
+                                    of seed 1 for one day, whose state hash is compared with golden/town-organic.txt (moved: the gate fails, run -Full)
+   gate.ps1 -Full                   all of -Merge, the slow tests, the standing town runs (seeds 1 to 5 for two days, seed 1 for twenty; the two-day ones again
+                                    with UKNOWN_KEPT=checked), every talk in a process of its own as well, the solid check and the v4 suites
+   gate.ps1 -Full -Sequential      the same with test executables run one after another
+   Test binaries run from the heaviest down (by <target>\gate-times.tsv) with --test-threads whose sum stays within -Budget (default 10; inside a slot,
+   the slot's). Test and tool processes run below normal priority. Each step prints wall and processor seconds.
+   -Packages a,b   -Cases "basic-*"   -Towns 1:1,2:2   limit -Merge and -Full to a small scope; the last line then says "limited", so it is no gate.
+   -Fast and -Merge skip the slow tests (unit tests in a module `slow`, integration tests named slow_*) and print how many.
+   -Times (with -Fast, -Merge or -Full): the seconds of every test and the processor seconds of every binary in <target>\gate-times.tsv (the next run takes its order
+   from it; per-test rows also in -Evidence when given); prints the 15 slowest and the sum per binary.
    gate.ps1 -Measure [-Days 30]    release headless run, seeds 1 to 5, --living on --speech organic --speech-metrics: one Markdown table
    gate.ps1 -Measure -Save FILE     also writes the table to FILE; -Compare FILE prints the table with the saved values beside each change
    Every mode takes -Target DIR (CARGO_TARGET_DIR); a target on C:, inside the repository or on a drive with under 3 GB free is refused.
@@ -14,6 +22,12 @@
 #>
 param(
     [switch]$Fast,
+    [switch]$Merge,
+    [ValidateRange(0, 256)][int]$Budget = 0,
+    [string[]]$Packages = @(),
+    [string[]]$Cases = @(),
+    [string[]]$Towns = @(),
+    [int]$Sample = 20,
     [string]$Base = 'main',
     [switch]$Full,
     [switch]$Measure,
@@ -32,9 +46,15 @@ $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).ProviderPath
 $Keep = '^(error|warning(?!: hard linking))|^\s*-->|^failures:|^----|test result:|FAILED|panicked'
 $script:Failures = New-Object System.Collections.Generic.List[string]
 $script:LogPath = ''
-# Set only by Invoke-Fast: test binaries get --skip slow_ --skip slow:: (the quick tier). -Full never sets it.
+# Set by Invoke-Fast and by -Merge: test binaries get --skip slow_ --skip slow:: (the quick tier). -Full never sets it.
 $script:SkipSlow = $false
 $Invariant = [Globalization.CultureInfo]::InvariantCulture
+. (Join-Path $PSScriptRoot 'gate-run.ps1')
+# The thread budget: -Budget, else the slot's (scripts/slot.ps1 sets RUST_TEST_THREADS), else 10.
+$script:Budget = if ($Budget) { $Budget } elseif ($env:RUST_TEST_THREADS -as [int]) { [int]$env:RUST_TEST_THREADS } else { 10 }
+$script:TimesPath = ''
+$script:TimedBins = New-Object System.Collections.Generic.List[object]
+$script:Times = [bool]$Times
 
 function Say([string]$Text) { [Console]::Out.WriteLine($Text) }
 
@@ -55,11 +75,12 @@ function Write-StepTiming([string]$Name, [int]$Seconds, [int]$Built) {
 function Invoke-Step([string]$Name, [string[]]$CargoArgs) {
     Say "-- $Name"
     $t0 = Get-Date
+    $cpu0 = Get-CpuSeconds
     $out = @(& cargo @CargoArgs 2>&1 | ForEach-Object { $_.ToString() })
     $code = $LASTEXITCODE
     $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds)
     $built = @($out | Where-Object { $_ -match '^\s*Compiling ' }).Count
-    Say "   ($secs s, $built crates compiled)"
+    Say "   ($(Format-Cost ((Get-Date) - $t0).TotalSeconds $cpu0), $built crates compiled)"
     Write-StepTiming $Name $secs $built
     $out | Add-Content -LiteralPath $script:LogPath -Encoding utf8
     foreach ($line in $out) { if ($line -match $Keep -and $line -notmatch 'ok\. 0 passed; 0 failed') { Say $line } }
@@ -68,6 +89,7 @@ function Invoke-Step([string]$Name, [string[]]$CargoArgs) {
 
 . (Join-Path $PSScriptRoot 'gate-plan.ps1')
 . (Join-Path $PSScriptRoot 'gate-times.ps1')
+. (Join-Path $PSScriptRoot 'gate-merge.ps1')
 
 # The paths changed on this branch against $Base (main by default), committed or not, both ends of a rename.
 function Get-ChangedPaths {
@@ -82,11 +104,14 @@ function Get-ChangedPaths {
 # One command that is not cargo: its last lines go to the output, the whole to the log, a failure is recorded.
 function Invoke-Tool([string]$Name, [string]$Program, [string[]]$ToolArgs) {
     Say "-- $Name"
+    $t0 = Get-Date
+    $cpu0 = Get-CpuSeconds
     Push-Location -LiteralPath $Repo
     try { $out = @(& $Program @ToolArgs 2>&1 | ForEach-Object { $_.ToString() }); $code = $LASTEXITCODE }
     finally { Pop-Location }
     $out | Add-Content -LiteralPath $script:LogPath -Encoding utf8
     if ($code -ne 0) { @($out | Select-Object -Last 12) | ForEach-Object { Say $_ }; $script:Failures.Add($Name) }
+    Say "   ($(Format-Cost ((Get-Date) - $t0).TotalSeconds $cpu0))"
 }
 
 # The 600-line rule (scripts/line_gate.py) and the crate layers (scripts/check_layers.py): exit 1 or 2 of either fails the gate.
@@ -109,7 +134,7 @@ function Invoke-Fast {
         Invoke-Step ("clippy " + ($plan.Crates -join ' ')) (@('clippy') + $pArgs + '--tests')
     }
     if ($plan.Bench) {
-        Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
+        Invoke-Step 'lingua-bench --check' @('run', '--profile', 'lab', '-p', 'lingua-bench', '--', '--check')
     }
     foreach ($t in $plan.Tools) { Invoke-Step "test tools/$t" @('test', '--manifest-path', "tools/$t/Cargo.toml") }
     foreach ($t in $plan.Python) { Invoke-Tool "python $t" 'python' @('-I', '-B', "scripts/$t") }
@@ -159,53 +184,6 @@ function Get-TestPlan([object[]]$Artifacts) {
     }
 }
 
-# Runs one planned binary and returns one result object, also when the process cannot be started.
-# It is text because ForEach-Object -Parallel runs it in another runspace.
-$script:BinaryRunner = @'
-param($b, [string]$testArgs, [string]$progress, [string]$bootstrap)
-try {
-    $psi = [Diagnostics.ProcessStartInfo]::new($b.Exe, $testArgs)
-    $psi.WorkingDirectory = $b.Dir
-    $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
-    $psi.Environment['CARGO_MANIFEST_DIR'] = $b.Dir
-    # libtest takes -Z unstable-options (for --report-time) on a stable toolchain only with this variable.
-    if ($bootstrap -eq '1') { $psi.Environment['RUSTC_BOOTSTRAP'] = '1' }
-    $p = [Diagnostics.Process]::Start($psi)
-    $err = $p.StandardError.ReadToEndAsync()
-    if ($progress) {
-        $live = [IO.StreamWriter]::new($progress, $true)
-        $live.AutoFlush = $true
-        $buffer = [Text.StringBuilder]::new()
-        try {
-            $live.WriteLine("== $($b.Name)")
-            while ($null -ne ($line = $p.StandardOutput.ReadLine())) {
-                [void]$buffer.AppendLine($line)
-                $live.WriteLine($line)
-            }
-            $out = $buffer.ToString()
-        } finally { $live.Dispose() }
-    } else {
-        $out = $p.StandardOutput.ReadToEnd()
-    }
-    $p.WaitForExit()
-    [pscustomobject]@{ Artifact = $b; Code = $p.ExitCode; Text = $out + $err.Result; Error = $null }
-}
-catch {
-    [pscustomobject]@{ Artifact = $b; Code = -1; Text = ''; Error = "cannot run $($b.Name) ($($b.Exe)): $($_.Exception.Message)" }
-}
-'@
-
-# Each planned binary runs, $Parallelism at a time (1 is sequential); results stream out as they finish.
-function Invoke-BinaryRuns([object[]]$Bins, [string]$TestArgs, [string]$LiveLog, [int]$Parallelism, [bool]$Bootstrap = $false) {
-    $bins = @($Bins)
-    if ($bins.Count -eq 0) { return }
-    $runner = $script:BinaryRunner
-    $boot = if ($Bootstrap) { '1' } else { '0' }
-    $bins | ForEach-Object -Parallel {
-        & ([scriptblock]::Create($using:runner)) $_ $using:TestArgs $using:LiveLog $using:boot
-    } -ThrottleLimit $Parallelism
-}
-
 # The problems of one run against its plan: every planned binary has exactly one result, and none ran that was not planned.
 function Get-RunProblems([object[]]$Bins, [object[]]$Results) {
     $problems = New-Object System.Collections.Generic.List[string]
@@ -230,8 +208,9 @@ function Get-RunProblems([object[]]$Bins, [object[]]$Results) {
 # 53 s in all on 2026-12-15, the longest 16 s). Each runs in its package's folder with the variables
 # cargo gives it, as `cargo test` would; doc tests run after, through cargo.
 function Invoke-TestsParallel([string[]]$Scope = @('--workspace'), [string]$Label = 'workspace', [int]$Parallelism = 8) {
-    Say "-- test $Label ($Parallelism test binaries at a time)"
+    Say "-- test $Label (budget $($script:Budget) threads, at most $Parallelism test binaries at a time)"
     $t0 = Get-Date
+    $script:StepCpu = Get-CpuSeconds
     # Stderr goes to its own file: only stdout is the machine stream, so a human line can neither corrupt a record nor
     # pass for one. The stderr text is appended to the log.
     $errFile = "$($script:LogPath).cargo-stderr"
@@ -319,6 +298,9 @@ function Invoke-PlannedTests([object[]]$Bins, [string]$Label, [int]$Parallelism,
         $r = $_
         $results.Add($r)
         $artifact = $r.Artifact
+        if ($script:Times -and -not $r.Error) {
+            $script:TimedBins.Add([pscustomobject]@{ Package = $artifact.Package; Kind = $artifact.Kind; Target = $artifact.Target; Wall = $r.Wall; Cpu = $r.Cpu })
+        }
         Add-Content -LiteralPath $script:LogPath -Value "== $($artifact.Name)`n$($r.Text)" -Encoding utf8
         if ($Evidence -or $Times) {
             foreach ($t in @(Get-TestRows $r.Text)) {
@@ -350,25 +332,12 @@ function Invoke-PlannedTests([object[]]$Bins, [string]$Label, [int]$Parallelism,
         $script:Failures.Add("test $Label ($problem)")
     }
     $secs = [math]::Round(((Get-Date) - $Started).TotalSeconds)
-    Say "   test result: $passed passed; $failed failed; $($bins.Count) binaries ($secs s, $Built crates compiled)"
+    Say "   test result: $passed passed; $failed failed; $($bins.Count) binaries ($(Format-Cost ((Get-Date) - $Started).TotalSeconds $script:StepCpu), $Built crates compiled)"
     if ($script:SkipSlow) {
         $note = Get-SkipNote @($results | ForEach-Object { $_.Text })
         if ($note) { Say $note }
     }
     Write-StepTiming "test $Label" $secs $Built
-}
-
-function Invoke-Full {
-    $parallelism = if ($Sequential) { 1 } else { 8 }
-    Invoke-TestsParallel -Parallelism $parallelism
-    Invoke-Step 'clippy workspace' @('clippy', '--workspace', '--tests')
-    # The probe is behind a feature no workspace command turns on: it stopped compiling twice unseen (found 2026-12-24).
-    Invoke-Step 'check app-game --features probe' @('check', '-p', 'app-game', '--features', 'probe')
-    Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
-    Invoke-Tool 'solid check' ((Get-Process -Id $PID).Path) @('-NoProfile', '-File', 'scripts/solid_check.ps1', '-NoSlot', '-Target', $dir)
-    Invoke-LineAndLayerChecks @()
-    Invoke-V4Suites
-    Say "   -Full does not run: $((Get-FullGaps) -join '; '); -Fast runs the ones a change calls for"
 }
 
 # The v4 dialogue suites (docs/dialogs/v4-*.txt, with their .expect.txt rows): REPORTING ONLY, they never fail the gate.
@@ -564,12 +533,18 @@ function Invoke-Measure {
 if ($MyInvocation.InvocationName -eq '.') { return }
 
 # --- main ---
-$modes = @($Fast, $Full, $Measure) | Where-Object { $_ }
-if (@($modes).Count -gt 1) { Stop-BadUse 'choose one of -Fast, -Full, -Measure' }
+$modes = @($Fast, $Merge, $Full, $Measure) | Where-Object { $_ }
+if (@($modes).Count -gt 1) { Stop-BadUse 'choose one of -Fast, -Merge, -Full, -Measure' }
+$Packages = @($Packages | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+$Cases = @($Cases | ForEach-Object { $_ -split '[,\s]+' } | Where-Object { $_ })
+$Towns = @($Towns | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+$limited = $Packages.Count -gt 0 -or $Cases.Count -gt 0 -or $Towns.Count -gt 0
+if ($limited -and -not ($Merge -or $Full)) { Stop-BadUse '-Packages, -Cases and -Towns need -Merge or -Full' }
+foreach ($t in $Towns) { if ($t -notmatch '^\d+:\d+$') { Stop-BadUse "-Towns takes SEED:DAYS, not '$t'" } }
 if (($Save -or $Compare) -and -not $Measure) { Stop-BadUse '-Save and -Compare need -Measure' }
 if ($Sequential -and -not $Full) { Stop-BadUse '-Sequential needs -Full' }
-if ($Times -and $Measure) { Stop-BadUse '-Times needs -Fast or -Full' }
-$mode = if ($Full) { 'full' } elseif ($Measure) { 'measure' } else { 'fast' }
+if ($Times -and $Measure) { Stop-BadUse '-Times needs -Fast, -Merge or -Full' }
+$mode = if ($Full) { 'full' } elseif ($Merge) { 'merge' } elseif ($Measure) { 'measure' } else { 'fast' }
 if ($PSBoundParameters.ContainsKey('Base')) {
     if ($mode -ne 'fast') { Stop-BadUse '-Base applies to -Fast only' }
     if ([string]::IsNullOrWhiteSpace($Base)) { Stop-BadUse '-Base needs a ref' }
@@ -590,16 +565,23 @@ $env:CARGO_TARGET_DIR = $dir
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $script:LogPath = if ($Log) { [IO.Path]::GetFullPath($Log) } else { Join-Path $dir 'gate-last.log' }
 [IO.File]::WriteAllText($script:LogPath, "gate $mode $(Get-Date -Format s)`n")
-if ($Times -and -not $Evidence) { $Evidence = Join-Path (Split-Path -Parent $script:LogPath) 'tests-times.tsv' }
+$script:TimesPath = Join-Path $dir 'gate-times.tsv'
 if ($Evidence) {
     [IO.File]::WriteAllText($Evidence, "package`tkind`ttarget`ttest`toutcome`tseconds`n")
 }
 
+# Everything this gate starts inherits its priority; its processor time is counted by a job object.
+$me = [Diagnostics.Process]::GetCurrentProcess()
+$priority = $me.PriorityClass
+try { $me.PriorityClass = 'BelowNormal' } catch { }
+Start-CpuMeter
 $sw = [Diagnostics.Stopwatch]::StartNew()
+$cpuStart = Get-CpuSeconds
 try {
     switch ($mode) {
         'fast' { Invoke-Fast }
-        'full' { Invoke-Full }
+        'merge' { Invoke-Level $false }
+        'full' { Invoke-Level $true }
         'measure' { Invoke-Measure }
     }
 }
@@ -609,8 +591,12 @@ catch {
 $secs = [int][math]::Round($sw.Elapsed.TotalSeconds)
 if ($Times) {
     foreach ($l in (Get-TimesReport $script:TimedRows.ToArray())) { Say $l }
-    Say "   times file: $Evidence"
+    Save-TimesFile $script:TimesPath $script:TimedBins.ToArray() $script:TimedRows.ToArray()
+    Say "   times file: $($script:TimesPath)"
 }
+Say "gate cost: $(Format-Cost $sw.Elapsed.TotalSeconds $cpuStart)"
+try { $me.PriorityClass = $priority } catch { }
+if ($limited) { $mode = "$mode, limited: a trial and no gate" }
 if ($script:Failures.Count -gt 0) {
     Say "gate: FAILED ($($script:Failures -join '; '))"
     exit 1
