@@ -139,12 +139,10 @@ fn taught_by(a: &Ask, m: &Message, event: &str, roles: &[(Role, lingua::mcl::Nod
     if !learner {
         return None;
     }
-    let kin = match a.g.sim.world().bio(a.me)?.learnt_from? {
-        world::Kin::Spouse => Concept::Spouse,
-        world::Kin::Child => Concept::Child,
-        world::Kin::Parent => Concept::Parent,
-        world::Kin::Sibling => Concept::Sibling,
-    };
+    let world = a.g.sim.world();
+    let bio = world.bio(a.me)?;
+    let kind = bio.learnt_from?;
+    let kin = super::kin::kin_word_for(world, kind, bio.kin.iter().filter(|(_, k)| *k == kind).map(|(p, _)| *p));
     let asked = usize::from(roles.iter().find(|(r, _)| *r == whom)?.1.0);
     let mut said = m.clone();
     said.act = MAct::Assert;

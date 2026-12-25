@@ -188,12 +188,7 @@ pub(crate) fn answer(a: &Ask, m: &Message, focus: Option<PersonId>) -> Option<Sp
         return Some(kept(a, tie.tells));
     }
     if let (Asked::Friend, Some(kin)) = (&asked, tie.kin) {
-        let kin = match kin {
-            world::Kin::Spouse => Concept::Spouse,
-            world::Kin::Child => Concept::Child,
-            world::Kin::Parent => Concept::Parent,
-            world::Kin::Sibling => Concept::Sibling,
-        };
+        let kin = super::kin::kin_word(kin, a.g.sim.world().people.get(whom.index())?.sex);
         let node = Node::En(Ent::Desc { concept: kin.mcl(), count: None, qualities: Vec::new(), of: None, given: false });
         return is(&name, node, true, false, MCertainty::Sure, a.reg);
     }

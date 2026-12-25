@@ -2,14 +2,15 @@
 //! your husband?". The kin is read from the household the world holds (`world::Bio::kin`); the friends are the people the
 //! resident likes (`Minds::relation`), told as `people::tells` lets it tell the asker. A narrower word of kin (husband,
 //! brother, son) is the kin the word is a kind of: by the dictionary's kind relation for a concept, by the world's files
-//! for an entry. The world models no sex, so the answer says the neutral word ("I have a spouse.").
+//! for an entry. The answer says the word of the kin's sex ("I have a wife."), and a narrow question is met only by kin
+//! of that sex: a sister is no brother. Where the sexes differ or no person is known, the neutral word stands.
 use lingua::acts::Act;
 use crate::answers::Said;
 use lingua::concepts::Concept;
 use lingua::mcl::{NodeId, dict, legend, Act as MAct, Ent, Message, Node, Role, Tense};
 use lingua::say::{Np, Say};
 use lingua::speech_plan::SpeechPlan;
-use world::Kin;
+use world::{Kin, Sex, World};
 use worldgraph::graph;
 
 use crate::answers::me::{Matter, Me};
@@ -24,6 +25,44 @@ const KINDS: [(Kin, &str, &str, Concept); 4] = [
     (Kin::Parent, "Parent", "kin:parent", Concept::Parent),
     (Kin::Sibling, "Sibling", "kin:sibling", Concept::Sibling),
 ];
+
+/// The word for one of the kin, by their sex.
+pub(crate) fn kin_word(kind: Kin, sex: Sex) -> Concept {
+    match (kind, sex) {
+        (Kin::Spouse, Sex::Man) => Concept::Husband,
+        (Kin::Spouse, Sex::Woman) => Concept::Wife,
+        (Kin::Child, Sex::Man) => Concept::Son,
+        (Kin::Child, Sex::Woman) => Concept::Daughter,
+        (Kin::Parent, Sex::Man) => Concept::Father,
+        (Kin::Parent, Sex::Woman) => Concept::Mother,
+        (Kin::Sibling, Sex::Man) => Concept::Brother,
+        (Kin::Sibling, Sex::Woman) => Concept::Sister,
+    }
+}
+
+/// The word for these kin: that of the sex they share, the neutral one when they differ or none is known.
+pub(crate) fn kin_word_for(world: &World, kind: Kin, who: impl Iterator<Item = kernel::PersonId>) -> Concept {
+    let mut sexes = who.filter_map(|p| world.people.get(p.index()).map(|p| p.sex));
+    match sexes.next() {
+        Some(sex) if sexes.all(|other| other == sex) => kin_word(kind, sex),
+        _ => match kind {
+            Kin::Spouse => Concept::Spouse,
+            Kin::Child => Concept::Child,
+            Kin::Parent => Concept::Parent,
+            Kin::Sibling => Concept::Sibling,
+        },
+    }
+}
+
+/// The sex a narrow word of kin asks for: a brother is a man. None for a word that asks none.
+fn sex_named(n: &Node) -> Option<Sex> {
+    let Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) = n else { return None };
+    match legend::name_of(*concept) {
+        "Husband" | "Son" | "Father" | "Brother" => Some(Sex::Man),
+        "Wife" | "Daughter" | "Mother" | "Sister" => Some(Sex::Woman),
+        _ => None,
+    }
+}
 
 /// The kin a node of the line names: a concept the dictionary puts under the kin, or an entry of the world's files that has it.
 pub(super) fn kin_of(n: &Node) -> Option<usize> {
@@ -51,8 +90,8 @@ fn is_friend(n: &Node) -> bool {
 enum Of {
     /// "Is Alta your friend?": the one the line names, a node of the message.
     One(NodeId),
-    /// "Is Lemon your brother?": the one the line names, and the kind of kin.
-    OneKin(NodeId, usize),
+    /// "Is Lemon your brother?": the one the line names, the kind of kin and the sex the word asks.
+    OneKin(NodeId, usize, Option<Sex>),
     Friends,
     /// "Who do you like?": the persons it likes.
     Likes,
@@ -64,7 +103,7 @@ enum Of {
     Dislikes,
     /// "Who should I avoid?": the one it likes least.
     Avoid,
-    Kin(usize),
+    Kin(usize, Option<Sex>),
     /// "What are their names?": those of its family.
     Names,
     /// "Do you love your family?"
@@ -90,7 +129,7 @@ fn asks(m: &Message) -> Option<(Of, bool)> {
     let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
     // "my friend" is the asker's: only a kind with no owner, or the addressee's, is asked of the one who answers
     let theirs = |n: &Node| matches!(n, Node::En(Ent::Desc { of: Some(o), .. }) if m.nodes.get(usize::from(o.0)) != Some(&Node::En(Ent::Addressee)));
-    let kind = |n: &Node| if theirs(n) { None } else if is_friend(n) { Some(Of::Friends) } else { kin_of(n).map(Of::Kin) };
+    let kind = |n: &Node| if theirs(n) { None } else if is_friend(n) { Some(Of::Friends) } else { kin_of(n).map(|which| Of::Kin(which, sex_named(n))) };
     match (m.act, legend::name_of(*concept)) {
         // "Is Alta your friend?"
         (MAct::AskIf, "Be") if !neg && matches!(at(Role::Quality), Some(n) if is_friend(n) && !theirs(n)) => {
@@ -100,8 +139,9 @@ fn asks(m: &Message) -> Option<(Of, bool)> {
         (MAct::AskIf, "Be") if !neg && at(Role::Quality).is_some_and(|n| !theirs(n) && kin_of(n).is_some())
             && matches!(at(Role::Theme), Some(Node::En(Ent::Person(_) | Ent::Name(_)))) =>
         {
-            let which = kin_of(at(Role::Quality)?)?;
-            roles.iter().find(|(r, _)| *r == Role::Theme).map(|(_, id)| (Of::OneKin(*id, which), false))
+            let named = at(Role::Quality)?;
+            let which = kin_of(named)?;
+            roles.iter().find(|(r, _)| *r == Role::Theme).map(|(_, id)| (Of::OneKin(*id, which, sex_named(named)), false))
         }
         // "Do you have friends?", "Do you have a wife?"
         (MAct::AskIf, "Have") if !neg && matches!(at(Role::Agent), Some(Node::En(Ent::Addressee))) => Some((kind(at(Role::Theme)?)?, false)),
@@ -115,7 +155,8 @@ fn asks(m: &Message) -> Option<(Of, bool)> {
             if legend::name_of(*concept) == "Name" && m.nodes.get(usize::from(whose.0)).is_some_and(|n| !theirs(n) && kin_of(n).is_some())) =>
         {
             let Some(Node::En(Ent::Desc { of: Some(whose), .. })) = at(Role::Theme) else { return None };
-            Some((Of::Kin(kin_of(m.nodes.get(usize::from(whose.0))?)?), true))
+            let named = m.nodes.get(usize::from(whose.0))?;
+            Some((Of::Kin(kin_of(named)?, sex_named(named)), true))
         }
         // "Do you love your family?"
         (MAct::AskIf, "Like") if !neg && matches!(at(Role::Agent), Some(Node::En(Ent::Addressee)))
@@ -127,7 +168,7 @@ fn asks(m: &Message) -> Option<(Of, bool)> {
         // "Who are your friends?" as the reader gives it: the friends of the one asked, had, with the person asked after.
         (MAct::AskWh, "Have") if !neg && asked(at(Role::Theme)) && matches!(at(Role::Agent), Some(n) if is_friend(n)) => Some((Of::Friends, true)),
         // "Who is your husband?" as the reader gives it: the kin of the one asked, had, with the person asked after.
-        (MAct::AskWh, "Have") if !neg && asked(at(Role::Theme)) && at(Role::Agent).is_some_and(|n| !theirs(n) && kin_of(n).is_some()) => Some((Of::Kin(kin_of(at(Role::Agent)?)?), true)),
+        (MAct::AskWh, "Have") if !neg && asked(at(Role::Theme)) && at(Role::Agent).is_some_and(|n| !theirs(n) && kin_of(n).is_some()) => at(Role::Agent).and_then(|n| Some((Of::Kin(kin_of(n)?, sex_named(n)), true))),
         // "Who can I trust?": the ones it would name as friends
         (MAct::AskWh, "Have") if !neg && matches!(at(Role::Agent), Some(Node::En(Ent::Speaker))) && matches!(at(Role::Theme), Some(Node::En(Ent::Desc { concept, of: Some(o), .. }))
             if legend::name_of(*concept) == "Trust" && m.nodes.get(usize::from(o.0)) == Some(&Node::En(Ent::Asked))) => Some((Of::Trusted, true)),
@@ -254,11 +295,19 @@ fn avoid(a: &Ask, me: &Me) -> Option<SpeechPlan> {
     })
 }
 
-fn kin(a: &Ask, which: usize, who: bool) -> Option<SpeechPlan> {
+fn kin(a: &Ask, which: usize, only: Option<Sex>, who: bool) -> Option<SpeechPlan> {
     let world = a.g.sim.world();
     let Some(bio) = world.bio(a.me) else { return Some(refuse_kin(a)) };
-    let (kind, _, _, word) = KINDS[which];
-    let held: Vec<kernel::PersonId> = bio.kin.iter().filter(|(_, k)| *k == kind).map(|(p, _)| *p).collect();
+    let (kind, _, _, neutral) = KINDS[which];
+    let asked = only.map_or(neutral, |sex| kin_word(kind, sex));
+    let held: Vec<kernel::PersonId> =
+        bio.kin.iter().filter(|(p, k)| *k == kind && only.is_none_or(|sex| world.people[p.index()].sex == sex)).map(|(p, _)| *p).collect();
+    // A name is one person's; a count is of all of them.
+    let word = match held.first() {
+        Some(&first) if who => kin_word(kind, world.people[first.index()].sex),
+        Some(_) => kin_word_for(world, kind, held.iter().copied()),
+        None => asked,
+    };
     let say = match (held.first(), who) {
         (Some(p), true) => Say::new(Act::Assert, Concept::Be).agent(Np::Name(world.people[p.index()].name.clone())).thing(Np::A(word)).owner(Np::Speaker),
         (Some(_), false) if held.len() > 1 => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(word)).qty(u32::try_from(held.len()).unwrap_or(u32::MAX)),
@@ -279,7 +328,7 @@ fn kin(a: &Ask, which: usize, who: bool) -> Option<SpeechPlan> {
 fn names(a: &Ask) -> Option<SpeechPlan> {
     let bio = a.g.sim.world().bio(a.me)?;
     let which = KINDS.iter().position(|(kind, ..)| bio.kin.iter().any(|(_, k)| k == kind))?;
-    kin(a, which, true)
+    kin(a, which, None, true)
 }
 
 /// "I like my family.", from how it stands toward its kin.
@@ -306,15 +355,16 @@ fn person(a: &Ask, m: &Message, id: NodeId) -> Option<kernel::PersonId> {
 }
 
 /// "Lemon Marler is my parent.", or that the one named is no such kin; refused as other matters of kin are.
-fn one_kin(a: &Ask, m: &Message, id: NodeId, which: usize) -> Option<SpeechPlan> {
+fn one_kin(a: &Ask, m: &Message, id: NodeId, which: usize, only: Option<Sex>) -> Option<SpeechPlan> {
     let world = a.g.sim.world();
     let p = person(a, m, id)?;
     let Some(bio) = world.bio(a.me) else { return Some(refuse_kin(a)) };
-    let is = Say::new(Act::Assert, Concept::Be).agent(Np::Name(world.people.get(p.index())?.name.clone())).owner(Np::Speaker);
-    let kin = bio.kin.iter().find(|(q, _)| *q == p).and_then(|(_, k)| KINDS.iter().find(|(kind, ..)| kind == k));
+    let person = world.people.get(p.index())?;
+    let is = Say::new(Act::Assert, Concept::Be).agent(Np::Name(person.name.clone())).owner(Np::Speaker);
+    let kin = bio.kin.iter().find(|(q, _)| *q == p).map(|(_, k)| *k).filter(|_| only.is_none_or(|sex| sex == person.sex));
     let say = match kin {
-        Some((_, _, _, word)) => is.thing(Np::A(*word)),
-        None => is.thing(Np::A(KINDS[which].3)).no(),
+        Some(kind) => is.thing(Np::A(kin_word(kind, person.sex))),
+        None => is.thing(Np::A(only.map_or(KINDS[which].3, |sex| kin_word(KINDS[which].0, sex)))).no(),
     };
     Some(say.register(a.reg).said())
 }
@@ -338,14 +388,14 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
     match what {
         Of::One(id) => one(a, m, id),
-        Of::OneKin(id, which) => one_kin(a, m, id, which),
+        Of::OneKin(id, which, only) => one_kin(a, m, id, which, only),
         Of::Friends => friends(a, &me, who),
         Of::Trusted => trusted(a, &me),
         Of::Best => best(a, &me),
         Of::Likes => likes(a, &me),
         Of::Dislikes => dislikes(a, &me),
         Of::Avoid => avoid(a, &me),
-        Of::Kin(which) => kin(a, which, who),
+        Of::Kin(which, only) => kin(a, which, only, who),
         Of::Names => names(a),
         Of::Dear => dear(a),
     }

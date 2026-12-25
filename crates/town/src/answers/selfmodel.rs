@@ -31,7 +31,7 @@ mod likes;
 mod habits;
 mod daily;
 mod asked_life;
-mod kin;
+pub(crate) mod kin;
 mod naming;
 mod others;
 mod people;
@@ -108,11 +108,10 @@ pub(crate) fn facts(me: PersonId, asker: PersonId, now: GameTime, g: &Ground) ->
         kinds.sort_unstable_by_key(|kin| *kin as usize);
         kinds.dedup();
         for kin in kinds {
+            // the dictionary puts a son and a daughter under a person only: children stay children, so they are found
             let thing = match kin {
-                Kin::Spouse => Concept::Spouse,
                 Kin::Child => Concept::Child,
-                Kin::Parent => Concept::Parent,
-                Kin::Sibling => Concept::Sibling,
+                _ => kin::kin_word_for(world, kin, bio.kin.iter().filter(|(_, k)| *k == kin).map(|(p, _)| *p)),
             };
             keep(&mut out, Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(thing)), me, asker);
         }

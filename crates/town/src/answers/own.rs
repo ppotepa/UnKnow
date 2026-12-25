@@ -3,8 +3,8 @@
 //! person's name, trade, age, home, workplace, daily routine, temperament and tension, and (`world::Bio`) their
 //! kin in the household, the years since they came to the town and one or two things they like. A world with no
 //! bios (a test town) holds none of that, and its people refuse ("I won't say.": the realizer has no "I would
-//! rather not say.", and a bare refusal reads "No."). The years are said as "I have been here for 12 years.". Sister,
-//! wife, husband, mother, father, son and daughter are not said: no sex is modelled, so spouse, parent and sibling are.
+//! rather not say.", and a bare refusal reads "No."). The years are said as "I have been here for 12 years.". Kin are said
+//! by their sex (wife, brother), and "Are you a man?" is answered by the speaker's own.
 //!
 //! 5L3b: the reader now reads "What are you doing?", "What do you like?", "Do you have a family?" and "How long
 //! have you lived here?". What are you doing is the routine's activity now (`world::Person::slot_at`), told
@@ -66,8 +66,10 @@ enum Want {
     YearsWorked,
     /// "Are you a smith?": whether the trade is that one.
     IsTrade(Concept),
-    /// "Are you a person?", "Are you a man?": the world models no sex, only people.
+    /// "Are you a person?"
     IsPerson,
+    /// "Are you a man?", "Are you a woman?": whether that is the speaker's sex.
+    IsSex(Concept),
     /// "Do you work here?": the workplace.
     WorksHere,
     /// "Are you old?", "Are you young?": the age the world holds.
@@ -159,7 +161,11 @@ fn want(act: Act, c: &Content) -> Option<Want> {
                 _ => None,
             }
         }
-        (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee && c.quality.is_none() && thing_is(&c.thing, &[Concept::Person, Concept::Man, Concept::Woman]) => Some(Want::IsPerson),
+        (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee && c.quality.is_none() && thing_is(&c.thing, &[Concept::Person]) => Some(Want::IsPerson),
+        (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee && c.quality.is_none() && thing_is(&c.thing, &[Concept::Man, Concept::Woman]) => match c.thing {
+            Arg::Thing { concept, .. } => Some(Want::IsSex(concept)),
+            _ => None,
+        },
         (Act::AskIf, Concept::Be) if c.agent == Arg::Addressee && matches!(c.quality, Some(Quality::Old | Quality::Young)) => Some(Want::Age(c.quality)),
         // "How old are you?" is read as the count of the years (the paraphrase class age): the number is the answer.
         (Act::AskWh(Wh::HowMany), Concept::Have) if thing_is(&c.thing, &[Concept::Year]) => {
@@ -532,6 +538,11 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
         Want::Doing => doing(a)?,
         Want::IsTrade(k) => is_trade(a, k),
         Want::IsPerson => Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(Concept::Person)).register(a.reg).said(),
+        Want::IsSex(asked) => {
+            let own = if p.sex == world::Sex::Man { Concept::Man } else { Concept::Woman };
+            let say = Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(asked)).register(a.reg);
+            if asked == own { say.said() } else { say.no().said() }
+        }
         Want::WorksHere => at(a, Concept::WorkV, Np::Name(world.place(p.work).name.clone())),
         Want::Age(q) => age(a, q)?,
         Want::OtherAge => {

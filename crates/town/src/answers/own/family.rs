@@ -1,6 +1,7 @@
 //! Years, housemates and relatives.
 
 use super::*;
+use crate::answers::selfmodel::kin::kin_word_for;
 
 /// "I've lived in the town for 12 years.": whole years since they came to the town (`world::Bio::years_here`), the
 /// message the reader gives "How long have you lived here?" with the years in its amount, in the present perfect.
@@ -113,25 +114,27 @@ pub fn household(a: &Ask, q: Household) -> Option<SpeechPlan> {
         return Some(refuse_kin(a));
     };
     let has = |kind| bio.kin.iter().any(|&(_, kin)| kin == kind);
+    // "Are you married?" keeps the neutral word, which is said as the state ("I am married.").
+    let word = |kind| kin_word_for(a.g.sim.world(), kind, bio.kin.iter().filter(|(_, kin)| *kin == kind).map(|(p, _)| *p));
     let have = || Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).register(a.reg);
     Some(match q {
         Household::Spouse => have().thing(Np::A(Concept::Spouse)).negated(!has(Kin::Spouse)).said(),
         Household::Children => {
             if has(Kin::Child) {
-                have().thing(Np::A(Concept::Child)).said()
+                have().thing(Np::A(word(Kin::Child))).said()
             } else {
                 have().thing(Np::Bare(Concept::Child)).no().said()
             }
         }
         Household::Family => {
             if has(Kin::Child) {
-                have().thing(Np::A(Concept::Child)).said()
+                have().thing(Np::A(word(Kin::Child))).said()
             } else if has(Kin::Spouse) {
-                have().thing(Np::A(Concept::Spouse)).said()
+                have().thing(Np::A(word(Kin::Spouse))).said()
             } else if has(Kin::Parent) {
-                have().thing(Np::A(Concept::Parent)).said()
+                have().thing(Np::A(word(Kin::Parent))).said()
             } else if has(Kin::Sibling) {
-                have().thing(Np::A(Concept::Sibling)).said()
+                have().thing(Np::A(word(Kin::Sibling))).said()
             } else if let Some(elder) = crate::answers::selfmodel::ties::elder(a) {
                 let had = have().thing(Np::A(Concept::Parent));
                 if elder.dead { had.verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).said() } else { had.said() }

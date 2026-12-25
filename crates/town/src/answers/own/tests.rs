@@ -184,11 +184,11 @@ fn where_do_you_work_is_the_workplace() {
 fn kin_is_not_invented() {
     let t = town();
     let p = &t.sim.world().people[0];
-    // Kin are the bio's: a child only when the household has one, never a son or a daughter (no sex is modelled).
+    // Kin are the bio's: a child only when the household has one.
     let said = t.ask(p.id, "Do you have a child?");
     let child = t.sim.world().bio(p.id).is_some_and(|b| b.kin.iter().any(|&(_, k)| k == Kin::Child));
-    assert!(said == if child { "I have a child." } else { "I don't have children." } || said == "I won't say.", "{said}");
-    assert!(!said.contains("son") && !said.contains("daughter"), "{said}");
+    let told = ["child", "children", "son", "daughter"].iter().any(|w| said.contains(w));
+    assert!(if child { told && !said.contains("don't") } else { said == "I don't have children." } || said == "I won't say.", "{said}");
     // no kin at all: "I don't have a family." (the plural "families" was said before 2026-12-17)
     for q in &t.sim.world().people {
         if t.sim.world().bio(q.id).is_some_and(|b| b.kin.is_empty()) {
@@ -218,11 +218,12 @@ fn household_queries_are_scoped_to_kin_and_their_actual_homes() {
     family_names.sort_unstable();
     let mut family_home_names = vec![my_home_name.clone(), other_home_name.clone()];
     family_home_names.sort_unstable();
+    let a_child = if world.people[child.index()].sex == world::Sex::Man { "I have a son." } else { "I have a daughter." };
     let t = town_of(world);
 
     assert_eq!(t.ask_household(me, Household::Spouse).as_deref(), Some("I am married."));
-    assert_eq!(t.ask_household(me, Household::Children).as_deref(), Some("I have a child."));
-    assert_eq!(t.ask_household(me, Household::Family).as_deref(), Some("I have a child."));
+    assert_eq!(t.ask_household(me, Household::Children).as_deref(), Some(a_child));
+    assert_eq!(t.ask_household(me, Household::Family).as_deref(), Some(a_child));
     assert_eq!(t.ask_relative_names(me, Household::Spouse), Some(vec![spouse_name.clone()]));
     assert_eq!(t.ask_relative_names(me, Household::Children), Some(vec![child_name.clone()]));
     assert_eq!(t.ask_relative_names(me, Household::Family), Some(family_names));
@@ -493,4 +494,48 @@ fn a_hobby_is_answered_with_the_pastime() {
         println!("{pastime:?}: {said}");
         assert!(["sing", "walk", "swim", "dance", "read"].iter().any(|w| said.contains(w)), "{pastime:?}: {said}");
     }
+}
+
+#[test]
+fn a_woman_asked_if_she_is_a_man_says_no() {
+    let t = town();
+    for p in &t.sim.world().people {
+        let said = t.ask(p.id, "Are you a man?");
+        let want = if p.sex == world::Sex::Man { "I am a man." } else { "I am not a man." };
+        assert_eq!(said, want, "{:?}", p.sex);
+    }
+}
+
+/// A town whose first person has one of the kin, of the sex given.
+fn with_kin(kind: Kin, own: world::Sex, other: world::Sex) -> (Town, PersonId) {
+    let mut world = genesis::generate(&Params { seed: 1, ..Params::default() });
+    let (me, kin) = (world.people[0].id, world.people[1].id);
+    world.people[me.index()].sex = own;
+    world.people[me.index()].character.suspicion = 0;
+    world.people[kin.index()].sex = other;
+    world.bios[me.index()].kin = vec![(kin, kind)];
+    (town_of(world), me)
+}
+
+#[test]
+fn a_wife_says_husband_and_a_husband_says_wife() {
+    for (own, other, word) in [(world::Sex::Woman, world::Sex::Man, "husband"), (world::Sex::Man, world::Sex::Woman, "wife")] {
+        let (t, me) = with_kin(Kin::Spouse, own, other);
+        let said = t.ask(me, "Do you have a family?");
+        assert_eq!(said, format!("I have a {word}."));
+    }
+}
+
+#[test]
+fn a_sister_is_no_brother() {
+    let (t, me) = with_kin(Kin::Sibling, world::Sex::Man, world::Sex::Woman);
+    let ask = |line: &str| {
+        let analysis = tongue().analyze(line, &LanguageContext::everything());
+        let m = lingua::english::speech::heard(&analysis.readings[0]).0;
+        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let a = Ask { me, asker: PersonId(2), now: t.now, reg: Register::Plain, g: &g };
+        crate::answers::selfmodel::kin::answer(&a, &m).map(|p| Town::realize(&p))
+    };
+    assert_eq!(ask("Do you have a brother?").as_deref(), Some("I don't have brothers."));
+    assert_eq!(ask("Do you have a sister?").as_deref(), Some("I have a sister."));
 }

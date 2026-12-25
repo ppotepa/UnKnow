@@ -105,7 +105,8 @@ fn a_resident_is_a_person_and_works_where_the_world_says() {
     let f = fx();
     let p = &f.sim.world().people[0];
     assert_eq!(own_says(&f, p.id, 12, "Are you a person?"), "I am a person.");
-    assert_eq!(own_says(&f, p.id, 12, "Are you a man?"), "I am a person.", "the world models no sex");
+    let man = p.sex == world::Sex::Man;
+    assert_eq!(own_says(&f, p.id, 12, "Are you a man?"), if man { "I am a man." } else { "I am not a man." });
     assert_eq!(own_says(&f, p.id, 12, "Do you work here?"), format!("I work at {}.", f.sim.world().place(p.work).name));
 }
 
