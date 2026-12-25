@@ -238,15 +238,14 @@ fn thirty_residents_have_thirty_outlines() {
     }
 }
 
-/// Writes the thirty residents of the town `TOWN` (1 if unset) to the PPM file named by `SHEET`: each as the figure, the
-/// flat and the solid card, three times their size (`cargo test -p app-game town_sheet -- --ignored`).
+/// Writes the thirty residents of the town `TOWN` (1 if unset) to the PPM file named by `SHEET`: each as the figure and
+/// the card, three times their size (`cargo test -p app-game town_sheet -- --ignored`).
 #[test]
 #[ignore]
 fn town_sheet() {
-    use faces::{Mode, Motion};
     let out = std::env::var("SHEET").expect("SHEET names the file");
     let g = town(std::env::var("TOWN").map_or(1, |t| t.parse().expect("a seed")));
-    const CELL: usize = 122;
+    const CELL: usize = 78;
     const ROW: usize = 64;
     const ACROSS: usize = 6;
     const ZOOM: usize = 3;
@@ -264,9 +263,7 @@ fn town_sheet() {
         let stance = faces::Stance::at(0, art::people::Action::Idle);
         let faces::Drawn { cell, foot } = faces::figure(&Person { mood: Mood::Neutral, ..p }, seed, &stance, 32);
         put(&cell.px, cell.w as usize, (16 - foot.0).max(0) as usize, (58 - foot.1).max(0) as usize);
-        for (mode, left) in [(Mode::Flat, 33), (Mode::Solid, 77)] {
-            put(&super::super::card(mode, &p, seed, Motion::default()).px, 42, left, 2);
-        }
+        put(&super::super::card(&p, seed).px, 42, 33, 2);
         println!("{i}: {} {:?} {:?} {:?} {:?} {:?} {}", facts_of(&g, who).trade, p.cut, p.gear, p.facial, p.garment, p.outfit, p.years);
     }
     let mut file = format!("P6\n{} {}\n255\n", w * ZOOM, h * ZOOM).into_bytes();

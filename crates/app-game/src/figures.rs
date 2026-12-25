@@ -13,7 +13,7 @@ pub(crate) use signature::person_of;
 pub(crate) use folk::Folk;
 
 use art::people::{Action, Bearing, Mood, Person};
-use faces::{Mode, Motion, Shot};
+use faces::Shot;
 use kernel::PersonId;
 use pane::model::Portrait;
 use std::cell::RefCell;
@@ -123,7 +123,7 @@ pub(crate) fn seed_of(who: PersonId) -> u64 {
     who.0 as u64 + 1
 }
 
-/// How many pictures the cache keeps before it drops the older half: a face that blinks and speaks goes through some.
+/// How many pictures the cache keeps before it drops the older half.
 const CACHE_LIMIT: usize = 8192;
 
 thread_local! {
@@ -134,21 +134,19 @@ thread_local! {
 /// What one portrait is drawn from. Made and compared without allocating: it is asked for every frame.
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct Key {
-    mode: Mode,
     shot: Shot,
     seed: u64,
     w: i32,
     h: i32,
-    motion: Motion,
     who: Person,
 }
 
 /// The fields that most often differ; equal keys agree in them, and `Eq` compares all.
 impl Hash for Key {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        let (who, motion) = (&self.who, &self.motion);
-        (self.seed, self.w, self.h, motion.lids, motion.gaze, motion.nod).hash(state);
-        (discriminant(&motion.mouth), discriminant(&who.mood), discriminant(&who.held)).hash(state);
+        let who = &self.who;
+        (self.seed, self.w, self.h).hash(state);
+        (discriminant(&who.mood), discriminant(&who.held)).hash(state);
         (who.skin, who.hair, who.cloth, who.years).hash(state);
     }
 }
@@ -212,37 +210,27 @@ pub(crate) fn cache_state() -> (usize, usize) {
 /// The size of the card's picture.
 pub(crate) const CARD: (i32, i32) = (42, 60);
 
-/// A portrait of the `faces` crate, drawn once for a look and a size. What a portrait does not show (a load
-/// carried, the feet, the bearing) is left out of its key.
-fn portrait(mode: Mode, who: &Person, seed: u64, shot: Shot, w: i32, h: i32, motion: Motion) -> Portrait {
+/// The head of the person's figure, drawn once for a look and a size. What it does not show (a load carried, the
+/// feet, the bearing) is left out of its key.
+fn portrait(who: &Person, seed: u64, shot: Shot, w: i32, h: i32) -> Portrait {
     let who = Person { carrying: false, barefoot: false, bearing: Bearing::Plain, ..*who };
-    let key = Key { mode, shot, seed, w, h, motion, who };
-    kept(key, || Portrait { w, px: faces::portrait(mode, &who, seed, shot, w, h, motion).into(), clear: art::CLEAR })
+    let key = Key { shot, seed, w, h, who };
+    kept(key, || Portrait { w, px: faces::head_shot(&who, seed, shot, w, h).into(), clear: art::CLEAR })
 }
 
-/// What a person's face does in this frame: it blinks and looks aside, the mouth follows the words of the newest line
-/// they said while it lasts, and the eyes of one who sleeps or lies dead are shut.
-pub(crate) fn motion_of(g: &crate::game::Game, who: PersonId) -> Motion {
-    let asleep = who != g.player && g.sim.bodies()[who.index()].activity == world::Activity::Sleep;
-    if asleep || g.soc.health[who.index()] == 0 {
-        return Motion { lids: 2, ..Motion::default() };
-    }
-    g.side.with_voice(who, |said| Motion::at(seed_of(who), g.anim, said))
+/// The card's picture of a person: head and shoulders with what they wear and what their face shows.
+pub(crate) fn card(who: &Person, seed: u64) -> Portrait {
+    portrait(who, seed, Shot::Bust, CARD.0, CARD.1)
 }
 
-/// The card's picture of a person: head and shoulders with what they wear and hold and what their face shows.
-pub(crate) fn card(mode: Mode, who: &Person, seed: u64, motion: Motion) -> Portrait {
-    portrait(mode, who, seed, Shot::Bust, CARD.0, CARD.1, motion)
-}
-
-/// The face of a person, `side` pixels square: 10 in the chat, larger on the notice board. It keeps still.
-pub(crate) fn chip(mode: Mode, who: &Person, seed: u64, side: i32) -> Portrait {
-    portrait(mode, who, seed, Shot::Face, side, side, Motion::default())
+/// The face of a person, `side` pixels square: 10 in the chat, larger on the notice board.
+pub(crate) fn chip(who: &Person, seed: u64, side: i32) -> Portrait {
+    portrait(who, seed, Shot::Face, side, side)
 }
 
 /// The bust of a person, `size` pixels square (48, 72, 96).
-pub(crate) fn bust(mode: Mode, who: &Person, seed: u64, size: i32, motion: Motion) -> Portrait {
-    portrait(mode, who, seed, Shot::Bust, size, size, motion)
+pub(crate) fn bust(who: &Person, seed: u64, size: i32) -> Portrait {
+    portrait(who, seed, Shot::Bust, size, size)
 }
 
 #[cfg(test)]
@@ -255,7 +243,7 @@ mod key_tests {
     #[test]
     fn a_portrait_asked_again_is_not_drawn_again_and_another_look_is() {
         let who = Person::from_seed(3);
-        let draw = |who: &Person| (chip(Mode::Flat, who, 3, 10), cache_state().1);
+        let draw = |who: &Person| (chip(who, 3, 10), cache_state().1);
         let (first, one) = draw(&who);
         assert_eq!(draw(&who), (first, one));
         // A field the hash leaves out still tells two looks apart.

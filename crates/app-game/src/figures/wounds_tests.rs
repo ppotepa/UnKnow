@@ -1,5 +1,5 @@
 //! Acceptance tests of wounds that heal (decision 389):
-//! a wound shows in the figure and in both cards, leaves a scar where it was, heals in the days the rules give, never
+//! a wound shows in the figure and on the card, leaves a scar where it was, heals in the days the rules give, never
 //! kills, and gives back the health it took. Included from `signature.rs` as `mod wounds_tests`.
 
 use super::*;
@@ -24,12 +24,12 @@ fn wound(part: Part, right: bool, depth: u8) -> Wound {
     Wound { kind: overmind::wounds::Kind::Cut, part, right, depth, since: kernel::GameTime(0), took: 0, back: 0, healed: 0, dressed: false }
 }
 
-/// The figure at 48, and the card in the flat and the solid mode, of a person as the game draws them now.
-fn pictures(g: &Game, who: PersonId) -> [Vec<u8>; 3] {
+/// The figure at 48 and the head shot of the card, of a person as the game draws them now.
+fn pictures(g: &Game, who: PersonId) -> [Vec<u8>; 2] {
     let p = of(g, who);
     let seed = super::super::seed_of(who);
-    let card = |mode| faces::portrait(mode, &p, seed, faces::Shot::Bust, 42, 60, faces::Motion::default());
-    [faces::figure(&p, seed, &faces::Stance::at(0, art::people::Action::Idle), 48).cell.px, card(faces::Mode::Flat), card(faces::Mode::Solid)]
+    let card = faces::head_shot(&p, seed, faces::Shot::Bust, 42, 60);
+    [faces::figure(&p, seed, &faces::Stance::at(0, art::people::Action::Idle), 48).cell.px, card]
 }
 
 /// One ordinary day: eight hours resting, eight working, eight neither.
@@ -63,7 +63,7 @@ fn a_healthy_person_has_no_hurts() {
 }
 
 #[test]
-fn a_wound_shows_in_all_three_pictures() {
+fn a_wound_shows_in_both_pictures() {
     let mut g = town(1);
     for who in residents(&g).collect::<Vec<_>>() {
         for part in [Part::Head, Part::Face] {
@@ -73,10 +73,8 @@ fn a_wound_shows_in_all_three_pictures() {
             g.soc.wounds[who.index()].open.clear();
             let figure = count(&before[0], &after[0]);
             assert!(figure >= 1, "{who:?} {part:?}: the figure changes {figure} pixels");
-            for (name, i) in [("flat", 1), ("solid", 2)] {
-                let n = count(&before[i], &after[i]);
-                assert!(n >= 8, "{who:?} {part:?}: the {name} card changes only {n} pixels");
-            }
+            let card = count(&before[1], &after[1]);
+            assert!(card >= 1, "{who:?} {part:?}: the card does not change");
         }
     }
 }

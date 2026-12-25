@@ -245,10 +245,10 @@ fn the_card_follows_what_the_player_holds_at_once() {
 #[test]
 fn the_chat_portrait_is_ten_by_ten_and_clear_of_nothing() {
     let g = game();
-    let c = chip(g.portraits, &of(&g, PersonId(3)), seed_of(PersonId(3)), 10);
+    let c = chip(&of(&g, PersonId(3)), seed_of(PersonId(3)), 10);
     assert_eq!((c.w, c.px.len()), (10, 100));
     assert!(c.px.iter().all(|&p| p != 255));
-    assert_ne!(c, chip(g.portraits, &of(&g, PersonId(4)), seed_of(PersonId(4)), 10));
+    assert_ne!(c, chip(&of(&g, PersonId(4)), seed_of(PersonId(4)), 10));
 }
 
 /// The bust is a square of the size asked for, and what the person holds and wears is on it.
@@ -257,19 +257,19 @@ fn the_bust_has_the_size_asked_for_and_shows_what_is_held_and_worn() {
     let mut g = game();
     let me = g.player;
     g.soc.goods[me.index()].worn = None;
-    let bare = bust(g.portraits, &of(&g, me), seed_of(me), 72, Motion::default());
+    let bare = bust(&of(&g, me), seed_of(me), 72);
     assert_eq!((bare.w, bare.px.len()), (72, 72 * 72));
-    assert_eq!(bust(g.portraits, &of(&g, me), seed_of(me), 48, Motion::default()).px.len(), 48 * 48);
-    assert_eq!(bust(g.portraits, &of(&g, me), seed_of(me), 96, Motion::default()).w, 96);
+    assert_eq!(bust(&of(&g, me), seed_of(me), 48).px.len(), 48 * 48);
+    assert_eq!(bust(&of(&g, me), seed_of(me), 96).w, 96);
     let goods = &mut g.soc.goods[me.index()];
     goods.add(Item::Spear, 1);
     goods.wielded = Some(Item::Spear);
-    let armed = bust(g.portraits, &of(&g, me), seed_of(me), 72, Motion::default());
+    let armed = bust(&of(&g, me), seed_of(me), 72);
     assert_ne!(bare, armed, "the spear is on the portrait");
     let goods = &mut g.soc.goods[me.index()];
     goods.add(Item::Jerkin, 1);
     goods.worn = Some(Item::Jerkin);
-    assert_ne!(armed, bust(g.portraits, &of(&g, me), seed_of(me), 72, Motion::default()), "the jerkin is on the portrait");
+    assert_ne!(armed, bust(&of(&g, me), seed_of(me), 72), "the jerkin is on the portrait");
 }
 
 /// The largest bust is drawn once for its key and kept: the second call draws nothing new, and each size is its own key.
@@ -278,45 +278,11 @@ fn the_96_px_bust_is_cached_by_its_size() {
     let g = game();
     let me = g.player;
     let (_, d0) = cache_state();
-    let a = bust(g.portraits, &of(&g, me), seed_of(me), 96, Motion::default());
+    let a = bust(&of(&g, me), seed_of(me), 96);
     let (n1, d1) = cache_state();
     assert_eq!(d1, d0 + 1, "one draw for the new key");
-    assert_eq!(a, bust(g.portraits, &of(&g, me), seed_of(me), 96, Motion::default()));
+    assert_eq!(a, bust(&of(&g, me), seed_of(me), 96));
     assert_eq!(cache_state(), (n1, d1), "the same key is not drawn again");
-    bust(g.portraits, &of(&g, me), seed_of(me), 72, Motion::default());
+    bust(&of(&g, me), seed_of(me), 72);
     assert_eq!(cache_state().1, d1 + 1, "another size is another key");
-}
-
-/// The mouth on the card moves while its owner says their line and is still after it, and a hint in between does not cut
-/// it short; another person's mouth does not move, and a sleeper's eyes are shut.
-#[test]
-fn the_card_of_a_speaker_says_the_line() {
-    let mut g = game();
-    let folk = |g: &Game, sleep: bool| -> Vec<PersonId> {
-        let all = (0..g.sim.bodies().len() as u32).map(PersonId);
-        all.filter(|p| *p != g.player && (g.sim.bodies()[p.index()].activity == world::Activity::Sleep) == sleep).collect()
-    };
-    let asleep = folk(&g, true)[0];
-    assert_eq!(motion_of(&g, asleep).lids, 2, "a sleeper has their eyes shut");
-    g.sim.advance(10 * 3600);
-    let awake = folk(&g, false);
-    let (who, other) = (awake[0], awake[1]);
-    g.side.tick(&g.lines);
-    use crate::lines::{Line, Source, Thread};
-    let line = |text: &str| Line { day: 0, second: 0, thread: Thread::Here, source: Source::Heard, speaker: Some(who), text: text.to_string(), claim: None };
-    g.lines.push(line("Hello! I sold the bread to Bran."));
-    g.side.tick(&g.lines);
-    g.lines.push(Line { thread: Thread::Hints, source: Source::Hint, speaker: None, ..line("H shows the hints") });
-    let mut mouths = std::collections::BTreeSet::new();
-    let mut last = motion_of(&g, who);
-    for _ in 0..600 {
-        g.side.tick(&g.lines);
-        last = motion_of(&g, who);
-        mouths.insert(format!("{:?}", last.mouth));
-        assert_eq!(motion_of(&g, other).mouth, faces::Mouth::Rest);
-    }
-    assert!(mouths.len() >= 5, "{mouths:?}");
-    assert_eq!(last.mouth, faces::Mouth::Rest, "the line is said");
-    g.soc.health[who.index()] = 0;
-    assert_eq!(motion_of(&g, who).lids, 2, "the dead have their eyes shut");
 }
