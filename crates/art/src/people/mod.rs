@@ -171,8 +171,15 @@ pub enum Action {
     Death,
 }
 
-/// Every action.
-pub const ACTIONS: [Action; 18] = [Action::Idle, Action::Walk, Action::Run, Action::Talk, Action::Listen, Action::Hammer, Action::Dig, Action::Tend, Action::Saw, Action::Sew, Action::Chop, Action::Attack, Action::Defend, Action::Hit, Action::Stunned, Action::Sleep, Action::Death, Action::Serve];
+/// Every action, each at the place its own number says: a pose is kept by that number.
+pub const ACTIONS: [Action; 18] = [Action::Idle, Action::Walk, Action::Run, Action::Talk, Action::Listen, Action::Hammer, Action::Dig, Action::Tend, Action::Serve, Action::Saw, Action::Sew, Action::Chop, Action::Attack, Action::Defend, Action::Hit, Action::Stunned, Action::Sleep, Action::Death];
+const _: () = {
+    let mut n = 0;
+    while n < ACTIONS.len() {
+        assert!(ACTIONS[n] as usize == n, "an action is not at its own place in ACTIONS");
+        n += 1;
+    }
+};
 
 impl Action {
     /// The name of an action, lower case.
