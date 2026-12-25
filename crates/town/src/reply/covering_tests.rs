@@ -67,6 +67,8 @@ fn answers_in_other_terms_stay() {
         ("if", "n0 Ev Have agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Bread", "n0 Ev Cost theme:n1 amount:n2 t:now | n1 En D Bread | n2 Nu 2c"),
         // "Is the bread dear?" / "The bread costs 2 coins."
         ("if", "n0 Ev Be theme:n1 quality:n2 t:now | n1 En D Bread given | n2 En D Good", "n0 Ev Cost theme:n1 amount:n2 t:now | n1 En D Bread given | n2 Nu 2c"),
+        // "Do you sell bread?" / "The baker sells bread."
+        ("if", "n0 Ev Sell agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Bread", "n0 Ev Sell agent:n1 theme:n2 t:now | n1 En D Baker given | n2 En D Bread"),
         // "Do you like fish?" / "I like bread."
         ("if", "n0 Ev Like agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Fish", "n0 Ev Like agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Bread"),
         // "Do you trust him with your tools?" / "He is good."

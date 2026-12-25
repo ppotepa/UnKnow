@@ -463,12 +463,12 @@ pub(crate) fn another(a: &Ask, topic: lingua::asked::Notice, seen: &[u64]) -> Op
     match topic {
         Notice::News | Notice::More | Notice::Today =>
             select(a, false, &[event], topic == Notice::Today, seen, None),
-        Notice::OtherHelp => select(a, false, &[need], false, seen, false),
-        Notice::Jobs | Notice::NeedWork => select(a, false, &[job], false, &[], false).or_else(|| request_work(a)),
-        Notice::Hiring => select(a, false, &[job], false, &[], false),
+        Notice::OtherHelp => select(a, false, &[need], false, seen, None),
+        Notice::Jobs | Notice::NeedWork => select(a, false, &[job], false, &[], None).or_else(|| request_work(a)),
+        Notice::Hiring => select(a, false, &[job], false, &[], None),
         Notice::HiringHere => select(a, false, &[|ask, fact| {
             if fact.agent == Who::Person(ask.me) { job(ask, fact) } else { None }
-        }], false, &[], false),
+        }], false, &[], None),
     }
 }
 

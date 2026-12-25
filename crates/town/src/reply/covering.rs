@@ -23,7 +23,7 @@ pub(crate) fn cover(question: &Message, answer: &Message) -> Cover {
     if !matches!(question.act, Act::AskIf | Act::AskWh) || answer.act != Act::Assert || answer.certainty == Certainty::DontKnow {
         return Cover::Unchecked;
     }
-    let (Some(Node::Ev { concept: asked, roles, attrs }), Some(Node::Ev { concept: said, attrs: said_attrs, .. })) =
+    let (Some(Node::Ev { concept: asked, roles, attrs }), Some(Node::Ev { concept: said, roles: said_roles, attrs: said_attrs })) =
         (question.nodes.first(), answer.nodes.first())
     else {
         return Cover::Unchecked;
@@ -34,15 +34,23 @@ pub(crate) fn cover(question: &Message, answer: &Message) -> Cover {
     }
     let mut given = 0;
     let mut met = 0;
+    let mut others = 0;
     let mut unmet = None;
     for &(role, id) in roles.iter().filter(|(r, _)| CORE.contains(r)) {
         let Some(filler) = node(question, id).filter(|n| concrete(n)) else { continue };
-        given += 1;
         if meets(question, role, filler, answer) {
+            given += 1;
             met += 1;
+        } else if is_person(filler) && said_roles.iter().any(|&(r, at)| r == role && node(answer, at).is_some_and(is_person)) {
+            // "Do you sell bread?" / "The baker sells bread.": who does it instead is an answer
+            others += 1;
         } else {
+            given += 1;
             unmet = unmet.or(Some(role));
         }
+    }
+    if others > 0 && unmet.is_none() {
+        return Cover::Unchecked;
     }
     if given > 0 && met == 0 {
         Cover::OffEvent
@@ -64,6 +72,14 @@ fn concrete(n: &Node) -> bool {
             | Node::Nu { .. }
             | Node::En(Ent::Speaker | Ent::Addressee | Ent::Person(_) | Ent::Place(_) | Ent::Thing(_) | Ent::Name(_) | Ent::Desc { .. } | Ent::Kind(_))
     )
+}
+
+fn is_person(n: &Node) -> bool {
+    match n {
+        Node::En(Ent::Speaker | Ent::Addressee | Ent::Person(_)) => true,
+        Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) => of_persons(*concept),
+        _ => false,
+    }
 }
 
 fn kin_events(a: Concept, b: Concept) -> bool {

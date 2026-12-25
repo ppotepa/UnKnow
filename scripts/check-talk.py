@@ -474,7 +474,7 @@ def run(case, engine, out):
             issue = "silence"
         elif not failures:
             if re.search(r"quarrelled (?!with\b)[A-Z]|^Do you want the .+\?$|^Which one\?$"
-                           r"|Say it another way|Which word\?|I lost you there|What do you mean, ", words):
+                           r"|Say it another way|Which word\?|How do you mean\?|I don't follow\.|I lost you there|What do you mean, ", words):
                 issue = "review wording"
             elif re.search(r"lend you (\d+) coins? because I have (\d+) coins?", words, re.I):
                 requested, held = map(int, re.findall(r"\d+", words)[:2])

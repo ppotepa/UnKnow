@@ -26,7 +26,7 @@ NEEDED = ("case", "turn", "player", "response", "issue", "chosen", "decision")
 STOCK = {s.casefold() for s in (
     "What do you mean?", "I do not know.", "I don't know.", "I see.", "Oh, i see.", "Which word?", "Which part?",
     "Which one?", "I lost you there.", "What do you mean by that?", "Say it another way?", "Sorry, what do you mean?",
-    "Another time, perhaps.", "Pardon?", "A what?", "Who?", "")}
+    "Another time, perhaps.", "Pardon?", "A what?", "Who?", "Sorry?", "How do you mean?", "I don't follow.", "")}
 STOCK_PATTERNS = (re.compile(r"^What do you mean, [^?]+\?$", re.I), re.compile(r"^What is an? [^?]+\?$", re.I))
 LOST = {s.casefold() for s in ("Another time, perhaps.", "Go away, I'm sleeping.", "")}
 ASKED_WORD = re.compile(r"^What do you mean, ([^?]+)\?$", re.I)

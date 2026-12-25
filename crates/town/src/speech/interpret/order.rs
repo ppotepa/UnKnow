@@ -121,13 +121,13 @@ fn bare_count(n: u32) -> Analysis {
 }
 
 /// The good a line asks to have or buy, when this seller has it or makes it.
-fn asked_for(utt: &Utterance, me: PersonId, g: &Ground) -> Option<(Concept, u32)> {
+fn asked_for(utt: &Utterance, me: PersonId, g: &Ground, worldgraph: bool) -> Option<(Concept, u32)> {
     let c = utt.content.as_ref()?;
     let Arg::Thing { concept, .. } = c.thing else { return None };
     if utt.act != Act::Request || !matches!(c.pred, Concept::Have | Concept::Buy) || c.neg || c.agent != Arg::Speaker {
         return None;
     }
-    let sold = in_stock(g, me, concept) > 0 || crate::answers::selfmodel::wares_made(g, me).contains(&concept.mcl());
+    let sold = in_stock(g, me, concept) > 0 || crate::answers::selfmodel::wares(g, me, worldgraph).contains(&concept.mcl());
     sold.then_some((concept, c.qty.unwrap_or(1)))
 }
 
@@ -200,7 +200,7 @@ impl Chat {
         }
         // an order starts when a good is asked for, also one there is not enough of: it waits at `Asked`
         if standing.is_none() {
-            if let Some((good, qty)) = asked_for(&utt, me, g) {
+            if let Some((good, qty)) = asked_for(&utt, me, g, self.organic.worldgraph) {
                 self.convs[i].order = Some(Order { me, asker, good, unit: None, qty, quote: None, stage: Stage::Asked });
             }
         }

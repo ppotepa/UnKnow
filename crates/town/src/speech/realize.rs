@@ -6,6 +6,9 @@ use super::*;
 /// The draw of whether a broken manner breaks this reply into a stammer, and its chance per cent.
 const STAMMER_SALT: u64 = 0x4E54_3331;
 const STAMMER_PER_CENT: u32 = 35;
+/// The draw of whether a reply in the middle of a talk says the name of the one spoken to: one in so many.
+const NAME_SALT: u64 = 0x0A3E;
+const NAME_ONE_IN: u32 = 4;
 
 /// The words of a reply and what was decided while wording it.
 pub(super) struct Realized {
@@ -154,6 +157,9 @@ impl Chat {
                 let clause = matches!(part.said.op, lingua::mcl::Operation::Say { .. }) && part.said.lost.is_empty();
                 let own = if manner.broken && stammered { lingua::mcl::Manner { broken: false, ..manner } } else { manner };
                 stammered |= manner.broken && clause;
+                // What is said of a named person keeps its verb: "Faric is honest.", never "Faric honest.".
+                let of_person = self.organic.idiolect && matches!(&part.said.op, lingua::mcl::Operation::Say { message, .. } if crate::answers::people::keeps_verb(message));
+                let own = if of_person { lingua::mcl::Manner { brevity: 0, ..own } } else { own };
                 part.said = part.said.clone().in_manner(own);
             }
             broke = stammered;
@@ -257,6 +263,10 @@ impl Chat {
                 if opens {
                     text = call_by_name(&text, name);
                 } else if closes {
+                    text = call_by_name_at_end(&text, name);
+                } else if self.organic.initiative && names
+                    && draw_below(gm.ground().sim.world().params.seed, stream::TALK, p.because, NAME_SALT, 0, NAME_ONE_IN) == 0
+                {
                     text = call_by_name_at_end(&text, name);
                 }
             }

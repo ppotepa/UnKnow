@@ -32,7 +32,7 @@ pub(super) fn price_after_stock(
 pub(super) fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     let Arg::Thing { concept, .. } = c.thing else { return Some((answers::nonanswer::not_followed(None, reg), None, 2 + slow)) };
     let Some(kind) = ware_meant(concept, me, g) else {
-        if tr.orders && makes(g, me, concept) {
+        if tr.orders && makes(g, me, concept, tr.worldgraph) {
             return Some((can_make(concept, reg), None, 3 + slow));
         }
         // A deed or an idea is no ware to be out of ("healing").
@@ -54,7 +54,7 @@ pub(super) fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ct
         ctx.mention(RefKind::Thing(id.0));
         say = say.thing(Np::Det(concept, Det::Bare, Some(id.0))).qty(stock);
     } else {
-        if tr.orders && makes(g, me, concept) {
+        if tr.orders && makes(g, me, concept, tr.worldgraph) {
             return Some((can_make(concept, reg), None, 3 + slow));
         }
         say = say.no();
@@ -63,8 +63,8 @@ pub(super) fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ct
 }
 
 /// Whether the thing asked for is a ware of the seller's own trade, made though none is in stock (NT8).
-fn makes(g: &Ground, me: PersonId, concept: Concept) -> bool {
-    answers::selfmodel::wares_made(g, me).contains(&concept.mcl())
+fn makes(g: &Ground, me: PersonId, concept: Concept, worldgraph: bool) -> bool {
+    answers::selfmodel::wares(g, me, worldgraph).contains(&concept.mcl())
 }
 
 /// "I make barrels.": said in place of a bare no when the ware is one the seller can make.
@@ -179,14 +179,16 @@ pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Contex
                     return Some((Say::new(Act::Refuse, Concept::Have).agent(Np::Speaker).qty(stock).register(reg).plan(), None, 3 + slow));
                 }
                 if g.living.is_some() && own_things(g, me, kind).is_empty() {
-                    return Some((no_have(concept, reg), None, 3 + slow));
+                    let made = tr.orders && makes(g, me, concept, tr.worldgraph);
+                    return Some((if made { can_make(concept, reg) } else { no_have(concept, reg) }, None, 3 + slow));
                 }
             }
         }
         // A thing the town keeps no stock of ("water"): the seller says they have none, not that they do not know.
         if let Arg::Thing { concept, referent: None, .. } = c.thing {
             if tr.organic && g.living.is_some() && !answers::fallback::no_ware(concept) && ware_meant(concept, me, g).is_none() && concept != Concept::Thing && !(c.pred == Concept::Buy && c.agent == Arg::Addressee) {
-                return Some((no_have(concept, reg), None, 3 + slow));
+                let made = tr.orders && makes(g, me, concept, tr.worldgraph);
+                return Some((if made { can_make(concept, reg) } else { no_have(concept, reg) }, None, 3 + slow));
             }
         }
         return dk(reg);
