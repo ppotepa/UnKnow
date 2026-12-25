@@ -27,6 +27,8 @@ const TURN: u64 = 3;
 const GAP: u64 = 30;
 /// Who is farther than this from the player, in tiles, is made of a coarser mesh.
 const FAR: f64 = 8.0;
+/// Who is within this of the player, in tiles, has the time of their pose told finely.
+const NEAR: f64 = 5.0;
 /// How far the top of a head, with what is worn on it, is over its middle, in metres.
 const CROWN: f64 = 0.2;
 /// Who is nearer than this to the eye of a room, in metres, is not drawn: the back of a head would fill the picture.
@@ -286,7 +288,7 @@ impl Folk {
                 }
             })
             .collect();
-        let watch = Watch { player: g.player.0, far: FAR * metre, complete: std::mem::take(&mut self.complete) };
+        let watch = Watch { player: g.player.0, far: FAR * metre, near: NEAR * metre, complete: std::mem::take(&mut self.complete) };
         let folk = self.crowd.folk_for(&shown, &watch);
         self.anchors = folk.anchors.into_iter().map(|a| (a.id, a)).collect();
         folk.world
