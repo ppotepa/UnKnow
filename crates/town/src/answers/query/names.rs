@@ -17,7 +17,7 @@ fn placed(q: &Query, name: &str) -> bool {
         || world.places.iter().any(|p| hit(&p.name))
         || world.canon.entries.iter().any(|e| e.name.as_deref().is_some_and(hit))
         // a place or a person far away that the resident holds a belief of
-        || q.g.soc.minds.held_of(q.me).iter().any(|h| h.claim.message().names.iter().any(|n| hit(n)))
+        || crate::answers::hush::held_of(&q.g.soc.minds, q.me).any(|h| h.claim.message().names.iter().any(|n| hit(n)))
         // what the one who asks told of themself, the name of the asker included
         || q.tr.facts.iter().any(|f| hit(&f.said.text))
 }

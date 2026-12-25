@@ -18,6 +18,7 @@ legend Man = like:man
 legend Woman = like:woman
 legend Child = child
 legend Friend = friend
+legend Enemy = enemy
 legend Neighbour = neighbour
 legend Stranger = stranger
 legend Mayor = mayor
@@ -117,6 +118,10 @@ legend Bench = bench
 legend Hearth = hearth
 legend Altar = altar
 legend Door = door
+legend Window = window
+legend Floor = floor
+legend Fence = fence
+legend Gate = gate
 legend Roof = roof
 legend Cart = cart
 legend Coin = coin
@@ -352,6 +357,16 @@ in_code legend Plural Often Daily Earlier Distance Duration ClockHour
 in_code legend City Hill Reason Number Forever Born Guide Drink Walk Show Repeat Bored Confused Upset Real
 in_code legend Lair End
 in_code legend Angle Pastime Afternoon Mean Break Father Mother Sister
+in_code legend Accept Admire Agree Allow Apologize Arrest Beat Behave Bite Blame Bleed Bless Bother Bury
+in_code legend Call Care Celebrate Change Cheat Complain Continue Cover Deny Deserve Disappear Drop Fail Finish
+in_code legend Forbid Force Joke Kiss Knock Matter Measure Misunderstand Obey Order Paint Pass Plan Praise
+in_code legend Prepare Prove Regret Respect Shake Snore Succeed Suffer Suggest Sweat Tie Tremble Turn Vote
+in_code legend Warn Asleep Awake Bald Bent Blind Careless Clear Comfortable Curious Deaf Deep Drunk Eager
+in_code legend Excited Fat Foreign Funny Generous Greedy Guilty Harmless Holy Impossible Innocent Jealous Loyal Low
+in_code legend Modest Narrow Natural Necessary Normal Pale Patient Popular Possible Precious Pregnant Private Raw Responsible
+in_code legend Ripe Rotten Rough Round Scary Selfish Serious Shallow Shy Similar Single Skilled Smooth Special
+in_code legend Steep Stiff Strict Stubborn Sudden Suspicious Talkative Thick Thin Tight Unfair Useful Wide Wild
+in_code legend Willing
 
 # -- what can be held: world::things::Kind
 thing Table = table
@@ -472,3 +487,10 @@ doing Meal = eat
 doing Social = talk
 doing Worship = pray
 in_code doing Home Errand
+in_code legend Keep Spend Lack Drive Wander Approach Chase Lead Sail Remain Contain Depend Resemble Wonder
+in_code legend Doubt Realise Recognise Rely Appear Introduce Fill Drain Melt Raise Rise DryOut Freeze
+in_code legend Tear Improve Hit Press Rub Hang Put Dread Please Astonish Envy Rule Irrigate Load
+in_code legend Spell Carry Become Bend Bet Blow Burst Cling Creep Foretell Grind Kneel Kindle Ring
+in_code legend Shed Shine Shrink Sink Slide Hurry Spin Spit Spread Stick Swell Swing Undo Coil
+in_code legend Withstand Wring Undergo Recover Reconcile Bare Humble Grim Sly Flat Tame Grand
+in_code legend Naming

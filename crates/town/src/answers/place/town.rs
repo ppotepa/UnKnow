@@ -67,7 +67,7 @@ pub(crate) fn holder_asked(m: &Message) -> Option<Concept> {
     let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
     let now = !matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _)));
     // "Who runs this town?": the one who manages the town holds its office
-    if m.act == MAct::AskWh && !attrs.negative && now && attrs.modality == lingua::mcl::Modality::None && roles.len() == 2 && legend::name_of(*concept) == "Manage"
+    if m.act == MAct::AskWh && !attrs.negative && now && attrs.modality == lingua::mcl::Modality::None && crate::answers::extra::core(m, roles) == 2 && legend::name_of(*concept) == "Manage"
         && at(Role::Agent) == Some(&Node::En(Ent::Asked)) && matches!(at(Role::Theme), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Town") {
         return Some(Concept::Mayor);
     }
@@ -316,7 +316,7 @@ fn size_asked(m: &Message) -> bool {
         || matches!(at(Role::Theme), Some(Node::En(Ent::Desc { of: Some(o), .. })) if named(m.nodes.get(usize::from(o.0)), &["Town"]))
             && named(at(Role::Theme), &["Size"]) && asked(Role::Quality)
         // the same with the degree asked of the quality itself
-        || roles.len() == 2 && named(at(Role::Theme), &["Town"]) && named(at(Role::Quality), &["Big"])
+        || crate::answers::extra::core(m, roles) == 2 && named(at(Role::Theme), &["Town"]) && named(at(Role::Quality), &["Big"])
             && matches!(at(Role::Quality), Some(Node::En(Ent::Desc { of: Some(o), .. })) if m.nodes.get(usize::from(o.0)) == Some(&Node::En(Ent::Asked)))
 }
 

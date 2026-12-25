@@ -158,10 +158,10 @@ pub(crate) fn meant(a: &Ask, on: Option<Basis>) -> Option<SpeechPlan> {
         let name = a.g.sim.world().people.get(p.index())?.name.clone();
         Some(Say::new(Act::Assert, Concept::Tell).agent(Np::Name(name)).patient(Np::Speaker).time(lingua::marks::Time::Earlier).register(a.reg).said())
     };
-    let held_of = a.g.soc.minds.held_of(a.me);
+    let held_of = || crate::answers::hush::held_of(&a.g.soc.minds, a.me);
     let held = match on? {
         Basis::Told(p) if p != a.me && p != a.asker => return teller(p),
-        Basis::Held(key) => held_of.iter().find(|h| {
+        Basis::Held(key) => held_of().find(|h| {
             let mut hash = kernel::Hash64::new();
             h.claim.hash_into(&mut hash);
             hash.finish() == key
@@ -169,7 +169,7 @@ pub(crate) fn meant(a: &Ask, on: Option<Basis>) -> Option<SpeechPlan> {
         Basis::Inferred("news") => {
             let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
             let claim = super::news::claim_reported(&news, super::news::report_id(last))?;
-            held_of.iter().find(|h| h.claim == claim)
+            held_of().find(|h| h.claim == claim)
         }
         _ => None,
     }?;

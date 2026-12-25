@@ -28,7 +28,7 @@ General(classes: [
         name: "taking verb", cat: Verb, concept: "Take", reading: "Take",
         plain: [
             "grab", "snatch", "seize", "clutch", "grasp", "pluck", "claim", "capture", "pinch", "nab", "snag",
-            "gather", "acquire", "confiscate", "requisition", "commandeer", "appropriate", "retrieve",
+            "acquire", "confiscate", "requisition", "commandeer", "appropriate", "retrieve",
             "recover", "reclaim", "regain", "haul", "scoop", "hook", "reel",
         ],
     ),
@@ -66,13 +66,12 @@ General(classes: [
     (
         name: "damage verb", cat: Verb, concept: "Ruin", reading: "Do",
         plain: [
-            "damage", "wreck", "destroy", "smash", "shatter", "crush", "vandalise", "deface", "scratch",
+            "damage", "wreck", "smash", "shatter", "crush", "vandalise", "deface", "scratch",
             "scar", "dent", "sabotage", "corrupt", "mar", "blemish", "gouge", "chip", "crack", "snap",
             "splinter", "fracture", "rip", "shred", "tatter",
         ],
         own: [
             (word: "betray", concept: "BreakPromise"),
-            (word: "cheat", concept: "Lie"),
             (word: "deceive", concept: "Lie"),
             (word: "harm"),
         ],
@@ -80,8 +79,8 @@ General(classes: [
     (
         name: "frightening verb", cat: Verb, concept: "Frighten", reading: "Do",
         plain: [
-            "terrify", "scare", "alarm", "startle", "unsettle", "intimidate", "bully", "menace",
-            "shock", "horrify", "petrify", "daunt", "unnerve", "spook", "dismay", "appal", "disturb", "haunt",
+            "terrify", "alarm", "startle", "unsettle", "intimidate", "bully", "menace",
+            "shock", "horrify", "petrify", "daunt", "unnerve", "spook", "dismay", "appal", "haunt",
             "torment", "panic",
         ],
         own: [
@@ -107,7 +106,7 @@ General(classes: [
         name: "speaking verb", cat: Verb, concept: "Say", reading: "Say",
         plain: [
             "mumble", "murmur", "mutter", "sigh", "grumble", "chant", "gasp", "hiss", "growl", "roar",
-            "bellow", "yell", "scream", "shriek", "howl", "bark", "sob", "babble", "stammer", "stutter",
+            "bellow", "shriek", "howl", "bark", "sob", "babble", "stammer", "stutter",
             "drawl", "recite", "declare", "state", "remark", "comment", "add", "respond", "retort", "exclaim",
             "groan", "whine", "moan", "warble", "chirp", "croon", "chat", "converse", "prattle", "boast",
             "brag", "jest", "quip",
@@ -164,7 +163,7 @@ General(classes: [
     (
         name: "feeling verb", cat: Verb, concept: "Feel", reading: "Do",
         plain: [
-            "adore", "cherish", "dread", "despise", "loathe", "resent", "pity", "mourn", "grieve", "regret",
+            "adore", "cherish", "dread", "despise", "loathe", "resent", "pity", "mourn", "grieve",
             "idolise", "treasure", "value", "prize", "esteem", "sympathise", "empathise", "relish", "savour",
             "detest", "abhor", "despair", "agonise", "fret", "brood", "sulk",
         ],
@@ -253,7 +252,7 @@ General(classes: [
     (
         name: "storing verb", cat: Verb, concept: "Store", reading: "Do",
         plain: [
-            "stock", "hoard", "stash", "cache", "bury", "stow", "archive", "bank", "pack", "pile", "heap",
+            "stock", "hoard", "stash", "cache", "stow", "archive", "bank", "pack", "pile", "heap",
         ],
     ),
     (
@@ -331,7 +330,7 @@ General(classes: [
     ),
     (
         name: "honouring verb", cat: Verb, concept: "Do", reading: "Do",
-        plain: ["honour", "revere", "celebrate", "applaud", "bow", "curtsy", "salute", "bless", "worship"],
+        plain: ["honour", "revere", "applaud", "bow", "curtsy", "salute", "worship"],
     ),
     (
         name: "promising verb", cat: Verb, concept: "Promise", reading: "Promise",
@@ -343,7 +342,7 @@ General(classes: [
     (
         name: "refusing verb", cat: Verb, concept: "Avoid", reading: "Do",
         plain: [
-            "deny", "reject", "decline", "dismiss", "veto", "block", "oppose", "object", "protest", "resist",
+            "reject", "decline", "dismiss", "veto", "block", "oppose", "object", "protest", "resist",
             "refute", "rebuff", "spurn", "snub",
         ],
     ),
@@ -379,7 +378,7 @@ General(classes: [
     (
         name: "playing verb", cat: Verb, concept: "Do", reading: "Do",
         plain: [
-            "juggle", "gamble", "wrestle", "box", "fence", "joke", "romp", "frolic",
+            "juggle", "gamble", "wrestle", "box", "fence", "romp", "frolic",
             "gambol", "cavort", "prank",
         ],
         own: [
@@ -405,15 +404,15 @@ General(classes: [
         name: "body verb", cat: Verb, concept: "Do", reading: "Do",
         plain: [
             "cough", "sneeze", "blink", "nod", "shrug", "wink", "wave", "frown", "grin", "chuckle", "giggle",
-            "snore", "shiver", "shudder", "tremble", "blush", "faint", "stretch", "yawn", "pant", "wheeze",
-            "sweat", "tickle", "wince", "grimace", "smirk", "hiccup", "burp", "belch", "sniff", "snort",
+            "shiver", "shudder", "blush", "faint", "stretch", "yawn", "pant", "wheeze",
+            "tickle", "wince", "grimace", "smirk", "hiccup", "burp", "belch", "sniff", "snort",
             "twitch", "flinch",
         ],
     ),
     (
         name: "hand verb", cat: Verb, concept: "Do", reading: "Do",
         plain: [
-            "grip", "squeeze", "clasp", "tap", "pat", "stroke", "knock", "rap", "nudge", "poke", "prod",
+            "grip", "squeeze", "clasp", "tap", "pat", "stroke", "rap", "nudge", "poke", "prod",
             "shove", "elbow", "jab", "tug", "yank", "jerk", "wrench", "twist", "hurl", "toss", "lob", "chuck",
             "flick",
         ],

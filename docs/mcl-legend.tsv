@@ -19,7 +19,7 @@ Cost	event	theme amount	english Cost; Price
 Build	event	agent [theme place amount beneficiary]	english Build; project Road
 Cut	event	agent [theme instrument beneficiary]	english Cut; Recipe::Saw
 Make	event	agent [theme source instrument beneficiary amount]	english Make; Recipe::Mill Bake Stew
-Go	event	agent goal [source time side]	english Go; report::Act::Go
+Go	event	agent goal [source time side theme]	english Go; report::Act::Go
 Come	event	agent goal [source time]	english Come
 Live	event	agent place	english Live
 Do	event	agent theme [patient]	english Do
@@ -386,7 +386,7 @@ Fly	event	agent [goal place time]	fly; docs/lingua.md 22.22
 Fall	event	agent [goal source place time]	fall; docs/lingua.md 22.22
 Stand	event	agent [theme place time]	stand; docs/lingua.md 22.22
 Wake	event	agent [theme place time]	wake; docs/lingua.md 22.22
-Return	event	agent [goal recipient theme place time]	return; docs/lingua.md 22.22
+Return	event	agent [goal source recipient theme place time]	return; docs/lingua.md 22.22
 Enter	event	agent [goal place time]	enter; docs/lingua.md 22.22
 Follow	event	agent [goal theme place time]	follow; docs/lingua.md 22.22
 Save	event	agent [recipient theme place time]	save; docs/lingua.md 22.22
@@ -538,3 +538,217 @@ Break	event	theme [agent place time]	a thing that gives way, as a tool at work; 
 Father	person	-	a parent who is a man
 Mother	person	-	a parent who is a woman
 Sister	person	-	a sibling who is a woman
+Accept	event	agent theme	accept; docs/lingua.md 22.22
+Admire	event	agent patient	admire; docs/lingua.md 22.22
+Agree	event	agent [recipient topic]	agree; docs/lingua.md 22.22
+Allow	event	agent [patient theme topic]	allow; docs/lingua.md 22.22
+Apologize	event	agent [recipient topic]	apologize; docs/lingua.md 22.22
+Arrest	event	agent patient [place]	arrest; docs/lingua.md 22.22
+Beat	event	agent patient [instrument place]	beat; docs/lingua.md 22.22
+Behave	event	agent	behave; docs/lingua.md 22.22
+Bite	event	agent patient	bite; docs/lingua.md 22.22
+Blame	event	agent patient [topic]	blame; docs/lingua.md 22.22
+Bleed	event	agent	bleed; docs/lingua.md 22.22
+Bless	event	agent patient	bless; docs/lingua.md 22.22
+Bother	event	agent patient	bother; docs/lingua.md 22.22
+Bury	event	agent theme [place]	bury; docs/lingua.md 22.22
+Call	event	agent [patient quality]	call; docs/lingua.md 22.22
+Care	event	agent [topic]	care; docs/lingua.md 22.22
+Celebrate	event	agent [theme place]	celebrate; docs/lingua.md 22.22
+Change	event	agent [theme]	change; docs/lingua.md 22.22
+Cheat	event	agent patient	cheat; docs/lingua.md 22.22
+Complain	event	agent [topic recipient]	complain; docs/lingua.md 22.22
+Continue	event	agent [theme topic]	continue; docs/lingua.md 22.22
+Cover	event	agent theme	cover; docs/lingua.md 22.22
+Deny	event	agent theme	deny; docs/lingua.md 22.22
+Deserve	event	agent theme	deserve; docs/lingua.md 22.22
+Disappear	event	agent [place]	disappear; docs/lingua.md 22.22
+Drop	event	agent theme [place]	drop; docs/lingua.md 22.22
+Fail	event	agent [topic]	fail; docs/lingua.md 22.22
+Finish	event	agent [theme topic]	finish; docs/lingua.md 22.22
+Forbid	event	agent patient [topic]	forbid; docs/lingua.md 22.22
+Force	event	agent patient [topic]	force; docs/lingua.md 22.22
+Joke	event	agent [topic]	joke; docs/lingua.md 22.22
+Kiss	event	agent patient	kiss; docs/lingua.md 22.22
+Knock	event	agent [place]	knock; docs/lingua.md 22.22
+Matter	event	theme [recipient]	matter; docs/lingua.md 22.22
+Measure	event	agent theme	measure; docs/lingua.md 22.22
+Misunderstand	event	agent patient	misunderstand; docs/lingua.md 22.22
+Obey	event	agent patient	obey; docs/lingua.md 22.22
+Order	event	agent theme [source recipient topic]	order; docs/lingua.md 22.22
+Paint	event	agent theme [quality]	paint; docs/lingua.md 22.22
+Pass	event	agent theme [recipient]	pass; docs/lingua.md 22.22
+Plan	event	agent [theme topic]	plan; docs/lingua.md 22.22
+Praise	event	agent patient	praise; docs/lingua.md 22.22
+Prepare	event	agent theme	prepare; docs/lingua.md 22.22
+Prove	event	agent theme	prove; docs/lingua.md 22.22
+Regret	event	agent theme	regret; docs/lingua.md 22.22
+Respect	event	agent patient	respect; docs/lingua.md 22.22
+Shake	event	agent theme	shake; docs/lingua.md 22.22
+Snore	event	agent	snore; docs/lingua.md 22.22
+Succeed	event	agent	succeed; docs/lingua.md 22.22
+Suffer	event	agent [cause]	suffer; docs/lingua.md 22.22
+Suggest	event	agent [theme topic]	suggest; docs/lingua.md 22.22
+Sweat	event	agent	sweat; docs/lingua.md 22.22
+Tie	event	agent theme [goal]	tie; docs/lingua.md 22.22
+Tremble	event	agent	tremble; docs/lingua.md 22.22
+Turn	event	agent [theme goal]	turn; docs/lingua.md 22.22
+Vote	event	agent [patient]	vote; docs/lingua.md 22.22
+Warn	event	agent patient [topic]	warn; docs/lingua.md 22.22
+Asleep	quality	-	what is asleep
+Awake	quality	-	what is awake
+Bald	quality	-	what is bald
+Bent	quality	-	what is bent
+Blind	quality	-	what is blind
+Careless	quality	-	what is careless
+Clear	quality	-	what is clear
+Comfortable	quality	-	what is comfortable
+Curious	quality	-	what is curious
+Deaf	quality	-	what is deaf
+Deep	quality	-	what is deep
+Drunk	quality	-	what is drunk
+Eager	quality	-	what is eager
+Excited	quality	-	what is excited
+Fat	quality	-	what is fat
+Foreign	quality	-	what is foreign
+Funny	quality	-	what is funny
+Generous	quality	-	what is generous
+Greedy	quality	-	what is greedy
+Guilty	quality	-	what is guilty
+Harmless	quality	-	what is harmless
+Holy	quality	-	what is holy
+Impossible	quality	-	what is impossible
+Innocent	quality	-	what is innocent
+Jealous	quality	-	what is jealous
+Loyal	quality	-	what is loyal
+Low	quality	-	what is low
+Modest	quality	-	what is modest
+Narrow	quality	-	what is narrow
+Natural	quality	-	what is natural
+Necessary	quality	-	what is necessary
+Normal	quality	-	what is normal
+Pale	quality	-	what is pale
+Patient	quality	-	what is patient
+Popular	quality	-	what is popular
+Possible	quality	-	what is possible
+Precious	quality	-	what is precious
+Pregnant	quality	-	what is pregnant
+Private	quality	-	what is private
+Raw	quality	-	what is raw
+Responsible	quality	-	what is responsible
+Ripe	quality	-	what is ripe
+Rotten	quality	-	what is rotten
+Rough	quality	-	what is rough
+Round	quality	-	what is round
+Scary	quality	-	what is scary
+Selfish	quality	-	what is selfish
+Serious	quality	-	what is serious
+Shallow	quality	-	what is shallow
+Shy	quality	-	what is shy
+Similar	quality	-	what is similar
+Single	quality	-	what is single
+Skilled	quality	-	what is skilled
+Smooth	quality	-	what is smooth
+Special	quality	-	what is special
+Steep	quality	-	what is steep
+Stiff	quality	-	what is stiff
+Strict	quality	-	what is strict
+Stubborn	quality	-	what is stubborn
+Sudden	quality	-	what is sudden
+Suspicious	quality	-	what is suspicious
+Talkative	quality	-	what is talkative
+Thick	quality	-	what is thick
+Thin	quality	-	what is thin
+Tight	quality	-	what is tight
+Unfair	quality	-	what is unfair
+Useful	quality	-	what is useful
+Wide	quality	-	what is wide
+Wild	quality	-	what is wild
+Willing	quality	-	what is willing
+Keep	event	agent theme [quality]	keep; docs/lingua.md 22.22
+Spend	event	agent [theme amount]	spend; docs/lingua.md 22.22
+Lack	event	agent theme	lack; docs/lingua.md 22.22
+Drive	event	agent theme [goal]	drive; docs/lingua.md 22.22
+Wander	event	agent	wander; docs/lingua.md 22.22
+Approach	event	agent goal	approach; docs/lingua.md 22.22
+Chase	event	agent theme	chase; docs/lingua.md 22.22
+Lead	event	agent theme [goal]	lead; docs/lingua.md 22.22
+Sail	event	agent [goal]	sail; docs/lingua.md 22.22
+Remain	event	theme [quality place]	remain; docs/lingua.md 22.22
+Contain	event	agent theme	contain; docs/lingua.md 22.22
+Depend	event	theme	depend; docs/lingua.md 22.22
+Resemble	event	agent theme	resemble; docs/lingua.md 22.22
+Wonder	event	agent [theme topic]	wonder; docs/lingua.md 22.22
+Doubt	event	agent [theme topic]	doubt; docs/lingua.md 22.22
+Realise	event	agent [theme topic]	realise; docs/lingua.md 22.22
+Recognise	event	agent [patient topic]	recognise; docs/lingua.md 22.22
+Rely	event	agent [patient topic]	rely; docs/lingua.md 22.22
+Appear	event	agent [quality]	appear; docs/lingua.md 22.22
+Introduce	event	agent theme [recipient]	introduce; docs/lingua.md 22.22
+Fill	event	agent theme	fill; docs/lingua.md 22.22
+Drain	event	agent theme	drain; docs/lingua.md 22.22
+Melt	event	agent [theme]	melt; docs/lingua.md 22.22
+Raise	event	agent theme	raise; docs/lingua.md 22.22
+Rise	event	agent	rise; docs/lingua.md 22.22
+DryOut	event	agent [theme]	dryout; docs/lingua.md 22.22
+Freeze	event	agent [theme]	freeze; docs/lingua.md 22.22
+Tear	event	agent theme	tear; docs/lingua.md 22.22
+Improve	event	agent [theme]	improve; docs/lingua.md 22.22
+Hit	event	agent patient [theme instrument]	hit; docs/lingua.md 22.22
+Press	event	agent theme	press; docs/lingua.md 22.22
+Rub	event	agent theme	rub; docs/lingua.md 22.22
+Hang	event	agent theme	hang; docs/lingua.md 22.22
+Put	event	agent theme	put; docs/lingua.md 22.22
+Dread	event	agent patient [topic]	dread; docs/lingua.md 22.22
+Please	event	agent patient	please; docs/lingua.md 22.22
+Astonish	event	agent patient	astonish; docs/lingua.md 22.22
+Envy	event	agent patient	envy; docs/lingua.md 22.22
+Rule	event	agent patient	rule; docs/lingua.md 22.22
+Irrigate	event	agent theme	irrigate; docs/lingua.md 22.22
+Load	event	agent theme	load; docs/lingua.md 22.22
+Spell	event	agent theme	spell; docs/lingua.md 22.22
+Carry	event	agent theme	carry; docs/lingua.md 22.22
+Become	event	theme quality	become; docs/lingua.md 22.22
+Bend	event	agent theme	bend; docs/lingua.md 22.22
+Bet	event	agent theme	bet; docs/lingua.md 22.22
+Blow	event	agent	blow; docs/lingua.md 22.22
+Burst	event	agent	burst; docs/lingua.md 22.22
+Cling	event	agent	cling; docs/lingua.md 22.22
+Creep	event	agent	creep; docs/lingua.md 22.22
+Foretell	event	agent theme	foretell; docs/lingua.md 22.22
+Grind	event	agent theme	grind; docs/lingua.md 22.22
+Kneel	event	agent	kneel; docs/lingua.md 22.22
+Kindle	event	agent theme	kindle; docs/lingua.md 22.22
+Ring	event	agent theme	ring; docs/lingua.md 22.22
+Shed	event	agent theme	shed; docs/lingua.md 22.22
+Shine	event	agent	shine; docs/lingua.md 22.22
+Shrink	event	agent	shrink; docs/lingua.md 22.22
+Sink	event	agent	sink; docs/lingua.md 22.22
+Slide	event	agent	slide; docs/lingua.md 22.22
+Hurry	event	agent	hurry; docs/lingua.md 22.22
+Spin	event	agent theme	spin; docs/lingua.md 22.22
+Spit	event	agent	spit; docs/lingua.md 22.22
+Spread	event	agent theme	spread; docs/lingua.md 22.22
+Stick	event	agent theme	stick; docs/lingua.md 22.22
+Swell	event	agent	swell; docs/lingua.md 22.22
+Swing	event	agent theme	swing; docs/lingua.md 22.22
+Undo	event	agent theme	undo; docs/lingua.md 22.22
+Coil	event	agent theme	coil; docs/lingua.md 22.22
+Withstand	event	agent theme	withstand; docs/lingua.md 22.22
+Wring	event	agent theme	wring; docs/lingua.md 22.22
+Undergo	event	agent theme	undergo; docs/lingua.md 22.22
+Recover	event	agent theme	recover; docs/lingua.md 22.22
+Reconcile	event	agent	reconcile; docs/lingua.md 22.22
+Bare	quality	-	what is bare
+Humble	quality	-	what is humble
+Grim	quality	-	what is grim
+Sly	quality	-	what is sly
+Flat	quality	-	what is flat
+Tame	quality	-	what is tame
+Grand	quality	-	what is grand
+Naming	event	agent [patient quality theme]	name; docs/lingua.md 22.22
+Enemy	person	-	a person one is at odds with
+Window	thing	[amount holder place]	english Window
+Floor	thing	[amount holder place]	english Floor
+Fence	thing	[amount holder place]	english Fence
+Gate	thing	[amount holder place]	english Gate

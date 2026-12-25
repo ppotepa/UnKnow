@@ -478,7 +478,7 @@ pub(crate) fn belief_line(a: &Ask, h: &know::Held) -> Option<SpeechPlan> {
 /// The claim behind a report of this talk, by the report's id.
 pub(crate) fn claim_reported(a: &Ask, id: u64) -> Option<know::claim::Claim> {
     let makers: [fn(&Ask, &Gist) -> Option<Say>; 3] = [event, job, need];
-    a.g.soc.minds.held_of(a.me).iter()
+    crate::answers::hush::held_of(&a.g.soc.minds, a.me)
         .find(|h| makers.iter().any(|make| made(a, h, *make).is_some_and(|k| report_id(&told_line(a, h, k)) == id)))
         .map(|h| h.claim.clone())
 }
@@ -487,13 +487,13 @@ pub(crate) fn claim_reported(a: &Ask, id: u64) -> Option<know::claim::Claim> {
 pub(crate) fn claim_told(a: &Ask, said: &lingua::mcl::Message) -> Option<know::claim::Claim> {
     let said = said.canonical();
     let makers: [fn(&Ask, &Gist) -> Option<Say>; 3] = [event, job, need];
-    a.g.soc.minds.held_of(a.me).iter().find(|h| makers.iter().any(|make| made(a, h, *make)
+    crate::answers::hush::held_of(&a.g.soc.minds, a.me).find(|h| makers.iter().any(|make| made(a, h, *make)
         .is_some_and(|k| crate::speech::default_tongue().said(&told_line(a, h, k)).0.canonical() == said)))
         .map(|h| h.claim.clone())
 }
 
 fn select(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>], today: bool, seen: &[u64]) -> Option<SpeechPlan> {
-    let mut held: Vec<&know::Held> = a.g.soc.minds.held_of(a.me).iter().filter(|h| u32::from(h.confidence.0) * 100 / 65_535 >= HELD_AT && (!board_only || from_board(h))).collect();
+    let mut held: Vec<&know::Held> = crate::answers::hush::held_of(&a.g.soc.minds, a.me).filter(|h| u32::from(h.confidence.0) * 100 / 65_535 >= HELD_AT && (!board_only || from_board(h))).collect();
     held.sort_by(|x, y| {
         let key = |h: &know::Held| (day_of(h.claim.gist().time), h.confidence.0, h.evidence);
         key(y).cmp(&key(x)).then_with(|| y.claim.cmp(&x.claim))

@@ -86,6 +86,11 @@ pub(crate) fn day_named(m: &Message) -> Option<Time> {
     if named("Today") {
         return Some(Time::Today);
     }
+    // "What will you do now?": the rest of this day
+    let untimed = matches!(m.nodes.first(), Some(Node::Ev { concept, roles, .. }) if legend::name_of(*concept) == "Do" && !roles.iter().any(|(r, _)| *r == Role::Time));
+    if ahead && (untimed || named("Now")) {
+        return Some(Time::Today);
+    }
     let day = [Role::Time, Role::Quality].into_iter().find_map(|r| desc_concept(m, r))?;
     let day = lingua::concepts::from_mcl(day).filter(|c| when::weekday_index(*c).is_some())?;
     Some(Time::Weekday(day))

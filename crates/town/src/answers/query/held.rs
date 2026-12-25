@@ -35,7 +35,7 @@ pub(super) fn is_named(q: &Query, person: u32, name: &str) -> bool {
         return true;
     }
     let knows = |x: &world::Person| {
-        x.id == q.me || x.id == q.asker || q.g.soc.minds.relation(q.me, x.id).familiarity > 0 || q.g.soc.minds.held_of(q.me).iter().any(|h| h.claim.involves(x.id))
+        x.id == q.me || x.id == q.asker || q.g.soc.minds.relation(q.me, x.id).familiarity > 0 || crate::answers::hush::held_of(&q.g.soc.minds, q.me).any(|h| h.claim.involves(x.id))
     };
     knows(p) && people.iter().filter(|x| x.id != p.id && hit(&x.name) && knows(x)).count() == 0
 }
@@ -68,7 +68,7 @@ pub(crate) fn may_tell(q: &Query, h: &Held) -> bool {
 
 /// The beliefs of the one asked that are about this town or about itself: those it tells the asker, or with `open` all of them.
 pub(crate) fn beliefs<'a>(q: &'a Query, open: bool) -> impl Iterator<Item = &'a Held> + 'a {
-    q.g.soc.minds.held_of(q.me).iter().filter(move |h| {
+    crate::answers::hush::held_of(&q.g.soc.minds, q.me).filter(move |h| {
         (!h.claim.beyond() || h.claim.involves(q.me)) && h.claim.asserts() && (open || may_tell(q, h))
     })
 }
@@ -154,6 +154,25 @@ pub(super) fn undate(m: &mut Message, today: u64) {
             }
             *m = m.canonical();
         }
+    }
+}
+
+/// A numbered day of a record is said as a day counted from today, and what was done before today in the past.
+pub(super) fn day_counted(m: &mut Message, today: u64) {
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return };
+    let done = !is_state(*concept);
+    let Some(at) = roles.iter().find(|(r, _)| *r == Role::Time).map(|(_, id)| usize::from(id.0)) else { return };
+    let Some(Node::Nu { n, coins: false }) = m.nodes.get(at) else { return };
+    let ago = today.saturating_sub(u64::from(*n));
+    let time = match ago {
+        0 => lingua::marks::Time::Today,
+        1 => lingua::marks::Time::Yesterday,
+        _ => u8::try_from(ago).map_or(lingua::marks::Time::Earlier, lingua::marks::Time::Ago),
+    };
+    let _ = crate::answers::day::set_time(m, &time);
+    if let (true, Some(Node::Ev { attrs, .. })) = (ago > 0 && done, m.nodes.first_mut()) {
+        attrs.tense = Some((Tense::Past, None));
+        attrs.aspect = None;
     }
 }
 
@@ -426,7 +445,7 @@ fn own_deed_asked(q: &Query, question: &Message, reg: Register) -> Option<Turn> 
     if !q.tr.basis || question.act != MAct::AskIf || attrs.negative || !mine || !done || !world::About::wrong(&deed) {
         return None;
     }
-    let held = q.g.soc.minds.held_of(q.me).iter()
+    let held = crate::answers::hush::held_of(&q.g.soc.minds, q.me)
         .any(|h| overmind::own_wrong(q.me, &h.claim) && event(h.claim.message()).is_some_and(|(k, _, _)| k == concept));
     let plan = if held {
         Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said()
@@ -486,6 +505,7 @@ fn keeps(q: &Query, question: &Message, early: bool) -> impl Fn(&Found) -> bool 
 /// The best answer as a turn resting on what it was found in, or none: then today's answer stands. A belief of a deed that
 /// answers but is kept back from the asker is refused, never "I don't know."; only this call, the last resort, says it.
 pub(crate) fn answer(q: &Query, question: &Message, reg: Register) -> Option<Turn> {
+    let question = &ever(question);
     answer_from(q, question, reg, keeps(q, question, false))
         .or_else(|| if ask(q, question).is_empty() { admitted(q, question, reg).or_else(|| refusal(q, question)).or_else(|| own_deed_asked(q, question, reg)) } else { None })
 }
@@ -495,7 +515,20 @@ pub(crate) fn answer_early(q: &Query, question: &Message, reg: Register) -> Opti
     if own_told(q, question) {
         return None;
     }
+    let question = &ever(question);
     answer_from(q, question, reg, keeps(q, question, true))
+}
+
+/// "Have you ever stolen anything?": whether a deed was ever done asks of the past.
+pub(crate) fn ever(question: &Message) -> Message {
+    let mut asked = question.clone();
+    if let Some(Node::Ev { concept, attrs, .. }) = asked.nodes.first_mut() {
+        if attrs.aspect == Some(Aspect::Done) && tense(attrs) == Tense::Now && !is_state(*concept) {
+            attrs.tense = Some((Tense::Past, None));
+            attrs.aspect = None;
+        }
+    }
+    asked
 }
 
 /// "Where am I from?", "What do I do?" from one who told it: what they told last answers, in the older arm

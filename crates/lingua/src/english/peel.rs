@@ -127,6 +127,7 @@ const AGAIN_IS_TIME: [&str; 18] = word_list!(PEEL_AGAIN_IS_TIME);
 #[path = "peel/table.rs"]
 mod table;
 pub use table::{addresses, courtesies};
+pub(crate) use table::topic_opener;
 #[cfg(test)]
 pub(crate) use table::lists;
 use table::{rows, Row};
@@ -267,7 +268,8 @@ impl Work<'_> {
             }
             let (comma, asks) = (self.comma(n - 1), self.asks(n));
             // "So do I.", "But are you?": a whole reply, not a question with a word of talk before it
-            let reply = self.keep.len() == n + 2 && is_aux(self.t(n));
+            // "Yes, I do.": the word before a short answer is part of it
+            let reply = self.keep.len() == n + 2 && (is_aux(self.t(n)) || is_aux(self.t(n + 1)));
             let words = match r.kind {
                 Kind::Address => (comma || (r.free && asks && self.marks.iter().any(|m| m.kind == Kind::Greet))).then_some(n),
                 // "Hello there, Alta.", "Hello again.": the word after the greeting is a part of it
@@ -309,6 +311,8 @@ impl Work<'_> {
                         && !has(&r.not_after, before) && !(r.not_past && self.past())
                         // a tag asks: "You are a baker, right?", and not "Go left, right."
                         && (r.kind != Kind::Tag || self.text[self.toks[self.keep[len - 1]].e..].contains('?'))
+                        // "I am a baker, are you?" asks back: nobody tags their own statement with "you"
+                        && !(r.kind == Kind::Tag && self.t(len - 1) == "you" && matches!(self.t(0), "i" | "we" | "im" | "ive" | "ill"))
                 }
             };
             if ok {
@@ -389,6 +393,12 @@ impl Work<'_> {
         out.extend(end);
         Some(out)
     }
+}
+
+/// Whether the word alone opens, greets or softens a line, so that its capital makes it nobody's name.
+pub fn talk_word(word: &str) -> bool {
+    let alone = |r: &Row| matches!(r.kind, Kind::Open | Kind::Greet | Kind::Middle) && matches!(r.words.as_slice(), [w] if w == word);
+    rows().iter().any(alone) || courtesies().iter().any(|c| c.words == word)
 }
 
 /// The line without its words of talk, or none when it has none. `names` are the names the line may be spoken to

@@ -292,7 +292,7 @@ fn word_classes(t: &Tok) -> Vec<Cls> {
             "DO" | "HAVE" | "MOD" => Some(r.word),
             _ => None,
         };
-        add(&mut out, cls(r.class, &r.feats, lemma, 0));
+        add(&mut out, cls(r.class, &r.feats, lemma, u8::from(r.feats.contains(&"particle"))));
     }
     if number_word(&t.t).is_some() {
         add(&mut out, cls("NUM", &[], None, 0));

@@ -138,7 +138,7 @@ fn known_places_of(me: PersonId, g: &Ground) -> Vec<PlaceId> {
             }
         }
     }
-    for h in g.soc.minds.held_of(me) {
+    for h in crate::answers::hush::held_of(&g.soc.minds, me) {
         match h.claim.gist().place {
             Site::At(pid) | Site::Near(pid) => known.push(pid),
             _ => {}
@@ -156,7 +156,7 @@ fn known_places_of(me: PersonId, g: &Ground) -> Vec<PlaceId> {
 
 fn held_workplace_of(me: PersonId, who: PersonId, g: &Ground) -> Option<PlaceId> {
     let mut best: Option<(u16, PlaceId)> = None;
-    for h in g.soc.minds.held_of(me) {
+    for h in crate::answers::hush::held_of(&g.soc.minds, me) {
         let m = h.claim.message();
         let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { continue };
         if attrs.negative {
@@ -190,10 +190,7 @@ fn best_held_for_asker<'a>(
     g: &'a Ground,
     mut ok: impl FnMut(&Message, mcl::Concept, &[(Role, NodeId)], &Attrs) -> bool,
 ) -> Option<&'a Held> {
-    g.soc
-        .minds
-        .held_of(me)
-        .iter()
+    crate::answers::hush::held_of(&g.soc.minds, me)
         .filter(|h| {
             let m = h.claim.message();
             let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };

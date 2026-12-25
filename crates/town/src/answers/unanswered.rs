@@ -215,7 +215,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
         MAct::Assert | MAct::Deny if by_speaker && attrs.negative && name == "Do" && matches!(role(Role::Theme), None | Some(Node::En(Ent::Unknown))) => one(seen(a)),
         // "You work hard.": a remark of nothing but what the one spoken to does, read whole, is taken in. What names a thing
         // ("You sell bread.") is weighed by the statement rules.
-        MAct::Assert if asked_of_me && !leaves_open(m) && m.nodes.len() == 2 => one(seen(a)),
+        MAct::Assert if asked_of_me && !leaves_open(m) && matches!(m.nodes.first(), Some(Node::Ev { roles, .. }) if super::extra::core(m, roles) == 1) => one(seen(a)),
         _ => None,
     }
 }

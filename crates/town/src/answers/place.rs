@@ -104,7 +104,7 @@ pub(crate) fn dist(a: world::Pos, b: world::Pos) -> i32 {
 }
 
 fn has_wide_claims(a: &Ask) -> bool {
-    a.g.soc.minds.held_of(a.me).iter().any(|h| h.claim.is_wide())
+    crate::answers::hush::held_of(&a.g.soc.minds, a.me).any(|h| h.claim.is_wide())
 }
 
 /// Workplaces of people of `trades` whom `me` actually knows when wide beliefs are seeded;
@@ -123,7 +123,7 @@ fn known_trade_works(a: &Ask, trades: &[&str]) -> Vec<PlaceId> {
         })
         .map(|p| p.work)
         .collect();
-    for h in a.g.soc.minds.held_of(a.me) {
+    for h in crate::answers::hush::held_of(&a.g.soc.minds, a.me) {
         if !h.claim.is_wide() {
             continue;
         }

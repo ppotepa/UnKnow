@@ -1,107 +1,6 @@
-//! The resolution of a fragment against the question under discussion.
+//! Pronouns and picked things, against the records of the talk.
 
 use super::*;
-
-pub(super) fn resolve_qud_fragment(text: &str, cx: &LanguageContext) -> Option<Analysis> {
-    let last_u = cx.last.as_ref()?;
-    if !text.trim_end().ends_with('?') {
-        return None;
-    }
-    let ow = orig_words(text);
-    let lw: Vec<String> = ow.iter().map(|s| s.to_lowercase()).collect();
-    let span = if lw.first().map(String::as_str) == Some("and") {
-        &ow[1..]
-    } else if lw.len() >= 3 && matches!(lw[0].as_str(), "what" | "how") && lw[1] == "about" {
-        &ow[2..]
-    } else {
-        return None;
-    };
-    let new_arg = qud_noun_arg(span, cx)?;
-    let new_kind = kind_of_arg(&new_arg)?;
-
-    if let Some((q_act, mut qc)) = last_question(cx) {
-        qc.coins = None;
-        qc.link = None;
-        qc.frame = None;
-        if qc.pred == Concept::Tell && q_act == Act::Request && qc.agent == Arg::Addressee && qc.patient == Arg::Speaker {
-            qc.thing = new_arg;
-        } else if new_kind == Kind::Person && !matches!(qc.patient, Arg::None | Arg::Speaker | Arg::Addressee) {
-            qc.patient = new_arg;
-        } else if !matches!(qc.thing, Arg::None | Arg::Asked) {
-            qc.thing = new_arg;
-        } else if new_kind == Kind::Place && !matches!(qc.place, Arg::None | Arg::Asked) {
-            qc.place = new_arg;
-        } else if !matches!(qc.agent, Arg::None | Arg::Speaker | Arg::Addressee | Arg::Asked) {
-            qc.agent = new_arg;
-        } else {
-            qc.thing = new_arg;
-        }
-        return Some(reading(q_act, Some(qc), 85));
-    }
-
-    let (q_act, q_content) = match &last_u.content {
-        Some(lc) if lc.pred == Concept::Cost => {
-            let mut k = Content::new(Concept::Cost);
-            k.thing = new_arg;
-            (Act::AskWh(Wh::HowMuch), k)
-        }
-        Some(lc) if matches!(lc.pred, Concept::Have | Concept::Sell | Concept::Own | Concept::Give | Concept::Buy | Concept::Take | Concept::Steal) && new_kind == Kind::Thing => {
-            let mut k = Content::new(Concept::Have);
-            k.agent = Arg::Addressee;
-            k.thing = new_arg;
-            (Act::AskIf, k)
-        }
-        Some(lc) if lc.pred == Concept::Be && matches!(lc.quality, Some(Quality::Far | Quality::Near)) && new_kind == Kind::Place => {
-            let mut k = Content::new(Concept::Be);
-            k.agent = new_arg;
-            k.quality = lc.quality;
-            (Act::AskIf, k)
-        }
-        Some(lc)
-            if lc.pred == Concept::Be
-                && (lc.place != Arg::None || matches!(kind_of_arg(&lc.agent), Some(Kind::Place)) || new_kind == Kind::Place)
-                && matches!(new_kind, Kind::Place | Kind::Person) =>
-        {
-            let mut k = Content::new(Concept::Be);
-            k.agent = new_arg;
-            k.place = Arg::Asked;
-            (Act::AskWh(Wh::Where), k)
-        }
-        Some(lc) if lc.pred == Concept::Know && new_kind == Kind::Person => {
-            let mut k = Content::new(Concept::Know);
-            k.agent = Arg::Addressee;
-            k.patient = new_arg;
-            (Act::AskIf, k)
-        }
-        Some(lc) if lc.pred == Concept::WorkV && new_kind == Kind::Place => {
-            let mut k = Content::new(Concept::WorkV);
-            k.agent = Arg::Asked;
-            k.place = new_arg;
-            (Act::AskWh(Wh::Who), k)
-        }
-        _ => match new_kind {
-            Kind::Place => {
-                let mut k = Content::new(Concept::Be);
-                k.agent = new_arg;
-                k.place = Arg::Asked;
-                (Act::AskWh(Wh::Where), k)
-            }
-            Kind::Person => {
-                let mut k = Content::new(Concept::Know);
-                k.agent = Arg::Addressee;
-                k.patient = new_arg;
-                (Act::AskIf, k)
-            }
-            _ => {
-                let mut k = Content::new(Concept::Have);
-                k.agent = Arg::Addressee;
-                k.thing = new_arg;
-                (Act::AskIf, k)
-            }
-        },
-    };
-    Some(reading(q_act, Some(q_content), 85))
-}
 
 /// The fragment "The red one." answering the listener's "Which one?" (`Act::Clarify` over an asked thing, the `Dialogue::WhichItem`
 /// of the town): a typed filler of that one pending slot, `Be` of the thing with the quality said (the shape `roles_missing` lets
@@ -286,7 +185,7 @@ pub fn resolve(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     if let Some(a) = resolve_which_one(text, cx) {
         return Some(a);
     }
-    if let Some(a) = resolve_qud_fragment(text, cx) {
+    if let Some(a) = super::fragment::resolve_fragment(text, cx) {
         return Some(a);
     }
     if let Some(a) = resolve_or_choice(text, cx) {
@@ -428,24 +327,33 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
     if cx.mentions.is_empty() {
         return;
     }
-    let (thing, thing_amb) = pick_kind(cx, |m| m.kind == Kind::Thing && !is_property(m.concept));
+    let (thing, thing_amb) = pick_kind(cx, |m| m.kind == Kind::Thing && pointable(m.concept));
     let (place, place_amb) = pick_kind(cx, |m| m.kind == Kind::Place);
-    // the two who talk are never "he" or "she", and a person no longer spoken of is not either
+    // the settlement everybody stands in is no "it" unless a place is what is asked about
+    let (nearby, nearby_amb) = pick_kind(cx, |m| m.kind == Kind::Place && m.concept != Concept::Town);
+    let (lodging, _) = pick_kind(cx, |m| m.concept == Concept::Room);
+    // the two who talk are never "he" or "she"
     let talks = |n: &str| [&cx.speaker_name, &cx.addressee_name].into_iter().flatten()
         .any(|t| t.eq_ignore_ascii_case(n) || t.split_whitespace().next().is_some_and(|first| first.eq_ignore_ascii_case(n)));
-    // "Alta is married.": the one named is spoken of, the husband only said to be there
+    // "Alta is married.": the one named is spoken of, the husband only said to be there; a trade said beside a name is that
+    // person's, never another's
     let named = cx.mentions.iter().filter(|m| m.kind == Kind::Person && m.name.is_some()).map(|m| m.ago).min();
-    let (person, person_amb) = pick_kind(cx, |m| m.kind == Kind::Person && m.ago <= PERSON_REACH
+    let a_person = |m: &Mention| m.kind == Kind::Person
+        // one who was named stays the one meant; one only told by a trade or a tie fades
+        && (m.name.is_some() || m.ago <= PERSON_REACH)
         // one of the speaker's kin ("my sister ... her name") is a person too; the family of "married" is not one
-        && (m.name.is_some() || m.id.is_some() || is_trade(m.concept) || named.is_none_or(|n| n > m.ago)
-            && matches!(m.concept.kin(), Concept::Spouse | Concept::Child | Concept::Parent | Concept::Sibling))
-        && !m.name.as_deref().is_some_and(|n| talks(n)));
-    let (plural, plural_amb) = pick_kind(cx, |m| m.kind == Kind::Thing && m.plural);
+        && (m.name.is_some() || m.id.is_some() || named.is_none_or(|n| n > m.ago)
+            && (is_trade(m.concept) || matches!(m.concept.kin(), Concept::Spouse | Concept::Child | Concept::Parent | Concept::Sibling)))
+        && !m.name.as_deref().is_some_and(|n| talks(n));
+    let (person, person_amb) = pick_kind(cx, a_person);
+    let (plural, plural_amb) = pick_kind(cx, |m| m.kind == Kind::Thing && m.plural && pointable(m.concept));
     let ago = |m: &Option<Mention>| m.as_ref().map(|m| m.ago);
     let nearer = |a: Option<u8>, b: Option<u8>| a.is_some_and(|a| b.is_none_or(|b| a < b));
     let place_nearer = nearer(ago(&place), ago(&thing));
     let trade = cx.mentions.iter().find(|m| m.kind == Kind::Person && is_trade(m.concept)).map(|m| m.ago);
     let work_nearer = nearer(trade, ago(&thing)) && nearer(trade, ago(&place));
+    // a room asked about after the last goods is what a price or a purchase is of
+    let room = lodging.filter(|r| !nearer(ago(&thing), Some(r.ago)));
 
     let mut used_thing = false;
     let mut used_place = false;
@@ -464,7 +372,7 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
         }
         // "How much?" after goods
         if act == Act::AskWh(Wh::HowMuch) && c.pred == Concept::Cost && c.thing == Arg::None {
-            if let Some(m) = &thing {
+            if let Some(m) = room.as_ref().or(thing.as_ref()) {
                 c.thing = thing_arg_in(m, cx);
                 if track {
                     used_thing = true;
@@ -475,7 +383,11 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
         let to_place = wants_place(c);
         // a price, a purchase and a sale are of goods, however near a place was named
         let trades = matches!(c.pred, Concept::Cost | Concept::Buy | Concept::Sell | Concept::Pay | Concept::Give | Concept::Take | Concept::Have);
-        let of_work = work_nearer && wants_work(c);
+        // "Is it hard work?", "Is it a good job?": what is said to be work is the work
+        let classed_work = c.pred == Concept::Be && matches!(c.thing, Arg::Thing { concept: Concept::Work | Concept::Job, .. });
+        let of_work = classed_work || work_nearer && wants_work(c);
+        // what is killed is a creature, so with none spoken of "it" stays open
+        let of_creature = c.pred == Concept::Kill;
         let remark = act == Act::Assert && c.pred == Concept::Be && c.agent == Arg::Third(2) && (c.quality.is_some() || (c.thing == Arg::None && c.place == Arg::None));
         // "How do I get there?": the place left open by "there" is the place last spoken of
         let asks_where = c.pred == Concept::Be && c.place == Arg::Asked;
@@ -483,8 +395,8 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
         let spoken_place = matches!(c.place, Arg::Thing { concept: Concept::Place, det: Det::The, referent: None });
         // "Is it true?" and "Who told you that?" mean what was said, not a thing or a place
         let of_claim = c.pred == Concept::Be && c.quality == Some(Quality::Right) || matches!(c.pred, Concept::Tell | Concept::Say) && c.thing == Arg::Third(2)
-            // "Who did it?", "I didn't do it.": what one does is a deed, never a place or a thing
-            || c.pred == Concept::Do && c.thing == Arg::Third(2)
+            // "Who did it?", "Where did it happen?": what one does or what happens is a deed, never a place or a thing
+            || matches!(c.pred, Concept::Do | Concept::Happen) && c.thing == Arg::Third(2)
             // "Is it quiet here?": "it" with a quality of a place said is the place around, never the last thing named
             || c.pred == Concept::Be && c.quality.is_some() && c.frame.as_ref().is_some_and(|f| f.message.as_deref().is_some_and(said_of_a_place));
         each_arg(c, &mut |x| match x {
@@ -497,24 +409,27 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
                 }
             }
             Arg::Third(2) if of_work => *x = Arg::Thing { concept: Concept::Job, det: Det::The, referent: None },
-            Arg::Third(2) if !expletive && !of_claim => {
-                // the room just asked for is what "it" means, though a purchase is mostly of goods
-                let lodging = place.as_ref().is_some_and(|m| m.concept == Concept::Room);
-                let place_first = to_place || place_nearer && (!trades || lodging);
-                match (&thing, &place) {
-                    (_, Some(m)) if place_first || thing.is_none() => {
-                        if !(remark && place_amb) {
+            Arg::Third(2) if !expletive && !of_claim && !of_creature => {
+                let (spot, spot_amb) = if to_place { (&place, place_amb) } else { (&nearby, nearby_amb) };
+                let place_first = to_place || place_nearer && !trades;
+                match (room.as_ref().filter(|_| trades), &thing, spot) {
+                    (Some(m), _, _) => {
+                        *x = thing_arg_in(m, cx);
+                        used_thing |= track;
+                    }
+                    (None, _, Some(m)) if place_first || thing.is_none() => {
+                        if !(remark && spot_amb) {
                             *x = thing_arg_in(m, cx);
                             used_place |= track;
                         }
                     }
-                    (Some(m), _) => {
+                    (None, Some(m), _) => {
                         if !(remark && thing_amb) {
                             *x = thing_arg_in(m, cx);
                             used_thing |= track;
                         }
                     }
-                    (None, _) => {}
+                    (None, None, _) => {}
                 }
             }
             Arg::Third(0 | 1) => match &person {
@@ -526,8 +441,11 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
                 }
                 None => {}
             },
+            // "they" are people, and things where goods are priced, bought or sold, or nobody stands by
             Arg::Third(3) => {
-                if let Some(m) = &plural {
+                if let Some(m) = person.as_ref().filter(|_| !trades || plural.is_none()) {
+                    *x = person_arg_in(m, cx);
+                } else if let Some(m) = &plural {
                     *x = thing_arg_in(m, cx);
                     if track {
                         used_plural = true;

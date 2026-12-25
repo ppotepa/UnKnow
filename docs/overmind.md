@@ -767,3 +767,22 @@ Goal: a resident says what it has lived, and the game starts in a town that has 
 The 97 lines are the ones the repairs were made against, so they overstate the talk; the 595 new ones say what a player meets.
 
 Open: three in ten new lines of a player are not understood; the residents of a lived town kill the boar before the player's first day, which leaves the first day without its work; a thief can be the recorded teller of their own theft; haggling changes nothing.
+
+## Answers by rule (2026-12-25, decisions 458 to 460)
+
+Of 595 fresh lines 124 got an answer that says nothing (87 questions, 54 of them about the resident) and 74 a wrong one. The answers were arms written for one sentence each; these are rules over the typed message. Written and read, not compiled and not tested.
+
+- **Own deeds** (`answers/deeds.rs`). A question of a past deed done by the resident or to it, with nothing held that confirms it, is denied: "No.", or nobody in the asked role. Daily doings and states are not denied; "When did you ...?" stays unknown.
+- **A wrong told** (`answers/statement/heeds.rs`). A word for it, then the question for the first part not told (who, what was taken, where, when); with all told a guard promises to see to it and anyone else names the guard. A guard is a trade the dictionary says eases the want of safety. A want told to one who sells the thing gets the offer; help held out is taken by one who needs it; a death or a loss gets sympathy.
+- **An order** (`answers/restated.rs::order`). A ware asked of one whose trade sells it ("I'll have ...", "Can I get ...", "Give me ...") is the request to buy.
+- **What a trade does** (`answers/selfmodel/by_trade.rs`). "What do you hunt / gather / make?" is answered from the relation of the world's files that bears the deed's name, for every trade.
+- **How the two stand** (`answers/selfmodel/standing.rs`). Trust, liking and friendship with the asker or a named person, from the relation the town keeps; a stranger is told so.
+- **A refusal says why** (`answers/own/refusal.rs::why_not`): a dislike, not knowing the asker, or no wish to talk of it. What one likes is told to anyone.
+- **Days.** A day of a record is said by its distance ("three days ago") and the deed in the past.
+- **Roles beside the ones a path needs** (`answers/extra.rs::core`). A path counts the roles that make the line what it is; with whom, with what, for whom, what for and why stand beside them unless one of them is asked.
+- **The deed behind a feeling.** An answer about the bond adds the latest deed held between the two; "Who did you go with?" is answered from a held deed with its company (`selfmodel/fellows_held.rs`).
+- **Statements** (decision 462, `answers/statement/mine.rs`). A wrong owned up to is called bad, and one who sells the thing asks to be paid; a hunt or a fight planned is warned of with what is posted; a way to be gone is agreed to; a harmless plan gets a wish of luck from one who likes the speaker. A line that filled an open part of the wrong told last (`Trade::filled`, set by `hear/fill.rs`) gets the question for the next part, and a witness named will be asked.
+- **Silence** (decision 463). `reply/respond/manner.rs::silence_promised` promises or refuses; `speech/engage.rs::keep_secret` keeps the claim only after the promise; `motive/news.rs` (`news_sayable`, `fact_hushed`) holds it back from news, gossip and what is said of the visitor; `answers/hush.rs` hides it from every answer for one reply (`Trade::hushed`, a scoped switch like the one of `projection.rs`).
+- **A confession** (decision 464, `deeds.rs::owned_up`). Felt once, before the claim is learnt, through `wrong_felt`.
+- **Short moves and corrections** (decision 461). `speech/interpret/taken.rs` gives "Yes.", "No." and "All right." what they take up; `speech/aftermath.rs` lets a corrected request replace the newest quote of the pair; `hear/fill.rs` joins the parts of a wrong told over several lines into the one claim, under the certainty each line gives.
+- **What the world lacks.** No wage, no years at a trade, no aim in life beyond character, no taste in music, no former home: such questions keep the honest not-known until the world holds them.

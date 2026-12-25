@@ -56,6 +56,7 @@ mod repair;
 mod age_check;
 mod settle;
 mod short;
+mod spoken;
 pub mod observe;
 mod story;
 pub mod typed_trade;
@@ -181,6 +182,8 @@ pub struct Chat {
     withdrawn: Vec<(PersonId, PersonId)>,
     /// What each listener made of the line just routed (`kept_of`); in no hash.
     kept: Vec<(PersonId, Kept)>,
+    /// The listeners for whom the line just routed filled an open part of the claim told last; in no hash.
+    filled: Vec<PersonId>,
     /// What bystanders kept of lines not told to them (packet OA, `overhear`); in no hash.
     pub(crate) overheard: crate::overhear::Log,
     /// The lies residents told (packet OG, switch `deceit`); in no hash.
@@ -280,6 +283,7 @@ impl Chat {
             offers: Vec::new(),
             withdrawn: Vec::new(),
             kept: Vec::new(),
+            filled: Vec::new(),
             overheard: Default::default(),
             lies: Default::default(),
             taken_up: Vec::new(),

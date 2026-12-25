@@ -223,32 +223,6 @@ pub(crate) fn unseen(q: &Query, m: &Message, reg: Register) -> Option<Turn> {
     }
     Some(super::canon::turn(vec![(Say::bare(Act::Refuse).register(reg).said_plan(), Basis::Inferred("own-past"))]))
 }
-/// "Did you kill a boar?" with no kill of its own held: it says that it did not.
-pub(crate) fn not_done(q: &Query, m: &Message, reg: Register) -> Option<Turn> {
-    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
-    if m.act != MAct::AskIf || attrs.negative || !matches!(attrs.tense, Some((Tense::Past, _))) || lingua::mcl::legend::name_of(*concept) != "Kill" {
-        return None;
-    }
-    let asked = roles.iter().find(|(r, _)| *r == Role::Agent).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
-    if asked != Some(&Node::En(Ent::Addressee)) || query::beliefs(q, false).any(|h| h.claim.doer() == Some(q.me) && matches!(h.claim.message().nodes.first(), Some(Node::Ev { concept: c, .. }) if c == concept)) {
-        return None;
-    }
-    let mut no = m.clone();
-    no.act = MAct::Assert;
-    no.certainty = lingua::mcl::Certainty::Sure;
-    for n in &mut no.nodes {
-        if let Node::En(e @ Ent::Addressee) = n {
-            *e = Ent::Speaker;
-        }
-    }
-    if let Some(Node::Ev { attrs, .. }) = no.nodes.first_mut() {
-        attrs.negative = true;
-    }
-    let no = no.canonical();
-    no.validate().ok()?;
-    let plan = crate::speech::default_tongue().plan_of(&no, reg)?;
-    Some(super::canon::turn(vec![(plan, Basis::Inferred("own-past"))]))
-}
 
 /// What was done to the one asked: its beliefs of deeds done to it, newest first, at most three.
 pub(crate) fn befell(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Option<Turn> {

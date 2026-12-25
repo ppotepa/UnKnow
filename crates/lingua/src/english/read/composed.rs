@@ -227,13 +227,11 @@ fn same_as_older(text: &str, a: &Analysis, cx: &LanguageContext) -> bool {
 }
 
 /// "Actually, what do you do?", "Where do you live, please?": the clause without its words of talk (peel.rs), when none of
-/// them is a tag or a "often"; what was taken off stays in the marks, as the older reader of such lines keeps it.
+/// them says how often; what was taken off stays in the marks, and a tag makes the statement a question.
 fn talk(text: &str, cx: &LanguageContext) -> Read {
-    if !super::super::peel::peel_enabled() {
-        return None;
-    }
+    // words that open, close or address carry no claim of their own: every clause is read without them
     let p = super::super::peel::peel(text, &names_in_reach(cx))?;
-    if p.has(Kind::Often) || p.has(Kind::Tag) || p.core == text {
+    if p.has(Kind::Often) || p.core == text {
         return None;
     }
     let mut a = row(&p.core, cx)?;

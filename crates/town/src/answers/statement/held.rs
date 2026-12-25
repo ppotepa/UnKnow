@@ -40,8 +40,8 @@ fn reaction(t: &Told, held: &know::Held, line: Option<&Claim>) -> Reaction {
 /// The reaction to a claim that a belief held before this line covers.
 pub(super) fn of_claim(t: &Told, claim: &Claim) -> Option<Reaction> {
     let minds = &t.g.soc.minds;
-    let held = minds.held(t.me, claim).filter(|h| before(t, h)).or_else(|| {
-        minds.held_of(t.me).iter().filter(|h| before(t, h) && h.claim.covers(claim)).max_by_key(|h| (h.confidence.0, h.claim.specificity()))
+    let held = crate::answers::hush::held(minds, t.me, claim).filter(|h| before(t, h)).or_else(|| {
+        crate::answers::hush::held_of(minds, t.me).filter(|h| before(t, h) && h.claim.covers(claim)).max_by_key(|h| (h.confidence.0, h.claim.specificity()))
     })?;
     Some(reaction(t, held, Some(claim)))
 }

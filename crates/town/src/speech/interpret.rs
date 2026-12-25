@@ -15,6 +15,7 @@ mod one;
 mod outcome;
 mod place;
 mod select;
+mod taken;
 mod topic;
 
 #[cfg(test)]
@@ -366,6 +367,8 @@ pub(super) struct Before {
     pub binding: Option<Binding>,
     pub sale: Option<(ThingId, u16, u32)>,
     pub greet: bool,
+    /// The line mends the last request: what it asks takes the place of what that one held open.
+    pub replaces: bool,
     /// The visitor turned down how the last line was taken, and says again what was meant.
     pub denies: bool,
     pub information_only: bool,
@@ -540,6 +543,8 @@ impl Chat {
         addressed: bool, profile: Profile, g: &Ground, now: GameTime,
         player: bool, visitor: bool, attention: bool, blurred: bool,
     ) -> Choice {
+        // kept from the reader's own reading: a construction that stands in for the line does not carry it
+        let replaces = base.readings.first().and_then(|r| r.utt.content.as_ref()).is_some_and(|c| c.replaces);
         let mut choice = if player && self.organic.grammar && self.organic.intent && !blurred
             && (attention || repair.is_some()) {
             self.select_turn(listener, u, text, cx, graph, base, repair, addressed, profile, g, now)
@@ -556,6 +561,7 @@ impl Chat {
             };
             Choice { analysis, reading, trace: None }
         };
+        choice.reading.before.replaces = replaces;
         let completed = choice.reading.completed.clone();
         let before = &mut choice.reading.before;
         if visitor && !before.information_only {

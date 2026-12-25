@@ -108,7 +108,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
             Some(Say::new(Act::Assert, Concept::Be).agent(Np::The(Concept::NoticeBoard)).place(Np::Name(square.name.clone())).register(a.reg).plan())
         }
         // "Who should I talk to?": the one in town who needs a hand
-        (MAct::AskWh, "Talk") if attrs.modality == Modality::Should && roles.len() == 2 && speaker(Role::Agent) && asked(Role::Recipient) => {
+        (MAct::AskWh, "Talk") if attrs.modality == Modality::Should && crate::answers::extra::core(m, roles) == 2 && speaker(Role::Agent) && asked(Role::Recipient) => {
             match super::offers::hand_needed(a.me, a.asker, a.g) {
                 Some((who, _)) if who != a.me => {
                     let name = a.g.sim.world().people.get(who.index())?.name.clone();

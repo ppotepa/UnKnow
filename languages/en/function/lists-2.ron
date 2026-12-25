@@ -152,6 +152,36 @@ Lists(
         (name: "EDGE_ADVS_TOWN", words: [
             "here",
         ]),
+        // the prepositions that say with whom or with what, for whom or what for, and because of what
+        (name: "ADJUNCT_COMPANY", words: [
+            "with",
+        ]),
+        (name: "ADJUNCT_FOR", words: [
+            "for",
+        ]),
+        (name: "ADJUNCT_CAUSE", words: [
+            "because of",
+        ]),
+        // what "with" names that is how a deed is done and no tool
+        (name: "ADJUNCT_MANNER", words: [
+            "care", "pleasure",
+        ]),
+        // the words of a noun group that only say how much, what closes it, one of many, one another, and the other people
+        (name: "GROUP_AMOUNTS", words: [
+            "a lot of", "lots of", "more",
+        ]),
+        (name: "GROUP_CLOSERS", words: [
+            "else",
+        ]),
+        (name: "GROUP_ONE_OF", words: [
+            "one of",
+        ]),
+        (name: "GROUP_RECIPROCAL", words: [
+            "each other",
+        ]),
+        (name: "GROUP_OTHERS", words: [
+            "the others",
+        ]),
         (name: "SEQUENCE_DETS", words: [
             "a", "an", "the", "his", "her", "my", "your", "their",
         ]),

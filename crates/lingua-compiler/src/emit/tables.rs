@@ -166,8 +166,9 @@ fn valency_text(p: &Package) -> String {
                 let comps: Vec<String> = pattern.comps.iter().map(comp).collect();
                 let roles: Vec<String> = pattern.roles.iter().map(|role| format!("Role::{role:?}")).collect();
                 let example = pattern.example.as_str();
+                let concept = pattern.concept.as_deref();
                 rows.push_str(&format!(
-                    "        Pattern {{ comps: &[{}], roles: &[{}], example: {example:?} }},\n",
+                    "        Pattern {{ comps: &[{}], roles: &[{}], concept: {concept:?}, example: {example:?} }},\n",
                     comps.join(", "),
                     roles.join(", ")
                 ));

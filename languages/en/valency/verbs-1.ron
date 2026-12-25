@@ -38,6 +38,8 @@ Valency(verbs: [
     (comps: [Np, PpTo], roles: [Theme, Recipient], example: "I give bread to her."),
     (comps: [Np], roles: [Theme], example: "I give bread."),
     (comps: [Particle("away"), Np], roles: [Theme, Theme], example: "I give away the bread."),
+    (comps: [Particle("up")], roles: [Theme], example: "I give up.", concept: "Stop"),
+    (comps: [Particle("up"), Np], roles: [Theme, Theme], example: "I give up the trade.", concept: "Stop"),
 ]),
 (lemma: "lend", class: Transfer, patterns: [
     (comps: [Np, Np2], roles: [Recipient, Theme], example: "She lends him an axe."),
@@ -55,6 +57,7 @@ Valency(verbs: [
     (comps: [PpFor], roles: [Purpose], example: "I pay for the bread."),
     (comps: [Np, PpTo], roles: [Amount, Recipient], example: "I pay five coins to the baker."),
     (comps: [Np, PpFor], roles: [Recipient, Purpose], example: "I pay the baker for the bread."),
+    (comps: [Np, Particle("back")], roles: [Recipient, Recipient], example: "I pay him back."),
 ]),
 (lemma: "offer", class: Transfer, patterns: [
     (comps: [Np, Np2], roles: [Recipient, Theme], example: "He offers her a seat."),
@@ -123,7 +126,8 @@ Valency(verbs: [
 (lemma: "get", class: Possession, patterns: [
     (comps: [Np], roles: [Theme], example: "I get bread."),
     (comps: [Np, PpFrom], roles: [Theme, Source], example: "I get bread from her."),
-    (comps: [Adj], roles: [Quality], example: "I get angry."),
+    (comps: [Adj], roles: [Quality], example: "I get angry.", concept: "Become"),
+    (comps: [PpOver], roles: [Theme], example: "I get over it.", concept: "Recover"),
 ]),
 (lemma: "borrow", class: Transfer, patterns: [
     (comps: [Np], roles: [Theme], example: "I borrow an axe."),
@@ -228,12 +232,16 @@ Valency(verbs: [
     (comps: [Particle("away")], roles: [Goal], example: "We go away."),
     (comps: [Particle("back")], roles: [Goal], example: "We go back."),
     (example: "We go."),
+    (comps: [Particle("on")], roles: [Theme], example: "We go on.", concept: "Continue"),
+    (comps: [Particle("on"), PpWith], roles: [Theme, Theme], example: "We go on with the work.", concept: "Continue"),
 ]),
 (lemma: "come", class: Motion, patterns: [
     (comps: [PpTo], roles: [Goal], example: "They come to the inn."),
     (comps: [PpFrom], roles: [Source], example: "They come from the river."),
     (comps: [Particle("back")], roles: [Goal], example: "They come back."),
     (comps: [Particle("in")], roles: [Goal], example: "They come in."),
+    (comps: [Particle("off")], roles: [Source], example: "They come off."),
+    (comps: [Particle("back"), PpFrom], roles: [Source, Source], example: "They come back from the river."),
 ]),
 (lemma: "walk", class: Motion, patterns: [
     (comps: [PpTo], roles: [Goal], example: "He walks to the shop."),
@@ -243,6 +251,7 @@ Valency(verbs: [
     (comps: [PpTo], roles: [Goal], example: "She runs to the river."),
     (comps: [PpFrom], roles: [Source], example: "She runs from the wolf."),
     (example: "She runs."),
+    (comps: [Particle("out"), PpOf], roles: [Theme, Theme], example: "We run out of bread.", concept: "Lack"),
 ]),
 (lemma: "move", class: Motion, patterns: [
     (comps: [PpTo], roles: [Goal], example: "We move to the town."),
@@ -317,7 +326,7 @@ Valency(verbs: [
 (lemma: "turn", class: Motion, patterns: [
     (comps: [PpTo], roles: [Goal], example: "He turns to the door."),
     (comps: [Np], roles: [Theme], example: "He turns the key."),
-    (comps: [Adj], roles: [Quality], example: "The milk turns sour."),
+    (comps: [Adj], roles: [Quality], example: "The milk turns sour.", concept: "Become"),
 ]),
 (lemma: "wander", class: Motion, patterns: [
     (comps: [PpIn], roles: [Place], example: "They wander in the woods."),
@@ -465,7 +474,7 @@ Valency(verbs: [
     (comps: [PpAbout], roles: [Topic], example: "I wonder about her."),
 ]),
 (lemma: "doubt", class: Cognition, patterns: [
-    (comps: [Np], roles: [Topic], example: "I doubt the story."),
+    (comps: [Np], roles: [Theme], example: "I doubt the story."),
     (comps: [That], roles: [Topic], example: "I doubt that he knows."),
 ]),
 (lemma: "imagine", class: Cognition, patterns: [
@@ -483,20 +492,20 @@ Valency(verbs: [
     (comps: [ToInf], roles: [Topic], example: "I expect to win."),
 ]),
 (lemma: "plan", class: Cognition, patterns: [
-    (comps: [Np], roles: [Topic], example: "We plan a feast."),
+    (comps: [Np], roles: [Theme], example: "We plan a feast."),
     (comps: [ToInf], roles: [Topic], example: "We plan to build a bridge."),
-    (comps: [PpFor], roles: [Topic], example: "We plan for the winter."),
+    (comps: [PpFor], roles: [Purpose], example: "We plan for the winter."),
 ]),
 (lemma: "realise", class: Cognition, patterns: [
     (comps: [That], roles: [Topic], example: "I realise that he is gone."),
-    (comps: [Np], roles: [Topic], example: "I realise the danger."),
+    (comps: [Np], roles: [Theme], example: "I realise the danger."),
 ]),
 (lemma: "consider", class: Cognition, patterns: [
     (comps: [Np], roles: [Topic], example: "She considers the offer."),
     (comps: [Ing], roles: [Topic], example: "She considers leaving."),
 ]),
 (lemma: "recognise", class: Cognition, patterns: [
-    (comps: [Np], roles: [Topic], example: "I recognise him."),
+    (comps: [Np], roles: [Patient], example: "I recognise him."),
 ]),
 (lemma: "notice", class: Perception, patterns: [
     (comps: [Np], roles: [Topic], example: "I notice the smoke."),
@@ -506,7 +515,7 @@ Valency(verbs: [
     (comps: [That], roles: [Topic], example: "I suppose that he is right."),
 ]),
 (lemma: "trust", class: Emotion, patterns: [
-    (comps: [Np], roles: [Topic], example: "I trust him."),
+    (comps: [Np], roles: [Patient], example: "I trust him."),
     (comps: [PpIn], roles: [Topic], example: "I trust in her."),
 ]),
 (lemma: "mean", class: Cognition, patterns: [
@@ -535,6 +544,8 @@ Valency(verbs: [
     (comps: [PpFor], roles: [Theme], example: "I look for the key."),
     (comps: [Particle("up"), Np], roles: [Theme, Theme], example: "I look up the word."),
     (comps: [Particle("around")], roles: [Place], example: "He looks around."),
+    (comps: [PpAfter], roles: [Theme], example: "I look after the child.", concept: "Protect"),
+    (comps: [PpLike], roles: [Theme], example: "He looks like a smith.", concept: "Resemble"),
 ]),
 (lemma: "watch", class: Perception, patterns: [
     (comps: [Np], roles: [Theme], example: "We watch the fire."),

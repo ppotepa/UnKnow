@@ -364,7 +364,7 @@ impl Families {
             let Some(role) = Role::from_name(mcl) else {
                 return fail(line, Reason::UnknownRole(mcl.to_string()));
             };
-            let allowed = matches!(role, Role::Time | Role::Place | Role::Until)
+            let allowed = crate::english::any_deed(role)
                 || sig.may.contains(&role)
                 || sig.needs.iter().any(|alt| alt.contains(&role));
             if !allowed {
@@ -557,7 +557,7 @@ impl Families {
         for (role, node) in roles {
             let moved = match from.role_of_mcl(*role) {
                 Some(own) => to.mcl_of_role(own)?,
-                None if matches!(role, Role::Time | Role::Place | Role::Until) => *role,
+                None if crate::english::any_deed(*role) => *role,
                 None => return None,
             };
             out.push((moved, *node));

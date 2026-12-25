@@ -8,8 +8,12 @@ use lingua::marks::{Certainty, Register};
 use lingua::response::Response;
 use lingua::say::{Arg, Np, Say};
 use lingua::speech_plan::{Content, SpeechPlan};
+use lingua::mcl::{Ent, Message, Node, Role};
+
+use kernel::PersonId;
 
 use super::Said;
+use crate::speech::Ground;
 
 /// "I don't know.", with the question said back where the language carries it.
 pub(crate) fn not_known(question: Option<Say>, reg: Register) -> SpeechPlan {
@@ -31,6 +35,10 @@ pub(crate) fn asked_back_as_it_stands(act: Act, c: &Content) -> Say {
 /// "I don't know who hurt Kana.": the question under a not-knowing. An event the flat content has no word for is said back
 /// from the message of the question, which keeps it.
 pub(crate) fn question_not_known(act: Act, c: &Content) -> Option<SpeechPlan> {
+    // A part that was not read is never worded back.
+    if c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(has_unread_part) {
+        return Some(not_known(None, Register::Plain));
+    }
     let exact = c.frame.as_ref().and_then(|f| f.message.as_deref()).filter(|m| c.pred == Concept::Do
         && matches!(m.nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) != "Do"));
     match (act, exact) {
@@ -39,10 +47,25 @@ pub(crate) fn question_not_known(act: Act, c: &Content) -> Option<SpeechPlan> {
     }
 }
 
-/// "I would rather not say."
-pub(crate) fn not_told(_reg: Register) -> SpeechPlan {
+/// Whether the event asked of has a participant the line left unread, or only "something".
+fn has_unread_part(m: &Message) -> bool {
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return false };
+    roles.iter().filter(|(role, _)| !matches!(role, Role::Time | Role::Place)).any(|(_, id)| match m.nodes.get(usize::from(id.0)) {
+        Some(Node::En(Ent::Unknown)) => true,
+        Some(Node::En(Ent::Desc { concept, qualities, of: None, .. })) => qualities.is_empty() && lingua::mcl::legend::name_of(*concept) == "Thing",
+        _ => false,
+    })
+}
+
+/// "I would rather not say.", with why.
+pub(crate) fn not_told(me: PersonId, asker: PersonId, g: &Ground) -> SpeechPlan {
     // Always worded politely, whatever the manner of the speaker.
-    Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said()
+    Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).because(crate::answers::own::why_not(me, asker, g)).register(Register::Polite).said()
+}
+
+/// Whether a plan is a refusal to tell, whatever reason it gives.
+pub(crate) fn is_not_told(plan: &SpeechPlan) -> bool {
+    plan.utt.act == Act::Refuse && plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Say)
 }
 
 /// "What do you mean, X?"

@@ -11,6 +11,9 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     if let Some(fixed) = with_names_written(text, cx) {
         return (analyze(&fixed, cx), "names");
     }
+    if let Some(read) = (!off("topic")).then(|| after_topic(text, cx)).flatten() {
+        return (read, "topic");
+    }
     // The line without its words of talk (peel.rs, docs/lingua.md 22.18), with the switch on.
     let peeled = if super::peel::peel_enabled() { super::peel::peel(text, &names_in_reach(cx)) } else { None };
     // A follow-up that points back (packet 5L5) is read against the records first, then the rest.
@@ -19,18 +22,8 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     }
     // A lead-in that repeats what was said ("As I said, ...") is dropped; the rest is read, and its places moved back.
     if let Some(rest) = (!off("lead")).then(|| super::intents::lead_rest(text)).flatten() {
-        let skip = text.len() - rest.len();
         let mut a = analyze(&rest, cx);
-        let shift = |s: &mut (usize, usize)| *s = (s.0 + skip, s.1 + skip);
-        a.unknown.iter_mut().for_each(shift);
-        a.class_only.iter_mut().for_each(shift);
-        a.unsupported.iter_mut().for_each(shift);
-        a.marks.iter_mut().for_each(|m| shift(&mut m.span));
-        for m in &mut a.seq.messages {
-            shift(&mut m.span);
-            m.unknown.iter_mut().for_each(shift);
-        }
-        a.seq.choices.retain(|c| c.alternatives.iter().all(|x| matches!(x.feature, super::sequence::Feature::Force(_))));
+        moved(&mut a, text.len() - rest.len());
         return (a, "lead");
     }
     // A narrow shape of the package (`first yes`) reads a line it covers whole before the older readers do.
@@ -137,6 +130,15 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
                 a.seq = super::sequence::read(text, &a, cx);
             }
             return (a, "worldread");
+        }
+    }
+    // The last: what is understood of a clause when a phrase beside the deed is left out (graph/bind_loose.rs).
+    if !usable {
+        let read = super::graph::bind::loose::loosely(|| super::graph::read_with_gaps(text, cx, &[]));
+        if let Some(mut a) = read.filter(|a| clean(a) && sound(a)) {
+            a.readings.iter_mut().for_each(|r| r.confidence = r.confidence.min(60));
+            a.seq = super::sequence::read(text, &a, cx);
+            return (a, "loose");
         }
     }
     (direct, "plain")
@@ -264,4 +266,35 @@ pub(super) fn apply(p: &Peeled, a: &mut Analysis) {
     if p.losses().iter().any(|m| !matches!(m.kind, Kind::Often | Kind::Tag)) {
         hold_back(a);
     }
+}
+
+/// The places of an analysis of the end of a line, moved to the places of the whole line, `skip` bytes on.
+fn moved(a: &mut Analysis, skip: usize) {
+    let shift = |s: &mut (usize, usize)| *s = (s.0 + skip, s.1 + skip);
+    a.unknown.iter_mut().for_each(shift);
+    a.class_only.iter_mut().for_each(shift);
+    a.unsupported.iter_mut().for_each(shift);
+    a.marks.iter_mut().for_each(|m| shift(&mut m.span));
+    for m in &mut a.seq.messages {
+        shift(&mut m.span);
+        m.unknown.iter_mut().for_each(shift);
+    }
+    a.seq.choices.retain(|c| c.alternatives.iter().all(|x| matches!(x.feature, super::sequence::Feature::Force(_))));
+}
+
+/// The rest of a line read with the topic its opener names as the newest record; none when the opener names nothing known or
+/// the rest is not read.
+fn after_topic(text: &str, cx: &LanguageContext) -> Option<Analysis> {
+    let (thing, at) = super::peel::topic_opener(text)?;
+    let mut told = cx.clone();
+    super::reference::note_sentence(&mut told, thing, &[]);
+    if told.mentions == cx.mentions {
+        return None;
+    }
+    let mut a = analyze(text.get(at..)?, &told);
+    if a.sentences.is_empty() {
+        return None;
+    }
+    moved(&mut a, at);
+    Some(a)
 }

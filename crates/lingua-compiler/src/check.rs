@@ -29,7 +29,7 @@ pub fn check(p: &Package, legend: &Legend) -> Vec<Diag> {
     manifest(p, &mut out);
     lexicon(p, legend, &mut out);
     overlay(p, legend, &mut out);
-    valency(p, &mut out);
+    valency(p, legend, &mut out);
     for grammar in &p.grammars {
         grammar_checks(p, grammar, &mut out);
     }
@@ -159,7 +159,7 @@ fn overlay(p: &Package, legend: &Legend, out: &mut Vec<Diag>) {
     }
 }
 
-fn valency(p: &Package, out: &mut Vec<Diag>) {
+fn valency(p: &Package, legend: &Legend, out: &mut Vec<Diag>) {
     let mut seen: BTreeSet<&str> = BTreeSet::new();
     for (rel, part) in &p.valency {
         let mut cursor = Cursor::new(text_of(p, rel));
@@ -181,6 +181,9 @@ fn valency(p: &Package, out: &mut Vec<Diag>) {
                 }
                 if !pattern.example.ends_with('.') {
                     out.push(diag(p, rel, line, format!("{lemma}: pattern {number}: an example ends in a full stop, not {:?}", pattern.example)));
+                }
+                if let Some(concept) = pattern.concept.as_deref().filter(|c| !legend.events.contains(*c)) {
+                    out.push(diag(p, rel, line, format!("{lemma}: pattern {number}: {concept} is no event of the legend")));
                 }
                 for comp in &pattern.comps {
                     if let Comp::Particle(word) = comp {

@@ -71,7 +71,7 @@ pub(super) fn itself(a: &mut Arm) -> Option<Out> {
         // "Do you know my name?", "Do you remember my name?"
         "Know" | "Remember" if a.tr.organic && message.act == MAct::AskIf && you(Role::Agent) && (mine(Role::Topic, "Name") || mine(Role::Theme, "Name")) => Some(name_known_asked(a)),
         // "Do you know me?"
-        "Know" if a.tr.organic && message.act == MAct::AskIf && roles.len() == 2 && you(Role::Agent) && of(Role::Topic) == Some(&Node::En(Ent::Speaker))
+        "Know" if a.tr.organic && message.act == MAct::AskIf && crate::answers::extra::core(message, roles) == 2 && you(Role::Agent) && of(Role::Topic) == Some(&Node::En(Ent::Speaker))
             && matches!(message.nodes.first(), Some(Node::Ev { attrs, .. }) if !attrs.negative && attrs.modality == lingua::mcl::Modality::None && matches!(attrs.tense, Some((lingua::mcl::Tense::Now, _)))) => Some(met_asked(a)),
         // "Who am I?"
         "Be" if a.tr.organic && message.act == MAct::AskWh && of(Role::Theme) == Some(&Node::En(Ent::Asked)) && of(Role::Quality) == Some(&Node::En(Ent::Speaker)) => who_asked(a),
@@ -116,7 +116,7 @@ pub(super) fn itself(a: &mut Arm) -> Option<Out> {
         }
         "Have" if message.act == MAct::AskIf && you(Role::Agent)
             && matches!(of(Role::Theme), Some(Node::En(Ent::Desc { concept, of: None, .. })) if legend::name_of(*concept) == "Name") => Some(your_name_asked(a)),
-        "Be" if message.act == MAct::AskIf && you(Role::Theme) && roles.len() == 2 && of(Role::Quality) == Some(&Node::En(Ent::Unknown)) && a.utt.content.as_ref().is_some_and(|c| c.quality.is_none() && c.thing == Arg::None && c.place == Arg::None) => Some(your_name_asked(a)),
+        "Be" if message.act == MAct::AskIf && you(Role::Theme) && crate::answers::extra::core(message, roles) == 2 && of(Role::Quality) == Some(&Node::En(Ent::Unknown)) && a.utt.content.as_ref().is_some_and(|c| c.quality.is_none() && c.thing == Arg::None && c.place == Arg::None) => Some(your_name_asked(a)),
         // "Are you Wina?" after a greeting is read as being that name: the own name answers it.
         "Be" if message.act == MAct::AskIf && you(Role::Theme) && matches!(of(Role::Quality), Some(Node::En(Ent::Name(_)))) => Some(your_name_asked(a)),
         // "Who are your neighbours?": whoever lives in the nearest home that is not one's own, by the doors of the two.

@@ -13,7 +13,7 @@ impl OneTurn<'_> {
                     (self.chat.tongue().move_detail(d), Dialogue::Ordinary)
                 }
                 Anchor::Correction(_) => (lingua::voice::fragment(), Dialogue::DropWord),
-                Anchor::Price { .. } if yes => match exchange.focused() {
+                Anchor::Price { .. } | Anchor::Words if yes && (preceding != Anchor::Words || exchange.focused().is_some()) => match exchange.focused() {
                     Some((q, item)) if attention(&analysis) >= TRACK_REFERENCE =>
                         (self.chat.tongue().move_goods(Goods::Take { pair: false }, item, Some(q.qty.into()), Some(q.thing.0)), Dialogue::Take(q)),
                     _ => self.price_of_salient(Dialogue::WhichItem),

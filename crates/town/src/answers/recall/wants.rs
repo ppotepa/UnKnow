@@ -17,6 +17,10 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
     if assert && !matches!(event, "See" | "Talk" | "Meet" | "Sell" | "Buy" | "Give" | "Pay" | "Be") {
         return None;
     }
+    // "Why did you come here?" asks for a reason, which no record of a deed gives.
+    if is_asked(role_node(m, Role::Cause)) || is_asked(role_node(m, Role::Purpose)) {
+        return None;
+    }
     let time_node = role_node(m, Role::Time);
     // A bound ("before yesterday") names no day the records could be asked for: the question is left unresolved.
     if role_node(m, Role::Until).is_some() {

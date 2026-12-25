@@ -84,6 +84,10 @@ pub enum Comp {
     PpAt,
     PpIn,
     PpOn,
+    PpOver,
+    PpOf,
+    PpAfter,
+    PpLike,
     That,
     Wh,
     ToInf,
@@ -228,6 +232,9 @@ pub struct Pattern {
     pub comps: Vec<Comp>,
     #[serde(default)]
     pub roles: Vec<Role>,
+    /// The event the pattern names itself, where a verb of two words means another deed ("give up").
+    #[serde(default)]
+    pub concept: Option<String>,
     pub example: String,
 }
 

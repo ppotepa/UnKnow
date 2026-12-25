@@ -101,11 +101,24 @@ impl Chat {
             projected_form.map(|(name, _)| name.clone()).or_else(|| candidate.as_ref().map(|c| c.name().to_owned()))
         });
         let form = projected_form.map(|(_, form)| form.clone()).or_else(|| candidate.map(|c| c.form));
-        // Agreement by meaning, whatever its words ("Deal.", "Fine.", "Here you are."): with a price just told it closes on that price.
-        let agrees = form.is_none() && !parsed && !native && !refusal && matches!(preceding, Anchor::Price { .. })
-            && analysis.unknown.is_empty() && matches!(analysis.sentences.as_slice(), [] | [_])
-            && analysis.readings.first().is_some_and(|r| r.confidence >= 50 && r.utt.act == Act::Accept && r.utt.content.is_none());
-        let form = if agrees { Some(Form::Confirmation(true)) } else { form };
+        // A short move by meaning, whatever its words ("Deal.", "Fine.", "Here you are."), takes up what the other one last held
+        // out: a price that stands is closed on, a telling that stopped goes on. With nothing held out it stays a courtesy.
+        let accepts = |r: &lingua::speech_plan::Reading| r.utt.content.is_none() && matches!(r.utt.act, Act::Accept | Act::Refuse);
+        let short = (form.is_none() && !parsed && !native && !refusal && analysis.unknown.is_empty() && analysis.sentences.iter().all(accepts))
+            .then(|| analysis.readings.first().filter(|r| r.confidence >= 50 && accepts(r)).cloned()).flatten();
+        let taken = short.as_ref().filter(|r| r.utt.act == Act::Accept).and_then(|_| match preceding {
+            Anchor::Price { .. } => Some(Form::Confirmation(true)),
+            // the price waits through a clarification (`quote_stands`)
+            Anchor::Words if exchange.focused().is_some() => Some(Form::Confirmation(true)),
+            Anchor::News => Some(Form::Continue),
+            _ => None,
+        });
+        if let Some(said) = short.filter(|_| taken.is_none()).and_then(|r| super::taken::taken_up(current, preceding, &r)) {
+            analysis = said;
+            source = Source::OpenSlot;
+        }
+        let agrees = taken.is_some();
+        let form = taken.or(form);
         let ordered = if form.is_none() && !native && !refusal { super::carried::ordered(&analysis) } else { None };
         let parsed = parsed || agrees || ordered.is_some();
         let form = form.or(ordered);

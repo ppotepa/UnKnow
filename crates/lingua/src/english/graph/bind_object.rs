@@ -46,8 +46,9 @@ pub(super) fn indefinite(w: &Word) -> Option<(Ent, Class)> {
 /// "Nobody came.": a word that says no one or nothing denies the event it stands in.
 pub(super) fn denies(tree: &Tree, words: &[Word]) -> bool {
     // a word the row is written with ("for nothing", "know nobody") is part of what the row already means
+    // "He never helps me."
     tree.leaves(0).into_iter().filter(|&l| tree.nodes[l].leaf.as_ref().is_some_and(|x| x.lex.is_some()))
-        .filter_map(|l| token_of(tree, l)).any(|t| words[t].cls.iter().any(|c| c.class == "PRON" && c.feats.contains(&"none")))
+        .filter_map(|l| token_of(tree, l)).any(|t| words[t].cls.iter().any(|c| matches!(c.class, "PRON" | "ADV") && c.feats.contains(&"none")))
 }
 
 impl Form {

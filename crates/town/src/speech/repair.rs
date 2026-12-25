@@ -93,7 +93,7 @@ fn entry_denial(language: &dyn Tongue, surface: &str, key: u32, style: lingua::p
     if let Some((start, end)) = at.filter(|_| said.len() == surface.len()) {
         return language.clarify(surface, lingua::plan::Clarification::Word { start, end, class_only: false }, style);
     }
-    let line = if lemma.mass || lemma.plural_only { lemma.lemma.clone() } else { format!("a {}", lemma.lemma) };
+    let line = if lemma.mass || lemma.plural_only { lemma.lemma.clone() } else { format!("{} {}", language.article(&lemma.lemma), lemma.lemma) };
     let start = line.len() - lemma.lemma.len();
     language.clarify(&line, lingua::plan::Clarification::Word { start, end: line.len(), class_only: false }, style)
 }

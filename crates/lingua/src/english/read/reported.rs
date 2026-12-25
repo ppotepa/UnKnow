@@ -51,6 +51,10 @@ pub(super) fn reported(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'
             subject = &subject[..subject.len() - 1];
         }
     }
+    // "Please don't tell Win.": a word of courtesy is nobody who says
+    if subject.iter().any(|w| crate::english::graph::classes::classify(w).iter().any(|c| crate::english::graph::classes::has(c, "PLEASE"))) {
+        return None;
+    }
     // "Please tell me what time it is.": the bare verb with nobody to say it is asked of the hearer, not reported
     let bare = is("BareSaying", &low[at]);
     if bare && !denied && !matches!(subject, [w] if is("Sayer", &w.to_lowercase())) {

@@ -32,19 +32,19 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
     let Some(person) = a.g.sim.world().people.get(a.me.index()) else { return None };
     // "What are you good at?": its trade is what it is good at
-    if m.act == MAct::AskWh && legend::name_of(*concept) == "Be" && roles.len() == 3 && at(Role::Theme) == Some(&Node::En(Ent::Addressee))
+    if m.act == MAct::AskWh && legend::name_of(*concept) == "Be" && crate::answers::extra::core(m, roles) == 3 && at(Role::Theme) == Some(&Node::En(Ent::Addressee))
         && at(Role::Place) == Some(&Node::En(Ent::Asked))
         && matches!(at(Role::Quality), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Good") {
         return Some(crate::answers::own::trade(a));
     }
     // "What is your best work?": no work of its own is held above another
-    if m.act == MAct::AskWh && attrs.aspect == Some(lingua::mcl::Aspect::State) && legend::name_of(*concept) == "Be" && roles.len() == 2
+    if m.act == MAct::AskWh && attrs.aspect == Some(lingua::mcl::Aspect::State) && legend::name_of(*concept) == "Be" && crate::answers::extra::core(m, roles) == 2
         && matches!(at(Role::Theme), Some(Node::En(Ent::Desc { concept, qualities, of: Some(of), .. }))
             if legend::name_of(*concept) == "Work" && qualities.iter().any(|q| legend::name_of(*q) == "Best") && m.nodes.get(usize::from(of.0)) == Some(&Node::En(Ent::Addressee))) {
         return Some(crate::answers::nonanswer::not_known(None, a.reg));
     }
     // "What's for dinner?": a kind of food asked of one who sells food, never the meaning of the word
-    if attrs.aspect.is_none_or(|x| x == lingua::mcl::Aspect::State) && m.act == MAct::AskWh && legend::name_of(*concept) == "Be" && roles.len() == 2 && at(Role::Theme) == Some(&Node::En(Ent::Asked))
+    if attrs.aspect.is_none_or(|x| x == lingua::mcl::Aspect::State) && m.act == MAct::AskWh && legend::name_of(*concept) == "Be" && crate::answers::extra::core(m, roles) == 2 && at(Role::Theme) == Some(&Node::En(Ent::Asked))
         && matches!(at(Role::Quality), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Meal") {
         let trade = crate::concepts::mcl_of_trade(&person.trade)?;
         let food = legend::concept("Food")?;
@@ -84,7 +84,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
             habit::said_back(a.g, a.reg, tongue, &asked, true)
         }
         // "What do you make?": at most three of its wares, as one sentence.
-        (MAct::AskWh, "Make") if roles.len() == 2 && at(Role::Theme) == Some(&Node::En(Ent::Asked)) => {
+        (MAct::AskWh, "Make") if crate::answers::extra::core(m, roles) == 2 && at(Role::Theme) == Some(&Node::En(Ent::Asked)) => {
             let theme = roles.iter().position(|(r, _)| *r == Role::Theme)?;
             let said: Vec<Message> = wares_made(a.g, a.me).into_iter().take(3).map(|ware| {
                 let mut one = m.clone();

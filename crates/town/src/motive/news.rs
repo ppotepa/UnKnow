@@ -35,6 +35,12 @@ impl Life {
             && cx.soc.minds.held(who, claim).is_some_and(|h| h.hops < HOPS && u32::from(h.confidence.0) * 100 / 65_535 >= HELD_AT)
     }
 
+    /// Whether something a visitor told of itself at `told_at` is under a silence `who` promised it: the same line, or
+    /// the talk of it, gave a claim that is kept secret.
+    pub(crate) fn fact_hushed(&self, who: PersonId, subject: PersonId, told_at: GameTime, cx: &Ctx) -> bool {
+        cx.soc.minds.held_of(who).iter().any(|h| h.teller == Some(subject) && h.acquired == told_at && self.chat.keeps_secret(who, &h.claim))
+    }
+
     /// The candidate that tells the news in hand to a listener who stands near.
     pub(super) fn news_candidate(&mut self, who: PersonId, near: &[(i32, PersonId)], cx: &Ctx) -> Option<Candidate> {
         if self.telling_cools(who, cx.sim.now()) {

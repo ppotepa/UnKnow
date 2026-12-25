@@ -88,9 +88,10 @@ const fn build_table(rows: &[(Concept, &'static [(Rel, Concept)])]) -> [&'static
     out
 }
 
+// A row of the table the build script writes: concepts by their number in the legend, which the script has checked.
 macro_rules! row {
     ($name:literal => [ $( $rel:ident : $target:literal ),* $(,)? ]) => {
-        (cn($name), const { &sorted([ $( (Rel::$rel, cn($target)) ),* ]) })
+        (Concept($name), const { &sorted([ $( (Rel::$rel, Concept($target)) ),* ]) })
     };
 }
 

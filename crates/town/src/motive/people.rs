@@ -22,7 +22,7 @@ impl Life {
         }
         let listeners: Vec<PersonId> = g.near.iter().map(|&(_, o)| o).filter(|o| o.index() < self.folk && cx.soc.minds.relation(who, *o).liking > ON_TERMS).collect();
         for &to in listeners.iter().filter(|_| tells) {
-            let Some(claim) = self.tellable(who, to, cx) else { continue };
+            let Some(claim) = self.tellable(who, to, cx).filter(|c| self.news_sayable(who, c, cx)) else { continue };
             if let Some(c) = self.news_line(who, to, &claim, None, cx) {
                 self.chat.motives_mut().passing.insert(who.0, (to, claim, None));
                 append(out, c);

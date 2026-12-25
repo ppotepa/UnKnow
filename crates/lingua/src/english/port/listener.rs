@@ -57,6 +57,7 @@ fn kind_of(kind: MentionKind) -> Kind {
         MentionKind::Thing => Kind::Thing,
         MentionKind::Price => Kind::Price,
         MentionKind::Refusal => Kind::Refusal,
+        MentionKind::Asked => Kind::Asked,
     }
 }
 
@@ -67,6 +68,7 @@ fn mention_kind(kind: Kind) -> MentionKind {
         Kind::Thing => MentionKind::Thing,
         Kind::Price => MentionKind::Price,
         Kind::Refusal => MentionKind::Refusal,
+        Kind::Asked => MentionKind::Asked,
     }
 }
 
@@ -125,7 +127,7 @@ fn context_of(view: &ListenerView<'_>) -> (LanguageContext, Vec<Loss>) {
     let mut mentions = Vec::with_capacity(view.mentions.len());
     for (at, m) in view.mentions.iter().enumerate() {
         let said = m.said.get::<Utterance>().map(|u| Box::new(u.clone()));
-        if m.kind == MentionKind::Refusal && said.is_none() {
+        if matches!(m.kind, MentionKind::Refusal | MentionKind::Asked) && said.is_none() {
             lost.push(Loss::RefusalWithoutWords(at));
         }
         let quality = match m.quality {

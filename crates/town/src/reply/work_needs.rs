@@ -188,6 +188,9 @@ pub(in crate::reply) fn whose(me: PersonId, c: &Content, ctx: &mut Context, g: &
 
 /// "I don't have one": a plain no for a thing of a kind nobody here keeps.
 pub(in crate::reply) fn no_have(concept: Concept, reg: Register) -> SpeechPlan {
+    if concept == Concept::Thing {
+        return Say::bare(Act::Refuse).register(direct(reg)).plan();
+    }
     Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(concept)).no().register(direct(reg)).plan()
 }
 

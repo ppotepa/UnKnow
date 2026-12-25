@@ -42,9 +42,7 @@ pub(super) fn by_sentences(text: &str, cx: &LanguageContext) -> Option<Analysis>
         let piece = text.get(from..to)?;
         let mut a = analyze(piece, &told);
         super::bound::there(piece, &out.sentences, &mut a);
-        for r in &a.sentences {
-            super::super::reference::note(&mut told.mentions, &r.utt);
-        }
+        super::super::reference::note_sentence(&mut told, piece, &a.sentences);
         let shift = |s: &(usize, usize)| (s.0 + from, s.1 + from);
         // A sentence none of whose words make a reading is let go whole when another sentence is read: its words are not asked
         // about, and the line says that part was not understood.
@@ -134,8 +132,7 @@ fn clause_pair(text: &str, comma: usize, from: usize, whole: Analysis, lead: Ana
     let acts = matches!(rest.sentences.as_slice(), [r] if r.confidence >= 50 && !social(r.utt.act) && r.utt.act != Act::Assert)
         && rest.unknown.is_empty() && rest.unsupported.is_none();
     // "..., wasn't it?": a tag of auxiliaries and pronouns asks about the head, and says nothing without it
-    let tag = crate::english::graph::classes::classify(&text[comma + 1..]).iter()
-        .all(|w| w.cls.iter().any(|c| matches!(c.class, "COP" | "DO" | "HAVE" | "MOD" | "NOT" | "PRON" | "END")));
+    let tag = grammar_only(&text[comma + 1..]);
     // "If you can, help me.": a head that opens a condition or a time is bound to what follows
     let bound = text[..comma].split_whitespace().next().is_some_and(|w| BINDING.contains(&w.to_lowercase().as_str()));
     // a head of one word ("Well", "Say") says nothing by itself; only a statement or a refusal stands before a question as a part
@@ -163,6 +160,11 @@ fn clause_pair(text: &str, comma: usize, from: usize, whole: Analysis, lead: Ana
     out
 }
 
+/// Whether the words are only auxiliaries, pronouns and "not".
+fn grammar_only(text: &str) -> bool {
+    crate::english::graph::classes::classify(text).iter().all(|w| w.cls.iter().any(|c| matches!(c.class, "COP" | "DO" | "HAVE" | "MOD" | "NOT" | "PRON" | "END")))
+}
+
 /// The first comma of a sentence that is not inside words in quotation marks.
 fn first_comma(text: &str) -> Option<usize> {
     let mut quoted = false;
@@ -179,7 +181,7 @@ fn first_comma(text: &str) -> Option<usize> {
 /// A line of one sentence cut at its first comma when what stands before the comma reads alone as a whole line of an act with
 /// no content (a greeting, thanks, an apology, a farewell, an acknowledgement): the lead-in is a part of its own and the rest is
 /// read by itself, whatever reading the line had whole ("Thank you, that is all.", "Sorry, where is the forge?"). A head that is
-/// no such act ("If you can, help me.") leaves the line whole; so does an agreement before a rest that is no courtesy.
+/// no such act ("If you can, help me.") leaves the line whole.
 pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Analysis {
     if whole.sentences.len() > 1 {
         return whole;
@@ -199,21 +201,27 @@ pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Anal
     if !alone {
         return clause_pair(text, comma, from, whole, lead, rest);
     }
+    let agrees = matches!(lead.sentences[0].utt.act, Act::Accept | Act::Refuse);
+    // "Yes, exactly.", "Sure, why not.": a tail that only strengthens the answer adds nothing to it
+    let strengthens = |r: &Reading| r.utt.content.is_none() && (r.utt.act == Act::Accept || r.utt.act == lead.sentences[0].utt.act);
+    if agrees && !rest.sentences.is_empty() && rest.sentences.iter().all(strengthens) {
+        return lead;
+    }
+    // "Yes, I do.", "Right, I will.": who and the auxiliary alone are the answer itself
+    if agrees && grammar_only(tail) {
+        return if whole.unsupported.is_none() && !whole.sentences.is_empty() { whole } else { lead };
+    }
     let thanks = |r: &Reading| matches!(r.utt.act, Act::Thank | Act::Greet) && r.utt.content.is_none();
     // A rest that read nothing is no courtesy: an empty list of sentences is not "all courtesies".
     let courtesy_rest = !rest.sentences.is_empty() && rest.sentences.iter().all(thanks);
-    // An agreement or a refusal answers what was asked ("Yes, I will buy it.", "Yes, that is what I meant."): it stands whole unless
-    // what follows is a courtesy. Any other lead that reads alone is a part of its own, and the rest is read by itself.
-    let agrees = matches!(lead.sentences[0].utt.act, Act::Accept | Act::Refuse);
     // A rest that does something (asks, requests, offers, promises) is a part of its own after any lead; a plain statement after a lead
     // the reader read whole stays whole ("Thanks, I should be going now." is one farewell), and so does an apology before a question
     // ("Sorry, where is the inn?"): the lead adds nothing the line does not say.
     let rest_acts = rest.sentences.first().is_some_and(|r| r.utt.act != Act::Assert);
     let unread_rest = rest.sentences.is_empty() && !rest.unknown.is_empty();
     let widen = lead.sentences[0].utt.act != Act::Apologize && !whole.readings.first().is_some_and(|r| r.utt.act == Act::Farewell);
-    // After an agreement only a rest that asks or does something of its own is a part ("Fine, I'll take a candle.", which the line alone does not complete): "OK, deal." is one acceptance.
-    let rest_asks = rest.sentences.first().is_some_and(|r| !social(r.utt.act) && !matches!(r.utt.act, Act::Assert | Act::Propose));
-    let cut = courtesy_rest || if agrees { rest_asks && (!whole.missing.is_empty() || whole.unsupported.is_some()) } else { whole.unsupported.is_some() || !whole.missing.is_empty() || (widen && (rest_acts || unread_rest)) };
+    // An agreement or a refusal is one part of the line and the clause after it another.
+    let cut = courtesy_rest || if agrees { !rest.sentences.is_empty() } else { whole.unsupported.is_some() || !whole.missing.is_empty() || (widen && (rest_acts || unread_rest)) };
     if !cut {
         return whole;
     }

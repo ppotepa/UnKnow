@@ -464,7 +464,7 @@ pub(super) fn reply_who_works_at(
 
     let mut best_other: Option<(&Held, PersonId)> = None;
     let mut self_works = false;
-    for h in g.soc.minds.held_of(me) {
+    for h in crate::answers::hush::held_of(&g.soc.minds, me) {
         let m = h.claim.message();
         let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { continue };
         if attrs.negative {

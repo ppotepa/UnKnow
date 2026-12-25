@@ -60,6 +60,7 @@ impl Life {
         let out = self.chat.say_with(u, now, &g, self.minds.as_mut());
         // What the listeners took in from a line of the player is kept by their memory (lingua.md 13.7).
         for (who, heard) in self.chat.take_heard() {
+            self.owned_up(who, &heard.held, cx);
             hear::take_in_heard(&mut cx.soc.minds, who, heard, now);
         }
         // The same teller of the same claim, now surer: the source is replaced (heard again it would add nothing).

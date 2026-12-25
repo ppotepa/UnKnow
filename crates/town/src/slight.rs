@@ -127,6 +127,19 @@ fn future(m: &Message, ev: usize) -> bool {
     matches!(m.nodes.get(ev), Some(Node::Ev { attrs, .. }) if matches!(attrs.tense, Some((Tense::Future, _))))
 }
 
+/// The one addressed is asked to forgive the one who speaks.
+fn asks_pardon(m: &Message) -> bool {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
+    let is = |role: Role, who: &Ent| roles.iter().any(|(r, id)| *r == role && matches!(node(m, *id), Some(Node::En(e)) if e == who));
+    legend::name_of(*concept) == "Forgive" && !attrs.negative && is(Role::Agent, &Ent::Addressee) && is(Role::Patient, &Ent::Speaker)
+}
+
+/// Whether any sentence of the line says one is sorry ("I'm sorry, that was rude.").
+pub(crate) fn says_sorry(a: &lingua::speech_plan::Analysis, heard: impl Fn(&lingua::speech_plan::Reading) -> Message, by: PersonId, to: PersonId) -> bool {
+    a.readings.first().into_iter().chain(a.seq.messages.iter().filter_map(|m| m.reading.as_ref()))
+        .any(|r| r.confidence >= 50 && (r.utt.act == lingua::acts::Act::Apologize || classify(&heard(r), by, to) == Some(Kind::Apology)))
+}
+
 /// What the line `by` said to `to` is to the one who hears it; none for any other line.
 pub(crate) fn classify(m: &Message, by: PersonId, to: PersonId) -> Option<Kind> {
     if by == to {
@@ -138,6 +151,10 @@ pub(crate) fn classify(m: &Message, by: PersonId, to: PersonId) -> Option<Kind> 
         if threatens {
             return Some(Kind::Threat);
         }
+    }
+    // "Can you forgive me?"
+    if matches!(m.act, MAct::Request | MAct::AskIf) && asks_pardon(m) {
+        return Some(Kind::Apology);
     }
     match m.act {
         MAct::Insult => return Some(Kind::Insult),

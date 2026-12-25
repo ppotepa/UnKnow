@@ -157,7 +157,8 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
         *r == Role::Time && matches!(&m.nodes[n.0 as usize], Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Duration")
     });
     for (i, (role, child)) in roles.iter().enumerate() {
-        let allowed = matches!(role, Role::Time | Role::Place | Role::Until)
+        // when, where, with whom, with what, for whom, what for and why are said of any deed
+        let allowed = matches!(role, Role::Time | Role::Place | Role::Until | Role::Side | Role::Instrument | Role::Beneficiary | Role::Purpose | Role::Cause)
             || (*role == Role::Amount && long)
             // a price said after any deed: "I will kill the boar for 15 coins." (docs/lingua.md 22.14)
             || (*role == Role::Amount && matches!(m.nodes.get(child.0 as usize), Some(Node::Nu { coins: true, .. })))

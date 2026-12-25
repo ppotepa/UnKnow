@@ -105,7 +105,10 @@ fn make_word(t: &Tok, cx: &LanguageContext) -> W {
     let by_class = own.noun.is_none() && own.verb.is_none();
     // A capitalised word the table gives only as a noun is a name ("Bran", "Rook"), as it was before the table.
     // A predicate quality of the reader ("fine", "nice") is never read as a noun or verb of the table.
-    let name_like = t.cap && t.t != "i" && super::general::after(own, &t.t).verb.is_none();
+    // the capital that opens a line says nothing: the first word is a name of the talk, or a word of no language
+    let in_reach = || [&cx.speaker_name, &cx.addressee_name].into_iter().flatten().flat_map(|n| n.split_whitespace()).any(|n| n.eq_ignore_ascii_case(&t.t));
+    let capital = t.cap && t.t != "i" && (t.s > 0 || super::frame::is_name(&t.orig) || in_reach());
+    let name_like = capital && super::general::after(own, &t.t).verb.is_none();
     let hit = if by_class && (name_like || quality_of(&t.t).is_some()) { own } else { super::general::after(own, &t.t) };
     w.nn = hit.noun.filter(|(c, _)| known(*c));
     w.vb = hit.verb.filter(|(c, _)| known(*c));
@@ -123,7 +126,7 @@ fn make_word(t: &Tok, cx: &LanguageContext) -> W {
     if !w.fw {
         if in_lexicon {
             w.unk = w.nn.is_none() && w.vb.is_none();
-        } else if t.cap && t.t != "i" {
+        } else if capital {
             w.name = true;
         } else {
             w.unk = true;

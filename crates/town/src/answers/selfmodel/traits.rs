@@ -1,5 +1,5 @@
-//! What the one who answers is like: a quality of the legend (brave, clever, friendly, kind, lazy, ...) read from one number
-//! of the person, a trait of temperament or an attribute of the sheet (decision 368). A row pairs a quality with the number
+//! What a person is like: a quality of the legend (brave, clever, friendly, kind, lazy, ...) read from one number of the
+//! person, a trait of temperament, a side of the character or an attribute of the sheet (decision 368). A row pairs a quality with the number
 //! that says it and the side of the middle on which it holds; the opposites the dictionary gives (`Rel::Opposite`) follow
 //! without a row of their own. Every quality of the table is a fact, positive on its side of the middle and negated on the
 //! other, so that a yes-or-no question about it is always answered; a self-description names only the good ones that hold
@@ -8,7 +8,7 @@ use kernel::Unit;
 use lingua::mcl::dict::{self, Rel};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::mcl::{legend, Message};
+use lingua::mcl::{legend, Ent, Message, Node};
 use lingua::say::{Np, Say};
 use overmind::Persona;
 use world::Attribute;
@@ -22,14 +22,36 @@ use lingua::speech_plan::SpeechPlan;
 /// The strength from which a quality is told in a description: a third of the range (the strength runs 0 to 100).
 pub(crate) const TOLD_AT: i32 = 33;
 
-/// A number of the person, from -100 (the lowest) to 100 (the highest), the middle of its range at 0.
-type Number = fn(&Persona) -> i32;
+/// One person as the table reads them: the mind and the character.
+#[derive(Clone, Copy)]
+pub(crate) struct Whose<'a> {
+    persona: &'a Persona,
+    character: &'a world::Character,
+}
 
-/// A quality of the legend, the number that says it, and whether a high number (else a low one) holds it.
+/// The person `who` as the table reads them.
+pub(crate) fn whose<'a>(g: &'a crate::speech::Ground<'a>, who: kernel::PersonId) -> Option<Whose<'a>> {
+    Some(Whose { persona: g.soc.people.get(who.index())?, character: &g.sim.world().people.get(who.index())?.character })
+}
+
+/// A number of the person, from -100 (the lowest) to 100 (the highest), the middle of its range at 0.
+type Number = fn(&Whose) -> i32;
+
+/// A quality of the legend, the number that says it, whether a high number (else a low one) holds it, and whether said of
+/// another it is a reproach.
 struct Row {
     quality: &'static str,
     number: Number,
     high: bool,
+    reproach: bool,
+}
+
+const fn row(quality: &'static str, number: Number, high: bool) -> Row {
+    Row { quality, number, high, reproach: false }
+}
+
+const fn reproach(quality: &'static str, number: Number, high: bool) -> Row {
+    Row { quality, number, high, reproach: true }
 }
 
 /// A trait of temperament, a fraction from 0 to 1.
@@ -37,29 +59,58 @@ fn unit(u: Unit) -> i32 {
     (i32::from(u.0) * 200 + 32767) / 65535 - 100
 }
 
+/// A side of the character, from 0 to 100.
+fn side(v: u8) -> i32 {
+    i32::from(v) * 2 - 100
+}
+
 /// An attribute of the sheet, from 1 to 10.
-fn attribute(p: &Persona, a: Attribute) -> i32 {
-    (i32::from(p.sheet.attribute(a)) * 2 - 11) * 100 / 9
+fn attribute(p: &Whose, a: Attribute) -> i32 {
+    (i32::from(p.persona.sheet.attribute(a)) * 2 - 11) * 100 / 9
 }
 
 /// The table. Each row says what its number means:
-const ROWS: [Row; 7] = [
+const ROWS: [Row; 17] = [
     // Nerve is steadiness, neuroticism from the other end: one who is steady meets danger without shaking.
-    Row { quality: "Brave", number: |p| attribute(p, Attribute::Nerve), high: true },
+    row("Brave", |p| attribute(p, Attribute::Nerve), true),
     // Wits is quickness of mind.
-    Row { quality: "Clever", number: |p| attribute(p, Attribute::Wits), high: true },
+    row("Clever", |p| attribute(p, Attribute::Wits), true),
     // Sociability is how readily one seeks and keeps company.
-    Row { quality: "Friendly", number: |p| unit(p.temperament.sociability), high: true },
+    row("Friendly", |p| unit(p.persona.temperament.sociability), true),
     // The temperament's warmth is the number the simulation uses for how a resident treats others (its liking of a person
     // it meets, `overmind::rules`), so it is the one number of kindness and gentleness alike. The sheet's attribute Warmth
     // (a skill root, for speech) is left unused here so that the two never contradict each other.
-    Row { quality: "Kind", number: |p| unit(p.temperament.warmth), high: true },
-    Row { quality: "Gentle", number: |p| unit(p.temperament.warmth), high: true },
+    row("Kind", |p| unit(p.persona.temperament.warmth), true),
+    row("Gentle", |p| unit(p.persona.temperament.warmth), true),
     // Discipline is how well one keeps to rules and duties: manners are rules kept.
-    Row { quality: "Polite", number: |p| unit(p.temperament.discipline), high: true },
+    row("Polite", |p| unit(p.persona.temperament.discipline), true),
     // Low discipline is shirking one's duties.
-    Row { quality: "Lazy", number: |p| unit(p.temperament.discipline), high: false },
+    reproach("Lazy", |p| unit(p.persona.temperament.discipline), false),
+    // The character: what one keeps to, waits for, asks after, holds to and tells on.
+    row("Honest", |p| side(p.character.honesty), true),
+    row("Patient", |p| side(p.character.patience), true),
+    row("Curious", |p| side(p.character.curiosity), true),
+    row("Loyal", |p| side(p.character.loyalty), true),
+    row("Cautious", |p| side(p.character.risk), false),
+    reproach("Talkative", |p| side(p.character.gossip), true),
+    reproach("Suspicious", |p| side(p.character.suspicion), true),
+    reproach("Stubborn", |p| side(p.character.control), true),
+    reproach("Strict", |p| unit(p.persona.temperament.warmth), false),
+    // A good person keeps to the truth and means others well.
+    row("Good", |p| (side(p.character.honesty) + unit(p.persona.temperament.warmth)) / 2, true),
 ];
+
+/// How far from the middle a side of another's character must stand to be spoken of.
+const STANDS_OUT: i32 = 24;
+
+/// The sides of a character others see, the clearest first, each with whether it is a reproach.
+pub(crate) fn seen(p: Whose) -> Vec<(&'static str, bool)> {
+    let mut out: Vec<(i32, &'static str, bool)> = ROWS.iter().filter(|r| r.quality != "Good")
+        .map(|r| (if r.high { (r.number)(&p) } else { -(r.number)(&p) }, r.quality, r.reproach))
+        .filter(|&(by, ..)| by >= STANDS_OUT).collect();
+    out.sort_by_key(|&(by, ..)| std::cmp::Reverse(by));
+    out.into_iter().map(|(_, quality, bad)| (quality, bad)).collect()
+}
 
 /// A quality the table says of the person: its name in the legend, whether it holds, whether it is said plainly (the number
 /// is clearly on one side) or only as what the resident thinks (the number is in the middle band), and the strength.
@@ -87,10 +138,10 @@ fn band(quality: &str, side: i32) -> (bool, bool) {
 }
 
 /// Every quality of the table and its dictionary opposites, in the order of the table.
-pub(crate) fn traits_of(p: &Persona) -> Vec<Trait> {
+pub(crate) fn traits_of(p: Whose) -> Vec<Trait> {
     let mut out = Vec::new();
     for row in &ROWS {
-        let score = (row.number)(p);
+        let score = (row.number)(&p);
         let side = if row.high { score } else { -score };
         let strength = score.abs();
         let (holds, sure) = band(row.quality, side);
@@ -118,8 +169,8 @@ fn message(quality: &str, holds: bool, sure: bool) -> Option<Message> {
 }
 
 pub(super) fn add(out: &mut Vec<Message>, cx: &Cx) {
-    let Some(persona) = cx.g.soc.people.get(cx.me.index()) else { return };
-    for t in traits_of(persona) {
+    let Some(me) = whose(cx.g, cx.me) else { return };
+    for t in traits_of(me) {
         if let Some(m) = message(t.quality, t.holds, t.sure).and_then(|m| crate::memory::bound(&m, cx.me, cx.asker)) {
             out.push(m);
         }
@@ -128,7 +179,7 @@ pub(super) fn add(out: &mut Vec<Message>, cx: &Cx) {
 
 /// The qualities a self-description names: the good ones that hold plainly, from `TOLD_AT`, at most three, the clearest first
 /// (ties in the order of the table).
-pub(crate) fn told(p: &Persona) -> Vec<&'static str> {
+pub(crate) fn told(p: Whose) -> Vec<&'static str> {
     let good = legend::concept("Good");
     let mut held: Vec<(i32, usize, &'static str)> = traits_of(p)
         .into_iter()
@@ -141,9 +192,10 @@ pub(crate) fn told(p: &Persona) -> Vec<&'static str> {
     held.into_iter().take(3).map(|(_, _, q)| q).collect()
 }
 
-/// The quality a yes-or-no question about the one asked names: "Are you brave?".
-fn asked(m: &Message) -> Option<&'static str> {
-    use lingua::mcl::{Act as MAct, Ent, Node, Role};
+/// The quality a yes-or-no question about the one asked names, and the kind it is said of: "Are you brave?", "Are you an
+/// honest man?".
+fn asked(m: &Message) -> Option<(&'static str, Option<lingua::mcl::Concept>)> {
+    use lingua::mcl::{Act as MAct, Role};
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
     if m.act != MAct::AskIf || attrs.negative || legend::name_of(*concept) != "Be" {
         return None;
@@ -152,28 +204,43 @@ fn asked(m: &Message) -> Option<&'static str> {
     if !matches!(at(Role::Theme), Some(Node::En(Ent::Addressee))) {
         return None;
     }
-    let Some(Node::En(Ent::Desc { concept, count: None, .. })) = at(Role::Quality) else { return None };
-    let name = legend::name_of(*concept);
-    ROWS.iter().map(|r| r.quality).chain(ROWS.iter().filter_map(|r| legend::concept(r.quality)).flat_map(|c| dict::related(c, Rel::Opposite)).map(legend::name_of)).find(|q| *q == name)
+    let Some(Node::En(Ent::Desc { concept, count: None, qualities, of: None, .. })) = at(Role::Quality) else { return None };
+    let (quality, of) = match qualities.as_slice() {
+        [q] if matches!(legend::name_of(*concept), "Person" | "Man" | "Woman") => (*q, Some(*concept)),
+        [] => (*concept, None),
+        _ => return None,
+    };
+    let name = legend::name_of(quality);
+    ROWS.iter().map(|r| r.quality).chain(ROWS.iter().filter_map(|r| legend::concept(r.quality)).flat_map(|c| dict::related(c, Rel::Opposite)).map(legend::name_of))
+        .find(|q| *q == name && (of.is_some() || !matches!(*q, "Good" | "Bad"))).map(|q| (q, of))
 }
 
-/// "Are you brave?": the answer the number gives, "I am brave." or "I am not brave.".
+/// "Are you brave?": the answer the number gives, "I am brave." or "I am not brave.". Its own want of honesty nobody tells.
 pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     if asks_like(m) {
         return describe(a);
     }
-    let quality = asked(m)?;
-    let persona = a.g.soc.people.get(a.me.index())?;
-    let t = traits_of(persona).into_iter().find(|t| t.quality == quality)?;
-    default_tongue().plan_of(&message(t.quality, t.holds, t.sure)?, a.reg)
+    let (quality, of) = asked(m)?;
+    let t = traits_of(whose(a.g, a.me)?).into_iter().find(|t| t.quality == quality)?;
+    if quality == "Honest" && !t.holds {
+        return Some(crate::answers::nonanswer::not_told(a.me, a.asker, a.g));
+    }
+    let plain = message(t.quality, t.holds, t.sure)?;
+    let tongue = default_tongue();
+    // "I am an honest man.": the kind the question named is kept
+    let kind = of.and_then(|kind| {
+        let mut said = plain.clone();
+        let Some(Node::En(Ent::Desc { concept, qualities, .. })) = said.nodes.get_mut(2) else { return None };
+        qualities.push(std::mem::replace(concept, kind));
+        tongue.plan_of(&said, a.reg).filter(|p| tongue.preserves_plan(&said, p))
+    });
+    kind.or_else(|| tongue.plan_of(&plain, a.reg))
 }
-
 
 /// What it says of itself when asked what it is like: the clearest good quality it has ("I am clever."), else its trade ("I am
 /// a shopkeeper."). The writer joins no two qualities of one subject ("I am clever and polite." has no message), so one is told.
 pub(crate) fn describe(a: &Ask) -> Option<SpeechPlan> {
-    let persona = a.g.soc.people.get(a.me.index())?;
-    if let Some(quality) = told(persona).first() {
+    if let Some(quality) = told(whose(a.g, a.me)?).first() {
         return default_tongue().plan_of(&message(quality, true, true)?, a.reg);
     }
     let world = a.g.sim.world();
@@ -184,7 +251,7 @@ pub(crate) fn describe(a: &Ask) -> Option<SpeechPlan> {
 /// Whether the line asks what the one asked is like: the quality of the addressee asked, as a lasting state ("What are you
 /// like?", "What kind of person are you?"). "How are you?" is the same event as a passing state.
 fn asks_like(m: &Message) -> bool {
-    use lingua::mcl::{Act as MAct, Aspect, Ent, Node, Role};
+    use lingua::mcl::{Act as MAct, Aspect, Role};
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
     let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
     m.act == MAct::AskWh && !attrs.negative && legend::name_of(*concept) == "Be" && attrs.aspect == Some(Aspect::Habit)

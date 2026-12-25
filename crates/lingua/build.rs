@@ -45,9 +45,10 @@ fn main() {
 }
 
 /// `docs/mcl-legend.tsv` as the table `CONCEPTS` of `mcl_legend.rs`.
-fn legend(target: &Path) -> BTreeSet<String> {
+fn legend(target: &Path) -> Vec<String> {
     let text = fs::read_to_string(LEGEND).expect("read the MCL legend");
     let mut names = BTreeSet::new();
+    let mut order = Vec::new();
     let mut entries = String::new();
     for (index, row) in text.lines().enumerate().skip(1) {
         let line = index + 1;
@@ -63,6 +64,7 @@ fn legend(target: &Path) -> BTreeSet<String> {
             !class.is_empty() && class.bytes().all(|c| c.is_ascii_lowercase()),
             "{LEGEND}:{line}: invalid class {class}"
         );
+        order.push(name.to_string());
         let mut class = class.to_string();
         class[..1].make_ascii_uppercase();
         writeln!(entries, "Entry {{ name: {name:?}, class: Class::{class}, signature: {signature:?}, joins: {joins:?} }},").unwrap();
@@ -76,7 +78,7 @@ fn legend(target: &Path) -> BTreeSet<String> {
         names.len()
     );
     fs::write(target.join("mcl_legend.rs"), table).expect("write the MCL legend");
-    names.into_iter().map(str::to_string).collect()
+    order
 }
 
 /// The relations a row of `docs/mcl-dict-1.tsv` to `-3.tsv` may name: the variants of `Rel` in `src/mcl/dict.rs`.
@@ -84,8 +86,10 @@ const RELATIONS: [&str; 9] = ["KindOf", "UnitOf", "MadeFrom", "SoldBy", "MadeAt"
 
 /// `docs/mcl-dict-1.tsv` to `-3.tsv` (`Name<TAB>Rel<TAB>Target` a line, `#` for a comment) as the table `TABLE` of `mcl_dict_rows.rs`, one row
 /// per concept in the order of its first line. A name that is no concept of the legend, an unknown relation or a repeated
-/// line stops the build with the file and line.
-fn dict(target: &Path, names: &BTreeSet<String>) {
+/// line stops the build with the file and line. A concept is written by its number in the legend (`legend`, in the order of the
+/// file): looking each name up while the table is compiled took longer than the compiler allows once the legend passed 700 rows.
+fn dict(target: &Path, legend: &[String]) {
+    let names: std::collections::BTreeMap<&str, usize> = legend.iter().enumerate().map(|(i, n)| (n.as_str(), i)).collect();
     let texts: Vec<String> = DICTS.iter().map(|part| fs::read_to_string(part).expect("read the dictionary of concepts")).collect();
     let mut order: Vec<&str> = Vec::new();
     let mut links: Vec<(&str, &str, &str, usize)> = Vec::new();
@@ -99,8 +103,8 @@ fn dict(target: &Path, names: &BTreeSet<String>) {
         let [name, rel, to] = fields.as_slice() else {
             panic!("{dict_file}:{line}: expected concept, relation and target");
         };
-        assert!(names.contains(*name), "{dict_file}:{line}: {name} is no concept of the legend");
-        assert!(names.contains(*to), "{dict_file}:{line}: {to} is no concept of the legend");
+        assert!(names.contains_key(*name), "{dict_file}:{line}: {name} is no concept of the legend");
+        assert!(names.contains_key(*to), "{dict_file}:{line}: {to} is no concept of the legend");
         assert!(RELATIONS.contains(rel), "{dict_file}:{line}: unknown relation {rel}");
         assert!(!links.iter().any(|l| (l.0, l.1, l.2) == (*name, *rel, *to)), "{dict_file}:{line}: {name} {rel} {to} is written twice");
         if !order.contains(name) {
@@ -110,8 +114,8 @@ fn dict(target: &Path, names: &BTreeSet<String>) {
     }
     let mut table = String::from("const TABLE: [&[(Rel, Concept)]; CONCEPTS.len()] = build_table(&[\n");
     for name in order {
-        let pairs: Vec<String> = links.iter().filter(|l| l.0 == name).map(|l| format!("{}: {:?}", l.1, l.2)).collect();
-        writeln!(table, "    row!({name:?} => [{}]),", pairs.join(", ")).unwrap();
+        let pairs: Vec<String> = links.iter().filter(|l| l.0 == name).map(|l| format!("{}: {}", l.1, names[l.2])).collect();
+        writeln!(table, "    row!({} => [{}]), // {name}", names[name], pairs.join(", ")).unwrap();
     }
     table.push_str("]);\n");
     fs::write(target.join("mcl_dict_rows.rs"), table).expect("write the dictionary rows");

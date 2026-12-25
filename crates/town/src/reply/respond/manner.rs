@@ -13,6 +13,7 @@ pub(super) fn manner_group(a: &mut Arm) -> Option<Out> {
         // is answered from the person's needs and mood.
         Act::Thank if tr.organic => Some(thanked(a)),
         Act::Apologize if tr.organic => Some(apologised(a)),
+        _ if tr.organic && a.message.as_ref().is_some_and(|m| crate::slight::classify(m, asker, me) == Some(crate::slight::Kind::Apology)) => Some(apologised(a)),
         // A wish or praise (a class of the language's data, `paraphrase/intents-3.ron`) is thanked, never met with silence.
         Act::Praise if tr.organic => Some(thanked_for_goodwill(a)),
         // "No problem." and "My pleasure." answer the resident's own thanks: nothing more is needed. Said to a resident
@@ -116,9 +117,12 @@ pub(super) fn meaning_asked(a: &mut Arm) -> Out {
 
 /// "Don't tell anyone.": "I won't tell." (the claim is marked where the line is heard).
 pub(super) fn silence_promised(a: &mut Arm) -> Out {
-    let Arm { reg, slow, tr, .. } = *a;
+    let Arm { me, asker, g, reg, slow, tr, .. } = *a;
     resting_on(tr, crate::basis::Basis::Formula);
-    let said = Say::new(Act::Refuse, Concept::Tell).agent(Np::Speaker).register(direct(reg)).plan();
+    // promised unless the speaker is neither liked nor trusted
+    let bond = g.soc.minds.relation(me, asker);
+    let said = if bond.liking < 0 && bond.trust < 0 { Say::bare(Act::Refuse) } else { Say::new(Act::Refuse, Concept::Tell).agent(Np::Speaker) };
+    let said = said.register(direct(reg)).plan();
     Some((said, None, 1 + slow))
 }
 

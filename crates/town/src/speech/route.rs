@@ -14,6 +14,7 @@ impl Chat {
         self.heard.clear();
         self.withdrawn.clear();
         self.kept.clear();
+        self.filled.clear();
         self.counters.lines += 1;
         self.note_history(&u, now);
         let lv = self.next_line_var.take().unwrap_or_default();
@@ -186,7 +187,7 @@ impl Chat {
             // A plausible first reading may still need a role or a choice of referent.
             let understood = clear && !blurred && a.missing.is_empty() && !a.ambiguous_ref && a.seq.tie().is_none();
             // An apology is heard by one who turned away, and answered.
-            if player && (addressed || shunned) && understood && a.readings.first().is_some_and(|r| r.utt.act == Act::Apologize) {
+            if player && (addressed || shunned) && !blurred && crate::slight::says_sorry(&a, |r| self.language.heard(r).0, u.speaker, s.who) {
                 if shunned {
                     forgiven = forgiven.or(Some(s.who));
                 }

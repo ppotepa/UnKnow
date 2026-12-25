@@ -78,6 +78,14 @@ pub enum Response {
     WhichPlace,
     UnknownPlace(Concept),
     Housemates(Vec<String>),
+    /// Those one works with.
+    Fellows(Vec<String>),
+    /// Those who come to the place of the one who speaks.
+    Regulars(Vec<String>),
+    /// What to do is for the one addressed to choose.
+    YourChoice,
+    /// What was proposed is thought over.
+    Consider,
     Relatives { subject: Concept, homes: Vec<(String, u32)> },
     FamilyNear(Range),
     Spouse(String),
@@ -102,6 +110,8 @@ pub enum Response {
     ComeBack,
     NoLoan,
     Agreed,
+    /// A wish for a plan the other has told of: "Good luck.".
+    GoodLuck,
     Welcome,
     Appreciate,
     NoMoreNews,
@@ -205,7 +215,7 @@ impl Response {
             Self::Bid { .. } => Act::Offer,
             Self::NoPrice(_) | Self::SoldOut(_) | Self::NoBid { .. } => Act::Assert,
             Self::Wares { .. } | Self::LastPrice { .. } | Self::StockReason(_) => Act::Assert,
-            Self::UnknownPlace(_) | Self::Housemates(_) | Self::Route { .. } => Act::Assert,
+            Self::UnknownPlace(_) | Self::Housemates(_) | Self::Fellows(_) | Self::Regulars(_) | Self::YourChoice | Self::Consider | Self::Route { .. } => Act::Assert,
             Self::Relatives { .. } | Self::FamilyNear(_) | Self::Spouse(_) | Self::Crop { .. } | Self::Workplace { .. } |
             Self::WorkHere { .. } | Self::KeepShop(_) | Self::UnknownManager { .. } | Self::OtherWorker(_) |
             Self::UnknownHours(_) | Self::AwayFromWork | Self::Schedule { .. } => Act::Assert,
@@ -221,6 +231,7 @@ impl Response {
             Self::NotCarrying | Self::NoCoinLoans => Act::Assert,
             Self::CashOnly | Self::NoLoan | Self::DeclineDelivery(_) => Act::Refuse,
             Self::Agreed => Act::Accept,
+            Self::GoodLuck => Act::Praise,
             Self::ComeBack | Self::AwaitDelivery | Self::QuoteSize { .. } => Act::Assert,
             Self::WhichTrade(_) | Self::WhichClaim | Self::AllClaims | Self::AllWords | Self::WhichSet | Self::WhichQuestion | Self::Continue => Act::Clarify,
             Self::Decline | Self::Later | Self::GoAway => Act::Refuse,

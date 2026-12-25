@@ -40,7 +40,7 @@ Valency(verbs: [
     (comps: [Np], roles: [Theme], example: "They mine iron."),
 ]),
 (lemma: "hammer", class: Labour, patterns: [
-    (comps: [Np], roles: [Theme], example: "He hammers the nail."),
+    (comps: [Np], roles: [Patient], example: "He hammers the nail."),
 ]),
 (lemma: "sweep", class: Labour, patterns: [
     (comps: [Np], roles: [Theme], example: "She sweeps the floor."),
@@ -159,5 +159,127 @@ Valency(verbs: [
 ]),
 (lemma: "die", class: Stative, patterns: [
     (example: "He dies."),
+]),
+(lemma: "apologize", class: Communication, patterns: [
+    (example: "They apologize."),
+    (comps: [PpTo], roles: [Recipient], example: "They apologize to him."),
+    (comps: [PpFor], roles: [Topic], example: "They apologize for it."),
+]),
+(lemma: "apologise", class: Communication, patterns: [
+    (example: "They apologise."),
+    (comps: [PpTo], roles: [Recipient], example: "They apologise to him."),
+    (comps: [PpFor], roles: [Topic], example: "They apologise for it."),
+]),
+(lemma: "arrest", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "They arrest him."),
+]),
+(lemma: "beat", class: Contact, patterns: [
+    (comps: [Np], roles: [Patient], example: "They beat him."),
+]),
+(lemma: "behave", class: Social, patterns: [
+    (example: "They behave."),
+]),
+(lemma: "bite", class: Contact, patterns: [
+    (comps: [Np], roles: [Patient], example: "They bite him."),
+]),
+(lemma: "bleed", class: Stative, patterns: [
+    (example: "They bleed."),
+]),
+(lemma: "bless", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "They bless him."),
+]),
+(lemma: "bother", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "They bother him."),
+]),
+(lemma: "disturb", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "They disturb him."),
+]),
+(lemma: "bury", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "They bury it."),
+]),
+(lemma: "care", class: Cognition, patterns: [
+    (example: "They care."),
+    (comps: [PpAbout], roles: [Topic], example: "They care about it."),
+]),
+(lemma: "celebrate", class: Social, patterns: [
+    (example: "They celebrate."),
+    (comps: [Np], roles: [Theme], example: "They celebrate it."),
+]),
+(lemma: "cheat", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "They cheat him."),
+]),
+(lemma: "deny", class: Communication, patterns: [
+    (comps: [Np], roles: [Theme], example: "They deny it."),
+]),
+(lemma: "disappear", class: Stative, patterns: [
+    (example: "They disappear."),
+]),
+(lemma: "vanish", class: Stative, patterns: [
+    (example: "They vanish."),
+]),
+(lemma: "fail", class: Change, patterns: [
+    (example: "They fail."),
+    (comps: [ToInf], roles: [Topic], example: "They fail to go."),
+]),
+(lemma: "forbid", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "They forbid him."),
+    (comps: [Np, ToInf], roles: [Patient, Topic], example: "They forbid him to go."),
+]),
+(lemma: "force", class: Social, patterns: [
+    (comps: [Np], roles: [Patient], example: "They force him."),
+    (comps: [Np, ToInf], roles: [Patient, Topic], example: "They force him to go."),
+]),
+(lemma: "joke", class: Communication, patterns: [
+    (example: "They joke."),
+    (comps: [PpAbout], roles: [Topic], example: "They joke about it."),
+]),
+(lemma: "knock", class: Contact, patterns: [
+    (example: "They knock."),
+    (comps: [PpOn], roles: [Place], example: "They knock on it."),
+]),
+(lemma: "measure", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "They measure it."),
+]),
+(lemma: "misunderstand", class: Cognition, patterns: [
+    (comps: [Np], roles: [Patient], example: "They misunderstand him."),
+]),
+(lemma: "prepare", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "They prepare it."),
+]),
+(lemma: "prove", class: Cognition, patterns: [
+    (comps: [Np], roles: [Theme], example: "They prove it."),
+]),
+(lemma: "regret", class: Cognition, patterns: [
+    (comps: [Np], roles: [Theme], example: "They regret it."),
+]),
+(lemma: "respect", class: Cognition, patterns: [
+    (comps: [Np], roles: [Patient], example: "They respect him."),
+]),
+(lemma: "snore", class: Stative, patterns: [
+    (example: "They snore."),
+]),
+(lemma: "succeed", class: Change, patterns: [
+    (example: "They succeed."),
+]),
+(lemma: "suffer", class: Stative, patterns: [
+    (example: "They suffer."),
+    (comps: [PpFrom], roles: [Cause], example: "They suffer from it."),
+]),
+(lemma: "recommend", class: Communication, patterns: [
+    (comps: [Np], roles: [Theme], example: "They recommend it."),
+]),
+(lemma: "sweat", class: Stative, patterns: [
+    (example: "They sweat."),
+]),
+(lemma: "tremble", class: Stative, patterns: [
+    (example: "They tremble."),
+]),
+(lemma: "become", class: Change, patterns: [
+    (comps: [Adj], roles: [Quality], example: "He becomes angry."),
+    (comps: [Np], roles: [Quality], example: "He becomes a smith."),
+]),
+(lemma: "search", class: Perception, patterns: [
+    (comps: [Np], roles: [Theme], example: "I search the house."),
+    (comps: [PpFor], roles: [Theme], example: "I search for the key.", concept: "Look"),
 ]),
 ])

@@ -1,0 +1,448 @@
+# Everyday things people speak of: the body, the house, the sky, what one thinks and does. The format: world/FORMAT.md
+
+body_part
+  is: object
+
+body
+  is: body_part
+
+head
+  is: body_part
+
+face
+  is: body_part
+
+hair
+  is: body_part
+
+beard
+  is: body_part
+
+ear
+  is: body_part
+
+nose
+  is: body_part
+
+mouth
+  is: body_part
+
+lip
+  is: body_part
+
+tooth
+  is: body_part
+
+tongue
+  is: body_part
+
+throat
+  is: body_part
+
+neck
+  is: body_part
+
+shoulder
+  is: body_part
+
+arm
+  is: body_part
+
+elbow
+  is: body_part
+
+wrist
+  is: body_part
+
+finger
+  is: body_part
+
+thumb
+  is: body_part
+
+fist
+  is: body_part
+
+heart
+  is: body_part
+
+stomach
+  is: body_part
+
+waist
+  is: body_part
+
+leg
+  is: body_part
+
+knee
+  is: body_part
+
+foot
+  is: body_part
+
+toe
+  is: body_part
+
+skin
+  is: body_part
+
+blood
+  is: body_part
+
+muscle
+  is: body_part
+
+tail
+  is: body_part
+
+wing
+  is: body_part
+
+mind
+  is: idea
+
+memory
+  is: idea
+
+word.idea
+  is: idea
+
+plan
+  is: idea
+
+advice
+  is: idea
+
+answer
+  is: idea
+
+apology
+  is: idea
+
+choice
+  is: idea
+
+courage
+  is: idea
+
+wisdom
+  is: idea
+
+strength
+  is: idea
+
+power
+  is: idea
+
+habit
+  is: idea
+
+fact
+  is: idea
+
+sign
+  is: idea
+
+rule
+  is: idea
+
+wish
+  is: idea
+
+prize
+  is: valuable
+
+victory
+  is: idea
+
+loss
+  is: idea
+
+sin
+  is: idea
+
+beauty
+  is: idea
+
+silence
+  is: idea
+
+noise
+  is: idea
+
+sound
+  is: idea
+
+voice
+  is: idea
+
+smell
+  is: idea
+
+taste
+  is: idea
+
+size
+  is: idea
+
+weight
+  is: idea
+
+age
+  is: idea
+
+future
+  is: idea
+
+past
+  is: idea
+
+childhood
+  is: idea
+
+youth
+  is: idea
+
+fun
+  is: idea
+
+recipe
+  is: writing
+
+list
+  is: writing
+
+page
+  is: writing
+
+poem
+  is: writing
+
+lesson
+  is: idea
+
+rent
+  is: idea
+
+damage
+  is: idea
+
+accident
+  is: event
+
+feast
+  is: event
+
+party
+  is: event
+
+gathering
+  is: event
+
+marriage
+  is: event
+
+match
+  is: event
+
+word.fight
+  is: event
+
+quarrel
+  is: event
+
+journey
+  is: event
+
+trip
+  is: event
+
+word.visit
+  is: event
+
+trial
+  is: event
+
+kiss
+  is: event
+
+word.dance
+  is: event
+
+laugh
+  is: event
+
+smile
+  is: event
+
+boss
+  is: other_role
+
+owner
+  is: other_role
+
+leader
+  is: other_role
+
+visitor
+  is: other_role
+
+colleague
+  is: other_role
+
+partner
+  is: other_role
+
+member
+  is: other_role
+
+winner
+  is: other_role
+
+loser
+  is: other_role
+
+student
+  is: other_role
+
+maid
+  is: other_role
+
+guide
+  is: other_role
+
+foreigner
+  is: other_role
+
+coward
+  is: other_role
+
+thinker
+  is: other_role
+
+dreamer
+  is: other_role
+
+singer
+  is: other_role
+
+dancer
+  is: other_role
+
+crowd
+  is: other_role
+
+group
+  is: other_role
+
+team
+  is: other_role
+
+staff
+  is: other_role
+
+army
+  is: other_role
+
+cloud
+  is: object
+
+sky
+  is: object
+
+sun
+  is: object
+
+moon
+  is: object
+
+star
+  is: object
+
+shadow
+  is: object
+
+wind
+  is: object
+
+air
+  is: object
+
+heat
+  is: object
+
+smoke
+  is: object
+
+ice
+  is: object
+
+dust
+  is: object
+
+hole
+  is: object
+
+line
+  is: object
+
+circle
+  is: object
+
+edge
+  is: object
+
+corner
+  is: object
+
+side
+  is: object
+
+bottom
+  is: object
+
+top
+  is: object
+
+piece
+  is: object
+
+pile
+  is: object
+
+leaf
+  is: object
+
+branch
+  is: object
+
+root
+  is: object
+
+word.weed
+  is: plant
+
+rose
+  is: plant
+
+hay
+  is: plant
+
+floor
+  is: object
+
+ceiling
+  is: object
+
+window
+  is: object
+
+stairs
+  is: object
+
+step
+  is: object
+
+chimney
+  is: object

@@ -23,7 +23,7 @@ pub(crate) fn likes(a: &Ask, name: &str) -> SpeechPlan {
     let Some(who) = met(a, name) else { return strange(a, name) };
     let subject = a.g.sim.world().people[who.index()].name.clone();
     let open = tells(a.g.soc.minds.relation(a.me, a.asker).trust);
-    let refusal = || Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said();
+    let refusal = || Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).because(crate::answers::own::why_not(a.me, a.asker, a.g)).register(Register::Polite).said();
     if open == Tells::Not {
         return refusal();
     }
@@ -34,6 +34,12 @@ pub(crate) fn likes(a: &Ask, name: &str) -> SpeechPlan {
     } else if liking <= -LIKED_AT {
         if open == Tells::Openly { like.negated(true).register(a.reg).said() } else { refusal() }
     } else {
-        Say::new(Act::Assert, Concept::Be).agent(Np::Name(subject)).quality(Quality::Fine).register(a.reg).said()
+        // A middling liking says what is held of them: a deed, to one trusted, else their trade or home; "fine" with nothing held.
+        let deed = (open == Tells::Openly).then(|| deed_held(a, who).and_then(|(_, told)| told)).flatten();
+        match deed {
+            Some(told) => told.register(a.reg).said(),
+            None if trade_of(a, who).is_some() || home_held(a, who).is_some() => who_is(a, name),
+            None => Say::new(Act::Assert, Concept::Be).agent(Np::Name(subject)).quality(Quality::Fine).register(a.reg).said(),
+        }
     }
 }

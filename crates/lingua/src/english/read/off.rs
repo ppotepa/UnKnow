@@ -4,7 +4,7 @@
 use std::cell::Cell;
 
 /// The older readers, by the names the trace gives them.
-const READERS: [&str; 5] = ["reference", "lead", "peel", "worldread", "plain"];
+const READERS: [&str; 6] = ["reference", "lead", "peel", "worldread", "plain", "topic"];
 
 thread_local! {
     /// The readers named to be off, or none when nothing was named.

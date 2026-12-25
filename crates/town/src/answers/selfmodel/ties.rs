@@ -25,7 +25,7 @@ fn role<'m>(m: &'m Message, roles: &[(Role, NodeId)], r: Role) -> Option<&'m Nod
 
 pub(crate) fn elder(a: &Ask) -> Option<Elder> {
     let canon = &a.g.sim.world().canon;
-    let beliefs = || a.g.soc.minds.held_of(a.me).iter().filter(|h| h.claim.beyond() && h.claim.asserts());
+    let beliefs = || crate::answers::hush::held_of(&a.g.soc.minds, a.me).filter(|h| h.claim.beyond() && h.claim.asserts());
     let id = beliefs().find_map(|h| {
         let m = h.claim.message();
         let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
@@ -141,11 +141,24 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
 }
 
 
-/// "Do you miss them?" after its family was spoken of: "them" is that family.
+/// "Do you miss them?", "What are their names?" after its family was spoken of: "them" is that family.
 pub(crate) fn them_as_kin(m: &Message, before: Option<&SpeechPlan>) -> Option<Message> {
     let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
-    let patient = roles.iter().find(|(r, _)| *r == Role::Patient).map(|(_, id)| usize::from(id.0))?;
-    if m.act != MAct::AskIf || legend::name_of(*concept) != "Miss" || !matches!(m.nodes.get(patient)?, Node::En(Ent::Unknown | Ent::Desc { .. })) {
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).map(|(_, id)| usize::from(id.0));
+    let patient = match (m.act, legend::name_of(*concept)) {
+        (MAct::AskIf, "Miss" | "Like") => at(Role::Patient).or_else(|| at(Role::Theme))?,
+        (MAct::AskWh, "Be") => match m.nodes.get(at(Role::Theme)?)? {
+            Node::En(Ent::Desc { concept, of: Some(whose), .. }) if legend::name_of(*concept) == "Name" => usize::from(whose.0),
+            _ => return None,
+        },
+        _ => return None,
+    };
+    let open = |n: &Node| match n {
+        Node::En(Ent::Unknown) => true,
+        Node::En(Ent::Desc { .. }) => legend::name_of(*concept) == "Miss",
+        _ => false,
+    };
+    if !open(m.nodes.get(patient)?) {
         return None;
     }
     let kin = |n: &Node| kin_of(n).is_some() || matches!(n, Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Family");

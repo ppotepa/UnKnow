@@ -398,7 +398,11 @@ impl Life {
                     continue;
                 }
                 let Some(index) = self.chat.facts().to_pass(who, o, subject, now) else { continue };
-                let said = self.chat.facts().of(who, subject)[index].said.clone();
+                let fact = &self.chat.facts().of(who, subject)[index];
+                if self.fact_hushed(who, subject, fact.acquired, cx) {
+                    continue;
+                }
+                let said = fact.said.clone();
                 let Some(p) = pf::heard_plan(&said, &who_is, false) else { continue };
                 // What the listener cannot follow, it is not told.
                 if !self.follows(who, o, &p, cx) {

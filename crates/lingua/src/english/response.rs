@@ -174,6 +174,20 @@ impl Response {
             Self::Housemates(names) => together(names, |name|
                 assertion(C::Live).agent(Np::Name(name.clone())).place(mine(C::Home)))
                 .unwrap_or_else(|| i(C::Live).place(mine(C::Home))),
+            Self::Regulars(names) => together(names, |name| assertion(C::Come).agent(Np::Name(name.clone()))).unwrap_or_else(|| assertion(C::Come).agent(Np::They).no()),
+            Self::YourChoice | Self::Consider => {
+                let (who, tense) = if matches!(self, Self::Consider) { (Ent::Speaker, mcl::Tense::Future) } else { (Ent::Addressee, mcl::Tense::Now) };
+                let m = mcl::Message {
+                    nodes: vec![
+                        Node::Ev { concept: mcl::legend::concept("Decide").expect("deciding in legend"), roles: vec![(Role::Agent, NodeId(1))], attrs: Attrs { tense: Some((tense, None)), ..Attrs::NONE } },
+                        Node::En(who),
+                    ],
+                    names: Vec::new(),
+                    ..Say::bare(Act::Assert).message()
+                };
+                return with_message(i(C::Know).register(reg).plan(), m);
+            }
+            Self::Fellows(names) => together(names, |name| assertion(C::WorkV).agent(Np::Name(name.clone()))).unwrap_or_else(|| i(C::WorkV)),
             Self::Relatives { subject, homes } if !homes.is_empty() => {
                 let s = together(homes, |_| assertion(C::Live).agent(mine(*subject)).place(Np::The(C::Home)))
                     .expect("at least one relative");

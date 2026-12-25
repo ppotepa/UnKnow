@@ -70,7 +70,7 @@ fn tell(a: &Ask, clash: Option<&Clash>, kind: ClashKind) -> Option<Reply> {
     let concept = match kind { ClashKind::Quarrel => C::Quarrel, ClashKind::Fight => C::Fight, ClashKind::Attack => C::Attack };
     let c = clash?;
     if c.kept_back.is_some() {
-        let plan = super::nonanswer::not_told(a.reg);
+        let plan = super::nonanswer::not_told(a.me, a.asker, a.g);
         return Some(Reply { plan, source: Some(c.source), words: None, basis: crate::basis::Basis::Inferred("telling"), why: None });
     }
     let first = |v: &[PersonId]| v.first().map(|&p| disclosed_person(a, p)).unwrap_or(Np::Unknown);

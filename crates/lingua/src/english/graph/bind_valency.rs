@@ -5,12 +5,13 @@ use super::clause::{Asks, Bound, Item, Shape};
 use crate::english::analyze::{generic_reading, Generic};
 use crate::english::{attach, families};
 use crate::english::frames::{self, Comp};
+use crate::english::graph::classes;
 use crate::english::graph::tables::kind_of;
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{Concept, Ent, Node, NodeId, Role};
 
 /// The prepositions that put what is done at a place: those of a phrase at the edge of a clause (languages/en/function).
-const PLACING: [&str; 14] = word_list!(EDGE_PREPS_PLACE);
+pub(super) const PLACING: [&str; 14] = word_list!(EDGE_PREPS_PLACE);
 
 /// The class of what a node stands for; none for a pronoun of the talk.
 pub(super) fn class_of(node: &Node) -> Option<Class> {
@@ -27,20 +28,22 @@ pub(super) fn someone(node: &Node) -> bool {
     !matches!(node, Node::Nu { .. }) && matches!(class_of(node), None | Some(Class::Person | Class::Trade))
 }
 
-/// The complements of a pattern with their roles.
-pub(super) type Frame = (Vec<Comp>, Vec<Role>);
+const FOR: [&str; 1] = word_list!(ADJUNCT_FOR);
+
+/// The complements of a pattern with their roles, and the event it means where that is not the verb's own.
+pub(super) type Frame = (Vec<Comp>, Vec<Role>, Option<Concept>);
 
 /// The patterns of a verb; for one the valency does not list, those the signature of its event has a place for.
 pub(super) fn patterns(known: Option<&frames::Valency>, concept: Concept) -> Vec<Frame> {
     if let Some(v) = known {
-        return v.patterns.iter().map(|p| (p.comps.to_vec(), p.roles.to_vec())).collect();
+        return v.patterns.iter().map(|p| (p.comps.to_vec(), p.roles.to_vec(), p.concept.and_then(legend::concept))).collect();
     }
     let sig = legend::signature(concept);
     let has = |r: &Role| sig.may.contains(r) || sig.needs.iter().any(|n| n.contains(r));
     let first = |roles: &[Role]| roles.iter().copied().find(has);
     [(Comp::Np, first(&[Role::Theme, Role::Patient])), (Comp::PpAbout, first(&[Role::Topic])), (Comp::PpFrom, first(&[Role::Source])), (Comp::PpTo, first(&[Role::Goal, Role::Recipient]))]
         .into_iter()
-        .filter_map(|(comp, role)| Some((vec![comp], vec![role?])))
+        .filter_map(|(comp, role)| Some((vec![comp], vec![role?], None)))
         .collect()
 }
 
@@ -57,6 +60,10 @@ fn prep_of(comp: Comp) -> Option<&'static str> {
         Comp::PpAt => "at",
         Comp::PpIn => "in",
         Comp::PpOn => "on",
+        Comp::PpOver => "over",
+        Comp::PpOf => "of",
+        Comp::PpAfter => "after",
+        Comp::PpLike => "like",
         _ => return None,
     })
 }
@@ -124,14 +131,16 @@ pub(super) fn ways(patterns: &[Frame], items: &[Item], family: Option<families::
     let mut items = items.to_vec();
     items.iter_mut().for_each(|item| item.barred = barred(item, family));
     let items = &items[..];
-    let mut found: Vec<((usize, usize, usize), Vec<(Role, NodeId)>)> = Vec::new();
-    let nothing: Frame = (Vec::new(), Vec::new());
+    let mut found: Vec<((usize, usize, usize), Concept, Vec<(Role, NodeId)>)> = Vec::new();
+    let nothing: Frame = (Vec::new(), Vec::new(), None);
     // "Did you tell him?": either object of a verb of two may stand alone
-    let alone = patterns.iter().filter(|(c, _)| matches!(c.as_slice(), [Comp::Np, Comp::Np2])).flat_map(|(_, r)| r.iter().map(|r| (vec![Comp::Np2], vec![*r])));
+    let alone = patterns.iter().filter(|(c, ..)| matches!(c.as_slice(), [Comp::Np, Comp::Np2])).flat_map(|(_, r, own)| r.iter().map(move |r| (vec![Comp::Np2], vec![*r], *own)));
     let all: Vec<Frame> = patterns.iter().cloned().chain(alone).chain([nothing]).collect();
     for (rank, frame) in all.iter().enumerate() {
         let mut ways = Vec::new();
         fill(frame, 0, items, &mut vec![None; items.len()], &mut vec![false; items.len()], &mut ways);
+        // "give up", "look for": the pattern's own event
+        let concept = frame.2.unwrap_or(concept);
         for way in ways {
             // "Ask the smith.": of the two things such a verb takes, a lone person is the one it is said or given to
             let person = |(item, role): (&Item, &Option<Role>)| {
@@ -142,7 +151,7 @@ pub(super) fn ways(patterns: &[Frame], items: &[Item], family: Option<families::
             }
             // "Give me": the one spoken to or of here is never the thing given
             let talker = |(item, role): (&Item, &Option<Role>)| *role == Some(Role::Theme) && matches!(item.held, Node::En(Ent::Speaker | Ent::Addressee));
-            if frame.0.len() == 1 && all[patterns.len()..].iter().any(|(_, r)| r.contains(&Role::Recipient)) && items.iter().zip(&way).any(talker) {
+            if frame.0.len() == 1 && all[patterns.len()..].iter().any(|(_, r, _)| r.contains(&Role::Recipient)) && items.iter().zip(&way).any(talker) {
                 continue;
             }
             // "Don't forget me.": where the event may have either, a person alone is one it is done to
@@ -151,23 +160,27 @@ pub(super) fn ways(patterns: &[Frame], items: &[Item], family: Option<families::
             let particle = |item: &Item| matches!(&item.shape, Shape::Adverb(a) if frame.0.iter().any(|c| matches!(c, Comp::Particle(p) if p == a)));
             let times = items.iter().zip(&way).filter(|(i, r)| r.is_some_and(|r| r != Role::Time) && i.class() == Some(Class::Time)).count();
             let left = items.len() - frame.0.len();
+            let sig = legend::signature(concept);
+            let carries = |r: Role| sig.may.contains(&r) || sig.needs.iter().any(|n| n.contains(&r));
             let mut options: Vec<Vec<(Role, NodeId)>> = vec![Vec::new()];
             for (item, role) in items.iter().zip(&way) {
                 let roles = match role {
                     // "What do you love?" asks for no one: the thing, where the event has a place for one
                     Some(Role::Patient) if item.asks == Some(Asks::Thing) && legend::signature(concept).needs.iter().any(|n| n.contains(&Role::Theme)) => vec![Role::Theme],
                     Some(Role::Theme) if done_to(item) => vec![Role::Patient],
+                    // the other party of a deed that has no hearer is the one it is done with or to
+                    Some(Role::Recipient) if !carries(Role::Recipient) && carries(Role::Patient) => vec![Role::Patient],
                     Some(role) => vec![*role],
-                    None if particle(item) => continue,
+                    None if particle(item) || unsaid(item, patterns) => continue,
                     None => aside(item, patterns, family, concept),
                 };
                 options = roles.iter().flat_map(|r| options.iter().map(|o| o.iter().copied().chain([(*r, item.node)]).collect())).collect();
             }
-            found.extend(options.into_iter().map(|roles| ((times, left, rank), roles)));
+            found.extend(options.into_iter().map(|roles| ((times, left, rank), concept, roles)));
         }
     }
-    found.sort_by_key(|(score, _)| *score);
-    out.extend(found.into_iter().map(|(_, roles)| Bound { concept, roles, nodes: Vec::new(), class: None, purpose: None, small: false, which: None }));
+    found.sort_by_key(|(score, ..)| *score);
+    out.extend(found.into_iter().map(|(_, concept, roles)| Bound { concept, roles, nodes: Vec::new(), class: None, purpose: None, small: false, which: None }));
 }
 
 /// The kind of what the phrase stands for, as the table of families names it.
@@ -192,15 +205,25 @@ fn barred(item: &Item, family: Option<families::ViewId>) -> bool {
     }
     let table = attach::table();
     let takes = |k| table.role_of(view, p, k).is_some();
-    !takes(kind) && (attach::open_ways(view, p, kind).is_some() || [Person, Animal, Being, Goods, Money, Place].into_iter().any(takes))
+    // a person the valency of the verb lists with the preposition stands ("argue with her"), unless it may mean two things
+    !takes(kind) && (attach::open_ways(view, p, kind).is_some() || kind != Person && [Person, Animal, Being, Goods, Money, Place].into_iter().any(takes))
 }
 
 /// The role of the pattern that is a phrase with this preposition alone.
 fn lone(item: &Item, prep: &str, patterns: &[Frame]) -> Option<Role> {
-    patterns.iter().find_map(|(comps, roles)| match (comps.as_slice(), roles.as_slice()) {
+    patterns.iter().find_map(|(comps, roles, _)| match (comps.as_slice(), roles.as_slice()) {
         ([comp], [role]) if prep_of(*comp) == Some(prep) && fits(*role, item) => Some(*role),
         _ => None,
     })
+}
+
+/// Whether a phrase the clause has no role for leaves what is claimed as it is: an adverb that no pattern of the verb takes
+/// as its particle and that neither limits nor denies ("I work hard", "Do you sing often enough?").
+fn unsaid(item: &Item, patterns: &[Frame]) -> bool {
+    let Shape::Adverb(a) = &item.shape else { return false };
+    let particle = patterns.iter().any(|(comps, ..)| comps.iter().any(|c| matches!(c, Comp::Particle(p) if p == a)));
+    let turns = |r: &classes::Row| r.word == a.as_str() && (r.class == "PREP" || r.feats.iter().any(|f| matches!(*f, "limits" | "none")));
+    !particle && !frames::is_particle(a) && !classes::rows().iter().any(turns)
 }
 
 /// The roles a phrase beside the pattern may fill: what the verb gives a phrase with its preposition alone ("talk to him" and "talk
@@ -233,19 +256,23 @@ fn aside(item: &Item, patterns: &[Frame], family: Option<families::ViewId>, conc
             if p == "near" && legend::name_of(concept) == "Be" {
                 return Vec::new();
             }
+            // "with her", "with a knife", "for him", "for the winter", "because of the boar": roles of any deed
+            let person = match item.asks {
+                Some(Asks::Person) => true,
+                Some(_) => false,
+                None => (!item.thing && item.someone()) || item.class() == Some(Class::Animal),
+            };
+            if super::things::COMPANY.contains(&p.as_str()) {
+                return vec![if person { Role::Side } else { Role::Instrument }];
+            }
+            if FOR.contains(&p.as_str()) && !matches!(item.held, Node::Nu { .. }) {
+                return vec![if person { Role::Beneficiary } else { Role::Purpose }];
+            }
+            if super::things::CAUSE.contains(&p.as_str()) {
+                return vec![Role::Cause];
+            }
             let kind = kind(item);
-            // "Can you make a table for my brother?": the one a thing is made or got for
-            let whom = !item.thing && item.someone() && item.asks != Some(Asks::Thing);
-            if p == "for" && whom && legend::signature(concept).may.contains(&Role::Beneficiary) {
-                return vec![Role::Beneficiary];
-            }
-            // "Eat with me.": company, never what is eaten; where the event has no place for company it is not said
-            let company = p == "with" && whom;
-            if company && legend::signature(concept).may.contains(&Role::Side) {
-                return vec![Role::Side];
-            }
             match generic_reading(attach::table(), family, p, kind) {
-                Generic::Role(Role::Theme | Role::Patient) if company => return Vec::new(),
                 // what is said about a thing is said to nobody
                 Generic::Role(role) if p == "about" && role != Role::Topic => return Vec::new(),
                 Generic::Role(role) => return vec![role],

@@ -25,6 +25,8 @@ pub struct Content {
     pub qty: Option<u32>,
     pub coins: Option<u32>,
     pub neg: bool,
+    /// A correction ("No, I meant three."): this takes the place of what was last asked for and does not add to it.
+    pub replaces: bool,
     pub reason: Option<Box<Content>>,
     /// A predicate adjective of a `Be` clause: "the bread is good".
     pub quality: Option<Quality>,
@@ -326,6 +328,7 @@ impl Content {
             qty: None,
             coins: None,
             neg: false,
+            replaces: false,
             reason: None,
             quality: None,
             source: Arg::None,

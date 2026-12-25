@@ -48,7 +48,7 @@ fn trade_of_topic(c: Concept) -> Option<&'static str> {
 }
 
 fn has_wide_claims(a: &Lad) -> bool {
-    a.g.soc.minds.held_of(a.me).iter().any(|h| h.claim.is_wide())
+    crate::answers::hush::held_of(&a.g.soc.minds, a.me).any(|h| h.claim.is_wide())
 }
 
 fn trade_of_topic_for(a: &Lad, c: Concept) -> Option<&'static str> {
@@ -97,7 +97,7 @@ fn lives(a: &Lad, trade: &str) -> bool {
         return true;
     }
     let Some(want_tc) = crate::concepts::mcl_of_trade(trade) else { return false };
-    a.g.soc.minds.held_of(a.me).iter().any(|h| {
+    crate::answers::hush::held_of(&a.g.soc.minds, a.me).any(|h| {
         if !h.claim.is_wide() {
             return false;
         }
@@ -517,6 +517,10 @@ pub fn answer_back(a: &Lad, yes: bool) -> Option<SpeechPlan> {
     let said = ladder(&Lad { again: Some(&again), ..*a }, Act::AskWh(Wh::Who), Some(&k));
     // nobody to send to: not "I don't know." but that it has none
     if said.certainty == Certainty::DontKnow && a.g.living.is_some() {
+        // "I don't have things." says nothing: of an unnamed thing the no is bare
+        if concept == Concept::Thing {
+            return Some(Say::bare(Act::Refuse).register(a.reg).said());
+        }
         return Some(Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(concept)).no().register(a.reg).said());
     }
     Some(said)

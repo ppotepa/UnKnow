@@ -67,6 +67,8 @@ fn answer_one(
     // The reader puts the place sought by "Where can I find the smith?" in the patient and reports the thing missing:
     // for that question of the place, the missing thing is no gap.
     let player = tr.organic && tr.intent && asker.index() >= g.sim.bodies().len();
+    let restated = reading.filter(|_| player).and_then(|r| answers::restated::reading(r, g, me));
+    let reading = restated.as_ref().or(reading);
     let finds = tr.organic && reading.is_some_and(|r| {
         let c = r.utt.content.as_ref();
         answers::place::asks(r.utt.act, c) || (player && answers::own::asks(r.utt.act, c))
@@ -140,8 +142,11 @@ fn answer_one(
     });
     // The resident's own life asked in a yes-or-no question or of the day (answers/selfmodel: its doings, its day, its friends
     // and kin): always answered from what it holds.
-    let lived = message.as_ref().filter(|_| player && tr.basis && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none())
-        .and_then(|m| {
+    let of_self = message.as_ref().filter(|_| player && tr.basis && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none());
+    let named = of_self.and_then(|m| answers::selfmodel::words(&answers::own::Ask { me, asker, now, reg: direct(reg), g }, m));
+    let lived = named.as_ref().map(|words| words.plan(direct(reg)))
+        .or_else(|| {
+            let m = of_self?;
             let kin = answers::selfmodel::them_as_kin(m, tr.again);
             answers::selfmodel::lived(&answers::own::Ask { me, asker, now, reg: direct(reg), g }, kin.as_ref().unwrap_or(m), tr.worldgraph)
         });
@@ -188,7 +193,7 @@ fn answer_one(
     // "What happened yesterday?" that no memory answered: nothing it knows of, not a not-known
     let quiet = message.as_ref().filter(|_| player && !grudge && known_words).is_some_and(|m| {
         matches!(m.act, lingua::mcl::Act::AskWh) && matches!(m.nodes.first(), Some(lingua::mcl::Node::Ev { concept, roles, attrs })
-            if lingua::mcl::legend::name_of(*concept) == "Happen" && !attrs.negative && attrs.modality == lingua::mcl::Modality::None && roles.len() == 2
+            if lingua::mcl::legend::name_of(*concept) == "Happen" && !attrs.negative && attrs.modality == lingua::mcl::Modality::None && crate::answers::extra::core(m, roles) == 2
                 && roles.iter().any(|(r, id)| *r == lingua::mcl::Role::Time && matches!(m.nodes.get(usize::from(id.0)), Some(lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept, .. }))
                     if lingua::mcl::legend::name_of(*concept) == "Yesterday")))
     });
@@ -268,6 +273,13 @@ fn answer_one(
             return out;
         }
     }
+    // How the two stand is known from the bond, before any path that gives the not-known or refuses.
+    if let Some(m) = message.as_ref().filter(|_| player && tr.basis && known_words) {
+        if let Some(plan) = answers::selfmodel::stands(&answers::own::Ask { me, asker, now, reg: direct(reg), g }, m) {
+            resting_on(tr, crate::basis::Basis::SelfModel);
+            return Some((plan, None, 2 + slow));
+        }
+    }
     if !clear {
         // Of several sentences, one that cannot be read is passed over: the others are answered.
         if !whole || (w < 25 && !keeper) {
@@ -277,6 +289,12 @@ fn answer_one(
         // Of a word nobody knows inside a question that is read whole ("Do you know what ... is?") the resident says it does not know.
         let strange = |m: &lingua::mcl::Message| matches!(m.act, lingua::mcl::Act::AskWh | lingua::mcl::Act::AskIf)
             && m.nodes.iter().any(|n| matches!(n, lingua::mcl::Node::Nx { len, .. } if *len > 0));
+        // A deed of its own, or one done to it, is not passed off as unknown.
+        if let Some(m) = message.as_ref().filter(|_| player && tr.basis && !grudge && known_words) {
+            if let Some(turn) = answers::deeds::denied(&answers::query::Query { me, asker, now, g, tr }, m, direct(reg)) {
+                return canon_out(tr, turn, slow);
+            }
+        }
         if let Some(said) = message.as_ref().filter(|m| player && !grudge && (known_words || strange(m))).and_then(|m| {
             answers::unanswered::answer(&answers::unanswered::Ask { me, asker, now, reg: direct(reg), g, tr, again: tr.again }, m)
         }) {
@@ -333,6 +351,9 @@ fn answer_one(
             decided_because(tr, answers::own::refusal_reason(me, asker, g, true));
         }
         resting_on(tr, crate::basis::Basis::SelfModel);
+        if let (Some(out), Some(words)) = (tr.beside, named) {
+            out.borrow_mut().get_or_insert_with(Default::default).words = Some(words);
+        }
         return Some((answer, None, 2 + slow));
     }
     if let Some(answer) = family {
@@ -364,7 +385,7 @@ fn answer_one(
     // What was done to the one asked: "Did I insult you?", "What happened to you?".
     if let Some(m) = message.as_ref().filter(|_| player && tr.basis && !grudge) {
         let q = answers::query::Query { me, asker, now, g, tr };
-        if let Some(turn) = answers::weighed::better(m, direct(reg)).or_else(|| answers::weighed::unknown_doer(g, me, m, direct(reg))).or_else(|| answers::telling::befell(&q, m, direct(reg), &[])).or_else(|| answers::telling::not_done(&q, m, direct(reg))).or_else(|| answers::telling::unseen(&q, m, direct(reg))) {
+        if let Some(turn) = answers::weighed::better(m, direct(reg)).or_else(|| answers::weighed::unknown_doer(g, me, m, direct(reg))).or_else(|| answers::telling::befell(&q, m, direct(reg), &[])).or_else(|| answers::deeds::denied(&q, m, direct(reg))).or_else(|| answers::telling::unseen(&q, m, direct(reg))) {
             return canon_out(tr, turn, slow);
         }
     }

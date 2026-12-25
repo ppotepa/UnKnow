@@ -15,7 +15,7 @@ pub(in crate::reply) fn compared(me: PersonId, asker: PersonId, m: &Message, g: 
     let side = |id: &NodeId| {
         let Some(Node::Ev { concept, roles, attrs }) = node(id) else { return None };
         let past = matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _)));
-        if legend::name_of(*concept) != "Be" || attrs.negative || past || roles.len() != 2 {
+        if legend::name_of(*concept) != "Be" || attrs.negative || past || crate::answers::extra::core(m, roles) != 2 {
             return None;
         }
         let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| match node(id) {

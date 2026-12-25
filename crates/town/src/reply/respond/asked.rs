@@ -69,7 +69,7 @@ fn office_asked(a: &mut Arm) -> Option<Out> {
     }
     let ask = answers::people::Ask { me, asker, now, reg, g };
     let mut said = answers::people::reply_with(&ask, utt.act, &named, tr.ladder.then_some(tr.again))?;
-    if said != answers::nonanswer::not_told(reg) {
+    if !answers::nonanswer::is_not_told(&said) {
         said.register = direct(reg);
     }
     resting_on(tr, crate::basis::Basis::Inferred("people"));
@@ -118,7 +118,7 @@ pub(super) fn who_asked(a: &mut Arm) -> Out {
     }
     let mut said = answers::people::reply_with(&ask, utt.act, c?, tr.ladder.then_some(tr.again))?;
     // What is kept back is worded politely whatever the manner.
-    let declined = said == answers::nonanswer::not_told(reg);
+    let declined = answers::nonanswer::is_not_told(&said);
     if !declined {
         said.register = direct(reg);
     }

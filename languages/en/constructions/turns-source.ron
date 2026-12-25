@@ -6,6 +6,9 @@ GrammarFile(
     items: [
         Rule(name: "Learn", alts: ["\"hear\"", "\"learn\"", "\"get\""]),
         Rule(name: "Untrue", alts: ["\"wrong\"", "\"mistaken\"", "\"lying\"", "\"incorrect\"", "\"untrue\"", "\"false\""]),
+        Rule(name: "ToldThing", alts: ["ItThatThis", "SaidDet SaidKind"]),
+        Rule(name: "SaidDet", alts: ["\"that\"", "\"this\"", "\"the\"", "\"your\""]),
+        Rule(name: "SaidKind", alts: ["\"story\"", "\"tale\"", "\"legend\"", "\"rumor\"", "\"rumour\"", "\"news\""]),
         Rule(name: "NotDo", alts: ["\"do\" \"not\"", "\"dont\"", "\"don't\""]),
         Construction(
             name: "source-how-that", formula: "a question of the source of the line just said; its parts have no other reading",
@@ -33,7 +36,7 @@ GrammarFile(
         ),
         Construction(
             name: "source-saw", formula: "a question of the source of the line just said; its parts have no other reading",
-            seq: "\"did\" \"you\" \"see\" ItThatThis END",
+            seq: "\"did\" \"you\" \"see\" ItThatThis \"yourself\"? END",
             means: "held-saw",
             examples: ["Did you see it?"],
         ),
@@ -45,9 +48,21 @@ GrammarFile(
         ),
         Construction(
             name: "source-is-true", formula: "a question whether the line just said is true; its parts have no other reading",
-            seq: "\"is\" ItThatThis \"true\" END",
+            seq: "\"is\" ToldThing \"true\" END",
             means: "held-true",
-            examples: ["Is it true?", "Is that true?"],
+            examples: ["Is it true?", "Is that true?", "Is that story true?"],
+        ),
+        Construction(
+            name: "source-believe", formula: "a question whether the one addressed thinks the line just said is true",
+            seq: "\"do\" \"you\" \"believe\" ToldThing END",
+            means: "held-true",
+            examples: ["Do you believe it?", "Do you believe that story?"],
+        ),
+        Construction(
+            name: "source-saw-yourself", formula: "a question of the source of the line just said; its parts have no other reading",
+            seq: "\"did\" \"you\" \"see\" ItThatThis \"yourself\" END",
+            means: "held-saw",
+            examples: ["Did you see it yourself?"],
         ),
         Construction(
             name: "source-sure", formula: "a question whether the one addressed is sure of the line just said",

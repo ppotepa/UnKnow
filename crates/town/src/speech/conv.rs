@@ -200,6 +200,8 @@ pub(super) struct Pending {
     /// `heard`'s reading was put together by `bind_fragment` from a bare answer and the resident's own open question: the
     /// player said only the fragment, so the full message is no record of what was heard (transient; in no hash).
     pub(super) reconstructed: bool,
+    /// The line filled an open part of the wrong its speaker told last (`hear/fill.rs`).
+    pub(super) filled: bool,
     /// The player just asked which question they had put to this resident.
     pub(super) report: Report,
     /// The words as heard, kept for the episode and pacing.

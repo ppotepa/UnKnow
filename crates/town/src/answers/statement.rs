@@ -70,6 +70,7 @@ pub(crate) fn told(t: &Told, r: &Reading, ctx: &mut Context) -> Option<Reaction>
     affront::react(t, r, &msg, ctx)
         .or_else(|| third::react(t, r, &msg))
         .or_else(|| debt_told(t, &msg))
+        .or_else(|| mine::react(t, &msg))
         .or_else(|| witnessed(t, &msg))
         .or_else(|| bid_on_condition(t, &msg))
         .or_else(|| sympathy(t, &msg))
@@ -208,9 +209,7 @@ fn concealing(t: &Told, msg: &Message) -> Option<Reaction> {
     if !t.tr.again.is_some_and(|p| p.utt.act == Act::Refuse) {
         return Some(Reaction { plans: vec![Say::bare(Act::Refuse).register(t.reg).said()], basis: Basis::SelfModel, words: None });
     }
-    let mut plans = vec![crate::answers::nonanswer::not_told(t.reg)];
-    plans.extend(crate::answers::own::refusal_reason(t.me, t.asker, t.g, false)
-        .and_then(|why| crate::speech::default_tongue().plan_of(&why, t.reg)));
+    let plans = vec![crate::answers::nonanswer::not_told(t.me, t.asker, t.g)];
     Some(Reaction { plans, basis: Basis::SelfModel, words: None })
 }
 
@@ -356,6 +355,8 @@ fn is_trade(c: lingua::mcl::Concept) -> bool {
 mod affront;
 mod correct;
 mod held;
+mod mine;
+pub(crate) mod heeds;
 mod third;
 mod uptake;
 mod weigh;
