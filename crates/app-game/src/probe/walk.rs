@@ -10,7 +10,7 @@ use world::built::{units_of_tile, UNIT};
 use world::{PlaceKind, Pos};
 
 /// The most frames a `goto` may take.
-const GOTO_FRAMES: u32 = 4000;
+const GOTO_FRAMES: u32 = 12000;
 /// Frames a door is pushed before the walk is given up.
 const PUSH: u32 = 80;
 
@@ -93,7 +93,9 @@ impl Job for Walk {
         self.still = if (g.x, g.y) == self.last { self.still + 1 } else { 0 };
         self.last = (g.x, g.y);
         self.frames += 1;
-        if self.still >= 6 || self.frames > self.tiles * 40 + 120 {
+        // two and a half times the frames the player needs for a tile at their speed now
+        let a_tile = (UNIT / g.walk_speed().max(1) + 1) as u32 * 5 / 2;
+        if self.still >= 6 || self.frames > self.tiles * a_tile + 120 {
             self.stop(g);
             let mut out = blocked(g);
             if tiles > 0 {

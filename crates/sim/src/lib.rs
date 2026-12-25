@@ -388,9 +388,9 @@ impl Sim {
         &self.bodies
     }
 
-    /// Whether this person hurries on their way.
+    /// Whether this person hurries on their way. Who is no body of the town (the player) does not.
     pub fn hurries(&self, who: PersonId) -> bool {
-        self.hurry[who.index()]
+        self.hurry.get(who.index()).copied().unwrap_or(false)
     }
 
     /// A person's tension right now.
