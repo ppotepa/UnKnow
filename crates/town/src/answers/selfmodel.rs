@@ -43,6 +43,10 @@ mod craft;
 pub(crate) mod traits;
 pub(crate) mod wants;
 mod wishes;
+mod view;
+pub(crate) use view::{answer as viewed, words as viewed_words};
+#[cfg(test)]
+mod view_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

@@ -143,12 +143,14 @@ fn answer_one(
     // The resident's own life asked in a yes-or-no question or of the day (answers/selfmodel: its doings, its day, its friends
     // and kin): always answered from what it holds.
     let of_self = message.as_ref().filter(|_| player && tr.basis && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none());
-    let named = of_self.and_then(|m| answers::selfmodel::words(&answers::own::Ask { me, asker, now, reg: direct(reg), g }, m));
+    // With `focus`: what it thinks of a person asked by a quality, by trust or by the tie of the two comes first.
+    let named = of_self.and_then(|m| { let a = answers::own::Ask { me, asker, now, reg: direct(reg), g }; tr.focus_on.then(|| answers::selfmodel::viewed_words(&a, m)).flatten().or_else(|| answers::selfmodel::words(&a, m)) });
     let lived = named.as_ref().map(|words| words.plan(direct(reg)))
         .or_else(|| {
             let m = of_self?;
             let kin = answers::selfmodel::them_as_kin(m, tr.again);
-            answers::selfmodel::lived(&answers::own::Ask { me, asker, now, reg: direct(reg), g }, kin.as_ref().unwrap_or(m), tr.worldgraph)
+            let a = answers::own::Ask { me, asker, now, reg: direct(reg), g };
+            tr.focus_on.then(|| answers::selfmodel::viewed(&a, m)).flatten().or_else(|| answers::selfmodel::lived(&a, kin.as_ref().unwrap_or(m), tr.worldgraph))
         });
     // With `worldgraph`: what is asked of the trade of the one asked (answers/frames_q/own.rs).
     let of_trade = message.as_ref().filter(|_| player && tr.worldgraph && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none())
