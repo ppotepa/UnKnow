@@ -22,6 +22,18 @@ These add to the workspace's instructions.
 9. **Originality.** The look follows a genre's conventions only. Do not copy names, characters, art, music or layouts from any existing game.
 10. **Do not name non-public repositories** in files here. Describe them generically.
 
+## How we keep it quick
+
+The owner's rule of 2026-12-25 (decision 479): nobody waits for what does not need waiting, and the owner sees each result when it is there, not at the end.
+
+1. **A worker writes code.** Its check is `cargo check -p <crate> --tests` and its own new tests by name, one minute a run at the most. It does not build the game, take pictures of it, measure it or run wide test filters; it names in its report what it did not check, the tests its change may touch, and where in the game the change can be seen.
+2. **The coordinator builds the game once for everybody**, in one target folder, and looks at the pictures.
+3. **Each packet is merged as soon as it is done**, alone, after its diff is read; its picture before and after is shown to the owner at once. No packet waits for another without a named reason.
+4. **At most three workers when their checks need heavy builds** (two run at a time, `scripts/slot.ps1`); up to five when they only write.
+5. **All tests run once, at the end of a wave**, in the background, against the list of what was red before it.
+6. **A test or a build that takes over a minute is a fault to mend**, not something to wait for: find what is slow in it and note it.
+7. **The coordinator watches the process itself.** While something runs, it does other work: reads a finished diff, prepares the next merge, looks for what is slow. After every wave it writes in `LOG.md` the longest waits with their minutes, their cause and what is changed, and corrects this section when a rule proves wrong. A long run is announced with its minutes before it begins.
+
 ## How the work is organised
 
 The owner's rule of 2026-12-13: one coordinator owns the task and hands the building to smaller, cheaper agents, so that tokens are not wasted.
@@ -29,7 +41,7 @@ The owner's rule of 2026-12-13: one coordinator owns the task and hands the buil
 - **The coordinator** writes the interfaces and the work packets, reviews what comes back, runs the full checks, updates the documents and commits.
 - **A worker agent** gets one crate or one module, with its public interface given up front. It edits only its own folder.
 - **Since 2026-12-15 a worker works in its own git worktree** on its own branch, started with the agent's worktree isolation, and builds into its own target folder outside the repository. It commits there, on its branch only, when its packet is done; it never pushes, never touches `main`, never stashes, resets or rebases, and never edits another packet's files. The coordinator has a reviewer read the branch, then merges it. If an interface must change, the worker says so in its report and does not change it.
-- A worker checks its work with `scripts/gate.ps1 -Fast` (the crates it changed; until the gate exists, `cargo test -p <crate>` and clippy); the coordinator runs `-Full` before a merge. Recorded hashes and digests are re-recorded only by the coordinator, once per merge, with `UPDATE_GOLDEN=1`; a worker whose change moves them says so and leaves them.
+- A worker checks with `cargo check` and its own tests, as said below; the coordinator tests, looks and measures. Recorded hashes and digests are re-recorded only by the coordinator, once per merge, with `UPDATE_GOLDEN=1`; a worker whose change moves them says so and leaves them.
 - A packet may be wrong. A worker who finds an obvious error in it (a wrong English form, a field the interface lacks, a test that contradicts the rule) does the right thing and names the deviation in its report.
 - A worker's report is at most 150 words: branch and commit, files, deviations from the packet, tests run with totals, anything left undone. No questions back.
 - Use the cheapest model that can do the packet: small models for tables, fixtures and documents, stronger ones for unsafe code, numerics and integration.

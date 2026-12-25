@@ -43,12 +43,12 @@ Interface (implement exactly these; add only what the tests need):
 
 Tests must show (named): <numbered list of behaviours, each one checkable>
 
-<Lane S: the measurement before and after. Lane G: the pictures and probe commands.>
+<What the coordinator will look at: lane S the measurement, lane G the place and the probe commands.>
 
-Build and test inside your worktree, in your own target folder (a fresh one: a cache copied from another checkout does not help, since its paths differ):
-  $env:CARGO_TARGET_DIR = "D:\Temp\w-<id>"
-  pwsh -NoProfile -File scripts/gate.ps1 -Fast   (until it exists: cargo test -p <crate>; cargo clippy -p <crate> --tests)
-Always set the variable before cargo. Finish with the gate clean. Commit on your branch: an English title, a body, and the line Co-Authored-By: <your model> <noreply@anthropic.com>. Delete the target folder at the end.
+Check inside your worktree, through the slot, in your own target folder on the build drive (`build-env.ps1 -Toolchain cargo -Job <id>` names it):
+  pwsh -NoProfile -File scripts/slot.ps1 <target> cargo check -p <crate> --tests
+  pwsh -NoProfile -File scripts/slot.ps1 <target> cargo test -p <crate> <your own new tests>
+One minute a run at the most. Do not build the game, take pictures of it, measure it or run wide filters (AGENTS.md, "How we keep it quick"): the coordinator does. Commit on your branch: an English title, a body, and the line Co-Authored-By: <your model> <noreply@anthropic.com>.
 
 Standing rules (AGENTS.md):
 - Commit only on your branch. Never push, never touch main, never stash, reset or rebase.

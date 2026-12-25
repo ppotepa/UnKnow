@@ -554,6 +554,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 476 | Two who talk stay where they stand (2026-12-25, the coordinator): the picture turns them to each other and gives them the gestures of what they hold toward one another, at the gap the simulation has between them. It never moves anybody, so nobody is drawn in a wall or a table and feet do not slide. Who sits, lies, serves or walks is in no pair; hands touch only when the gap lets them reach |
 | 477 | A head is worth more than a sign (2026-12-25, the coordinator): the sign of a mood goes aside, then smaller, then away, when it would cover another person's head |
 | 478 | Who is not lost from sight (2026-12-25, the coordinator): the player, the one they talk with and those whose words are shown, five at the most. Where something hides them their shape is drawn over it, and leaves over the player open. A click there is still for what stands in front |
+| 479 | How we work, so that nobody waits (2026-12-25, the owner): workers write code and check it narrowly; the coordinator builds the game once, looks, merges each packet at once and shows it; all tests once at the end of a wave; what takes over a minute is mended; the process is watched and corrected all the time ([AGENTS.md](../AGENTS.md)) |
 
 ## 5. Open questions for the owner
 
