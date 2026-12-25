@@ -156,7 +156,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
             && t.lies.is_empty() && t.recalled.is_none() {
             t.parts[t.main].response = trade_response(dialogue, heard, t.plan(), g, tr).map(Into::into);
         }
-        super::compose::settle_manner(t, heard, tr);
+        crate::reply::compose::settle_manner(t, heard, tr);
         t.print = print;
         for part in &mut t.parts {
             if let lingua::mcl::Operation::Say { to: addressee, .. } = &mut part.said.op {
@@ -388,7 +388,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
     let reading = meant.as_ref().or(reading);
     // "What should I do?" after a wrong told is about that wrong (reply/compose.rs).
     if let (Some(r), Some(asker)) = (reading, ctx.owner.filter(|&a| a != me)) {
-        if let Some(plan) = super::compose::on_the_wrong_told(me, asker, heard, r, whole, g, now, bias, tr) {
+        if let Some(plan) = crate::reply::compose::on_the_wrong_told(me, asker, heard, r, whole, g, now, bias, tr) {
             return Some(Turn::one(plan, None, 2 + slowness(me, g)).with_basis(crate::basis::Basis::Told(asker)));
         }
     }

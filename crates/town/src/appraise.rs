@@ -20,6 +20,7 @@ pub(crate) enum Party {
 }
 
 /// A wrong a line tells of. `deed` is a name of the legend.
+#[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Wrong {
     pub by: Party,
@@ -34,6 +35,7 @@ pub(crate) enum Novelty {
     Contradicts,
 }
 
+#[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Appraisal {
     /// What the line does to the hearer (`slight::classify`).

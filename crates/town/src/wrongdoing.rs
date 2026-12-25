@@ -20,6 +20,8 @@ pub(crate) enum Cond {
     Owed,
 }
 
+/// The name and the examples are for the tests of the file.
+#[allow(dead_code)]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Rule {
     pub name: String,
