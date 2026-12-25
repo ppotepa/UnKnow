@@ -3,8 +3,8 @@
 
 /// Of the way that is left, one step of the game passes one part in this many: a tenth of a second to settle.
 const SETTLE: f64 = 6.0;
-/// Nearer than this to its aim, in units, the place is on it.
-const ARRIVED: f64 = 0.5;
+/// Nearer than this to its aim, in units, the place is on it: under a centimetre, less than a point of the picture.
+const ARRIVED: f64 = 2.0;
 /// Who moves by less than this in a step of the game, in units, goes no way.
 const STILL: f64 = 0.25;
 
@@ -102,7 +102,7 @@ mod tests {
         for i in 1..10 {
             let gone = glide.follow([f64::from(i) * 3.0, 0.0], 1, 1000.0);
             assert!(gone.ground > last, "step {i}: {} after {last}", gone.ground);
-            assert_eq!(gone.way, Some(90.0));
+            assert!(gone.way.is_some_and(|way| (way - 90.0).abs() < 1e-9), "step {i}: {:?}", gone.way);
             last = gone.ground;
         }
     }

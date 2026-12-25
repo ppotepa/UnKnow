@@ -145,6 +145,14 @@ impl Track {
         Moment { action: self.last.action, picture: self.pace.picture(steps, self.ground as u64) }
     }
 
+    /// The walk or run of one who has stopped and is still shown short of where they are: the legs take them the rest of
+    /// the way, so that a foot that stands does not slide.
+    fn arriving(&self, now: Sight) -> Option<Action> {
+        let seen = now.at.saturating_sub(self.last.at) <= GAP && now.spot.floor == self.last.spot.floor;
+        let gait = if self.last.action.strides() { self.last.action } else { Action::Walk };
+        (seen && free(now.action) && !self.glide.rests()).then_some(gait)
+    }
+
     /// Goes on to this frame, `steps` steps after the last one, and tells how the person stands in it. They are shown no
     /// farther than `lag` units from where they are.
     fn follow(&mut self, look: Person, seed: u64, now: Sight, steps: u64, lag: f64) -> Stance {
@@ -260,9 +268,14 @@ impl Folk {
         let mine = Sight { at: g.anim, spot: eye, turn: turn_of(g.facing), action: action_of(g, g.player, g.walked > 0) };
         now.push((g.player, mine));
         let used: Vec<Option<Use>> = now.iter().map(|&(who, _)| if who == g.player { None } else { use_of(g, who) }).collect();
-        for ((_, sight), used) in now.iter_mut().zip(&used) {
-            if let Some(used) = used {
-                sight.action = action_at(used, sight.action);
+        for ((who, sight), used) in now.iter_mut().zip(&used) {
+            match used {
+                Some(used) => sight.action = action_at(used, sight.action),
+                None => {
+                    if let Some(gait) = self.tracks.get(&who.0).and_then(|track| track.arriving(*sight)) {
+                        sight.action = gait;
+                    }
+                }
             }
         }
 
@@ -407,6 +420,28 @@ mod turn_tests {
             assert!(between(track.turn, before) <= STAND_TURN + 1e-9, "step {step}: {before} to {}", track.turn);
         }
         assert_eq!(track.turn, 90.0);
+    }
+
+    #[test]
+    fn who_has_stopped_walks_on_until_they_are_shown_where_they_are() {
+        let (mut track, look, mut sight) = standing();
+        for step in 1..=20 {
+            sight.at = step;
+            sight.spot.x += 5;
+            track.follow(look, 1, sight, 1, 50.0);
+        }
+        // the game stops them: they stand, but are shown short of their place
+        let stopped = Sight { action: Action::Idle, ..sight };
+        let mut steps = 0;
+        while let Some(gait) = track.arriving(Sight { at: sight.at + 1, ..stopped }) {
+            assert_eq!(gait, Action::Walk);
+            sight.at += 1;
+            track.follow(look, 1, Sight { at: sight.at, action: gait, ..stopped }, 1, 50.0);
+            steps += 1;
+            assert!(steps < 40, "still on the way after {steps} steps");
+        }
+        assert!(steps > 3, "they were there after {steps} steps");
+        assert_eq!(track.glide.at(), place(stopped.spot));
     }
 
     #[test]
