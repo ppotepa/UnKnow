@@ -117,7 +117,6 @@ pub(super) const SHORT_SALT: u64 = 0x5348_4F52;
 /// The words `me` is about to say, kept from repeating its last short line: when the draw of [`short_line`] gives that line
 /// again, the next of the list is said. Words that are no short line are left as they are and forget nothing. With the trouble
 /// not named (switch `repair` off) nothing changes and nothing is kept.
-#[allow(dead_code)] // the caller joins it in `Chat::speak`
 pub(super) fn not_twice(manner: &mut super::conv::Manner, me: PersonId, tongue: &dyn Tongue, named: bool, said: String) -> String {
     if !named {
         return said;

@@ -280,6 +280,7 @@ impl Chat {
             } else {
                 conv.pardoned.retain(|&x| x != p.me);
             }
+            said = said.take().map(|said| super::helpers::not_twice(&mut conv.manner, p.me, &*self.language, repair_on, said));
             if haggle {
                 conv.haggled += 1;
                 if let Some(concept) = crate::line::thing_concept(&plan) {

@@ -189,7 +189,7 @@ impl Chat {
     /// `me` is the one who answers: join the conversation, plan the reply and
     /// set its deadline. False when they choose silence.
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn engage(&mut self, me: PersonId, u: &Utter, now: GameTime, g: &Ground, analysis: Analysis, delivery: &Delivery, resolved: interpret::Reading, read: LineRead, minds: Option<&mut Minds>) -> bool {
+    pub(super) fn engage(&mut self, me: PersonId, u: &Utter, now: GameTime, g: &Ground, analysis: Analysis, delivery: &Delivery, resolved: interpret::Reading, read: LineRead, partial: Option<lingua::plan::Partial>, minds: Option<&mut Minds>) -> bool {
         let interpret::Reading { level, gap, dialogue, completed, mut before, graph, reader, .. } = resolved;
         let staged = self.lab.as_ref().filter(|lab| lab.trace_stages).map(|_| {
             let mut t = crate::trace::Trace::default();
@@ -416,7 +416,7 @@ impl Chat {
                     report: Report::None,
                     line: line.clone(),
                     completed,
-                    partial: None,
+                    partial,
                     dialogue,
                     gap,
                     bias: speak.score,

@@ -52,7 +52,7 @@ fn a_repeated_trouble_gets_a_short_line_that_names_it() {
     assert!(crate::dialogs::of_tests::NAMED.contains(&on[1].as_str()) && NAMED.contains(&on[2].as_str()), "{on:?}");
 }
 
-pub(super) const NAMED: [&str; 5] = ["Which part?", "I lost you there.", "Say it another way?", "Which word?", "What do you mean by that?"];
+pub(super) const NAMED: [&str; 5] = ["Sorry?", "I lost you there.", "How do you mean?", "I don't follow.", "What do you mean by that?"];
 
 #[test]
 fn line_1_where_is_the_smith_gives_the_place_or_says_the_town_has_none() {

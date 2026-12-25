@@ -45,6 +45,8 @@ impl Chat {
         }
         let mut readings = Vec::new();
         let mut line_reads = Vec::new();
+        // What each caught of a line it could not read (switch `salvage`).
+        let mut partials: Vec<(PersonId, Option<lingua::plan::Partial>)> = Vec::new();
         let mut res_kept = 0u32;
         // The one who had turned away and was apologised to in the open: they answer it.
         let mut forgiven: Option<PersonId> = None;
@@ -164,6 +166,9 @@ impl Chat {
             // the adapter passed the line on, and none when the adapter refused it (`compat::analysis_for`). It asks the
             // adapter nothing.
             let base = self.language.analysis_for(&read, &text, &cx);
+            if self.organic.salvage {
+                partials.push((s.who, read.hints.partial));
+            }
             let graph = read.turns;
             let interpret::Choice { analysis: a, mut reading, trace } = self.interpret(
                 s.who, &u, &text, &cx, &graph, base, repair, addressed || named, profile, g, now,
@@ -406,7 +411,8 @@ impl Chat {
             self.follow_up(me, &u, now, minds.as_deref_mut());
             let reading = readings.iter_mut().find(|(who, _)| *who == me).map(|(_, r)| std::mem::take(r)).unwrap_or_default();
             let read = line_reads.iter().find(|(who, _)| *who == me).map_or(engage::LineRead::Read, |(_, r)| *r);
-            if self.engage(me, &u, now, g, analysis, &heard_by[i].1, reading, read, minds.as_deref_mut()) {
+            let partial = partials.iter_mut().find(|(who, _)| *who == me).and_then(|(_, p)| p.take());
+            if self.engage(me, &u, now, g, analysis, &heard_by[i].1, reading, read, partial, minds.as_deref_mut()) {
                 heard_by[i].1.reach = Reach::Responding;
                 // Those who answer a greeting do so in turn, a few seconds apart, never together.
                 if let Some(p) = self.pending.last_mut().filter(|p| p.me == me && p.because == u.id) {

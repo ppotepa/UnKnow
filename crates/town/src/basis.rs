@@ -53,7 +53,7 @@ impl Basis {
             Basis::World("town") | Basis::Inferred("people" | "place" | "known") => Origin::Acquaintance,
             Basis::Inferred("news" | "referral") | Basis::World("board") => Origin::Hearsay,
             Basis::World("stock" | "trade" | "routine" | "ownership" | "hours" | "ledger" | "prices" | "requests" | "request" | "offers"
-                | "needs" | "works" | "deed") | Basis::Inferred("need" | "plan" | "nothing-held" | "nothing-seen") => Origin::Own,
+                | "needs" | "works" | "deed") | Basis::Inferred("need" | "plan" | "partial" | "nothing-held" | "nothing-seen") => Origin::Own,
             _ => Origin::Common,
         }
     }
