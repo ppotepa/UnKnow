@@ -57,7 +57,8 @@ impl Cutting {
     pub(super) fn keys(&self, t: &Lens, at: f64, y: usize, xs: std::ops::Range<usize>) -> impl Iterator<Item = f32> + '_ {
         let [low, by] = row_of(t, at);
         let row = y * self.cols * self.fine;
-        self.up[row + xs.start..row + xs.end].iter().map(move |&up| if up == 0 { -1e9 } else { ((f64::from(up) / STEPS - BELOW - low) / by) as f32 })
+        let per = 1.0 / by;
+        self.up[row + xs.start..row + xs.end].iter().map(move |&up| if up == 0 { -1e9 } else { ((f64::from(up) * (1.0 / STEPS) - BELOW - low) * per) as f32 })
     }
     /// The key of the middle of a point, as `keys` gives it.
     pub(super) fn middle(&self, t: &Lens, at: f64, x: usize, y: usize) -> f32 {

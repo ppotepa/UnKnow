@@ -10,6 +10,8 @@ use std::sync::Arc;
 
 /// How strong the wind is.
 const WIND: f64 = 0.5;
+/// So many lamps light somebody point by point, the others are one soft sum (`View::few`): as in the rooms.
+const FEW: usize = 3;
 /// So many points of the picture lie round the screen, so that edges and corners are whole.
 const ROUND: i64 = 4;
 
@@ -48,6 +50,7 @@ impl Glass {
         let [w, h] = m.full();
         let mut view = View::new(0, 0);
         view.wind = WIND;
+        view.few = Some(FEW);
         view.pane(&m.window([0, 0, four(w), four(h)]), m.full(), styles);
         Glass { view, first: [0; 2], laid: HashMap::new(), shine: None }
     }

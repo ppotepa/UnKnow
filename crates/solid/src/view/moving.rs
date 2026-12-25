@@ -2,7 +2,8 @@
 //! `View`). Only what it and its shadows touch is worked out again.
 use super::areas::{cover, joined, Cast};
 use super::{clear, View};
-use crate::fill::{Fill, Touched};
+use crate::crew;
+use crate::fill::{Fill, Scratch, Touched};
 use crate::layer::{Area, Layer, CONTACT, P0};
 use crate::light::{Light, LitLamp};
 use crate::math::{add, clamp, len, mix, mul, sub, RAD, V3};
@@ -26,6 +27,11 @@ fn sunny(l: &Lump, sun: &Shade) -> bool {
         let part = |k: i32| f64::from(k % 3) / 2.0;
         sun.open(mix(l.lo[0], l.hi[0], part(n)), mix(l.lo[1] + 0.05, l.hi[1], part(n / 3)), mix(l.lo[2], l.hi[2], part(n / 9)), 0.05, 1.0) > 0.0
     })
+}
+
+/// How far a place is from the nearest point of the box round a lump.
+fn away(p: V3, l: &Lump) -> f64 {
+    len(std::array::from_fn(|a| (l.lo[a] - p[a]).max(p[a] - l.hi[a]).max(0.0)))
 }
 
 /// Where the shadow `bit` of a lump can fall on a layer: the outline round the box of the body and its shadow on the
@@ -94,15 +100,11 @@ impl View {
         };
         self.told("  taken away, wind");
         self.sight.movers = Some(Arc::clone(&movers));
-        let skip = |_p: usize, m: usize| clear(&movers, m);
         // who stands in the sun throws a shadow in it
         let light = self.sight.light;
         let sun: Vec<bool> = movers.lumps.iter().map(|l| !l.quiet && light.sun[0] >= 0.03 && sunny(l, &self.sight.sun_map)).collect();
-        self.sight.own_used = self.few.is_none() || sun.contains(&true);
-        if self.sight.own_used {
-            self.sight.own.fit(light.dir, movers.lo, movers.hi).draw(self.threads, &movers, &movers.lumps, &skip, None, &mut self.scratch);
-        }
-        self.see_from_lamps(&movers, &skip);
+        self.see_from_sun(&movers, &sun, light.dir);
+        self.see_from_lamps(&movers);
         self.sight.crowd = self.few.map(|few| Crowd::of(&self.sight, &movers, &sun, few, self.live.style.fill));
         self.told("  maps of who moves");
 
@@ -146,6 +148,24 @@ impl View {
         self.show_marked(&movers, &boxes);
         self
     }
+    /// What the sun sees of those who move, for the shadows they throw: flames and the leaves of doors have no part in
+    /// it, and the map is fitted to the others. It is drawn only when the painter will ask it; else it keeps what it has.
+    fn see_from_sun(&mut self, movers: &World, sun: &[bool], dir: V3) {
+        let cast: Vec<Lump> = movers.lumps.iter().filter(|l| !l.quiet).cloned().collect();
+        self.sight.own_used = !cast.is_empty() && (self.few.is_none() || sun.contains(&true));
+        if !self.sight.own_used {
+            return;
+        }
+        let (mut lo, mut hi) = (cast[0].lo, cast[0].hi);
+        for l in &cast {
+            for a in 0..3 {
+                (lo[a], hi[a]) = (lo[a].min(l.lo[a]), hi[a].max(l.hi[a]));
+            }
+        }
+        let skip = |_p: usize, m: usize| clear(movers, m);
+        self.sight.own.fit(dir, lo, hi).draw(self.threads, movers, &cast, &skip, None, &mut self.scratch);
+    }
+
     /// Those who move may cover the finer points of these boxes: a pane takes there what stands still from its cuttings,
     /// and gives the boxes; a layer that keeps no second copy puts aside what will be covered.
     fn make_room(&mut self, boxes: &[(usize, Touched)]) -> Vec<Area> {
@@ -215,36 +235,49 @@ impl View {
         }
     }
 
-    /// The lamps near those who move see each of them against the ground: three lamps at most, the strongest first.
-    fn see_from_lamps(&mut self, movers: &World, skip: &dyn Fn(usize, usize) -> bool) {
+    /// The lamps near those who move see each of them against the ground: three lamps at most, the strongest first. Each
+    /// is asked about each body by itself; the maps are drawn side by side.
+    fn see_from_lamps(&mut self, movers: &World) {
         let s = &mut self.sight;
-        let (mid, r) = (mul(add(movers.lo, movers.hi), 0.5), len(sub(movers.hi, movers.lo)) / 2.0);
         let least = if s.light.day > 0.5 && !s.inside { 1e9 } else { 0.09 };
         let (mut mine, mut n) = (0, 0);
-        for lit in &mut s.lamps {
+        // the maps to draw: of which lamp, of which lump
+        let mut jobs = Vec::new();
+        for (at, lit) in s.lamps.iter_mut().enumerate() {
             let (p, reach) = (lit.lamp.p, lit.lamp.reach);
-            if lit.maps.is_empty() || lit.lamp.when == When::Day || mine >= LAMPS || len(sub(mid, p)) > reach + r {
+            if lit.maps.is_empty() || lit.lamp.when == When::Day || mine >= LAMPS {
                 continue;
             }
+            let before = n;
             for (who, l) in movers.lumps.iter().enumerate().filter(|(_, l)| !l.quiet) {
+                if n >= MAPS || away(p, l) > reach {
+                    continue;
+                }
                 let e = sub(mul(add(l.lo, l.hi), 0.5), p);
                 let (f, wide) = (len(e), len(sub(l.hi, l.lo)) / 2.0);
                 let d = f64::max(0.4, f - wide * 0.6);
                 let near = d / reach;
                 let much = 1.0 - near * near;
-                if f < wide * 1.02 || n >= MAPS || d > reach || lit.k * (much * much) / (1.0 + d * d * 0.16) < least {
+                if f < wide * 1.02 || d > reach || lit.k * (much * much) / (1.0 + d * d * 0.16) < least {
                     continue;
                 }
                 n += 1;
                 let mut map = self.spare.pop().unwrap_or_else(|| Shade::new(160));
-                map.aim(p, e, f64::min(150.0, 2.2 * (wide / f).asin() / RAD), 0.05).draw(1, movers, &movers.lumps[who..=who], skip, None, &mut self.scratch);
-                lit.live.push(map);
-                lit.who.push(who);
+                map.aim(p, e, f64::min(150.0, 2.2 * (wide / f).asin() / RAD), 0.05);
+                jobs.push((at, who, map));
             }
-            if !lit.live.is_empty() {
+            if n > before {
                 lit.bit = 2 << mine;
                 mine += 1;
             }
+        }
+        crew::each(self.threads, jobs.iter_mut().collect(), Scratch::default, |scratch, (_, who, map): &mut (usize, usize, Shade)| {
+            let skip = |_p: usize, m: usize| clear(movers, m);
+            map.draw(1, movers, &movers.lumps[*who..=*who], &skip, None, scratch);
+        });
+        for (at, who, map) in jobs {
+            s.lamps[at].live.push(map);
+            s.lamps[at].who.push(who);
         }
     }
 }

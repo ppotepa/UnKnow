@@ -8,6 +8,7 @@
 use crate::crew;
 use crate::layer::{byte, Area, Layer, BODY, SKIN};
 use crate::math::{clamp, round, V3};
+use std::f64::consts::TAU;
 use crate::mesh::Stuff;
 use crate::view::Sight;
 use lines::Desk;
@@ -110,6 +111,8 @@ pub(crate) fn moved(layer: &mut Layer, sight: &Sight, shaded: &[Area], bodies: &
     let mut known = std::mem::take(&mut layer.known);
     known.resize(w * layer.rows, None);
     let on: &Layer = layer;
+    // where those who move are painted too, a shadow under them would be painted over
+    let hidden = if on.live && !bodies.is_empty() { BODY } else { 0 };
     // only how much light is left counts in a shadow, so it needs no soft edges
     let (quick, painter) = (Painter::new(on, sight, true), Painter::new(on, sight, false));
     let rows = from * w..(to + 1) * w;
@@ -122,7 +125,9 @@ pub(crate) fn moved(layer: &mut Layer, sight: &Sight, shaded: &[Area], bodies: &
             for y in rows(area) {
                 for x in area[0]..=area[2] {
                     let i = (y - y0) * w + x;
-                    shade_point(&quick, x, y, &mut known[i], &mut out[i]);
+                    if on.mask[y * w + x] & hidden == 0 {
+                        shade_point(&quick, x, y, &mut known[i], &mut out[i]);
+                    }
                 }
             }
         }
@@ -196,13 +201,28 @@ pub fn sway(layer: &mut Layer, sight: &Sight, clock: f64, wind: f64) {
         let [a, b] = [n, n + 1].map(|n| leaves.partition_point(|&i| (i as usize) < n * some));
         (n * some, &leaves[a..b], out)
     });
+    // the phase of a wave is a number that goes once round in 2^32, the sum of one for the column, one for the row and
+    // one for the time; its first eight bits pick the sine out of a table
+    static SINE: std::sync::OnceLock<[f64; 256]> = std::sync::OnceLock::new();
+    let sine = SINE.get_or_init(|| std::array::from_fn(|n| (n as f64 / 256.0 * TAU).sin()));
+    let turn = |a: f64| ((a / TAU).rem_euclid(1.0) * 4_294_967_296.0) as u64 as u32;
+    let along = |n: usize, from: i64, by: [f64; 3]| -> Vec<[u32; 3]> { (0..n).map(|x| (x as i64 + from) as f64 / metre).map(|u| by.map(|by| turn(u * by))).collect() };
+    let (cols, lines) = (along(w, layer_x, [0.8, 5.1, 4.7]), along(h, layer_y, [0.5, -4.3, 6.1]));
+    let now = [-1.7, 3.9, 3.1].map(|by| turn(clock * by));
+    let first: [f64; 256] = std::array::from_fn(|n| sine[n] * 0.6 * big);
+    let second: [f64; 256] = std::array::from_fn(|n| sine[n] * 0.5 * big);
+    let downs: [isize; 256] = std::array::from_fn(|n| round(sine[n] * big * 0.45) as isize * w as isize);
     crew::each(threads, jobs.filter(|job| !job.1.is_empty()).collect(), || (), |_, (from, leaves, out)| {
+        let (mut y, mut start) = (from / w, from / w * w);
         for &i in leaves {
             let i = i as usize;
-            let (u, v) = (((i % w) as i64 + layer_x) as f64 / metre, ((i / w) as i64 + layer_y) as f64 / metre);
-            let g = (u * 0.8 + v * 0.5 - clock * 1.7).sin() * 0.6 + (u * 5.1 - v * 4.3 + clock * 3.9).sin() * 0.5;
-            let down = round((u * 4.7 + v * 6.1 + clock * 3.1).sin() * big * 0.45) as isize * w as isize;
-            let j = i.checked_add_signed(round(g * big) as isize + down).filter(|&j| leafy.get(j) == Some(&1)).unwrap_or(i);
+            while i >= start + w {
+                (y, start) = (y + 1, start + w);
+            }
+            let (a, b) = (cols[i - start], lines[y]);
+            let [p, q, r] = std::array::from_fn(|k| (a[k].wrapping_add(b[k]).wrapping_add(now[k]).wrapping_add(1 << 23) >> 24) as usize);
+            let by = round(first[p] + second[q]) as isize + downs[r];
+            let j = i.checked_add_signed(by).filter(|&j| leafy.get(j) == Some(&1)).unwrap_or(i);
             out[i - from] = base[j];
         }
     });

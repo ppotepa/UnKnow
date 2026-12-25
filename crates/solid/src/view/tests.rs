@@ -178,3 +178,86 @@ fn a_view_can_be_handed_to_a_thread() {
     goes::<Work>();
     goes::<Styling>();
 }
+
+/// Several who walk, far enough apart that no box round one of them holds another.
+fn walkers(places: &[[f64; 2]], quiet: bool) -> Arc<World> {
+    let mut k = crate::Kit::new();
+    yard::walker(&mut k);
+    let mut w = World::new();
+    for (n, &[x, z]) in places.iter().enumerate() {
+        w.take(&k.mesh, &crate::Take { at: [x, 0.0, z], thing: n as i32, quiet, ..crate::Take::default() });
+    }
+    Arc::new(w)
+}
+
+/// A pane as large as `size` over one cutting of the yard by night, `cut` of its points laid from its first one on.
+fn a_pane(threads: usize, size: [usize; 2], cut: [usize; 2], few: Option<usize>) -> View {
+    let lens = crate::lens::Lens::of(&Camera { pitch: 45.0, span: 1.0, ..Camera::default() }, 1.0, 1.0, 1.0);
+    let lens = crate::lens::Lens::new(lens.r, [0.0; 3], 20.0, 0.0, 0.0, 400.0, true);
+    let styles = Styles { stand_out: 0.5, ..Styles::default() };
+    let w = crate::layer::Window { first: [-80, -60], cols: size[0], rows: size[1], point: 2, fine: 2, lens };
+    let mut still = a_view(false);
+    still.draw_window(&crate::layer::Window { cols: cut[0], rows: cut[1], ..w.clone() }, size, &styles.still);
+    let (cutting, _) = still.cut_out([0, 0, cut[0] - 1, cut[1] - 1]);
+    let sight = Sight { world: Arc::default(), ..still.sight.clone() };
+    let mut v = View::new(0, 0);
+    (v.wind, v.few) = (0.5, few);
+    v.threads(threads).pane(&w, size, &styles).shine(sight, None).lay([-80, -60], &Arc::new(cutting));
+    v
+}
+
+/// The whole screen of a pane, from a place that lies between its points.
+fn screen(v: &View) -> Vec<u8> {
+    let (w, h) = (v.live.cols * 2 - 8, v.live.rows * 2 - 8);
+    let mut out = vec![0; w * h * 4];
+    v.compose_part([3, 5], [w, h], &mut out);
+    out
+}
+
+const APART: [[f64; 2]; 4] = [[-2.5, -1.0], [-0.4, 1.1], [1.4, 0.2], [3.2, -1.4]];
+
+#[test]
+fn a_pane_is_composed_alike_by_any_number_of_threads() {
+    for few in [None, Some(3)] {
+        let [one, twelve] = [1, 12].map(|n| {
+            let mut v = a_pane(n, [160, 120], [160, 120], few);
+            let got = [0.3, 0.9].map(|clock| screen(v.draw_live(Some(walkers(&APART, false)), clock)));
+            let lamps: Vec<(usize, Vec<usize>, Vec<f32>)> = v.sight.lamps.iter().enumerate().map(|(n, l)| (n, l.who.clone(), l.live.iter().flat_map(|m| m.key.iter().copied()).collect())).collect();
+            assert!(lamps.iter().any(|l| !l.1.is_empty()), "no lamp shows anybody");
+            (got, lamps)
+        });
+        assert!(one.0 == twelve.0 && one.1 == twelve.1, "few {few:?}");
+    }
+}
+
+#[test]
+fn bodies_are_drawn_with_few_lamps_and_with_all() {
+    for few in [None, Some(3)] {
+        let mut v = a_pane(4, [160, 120], [160, 120], few);
+        let empty = screen(&v);
+        v.draw_live(Some(walkers(&APART, false)), 0.0);
+        assert!(!covered(&v.live).is_empty() || v.live.out.chunks(4).any(|p| p[3] != 0), "few {few:?}");
+        assert_ne!(screen(&v), empty, "few {few:?}");
+    }
+}
+
+#[test]
+fn a_pane_that_a_cutting_does_not_fill_keeps_nothing_of_the_moment_before() {
+    let mut once = a_pane(2, [160, 120], [96, 80], Some(3));
+    let mut twice = a_pane(2, [160, 120], [96, 80], Some(3));
+    twice.draw_live(Some(walkers(&APART, false)), 0.2);
+    let there = [[-1.0, 0.0], [1.0, 0.5], [2.0, -0.5]];
+    once.draw_live(Some(walkers(&there, false)), 0.4);
+    twice.draw_live(Some(walkers(&there, false)), 0.4);
+    assert!(screen(&once) == screen(&twice));
+    assert!(once.nearest(once.live.w - 1, once.live.h - 1).is_none() && once.nearest(8, 8).is_some());
+}
+
+#[test]
+fn flames_and_door_leaves_have_no_map_of_the_sun() {
+    let mut v = a_view(false);
+    v.draw(None).draw_live(Some(walkers(&APART, true)), 0.0);
+    assert!(!v.sight.own_used);
+    v.draw_live(Some(walkers(&APART, false)), 0.1);
+    assert!(v.sight.own_used);
+}

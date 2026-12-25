@@ -2,6 +2,7 @@
 //! what moves is drawn over it. The pane is as large as the screen. It is moved by whole points, keeps what stays before
 //! it and takes the rest from the cuttings, which also say how near what stands still is where somebody walks.
 use super::{Cutting, Sight, Styles, View};
+use crate::crew;
 use crate::finish::{Finish, Frame};
 use crate::layer::{Area, Layer, Window};
 use crate::math::mix;
@@ -33,6 +34,19 @@ fn span(at: i64, first: i64, long: usize, [from, to]: [usize; 2]) -> std::ops::R
     let off = at - first;
     let (a, b) = (off.max(from as i64), (off + long as i64).min(to as i64 + 1));
     a as usize..b.max(a) as usize
+}
+/// Whether the cuttings, none lying over another, leave no point of an area of the pane without one.
+fn covered(laid: &[Laid], first: [i64; 2], [x0, y0, x1, y1]: Area) -> bool {
+    let over = |a: &Laid, b: &Laid| (0..2).all(|n| a.at[n] < b.at[n] + [b.cut.cols, b.cut.rows][n] as i64 && b.at[n] < a.at[n] + [a.cut.cols, a.cut.rows][n] as i64);
+    let mut points = 0;
+    for (n, l) in laid.iter().enumerate() {
+        let some = span(l.at[0], first[0], l.cut.cols, [x0, x1]).len() * span(l.at[1], first[1], l.cut.rows, [y0, y1]).len();
+        if some > 0 && laid[..n].iter().any(|other| over(l, other)) {
+            return false;
+        }
+        points += some;
+    }
+    points == (x1 + 1 - x0) * (y1 + 1 - y0)
 }
 /// Moves the points of a buffer so that the one at `by` becomes the first.
 fn shift<T: Copy>(all: &mut [T], by: i64, each: usize) {
@@ -221,10 +235,13 @@ impl View {
     pub(super) fn load(&mut self, [x0, y0, x1, y1]: Area) {
         let (Some(pane), l) = (&self.pane, &mut self.live) else { return };
         let (first, q) = (pane.window.first, l.q);
-        for y in y0 * q..(y1 + 1) * q {
-            let row = y * l.w + x0 * q..y * l.w + (x1 + 1) * q;
-            l.key[row.clone()].fill(-1e9);
-            l.ids[row].fill(-1);
+        // every point is written once: what no cutting covers is emptied first, and only if there is such a place
+        if !covered(&pane.laid, first, [x0, y0, x1, y1]) {
+            for y in y0 * q..(y1 + 1) * q {
+                let row = y * l.w + x0 * q..y * l.w + (x1 + 1) * q;
+                l.key[row.clone()].fill(-1e9);
+                l.ids[row].fill(-1);
+            }
         }
         for Laid { at, cut, .. } in &pane.laid {
             let (xs, ys) = (span(at[0], first[0], cut.cols, [x0, x1]), span(at[1], first[1], cut.rows, [y0, y1]));
@@ -267,26 +284,35 @@ impl View {
         let (a, b, p) = (&self.still, &self.live, self.live.point.max(1));
         let (under, over) = (a.out.as_chunks::<4>().0, b.out.as_chunks::<4>().0);
         let out = &mut out.as_chunks_mut::<4>().0[..w * h];
-        for y in 0..h {
-            let row = (from[1] + y) / p;
-            if y > 0 && row == (from[1] + y - 1) / p {
-                out.copy_within((y - 1) * w..y * w, y * w);
-                continue;
-            }
-            let to = &mut out[y * w..(y + 1) * w];
-            if row >= a.rows {
-                to.fill([0, 0, 0, 255]);
-                continue;
-            }
-            let mut x = 0;
-            while x < w {
-                let col = (from[0] + x) / p;
-                let end = ((col + 1) * p - from[0]).min(w);
-                let colour = if col < a.cols { one(under[row * a.cols + col], over[row * a.cols + col]) } else { [0, 0, 0, 255] };
-                to[x..end].fill(colour);
-                x = end;
-            }
+        if w == 0 {
+            return;
         }
+        // bands of rows of the screen, each by itself
+        let threads = crew::worth(self.threads, w * h, 60_000);
+        let some = crew::rows_of(threads, h);
+        crew::each(threads, out.chunks_mut(some * w).enumerate().collect(), || (), |_, (n, band): (usize, &mut [[u8; 4]])| {
+            let top = from[1] + n * some;
+            for y in 0..band.len() / w {
+                let row = (top + y) / p;
+                if y > 0 && row == (top + y - 1) / p {
+                    band.copy_within((y - 1) * w..y * w, y * w);
+                    continue;
+                }
+                let to = &mut band[y * w..(y + 1) * w];
+                if row >= a.rows {
+                    to.fill([0, 0, 0, 255]);
+                    continue;
+                }
+                let mut x = 0;
+                while x < w {
+                    let col = (from[0] + x) / p;
+                    let end = ((col + 1) * p - from[0]).min(w);
+                    let colour = if col < a.cols { one(under[row * a.cols + col], over[row * a.cols + col]) } else { [0, 0, 0, 255] };
+                    to[x..end].fill(colour);
+                    x = end;
+                }
+            }
+        });
     }
 }
 /// One point of the still layer with that of the live one over it.
