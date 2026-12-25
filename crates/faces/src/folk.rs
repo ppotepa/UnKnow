@@ -76,6 +76,8 @@ pub struct With {
     pub id: u32,
     /// What this person holds toward them.
     pub bond: Bond,
+    /// How far the two have turned to each other: 0 not yet, 1 altogether.
+    pub share: f64,
 }
 
 /// What of the room a person is on or at. Heights are metres over the floor under them.
@@ -99,6 +101,11 @@ pub enum On {
     },
     /// On their feet at a piece of furniture that stands in the world: the figure brings none of its own.
     Work,
+    /// On their feet behind a counter of the world.
+    Counter {
+        /// Its top.
+        top: f64,
+    },
 }
 
 /// One person to show.

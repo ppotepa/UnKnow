@@ -36,7 +36,7 @@ fn one(id: u32, who: &Known, row: usize, at: [f64; 3]) -> Shown<'_> {
         passed: f64::from(id) * 0.37,
         clock: 3.0,
         hauls,
-        with: pair.then_some(With { id: id ^ 1, bond }),
+        with: pair.then_some(With { id: id ^ 1, bond, share: 1.0 }),
         on: None,
     }
 }

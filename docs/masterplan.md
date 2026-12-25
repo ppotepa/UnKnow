@@ -1259,6 +1259,18 @@ E0 pilot -> G0 -> wave 1 (R1 R2 R3 K1-K7 N1 F1) -> G1 -> C1 -> wave 2 (C2 C3 C4 
 
 Gates. **G0**: pilot equal, time measured, own `sin` and `cos` decided. **G1**: six scenes at three hours as in the mock-up, nothing floats. **G2**: everything compiles, the town lives sixty days, talk not worse than recorded. **G3**: `gate.ps1 -Full`, tables recorded again, frame time, a list for the owner at the keyboard.
 
+### 12.1 What the game does not show yet · 2026-12-25
+
+Branch `life`. The joints between the packets (`On::Counter`, `With::share`, `Rest::upper`, `view/dark.rs` `Doorway`, `figures/folk/station.rs`, `view/signs.rs`, the library's `Action::Serve`) are made first, with nothing changed in the picture; then the five run at once.
+
+| Packet | What | Owns | Done when | State |
+|---|---|---|---|---|
+| LA | silhouettes, opened crowns, the board as a solid | `app-game/src/view/{stage,project,pick,flat}.rs`, `beasts.rs`, `setting/src/lib.rs` | the player is seen behind a house, under an oak and behind furniture; the board is picked and read | open |
+| LB | two in talk turned to each other | `faces/src/folk*`, `app-game/src/figures/folk.rs`, `figures/folk/pairs.rs`, library `pair.rs` | feet stay within 2 cm, nothing jumps at the start or the end | open |
+| LC | clothes of one who sits, arms of one who sleeps | library `drape.rs`, `sit.rs`, `plight.rs`, `build.rs`, `checks/looks.rs` | no fault in 1,728 pictures | open |
+| LD | hands of whoever serves at a counter | library `bodies.rs`, `work.rs`, `motion.rs`, `checks/moving.rs`; `figures/folk/station.rs`, `setting/src/rest.rs` | hands on the counter, not in it nor in the goods | open |
+| LE | signs clear of heads, the door in the dark, the developer's panels | `app-game/src/view/{signs,dark}.rs`, `hover.rs`, `devview.rs`, `minimap.rs`, `hints.rs` | one behind the other: both heads seen; each house shows its own door | open |
+
 ## 13. Review of the game on the picture of solids · 2026-12-25
 
 The owner's word: the game on the new picture is unplayable, so the whole of it is reviewed and then worked through in rounds, speed first; language is left out for now. Six readers (the smaller model, read-only, on `a80d696e`) took one part each: the frame's path in the game, the interface drawn every frame, `setting`, `solid`, `scenery` with `faces`, and the structure of the game and the new core. The coordinator measured. A finding below is a reader's claim from the code unless it says **measured**; a time it names is an estimate until a round measures it. A round takes rows from 13.3, measures before and after with the frame bench, and strikes the rows it closed.

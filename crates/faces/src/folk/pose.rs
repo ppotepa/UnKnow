@@ -174,6 +174,8 @@ fn doing(who: &figure::Known, shown: &Shown, moment: Moment) -> (Doing, f64) {
 fn looped(action: Action, n: i64) -> u8 {
     let step = match action {
         Action::Hammer | Action::Dig | Action::Tend | Action::Saw | Action::Sew => n.rem_euclid(FRAMES),
+        // each round of serving is another movement
+        Action::Serve => n.rem_euclid(FRAMES * ROUNDS),
         _ => n.rem_euclid(FRAMES * ROUNDS) / HELD * HELD,
     };
     step as u8
@@ -200,7 +202,7 @@ impl Spec {
         let (now, offset) = timed(one, one.stance.now);
         // what one sits or lies on holds them: no passing from what they did before
         let on = one.on.filter(|_| !matches!(now.step, Step::Stride(_)));
-        let from = one.stance.from.filter(|_| on.is_none_or(|on| on == On::Work)).map(|(was, share)| (timed(one, was).0, quartered(share)));
+        let from = one.stance.from.filter(|_| on.is_none_or(|on| matches!(on, On::Work | On::Counter { .. }))).map(|(was, share)| (timed(one, was).0, quartered(share)));
         let pair = other.and_then(|o| {
             let (mine, theirs) = (one.with?, o.with?);
             let doing = timed(o, o.stance.now).0;
@@ -216,6 +218,7 @@ impl Spec {
             On::Seat { top, table, eats } => [1 + i32::from(eats), mm(top), table.map_or(0, mm), 0],
             On::Bed { top, pillow } => [3, mm(top), mm(pillow), 0],
             On::Work => [4, 0, 0, 0],
+            On::Counter { top } => [5, mm(top), 0, 0],
         });
         Key { mark: self.mark, now: self.now, from: self.from, pair, on, coarse: self.coarse }
     }
@@ -251,6 +254,9 @@ impl Spec {
             me.place = false;
             if let On::Seat { top, table, eats } = on {
                 me.seat = Some(Seat { top: top / TALL, table: table.map(|t| t / TALL), eats });
+            }
+            if let On::Counter { top } = on {
+                me.counter = Some(top / TALL);
             }
         }
         f(&me, clock)

@@ -14,6 +14,8 @@ pub struct Rest {
     pub deep: f64,
     /// The top of what one sits or lies on, over the floor.
     pub top: f64,
+    /// The top of a counter where whoever serves has their hands, over the floor; 0 for other furniture.
+    pub upper: f64,
     /// The top of the pillow of a bed.
     pub pillow: f64,
     /// The floor under the middle of the pillow of a bed.
@@ -50,6 +52,6 @@ impl Setting {
             // under a table's top and under the back of a chair
             (height(dz * c + dx * s, 0.62).unwrap_or(0.0), 0.0, mid)
         };
-        Some(Rest { mid, turn, deep: size[1] / 2.0, top, pillow, head })
+        Some(Rest { mid, turn, deep: size[1] / 2.0, top, upper: 0.0, pillow, head })
     }
 }

@@ -24,9 +24,7 @@ mod sky;
 mod stage;
 mod zoom;
 pub(crate) use compose::sky_of;
-pub(crate) use flat::sign_height;
-pub(crate) use signs::sign_box;
-use signs::{kind_of, sign_rows, track};
+pub(crate) use signs::{sign_box, sign_height};
 pub(crate) use stage::{burns, Stage};
 pub(crate) use zoom::ZOOM_MAX;
 
@@ -89,6 +87,7 @@ pub(crate) fn mark(expression: Expression) -> Option<&'static [u8; 8]> {
 fn over_world(c: &mut Canvas, g: &Game) {
     let v = g.screen.world;
     span("flat::draw", || flat::draw(c, g));
+    span("signs::draw", || signs::draw(c, g));
     crate::combat::draw(c, g);
     // The marks of what can be acted on: in reach, chosen, walked to, done or failed (hover.rs).
     span("hover::marks", || crate::hover::marks(&mut c.part(0, 0, v.x + v.w, v.y + v.h), g));

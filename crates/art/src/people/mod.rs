@@ -149,6 +149,8 @@ pub enum Action {
     Dig,
     /// Work at a counter, hearth or bench: the hands at chest height, moving by turns.
     Tend,
+    /// Serving behind a counter: the hands on its top, wiping it, setting things down and handing them over.
+    Serve,
     /// A carpenter's work: a saw drawn through a plank.
     Saw,
     /// A tailor's work: a needle drawn through cloth.
@@ -170,7 +172,7 @@ pub enum Action {
 }
 
 /// Every action.
-pub const ACTIONS: [Action; 17] = [Action::Idle, Action::Walk, Action::Run, Action::Talk, Action::Listen, Action::Hammer, Action::Dig, Action::Tend, Action::Saw, Action::Sew, Action::Chop, Action::Attack, Action::Defend, Action::Hit, Action::Stunned, Action::Sleep, Action::Death];
+pub const ACTIONS: [Action; 18] = [Action::Idle, Action::Walk, Action::Run, Action::Talk, Action::Listen, Action::Hammer, Action::Dig, Action::Tend, Action::Saw, Action::Sew, Action::Chop, Action::Attack, Action::Defend, Action::Hit, Action::Stunned, Action::Sleep, Action::Death, Action::Serve];
 
 impl Action {
     /// The name of an action, lower case.
@@ -184,6 +186,7 @@ impl Action {
             Action::Hammer => "hammer",
             Action::Dig => "dig",
             Action::Tend => "tend",
+            Action::Serve => "serve",
             Action::Saw => "saw",
             Action::Sew => "sew",
             Action::Chop => "chop",

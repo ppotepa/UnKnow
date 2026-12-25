@@ -1,5 +1,5 @@
 //! The flat pictures over the world, in pixels of the frame: the notice board, the beasts, the ring round what can be
-//! acted on, and the signs over heads. Farther ones are drawn first.
+//! acted on. Farther ones are drawn first.
 
 use super::*;
 use crate::beasts;
@@ -47,28 +47,6 @@ pub(super) fn draw(c: &mut Canvas, g: &Game) {
                     }
                 }
             }
-        }
-    }
-    signs(&mut c, g, t);
-}
-
-/// How much of the frame the sign over a person's head takes, upwards from the head; nothing when they have none.
-pub(crate) fn sign_height(g: &Game, who: PersonId) -> i32 {
-    let u = (project::tile_px(g) / 16).max(1);
-    let has = who != g.player && g.with_player(who) && !project::hidden(g, who) && kind_of(g.sim.tension(who).expression(), g.marks.iter().any(|m| m.0 == who)) != 0;
-    if has { 9 * (8 * u + (2 * u).max(4)) / 8 } else { 0 }
-}
-
-/// The signs over the heads of who is with the player, but for who is hidden behind something.
-fn signs(c: &mut Canvas, g: &Game, t: i32) {
-    let mut people: Vec<PersonId> = (0..g.sim.bodies().len() as u32).map(PersonId).filter(|&p| p != g.player && g.with_player(p)).collect();
-    people.sort_by_key(|&p| (g.feet(p).1, p.0));
-    for who in people {
-        let heard = g.marks.iter().any(|m| m.0 == who);
-        let Some((kind, eighths)) = track(who.0, kind_of(g.sim.tension(who).expression(), heard), g.anim) else { continue };
-        let ((Some(rows), ink), Some((x, y))) = (sign_rows(kind), project::head(g, who)) else { continue };
-        if !project::hidden(g, who) {
-            sign_box(c, x, y, (t / 16).max(1), rows, ink, pal::INK, eighths);
         }
     }
 }

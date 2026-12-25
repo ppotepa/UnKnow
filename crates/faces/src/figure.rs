@@ -116,6 +116,7 @@ fn plan(action: Action) -> Plan {
         Action::Hit => Plan::Once(3, 14, [0.02, 0.62]),
         Action::Defend => Plan::Once(4, 10, [0.0, 0.4]),
         Action::Hammer | Action::Dig | Action::Tend | Action::Saw | Action::Sew => Plan::Beats(5, 3.0, After::Again),
+        Action::Serve => Plan::Beats(5, 4.0, After::Again),
     }
 }
 
@@ -128,6 +129,7 @@ fn act(action: Action) -> Act {
         Action::Hammer => Act::Hammer,
         Action::Dig => Act::Dig,
         Action::Tend => Act::Tend,
+        Action::Serve => Act::Serve,
         Action::Saw => Act::Saw,
         Action::Sew => Act::Sew,
         Action::Chop => Act::Chop,

@@ -34,7 +34,7 @@ fn stances(known: &[Known]) -> Vec<Vec<Shown<'_>>> {
         out.push(all(&|i, one| {
             one.stance = stance(action);
             let bond = Bond { familiarity: 60.0, liking: 40.0, ..Bond::default() };
-            one.with = Some(With { id: i ^ 1, bond });
+            one.with = Some(With { id: i ^ 1, bond, share: 1.0 });
         }));
     }
     out

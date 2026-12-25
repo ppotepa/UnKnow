@@ -1,7 +1,8 @@
 //! The dark between two pictures: a black frame, and at a door the doorway with its leaf coming open, while the next
 //! picture is made. It is painted straight into the picture of the world, and only when it differs from the last one.
 
-use setting::Passage;
+use kernel::PlaceId;
+use setting::{Passage, Setting};
 use std::cell::Cell;
 use std::time::Duration;
 
@@ -33,9 +34,30 @@ pub(super) fn forget() {
     DRAWN.set(None);
 }
 
+/// The door the player comes to or has passed, for the dark between its two pictures.
+#[derive(Default)]
+pub(super) struct Doorway {
+    /// The building and the number of its front door among the openings of the ground floor.
+    door: Option<(PlaceId, usize)>,
+}
+
+impl Doorway {
+    /// Told in every frame which front door is near, so that its pictures can be made before it is passed.
+    pub(super) fn near(&mut self, _setting: &Setting, door: Option<(PlaceId, usize)>) {
+        if door.is_some() {
+            self.door = door;
+        }
+    }
+
+    /// Paints the dark into a picture `w` points wide, `lasted` after it began; `through` is what was passed.
+    pub(super) fn paint(&mut self, rgb: &mut [u32], w: usize, _setting: &Setting, through: Option<Passage>, lasted: Duration) {
+        paint(rgb, w, through, lasted);
+    }
+}
+
 /// Paints the dark into a picture `w` points wide, `lasted` after it began; `through` is what was passed. A picture that
 /// holds this very dark already is left as it is.
-pub(super) fn paint(rgb: &mut [u32], w: usize, through: Option<Passage>, lasted: Duration) {
+fn paint(rgb: &mut [u32], w: usize, through: Option<Passage>, lasted: Duration) {
     let door = matches!(through, Some(Passage::Door { .. }));
     let open = if door { (lasted.as_millis().min(OPENS) * 256 / OPENS) as i32 } else { 0 };
     let key = (rgb.as_ptr() as usize, rgb.len(), w, door, open);

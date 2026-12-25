@@ -63,6 +63,7 @@ pub(crate) struct Stage {
     lit: Option<bool>,
     /// The dark, 0x00RRGGBB a point.
     night: Vec<u32>,
+    doorway: super::dark::Doorway,
 }
 
 /// The machine's time since it was first asked for.
@@ -182,6 +183,7 @@ impl Stage {
             clock: None,
             lit: None,
             night: Vec::new(),
+            doorway: super::dark::Doorway::default(),
         }
     }
 
@@ -236,6 +238,7 @@ impl Stage {
         if let Some(eye) = ahead(g) {
             self.setting.prepare(eye, &moment);
         }
+        self.doorway.near(&self.setting, door_near(g));
     }
 
     /// Doors open to who comes to them, lids as the town and the player left them, fires by the hour.
@@ -335,7 +338,7 @@ impl Stage {
         self.night.resize(self.size.0 * self.size.1, 0);
         if let Some(passing) = self.passing {
             let lasted = self.now().saturating_sub(passing.since);
-            super::dark::paint(&mut self.night, self.size.0, passing.through, lasted);
+            self.doorway.paint(&mut self.night, self.size.0, &self.setting, passing.through, lasted);
         }
     }
 
@@ -355,6 +358,15 @@ impl Stage {
 pub(crate) fn outer_door(b: &Building) -> Option<usize> {
     let (x, y) = b.door.middle();
     b.level(0)?.doorway_at(x, y)
+}
+
+/// The front door the player is near to, out of doors or behind it: its building and its number among the openings.
+fn door_near(g: &Game) -> Option<(PlaceId, usize)> {
+    let place = match (g.floor, ahead(g)?.floor) {
+        (Floor::In { place, level: 0 }, setting::Floor::Out) | (Floor::Out, setting::Floor::In { place, .. }) => place,
+        _ => return None,
+    };
+    Some((place, outer_door(g.sim.world().building(place)?)?))
 }
 
 /// The spot beyond the door or the stairs the player comes near to: its picture is drawn ahead.
