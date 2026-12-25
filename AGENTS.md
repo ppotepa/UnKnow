@@ -4,10 +4,24 @@ These add to the workspace's instructions.
 
 ## Required tools for the coordinator and every worker
 
-- Check for an existing `.codegraph/` index. In indexed checkouts, use CodeGraph before searching, reading or editing code. Prefer the MCP tool `codegraph_explore` with the absolute checkout root as `projectPath`. If MCP is unavailable, use `rtk proxy codegraph explore`. Use `status`, `query`, `callers`, `callees`, `impact`, `affected` and `node` as appropriate. Sync only a stale index. Leave initialization to the owner.
-- Run shell commands through RTK, including Git, searches, builds and tests. Use `rtk proxy` for unsupported commands and whenever exact output or exit codes matter. Keep output focused and preserve full validation logs outside the checkout.
-- Use targeted searches and file reads for missing details, unindexed files or unavailable tools. Report any tooling fallback and its reason. Pass these rules to delegated workers.
-- Every git worktree of this repository, the coordinator's and each worker's, gets its own CodeGraph index right after `git worktree add`: `codegraph init -y --local-only <worktree>` (kept out of git; seconds; through `scripts/slot.ps1` while heavy builds run). Workers use it before Grep and Read (`codegraph explore "..." --path <worktree>`, or `codegraph_explore` with `projectPath` = the worktree) and run `codegraph sync <worktree>` after many edits. Owner's instruction of 2026-12-21.
+CodeGraph and RTK are a requirement, not a preference (the owner, 2026-12-25). They hold for every task, small and quick ones too, and also when the names of the files are known already.
+
+**CodeGraph before any search, read or edit of code**
+
+1. The first step of a task on code is `codegraph_explore` (MCP) with the symbols or the question and `projectPath` = the absolute root of the checkout. Without MCP: `rtk proxy codegraph explore "<symbols or question>" --path <checkout>`.
+2. What it returns counts as read. `rg`, `sed`, `cat`, Grep and Read come after it, and only for what it did not give: a missing detail, a file it does not index (JSON, Markdown, scripts), a text that is no symbol.
+3. Before a shared symbol is changed: `codegraph callers <symbol>` or `codegraph impact <symbol>`. After the change: `codegraph sync <checkout>`, then `codegraph affected -q -d 2 <changed files>` names the tests to run.
+4. Every git worktree, the coordinator's and each worker's, gets its own index right after `git worktree add`: `codegraph init -y --local-only <worktree>` (kept out of git; through `scripts/slot.ps1` while heavy builds run). In any other checkout without `.codegraph/` the owner decides about an index.
+
+**RTK for every shell command**
+
+5. Git, searches, builds and tests go through `rtk <command>`; where a hook rewrites plain commands, a plain command counts. The hook does not rewrite `dotnet test`, `sed -n`, or anything after the first command of a line or a pipe: write `rtk` there yourself.
+6. `rtk proxy <command>` when the exact output or the exit code matters; `rtk err <command>` for errors only, `rtk test <command>` for failures only. Full logs of validation are kept outside the checkout.
+
+**Handing on and reporting**
+
+7. The brief of every delegated worker carries these rules and the path of its worktree.
+8. A report says in one line whether CodeGraph and RTK were used, and names each fallback with its reason. "I knew the file" is not a reason.
 
 ## Project rules
 
