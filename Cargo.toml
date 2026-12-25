@@ -33,6 +33,17 @@ opt-level = 3
 [profile.release.package.setting]
 opt-level = 3
 
+# The game composes every frame point by point too (the frame's finish, the turn of the picture into the window's
+# words, the widgets of the side): speed before size here as well (decisions 403 and 475).
+[profile.release.package.app-game]
+opt-level = 3
+
+[profile.release.package.pane]
+opt-level = 3
+
+[profile.release.package.present]
+opt-level = 3
+
 # In a debug build the game must still show its world: these three are optimized there too (their checks stay on).
 [profile.dev.package.solid]
 opt-level = 2
