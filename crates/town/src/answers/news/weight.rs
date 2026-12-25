@@ -1,5 +1,7 @@
 //! What makes a piece of news worth telling (switch `memory`, packet NT9): how grave it is, how much the one asked cares
 //! for what it is of, whether it touches the one who asks, and what the teller thinks of those in it.
+use kernel::PersonId;
+use know::context::{Context, RefKind};
 use lingua::mcl::{Ent, Node};
 use lingua::speech_plan::SpeechPlan;
 use world::Who;
@@ -18,9 +20,17 @@ const WARM: i8 = 40;
 /// The mark of this file's draw.
 const STANCE_DRAW: u64 = 9;
 
+/// The third persons spoken of in the talk by either side.
+pub(crate) fn spoken_of(ctx: &Context, me: PersonId, asker: PersonId) -> Vec<PersonId> {
+    ctx.referents().iter().filter_map(|r| match r.kind {
+        RefKind::Person(p) if p != me && p != asker => Some(p),
+        _ => None,
+    }).collect()
+}
+
 /// The weight of a held claim: news is told the heaviest first, then as before (day, confidence, evidence). A helping
 /// or a giving between two others carries no gravity of its own, so a quarrel is told before it.
-pub(super) fn weight(a: &Ask, h: &know::Held) -> i32 {
+pub(super) fn weight(a: &Ask, h: &know::Held, persons: &[PersonId]) -> i32 {
     let claim = &h.claim;
     let mut weight = i32::from(crate::interest::interest_in_message(a.me, claim.message(), a.g)) / 2;
     let plain = matches!(claim.gist().verb, "Aid" | "Give") && !claim.involves(a.me) && !claim.involves(a.asker);
@@ -30,7 +40,7 @@ pub(super) fn weight(a: &Ask, h: &know::Held) -> i32 {
         weight += i32::from(claim.gravity()) * GRAVE;
     }
     let spoken_of = claim.message().nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { concept, .. }) if a.mentioned.contains(concept)));
-    if claim.involves(a.asker) || spoken_of {
+    if claim.involves(a.asker) || spoken_of || persons.iter().any(|&p| claim.involves(p)) {
         weight += CLOSE;
     }
     weight

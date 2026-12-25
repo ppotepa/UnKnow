@@ -12,13 +12,7 @@ use crate::answers::own::Ask;
 use crate::answers::Said as _;
 use crate::speech::Ground;
 
-/// The things the pack says `who`'s trade makes and the dictionary holds it sells (what the town believes of it), in the
-/// pack's order.
-pub(crate) fn wares_made(g: &Ground, who: PersonId) -> Vec<MConcept> {
-    wares(g, who, false)
-}
-
-/// The wares of `who`'s trade. With `worldgraph` on all that the files say it makes, what its own activities make first:
+/// The wares of `who`'s trade, of those the pack says it makes, in the pack's order. With `worldgraph` on all that the files say it makes, what its own activities make first:
 /// the dictionary's table of who sells what has no row for many of them, and a trade does not lose a ware by that. With it
 /// off only those the dictionary also holds it sells.
 pub(crate) fn wares(g: &Ground, who: PersonId, graph_on: bool) -> Vec<MConcept> {

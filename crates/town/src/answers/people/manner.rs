@@ -35,7 +35,6 @@ pub(super) fn manner(a: &Ask, who: PersonId, openly: bool) -> Option<SpeechPlan>
 /// Whether the message says a quality of a named person ("Faric Marlham is honest."). Such a sentence keeps its verb however
 /// short the speaker is: the short form of a clause drops the copula, which of a person reads as a name with a word after it
 /// ("Faric Marlham honest.").
-#[cfg_attr(not(test), allow(dead_code))] // called by the manner of a reply (`speech/realize.rs`)
 pub(crate) fn keeps_verb(m: &Message) -> bool {
     m.nodes.iter().any(|n| {
         let lingua::mcl::Node::Ev { concept, roles, .. } = n else { return false };

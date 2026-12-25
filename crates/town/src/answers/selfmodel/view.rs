@@ -3,10 +3,11 @@
 //! and its trust (`answers/opinion.rs`), said as a view and never as a fact of the person, and only to one it is told to
 //! (`people::tells`).
 use kernel::PersonId;
+use know::context::{Context, RefFilter, RefKind, Resolve};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::Register;
-use lingua::mcl::{legend, Act as MAct, Attrs, Certainty as MCertainty, Ent, Message, Modality, Node, NodeId, Op, Role, Source as MSource, Tense};
+use lingua::mcl::{legend, Act as MAct, Attrs, Certainty as MCertainty, Ent, Message, Modality, Node, NodeId, Role, Source as MSource, Tense};
 use lingua::response::Response;
 use lingua::say::{Np, Say};
 use lingua::speech_plan::SpeechPlan;
@@ -30,8 +31,32 @@ enum Asked<'m> {
     Friend,
 }
 
-/// The person asked about and what of them, when the line is one of this file's.
-fn read<'m>(a: &Ask, m: &'m Message) -> Option<(PersonId, Asked<'m>)> {
+/// The third person the talk is about: whom "you two" or "you and him" means when nobody is named.
+pub(crate) fn in_focus(ctx: &Context, me: PersonId, asker: PersonId) -> Option<PersonId> {
+    let third = |k: &RefKind| match k {
+        RefKind::Person(p) if *p != me && *p != asker => Some(*p),
+        _ => None,
+    };
+    match ctx.resolve_scored(RefFilter::Person) {
+        Resolve::One(k) => third(&k),
+        Resolve::Ambiguous(among) => {
+            let mut thirds = among.iter().filter_map(third);
+            thirds.next().filter(|_| thirds.next().is_none())
+        }
+        Resolve::None => None,
+    }
+}
+
+/// The one of a trade the resident has met: a name is said from what it knows, never from the town's books.
+fn of_trade(a: &Ask, trade: lingua::mcl::Concept) -> Option<PersonId> {
+    a.g.sim.world().people.iter()
+        .find(|p| p.id != a.me && p.id != a.asker && crate::concepts::mcl_of_trade(&p.trade) == Some(trade)
+            && a.g.soc.minds.relation(a.me, p.id).familiarity > 0)
+        .map(|p| p.id)
+}
+
+/// The person asked about and what of them, when the line is one of this file's. `focus` is the person the talk is about.
+fn read<'m>(a: &Ask, m: &'m Message, focus: Option<PersonId>) -> Option<(PersonId, Asked<'m>)> {
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
     if m.act != MAct::AskIf || attrs.modality != Modality::None || matches!(attrs.tense, Some((Tense::Past | Tense::Future, _))) {
         return None;
@@ -62,16 +87,13 @@ fn read<'m>(a: &Ask, m: &'m Message) -> Option<(PersonId, Asked<'m>)> {
             };
             let mine = of.is_some_and(|o| m.nodes.get(usize::from(o.0)) == Some(&Node::En(Ent::Addressee)));
             if legend::name_of(word) == "Friend" && !attrs.negative {
-                // the two of them, or a person asked whether they are a friend of the one asked
-                let whom = match theme {
-                    Node::Op { op: Op::And, args } => {
-                        let nodes: Vec<&Node> = args.iter().filter_map(|id| m.nodes.get(usize::from(id.0))).collect();
-                        if nodes.len() != 2 || !nodes.contains(&&Node::En(Ent::Addressee)) {
-                            return None;
-                        }
-                        nodes.into_iter().find_map(person)?
-                    }
-                    other if mine => person(other)?,
+                // "Are you and the smith friends?", "Are you two friends?": the other one is the side. Or a person asked
+                // whether they are a friend of the one asked.
+                let whom = match (theme, at(Role::Side)) {
+                    (Node::En(Ent::Addressee), Some(Node::En(Ent::Unknown))) => focus?,
+                    (Node::En(Ent::Addressee), Some(Node::En(Ent::Desc { concept, of: None, .. }))) => of_trade(a, *concept)?,
+                    (Node::En(Ent::Addressee), Some(side)) => person(side)?,
+                    (other, None) if mine => person(other)?,
                     _ => return None,
                 };
                 return Some((whom, Asked::Friend));
@@ -139,15 +161,15 @@ fn trust_told(a: &Ask, tie: &Tie) -> Option<bool> {
 }
 
 /// "I trust Yora.": the fixed words of a trust that is told.
-pub(crate) fn words(a: &Ask, m: &Message) -> Option<Response> {
-    let (whom, Asked::Trust) = read(a, m)? else { return None };
+pub(crate) fn words(a: &Ask, m: &Message, focus: Option<PersonId>) -> Option<Response> {
+    let (whom, Asked::Trust) = read(a, m, focus)? else { return None };
     let yes = trust_told(a, &opinion::of(a.me, whom, a.asker, a.g))?;
     Some(Response::Trusts { name: name_of(a, whom)?, yes })
 }
 
 /// Every other answer of this file.
-pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
-    let (whom, asked) = read(a, m)?;
+pub(crate) fn answer(a: &Ask, m: &Message, focus: Option<PersonId>) -> Option<SpeechPlan> {
+    let (whom, asked) = read(a, m, focus)?;
     let tie = opinion::of(a.me, whom, a.asker, a.g);
     let name = name_of(a, whom)?;
     if tie.tells != Tells::Openly {

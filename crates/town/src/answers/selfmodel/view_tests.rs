@@ -31,7 +31,12 @@ fn town() -> Town {
     let mut stands = resident_stands(&sim);
     let asker = PersonId(sim.world().people.len() as u32);
     stands.push(Stand::outdoors(asker, Pos::new(0, 0)));
-    let (me, whom) = (sim.world().people[0].id, sim.world().people[1].id);
+    let me = sim.world().people[0].id;
+    // one who is no kin of theirs: the tie of kin is told before that of friends
+    let ground = Ground { sim: &sim, soc: &soc, living: None, projects: &Projects::new(), stands: stands.clone(), quote: None, requests: &[] };
+    let whom = sim.world().people.iter().map(|p| p.id)
+        .find(|&p| p != me && crate::answers::opinion::of(me, p, asker, &ground).kin.is_none())
+        .expect("one who is not kin");
     for (to, liking, trust) in [(asker, 30, 60), (whom, 40, 40)] {
         let r = soc.minds.relation(me, to);
         soc.minds.adjust(me, to, 70 - i16::from(r.familiarity), liking - i16::from(r.liking), trust - i16::from(r.trust));
@@ -56,8 +61,8 @@ impl Town {
         m
     }
 
-    fn said(&self, m: &Message) -> String {
-        let p = self.with(|a| super::view::answer(a, m)).expect("an answer");
+    fn said(&self, m: &Message, focus: Option<PersonId>) -> String {
+        let p = self.with(|a| super::view::answer(a, m, focus)).expect("an answer");
         crate::test_tongue::tongue().realize(&p, &LanguageContext::everything()).text
     }
 }
@@ -66,21 +71,30 @@ impl Town {
 fn do_you_trust_him_is_answered_from_the_trust() {
     let t = town();
     let m = t.asked("n0 Ev Trust agent:n1 patient:n2 t:now | n1 En addressee | n2 En name:0");
-    assert_eq!(t.with(|a| super::view::words(a, &m)), Some(Response::Trusts { name: t.name(), yes: true }));
+    assert_eq!(t.with(|a| super::view::words(a, &m, None)), Some(Response::Trusts { name: t.name(), yes: true }));
 }
 
 #[test]
 fn are_you_two_friends_is_about_the_two() {
     let t = town();
-    let m = t.asked("n0 Ev Be theme:n1 quality:n4 t:now | n1 Op And n2 n3 | n2 En addressee | n3 En name:0 | n4 En D Friend");
-    let said = t.said(&m);
-    assert!(said.contains("friend") || said.contains(&t.name()), "{said}");
+    let m = t.asked("n0 Ev Be theme:n1 quality:n2 side:n3 t:now a:state | n1 En addressee | n2 En D Friend | n3 En name:0");
+    let said = t.said(&m, None);
+    assert!(said.contains("friend") && said.contains(&t.name()), "{said}");
+}
+
+#[test]
+fn friends_with_nobody_named_is_about_the_one_spoken_of() {
+    let t = town();
+    let m = t.asked("n0 Ev Be theme:n1 quality:n2 side:n3 t:now a:state | n1 En addressee | n2 En D Friend | n3 En unknown");
+    let said = t.said(&m, Some(t.whom));
+    assert!(said.contains("friend") && said.contains(&t.name()), "{said}");
+    assert!(t.with(|a| super::view::answer(a, &m, None)).is_none(), "nobody in focus");
 }
 
 #[test]
 fn a_quality_of_a_known_person_is_an_opinion_not_a_fact() {
     let t = town();
     let m = t.asked("n0 Ev Be theme:n1 quality:n2 t:now | n1 En name:0 | n2 En D Good");
-    let said = t.said(&m);
+    let said = t.said(&m, None);
     assert!(said.starts_with("I think") && said.contains(&t.name()) && said.contains("good"), "{said}");
 }

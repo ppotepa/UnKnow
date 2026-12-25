@@ -198,7 +198,8 @@ pub(super) fn news_asked(a: &mut Arm) -> Out {
     let ask = answers::news::Ask { me, asker, now, reg, g, mentioned: &seen };
     // With `memory` the news is told by weight and not twice in one talk (answers/news/weight.rs).
     let weighed = tr.memory.is_some();
-    let mut said = if weighed { answers::news::reply_weighed(&ask, utt.act, content, tr.reports)? } else { answers::news::reply(&ask, utt.act, content)? };
+    let persons = answers::news::spoken_of(ctx, me, asker);
+    let mut said = if weighed { answers::news::reply_weighed(&ask, utt.act, content, tr.reports, &persons)? } else { answers::news::reply(&ask, utt.act, content)? };
     // Work asked of one who knows of none is said so, not left a bare "I don't know.".
     if said.certainty == Certainty::DontKnow && answers::news::want(utt.act, content) == Some(answers::news::Want::Work) {
         said = lingua::response::Response::NoJobs.plan(reg);
@@ -225,8 +226,9 @@ pub(super) fn news_asked(a: &mut Arm) -> Out {
             < u32::from(crate::idiolect::bearing_toward(me, asker, g).adds)
     {
         let told_ids: Vec<u64> = tr.reports.iter().copied().chain([answers::news::report_id(&said)]).collect();
-        let next = if weighed { answers::news::another_weighed } else { answers::news::another };
-        if let (Some(mut next), Some(out)) = (next(&ask, lingua::asked::Notice::More, &told_ids), tr.beside) {
+        let more = lingua::asked::Notice::More;
+        let next = if weighed { answers::news::another_weighed(&ask, more, &told_ids, &persons) } else { answers::news::another(&ask, more, &told_ids) };
+        if let (Some(mut next), Some(out)) = (next, tr.beside) {
             next.register = direct(reg);
             out.borrow_mut().get_or_insert_with(Default::default).more.push((next, crate::basis::Basis::Inferred("news")));
         }

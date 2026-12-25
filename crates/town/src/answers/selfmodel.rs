@@ -44,7 +44,7 @@ pub(crate) mod traits;
 pub(crate) mod wants;
 mod wishes;
 mod view;
-pub(crate) use view::{answer as viewed, words as viewed_words};
+pub(crate) use view::{answer as viewed, in_focus, words as viewed_words};
 #[cfg(test)]
 mod view_tests;
 #[cfg(test)]
@@ -147,7 +147,7 @@ pub(crate) fn facts(me: PersonId, asker: PersonId, now: GameTime, g: &Ground) ->
 /// holds and always answered: its doings (`habits`), its day (`daily`), its friends and kin (`kin`). `None` when the line is
 /// none of these.
 pub(crate) use around::words;
-pub(crate) use craft::{made_by_trade, wares_made};
+pub(crate) use craft::{made_by_trade, wares};
 pub(crate) use ties::them_as_kin;
 
 pub(crate) fn lived(a: &super::own::Ask, m: &Message, graph_on: bool) -> Option<lingua::speech_plan::SpeechPlan> {

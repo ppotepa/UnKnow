@@ -397,7 +397,7 @@ include!("../news_amount_tests.rs");
 
 /// What `me` answers "What happened?" with the order by weight, after the reports told already.
 fn weighed(t: &Town, me: PersonId, asker: PersonId, told: &[u64]) -> (String, u64) {
-    let p = t.with(me, asker, |a| another_weighed(a, lingua::asked::Notice::More, told));
+    let p = t.with(me, asker, |a| another_weighed(a, lingua::asked::Notice::More, told, &[]));
     let id = p.as_ref().map_or(0, report_id);
     (p.map_or_else(|| NOTHING.to_string(), |p| t.said(Some(p))), id)
 }
@@ -443,7 +443,7 @@ fn a_news_line_says_how_it_is_known() {
         let (me, asker, bran, mara) = t.ids();
         let teller = from_someone.then_some(mara);
         t.hold(me, theft(bran, asker, DAY - 1), confidence, evidence, teller, u8::from(evidence != seen));
-        let certainty = t.with(me, asker, |a| another_weighed(a, lingua::asked::Notice::News, &[])).expect("news").certainty;
+        let certainty = t.with(me, asker, |a| another_weighed(a, lingua::asked::Notice::News, &[], &[])).expect("news").certainty;
         assert_ne!(certainty, Certainty::DontKnow);
     }
 }
