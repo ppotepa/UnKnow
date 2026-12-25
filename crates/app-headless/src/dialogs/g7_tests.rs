@@ -21,13 +21,39 @@ mod trial;
 
 use crate::leader_run::Kind;
 use oracle::{admission, delivered, learned_stock, pair, summary, Loss, Pair};
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 use trial::{Line, Obs, Office, Spec, Stock, Where};
 
 const SEEDS: [u64; 2] = [1, 2];
 
-/// Runs an arm and prints its rows.
+/// The most arms one test runs at once.
+const AT_ONCE: usize = 6;
+
+/// What an arm of this spec shows. A run is a function of its spec, so the tests of this module that ask for the same arm
+/// share one run, kept as plain data; the key is the whole spec.
+fn observed(spec: &Spec) -> Arc<Obs> {
+    static RUNS: Mutex<BTreeMap<String, Arc<OnceLock<Arc<Obs>>>>> = Mutex::new(BTreeMap::new());
+    let run = RUNS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).entry(format!("{spec:?}")).or_default().clone();
+    run.get_or_init(|| Arc::new(trial::run(spec))).clone()
+}
+
+/// Runs the arms a test is about to read, [`AT_ONCE`] at a time (decision 309). The arms are independent. A worker takes the
+/// next arm when it is free and keeps its thread from arm to arm, and with it what the reader kept. Nothing is asserted or
+/// printed here: the test reads each arm with [`arm`] afterwards, in its own order.
+fn together(specs: &[Spec]) {
+    let next = AtomicUsize::new(0);
+    golden::par((0..specs.len().min(AT_ONCE)).collect(), |_| {
+        while let Some(spec) = specs.get(next.fetch_add(1, Ordering::Relaxed)) {
+            observed(spec);
+        }
+    });
+}
+
+/// Runs an arm, or takes the run already made, and prints its rows.
 fn arm(spec: Spec) -> Obs {
-    let obs = trial::run(&spec);
+    let obs = Obs::clone(&observed(&spec));
     row::emit(&obs);
     obs
 }
@@ -75,6 +101,7 @@ fn assert_built(o: &Obs, office: Option<&str>) {
 /// fails on the same observation with the delivery dropped, the stored claim dropped or the memory change dropped.
 #[test]
 fn direct_line_is_actually_admitted() {
+    together(&SEEDS.map(|seed| [Spec::new(seed, Line::NoBread), Spec::wide(seed, Line::NoBread), Spec::wide(seed, Line::Bread)]).concat());
     for seed in SEEDS {
         // The paired narrow arm: delivered and read, refused at the claim stage with its exact cause, nothing held.
         assert_refused_narrow(&arm(Spec::new(seed, Line::NoBread)));
@@ -105,6 +132,7 @@ fn direct_line_is_actually_admitted() {
 fn the_line_is_read_under_each_profile_switch_and_the_stage_of_each_loss_is_named() {
     let mut lost = Vec::new();
     let mut admitted = 0;
+    together(&[trial::DIAGNOSTIC, trial::ADMITTING].map(|profile| Spec::new(1, Line::NoBread).profile(profile, true)));
     for profile in [trial::DIAGNOSTIC, trial::ADMITTING] {
         let o = arm(Spec::new(1, Line::NoBread).profile(profile, true));
         match admission(o.clerk(), o.visitor, Stock::Lacks) {
@@ -123,6 +151,10 @@ fn the_line_is_read_under_each_profile_switch_and_the_stage_of_each_loss_is_name
 /// The near arm of the same seed is the control that would have shown it.
 #[test]
 fn distant_line_cannot_update_the_clerk() {
+    together(&SEEDS.map(|seed| {
+        let wide = Spec::wide(seed, Line::NoBread);
+        [Spec::new(seed, Line::NoBread), wide.clone(), wide.clone().at(Where::Away(30)), wide.at(Where::Elsewhere)]
+    }).concat());
     for seed in SEEDS {
         // The narrow near arm refuses the line itself, so a far arm in it would pass for no reason of distance: the far arms are wide.
         assert_refused_narrow(&arm(Spec::new(seed, Line::NoBread)));
@@ -150,6 +182,10 @@ fn distant_line_cannot_update_the_clerk() {
 /// office action exists: no leader, no report, no task, no delivery, and no note the telling added to the board.
 #[test]
 fn office_off_keeps_only_personal_knowledge() {
+    together(&SEEDS.map(|seed| {
+        let (narrow, wide) = (Spec::new(seed, Line::NoBread), Spec::wide(seed, Line::NoBread));
+        [narrow.clone(), narrow.office(Office::Off), wide.clone(), wide.office(Office::Off), Spec::wide(seed, Line::Silence).office(Office::Off)]
+    }).concat());
     for seed in SEEDS {
         // The narrow pair: the office does not change what the hearing refuses, with the office on or off.
         let narrow_on = arm(Spec::new(seed, Line::NoBread));
@@ -187,6 +223,7 @@ fn office_off_keeps_only_personal_knowledge() {
 #[test]
 fn independent_food_report_masks_the_telling() {
     let (mut eligible, mut masked, mut lost) = (0usize, 0usize, Vec::new());
+    together(&SEEDS.map(|seed| [Spec::new(seed, Line::NoBread), Spec::new(seed, Line::Silence), Spec::wide(seed, Line::NoBread), Spec::wide(seed, Line::Silence)]).concat());
     for seed in SEEDS {
         // The narrow pair never has a telling to mask: the clerk lost it at the claim stage, counted as lost with the cause.
         let (narrow_told, narrow_quiet) = (arm(Spec::new(seed, Line::NoBread)), arm(Spec::new(seed, Line::Silence)));
@@ -215,6 +252,7 @@ fn independent_food_report_masks_the_telling() {
 #[test]
 fn one_report_changes_one_decision() {
     let (mut eligible, mut masked, mut lost) = (0usize, 0usize, Vec::new());
+    together(&SEEDS.map(|seed| [Line::NoBread, Line::Silence, Line::Bread].map(|line| [Spec::new(seed, line), Spec::wide(seed, line)]).concat()).concat());
     for seed in SEEDS {
         // The narrow pair: the refused telling is no cause, so no pair of it is eligible and none of its arms reports a telling.
         let narrow_told = arm(Spec::new(seed, Line::NoBread));
@@ -255,12 +293,22 @@ fn one_report_changes_one_decision() {
 /// run again gives the same deliveries, wages and debts (stable across replay).
 #[test]
 fn delivered_once_even_when_wage_waits() {
-    for seed in SEEDS {
+    let followed = |seed: u64| Spec::wide(seed, Line::NoBread).mornings(6);
+    // The narrow and the followed arm of each seed, and beside them a second run of each followed arm for the replay.
+    let replays = golden::par(vec![false, true], |replay| {
+        if replay {
+            return golden::par(SEEDS.to_vec(), |seed| trial::run(&followed(seed)));
+        }
+        together(&SEEDS.map(|seed| [Spec::new(seed, Line::NoBread), followed(seed)]).concat());
+        Vec::new()
+    })
+    .pop()
+    .expect("the replays");
+    for (seed, b) in SEEDS.into_iter().zip(replays) {
         // The narrow arm of the pair: the line is refused at the claim stage, so there is no telling for the six mornings to act on.
         assert_refused_narrow(&arm(Spec::new(seed, Line::NoBread)));
-        let spec = Spec::wide(seed, Line::NoBread).mornings(6);
-        let a = arm(spec.clone());
-        let b = trial::run(&spec);
+        // The replay is a second run of its own, never the shared one.
+        let a = arm(followed(seed));
         assert_eq!(a.later, b.later, "seed {seed}: the deliveries, wages and debts differ on replay");
         assert_eq!(a.morning.tasks, b.morning.tasks, "seed {seed}: the target morning's tasks differ on replay");
         assert!(!a.morning.tasks.is_empty(), "seed {seed}: no Food task on the target morning; the first absent stage is {:?}", row::first_loss(&a));
@@ -303,6 +351,7 @@ fn delivered_once_even_when_wage_waits() {
 /// What each says is printed; the answer about the task's progress needs the neutral reader of B01D and is not asserted.
 #[test]
 fn next_day_answer_obeys_participation() {
+    together(&SEEDS.map(|seed| [Spec::new(seed, Line::NoBread), Spec::wide(seed, Line::NoBread)].map(|s| s.ask("What did I tell you?"))).concat());
     for seed in SEEDS {
         // The narrow arm of the pair: the refused telling is not in the clerk's memory, so there is nothing for the question to find.
         let narrow = arm(Spec::new(seed, Line::NoBread).ask("What did I tell you?"));
@@ -335,6 +384,7 @@ fn next_day_answer_obeys_participation() {
 /// that says there is bread never makes more reports than the line that says there is none.
 #[test]
 fn the_lines_through_real_talk_and_the_leaders_morning_differ_first_where_the_claim_is_held() {
+    together(&SEEDS.map(|seed| [Office::Off, Office::Is(Kind::Calm)].map(|office| [Line::NoBread, Line::Bread].map(|line| Spec::new(seed, line).office(office))).concat()).concat());
     for seed in SEEDS {
         for office in [Office::Off, Office::Is(Kind::Calm)] {
             let lack = arm(Spec::new(seed, Line::NoBread).office(office));
@@ -359,6 +409,7 @@ mod slow {
     #[test]
     fn the_shipping_profile_reads_the_same_pair_with_its_own_leader_and_without_an_office() {
         let full = |line: Line, office: Office| Spec::new(1, line).profile("full", false).office(office);
+        together(&[full(Line::NoBread, Office::AsBuilt), full(Line::Silence, Office::AsBuilt), full(Line::NoBread, Office::Off)]);
         let told = arm(full(Line::NoBread, Office::AsBuilt));
         let quiet = arm(full(Line::Silence, Office::AsBuilt));
         let off = arm(full(Line::NoBread, Office::Off));
@@ -387,6 +438,14 @@ mod slow {
     fn the_shipping_profile_changes_one_decision_against_silence_and_bread_and_every_control() {
         let full = |seed: u64, line: Line, office: Office| Spec::new(seed, line).profile("full", false).office(office);
         let mut classes = Vec::new();
+        // First the three arms of every seed, then the two control arms of each seed that will want them.
+        together(&full_effect::seeds().into_iter().flat_map(|seed| [Line::NoBread, Line::Silence, Line::Bread].map(|line| full(seed, line, Office::AsBuilt))).collect::<Vec<_>>());
+        let positive = |seed: &u64| {
+            let [told, silence, bread] = [Line::NoBread, Line::Silence, Line::Bread].map(|line| summary(&observed(&full(*seed, line, Office::AsBuilt)), Stock::Lacks));
+            full_effect::classify(pair(told, silence), pair(told, bread)) == full_effect::Class::Positive
+        };
+        let controls = |seed: u64| [full(seed, Line::NoBread, Office::Off), full(seed, Line::NoBread, Office::AsBuilt).at(Where::Away(30))];
+        together(&full_effect::seeds().into_iter().filter(positive).flat_map(controls).collect::<Vec<_>>());
         for seed in full_effect::seeds() {
             let told = arm(full(seed, Line::NoBread, Office::AsBuilt));
             let silence = arm(full(seed, Line::Silence, Office::AsBuilt));
