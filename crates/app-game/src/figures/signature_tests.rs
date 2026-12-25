@@ -49,21 +49,70 @@ fn the_bearing_follows_the_trade_and_the_purse() {
     assert_eq!([of("keeper", 60, 40), of("", 60, 40), of("smith", 60, 9)], [Bearing::Trader, Bearing::Plain, Bearing::Plain]);
 }
 
-/// The words for a stranger name the kind of hair from the look; the picture stays within that kind.
+/// The words for a stranger name the kind of hair from the look; the picture stays within that kind, by sex.
 #[test]
 fn the_cut_is_of_the_kind_the_words_name() {
+    use Cut::*;
     for i in 0..400 {
         for hair_style in 0..4 {
-            let who = person_of(PersonId(i), Look { hair_style, ..look_of(1, 2) }, 30, &Holdings::default());
-            use Cut::*;
-            match hair_style {
-                0 => assert!(matches!(who.cut, Buzz | Crop | SidePart | Tousled | CloseCurls | Curls | Bowl | ShavedSides)),
-                1 => assert!(!matches!(who.cut, Buzz | Crop | SidePart | Tousled | CloseCurls | Curls | Bowl | ShavedSides | Receding | Tonsure | Forelock | Shaved)),
-                2 => assert!(matches!(who.cut, Receding | Tonsure | Forelock | Shaved) && who.gear == Gear::None && !who.woman),
-                _ => assert_ne!(who.gear, Gear::None),
+            for (sex, wed) in [(Sex::Man, false), (Sex::Woman, false), (Sex::Woman, true)] {
+                let facts = Facts { sex, wed, ..Facts::default() };
+                let who = person_with(PersonId(i), Look { hair_style, ..look_of(1, 2) }, 30, &Holdings::default(), &facts);
+                let woman = sex == Sex::Woman;
+                assert_eq!(who.woman, woman);
+                match (woman, hair_style) {
+                    (false, 0) => assert!(matches!(who.cut, Buzz | Crop | SidePart | Tousled | CloseCurls | Curls | Bowl | ShavedSides)),
+                    (false, 1) => assert!(matches!(who.cut, Long | Waves | Bob | Bowl | SidePart)),
+                    (false, 2) => assert!(matches!(who.cut, Receding | Tonsure | Forelock | Shaved) && who.gear == Gear::None),
+                    (false, _) => assert_ne!(who.gear, Gear::None),
+                    (true, 0) => assert!(matches!(who.cut, Bob | Crown | LowBun | Bun | Braid)),
+                    (true, _) => assert!(matches!(who.cut, Long | Waves | CentrePart | HalfUp | Ponytail | Braid | TwinBraids | Crown | LowBun | Bun)),
+                }
+                if woman {
+                    assert_eq!(who.facial, FacialHair::None);
+                    assert!(hair_style != 3 || who.gear != Gear::None);
+                    assert!(matches!(who.garment, Garment::Gown | Garment::FurCoat));
+                } else {
+                    assert_ne!(who.garment, Garment::Gown);
+                }
             }
         }
     }
+}
+
+#[test]
+fn a_wife_is_drawn_as_a_woman_and_her_husband_as_a_man() {
+    let mut couples = 0;
+    for seed in 1..=3 {
+        let g = town(seed);
+        let w = g.sim.world();
+        for who in residents(&g) {
+            for &(o, kind) in &w.bio(who).expect("a generated town has bios").kin {
+                if kind == Kin::Spouse {
+                    assert_ne!(of(&g, who).woman, of(&g, o).woman, "town {seed}: {who:?} and {o:?}");
+                    assert_eq!(of(&g, who).woman, w.person(who).sex == Sex::Woman);
+                    couples += 1;
+                }
+            }
+        }
+    }
+    assert!(couples > 0);
+}
+
+#[test]
+fn two_wives_in_three_cover_their_heads() {
+    let (mut covered, mut wives) = (0, 0);
+    for seed in 1..=3 {
+        let g = town(seed);
+        let w = g.sim.world();
+        for who in residents(&g) {
+            if w.person(who).sex == Sex::Woman && first_kin(w, who, Kin::Spouse).is_some() {
+                covered += usize::from(of(&g, who).gear != Gear::None);
+                wives += 1;
+            }
+        }
+    }
+    assert!(covered * 100 >= wives * 45 && covered * 100 <= wives * 85, "{covered} of {wives}");
 }
 
 /// The hair of the picture is the hair of the words, at every age.

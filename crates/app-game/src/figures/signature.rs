@@ -10,7 +10,7 @@ use kernel::PersonId;
 use overmind::wounds;
 use present::palette as pal;
 use world::items::{Holdings, Item};
-use world::{Kin, Look};
+use world::{Kin, Look, Sex};
 
 /// How old the player's character is.
 pub(crate) const PLAYER_AGE: u8 = 28;
@@ -66,14 +66,16 @@ pub(crate) struct Facts<'a> {
     pub marks: Marks,
     /// The one the family takes its face from; None for a person without kin.
     pub family: Option<PersonId>,
-    /// A man whatever the id would make of them: the player.
-    pub man: bool,
+    /// Man or woman, as the world says.
+    pub sex: Sex,
+    /// Has a husband or a wife.
+    pub wed: bool,
 }
 
 impl Default for Facts<'_> {
     /// A person of whom nothing but the look is known: middling, healthy.
     fn default() -> Self {
-        Facts { trade: "", estate: 60, marks: Marks::default(), family: None, man: false }
+        Facts { trade: "", estate: 60, marks: Marks::default(), family: None, sex: Sex::Man, wed: false }
     }
 }
 
@@ -124,22 +126,23 @@ fn bearing_of(trade: &str, means: Means) -> Bearing {
     }
 }
 
-/// The cut and the headgear, within the kind the look names.
-fn head_of(id: PersonId, look: Look, woman: bool, means: Means, trade: &str, wear: &TradeWear) -> (Cut, Gear) {
+/// The cut and the headgear, within the kind the look names; a wife mostly covers her head.
+fn head_of(id: PersonId, look: Look, woman: bool, wed: bool, means: Means, trade: &str, wear: &TradeWear) -> (Cut, Gear) {
     use Cut::*;
-    let short: &[Cut] = if woman { &[SidePart, Tousled, CloseCurls, Curls, Bowl, Crop] } else { &[Buzz, Crop, SidePart, Tousled, CloseCurls, Curls, Bowl, ShavedSides] };
+    let short: &[Cut] = if woman { &[Bob, Crown, LowBun, Bun, Braid] } else { &[Buzz, Crop, SidePart, Tousled, CloseCurls, Curls, Bowl, ShavedSides] };
     let long: &[Cut] = if woman {
-        &[Long, Waves, Ringlets, CentrePart, HalfUp, Bob, Ponytail, HighTail, Braid, TwinBraids, Crown, LowBun, Bun]
+        &[Long, Waves, CentrePart, HalfUp, Ponytail, Braid, TwinBraids, Crown, LowBun, Bun]
     } else {
-        &[Long, Waves, Ringlets, CentrePart, HalfUp, Bob, Ponytail, Braid, LowBun]
+        &[Long, Waves, Bob, Bowl, SidePart]
     };
-    match look.hair_style % 4 {
+    let (cut, gear) = match look.hair_style % 4 {
         0 | 1 => {
             let cut = pick(id, 1, if look.hair_style % 4 == 0 { short } else { long });
             // The field has the sun in the eyes whatever the hair is.
             (cut, if trade == "farmer" && pick(id, 2, &[true, false, false]) { Gear::Straw } else { Gear::None })
         }
-        2 => (pick(id, 1, &[Receding, Tonsure, Forelock, Shaved]), Gear::None),
+        // Only a man balds.
+        2 if !woman => (pick(id, 1, &[Receding, Tonsure, Forelock, Shaved]), Gear::None),
         _ => {
             let own: &[Gear] = match (woman, means) {
                 (true, Means::Poor) => &[Gear::Kerchief, Gear::Headscarf, Gear::Hood],
@@ -150,6 +153,11 @@ fn head_of(id: PersonId, look: Look, woman: bool, means: Means, trade: &str, wea
             let gear = wear.gear.filter(|_| pick(id, 2, &[true, true, false])).unwrap_or(pick(id, 3, own));
             (pick(id, 1, if woman { long } else { short }), gear)
         }
+    };
+    if woman && wed && pick(id, 15, &[true, true, false]) {
+        (cut, pick(id, 16, &[Gear::Kerchief, Gear::Headscarf, Gear::Coif]))
+    } else {
+        (cut, gear)
     }
 }
 
@@ -191,16 +199,20 @@ pub(crate) fn person_with(id: PersonId, look: Look, age: u8, goods: &Holdings, f
     let means = means_of(facts.estate);
     let poor = means == Means::Poor;
     let kind = [Garment::Tunic, Garment::Tunic, Garment::Kaftan, Garment::Gown, Garment::Gown, Garment::Robe][(h % 6) as usize];
-    // A balding head is a man's, whatever the id would give him to wear.
-    let balding = look.hair_style % 4 == 2;
-    let man = balding || facts.man;
-    let kind = if man && kind == Garment::Gown { Garment::Tunic } else { kind };
-    let woman = kind == Garment::Gown || (!man && pick(id, 7, &[true, false, false, false]));
+    let woman = facts.sex == Sex::Woman;
+    // A gown is a woman's.
+    let kind = if !woman && kind == Garment::Gown { Garment::Tunic } else { kind };
     let wear = if adult { trade_wear(facts.trade) } else { TradeWear::default() };
-    let (cut, gear) = head_of(id, look, woman, means, facts.trade, &wear);
+    let (cut, gear) = head_of(id, look, woman, facts.wed, means, facts.trade, &wear);
+    let grown_woman = woman && adult;
     let garment = match wear.garment {
         // A gown stays a gown under an apron or a waistcoat.
-        Some(own) if kind != Garment::Gown || matches!(own, Garment::Robe | Garment::Kaftan) => own,
+        Some(own) if !grown_woman && kind != Garment::Gown || matches!(own, Garment::Robe | Garment::Kaftan) => own,
+        // A grown woman wears a gown, or the fur of the wealthy.
+        _ if grown_woman => match garment_of(id, kind, means) {
+            Garment::FurCoat => Garment::FurCoat,
+            _ => Garment::Gown,
+        },
         _ => garment_of(id, kind, means),
     };
     let trim = if poor { 0 } else { pal::TRIM + ((h >> 53) % 8) as u8 };
@@ -438,11 +450,12 @@ fn marks_of(g: &crate::game::Game, who: PersonId) -> Marks {
 pub(super) fn facts_of(g: &crate::game::Game, who: PersonId) -> Facts<'_> {
     let (estate, marks) = (estate_of(g, who), marks_of(g, who));
     if who == g.player {
-        return Facts { estate, marks, man: true, ..Facts::default() };
+        return Facts { estate, marks, sex: Sex::Man, ..Facts::default() };
     }
     let w = g.sim.world();
     let p = w.person(who);
-    Facts { trade: &p.trade, estate, marks, family: family_of(w, who), man: false }
+    let wed = first_kin(w, who, Kin::Spouse).is_some();
+    Facts { trade: &p.trade, estate, marks, family: family_of(w, who), sex: p.sex, wed }
 }
 
 /// The description of a person of the game, the player included: their record, and the expression their feelings show
