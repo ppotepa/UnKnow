@@ -1,24 +1,29 @@
-//! How finely the time of a pose is told apart: finely near the player, coarsely far from them.
+//! The beat of the figures: every figure is another picture on it and the same between two, whatever it does.
 
 /// Cycles of serving before the first comes again: each round of it is another movement.
-pub const SERVED: u8 = 4;
+pub(super) const SERVED: u8 = 4;
 
-/// How finely the time of a pose is told apart.
+/// How the time of the figures is told.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Grain {
-    /// Poses to a cycle of the legs.
+    /// Pictures of a figure in a second, at least one. On every beat a figure is another picture and between two it is
+    /// the same: its pose in whatever it does, the way it faces and what it passes from.
+    pub fps: u8,
+    /// Steps a cycle of the legs is told in: the ground of a pose is within half of one of the ground passed.
     pub stride: u8,
-    /// Poses to a cycle of work and of serving.
-    pub looped: u8,
-    /// Poses to a cycle of what stands still: idle, talk, listen and the like.
-    pub still: u8,
-    /// Cycles of what stands still before the first comes again.
+    /// Cycles of what stands still (idle, talk, listen and the like) before the first comes again.
     pub rounds: u8,
-    /// Shares of a passing that are told apart, of sixteen: 4 or 8.
-    pub shares: u8,
+    /// Between two beats a figure keeps its place, so that a foot that stands stays where it stands. If not, its place
+    /// goes on with every step of the game, in the pose it has.
+    pub planted: bool,
 }
 
-/// The grain of who is near the player.
-pub const NEAR: Grain = Grain { stride: 24, looped: 16, still: 16, rounds: 2, shares: 8 };
-/// The grain of who is far from them.
-pub const FAR: Grain = Grain { stride: 12, looped: 8, still: 4, rounds: 2, shares: 4 };
+/// The grain of a crowd unless it is told another.
+pub const GRAIN: Grain = Grain { fps: 8, stride: 24, rounds: 2, planted: true };
+
+impl Grain {
+    /// The beat a time in seconds falls in.
+    pub(super) fn beat(self, clock: f64) -> i64 {
+        (clock * f64::from(self.fps.max(1)) + 1e-6).floor() as i64
+    }
+}

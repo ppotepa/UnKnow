@@ -47,9 +47,10 @@ fn what_a_crowd_of_six_costs() {
     let after = counts();
     let painted = began.elapsed().as_secs_f64() * 1000.0 / 24.0;
     println!("four new threads: {} figures, {painted:.3} ms each, {} style reads; all: {after:?}", after.scenes - before.scenes, after.styles - before.styles);
-    // before the changes: 81 poses standing, 48 walking, a style read on every new thread
-    assert!(standing <= 30, "standing built {standing} poses");
-    assert!(walking <= 54, "walking built {walking} poses");
+    // a style was once read on every new thread. Five seconds are 40 beats of each who stands, and who walks goes
+    // through the 24 steps of a cycle of the legs
+    assert!(standing <= 6 * 40, "standing built {standing} poses");
+    assert!(walking <= 6 * 24, "walking built {walking} poses");
     // the drawings of a pose cannot go from one thread to another: every new thread makes them again
     assert!(after.scenes - before.scenes <= 24);
     assert_eq!(after.styles, 1, "the style file is read once");

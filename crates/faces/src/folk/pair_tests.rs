@@ -45,7 +45,7 @@ fn pair(known: &[Known], n: usize, gap: f64, share: f64) -> [Shown<'_>; 2] {
 /// The pose of one of two and where it goes.
 fn stood(two: &[Shown; 2], side: usize, change: impl FnOnce(&mut Spec)) -> (Pose, Place) {
     let (one, other) = (&two[side], &two[1 - side]);
-    let mut spec = Spec::new(one, Some(other), NEAR);
+    let mut spec = Spec::new(one, Some(other), GRAIN);
     change(&mut spec);
     let offset = spec.offset;
     let pose = pose::build(spec);
@@ -210,16 +210,18 @@ fn a_talk_takes_one_loop_of_poses_of_each_and_the_same_call_gives_the_same_key()
             let mut two = pair(&known, n, gap, 1.0);
             two.iter_mut().for_each(|one| one.clock = f64::from(step) / 60.0);
             for (side, keys) in keys.iter_mut().enumerate() {
-                let key = || Spec::new(&two[side], Some(&two[1 - side]), NEAR).key();
+                let key = || Spec::new(&two[side], Some(&two[1 - side]), GRAIN).key();
                 assert!(key() == key());
                 keys.insert(key());
             }
         }
-        assert_eq!(keys.map(|k| k.len()), [usize::from(NEAR.still * NEAR.rounds); 2], "pair {n}");
+        let two = pair(&known, n, gap, 1.0);
+        let looped = usize::from(Spec::new(&two[0], Some(&two[1]), GRAIN).steps().expect("a talk goes round"));
+        assert_eq!(keys.map(|k| k.len()), [looped; 2], "pair {n}");
     }
     let shares: std::collections::HashSet<_> = (0..=32).map(|share| {
         let two = pair(&known, 1, 1.2, f64::from(share) / 32.0);
-        Spec::new(&two[0], Some(&two[1]), NEAR).key()
+        Spec::new(&two[0], Some(&two[1]), GRAIN).key()
     }).collect();
     assert_eq!(shares.len(), 8, "alone, six parts of the way, and together");
 }
@@ -244,6 +246,7 @@ fn a_talk_costs_no_more_than_the_poses_of_two_more_loops() {
     let (alone, together) = (made(false), made(true));
     println!("two who talk: {together} poses, alone {alone}");
     // of each: one loop, and on each of the two ways of turning the parts of the way and the steps gone by meanwhile
-    let looped = u64::from(NEAR.still * NEAR.rounds);
+    let two = pair(&known, 1, 1.2, 1.0);
+    let looped = u64::from(Spec::new(&two[0], Some(&two[1]), GRAIN).steps().expect("a talk goes round"));
     assert!(together <= alone + 2 * (looped + 2 * 12), "{together} against {alone}");
 }

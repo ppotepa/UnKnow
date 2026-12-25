@@ -1,4 +1,4 @@
-use super::super::grain::NEAR;
+use super::super::GRAIN;
 use super::super::{Known, Shown};
 use super::*;
 use crate::figure::Stance;
@@ -11,7 +11,7 @@ fn wishes(people: usize) -> Vec<(Key, Arc<Spec>)> {
         .map(|i| {
             let who = Known::new(&Person::from_seed(i * 7 + 1), i);
             let one = Shown { id: i as u32, who: &who, stance: Stance::at(0, Action::Idle), at: [0.0; 3], turn: 0.0, passed: 0.0, clock: 0.7, hauls: false, with: None, on: None };
-            let spec = Spec::new(&one, None, NEAR);
+            let spec = Spec::new(&one, None, GRAIN);
             (spec.key(), Arc::new(spec))
         })
         .collect()

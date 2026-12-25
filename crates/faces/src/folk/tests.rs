@@ -128,7 +128,7 @@ fn a_foot_that_carries_the_weight_stays_where_it_stands() {
                 let turn = 40.0_f64;
                 let (s, c) = turn.to_radians().sin_cos();
                 let one = Shown { passed, turn, hauls, at: [s * passed, 0.0, c * passed], ..shown(i as u32, who, action) };
-                let spec = pose::Spec::new(&one, None, NEAR);
+                let spec = pose::Spec::new(&one, None, GRAIN);
                 let offset = spec.offset;
                 crowd.folk(std::slice::from_ref(&one), usize::MAX);
                 let pose = &crowd.last[&one.id].pose;
@@ -243,25 +243,25 @@ fn drawings_built_again_on_a_coarse_mesh_are_the_same() {
 }
 
 #[test]
-fn a_loop_has_the_meshes_of_its_grain_and_a_passing_its_shares() {
+fn a_loop_has_the_poses_of_its_beats_and_a_passing_its_sixteenths() {
     let known = folk_of();
     for action in [Action::Idle, Action::Talk, Action::Hammer] {
         let mut keys = std::collections::HashSet::new();
         for step in 0..2000 {
             let one = Shown { clock: f64::from(step) / 60.0, ..shown(0, &known[0], action) };
-            keys.insert(pose::Spec::new(&one, None, NEAR).key());
+            keys.insert(pose::Spec::new(&one, None, GRAIN).key());
         }
-        let meshes = if action == Action::Hammer { NEAR.looped } else { NEAR.still * NEAR.rounds };
-        assert_eq!(keys.len(), usize::from(meshes), "{action:?}");
+        let poses = pose::Spec::new(&shown(0, &known[0], action), None, GRAIN).steps().expect("it goes round");
+        assert_eq!(keys.len(), usize::from(poses), "{action:?}");
     }
     let shares: std::collections::HashSet<_> = (0..16)
         .map(|share| {
             let mut one = shown(0, &known[0], Action::Idle);
             one.stance.from = Some((Moment { action: Action::Walk, picture: 0 }, share));
-            pose::Spec::new(&one, None, NEAR).key()
+            pose::Spec::new(&one, None, GRAIN).key()
         })
         .collect();
-    assert_eq!(shares.len(), usize::from(NEAR.shares));
+    assert_eq!(shares.len(), 16);
 }
 
 #[test]
@@ -275,8 +275,8 @@ fn only_what_reaches_the_figure_marks_a_person() {
     assert_ne!(mark(&who), mark(&other));
 }
 
-/// One who waits for every pose, and for whom nobody is far and everybody near.
-const WAITS: Watch = Watch { player: 3, far: 1e9, near: 1e9, complete: true };
+/// One who waits for every pose, and for whom nobody is far.
+const WAITS: Watch = Watch { player: 3, far: 1e9, complete: true };
 
 /// Thirty people, two metres apart.
 fn thirty() -> Vec<Known> {
@@ -285,6 +285,11 @@ fn thirty() -> Vec<Known> {
 
 fn standing(known: &[Known], action: Action) -> Vec<Shown<'_>> {
     known.iter().enumerate().map(|(i, who)| shown(i as u32, who, action)).collect()
+}
+
+/// The same people at another time: who looks is shown a change only on another beat.
+fn at_time(people: Vec<Shown<'_>>, clock: f64) -> Vec<Shown<'_>> {
+    people.into_iter().map(|one| Shown { clock, ..one }).collect()
 }
 
 fn made_here() -> u64 {
@@ -328,7 +333,7 @@ fn a_crowd_that_appears_at_once_is_built_aside_and_settles() {
     let settled = (0..2000).find_map(|frame| {
         let folk = crowd.folk_for(&people, &watch);
         assert_eq!(folk.world.lumps.len(), people.len(), "nobody is missing in frame {frame}");
-        let all = people.iter().all(|one| crowd.last[&one.id].pose.spec.key() == pose::Spec::new(one, None, NEAR).key());
+        let all = people.iter().all(|one| crowd.last[&one.id].pose.spec.key() == pose::Spec::new(one, None, GRAIN).key());
         std::thread::sleep(std::time::Duration::from_millis(5));
         all.then_some(folk.world)
     });
@@ -346,8 +351,8 @@ fn no_pose_is_queued_twice_and_the_newest_wishes_come_first() {
     // one pose kept, so that there is something to stand in, and the worker idle
     crowd.folk_for(&standing(&known[..1], Action::Sleep), &WAITS);
     crowd.worker.as_ref().unwrap().hold(true);
-    let keys = |people: &[Shown]| -> Vec<pose::Key> { people.iter().map(|one| pose::Spec::new(one, None, NEAR).key()).collect() };
-    let idle = standing(&known, Action::Idle);
+    let keys = |people: &[Shown]| -> Vec<pose::Key> { people.iter().map(|one| pose::Spec::new(one, None, GRAIN).key()).collect() };
+    let idle = at_time(standing(&known, Action::Idle), 1.7);
     for _ in 0..3 {
         assert_eq!(crowd.folk_for(&idle, &watch).world.lumps.len(), idle.len());
     }
@@ -355,7 +360,7 @@ fn no_pose_is_queued_twice_and_the_newest_wishes_come_first() {
     assert_eq!(queued.len(), idle.len());
     assert!(keys(&idle).iter().all(|key| queued.iter().filter(|k| *k == key).count() == 1));
     assert!(queued[0] == keys(&idle)[3], "the player is first");
-    let hammer = standing(&known[..5], Action::Hammer);
+    let hammer = at_time(standing(&known[..5], Action::Hammer), 2.7);
     crowd.folk_for(&hammer, &watch);
     let queued = crowd.worker.as_ref().unwrap().queued();
     assert_eq!(queued.len(), idle.len() + hammer.len());

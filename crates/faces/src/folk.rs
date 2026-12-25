@@ -1,12 +1,12 @@
 //! The people of a moment as solids: each a mesh of the character engine's figure, taken into one `solid::World`
 //! with the places of head, chest and hand (the mock-up's `folk.js`).
 //!
-//! A pose is a finite thing: a number of steps to a cycle of the legs or of what is done, more near the player than far
-//! from them (`grain`). It is built once, kept, and put wherever its person is; for one who looks it is built on a thread
-//! apart (`worker`), and the next step of who walks alone before it is needed. One who walks is held at the ground their
-//! pose has gone, so that a standing foot stays where it is; the body follows in steps of the cycle. Feelings and style
-//! are those of `figure`; only the small differences from step to step are left out of a walk, so that one cycle makes
-//! all of it.
+//! A pose is a finite thing: a number of steps to a cycle of the legs, a number of beats to a cycle of what is done in
+//! place (`grain`). It is built once, kept, and put wherever its person is; for one who looks it is built on a thread
+//! apart (`worker`), and the next poses of who is alone before they are needed. For one who looks, every figure is
+//! another picture on the beat of the figures and the same between two beats: pose, facing and place. One who walks is
+//! held at the ground their pose has gone, so that a standing foot stays where it is. Feelings and style are those of
+//! `figure`; only the small differences from step to step are left out of a walk, so that one cycle makes all of it.
 
 mod drawing;
 mod grain;
@@ -20,11 +20,11 @@ mod pair_tests;
 mod tests;
 mod worker;
 
+pub use grain::{Grain, GRAIN};
 pub use procedural_characters::figure::person::Bond;
 
 use crate::figure::{self, Stance};
 use art::people;
-use grain::{FAR, NEAR};
 use pose::{Key, Pose, Spec};
 use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
@@ -198,8 +198,6 @@ pub struct Watch {
     pub player: u32,
     /// Metres from the player beyond which a coarser mesh serves.
     pub far: f64,
-    /// Metres from the player within which the time of a pose is told finely.
-    pub near: f64,
     /// The call returns only when everybody is as they are now: for a run that must play the same on every machine.
     /// Otherwise who has no pose yet keeps the pose shown before, or stands in one kept, until theirs is built.
     pub complete: bool,
@@ -216,10 +214,38 @@ struct Stand {
 /// One person of a world to be made: their number, their mesh if it is kept in its place, their pose and its place.
 type Part = (u32, Option<Arc<solid::World>>, Arc<Pose>, Place);
 
+/// How far, in metres, somebody may be from where they are shown and still wait for the beat: farther is a jump, as
+/// through a door, and shows at once.
+const JUMP: f64 = 1.5;
+
+/// A person as they were taken on a beat: all of them that can change.
+#[derive(Clone, Copy)]
+struct Held {
+    beat: i64,
+    mark: u64,
+    stance: Stance,
+    at: [f64; 3],
+    turn: f64,
+    passed: f64,
+    clock: f64,
+    hauls: bool,
+    with: Option<With>,
+    on: Option<On>,
+}
+
+/// The metres between two places.
+fn apart(a: [f64; 3], b: [f64; 3]) -> f64 {
+    (a[0] - b[0]).hypot(a[1] - b[1]).hypot(a[2] - b[2])
+}
+
 /// The kept poses.
 pub struct Crowd {
     /// The most poses kept; the least recently used are dropped.
     pub kept: usize,
+    /// How the time of the figures is told: their beat above all.
+    pub grain: Grain,
+    /// Everybody as they were taken on the beat, for one who looks.
+    held: HashMap<u32, Held>,
     poses: HashMap<Key, (Arc<Pose>, u64)>,
     last: HashMap<u32, Stand>,
     /// Who was in the world of the last call, in their order.
@@ -250,7 +276,7 @@ struct Place {
 impl Crowd {
     /// A crowd with nothing built yet.
     pub fn new() -> Crowd {
-        Crowd { kept: KEPT, poses: HashMap::new(), last: HashMap::new(), before: Vec::new(), whole: None, room: [0; 4], tick: 0, worker: None }
+        Crowd { kept: KEPT, grain: GRAIN, held: HashMap::new(), poses: HashMap::new(), last: HashMap::new(), before: Vec::new(), whole: None, room: [0; 4], tick: 0, worker: None }
     }
 
     /// The people of this step as one world, everything built on this thread. A pose is built once per person, stance
@@ -262,9 +288,33 @@ impl Crowd {
     }
 
     /// The same for one who looks: nothing is built on this thread, the player's poses are wanted first and then the
-    /// nearest, and the far ones are coarser. A crowd that keeps no pose at all waits for the first one.
+    /// nearest, and the far ones are coarser. A crowd that keeps no pose at all waits for the first one. Everybody is
+    /// shown as they were on the last beat of the figures.
     pub fn folk_for(&mut self, people: &[Shown], watch: &Watch) -> Folk {
-        self.gather(people, Some(watch), None)
+        let people = self.on_the_beat(people);
+        self.gather(&people, Some(watch), None)
+    }
+
+    /// The people as they are shown: each as they were on the last beat, so that nothing of anybody changes between two
+    /// beats, whatever they do. Who is new, has another look or has jumped is taken as they are.
+    fn on_the_beat<'a>(&mut self, people: &[Shown<'a>]) -> Vec<Shown<'a>> {
+        let grain = self.grain;
+        let mut held = HashMap::with_capacity(people.len());
+        let shown = people
+            .iter()
+            .map(|one| {
+                let now = Held { beat: grain.beat(one.clock), mark: one.who.mark, stance: one.stance, at: one.at, turn: one.turn, passed: one.passed, clock: one.clock, hauls: one.hauls, with: one.with, on: one.on };
+                let was = self.held.get(&one.id).filter(|was| was.beat == now.beat && was.mark == now.mark && apart(was.at, now.at) <= JUMP);
+                let mut keep = was.copied().unwrap_or(now);
+                if !grain.planted {
+                    keep.at = now.at;
+                }
+                held.insert(one.id, keep);
+                Shown { id: one.id, who: one.who, stance: keep.stance, at: keep.at, turn: keep.turn, passed: keep.passed, clock: keep.clock, hauls: keep.hauls, with: keep.with, on: keep.on }
+            })
+            .collect();
+        self.held = held;
+        shown
     }
 
     /// `budget`: the most poses built here; with none they are asked of the worker.
@@ -284,14 +334,14 @@ impl Crowd {
         // who has no pose kept and is not built here, and what is wanted for them, in the order of the serving
         let (mut missing, mut wishes) = (Vec::new(), Vec::new());
         let mut fresh = 0;
-        // the next step of who walks, asked for before it is needed; and how many are shown in a pose not theirs
+        // the next poses of who is alone, asked for before they are needed; and how many are shown in a pose not theirs
+        let grain = self.grain;
         let looks_ahead = budget.is_none() && watch.is_some_and(|w| !w.complete);
         let (mut ahead, mut stood_in) = (Vec::new(), 0);
         for i in order {
             let one = &people[i];
             let other = one.with.and_then(|w| ids.get(&w.id)).map(|&i| &people[i]);
             let other = other.filter(|o| o.id != one.id && o.with.is_some_and(|w| w.id == one.id));
-            let grain = if watch.is_some_and(|w| off[i] > w.near) { FAR } else { NEAR };
             let mut spec = Spec::new(one, other, grain);
             spec.coarse = watch.is_some_and(|w| off[i] > w.far);
             let key = spec.key();
@@ -300,7 +350,9 @@ impl Crowd {
                 *used = self.tick;
                 posed[i] = Some((Arc::clone(pose), offset));
                 if looks_ahead {
-                    ahead.extend(spec.ahead());
+                    // of who walks a third of a cycle, which a run passes in a beat; of who stands the next beat
+                    let reach = if spec.strides() { u16::from(grain.stride / 3).max(1) } else { 1 };
+                    ahead.extend((1..=reach).map_while(|by| spec.ahead(by)));
                 }
                 continue;
             }

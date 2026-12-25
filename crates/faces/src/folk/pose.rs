@@ -41,9 +41,9 @@ static STRIDING: LazyLock<Style> = LazyLock::new(|| {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Step {
     /// Step `n` of one cycle of the legs, which has `of` of them.
-    Stride { n: u8, of: u8 },
-    /// Step `n` of the cycles of what is done in place, `of` of them to a cycle.
-    Loop { n: u8, of: u8 },
+    Stride { n: u16, of: u16 },
+    /// Beat `n` of what is done in place: `of` beats to a cycle, and `rounds` cycles before the first comes again.
+    Loop { n: u16, of: u16, rounds: u8 },
     /// The picture of what runs once.
     Once(u16),
 }
@@ -175,36 +175,33 @@ fn doing(who: &figure::Known, shown: &Shown, moment: Moment, grain: Grain) -> (D
     if actor(who, usual, doing).action.moves() {
         let one = actor(who, &STRIDING, doing);
         let cycle = (travel(&one, 1.0) - travel(&one, 0.0)) * TALL;
-        let of = grain.stride;
+        let of = u16::from(grain.stride.max(1));
         let step = cycle / f64::from(of);
         let n = (shown.passed / step).round();
-        doing.step = Step::Stride { n: (n as i64).rem_euclid(i64::from(of)) as u8, of };
+        doing.step = Step::Stride { n: (n as i64).rem_euclid(i64::from(of)) as u16, of };
         return (doing, n * step - shown.passed);
     }
     if !runs_once(action) {
+        // a cycle is a whole number of beats: every beat is another pose, and none stays for two
+        let beats = period(&actor(who, usual, doing)) * f64::from(grain.fps.max(1));
+        let of = (beats.round() as i64).clamp(2, 512);
+        let rounds = rounds_of(action, grain);
         // people are out of step with each other
-        let own = (f64::from(shown.id) * 0.618_034).fract();
-        let time = shown.clock / period(&actor(who, usual, doing)) + own;
-        let (of, rounds) = looped(action, grain);
-        let n = (time * f64::from(of) + 1e-6).floor() as i64;
-        doing.step = Step::Loop { n: n.rem_euclid(i64::from(of) * i64::from(rounds)) as u8, of };
+        let own = ((f64::from(shown.id) * 0.618_034).fract() * of as f64) as i64;
+        let n = (grain.beat(shown.clock) + own).rem_euclid(of * i64::from(rounds));
+        doing.step = Step::Loop { n: n as u16, of: of as u16, rounds };
     }
     (doing, 0.0)
 }
 
-/// The steps to a cycle of what is done in place, and the cycles before the first comes again: work goes round one.
-fn looped(action: Action, grain: Grain) -> (u8, u8) {
-    match action {
-        Action::Hammer | Action::Dig | Action::Tend | Action::Saw | Action::Sew => (grain.looped, 1),
-        Action::Serve => (grain.looped, SERVED),
-        _ => (grain.still, grain.rounds),
-    }
-}
-
-/// The share of a passing as it is shown: the middle of its part.
-fn quartered(share: u8, grain: Grain) -> u8 {
-    let wide = 16 / grain.shares;
-    share.min(15) / wide * wide + wide / 2
+/// The cycles of what is done in place before the first comes again: work goes round one.
+fn rounds_of(action: Action, grain: Grain) -> u8 {
+    let rounds = match action {
+        Action::Hammer | Action::Dig | Action::Tend | Action::Saw | Action::Sew => 1,
+        Action::Serve => SERVED,
+        _ => grain.rounds,
+    };
+    rounds.clamp(1, 64)
 }
 
 fn rounded(b: Bond) -> [i16; 7] {
@@ -233,7 +230,7 @@ impl Spec {
         let (mut now, offset) = timed(one, one.stance.now);
         // what one sits or lies on holds them: no passing from what they did before
         let on = one.on.filter(|_| !matches!(now.step, Step::Stride { .. }));
-        let from = one.stance.from.filter(|_| on.is_none_or(|on| matches!(on, On::Work | On::Counter { .. }))).map(|(was, share)| (timed(one, was).0, quartered(share, grain)));
+        let from = one.stance.from.filter(|_| on.is_none_or(|on| matches!(on, On::Work | On::Counter { .. }))).map(|(was, share)| (timed(one, was).0, share.min(15)));
         let pair = other.and_then(|o| {
             let (bond, back) = bonds?;
             let mut doing = timed(o, o.stance.now).0;
@@ -263,14 +260,30 @@ impl Spec {
         self.mark
     }
 
-    /// The same person one step of the legs further: for one who walks alone and passes from nothing.
-    pub fn ahead(&self) -> Option<Spec> {
-        let Step::Stride { n, of } = self.now.step else { return None };
+    /// The same person `by` steps further: steps of the legs of one who walks, beats of one who does something in place.
+    /// Only for one who is alone and passes from nothing.
+    pub fn ahead(&self, by: u16) -> Option<Spec> {
         if self.pair.is_some() || self.from.is_some() {
             return None;
         }
-        let now = Doing { step: Step::Stride { n: (n + 1) % of, of }, ..self.now };
+        let step = match self.now.step {
+            Step::Stride { n, of } => Step::Stride { n: (n + by) % of, of },
+            Step::Loop { n, of, rounds } => Step::Loop { n: (n + by) % (of * u16::from(rounds)), of, rounds },
+            Step::Once(_) => return None,
+        };
+        let now = Doing { step, ..self.now };
         Some(Spec { who: Arc::clone(&self.who), mark: self.mark, now, from: None, pair: None, on: self.on, offset: self.offset, coarse: self.coarse })
+    }
+
+    /// The poses before this one comes again: the steps of a cycle of the legs, or the beats of all the rounds of what is
+    /// done in place.
+    #[cfg(test)]
+    pub fn steps(&self) -> Option<u16> {
+        match self.now.step {
+            Step::Stride { of, .. } => Some(of),
+            Step::Loop { of, rounds, .. } => Some(of * u16::from(rounds)),
+            Step::Once(_) => None,
+        }
     }
 
     /// How well this pose does for one who should be in `other`: on the same furniture first, then simply standing.
@@ -371,7 +384,7 @@ fn moment<'a>(who: &'a figure::Known, usual: &'a Style, striding: &'a Style, doi
             }
             return (one, clock);
         }
-        Step::Stride { n, of } | Step::Loop { n, of } => f64::from(n) / f64::from(of),
+        Step::Stride { n, of } | Step::Loop { n, of, .. } => f64::from(n) / f64::from(of),
     };
     let style = if matches!(doing.step, Step::Stride { .. }) { striding } else { usual };
     let mut one = actor(who, style, doing);
