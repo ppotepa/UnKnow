@@ -148,7 +148,7 @@ impl Track {
     /// The walk or run of one who has stopped and is still shown short of where they are: the legs take them the rest of
     /// the way, so that a foot that stands does not slide.
     fn arriving(&self, now: Sight) -> Option<Action> {
-        let seen = now.at.saturating_sub(self.last.at) <= GAP && now.spot.floor == self.last.spot.floor;
+        let seen = now.at.saturating_sub(self.last.at) <= GAP && now.spot.floor == self.last.spot.floor && way(self.last.spot, now.spot) <= UNIT as u64;
         let gait = if self.last.action.strides() { self.last.action } else { Action::Walk };
         (seen && free(now.action) && !self.glide.rests()).then_some(gait)
     }
@@ -181,7 +181,8 @@ impl Track {
             self.pace = faces::pace(&look, seed, now.action);
             self.since = now.at;
         }
-        // a fresh track is on its spot already
+        // a fresh track is on its spot already, however long they were out of sight
+        let steps = if fresh { 0 } else { steps };
         let gone = self.glide.follow(place(now.spot), steps, lag);
         self.ground += gone.ground;
         let (aim, most) = match gone.way {
