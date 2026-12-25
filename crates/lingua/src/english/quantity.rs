@@ -5,16 +5,16 @@
 
 use super::lexicon as lex;
 use super::Concept;
+use crate::concepts::is_unit;
 pub use crate::turn_parts::BareQuantity;
-
-
-/// Whether a concept is a container that counts goods ("five bags of flour").
-pub fn is_unit(c: Concept) -> bool {
-    matches!(c, Concept::Bag | Concept::Basket | Concept::Bowl | Concept::Cup)
-}
 
 fn noun(w: &str) -> Option<Concept> {
     super::general::after(lex::lookup(w), w).noun.map(|(c, _)| c)
+}
+
+/// Whether a line speaks of coins by name: "I will give you five coins." puts a sum, "Make it five." may count goods.
+pub fn names_coins(line: &str) -> bool {
+    line.to_lowercase().split(|c: char| !c.is_alphanumeric()).any(|w| noun(w) == Some(Concept::Coin))
 }
 
 /// Reads a line that is only "[count|some|the|a] [unit] [of] [good]". `None` for any other line,

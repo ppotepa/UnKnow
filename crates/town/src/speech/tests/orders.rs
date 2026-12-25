@@ -89,3 +89,10 @@ fn with_the_switch_off_no_order_is_held() {
     let _ = tell_host(&mut f, "How much is it?");
     assert_eq!(order(&f), None);
 }
+
+#[test]
+fn a_sum_of_coins_is_a_bid_and_no_count() {
+    let (mut f, _) = priced();
+    let _ = tell_host(&mut f, "I will give you one coin.");
+    assert_eq!(order(&f).map(|o| (o.qty, o.stage)), Some((1, Stage::Countered)));
+}

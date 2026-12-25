@@ -81,3 +81,17 @@ fn answers_in_other_terms_stay() {
         assert!(matches!(got, Cover::Covers | Cover::Unchecked), "{asked} / {said}: {got:?}");
     }
 }
+
+#[test]
+fn how_a_day_is_is_told_by_how_one_is() {
+    let q = msg("if", "n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Day given | n2 En D Busy");
+    let a = msg("say", "n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Busy");
+    assert_eq!(cover(&q, &a), Cover::Covers);
+}
+
+#[test]
+fn a_kind_one_does_not_have_denies_the_one_asked_after() {
+    let q = msg("if", "n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Horse given");
+    let a = msg("say", "n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Horse q:Plural");
+    assert_eq!(cover(&q, &a), Cover::Covers);
+}

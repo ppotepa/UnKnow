@@ -80,7 +80,10 @@ pub(crate) fn pick(turn: &Turn, heard: &Heard, me: PersonId, asker: PersonId, ct
     if let Some(plan) = related(m, heard, me, asker, g, now, reg, tr) {
         return Some(OwnMove::Related(plan));
     }
-    if of_work_or_goods(m) {
+    // its own need is no part of another matter: a need or a job just told, or a price that waits for its answer
+    let dealing = g.quote.is_some_and(|q| q.me == me && q.asker == asker)
+        || turn.parts.iter().any(|p| p.said.plan.utt.content.as_ref().is_some_and(|c| c.pred == lingua::concepts::Concept::Need || c.coins.is_some()));
+    if of_work_or_goods(m) && !dealing {
         let ask = crate::answers::news::Ask { me, asker, now, reg, g, mentioned: &[] };
         return crate::answers::news::own_need(&ask).map(OwnMove::Need);
     }

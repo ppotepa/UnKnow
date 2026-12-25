@@ -186,6 +186,9 @@ impl crate::bridge::Hearing for English<'_> {
     fn bare_quantity(&self, line: &str) -> Option<BareQuantity> {
         quantity::bare_quantity(line)
     }
+    fn names_coins(&self, line: &str) -> bool {
+        quantity::names_coins(line)
+    }
     fn describe(&self, subject: &crate::learn_kinds::Known, nearby: &[crate::learn_kinds::Known], cx: &LanguageContext, taken: &[&str]) -> Result<LocalName, crate::learn_kinds::Refusal> {
         learn::describe(subject, nearby, cx, taken)
     }

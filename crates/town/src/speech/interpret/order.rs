@@ -81,7 +81,7 @@ fn in_stock(g: &Ground, me: PersonId, good: Concept) -> u32 {
 }
 
 /// The count a line sets right on an open order, and the measure it names. `price` is the standing price of the
-/// whole lot and `asked` whether the line is a question, which is a bid and no correction.
+/// whole lot and `asked` whether the line is a question or names coins, which is a bid and no correction.
 fn count_meant(utt: &Utterance, form: Option<Form>, asked: bool, price: u32, order: Order, g: &Ground) -> Option<(u32, Option<Concept>)> {
     let c = utt.content.as_ref()?;
     if c.neg {
@@ -98,7 +98,7 @@ fn count_meant(utt: &Utterance, form: Option<Form>, asked: bool, price: u32, ord
         }
         // "Make it two bags.": a measure is no good of its own, unless the seller has it to sell
         (Act::Request, Concept::Have | Concept::Buy, &Arg::Thing { concept, .. })
-            if lingua::english::quantity::is_unit(concept) && (concept == order.good || in_stock(g, order.me, concept) == 0) =>
+            if lingua::concepts::is_unit(concept) && (concept == order.good || in_stock(g, order.me, concept) == 0) =>
         {
             Some((c.qty?, Some(concept)))
         }
@@ -179,7 +179,8 @@ impl Chat {
         let Some(utt) = choice.analysis.readings.first().map(|r| r.utt.clone()) else { return };
         if let (Some(mut order), Some(q)) = (held, standing) {
             let form = self.tongue().form_of(text);
-            let asked = text.trim_end().ends_with('?');
+            // a question is a bid, and so is a sum of coins said as such
+            let asked = text.trim_end().ends_with('?') || self.tongue().names_coins(text);
             if let Some((n, unit)) = count_meant(&utt, form, asked, q.coins, order, g) {
                 reread(choice, bare_count(n), Dialogue::Ordinary);
                 // the new price takes the place of the old one

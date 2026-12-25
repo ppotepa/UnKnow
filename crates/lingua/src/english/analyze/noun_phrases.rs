@@ -541,6 +541,12 @@ impl<'a> P<'a> {
                 if is_person_arg(&arg) && !movement {
                     c.patient = arg;
                 } else {
+                    // "I took two coins from the store.": where a thing was taken from, of a deed that has a source; the
+                    // flat place stays beside it
+                    let sourced = !movement && crate::mcl::legend::signature(c.pred.mcl()).may.contains(&crate::mcl::Role::Source);
+                    if sourced && generic_kind(&arg).is_some_and(|k| matches!(k, super::families::Kind::Place | super::families::Kind::Goods)) {
+                        c.participants.push((crate::mcl::Role::Source, arg.clone()));
+                    }
                     c.place = arg;
                 }
             }

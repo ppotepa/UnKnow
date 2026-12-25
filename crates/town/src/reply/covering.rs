@@ -117,6 +117,8 @@ fn meets(question: &Message, role: Role, filler: &Node, answer: &Message) -> boo
             described(*concept, *given || of.is_some(), answer)
                 // "What is your job?" / "I am a smith.": the answer tells of the one whose it is
                 || of.and_then(|id| node(question, id)).is_some_and(|holder| concrete(holder) && meets(question, role, holder, answer))
+                // "Busy day?" / "I am busy.": how a time is, is how the one asked has it
+                || (*given && class(*concept) == Some(legend::Class::Time) && answer.nodes.contains(&Node::En(Ent::Speaker)))
         }
         Node::En(Ent::Kind(concept)) => described(*concept, false, answer),
         Node::En(who) => answer.nodes.iter().any(|n| matches!(n, Node::En(e) if same_one(question, who, answer, e))),

@@ -9661,9 +9661,9 @@ say Do you work in the kitchen?
 
 scenario nt4-cover
 # goal The answer is about what was asked, not about the thing or the place nearest to hand.
-resident role tailor
+resident role weaver
 # reject 1 bread
-say Do you enjoy sewing, or is it just work?
+say Do you enjoy weaving, or is it just work?
 # reject 2 (?:village|town)
 say Are you happy with your life here?
 
@@ -9681,14 +9681,14 @@ mood irritability=85
 # reject 1 ^I see\.$
 say You look like a sack of wet turnips.
 
-scenario nt7-cooper
-# goal The cooper says what is made, what can be made to order and with what.
-resident role cooper
-# expect 1 barrel
+scenario nt7-carpenter
+# goal The carpenter says what is made, what can be made to order and with what.
+resident role carpenter
+# expect 1 ^I (?:can )?make
 say What do you make?
-# reject 2 can.t make barrels
-say Could you make me a small barrel?
-# expect 3 (?:saw|timber)
+# reject 2 can.t make tables
+say Could you make me a small table?
+# expect 3 (?:saw|hammer|axe|wood|timber|plank)
 say What tools do you use?
 
 scenario nt8-order

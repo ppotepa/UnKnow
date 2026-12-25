@@ -110,6 +110,13 @@ fn asks(m: &Message) -> Option<(Of, bool)> {
         // "What are the names of your family?"
         (MAct::AskWh, "Be") if !neg && asked(at(Role::Quality)) && matches!(at(Role::Theme), Some(Node::En(Ent::Desc { concept, of: Some(whose), .. }))
             if legend::name_of(*concept) == "Name" && m.nodes.get(usize::from(whose.0)).is_some_and(|n| is_family(n) && !theirs(n))) => Some((Of::Names, true)),
+        // "What are their names?" of the parent, the children just spoken of
+        (MAct::AskWh, "Be") if !neg && asked(at(Role::Quality)) && matches!(at(Role::Theme), Some(Node::En(Ent::Desc { concept, of: Some(whose), .. }))
+            if legend::name_of(*concept) == "Name" && m.nodes.get(usize::from(whose.0)).is_some_and(|n| !theirs(n) && kin_of(n).is_some())) =>
+        {
+            let Some(Node::En(Ent::Desc { of: Some(whose), .. })) = at(Role::Theme) else { return None };
+            Some((Of::Kin(kin_of(m.nodes.get(usize::from(whose.0))?)?), true))
+        }
         // "Do you love your family?"
         (MAct::AskIf, "Like") if !neg && matches!(at(Role::Agent), Some(Node::En(Ent::Addressee)))
             && at(Role::Patient).or(at(Role::Theme)).is_some_and(|n| is_family(n) && !theirs(n)) => Some((Of::Dear, false)),

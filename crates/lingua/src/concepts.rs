@@ -350,3 +350,8 @@ pub fn from_mcl(c: mcl::Concept) -> Option<Concept> {
 
 #[cfg(test)]
 mod tests;
+
+/// Whether a concept is a container that counts goods ("five bags of flour").
+pub fn is_unit(c: Concept) -> bool {
+    matches!(c, Concept::Bag | Concept::Basket | Concept::Bowl | Concept::Cup)
+}
