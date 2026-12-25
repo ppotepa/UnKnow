@@ -2,7 +2,7 @@
 //! with the places of head, chest and hand (the mock-up's `folk.js`).
 //!
 //! A pose is a finite thing: eight steps to a cycle of the legs or of what is done. It is built once, kept, and put
-//! wherever its person is. One who walks is held at the ground their pose has gone, so that a standing foot stays where
+//! wherever its person is; for one who looks it is built on a thread apart (`worker`). One who walks is held at the ground their pose has gone, so that a standing foot stays where
 //! it is; the body follows in steps of an eighth of a cycle. Feelings and style are those of `figure`; only the small
 //! differences from step to step are left out of a walk, so that eight steps make all of it.
 
@@ -11,6 +11,7 @@ mod pose;
 mod settle;
 #[cfg(test)]
 mod tests;
+mod worker;
 
 pub use procedural_characters::figure::person::Bond;
 
@@ -22,7 +23,7 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use worker::Worker;
 
 /// Poses built (meshes made) since the program began.
 static POSES: AtomicU64 = AtomicU64::new(0);
@@ -149,21 +150,16 @@ pub struct Folk {
     pub anchors: Vec<Anchors>,
 }
 
-/// Who looks at a crowd: what may be spent on new poses for them, and who is far.
+/// Who looks at a crowd: who is served first, who is far, and whether they wait.
 #[derive(Clone, Copy, Debug)]
 pub struct Watch {
-    /// The `Shown::id` of the player: always shown as they are now, and the others are served by their nearness to them.
+    /// The `Shown::id` of the player: their poses are built first, then those of the others by their nearness.
     pub player: u32,
     /// Metres from the player beyond which a coarser mesh serves.
     pub far: f64,
-    /// Once so much has gone into new poses in one call, the others keep the pose shown before.
-    pub time: Duration,
-}
-
-/// What may be spent on new poses in one call.
-enum Budget {
-    Poses(usize),
-    Time(Duration),
+    /// The call returns only when everybody is as they are now: for a run that must play the same on every machine.
+    /// Otherwise who has no pose yet keeps the pose shown before, or stands in one kept, until theirs is built.
+    pub complete: bool,
 }
 
 /// A person as they were shown last.
@@ -174,15 +170,25 @@ struct Stand {
     world: Option<Arc<solid::World>>,
 }
 
+/// One person of a world to be made: their number, their mesh if it is kept in its place, their pose and its place.
+type Part = (u32, Option<Arc<solid::World>>, Arc<Pose>, Place);
+
 /// The kept poses.
 pub struct Crowd {
     /// The most poses kept; the least recently used are dropped.
     pub kept: usize,
     poses: HashMap<Key, (Arc<Pose>, u64)>,
     last: HashMap<u32, Stand>,
-    /// The world of the last call, with who is in it in their order.
-    whole: Option<(Vec<u32>, Arc<solid::World>)>,
+    /// Who was in the world of the last call, in their order.
+    before: Vec<u32>,
+    /// The world of the last call, kept only while nobody changes: one who changes it gets the only hold on a new
+    /// world and need not copy it to add to it.
+    whole: Option<Arc<solid::World>>,
+    /// The corners, corner numbers, triangles and patches of the last world made, so that the next is made in one piece.
+    room: [usize; 4],
     tick: u64,
+    /// The thread that builds for one who looks, started when first needed.
+    worker: Option<Worker>,
 }
 
 impl Default for Crowd {
@@ -201,33 +207,40 @@ struct Place {
 impl Crowd {
     /// A crowd with nothing built yet.
     pub fn new() -> Crowd {
-        Crowd { kept: KEPT, poses: HashMap::new(), last: HashMap::new(), whole: None, tick: 0 }
+        Crowd { kept: KEPT, poses: HashMap::new(), last: HashMap::new(), before: Vec::new(), whole: None, room: [0; 4], tick: 0, worker: None }
     }
 
-    /// The people of this step as one world. A pose is built once per person, stance and step of the pose; at most
-    /// `budget` new ones are built in one call and the others are shown in their last pose. One who has no pose at all
-    /// is built whatever the budget: nobody is ever missing.
+    /// The people of this step as one world, everything built on this thread. A pose is built once per person, stance
+    /// and step of the pose; at most `budget` new ones are built in one call and the others are shown in their last
+    /// pose, or in a kept one of their look. One of whose look nothing is kept stands for a while in a pose of another:
+    /// nobody is ever missing. Only a crowd that keeps no pose at all builds one whatever the budget.
     pub fn folk(&mut self, people: &[Shown], budget: usize) -> Folk {
-        self.gather(people, None, Budget::Poses(budget))
+        self.gather(people, None, Some(budget))
     }
 
-    /// The same for one who looks: a budget of time, the nearest served first, and the far ones coarser.
+    /// The same for one who looks: nothing is built on this thread, the player's poses are wanted first and then the
+    /// nearest, and the far ones are coarser. A crowd that keeps no pose at all waits for the first one.
     pub fn folk_for(&mut self, people: &[Shown], watch: &Watch) -> Folk {
-        self.gather(people, Some(watch), Budget::Time(watch.time))
+        self.gather(people, Some(watch), None)
     }
 
-    fn gather(&mut self, people: &[Shown], watch: Option<&Watch>, budget: Budget) -> Folk {
+    /// `budget`: the most poses built here; with none they are asked of the worker.
+    fn gather(&mut self, people: &[Shown], watch: Option<&Watch>, budget: Option<usize>) -> Folk {
         self.tick += 1;
+        let built = self.worker.as_ref().map(Worker::take);
+        self.keep(built.into_iter().flatten());
         let ids: HashMap<u32, usize> = people.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
         let eye = watch.and_then(|w| ids.get(&w.player)).map(|&i| people[i].at);
         let off: Vec<f64> = people.iter().map(|p| eye.map_or(0.0, |[x, _, z]| (p.at[0] - x).hypot(p.at[2] - z))).collect();
         let player = |i: usize| watch.is_some_and(|w| w.player == people[i].id);
+        // who is not yet shown as themselves comes before those who only move on, or these would be served first
+        let strange: Vec<bool> = people.iter().map(|p| self.last.get(&p.id).is_none_or(|s| s.pose.spec.mark() != p.who.mark)).collect();
         let mut order: Vec<usize> = (0..people.len()).collect();
-        if watch.is_some() {
-            order.sort_by(|&a, &b| player(b).cmp(&player(a)).then(off[a].total_cmp(&off[b])));
-        }
+        order.sort_by(|&a, &b| player(b).cmp(&player(a)).then(strange[b].cmp(&strange[a])).then(off[a].total_cmp(&off[b])));
         let mut posed: Vec<Option<(Arc<Pose>, f64)>> = people.iter().map(|_| None).collect();
-        let (mut fresh, mut spent) = (0, Duration::ZERO);
+        // who has no pose kept and is not built here, and what is wanted for them, in the order of the serving
+        let (mut missing, mut wishes) = (Vec::new(), Vec::new());
+        let mut fresh = 0;
         for i in order {
             let one = &people[i];
             let other = one.with.and_then(|w| ids.get(&w.id)).map(|&i| &people[i]);
@@ -235,41 +248,67 @@ impl Crowd {
             let mut spec = Spec::new(one, other);
             spec.coarse = watch.is_some_and(|w| off[i] > w.far);
             let key = spec.key();
-            let mut offset = spec.offset;
-            let found = match self.poses.get_mut(&key) {
-                Some((pose, used)) => {
-                    *used = self.tick;
-                    Some(Arc::clone(pose))
-                }
-                None => {
-                    let over = match budget {
-                        Budget::Poses(most) => fresh >= most,
-                        Budget::Time(most) => !player(i) && spent >= most,
-                    };
-                    let stale = if over { self.stale(one.id, one.who.mark) } else { None };
-                    if stale.is_some() {
-                        offset = 0.0;
-                    }
-                    stale
-                }
+            let offset = spec.offset;
+            if let Some((pose, used)) = self.poses.get_mut(&key) {
+                *used = self.tick;
+                posed[i] = Some((Arc::clone(pose), offset));
+                continue;
+            }
+            let Some(most) = budget else {
+                let spec = Arc::new(spec);
+                missing.push((i, key.clone(), Arc::clone(&spec)));
+                wishes.push((key, spec));
+                continue;
             };
-            let pose = found.unwrap_or_else(|| {
-                fresh += 1;
-                let began = Instant::now();
-                let pose = Arc::new(pose::build(spec));
-                spent += began.elapsed();
-                self.poses.insert(key, (Arc::clone(&pose), self.tick));
-                pose
+            let stale = if fresh >= most { self.stale(one.id, one.who.mark).or_else(|| self.stand_in(&spec)) } else { None };
+            posed[i] = Some(match stale {
+                Some(pose) => (pose, 0.0),
+                None => {
+                    fresh += 1;
+                    let pose = Arc::new(pose::build(spec));
+                    self.poses.insert(key, (Arc::clone(&pose), self.tick));
+                    (pose, offset)
+                }
             });
-            posed[i] = Some((pose, offset));
+        }
+        if !wishes.is_empty() {
+            self.ask(&wishes, watch.is_some_and(|w| w.complete));
+        }
+        for (i, key, spec) in missing {
+            let one = &people[i];
+            posed[i] = match self.poses.get(&key) {
+                Some((pose, _)) => Some((Arc::clone(pose), spec.offset)),
+                None => self.stale(one.id, one.who.mark).or_else(|| self.stand_in(&spec)).map(|pose| (pose, 0.0)),
+            };
         }
         let folk = self.put(people, &ids, posed);
         self.drop_old();
         folk
     }
 
+    /// Asks the worker for poses; waits for all of them if `complete`, else only while there is none to stand in.
+    fn ask(&mut self, wishes: &[(Key, Arc<Spec>)], complete: bool) {
+        let worker = self.worker.take().unwrap_or_else(Worker::start);
+        worker.ask(wishes);
+        while if complete { wishes.iter().any(|(key, _)| !self.poses.contains_key(key)) } else { self.poses.is_empty() } {
+            let built = worker.wait();
+            if built.is_empty() {
+                break;
+            }
+            self.keep(built.into_iter());
+        }
+        self.worker = Some(worker);
+    }
+
+    /// Keeps what the worker has built.
+    fn keep(&mut self, built: impl Iterator<Item = (Key, Pose)>) {
+        for (key, pose) in built {
+            self.poses.insert(key, (Arc::new(pose), self.tick));
+        }
+    }
+
     /// Puts the poses in their places. Who has the pose and the place of the last call keeps their mesh as it was put,
-    /// and when that is so for everybody the last world serves again.
+    /// and when that is so for everybody the world is kept and serves until somebody changes.
     fn put(&mut self, people: &[Shown], ids: &HashMap<u32, usize>, posed: Vec<Option<(Arc<Pose>, f64)>>) -> Folk {
         let mut anchors = Vec::with_capacity(people.len());
         let mut shown = HashMap::with_capacity(people.len());
@@ -300,21 +339,47 @@ impl Crowd {
         }
         self.last = shown;
         let order: Vec<u32> = people.iter().map(|p| p.id).collect();
+        let still = same && self.before == order;
+        self.before = order;
+        if !still {
+            self.whole = None;
+        }
         let world = match &self.whole {
-            Some((before, world)) if same && *before == order => Arc::clone(world),
-            _ => {
-                let mut world = solid::World::new();
-                for (id, kept, pose, place) in parts {
-                    match kept {
-                        Some(kept) => world.append((*kept).clone()),
-                        None => take(&mut world, &pose, &place, id),
-                    };
+            Some(world) => Arc::clone(world),
+            None => {
+                let world = Arc::new(self.join(parts));
+                if still {
+                    self.whole = Some(Arc::clone(&world));
                 }
-                Arc::new(world)
+                world
             }
         };
-        self.whole = Some((order, Arc::clone(&world)));
         Folk { world, anchors }
+    }
+
+    /// One world of the people in their order, with room for as much as the last one had and a quarter more: for who
+    /// comes or changes, and for what is added to it afterwards.
+    fn join(&mut self, parts: Vec<Part>) -> solid::World {
+        let mut world = solid::World::new();
+        let [v, i, t, patches] = self.room.map(|n| n + n / 4);
+        world.v.reserve(v);
+        world.i.reserve(i);
+        world.tm.reserve(t);
+        world.tp.reserve(t);
+        world.patches.reserve(patches);
+        for (id, kept, pose, place) in parts {
+            match kept {
+                Some(kept) => world.append_ref(&kept),
+                None => take(&mut world, &pose, &place, id),
+            };
+        }
+        self.room = [world.v.len(), world.i.len(), world.tm.len(), world.patches.len()];
+        world
+    }
+
+    /// For one of whose look nothing is kept: the pose of another that fits them best, the last used of those.
+    fn stand_in(&self, spec: &Spec) -> Option<Arc<Pose>> {
+        self.poses.values().max_by_key(|(p, used)| (p.spec.suits(spec), *used, p.serial)).map(|(p, _)| Arc::clone(p))
     }
 
     /// The last pose of a person, or any kept one of who they are.

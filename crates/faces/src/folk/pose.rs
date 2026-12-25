@@ -224,6 +224,11 @@ impl Spec {
         self.mark
     }
 
+    /// How well this pose does for one who should be in `other`: on the same furniture first, then simply standing.
+    pub fn suits(&self, other: &Spec) -> (bool, bool) {
+        (self.on == other.on, self.now.action == Action::Idle as u8 && self.from.is_none() && self.pair.is_none())
+    }
+
     /// Whether the legs carry them along.
     pub fn strides(&self) -> bool {
         matches!(self.now.step, Step::Stride(_))
@@ -320,12 +325,27 @@ fn stuff(of: Stuff) -> solid::Stuff {
     }
 }
 
-/// Builds a pose: the library's figure, its sheets as a mesh of the world.
+#[cfg(test)]
+thread_local! {
+    /// Poses made on this thread.
+    pub(super) static MADE: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Builds a pose on the thread that will paint it, which keeps its drawings.
 pub(super) fn build(spec: Spec) -> Pose {
+    let (pose, scene) = make(Arc::new(spec));
+    drawing::keep(pose.serial, scene);
+    pose
+}
+
+/// Builds a pose: the library's figure, its sheets as a mesh of the world; and the scene it was made of, whose
+/// drawings stay with the thread.
+pub(super) fn make(spec: Arc<Spec>) -> (Pose, Scene) {
     static SERIAL: AtomicU64 = AtomicU64::new(1);
     let serial = SERIAL.fetch_add(1, Ordering::Relaxed);
     super::POSES.fetch_add(1, Ordering::Relaxed);
-    let spec = Arc::new(spec);
+    #[cfg(test)]
+    MADE.with(|made| made.set(made.get() + 1));
     let (scene, parts) = spec.scene();
     let mut mesh = solid::Mesh::default();
     mesh.v.reserve(scene.vertices.len() * 8);
@@ -356,7 +376,6 @@ pub(super) fn build(spec: Spec) -> Pose {
     }
     mesh.parts = scene.parts.clone();
     mesh.tag_of = scene.parts.clone();
-    drawing::keep(serial, scene);
     let Parts { mut head, mut chest, mut hand, tread, turn } = parts;
     if let Some(On::Bed { top: bed, pillow }) = spec.on {
         let places = mesh.v.as_chunks::<8>().0.iter().map(|q| [f64::from(q[0]), f64::from(q[1]), f64::from(q[2])]);
@@ -369,7 +388,7 @@ pub(super) fn build(spec: Spec) -> Pose {
         }
         [head, chest, hand] = [head, chest, hand].map(|p| settle.put(p));
     }
-    Pose { serial, spec, mesh, head, chest, hand, top: f64::from(top), tread, turn }
+    (Pose { serial, spec, mesh, head, chest, hand, top: f64::from(top), tread, turn }, scene)
 }
 
 impl Pose {

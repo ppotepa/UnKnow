@@ -272,25 +272,105 @@ fn only_what_reaches_the_figure_marks_a_person() {
     assert_ne!(mark(&who), mark(&other));
 }
 
+/// One who waits for every pose, and for whom nobody is far.
+const WAITS: Watch = Watch { player: 3, far: 1e9, complete: true };
+
+/// Thirty people, two metres apart.
+fn thirty() -> Vec<Known> {
+    (0..30).map(|i| Known::new(&Person::from_seed(i * 7 + 1), i)).collect()
+}
+
+fn standing(known: &[Known], action: Action) -> Vec<Shown<'_>> {
+    known.iter().enumerate().map(|(i, who)| shown(i as u32, who, action)).collect()
+}
+
+fn made_here() -> u64 {
+    pose::MADE.with(std::cell::Cell::get)
+}
+
 #[test]
-fn without_time_only_the_player_is_built_and_the_far_are_coarse() {
+fn the_far_are_coarse() {
     let known = folk_of();
-    let people = |action| -> Vec<Shown> { known.iter().enumerate().map(|(i, who)| shown(i as u32, who, action)).collect() };
-    let watch = Watch { player: 3, far: 100.0, time: std::time::Duration::ZERO };
-    let mut crowd = Crowd::new();
-    let first = crowd.folk_for(&people(Action::Idle), &watch);
-    assert_eq!(first.world.lumps.len(), known.len(), "who has no pose is built whatever the time");
-    let before = crowd.poses.len();
-    crowd.folk_for(&people(Action::Hammer), &watch);
-    assert_eq!(crowd.poses.len(), before + 1);
-    assert!(crowd.last[&3].pose.spec.key() == pose::Spec::new(&people(Action::Hammer)[3], None).key(), "the player is as they are now");
+    let people = standing(&known, Action::Idle);
     // they stand 2 m apart along x: beyond 5 m of the player are the last ones
-    let near = Crowd::new().folk_for(&people(Action::Idle), &watch).world;
-    let far = Crowd::new().folk_for(&people(Action::Idle), &Watch { far: 5.0, ..watch }).world;
+    let near = Crowd::new().folk_for(&people, &WAITS).world;
+    let far = Crowd::new().folk_for(&people, &Watch { far: 5.0, ..WAITS }).world;
     for (a, b) in near.lumps.iter().zip(&far.lumps) {
         let coarse = (a.thing - 3).abs() * 2 > 5;
         assert_eq!(b.t1 - b.t0 < a.t1 - a.t0, coarse, "{}", a.thing);
     }
+}
+
+#[test]
+fn waited_for_the_worker_gives_what_the_calling_thread_builds() {
+    let known = folk_of();
+    for people in stances(&known) {
+        let here = Crowd::new().folk(&people, usize::MAX);
+        let before = made_here();
+        let apart = Crowd::new().folk_for(&people, &WAITS);
+        assert_eq!(made_here(), before, "a pose was built on the calling thread");
+        let (a, b) = (&here.world, &apart.world);
+        assert_eq!((&a.v, &a.i, &a.tm, &a.tp, &a.part_tag), (&b.v, &b.i, &b.tm, &b.tp, &b.part_tag), "{:?}", people[0].stance.now.action);
+        assert_eq!(here.anchors, apart.anchors);
+    }
+}
+
+#[test]
+fn a_crowd_that_appears_at_once_is_built_aside_and_settles() {
+    let known = thirty();
+    let people = standing(&known, Action::Idle);
+    let watch = Watch { complete: false, ..WAITS };
+    let mut crowd = Crowd::new();
+    let before = made_here();
+    let settled = (0..2000).find_map(|frame| {
+        let folk = crowd.folk_for(&people, &watch);
+        assert_eq!(folk.world.lumps.len(), people.len(), "nobody is missing in frame {frame}");
+        let all = people.iter().all(|one| crowd.last[&one.id].pose.spec.key() == pose::Spec::new(one, None).key());
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        all.then_some(folk.world)
+    });
+    let settled = settled.expect("everybody is themselves within 2000 frames");
+    assert_eq!(made_here(), before, "a pose was built on the calling thread");
+    let fresh = Crowd::new().folk(&people, usize::MAX).world;
+    assert_eq!((&settled.v, &settled.i, &settled.tm, &settled.tp, &settled.part_tag), (&fresh.v, &fresh.i, &fresh.tm, &fresh.tp, &fresh.part_tag));
+}
+
+#[test]
+fn no_pose_is_queued_twice_and_the_newest_wishes_come_first() {
+    let known = thirty();
+    let watch = Watch { complete: false, ..WAITS };
+    let mut crowd = Crowd::new();
+    // one pose kept, so that there is something to stand in, and the worker idle
+    crowd.folk_for(&standing(&known[..1], Action::Sleep), &WAITS);
+    crowd.worker.as_ref().unwrap().hold(true);
+    let keys = |people: &[Shown]| -> Vec<pose::Key> { people.iter().map(|one| pose::Spec::new(one, None).key()).collect() };
+    let idle = standing(&known, Action::Idle);
+    for _ in 0..3 {
+        assert_eq!(crowd.folk_for(&idle, &watch).world.lumps.len(), idle.len());
+    }
+    let queued = crowd.worker.as_ref().unwrap().queued();
+    assert_eq!(queued.len(), idle.len());
+    assert!(keys(&idle).iter().all(|key| queued.iter().filter(|k| *k == key).count() == 1));
+    assert!(queued[0] == keys(&idle)[3], "the player is first");
+    let hammer = standing(&known[..5], Action::Hammer);
+    crowd.folk_for(&hammer, &watch);
+    let queued = crowd.worker.as_ref().unwrap().queued();
+    assert_eq!(queued.len(), idle.len() + hammer.len());
+    assert!(queued[0] == keys(&hammer)[3], "the player is first");
+    assert!(keys(&hammer).iter().all(|key| queued[..hammer.len()].contains(key)), "the newest wishes are first");
+}
+
+#[test]
+fn a_dropped_crowd_ends_its_thread() {
+    let (tell, told) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let known = thirty();
+        let mut crowd = Crowd::new();
+        crowd.folk_for(&standing(&known, Action::Idle), &Watch { complete: false, ..WAITS });
+        drop(crowd);
+        tell.send(()).unwrap();
+    });
+    told.recv_timeout(std::time::Duration::from_secs(60)).expect("the drop returns");
 }
 
 #[test]
@@ -305,4 +385,20 @@ fn who_stands_keeps_their_mesh_and_a_still_crowd_its_world() {
     let moved = crowd.folk(&people, usize::MAX).world;
     let fresh = Crowd::new().folk(&people, usize::MAX).world;
     assert_eq!((&moved.v, &moved.i, &moved.tm, &moved.tp, &moved.part_tag), (&fresh.v, &fresh.i, &fresh.tm, &fresh.tp, &fresh.part_tag));
+}
+
+#[test]
+fn a_world_is_held_only_while_nobody_changes() {
+    let known = folk_of();
+    let mut people: Vec<Shown> = known.iter().enumerate().map(|(i, who)| shown(i as u32, who, Action::Idle)).collect();
+    let mut crowd = Crowd::new();
+    assert_eq!(Arc::strong_count(&crowd.folk(&people, usize::MAX).world), 1, "who gets a new world need not copy it");
+    let still = crowd.folk(&people, usize::MAX).world;
+    for _ in 0..3 {
+        assert!(Arc::ptr_eq(&still, &crowd.folk(&people, usize::MAX).world));
+    }
+    people[2].at[2] += 1.0;
+    let moved = crowd.folk(&people, usize::MAX).world;
+    assert_eq!(Arc::strong_count(&moved), 1);
+    assert_eq!(Arc::strong_count(&still), 1, "the old world is let go");
 }

@@ -13,15 +13,12 @@ use kernel::PersonId;
 use setting::{Rest, Setting, Spot};
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use std::time::Duration;
 use world::built::{units, FixtureKind, Station, Task, UNIT};
 
 /// Steps of the game that an eighth of a turn takes.
 const TURN: u64 = 3;
 /// Who was out of sight for more steps than this begins anew.
 const GAP: u64 = 30;
-/// Once so much of a frame has gone into new poses, some four milliseconds each, the others keep their last one.
-const FRESH: Duration = Duration::from_millis(2);
 /// Who is farther than this from the player, in tiles, is made of a coarser mesh.
 const FAR: f64 = 8.0;
 /// How far the top of a head, with what is worn on it, is over its middle, in metres.
@@ -237,6 +234,8 @@ pub(crate) struct Folk {
     /// Where the heads and hands of the last frame's people were, by the person.
     anchors: BTreeMap<u32, Anchors>,
     rests: Rests,
+    /// The next frame waits for every pose.
+    complete: bool,
 }
 
 /// A place on a fixture: the building's place, the level, the fixture and the spot.
@@ -266,6 +265,12 @@ impl Rests {
 }
 
 impl Folk {
+    /// Makes the next `solids` wait until everybody is as they are now: for a picture that must be the same on every
+    /// machine. Otherwise poses are built aside, and who has none yet stands a few frames in a kept one.
+    pub(crate) fn complete(&mut self) {
+        self.complete = true;
+    }
+
     /// The solids of everybody `within` tiles of the player across and down, or on the player's level of a building.
     pub(crate) fn solids(&mut self, g: &Game, setting: &Setting, within: (i32, i32)) -> Arc<solid::World> {
         let eye = g.spot();
@@ -333,7 +338,7 @@ impl Folk {
                 }
             })
             .collect();
-        let watch = Watch { player: g.player.0, far: FAR * metre, time: FRESH };
+        let watch = Watch { player: g.player.0, far: FAR * metre, complete: std::mem::take(&mut self.complete) };
         let folk = self.crowd.folk_for(&shown, &watch);
         self.anchors = folk.anchors.into_iter().map(|a| (a.id, a)).collect();
         folk.world
