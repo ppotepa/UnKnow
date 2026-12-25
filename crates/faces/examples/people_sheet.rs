@@ -1,7 +1,8 @@
 //! A sheet to judge faces and bodies by: `cargo run --release -p faces --example people_sheet -- OUT.png`.
 //!
 //! Ten people, a man and a woman of 8, 20, 35, 50 and 70 years: their heads from the front and from the side as near as
-//! a talk shows them, then all of them whole, from the front and from the side.
+//! a talk shows them, then all of them whole, from the front and from the side, then heads one by one, each at its own
+//! height.
 mod png;
 
 use art::people::{Action, Age, BodyWear, Build, Cut, FacialHair, Garment, Gear, Outfit, Person};
@@ -23,9 +24,11 @@ fn floor() -> Arc<World> {
     Arc::new(world)
 }
 
-fn picture(people: &[Shown], high: usize, camera: &Camera) -> Vec<u8> {
+/// A picture of these people; the camera is told where the first one's head is.
+fn picture(people: &[Shown], wide: usize, high: usize, camera: impl FnOnce([f64; 3]) -> Camera) -> Vec<u8> {
     let folk = Crowd::new().folk(people, usize::MAX);
-    let mut view = View::new(WIDE, high);
+    let camera = &camera(folk.anchors[0].head);
+    let mut view = View::new(wide, high);
     view.styled(&Styles::of(&mut start(), ViewKind::Room), false);
     view.set_world(floor(), &Moment { hour: 13.0, ..Moment::default() }, &Show { inside: true, ..Show::default() });
     view.look(camera);
@@ -89,17 +92,25 @@ fn main() {
     // heads: grown people's eyes are near 1.6 m, a child's lower, so the picture is tall
     for turn in [0.0, 90.0] {
         let camera = Camera { at: [0.0, 1.38, 0.0], eye: Some([0.0, 1.5, 9.0]), fov: 5.6, ..Camera::default() };
-        sheet.extend(picture(&stand(0.42, turn), 420, &camera));
+        sheet.extend(picture(&stand(0.42, turn), WIDE, 420, |_| camera));
     }
     for turn in [0.0, 90.0] {
         let camera = Camera { at: [0.0, 0.9, 0.0], eye: Some([0.0, 1.2, 14.0]), fov: 9.0, ..Camera::default() };
-        sheet.extend(picture(&stand(0.85, turn), 420, &camera));
+        sheet.extend(picture(&stand(0.85, turn), WIDE, 420, |_| camera));
     }
-    // three heads at a time, as near as a talk face to face shows them
-    for (middle, turn) in [(3.0, 0.0), (6.0, 0.0), (8.0, 0.0), (3.0, 45.0), (6.0, 90.0)] {
-        let x = (middle - 4.5) * 0.42;
-        let camera = Camera { at: [x, 1.645, 0.0], eye: Some([x, 1.66, 9.0]), fov: 2.1, ..Camera::default() };
-        sheet.extend(picture(&stand(0.42, turn), 420, &camera));
+    // four heads in a row, each as near as a talk face to face shows it and at its own height: people differ in size
+    const NEAR: usize = WIDE / 4;
+    for (who, turn) in [([2, 3, 4, 5], 0.0), ([6, 7, 8, 9], 0.0), ([0, 1, 3, 6], 0.0), ([2, 3, 5, 7], 45.0), ([4, 6, 8, 9], 90.0)] {
+        let tiles: Vec<Vec<u8>> = who
+            .iter()
+            .map(|&i| {
+                let one = Shown { at: [0.0; 3], ..stand(0.42, turn).swap_remove(i) };
+                picture(&[one], NEAR, 420, |[x, y, _]| Camera { at: [x, y + 0.01, 0.0], eye: Some([x, y + 0.025, 9.0]), fov: 2.1, ..Camera::default() })
+            })
+            .collect();
+        for row in 0..420 {
+            tiles.iter().for_each(|tile| sheet.extend(&tile[row * NEAR * 4..(row + 1) * NEAR * 4]));
+        }
     }
     std::fs::write(&out, png::png(&sheet, WIDE, sheet.len() / 4 / WIDE)).expect("the picture is written");
     println!("{out}");
