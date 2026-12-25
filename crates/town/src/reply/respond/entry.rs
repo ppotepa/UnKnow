@@ -156,6 +156,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
             && t.lies.is_empty() && t.recalled.is_none() {
             t.parts[t.main].response = trade_response(dialogue, heard, t.plan(), g, tr).map(Into::into);
         }
+        crate::reply::compose::settle_manner(t, heard, tr);
         t.print = print;
         for part in &mut t.parts {
             if let lingua::mcl::Operation::Say { to: addressee, .. } = &mut part.said.op {
@@ -385,6 +386,12 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
         }) && heard.seq.messages.iter().any(|part| part.reading.as_ref() == reading)
     };
     let reading = meant.as_ref().or(reading);
+    // "What should I do?" after a wrong told is about that wrong (reply/compose.rs).
+    if let (Some(r), Some(asker)) = (reading, ctx.owner.filter(|&a| a != me)) {
+        if let Some(plan) = crate::reply::compose::on_the_wrong_told(me, asker, heard, r, whole, g, now, bias, tr) {
+            return Some(Turn::one(plan, None, 2 + slowness(me, g)).with_basis(crate::basis::Basis::Told(asker)));
+        }
+    }
     let said = respond_one(me, heard, reading, whole, known_words, ctx, g, now, bias, tr);
     // The work line of a request is two parts: the deed, then what the job pays (answers/news.rs `job_pay`).
     if let (Some((have, None, latency)), Some(asker)) = (&said, ctx.owner.filter(|&a| a != me)) {
@@ -420,7 +427,11 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
         && crate::speech::default_tongue().heard(r).0.nodes.contains(&lingua::mcl::Node::En(lingua::mcl::Ent::Unknown));
     if asker.index() >= g.sim.bodies().len() && r.utt.act != Act::Promise && (!whole || (heard.unknown.is_empty() && heard.unsupported.is_none())) {
         let told = answers::statement::Told { me, asker, now, reg: register_for(me, asker, g), g, tr, heard, whole, bias };
-        if let Some(said) = answers::statement::heeds::react(&told, &crate::speech::default_tongue().heard(r).0) {
+        let mut msg = crate::speech::default_tongue().heard(r).0;
+        if tr.appraise {
+            msg = crate::wrongdoing::normalise(&msg, asker, me, g);
+        }
+        if let Some(said) = answers::statement::heeds::react(&told, &msg) {
             match (tr.beside, said.words.clone()) {
                 (Some(out), Some(words)) => *out.borrow_mut() = Some(answers::families::Beside { words: Some(words), basis: said.basis, ..Default::default() }),
                 _ => resting_on(tr, said.basis),

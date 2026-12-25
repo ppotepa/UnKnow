@@ -1,0 +1,34 @@
+# What a deed told of amounts to (docs/overmind.md, the appraisal of a line; read by `wrongdoing.rs`).
+# A rule takes a deed told as done (past, said, with no modality) and names it for what it is, so that the bond, the reply
+# and what is kept in memory meet one deed whatever verb it was told with.
+# `from` is the event said: `role:any` is a role the line must have, `!done` a deed said not done.
+# `when` names conditions of which one must hold:
+#   theme-of-other   what the deed is done to is held by someone who is not its doer
+#   source-of-other  it came from a place or a person that is not the doer's
+#   place-of-other   it was done at what someone else holds
+#   owed             the line names what was not paid, or whom
+# `to` is the deed it amounts to; it is one the town holds as a wrong.
+
+# places that are nobody's: what is taken there is not taken from anyone
+public Square Well Town Road Forest Field River Bridge Place Market Shrine North East South West Coast Sea Capital Mountains City Hill Lair
+# what is "taken" and is no property
+no-thing Job Work Trouble
+
+deed take-is-theft
+  from  Take agent:any theme:any
+  when  theme-of-other | source-of-other
+  to    Steal
+  example I took two coins from the Lornley Goods.
+  example Someone took my purse.
+
+deed unpaid-is-theft
+  from  Pay agent:any !done
+  when  owed
+  to    Steal
+  example I didn't pay for it.
+
+deed break-of-others
+  from  Break theme:any
+  when  theme-of-other | place-of-other
+  to    Harm
+  example I broke the lamp by your door.

@@ -124,6 +124,16 @@ fn thing_is(a: &Arg, concepts: &[Concept]) -> bool {
     matches!(a, Arg::Thing { concept, .. } if concepts.contains(concept))
 }
 
+/// Whether the message of the reading puts an event where the thing liked would be.
+fn likes_a_doing(c: &Content) -> bool {
+    use lingua::mcl::{Node, Role};
+    c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(|m| match m.nodes.first() {
+        Some(Node::Ev { roles, .. }) => roles.iter()
+            .any(|(r, id)| *r == Role::Topic && matches!(m.nodes.get(usize::from(id.0)), Some(Node::Ev { .. }))),
+        _ => false,
+    })
+}
+
 fn want(act: Act, c: &Content) -> Option<Want> {
     if c.neg {
         return None;
@@ -177,6 +187,8 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         {
             Some(if c.ongoing { Want::Doing } else { Want::Trade })
         }
+        // "Do you enjoy sewing?" asks of a doing, which the flat content does not hold: no liking of a thing answers it.
+        (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && likes_a_doing(c) => None,
         (Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && trade::one_of_trade(c).is_some() => Some(Want::LikesOne(trade::one_of_trade(c)?)),
         // "Have you ever been in love?" asks of the past: nothing held answers it, and a liking of now is no answer.
         (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_)) && c.patient != Arg::Speaker && c.thing != Arg::Speaker

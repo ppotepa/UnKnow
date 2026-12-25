@@ -126,7 +126,21 @@ pub(crate) fn proposition(r: &Reading, h: &Hearing, wide: bool) -> Option<Claim>
 
 /// A heard schedule may contain two independent assertions about one site.
 pub(crate) fn normalise_line(r: &Reading, h: &Hearing, wide: bool, listening: u8) -> Result<Vec<Heard>, Refused> {
-    let (message, lost) = reading_to_mcl(r);
+    line_claims(r, h, wide, listening, false)
+}
+
+/// [`normalise_line`] with the deed named for what it amounts to (`wrongdoing.rs`, switch `appraise`): the claim kept of
+/// "I took two coins." is the theft.
+pub(crate) fn normalise_deed_line(r: &Reading, h: &Hearing, wide: bool, listening: u8) -> Result<Vec<Heard>, Refused> {
+    line_claims(r, h, wide, listening, true)
+}
+
+fn line_claims(r: &Reading, h: &Hearing, wide: bool, listening: u8, deed: bool) -> Result<Vec<Heard>, Refused> {
+    let (mut message, lost) = reading_to_mcl(r);
+    if deed {
+        let whose = crate::wrongdoing::Whose { places: h.places, ..Default::default() };
+        message = crate::wrongdoing::normalised(&message, h.speaker, h.listener, whose);
+    }
     let has_loss = !lost.0.is_empty();
     if let Some(roots) = wide.then(|| schedule_roots(&message)).flatten() {
         return roots.into_iter().map(|root| normalise_message(r, h, wide, listening, &message, has_loss, Some(root))).collect();

@@ -389,3 +389,89 @@ fn a_wish_for_the_listeners_good_is_thanked_and_a_promise_with_its_time_is_agree
         assert!(said.iter().any(|t| t == reply || (reply == "Thank you." && t.contains("hank"))), "{line}: {said:?}");
     }
 }
+
+#[test]
+fn what_should_i_do_after_a_theft_is_about_the_theft() {
+    let mut f = organic();
+    said(&mut f, "Someone stole my purse.");
+    let reply = said(&mut f, "What should I do?").to_lowercase();
+    assert!(!reply.contains("boar") && !reply.contains("flour"), "{reply}");
+    assert!(reply.contains("talk") || reply.contains("help"), "{reply}");
+}
+
+#[test]
+fn how_do_you_know_asks_about_what_i_said() {
+    let mut f = organic();
+    said(&mut f, "I lost my bag.");
+    said(&mut f, "What do you do?");
+    let reply = said(&mut f, "How do you know?");
+    assert!(!reply.starts_with("You told me"), "{reply}");
+}
+
+#[test]
+fn a_theft_told_with_took_is_met_as_a_theft() {
+    let mut f = organic();
+    let reply = said(&mut f, "Someone took my purse last night.");
+    assert!(reply.contains("sorry"), "{reply}");
+}
+
+#[test]
+fn a_confessed_theft_does_not_raise_liking() {
+    let mut f = organic();
+    let (host, visitor) = (f.host, f.visitor);
+    let before = f.soc.minds.relation(host, visitor).liking;
+    let reply = said(&mut f, "I took two coins from the Lornley Goods last week.");
+    assert_ne!(reply, "I see.");
+    assert!(f.soc.minds.relation(host, visitor).liking <= before, "{reply}");
+}
+
+#[test]
+fn a_simile_to_a_sack_is_an_insult() {
+    let mut f = organic();
+    let (host, visitor) = (f.host, f.visitor);
+    let before = f.soc.minds.relation(host, visitor).liking;
+    let reply = said(&mut f, "You look like a sack of wet turnips.");
+    assert_ne!(reply, "I see.");
+    assert!(f.soc.minds.relation(host, visitor).liking <= before, "{reply}");
+}
+
+#[test]
+fn a_guard_takes_up_a_reported_theft() {
+    let mut f = organic();
+    let host = f.host;
+    f.sim.set_trade(host, "warden");
+    said(&mut f, "Someone stole my purse.");
+    let reply = said(&mut f, "What should I do?").to_lowercase();
+    assert!(reply.contains("help") && !reply.contains("talk to"), "{reply}");
+}
+
+/// The counter with a host of the given temperament and curiosity, a stranger to the visitor.
+fn with_host_of(sociability: u16, warmth: u16, curiosity: u8) -> Fix {
+    let mut f = Fix::seeded_as(1, |p| {
+        p.temperament.sociability = kernel::Unit(sociability);
+        p.temperament.warmth = kernel::Unit(warmth);
+        p.character.curiosity = curiosity;
+        p.character.suspicion = 0;
+    });
+    f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+    f.life.set_organic(crate::features::Organic::all());
+    let at = f.host_stand();
+    f.life.set_visitors(vec![Stand { who: f.visitor, ..at }], 0);
+    f
+}
+
+#[test]
+fn a_curious_resident_asks_the_newcomer_back() {
+    // half as sociable and as warm as can be: plain and even
+    let mut f = with_host_of(32_768, 32_768, 80);
+    let reply = said(&mut f, "What is your name?");
+    assert!(reply.contains("your name?"), "{reply}");
+}
+
+#[test]
+fn a_terse_resident_adds_nothing() {
+    // under 35 in sociability and under 55 in warmth, not cold
+    let mut f = with_host_of(0, 30_000, 80);
+    let reply = said(&mut f, "What is your name?");
+    assert!(!reply.contains("your name?"), "{reply}");
+}

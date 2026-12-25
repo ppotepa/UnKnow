@@ -147,6 +147,8 @@ pub struct Trade<'a> {
     pub peel: bool,
     /// The reply follows from the appraisal of the line (`Organic.appraise`, `appraise.rs`).
     pub appraise: bool,
+    /// No part is said twice in a turn, nor one of the last reply beside another (`Organic.idiolect`).
+    pub idiolect: bool,
     /// One move of the resident's own may end the reply (`Organic.initiative`, `reply/own_move.rs`).
     pub initiative: bool,
     /// An order is held through the talk (`Organic.orders`, `sale_order.rs`).
@@ -201,7 +203,7 @@ impl<'a> Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], prev_name: None, again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], hushed: &[], filled: false, since: None, telling: None, claimed: false, last_question: None, last_told: None, last_heard: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], said_on: None, news: None, recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, appraise: false, initiative: false, orders: false, pressed: false, offers: &[], trace: None };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], prev_name: None, again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], hushed: &[], filled: false, since: None, telling: None, claimed: false, last_question: None, last_told: None, last_heard: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], said_on: None, news: None, recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, appraise: false, idiolect: false, initiative: false, orders: false, pressed: false, offers: &[], trace: None };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

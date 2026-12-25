@@ -88,7 +88,7 @@ impl Chat {
             None => {
                 let turn = reply::respond_to(p.dialogue, p.me, &p.heard, ctx, g2, now, p.bias, tr)
                     .map(|t| if tr.basis { crate::answers::news::grounded(t, p.me, p.speaker, g2, now) } else { t })
-                    .map(|t| if tr.basis || tr.initiative { self.composed(t, p, ctx, g2, now, tr) } else { t });
+                    .map(|t| if tr.basis || tr.initiative || tr.appraise { self.composed(t, p, ctx, g2, now, tr) } else { t });
                 // A line of which words were lost on the way, and which came to nothing, was not heard: that is what is asked
                 // about ("Pardon?", "The bakery, you said?"), never what it meant.
                 let came_to_nothing = turn.as_ref().is_some_and(|t| matches!(t.parts.as_slice(), [part]

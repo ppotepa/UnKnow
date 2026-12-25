@@ -73,11 +73,17 @@ impl Fix {
     }
 
     fn seeded(seed: u64) -> Fix {
-        let world = genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() });
+        Fix::seeded_as(seed, |_| {})
+    }
+
+    /// As `seeded`, the host changed before the town starts.
+    fn seeded_as(seed: u64, change: impl FnOnce(&mut world::Person)) -> Fix {
+        let mut world = genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() });
         let board = Board::on_square(&world);
         let jobs: Vec<kernel::PlaceId> = world.people.iter().map(|p| p.work).collect();
         let inn = world.places.iter().find(|p| p.kind == PlaceKind::Tavern).expect("an inn").id;
         let host = crate::living::seller_of(&world, &jobs, inn).expect("a host");
+        change(&mut world.people[host.index()]);
         let visitor = PersonId(world.people.len() as u32);
         let mut sim = Sim::new(world);
         let mut soc = Society::from_world(sim.world(), persona(), sim.now());
