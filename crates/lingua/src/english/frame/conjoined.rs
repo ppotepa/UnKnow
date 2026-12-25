@@ -1,6 +1,7 @@
 //! The frames of conjoined and worded clauses.
 
 use super::*;
+use crate::kept::{kept, Store};
 
 /// Join validated assertions. Indices in a message are local, including those in its header; names are interned
 /// before who said what is compared. The one checked join of `mcl::graft` (shared header, names interned).
@@ -55,7 +56,7 @@ pub(in super::super) fn worded_as(m: &mcl::Message, text: &str) -> bool {
 }
 
 fn worded_as_by(m: &mcl::Message, text: &str) -> bool {
-    let said = worded(m);
+    let said = said_once(m, 0, || worded(m));
     if said.as_deref() == Some(text) {
         return true;
     }
@@ -63,11 +64,11 @@ fn worded_as_by(m: &mcl::Message, text: &str) -> bool {
     // The town's own voice ("this morning", "3 coins") is a wording of the same message (packet 6L9).
     for item in 0..2u8 {
         let set = Setting { item, ..Setting::default() };
-        if say_set(m, &who, Style { contract: true }, super::super::Register::Plain, &set).ok().as_deref() == Some(text) {
+        if said_once(m, 1 + item, || say_set(m, &who, Style { contract: true }, super::super::Register::Plain, &set).ok()).as_deref() == Some(text) {
             return true;
         }
     }
-    let full = say(m, &who, Style { contract: false }).ok();
+    let full = said_once(m, 3, || say(m, &who, Style { contract: false }).ok());
     if full.as_deref() == Some(text) {
         return true;
     }
@@ -85,6 +86,22 @@ fn worded_as_by(m: &mcl::Message, text: &str) -> bool {
     let mine: Vec<String> = words(&numerals(text)).into_iter().map(kin).collect();
     let same = [said.as_ref(), full.as_ref()].into_iter().flatten().any(|s| end(s) == end(text) && words(&numerals(s)).into_iter().map(kin).collect::<Vec<_>>() == mine);
     same
+}
+
+/// All of a message that the composer words, the switches of the composer a reader turns, and which of the wordings.
+type Asked = (u64, bool, bool, u8, mcl::Act, Ent, Ent, mcl::Certainty, mcl::Source, Vec<Node>, Vec<String>);
+
+thread_local! {
+    static SAID: std::cell::RefCell<Store<Asked, Option<String>>> = const { std::cell::RefCell::new(Store::new(32768)) };
+}
+
+/// A wording of a message, composed once in a reading ([`super::super::read::call`]): a line is compared with the
+/// wordings of the same messages many times over. A composer set up from outside a reading is not kept.
+fn said_once(m: &mcl::Message, which: u8, compose: impl FnOnce() -> Option<String>) -> Option<String> {
+    let Some(call) = super::super::read::call::number().filter(|_| super::super::constructions::composer_bare()) else { return compose() };
+    let (grammar, to) = (super::super::realize::from_grammar(), super::super::constructions::recipient_after_to());
+    let key = (call, grammar, to, which, m.act, m.speaker.clone(), m.addressee.clone(), m.certainty, m.source.clone(), m.nodes.clone(), m.names.clone());
+    kept(&SAID, &key, compose)
 }
 
 /// The line with each number word written as digits ("five coins" to "5 coins"), for comparing two spellings.

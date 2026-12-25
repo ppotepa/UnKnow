@@ -45,6 +45,7 @@ mod joined;
 mod reported;
 mod unknown_role;
 mod age_guess;
+pub(in crate::english) mod call;
 pub use self::age_guess::guessed_age;
 pub use self::unknown_role::{set_unknown_role_unclean, unknown_role_unclean};
 use self::first::read_line;
@@ -467,6 +468,7 @@ fn with_names_written(text: &str, cx: &LanguageContext) -> Option<String> {
 /// unknown words that a construction reads without (packet 5L4), the reading of the construction
 /// ([`super::constructions::read`]).
 pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
+    let _call = call::enter();
     // A line with more content words than the chart reads is not read in part (docs/lingua.md 22.19): no reader runs,
     // and the words past the limit are the unsupported span, so the listener asks for the line in parts.
     if let Some(span) = super::graph::over_limit(text) {
@@ -532,6 +534,7 @@ pub fn implicit_recall(text: &str, cx: &LanguageContext) -> Option<Analysis> {
 
 /// The line read with no class: the reading of a line as typed.
 pub(crate) fn analyze_plain(text: &str, cx: &LanguageContext) -> Analysis {
+    let _call = call::enter();
     let mut a = analyze_piece(text, cx);
     super::frame::improve(text, &mut a, cx);
     a.seq = super::sequence::read(text, &a, cx);
