@@ -74,4 +74,3 @@ fn those_apples_are_these_apples_not_the_kind() {
     let Some((Ent::Desc { given, .. }, _)) = described(&words("apples")) else { panic!("not read") };
     assert!(!given, "no determiner: the kind");
 }
-

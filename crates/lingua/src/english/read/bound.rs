@@ -195,6 +195,17 @@ mod tests {
     }
 
     #[test]
+    fn him_is_the_person_who_stands_by() {
+        let mut cx = crate::speech_plan::LanguageContext::everything();
+        cx.referents = vec![crate::speech_plan::Referent { id: 4, concept: Concept::Man, person: true, name: Some("Pata".to_string()) }];
+        let a = crate::english::read::analyze("Do you know him?", &cx);
+        let held = a.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref());
+        let m = held.expect("the line has a message");
+        assert!(m.names.iter().any(|n| n == "Pata"), "{}", m.spell());
+        assert!(!m.nodes.contains(&Node::En(Ent::Unknown)), "{}", m.spell());
+    }
+
+    #[test]
     fn a_thing_is_left_to_the_clause() {
         assert!(!person(&Arg::Thing { concept: Concept::Bread, det: super::super::Det::The, referent: None }));
         assert!(!person(&Arg::Unknown));
