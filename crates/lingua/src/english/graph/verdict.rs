@@ -54,6 +54,10 @@ pub fn question(t: &Trouble, line: &str) -> Option<String> {
             }
         }
         Kind::Unknown { span, class } => {
+            // a word of the language is not asked about, whatever the chart could not do with it
+            if crate::english::clarify::held(line, *span) {
+                return None;
+            }
             let word = line.get(span.0..span.1)?.to_lowercase();
             // "What is a zorb?" asks about a thing, so only after "the", "a" or "my"; elsewhere the word may be a mass
             // noun or no noun at all, and "What do you mean, fun?" is always right.

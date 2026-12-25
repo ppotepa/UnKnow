@@ -89,7 +89,7 @@ pub fn marker_count(text: &str) -> usize {
     n + rest.split(|c: char| !c.is_alphabetic()).filter(|w| matches!(*w, "really" | "indeed")).count()
 }
 
-pub(super) use super::composer::after_opener as lower_first;
+pub(super) use crate::english::lead::lower_first;
 
 /// Other clauses with the meaning of a stock statement ("the inn has four pieces of wood").
 pub(super) fn stock_clauses(clause: &str) -> Vec<String> {

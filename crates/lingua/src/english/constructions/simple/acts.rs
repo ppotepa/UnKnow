@@ -124,7 +124,7 @@ pub(in super::super) fn construct(m: &Message, who: &Who, style: Style, reg: Reg
             let c = b.clause(p.id, p.negated, &assert_shape()?)?;
             let t = crate::english::compose::compose(&c, style).map_err(Gap::Unsupported)?;
             let t = t.trim_end_matches('.');
-            let t = if t.starts_with("I ") || t.starts_with("I'") { t.to_string() } else { lower_first(t) };
+            let t = lower_first(t);
             return Ok(vec![Piece::Text(SAY_OH_CLAUSE.replace("{clause}", &t))]);
         }
     }
@@ -223,14 +223,7 @@ pub(super) fn assert_shape() -> Result<Shape, Gap> {
     shapes().into_iter().find(|s| s.act == Act::Assert).ok_or(Gap::NoConstruction(Act::Assert))
 }
 
-/// The first letter of a word, made lower case.
-pub(super) fn lower_first(s: &str) -> String {
-    let mut cs = s.chars();
-    match cs.next() {
-        Some(c0) => c0.to_lowercase().chain(cs).collect(),
-        None => String::new(),
-    }
-}
+pub(super) use crate::english::lead::lower_first;
 
 /// The words of a clause as the slot of a template: the first letter lower case, since a word
 /// comes before it, unless the clause begins with "I" or with a name.
@@ -240,7 +233,7 @@ pub(super) fn slot(c: &Clause) -> Result<String, Gap> {
         *f == Function::Subject && matches!(a, Arg::Noun(NounGroup { head: NounHead::Name(_), .. }))
     });
     if let Some(first) = words.first_mut() {
-        if !named && first.as_str() != "I" && !first.starts_with("I'") {
+        if !named {
             *first = lower_first(first);
         }
     }

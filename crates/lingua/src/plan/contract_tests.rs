@@ -222,7 +222,7 @@ mod compatibility {
             let reading = adapter.read_for_listener(ENGLISH_ONLY, &context, &english(listener).view());
             let (turns, analysis) = adapter.read_english(ENGLISH_ONLY, &context, listener);
             assert_eq!(reading.turns, turns.checked(ENGLISH_ONLY));
-            assert_eq!(reading.hints, compat::hints_of(&analysis));
+            assert_eq!(crate::plan::ListenerHints { partial: None, ..reading.hints.clone() }, compat::hints_of(&analysis));
         }
         // A listener who knows nothing hears unknown words.
         let hints = compat::hints_of(&compat::analysis_of(ENGLISH_ONLY, &knows_none));

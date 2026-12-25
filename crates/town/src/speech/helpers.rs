@@ -114,6 +114,28 @@ pub(super) fn short_line(tongue: &dyn Tongue, seed: u64, line: u64, named: bool)
 
 pub(super) const SHORT_SALT: u64 = 0x5348_4F52;
 
+/// The words `me` is about to say, kept from repeating its last short line: when the draw of [`short_line`] gives that line
+/// again, the next of the list is said. Words that are no short line are left as they are and forget nothing. With the trouble
+/// not named (switch `repair` off) nothing changes and nothing is kept.
+#[allow(dead_code)] // the caller joins it in `Chat::speak`
+pub(super) fn not_twice(manner: &mut super::conv::Manner, me: PersonId, tongue: &dyn Tongue, named: bool, said: String) -> String {
+    if !named {
+        return said;
+    }
+    let lines = tongue.short_named();
+    let Some(mut at) = lines.iter().position(|line| *line == said) else { return said };
+    match manner.short.iter_mut().find(|row| row.0 == me) {
+        Some(row) => {
+            if row.1 == at {
+                at = (at + 1) % lines.len();
+            }
+            row.1 = at;
+        }
+        None => manner.short.push((me, at)),
+    }
+    lines[at].to_string()
+}
+
 /// Whether one standing at `at` and looking `facing` has `to` in front of them (the same spot counts): by tiles in
 /// the open, by the exact position on a floor of a building, where a counter is less than a tile across.
 pub(super) fn faces_toward(facing: sim::Facing, at: &Stand, to: &Stand) -> bool {

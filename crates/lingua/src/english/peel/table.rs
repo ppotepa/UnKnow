@@ -52,6 +52,12 @@ pub fn addresses(word: &str, before: &str, comma: bool) -> bool {
     rows().iter().any(|r| fits(r) && (comma || (r.free && !NO_ADDRESS_AFTER.contains(&before) && !before.contains(is_apostrophe))))
 }
 
+/// Whether some row, or some opener of a topic, is this one word.
+pub(super) fn one_word(word: &str) -> bool {
+    let alone = |words: &[String]| matches!(words, [w] if w == word);
+    rows().iter().any(|r| alone(&r.words)) || file().topics.iter().any(|words| alone(words))
+}
+
 /// The sort written before a row's bar ("filler | so ! long far"), and the row after it.
 fn sort_of(line: &str) -> (Sort, &str) {
     let Some((sort, row)) = line.split_once('|') else { panic!("peel.txt: row `{line}` without a sort") };

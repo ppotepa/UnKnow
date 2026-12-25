@@ -86,10 +86,11 @@ pub(super) fn reader_of(token: &str) -> Result<Option<Reader>, String> {
     }
 }
 
-/// Whether a determiner makes what it stands before a thing already given. The classes of the grammar (`function/classes.ron`) say
-/// a word is a determiner and give it no feature of definiteness, so these three stay a short list here (named in R4).
+/// Whether a determiner makes what it stands before a thing already given: "the", a demonstrative or a possessive. The classes
+/// of the grammar (`function/classes.ron`) say a word is a determiner and give it no feature of definiteness, so these stay a
+/// short list here (named in R4).
 pub(super) fn definite(word: &str) -> bool {
-    matches!(word, "the" | "this" | "that")
+    matches!(word, "the" | "this" | "that" | "these" | "those" | "my" | "your" | "his" | "her" | "its" | "our" | "their")
 }
 
 /// The concept that stands for an unresolved pronoun of a class: the plainest thing, person or place the legend has.

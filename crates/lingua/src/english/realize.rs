@@ -30,7 +30,6 @@ pub use self::composer::from_grammar;
 pub(super) use self::composer::composed;
 pub(super) use self::composer::short_answer;
 pub(super) use self::composer::hesitated;
-pub(super) use self::composer::after_opener;
 pub(super) use self::composer::realize_with;
 pub(super) use self::composer::realize_by;
 pub(super) use self::composer::realize_composed;

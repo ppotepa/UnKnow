@@ -245,7 +245,7 @@ const STOP: [&str; 9] = word_list!(ANALYZE_STOP);
 const PRONOUNS: [&str; 17] = word_list!(ANALYZE_PRONOUNS);
 const DETS: [&str; 13] = word_list!(ANALYZE_DETS);
 
-fn quality_of(t: &str) -> Option<Quality> {
+pub(super) fn quality_of(t: &str) -> Option<Quality> {
     Some(match t {
         "good" => Quality::Good,
         "fine" => Quality::Fine,
@@ -461,7 +461,7 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
                 }
             }
             prev_unk = w.unk;
-            let ask = w.unk && !super::graph::classed(&w.t);
+            let ask = w.unk && !super::graph::classed(&w.t) && !super::peel::holds_word(&w.t);
             if ask {
                 match (prev_asked, asked.last_mut()) {
                     (true, Some(last)) => last.1 = w.e,

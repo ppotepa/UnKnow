@@ -41,6 +41,8 @@ mod neighbours;
 mod told_statements;
 mod purchase_route;
 mod unknown_thing;
+mod salvage_talk;
+mod trade_words;
 mod going_on;
 pub(super) use support::with_counter_ground;
 use support::{promise_run, LONG, organic_yard, heard_by, grain_fix, grain_of, coins_of, cost_of, quoted, variant_chat, gv, crowd_at, answers, at_the_counter, open_say, tell_host, TRADE_SEVEN, open_pair, met_pair, say_from, feud, cool_down, friendship, willing_of, grammar_on, heard_as, memory_on, buy_bread, texts, asked, conversation_on, queue_meat, queue_terms, owed, DecliningLanguage, concern, next_day, host_profile, when};
