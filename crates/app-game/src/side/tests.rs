@@ -579,7 +579,10 @@ fn the_book_builds_the_open_page_alone() {
 #[test]
 fn thirty_frames_of_an_unchanged_game_build_each_model_at_most_once_a_frame() {
     use super::frame::{built, Built};
-    let mut g = noon();
+    // The town of the board tests: its board has papers that are work.
+    let args = ["--at", "board", "--board", "12"].map(String::from);
+    let mut g = crate::session_old(&crate::parse_options(&args), false);
+    g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
     fill(&mut g, 5);
     // A paper followed: the town's list is made for the line, the ring and the way.
     g.tracked = g.opportunities().first().map(|o| o.id);

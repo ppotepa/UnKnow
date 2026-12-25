@@ -1,7 +1,8 @@
 //! The dark between two pictures: a black frame, and at a door the doorway with its leaf coming open, while the next
-//! picture is made. It is painted straight into the picture of the world.
+//! picture is made. It is painted straight into the picture of the world, and only when it differs from the last one.
 
 use setting::Passage;
+use std::cell::Cell;
 use std::time::Duration;
 
 const NIGHT: u32 = 0x0008_070A;
@@ -18,10 +19,38 @@ fn mix(a: u32, b: u32, k: u32) -> u32 {
     one(16) | one(8) | one(0)
 }
 
-/// Paints the dark into a picture `w` points wide, `lasted` after it began; `through` is what was passed.
+/// What a dark in a picture was made of: where the picture lies, its length and width, whether a door was passed and how
+/// far its leaf stands open.
+type Key = (usize, usize, usize, bool, i32);
+
+thread_local! {
+    /// The dark last painted by this thread, while its picture holds it.
+    static DRAWN: Cell<Option<Key>> = const { Cell::new(None) };
+}
+
+/// Something else is painted into the picture: the next dark is drawn anew.
+pub(super) fn forget() {
+    DRAWN.set(None);
+}
+
+/// Paints the dark into a picture `w` points wide, `lasted` after it began; `through` is what was passed. A picture that
+/// holds this very dark already is left as it is.
 pub(super) fn paint(rgb: &mut [u32], w: usize, through: Option<Passage>, lasted: Duration) {
+    let door = matches!(through, Some(Passage::Door { .. }));
+    let open = if door { (lasted.as_millis().min(OPENS) * 256 / OPENS) as i32 } else { 0 };
+    let key = (rgb.as_ptr() as usize, rgb.len(), w, door, open);
+    // A new picture may take the room of an old one: its corner is not the night's yet.
+    if DRAWN.get() == Some(key) && rgb.first() == Some(&NIGHT) {
+        return;
+    }
+    draw(rgb, w, door, open);
+    DRAWN.set(Some(key));
+}
+
+/// The dark itself; `open` is the leaf's opening, of 256.
+fn draw(rgb: &mut [u32], w: usize, door: bool, open: i32) {
     rgb.fill(NIGHT);
-    if w == 0 || !matches!(through, Some(Passage::Door { .. })) {
+    if w == 0 || !door {
         return;
     }
     let (w, h) = (w as i32, (rgb.len() / w) as i32);
@@ -30,7 +59,6 @@ pub(super) fn paint(rgb: &mut [u32], w: usize, through: Option<Passage>, lasted:
     let (left, top) = ((w - wide) / 2, (h - tall) / 2);
     let post = (wide / 14).max(2);
     // The leaf turns away on its left hinge: what is seen of it narrows, and its far edge is lower at the top.
-    let open = (lasted.as_millis().min(OPENS) * 256 / OPENS) as i32;
     let leaf = wide - 2 * post;
     let seen = leaf * (256 - open * 3 / 4) / 256;
     let slope = tall * open / 256 / 12;
@@ -64,5 +92,36 @@ pub(super) fn paint(rgb: &mut [u32], w: usize, through: Option<Passage>, lasted:
                 *p = colour;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_dark_kept_is_the_dark_drawn() {
+        let (w, h) = (96, 64);
+        let mut kept = vec![0u32; w * h];
+        for (door, ms) in [(false, 0), (false, 40), (true, 0), (true, 100), (true, 100), (true, 250), (true, 400), (false, 400)] {
+            let open = if door { (ms.min(OPENS as u64) * 256 / OPENS as u64) as i32 } else { 0 };
+            let through = door.then_some(Passage::Door { place: kernel::PlaceId(0), into: true });
+            paint(&mut kept, w, through, Duration::from_millis(ms));
+            let mut drawn = vec![0u32; w * h];
+            draw(&mut drawn, w, door, open);
+            assert!(kept == drawn, "door {door}, {ms} ms");
+        }
+    }
+
+    #[test]
+    fn the_same_dark_is_not_painted_twice() {
+        let mut rgb = vec![0u32; 64];
+        paint(&mut rgb, 8, None, Duration::ZERO);
+        rgb[9] = 1;
+        paint(&mut rgb, 8, None, Duration::from_millis(40));
+        assert_eq!(rgb[9], 1, "left as it is");
+        forget();
+        paint(&mut rgb, 8, None, Duration::from_millis(80));
+        assert_eq!(rgb[9], NIGHT, "drawn anew after something else was painted");
     }
 }

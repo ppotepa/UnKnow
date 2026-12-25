@@ -58,8 +58,11 @@ pub(crate) struct Stage {
     pub(super) passing: Option<Passing>,
     /// The time of the frame, when the caller hands it in; with none it is the machine's clock.
     clock: Option<Duration>,
-    /// The picture, 0x00RRGGBB a point.
-    rgb: Vec<u32>,
+    /// What the picture of the last frame is: none before the first; true the world's, which `setting` keeps; false the
+    /// dark in `night`.
+    lit: Option<bool>,
+    /// The dark, 0x00RRGGBB a point.
+    night: Vec<u32>,
 }
 
 /// The machine's time since it was first asked for.
@@ -177,7 +180,8 @@ impl Stage {
             laid: None,
             passing: None,
             clock: None,
-            rgb: Vec::new(),
+            lit: None,
+            night: Vec::new(),
         }
     }
 
@@ -212,12 +216,10 @@ impl Stage {
         let size = (v.w.max(1) as usize, v.h.max(1) as usize);
         if self.size != size {
             self.size = size;
-            // three quarters of the machine at most: the rest is the game's own thread, the sound and the system
-            let threads = std::thread::available_parallelism().map_or(4, |n| (n.get() * 3 / 4).clamp(2, 12));
-            self.setting.size(size.0, size.1, threads);
+            self.setting.size(size.0, size.1, super::threads());
             // The dark is for the first picture only: after a change of size the pieces show as they arrive, and the
             // world goes on.
-            if self.rgb.is_empty() {
+            if self.lit.is_none() {
                 self.passing = Some(Passing { since: self.now(), through: None });
             }
         }
@@ -307,55 +309,45 @@ impl Stage {
     pub(super) fn finish(&mut self) {
         // at least once: after a change of the map the picture counts as whole while the old pieces still stand in it
         while self.setting.work(1000.0) < 1.0 {}
+        // a picture asked for whole has everybody in their own pose
+        self.folk.complete();
         self.passing = None;
     }
 
     /// The picture of this frame with the people in it.
     pub(super) fn paint(&mut self, g: &Game) {
         let (w, h) = self.size;
+        self.lit = Some(true);
+        // a run by turns is the same every time: it waits for the poses that are built aside
+        if self.clock.is_some() {
+            self.folk.complete();
+        }
         let across = |n: usize, points: i32| n as i32 / points / 2 + 3;
         let people = super::span("folk.solids", || self.folk.solids(g, &self.setting, (across(w, TILE_POINTS), across(h, TILE_POINTS * 7 / 10))));
-        let picture = super::span("setting.draw", || self.setting.draw(Some(people), g.anim as f64 / 60.0));
-        super::span("paint.convert", || convert(picture, &mut self.rgb, w, h));
+        super::span("setting.draw", || {
+            self.setting.draw_words(Some(people), g.anim as f64 / 60.0);
+        });
     }
 
     /// Paints the dark instead.
     pub(super) fn night(&mut self) {
-        self.rgb.resize(self.size.0 * self.size.1, 0);
+        self.lit = Some(false);
+        self.night.resize(self.size.0 * self.size.1, 0);
         if let Some(passing) = self.passing {
             let lasted = self.now().saturating_sub(passing.since);
-            super::dark::paint(&mut self.rgb, self.size.0, passing.through, lasted);
+            super::dark::paint(&mut self.night, self.size.0, passing.through, lasted);
         }
     }
 
     /// The picture as it was last painted.
     pub(super) fn picture(&self) -> super::compose::Picture<'_> {
-        super::compose::Picture { rgb: &self.rgb, wide: self.size.0 }
+        let rgb = if self.lit == Some(true) { self.setting.words() } else { &self.night };
+        super::compose::Picture { rgb, wide: self.size.0 }
     }
 
     /// The top of a person's head, in metres, as they were last drawn.
     pub(super) fn crown(&self, who: PersonId) -> Option<[f64; 3]> {
         self.folk.crown(who)
-    }
-}
-
-/// Turns a picture of `w` by `h` points, four bytes each, red first, into `out`, 0x00RRGGBB a point; what the picture
-/// lacks is black. `out` takes new room only when its size grows.
-fn convert(picture: &[u8], out: &mut Vec<u32>, w: usize, h: usize) {
-    out.resize(w * h, 0);
-    if w == 0 {
-        return;
-    }
-    let mut rows = picture.chunks_exact(w * 4);
-    for to in out.chunks_exact_mut(w) {
-        match rows.next() {
-            Some(row) => {
-                for (p, c) in to.iter_mut().zip(row.as_chunks::<4>().0) {
-                    *p = u32::from_be_bytes([0, c[0], c[1], c[2]]);
-                }
-            }
-            None => to.fill(0),
-        }
     }
 }
 
@@ -404,9 +396,9 @@ mod tests {
         while since.elapsed() < Duration::from_secs(1) && from.elapsed() < Duration::from_secs(60) {
             std::thread::sleep(Duration::from_millis(5));
             crate::view::frame(&mut frame, g);
-            let now = &g.stage.as_ref().unwrap().rgb;
-            if *now != last {
-                (last, since) = (now.clone(), Instant::now());
+            let now = g.stage.as_ref().unwrap().picture().rgb;
+            if now != last {
+                (last, since) = (now.to_vec(), Instant::now());
             }
         }
         last
@@ -455,18 +447,6 @@ mod tests {
         let fresh = rest(&mut g);
         let differ = kept.iter().zip(&fresh).filter(|(a, b)| a != b).count();
         assert_eq!(differ, 0, "points differ from a new stage, of {}", fresh.len());
-    }
-
-    #[test]
-    fn a_picture_is_turned_row_by_row_into_the_same_room() {
-        let mut out = Vec::new();
-        convert(&[1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 0, 10, 11, 12, 0], &mut out, 2, 2);
-        assert_eq!(out, [0x0001_0203, 0x0004_0506, 0x0007_0809, 0x000A_0B0C]);
-        let at = out.as_ptr();
-        // a picture a row short leaves that row black, in the same room
-        convert(&[13, 14, 15, 255, 16, 17, 18, 255], &mut out, 2, 2);
-        assert_eq!(out, [0x000D_0E0F, 0x0010_1112, 0, 0]);
-        assert_eq!(out.as_ptr(), at);
     }
 
     #[test]

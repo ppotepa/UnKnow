@@ -10,7 +10,7 @@ use present::ui;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use world::{Activity, Expression, PlaceKind};
 
 mod compose;
@@ -353,6 +353,12 @@ pub(crate) fn hand_time(g: &mut Game, now: std::time::Duration) {
     g.stage = Some(stage);
 }
 
+/// The threads the last step of a frame is split over: as many as `stage` gives the renderer.
+fn threads() -> usize {
+    static THREADS: OnceLock<usize> = OnceLock::new();
+    *THREADS.get_or_init(|| std::thread::available_parallelism().map_or(4, |n| (n.get() * 3 / 4).clamp(2, 12)))
+}
+
 /// Draws the world, the interface and the pointer into `frame`. The world is a picture of its own, in finer points
 /// (`Game::view`); the interface is drawn into the frame's pixels, which show the world wherever nothing was drawn on
 /// them (`compose::HOLE`). `compose::finish` puts the two together, each at its own whole scale (decision 434).
@@ -363,6 +369,7 @@ pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
     if stage.dark() {
         span("night", || stage.night());
     } else {
+        dark::forget();
         span("paint", || stage.paint(g));
     }
     g.stage = Some(stage);
@@ -373,7 +380,7 @@ pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
     span("pointer", || crate::pointer::draw(&mut Canvas::new(frame), g));
     crate::devview::top(&mut Canvas::new(frame), g);
     if let Some(stage) = &g.stage {
-        span("compose::finish", || compose::finish(frame, stage.picture(), &g.screen, g.zoom.clamp(1, ZOOM_MAX)));
+        span("compose::finish", || compose::finish(frame, stage.picture(), &g.screen, g.zoom.clamp(1, ZOOM_MAX), threads()));
     }
 }
 
@@ -389,6 +396,7 @@ pub(crate) fn settle(g: &mut Game) {
     let mut stage = Stage::of(g);
     stage.tell(g);
     stage.finish();
+    dark::forget();
     stage.paint(g);
     g.stage = Some(stage);
 }
