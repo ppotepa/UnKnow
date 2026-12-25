@@ -47,7 +47,13 @@ def answer(line):
         return [["info", "standing by: Pat Vale (smith)"]]
     if line == "/why":
         rows = [["why", "read", "Greet, confidence 80"], ["why", "reply", "mcl1 Greet sp:speaker"], ["why", "deeds", "none"]]
+        if mode == "leaves":
+            rows[2] = ["why", "deeds", "applied leave"]
         return [row for row in rows if not (mode == "no-decision" and row[1] == "reply")]
+    if line.startswith("/knows ") or line.startswith("/trouble "):
+        return [["info", "kept"]]
+    if line.startswith("/request "):
+        return [["info", line]] if line == "/request kill-boar Wina" else [["err", "no such person"]]
     if line.startswith("/parse "):
         rows = [["info", "construction: none"], ["info", "verdict: unread"], ["info", "message: none"]]
         return [row for row in rows if not (mode == "no-grammar" and row[1].startswith("construction: "))]
@@ -117,9 +123,15 @@ class CampaignTests(unittest.TestCase):
                                   "group": 100, "adaptive": 50, "repeat": 25})
         ids = {case["id"]: case for case in cases}
         for case in cases:
+            time_of_day, place, fact, questions = campaign.SCENES[case["role"]]
+            self.assertRegex(case["time"], r"^\d\d:\d\d$")
+            self.assertIn(case["place"], (place, "any"))
+            self.assertEqual(case["knows"], [fact])
+            self.assertEqual(case["lines"][-2:], list(questions))
+        for case in cases:
             campaign.validate_case(case)
             if case["group"] == "repeat":
-                agreed = ("seed", "role", "lines", "bystanders")
+                agreed = ("seed", "role", "lines", "bystanders", "time", "place", "knows", "boar")
                 for field in agreed:
                     self.assertEqual(case[field], ids[case["repeat_of"]][field])
 
@@ -133,7 +145,7 @@ class CampaignTests(unittest.TestCase):
                 chat = FixtureChat(silent)
                 inputs = []
                 campaign.turns(chat, case, "full", False, campaign.Counter(), inputs, None, False)
-                self.assertEqual(chat.commands[-1], expected)
+                self.assertEqual(chat.commands[-2:], [expected, "/why"])
                 self.assertEqual(inputs[-1], expected)
 
     def test_adaptive_replay_retains_frozen_branch(self):
@@ -142,7 +154,7 @@ class CampaignTests(unittest.TestCase):
         chat = FixtureChat(False)
         inputs = []
         campaign.turns(chat, case, "full", False, campaign.Counter(), inputs, replay, False)
-        self.assertEqual(chat.commands[-1], replay[-1])
+        self.assertEqual(chat.commands[-2:], [replay[-1], "/why"])
         self.assertEqual(inputs, replay)
 
     def test_promise_policy_checks_affirmative_need(self):
@@ -182,6 +194,18 @@ class FailureDetectionTests(unittest.TestCase):
         self.assertEqual((result["counts"]["turns"], result["counts"]["any_audible"]), (1, 1))
         for key in ("missing_decision_trace", "missing_grammar_trace", "refused_input"):
             self.assertEqual(result["counts"].get(key, 0), 0, key)
+
+    def test_script_stops_when_the_resident_has_left(self):
+        result = play_fake("leaves", lines=("Hi.", "Still there?"))
+        self.assertIsNone(result["error"])
+        self.assertEqual((result["counts"]["left"], result["inputs"]), (1, ["Hi."]))
+
+    def test_knows_facts_and_the_boar_are_prepared_before_the_talk(self):
+        chat = FixtureChat(False)
+        case = dict(seed=1, bystanders=["smith at 3"], boar=True, knows=["The well is dry."], lines=["Hi."])
+        campaign.turns(chat, case, "full", False, campaign.Counter(), [], None, False)
+        self.assertEqual(chat.commands[2:6], ['/knows "The well is dry."', "/trouble boar",
+                                              "/request kill-boar Wina", "Hi."])
 
     def test_missing_decision_trace_is_counted(self):
         result = play_fake("no-decision")

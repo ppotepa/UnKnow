@@ -18,6 +18,21 @@ ROOT = Path(__file__).resolve().parents[1]
 DIRECTED = re.compile(r"/to @([12]) (.+)")
 SPEECH = re.compile(r"(?:/whisper |/to @[12] )?([^/].*)")
 WAIT = re.compile(r"/wait (?:next day|[1-9][0-9]*[smhd])")
+# A departure the decision trace shows among the deeds of a line (`/why`).
+LEFT = re.compile(r"\b(?:queued|applied) leave\b")
+# Where and when a role is found, what it is told before the talk, and two questions about what it was told.
+SCENES = {
+    "keeper": ("09:30", "store", "The toolshop is by the well.",
+               ("Where is the toolshop?", "What is by the well?")),
+    "smith": ("07:45", "workshop", "The keeper usually sells bread.",
+              ("What does the keeper sell?", "Who sells bread?")),
+    "host": ("17:10", "tavern", "The smith makes axes.",
+             ("What does the smith make?", "Who makes axes?")),
+    "farmer": ("06:40", "farm", "The bakery is next to the inn.",
+               ("Where is the bakery?", "What is next to the inn?")),
+    "clerk": ("10:00", "square", "The well is in the square.",
+              ("Where is the well?", "What is in the square?")),
+}
 
 
 def json_text(value):
@@ -43,6 +58,18 @@ def noise(line):
     if short == line:
         short = line.rstrip(".?!") + " pls"
     return [typo, line.casefold().rstrip(".?!"), short]
+
+
+def staged(case):
+    """The case with its time, its place, a fact to know and two questions about it, and the boar when it speaks of one."""
+    time_of_day, place, fact, questions = SCENES[case["role"]]
+    time_of_day = case.get("time", time_of_day)
+    # Looking for the resident at a place moves the clock on; a case set in the night keeps its hour.
+    if not "06:00" <= time_of_day < "22:00":
+        place = "any"
+    boar = case.get("boar", any("boar" in str(line).lower() for line in case["lines"]))
+    return dict(case, time=time_of_day, place=case.get("place", place), boar=boar,
+                knows=case.get("knows", [fact]), lines=[*case["lines"], *questions])
 
 
 def freeze(fixture):
@@ -85,7 +112,7 @@ def freeze(fixture):
     cases.extend(dict(c, id=f"repeat-{c['id']}", group="repeat", repeat_of=c["id"]) for c in originals[:25])
     if len({c["id"] for c in cases}) != len(cases) or len(cases) != 1000:
         raise ValueError("campaign needs 1,000 unique case IDs")
-    return cases
+    return [staged(case) for case in cases]
 
 
 def validate_case(case):
@@ -97,6 +124,10 @@ def validate_case(case):
         raise ValueError(f"{case_id}: invalid role")
     if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", case.get("time", "10:00")):
         raise ValueError(f"{case_id}: invalid time")
+    if not re.fullmatch(r"[\w-]+", case.get("place", "any")):
+        raise ValueError(f"{case_id}: invalid place")
+    if any(not re.fullmatch(r'[^"\t\r\n]+', fact) for fact in case.get("knows", [])):
+        raise ValueError(f"{case_id}: invalid fact")
     bystanders = case.get("bystanders", [])
     if len(bystanders) > 2 or any(not re.fullmatch(rf"(?:{role}) at (?:[1-9]|10)", by) for by in bystanders):
         raise ValueError(f"{case_id}: invalid bystanders")
@@ -146,7 +177,7 @@ class Chat:
             rows.append(row.split("\t"))
         self.trace.write(json_text(dict(command=command, kind=kind, rows=rows, complete=complete, **metadata)) + "\n")
         self.frames.append((command, rows))
-        if kind in {"setup", "player", "wait", "digest"}:
+        if kind in {"setup", "prepare", "player", "wait", "digest"}:
             self.visible.append((command, rows))
         if not complete:
             raise RuntimeError(f"incomplete {kind} frame for {command!r}")
@@ -187,6 +218,14 @@ def turns(chat, case, profile, diagnostic, stats, inputs, replay, state_digests)
     cast_names = [name.casefold() for name in [cast, *bystanders]]
     if len(bystanders) != len(case.get("bystanders", [])) or len(set(cast_names)) != len(cast_names):
         raise ValueError("missing or ambiguous first-name selector")
+    prepare = [f'/knows "{fact}"' for fact in case.get("knows", [])]
+    if case.get("boar"):
+        # The trouble alone tells the one spoken with nothing; the request does.
+        prepare += ["/trouble boar", f"/request kill-boar {cast}"]
+    for command in prepare:
+        rows = chat.frame(command, "prepare")
+        if errors(rows):
+            raise ValueError(f"preparation refused: {errors(rows)}")
     if state_digests:
         digest(chat, "initial")
     previous = ""
@@ -218,13 +257,16 @@ def turns(chat, case, profile, diagnostic, stats, inputs, replay, state_digests)
         )
         stats["no_target_reply"] += silent
         stats["any_audible"] += bool(heard)
+        why = chat.frame("/why", "decision", step=step)
         if diagnostic:
-            why = chat.frame("/why", "decision", step=step)
             parse = chat.frame("/parse " + text[1], "grammar", step=step)
             stats["missing_decision_trace"] += "reply" not in fields(why, "why")
             stats["missing_grammar_trace"] += not any(
                 row[0] == "info" and row[1].startswith("construction: ") for row in parse
             )
+        if target == cast and LEFT.search(fields(why, "why").get("deeds", "")):
+            stats["left"] += 1
+            break
     if state_digests:
         digest(chat, "final")
 
@@ -234,7 +276,8 @@ def play(case, engine, out, profile, timeout, diagnostic, replay, state_digests)
     directory.mkdir()
     scene_path = directory / "scene.chat"
     scene = [f"/seed {case['seed']}", f"/profile {profile}",
-             f"/time {case.get('time', '10:00')}", f"/cast {case['role']}"]
+             f"/time {case.get('time', '10:00')}", f"/place {case.get('place', 'any')}",
+             f"/cast {case['role']}"]
     scene.extend(f"/add {by}" for by in case.get("bystanders", []))
     scene_path.write_text("\n".join(scene) + "\n", encoding="utf-8")
     stats = Counter()
@@ -318,7 +361,8 @@ def run(args):
         for case in cases:
             if case["id"] in adaptive:
                 replay = adaptive[case["id"]]
-                if len(replay) != len(case["lines"]) or any(
+                # A session stopped when the resident left has fewer inputs than the case has lines.
+                if len(replay) > len(case["lines"]) or any(
                     actual not in ([expected["then"], expected["else"]] if isinstance(expected, dict) else [expected])
                     for actual, expected in zip(replay, case["lines"])
                 ):
