@@ -3,9 +3,10 @@
 //! added or swapped, then a letter changed) and each is looked up in the sorted form index, so the lexicon is never scanned.
 //! The reader and the meaning choose among them; the word read is kept as a mark and never said back.
 
-use std::cell::Cell;
+use std::cell::{Cell, OnceCell, RefCell};
 
 use super::*;
+use crate::kept::{kept, Store};
 use crate::english::morph::index::{span, FORM_INDEX};
 use crate::english::peel::{Mark, Sort};
 
@@ -92,9 +93,21 @@ fn form(spelling: &str) -> bool {
     spelling.chars().count() >= MIN_FORM && is_form(spelling)
 }
 
+thread_local! {
+    /// The ranks of the words tried in a reading, by the number of the call and the word.
+    static RANKS: RefCell<Store<(u64, String), [Vec<String>; 2]>> = const { RefCell::new(Store::new(256)) };
+}
+
+/// The ranks of `typed`, made once in a call: each asks the lexicon, the world's words and every grammar about some
+/// hundreds of spellings, and none of those changes during a reading.
+fn ranks(typed: &str) -> [Vec<String>; 2] {
+    let Some(call) = super::call::number() else { return ranked(typed) };
+    kept(&RANKS, &(call, typed.to_string()), || ranked(typed))
+}
+
 /// The known forms one slip from `typed`: first those with a letter dropped, added or two neighbours swapped, then those with a
 /// letter changed. Each rank is in the order of the index, and holds at most [`MAX_CANDIDATES`].
-fn ranks(typed: &str) -> [Vec<String>; 2] {
+fn ranked(typed: &str) -> [Vec<String>; 2] {
     let letters: Vec<char> = typed.chars().collect();
     let (first, rest) = (letters.first().is_some_and(|c| c.is_uppercase()), typed.to_lowercase().chars().collect::<Vec<_>>());
     let n = rest.len();
@@ -246,7 +259,9 @@ fn go(text: &str, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
     let first_letter = text.char_indices().find(|(_, c)| c.is_alphabetic()).map(|(i, _)| i);
     // A line that flags no word is respelled past its first word only where one word of it is strange: a line of words nobody knows
     // ("zork blat quux.") is no line of slips.
-    let one_strange = words(text).iter().filter(|w| !known(w.text, cx)).count() == 1;
+    // Asked only where it decides something: it looks every word of the line up.
+    let strange = OnceCell::new();
+    let one_strange = || *strange.get_or_init(|| words(text).iter().filter(|w| !known(w.text, cx)).count() == 1);
     let slips: Vec<Word<'_>> = words(text)
         .into_iter()
         .filter(|w| {
@@ -254,7 +269,7 @@ fn go(text: &str, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
             let opens = Some(w.span.0) == first_letter;
             // a line the reader cannot read whole may hold a word it neither flags as unknown nor reads as a name ("Waht do you sell?",
             // "I am lokking for work.")
-            let wanted = if named { opens && name_clashes(direct, w.text) } else { direct.unknown.iter().any(|&(s, e)| s <= w.span.0 && w.span.1 <= e) || (direct.unknown.is_empty() && (opens || one_strange)) };
+            let wanted = if named { opens && name_clashes(direct, w.text) } else { direct.unknown.iter().any(|&(s, e)| s <= w.span.0 && w.span.1 <= e) || (direct.unknown.is_empty() && (opens || one_strange())) };
             w.text.chars().count() >= MIN_WORD && !inner_capital && wanted && !known(w.text, cx)
         })
         .take(MAX_WORDS)

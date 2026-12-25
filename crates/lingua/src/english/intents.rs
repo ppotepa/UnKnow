@@ -15,6 +15,7 @@
 //! A pattern is words, `(a|b|c)` a choice (words of one choice may be several), `[x y]` optional words, `@class` a class of
 //! `[words]`, and `{name}` a slot of one to three words that the learnt line repeats (`{n}` is one number).
 
+use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
 mod canon;
@@ -72,14 +73,25 @@ const NUMBERS: &[&str] = &word_list!(INTENTS_NUMBERS);
 
 /// Whether a row of the file is written with the word (a word of a pattern or of a courtesy, or a casual spelling).
 pub fn has_word(word: &str) -> bool {
-    let d = data();
-    let in_parts = |parts: &[Part]| parts.iter().any(|p| match p {
-        Part::Lit(w) => w == word,
-        Part::Alt(choices) => choices.iter().flatten().any(|w| w == word),
-        _ => false,
-    });
-    d.casual.iter().any(|(_, v)| v.iter().any(|w| w == word))
-        || [&d.start, &d.any, &d.end, &d.lead].iter().any(|rows| rows.iter().any(|r| in_parts(&r.parts)))
+    // The words of each of the two files (`data`), gathered once.
+    static WRITTEN: OnceLock<BTreeSet<&'static str>> = OnceLock::new();
+    static FILLED: OnceLock<BTreeSet<&'static str>> = OnceLock::new();
+    let words = if super::classes::filled() { &FILLED } else { &WRITTEN };
+    words.get_or_init(|| words_in(data())).contains(word)
+}
+
+fn words_in(d: &'static Data) -> BTreeSet<&'static str> {
+    let mut all: BTreeSet<&'static str> = d.casual.iter().flat_map(|(_, v)| v.iter().map(|w| &w[..])).collect();
+    for part in [&d.start, &d.any, &d.end, &d.lead].into_iter().flat_map(|rows| rows.iter()).flat_map(|r| r.parts.iter()) {
+        match part {
+            Part::Lit(w) => {
+                all.insert(&w[..]);
+            }
+            Part::Alt(choices) => all.extend(choices.iter().flatten().map(|w| &w[..])),
+            _ => {}
+        }
+    }
+    all
 }
 
 /// The file, with its classes of words as they are written or, with the graph of the world on, filled from it (classes.rs).

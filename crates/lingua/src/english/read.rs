@@ -427,6 +427,12 @@ fn names_in_reach(cx: &LanguageContext) -> Vec<&str> {
     [&cx.speaker_name, &cx.addressee_name].into_iter().flatten().flat_map(|n| n.split_whitespace()).collect()
 }
 
+/// Whether the lexicon knows the word.
+fn lexical(word: &str) -> bool {
+    let hit = lex::lookup(word);
+    hit.noun.is_some() || hit.verb.is_some() || lex::is_function(word)
+}
+
 /// The line with each word that is, in lower case, a word of the speaker's or the addressee's name written as the name is
 /// (a word the lexicon knows, as "baker" for a Baker, is left as it is), or none when no word changes.
 fn with_names_written(text: &str, cx: &LanguageContext) -> Option<String> {
@@ -441,10 +447,9 @@ fn with_names_written(text: &str, cx: &LanguageContext) -> Option<String> {
         if word.is_empty() {
             return;
         }
-        let known = lex::lookup(word);
         let written = names.iter().find(|n| n.to_lowercase() == *word && n.len() == word.len());
         match written {
-            Some(n) if word.chars().next().is_some_and(char::is_lowercase) && known.noun.is_none() && known.verb.is_none() && !lex::is_function(word) => {
+            Some(n) if word.chars().next().is_some_and(char::is_lowercase) && !lexical(word) => {
                 out.push_str(n);
                 *changed = true;
             }
