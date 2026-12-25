@@ -118,6 +118,12 @@ impl Inside {
         };
         (inside, maker)
     }
+    /// Other styles: every picture is drawn anew.
+    pub fn dress(&mut self, styling: &mut Styling) {
+        self.styles = Arc::new(Styles::of(styling, ViewKind::Room));
+        self.pictures.clear();
+        (self.shown, self.asked) = (None, None);
+    }
     /// The light a moment is shown in: that of a picture there is, when the hour is near enough.
     fn light(&self, moment: &Moment) -> solid::Moment {
         let m = moment.light();
@@ -321,8 +327,8 @@ impl Scene for Inside {
             (self.got, news) = (self.got + 1, true);
             match answer {
                 Answer::Room(room) => self.rooms.keep(room),
-                // one drawn for another size is late
-                Answer::Drawn(d) if (d.view.bw, d.view.bh) == self.size => self.pictures.push(*d),
+                // one drawn for another size or in other styles is late
+                Answer::Drawn(d) if (d.view.bw, d.view.bh) == self.size && Arc::ptr_eq(&d.styles, &self.styles) => self.pictures.push(*d),
                 Answer::Drawn(_) => {}
             }
         }

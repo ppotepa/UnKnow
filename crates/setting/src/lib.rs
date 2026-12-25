@@ -272,6 +272,14 @@ impl Setting {
         let tools = inside::Inside::new(town.clone(), styling.clone()).0;
         Setting { inside, street, tools, styling, worker: Worker::new(pieces, rooms), threads: 1, town, eye: None, posted: false, rgba: Vec::new() }
     }
+    /// Draws what moves (the people, doors, flames) in another style. The street keeps what it has drawn; rooms are
+    /// drawn anew. The still layers of `styling` must be those of the setting: for others make another setting.
+    pub fn dress(&mut self, mut styling: Styling) {
+        self.street.dress(&mut styling);
+        self.inside.dress(&mut styling);
+        self.styling = styling;
+        self.post();
+    }
     fn now(&self) -> &dyn Scene {
         match self.eye {
             Some(Spot { floor: Floor::In { .. }, .. }) => &self.inside,

@@ -240,7 +240,7 @@ mod tests {
     fn who_goes_back_to_work_turns_back_first_and_who_is_struck_does_not_wait() {
         let (g, [a, b, _]) = town();
         let (_, sight) = row(&[a], 100)[0];
-        let mut track = Track::new(super::super::clad(&g, a, sight.action), 1, sight);
+        let mut track = Track::new(super::super::clad(&g, a, sight.action), 1, None, sight);
         let to = |action: Action| Sight { action, ..sight };
         assert_eq!(track.held(to(Action::Hammer)), None, "with nobody");
         track.pair = Some(Company { other: b.0, share: ALL });
@@ -260,7 +260,7 @@ mod tests {
         let mut folk = Folk::default();
         for &(who, sight) in &now {
             let look = super::super::clad(&g, who, sight.action);
-            folk.tracks.insert(who.0, Track::new(look, 1, sight));
+            folk.tracks.insert(who.0, Track::new(look, 1, None, sight));
         }
         let still = [(Stance::at(0, Action::Talk), 1); 3];
         let met = BTreeMap::from([(a.0, b.0), (b.0, a.0)]);

@@ -120,6 +120,16 @@ fn styles_of(styling: &mut Styling) -> Styles {
 }
 
 impl Street {
+    /// What moves is drawn in another style; the pieces that are drawn stay, so the still layer must not have changed.
+    pub fn dress(&mut self, styling: &mut Styling) {
+        self.styles = Arc::new(styles_of(styling));
+        let Some(m) = &self.measure else { return };
+        let mut glass = Glass::new(m, &self.styles);
+        if let Some(shine) = self.glass.take().and_then(|old| old.shine) {
+            glass.light(shine);
+        }
+        (self.glass, self.kept) = (Some(Box::new(glass)), None);
+    }
     /// The scene, and who draws for it on the painter's thread.
     pub fn new(town: Arc<Town>, mut styling: Styling) -> (Street, Maker) {
         let (send, answers) = channel();

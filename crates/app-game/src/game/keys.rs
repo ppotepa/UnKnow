@@ -27,6 +27,10 @@ impl Game {
             }
             return;
         }
+        // The developer's looks change whatever is open: they are never typed.
+        if crate::looks_on::key(self, key, down) {
+            return;
+        }
         // While the free line has the keys, they are its own (side/say.rs).
         if crate::side::say::key(self, key, down) {
             return;

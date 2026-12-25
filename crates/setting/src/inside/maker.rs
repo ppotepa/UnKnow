@@ -72,6 +72,8 @@ pub(crate) struct Drawn {
     pub name: Name,
     pub level: Arc<Level>,
     pub view: View,
+    /// What it was drawn in.
+    pub styles: Arc<Styles>,
 }
 /// What was made.
 pub(crate) enum Answer {
@@ -145,7 +147,7 @@ impl Maker {
                 room.level.live(&wish.states, (f64::from(step) + 0.5) / FLICKER, &mut World::new());
             }
             self.sent.push_back((self.count + 1, name.clone()));
-            return self.send(Answer::Drawn(Box::new(Drawn { name, level: room.level.clone(), view })));
+            return self.send(Answer::Drawn(Box::new(Drawn { name, level: room.level.clone(), view, styles: wish.styles.clone() })));
         }
         false
     }

@@ -82,6 +82,11 @@ pub enum Key {
     Dev2,
     Dev3,
     Dev4,
+    /// F5 to F8: the looks of the people and of the background, the build of the people, the size of the points.
+    Dev5,
+    Dev6,
+    Dev7,
+    Dev8,
     /// Held to run.
     Run,
     /// Free-text editing keys: the line editor of the chat uses them.

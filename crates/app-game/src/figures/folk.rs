@@ -96,6 +96,8 @@ impl Over {
 struct Track {
     look: Person,
     who: Known,
+    /// The build they are shown in: a place in `faces::builds`, or the game's own.
+    build: Option<usize>,
     last: Sight,
     /// Where they are shown.
     glide: Glide,
@@ -117,17 +119,19 @@ fn way(from: Spot, to: Spot) -> u64 {
 }
 
 impl Track {
-    fn new(look: Person, seed: u64, now: Sight) -> Track {
+    fn new(look: Person, seed: u64, build: Option<usize>, now: Sight) -> Track {
         // The place gives the first step, so that a frame does not depend on when the person came into sight.
         let ground = way(Spot { x: 0, y: 0, ..now.spot }, now.spot) + seed * 97;
+        let who = Known::built(&look, seed, build);
         Track {
             look,
-            who: Known::new(&look, seed),
+            pace: who.pace(now.action),
+            who,
+            build,
             last: now,
             glide: Glide::new(place(now.spot)),
             turn: degrees(now.turn),
             since: now.at,
-            pace: faces::pace(&look, seed, now.action),
             ground: ground as f64,
             over: None,
             pair: None,
@@ -158,17 +162,17 @@ impl Track {
         let turning = self.pair.is_some_and(|pair| pair.share > 0 && pair.share < ALL) && free(now.action) && free(self.last.action);
         let now = if turning { Sight { action: self.last.action, ..now } } else { now };
         if look != self.look {
-            (self.look, self.who) = (look, Known::new(&look, seed));
+            (self.look, self.who) = (look, Known::built(&look, seed, self.build));
         }
         let last = self.last;
         let fresh = now.at < last.at || now.at - last.at > GAP || now.spot.floor != last.spot.floor || way(last.spot, now.spot) > UNIT as u64;
         if fresh {
-            *self = Track::new(look, seed, now);
+            *self = Track::new(look, seed, self.build, now);
         }
         let last = self.last;
         if now.action != last.action {
             let was = self.moment(seed, last.at);
-            let length = faces::passing(&look, seed, last.action, now.action);
+            let length = self.who.passing(last.action, now.action);
             let running = self.over.map(|over| (over.was, over.share(last.at))).filter(|(_, share)| *share < 16);
             self.over = Some(match running {
                 // back to what they were just leaving: the same way backward
@@ -176,7 +180,7 @@ impl Track {
                 Some((old, share)) if share < 8 => Over { was: old, began: now.at, length },
                 _ => Over { was, began: now.at, length },
             });
-            self.pace = faces::pace(&look, seed, now.action);
+            self.pace = self.who.pace(now.action);
             self.since = now.at;
         }
         // a fresh track is on its spot already, however long they were out of sight
@@ -205,6 +209,8 @@ pub(super) fn clad(g: &Game, who: PersonId, action: Action) -> Person {
 #[derive(Default)]
 pub(crate) struct Folk {
     crowd: Crowd,
+    /// The build of everybody: a place in `faces::builds`, or the game's own.
+    build: Option<usize>,
     tracks: BTreeMap<u32, Track>,
     /// Where the heads and hands of the last frame's people were, by the person.
     anchors: BTreeMap<u32, Anchors>,
@@ -240,6 +246,11 @@ impl Rests {
 }
 
 impl Folk {
+    /// Nobody yet, to be shown in a build.
+    pub(crate) fn of_build(build: Option<usize>) -> Folk {
+        Folk { build, ..Folk::default() }
+    }
+
     /// Makes the next `solids` wait until everybody is as they are now: for a picture that must be the same on every
     /// machine. Otherwise poses are built aside, and who has none yet stands a few frames in a kept one.
     pub(crate) fn complete(&mut self) {
@@ -307,7 +318,7 @@ impl Folk {
         let mut stances = Vec::with_capacity(now.len());
         for &(who, sight) in &now {
             let (look, seed) = (clad(g, who, sight.action), seed_of(who));
-            let track = self.tracks.entry(who.0).or_insert_with(|| Track::new(look, seed, sight));
+            let track = self.tracks.entry(who.0).or_insert_with(|| Track::new(look, seed, self.build, sight));
             let steps = g.anim.saturating_sub(track.last.at);
             let lag = if who == g.player { PLAYER_LAG } else { LAG } / metre * f64::from(UNIT);
             let stance = track.follow(look, seed, sight, steps, lag);
@@ -390,7 +401,7 @@ mod turn_tests {
         let g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() });
         let sight = Sight { at: 0, spot: Spot { floor: setting::Floor::Out, x: 0, y: 0 }, turn: 0, action: Action::Walk };
         let look = clad(&g, g.player, sight.action);
-        (Track::new(look, 1, sight), look, sight)
+        (Track::new(look, 1, None, sight), look, sight)
     }
 
     /// The degrees between two facings, the short way round.

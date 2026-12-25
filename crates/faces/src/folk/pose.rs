@@ -3,7 +3,7 @@
 use super::grain::{Grain, SERVED};
 use super::settle::Settle;
 use super::{drawing, Anchors, On, Shown, TALL};
-use crate::figure::{self, Moment, STYLE};
+use crate::figure::{self, Moment};
 use art::people::{Action, ACTIONS};
 use procedural_characters::figure::actor::{Action as Act, Actor, Body, Passing};
 use procedural_characters::figure::math::{app, rx, ry};
@@ -15,7 +15,7 @@ use procedural_characters::figure::sit::Seat;
 use procedural_characters::figure::style::Style;
 use procedural_characters::figure::{build_figure, tempo_of, travel, Seen};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 
 /// The share of the steps of every sheet that is made (the mock-up's scene).
 const FINE: f64 = 0.8;
@@ -29,13 +29,6 @@ const DRAWN_FINE: f64 = 0.1;
 const TOUCH: u16 = 110;
 /// The shares of turning to each other that are told apart: the head goes no farther than some centimetres at once.
 const TURNS: u8 = 6;
-
-/// The style of those who walk: no two steps differ, so that one cycle makes all of a walk.
-static STRIDING: LazyLock<Style> = LazyLock::new(|| {
-    let mut style = STYLE.clone();
-    style.vary = 0.0;
-    style
-});
 
 /// Where in its time an action is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -171,9 +164,9 @@ fn period(who: &Actor) -> f64 {
 fn doing(who: &figure::Known, shown: &Shown, moment: Moment, grain: Grain) -> (Doing, f64) {
     let action = moment.action;
     let mut doing = Doing { action: action as u8, hauls: loaded(action, shown.hauls), step: Step::Once(moment.picture) };
-    let usual: &Style = &STYLE;
+    let usual = &who.build.usual;
     if actor(who, usual, doing).action.moves() {
-        let one = actor(who, &STRIDING, doing);
+        let one = actor(who, &who.build.striding, doing);
         let cycle = (travel(&one, 1.0) - travel(&one, 0.0)) * TALL;
         let of = u16::from(grain.stride.max(1));
         let step = cycle / f64::from(of);
@@ -214,7 +207,7 @@ impl Spec {
     pub fn new(one: &Shown, other: Option<&Shown>, grain: Grain) -> Spec {
         let own = |of: &Shown| doing(&of.who.of, of, of.stance.now, grain).0;
         let company = |of: &Shown| {
-            let action = actor(&of.who.of, &STYLE, own(of)).action;
+            let action = actor(&of.who.of, &of.who.of.build.usual, own(of)).action;
             (!action.busy() && !action.lies() && of.on.is_none()).then_some(action.moves())
         };
         let other = other.filter(|o| share_of(one, o) > 0.0 && company(one).is_some() && company(one) == company(o));
@@ -305,11 +298,10 @@ impl Spec {
 
     /// Runs `f` on the actor of this pose and the seconds that go with it.
     fn with_actor<R>(&self, f: impl FnOnce(&Actor, f64) -> R) -> R {
-        let (usual, striding): (&Style, &Style) = (&STYLE, &STRIDING);
-        let (mut me, mut clock) = moment(&self.who, usual, striding, self.now);
-        let mut was = self.from.map(|(was, share)| (moment(&self.who, usual, striding, was).0, f64::from(share) / 16.0));
+        let (mut me, mut clock) = moment(&self.who, self.now);
+        let mut was = self.from.map(|(was, share)| (moment(&self.who, was).0, f64::from(share) / 16.0));
         if let Some(pair) = &self.pair {
-            let (you, theirs) = moment(&pair.who, usual, striding, pair.doing);
+            let (you, theirs) = moment(&pair.who, pair.doing);
             let [a, b] = if pair.first { [&me, &you] } else { [&you, &me] };
             let [bond, back] = if pair.first { [pair.bond, pair.back] } else { [pair.back, pair.bond] };
             let two = if self.strides() { Some(pair_up(a, b, bond, back, clock)) } else { pair_at(a, b, bond, back, f64::from(pair.gap) / 100.0 / TALL) };
@@ -382,10 +374,10 @@ impl Spec {
 }
 
 /// The person at a step, and the seconds that go with it.
-fn moment<'a>(who: &'a figure::Known, usual: &'a Style, striding: &'a Style, doing: Doing) -> (Actor<'a>, f64) {
+fn moment(who: &figure::Known, doing: Doing) -> (Actor<'_>, f64) {
     let time = match doing.step {
         Step::Once(picture) => {
-            let (mut one, clock) = who.at(usual, Moment { action: ACTIONS[usize::from(doing.action)], picture });
+            let (mut one, clock) = who.at(&who.build.usual, Moment { action: ACTIONS[usize::from(doing.action)], picture });
             if doing.hauls {
                 (one.action, one.talk) = (Act::Haul, false);
             }
@@ -393,7 +385,7 @@ fn moment<'a>(who: &'a figure::Known, usual: &'a Style, striding: &'a Style, doi
         }
         Step::Stride { n, of } | Step::Loop { n, of, .. } => f64::from(n) / f64::from(of),
     };
-    let style = if matches!(doing.step, Step::Stride { .. }) { striding } else { usual };
+    let style = if matches!(doing.step, Step::Stride { .. }) { &who.build.striding } else { &who.build.usual };
     let mut one = actor(who, style, doing);
     (one.cycle, one.phase) = (time.floor(), time - time.floor());
     let clock = time * period(&one);

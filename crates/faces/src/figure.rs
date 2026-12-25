@@ -13,10 +13,10 @@ use procedural_characters::character as pc;
 use procedural_characters::figure::actor::{Action as Act, Actor, Passing};
 use procedural_characters::figure::person::{self as fp, Feelings, Wound, WoundPart};
 use procedural_characters::figure::picture::{Frame, Painter};
-use procedural_characters::figure::style::{Style, Value, View};
+use procedural_characters::figure::style::{shapes, Style, Value, View};
 use procedural_characters::figure::{paint, pass_time, tempo_of, travel, Seen, Settings};
 use std::cell::RefCell;
-use std::sync::LazyLock;
+use std::sync::OnceLock;
 
 /// How far down the camera looks on the people of a room, in degrees. On the street it is the `pitch` of the style.
 const ROOM_PITCH: f64 = 20.0;
@@ -146,12 +146,22 @@ fn act(action: Action) -> Act {
 /// from the portraits' (`crate::style`).
 const STYLE_FILE: &str = include_str!("figure-style.json");
 
-/// The style of the figures. How people move is no part of it: that comes from who they are.
-fn style() -> Style {
+/// The settings of the style file.
+fn settings() -> Settings {
     crate::folk::STYLES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut settings = Settings::default();
     let left = settings.read(STYLE_FILE).expect("figure-style.json is JSON");
     assert!(left.is_empty(), "figure-style.json: not known {left:?}");
+    settings
+}
+
+/// The style of the figures; with `build` people are built like that and not as the file says. How people move is no
+/// part of it: that comes from who they are.
+fn style(build: Option<usize>) -> Style {
+    let mut settings = settings();
+    if let Some(shape) = build.and_then(|n| shapes().into_iter().nth(n)) {
+        settings.styles.figure.shape = shape.name;
+    }
     let own = &mut settings.styles.figure.own;
     own.retain(|(name, _)| !Style::NUMBERS.iter().any(|n| n.group == "motion" && n.name == name));
     // The town walks fast for its size: longer steps, so that the legs need not hurry.
@@ -159,8 +169,28 @@ fn style() -> Style {
     settings.styles.style(View::Figure)
 }
 
-/// The style of the figures, read once for all threads.
-pub(crate) static STYLE: LazyLock<Style> = LazyLock::new(style);
+/// The styles of people of one build.
+pub(crate) struct Build {
+    pub(crate) usual: Style,
+    /// Of those who walk: no two steps differ, so that one cycle makes all of a walk.
+    pub(crate) striding: Style,
+}
+
+/// How people may be built, as the character engine names it: a build is a place in this list.
+pub fn builds() -> Vec<String> {
+    shapes().into_iter().map(|s| s.title.into_owned()).collect()
+}
+
+/// The styles of a build, or of the one the style file says; made once for all threads.
+fn build(n: Option<usize>) -> &'static Build {
+    const MOST: usize = 16;
+    static ALL: [OnceLock<Build>; MOST] = [const { OnceLock::new() }; MOST];
+    // the first place is the file's own
+    ALL[n.map_or(0, |n| (n + 1).min(MOST - 1))].get_or_init(|| {
+        let usual = style(n);
+        Build { striding: Style { vary: 0.0, ..usual.clone() }, usual }
+    })
+}
 
 thread_local! {
     static PAINTER: RefCell<Painter> = RefCell::new(Painter::default());
@@ -170,11 +200,13 @@ thread_local! {
 pub(crate) struct Known {
     pub(crate) person: fp::Person,
     pub(crate) feel: Feelings,
+    pub(crate) build: &'static Build,
 }
 
 impl Known {
-    pub(crate) fn new(who: &people::Person, seed: u64) -> Known {
-        Known { person: person_of(who, seed), feel: feelings_of(who) }
+    /// The person, of a build of `builds`, or of the game's own.
+    pub(crate) fn new(who: &people::Person, seed: u64, of: Option<usize>) -> Known {
+        Known { person: person_of(who, seed), feel: feelings_of(who), build: build(of) }
     }
 
     pub(crate) fn actor<'a>(&'a self, style: &'a Style, action: Action) -> Actor<'a> {
@@ -206,39 +238,39 @@ fn beats(cycle: f64, hold: u64, rounds: f64) -> u16 {
     ((rounds * cycle * SECOND / hold as f64).round() as u16).max(1)
 }
 
-/// How the pictures of what a person does follow each other.
-pub fn pace(who: &people::Person, seed: u64, action: Action) -> Pace {
-    let known = Known::new(who, seed);
-    let one = known.actor(&STYLE, action);
-    match plan(action) {
-        Plan::Steps(to_cycle, rounds) => {
-            let cycle = (travel(&one, f64::from(rounds)) - travel(&one, 0.0)) / f64::from(rounds);
-            let tiles = cycle * TALL / f64::from(to_cycle);
-            Pace::Ground { way: (tiles * 256.0).round() as u64, count: to_cycle * rounds }
+impl Known {
+    /// How the pictures of what the person does follow each other.
+    pub(crate) fn pace(&self, action: Action) -> Pace {
+        let one = self.actor(&self.build.usual, action);
+        match plan(action) {
+            Plan::Steps(to_cycle, rounds) => {
+                let cycle = (travel(&one, f64::from(rounds)) - travel(&one, 0.0)) / f64::from(rounds);
+                let tiles = cycle * TALL / f64::from(to_cycle);
+                Pace::Ground { way: (tiles * 256.0).round() as u64, count: to_cycle * rounds }
+            }
+            Plan::Beats(hold, rounds, after) => {
+                let count = beats(one.action.time() / tempo_of(&one), hold, rounds);
+                Pace::Clock { hold, count, after }
+            }
+            Plan::Once(hold, count, _) => Pace::Clock { hold, count, after: After::Stay },
         }
-        Plan::Beats(hold, rounds, after) => {
-            let count = beats(one.action.time() / tempo_of(&one), hold, rounds);
-            Pace::Clock { hold, count, after }
-        }
-        Plan::Once(hold, count, _) => Pace::Clock { hold, count, after: After::Stay },
     }
-}
 
-/// How many steps of the game it takes to go over from one action to another. A blow does not wait, and neither do
-/// legs that have to be off.
-pub fn passing(who: &people::Person, seed: u64, was: Action, now: Action) -> u64 {
-    if was == now {
-        return 0;
+    /// How many steps of the game it takes to go over from one action to another. A blow does not wait, and neither do
+    /// legs that have to be off.
+    pub(crate) fn passing(&self, was: Action, now: Action) -> u64 {
+        if was == now {
+            return 0;
+        }
+        let style = &self.build.usual;
+        let time = pass_time(&self.actor(style, was), &self.actor(style, now));
+        let most = match now {
+            Action::Attack | Action::Hit | Action::Defend | Action::Chop => 0.1,
+            _ if was.strides() || now.strides() => 0.25,
+            _ => 1.2,
+        };
+        (time.min(most) * SECOND).round() as u64
     }
-    let style = &*STYLE;
-    let known = Known::new(who, seed);
-    let time = pass_time(&known.actor(style, was), &known.actor(style, now));
-    let most = match now {
-        Action::Attack | Action::Hit | Action::Defend | Action::Chop => 0.1,
-        _ if was.strides() || now.strides() => 0.25,
-        _ => 1.2,
-    };
-    (time.min(most) * SECOND).round() as u64
 }
 
 /// A drawn figure and the pixel of it that stands on the ground.
@@ -258,8 +290,8 @@ pub fn room(t: i32) -> ((i32, i32), (i32, i32)) {
 /// The figure of a person at tile size `t`, cut to what is drawn of it.
 pub fn figure(who: &people::Person, seed: u64, stance: &Stance, t: i32) -> Drawn {
     let ((w, h), foot) = room(t);
-    let known = Known::new(who, seed);
-    let style = &*STYLE;
+    let known = Known::new(who, seed, None);
+    let style = &known.build.usual;
     let picture = {
         let (mut one, clock) = known.at(style, stance.now);
         if let Some((was, share)) = stance.from {
