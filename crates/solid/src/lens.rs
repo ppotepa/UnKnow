@@ -103,7 +103,8 @@ impl Lens {
         let back = add(at, mul([r[0][2], r[1][2], r[2][2]], dist));
         Lens { r, at, s, cx, cy, dist, flat, near: 0.12, eye: back, to_eye: unit(sub(back, at)), jump: 0.0, grid: 1.0, snap: 0.0 }
     }
-    /// A place of the world in the space of the view.
+    /// A place of the world in the space of the view: the one transform, for corners and for maps of the light alike.
+    #[inline]
     pub fn view(&self, p: V3) -> V3 {
         app(&self.r, sub(p, self.at))
     }

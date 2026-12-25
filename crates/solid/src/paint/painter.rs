@@ -1,12 +1,14 @@
 //! What a layer needs to colour its points in the style at work (`Layer.painter` of `paint.js`): `point` gives the
 //! colour of a point and how much it covers, `less` a colour without the light that those who move take away.
 use super::lines::Desk;
-use super::lit::Known;
+use super::lit::{Fresh, KnownLights};
 use super::marks::{banded, bayer, marked, strokes};
 use super::sky::sky_into;
-use super::surface::{Side, Tint};
+use super::surface::{Faces, Side, Tint};
 use super::TALL;
 use crate::layer::{Layer, CONTACT, MOVING_PART, P0, SKIN};
+use crate::lens::Lens;
+use crate::light::LitLamp;
 use crate::math::{add, app, clamp, hash, mix, mul, step, unit, TAU, V3};
 use crate::mesh::{Hit, Stuff};
 use crate::shade::Shade;
@@ -52,6 +54,8 @@ pub(super) struct Painter<'a> {
     air: f64,
     /// Where each of those who move touches the floor; empty unless `quick`.
     feet: Vec<Foot>,
+    /// The lamps that see somebody move.
+    seeing: Vec<&'a LitLamp>,
 }
 
 /// Where one who moves stands: the height of the floor, the middle, and how far round it the floor is darker.
@@ -59,10 +63,24 @@ struct Foot {
     floor: f64,
     mid: [f64; 2],
     wide: [f64; 2],
+    /// The box of finer points of the layer outside which no point lies on that floor: `[x0, y0, x1, y1]`.
+    area: [f64; 4],
 }
 impl Foot {
-    fn of(l: &Lump) -> Foot {
-        Foot { floor: l.lo[1], mid: [0, 2].map(|a| (l.lo[a] + l.hi[a]) / 2.0), wide: [0, 2].map(|a| (l.hi[a] - l.lo[a]) * 0.42 + 0.05) }
+    fn of(l: &Lump, lens: &Lens) -> Foot {
+        let (floor, mid, wide) = (l.lo[1], [0, 2].map(|a| (l.lo[a] + l.hi[a]) / 2.0), [0, 2].map(|a| (l.hi[a] - l.lo[a]) * 0.42 + 0.05));
+        let mut area = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+        for c in 0..8 {
+            let side = |bit: usize| if c & bit != 0 { 1.0 } else { -1.0 };
+            let Some([x, y, _]) = lens.see([mid[0] + side(1) * wide[0] * 1.26, floor + side(2) * 0.12, mid[1] + side(4) * wide[1] * 1.26]) else {
+                // a corner behind the eye: the box may cover any point
+                area = [f64::NEG_INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::INFINITY];
+                break;
+            };
+            // a point to spare for the last bits of the numbers
+            area = [area[0].min(x - 1.0), area[1].min(y - 1.0), area[2].max(x + 1.0), area[3].max(y + 1.0)];
+        }
+        Foot { floor, mid, wide, area }
     }
 }
 
@@ -123,7 +141,8 @@ impl<'a> Painter<'a> {
             from: if live { sight.world.use_from.min(P0 as usize) as i32 } else { 0 },
             rim_line: if live && style.edges != Edges::None { style.outline } else { 0.0 },
             air: thick(0.0, light.fog, true),
-            feet: sight.movers.iter().filter(|_| quick).flat_map(|m| m.lumps.iter().filter(|l| !l.quiet).map(Foot::of)).collect(),
+            feet: sight.movers.iter().filter(|_| quick).flat_map(|m| m.lumps.iter().filter(|l| !l.quiet).map(|l| Foot::of(l, &layer.t))).collect(),
+            seeing: sight.lamps.iter().filter(|l| !l.live.is_empty()).collect(),
             turns: std::array::from_fn(|n| turned(n as f64 / 16.0 * TAU)),
         }
     }
@@ -154,10 +173,11 @@ impl<'a> Painter<'a> {
     }
 
     /// The slope and the material of what stands still at a finer point, the `o`-th of the layer.
-    pub fn slope_at(&self, px: usize, py: usize, o: usize) -> Option<(V3, Stuff)> {
+    pub fn slope_at(&self, faces: &mut Faces, px: usize, py: usize, o: usize) -> Option<(V3, Stuff)> {
         let l = self.layer;
         let t = usize::try_from(l.ids[o]).ok()?;
-        let spot = self.read(&self.still, t, l.t.place(px as f64 + 0.5, py as f64 + 0.5, f64::from(l.key[o])));
+        let face = faces.of(&self.still, t, l.ids[o], self.style.facets != 0.0);
+        let spot = self.read(&self.still, face, t, l.t.place(px as f64 + 0.5, py as f64 + 0.5, f64::from(l.key[o])));
         Some((spot.slope, self.still.tint(spot.m).m.kind))
     }
 
@@ -274,7 +294,8 @@ impl<'a> Painter<'a> {
             let key = f64::from(l.key[py * l.w + px]);
             let pos = t.place(px as f64 + 0.5, py as f64 + 0.5, key);
             let (side, tri) = self.side(id);
-            let spot = self.read(side, tri, pos);
+            let face = desk.faces.of(side, tri, id, self.style.facets != 0.0);
+            let spot = self.read(side, face, tri, pos);
             let base = side.tint(spot.m);
             let mut hit = Hit { m: spot.m - base.m.base, l: 0.0, px: self.breadth(t.depth(key)), x: pos[0], y: pos[1], z: pos[2] };
             let mut tint = base;
@@ -371,9 +392,19 @@ impl<'a> Painter<'a> {
         }
     }
 
+    /// The feet that reach a row of the layer, for `less` on the points of that row.
+    pub fn near_row(&self, y: usize, out: &mut Vec<u32>) {
+        let f = self.layer.k * self.layer.q;
+        let py = (y * f + (f >> 1)) as f64 + 0.5;
+        out.clear();
+        out.extend((0..).zip(&self.feet).filter(|(_, foot)| py >= foot.area[1] && py <= foot.area[3]).map(|(n, _)| n));
+    }
+
     /// A colour of the still picture without the light that those who move take away at a point of the layer. `bits`:
-    /// what its mask says may lie there; `known`: what is kept of the light of this point. False when nothing is taken.
-    pub fn less(&self, x: usize, y: usize, bits: u8, known: &mut Option<Box<Known>>, c: &mut V3) -> bool {
+    /// what its mask says may lie there; `kept`: what is known of the light of points, `fresh` takes what is found out
+    /// anew. `desk.feet` is that of the row (`near_row`). False when nothing is taken.
+    #[allow(clippy::too_many_arguments)]
+    pub fn less(&self, x: usize, y: usize, bits: u8, desk: &mut Desk<'a>, kept: &KnownLights, fresh: &mut Fresh, c: &mut V3) -> bool {
         let (l, sight) = (self.layer, self.sight);
         let f = l.k * l.q;
         let (px, py) = (x * f + (f >> 1), y * f + (f >> 1));
@@ -385,7 +416,11 @@ impl<'a> Painter<'a> {
         let at = l.t.place(px as f64 + 0.5, py as f64 + 0.5, f64::from(l.key[j]));
         let mut k = 1.0;
         if bits & CONTACT != 0 {
-            for f in &self.feet {
+            for f in desk.feet.iter().map(|&n| &self.feet[n as usize]) {
+                let across = px as f64 + 0.5;
+                if across < f.area[0] || across > f.area[2] {
+                    continue;
+                }
                 let (dy, dx, dz) = (at[1] - f.floor, at[0] - f.mid[0], at[2] - f.mid[1]);
                 // from one and a quarter times its width on it darkens nothing
                 if !(-0.12..=0.12).contains(&dy) || dx.abs() > f.wide[0] * 1.26 || dz.abs() > f.wide[1] * 1.26 {
@@ -396,7 +431,7 @@ impl<'a> Painter<'a> {
             }
         }
         let dark = bits & 1 != 0 && sight.own.meets(at[0], at[1] + 0.02, at[2], 0.03)
-            || sight.lamps.iter().any(|lamp| bits & lamp.bit != 0 && lamp.live.iter().any(|m| m.meets(at[0], at[1] + 0.02, at[2], 0.05)));
+            || self.seeing.iter().any(|lamp| bits & lamp.bit != 0 && lamp.live.iter().any(|m| m.meets(at[0], at[1] + 0.02, at[2], 0.05)));
         if !dark {
             if k > 0.995 {
                 return false;
@@ -404,11 +439,19 @@ impl<'a> Painter<'a> {
             *c = c.map(|v| v * k);
             return true;
         }
-        let known = known.get_or_insert_with(|| {
-            let spot = self.read(&self.still, id as usize, at);
-            Box::new(self.known(at, spot.slope, self.still.tint(spot.m).leafy(), self.spin_at(x, y)))
-        });
-        let lit = self.light_with(at, known);
+        let point = y * l.cols + x;
+        let lit = match kept.get(point) {
+            Some((known, lamps)) => self.light_with(at, known, lamps),
+            None => {
+                let face = desk.faces.of(&self.still, id as usize, id, self.style.facets != 0.0);
+                let spot = self.read(&self.still, face, id as usize, at);
+                let from = fresh.lamps.len();
+                let known = self.known(at, spot.slope, self.still.tint(spot.m).leafy(), self.spin_at(x, y), &mut fresh.lamps);
+                let lit = self.light_with(at, &known, &fresh.lamps[from..]);
+                fresh.heads.push((point, known));
+                lit
+            }
+        };
         *c = std::array::from_fn(|n| {
             let before = soft_top(lit.without[n]);
             c[n] * (k * (soft_top(lit.now[n]) / if before == 0.0 { 1.0 } else { before }))

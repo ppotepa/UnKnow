@@ -2,7 +2,7 @@
 //! `spikes/world-2d5/draw.js`).
 use crate::fill::{Fill, Near, Scratch};
 use crate::lens::{Lens, SNAP};
-use crate::math::{add, app, clamp, mm, mul, rx, ry, unit, RAD, V3};
+use crate::math::{add, app, clamp, mm, mul, rx, ry, unit, M3, RAD, V3};
 use crate::whole::{floor, round};
 use crate::world::{Lump, World};
 use std::sync::{Arc, OnceLock};
@@ -45,12 +45,9 @@ pub struct Shade {
     pub t: Lens,
 }
 
-/// Where a place falls on a map: the space of the view, and the matrix sums in the mock-up's order.
-#[inline]
-fn seen(t: &Lens, x: f64, y: f64, z: f64) -> V3 {
-    let (r, at) = (&t.r, t.at);
-    let (a, b, c) = (x - at[0], y - at[1], z - at[2]);
-    [r[0][0] * a + r[1][0] * b + r[2][0] * c, r[0][1] * a + r[1][1] * b + r[2][1] * c, r[0][2] * a + r[1][2] * b + r[2][2] * c]
+/// The turn of a view that looks along `-dir`, a direction one long.
+fn turn_to(dir: V3) -> M3 {
+    mm(&rx(clamp(dir[1], -1.0, 1.0).asin()), &ry(-dir[0].atan2(dir[2])))
 }
 
 /// The keys of a map without anything in it.
@@ -66,7 +63,7 @@ impl Shade {
     }
     /// The sun or the sky: everything between `lo` and `hi`, seen along `dir`. What the map shows is old until `draw`.
     pub fn fit(&mut self, dir: V3, lo: V3, hi: V3) -> &mut Shade {
-        let r = mm(&rx(clamp(dir[1], -1.0, 1.0).asin()), &ry(-dir[0].atan2(dir[2])));
+        let r = turn_to(dir);
         let mid = mul(add(lo, hi), 0.5);
         let (mut ex, mut ey) = (0.1_f64, 0.1_f64);
         for c in 0..8 {
@@ -82,7 +79,7 @@ impl Shade {
     /// box beside it has its points at the same places, so that both answer alike. The map gets the size it needs. What
     /// it shows is old until `draw`.
     pub fn over(&mut self, dir: V3, from: V3, s: f64, lo: V3, hi: V3) -> &mut Shade {
-        let r = mm(&rx(clamp(dir[1], -1.0, 1.0).asin()), &ry(-dir[0].atan2(dir[2])));
+        let r = turn_to(dir);
         let (mut least, mut most) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
         for c in 0..8 {
             let v = app(&r, std::array::from_fn(|a| if c & (1 << a) != 0 { hi[a] - from[a] } else { lo[a] - from[a] }));
@@ -106,7 +103,7 @@ impl Shade {
     /// old until `draw`.
     pub fn aim(&mut self, p: V3, dir: V3, wide: f64, near: f64) -> &mut Shade {
         let d = unit(dir);
-        let r = mm(&rx(clamp(-d[1], -1.0, 1.0).asin()), &ry(-(-d[0]).atan2(-d[2])));
+        let r = turn_to([-d[0], -d[1], -d[2]]);
         let n = self.n as f64;
         self.t = Lens::new(r, add(p, d), n / 2.0 / (wide * RAD / 2.0).tan(), n / 2.0, n / 2.0, 1.0, false);
         self.t.near = near;
@@ -114,19 +111,19 @@ impl Shade {
     }
     /// Empties the map and draws lumps of a world into it, on at most `threads` threads. `skip`: (part, material) -> throws
     /// no shadow.
-    pub fn draw(&mut self, threads: usize, world: &World, lumps: &[Lump], skip: &dyn Fn(usize, usize) -> bool, near: Option<Near>, scratch: &mut Scratch) -> &mut Shade {
+    pub fn draw(&mut self, threads: usize, world: &World, lumps: &[Lump], skip: &(dyn Fn(usize, usize) -> bool + Sync), near: Option<Near>, scratch: &mut Scratch) -> &mut Shade {
         if Arc::get_mut(&mut self.key).is_none() {
             self.key = empty(self.n);
         }
         if let Some(key) = Arc::get_mut(&mut self.key) {
-            Fill { world, lumps, lens: &self.t, w: self.n, h: self.n, mark: 0, skip: Some(skip), near, only: None }.run_on(threads, scratch, true, key, None);
+            Fill { world, lumps, lens: &self.t, w: self.n, h: self.n, mark: 0, skip: None, near, only: None }.run_shared(threads, scratch, true, key, None, skip);
         }
         self
     }
 
     /// Whether a place lies well inside the map (a flat one).
     pub fn holds(&self, x: f64, y: f64, z: f64) -> bool {
-        let (t, v) = (&self.t, seen(&self.t, x, y, z));
+        let (t, v) = (&self.t, self.t.view([x, y, z]));
         let (px, py, n) = (t.cx + v[0] * t.s, t.cy - v[1] * t.s, self.n as f64);
         px > 3.0 && py > 3.0 && px < n - 4.0 && py < n - 4.0
     }
@@ -134,7 +131,7 @@ impl Shade {
     /// taken from its distance to the light. `None` at the light itself.
     #[inline]
     fn on(&self, x: f64, y: f64, z: f64, bias: f64, more: f64) -> Option<[f64; 4]> {
-        let (t, v) = (&self.t, seen(&self.t, x, y, z));
+        let (t, v) = (&self.t, self.t.view([x, y, z]));
         if t.flat {
             return Some([t.cx + v[0] * t.s, t.cy - v[1] * t.s, v[2] + bias + more, t.s]);
         }
@@ -159,7 +156,7 @@ impl Shade {
     }
     /// How much of the light of the sky reaches a place, 0 to 1: far less sharp than any other light (a flat map).
     pub fn wide(&self, x: f64, y: f64, z: f64, bias: f64) -> f64 {
-        let (t, v) = (&self.t, seen(&self.t, x, y, z));
+        let (t, v) = (&self.t, self.t.view([x, y, z]));
         let (px, py, k, n) = (t.cx + v[0] * t.s, t.cy - v[1] * t.s, v[2] + bias, self.n as i64);
         let mut s = 0;
         for q in wide_places() {

@@ -7,7 +7,7 @@
 use crate::finish::{self, Finish};
 use crate::lens::Lens;
 use crate::math::V3;
-use crate::paint::{Known, Tones};
+use crate::paint::{KnownLights, Tones};
 use crate::palette::Palette;
 use crate::style::Style;
 
@@ -107,7 +107,7 @@ pub struct Layer {
     pub leafy: Vec<u8>,
     /// What is known of the light of the points that a shadow of those who move has crossed; empty until then. Written
     /// by the painter, forgotten when the layer is painted anew.
-    pub known: Vec<Option<Box<Known>>>,
+    pub known: KnownLights,
     /// What the painter keeps between calls. Written by `paint::prepare`.
     pub tones: Tones,
     /// The place of the first point in the picture this layer is a window of. Written by `window`; else 0, 0.
@@ -155,7 +155,7 @@ impl Layer {
             bodies: Vec::new(),
             leaves: None,
             leafy: Vec::new(),
-            known: Vec::new(),
+            known: KnownLights::default(),
             tones: Tones::default(),
             first: [0; 2],
             finish: None,

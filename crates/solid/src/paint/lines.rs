@@ -2,7 +2,7 @@
 //! second half of `point`, and `edge`, of the mock-up's painter).
 use super::marks::banded;
 use super::painter::{Painter, Place, LINE};
-use super::surface::Tint;
+use super::surface::{Faces, Tint};
 use super::TALL;
 use crate::layer::MOVING_PART;
 use crate::math::{clamp, mix, round, V3};
@@ -27,6 +27,10 @@ pub(super) struct Desk<'a> {
     pub ids: Vec<i32>,
     /// The material of each point asked and how light shapes it.
     pub picks: Vec<(Tint<'a>, f32)>,
+    /// The faces of the triangles met last.
+    pub faces: Faces,
+    /// Of the feet of those who move the ones that reach the row at work (`Painter::near_row`).
+    pub feet: Vec<u32>,
     pairs: Vec<Pairs>,
     /// Which of the pairs were asked last, and for how many metres to a point.
     last: usize,

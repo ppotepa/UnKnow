@@ -59,7 +59,7 @@ impl View {
         self.fill_still();
         let a = &mut self.still;
         paint::prepare(a, &self.sight);
-        super::parts::paint_area(a, &self.sight, [0, 0, a.gw - 1, a.gh - 1]);
+        super::steps::paint_area(a, &self.sight, [0, 0, a.gw - 1, a.gh - 1]);
         a.shrink(0, a.rows - 1);
         let frame = Frame { off: w.first.map(|v| v as i32), full: Some(full), ..Frame::default() };
         a.finish = Some(Finish::new(&a.style, a.colours(), a.cols, a.rows, frame));

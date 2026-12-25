@@ -60,6 +60,64 @@ pub(super) struct Spot {
     pub m: usize,
 }
 
+/// What `read` needs of a triangle wherever on it a place lies.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Face {
+    /// Its corners.
+    a: [f64; 8],
+    b: [f64; 8],
+    c: [f64; 8],
+    /// Two edges, their products, and one over the determinant of these.
+    e1: V3,
+    e2: V3,
+    d11: f64,
+    d12: f64,
+    d22: f64,
+    k: f64,
+    /// The slope of the triangle itself, not one long, and one over its length; only where facets are asked.
+    f: V3,
+    over_f: f64,
+}
+/// So many faces a thread keeps; a power of two.
+const FACES: usize = 64;
+/// The faces a thread has met in this call: neighbouring points mostly lie on one.
+#[derive(Default)]
+pub(super) struct Faces(Vec<(i32, Face)>);
+impl Faces {
+    /// The face of the triangle `t` of a world, whose id on the layer is `id`. Both painters of one call must ask with the
+    /// same worlds and `facets`.
+    pub fn of(&mut self, side: &Side, t: usize, id: i32, facets: bool) -> &Face {
+        if self.0.is_empty() {
+            self.0.resize(FACES, (-1, Face::default()));
+        }
+        let kept = &mut self.0[id as usize % FACES];
+        if kept.0 != id {
+            *kept = (id, Face::of(side, t, facets));
+        }
+        &kept.1
+    }
+}
+impl Face {
+    fn of(side: &Side, t: usize, facets: bool) -> Face {
+        let i = &side.world.i[t * 3..t * 3 + 3];
+        let [a, b, c] = [i[0], i[1], i[2]].map(|n| side.corners[n as usize].map(f64::from));
+        let e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        let e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        let (d11, d12, d22) = (dot(e1, e1), dot(e1, e2), dot(e2, e2));
+        let det = d11 * d22 - d12 * d12;
+        let k = 1.0 / if det == 0.0 { 1e-12 } else { det };
+        let (mut f, mut over_f) = ([0.0; 3], 0.0);
+        if facets {
+            f = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+            over_f = 1.0 / long(f);
+        }
+        Face { a, b, c, e1, e2, d11, d12, d22, k, f, over_f }
+    }
+}
+
+fn dot(a: V3, b: V3) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
 fn over(a: V3, k: f64) -> V3 {
     [a[0] * k, a[1] * k, a[2] * k]
 }
@@ -73,17 +131,12 @@ fn long(a: V3) -> f64 {
 }
 
 impl Painter<'_> {
-    /// Slope, place on the surface and material of the triangle `t` at a place of the world.
-    pub(super) fn read(&self, side: &Side, t: usize, pos: V3) -> Spot {
-        let i = &side.world.i[t * 3..t * 3 + 3];
-        let [a, b, c] = [i[0], i[1], i[2]].map(|n| side.corners[n as usize].map(f64::from));
-        let e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-        let e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    /// Slope, place on the surface and material of the triangle `t`, whose face is `face`, at a place of the world.
+    pub(super) fn read(&self, side: &Side, face: &Face, t: usize, pos: V3) -> Spot {
+        let Face { a, b, c, e1, e2, d11, d12, d22, k, f, over_f } = face;
+        let (d11, d12, d22, k) = (*d11, *d12, *d22, *k);
         let p = [pos[0] - a[0], pos[1] - a[1], pos[2] - a[2]];
-        let dot = |a: V3, b: V3| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-        let (d11, d12, d22, p1, p2) = (dot(e1, e1), dot(e1, e2), dot(e2, e2), dot(p, e1), dot(p, e2));
-        let det = d11 * d22 - d12 * d12;
-        let k = 1.0 / if det == 0.0 { 1e-12 } else { det };
+        let (p1, p2) = (dot(p, *e1), dot(p, *e2));
         let mut u = (d22 * p1 - d12 * p2) * k;
         let mut s = (d11 * p2 - d12 * p1) * k;
         u = u.clamp(0.0, 1.0);
@@ -99,8 +152,7 @@ impl Painter<'_> {
         let flatness = self.style.facets;
         if flatness != 0.0 {
             // a flat facet: the slope of the triangle itself
-            let f = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
-            let k = 1.0 / long(f) * if dot(f, n) < 0.0 { -1.0 } else { 1.0 };
+            let k = over_f * if dot(*f, n) < 0.0 { -1.0 } else { 1.0 };
             n = [mix(n[0], f[0] * k, flatness), mix(n[1], f[1] * k, flatness), mix(n[2], f[2] * k, flatness)];
             n = over(n, 1.0 / long(n));
         }

@@ -64,6 +64,15 @@ impl Default for Take {
 
 const FAR: f64 = 1e9;
 
+/// A world numbers its materials and its parts in 16 bits. Equal materials are not merged: a texture names another one
+/// counted from the first of its thing, and a point of a picture votes among the materials of different things.
+const NUMBERS: usize = 1 << 16;
+/// Stops before a number would wrap round to another material or part.
+fn room(materials: usize, parts: usize) {
+    assert!(materials <= NUMBERS, "a world has room for {NUMBERS} materials, {materials} are asked");
+    assert!(parts <= NUMBERS, "a world has room for {NUMBERS} parts, {parts} are asked");
+}
+
 #[derive(Clone, Debug)]
 pub struct World {
     pub v: Vec<f32>,
@@ -141,6 +150,9 @@ impl World {
             return self;
         }
         let (n0, t0, m0, p0) = (self.nv(), self.nt(), self.mats.len(), self.part_tag.len());
+        let most = k.tp.iter().copied().map(usize::from).max().unwrap_or(0);
+        let parts = k.parts.len().max(most + 1);
+        room(m0 + k.mats.len(), p0 + parts);
         let (mut lo, mut hi) = ([FAR; 3], [-FAR; 3]);
         self.v.reserve(k.v.len());
         for q in k.v.as_chunks::<8>().0 {
@@ -154,18 +166,15 @@ impl World {
                 hi[a] = hi[a].max(p[a]);
             }
         }
-        let mut most = 0;
         for t in 0..k.nt() {
             self.i.extend([k.i[t * 3] + n0 as u32, k.i[t * 3 + 1] + n0 as u32, k.i[t * 3 + 2] + n0 as u32]);
             self.tm.push(k.tm[t] + m0 as u16);
-            let p = usize::from(k.tp[t]);
-            most = most.max(p);
-            self.tp.push((p + p0) as u16);
+            self.tp.push((usize::from(k.tp[t]) + p0) as u16);
         }
         for m in &k.mats {
             self.mats.push(Material { base: m0, ..m.clone() });
         }
-        for p in 0..k.parts.len().max(most + 1) {
+        for p in 0..parts {
             self.part_tag.push(k.tag_of.get(p).cloned().unwrap_or_default());
         }
         if k.nt() == 0 {
@@ -194,6 +203,7 @@ impl World {
     /// parts of a large world can be made on several threads.
     pub fn append(&mut self, o: World) -> &mut World {
         let (n0, t0, m0, p0, k0) = (self.nv(), self.nt(), self.mats.len(), self.part_tag.len(), self.patches.len());
+        room(m0 + o.mats.len(), p0 + o.part_tag.len());
         self.v.extend_from_slice(&o.v);
         self.i.extend(o.i.iter().map(|i| i + n0 as u32));
         self.tm.extend(o.tm.iter().map(|m| m + m0 as u16));
@@ -226,5 +236,39 @@ impl World {
     /// Whether nothing but ground has been taken in.
     pub fn bare(&self) -> bool {
         self.lo[0] > self.hi[0]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mesh::Stuff;
+
+    fn many(n: usize) -> Mesh {
+        let one = Material { c: [1.0; 3], kind: Stuff::Wood, tex: None, weight: 1.0, glow: 0.0, always: false, through: false, base: 0 };
+        Mesh { mats: vec![one; n], ..Mesh::default() }
+    }
+
+    #[test]
+    fn materials_fill_every_number_of_16_bits() {
+        let mut w = World::new();
+        w.take(&many(40_000), &Take::default()).take(&many(25_536), &Take::default());
+        assert_eq!(w.mats.len(), NUMBERS);
+    }
+
+    #[test]
+    #[should_panic(expected = "room for 65536 materials")]
+    fn one_material_too_many_is_said_and_not_wrapped() {
+        let mut w = World::new();
+        w.take(&many(40_000), &Take::default()).take(&many(25_537), &Take::default());
+    }
+
+    #[test]
+    #[should_panic(expected = "room for 65536 materials")]
+    fn a_world_appended_has_the_same_room() {
+        let (mut a, mut b) = (World::new(), World::new());
+        a.take(&many(40_000), &Take::default());
+        b.take(&many(40_000), &Take::default());
+        a.append(b);
     }
 }

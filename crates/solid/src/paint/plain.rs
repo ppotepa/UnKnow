@@ -1,6 +1,7 @@
 //! Slopes as numbers: what a picture has to keep of its triangles so that shadows can be laid over it later, when the
 //! world it was drawn from is gone. A small world with a triangle for each slope stands in for it.
 use super::painter::Painter;
+use super::surface::Faces;
 use crate::crew;
 use crate::layer::{Area, Layer};
 use crate::math::{unit, V3};
@@ -70,11 +71,11 @@ pub(crate) fn slopes(layer: &Layer, sight: &Sight, [x0, y0, x1, y1]: Area) -> Ve
     let (cols, f) = (x1 + 1 - x0, layer.k * layer.q);
     let mut out = vec![NOTHING; cols * (y1 + 1 - y0)];
     let some = crew::rows_of(crew::worth(layer.threads, out.len(), 4000), y1 + 1 - y0);
-    crew::each(layer.threads, out.chunks_mut(some * cols).enumerate().collect(), || (), |_, (n, out)| {
+    crew::each(layer.threads, out.chunks_mut(some * cols).enumerate().collect(), Faces::default, |faces, (n, out)| {
         for (i, to) in out.iter_mut().enumerate() {
             let (x, y) = ((x0 + i % cols) * f + (f >> 1), (y0 + n * some + i / cols) * f + (f >> 1));
             let o = y * layer.w + x;
-            if let Some((n, kind)) = painter.slope_at(x, y, o) {
+            if let Some((n, kind)) = painter.slope_at(faces, x, y, o) {
                 *to = number(n, KINDS.iter().position(|k| *k == kind).unwrap_or(0));
             }
         }

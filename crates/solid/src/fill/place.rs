@@ -1,5 +1,5 @@
 //! Where the corners of a world fall on a picture, and which triangles may cover a point of it.
-use super::{Fill, Near};
+use super::{Fill, Near, Touched};
 use crate::crew;
 use crate::lens::Lens;
 use crate::math::{mix, round, V3};
@@ -99,6 +99,9 @@ impl Planes {
     }
 }
 
+/// Says (part, material) -> leave this triangle out, to any thread.
+pub(crate) type Shared<'a> = &'a (dyn Fn(usize, usize) -> bool + Sync);
+
 /// What the jobs read.
 struct Placing<'a> {
     world: &'a World,
@@ -110,11 +113,8 @@ impl Placing<'_> {
     /// Where a corner falls. One behind the eye has the key -1 (only where the picture is not flat).
     fn corner(&self, n: usize) -> [f32; 3] {
         let t = self.lens;
-        let (v, r, at) = (&self.world.v[n * 8..n * 8 + 3], &t.r, t.at);
-        let (x, y, z) = (f64::from(v[0]) - at[0], f64::from(v[1]) - at[1], f64::from(v[2]) - at[2]);
-        let vx = r[0][0] * x + r[1][0] * y + r[2][0] * z;
-        let vy = r[0][1] * x + r[1][1] * y + r[2][1] * z;
-        let vz = r[0][2] * x + r[1][2] * y + r[2][2] * z;
+        let v = &self.world.v[n * 8..n * 8 + 3];
+        let [vx, vy, vz] = t.view([f64::from(v[0]), f64::from(v[1]), f64::from(v[2])]);
         let mut out = if t.flat && t.snap != 0.0 {
             let whole = |v: f64| (round(v * t.snap) / t.snap) as f32;
             [whole(t.cx + vx * t.s), whole(t.cy - vy * t.s), vz as f32]
@@ -176,10 +176,24 @@ impl Placing<'_> {
     }
 }
 
+/// The patches in runs of `some`, each with the part its job writes.
+fn jobs<'a>(patches: &'a [(u32, u32)], parts: &'a mut [Part], some: usize) -> Vec<(&'a [(u32, u32)], &'a mut Part)> {
+    patches.chunks(some).zip(parts).collect()
+}
+
 impl Fill<'_> {
     /// Finds what may be seen and where its corners fall, into `scratch`, on at most `threads` threads. `crowns`: a
     /// crown of leaves round the eye is left out.
     pub(crate) fn place(&self, threads: usize, scratch: &mut Scratch, crowns: bool) {
+        self.place_asking(threads, scratch, crowns, None);
+    }
+    /// `run_on` where the one who says what is left out may be asked by any thread: the jobs ask it for their own
+    /// triangles. It stands in the place of `skip`.
+    pub(crate) fn run_shared(&self, threads: usize, scratch: &mut Scratch, fresh: bool, key: &mut [f32], ids: Option<&mut [i32]>, skip: Shared) -> Vec<(usize, Touched)> {
+        self.place_asking(threads, scratch, ids.is_some(), Some(skip));
+        self.placed(threads, scratch, fresh, key, ids)
+    }
+    fn place_asking(&self, threads: usize, scratch: &mut Scratch, crowns: bool, shared: Option<Shared>) {
         let Scratch { patches, out, parts, lumps } = scratch;
         patches.clear();
         lumps.clear();
@@ -209,17 +223,22 @@ impl Fill<'_> {
                 }
             }
         };
-        if parts.len() <= 1 {
+        if let Some(shared) = shared {
+            let ask = |t: usize| shared(usize::from(world.tp[t]), usize::from(world.tm[t]));
+            crew::each(threads, jobs(patches, parts, some), || (), |_, (patches, part)| run(patches, part, &ask));
+        } else if self.skip.is_none() {
+            crew::each(threads, jobs(patches, parts, some), || (), |_, (patches, part)| run(patches, part, &|_| false));
+        } else if parts.len() <= 1 {
             parts.iter_mut().for_each(|part| run(patches, part, &skip));
         } else {
             // what to leave out is asked here: the one who says it need not be fit for threads
             out.clear();
             out.resize(world.nt(), false);
-            for p in patches.iter().map(|p| &world.patches[p.0 as usize]).filter(|_| self.skip.is_some()) {
+            for p in patches.iter().map(|p| &world.patches[p.0 as usize]) {
                 (p.t0..p.t1).for_each(|t| out[t] = skip(t));
             }
             let out: &[bool] = out;
-            crew::each(threads, patches.chunks(some).zip(parts.iter_mut()).collect(), || (), |_, (patches, part)| run(patches, part, &|t| out[t]));
+            crew::each(threads, jobs(patches, parts, some), || (), |_, (patches, part)| run(patches, part, &|t| out[t]));
         }
     }
     /// Whether a lump is drawn when it lies before the eye.
@@ -269,5 +288,19 @@ mod tests {
             }
         }
         assert!(fewer > 40);
+    }
+
+    #[test]
+    fn what_jobs_ask_is_left_out_as_what_is_asked_before_them() {
+        let _share = crate::crew::sharing_from(2);
+        let world = yard::world();
+        let lens = Lens::of(&Camera { span: 6.0, ..Camera::default() }, 120.0, 80.0, 1.0);
+        let skip = |p: usize, m: usize| (p + m) % 3 == 0;
+        let fill = |skip| Fill { world: &world, lumps: &world.lumps, lens: &lens, w: 120, h: 80, mark: 0, skip, near: None, only: None };
+        let [mut before, mut within, mut all] = [0, 1, 2].map(|_| vec![-1e9_f32; 9600]);
+        fill(Some(&skip)).run_on(4, &mut Scratch::default(), true, &mut before, None);
+        fill(None).run_shared(4, &mut Scratch::default(), true, &mut within, None, &skip);
+        fill(None).run_on(4, &mut Scratch::default(), true, &mut all, None);
+        assert!(before == within && before != all);
     }
 }

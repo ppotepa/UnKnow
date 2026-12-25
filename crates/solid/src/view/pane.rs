@@ -139,12 +139,7 @@ impl View {
         shift(&mut l.base, by, 4);
         shift(&mut l.leafy, by, 1);
         l.out.copy_from_slice(&l.base);
-        let off = by.unsigned_abs() as usize;
-        if by > 0 && off < l.known.len() {
-            l.known.rotate_left(off);
-        } else if off < l.known.len() {
-            l.known.rotate_right(off);
-        }
+        l.known.scroll(by);
         // what has come into view
         if dx != 0 {
             let (a, b) = if dx > 0 { (cols - dx, cols - 1) } else { (0, -dx - 1) };
@@ -202,9 +197,7 @@ impl View {
             let row = y * cols + x0..y * cols + x1 + 1;
             l.ids[row.clone()].fill(-1);
             l.leafy[row.clone()].fill(0);
-            if let Some(known) = l.known.get_mut(row.clone()) {
-                known.fill(None);
-            }
+            l.known.forget(row.clone());
             l.base[row.start * 4..row.end * 4].fill(0);
             l.raw[row.start * 4..row.end * 4].fill(0.0);
         }

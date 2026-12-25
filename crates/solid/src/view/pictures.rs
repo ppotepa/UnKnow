@@ -13,7 +13,7 @@ impl Layer {
         let fine = self.key.len() + self.ids.len() + self.key0.len() + self.ids0.len();
         let points = self.z.len() + self.zn.len() + self.part.len() + self.raw.len() + self.col.len();
         let spilt = self.finish.as_ref().map_or(0, |f| f.bytes());
-        (fine + points) * 4 + self.base.len() + self.out.len() + self.mask.len() + self.leafy.len() + self.known.len() * 8 + spilt
+        (fine + points) * 4 + self.base.len() + self.out.len() + self.mask.len() + self.leafy.len() + self.known.bytes() + spilt
     }
 }
 

@@ -218,6 +218,7 @@ const APART: [[f64; 2]; 4] = [[-2.5, -1.0], [-0.4, 1.1], [1.4, 0.2], [3.2, -1.4]
 
 #[test]
 fn a_pane_is_composed_alike_by_any_number_of_threads() {
+    let _share = crate::crew::sharing_from(2);
     for few in [None, Some(3)] {
         let [one, twelve] = [1, 12].map(|n| {
             let mut v = a_pane(n, [160, 120], [160, 120], few);
@@ -232,6 +233,7 @@ fn a_pane_is_composed_alike_by_any_number_of_threads() {
 
 #[test]
 fn bodies_are_drawn_with_few_lamps_and_with_all() {
+    let _share = crate::crew::sharing_from(2);
     for few in [None, Some(3)] {
         let mut v = a_pane(4, [160, 120], [160, 120], few);
         let empty = screen(&v);
@@ -243,6 +245,7 @@ fn bodies_are_drawn_with_few_lamps_and_with_all() {
 
 #[test]
 fn a_pane_that_a_cutting_does_not_fill_keeps_nothing_of_the_moment_before() {
+    let _share = crate::crew::sharing_from(2);
     let mut once = a_pane(2, [160, 120], [96, 80], Some(3));
     let mut twice = a_pane(2, [160, 120], [96, 80], Some(3));
     twice.draw_live(Some(walkers(&APART, false)), 0.2);
@@ -260,4 +263,68 @@ fn flames_and_door_leaves_have_no_map_of_the_sun() {
     assert!(!v.sight.own_used);
     v.draw_live(Some(walkers(&APART, false)), 0.1);
     assert!(v.sight.own_used);
+}
+
+/// The window that the pane tests show: 160 by 120 points from this one on.
+fn a_window() -> (crate::layer::Window, Styles) {
+    let lens = crate::lens::Lens::of(&Camera { pitch: 45.0, span: 1.0, ..Camera::default() }, 1.0, 1.0, 1.0);
+    let lens = crate::lens::Lens::new(lens.r, [0.0; 3], 20.0, 0.0, 0.0, 400.0, true);
+    (crate::layer::Window { first: [-80, -60], cols: 160, rows: 120, point: 2, fine: 2, lens }, Styles { stand_out: 0.5, ..Styles::default() })
+}
+
+#[test]
+fn a_pane_over_its_cuttings_shows_what_the_whole_draw_shows() {
+    let _share = crate::crew::sharing_from(2);
+    let (w, styles) = a_window();
+    let mut whole = a_view(false);
+    whole.threads(3).draw_window(&w, [160, 120], &styles.still);
+    let mut v = View::new(0, 0);
+    v.threads(3).pane(&w, [160, 120], &styles);
+    // in two cuttings side by side
+    for [x0, x1] in [[0, 79], [80, 159]] {
+        let (cutting, _) = whole.cut_out([x0, 0, x1, 119]);
+        v.lay([w.first[0] + x0 as i64, w.first[1]], &Arc::new(cutting));
+    }
+    // the pane is moved by whole fours; what the whole has not is black
+    for [dx, dy] in [[0, 0], [8, 4], [-12, 8], [4, -16]] {
+        v.aim([w.first[0] + dx, w.first[1] + dy]);
+        let (from, size) = ([3, 5], [301, 219]);
+        let mut got = vec![0; size[0] * size[1] * 4];
+        v.compose_part(from, size, &mut got);
+        let base = whole.still.base.as_chunks::<4>().0;
+        for (i, got) in got.as_chunks::<4>().0.iter().enumerate() {
+            let x = ((from[0] + i % size[0]) / 2) as i64 + dx;
+            let y = ((from[1] + i / size[0]) / 2) as i64 + dy;
+            let want = if (0..160).contains(&x) && (0..120).contains(&y) {
+                let [r, g, b, a] = base[(y * 160 + x) as usize];
+                if a == 0 { [0, 0, 0, 255] } else { [r, g, b, 255] }
+            } else {
+                [0, 0, 0, 255]
+            };
+            assert_eq!(*got, want, "moved by {dx}, {dy}: point {x}, {y}");
+        }
+    }
+}
+
+#[test]
+fn a_pane_moved_while_people_walk_is_alike_on_one_and_on_twelve_threads() {
+    let _share = crate::crew::sharing_from(2);
+    for few in [None, Some(3)] {
+        let moves: [[i64; 2]; 5] = [[0, 0], [8, 0], [-4, 8], [12, -4], [0, 0]];
+        let [one, twelve] = [1, 12].map(|n| {
+            let mut v = a_pane(n, [160, 120], [160, 120], few);
+            let draws = moves.iter().enumerate().map(|(i, [dx, dy])| {
+                let there = APART.map(|[x, z]| [x + 0.1 * i as f64, z]);
+                v.aim([-80 + dx, -60 + dy]).draw_live(Some(walkers(&there, false)), 0.1 * i as f64);
+                screen(&v)
+            });
+            draws.collect::<Vec<_>>()
+        });
+        assert!(one == twelve, "few {few:?}");
+        // and as a pane that was never anywhere else
+        let mut fresh = a_pane(2, [160, 120], [160, 120], few);
+        let there = APART.map(|[x, z]| [x + 0.4, z]);
+        fresh.draw_live(Some(walkers(&there, false)), 0.4);
+        assert!(screen(&fresh) == one[4], "walked, few {few:?}");
+    }
 }

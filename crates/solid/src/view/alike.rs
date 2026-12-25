@@ -57,6 +57,7 @@ fn styled(look: Option<&str>, kind: ViewKind) -> Styles {
 
 #[test]
 fn any_number_of_threads_draws_the_same() {
+    let _share = crate::crew::sharing_from(2);
     let world = Arc::new(yard::world());
     for (kind, look, rows) in [(ViewKind::Above, None, 1000), (ViewKind::Room, None, 17), (ViewKind::Above, Some("comic"), 1000), (ViewKind::Room, Some("plain"), 23), (ViewKind::Room, Some("facets"), 1000)] {
         let inside = kind == ViewKind::Room;
@@ -85,6 +86,7 @@ fn any_number_of_threads_draws_the_same() {
 
 #[test]
 fn the_next_picture_is_made_on_a_thread_while_people_walk_in_the_last() {
+    let _share = crate::crew::sharing_from(2);
     let (mut shown, mut next) = (a_view(true), a_view(true));
     shown.threads(2).draw(None);
     let turned = Camera { yaw: 70.0, ..eye(false) };
@@ -95,6 +97,7 @@ fn the_next_picture_is_made_on_a_thread_while_people_walk_in_the_last() {
     let worker = std::thread::spawn({
         let turned = turned.clone();
         move || {
+            let _share = crate::crew::sharing_from(2);
             next.threads(3).look(&turned);
             let mut work = next.start(5, None);
             while next.advance(&mut work).is_some() {}

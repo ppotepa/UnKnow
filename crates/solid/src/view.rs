@@ -33,24 +33,24 @@ mod cutting;
 mod marks;
 mod moving;
 mod pane;
-mod parts;
 mod pictures;
-mod part;
 mod seen;
 pub mod sight;
+mod steps;
 #[cfg(test)]
 mod alike;
 #[cfg(test)]
 mod tests;
+mod window;
 
 pub use cutting::{Cutting, NOTHING};
 pub use marks::Marks;
 use pane::Pane;
-pub use part::Held;
-pub use parts::{Parts, Work};
 pub use pictures::Aside;
 pub use seen::seen_in;
 pub use sight::Sight;
+pub use steps::{Parts, Work};
+pub use window::Held;
 
 /// The styles of both layers and what goes with them: the first argument of the mock-up's `View.styled`. The plain one
 /// shows all colours as the light gives them.
@@ -286,7 +286,7 @@ impl View {
             let before = (map.t.clone(), map.n);
             match &self.held {
                 None => map.fit(dir, lo, hi),
-                Some(h) => map.over(dir, h.at, if step == "map of the sky" { part::SKY } else { h.metre }, h.lo, h.hi),
+                Some(h) => map.over(dir, h.at, if step == "map of the sky" { window::SKY } else { h.metre }, h.lo, h.hi),
             };
             if !kept || (&map.t, map.n) != (&before.0, before.1) {
                 map.draw(threads, &world, &world.lumps, &solid, None, &mut self.scratch);

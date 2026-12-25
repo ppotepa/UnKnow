@@ -5,6 +5,7 @@ use crate::light::LitLamp;
 use crate::math::{add, mix, mul, step, V3};
 use crate::mesh::When;
 use crate::shade::Shade;
+use std::ops::Range;
 
 /// The light at a place.
 pub(super) struct Lit {
@@ -28,14 +29,103 @@ pub(super) fn side_of([x, y, z]: V3) -> usize {
 /// The light at a place before those who move take of it: how much of the sun and of the sky's light comes there, and
 /// how strong each lamp is. Where nothing moves it stays the same from moment to moment, so the layer keeps it for the
 /// points that a shadow has crossed (`Layer::known`).
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug)]
 pub struct Known {
     /// The slope of the place, and whether it is a leaf.
     pub slope: V3,
     pub leaf: bool,
     sun: f64,
     sky: f64,
-    lamps: Box<[f64]>,
+}
+
+/// What a layer knows of the light of its points, in flat lists that are filled again and again: of a point the number of
+/// its entry, of an entry a `Known` and the strength of every lamp.
+#[derive(Clone, Debug, Default)]
+pub struct KnownLights {
+    /// For each point of the layer the number of its entry and one, 0 for none.
+    at: Vec<u32>,
+    heads: Vec<Known>,
+    /// `each` numbers for every entry.
+    lamps: Vec<f64>,
+    each: usize,
+    /// Entries that no point has any more.
+    free: Vec<u32>,
+    /// Where the jobs of the painter write what they find out, kept for the next call.
+    pub(super) spare: Vec<Fresh>,
+}
+/// What one job of the painter has found out: a point and what is known of it, and its lamps in `lamps`.
+#[derive(Clone, Debug, Default)]
+pub(super) struct Fresh {
+    pub heads: Vec<(usize, Known)>,
+    pub lamps: Vec<f64>,
+}
+impl KnownLights {
+    /// Forgets all; the room is kept.
+    pub(crate) fn clear(&mut self) {
+        self.at.clear();
+        self.heads.clear();
+        self.lamps.clear();
+        self.free.clear();
+    }
+    /// Room for so many points and so many lamps. What was known with another number of lamps is forgotten.
+    pub(super) fn ready(&mut self, points: usize, lamps: usize) {
+        if lamps != self.each {
+            self.clear();
+            self.each = lamps;
+        }
+        self.at.resize(points, 0);
+    }
+    pub(super) fn get(&self, point: usize) -> Option<(&Known, &[f64])> {
+        let n = (*self.at.get(point)? as usize).checked_sub(1)?;
+        Some((&self.heads[n], &self.lamps[n * self.each..(n + 1) * self.each]))
+    }
+    /// Takes over what a job found out and empties it.
+    pub(super) fn adopt(&mut self, fresh: &mut Fresh) {
+        let each = self.each;
+        for (i, (point, head)) in fresh.heads.drain(..).enumerate() {
+            if self.at[point] != 0 {
+                continue;
+            }
+            let n = match self.free.pop() {
+                Some(n) => n as usize,
+                None => {
+                    self.heads.push(head);
+                    self.lamps.resize(self.heads.len() * each, 0.0);
+                    self.heads.len() - 1
+                }
+            };
+            self.heads[n] = head;
+            self.lamps[n * each..(n + 1) * each].copy_from_slice(&fresh.lamps[i * each..(i + 1) * each]);
+            self.at[point] = n as u32 + 1;
+        }
+        fresh.lamps.clear();
+    }
+    /// Forgets these points.
+    pub(crate) fn forget(&mut self, points: Range<usize>) {
+        if let Some(at) = self.at.get_mut(points) {
+            for n in at.iter_mut().filter(|n| **n != 0) {
+                self.free.push(*n - 1);
+                *n = 0;
+            }
+        }
+    }
+    /// Moves what is known so that the point at `by` becomes the first; what falls off one end comes in at the other, and
+    /// is to be forgotten.
+    pub(crate) fn scroll(&mut self, by: i64) {
+        let off = by.unsigned_abs() as usize;
+        if off >= self.at.len() {
+            return;
+        }
+        if by > 0 {
+            self.at.rotate_left(off);
+        } else {
+            self.at.rotate_right(off);
+        }
+    }
+    /// About how many bytes it takes.
+    pub(crate) fn bytes(&self) -> usize {
+        self.at.len() * 4 + self.heads.len() * size_of::<Known>() + self.lamps.len() * 8
+    }
 }
 
 /// Adds the light of a lamp that is so strong at a place; those who move take of it.
@@ -63,15 +153,16 @@ impl Painter<'_> {
         let off = before(p, n);
         self.summed(off, n, leaf, self.sun_at(p, off, n, leaf, spin), |_, l| self.lamp_at(l, p, off, n, leaf, spin))
     }
-    /// What of the light at a place does not hang on those who move.
-    pub(super) fn known(&self, p: V3, slope: V3, leaf: bool, spin: [f64; 2]) -> Known {
+    /// What of the light at a place does not hang on those who move; the strength of each lamp is added to `lamps`.
+    pub(super) fn known(&self, p: V3, slope: V3, leaf: bool, spin: [f64; 2], lamps: &mut Vec<f64>) -> Known {
         let off = before(p, slope);
         let [sun, sky] = self.sun_at(p, off, slope, leaf, spin);
-        Known { slope, leaf, sun, sky, lamps: self.sight.lamps.iter().map(|l| self.lamp_at(l, p, off, slope, leaf, spin)).collect() }
+        lamps.extend(self.sight.lamps.iter().map(|l| self.lamp_at(l, p, off, slope, leaf, spin)));
+        Known { slope, leaf, sun, sky }
     }
     /// `light_at` where it is known what comes there without those who move.
-    pub(super) fn light_with(&self, p: V3, k: &Known) -> Lit {
-        self.summed(before(p, k.slope), k.slope, k.leaf, [k.sun, k.sky], |i, _| k.lamps[i])
+    pub(super) fn light_with(&self, p: V3, k: &Known, lamps: &[f64]) -> Lit {
+        self.summed(before(p, k.slope), k.slope, k.leaf, [k.sun, k.sky], |i, _| lamps[i])
     }
 
     /// How much of the sun and of the light of the sky comes to a place, 0 to 1.
@@ -168,5 +259,29 @@ impl Painter<'_> {
             k += (all - k) * 0.16 * self.style.fill;
         }
         k
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_is_known_moves_with_its_point_and_its_room_is_used_again() {
+        let head = |sun: f64| Known { slope: [0.0, 1.0, 0.0], leaf: false, sun, sky: 1.0 };
+        let mut all = KnownLights::default();
+        all.ready(8, 2);
+        let mut fresh = Fresh { heads: vec![(2, head(0.2)), (5, head(0.5))], lamps: vec![1.0, 2.0, 3.0, 4.0] };
+        all.adopt(&mut fresh);
+        assert!(fresh.heads.is_empty() && fresh.lamps.is_empty() && all.get(3).is_none());
+        all.scroll(1);
+        assert_eq!(all.get(4).map(|(k, l)| (k.sun, l.to_vec())), Some((0.5, vec![3.0, 4.0])));
+        all.forget(1..2);
+        assert!(all.get(1).is_none());
+        fresh = Fresh { heads: vec![(7, head(0.7))], lamps: vec![5.0, 6.0] };
+        all.adopt(&mut fresh);
+        assert_eq!((all.heads.len(), all.get(7).map(|(k, l)| (k.sun, l.to_vec()))), (2, Some((0.7, vec![5.0, 6.0]))));
+        all.ready(8, 1);
+        assert!(all.get(4).is_none() && all.get(7).is_none());
     }
 }
