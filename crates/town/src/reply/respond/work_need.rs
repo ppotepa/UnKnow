@@ -30,7 +30,7 @@ pub(in crate::reply) fn respond_one(me: PersonId, heard: &Analysis, reading: Opt
     if reading.is_some_and(|r| matches!(r.utt.act, Act::AskWh(_)) && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Sell && c.agent == lingua::say::Arg::Addressee))
         && said.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Sell && c.neg)
     {
-        if let (Some(out), Some(ware)) = (tr.beside, answers::selfmodel::wares_made(g, me).first().and_then(|&w| lingua::concepts::from_mcl(w))) {
+        if let (Some(out), Some(ware)) = (tr.beside, answers::selfmodel::wares(g, me, tr.worldgraph).first().and_then(|&w| lingua::concepts::from_mcl(w))) {
             let make = lingua::say::Say::new(Act::Assert, Concept::Make).agent(lingua::say::Np::Speaker).thing(lingua::say::Np::Bare(ware)).register(reg).plan();
             out.borrow_mut().get_or_insert_with(Default::default).more.push((make, crate::basis::Basis::SelfModel));
         }

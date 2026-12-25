@@ -12,20 +12,36 @@ use crate::answers::own::Ask;
 use crate::answers::Said as _;
 use crate::speech::Ground;
 
-/// The things the pack says `who`'s trade makes and the dictionary holds it sells (what the town believes of it), in the
-/// pack's order.
-pub(crate) fn wares_made(g: &Ground, who: PersonId) -> Vec<MConcept> {
+/// The wares of `who`'s trade, of those the pack says it makes, in the pack's order. With `worldgraph` on all that the files say it makes, what its own activities make first:
+/// the dictionary's table of who sells what has no row for many of them, and a trade does not lose a ware by that. With it
+/// off only those the dictionary also holds it sells.
+pub(crate) fn wares(g: &Ground, who: PersonId, graph_on: bool) -> Vec<MConcept> {
     let Some(p) = g.sim.world().people.get(who.index()) else { return Vec::new() };
     let (Some(entry), Some(trade)) = (crate::graph_view::trade_entry(&p.trade), crate::concepts::mcl_of_trade(&p.trade)) else { return Vec::new() };
     let files = graph();
-    files.rels.iter().filter(|r| r.r == "makes" && r.a == entry)
-        .filter_map(|r| files.names_of("legend", r.b).find_map(legend::concept))
-        .filter(|&c| dict::related(c, dict::Rel::SoldBy).contains(&trade))
+    let mut made: Vec<_> = files.rels.iter().filter(|r| r.r == "makes" && r.a == entry).map(|r| r.b).collect();
+    if graph_on {
+        let own: Vec<_> = files.work_of(entry).into_iter().filter_map(|a| files.fixed(a, "result")).collect();
+        made.sort_by_key(|n| !own.contains(n));
+    }
+    made.into_iter()
+        .filter_map(|n| files.names_of("legend", n).find_map(legend::concept))
+        .filter(|&c| graph_on || dict::related(c, dict::Rel::SoldBy).contains(&trade))
         .collect()
 }
 
-pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
+/// Whether the files have this trade make the thing, or a wider kind of it.
+pub(crate) fn made_by_trade(g: &worldgraph::Graph, trade: worldgraph::NodeId, thing: worldgraph::NodeId) -> bool {
+    g.rels.iter().any(|r| r.r == "makes" && r.a == trade && g.under(thing, &g.node(r.b).id))
+}
+
+pub(crate) fn answer(a: &Ask, m: &Message, graph_on: bool) -> Option<SpeechPlan> {
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    if graph_on && m.act == MAct::AskWh && !attrs.negative {
+        if let Some(said) = taught_by(a, m, legend::name_of(*concept), roles) {
+            return Some(said);
+        }
+    }
     if attrs.negative || attrs.tense.is_some_and(|(t, _)| t != Tense::Now) {
         return None;
     }
@@ -86,7 +102,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
         // "What do you make?": at most three of its wares, as one sentence.
         (MAct::AskWh, "Make") if crate::answers::extra::core(m, roles) == 2 && at(Role::Theme) == Some(&Node::En(Ent::Asked)) => {
             let theme = roles.iter().position(|(r, _)| *r == Role::Theme)?;
-            let said: Vec<Message> = wares_made(a.g, a.me).into_iter().take(3).map(|ware| {
+            let said: Vec<Message> = wares(a.g, a.me, graph_on).into_iter().take(3).map(|ware| {
                 let mut one = m.clone();
                 one.act = MAct::Assert;
                 one.certainty = MCertainty::Sure;
@@ -108,4 +124,41 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
         }
         _ => None,
     }
+}
+
+/// "Who taught you?", "Who did you learn from?": the question said back with the kin the trade was learnt from
+/// (`world::Bio::learnt_from`). With no kin recorded nothing is said here.
+fn taught_by(a: &Ask, m: &Message, event: &str, roles: &[(Role, lingua::mcl::NodeId)]) -> Option<SpeechPlan> {
+    let node = |id: lingua::mcl::NodeId| m.nodes.get(usize::from(id.0));
+    let is = |role: Role, ent: Ent| roles.iter().any(|(r, id)| *r == role && node(*id) == Some(&Node::En(ent.clone())));
+    let (whom, learner) = match event {
+        "Teach" if is(Role::Agent, Ent::Asked) => (Role::Agent, [Role::Recipient, Role::Patient, Role::Theme].into_iter().any(|r| is(r, Ent::Addressee))),
+        "Learn" if is(Role::Source, Ent::Asked) => (Role::Source, is(Role::Agent, Ent::Addressee)),
+        _ => return None,
+    };
+    if !learner {
+        return None;
+    }
+    let kin = match a.g.sim.world().bio(a.me)?.learnt_from? {
+        world::Kin::Spouse => Concept::Spouse,
+        world::Kin::Child => Concept::Child,
+        world::Kin::Parent => Concept::Parent,
+        world::Kin::Sibling => Concept::Sibling,
+    };
+    let asked = usize::from(roles.iter().find(|(r, _)| *r == whom)?.1.0);
+    let mut said = m.clone();
+    said.act = MAct::Assert;
+    said.certainty = MCertainty::Sure;
+    said.source = MSource::None;
+    for n in &mut said.nodes {
+        if let Node::En(e @ Ent::Addressee) = n {
+            *e = Ent::Speaker;
+        }
+    }
+    let me = lingua::mcl::NodeId(u8::try_from(said.nodes.len()).ok()?);
+    said.nodes.push(Node::En(Ent::Speaker));
+    *said.nodes.get_mut(asked)? = Node::En(Ent::Desc { concept: kin.mcl(), count: None, qualities: Vec::new(), of: Some(me), given: true });
+    let said = said.canonical();
+    said.validate().ok()?;
+    crate::speech::default_tongue().plan_of(&said, a.reg)
 }

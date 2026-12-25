@@ -348,6 +348,10 @@ pub struct Bio {
     pub likes: [Option<Liking>; 2],
     /// What they do for fun; none only in a world built by hand.
     pub pastime: Option<Pastime>,
+    /// Whole years in their trade; 0 for a child too young for one and in a world built by hand.
+    pub years_in_trade: u8,
+    /// What the one they learnt the trade from is to them, when it was kin.
+    pub learnt_from: Option<Kin>,
 }
 
 /// One generated locality with the land around it.

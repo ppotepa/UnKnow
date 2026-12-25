@@ -368,3 +368,16 @@ fn a_swap_for_what_is_not_held_is_answered_by_the_lack_alone() {
     let with = folk().find(holds).expect("somebody with bread");
     assert_eq!(says(with).last().map(String::as_str), Some("Yes."), "{:?}", says(with));
 }
+
+#[test]
+fn an_opinion_of_a_person_is_a_whole_sentence() {
+    let message = |theme: &str| {
+        lingua::mcl::Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En {theme} | n2 En D Honest | names Faric"))
+            .expect("a message")
+    };
+    let of_a_person = message("name:0");
+    assert!(super::manner::keeps_verb(&of_a_person));
+    let plan = crate::speech::default_tongue().plan_of(&of_a_person, Register::Plain).expect("worded");
+    assert_eq!(tongue().realize(&plan, &LanguageContext::everything()).text, "Faric is honest.");
+    assert!(!super::manner::keeps_verb(&message("D Bread given")));
+}

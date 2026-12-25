@@ -34,6 +34,7 @@ use crate::speech::Ground;
 mod held;
 mod likes;
 mod manner;
+pub(crate) use manner::keeps_verb;
 pub(crate) use held::{also_held, family, held_node, home_held};
 pub(crate) use likes::likes;
 use likes::likes_asker;

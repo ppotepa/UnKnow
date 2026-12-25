@@ -309,7 +309,31 @@ fn pastime(seed: u64, i: usize, p: &Person) -> world::Pastime {
     world::Pastime::Walk
 }
 
-/// What the town holds of each person's kin, years in the town, likes and pastime, from the seed (4S4).
+/// Whole years person `i` has been at their trade: at most their age less 12, and for one who came to the town as an
+/// adult at most the years since. 0 for one too young.
+fn years_in_trade(seed: u64, i: usize, p: &Person, years_here: u8) -> u8 {
+    let mut most = p.age.saturating_sub(12);
+    if p.age.saturating_sub(years_here) >= 18 {
+        most = most.min(years_here);
+    }
+    if most == 0 {
+        return 0;
+    }
+    1 + kernel::draw_below(seed, stream::GENESIS, 7405, i as u64, 0, u32::from(most)) as u8
+}
+
+/// Who of the kin person `i` learnt the trade from: an elder of the household at the same trade; else, for about one in
+/// three with no parent at home, a parent. The others learnt it from no kin.
+fn learnt_from(seed: u64, i: usize, p: &Person, kin: &[(PersonId, Kin)], people: &[Person]) -> Option<Kin> {
+    let at_home = kin.iter().find(|(id, _)| people.iter().any(|o| o.id == *id && o.trade == p.trade && o.age > p.age));
+    if let Some(&(_, what)) = at_home {
+        return Some(what);
+    }
+    let parent_at_home = kin.iter().any(|&(_, what)| what == Kin::Parent);
+    (!parent_at_home && kernel::draw_below(seed, stream::GENESIS, 7406, i as u64, 0, 3) == 0).then_some(Kin::Parent)
+}
+
+/// What the town holds of each person's kin, years in the town, likes, pastime and trade, from the seed (4S4).
 /// Kin are the people who share the home (the household): the two eldest adults who are within 15
 /// years of each other are spouses; of two others, one 16 years or more older is the other's parent,
 /// and the rest are siblings. They come from a stream of their own (`stream::GENESIS`, marker 7400
@@ -329,7 +353,7 @@ pub fn bios(seed: u64, people: &[Person]) -> Vec<Bio> {
         .enumerate()
         .map(|(i, p)| {
             let pair = spouses(p.home);
-            let kin = people
+            let kin: Vec<(PersonId, Kin)> = people
                 .iter()
                 .filter(|o| o.home == p.home && o.id != p.id)
                 .map(|o| {
@@ -351,7 +375,9 @@ pub fn bios(seed: u64, people: &[Person]) -> Vec<Bio> {
             let second = kernel::draw_below(seed, stream::GENESIS, 7402, i as u64, 0, LIKINGS.len() as u32) as usize;
             // The second is kept when it is another thing and the draw of a third decides it (about half the people).
             let two = second != first && kernel::draw_below(seed, stream::GENESIS, 7403, i as u64, 0, 2) == 0;
-            Bio { years_here, kin, likes: [Some(LIKINGS[first]), two.then_some(LIKINGS[second])], pastime: Some(pastime(seed, i, p)) }
+            let years_in_trade = years_in_trade(seed, i, p, years_here);
+            let learnt_from = if years_in_trade == 0 { None } else { learnt_from(seed, i, p, &kin, people) };
+            Bio { years_here, kin, likes: [Some(LIKINGS[first]), two.then_some(LIKINGS[second])], pastime: Some(pastime(seed, i, p)), years_in_trade, learnt_from }
         })
         .collect()
 }
@@ -366,4 +392,18 @@ pub fn draw_character(seed: u64, i: usize) -> Character {
         *x = ((r.below(101) + r.below(101)) / 2) as u8;
     }
     Character::from_values(v)
+}
+
+#[cfg(test)]
+mod trade_years_tests {
+    #[test]
+    fn nobody_is_longer_at_a_trade_than_their_age_allows() {
+        let w = crate::generate(&world::Params { seed: 1, ..world::Params::default() });
+        for p in &w.people {
+            let b = w.bio(p.id).expect("a biography");
+            assert!(b.years_in_trade <= p.age.saturating_sub(12), "{}", p.name);
+            assert!(p.age.saturating_sub(b.years_here) < 18 || b.years_in_trade <= b.years_here, "{}", p.name);
+            assert!(b.learnt_from.is_none() || b.years_in_trade > 0, "{}", p.name);
+        }
+    }
 }

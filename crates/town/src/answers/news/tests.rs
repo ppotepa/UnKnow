@@ -394,3 +394,56 @@ fn no_news_line_is_silent() {
     }
 }
 include!("../news_amount_tests.rs");
+
+/// What `me` answers "What happened?" with the order by weight, after the reports told already.
+fn weighed(t: &Town, me: PersonId, asker: PersonId, told: &[u64]) -> (String, u64) {
+    let p = t.with(me, asker, |a| another_weighed(a, lingua::asked::Notice::More, told, &[]));
+    let id = p.as_ref().map_or(0, report_id);
+    (p.map_or_else(|| NOTHING.to_string(), |p| t.said(Some(p))), id)
+}
+
+#[test]
+fn a_quarrel_outranks_a_helping_hand() {
+    let mut t = town();
+    let (me, asker, bran, mara) = t.ids();
+    t.hold(me, Gist::new("Quarrel").agent(Who::Person(bran)).patient(Who::Person(mara)).on(Moment::Day(DAY - 1)), 95, Evidence::Witnessed, None, 0);
+    t.hold(me, Gist::new("Aid").agent(Who::Person(bran)).patient(Who::Person(mara)).on(Moment::Day(DAY)), 95, Evidence::Witnessed, None, 0);
+    let (first, _) = weighed(&t, me, asker, &[]);
+    assert_eq!(first, format!("{} quarrelled with {} yesterday.", t.name(bran), t.name(mara)));
+    // with the order of before the newer one is told first
+    assert_eq!(t.tell(me, asker, Want::News), format!("{} is helping {} today.", t.name(bran), t.name(mara)));
+}
+
+#[test]
+fn the_same_report_is_not_told_twice_in_a_talk() {
+    let mut t = town();
+    let (me, asker, bran, mara) = t.ids();
+    t.hold(me, theft(bran, mara, DAY - 1), 95, Evidence::Witnessed, None, 0);
+    let (_, id) = weighed(&t, me, asker, &[]);
+    assert_ne!(id, 0);
+    assert_eq!(weighed(&t, me, asker, &[id]), (NOTHING.to_string(), 0));
+}
+
+#[test]
+fn anything_else_gives_the_next_report() {
+    let mut t = town();
+    let (me, asker, bran, mara) = t.ids();
+    t.hold(me, theft(bran, mara, DAY - 1), 95, Evidence::Witnessed, None, 0);
+    t.hold(me, Gist::new("Quarrel").agent(Who::Person(bran)).patient(Who::Person(mara)).on(Moment::Day(DAY - 2)), 95, Evidence::Witnessed, None, 0);
+    let (first, a) = weighed(&t, me, asker, &[]);
+    let (second, b) = weighed(&t, me, asker, &[a]);
+    assert!(b != 0 && a != b && first != second, "{first} / {second}");
+}
+
+#[test]
+fn a_news_line_says_how_it_is_known() {
+    let (seen, told, heard) = (Evidence::Witnessed, Evidence::Told, Evidence::Hearsay);
+    for (evidence, from_someone, confidence) in [(seen, false, 95), (told, true, 95), (heard, false, 95), (seen, false, 35)] {
+        let mut t = town();
+        let (me, asker, bran, mara) = t.ids();
+        let teller = from_someone.then_some(mara);
+        t.hold(me, theft(bran, asker, DAY - 1), confidence, evidence, teller, u8::from(evidence != seen));
+        let certainty = t.with(me, asker, |a| another_weighed(a, lingua::asked::Notice::News, &[], &[])).expect("news").certainty;
+        assert_ne!(certainty, Certainty::DontKnow);
+    }
+}
