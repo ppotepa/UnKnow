@@ -36,6 +36,20 @@ impl Chat {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn realize(&mut self, p: &Pending, gm: &GroundMut, plan: &SpeechPlan, parts: &mut Vec<reply::ReplyPart>, said: Option<String>,
         main: usize, worded: bool, joined: bool, revises_price: bool, explicit_complete: bool, mend: Option<crate::answers::talk::Meta>) -> Realized {
+        // One who has said it must go answers curtly, every part of the reply.
+        let curt;
+        let plan = if self.organic.turns && self.turns.pressed(p.me, p.speaker) {
+            for part in parts.iter_mut() {
+                part.said.plan.register = Register::Curt;
+                if let lingua::mcl::Operation::Say { manner, .. } = &mut part.said.op {
+                    manner.register = Register::Curt;
+                }
+            }
+            curt = SpeechPlan { register: Register::Curt, ..plan.clone() };
+            &curt
+        } else {
+            plan
+        };
         let mut cx = {
             let g = gm.ground();
             self.lang(p.me, p.speaker, &g)

@@ -1,4 +1,5 @@
 use super::*;
+use crate::listening::Stakes;
 
 const ME: PersonId = PersonId(1);
 const YOU: PersonId = PersonId(9);
@@ -133,7 +134,7 @@ fn a_resident_who_left_does_not_take_the_talk_up_for_a_while() {
 }
 
 #[test]
-fn every_line_put_to_one_who_left_gets_one_short_answer_and_never_two() {
+fn one_refusal_for_a_departure_not_one_for_a_line() {
     for why in [Leaving::Work, Leaving::Busy, Leaving::Bored, Leaving::Grudge, Leaving::Late, Leaving::Hunger] {
         let mut turns = Turns::default();
         turns.walk_on(ME, YOU, t(60), why);
@@ -142,10 +143,30 @@ fn every_line_put_to_one_who_left_gets_one_short_answer_and_never_two() {
         turns.decline_once(ME, YOU, t(10), 2);
         turns.decline_once(ME, YOU, t(11), 3);
         let due = turns.take_due(t(12));
-        assert_eq!(due.iter().map(|i| (i.kind, i.because)).collect::<Vec<_>>(), vec![(Kind::Decline, 2), (Kind::Decline, 3)]);
+        assert_eq!(due.iter().map(|i| (i.kind, i.because)).collect::<Vec<_>>(), vec![(Kind::Decline, 2)]);
         assert!(turns.walking(ME, YOU, t(59)));
         assert!(!turns.walking(ME, YOU, t(60)));
+        // A new departure owes its own refusal.
+        turns.walk_on(ME, YOU, t(90), why);
+        turns.decline_once(ME, YOU, t(61), 4);
+        assert_eq!(turns.take_due(t(63)).len(), 1);
     }
+}
+
+#[test]
+fn one_who_must_go_counts_its_replies_and_then_says_farewell() {
+    let mut x = Turns::default();
+    x.press(ME, YOU, Leaving::Hunger, t(0), 1);
+    assert!(x.pressed(ME, YOU) && !x.pressed(YOU, ME));
+    for i in 1..u64::from(PRESSED_LINES) {
+        x.pressed_reply(ME, YOU, t(10), 1 + i);
+        assert!(x.take_due(t(10 + WOKEN_AFTER)).is_empty());
+    }
+    x.pressed_reply(ME, YOU, t(20), 9);
+    let due = x.take_due(t(20 + WOKEN_AFTER));
+    assert_eq!(due.iter().map(|i| (i.kind, i.because)).collect::<Vec<_>>(), vec![(Kind::Farewell(Leaving::Hunger), 9)]);
+    x.tidy(t(30));
+    assert!(!x.pressed(ME, YOU));
 }
 
 #[test]
@@ -284,21 +305,23 @@ fn low_listening_waits_for_turn_six_and_leaves_bored_or_busy() {
     };
     let me = PersonId(0);
     let to = PersonId(16);
-    assert_eq!(leaving_with_listening(me, to, &g, 1, Some(10)), None);
-    assert_eq!(leaving_with_listening(me, to, &g, 5, Some(10)), None);
-    assert_eq!(leaving_with_listening(me, to, &g, 6, Some(20)), None, "from 20 up a level does not bore");
-    let sixth = leaving_with_listening(me, to, &g, 6, Some(10));
+    assert_eq!(leaving_with_listening(me, to, &g, 1, Some(10), Stakes::default()), None);
+    assert_eq!(leaving_with_listening(me, to, &g, 5, Some(10), Stakes::default()), None);
+    assert_eq!(leaving_with_listening(me, to, &g, 6, Some(20), Stakes::default()), None, "from 20 up a level does not bore");
+    let sixth = leaving_with_listening(me, to, &g, 6, Some(10), Stakes::default());
     let busy = busy_toward_visitor(me, to, &g);
-    assert_eq!(sixth, Some(if busy { Leaving::Busy } else { Leaving::Bored }));
+    // Nobody leaves to go back to the place it stands in.
+    let at_work = g.stands.iter().find(|s| s.who == me).and_then(|s| s.place) == Some(sim.world().people[0].work);
+    assert_eq!(sixth, if busy { (!at_work).then_some(Leaving::Busy) } else { Some(Leaving::Bored) });
     assert_eq!(destination(sim.world(), me, Leaving::Busy), Some(sim.world().people[0].work));
     assert_eq!(destination(sim.world(), me, Leaving::Bored), None);
 
     // Between two residents the rules of before stand: turn three at a level under 30, and the waits 14 and 20 at patience 0.
     let other = PersonId(1);
     assert!(is_visitor(to, &g) && !is_visitor(other, &g));
-    assert_eq!(leaving_with_listening(me, other, &g, 2, Some(25)), None);
-    let third = leaving_with_listening(me, other, &g, 3, Some(25));
-    assert_eq!(third, Some(if busy_toward_visitor(me, other, &g) { Leaving::Busy } else { Leaving::Bored }));
+    assert_eq!(leaving_with_listening(me, other, &g, 2, Some(25), Stakes::default()), None);
+    let third = leaving_with_listening(me, other, &g, 3, Some(25), Stakes::default());
+    assert_eq!(third, if busy_toward_visitor(me, other, &g) { (!at_work).then_some(Leaving::Busy) } else { Some(Leaving::Bored) });
     let patience = reply::patience_toward(me, other, &g).clamp(0, 100) as u64;
     let hungry = reply::Mood::of(me, &g).hungry;
     let want = (14 + patience / 5, 20 + patience / 2);
