@@ -4,7 +4,7 @@
 - `slow::`: tests that tick a whole town for more than a day or took over 10 processor seconds. Quick siblings `*_short` where the property shows on a short run.
 - No quick sibling: `a_shortage_is_felt...`, `affect_off_is_the_code...`, `pin::present_behaviour...`, `hostility_does_not_run_away...`, `the_need_is_the_work_and_its_price...`, `attentive_host_doubts...`.
 - Clock-only tests that pass a day without ticking the town that long (flour fixtures, boards, timeline) stay quick: each under 10 s.
-- Seconds of all tests, summed (wall, 4 threads, shared machine): quick 2033 (1970 tests) to 873 (1966); slow 5058 (12) to 5753 (49). `pin_said::slow` alone is about 1200.
+- Seconds of all tests, summed (wall, 4 threads, shared machine): quick 2033 (1970 tests) to 872 (1965); slow 5058 (12) to 5753 (49). `pin_said::slow` alone is about 1200.
 - Failures are those of the base, same messages; golden tests need `CARGO_MANIFEST_DIR` when the binary is run by hand.
 - Left: the two `motive::tests::murmur::slow` tests each repeat a six-day warm-up (a `Fix` is not plain data).
 - Moved names (37): `slow::` now stands before the test name. attention::town_tests (2); context::tests (reordering_changes_no_fingerprint); hear::tests::taking_up (a_fact_told...); listening::tests (attentive_host...); minds::inputs::tests (all 8); minds::tests (all 8 runs of two days and more: a_frightened, affect_off, affect_on_is, affect_on_starts, learning_runs, net_changes, rules_config, zero_net).
