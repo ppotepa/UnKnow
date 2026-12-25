@@ -504,8 +504,6 @@ impl Setting {
     }
     /// The front door of a house, for the dark scene of a passage. `None` when the opening of the ground floor is not the
     /// front door.
-    ///
-    /// Not called by the game yet: the scene of a door does not show in play.
     pub fn door_of(&self, place: PlaceId, opening: usize) -> Option<Door> {
         let house = plan::house_of(&self.town, place).filter(|h| h.door == opening)?;
         Some(Door::of(house, &mut self.styling.clone()))

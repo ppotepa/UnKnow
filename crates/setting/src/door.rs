@@ -72,6 +72,13 @@ impl Door {
         let world = Arc::new(self.world(open));
         self.view.set_world(world, &moment, &Show { most: 0, ..Show::default() }).look(&self.camera).draw(None);
         self.picture.clone_from(&self.view.still.out);
+        // the painter fills what no solid takes with sky: that is made clear
+        for (i, point) in self.picture.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let (x, y) = (i % Door::SIZE[0], i / Door::SIZE[0]);
+            if self.view.at(x as f64 + 0.5, y as f64 + 0.5).is_none() {
+                point[3] = 0;
+            }
+        }
         &self.picture
     }
 }
