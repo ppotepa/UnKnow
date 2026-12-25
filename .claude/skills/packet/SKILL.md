@@ -7,7 +7,7 @@ description: Use when building work is handed to a worker agent in the uknown re
 
 ## When to use it
 
-Whenever building work is handed to a worker agent. The worker builds from the packet and nothing else.
+Whenever building work is handed to a worker agent. The worker builds from the packet and nothing else. A small change (up to about 50 lines in one crate, no shared interface) gets no packet: the coordinator makes it (AGENTS.md, "How we keep it quick", 8).
 
 ## Before writing
 
@@ -58,7 +58,8 @@ Standing rules (AGENTS.md):
 - Core crates: no floating point, no HashMap or HashSet iteration, no wall clock, no threads, no files, no network. Chance only through kernel::draw and its relatives.
 - No external crates. English in documents, code and game text. Originality. Do not name non-public repositories. No cost figures.
 - Never run `cargo fmt` or rustfmt: the repository is not formatted by it, and a whole-crate reformat buries the change.
-- Build only outside the repository on a drive with at least 5 GB free. Never start a program that waits for typed input; never leave a command running in the background.
+- Build only outside the repository on a drive with at least 5 GB free. Never start a program that waits for typed input.
+- Never wait with `sleep` and never poll a log: run the command in the foreground with a timeout of 600000 ms. Heavy cargo goes through the slot. A hook refuses both; do what its message says.
 
 Report back in at most 150 words: commit, files, deviations, tests with totals, hashes that moved, anything left undone. No questions back.
 ```

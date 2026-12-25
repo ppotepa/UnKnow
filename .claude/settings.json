@@ -1,0 +1,19 @@
+{
+  "env": {
+    "BASH_DEFAULT_TIMEOUT_MS": "600000"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I -B \"$CLAUDE_PROJECT_DIR/scripts/hooks/deny_slow_shell.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

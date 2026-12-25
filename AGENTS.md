@@ -45,7 +45,7 @@ The owner's rule of 2026-12-25: the issues of `ppotepa/UnKnow` hold what is plan
 3. **Comments keep the context.** The coordinator comments when work begins, when something is decided or turns out otherwise, and when it ends: commit, what was run with its result, what was not checked. A worker reports to the coordinator and writes no comments.
 4. **Closed means in `main` and its "Done when" met.** What is left goes into an issue of its own, named in the closing comment.
 5. **What waits for the owner** has the label `owner-decision`; the answer is written there, and a decision about the program also in section 4 of the foundation.
-6. **New work gets its issue before its code.** No new plans, states, handoffs or logs in Markdown; the repository keeps what is true of the program.
+6. **New work gets its issue before its code**; a small change needs none ("How we keep it quick", 8). No new plans, states, handoffs or logs in Markdown; the repository keeps what is true of the program.
 7. The repository is public: no local paths, no private data, no names of repositories that are not public. The issues before #87 are closed under the label `archive`.
 
 ## One epic, one worktree
@@ -69,9 +69,13 @@ The owner's rule of 2026-12-25 (decision 479): nobody waits for what does not ne
 2. **The coordinator builds the game once for everybody**, in one target folder, and looks at the pictures. Before workers begin on a commit with shared interfaces it runs the tests of every crate that commit touches: a fault there is in every packet.
 3. **Each packet is taken as soon as it is done**, alone, after its commit is read, and goes to `main` with the epic's branch; its picture before and after is shown to the owner at once. No packet waits for another without a named reason.
 4. **At most three workers when their checks need heavy builds** (two run at a time, `scripts/slot.ps1`); up to five when they only write.
-5. **All tests run once, at the end of a wave**, in the background, against the list of what was red before it.
+5. **All tests run once, at the end of a wave** (`gate.ps1 -Full`), in the background, against the list of what was red before it. `-Fast` and `-Merge` leave out what took a second or more: a module `slow`, a name `slow_*`, and `scripts/slow-tests.tsv`, which `scripts/slow-tests.ps1` writes from a run with `-Times` (decision 505).
 6. **A test or a build that takes over a minute is a fault to mend**, not something to wait for: find what is slow in it and note it. One that holds the slot longer is stopped and mended first.
 7. **The coordinator watches the process itself.** While something runs, it does other work: reads a finished diff, prepares the next packet, looks for what is slow. After every wave it writes in a comment on the epic the longest waits with their minutes, their cause and what is changed, and corrects this section when a rule proves wrong. A long run is announced with its minutes before it begins.
+8. **A small change goes the short way** (decision 503): up to about 50 lines in one crate, with no change of an interface other crates use. The coordinator makes it in the epic's worktree, runs `cargo check` and the tests it touches by name, and commits it under the epic, with the epic's number. No issue of its own, no packet, no worker, no reviewer. What grows past that gets its issue.
+9. **Nobody polls.** No `sleep 30; cat log`, no loop that waits for a build. A command runs in the foreground (it may take ten minutes), or in the background, and its end is reported by itself; meanwhile other work is done.
+10. **Heavy cargo runs only through the slot**: `test`, `build`, `run`, `clippy`, `bench` and the gate, of every session. `cargo check` needs none. A hook (`scripts/hooks/deny_slow_shell.py`, in `.claude/settings.json`) refuses 9 and 10 in Claude Code; other tools keep them by this rule.
+11. **One build folder for a worktree**, on an NTFS drive (`build-env.ps1` names it), kept warm: a cold one costs three to five minutes, a warm one ten to twenty seconds.
 
 ## How the work is organised
 
