@@ -117,13 +117,15 @@ function Invoke-Tool([string]$Name, [string]$Program, [string[]]$ToolArgs) {
     Say "   ($(Format-Cost ((Get-Date) - $t0).TotalSeconds $cpu0))"
 }
 
-# The 600-line rule (scripts/line_gate.py) and the crate layers (scripts/check_layers.py): exit 1 or 2 of either fails the gate.
+# The 600-line rule (scripts/line_gate.py), the crate layers (scripts/check_layers.py) and one number for one decision
+# (scripts/check_decisions.py): exit 1 or 2 of any fails the gate.
 # A Rust file over the limit fails; the all-text migration verdict (given a -Base) is its own check and never waives Rust.
 function Invoke-LineAndLayerChecks([string[]]$BaseArgs) {
     $line = @('-I', '-B', 'scripts/line_gate.py', '--source', 'worktree')
     Invoke-Tool 'line gate (Rust)' 'python' ($line + @('--mode', 'rust') + $BaseArgs)
     if ($BaseArgs.Count -gt 0) { Invoke-Tool 'line gate (migration)' 'python' ($line + @('--mode', 'migration') + $BaseArgs) }
     Invoke-Tool 'layer check' 'python' @('-I', '-B', 'scripts/check_layers.py', '--cargo', '.')
+    Invoke-Tool 'decision numbers' 'python' @('-I', '-B', 'scripts/check_decisions.py')
 }
 
 function Invoke-Fast {

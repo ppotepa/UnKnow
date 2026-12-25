@@ -185,19 +185,19 @@ try {
     Assert-True ($script:Failures.Count -eq 1 -and $script:Failures[0] -like '*evidence incomplete*late (pkg-late)*0 test rows arrived*') "an old row of the same binary is no evidence for this run: $($script:Failures -join '; ')"
     $script:Evidence = ''
 
-    # 6. Invoke-LineAndLayerChecks: a `python` stub stands for the three tools; their exit codes decide the gate.
+    # 6. Invoke-LineAndLayerChecks: a `python` stub stands for the four tools; their exit codes decide the gate.
     $script:StubCodes = @{}
     $script:StubCalls = New-Object System.Collections.Generic.List[string]
     function python {
         $text = $args -join ' '
         $script:StubCalls.Add($text)
-        $key = if ($text -like '*check_layers.py*') { 'layers' } elseif ($text -like '*--mode migration*') { 'migration' } else { 'rust' }
+        $key = if ($text -like '*check_layers.py*') { 'layers' } elseif ($text -like '*check_decisions.py*') { 'decisions' } elseif ($text -like '*--mode migration*') { 'migration' } else { 'rust' }
         $global:LASTEXITCODE = if ($script:StubCodes.ContainsKey($key)) { [int]$script:StubCodes[$key] } else { 0 }
         "stub $key"
     }
     foreach ($mode in 'Fast', 'Full') {
         $baseArgs = if ($mode -eq 'Fast') { @('--base', 'main') } else { @() }
-        foreach ($case in @(@('rust', 1, 'line gate (Rust)'), @('rust', 2, 'line gate (Rust)'), @('layers', 1, 'layer check'), @('layers', 2, 'layer check'))) {
+        foreach ($case in @(@('rust', 1, 'line gate (Rust)'), @('rust', 2, 'line gate (Rust)'), @('layers', 1, 'layer check'), @('layers', 2, 'layer check'), @('decisions', 1, 'decision numbers'), @('decisions', 2, 'decision numbers'))) {
             New-Failures; $script:StubCodes = @{ $case[0] = $case[1] }; $script:StubCalls.Clear()
             Invoke-LineAndLayerChecks $baseArgs
             Assert-True ($script:Failures.Count -eq 1 -and $script:Failures[0] -eq $case[2]) "$mode propagates exit $($case[1]) of $($case[0]): $($script:Failures -join '; ')"
@@ -205,7 +205,7 @@ try {
         New-Failures; $script:StubCodes = @{}; $script:StubCalls.Clear()
         Invoke-LineAndLayerChecks $baseArgs
         $migrations = @($script:StubCalls | Where-Object { $_ -like '*--mode migration*' })
-        Assert-True ($script:Failures.Count -eq 0) "$mode with three green tools adds no failure"
+        Assert-True ($script:Failures.Count -eq 0) "$mode with every tool green adds no failure"
         Assert-True ($migrations.Count -eq @($baseArgs).Count / 2 -and @($script:StubCalls | Where-Object { $_ -like '*--mode rust*' }).Count -eq 1) "$mode runs the Rust verdict once and the migration verdict only with a base"
     }
     New-Failures; $script:StubCodes = @{ migration = 1 }
