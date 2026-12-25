@@ -10,6 +10,9 @@ use super::super::frame::is_name;
 use super::super::lexicon::number_word;
 use super::super::morph::{self, Cat, Features, NForm, VForm};
 use super::super::token::{tokenize, Tok, TK};
+use super::super::worldread::worldgraph_enabled;
+use crate::kept::{kept, Store};
+use std::cell::RefCell;
 use std::sync::OnceLock;
 
 const DATA: &str = include_str!(concat!(env!("OUT_DIR"), "/en/classes.tsv"));
@@ -93,10 +96,21 @@ pub struct Word {
     pub cls: Vec<Cls>,
 }
 
+thread_local! {
+    /// The words of the lines asked about and the classes of the words met. Both are made of the text and the lexicon
+    /// alone, but for one switch: with the world's graph on, its nouns are words of the lexicon.
+    static LINES: RefCell<Store<(String, bool), Vec<Word>>> = const { RefCell::new(Store::new(4096)) };
+    static WORDS: RefCell<Store<(String, String, bool), Vec<Cls>>> = const { RefCell::new(Store::new(8192)) };
+}
+
 /// The words of a line with their classes, in order. The end of the line is a word of class END with
 /// features `q` (a question mark), `stop` (a full stop) or `bang` (an exclamation mark); a line with no
 /// mark ends in a word END with all three features and no text.
 pub fn classify(text: &str) -> Vec<Word> {
+    kept(&LINES, &(text.to_string(), worldgraph_enabled()), || classified(text))
+}
+
+fn classified(text: &str) -> Vec<Word> {
     let mut out: Vec<Word> = Vec::new();
     for t in tokenize(text) {
         match t.k {
@@ -105,7 +119,10 @@ pub fn classify(text: &str) -> Vec<Word> {
             TK::Punct('!') => close(&mut out, end_mark(&t, "bang")),
             TK::Punct(_) | TK::Cue(_) => {}
             TK::Num(_) => out.push(word(&t, vec![cls("NUM", &[], None, 0)])),
-            TK::Word => out.push(word(&t, word_classes(&t))),
+            TK::Word => {
+                let key = (t.t.clone(), t.orig.clone(), worldgraph_enabled());
+                out.push(word(&t, kept(&WORDS, &key, || word_classes(&t))));
+            }
         }
     }
     // Both words of a capitalised place name can be nouns in isolation.
