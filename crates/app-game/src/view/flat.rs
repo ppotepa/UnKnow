@@ -6,6 +6,8 @@ use crate::beasts;
 
 /// Draws them into the frame.
 pub(super) fn draw(c: &mut Canvas, g: &Game) {
+    // the first thing laid over a new picture: what was found for the last one is let go
+    g.bubble_cache.borrow_mut().clear();
     let t = project::tile_px(g);
     if let Some(goal) = ringed(g) {
         project::ring(g, goal, |x, y| c.pixel(x, y, pal::ACCENT));
@@ -23,11 +25,11 @@ pub(super) fn draw(c: &mut Canvas, g: &Game) {
         for (_, what) in list {
             let at = what.map_or(g.board.at, |i| g.beasts[i].at);
             let Some((x, y, ..)) = project::flat_box(g, at) else { continue };
-            // what stands nearer hides it: those pixels are put back as they were
+            // what stands nearer hides it: those pixels of it are put back as they were
             let around = (x - t / 2, y - t / 2, 2 * t, 2 * t);
-            let hidden: Vec<(i32, i32, u8)> = (around.1..around.1 + around.3)
+            let under: Vec<(i32, i32, u8)> = (around.1..around.1 + around.3)
                 .flat_map(|py| (around.0..around.0 + around.2).map(move |px| (px, py)))
-                .filter(|&(px, py)| v.contains(px, py) && project::before(g, px, py, at))
+                .filter(|&(px, py)| v.contains(px, py))
                 .filter_map(|(px, py)| Some((px, py, c.at(px, py)?)))
                 .collect();
             match what {
@@ -37,8 +39,13 @@ pub(super) fn draw(c: &mut Canvas, g: &Game) {
                     beasts::posed(&mut c, g.beasts[i].beast, beasts::pose_of(g, i), beasts::seed_of(g, i), x + kx, y + ky, t, g.anim + 31 * i as u64);
                 }
             }
-            for (px, py, was) in hidden {
-                c.pixel(px, py, was);
+            // only what the picture of it changed is asked about
+            if let Some(behind) = project::behind(g, at) {
+                for (px, py, was) in under {
+                    if c.at(px, py) != Some(was) && behind(px, py) {
+                        c.pixel(px, py, was);
+                    }
+                }
             }
         }
     }

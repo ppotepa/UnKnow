@@ -5,7 +5,7 @@ use super::piece::Shown;
 use super::stand::What;
 use super::view::Id;
 use super::{Street, OURS};
-use crate::frame::{level, nearer};
+use crate::frame::{area, level, nearer};
 use crate::Pick;
 use solid::layer::P0;
 use solid::V3;
@@ -36,17 +36,39 @@ impl Street {
         let meant = |thing: i32| picks.iter().any(|pick| self.moves(thing, pick));
         let spans: Vec<(i32, i32)> = movers.iter().filter(|l| meant(l.thing)).map(|l| (P0 + l.t0 as i32, P0 + l.t1 as i32)).collect();
         let wanted = |s: &Shown| picks.iter().any(|pick| is(s.0, pick));
+        let still = |p: &Pick| matches!(p, Pick::Tile(_) | Pick::Thing(_) | Pick::Door { .. });
         let numbers = |shown: &[Shown]| (0..shown.len()).filter(|n| wanted(&shown[*n])).map(|n| n as u16).collect::<Vec<_>>();
-        let numbers: HashMap<Id, Vec<u16>> = glass.laid.iter().map(|(id, p)| (*id, numbers(&p.shown))).filter(|(_, n)| !n.is_empty()).collect();
+        // The part of the screen that their boxes reach: all of it when something is shown whose box is not known.
+        let mut boxes: Vec<[V3; 2]> = movers.iter().filter(|l| meant(l.thing)).map(|l| [l.lo, l.hi]).collect();
+        let mut unknown = false;
+        for pick in picks.iter().filter(|p| still(p)) {
+            for p in glass.laid.values() {
+                let before = boxes.len();
+                boxes.extend(p.stands.iter().filter(|s| is(s.0, pick)).map(|(_, b)| [b.lo, b.hi]));
+                unknown |= boxes.len() == before && p.shown.iter().any(|s| is(s.0, pick));
+            }
+        }
+        let lens = m.lens();
+        let seen = |p: V3| lens.see(p).map(|s| [0, 1].map(|n| s[n] * m.point as f64 - corner[n] as f64));
+        let whole = [0, 0, m.w, m.h];
+        let [x0, y0, x1, y1] = area(&boxes, seen, 4.0 * m.point as f64, [m.w, m.h]).filter(|_| !unknown).unwrap_or(whole);
+        // whether a piece lies under that part
+        let meets = |id: &Id| {
+            (0..2).all(|n| {
+                let (from, to) = (i64::from(id[n]) * m.side * m.point - corner[n], [x1, y1][n] as i64);
+                from < to && from + m.side * m.point > [x0, y0][n] as i64
+            })
+        };
+        let numbers: HashMap<Id, Vec<u16>> = glass.laid.iter().filter(|(id, _)| meets(id)).map(|(id, p)| (*id, numbers(&p.shown))).filter(|(_, n)| !n.is_empty()).collect();
         let mut out = Vec::new();
         if spans.is_empty() && numbers.is_empty() {
             return out;
         }
         let ids = &glass.view.live;
-        for y in 0..m.h {
+        for y in y0..y1 {
             let mut from: Option<usize> = None;
-            for x in 0..=m.w {
-                let on = x < m.w
+            for x in x0..=x1 {
+                let on = x < x1
                     && glass.finer(m, corner, [x as i64, y as i64]).is_some_and(|(a, b)| {
                         let id = ids.ids[b * ids.w + a];
                         if id >= P0 {
@@ -96,7 +118,8 @@ impl Street {
     /// The box round the solids that show this, also of one that stands hidden: as the newest piece knows it.
     pub(super) fn extent_on(&self, pick: &Pick) -> Option<[V3; 2]> {
         let (glass, ..) = self.last()?;
-        let newest = glass.laid.values().filter(|p| p.stands.iter().any(|s| is(s.0, pick))).max_by_key(|p| p.version);
+        let pieces = (!matches!(pick, Pick::Person(_) | Pick::Floor(_))).then(|| glass.laid.values());
+        let newest = pieces.into_iter().flatten().filter(|p| p.stands.iter().any(|s| is(s.0, pick))).max_by_key(|p| p.version);
         let still = newest.into_iter().flat_map(|p| &p.stands).filter(|s| is(s.0, pick)).map(|(_, b)| [b.lo, b.hi]);
         let movers = glass.view.sight.movers.iter().flat_map(|w| &w.lumps).filter(|l| self.moves(l.thing, pick)).map(|l| [l.lo, l.hi]);
         still.chain(movers).filter(|b| b[0][0] <= b[1][0]).reduce(|a, b| [std::array::from_fn(|i| a[0][i].min(b[0][i])), std::array::from_fn(|i| a[1][i].max(b[1][i]))])

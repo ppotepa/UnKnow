@@ -26,7 +26,7 @@ pub(super) fn talk_rects(c: &Canvas, g: &Game, taken: &[R]) -> Vec<Placed> {
         if speakers.contains(&t.speaker) { continue; }
         let Some(speaker) = Speaker::of(g, t.speaker) else { continue };
         let text = g.shown(t, band);
-        let pop = place(c, v, &speaker, if band == Band::Far { Vec::new() } else { bubble_lines(&text) }, taken, &[]);
+        let pop = place_seen(c, v, &speaker, || outline(g, t.speaker), if band == Band::Far { Vec::new() } else { bubble_lines(&text) }, taken, &[]);
         if out.iter().any(|r| overlap(r.pop.rect, pop.rect)) || taken.iter().any(|&r| near(r, pop.rect)) {
             continue;
         }
@@ -37,19 +37,25 @@ pub(super) fn talk_rects(c: &Canvas, g: &Game, taken: &[R]) -> Vec<Placed> {
 }
 
 /// Paints a talk bubble at `level` quarters: whole at 4; below that, its pixels are kept by the
-/// ordered dither of `DITHER`, so the bubble thins out and goes. `(x, y, w, h)` is its box.
-pub(super) fn fade_paint(c: &mut Canvas, level: u8, (x, y, w, h): R, paint: impl FnOnce(&mut Canvas)) {
+/// ordered dither of `DITHER`, so the bubble thins out and goes. `(x, y, w, h)` is its box; `paint`
+/// is told by how much to move what it draws, as it draws into a scratch of that size.
+pub(super) fn fade_paint(c: &mut Canvas, level: u8, (x, y, w, h): R, paint: impl FnOnce(&mut Canvas, (i32, i32))) {
     if level >= 4 {
-        paint(c);
+        paint(c, (0, 0));
         return;
     }
     let (cw, ch) = c.size();
-    let mut scratch = platform::Frame::new(cw.max(1) as usize, ch.max(1) as usize);
-    paint(&mut Canvas::new(&mut scratch));
     // The box, its tail and a margin for the outline.
-    for py in (y - TAIL - 2).max(0)..(y + h + TAIL + 2).min(ch) {
-        for px in (x - TAIL - 2).max(0)..(x + w + TAIL + 2).min(cw) {
-            let p = scratch.pixels[py as usize * scratch.w + px as usize];
+    let (x0, x1) = ((x - TAIL - 2).max(0), (x + w + TAIL + 2).min(cw));
+    let (y0, y1) = ((y - TAIL - 2).max(0), (y + h + TAIL + 2).min(ch));
+    if x1 <= x0 || y1 <= y0 {
+        return;
+    }
+    let mut scratch = platform::Frame::new((x1 - x0) as usize, (y1 - y0) as usize);
+    paint(&mut Canvas::new(&mut scratch), (-x0, -y0));
+    for py in y0..y1 {
+        for px in x0..x1 {
+            let p = scratch.pixels[(py - y0) as usize * scratch.w + (px - x0) as usize];
             if p != 0 && DITHER[((py & 1) * 2 + (px & 1)) as usize] < level {
                 c.pixel(px, py, p);
             }

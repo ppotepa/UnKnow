@@ -453,7 +453,8 @@ pub(crate) fn prompt_keep_clear(g: &Game, bubbles: &[Box4]) -> Option<(Box4, Vec
 
 /// The boxes of the heads in the picture, which the prompt and the card cover only when they have no other place.
 fn heads(g: &Game) -> Vec<Box4> {
-    let all = (0..=g.player.0).map(kernel::PersonId).filter(|&p| p == g.player || g.with_player(p));
+    // who is nowhere near the picture is left out before the dearer question
+    let all = (0..=g.player.0).map(kernel::PersonId).filter(|&p| p == g.player || (project::may_show(g, p) && g.with_player(p)));
     all.filter_map(|p| project::person_box(g, p)).map(|(x, y, w, h)| (x, y, w, h / 4)).collect()
 }
 

@@ -351,11 +351,19 @@ struct Layout {
     pending: Vec<(PersonId, Pop)>,
 }
 
-/// The boxes of the people in view, on the frame, that a bubble is placed beside rather than over.
-fn people_rects(g: &Game) -> Vec<(PersonId, R)> {
-    let mut at = vec![g.player];
-    at.extend((0..g.player.0).map(PersonId).filter(|&p| g.with_player(p) && g.in_view(p)));
-    at.into_iter().filter_map(|p| Some((p, project::person_box(g, p)?))).collect()
+/// What is seen of a person on the frame, as runs `(y, x0, x1)`: asked of the picture.
+fn outline(g: &Game, who: PersonId) -> Vec<(i32, i32, i32)> {
+    project::runs(g, crate::pointer::Goal::Person(who))
+}
+
+/// Who is with the player and in view, by number. The cheap question is asked first.
+fn seen(g: &Game) -> Vec<PersonId> {
+    (0..g.player.0).map(PersonId).filter(|&p| g.in_view(p) && g.with_player(p)).collect()
+}
+
+/// The boxes of the player and of these people, on the frame, that a bubble is placed beside rather than over.
+fn people_rects(g: &Game, seen: &[PersonId]) -> Vec<(PersonId, R)> {
+    std::iter::once(g.player).chain(seen.iter().copied()).filter_map(|p| Some((p, project::person_box(g, p)?))).collect()
 }
 
 /// The people whose dots show now: those the last line was for while a reply is due from the
@@ -379,11 +387,12 @@ fn layout(c: &Canvas, g: &Game) -> Layout {
     let mut taken: Vec<R> = covered::open(g).into_iter().chain(crate::minimap::covers(g)).collect();
     if g.life.speech_mode() == SpeechMode::Organic {
         // Bubbles keep off the people (not off their own speaker's head: they stand above it).
-        let people = people_rects(g);
+        let seen = seen(g);
+        let people = people_rects(g, &seen);
         let others = |who: PersonId| people.iter().filter(|p| p.0 != who).map(|p| p.1).collect::<Vec<R>>();
         for (i, b) in g.hearing.speech.bubbles.iter().enumerate() {
             let Some(level) = fade_of(b.until, g.age) else { continue };
-            if !(b.who == g.player || (g.with_player(b.who) && g.in_view(b.who))) {
+            if !(b.who == g.player || seen.binary_search(&b.who).is_ok()) {
                 continue;
             }
             let Some(speaker) = Speaker::of(g, b.who) else { continue };
@@ -391,17 +400,17 @@ fn layout(c: &Canvas, g: &Game) -> Layout {
                 Mark::Words(text) => bubble_lines(text),
                 Mark::Talking => Vec::new(),
             };
-            let pop = place(c, v, &speaker, lines, &taken, &others(b.who));
+            let pop = place_seen(c, v, &speaker, || outline(g, b.who), lines, &taken, &others(b.who));
             taken.push(pop.rect);
             if b.mark == Mark::Talking { &mut out.marks } else { &mut out.speech }.push((i, pop, level));
         }
         // The dots of a reply due: by each villager the line was for, until one speaks.
         for who in dotted(g) {
-            if who.index() >= g.sim.bodies().len() || !g.with_player(who) || !g.in_view(who) {
+            if seen.binary_search(&who).is_err() {
                 continue;
             }
             let Some(speaker) = Speaker::of(g, who) else { continue };
-            let pop = place(c, v, &speaker, Vec::new(), &taken, &others(who));
+            let pop = place_seen(c, v, &speaker, || outline(g, who), Vec::new(), &taken, &others(who));
             taken.push(pop.rect);
             out.pending.push((who, pop));
         }
@@ -413,7 +422,7 @@ fn layout(c: &Canvas, g: &Game) -> Layout {
 /// The boxes of every bubble, dot and marker over heads now, on the frame: what a hint card must
 /// not cover.
 pub(crate) fn rects(c: &Canvas, g: &Game) -> Vec<(i32, i32, i32, i32)> {
-    let l = layout(c, g);
+    let l = cache::kept(c, g);
     l.speech.iter().chain(&l.marks).map(|(_, p, _)| p.rect).chain(l.pending.iter().map(|m| m.1.rect)).chain(l.talks.iter().map(|t| t.pop.rect)).collect()
 }
 
@@ -421,22 +430,27 @@ pub(crate) fn rects(c: &Canvas, g: &Game) -> Vec<(i32, i32, i32, i32)> {
 /// due and the talks of villagers in view, the best heard first. None covers another. Reads the
 /// game only; the dots move with the frame counter.
 pub fn draw_talks(c: &mut Canvas, g: &Game) {
-    let l = layout(c, g);
+    let l = cache::made(c, g);
     for (i, pop, level) in &l.speech {
         let whisper = g.hearing.speech.bubbles[*i].whisper;
-        fade_paint(c, *level, pop.rect, |c| draw_pop(c, pop, whisper));
+        fade_paint(c, *level, pop.rect, |c, by| draw_pop(c, &pop.moved(by), whisper));
     }
     for (_, pop, level) in &l.marks {
-        fade_paint(c, *level, pop.rect, |c| draw_dots(c, pop, true, 10, g.anim));
+        fade_paint(c, *level, pop.rect, |c, by| draw_dots(c, &pop.moved(by), true, 10, g.anim));
     }
     for (_, pop) in &l.pending {
         draw_dots(c, pop, false, 12, g.anim);
     }
     for t in &l.talks {
-        fade_paint(c, t.level, t.pop.rect, |c| if t.band == Band::Far { draw_dots(c, &t.pop, true, 10, g.anim) } else { draw_pop(c, &t.pop, false) });
+        fade_paint(c, t.level, t.pop.rect, |c, by| {
+            let pop = t.pop.moved(by);
+            if t.band == Band::Far { draw_dots(c, &pop, true, 10, g.anim) } else { draw_pop(c, &pop, false) }
+        });
     }
 }
 
+mod cache;
+pub(crate) use cache::{person_box, Cache};
 mod covered;
 mod hold;
 pub(crate) use hold::{hold_for, spaced};
@@ -445,7 +459,12 @@ pub(crate) use hold::HOLD_MAX;
 mod paint;
 use paint::{fade_paint, talk_rects, Placed};
 mod pop;
-use pop::{draw_dots, draw_pop, near, place, Pop, Speaker};
+use pop::{draw_dots, draw_pop, near, place_seen, Pop, Speaker};
+#[cfg(test)]
+use pop::place;
+
+#[cfg(test)]
+mod cost_tests;
 
 #[cfg(test)]
 mod speech_tests;

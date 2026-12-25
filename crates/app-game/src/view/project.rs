@@ -119,8 +119,29 @@ fn round(g: &Game, places: impl IntoIterator<Item = [f64; 3]>) -> Option<Box4> {
     clipped(g, (x0, y0), (x1 + 1, y1 + 1))
 }
 
-/// The box of a person on the frame, from the top of the head to the feet.
+/// Whether somebody may show in the picture at all, asked before anything that costs more. Only out of doors: there the
+/// camera looks down evenly, and nobody whose feet are four tiles outside the world's rectangle reaches into it.
+pub(crate) fn may_show(g: &Game, who: PersonId) -> bool {
+    let Some(stage) = shown(g) else { return false };
+    if g.indoors() {
+        return true;
+    }
+    let Some(p) = stage.setting.toward(whose(g, who), 0) else { return true };
+    let ((x, y), v, m) = (on_frame(g, p), g.screen.world, 4 * tile_px(g));
+    (v.x - m..v.x + v.w + m).contains(&x) && (v.y - m..v.y + v.h + m).contains(&y)
+}
+
+/// The box of a person on the frame, from the top of the head to the feet; found once a frame.
 pub(crate) fn person_box(g: &Game, who: PersonId) -> Option<Box4> {
+    shown(g)?;
+    let stood = (whose(g, who), crown(g, who).map(|c| c.map(f64::to_bits)));
+    crate::bubbles::person_box(g, who, stood, || box_of_person(g, who))
+}
+
+fn box_of_person(g: &Game, who: PersonId) -> Option<Box4> {
+    if !may_show(g, who) {
+        return None;
+    }
     let setting = &shown(g)?.setting;
     let at = whose(g, who);
     let [lo, hi] = setting.extent(&Pick::Person(who.0)).or_else(|| {
@@ -270,13 +291,23 @@ pub(crate) fn ring(g: &Game, goal: Goal, mut dot: impl FnMut(i32, i32)) {
     }
 }
 
+/// Says for pixels of the frame whether what the picture shows there stands before an upright board on a tile: where the
+/// board stands is found once, for all of them. None when the board has no place in the picture.
+pub(crate) fn behind(g: &Game, board: Pos) -> Option<impl Fn(i32, i32) -> bool + '_> {
+    // it stands on the foot of its square, which is nearer than the middle of the tile
+    let (bx, by, bw, bh) = flat_box(g, board)?;
+    let (fx, fy) = in_picture(g, bx + bw / 2, by + bh);
+    let stage = shown(g)?;
+    let (foot, _) = stage.setting.floor_at(fx, fy)?;
+    Some(move |x, y| {
+        let (px, py) = in_picture(g, x, y);
+        stage.setting.before(px, py, foot)
+    })
+}
+
 /// True when what the picture shows at a pixel of the frame stands before an upright board on a tile.
 pub(crate) fn before(g: &Game, x: i32, y: i32, board: Pos) -> bool {
-    let (px, py) = in_picture(g, x, y);
-    // it stands on the foot of its square, which is nearer than the middle of the tile
-    let Some((bx, by, bw, bh)) = flat_box(g, board) else { return false };
-    let (fx, fy) = in_picture(g, bx + bw / 2, by + bh);
-    shown(g).is_some_and(|s| s.setting.floor_at(fx, fy).is_some_and(|(foot, _)| s.setting.before(px, py, foot)))
+    behind(g, board).is_some_and(|b| b(x, y))
 }
 
 /// What the picture shows at a pixel of the frame, as `setting` names it.

@@ -267,6 +267,8 @@ pub struct Game {
     pub(crate) tracked: Option<town::opportunity::OpportunityId>,
     /// The context marks over people are shown (the player holds the key for them). In no hash.
     pub(crate) alt_marks: bool,
+    /// What over heads is worked out once a frame (`bubbles/cache.rs`). In no hash.
+    pub(crate) bubble_cache: std::cell::RefCell<crate::bubbles::Cache>,
 }
 
 /// Where the player's tension settles when nothing happens.
@@ -409,6 +411,7 @@ impl Game {
             took: Vec::new(),
             tracked: None,
             alt_marks: false,
+            bubble_cache: Default::default(),
         };
         game.jot_run();
         // What the simulation reported as it began, such as the trouble, is
