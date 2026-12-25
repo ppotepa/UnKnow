@@ -128,13 +128,16 @@ fn only_a_character_that_is_the_letter_of_the_opening_press_is_dropped() {
 #[test]
 fn every_boundary_of_two_polls_gives_the_same_draft() {
     let all = [t_press('t'), Ev::Press(Key::WalkUp), Ev::Release(Key::WalkUp), Ev::Char('t'), Ev::Char('w')];
+    // one game for all: Esc shuts the box and leaves nothing of its line
+    let (mut g, _) = beside_someone();
     for cut in 0..=all.len() {
         for cut2 in cut..=all.len() {
-            let (mut g, _) = beside_someone();
             let mut o = None;
             let parts = [all[..cut].to_vec(), all[cut..cut2].to_vec(), all[cut2..].to_vec()];
             assert_eq!(polls(&mut g, &mut o, &parts), "w", "cuts at {cut} and {cut2}");
             assert!(typing(&g));
+            polls(&mut g, &mut None, &[vec![Ev::Press(Key::Cancel)]]);
+            assert!(!typing(&g) && g.say.editor.text().is_empty(), "cuts at {cut} and {cut2}");
         }
     }
 }
