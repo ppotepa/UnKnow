@@ -397,6 +397,27 @@ pub(crate) fn read_reply(m: &Message, reg: Register) -> Option<(SpeechPlan, Vec<
     Some((first, all.collect(), told.basis))
 }
 
+/// "What does a clerk do?" asked of a clerk: the same facts said in the first person, so that nobody else is named as
+/// "the clerk" (switch `worldgraph`). `mine` is the entry of the trade of the one asked; `None` when the kind asked of is
+/// another.
+pub(crate) fn own_reply(m: &Message, mine: GraphNode, reg: Register) -> Option<(SpeechPlan, Vec<SpeechPlan>, Basis)> {
+    let g = graph();
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
+    let role = |r: Role| roles.iter().find(|x| x.0 == r).map(|x| x.1);
+    let asked = role(Role::Theme).is_some_and(|id| matches!(node(m, id), Some(Node::En(Ent::Asked))));
+    if m.act != MAct::AskWh || legend::name_of(*concept) != "Do" || !asked || kind_in(g, m, role(Role::Agent)?) != Some(mine) {
+        return None;
+    }
+    let tongue = crate::speech::default_tongue();
+    let can_say = |x: &Message| tongue.plan_of(x, reg).is_some_and(|p| tongue.preserves_plan(x, &p));
+    let sentences: Vec<Vec<Message>> = tellings(g, mine, false, TELLINGS).iter()
+        .map(|t| telling_says(g, &Ent::Speaker, mine, t, false).into_iter().filter(|x| can_say(x)).collect::<Vec<_>>())
+        .filter(|s| !s.is_empty()).collect();
+    let mut all = plans(&Told { sentences, basis: Basis::SelfModel }, reg).into_iter();
+    let first = all.next()?;
+    Some((first, all.collect(), Basis::SelfModel))
+}
+
 #[cfg(test)]
 #[path = "kinds_tests.rs"]
 mod tests;

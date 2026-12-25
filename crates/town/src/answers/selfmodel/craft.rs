@@ -15,16 +15,33 @@ use crate::speech::Ground;
 /// The things the pack says `who`'s trade makes and the dictionary holds it sells (what the town believes of it), in the
 /// pack's order.
 pub(crate) fn wares_made(g: &Ground, who: PersonId) -> Vec<MConcept> {
+    wares(g, who, false)
+}
+
+/// The wares of `who`'s trade. With `worldgraph` on all that the files say it makes, what its own activities make first:
+/// the dictionary's table of who sells what has no row for many of them, and a trade does not lose a ware by that. With it
+/// off only those the dictionary also holds it sells.
+pub(crate) fn wares(g: &Ground, who: PersonId, graph_on: bool) -> Vec<MConcept> {
     let Some(p) = g.sim.world().people.get(who.index()) else { return Vec::new() };
     let (Some(entry), Some(trade)) = (crate::graph_view::trade_entry(&p.trade), crate::concepts::mcl_of_trade(&p.trade)) else { return Vec::new() };
     let files = graph();
-    files.rels.iter().filter(|r| r.r == "makes" && r.a == entry)
-        .filter_map(|r| files.names_of("legend", r.b).find_map(legend::concept))
-        .filter(|&c| dict::related(c, dict::Rel::SoldBy).contains(&trade))
+    let mut made: Vec<_> = files.rels.iter().filter(|r| r.r == "makes" && r.a == entry).map(|r| r.b).collect();
+    if graph_on {
+        let own: Vec<_> = files.work_of(entry).into_iter().filter_map(|a| files.fixed(a, "result")).collect();
+        made.sort_by_key(|n| !own.contains(n));
+    }
+    made.into_iter()
+        .filter_map(|n| files.names_of("legend", n).find_map(legend::concept))
+        .filter(|&c| graph_on || dict::related(c, dict::Rel::SoldBy).contains(&trade))
         .collect()
 }
 
-pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
+/// Whether the files have this trade make the thing, or a wider kind of it.
+pub(crate) fn made_by_trade(g: &worldgraph::Graph, trade: worldgraph::NodeId, thing: worldgraph::NodeId) -> bool {
+    g.rels.iter().any(|r| r.r == "makes" && r.a == trade && g.under(thing, &g.node(r.b).id))
+}
+
+pub(crate) fn answer(a: &Ask, m: &Message, graph_on: bool) -> Option<SpeechPlan> {
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
     if attrs.negative || attrs.tense.is_some_and(|(t, _)| t != Tense::Now) {
         return None;
@@ -86,7 +103,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
         // "What do you make?": at most three of its wares, as one sentence.
         (MAct::AskWh, "Make") if crate::answers::extra::core(m, roles) == 2 && at(Role::Theme) == Some(&Node::En(Ent::Asked)) => {
             let theme = roles.iter().position(|(r, _)| *r == Role::Theme)?;
-            let said: Vec<Message> = wares_made(a.g, a.me).into_iter().take(3).map(|ware| {
+            let said: Vec<Message> = wares(a.g, a.me, graph_on).into_iter().take(3).map(|ware| {
                 let mut one = m.clone();
                 one.act = MAct::Assert;
                 one.certainty = MCertainty::Sure;

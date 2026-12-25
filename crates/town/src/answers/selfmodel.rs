@@ -143,11 +143,11 @@ pub(crate) fn facts(me: PersonId, asker: PersonId, now: GameTime, g: &Ground) ->
 /// holds and always answered: its doings (`habits`), its day (`daily`), its friends and kin (`kin`). `None` when the line is
 /// none of these.
 pub(crate) use around::words;
-pub(crate) use craft::wares_made;
+pub(crate) use craft::{made_by_trade, wares_made};
 pub(crate) use ties::them_as_kin;
 
 pub(crate) fn lived(a: &super::own::Ask, m: &Message, graph_on: bool) -> Option<lingua::speech_plan::SpeechPlan> {
-    naming::answer(a, m).or_else(|| others::answer(a, m)).or_else(|| fears::answer(a, m)).or_else(|| faith::answer(a, m)).or_else(|| craft::answer(a, m)).or_else(|| ties::answer(a, m)).or_else(|| super::own::pastime(a, m)).or_else(|| asked_life::answer(a, m)).or_else(|| habits::answer(a, m, graph_on)).or_else(|| daily::answer(a, m)).or_else(|| kin::answer(a, m)).or_else(|| traits::answer(a, m))
+    naming::answer(a, m).or_else(|| others::answer(a, m)).or_else(|| fears::answer(a, m)).or_else(|| faith::answer(a, m)).or_else(|| craft::answer(a, m, graph_on)).or_else(|| ties::answer(a, m)).or_else(|| super::own::pastime(a, m)).or_else(|| asked_life::answer(a, m)).or_else(|| habits::answer(a, m, graph_on)).or_else(|| daily::answer(a, m)).or_else(|| kin::answer(a, m)).or_else(|| traits::answer(a, m))
         .or_else(|| wants::answer(a, m))
         .or_else(|| feelings::answer(a, m))
         .or_else(|| safety::answer(a, m))
