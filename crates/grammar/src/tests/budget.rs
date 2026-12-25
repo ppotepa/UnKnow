@@ -215,6 +215,18 @@ fn small_inputs_under_an_expectation_budget_equal_to_their_work_equal_the_exhaus
 }
 
 #[test]
+fn a_bare_search_gives_the_parses_the_work_and_the_cause_of_the_whole_one() {
+    let grammar = reference_grammar();
+    let tokens = reference_tokens(&grammar, 0, 1);
+    for budget in [SearchBudget::DEFAULT, SearchBudget { insertions: 3, ..SearchBudget::DEFAULT }] {
+        let whole = grammar.parse_searched(&tokens, &budget);
+        let bare = grammar.parse_searched_bare(&tokens, &budget);
+        assert_eq!((&bare.outcome.parses, bare.outcome.furthest, bare.work, bare.cause), (&whole.outcome.parses, whole.outcome.furthest, whole.work, whole.cause));
+        assert!(bare.outcome.expected.is_empty() && bare.outcome.open.is_empty());
+    }
+}
+
+#[test]
 fn a_search_for_some_constructions_lists_derivations_only_when_one_of_them_reads_the_line() {
     let (grammar, tokens) = tied_pair();
     let full = grammar.parse_alternatives_within(&tokens, &SearchBudget::DEFAULT);

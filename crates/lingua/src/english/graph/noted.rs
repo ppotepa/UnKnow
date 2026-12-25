@@ -46,6 +46,8 @@ fn covers(b: &SearchBudget, w: &SearchWork) -> bool {
 
 thread_local! {
     static FIRST: Memory<Searched> = const { RefCell::new(BTreeMap::new()) };
+    /// The first-only searches that list no expectation and no open slot ([`run_parses`]).
+    static BARE: Memory<Searched> = const { RefCell::new(BTreeMap::new()) };
     static ALL: Memory<ParseAlternatives> = const { RefCell::new(BTreeMap::new()) };
     /// The looks at the shapes read first ([`look_noted`]).
     static SHAPES: Memory<ParseAlternatives> = const { RefCell::new(BTreeMap::new()) };
@@ -84,6 +86,25 @@ fn once<T: Found>(memory: &'static std::thread::LocalKey<Memory<T>>, g: &Grammar
 /// The first-only parse of a line under this thread's budget. A search that was cut is noted and gives no parses.
 pub(super) fn run(g: &Grammar, text: &str, words: &[Word]) -> Rc<Searched> {
     let found = once(&FIRST, g, tokens(g, words), |tokens, budget| g.parse_searched(tokens, budget));
+    spend(found.work, found.cause);
+    if let Some(cause) = found.cause {
+        note(Note::Incomplete { line: text.to_string(), cause, work: found.work });
+    }
+    found
+}
+
+/// [`run`] for a caller that reads the parses alone: what is expected and open is not listed. A whole search of the
+/// same words that is kept answers too.
+pub(super) fn run_parses(g: &Grammar, text: &str, words: &[Word]) -> Rc<Searched> {
+    let asked = tokens(g, words);
+    let budget = budget();
+    let key = (g.print(), asked);
+    // the checked setting searches again in `once`, so the whole search answers only where nothing is compared
+    let whole = match keeping() {
+        Keeping::On => FIRST.with_borrow(|kept| kept.get(&key).filter(|k| covers(&budget, &k.work)).cloned()),
+        _ => None,
+    };
+    let found = whole.unwrap_or_else(|| once(&BARE, g, key.1, |tokens, budget| g.parse_searched_bare(tokens, budget)));
     spend(found.work, found.cause);
     if let Some(cause) = found.cause {
         note(Note::Incomplete { line: text.to_string(), cause, work: found.work });

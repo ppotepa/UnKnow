@@ -107,7 +107,15 @@ impl Grammar {
     pub fn parse_searched(&self, tokens: &[Token], budget: &SearchBudget) -> Searched {
         let mut chart = Chart::new(self, tokens, *budget);
         chart.run();
-        chart.outcome()
+        chart.outcome(true)
+    }
+
+    /// [`Grammar::parse_searched`] for a caller that reads only the parses: the same parses, work and cause, and an
+    /// outcome that says nothing of what was expected or left open (both lists are empty), which costs much to list.
+    pub fn parse_searched_bare(&self, tokens: &[Token], budget: &SearchBudget) -> Searched {
+        let mut chart = Chart::new(self, tokens, *budget);
+        chart.run();
+        chart.outcome(false)
     }
 
     /// Enumerate tied derivations without changing the first-only parser, under `SearchBudget::DEFAULT`.
@@ -496,7 +504,7 @@ impl<'g> Chart<'g> {
     }
 
     /// The outcome of the finished chart. A chart cut short by a budget gives no parses.
-    fn outcome(mut self) -> Searched {
+    fn outcome(mut self, whole: bool) -> Searched {
         let n = self.tokens.len();
         let cause = self.meter.cause();
         let parses = if self.meter.halted() {
@@ -506,7 +514,8 @@ impl<'g> Chart<'g> {
             self.parses()
         };
         let furthest = (0..=n).rev().find(|&k| !self.b.sets[k].is_empty()).unwrap_or(0);
-        let outcome = Outcome { parses, furthest, expected: self.expected(furthest), open: self.open(furthest) };
+        let (expected, open) = if whole { (self.expected(furthest), self.open(furthest)) } else { Default::default() };
+        let outcome = Outcome { parses, furthest, expected, open };
         Searched { outcome, work: self.meter.work(), cause }
     }
 }
