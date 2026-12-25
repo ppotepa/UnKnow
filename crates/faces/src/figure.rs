@@ -376,14 +376,29 @@ fn person_of(who: &people::Person, seed: u64) -> fp::Person {
             people::Build::Stocky => 1.24,
         },
         // as far apart as grown people are on average
-        shoulders: if who.woman && grown { 0.95 } else { 1.02 },
-        hips: if who.woman && grown { 1.08 } else { 0.98 },
-        height: 1.0,
-        bust: 0.0,
-        waist: 1.0,
-        neck: 1.0,
+        shoulders: if who.woman && grown { 0.90 } else { 1.04 },
+        hips: if who.woman && grown { 1.10 } else { 0.96 },
+        // the engine sizes a child by its age
+        height: match (grown, who.woman) {
+            (false, _) => 1.0,
+            (true, true) => 0.90 + 0.02 * pick(seed, 23, &[0.0, 1.0, 2.0, 3.0]),
+            (true, false) => 0.97 + 0.025 * pick(seed, 23, &[0.0, 1.0, 2.0, 3.0]),
+        },
+        bust: match who.build {
+            _ if !(who.woman && grown) => 0.0,
+            people::Build::Slight => 0.5,
+            people::Build::Average => 0.7,
+            people::Build::Stocky => 0.9,
+        },
+        waist: if who.woman && grown { 0.86 } else { 1.0 } + if who.build == people::Build::Stocky { 0.08 } else { 0.0 },
+        neck: match (grown, who.woman) {
+            (false, _) => 0.8,
+            (true, true) => 0.84,
+            (true, false) => 1.0,
+        },
         age: f64::from(who.years.clamp(3, 85)),
-        grey: None,
+        // how far the engine greys the hair; the colour it is given is the one before
+        grey: Some([0.0, 0.25, 0.7, 1.0][usize::from(who.grey.min(3))]),
         gait: pick(seed, 20, &[0.0, 100.0, 200.0, 300.0, 400.0, 500.0, 600.0, 700.0, 800.0, 900.0]) + (seed % 97) as f64,
         bearing: match who.bearing {
             people::Bearing::Plain => fp::Bearing::Plain,
@@ -396,9 +411,10 @@ fn person_of(who: &people::Person, seed: u64) -> fp::Person {
         // a hand is learnt by the years
         skill: (35.0 + 2.0 * (f64::from(who.years) - 16.0)).clamp(20.0, 90.0),
         brows: [1.0, 0.8, 1.35][usize::from(who.brow % 3)],
-        jawline: if who.woman { 0.92 } else { 1.05 },
+        // a family has one jaw and one build of cheek
+        jawline: if who.woman { pick(line, 24, &[0.82, 0.88, 0.94, 0.98]) } else { pick(line, 24, &[0.98, 1.04, 1.1, 1.16]) },
         chin: 1.0 + 0.2 * f64::from(who.shape.chin.clamp(-2, 2)),
-        cheeks: 1.0,
+        cheeks: pick(line, 25, &[0.6, 0.9, 1.2, 1.5]),
         cut: cut_of(who.cut),
         hat: hat_of(gear(who)),
         beard: beard_of(who.facial),
@@ -416,9 +432,11 @@ fn person_of(who: &people::Person, seed: u64) -> fp::Person {
             pc::Weave::Check => fp::Weave::Check,
             pc::Weave::Patches => fp::Weave::Patches,
         },
-        eyes: match who.shape.eye_tilt {
-            i8::MIN..=-1 => fp::Eyes::Drooping,
-            0 => fp::Eyes::Round,
+        eyes: match (who.shape.eye_tilt, who.eyes % 4) {
+            (i8::MIN..=-1, _) => fp::Eyes::Drooping,
+            (0, 3) => fp::Eyes::Wide,
+            (0, _) => fp::Eyes::Round,
+            (_, 3) => fp::Eyes::Narrow,
             _ => fp::Eyes::Almond,
         },
         nose: match (who.shape.bridge, who.nose % 2) {
@@ -456,7 +474,7 @@ fn colors_of(who: &people::Person, seed: u64, line: u64, wear: &pc::Wear) -> fp:
     let over = |of: pc::Over, usual: fp::Rgb| if wear.over == Some(of) { wear.over_color.0 } else { usual };
     fp::Colors {
         skin,
-        hair: color(who.hair_color()).0,
+        hair: color(who.own_hair_color()).0,
         eyes: pc::Color::hex(pick(line, 7, &IRIS[who.eyes as usize % 4])).0,
         coat: outfit(who).1 .0,
         trousers: pick(seed, 21, &[plain.trousers, [0x4a, 0x4a, 0x5c], [0x7d, 0x6a, 0x4a]]),
@@ -546,5 +564,40 @@ fn outfit_of(who: &people::Person) -> fp::Outfit {
         (_, Garment::Gown) => fp::Outfit::Gown,
         (_, Garment::Robe) => fp::Outfit::Robe,
         (_, Garment::FurCoat) => fp::Outfit::FurCoat,
+    }
+}
+
+#[cfg(test)]
+mod person_tests {
+    use super::*;
+    use art::people::{Age, Person};
+
+    fn grown(woman: bool, seed: u64) -> Person {
+        Person { woman, age: Age::Adult, years: 30, ..Person::from_seed(seed) }
+    }
+
+    #[test]
+    fn a_woman_is_shorter_and_narrower_in_the_shoulders_than_a_man() {
+        for seed in 0..40 {
+            let (woman, man) = (person_of(&grown(true, seed), seed), person_of(&grown(false, seed), seed));
+            assert!(woman.height < man.height && woman.shoulders < man.shoulders, "{seed}");
+        }
+    }
+
+    #[test]
+    fn grey_hair_is_greyed_once() {
+        let who = Person { grey: 2, hair: 1, ..grown(false, 5) };
+        let made = person_of(&who, 5);
+        assert_eq!(made.grey, Some(0.7));
+        assert_eq!(made.colors.hair, color(who.own_hair_color()).0);
+        assert_ne!(made.colors.hair, color(who.hair_color()).0);
+    }
+
+    #[test]
+    fn one_family_has_one_jaw() {
+        for woman in [false, true] {
+            let jaw = |seed| person_of(&Person { family: 7, ..grown(woman, seed) }, seed).jawline;
+            assert!((2..20).all(|seed| jaw(seed) == jaw(1)));
+        }
     }
 }
