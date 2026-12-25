@@ -240,10 +240,29 @@ mod tests {
     mod slow {
         use super::*;
 
+        /// Six days of town 201, run once for both tests: the state hash, how many lines were said, and what a log first
+        /// appended to at the end of them holds.
+        fn six_days() -> &'static (u64, u64, String) {
+            static RUN: std::sync::OnceLock<(u64, u64, String)> = std::sync::OnceLock::new();
+            RUN.get_or_init(|| {
+                let mut t = town(201);
+                t.run_days(6);
+                let (e, _) = t.life.chat().totals();
+                let path = file("gap");
+                let _ = std::fs::remove_file(&path);
+                let mut log = SpeechLog::create(path.to_str().unwrap()).unwrap();
+                log.append(&t).unwrap();
+                log.finish().unwrap();
+                let text = std::fs::read_to_string(&path).unwrap();
+                std::fs::remove_file(&path).unwrap();
+                (t.hash(), e, text)
+            })
+        }
+
         #[test]
         fn busy_day_loses_no_line() {
-            let mut plain = town(201);
-            plain.run_days(6);
+            // The straight run and the logged one are independent and are made at once (decision 309).
+            let straight = std::thread::spawn(|| six_days().0);
             let mut logged = town(201);
             let path = file("busy");
             let _ = std::fs::remove_file(&path);
@@ -253,7 +272,8 @@ mod tests {
                 log.append(&logged).unwrap();
             }
             log.finish().unwrap();
-            assert_eq!(plain.hash(), logged.hash(), "the log and the minute steps must not change the state");
+            let plain = straight.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+            assert_eq!(plain, logged.hash(), "the log and the minute steps must not change the state");
             let text = std::fs::read_to_string(&path).unwrap();
             std::fs::remove_file(&path).unwrap();
             let (e, h) = logged.life.chat().totals();
@@ -265,17 +285,8 @@ mod tests {
 
         #[test]
         fn a_late_append_writes_a_gap_line() {
-            let mut t = town(201);
-            t.run_days(6);
-            let (e, _) = t.life.chat().totals();
-            assert!(e > 256, "made {e}");
-            let path = file("gap");
-            let _ = std::fs::remove_file(&path);
-            let mut log = SpeechLog::create(path.to_str().unwrap()).unwrap();
-            log.append(&t).unwrap();
-            log.finish().unwrap();
-            let text = std::fs::read_to_string(&path).unwrap();
-            std::fs::remove_file(&path).unwrap();
+            let (_, e, text) = six_days();
+            assert!(*e > 256, "made {e}");
             assert!(text.contains(&format!("speech-log-gap from=1 to={} kind=emit", e - 256)));
         }
     }
