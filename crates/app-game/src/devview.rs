@@ -81,9 +81,6 @@ pub(crate) fn top(c: &mut Canvas, g: &Game) {
     if !g.developer_view() {
         return;
     }
-    // Below the corner line with a gap of six pixels, and narrow: it stays left of the overlay's panel
-    // (view.rs) at 640 wide, where the world is 384 pixels.
-    let (x, y) = (0, 22);
     let seed = g.sim.world().params.seed;
     let n = g.sim.bodies().len();
     let walking = (0..n).filter(|&i| !g.sim.route(PersonId(i as u32)).is_empty()).count();
@@ -100,9 +97,46 @@ pub(crate) fn top(c: &mut Canvas, g: &Game) {
         format!("step {step} us  draw {draw} us"),
         "8 sim  7 player  6 anim  5 draw  0 view".to_string(),
     ];
-    let rows: Vec<String> = body.iter().flat_map(|l| ui::wrap(l, 160)).collect();
-    ui::panel(c, x, y, 176, 12 + 12 * rows.len() as i32);
+    let (x, y, w, most) = room(g);
+    let rows: Vec<String> = body.iter().flat_map(|l| ui::wrap(l, w - 16)).take(most).collect();
+    ui::panel(c, x, y, w, 12 + 12 * rows.len() as i32);
     for (i, row) in rows.iter().enumerate() {
         c.text(x + 8, y + 6 + 12 * i as i32, row, pal::INK, 1);
+    }
+}
+
+/// Where the developer's panel goes, its width and how many rows it may have. It stands below the corner line with a gap
+/// of six pixels, narrow enough to stay left of the overlay's panel (view.rs) at 640 wide, where the world is 384 pixels;
+/// it gives way to the small map beside it and ends above the strip of hints.
+fn room(g: &Game) -> (i32, i32, i32, usize) {
+    const WIDE: i32 = 176;
+    let (x, y) = (0, 22);
+    let w = match crate::minimap::covers(g) {
+        Some((left, top, _, high)) if top + high > y && left < x + WIDE + 4 => (left - x - 4).max(40),
+        _ => WIDE,
+    };
+    let foot = g.screen.world.y + g.screen.world.h - crate::hints::strip_height(g);
+    (x, y, w, ((foot - y - 12) / 12).max(0) as usize)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_panel_lies_clear_of_the_small_map_and_the_strip_of_hints() {
+        let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() });
+        if !crate::minimap::shown(&g) {
+            crate::minimap::toggle(&g);
+        }
+        for (w, h) in [(640, 480), (960, 540), (400, 200)] {
+            g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
+            let (x, y, wide, most) = room(&g);
+            let bottom = y + 12 + 12 * most.min(7) as i32;
+            let map = crate::minimap::covers(&g).expect("the small map");
+            assert!(x + wide <= map.0 || map.1 + map.3 <= y || map.1 >= bottom, "{w}x{h}: {map:?}");
+            assert!(bottom <= g.screen.world.y + g.screen.world.h - crate::hints::strip_height(&g), "{w}x{h}");
+        }
+        crate::minimap::toggle(&g);
     }
 }

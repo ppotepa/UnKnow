@@ -163,5 +163,6 @@ fn every_house_has_one_front_door_with_a_picture() {
         let picture = doors[0].picture(0.5);
         assert_eq!(picture.len(), points * 4);
         assert!(picture.chunks(4).any(|p| p[3] > 0), "nothing is seen");
+        assert_eq!(picture[3], 0, "the corner is clear");
     }
 }
