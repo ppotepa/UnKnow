@@ -2,6 +2,16 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-25 · The walk of people: written and merged on branch `gait`, not compiled
+
+Decisions 480 to 482; mechanism in `docs/gameplay.md` section 11, packets in `docs/masterplan.md` section 14. The owner's word for this wave: they compile, nobody else runs cargo, and tests wait until they have seen it.
+
+Measured before, with a probe in `faces` (a test build, 12 people): townsfolk went 3.6 m/s and the player 4.5 m/s, where the figures' own walk is 1.1 to 1.6 m/s; a cycle of the legs had 8 poses; who stood changed pose 0.6 times a second. Written since: `world::Tempo` (the clock's scale a parameter, speeds in centimetres a second), the game's clock from it, 24 poses to a cycle near the player and 12 far, 16 for who stands, the place shown going after the true one, the turn by degrees, two threads that build poses, counters in the developer's view. Three stages are tags: `gait-1`, `gait-2`, `gait-3`.
+
+Checked: every branch read by the coordinator, each stage by a reviewer who found no compile error in stages 1 and 2; the line gate. Not checked: nothing was compiled, no test ran, no picture was taken. Found by reading and mended: who had stopped slid up to 12 cm while shown standing (they walk the rest now); the probe gave up a walk after 40 frames a tile where the player needs 43. Known to move when the tests run: every recorded hash and pin, the limits of `faces/tests/crowd.rs`, saves without the tempo lines.
+
+Waits: the five workers wrote for 6 to 7 minutes each, at once; a reviewer read a stage in 2 minutes; indexing five worktrees with CodeGraph at once went over 5 minutes on a loaded machine (one after another next time, started before the packets are written).
+
 ## 2026-12-25 · What the game did not show of its solids: five packets (merged into `main`)
 
 Decisions 476 to 479. The player, the one they talk with and whoever's words are shown are not lost from sight: behind a house, under a crown and behind furniture their shape is drawn, and only when half of their head and shoulders is hidden, for a lamp post had drawn a dark band over whoever passed it. Two in talk turn to each other and nobody moves. Whoever serves has their hands on the counter. The board is a solid. A sign gives way to a head: aside, at half size, or none. The dark of a passage shows that house's own door. Of 1,728 pictures of people who sit 336 had something showing through, now none; the upper arm of one who sleeps lies on them.
