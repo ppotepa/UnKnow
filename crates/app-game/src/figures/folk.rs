@@ -1,10 +1,11 @@
 //! The people of a frame as solids: who the picture can show, how each stands in this frame, and where.
 //!
 //! What is remembered of a person from frame to frame is kept by the drawing alone; the game does not know of it. The
-//! ground they passed moves the legs, so that a foot stays where it stands; they turn by eighths; and from one thing they
-//! do to another they pass over instead of jumping. Two who talk turn to each other in the picture and stay where they
-//! are (`pairs`).
+//! ground they passed moves the legs, so that a foot stays where it stands; they go after their place and turn by degrees
+//! (`glide`), to the way they walk; and from one thing they do to another they pass over instead of jumping. Two who talk
+//! turn to each other in the picture and stay where they are (`pairs`).
 
+mod glide;
 mod pairs;
 mod station;
 
@@ -13,6 +14,7 @@ use crate::game::Game;
 use art::people::{Action, Person};
 use faces::folk::{Anchors, Crowd, Known, Shown, Watch};
 use faces::{After, Moment, Pace, Stance};
+use glide::Glide;
 use kernel::PersonId;
 use pairs::{free, pairs, Company, ALL};
 use setting::{Rest, Setting, Spot};
@@ -21,13 +23,19 @@ use std::sync::Arc;
 use station::{action_at, at_work, posed, use_of, Use};
 use world::built::UNIT;
 
-/// Steps of the game that an eighth of a turn takes.
-const TURN: u64 = 3;
+/// The most one who moves turns in a step of the game, in degrees.
+const WALK_TURN: f64 = 6.0;
+/// The most one who stands turns in a step of the game, in degrees.
+const STAND_TURN: f64 = 4.0;
+/// The farthest the player is shown from where they are, in metres.
+const PLAYER_LAG: f64 = 0.10;
+/// The farthest anybody else is shown from where they are, in metres.
+const LAG: f64 = 0.25;
 /// Who was out of sight for more steps than this begins anew.
 const GAP: u64 = 30;
 /// Who is farther than this from the player, in tiles, is made of a coarser mesh.
 const FAR: f64 = 8.0;
-/// Who is within this of the player, in tiles, has the time of their pose told finely.
+/// Who is nearer than this to the player, in tiles, has the poses told finely.
 const NEAR: f64 = 5.0;
 /// How far the top of a head, with what is worn on it, is over its middle, in metres.
 const CROWN: f64 = 0.2;
@@ -44,6 +52,22 @@ pub(super) fn turn_of(f: sim::Facing) -> u8 {
         sim::Facing::Up => 4,
         sim::Facing::Left => 6,
     }
+}
+
+/// A facing in eighths of a turn, in degrees.
+fn degrees(eighths: u8) -> f64 {
+    f64::from(eighths) * 45.0
+}
+
+/// The facing after turning from `from` toward `aim` the short way round, by `most` degrees at the most.
+fn turned(from: f64, aim: f64, most: f64) -> f64 {
+    let left = (aim - from + 180.0).rem_euclid(360.0) - 180.0;
+    (from + left.clamp(-most, most)).rem_euclid(360.0)
+}
+
+/// The place of a spot on its floor, in units.
+fn place(spot: Spot) -> [f64; 2] {
+    [f64::from(spot.x), f64::from(spot.y)]
 }
 
 /// What a person does in this frame.
@@ -75,11 +99,14 @@ struct Track {
     look: Person,
     who: Known,
     last: Sight,
-    turned: u64,
+    /// Where they are shown.
+    glide: Glide,
+    /// The way they are shown to face, in degrees: 0 south, 90 east.
+    turn: f64,
     since: u64,
     pace: Pace,
-    /// The ground passed, in units.
-    ground: u64,
+    /// The ground passed as shown, in units.
+    ground: f64,
     over: Option<Over>,
     /// The one they are turned to, or turning to or from.
     pair: Option<Company>,
@@ -95,7 +122,18 @@ impl Track {
     fn new(look: Person, seed: u64, now: Sight) -> Track {
         // The place gives the first step, so that a frame does not depend on when the person came into sight.
         let ground = way(Spot { x: 0, y: 0, ..now.spot }, now.spot) + seed * 97;
-        Track { look, who: Known::new(&look, seed), last: now, turned: now.at, since: now.at, pace: faces::pace(&look, seed, now.action), ground, over: None, pair: None }
+        Track {
+            look,
+            who: Known::new(&look, seed),
+            last: now,
+            glide: Glide::new(place(now.spot)),
+            turn: degrees(now.turn),
+            since: now.at,
+            pace: faces::pace(&look, seed, now.action),
+            ground: ground as f64,
+            over: None,
+            pair: None,
+        }
     }
 
     fn moment(&self, seed: u64, at: u64) -> Moment {
@@ -104,11 +142,12 @@ impl Track {
             // people are out of step with each other
             _ => at + seed * 37,
         };
-        Moment { action: self.last.action, picture: self.pace.picture(steps, self.ground) }
+        Moment { action: self.last.action, picture: self.pace.picture(steps, self.ground as u64) }
     }
 
-    /// Goes on to this frame, and tells how the person stands in it.
-    fn follow(&mut self, look: Person, seed: u64, now: Sight) -> Stance {
+    /// Goes on to this frame, `steps` steps after the last one, and tells how the person stands in it. They are shown no
+    /// farther than `lag` units from where they are.
+    fn follow(&mut self, look: Person, seed: u64, now: Sight, steps: u64, lag: f64) -> Stance {
         // who is turning to somebody, or back, ends that before they go over to other small things
         let turning = self.pair.is_some_and(|pair| pair.share > 0 && pair.share < ALL) && free(now.action) && free(self.last.action);
         let now = if turning { Sight { action: self.last.action, ..now } } else { now };
@@ -116,8 +155,7 @@ impl Track {
             (self.look, self.who) = (look, Known::new(&look, seed));
         }
         let last = self.last;
-        let passed = way(last.spot, now.spot);
-        let fresh = now.at < last.at || now.at - last.at > GAP || now.spot.floor != last.spot.floor || passed > UNIT as u64;
+        let fresh = now.at < last.at || now.at - last.at > GAP || now.spot.floor != last.spot.floor || way(last.spot, now.spot) > UNIT as u64;
         if fresh {
             *self = Track::new(look, seed, now);
         }
@@ -135,17 +173,18 @@ impl Track {
             self.pace = faces::pace(&look, seed, now.action);
             self.since = now.at;
         }
-        let mut turn = last.turn;
-        if turn != now.turn && now.at >= self.turned + TURN {
-            turn = if (now.turn + 8 - turn) % 8 <= 4 { (turn + 1) % 8 } else { (turn + 7) % 8 };
-            self.turned = now.at;
-        }
-        if !fresh {
-            self.ground += passed;
-        }
-        self.last = Sight { turn, ..now };
+        // a fresh track is on its spot already
+        let gone = self.glide.follow(place(now.spot), steps, lag);
+        self.ground += gone.ground;
+        let (aim, most) = match gone.way {
+            Some(way) => (way, WALK_TURN),
+            None => (degrees(now.turn), STAND_TURN),
+        };
+        self.turn = turned(self.turn, aim, most * steps as f64);
+        self.last = now;
         self.over = self.over.filter(|over| over.share(now.at) < 16);
         let from = self.over.map(|over| (over.was, over.share(now.at) as u8));
+        let turn = (self.turn / 45.0).round() as u8 % 8;
         Stance { turn, indoors: false, now: self.moment(seed, now.at), from }
     }
 }
@@ -233,7 +272,7 @@ impl Folk {
             .iter()
             .zip(&used)
             .map(|(&(who, sight), used)| {
-                let still = self.tracks.get(&who.0).is_none_or(|track| track.last.spot == sight.spot);
+                let still = self.tracks.get(&who.0).is_none_or(|track| track.last.spot == sight.spot && track.glide.rests());
                 used.is_none() && still && free(sight.action) && !clad(g, who, sight.action).carrying
             })
             .collect();
@@ -251,7 +290,8 @@ impl Folk {
             let (look, seed) = (clad(g, who, sight.action), seed_of(who));
             let track = self.tracks.entry(who.0).or_insert_with(|| Track::new(look, seed, sight));
             let steps = g.anim.saturating_sub(track.last.at);
-            let stance = track.follow(look, seed, sight);
+            let lag = if who == g.player { PLAYER_LAG } else { LAG } / metre * f64::from(UNIT);
+            let stance = track.follow(look, seed, sight, steps, lag);
             stances.push((stance, steps));
         }
         let with = self.keep_company(g, &now, &stands, &met, &stances);
@@ -261,26 +301,29 @@ impl Folk {
             .zip(&stances)
             .zip(used.iter().zip(with))
             .map(|((&(who, sight), &(stance, _)), (used, with))| {
-                let mut at = setting.metres(sight.spot);
-                let mut turn = f64::from(stance.turn) * 45.0;
+                let track = &self.tracks[&who.0];
+                let [x, y] = track.glide.at();
+                let mut at = setting.metres(Spot { x: x.round() as i32, y: y.round() as i32, ..sight.spot });
+                let mut turn = track.turn;
                 let on = used.and_then(|used| {
                     let setting::Floor::In { place, level } = sight.spot.floor else { return None };
                     let fixture = used.station.fixture;
                     let perch = (place.0, level, fixture, sight.spot.x, sight.spot.y);
-                    let rest = self.rests.get(std::ptr::from_ref(setting) as usize, perch, || setting.rest_of(place, level, usize::from(fixture), [at[0], at[2]]));
+                    // what is on a fixture is measured from where they are, not from where they are shown
+                    let own = setting.metres(sight.spot);
+                    let rest = self.rests.get(std::ptr::from_ref(setting) as usize, perch, || setting.rest_of(place, level, usize::from(fixture), [own[0], own[2]]));
                     let eats = g.sim.bodies()[who.index()].activity == world::Activity::Meal;
-                    let (on, feet, facing) = posed(&used, rest?, sight.action, eats, at)?;
+                    let (on, feet, facing) = posed(&used, rest?, sight.action, eats, own)?;
                     (at, turn) = (feet, facing);
                     Some(on)
                 });
-                let track = &self.tracks[&who.0];
                 Shown {
                     id: who.0,
                     who: &track.who,
                     stance,
                     at,
                     turn,
-                    passed: track.ground as f64 / f64::from(UNIT) * metre,
+                    passed: track.ground / f64::from(UNIT) * metre,
                     clock,
                     hauls: track.look.carrying && on.is_none(),
                     with,
@@ -316,5 +359,61 @@ mod rests_tests {
         assert_eq!(top(rests.get(1, (0, 1, 0, 5, 5), || rest(0.5))), Some(0.5), "another level");
         assert_eq!(top(rests.get(1, (0, 0, 2, 5, 5), || rest(0.6))), Some(0.6), "another fixture");
         assert_eq!(top(rests.get(2, (0, 0, 0, 5, 5), || rest(0.7))), Some(0.7), "another setting");
+    }
+}
+
+#[cfg(test)]
+mod turn_tests {
+    use super::*;
+
+    /// A track of somebody who has stood at the origin facing south, and their look.
+    fn standing() -> (Track, Person, Sight) {
+        let g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() });
+        let sight = Sight { at: 0, spot: Spot { floor: setting::Floor::Out, x: 0, y: 0 }, turn: 0, action: Action::Walk };
+        let look = clad(&g, g.player, sight.action);
+        (Track::new(look, 1, sight), look, sight)
+    }
+
+    /// The degrees between two facings, the short way round.
+    fn between(a: f64, b: f64) -> f64 {
+        ((a - b + 180.0).rem_euclid(360.0) - 180.0).abs()
+    }
+
+    #[test]
+    fn who_walks_on_a_slant_faces_the_way_they_go_and_turns_by_degrees() {
+        let (mut track, look, mut sight) = standing();
+        // south-east, and then back north-west, while the game says they face along an axis
+        for (step, by, aim) in (1..=30).map(|n| (n, 2, 45.0)).chain((31..=90).map(|n| (n, -2, 225.0))) {
+            sight.at = step;
+            (sight.spot.x, sight.spot.y) = (sight.spot.x + by, sight.spot.y + by);
+            let before = track.turn;
+            let stance = track.follow(look, 1, sight, 1, 50.0);
+            assert!(between(track.turn, before) <= WALK_TURN + 1e-9, "step {step}: {before} to {}", track.turn);
+            if step == 30 || step == 90 {
+                assert!(between(track.turn, aim) < 1e-6, "step {step}: {}", track.turn);
+                assert_eq!(stance.turn, (aim / 45.0) as u8);
+            }
+        }
+    }
+
+    #[test]
+    fn who_stands_turns_to_the_way_the_game_has_them_face() {
+        let (mut track, look, mut sight) = standing();
+        sight.turn = 2;
+        for step in 1..=25 {
+            sight.at = step;
+            let before = track.turn;
+            track.follow(look, 1, sight, 1, 50.0);
+            assert!(between(track.turn, before) <= STAND_TURN + 1e-9, "step {step}: {before} to {}", track.turn);
+        }
+        assert_eq!(track.turn, 90.0);
+    }
+
+    #[test]
+    fn a_turn_goes_the_short_way_round_and_stays_within_a_round() {
+        assert_eq!(turned(0.0, 270.0, 6.0), 354.0);
+        assert_eq!(turned(354.0, 12.0, 6.0), 0.0);
+        assert_eq!(turned(10.0, 12.0, 6.0), 12.0);
+        assert_eq!(turned(90.0, 270.0, 0.0), 90.0);
     }
 }
