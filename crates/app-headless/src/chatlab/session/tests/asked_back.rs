@@ -110,7 +110,9 @@ fn a_place_not_found_is_told() {
 // B13
 #[test]
 fn a_busy_day_is_a_question_of_the_work() {
-    assert_eq!(said(&mut keeper(), "Busy day?"), said(&mut keeper(), "How's business?"));
+    // of business the keeper may add a need of its own (`town::reply::own_move`)
+    let (day, business) = (said(&mut keeper(), "Busy day?"), said(&mut keeper(), "How's business?"));
+    assert!(day.contains("busy") && business.starts_with(&day), "{day} / {business}");
 }
 
 // B14

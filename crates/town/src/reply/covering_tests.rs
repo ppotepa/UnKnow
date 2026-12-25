@@ -104,6 +104,9 @@ fn a_named_one_a_day_and_a_quarrel_are_answers() {
     let q = msg("wh", "n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Week given | n2 En asked");
     let a = Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En name:0 | names Friday").unwrap();
     assert_eq!(cover(&q, &a), Cover::Unchecked);
+    let q = msg("wh", "n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D News given | n2 En asked");
+    let a = msg("say", "n0 Ev Aid agent:n1 recipient:n2 t:past | n1 En D Baker | n2 En D Smith");
+    assert_eq!(cover(&q, &a), Cover::Unchecked);
     let q = msg("if", "n0 Ev Feel agent:n1 quality:n2 t:now | n1 En addressee | n2 En D Well");
     let a = msg("say", "n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Good");
     assert!(matches!(cover(&q, &a), Cover::Covers | Cover::Unchecked));

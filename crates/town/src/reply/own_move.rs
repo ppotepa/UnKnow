@@ -60,7 +60,9 @@ pub(crate) fn pick(turn: &Turn, heard: &Heard, me: PersonId, asker: PersonId, ct
         if let Some(q) = open_role(m, ctx) {
             return Some(OwnMove::AskOpenRole(q));
         }
-        if let Some(q) = ask_back(m, names_itself(turn, me, g), ctx, tr) {
+        // asked in the first talk of the two only: whoever kept it to themselves once is not asked at every meeting
+        let met = tr.episodes.is_some_and(|e| e.talked_before(me, asker));
+        if let Some(q) = (!met).then(|| ask_back(m, names_itself(turn, me, g), ctx, tr)).flatten() {
             return Some(OwnMove::AskBack(q));
         }
     }

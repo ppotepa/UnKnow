@@ -42,6 +42,12 @@ pub(crate) fn cover(question: &Message, answer: &Message) -> Cover {
     let mut unmet = None;
     for &(role, id) in roles.iter().filter(|(r, _)| CORE.contains(r)) {
         let Some(filler) = node(question, id).filter(|n| concrete(n)) else { continue };
+        // "What is the news?": the answer says what it is, and need not name it
+        if matches!(role, Role::Theme | Role::Quality) && matches!(filler, Node::En(Ent::Desc { of: None, .. }))
+            && roles.iter().any(|&(r, at)| matches!(r, Role::Theme | Role::Quality) && node(question, at) == Some(&Node::En(Ent::Asked)))
+        {
+            continue;
+        }
         // a place read as how someone is ("Do you feel well?") is a word misread, and trouble is told of in any terms
         if concept_of(filler).is_some_and(|c| an_event(c) || (role == Role::Quality && class(c) == Some(legend::Class::Place))) {
             continue;

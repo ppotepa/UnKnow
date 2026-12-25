@@ -227,15 +227,15 @@ X7	repair	S		haiku	done		Making answers find the recipe by its activity	crates/t
 X8	repair	S		haiku	done		The cook tries recipes in the order of the cook lines	crates/town/src/living.rs	The first recipe alternates from run to run as before
 X9	repair	G		haiku	done		Tests of the generated tables	crates/worldgraph/tests/trades_and_recipes.rs	A new trade and recipe come from data alone
 X10	repair	L		haiku	done		Professions and recipes from data: the mechanism written into lingua.md, overmind.md and masterplan.md section 10	docs/lingua.md, docs/overmind.md, docs/masterplan.md, docs/packets.tsv	the docs name the data mechanism; rows X1-X10 present
-NT0	natural-talk	S		sonnet	building		The measures of typed talk from a turns.tsv, and a sample to grade	scripts/talk_metrics.py, scripts/talk_sample.py	tests of the packet pass; measured by scripts/talk_metrics.py
-NT1	natural-talk	S		sonnet	building		A talk is not dropped: one word of leaving, a few more lines, no walking away from a report	town/src/turns.rs, turns/, speech/route.rs, speech/turn_talk.rs	tests of the packet pass; measured by scripts/talk_metrics.py
-NT2	natural-talk	L		sonnet	building		No word the language holds is asked about	lingua/src/english/clarify.rs, graph/verdict.rs, engine_impl.rs, town/src/speech/helpers.rs	tests of the packet pass; measured by scripts/talk_metrics.py
-NT3	natural-talk	S		sonnet	building		Manner on a budget, nothing said twice	town/src/idiolect/, speech/realize.rs, reply/respond/entry.rs	tests of the packet pass; measured by scripts/talk_metrics.py
-NT4	natural-talk	S		sonnet	building		The answer covers the question	town/src/reply/covering.rs, compose.rs	tests of the packet pass; measured by scripts/talk_metrics.py
-NT5	natural-talk	S		sonnet	building		A line is appraised for what it means to the hearer	town/src/appraise.rs, wrongdoing.rs, data/deeds.txt	tests of the packet pass; measured by scripts/talk_metrics.py
-NT6	natural-talk	S		sonnet	building		One move of the resident's own	town/src/reply/own_move.rs	tests of the packet pass; measured by scripts/talk_metrics.py
-NT7	natural-talk	S		sonnet	building		A resident knows its own trade and life	world/, town/src/answers/frames_q.rs, answers/selfmodel/craft.rs, genesis/src/folk.rs	tests of the packet pass; measured by scripts/talk_metrics.py
-NT8	natural-talk	S		sonnet	building		One order held through the talk	town/src/sale_order.rs, speech/interpret.rs, languages/en/constructions/orders-talk.ron	tests of the packet pass; measured by scripts/talk_metrics.py
-NT9	natural-talk	S		sonnet	building		News worth telling, and its source	town/src/answers/news.rs, answers/news/weight.rs	tests of the packet pass; measured by scripts/talk_metrics.py
-NT10	natural-talk	L		sonnet	building		A line with no reading is answered from what was caught of it	lingua/src/plan/listener.rs, town/src/salvage.rs	tests of the packet pass; measured by scripts/talk_metrics.py
-NT11	natural-talk	S		sonnet	building		People by pronoun and by tie	lingua/src/english/read/bound.rs, town/src/answers/opinion.rs	tests of the packet pass; measured by scripts/talk_metrics.py
+NT0	natural-talk	S		sonnet	done		The measures of typed talk from a turns.tsv, and a sample to grade	scripts/talk_metrics.py, scripts/talk_sample.py	tests of the packet pass; measured by scripts/talk_metrics.py
+NT1	natural-talk	S		sonnet	done		A talk is not dropped: one word of leaving, a few more lines, no walking away from a report	town/src/turns.rs, turns/, speech/route.rs, speech/turn_talk.rs	tests of the packet pass; measured by scripts/talk_metrics.py
+NT2	natural-talk	L		sonnet	done		No word the language holds is asked about	lingua/src/english/clarify.rs, graph/verdict.rs, engine_impl.rs, town/src/speech/helpers.rs	tests of the packet pass; measured by scripts/talk_metrics.py
+NT3	natural-talk	S		sonnet	done		Manner on a budget, nothing said twice	town/src/idiolect/, speech/realize.rs, reply/respond/entry.rs	tests of the packet pass; measured by scripts/talk_metrics.py
+NT4	natural-talk	S		sonnet	done		The answer covers the question	town/src/reply/covering.rs, compose.rs	tests of the packet pass; measured by scripts/talk_metrics.py
+NT5	natural-talk	S		sonnet	done		A line is appraised for what it means to the hearer	town/src/appraise.rs, wrongdoing.rs, data/deeds.txt	tests of the packet pass; measured by scripts/talk_metrics.py
+NT6	natural-talk	S		sonnet	done		One move of the resident's own	town/src/reply/own_move.rs	tests of the packet pass; measured by scripts/talk_metrics.py
+NT7	natural-talk	S		sonnet	done		A resident knows its own trade and life	world/, town/src/answers/frames_q.rs, answers/selfmodel/craft.rs, genesis/src/folk.rs	tests of the packet pass; measured by scripts/talk_metrics.py
+NT8	natural-talk	S		sonnet	done		One order held through the talk	town/src/sale_order.rs, speech/interpret.rs, languages/en/constructions/orders-talk.ron	tests of the packet pass; measured by scripts/talk_metrics.py
+NT9	natural-talk	S		sonnet	done		News worth telling, and its source	town/src/answers/news.rs, answers/news/weight.rs	tests of the packet pass; measured by scripts/talk_metrics.py
+NT10	natural-talk	L		sonnet	done		A line with no reading is answered from what was caught of it	lingua/src/plan/listener.rs, town/src/salvage.rs	tests of the packet pass; measured by scripts/talk_metrics.py
+NT11	natural-talk	S		sonnet	done		People by pronoun and by tie	lingua/src/english/read/bound.rs, town/src/answers/opinion.rs	tests of the packet pass; measured by scripts/talk_metrics.py
