@@ -1494,3 +1494,15 @@ Each round ends with the frame bench before and after (street at noon, tavern, a
 | 7 | G1 to G14, F4, F5, F6, K2 to K7 | Faults and the tests that would have found them; the seam written down. |
 | 8 | H1, G3, I1, H2, H3, F7, J1, J2, J3 | Rules out of the application, `Game` split, one place on a floor. |
 | 9 | H4 to H10, I2 to I7, J4 to J7, L1 to L5 | Layers held by the check, the rest of the tidying, dead code out. |
+
+## 14. The walk of people · 2026-12-25
+
+The owner's word: people walk strangely fast and stiffly, and who stands has few pictures; the time scale of the world is a parameter and all else follows from it. Mechanism: [gameplay.md](gameplay.md) section 11. Five workers write at once, each in its own files, against the interfaces named here; nobody but the owner compiles, and tests run when the owner has accepted the look.
+
+| Packet | What | Owns | Seen in the game | State |
+|---|---|---|---|---|
+| GA1 | `world::Tempo`, `Params.tempo`, `Sim::hurries`; the simulation asks `tile_seconds` | `world/src/{lib,tempo}.rs`, `sim/src/{lib,walk,step,tests}.rs`, `sim/src/tests/indoors.rs`, who builds `Params` outside the game | townsfolk at 1.4 m/s, children and the old slower | written |
+| GA2 | the clock from the parameter, the player's walk, two keys, `--time-scale` | `app-game/src/{game,wild,figures,main_session,pin}.rs`, `game/stepping.rs`, `game/space/walk.rs`, the options | the player at 1.7 m/s, running at 4.5; a longer day with the same walk | written |
+| GB | `Grain`, `Watch.near`, steps as `n` of `of`, poses ahead, `tally()` | `faces/src/folk.rs`, `folk/{pose,grain}.rs`, their tests | a smooth walk near the player, people at rest alive | written |
+| GC | `Glide`, the turn by degrees | `app-game/src/figures/folk.rs`, `figures/folk/{glide,pairs}.rs` | setting out and stopping by degrees, bends, the face the way of the walk | written |
+| GD | two threads for poses, the counters shown | `faces/src/folk/worker.rs`, `app-game/src/devview.rs` | with `--dev`: poses kept, waiting, stale | written |

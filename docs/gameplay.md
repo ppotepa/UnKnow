@@ -393,3 +393,16 @@ Three layers, as in the mock-up `spikes/world-2d5`:
 - **What the game tells the picture beside places** (decisions 476 to 478). `Setting::mark`: who is not lost from sight. `Setting::board`: the notice board is a solid of the street. `Setting::door_of`: the front door shown in the dark of a passage. `faces::folk::With`: the one a person talks with, what they hold toward them, and how far they have turned to each other; the figure library's `pair_at` poses two at the gap they stand at. `On::Counter`: whoever serves has their hands on the counter of the room.
 
 Not built and named as gaps: solids for beasts; events and words for storeys and cellars ("upstairs", "in the cellar"); hearing through walls (the same room is open, another is closed).
+
+## 11. How people move (decisions 480 to 482)
+
+Measured on 2026-12-25 (a probe in `faces`, 12 people): townsfolk went 3.6 m/s and the player 4.5 m/s, where the figures' own walk is 1.1 to 1.6 m/s, so legs went 2.4 to 5 times their tempo; a cycle of the legs had 8 poses and the body jumped 20 cm; who stood changed pose 0.6 times a second. State: the wave of `docs/masterplan.md` section 14 is written, not compiled and not tested.
+
+- **Tempo.** `world::Tempo` (in `Params`, in the hash): `time_scale` game seconds to a second of the player's time, and speeds in centimetres a second of the player's time: `walk` 144, `hurry` 225, `child` 70 and `old` 75 percent of them, `player_walk` 169, `player_run` 450. `Tempo::tile_seconds` gives the game seconds for a tile; the simulation asks it for every walker. At scale 60 a grown person needs 50 game seconds for a tile of 120 cm, at 24 the 20 it was before.
+- **The clock.** A step of the game owes `time_scale * pace * rate` sixtieths of a game second; whole seconds go to the town, the rest is kept. A step that owes no whole second still runs everything but the town's advance. The pace of an open talk stays `town::wait::DESK_SECOND`.
+- **The player.** Units a step follow from `player_walk` or `player_run` and the tile's width (6 and 16); two keys held go no faster than one. Townsfolk who hurry are shown running.
+- **Grain.** `faces::folk::Grain` says how many poses a cycle has (`NEAR`, `FAR`); `Watch::near` says where the fine one ends. A pose names its step as `n` of `of`, so both grains live in one store. Who walks alone has the next step asked for ahead.
+- **Glide.** `app-game/src/figures/folk/glide.rs`: the place shown goes after the true one as a critically damped spring, clamped to a lag. The turn follows the way of the motion, else the facing of the simulation, by at most 6 degrees a step. Who sits, lies or serves keeps the place of the furniture.
+- **Counters.** `faces::folk::tally()`: poses kept, waiting, shown stale, built; the developer's view shows them.
+
+Not built: steps that differ from one to the next (needs poses over several cycles); the talk's pace as a share of the time scale.
