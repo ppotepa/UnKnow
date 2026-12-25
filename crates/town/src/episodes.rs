@@ -113,11 +113,41 @@ struct Draft {
     refused: bool,
     haggled: u8,
     replies: u32,
-    /// Last delivered answer and whether it already carried a reminder.
-    shared: Option<(u64, bool)>,
+    /// Last delivered answer.
+    shared: Option<Shared>,
     quotes: Vec<Quote>,
     left: bool,
     owing: bool,
+}
+
+/// The last answer the listener heard: what it said, whether it already carried a reminder, and the question it
+/// answered (none for a line that asked nothing).
+#[derive(Clone, Copy, Debug)]
+struct Shared {
+    reply: u64,
+    reminded: bool,
+    asked: Option<(u64, bool)>,
+}
+
+/// Whether the same answer may be led by a reminder, by the questions of the two lines (key, and whether it is a
+/// yes-or-no question). Two different questions are not one question asked again; a yes-or-no question after an open
+/// one only checks what was told. A line that asks nothing has no question to differ by.
+fn same_matter(before: Option<(u64, bool)>, now: Option<(u64, bool)>) -> bool {
+    match (before, now) {
+        (Some((a, was_check)), Some((b, check))) => a == b || check && !was_check,
+        _ => true,
+    }
+}
+
+/// Whether the text begins with a lead-in of its own, so that no reminder is put before it.
+fn led(text: &str) -> bool {
+    const FILLERS: [&str; 2] = ["Well, ", "Say, "];
+    let tongue = crate::speech::default_tongue();
+    // Each wording of each lead-in, as it stands before an empty answer.
+    let reminder = [Asked::AsSaid, Asked::LikeSaid, Asked::Yesterday, Asked::Before]
+        .into_iter()
+        .any(|how| (0..6).any(|v| text.starts_with(tongue.asked_before(how, "", v).trim_end())));
+    reminder || FILLERS.iter().any(|lead| text.starts_with(lead))
 }
 
 /// The line said, with what is needed to remember and use it.
@@ -166,7 +196,7 @@ pub struct Turn<'a> {
 pub struct PendingAnswer {
     conv: u32,
     me: PersonId,
-    shared: Option<(u64, bool)>,
+    shared: Option<Shared>,
     question: Option<Ask>,
 }
 
@@ -418,7 +448,7 @@ impl Episodes {
                         } else {
                             Some(Asked::Before)
                         };
-                        if let Some(how) = how {
+                        if let Some(how) = how.filter(|_| !led(&bare)) {
                             text = crate::speech::default_tongue().asked_before(how, &bare, v);
                         }
                     }
@@ -428,9 +458,10 @@ impl Episodes {
         }
         let d = &mut self.drafts[at];
         let mut reminded = text != bare;
-        if let Some((_, previous)) = d.shared.filter(|(key, _)| Some(*key) == t.reply && d.with == t.other && !t.corrected) {
-            text = crate::speech::default_tongue().asked_before(if previous { Asked::LikeSaid } else { Asked::AsSaid }, &bare, v);
-            reminded = !previous;
+        let now_asked = asking.then(|| (t.key.unwrap_or_else(|| ask_key(t.line)), t.heard == Some(Act::AskIf)));
+        if let Some(previous) = d.shared.filter(|s| Some(s.reply) == t.reply && d.with == t.other && !t.corrected && same_matter(s.asked, now_asked) && !led(&bare)) {
+            text = crate::speech::default_tongue().asked_before(if previous.reminded { Asked::LikeSaid } else { Asked::AsSaid }, &bare, v);
+            reminded = !previous.reminded;
         }
         d.last = t.now;
         d.replies += 1;
@@ -454,7 +485,7 @@ impl Episodes {
                 }
             }
         }
-        (text, PendingAnswer { conv: t.conv, me: t.me, shared: t.reply.map(|key| (key, reminded)), question })
+        (text, PendingAnswer { conv: t.conv, me: t.me, shared: t.reply.map(|reply| Shared { reply, reminded, asked: now_asked }), question })
     }
 
     /// Called after routing. A missed answer remains part of the speaker's history only.
@@ -504,8 +535,11 @@ impl Episodes {
         for d in &self.drafts {
             h.u32(d.conv).u32(d.me.0).u32(d.with.0).u64(d.start.0).u64(d.last.0).u8(u8::from(d.closed)).u8(u8::from(d.refused)).u8(d.haggled).u32(d.replies).u8(u8::from(d.left));
             feed(h, &d.topics, &d.asked, &d.promises);
-            if let Some((key, reminded)) = d.shared {
-                h.u8(0x56).u64(key).u8(u8::from(reminded));
+            if let Some(s) = d.shared {
+                h.u8(0x56).u64(s.reply).u8(u8::from(s.reminded));
+                if let Some((key, check)) = s.asked {
+                    h.u8(0x57).u64(key).u8(u8::from(check));
+                }
             }
             feed_quotes(h, &d.quotes);
             if d.owing {

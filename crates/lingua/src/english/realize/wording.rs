@@ -1,16 +1,19 @@
 //! The wording of a plan: social lines, paraphrases, the canonical form and the dressing of a text.
 
 use super::*;
+use crate::english::compose::capital_i;
 
 /// The social lines that carry a small content (see `analyze::wellbeing` and its neighbours):
 /// "how are you", "how is it going", "nice to meet you", "you are welcome", "never mind",
 /// "are you sure", "say that again", "go on". Each reads back as the plan it came from.
 pub(super) fn social_wording(act: Act, k: &Content, reg: Register) -> Option<(String, char)> {
-    let text = |plain: &str, warm: &str, polite: &str, curt: &str| match reg {
-        Register::Plain => plain.to_string(),
-        Register::Warm => warm.to_string(),
-        Register::Polite => polite.to_string(),
-        Register::Curt => curt.to_string(),
+    let text = |plain: &str, warm: &str, polite: &str, curt: &str| {
+        capital_words(match reg {
+            Register::Plain => plain,
+            Register::Warm => warm,
+            Register::Polite => polite,
+            Register::Curt => curt,
+        })
     };
     let plain_shape = |c: &Content| c.patient == Arg::None && c.thing == Arg::None && c.place == Arg::None && c.time == Time::None && !c.neg;
     match (act, k.pred) {
@@ -55,6 +58,12 @@ pub(super) fn social_wording(act: Act, k: &Content, reg: Register) -> Option<(St
         }
         _ => None,
     }
+}
+
+/// Every "I" of a composed text is a capital, word by word (`compose::capital_i`): a fixed phrase that does not
+/// begin with it ("oh, i see") would else keep it small.
+pub(super) fn capital_words(text: &str) -> String {
+    text.split(' ').map(|w| capital_i(w.to_string())).collect::<Vec<_>>().join(" ")
 }
 
 pub(super) fn cue_text(c: Cue) -> String {
@@ -209,8 +218,8 @@ pub(in super::super) fn canon(u: &Utterance) -> Utterance {
 
 /// The text in the form `phrase` names (organic speech M5, M6). Form 0 is the plain wording. The
 /// forms 1 to 8 are different sentences of the same meaning (word order, another verb, another way
-/// to hear of it); the last three carry one discourse marker ("well,", "say,", "just so you know,",
-/// "really", "indeed"), never on a greeting and never two to a line. Every form reads back through
+/// to hear of it); the last three carry one discourse marker ("well,", "say,", "really", "indeed"), never on a
+/// greeting and never two to a line. Every form reads back through
 /// the analyser as the plain wording does; a form that does not is left out.
 pub(super) fn dress(text: String, plan: &SpeechPlan, cx: &LanguageContext, phrase: u32) -> String {
     let phrase = (phrase % PHRASES) as usize;
@@ -253,8 +262,21 @@ pub(super) fn dress(text: String, plan: &SpeechPlan, cx: &LanguageContext, phras
         // no end tag after hearsay, a hedge or a bare count: it stays on a feeling, a need or a judgement
         1 if plan.certainty != Certainty::Sure || plan.utt.content.as_ref().is_some_and(|c| c.source != Arg::None || c.qty.is_some() || c.coins.is_some()) => base.clone(),
         1 => format!("{b}, {}{e}", if stock { "indeed" } else { "really" }),
-        _ if stock => format!("Just so you know, {}{e}", lower_first(&b)),
         _ => format!("Say, {}{e}", lower_first(&b)),
     };
     if reads(&cand) { cand } else { base }
+}
+
+#[cfg(test)]
+mod capital_tests {
+    use super::*;
+
+    #[test]
+    fn i_is_a_capital_inside_a_fixed_phrase() {
+        let mut k = Content::new(Concept::See);
+        k.agent = Arg::Speaker;
+        k.thing = Arg::Third(2);
+        assert_eq!(social_wording(Act::Exclaim, &k, Register::Warm).map(|w| w.0).as_deref(), Some("oh, I see"));
+        assert_eq!(capital_words("oh, i see what i'm told"), "oh, I see what I'm told");
+    }
 }

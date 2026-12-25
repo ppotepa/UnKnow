@@ -210,7 +210,12 @@ impl<'a> P<'a> {
 
     pub(super) fn answer_fragment(&mut self, frag: &Content) -> Option<Utterance> {
         let last = self.cx.last.clone()?;
-        let mut c = last.content.clone()?;
+        // The last line was the other's: its "I" is the one who now answers "you", and the other way round. The message
+        // it carried says the question, so it stays behind.
+        let mut c = last.content.as_ref()?.turned();
+        if let Some(f) = c.frame.as_mut() {
+            f.message = None;
+        }
         match last.act {
             Act::Clarify
                 if c.pred == Concept::Be
@@ -255,6 +260,10 @@ impl<'a> P<'a> {
             Act::AskIf if frag.time != Time::None => c.time = frag.time.clone(),
             Act::AskIf if frag.coins.is_some() => c.coins = frag.coins,
             _ => return None,
+        }
+        // What the fragment did not fill would be said as the other's question again.
+        if [&c.agent, &c.patient, &c.thing, &c.place, &c.owner].contains(&&Arg::Asked) {
+            return None;
         }
         self.low += 15;
         say(Act::Assert, c)
@@ -537,5 +546,43 @@ mod missing_apostrophes {
         assert_eq!(words("its bread were well"), ["its", "bread", "were", "well"]);
         // a contraction of a pronoun is the pronoun and the verb: "she's here" is "she is here"
         assert_eq!(words("she's here"), ["she", "is", "here"]);
+    }
+}
+
+#[cfg(test)]
+mod answered_fragments {
+    use super::*;
+
+    /// The reading of "The dark." after the other asked `asked`.
+    fn dark_after(asked: Content) -> Analysis {
+        let mut cx = LanguageContext::everything();
+        cx.last = Some(Utterance { act: Act::AskWh(Wh::What), content: Some(asked), cue: None });
+        Engine.analyze("The dark.", &cx)
+    }
+
+    /// "What frightens you?", as the other said it.
+    fn what_frightens_you() -> Content {
+        let mut c = Content::new(Concept::Frighten);
+        c.agent = Arg::Asked;
+        c.patient = Arg::Addressee;
+        c
+    }
+
+    #[test]
+    fn a_fragment_after_the_others_question_is_read_with_the_persons_swapped() {
+        let read = dark_after(what_frightens_you());
+        let u = &read.readings.first().expect("read").utt;
+        let c = u.content.as_ref().expect("content");
+        assert_eq!((u.act, c.pred), (Act::Assert, Concept::Frighten));
+        assert_eq!(c.patient, Arg::Speaker);
+        assert_ne!(c.agent, Arg::Asked);
+    }
+
+    #[test]
+    fn a_fragment_that_leaves_the_question_open_is_no_answer() {
+        let mut asked = what_frightens_you();
+        asked.owner = Arg::Asked;
+        let read = dark_after(asked);
+        assert!(read.readings.iter().all(|r| r.utt.content.as_ref().is_none_or(|c| c.pred != Concept::Frighten)), "{:?}", read.readings);
     }
 }

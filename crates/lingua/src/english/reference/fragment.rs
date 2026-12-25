@@ -56,7 +56,13 @@ fn asked_before(cx: &LanguageContext, part: &Part, replaces: bool) -> Option<(Ac
     let kept = cx.mentions.iter().find(|m| m.kind == Kind::Asked).and_then(|m| m.said.as_deref());
     match kept {
         Some(u) => Some((u.act, borrowed(u.content.clone()?))),
-        None => last_question(cx),
+        // The line before was the other's: its "you" is the one who now speaks, and a part it left open is no part
+        // of a question of one's own.
+        None => {
+            let (act, c) = last_question(cx)?;
+            let c = c.turned();
+            (![&c.agent, &c.patient, &c.thing, &c.place, &c.owner].contains(&&Arg::Asked)).then_some((act, c))
+        }
     }
 }
 
@@ -225,4 +231,29 @@ fn put(c: &mut Content, act: Act, part: Part) -> bool {
         Part::Time(time) => c.time = time,
     }
     true
+}
+
+#[cfg(test)]
+mod after_their_question {
+    use super::*;
+
+    fn asked(agent: Arg) -> LanguageContext {
+        let mut k = Content::new(Concept::Need);
+        k.agent = agent;
+        k.thing = Arg::Thing { concept: Concept::Bread, det: Det::Bare, referent: None };
+        let mut cx = LanguageContext::everything();
+        cx.last = Some(Utterance { act: Act::AskIf, content: Some(k), cue: None });
+        cx
+    }
+
+    #[test]
+    fn the_persons_of_their_question_change_places() {
+        let (_, c) = asked_before(&asked(Arg::Addressee), &Part::Count(2), false).expect("a question to go on from");
+        assert_eq!(c.agent, Arg::Speaker);
+    }
+
+    #[test]
+    fn a_part_their_question_left_open_makes_no_question_of_ones_own() {
+        assert!(asked_before(&asked(Arg::Asked), &Part::Count(2), false).is_none());
+    }
 }

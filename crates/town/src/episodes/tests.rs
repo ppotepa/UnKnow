@@ -131,3 +131,26 @@ fn a_courtesy_of_meeting_is_no_repeated_greeting() {
     let (said, _) = e.word(turn(3, 90, Act::Greet, Act::Greet, "Hello.", "Hello."));
     assert_ne!(said, "Hello.", "a plain greeting again knows the other");
 }
+
+#[test]
+fn two_different_questions_with_the_same_answer_are_not_as_said() {
+    let mut e = Episodes::default();
+    let answer = "I am a farmer.";
+    let ask = |at, act, line| Turn { reply: Some(7), ..turn(1, at, act, Act::Assert, line, answer) };
+    let open = Act::AskWh(lingua::acts::Wh::What);
+    assert_eq!(e.turn(ask(10, open, "What is your trade?")), answer);
+    assert_eq!(e.turn(ask(20, open, "What do you grow?")), answer);
+    // a yes-or-no question after an open one only checks what was told
+    assert_eq!(e.turn(ask(30, Act::AskIf, "Are you a farmer?")), format!("As I said, {answer}"));
+    assert_eq!(e.turn(ask(40, Act::AskIf, "Do you farm?")), answer);
+}
+
+#[test]
+fn a_line_with_a_lead_of_its_own_gets_no_second_one() {
+    let mut e = Episodes::default();
+    for text in ["Well, I will not.", "Like I said, I will not.", "You asked me that before. I will not."] {
+        let line = |at| Turn { reply: Some(9), ..turn(1, at, Act::Request, Act::Refuse, "lend me the hammer", text) };
+        e.turn(line(10));
+        assert_eq!(e.turn(line(20)), text);
+    }
+}

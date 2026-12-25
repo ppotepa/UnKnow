@@ -7,7 +7,7 @@ use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Register};
 use lingua::response::Response;
 use lingua::say::{Arg, Np, Say};
-use lingua::speech_plan::{Analysis, Content, SpeechPlan};
+use lingua::speech_plan::{Analysis, Content, LanguageContext, SpeechPlan};
 use lingua::mcl::{Ent, Message, Node, Role};
 
 use kernel::PersonId;
@@ -17,8 +17,51 @@ use crate::speech::Ground;
 
 /// "I don't know.", with the question said back where the language carries it.
 pub(crate) fn not_known(question: Option<Say>, reg: Register) -> SpeechPlan {
-    question.and_then(|q| q.register(reg).not_known())
+    question.and_then(|q| q.register(reg).not_known()).filter(reads_back)
         .unwrap_or_else(|| Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(reg).said())
+}
+
+/// Who and what a clause is about: its event, whether it is denied, and what fills each role. None for a message whose
+/// root is no event (a question said back with its question word).
+fn gist(m: &Message) -> Option<(lingua::mcl::Concept, bool, Vec<(Role, &Node)>)> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let mut filled: Vec<(Role, &Node)> = roles
+        .iter()
+        .filter(|(role, _)| !matches!(role, Role::Time))
+        .filter_map(|(role, id)| Some((if *role == Role::Patient { Role::Theme } else { *role }, m.nodes.get(usize::from(id.0))?)))
+        .collect();
+    let mut concept = *concept;
+    // "Yora is afraid of the boar" is read as the boar frightening Yora: one thing said.
+    let afraid = |n: &Node| matches!(n, Node::En(Ent::Desc { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Afraid");
+    if lingua::mcl::legend::name_of(concept) == "Feel" && filled.iter().any(|(r, n)| *r == Role::Quality && afraid(n)) && filled.iter().any(|(r, _)| *r == Role::Theme) {
+        concept = lingua::mcl::legend::concept("Frighten")?;
+        filled.retain(|(r, _)| *r != Role::Quality);
+        for (role, _) in &mut filled {
+            *role = match *role {
+                Role::Agent => Role::Theme,
+                Role::Theme => Role::Agent,
+                other => other,
+            };
+        }
+    }
+    filled.sort_by_key(|(role, _)| *role as u8);
+    Some((concept, attrs.negative, filled))
+}
+
+/// Whether the words of a doubt ("I don't know if ...") read back as what they are meant to say. A clause the language
+/// has no words for comes out as another sentence, and the bare "I don't know." is said instead.
+fn reads_back(plan: &SpeechPlan) -> bool {
+    let tongue = crate::speech::default_tongue();
+    let meant = tongue.said(plan).0;
+    let Some(want) = gist(&meant) else { return true };
+    let cx = LanguageContext::everything();
+    let text = tongue.realize(plan, &cx).text;
+    let same = |line: &str| tongue.analyze(line, &cx).readings.first().is_some_and(|r| gist(&tongue.heard(r).0).as_ref() == Some(&want));
+    // The reader does not follow every clause under "if": the clause then has to read back by itself.
+    same(&text) || text.split_once(" if ").is_some_and(|(_, clause)| {
+        let mut letters = clause.chars();
+        letters.next().is_some_and(|first| same(&first.to_uppercase().chain(letters).collect::<String>()))
+    })
 }
 
 /// The question of a line as it is said back under "I don't know", keeping its own open role. The flat content of "Who is
@@ -45,6 +88,7 @@ pub(crate) fn question_not_known(act: Act, c: &Content) -> Option<SpeechPlan> {
         (Act::AskWh(wh), Some(m)) => lingua::say::not_known_message(m.clone(), wh, Register::Plain),
         _ => asked_back_as_it_stands(act, c).not_known(),
     }
+    .filter(reads_back)
 }
 
 /// The confidence under which a question is not said back.
@@ -55,7 +99,7 @@ const SURE: u8 = 90;
 pub(crate) fn bare_when_unsure(plan: &SpeechPlan, heard: &Analysis) -> Option<SpeechPlan> {
     let says_back = plan.utt.act == Act::Assert && plan.certainty == Certainty::DontKnow && plan.utt.content.is_some();
     let first = heard.readings.first().filter(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_)))?;
-    (says_back && (first.confidence < SURE || heard.unsupported.is_some())).then(|| not_known(None, plan.register))
+    (says_back && (first.confidence < SURE || heard.unsupported.is_some() || !reads_back(plan))).then(|| not_known(None, plan.register))
 }
 
 /// Whether the event asked of has a participant the line left unread, or only "something".
@@ -116,5 +160,22 @@ mod tests {
         heard.readings[0].confidence = 100;
         heard.unsupported = Some((0, 5));
         assert_eq!(bare_when_unsure(&back, &heard), Some(not_known(None, back.register)));
+    }
+
+    #[test]
+    fn a_question_the_words_cannot_carry_gives_the_bare_not_knowing() {
+        use lingua::speech_plan::LanguageContext;
+        let tongue = crate::speech::default_tongue();
+        let cx = LanguageContext::everything();
+        let heard = tongue.analyze("Are you afraid of the boar?", &cx);
+        let doubt = |src: &str| tongue.plan_of(&Message::parse(src).expect("a message"), Register::Plain).expect("a plan");
+        let lost = doubt("mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Frighten agent:n1 patient:n2 t:now | n1 En D Boar given | n2 En addressee");
+        let bare = bare_when_unsure(&lost, &heard).unwrap_or_else(|| lost.clone());
+        let text = tongue.realize(&bare, &cx).text;
+        assert!(!text.contains("does"), "{text}");
+        // a feeling about someone has its subordinate form
+        let felt = doubt("mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Feel agent:n1 quality:n2 patient:n3 t:now a:state | n1 En name:0 | n2 En D Afraid | n3 En D Boar given | names Yora");
+        assert_eq!(tongue.realize(&felt, &cx).text, "I don't know if Yora is afraid of the boar.");
+        assert!(reads_back(&felt));
     }
 }

@@ -38,6 +38,19 @@ impl<'a> R<'a> {
         if c.pred == Concept::Cost {
             return self.decl_cost(c, past);
         }
+        // A feeling about someone (`Feel agent quality patient`) is no deed: "Yora is afraid of the boar", also after
+        // "I don't know if".
+        let felt = match c.quality {
+            Some(Quality::Afraid) => Some("afraid of"),
+            Some(Quality::Angry) => Some("angry with"),
+            _ => None,
+        };
+        if let Some(words) = felt.filter(|_| c.pred == Concept::Do && real_arg(&c.patient)) {
+            let aux = self.contract(Self::be_aux(subj.per, past), c.neg);
+            let about = self.np(&c.patient, None, &Arg::None, false)?;
+            parts.extend([aux, words.to_string(), about]);
+            return Some(parts.join(" "));
+        }
         if c.pred == Concept::Be {
             let aux = self.contract(Self::be_aux(subj.per, past), c.neg);
             parts.push(aux);
@@ -370,7 +383,7 @@ impl<'a> R<'a> {
                 }
             },
             Act::Exclaim => match c {
-                Some(k) => (format!("oh, {}", self.decl(k, None)?), '!'),
+                Some(k) => (super::wording::capital_words(&format!("oh, {}", self.decl(k, None)?)), '!'),
                 None => ("oh".into(), '!'),
             },
             Act::Assert => {
@@ -380,9 +393,10 @@ impl<'a> R<'a> {
                 let k = c?;
                 let body = self.decl(k, None);
                 let s = self.certain(plan, body)?;
+                // No "just so you know" here: a statement worded by this arm may be the answer to a question, and what is
+                // said of one's own accord is said plainly (`town/src/reply/own_move.rs`).
                 let s = match reg {
                     Register::Warm => format!("well, {s}"),
-                    Register::Polite => format!("just so you know, {s}"),
                     _ => s,
                 };
                 (s, '.')
@@ -517,6 +531,26 @@ impl<'a> R<'a> {
         }
         if c.qty.is_some() || c.coins.is_some() {
             self.lose(Role::Qty);
+        }
+    }
+}
+
+#[cfg(test)]
+mod marker_tests {
+    use super::*;
+
+    #[test]
+    fn an_answer_is_not_led_by_just_so_you_know() {
+        let mut k = Content::new(Concept::Have);
+        k.agent = Arg::Speaker;
+        k.thing = Arg::Thing { concept: Concept::Bread, det: crate::marks::Det::Bare, referent: None };
+        let plan = SpeechPlan { utt: Utterance { act: Act::Assert, content: Some(k), cue: None }, certainty: Certainty::Sure, register: Register::Polite, emoji: false };
+        let cx = LanguageContext::everything();
+        let (text, _, _) = super::super::old::old_realize(&plan, &cx, Variation::default());
+        assert_eq!(text, "I have bread.");
+        for phrase in 0..crate::voice::PHRASES {
+            let dressed = super::super::dress(text.clone(), &plan, &cx, phrase);
+            assert!(!dressed.to_lowercase().contains("just so you know"), "{dressed}");
         }
     }
 }

@@ -98,7 +98,7 @@ fn worded(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, question: Opt
             composed(&said, cx, Variation::default()).ok().map(|t| t.trim_end_matches('.').to_string())
         });
         if let Some((t, end)) = super::constructions::challenge::wording(c, inner.as_deref(), plan.register) {
-            return Ok(format!("{}{end}", cap_first(&t)));
+            return Ok(format!("{}{end}", cap_first(&super::wording::capital_words(&t))));
         }
     }
     // A question back about nothing that can be named is the bare clarification, never "Is something?". A thing the
