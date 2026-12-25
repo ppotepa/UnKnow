@@ -267,6 +267,14 @@ pub struct Slot {
     pub place: PlaceId,
 }
 
+/// Man or woman. Names, the picture and the words of kin follow it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Default)]
+pub enum Sex {
+    #[default]
+    Man,
+    Woman,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Person {
     pub id: PersonId,
@@ -274,6 +282,7 @@ pub struct Person {
     /// What they do for a living, as a lower-case noun: "farmer", "smith".
     pub trade: String,
     pub age: u8,
+    pub sex: Sex,
     pub look: Look,
     pub temperament: Temperament,
     pub home: PlaceId,
@@ -436,7 +445,7 @@ impl World {
             h.i32(p.entry.x).i32(p.entry.y).u8(p.indoor as u8);
         }
         for p in &self.people {
-            h.bytes(p.name.as_bytes()).bytes(p.trade.as_bytes()).u8(p.age);
+            h.bytes(p.name.as_bytes()).bytes(p.trade.as_bytes()).u8(p.age).u8(p.sex as u8);
             h.u8(p.look.skin).u8(p.look.hair).u8(p.look.hair_style).u8(p.look.cloth).u8(p.look.build);
             let t = p.temperament;
             h.u16(t.openness.0).u16(t.discipline.0).u16(t.sociability.0).u16(t.warmth.0).u16(t.neuroticism.0);
@@ -519,6 +528,7 @@ mod tests {
             name: String::new(),
             trade: String::new(),
             age: 30,
+            sex: Sex::Man,
             look: Look::default(),
             temperament: Temperament {
                 openness: Unit::HALF,

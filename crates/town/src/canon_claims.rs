@@ -5,7 +5,7 @@ use kernel::{PersonId, Unit};
 use know::claim::Claim;
 use lingua::mcl::{legend, Act, Attrs, Certainty, Concept, Ent, Message, Node, NodeId, Role, Source, Tense};
 use world::canon::{Canon, CanonId, CanonKind, Fact, Rel, Subject};
-use world::{Activity, Bio, Character, Look, Person, PlaceKind, Sheet, Skill, Slot, Temperament, Tension, World};
+use world::{Activity, Bio, Character, Look, Person, PlaceKind, Sex, Sheet, Skill, Slot, Temperament, Tension, World};
 
 pub use world::canon::appears;
 
@@ -167,6 +167,8 @@ pub fn instantiate_person(world: &mut World, id: CanonId) -> Option<PersonId> {
         return None;
     }
     let name = entry.name.clone()?;
+    // Only a grandmother is told apart by her entry; nothing calls this yet, so every other entry is a man.
+    let sex = if entry.concept == "Grandmother" { Sex::Woman } else { Sex::Man };
     let home = world.places.iter().find(|p| p.kind == PlaceKind::Home)?.id;
     let work = world.places.iter().find(|p| p.kind == PlaceKind::Farm).map_or(home, |p| p.id);
     let pid = PersonId(world.people.len() as u32);
@@ -175,6 +177,7 @@ pub fn instantiate_person(world: &mut World, id: CanonId) -> Option<PersonId> {
         name,
         trade: "farmer".to_string(),
         age: 60,
+        sex,
         look: Look::default(),
         temperament: Temperament { openness: Unit::HALF, discipline: Unit::HALF, sociability: Unit::HALF, warmth: Unit::HALF, neuroticism: Unit::HALF },
         home,

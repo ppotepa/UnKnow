@@ -404,6 +404,7 @@ fn keeper_town() -> World {
         name: String::new(),
         trade: String::new(),
         age: 30,
+        sex: crate::Sex::Man,
         look: Look::default(),
         temperament: Temperament { openness: Unit::HALF, discipline: Unit::HALF, sociability: Unit::HALF, warmth: Unit::HALF, neuroticism: Unit::HALF },
         home: PlaceId(work),

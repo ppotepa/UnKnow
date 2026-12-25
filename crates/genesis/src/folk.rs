@@ -1,7 +1,7 @@
 //! The people: households, names, trades, temperament, looks and daily routines.
 use kernel::{stream, PersonId, PlaceId, Unit};
 use world::roster;
-use world::{Activity, Bio, Character, Kin, Liking, Look, Person, Place, PlaceKind, Slot, Temperament, Tension};
+use world::{Activity, Bio, Character, Kin, Liking, Look, Person, Place, PlaceKind, Sex, Slot, Temperament, Tension};
 
 use crate::names;
 use crate::rng::Rng;
@@ -187,11 +187,9 @@ pub fn people_in(seed: u64, places: &[Place], homes: &[PlaceId], sizes: &[u8], f
         }
     }
 
-    let mut used: Vec<String> = Vec::new();
     let mut out = Vec::with_capacity(total);
     for (h, size) in sizes.iter().enumerate() {
         let home = homes[h];
-        let family = &families[h];
         let family_hair = Rng::new(seed, stream::APPEARANCE, 5000 + h as u64).below(8) as u8;
         for _ in 0..*size {
             let i = out.len();
@@ -204,18 +202,6 @@ pub fn people_in(seed: u64, places: &[Place], homes: &[PlaceId], sizes: &[u8], f
                 neuroticism: r.mean2(),
             };
             let age = (16 + (r.below(65) + r.below(65)) / 2) as u8;
-
-            let mut nr = Rng::new(seed, stream::GENESIS, 3000 + i as u64);
-            let mut first = names::first_name_at(nr.below(names::FIRST_COUNT));
-            let mut tries = 0;
-            let mut k = nr.below(names::FIRST_COUNT);
-            while used.contains(&format!("{first} {family}")) && tries < names::FIRST_COUNT {
-                first = names::first_name_at(k);
-                k = (k + 1) % names::FIRST_COUNT;
-                tries += 1;
-            }
-            let name = format!("{first} {family}");
-            used.push(name.clone());
 
             let (work, trade) = match assigned[i] {
                 Some(j) => (jobs[j].place, jobs[j].first),
@@ -266,9 +252,11 @@ pub fn people_in(seed: u64, places: &[Place], homes: &[PlaceId], sizes: &[u8], f
             let sheet = world::Sheet::from_temperament(&temperament, kernel::draw(seed, kernel::stream::GENESIS, i as u64, 0x5EE7, 0));
             out.push(Person {
                 id: PersonId(i as u32),
-                name,
+                // Named once the sexes of every home are settled.
+                name: String::new(),
                 trade: trade.to_string(),
                 age,
+                sex: if kernel::draw_below(seed, stream::GENESIS, 7407, i as u64, 0, 2) == 0 { Sex::Man } else { Sex::Woman },
                 look,
                 temperament,
                 home,
@@ -280,7 +268,49 @@ pub fn people_in(seed: u64, places: &[Place], homes: &[PlaceId], sizes: &[u8], f
             });
         }
     }
+    // The couple of a home is a man and a woman: the second takes the sex the first has not.
+    for &home in homes {
+        if let Some((first, second)) = couple(&out, home) {
+            out[second.0 as usize].sex = match out[first.0 as usize].sex {
+                Sex::Man => Sex::Woman,
+                Sex::Woman => Sex::Man,
+            };
+        }
+    }
+    name_all(seed, &mut out, sizes, families);
     out
+}
+
+/// The couple of a home: its eldest adult and the eldest other adult within 15 years of them.
+fn couple(people: &[Person], home: PlaceId) -> Option<(PersonId, PersonId)> {
+    let mut mates: Vec<&Person> = people.iter().filter(|p| p.home == home && p.age >= 18).collect();
+    mates.sort_by_key(|p| (std::cmp::Reverse(p.age), p.id));
+    let first = *mates.first()?;
+    let second = mates.iter().skip(1).find(|p| first.age - p.age <= 15)?;
+    Some((first.id, second.id))
+}
+
+/// Gives each person a first name of their sex and the family name of their household, no two
+/// alike, and sees that no woman is bald on top.
+fn name_all(seed: u64, people: &mut [Person], sizes: &[u8], families: &[String]) {
+    let family_of = sizes.iter().enumerate().flat_map(|(h, size)| std::iter::repeat_n(&families[h], *size as usize));
+    let mut used: Vec<String> = Vec::new();
+    for (i, (p, family)) in people.iter_mut().zip(family_of).enumerate() {
+        let mut nr = Rng::new(seed, stream::GENESIS, 3000 + i as u64);
+        let mut first = names::first_name_of(p.sex, nr.below(names::FIRST_COUNT));
+        let mut tries = 0;
+        let mut k = nr.below(names::FIRST_COUNT);
+        while used.contains(&format!("{first} {family}")) && tries < names::FIRST_COUNT {
+            first = names::first_name_of(p.sex, k);
+            k = (k + 1) % names::FIRST_COUNT;
+            tries += 1;
+        }
+        p.name = format!("{first} {family}");
+        used.push(p.name.clone());
+        if p.sex == Sex::Woman && p.look.hair_style == 2 {
+            p.look.hair_style = 1;
+        }
+    }
 }
 
 /// The pastime of a person, by a draw weighted by trade and temperament: a clerk or an acolyte reads more, the sociable
@@ -340,19 +370,11 @@ fn learnt_from(seed: u64, i: usize, p: &Person, kin: &[(PersonId, Kin)], people:
 /// and up), so no other draw moves.
 pub fn bios(seed: u64, people: &[Person]) -> Vec<Bio> {
     const LIKINGS: [Liking; 6] = [Liking::Bread, Liking::Fish, Liking::Milk, Liking::Salt, Liking::Wheat, Liking::Rain];
-    // The spouses of each home: the eldest adult and the eldest other adult within 15 years of them.
-    let spouses = |home: PlaceId| -> Option<(PersonId, PersonId)> {
-        let mut mates: Vec<&Person> = people.iter().filter(|p| p.home == home && p.age >= 18).collect();
-        mates.sort_by_key(|p| (std::cmp::Reverse(p.age), p.id));
-        let first = *mates.first()?;
-        let second = mates.iter().skip(1).find(|p| first.age - p.age <= 15)?;
-        Some((first.id, second.id))
-    };
     people
         .iter()
         .enumerate()
         .map(|(i, p)| {
-            let pair = spouses(p.home);
+            let pair = couple(people, p.home);
             let kin: Vec<(PersonId, Kin)> = people
                 .iter()
                 .filter(|o| o.home == p.home && o.id != p.id)
@@ -407,3 +429,57 @@ mod trade_years_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod sex_tests {
+    use world::{Kin, Params, Sex, World};
+
+    fn towns() -> impl Iterator<Item = World> {
+        (1..=4).map(|seed| crate::generate(&Params { seed, ..Params::default() }))
+    }
+
+    #[test]
+    fn every_couple_is_a_man_and_a_woman() {
+        for w in towns() {
+            for p in &w.people {
+                for &(o, kin) in &w.bio(p.id).expect("a biography").kin {
+                    if kin == Kin::Spouse {
+                        assert_ne!(p.sex, w.person(o).sex, "{} and {}", p.name, w.person(o).name);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn no_woman_is_bald_on_top() {
+        for w in towns() {
+            assert!(w.people.iter().all(|p| p.sex == Sex::Man || p.look.hair_style != 2));
+        }
+    }
+
+    #[test]
+    fn a_name_tells_the_sex() {
+        for w in towns() {
+            for p in &w.people {
+                let first = p.name.split(' ').next().expect("a first name");
+                let ends = match p.sex {
+                    Sex::Man => crate::names::MEN_ENDS,
+                    Sex::Woman => crate::names::WOMEN_ENDS,
+                };
+                assert!(ends.iter().any(|e| first.ends_with(e)), "{first} {:?}", p.sex);
+            }
+        }
+    }
+
+    #[test]
+    fn about_half_of_a_town_are_women() {
+        let (mut women, mut all) = (0, 0);
+        for w in towns() {
+            women += w.people.iter().filter(|p| p.sex == Sex::Woman).count();
+            all += w.people.len();
+        }
+        assert!(women * 100 >= all * 35 && women * 100 <= all * 65, "{women} of {all}");
+    }
+}
+

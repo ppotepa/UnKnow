@@ -294,6 +294,7 @@ mod tests {
             name: name.to_string(),
             trade: trade.to_string(),
             age: 30,
+            sex: world::Sex::Man,
             look: Look::default(),
             temperament: world::Temperament {
                 openness: Unit::HALF,

@@ -326,6 +326,7 @@ fn person(id: u32, home: u32, work: u32, routine: Vec<Slot>, rest: Tension, temp
         name: format!("p{id}"),
         trade: "farmer".into(),
         age: 30,
+        sex: world::Sex::Man,
         look: Look::default(),
         temperament: Temperament {
             openness: temper,

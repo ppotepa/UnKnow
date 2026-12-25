@@ -4,7 +4,7 @@
 use kernel::stream;
 use kernel::{draw_below, PersonId};
 use world::canon::{Canon, CanonId, CanonKind, Dir, Entry, Fact, Reality, Rel, Subject, Tale};
-use world::{Kin, Params, World};
+use world::{Kin, Params, Sex, World};
 
 use crate::names;
 use crate::rng::Rng;
@@ -61,8 +61,16 @@ impl Builder {
     }
 }
 
+/// A first name of a man or a woman: one draw picks both.
 fn first_name(rng: &mut Rng) -> String {
-    names::first_name_at(rng.below(names::FIRST_COUNT))
+    let k = rng.below(2 * names::FIRST_COUNT);
+    let sex = if k < names::FIRST_COUNT { Sex::Man } else { Sex::Woman };
+    names::first_name_of(sex, k % names::FIRST_COUNT)
+}
+
+/// A first name of the one sex asked.
+fn first_name_of_a(sex: Sex) -> impl Fn(&mut Rng) -> String {
+    move |rng| names::first_name_of(sex, rng.below(names::FIRST_COUNT))
 }
 
 /// Makes the canon of a world from the seed of its parameters.
@@ -84,7 +92,7 @@ pub fn generate(params: &Params, world: &World) -> Canon {
     let capital_days = rng.range(3, 6) as u8;
     let capital_name = b.fresh(&mut rng, names::locality);
     let capital = b.entry(CanonKind::Place, "Capital", Some(capital_name), Reality::Offstage, capital_days, 0);
-    let king_name = b.fresh(&mut rng, first_name);
+    let king_name = b.fresh(&mut rng, first_name_of_a(Sex::Man));
     let king = b.entry(CanonKind::Person, "King", Some(king_name), Reality::Offstage, capital_days, 0);
     // The sea and the mountains, in two different directions.
     let sea_days = rng.range(4, 9) as u8;
@@ -123,7 +131,8 @@ pub fn generate(params: &Params, world: &World) -> Canon {
             continue;
         }
         let concept = if own.below(2) == 0 { "Grandfather" } else { "Grandmother" };
-        let name = b.fresh(&mut own, first_name);
+        let sex = if concept == "Grandmother" { Sex::Woman } else { Sex::Man };
+        let name = b.fresh(&mut own, first_name_of_a(sex));
         let ago = own.range(40, 60) as u16;
         let forebear = b.entry(CanonKind::Person, concept, Some(name), Reality::Past, 0, 0);
         b.fact(forebear, Rel::KinOf { who: p.id, kin: Kin::Parent }, None, ago, 10);
