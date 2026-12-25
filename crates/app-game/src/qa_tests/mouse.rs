@@ -102,26 +102,13 @@ fn dead_rows(make: &dyn Fn() -> Game, goal: crate::pointer::Goal, at: (i32, i32)
 mod slow {
     use super::*;
 
-    /// The mouse as `no_shown_key_does_nothing` is for the keys: on seeds 1 and 7, for every thing in
-    /// view, a right click opens a menu, and every row it lists, chosen, changes something the
-    /// player could notice (a list or a window opened, a line, a place entered, a talk typed). A row
-    /// that cannot be done now is dimmed and says why in a line, which counts. Things of the street
-    /// and of a room are both tried.
-    #[test]
-    fn no_shown_mouse_action_does_nothing() {
-        let mut dead = Vec::new();
-        let mut tried = 0;
-        let mut kinds = std::collections::HashSet::new();
-        for seed in [1u64, 7] {
-            let street = mouse_game(seed, (960, 540));
-            let things = things_in_view(&street);
-            for &(goal, at) in &things {
-                kinds.insert(std::mem::discriminant(&goal));
-                dead.extend(dead_rows(&|| mouse_game(seed, (960, 540)), goal, at, &format!("seed {seed} street"), &mut tried));
-            }
-            // Inside the first public place that lets the player in at this hour.
-            let places: Vec<kernel::PlaceId> = street.sim.world().places.iter().filter(|p| p.indoor).map(|p| p.id).collect();
-            let into = |g: &mut Game| {
+    /// The rows that do nothing in the street of a seed's town or in the first public place that lets the player in at
+    /// this hour, how many were tried, and the kinds of thing.
+    fn tried_in(seed: u64, room: bool) -> (Vec<String>, u32, Vec<std::mem::Discriminant<crate::pointer::Goal>>) {
+        let make = || {
+            let mut g = mouse_game(seed, (960, 540));
+            if room {
+                let places: Vec<kernel::PlaceId> = g.sim.world().places.iter().filter(|p| p.indoor).map(|p| p.id).collect();
                 for &id in &places {
                     g.enter(id);
                     if g.indoors() {
@@ -130,14 +117,36 @@ mod slow {
                 }
                 g.toast = None;
                 g.step();
-                crate::view::settle(g);
-            };
-            let mut room = mouse_game(seed, (960, 540));
-            into(&mut room);
-            for &(goal, at) in &things_in_view(&room) {
-                dead.extend(dead_rows(&|| { let mut g = mouse_game(seed, (960, 540)); into(&mut g); g }, goal, at, &format!("seed {seed} room"), &mut tried));
+                crate::view::settle(&mut g);
             }
+            g
+        };
+        let label = format!("seed {seed} {}", if room { "room" } else { "street" });
+        let (mut dead, mut tried, mut kinds) = (Vec::new(), 0, Vec::new());
+        for &(goal, at) in &things_in_view(&make()) {
+            if !room {
+                kinds.push(std::mem::discriminant(&goal));
+            }
+            dead.extend(dead_rows(&make, goal, at, &label, &mut tried));
         }
+        (dead, tried, kinds)
+    }
+
+    /// The mouse as `no_shown_key_does_nothing` is for the keys: on seeds 1 and 7, for every thing in
+    /// view, a right click opens a menu, and every row it lists, chosen, changes something the
+    /// player could notice (a list or a window opened, a line, a place entered, a talk typed). A row
+    /// that cannot be done now is dimmed and says why in a line, which counts. Things of the street
+    /// and of a room are both tried.
+    #[test]
+    fn no_shown_mouse_action_does_nothing() {
+        // every row is tried on a game made anew, so the four places are gone through side by side
+        let parts: Vec<_> = std::thread::scope(|s| {
+            let of = [(1, false), (1, true), (7, false), (7, true)].map(|(seed, room)| s.spawn(move || tried_in(seed, room)));
+            of.into_iter().map(|t| t.join().expect("a street or a room")).collect()
+        });
+        let dead: Vec<String> = parts.iter().flat_map(|p| p.0.clone()).collect();
+        let tried: u32 = parts.iter().map(|p| p.1).sum();
+        let kinds: std::collections::HashSet<_> = parts.iter().flat_map(|p| p.2.clone()).collect();
         println!("QA mouse: {tried} rows tried, {} kinds of thing", kinds.len());
         assert!(tried >= 20 && kinds.len() >= 3, "too little was tried: {tried} rows, {} kinds", kinds.len());
         assert_eq!(dead, Vec::<String>::new(), "menu rows that do nothing");

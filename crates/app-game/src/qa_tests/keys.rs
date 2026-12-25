@@ -165,15 +165,6 @@ impl Player {
         }
         enough(&self.g) || self.g.player_tile() == goal
     }
-
-    /// Plays the presses again on a new game, up to `n` of them.
-    fn replay(&self, n: usize) -> Game {
-        let mut g = new_game(self.size);
-        for &p in &self.done[..n] {
-            run(&mut g, p);
-        }
-        g
-    }
 }
 
 /// The tiles from `from` to `to` over ground the player can walk, both ends included.
@@ -366,12 +357,12 @@ fn a_player_who_presses_only_shown_keys_reaches_every_page_the_board_a_trade_and
 fn no_shown_key_does_nothing() {
     // Known and written down in docs/gameplay.md: the board's list of offers holds one row, so
     // the arrows it shows move nothing. Any other shown key that does nothing fails here.
-    assert_eq!(dead_labels((960, 540)), Vec::<String>::new(), "shown keys that do nothing");
+    assert_eq!(dead_labels(), Vec::<String>::new(), "shown keys that do nothing");
 }
 
 #[test]
 fn strictly_no_shown_label_is_dead() {
-    assert_eq!(dead_labels((960, 540)), Vec::<String>::new());
+    assert_eq!(dead_labels(), Vec::<String>::new());
 }
 
 #[test]
@@ -382,32 +373,56 @@ fn strictly_every_wanted_key_is_shown_at_every_size() {
     }
 }
 
-fn dead_labels(size: (i32, i32)) -> Vec<String> {
-    let p = play_by_the_screen(size);
+/// The presses played again on a new game.
+fn replayed(size: (i32, i32), done: &[Press]) -> Game {
+    let mut g = new_game(size);
+    for &p in done {
+        run(&mut g, p);
+    }
+    g
+}
+
+/// The shown labels at 960 by 540 of which no key does anything, found once for all the tests that ask.
+fn dead_labels() -> &'static [String] {
+    static DEAD: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    DEAD.get_or_init(|| {
+        let p = play_by_the_screen((960, 540));
+        let (size, done, marks) = (p.size, &p.done[..], &p.marks[..]);
+        // every key is tried on a game played anew, so the marks are shared out
+        let part = |k: usize| marks.iter().skip(k).step_by(PARTS).flat_map(|&(name, n)| dead_at(name, &|| replayed(size, &done[..n]))).collect::<Vec<_>>();
+        std::thread::scope(|s| {
+            let parts: Vec<_> = (0..PARTS).map(|k| s.spawn(move || part(k))).collect();
+            parts.into_iter().flat_map(|t| t.join().expect("a part of the marks")).collect()
+        })
+    })
+}
+
+/// So many games are played side by side.
+const PARTS: usize = 4;
+
+fn dead_at(name: &str, replay: &dyn Fn() -> Game) -> Vec<String> {
     let mut dead_labels = Vec::new();
-    for &(name, n) in &p.marks {
-        let at = p.replay(n);
-        let labels = shown(&at);
-        let mut still = p.replay(n);
-        still.step();
-        still.step();
-        let idle = print(&still);
-        for label in labels {
-            let mut dead = Vec::new();
-            let keys = keys_of(label);
-            for &k in &keys {
-                let mut g = p.replay(n);
-                run(&mut g, Press(k, 1));
-                if print(&g) == idle {
-                    dead.push(k);
-                }
+    let at = replay();
+    let labels = shown(&at);
+    let mut still = replay();
+    still.step();
+    still.step();
+    let idle = print(&still);
+    for label in labels {
+        let mut dead = Vec::new();
+        let keys = keys_of(label);
+        for &k in &keys {
+            let mut g = replay();
+            run(&mut g, Press(k, 1));
+            if print(&g) == idle {
+                dead.push(k);
             }
-            if !dead.is_empty() {
-                println!("QA keys: at '{name}', shown '{label}': no effect from {dead:?}");
-            }
-            if dead.len() == keys.len() {
-                dead_labels.push(format!("{name}: {label}"));
-            }
+        }
+        if !dead.is_empty() {
+            println!("QA keys: at '{name}', shown '{label}': no effect from {dead:?}");
+        }
+        if dead.len() == keys.len() {
+            dead_labels.push(format!("{name}: {label}"));
         }
     }
     dead_labels
