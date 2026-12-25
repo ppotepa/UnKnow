@@ -13,14 +13,14 @@ pub fn segment(tokens: &[&str]) -> Vec<Segmentation> {
 /// [`segment`], and whether the search of links stopped at a limit, so that a cutting may be missing.
 ///
 /// A cutting is made of the words and the composer's own tables; the forms a word can come from also read the words of
-/// entries when those are open and the graph of the world is on. The last lines cut are kept by all of that.
+/// entries when the graph of the world is on. The last lines cut are kept by all of that.
 pub fn segment_checked(tokens: &[&str]) -> (Vec<Segmentation>, bool) {
-    use crate::english::worldread::{entries_open, worldgraph_enabled};
-    let key = (entries_open() && worldgraph_enabled(), tokens.iter().map(|t| t.to_string()).collect::<Vec<_>>());
+    use crate::english::worldread::worldgraph_enabled;
+    let key = (worldgraph_enabled(), tokens.iter().map(|t| t.to_string()).collect::<Vec<_>>());
     kept(&CUT, &key, || cut(tokens))
 }
 
-/// A line by its words, and whether the words of entries were read with them.
+/// A line by its words, and whether the graph of the world was on.
 type Words = (bool, Vec<String>);
 /// The cuttings of a line, and whether one may be missing.
 type Cuttings = (Vec<Segmentation>, bool);
