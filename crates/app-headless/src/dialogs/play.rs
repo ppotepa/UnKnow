@@ -23,6 +23,8 @@ use crate::{Tally, Town};
 mod lab;
 use lab::Lab;
 
+mod fork;
+
 mod prepared;
 pub(crate) use prepared::set_fresh;
 
