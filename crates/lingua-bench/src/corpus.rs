@@ -37,10 +37,10 @@ pub fn dev_corpus(source: &str) -> io::Result<Vec<(String, String)>> {
 pub(crate) fn read_corpus(tsv: &str, cx: &LanguageContext) -> Vec<String> {
     let mut out = Vec::new();
     let (mut read, mut total) = (0, 0);
-    for (i, row) in tsv.lines().skip(1).enumerate() {
-        let sentence = row.split('\t').nth(1).unwrap_or("");
+    let sentences: Vec<&str> = tsv.lines().skip(1).map(|row| row.split('\t').nth(1).unwrap_or("")).collect();
+    let analyses = par::map(&sentences, |s| Engine.analyze(s, cx));
+    for (i, (sentence, analysis)) in sentences.iter().zip(analyses).enumerate() {
         total += 1;
-        let analysis = Engine.analyze(sentence, cx);
         let (is_read, act, mcl) = match analysis.readings.first() {
             None => (false, "-".to_string(), "lost: no reading".to_string()),
             Some(r) => {

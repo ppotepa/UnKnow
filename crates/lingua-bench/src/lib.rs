@@ -82,6 +82,7 @@ mod corpus;
 pub mod dump;
 mod forms;
 mod gate;
+mod par;
 mod readlines;
 mod roundtrip;
 pub mod shadow;
