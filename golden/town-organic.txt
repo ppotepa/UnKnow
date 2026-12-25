@@ -1,0 +1,10 @@
+# The state hash of the standing town runs (decision 484): seed, days, hash.
+# uknown-headless --seed SEED --days DAYS --living on --speech organic, profile lab. Re-recorded by the coordinator only:
+# UPDATE_GOLDEN=1 pwsh -NoProfile -File scripts/gate.ps1 -Full
+1 1 f0cea6d901df171f
+1 2 87298781c51068d6
+2 2 273f9ef5f47cd7ed
+3 2 dab40024b48694c0
+4 2 daec0587ad9bbc14
+5 2 014c41294e2a843a
+1 20 d741168125816241

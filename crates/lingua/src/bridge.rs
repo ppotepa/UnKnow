@@ -53,6 +53,17 @@ pub trait Tongue: LanguagePort + Plans + Reader + Lines + Words + Speaking + Hea
     fn switches(&self) -> Switches;
     /// The same language with the settings of one call.
     fn with<'a>(&'a self, s: PortSettings<'a>) -> Box<dyn Tongue + 'a>;
+    /// A copy of this tongue behind the port, for the copy of a town. It is the tongue a chat owns, which holds no
+    /// settings of one call (those are borrowed, so no `'static` tongue has them).
+    fn boxed(&self) -> Box<dyn Tongue>
+    where
+        Self: 'static;
+}
+
+impl Clone for Box<dyn Tongue> {
+    fn clone(&self) -> Self {
+        self.boxed()
+    }
 }
 
 /// The plan layer: readings, plans and messages, in both directions.

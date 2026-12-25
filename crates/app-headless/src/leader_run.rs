@@ -92,6 +92,16 @@ impl CouncilRun {
 }
 
 impl Run {
+    /// A copy of the leader in the run, for the copy of a town; none with a council, which is not copied. Every field
+    /// is named, so that a new one cannot be left out unseen.
+    pub fn fork(&self) -> Option<Run> {
+        let Run { chain, kind, change_on, changed_to, last, mornings, council } = self;
+        if council.is_some() {
+            return None;
+        }
+        Some(Run { chain: chain.clone(), kind: *kind, change_on: *change_on, changed_to: *changed_to, last: last.clone(), mornings: *mornings, council: None })
+    }
+
     pub fn new(mut chain: Chain, kind: Kind, change_on: Option<u32>) -> Run {
         // A task is the leader's to hire or order for a day before a villager may offer (packet 6S6).
         chain.head_start = 1;

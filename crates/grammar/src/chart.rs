@@ -3,10 +3,11 @@
 //! open slots there.
 
 use crate::{Elem, Expectation, ExpectationSearch, Grammar, Outcome, ParseAlternatives, SearchBudget, Searched, Sym, Token};
+use buffers::Buffers;
 use meter::{Charge, Meter};
-use std::collections::BTreeMap;
 
 mod alternatives;
+mod buffers;
 mod expect;
 mod first;
 mod meter;
@@ -23,19 +24,31 @@ const MAX_PARSE_ALTERNATIVES: usize = 64;
 const UNKNOWN_PENALTY: u32 = 5;
 
 /// A dotted production over the tokens from `origin` to the set it is in.
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug)]
 struct Item {
     prod: usize,
     dot: usize,
     origin: usize,
-    ways: Vec<Way>,
+    /// The first and last of its ways, places in `Buffers::ways`; [`NONE`] while it has none.
+    first: usize,
+    last: usize,
 }
 
+/// No way: the end of an item's list of ways.
+const NONE: usize = usize::MAX;
+
 /// How an item was reached: from the item before it (`None` at dot 0), by the kid that was added.
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug)]
 struct Way {
     prev: Option<(usize, usize)>,
     kid: Kid,
+}
+
+/// A way of an item and the place of its next one.
+#[derive(Clone, Copy, Debug)]
+struct Link {
+    way: Way,
+    next: usize,
 }
 
 /// A step of a production: a token read as a reading (or as an unknown word), or a completed item.
@@ -53,24 +66,31 @@ enum Kid {
     },
 }
 
-/// The least penalty of an item and the steps of its best way; `Busy` while it is being computed.
-#[derive(Clone, Debug)]
+/// The least penalty of an item and the place of its best way ([`NONE`] at dot 0); `Busy` while it is being computed.
+/// The steps of the best way are read back from it ([`Chart::steps`]).
+#[derive(Clone, Copy, Debug)]
 enum Memo {
     Unset,
     Busy,
-    Done(Option<(u64, Vec<Kid>)>),
+    Done(Option<(u64, usize)>),
 }
 
-/// The chart of one parse: the sets (one per token position, the last one after the last token), an
-/// index of the items of each set, and the memo of the least penalties.
+/// The chart of one parse: the sets (one per token position, the last one after the last token), the
+/// tables over them, and the memo of the least penalties ([`Buffers`]).
 struct Chart<'g> {
     g: &'g Grammar,
     tokens: &'g [Token],
-    sets: Vec<Vec<Item>>,
-    index: Vec<BTreeMap<(usize, usize, usize), usize>>,
-    memo: Vec<Vec<Memo>>,
+    b: Buffers,
+    /// How many sets, from the first, are finished and have their waiting items listed.
+    listed: usize,
     /// The work counters and budgets of this search: the chart stops, with a cause, when one runs out.
     meter: Meter,
+}
+
+impl Drop for Chart<'_> {
+    fn drop(&mut self) {
+        std::mem::take(&mut self.b).give_back();
+    }
 }
 
 impl Grammar {
@@ -87,7 +107,15 @@ impl Grammar {
     pub fn parse_searched(&self, tokens: &[Token], budget: &SearchBudget) -> Searched {
         let mut chart = Chart::new(self, tokens, *budget);
         chart.run();
-        chart.outcome()
+        chart.outcome(true)
+    }
+
+    /// [`Grammar::parse_searched`] for a caller that reads only the parses: the same parses, work and cause, and an
+    /// outcome that says nothing of what was expected or left open (both lists are empty), which costs much to list.
+    pub fn parse_searched_bare(&self, tokens: &[Token], budget: &SearchBudget) -> Searched {
+        let mut chart = Chart::new(self, tokens, *budget);
+        chart.run();
+        chart.outcome(false)
     }
 
     /// Enumerate tied derivations without changing the first-only parser, under `SearchBudget::DEFAULT`.
@@ -101,11 +129,19 @@ impl Grammar {
     pub fn parse_alternatives_within(&self, tokens: &[Token], budget: &SearchBudget) -> ParseAlternatives {
         let mut chart = Chart::new(self, tokens, *budget);
         chart.run();
-        if chart.meter.halted() {
-            return ParseAlternatives { parses: Vec::new(), incomplete: true, cause: chart.meter.cause(), work: chart.meter.work() };
+        chart.listed_alternatives()
+    }
+
+    /// [`Grammar::parse_alternatives_within`] for a caller that reads only the constructions `wanted` names: when the
+    /// finished chart has no complete parse of any of them the derivations are not listed, the result has no parses and
+    /// its `work` is the chart's alone. Else the result is that of `parse_alternatives_within`.
+    pub fn parse_alternatives_where(&self, tokens: &[Token], budget: &SearchBudget, wanted: impl Fn(usize) -> bool) -> ParseAlternatives {
+        let mut chart = Chart::new(self, tokens, *budget);
+        chart.run();
+        if !chart.meter.halted() && !chart.roots().any(|(_, ci)| wanted(ci)) {
+            return ParseAlternatives { work: chart.meter.work(), ..ParseAlternatives::default() };
         }
-        chart.prepare_memo();
-        chart.alternatives()
+        chart.listed_alternatives()
     }
 
     /// Lists terminals reachable after every supplied token was consumed.
@@ -140,15 +176,13 @@ impl Grammar {
 
 impl<'g> Chart<'g> {
     fn new(g: &'g Grammar, tokens: &'g [Token], budget: SearchBudget) -> Self {
-        let n = tokens.len();
-        Chart {
-            g,
-            tokens,
-            sets: vec![Vec::new(); n + 1],
-            index: vec![BTreeMap::new(); n + 1],
-            memo: Vec::new(),
-            meter: Meter::new(budget),
-        }
+        Chart { g, tokens, b: Buffers::take(tokens.len() + 1), listed: 0, meter: Meter::new(budget) }
+    }
+
+    /// Whether the production is opened at set `k`: the token there can start it, or there is no token.
+    fn opens(&self, k: usize, p: usize) -> bool {
+        let words = self.g.firsts.words();
+        k >= self.tokens.len() || self.g.firsts.can_start(p, &self.b.starts[k * words..(k + 1) * words])
     }
 
     /// Builds the sets: the productions of `Line` start at set 0; each set is walked while it grows. Only productions the
@@ -158,34 +192,28 @@ impl<'g> Chart<'g> {
         let g = self.g;
         let tokens = self.tokens;
         let n = tokens.len();
-        let starts: Vec<Option<Vec<u64>>> = (0..=n)
-            .map(|k| tokens.get(k).map(|t| {
-                let unread = t.lex.is_empty() && is_word(&t.text);
-                g.firsts.of_token(t, |class| unread && g.open.contains(&class))
-            }))
-            .collect();
-        let opens = |k: usize, p: usize| starts[k].as_ref().is_none_or(|t| g.firsts.can_start(p, t));
-        for &p in g.rules[0].prods.iter().filter(|p| opens(0, **p)) {
-            self.add(0, p, 0, 0, None);
+        let words = g.firsts.words();
+        self.b.starts.resize(n * words, 0);
+        for (k, t) in tokens.iter().enumerate() {
+            let unread = t.lex.is_empty() && is_word(&t.text);
+            g.firsts.of_token(t, |class| unread && g.open.contains(&class), &mut self.b.starts[k * words..(k + 1) * words]);
+        }
+        for &p in &g.rules[0].prods {
+            if self.opens(0, p) {
+                self.add(0, p, 0, 0, None);
+            }
         }
         for k in 0..=n {
             let mut i = 0;
-            while i < self.sets[k].len() {
+            while i < self.b.sets[k].len() {
                 if self.meter.halted() {
                     return;
                 }
-                let (p, d, o) = {
-                    let it = &self.sets[k][i];
-                    (it.prod, it.dot, it.origin)
-                };
+                let Item { prod: p, dot: d, origin: o, .. } = self.b.sets[k][i];
                 match g.prods[p].items.get(d) {
                     None => self.complete(k, i, p, o),
                     Some(Elem { sym, .. }) => match sym {
-                        Sym::Rule(r) => {
-                            for &q in g.rules[*r].prods.iter().filter(|q| opens(k, **q)) {
-                                self.add(k, q, 0, k, None);
-                            }
-                        }
+                        Sym::Rule(r) => self.predict(k, *r, false),
                         Sym::Class(c, f) => self.scan_class(k, i, (p, d, o), *c, *f),
                         Sym::Lit(s) => {
                             if tokens.get(k).is_some_and(|t| t.text == *s) {
@@ -210,8 +238,47 @@ impl<'g> Chart<'g> {
                 }
                 i += 1;
             }
+            self.list_waiting(k);
         }
-        self.open_whole((0..=n).rev().find(|&k| !self.sets[k].is_empty()).unwrap_or(0));
+        self.open_whole((0..=n).rev().find(|&k| !self.b.sets[k].is_empty()).unwrap_or(0));
+    }
+
+    /// Puts the productions of `rule` at set `k`: those the token there can start, or with `whole` all of them. Asked
+    /// again for the same set they are all there already, so each only counts as looked at.
+    fn predict(&mut self, k: usize, rule: usize, whole: bool) {
+        if let Some(&tried) = self.b.predicted.get(&(k, rule, whole)) {
+            self.meter.charge_edges(tried);
+            return;
+        }
+        let g = self.g;
+        let mut tried = 0;
+        for &q in &g.rules[rule].prods {
+            if whole || self.opens(k, q) {
+                self.add(k, q, 0, k, None);
+                tried += 1;
+            }
+        }
+        self.b.predicted.insert((k, rule, whole), tried);
+    }
+
+    /// Lists the items of the finished set `k` that wait for a rule, by the rule.
+    fn list_waiting(&mut self, k: usize) {
+        let g = self.g;
+        let waiting = &mut self.b.waiting[k];
+        for (j, it) in self.b.sets[k].iter().enumerate() {
+            if let Some(Elem { sym: Sym::Rule(r), .. }) = g.prods[it.prod].items.get(it.dot) {
+                waiting.push((*r, j));
+            }
+        }
+        waiting.sort_unstable();
+        self.listed = k + 1;
+    }
+
+    /// The places in the list of set `k` of the items that wait for `rule`.
+    fn waiting_for(&self, k: usize, rule: usize) -> std::ops::Range<usize> {
+        let list = &self.b.waiting[k];
+        let from = list.partition_point(|w| w.0 < rule);
+        from..from + list[from..].partition_point(|w| w.0 == rule)
     }
 
     /// Opens every production that may start at set `k`, also those its token cannot start.
@@ -223,12 +290,10 @@ impl<'g> Chart<'g> {
             }
         }
         let mut i = 0;
-        while i < self.sets[k].len() && !self.meter.halted() {
-            let it = &self.sets[k][i];
+        while i < self.b.sets[k].len() && !self.meter.halted() {
+            let it = self.b.sets[k][i];
             if let Some(Elem { sym: Sym::Rule(r), .. }) = g.prods[it.prod].items.get(it.dot) {
-                for &q in &g.rules[*r].prods {
-                    self.add(k, q, 0, k, None);
-                }
+                self.predict(k, *r, true);
             }
             i += 1;
         }
@@ -240,47 +305,49 @@ impl<'g> Chart<'g> {
         if !self.meter.charge(Charge::Edge) {
             return;
         }
-        if let Some(&i) = self.index[set].get(&(prod, dot, origin)) {
-            if let Some(w) = way {
-                let item = &mut self.sets[set][i];
-                item.ways.push(w);
+        let at = self.b.ways.len();
+        let key = (set, prod, dot, origin);
+        if let Some(&i) = self.b.index.get(&key) {
+            if let Some(way) = way {
+                let last = std::mem::replace(&mut self.b.sets[set][i].last, at);
+                match self.b.ways.get_mut(last) {
+                    Some(link) => link.next = at,
+                    None => self.b.sets[set][i].first = at,
+                }
+                self.b.ways.push(Link { way, next: NONE });
             }
             return;
         }
         if !self.meter.charge(Charge::Insertion) {
             return;
         }
-        let i = self.sets[set].len();
-        self.index[set].insert((prod, dot, origin), i);
-        self.sets[set].push(Item {
-            prod,
-            dot,
-            origin,
-            ways: way.into_iter().collect(),
-        });
+        let i = self.b.sets[set].len();
+        self.b.index.insert(key, i);
+        let mut item = Item { prod, dot, origin, first: NONE, last: NONE };
+        if let Some(way) = way {
+            (item.first, item.last) = (at, at);
+            self.b.ways.push(Link { way, next: NONE });
+        }
+        self.b.sets[set].push(item);
     }
 
-    /// The item `i` of set `k` is complete: every item of its origin that waits for its rule moves on.
+    /// The item `i` of set `k` is complete: every item of its origin that waits for its rule moves on. Each item of the
+    /// origin counts as looked at.
     fn complete(&mut self, k: usize, i: usize, p: usize, o: usize) {
-        let g = self.g;
-        let lhs = g.prods[p].lhs;
-        let mut found = Vec::new();
-        for (j, parent) in self.sets[o].iter().enumerate() {
-            if !self.meter.charge(Charge::Edge) {
-                return;
-            }
-            if let Some(e) = g.prods[parent.prod].items.get(parent.dot) {
-                if e.sym == Sym::Rule(lhs) {
-                    found.push((j, parent.prod, parent.dot + 1, parent.origin));
-                }
-            }
+        // no production is empty, so the origin is an earlier set, finished and listed
+        debug_assert!(o < self.listed && o < k);
+        let lhs = self.g.prods[p].lhs;
+        if !self.meter.charge_edges(self.b.sets[o].len()) {
+            return;
         }
-        for (j, q, dot, origin) in found {
+        for x in self.waiting_for(o, lhs) {
+            let j = self.b.waiting[o][x].1;
+            let parent = self.b.sets[o][j];
             self.add(
                 k,
-                q,
-                dot,
-                origin,
+                parent.prod,
+                parent.dot + 1,
+                parent.origin,
                 Some(Way {
                     prev: Some((o, j)),
                     kid: Kid::Done { set: k, idx: i },
@@ -298,16 +365,13 @@ impl<'g> Chart<'g> {
             return;
         }
         let token = &tokens[k];
-        let mut hits: Vec<(usize, u8)> = Vec::new();
-        for (e, l) in token.lex.iter().enumerate() {
-            if !self.meter.charge(Charge::Edge) {
-                return;
-            }
-            if l.class == class && (l.feats & feats) == feats {
-                hits.push((e, l.penalty));
-            }
+        if !self.meter.charge_edges(token.lex.len()) {
+            return;
         }
-        for (e, penalty) in hits {
+        for (e, l) in token.lex.iter().enumerate() {
+            if l.class != class || (l.feats & feats) != feats {
+                continue;
+            }
             self.add(
                 k + 1,
                 p,
@@ -319,7 +383,7 @@ impl<'g> Chart<'g> {
                         token: k,
                         lex: Some(e),
                         unknown: false,
-                        penalty: u32::from(penalty),
+                        penalty: u32::from(l.penalty),
                     },
                 }),
             );
@@ -343,27 +407,36 @@ impl<'g> Chart<'g> {
         }
     }
 
-    /// The least penalty of item `i` of set `k` and the steps of its best way (one step per dot).
-    /// An item that is being computed gives no way, so a cycle cannot loop.
-    fn best(&mut self, k: usize, i: usize) -> Option<(u64, Vec<Kid>)> {
-        match &self.memo[k][i] {
-            Memo::Done(r) => return r.clone(),
+    /// The memo of item `i` of set `k`.
+    fn memo(&self, k: usize, i: usize) -> Memo {
+        self.b.memo[self.b.bases[k] + i]
+    }
+
+    /// The least penalty of item `i` of set `k` and the place of its best way. An item that is being computed gives no
+    /// way, so a cycle cannot loop.
+    fn best(&mut self, k: usize, i: usize) -> Option<(u64, usize)> {
+        let at = self.b.bases[k] + i;
+        match self.b.memo[at] {
+            Memo::Done(r) => return r,
             Memo::Busy => return None,
             Memo::Unset => {}
         }
-        let item = self.sets[k][i].clone();
-        let extra = self.nest_penalty(k, i);
+        let item = self.b.sets[k][i];
         let result = if item.dot == 0 {
-            Some((0, Vec::new()))
+            Some((0, NONE))
         } else {
-            self.memo[k][i] = Memo::Busy;
-            let mut best: Option<(u64, Vec<Kid>)> = None;
-            for way in &item.ways {
+            let extra = self.nest_penalty(k, i);
+            self.b.memo[at] = Memo::Busy;
+            let mut best: Option<(u64, usize)> = None;
+            let mut next = item.first;
+            while next != NONE {
+                let (here, Link { way, next: after }) = (next, self.b.ways[next]);
+                next = after;
                 let prev = match way.prev {
                     Some((pk, pi)) => self.best(pk, pi),
-                    None => Some((0, Vec::new())),
+                    None => Some((0, NONE)),
                 };
-                let Some((prev_penalty, mut kids)) = prev else {
+                let Some((prev_penalty, _)) = prev else {
                     continue;
                 };
                 let kid_penalty = match way.kid {
@@ -375,21 +448,20 @@ impl<'g> Chart<'g> {
                 };
                 // Sums are u64: a construction penalty of up to u32::MAX plus the words cannot wrap or panic.
                 let total = prev_penalty.saturating_add(kid_penalty).saturating_add(extra);
-                kids.push(way.kid);
-                if best.as_ref().is_none_or(|(b, _)| total < *b) {
-                    best = Some((total, kids));
+                if best.is_none_or(|(b, _)| total < b) {
+                    best = Some((total, here));
                 }
             }
             best
         };
-        self.memo[k][i] = Memo::Done(result.clone());
+        self.b.memo[at] = Memo::Done(result);
         result
     }
 
     /// The penalty of the construction `@NAME` stands for, added where its item completes; 0 for any other item.
     fn nest_penalty(&self, set: usize, idx: usize) -> u64 {
         let g = self.g;
-        let item = &self.sets[set][idx];
+        let item = &self.b.sets[set][idx];
         let prod = &g.prods[item.prod];
         if item.dot != prod.items.len() {
             return 0;
@@ -397,24 +469,52 @@ impl<'g> Chart<'g> {
         g.rules[prod.lhs].nest.map_or(0, |ci| u64::from(g.constructions[ci].penalty))
     }
 
-    /// The steps of an item whose best way was computed; empty if it was not.
+    /// The steps of an item whose best way was computed (one step per dot); empty if it was not.
     fn steps(&self, set: usize, idx: usize) -> Vec<Kid> {
-        match &self.memo[set][idx] {
-            Memo::Done(Some((_, kids))) => kids.clone(),
-            _ => Vec::new(),
+        let mut kids = Vec::new();
+        let mut at = Some((set, idx));
+        while let Some((k, i)) = at {
+            let Memo::Done(Some((_, way))) = self.memo(k, i) else { break };
+            let Some(link) = self.b.ways.get(way) else { break };
+            kids.push(link.way.kid);
+            at = link.way.prev;
         }
+        kids.reverse();
+        kids
     }
 
     fn prepare_memo(&mut self) {
-        self.memo = self
-            .sets
-            .iter()
-            .map(|s| vec![Memo::Unset; s.len()])
-            .collect();
+        let mut size = 0;
+        self.b.bases.clear();
+        for set in &self.b.sets {
+            self.b.bases.push(size);
+            size += set.len();
+        }
+        self.b.memo.clear();
+        self.b.memo.resize(size, Memo::Unset);
+    }
+
+    /// The derivations of the finished chart; a chart cut short by a budget gives none.
+    fn listed_alternatives(&mut self) -> ParseAlternatives {
+        if self.meter.halted() {
+            return ParseAlternatives { parses: Vec::new(), incomplete: true, cause: self.meter.cause(), work: self.meter.work() };
+        }
+        self.prepare_memo();
+        self.alternatives()
+    }
+
+    /// The complete `Line` items over the whole line, each as `(item, construction)`, in the order of the last set.
+    fn roots(&self) -> impl Iterator<Item = (usize, usize)> + '_ {
+        let g = self.g;
+        self.b.sets[self.tokens.len()].iter().enumerate().filter_map(move |(i, it)| {
+            let prod = &g.prods[it.prod];
+            let whole = it.origin == 0 && prod.lhs == 0 && it.dot == prod.items.len();
+            prod.construction.filter(|_| whole).map(|ci| (i, ci))
+        })
     }
 
     /// The outcome of the finished chart. A chart cut short by a budget gives no parses.
-    fn outcome(mut self) -> Searched {
+    fn outcome(mut self, whole: bool) -> Searched {
         let n = self.tokens.len();
         let cause = self.meter.cause();
         let parses = if self.meter.halted() {
@@ -423,8 +523,9 @@ impl<'g> Chart<'g> {
             self.prepare_memo();
             self.parses()
         };
-        let furthest = (0..=n).rev().find(|&k| !self.sets[k].is_empty()).unwrap_or(0);
-        let outcome = Outcome { parses, furthest, expected: self.expected(furthest), open: self.open(furthest) };
+        let furthest = (0..=n).rev().find(|&k| !self.b.sets[k].is_empty()).unwrap_or(0);
+        let (expected, open) = if whole { (self.expected(furthest), self.open(furthest)) } else { Default::default() };
+        let outcome = Outcome { parses, furthest, expected, open };
         Searched { outcome, work: self.meter.work(), cause }
     }
 }

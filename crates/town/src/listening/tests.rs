@@ -297,133 +297,137 @@ fn listening_falls_with_fatigue_hunger_and_uninteresting_topics_and_rises_with_t
     );
 }
 
-#[test]
-fn attentive_host_doubts_you_have_no_bread_when_holding_loaves() {
-    let world = genesis::generate(&Params {
-        seed: 1,
-        size: 44,
-        people: 16,
-        ..Params::default()
-    });
-    let mut board = Board::on_square(&world);
-    let jobs: Vec<kernel::PlaceId> = world.people.iter().map(|p| p.work).collect();
-    let inn = world
-        .places
-        .iter()
-        .find(|p| p.kind == PlaceKind::Tavern)
-        .expect("inn")
-        .id;
-    let host = seller_of(&world, &jobs, inn).expect("host");
-    let player = PersonId(world.people.len() as u32);
+mod slow {
+    use super::*;
 
-    let mut sim = Sim::new(world);
-    let mut soc = Society::from_world(sim.world(), persona(), sim.now());
-    let mut life = Life::new(&sim, &mut soc);
-    life.set_living(&sim);
-    life.one_purse(&mut soc);
-    life.set_speech_mode(crate::organic::SpeechMode::Organic);
-    life.set_organic(Organic::all());
+    #[test]
+    fn attentive_host_doubts_you_have_no_bread_when_holding_loaves() {
+        let world = genesis::generate(&Params {
+            seed: 1,
+            size: 44,
+            people: 16,
+            ..Params::default()
+        });
+        let mut board = Board::on_square(&world);
+        let jobs: Vec<kernel::PlaceId> = world.people.iter().map(|p| p.work).collect();
+        let inn = world
+            .places
+            .iter()
+            .find(|p| p.kind == PlaceKind::Tavern)
+            .expect("inn")
+            .id;
+        let host = seller_of(&world, &jobs, inn).expect("host");
+        let player = PersonId(world.people.len() as u32);
 
-    for _ in 0..(24 * 60) {
-        if sim.bodies()[host.index()].inside() == Some(inn) {
-            break;
+        let mut sim = Sim::new(world);
+        let mut soc = Society::from_world(sim.world(), persona(), sim.now());
+        let mut life = Life::new(&sim, &mut soc);
+        life.set_living(&sim);
+        life.one_purse(&mut soc);
+        life.set_speech_mode(crate::organic::SpeechMode::Organic);
+        life.set_organic(Organic::all());
+
+        for _ in 0..(24 * 60) {
+            if sim.bodies()[host.index()].inside() == Some(inn) {
+                break;
+            }
+            sim.advance(60);
         }
-        sim.advance(60);
-    }
-    // Boost liking/familiarity so the host is attentive (listening >= 60).
-    soc.minds.adjust(host, player, 60, 40, 20);
+        // Boost liking/familiarity so the host is attentive (listening >= 60).
+        soc.minds.adjust(host, player, 60, 40, 20);
 
-    let at = resident_stands(&sim)[host.index()];
-    life.set_visitors(
-        vec![Stand {
-            who: player,
-            ..at
-        }],
-        50,
-    );
-
-    let id = life.next_line_id();
-    let from = life.chat().visitors()[0];
-    let u = Utter {
-        id,
-        speaker: player,
-        from,
-        text: "You have no bread.".to_string(),
-        volume: Volume::Say,
-        to: Some(host),
-    };
-    {
-        let mut cx = Ctx {
-            sim: &mut sim,
-            soc: &mut soc,
-            board: &mut board,
-        };
-        life.say(u, &mut cx);
-    }
-    let mut replies = Vec::new();
-    for _ in 0..15 {
-        sim.advance(1);
-        let mut cx = Ctx {
-            sim: &mut sim,
-            soc: &mut soc,
-            board: &mut board,
-        };
-        life.tick(&mut cx);
-        replies.extend(
-            life.take_speech()
-                .into_iter()
-                .filter(|s| s.0.utter.to == Some(player))
-                .map(|s| s.0.utter.text),
+        let at = resident_stands(&sim)[host.index()];
+        life.set_visitors(
+            vec![Stand {
+                who: player,
+                ..at
+            }],
+            50,
         );
-    }
-    assert!(!replies.is_empty(), "expected an aloud doubt reply");
-    let text = &replies[0];
-    assert_ne!(text, "I see.", "attentive host must doubt false stock denial: {text}");
-    assert!(
-        text.to_lowercase().contains("loaf") || text.to_lowercase().contains("loaves") || text.to_lowercase().contains("bread"),
-        "doubt reply should mention bread/loaves: {text}"
-    );
 
-    // Also check (a) contradicted Held belief in `soc.minds`.
-    let other_a = PersonId((host.0 + 1) % sim.world().people.len() as u32);
-    let other_b = PersonId((host.0 + 2) % sim.world().people.len() as u32);
-    soc.minds.adjust(host, other_a, 60, 0, 0);
-    soc.minds.adjust(host, other_b, 60, 0, 0);
-    let first_a = sim.world().people[other_a.index()]
-        .name
-        .split_whitespace()
-        .next()
-        .unwrap()
-        .to_string();
-    let first_b = sim.world().people[other_b.index()]
-        .name
-        .split_whitespace()
-        .next()
-        .unwrap()
-        .to_string();
-    let pos_claim = know::claim::build::deed(
-        "Give",
-        other_a,
-        lingua::mcl::gist::Who::Person(other_b),
-        lingua::mcl::gist::Stuff::Item(0),
-        inn,
-        sim.now().day() as u32,
-    );
-    soc.minds.learn_held(
-        host,
-        Held::own(pos_claim, Evidence::Witnessed, Unit::from_percent(90), sim.now()),
-    );
-    let g = Ground {
-        sim: &sim,
-        soc: &soc,
-        living: life.living(),
-        projects: life.projects(),
-        stands: resident_stands(&sim),
-        quote: None, requests: &[],
-    };
-    let neg_reading = read_line(&format!("{first_a} does not give {first_b} the bread today."));
-    let plan = doubt_reply(host, player, &neg_reading, 75, true, &g, sim.now(), Register::Plain)
-        .expect("witnessed belief contradicts incoming denial");
-    let realized = crate::test_tongue::tongue().realize(&plan, &LanguageContext::everything()).text;
-    assert!(!realized.trim().is_empty() && realized != "I see.", "{realized}");
+        let id = life.next_line_id();
+        let from = life.chat().visitors()[0];
+        let u = Utter {
+            id,
+            speaker: player,
+            from,
+            text: "You have no bread.".to_string(),
+            volume: Volume::Say,
+            to: Some(host),
+        };
+        {
+            let mut cx = Ctx {
+                sim: &mut sim,
+                soc: &mut soc,
+                board: &mut board,
+            };
+            life.say(u, &mut cx);
+        }
+        let mut replies = Vec::new();
+        for _ in 0..15 {
+            sim.advance(1);
+            let mut cx = Ctx {
+                sim: &mut sim,
+                soc: &mut soc,
+                board: &mut board,
+            };
+            life.tick(&mut cx);
+            replies.extend(
+                life.take_speech()
+                    .into_iter()
+                    .filter(|s| s.0.utter.to == Some(player))
+                    .map(|s| s.0.utter.text),
+            );
+        }
+        assert!(!replies.is_empty(), "expected an aloud doubt reply");
+        let text = &replies[0];
+        assert_ne!(text, "I see.", "attentive host must doubt false stock denial: {text}");
+        assert!(
+            text.to_lowercase().contains("loaf") || text.to_lowercase().contains("loaves") || text.to_lowercase().contains("bread"),
+            "doubt reply should mention bread/loaves: {text}"
+        );
+
+        // Also check (a) contradicted Held belief in `soc.minds`.
+        let other_a = PersonId((host.0 + 1) % sim.world().people.len() as u32);
+        let other_b = PersonId((host.0 + 2) % sim.world().people.len() as u32);
+        soc.minds.adjust(host, other_a, 60, 0, 0);
+        soc.minds.adjust(host, other_b, 60, 0, 0);
+        let first_a = sim.world().people[other_a.index()]
+            .name
+            .split_whitespace()
+            .next()
+            .unwrap()
+            .to_string();
+        let first_b = sim.world().people[other_b.index()]
+            .name
+            .split_whitespace()
+            .next()
+            .unwrap()
+            .to_string();
+        let pos_claim = know::claim::build::deed(
+            "Give",
+            other_a,
+            lingua::mcl::gist::Who::Person(other_b),
+            lingua::mcl::gist::Stuff::Item(0),
+            inn,
+            sim.now().day() as u32,
+        );
+        soc.minds.learn_held(
+            host,
+            Held::own(pos_claim, Evidence::Witnessed, Unit::from_percent(90), sim.now()),
+        );
+        let g = Ground {
+            sim: &sim,
+            soc: &soc,
+            living: life.living(),
+            projects: life.projects(),
+            stands: resident_stands(&sim),
+            quote: None, requests: &[],
+        };
+        let neg_reading = read_line(&format!("{first_a} does not give {first_b} the bread today."));
+        let plan = doubt_reply(host, player, &neg_reading, 75, true, &g, sim.now(), Register::Plain)
+            .expect("witnessed belief contradicts incoming denial");
+        let realized = crate::test_tongue::tongue().realize(&plan, &LanguageContext::everything()).text;
+        assert!(!realized.trim().is_empty() && realized != "I see.", "{realized}");
+    }
 }

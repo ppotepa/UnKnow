@@ -23,6 +23,13 @@ use crate::{Tally, Town};
 mod lab;
 use lab::Lab;
 
+mod fork;
+
+mod prepared;
+pub(crate) use prepared::{language_loaded, note_load, set_fresh};
+#[cfg(test)]
+pub(crate) use prepared::counts;
+
 /// Coins the visitor carries.
 pub(crate) const PURSE: u32 = 50;
 /// The longest a reply is waited for, in game seconds.
@@ -337,27 +344,17 @@ pub struct Ready {
 
 /// Builds the scenario's town and brings it to the hour of the first line (no line is said).
 pub fn setup(sc: &Scenario, profile: &str) -> Result<Ready, String> {
-    let sel = sc.sel.clone();
-    let edits = sc.edits.clone();
-    let edit = move |w: &mut world::World| apply_trait_edits(w, &sel, &edits);
     for (k, _) in &sc.edits.traits {
         if !trait_names().contains(k) {
             return Err(format!("scenario {}: unknown trait {k:?}; use {}", sc.name, trait_names().join(", ")));
         }
     }
-    let mut town = super::build_town(profile, sc.seed, sc.small, sc.lived, Some(&edit))?;
+    let mut town = prepared::at_hour(sc, profile)?;
     let who = pick(&town, &sc.sel).ok_or_else(|| format!("scenario {}: nobody matches {:?} in the town of seed {}", sc.name, sc.sel, sc.seed))?;
     let visitor = PersonId(town.sim.world().people.len() as u32);
     let mut notes = Vec::new();
     let mut tally = Tally::default();
-    if sc.lived > 0 { town.live_unseen(sc.lived, &mut tally).map_err(|e| e.to_string())?; }
-    // To the hour of the first line, then (with a place) forward until the resident is there.
-    let day0 = town.sim.now().0 / GameTime::DAY * GameTime::DAY;
-    let first = day0 + sc.time;
-    while town.sim.now().0 < first {
-        let left = first - town.sim.now().0;
-        town.advance(left.min(60) as u32, &mut tally).map_err(|e| e.to_string())?;
-    }
+    // With a place: forward until the resident is there.
     if let Some(want) = &sc.place {
         let limit = town.sim.now().0 + 2 * GameTime::DAY;
         while !in_place_kind(&town, who, want) && town.sim.now().0 < limit {

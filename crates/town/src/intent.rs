@@ -219,6 +219,14 @@ pub trait Will {
     /// Stable policy identity for replay admission; unversioned adapters can
     /// still produce diagnostic records but cannot pass replay admission.
     fn version(&self) -> Option<&'static str> { None }
+    /// A copy of this will, for the copy of a town.
+    fn boxed(&self) -> Box<dyn Will>;
+}
+
+impl Clone for Box<dyn Will> {
+    fn clone(&self) -> Self {
+        self.boxed()
+    }
 }
 
 /// The hand-written will.
@@ -249,6 +257,7 @@ impl Rules {
 
 impl Will for Rules {
     fn version(&self) -> Option<&'static str> { Some("town-rules-1") }
+    fn boxed(&self) -> Box<dyn Will> { Box::new(*self) }
     fn choose(&mut self, w: &Weighing) -> Vec<Choice> {
         let mut scored: Vec<Choice> = w
             .options

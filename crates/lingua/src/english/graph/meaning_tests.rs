@@ -43,7 +43,7 @@ fn an_agreement_is_broken_with_an_optional_modal_and_not_with_an_auxiliary_rule(
     let broken = |line: &str, name: &str| {
         with_grammar(|g| {
             let words = classify(line);
-            let out = run(g, line, &words).outcome;
+            let out = run(g, line, &words).outcome.clone();
             out.parses.iter().any(|p| g.constructions()[p.construction].name == name && !grammar::broken(g, p, &tokens(g, &words)).is_empty())
         })
         .expect("the grammar")

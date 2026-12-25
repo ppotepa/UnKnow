@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use world::things::At;
 
 /// A reminder of how strongly an outcome was felt. It cannot answer a factual question.
+#[derive(Clone)]
 struct Impression {
     other: PersonId,
     item: Concept,
@@ -17,6 +18,7 @@ struct Impression {
 }
 
 #[derive(Default)]
+#[derive(Clone)]
 pub(super) struct Impressions(BTreeMap<PersonId, Vec<Impression>>);
 
 impl Impressions {

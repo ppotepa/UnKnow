@@ -132,16 +132,20 @@ fn plain_snapshot(prefix: &[Candidate]) -> Snapshot {
     Snapshot::new(PersonId(1), None, &[(1, PersonId(2)), (3, PersonId(5))], true, false, prefix, Vec::new(), Vec::new())
 }
 
-#[test]
-fn an_empty_rule_list_is_the_strict_direct_path() {
-    for minutes in [0, 45, 300] {
-        for variants in [false, true] {
+fn check_an_empty_rule_list(at: &[u32], variants: &[bool]) {
+    for &minutes in at {
+        for &variants in variants {
             let (cands, rank) = run(&[], minutes, variants);
             let direct = run_path(minutes, variants, false);
             assert_eq!(cands, direct.0, "candidates after {minutes} minutes, variants {variants}");
             assert_eq!(rank, direct.1, "ranking after {minutes} minutes, variants {variants}");
         }
     }
+}
+
+#[test]
+fn an_empty_rule_list_is_the_strict_direct_path_short() {
+    check_an_empty_rule_list(&[45], &[true]);
 }
 
 #[test]
@@ -158,11 +162,10 @@ fn a_disabled_rule_is_not_called_and_an_enabled_one_exactly_once() {
     assert_eq!(CALLS.with(Cell::get), [0, 0, 0]);
 }
 
-#[test]
-fn the_new_entries_keep_the_prefix_and_take_ids_by_position() {
-    for variants in [false, true] {
-        let base = run(&[], 300, variants).0;
-        let (cands, _) = run(&[OFF, ON, ON2], 300, variants);
+fn check_the_new_entries(all: &[bool], minutes: u32) {
+    for &variants in all {
+        let base = run(&[], minutes, variants).0;
+        let (cands, _) = run(&[OFF, ON, ON2], minutes, variants);
         assert_eq!(cands[..base.len()], base[..], "the prefix is unchanged");
         assert_eq!(cands.len(), base.len() + 2);
         for (i, c) in cands.iter().enumerate() {
@@ -173,8 +176,12 @@ fn the_new_entries_keep_the_prefix_and_take_ids_by_position() {
 }
 
 #[test]
-fn ranking_ties_and_winner_follow_the_rules_of_the_rank_module_and_repeat() {
-    for minutes in [0, 45, 300] {
+fn the_new_entries_keep_the_prefix_and_take_ids_by_position_short() {
+    check_the_new_entries(&[true], 45);
+}
+
+fn check_ranking_ties(at: &[u32]) {
+    for &minutes in at {
         let (base, base_rank) = run(&[], minutes, true);
         let (cands, rank) = run(&[ON, ON2], minutes, true);
         let n = base.len();
@@ -199,6 +206,11 @@ fn ranking_ties_and_winner_follow_the_rules_of_the_rank_module_and_repeat() {
         // Two runs of one input are one result.
         assert_eq!(run(&[ON, ON2], minutes, true), (cands, rank));
     }
+}
+
+#[test]
+fn ranking_ties_and_winner_follow_the_rules_of_the_rank_module_and_repeat_short() {
+    check_ranking_ties(&[45]);
 }
 
 #[test]
@@ -347,4 +359,23 @@ fn proposing_with_registered_rules_leaves_the_town_as_it_was_and_the_same_list_c
     assert_eq!(f.life.hash(), before, "listing the candidates writes nothing the hash sees");
     assert_eq!(lens[0], lens[1], "the same look gives the same number of proposals");
     assert!(lens[0] >= 4, "silence, the rules' three, and whatever the built-in sources found");
+}
+
+mod slow {
+    use super::*;
+
+    #[test]
+    fn an_empty_rule_list_is_the_strict_direct_path() {
+        check_an_empty_rule_list(&[0, 45, 300], &[false, true]);
+    }
+
+    #[test]
+    fn the_new_entries_keep_the_prefix_and_take_ids_by_position() {
+        check_the_new_entries(&[false, true], 300);
+    }
+
+    #[test]
+    fn ranking_ties_and_winner_follow_the_rules_of_the_rank_module_and_repeat() {
+        check_ranking_ties(&[0, 45, 300]);
+    }
 }

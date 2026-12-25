@@ -140,3 +140,39 @@ fn he_took_it_but_did_not_steal_it_keeps_the_two_apart() {
 fn the_other_theft_verbs_read_as_stealing_too() {
     assert_eq!(pred_of("Mara pilfered the bread.").0, EConcept::Steal);
 }
+
+#[test]
+fn every_spelling_of_the_table_is_looked_up_as_a_scan_of_the_classes_finds_it() {
+    let scanned = |word: &str| {
+        let mut out = (None, None);
+        for c in CLASSES.iter().filter(|c| matches!(c.cat, Cat::Noun | Cat::Verb)) {
+            for (lemma, own, irr) in words(c) {
+                if !could_be(lemma, irr, word) {
+                    continue;
+                }
+                let Some(r) = reading(c, own) else { continue };
+                for (form, f) in spellings(c.cat, lemma, irr) {
+                    match f {
+                        Features::Noun(n) if form == word && out.0.is_none() => out.0 = Some((r, n == NForm::Plural)),
+                        Features::Verb(v) if form == word && v != VForm::Participle && out.1.is_none() => {
+                            out.1 = Some((r, match v {
+                                VForm::Base => Form::Base,
+                                VForm::Third => Form::Third,
+                                VForm::Past | VForm::Participle => Form::Past,
+                                VForm::Ing => Form::Ing,
+                            }));
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+        out
+    };
+    // every seventh spelling, and words the table does not have: the scan walks the whole table for each
+    let spellings = CLASSES.iter().flat_map(|c| words(c).flat_map(move |(lemma, _, irr)| spellings(c.cat, lemma, irr))).map(|(form, _)| form);
+    for word in spellings.step_by(7).chain(["", "zork", "the"].map(String::from)) {
+        let hit = table_hit(&word);
+        assert_eq!((hit.noun, hit.verb), scanned(&word), "{word:?}");
+    }
+}

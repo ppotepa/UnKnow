@@ -239,3 +239,9 @@ NT8	natural-talk	S		sonnet	done		One order held through the talk	town/src/sale_o
 NT9	natural-talk	S		sonnet	done		News worth telling, and its source	town/src/answers/news.rs, answers/news/weight.rs	tests of the packet pass; measured by scripts/talk_metrics.py
 NT10	natural-talk	L		sonnet	done		A line with no reading is answered from what was caught of it	lingua/src/plan/listener.rs, town/src/salvage.rs	tests of the packet pass; measured by scripts/talk_metrics.py
 NT11	natural-talk	S		sonnet	done		People by pronoun and by tie	lingua/src/english/read/bound.rs, town/src/answers/opinion.rs	tests of the packet pass; measured by scripts/talk_metrics.py
+V1	checks	L		sonnet	done		The cost of one reading	crates/grammar, crates/lingua/src/english (reading side)	lingua-bench --read-lines gives the same bytes; a third of the processor time
+V2	checks	L		sonnet	done		The readings of one line said	lingua/src/english/realize, lingua/src/english/port, town/src/speech/route.rs, speech/learning.rs, motive/candidates.rs	the standing town runs keep their hashes
+V3	checks	S		sonnet	done		A prepared town copied; the talks in one process	app-headless/src/chatlab, dialogs/play.rs, main.rs; derive(Clone) in town	every talk of all.txt gives the bytes of the single run
+V4	checks	S	V3	sonnet	done		Long runs shared among tests; the slow tier	test code of town and of app-headless (g7, verify, save)	no quick test over 10 processor seconds; no test lost
+V5	checks	S	V3	sonnet	done		Three levels of the gate, a thread budget, the standing town runs	scripts/gate.ps1, scripts/check-talk.py, crates/lingua-bench, golden/town-organic.txt	the three levels run; a table of wall and processor time
+V6	checks	S	V3	sonnet	building		The chat lab's tests made cheap; the quick tier of app-headless	test code of crates/app-headless	no quick test of app-headless over 10 processor seconds; no test lost

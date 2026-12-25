@@ -11,8 +11,10 @@ fn persona() -> Persona {
     Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } }
 }
 
-/// A town of 16 run for whole days with the living world and organic speech, as the binaries do.
-fn run(seed: u64, days: u32) -> u64 {
+const DAY: u32 = 24 * 60;
+
+/// A town of 16 run for some minutes with the living world and organic speech, as the binaries do.
+fn run(seed: u64, minutes: u32) -> u64 {
     let world = genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() });
     let mut board = Board::on_square(&world);
     let mut sim = Sim::new(world);
@@ -21,7 +23,7 @@ fn run(seed: u64, days: u32) -> u64 {
     let mut life = Life::new(&sim, &mut soc);
     life.set_living(&sim);
     life.set_speech_mode(crate::organic::SpeechMode::Organic);
-    for _ in 0..days * 24 * 60 {
+    for _ in 0..minutes {
         sim.advance(60);
         let mut timed = Vec::new();
         sim.drain_timed(&mut timed);
@@ -59,12 +61,11 @@ fn scored(k: usize, n: usize) -> Vec<Scored> {
         .collect()
 }
 
-#[test]
-fn reordering_changes_no_fingerprint() {
+fn check_reordering_changes_no_fingerprint(minutes: u32, at_least: usize) {
     reset();
-    run(1, 10);
+    run(1, minutes);
     let all = PRINTS.with(|p| p.borrow().clone());
-    assert!(all.len() >= 40, "decisions seen: {}", all.len());
+    assert!(all.len() >= at_least, "decisions seen: {}", all.len());
     let mut state = 0x9e37_79b9_7f4a_7c15u64;
     let mut next = |n: usize| {
         state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
@@ -98,6 +99,11 @@ fn reordering_changes_no_fingerprint() {
     assert_eq!(count, 720);
 }
 
+#[test]
+fn reordering_changes_no_fingerprint_short() {
+    check_reordering_changes_no_fingerprint(3 * 60, 1);
+}
+
 fn permute(v: &mut Vec<usize>, k: usize, f: &mut impl FnMut(&[usize])) {
     if k == v.len() {
         f(v);
@@ -110,20 +116,35 @@ fn permute(v: &mut Vec<usize>, k: usize, f: &mut impl FnMut(&[usize])) {
     }
 }
 
+/// A run with the records reversed and one without give one world.
+fn check_reordering_changes_no_decision(seeds: Vec<u64>, minutes: u32) {
+    // REVERSE is thread-local: each seed's worker thread sets and reads its own.
+    golden::par(seeds, |seed| {
+        REVERSE.with(|r| r.set(false));
+        let a = run(seed, minutes);
+        REVERSE.with(|r| r.set(true));
+        let b = run(seed, minutes);
+        REVERSE.with(|r| r.set(false));
+        assert_eq!(a, b, "seed {seed}");
+    });
+}
+
+#[test]
+fn reordering_changes_no_decision_short() {
+    check_reordering_changes_no_decision(vec![1], 3 * 60);
+}
+
 mod slow {
     use super::*;
 
     #[test]
+    fn reordering_changes_no_fingerprint() {
+        check_reordering_changes_no_fingerprint(10 * DAY, 40);
+    }
+
+    #[test]
     fn reordering_changes_no_decision() {
-        // REVERSE is thread-local: each seed's worker thread sets and reads its own.
-        golden::par((1..=5u64).collect(), |seed| {
-            REVERSE.with(|r| r.set(false));
-            let a = run(seed, 10);
-            REVERSE.with(|r| r.set(true));
-            let b = run(seed, 10);
-            REVERSE.with(|r| r.set(false));
-            assert_eq!(a, b, "seed {seed}");
-        });
+        check_reordering_changes_no_decision((1..=5u64).collect(), 10 * DAY);
     }
 
     #[test]
@@ -131,7 +152,7 @@ mod slow {
         reset();
         let mut worst = 0usize;
         for seed in 1..=2 {
-            run(seed, 10);
+            run(seed, 10 * DAY);
             PRINTS.with(|p| worst = worst.max(p.borrow().iter().map(|c| c.records.len()).max().unwrap_or(0)));
         }
         let counts = COUNTS.with(|c| *c.borrow());

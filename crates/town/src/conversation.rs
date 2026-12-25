@@ -358,6 +358,7 @@ impl Life {
     }
 }
 
+#[derive(Clone)]
 pub(crate) struct Conversation {
     pub id: u32,
     pub place: PlaceId,
@@ -370,6 +371,7 @@ pub(crate) struct Conversation {
 }
 
 #[derive(Default)]
+#[derive(Clone)]
 pub(crate) struct Conversations {
     pub enabled: bool,
     pub next_id: u32,

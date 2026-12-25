@@ -2,6 +2,8 @@
 //! after a transfer, and the next choices and digests are the same; the old mode holds none; a save from another engine
 //! is refused by name.
 
+use std::sync::OnceLock;
+
 use kernel::{Hash64, PersonId};
 use town::features::Organic;
 use town::variants::{Variant, Variants, DOMAINS};
@@ -59,7 +61,8 @@ fn run_to(p: &world::Params, o: &Options, inputs: &[Cmd], until: u64) -> Session
 
 /// Saves the run at `when`, rebuilds it from the text, and checks that the rebuilt run looks the same, then that both reach
 /// the same look at `end` once the inputs after `when` are given.
-fn resumed_matches(p: &world::Params, o: &Options, inputs: &[Cmd], when: u64, end: u64) {
+/// `straight` holds the look of the uninterrupted run at `end`, made once for all the cuts that are compared with it.
+fn resumed_matches(p: &world::Params, o: &Options, inputs: &[Cmd], when: u64, end: u64, straight: &OnceLock<Look>) {
     let at_when = run_to(p, o, inputs, when);
     let saved = Save::decode(&at_when.save().encode()).unwrap();
     let mut rebuilt = resume(&saved, false).unwrap();
@@ -68,7 +71,7 @@ fn resumed_matches(p: &world::Params, o: &Options, inputs: &[Cmd], when: u64, en
         rebuilt.input(c.clone());
     }
     rebuilt.advance_to(end);
-    assert_eq!(look(&rebuilt), look(&run_to(p, o, inputs, end)), "after {when}, at {end}");
+    assert_eq!(&look(&rebuilt), straight.get_or_init(|| look(&run_to(p, o, inputs, end))), "after {when}, at {end}");
 }
 
 #[test]
@@ -81,7 +84,7 @@ fn with_speech_off_the_variants_stay_off_across_a_save() {
         let s = run_to(&p, &o, &inputs, when);
         assert!(!s.town.life.chat().variants().is_on(), "the old mode starts none");
         assert_eq!(digest_of(s.town.life.chat().variants()), digest_of(&Variants::off()), "and hashes none");
-        resumed_matches(&p, &o, &inputs, when, start + 120);
+        resumed_matches(&p, &o, &inputs, when, start + 120, &OnceLock::new());
     }
 }
 
@@ -93,19 +96,21 @@ fn a_save_from_another_engine_or_with_its_inputs_altered_is_refused_and_says_why
     let inputs = vec![say(start, None, "Hello")];
     let s = run_to(&p, &o, &inputs, start + 20);
     let saved = Save::decode(&s.save().encode()).unwrap();
-    assert!(resume(&saved, false).is_ok(), "the unaltered save resumes");
     let mut other = saved.clone();
     other.engine = "headless-0".to_string();
     assert_ne!(other.engine, ENGINE);
-    let err = resume(&other, false).err().expect("another engine is refused");
-    assert!(err.contains("incompatible engine version"), "{err}");
     let mut state = saved.clone();
     state.state ^= 1;
-    let err = resume(&state, false).err().expect("a state that is not reached is refused");
-    assert!(err.contains("state hash mismatch"), "{err}");
     let mut dropped = saved.clone();
     dropped.inputs.clear();
-    assert!(resume(&dropped, false).is_err(), "inputs removed: the run does not reach the saved state");
+    // The save and its three alterations are resumed on their own, all at once (decision 309).
+    let errors = golden::par(vec![saved, other, state, dropped], |save| resume(&save, false).err());
+    assert!(errors[0].is_none(), "the unaltered save resumes");
+    let err = errors[1].as_ref().expect("another engine is refused");
+    assert!(err.contains("incompatible engine version"), "{err}");
+    let err = errors[2].as_ref().expect("a state that is not reached is refused");
+    assert!(err.contains("state hash mismatch"), "{err}");
+    assert!(errors[3].is_some(), "inputs removed: the run does not reach the saved state");
 }
 
 mod slow {
@@ -136,8 +141,14 @@ mod slow {
                 }) else { continue };
                 found += 1;
                 let end = start + 120;
-                resumed_matches(&p, &o, &inputs, moved - 1, end);
-                resumed_matches(&p, &o, &inputs, moved, end);
+                // The uninterrupted run and the two cuts are independent and are made at once (decision 309).
+                let straight = OnceLock::new();
+                golden::par(vec![None, Some(moved - 1), Some(moved)], |cut| match cut {
+                    None => {
+                        straight.get_or_init(|| look(&run_to(&p, &o, &inputs, end)));
+                    }
+                    Some(when) => resumed_matches(&p, &o, &inputs, when, end, &straight),
+                });
             }
             if found >= 2 {
                 return;

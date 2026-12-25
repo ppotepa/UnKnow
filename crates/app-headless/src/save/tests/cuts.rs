@@ -65,43 +65,50 @@ struct Cut {
     look: [String; 3],
 }
 
-fn cut(mk: &dyn Fn() -> Session, inputs: &[Cmd], when: u64, end: u64) -> Cut {
+fn cut(mk: &(dyn Fn() -> Session + Sync), inputs: &[Cmd], when: u64, end: u64) -> Cut {
     cut_looking(mk, inputs, when, end, &|_| String::new())
 }
 
 /// `cut`, and what `look` reads of each session at the three moments, so that a test can say what the play did to a mind.
-fn cut_looking(mk: &dyn Fn() -> Session, inputs: &[Cmd], when: u64, end: u64, look: &dyn Fn(&Session) -> String) -> Cut {
-    let mut a = mk();
-    a.town.life.record_said(true);
-    for c in inputs {
-        a.input(c.clone());
-    }
-    a.advance_to(end);
-    let mut b = mk();
-    for c in inputs.iter().filter(|c| c.due() <= when) {
-        b.input(c.clone());
-    }
-    b.advance_to(when);
-    let at_cut = play(&b);
-    let looked_at_cut = look(&b);
-    let text = b.save().encode();
-    let saved = Save::decode(&text).expect("the save reads back");
-    assert_eq!(saved.encode(), text, "the save reads back to itself");
-    let mut r = resume(&saved, false).expect("the save resumes");
-    assert_eq!(play(&r), at_cut, "the replay reaches the saved moment with the same play");
-    r.town.life.record_said(true);
-    for c in inputs.iter().filter(|c| c.due() > when) {
-        r.input(c.clone());
-    }
-    r.advance_to(end);
-    Cut {
-        straight: play(&a),
-        resumed: play(&r),
-        at_cut,
-        said_straight: said_after(a.town.life.take_said_records(), when),
-        said_resumed: said_after(r.town.life.take_said_records(), when),
-        look: [looked_at_cut, look(&a), look(&r)],
-    }
+/// The straight play and the cut one are independent runs, played at once (decision 309); each gives back plain data.
+fn cut_looking(mk: &(dyn Fn() -> Session + Sync), inputs: &[Cmd], when: u64, end: u64, look: &(dyn Fn(&Session) -> String + Sync)) -> Cut {
+    std::thread::scope(|scope| {
+        let straight = scope.spawn(|| {
+            let mut a = mk();
+            a.town.life.record_said(true);
+            for c in inputs {
+                a.input(c.clone());
+            }
+            a.advance_to(end);
+            (play(&a), said_after(a.town.life.take_said_records(), when), look(&a))
+        });
+        let mut b = mk();
+        for c in inputs.iter().filter(|c| c.due() <= when) {
+            b.input(c.clone());
+        }
+        b.advance_to(when);
+        let at_cut = play(&b);
+        let looked_at_cut = look(&b);
+        let text = b.save().encode();
+        let saved = Save::decode(&text).expect("the save reads back");
+        assert_eq!(saved.encode(), text, "the save reads back to itself");
+        let mut r = resume(&saved, false).expect("the save resumes");
+        assert_eq!(play(&r), at_cut, "the replay reaches the saved moment with the same play");
+        r.town.life.record_said(true);
+        for c in inputs.iter().filter(|c| c.due() > when) {
+            r.input(c.clone());
+        }
+        r.advance_to(end);
+        let (straight, said_straight, looked_straight) = straight.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+        Cut {
+            straight,
+            resumed: play(&r),
+            at_cut,
+            said_straight,
+            said_resumed: said_after(r.town.life.take_said_records(), when),
+            look: [looked_at_cut, looked_straight, look(&r)],
+        }
+    })
 }
 
 /// The resumed play is the straight one in every part, said so part by part.
@@ -120,10 +127,16 @@ fn open_between(s: &Session, host: kernel::PersonId) -> bool {
     s.town.life.chat().has_open_question(host, visitor)
 }
 
+/// The scene of [`find_visitor_scene`], searched for once: two tests play it.
+fn visitor_scene() -> (Params, Options, String, u64) {
+    static SCENE: std::sync::OnceLock<(Params, Options, String, u64)> = std::sync::OnceLock::new();
+    SCENE.get_or_init(find_visitor_scene).clone()
+}
+
 /// The first town (of twelve seeds) where, at noon, the one in the inn is asked "I want" and the play shows all three
 /// moments: a reply pending with no question open (in the second of the line), then a question open, then, after
 /// "Bread.", the question closed.
-fn visitor_scene() -> (Params, Options, String, u64) {
+fn find_visitor_scene() -> (Params, Options, String, u64) {
     let mut o = opts("rules", "off", false, true);
     o.living = true;
     o.speech = true;

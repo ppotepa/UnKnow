@@ -45,6 +45,7 @@ mod joined;
 mod reported;
 mod unknown_role;
 mod age_guess;
+pub(in crate::english) mod call;
 pub use self::age_guess::guessed_age;
 pub use self::unknown_role::{set_unknown_role_unclean, unknown_role_unclean};
 use self::first::read_line;
@@ -426,6 +427,12 @@ fn names_in_reach(cx: &LanguageContext) -> Vec<&str> {
     [&cx.speaker_name, &cx.addressee_name].into_iter().flatten().flat_map(|n| n.split_whitespace()).collect()
 }
 
+/// Whether the lexicon knows the word.
+fn lexical(word: &str) -> bool {
+    let hit = lex::lookup(word);
+    hit.noun.is_some() || hit.verb.is_some() || lex::is_function(word)
+}
+
 /// The line with each word that is, in lower case, a word of the speaker's or the addressee's name written as the name is
 /// (a word the lexicon knows, as "baker" for a Baker, is left as it is), or none when no word changes.
 fn with_names_written(text: &str, cx: &LanguageContext) -> Option<String> {
@@ -440,10 +447,9 @@ fn with_names_written(text: &str, cx: &LanguageContext) -> Option<String> {
         if word.is_empty() {
             return;
         }
-        let known = lex::lookup(word);
         let written = names.iter().find(|n| n.to_lowercase() == *word && n.len() == word.len());
         match written {
-            Some(n) if word.chars().next().is_some_and(char::is_lowercase) && known.noun.is_none() && known.verb.is_none() && !lex::is_function(word) => {
+            Some(n) if word.chars().next().is_some_and(char::is_lowercase) && !lexical(word) => {
                 out.push_str(n);
                 *changed = true;
             }
@@ -467,6 +473,11 @@ fn with_names_written(text: &str, cx: &LanguageContext) -> Option<String> {
 /// unknown words that a construction reads without (packet 5L4), the reading of the construction
 /// ([`super::constructions::read`]).
 pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
+    let _call = call::enter();
+    call::once("line", text, cx, || analyze_anew(text, cx))
+}
+
+fn analyze_anew(text: &str, cx: &LanguageContext) -> Analysis {
     // A line with more content words than the chart reads is not read in part (docs/lingua.md 22.19): no reader runs,
     // and the words past the limit are the unsupported span, so the listener asks for the line in parts.
     if let Some(span) = super::graph::over_limit(text) {
@@ -532,6 +543,11 @@ pub fn implicit_recall(text: &str, cx: &LanguageContext) -> Option<Analysis> {
 
 /// The line read with no class: the reading of a line as typed.
 pub(crate) fn analyze_plain(text: &str, cx: &LanguageContext) -> Analysis {
+    let _call = call::enter();
+    call::once("plain", text, cx, || plain_anew(text, cx))
+}
+
+fn plain_anew(text: &str, cx: &LanguageContext) -> Analysis {
     let mut a = analyze_piece(text, cx);
     super::frame::improve(text, &mut a, cx);
     a.seq = super::sequence::read(text, &a, cx);

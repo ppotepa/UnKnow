@@ -9,6 +9,9 @@ use super::valency::PLACING;
 use crate::english::graph::classes::{has, Word};
 use grammar::Tree;
 
+/// How deep the inner clause being read stands (bind_told.rs), for what keeps a reading.
+pub(in crate::english) use super::told::depth as clause_depth;
+
 thread_local! {
     static LOOSE: Cell<bool> = const { Cell::new(false) };
 }
@@ -22,7 +25,7 @@ pub(in crate::english) fn loosely<T>(read: impl FnOnce() -> T) -> T {
 }
 
 /// Whether the reading under way may leave something out.
-pub(super) fn loose() -> bool {
+pub(in crate::english) fn loose() -> bool {
     LOOSE.with(Cell::get)
 }
 

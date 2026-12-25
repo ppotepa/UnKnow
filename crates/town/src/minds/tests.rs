@@ -46,15 +46,19 @@ fn go(seed: u64, cfg: Option<Config>, days: u32) -> (u64, Vec<String>, Life) {
     (hash, records, life)
 }
 
-#[test]
-fn rules_config_changes_nothing() {
+fn check_rules_config_changes_nothing(days: u32) {
     for seed in 1..=3 {
-        let (a, ra, _) = go(seed, None, 3);
-        let (b, rb, _) = go(seed, Some(Config::rules()), 3);
+        let (a, ra, _) = go(seed, None, days);
+        let (b, rb, _) = go(seed, Some(Config::rules()), days);
         assert_eq!(a, b);
         assert_eq!(ra, rb);
         assert!(!ra.is_empty());
     }
+}
+
+#[test]
+fn rules_config_changes_nothing_short() {
+    check_rules_config_changes_nothing(1);
 }
 
 /// The records without their policy field.
@@ -62,16 +66,15 @@ fn bare(records: &[String]) -> Vec<String> {
     records.iter().map(|r| r.split('|').enumerate().filter(|(i, _)| *i != 1).map(|(_, f)| f).collect::<Vec<_>>().join("|")).collect()
 }
 
-#[test]
-fn zero_net_equals_rules_and_compare_never_changes() {
+fn check_zero_net_equals_rules_and_compare_never_changes(days: u32) {
     let (mut sum_agreed, mut sum_total) = (0, 0);
     for seed in 1..=3 {
-        let (a, ra, _) = go(seed, None, 3);
-        let (_, rz, lz) = go(seed, Some(net(0, Mask::none(), Learner::Off, Mode::Net)), 3);
+        let (a, ra, _) = go(seed, None, days);
+        let (_, rz, lz) = go(seed, Some(net(0, Mask::none(), Learner::Off, Mode::Net)), days);
         assert_eq!(bare(&ra), bare(&rz));
         let (agreed, total) = lz.minds.as_ref().unwrap().compare_agreement();
         assert!(total > 0 && agreed == total);
-        let (_, rc, lc) = go(seed, Some(net(20, Mask::none(), Learner::Off, Mode::Compare)), 3);
+        let (_, rc, lc) = go(seed, Some(net(20, Mask::none(), Learner::Off, Mode::Compare)), days);
         assert_eq!(ra, rc);
         let (agreed, total) = lc.minds.as_ref().unwrap().compare_agreement();
         assert!(total > 0);
@@ -84,11 +87,16 @@ fn zero_net_equals_rules_and_compare_never_changes() {
     eprintln!("compare over three seeds: {sum_agreed}/{sum_total}");
 }
 
-/// (changed, total) of weighings over seeds 1 to 3, three days each.
-fn share(mask: Mask, learner: Learner) -> (u32, u32) {
+#[test]
+fn zero_net_equals_rules_and_compare_never_changes_short() {
+    check_zero_net_equals_rules_and_compare_never_changes(1);
+}
+
+/// (changed, total) of weighings over seeds 1 to 3, `days` days each.
+fn share(mask: Mask, learner: Learner, days: u32) -> (u32, u32) {
     let (mut agreed, mut total) = (0, 0);
     for seed in 1..=3 {
-        let (_, _, l) = go(seed, Some(net(20, mask, learner, Mode::Net)), 3);
+        let (_, _, l) = go(seed, Some(net(20, mask, learner, Mode::Net)), days);
         let (a, t) = l.minds.as_ref().unwrap().compare_agreement();
         agreed += a;
         total += t;
@@ -96,26 +104,34 @@ fn share(mask: Mask, learner: Learner) -> (u32, u32) {
     (total - agreed, total)
 }
 
-#[test]
-fn net_changes_some_choices_and_the_executive_mask_changes_the_share() {
-    let (changed, total) = share(Mask::none(), Learner::Off);
-    let (masked, total_masked) = share(Mask::none().off(Module::Executive), Learner::Off);
+fn check_net_changes_some_choices_and_the_executive_mask_changes_the_share(days: u32) {
+    let (changed, total) = share(Mask::none(), Learner::Off, days);
+    let (masked, total_masked) = share(Mask::none().off(Module::Executive), Learner::Off, days);
     eprintln!("changed {changed}/{total}; with the Executive off {masked}/{total_masked}");
     assert!(changed > 0, "{changed}/{total}");
     assert_ne!(changed, masked);
 }
 
 #[test]
-fn learning_runs_in_a_town_and_is_deterministic() {
+fn net_changes_some_choices_and_the_executive_mask_changes_the_share_short() {
+    check_net_changes_some_choices_and_the_executive_mask_changes_the_share(1);
+}
+
+fn check_learning_runs_in_a_town_and_is_deterministic(days: u32) {
     let cfg = net(20, Mask::none(), BANDIT, Mode::Net);
-    let (a, ra, la) = go(2, Some(cfg), 3);
-    let (b, rb, _) = go(2, Some(cfg), 3);
+    let (a, ra, la) = go(2, Some(cfg), days);
+    let (b, rb, _) = go(2, Some(cfg), days);
     assert_eq!((a, &ra), (b, &rb));
     let m = la.minds.as_ref().unwrap();
     let updates: u32 = (0..16).map(|i| m.state(PersonId(i)).unwrap().updates()).sum();
     assert!(updates > 0);
-    let (c, _, _) = go(2, Some(net(20, Mask::none(), Learner::Off, Mode::Net)), 3);
+    let (c, _, _) = go(2, Some(net(20, Mask::none(), Learner::Off, Mode::Net)), days);
     assert_ne!(a, c);
+}
+
+#[test]
+fn learning_runs_in_a_town_and_is_deterministic_short() {
+    check_learning_runs_in_a_town_and_is_deterministic(1);
 }
 
 pub(crate) fn weighing(who: u32) -> Weighing {
@@ -308,20 +324,6 @@ fn records_hash(r: &[String]) -> u64 {
     x.finish()
 }
 
-#[test]
-fn affect_off_is_the_code_before_the_change() {
-    let mut seen = String::new();
-    for seed in 1..=3u64 {
-        let (h, r, life) = go(seed, None, 3);
-        assert!(!life.affect_on());
-        let records = records_hash(&r);
-        seen.push_str(&format!("seed {seed} domain {h:#018x} records {records:#018x} decisions {}\n", r.len()));
-        // The same with the option set off explicitly, and with a rules config.
-        let (h2, r2, _, _) = run_town(seed, Some(Config::rules()), 3, Feel::Off, false);
-        assert_eq!((h2, records_hash(&r2)), (h, records), "seed {seed}");
-    }
-    golden::check("town-minds", &seen);
-}
 
 /// How the affect model is set in a run.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -392,17 +394,21 @@ fn run_town(seed: u64, cfg: Option<Config>, days: u32, feel: Feel, groups: bool)
     (hash, records, life, starts)
 }
 
-#[test]
-fn affect_on_is_deterministic_and_changes_the_digest() {
+fn check_affect_on_is_deterministic_and_changes_the_digest(days: u32) {
     let cfg = net(20, Mask::none(), Learner::Off, Mode::Net);
     for c in [None, Some(cfg)] {
-        let (a, ra, la, _) = run_town(2, c, 3, Feel::On, true);
-        let (b, rb, _, _) = run_town(2, c, 3, Feel::On, true);
+        let (a, ra, la, _) = run_town(2, c, days, Feel::On, true);
+        let (b, rb, _, _) = run_town(2, c, days, Feel::On, true);
         assert_eq!((a, &ra), (b, &rb));
         assert!(la.affect_on());
-        let (off, _, _, _) = run_town(2, c, 3, Feel::Off, true);
+        let (off, _, _, _) = run_town(2, c, days, Feel::Off, true);
         assert_ne!(a, off, "the feelings are in the digest when on");
     }
+}
+
+#[test]
+fn affect_on_is_deterministic_and_changes_the_digest_short() {
+    check_affect_on_is_deterministic_and_changes_the_digest(1);
 }
 
 #[test]
@@ -430,29 +436,38 @@ fn affect_on_enables_the_features_and_bumps_the_version() {
     assert!(v[4] == Fx::ONE && v[6] == Fx::ONE && v[3] != v[5], "Fear and Sadness are the top two: {v:?}");
 }
 
-#[test]
-fn a_frightened_town_starts_fewer_conversations_than_the_paired_run() {
+fn check_a_frightened_town_starts_fewer_conversations_than_the_paired_run(days: u32) {
     let (mut normal, mut scared) = (0u32, 0u32);
     for seed in 1..=3 {
-        let (_, _, _, a) = run_town(seed, None, 2, Feel::On, true);
-        let (_, _, _, b) = run_town(seed, None, 2, Feel::Afraid, true);
+        let (_, _, _, a) = run_town(seed, None, days, Feel::On, true);
+        let (_, _, _, b) = run_town(seed, None, days, Feel::Afraid, true);
         normal += a.iter().sum::<u32>();
         scared += b.iter().sum::<u32>();
     }
-    eprintln!("conversations started over seeds 1-3, two days: at rest {normal}, held afraid {scared}");
+    eprintln!("conversations started over seeds 1-3, {days} days: at rest {normal}, held afraid {scared}");
     assert!(normal > 0, "the paired run has conversations to lose");
     assert!(scared < normal);
 }
 
 #[test]
-fn affect_on_starts_a_few_fewer_conversations_than_off_since_quarrels_count() {
+fn a_frightened_town_starts_fewer_conversations_than_the_paired_run_short() {
+    check_a_frightened_town_starts_fewer_conversations_than_the_paired_run(1);
+}
+
+fn check_affect_on_starts_a_few_fewer_conversations_than_off_since_quarrels_count(days: u32) {
     // A person at rest is always in the mood, so the gate costs nothing until feelings move. Since W10
     // quarrels move them (an insult each), so the town with affect starts a few fewer, never more,
     // and not much fewer.
-    let (_, _, _, off) = run_town(1, None, 2, Feel::Off, true);
-    let (_, _, _, on) = run_town(1, None, 2, Feel::On, true);
+    let (_, _, _, off) = run_town(1, None, days, Feel::Off, true);
+    let (_, _, _, on) = run_town(1, None, days, Feel::On, true);
     let (off, on) = (off.iter().sum::<u32>(), on.iter().sum::<u32>());
+    assert!(off > 0, "the run has conversations to compare");
     assert!(on <= off && on * 4 >= off * 3, "off {off}, on {on}");
+}
+
+#[test]
+fn affect_on_starts_a_few_fewer_conversations_than_off_since_quarrels_count_short() {
+    check_affect_on_starts_a_few_fewer_conversations_than_off_since_quarrels_count(1);
 }
 
 /// One organic town for `days` days with the given minds; the domain hash and the totals of
@@ -500,36 +515,7 @@ fn organic(seed: u64, cfg: Config, days: u32) -> (u64, predict::Stats, u32) {
     (hash, total, learned)
 }
 
-mod slow {
-    use super::*;
-
-    #[test]
-    fn organic_net_with_learning_is_deterministic_and_learns_from_observed_outcomes() {
-        let cfg = || Config::with(Mode::Net, true);
-        // Two independent runs in parallel; each builds its own town on its own thread.
-        let mut both = golden::par(vec![0, 1], |_| organic(201, cfg(), 4)).into_iter();
-        let (h1, s1, l1) = both.next().unwrap();
-        let (h2, s2, _) = both.next().unwrap();
-        assert_eq!(h1, h2);
-        assert_eq!(s1, s2);
-        eprintln!("opened {} success {} failure {} censored {} cancelled {} duplicates {} trained {} residents learned {l1}", s1.opened, s1.success, s1.failure, s1.censored, s1.cancelled, s1.duplicates, s1.trained);
-        assert!(s1.opened > 0, "lines were said with predictions");
-        // Nothing trains that was not observed, and an outcome trains once.
-        assert!(s1.trained <= s1.success + s1.failure - s1.duplicates);
-        assert!(s1.trained > 0 && l1 > 0, "something was observed and learned");
-    }
-
-    #[test]
-    fn organic_compare_records_predictions_and_learns_nothing() {
-        // Two independent runs in parallel; each builds its own town on its own thread.
-        let runs = golden::par(vec![Config::with(Mode::Compare, true), Config::with(Mode::Net, false)], |cfg| organic(201, cfg, 4));
-        // The second case: Net with no learner records too and does not learn.
-        for (_, s, learned) in runs {
-            assert!(s.opened > 0);
-            assert_eq!((s.trained, learned), (0, 0));
-        }
-    }
-}
+mod slow;
 
 
 /// Seeds 201 to 203: after a warm-up of three days (with learning on or off), three days in

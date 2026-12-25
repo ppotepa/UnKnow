@@ -21,13 +21,9 @@ fn t14_shortage_motivates_a_request_stock_does_not() {
     assert!(stocked.soc.minds.state(stocked.cook, key, stocked.sim.now()).and_then(|v| v.value).is_some_and(|n| n >= 2));
 }
 
-/// Packet 2S8: with the food taken away, the lack is felt (the tension of who feels it rises), said (requests for bread) and acted
-/// on, more than in the stocked town of the same seed. The tension is looked at where the lack is felt: the sum of a whole
-/// town after days is moved far more by its quarrels.
-#[test]
-fn a_shortage_is_felt_and_spoken_of() {
+fn check_a_shortage_is_felt_and_spoken_of(minutes: u32) {
     let count = |f: &Fix, pred: &dyn Fn(&crate::organic::SpeechEmission) -> bool| f.life.chat().emissions().iter().filter(|e| pred(e)).count();
-    let (mut short, mut fed) = (world(&[Without::Food], 4 * 1440), world(&[], 4 * 1440));
+    let (mut short, mut fed) = (world(&[Without::Food], minutes), world(&[], minutes));
     let (ts, tf) = (short.life.chat().motives().tally(), fed.life.chat().motives().tally());
     assert!(ts.felt > tf.felt, "the shortage is felt on more person-days: {} against {}", ts.felt, tf.felt);
     let asks = |e: &crate::organic::SpeechEmission| matches!(e.motive, Some(Motive::Hunger | Motive::Shortage(_))) && e.target != SpeechTarget::Open;
@@ -43,17 +39,39 @@ fn a_shortage_is_felt_and_spoken_of() {
     assert!(crate::drive::hunger_need(0) == 0 && crate::drive::hunger_need(100) == 100 && crate::drive::felt_food(10, 80) > 60);
 }
 
-/// A resident who avoids the inn is not sent there on a trip of its own; the same town, not avoiding, does send some.
-#[test]
-fn a_resident_who_avoids_the_inn_makes_no_visit_to_it() {
+/// The same town free and avoiding the inn, over `minutes` minutes.
+fn check_a_resident_who_avoids_the_inn(minutes: u32) {
     let mut free = Fix::new(&[]);
-    assert!(inn_errand_minutes(&mut free, 3) > 0, "control: customers walk to the inn");
+    assert!(inn_errand_minutes(&mut free, minutes) > 0, "control: customers walk to the inn");
     let mut f = Fix::new(&[]);
     let (inn, folk) = (f.inn, f.sim.world().people.len());
     for i in 0..folk {
         f.sim.avoid(PersonId(i as u32), inn, 100);
     }
-    assert_eq!(inn_errand_minutes(&mut f, 3), 0, "no errand to an avoided inn");
+    assert_eq!(inn_errand_minutes(&mut f, minutes), 0, "no errand to an avoided inn");
+}
+
+#[test]
+fn a_resident_who_avoids_the_inn_makes_no_visit_to_it_short() {
+    check_a_resident_who_avoids_the_inn(6 * 60);
+}
+
+mod slow {
+    use super::*;
+
+    /// Packet 2S8: with the food taken away, the lack is felt (the tension of who feels it rises), said (requests for bread) and acted
+    /// on, more than in the stocked town of the same seed. The tension is looked at where the lack is felt: the sum of a whole
+    /// town after days is moved far more by its quarrels.
+    #[test]
+    fn a_shortage_is_felt_and_spoken_of() {
+        check_a_shortage_is_felt_and_spoken_of(4 * 1440);
+    }
+
+    /// A resident who avoids the inn is not sent there on a trip of its own; the same town, not avoiding, does send some.
+    #[test]
+    fn a_resident_who_avoids_the_inn_makes_no_visit_to_it() {
+        check_a_resident_who_avoids_the_inn(3 * 1440);
+    }
 }
 
 /// A resident who said it should go back to work walks there, unless it avoids the place; none sets out then.

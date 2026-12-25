@@ -244,18 +244,27 @@ fn a_run_record_of_before_4l1a_is_refused_with_the_historical_message() {
 mod slow {
     use super::*;
 
+    /// Ten days of speech of seed 1, recorded once: two tests read the record.
+    fn speech_record_of_seed_one() -> &'static str {
+        static RECORD: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        RECORD.get_or_init(|| speech_record(1))
+    }
+
+    fn speech_record(seed: u64) -> String {
+        let params = world::Params { seed, ..world::Params::default() };
+        options_run(&params, &speech_options(), &[], None, 10)
+    }
+
     #[test]
     fn a_recorded_run_with_speech_verifies() {
         let counts = golden::par(vec![1u64, 2, 3], |seed| {
-            let params = world::Params { seed, ..world::Params::default() };
-            let contents = options_run(&params, &speech_options(), &[], None, 10);
+            let contents = if seed == 1 { speech_record_of_seed_one().to_string() } else { speech_record(seed) };
             assert!(contents.starts_with("TOWN-RUN-7|"));
             let rows: Vec<&str> = contents.lines().filter(|l| l.starts_with("TOWN-SAID-1|")).collect();
             assert!(rows.iter().any(|r| r.contains("|r|")) && rows.iter().any(|r| r.contains("|s|")), "seed {seed}: a reply and a self-started line are recorded");
             let said = rows.len();
             with_file(&contents, |path| {
-                verify_run(path).unwrap();
-                verify(path).unwrap();
+                golden::par(vec![false, true], |both| if both { verify(path).map(drop).unwrap() } else { verify_run(path).map(drop).unwrap() });
             });
             said
         });
@@ -265,9 +274,7 @@ mod slow {
 
     #[test]
     fn a_changed_line_fails_verification() {
-        let params = world::Params { seed: 1, ..world::Params::default() };
-        let contents = options_run(&params, &speech_options(), &[], None, 10);
-        let rows: Vec<String> = contents.lines().map(str::to_string).collect();
+        let rows: Vec<String> = speech_record_of_seed_one().lines().map(str::to_string).collect();
         let at = rows.iter().enumerate().filter(|(_, l)| l.starts_with("TOWN-SAID-1|")).map(|(i, _)| i).nth(40).expect("forty lines said");
         let flip = |c: char| if c == '0' { '1' } else { '0' };
         // The words of one line changed: the fingerprint of the text (the seventh field).
@@ -277,16 +284,14 @@ mod slow {
         let last = fields[6].pop().unwrap();
         fields[6].push(flip(last));
         changed[at] = fields.join("|");
-        let message = rejected(&format!("{}\n", changed.join("\n")));
-        assert!(message.contains(&format!("line {}:", at + 1)) && message.contains("the line said differs"), "{message}");
+        let other_words = format!("{}\n", changed.join("\n"));
         // The context's fingerprint changed: named as such.
         let mut changed = rows.clone();
         let mut fields: Vec<String> = changed[at].split('|').map(str::to_string).collect();
         let last = fields[5].pop().unwrap();
         fields[5].push(flip(last));
         changed[at] = fields.join("|");
-        let message = rejected(&format!("{}\n", changed.join("\n")));
-        assert!(message.contains(&format!("line {}:", at + 1)) && message.contains("the context fingerprint differs"), "{message}");
+        let other_context = format!("{}\n", changed.join("\n"));
         // The register of the answer changed: the answer differs.
         let mut changed = rows.clone();
         let mut fields: Vec<String> = changed[at].split('|').map(str::to_string).collect();
@@ -296,12 +301,21 @@ mod slow {
         parts[0] = part.join(",");
         fields[7] = parts.join(";");
         changed[at] = fields.join("|");
-        let message = rejected(&format!("{}\n", changed.join("\n")));
-        assert!(message.contains(&format!("line {}:", at + 1)) && message.contains("the answer differs"), "{message}");
+        let other_register = format!("{}\n", changed.join("\n"));
         // A line dropped fails at it too.
         let mut changed = rows.clone();
         changed.remove(at);
-        assert!(!rejected(&format!("{}\n", changed.join("\n"))).is_empty());
+        let dropped = format!("{}\n", changed.join("\n"));
+        // Each changed record is verified on its own, all at once (decision 309).
+        let messages = golden::par(vec![other_words, other_context, other_register, dropped], |changed| rejected(&changed));
+        let [words, context, register, dropped] = [0, 1, 2, 3].map(|i| &messages[i]);
+        let message = words;
+        assert!(message.contains(&format!("line {}:", at + 1)) && message.contains("the line said differs"), "{message}");
+        let message = context;
+        assert!(message.contains(&format!("line {}:", at + 1)) && message.contains("the context fingerprint differs"), "{message}");
+        let message = register;
+        assert!(message.contains(&format!("line {}:", at + 1)) && message.contains("the answer differs"), "{message}");
+        assert!(!dropped.is_empty());
     }
 
     #[test]
@@ -313,8 +327,7 @@ mod slow {
         let _ = std::fs::remove_file(path);
         assert!(old.starts_with("TOWN-RUN-6|") && !old.contains("TOWN-SAID-1"));
         with_file(&old, |path| {
-            verify_run(path).unwrap();
-            verify(path).unwrap();
+            golden::par(vec![false, true], |both| if both { verify(path).map(drop).unwrap() } else { verify_run(path).map(drop).unwrap() });
         });
         // The reader of a version does not take the other's rows or header.
         assert!(!rejected(&old.replacen("TOWN-RUN-6|", "TOWN-RUN-7|", 1)).is_empty());
@@ -337,13 +350,7 @@ mod slow {
             assert!(contents.lines().any(|l| l == line), "{line}");
         }
         assert_eq!(contents.lines().filter(|l| l.starts_with("in\t")).count(), 2);
-        with_file(&contents, |path| verify_run(path).unwrap());
-        // A changed option is rejected (the minds identity, or the days' digests, no longer agree).
-        for (from, to) in [("learn=bandit", "learn=off"), ("speech=organic", "speech=old"), ("will=net", "will=rules")] {
-            let changed = contents.replacen(from, to, 1);
-            let message = rejected(&changed);
-            assert!(!message.is_empty(), "{from} -> {to}");
-        }
+        let options = [("learn=bandit", "learn=off"), ("speech=organic", "speech=old"), ("will=net", "will=rules")];
         // A truncated input (one input line removed, count kept honest) is rejected.
         let lines: Vec<&str> = contents.lines().collect();
         let first_in = lines.iter().position(|l| l.starts_with("in\t")).unwrap();
@@ -352,10 +359,26 @@ mod slow {
         let n: usize = cut[0].rsplit('|').next().unwrap().parse().unwrap();
         let head = cut[0].rsplit_once('|').unwrap().0.to_string();
         cut[0] = format!("{head}|{}", n - 1);
-        let message = rejected(&format!("{}\n", cut.join("\n")));
-        assert!(message.contains("mismatch") || message.contains("digest") || message.contains("choice") || message.contains("expected") || message.contains("speech decision"), "{message}");
-        // A truncated record (the last day and trailer cut) is rejected too.
+        let fewer_inputs = format!("{}\n", cut.join("\n"));
+        // A truncated record (the last day and trailer cut).
         let short: Vec<&str> = lines[..lines.len() - 2].to_vec();
-        assert!(!rejected(&format!("{}\n", short.join("\n"))).is_empty());
+        let short = format!("{}\n", short.join("\n"));
+        // The record as made, and each change of it, verified on its own, all at once (decision 309).
+        let changed = options.iter().map(|&(from, to)| contents.replacen(from, to, 1)).chain([fewer_inputs, short]);
+        let messages = golden::par(std::iter::once(None).chain(changed.map(Some)).collect(), |record| match record {
+            None => {
+                with_file(&contents, |path| verify_run(path).map(drop).unwrap());
+                String::new()
+            }
+            Some(changed) => rejected(&changed),
+        });
+        // A changed option is rejected (the minds identity, or the days' digests, no longer agree).
+        for ((from, to), message) in options.iter().zip(&messages[1..]) {
+            assert!(!message.is_empty(), "{from} -> {to}");
+        }
+        let message = &messages[4];
+        assert!(message.contains("mismatch") || message.contains("digest") || message.contains("choice") || message.contains("expected") || message.contains("speech decision"), "{message}");
+        // A truncated record is rejected too.
+        assert!(!messages[5].is_empty());
     }
 }

@@ -9,6 +9,9 @@
 //!
 //! `--speak-check [DIR]` says the example of each construction from its own row and writes `speak-check.tsv` (`speak.rs`).
 //!
+//! `--read-lines FILE` prints the whole analysis of every line of a file under three listeners (`readlines.rs`): the
+//! yardstick of a change that must change no reading.
+//!
 //! The time goes to stderr only, so the reports stay stable.
 
 use lingua_bench::{cases_report, check, failing_cases, gate_full, gate_report, gate_strict, probe, reports, slowest, DEFAULT_SLOWEST, write_reports, GATE_READS_BACK_AT_LEAST};
@@ -46,6 +49,19 @@ fn main() -> ExitCode {
                     }
                     Err(e) => {
                         eprintln!("lingua-bench: cannot read the corpus: {e}");
+                        ExitCode::from(2)
+                    }
+                };
+            }
+            "--read-lines" => {
+                let Some(file) = args.next() else { return usage() };
+                return match std::fs::read_to_string(&file) {
+                    Ok(text) => {
+                        print!("{}", lingua_bench::read_lines(&text));
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => {
+                        eprintln!("lingua-bench: cannot read {file}: {e}");
                         ExitCode::from(2)
                     }
                 };
@@ -171,6 +187,6 @@ fn main() -> ExitCode {
 }
 
 fn usage() -> ExitCode {
-    eprintln!("usage: lingua-bench [--check | --gate-full | --gate-strict | --probe \"line|line\" | --slowest [N] | --dump KIND FILE | --shadow OUT_DIR [--switch NAME]... | --speak-check [DIR]]");
+    eprintln!("usage: lingua-bench [--check | --gate-full | --gate-strict | --probe \"line|line\" | --slowest [N] | --read-lines FILE | --dump KIND FILE | --shadow OUT_DIR [--switch NAME]... | --speak-check [DIR]]");
     ExitCode::from(2)
 }
