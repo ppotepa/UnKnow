@@ -26,7 +26,9 @@ use lab::Lab;
 mod fork;
 
 mod prepared;
-pub(crate) use prepared::set_fresh;
+pub(crate) use prepared::{language_loaded, note_load, set_fresh};
+#[cfg(test)]
+pub(crate) use prepared::counts;
 
 /// Coins the visitor carries.
 pub(crate) const PURSE: u32 = 50;

@@ -3,28 +3,31 @@
 use crate::journal::Journal;
 use crate::Town;
 
+/// Why a town is not copied.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Refused {
+    /// It writes a file: a journal, choices, events or training rows.
+    WritesFile,
+    /// Something of the run watches it (timing, metrics, the state watch, the person reward), which is not copied.
+    Watched,
+    /// Its leader has a council.
+    Council,
+}
+
 impl Town {
     /// A copy of the town as it stands; refused for a town that writes a file (journal, choices, events, ...), and for
     /// one with a watcher or a council this copy does not carry.
-    pub fn fork(&self) -> Result<Town, String> {
+    pub fn fork(&self) -> Result<Town, Refused> {
         let writes = self.journal.on || self.file.is_some() || self.choices.is_some() || self.run_choices.is_some() || self.events.is_some() || self.train.is_some();
         if writes {
-            return Err("a town that writes a file is not copied".into());
+            return Err(Refused::WritesFile);
         }
         if self.timing.is_some() || self.metrics.is_some() || self.state.is_some() || self.person.is_some() {
-            return Err("a town that is watched is not copied".into());
+            return Err(Refused::Watched);
         }
         let leader = match &self.leader {
             None => None,
-            // A change of leader on a counted morning needs the count, and a council is not carried.
-            Some(run) if run.change_on.is_some() || run.council.is_some() => return Err("a town with a leader change or a council is not copied".into()),
-            Some(run) => {
-                let mut copy = crate::leader_run::Run::new(run.chain.clone(), run.kind, None);
-                copy.chain = run.chain.clone();
-                copy.changed_to = run.changed_to;
-                copy.last = run.last.clone();
-                Some(copy)
-            }
+            Some(run) => Some(run.fork().ok_or(Refused::Council)?),
         };
         // A journal that keeps nothing still knows the names of the people.
         let mut journal = Journal::off();

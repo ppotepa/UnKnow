@@ -13,8 +13,10 @@
 //!   or written.
 //!
 //! Each thread keeps the towns it has prepared (`dialogs::play`), so the scripts of a folder that share a scene pay
-//! for its town once. A script starts from the switches a new thread starts with, and a thread whose script panicked
-//! is ended and another takes its place, so nothing a script leaves behind reaches the next one.
+//! for its town once. A script starts from the switches a new thread starts with, and a thread whose script panicked or
+//! loaded a grammar (`/lang`) is ended and another takes its place, so nothing a script leaves behind reaches the next.
+//! A town cannot cross threads (`Box<dyn Tongue>` of its chat and `Box<dyn Will>` of its life are not `Send`), so a
+//! thread per script would build every town anew.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -93,7 +95,8 @@ fn keep_running(work: &Work) -> std::io::Result<()> {
     }
 }
 
-/// Runs scripts on this thread; true when none is left, false after one that panicked, whose thread is not used again.
+/// Runs scripts on this thread; true when none is left, false after one that left the thread unlike a new one (a panic,
+/// a loaded grammar), whose thread is not used again.
 fn take_scripts(work: &Work) -> std::io::Result<bool> {
     play::set_fresh(work.fresh);
     let english = lingua::tongues::english();
@@ -107,8 +110,9 @@ fn take_scripts(work: &Work) -> std::io::Result<bool> {
         if let Some(row) = work.rows.lock().ok().as_mut().and_then(|rows| rows.get_mut(at)) {
             *row = Some((code, ms));
         }
-        if code == PANICKED {
-            return Ok(false);
+        // What a panic left behind, or a grammar loaded by `/lang`, is not cleaned: the thread is not used again.
+        if code == PANICKED || play::language_loaded() {
+            return Ok(work.next.load(Ordering::Relaxed) >= work.names.len());
         }
     }
 }

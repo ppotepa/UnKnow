@@ -4,12 +4,15 @@
 //! only what that part reads. A copy and a town built anew are the same to the byte (decision 486).
 
 use std::cell::{Cell, RefCell};
+use std::collections::hash_map::DefaultHasher;
 use std::collections::BTreeMap;
+use std::hash::{Hash, Hasher};
 
 use kernel::GameTime;
 use lingua::bridge::Switches;
 
 use super::apply_trait_edits;
+use super::fork::Refused;
 use crate::dialogs::scenario::Scenario;
 use crate::{Tally, Town};
 
@@ -25,6 +28,44 @@ struct Held {
 thread_local! {
     static HELD: RefCell<BTreeMap<String, Held>> = const { RefCell::new(BTreeMap::new()) };
     static FRESH: Cell<bool> = const { Cell::new(false) };
+    /// The identity of the grammar texts this thread has loaded (`/lang`), 0 for those compiled in.
+    static LOADED: Cell<u64> = const { Cell::new(0) };
+    static COUNTS: Cell<Counts> = const { Cell::new(Counts { built: 0, copied: 0, refused: None }) };
+}
+
+/// What this thread did to have its towns at their hour: how many it built, how many it copied from a kept one, and why
+/// the last town that could not be copied was refused. For the tests of the copy.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) struct Counts {
+    pub built: u32,
+    pub copied: u32,
+    pub refused: Option<Refused>,
+}
+
+#[cfg(test)]
+pub(crate) fn counts() -> Counts {
+    COUNTS.with(Cell::get)
+}
+
+fn count(change: impl FnOnce(&mut Counts)) {
+    COUNTS.with(|c| {
+        let mut counts = c.get();
+        change(&mut counts);
+        c.set(counts);
+    });
+}
+
+/// This thread has loaded these texts over the ones it read with (`/lang`): a town is built under them, so they are part
+/// of the key of every town kept from now on.
+pub(crate) fn note_load(texts: &[(&str, &str)]) {
+    let mut hasher = DefaultHasher::new();
+    (LOADED.with(Cell::get), texts).hash(&mut hasher);
+    LOADED.with(|l| l.set(hasher.finish().max(1)));
+}
+
+/// Whether this thread reads with other texts than the compiled-in ones, so that it is not a new thread's equal.
+pub(crate) fn language_loaded() -> bool {
+    LOADED.with(Cell::get) != 0
 }
 
 /// From now on this thread builds every town anew (`chat --batch --fresh`), or takes copies again.
@@ -33,12 +74,12 @@ pub(crate) fn set_fresh(on: bool) {
 }
 
 /// The whole input of the town at the hour: what is built (profile, seed, size, days lived, the trait edits and whom
-/// they apply to), how far it is advanced (the time of day) and the switches the thread had that the build does not
-/// set itself.
+/// they apply to), how far it is advanced (the time of day), the grammar texts the thread has loaded and the switches
+/// it had that the build does not set itself.
 fn key(sc: &Scenario, profile: &str) -> String {
     let edited = (!sc.edits.traits.is_empty()).then_some((&sc.sel, &sc.edits.traits));
     let s = lingua::tongues::english().switches();
-    format!("{:?}", (profile, sc.seed, sc.small, sc.lived, sc.time, edited, (s.frame_only, s.implied)))
+    format!("{:?}", (profile, sc.seed, sc.small, sc.lived, sc.time, edited, LOADED.with(Cell::get), (s.frame_only, s.implied)))
 }
 
 /// The scenario's town built and advanced to the hour of the first line.
@@ -47,27 +88,36 @@ pub(super) fn at_hour(sc: &Scenario, profile: &str) -> Result<Town, String> {
         return build(sc, profile);
     }
     let key = key(sc, profile);
-    let copy = HELD.with_borrow(|held| held.get(&key).and_then(|h| h.town.fork().ok().map(|town| (town, h.switches))));
-    if let Some((town, switches)) = copy {
-        // What building it left switched on this thread.
-        town.life.chat().tongue().apply(&switches);
-        return Ok(town);
+    let copy = HELD.with_borrow(|held| held.get(&key).map(|h| (h.town.fork(), h.switches)));
+    match copy {
+        Some((Ok(town), switches)) => {
+            count(|c| c.copied += 1);
+            // What building it left switched on this thread.
+            town.life.chat().tongue().apply(&switches);
+            return Ok(town);
+        }
+        Some((Err(why), _)) => count(|c| c.refused = Some(why)),
+        None => {}
     }
     let town = build(sc, profile)?;
-    if let Ok(spare) = town.fork() {
-        // The composer is one switch of the process, not of the thread: the town turns it on once and it stays.
-        let switches = Switches { composer: None, ..town.life.chat().tongue().switches() };
-        HELD.with_borrow_mut(|held| {
-            if held.len() >= MOST {
-                held.clear();
-            }
-            held.insert(key, Held { town: spare, switches });
-        });
+    match town.fork() {
+        Ok(spare) => {
+            // The composer is one switch of the process, not of the thread: the town turns it on once and it stays.
+            let switches = Switches { composer: None, ..town.life.chat().tongue().switches() };
+            HELD.with_borrow_mut(|held| {
+                if held.len() >= MOST {
+                    held.clear();
+                }
+                held.insert(key, Held { town: spare, switches });
+            });
+        }
+        Err(why) => count(|c| c.refused = Some(why)),
     }
     Ok(town)
 }
 
 fn build(sc: &Scenario, profile: &str) -> Result<Town, String> {
+    count(|c| c.built += 1);
     let sel = sc.sel.clone();
     let edits = sc.edits.clone();
     let edit = move |w: &mut world::World| apply_trait_edits(w, &sel, &edits);
