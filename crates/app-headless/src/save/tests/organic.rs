@@ -161,9 +161,12 @@ fn t36_save_mid_sale() {
     let mut whens: Vec<u64> = find_minute(&mk, start, end, &pending).into_iter().collect();
     assert!(!whens.is_empty(), "a line is pending at some minute of the sale");
     whens.extend([start + 5 * 60, start + 15 * 60, start + 45 * 60]);
-    golden::par(whens, |when| {
-        organic_resume_equals_straight(&mk, when, end);
-    });
+    // Each moment is two runs at once, so three moments at a time keep to six runs.
+    for group in whens.chunks(3) {
+        golden::par(group.to_vec(), |when| {
+            organic_resume_equals_straight(&mk, when, end);
+        });
+    }
     // The fixture is part of the save, and a save of it names it.
     let mut s = mk();
     s.advance_to(start + 600);

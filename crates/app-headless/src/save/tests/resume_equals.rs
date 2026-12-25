@@ -221,11 +221,11 @@ mod slow {
             let cuts = vec![(at(0, h, m, 30), "promise-open.save"), (at(1, 12, 0, 0), "promise-due.save"),
                 (at(1, 23, 59, 59), "promise-eve.save"), (at(2, 6, 0, 0), "promise-settled.save")];
             let (p, o, inputs) = (&p, &o, &inputs);
-            // The uninterrupted run, then for each cut a resume through a file and one in memory: nine independent runs, made at
-            // once (decision 309). Every assertion is made below, in the order of the cuts.
+            // The uninterrupted run, then for each cut a resume through a file and one in memory: nine independent runs, at most
+            // six at a time (decision 309). Every assertion is made below, in the order of the cuts.
             let held_by = |s: &Session| s.town.life.chat().memory().of(kernel::PersonId(who as u32)).len();
             let jobs: Vec<Option<(u64, &str, bool)>> = std::iter::once(None).chain(cuts.iter().flat_map(|&(cut, name)| [Some((cut, name, false)), Some((cut, name, true))])).collect();
-            let runs = golden::par(jobs, |job| match job {
+            let run = |job: Option<(u64, &str, bool)>| match job {
                 None => {
                     let mut whole = Session::new(p, o, false).unwrap();
                     whole.input(inputs[0].clone());
@@ -246,7 +246,8 @@ mod slow {
                     let cb = b.town.life.chat().counters();
                     (b.town.hash(), Vec::new(), held_by(&b), (cb.promises_kept, cb.promises_broken))
                 }
-            });
+            };
+            let runs: Vec<_> = jobs.chunks(6).flat_map(|group| golden::par(group.to_vec(), run)).collect();
             let (whole_hash, whole_events, held, (kept, broken)) = &runs[0];
             assert_eq!(kept + broken, 1, "the promise was settled once");
             for (&(_, name), pair) in cuts.iter().zip(runs[1..].chunks_exact(2)) {
