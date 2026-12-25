@@ -14,7 +14,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 /// What the last wish was made of: the light, the changes, the answers heard and what to draw.
-type Asked = (Key, u64, u64, Vec<Job>);
+type Asked = (Key, u64, u64, Measure, Vec<Job>);
 /// So many pieces outside the picture are laid in a frame: laying one takes a few milliseconds.
 const OUTSIDE: usize = 2;
 
@@ -44,6 +44,12 @@ pub struct Scheduler {
 impl Scheduler {
     pub fn new(answers: Receiver<Answer>) -> Scheduler {
         Scheduler { now: [0; 2], heading: [0; 2], from: [0; 2], key: None, last: None, present: false, round: [0; 4], pieces: HashMap::new(), bares: HashMap::new(), answers, got: 0, asked: None, turned: Instant::now(), outside: 0 }
+    }
+    /// Another view of the street begins, with these pieces.
+    pub fn anew(&mut self, pieces: HashMap<Id, Arc<Piece>>) {
+        self.pieces = pieces;
+        self.bares.clear();
+        (self.asked, self.round, self.heading) = (None, [0; 4], [0; 2]);
     }
     fn key_of(moment: &Moment) -> Key {
         Key { quarter: (moment.hour.rem_euclid(24.0) * 4.0).floor() as i64, weather: moment.weather, season: moment.season }
@@ -114,7 +120,7 @@ impl Scheduler {
         let changed = |p: Option<&Arc<Piece>>| p.is_some_and(|p| !changes.knows(p.id, p.version));
         let dim = |p: Option<&Arc<Piece>>| p.is_some_and(|p| changes.knows(p.id, p.version) && Some(p.key) != self.key);
         let shine = glass.and_then(|g| g.shine.as_ref());
-        let covers = |ids: Ids| shine.is_some_and(|s| holds(&s.points, &m.points(ids)));
+        let covers = |ids: Ids| shine.is_some_and(|s| s.measure == *m && holds(&s.points, &m.points(ids)));
         let light = |on: bool| on.then_some(Job::Light(round));
 
         // what will come into view soon is wanted more than the light of what is there

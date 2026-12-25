@@ -239,6 +239,9 @@ impl Game {
             self.pointer.y = m.y;
             self.pointer.shown = true;
         }
+        if crate::turned::mouse(self, &m) {
+            return;
+        }
         if m.over && m.left.pressed {
             self.click(m.x, m.y);
         }

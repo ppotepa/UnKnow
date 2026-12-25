@@ -1,6 +1,5 @@
-//! The style file of the game: the starting styling, as the mock-up's page saves it.
-use solid::looks::start;
-use solid::{Styling, Val};
+//! The style file of the game, written as the mock-up's page saves one.
+use solid::{style_for, Renderer, Styling, Val};
 
 const FILE: &str = include_str!("../../app-game/src/world-style.json");
 
@@ -8,6 +7,8 @@ const FILE: &str = include_str!("../../app-game/src/world-style.json");
 fn reading_the_games_style_file_and_writing_it_gives_the_same_text() -> Result<(), String> {
     let read = Styling::read(&Val::parse(FILE)?)?;
     assert_eq!(read.write().write(), FILE.trim_end());
-    assert_eq!(read.write().write(), start().write().write());
+    for r in Renderer::ALL {
+        assert_eq!((read.of(r).profile.key, style_for(&read, r).lines), ("old", 540.0), "{}", r.name());
+    }
     Ok(())
 }

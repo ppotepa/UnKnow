@@ -23,7 +23,7 @@ use crate::math::{clamp, fixed, mix, V3};
 use crate::mesh::When;
 use crate::palette::PaletteChoice;
 use crate::shade::{Shade, SIDES};
-use crate::style::Style;
+use crate::style::{Drawing, Style};
 use crate::styles::{palette_for, style_for, LayerKind, Renderer, Styling, ViewKind};
 use crate::world::World;
 use std::sync::Arc;
@@ -99,7 +99,12 @@ impl Styles {
     /// time is kept in the styling, hence `&mut`.
     pub fn of(styling: &mut Styling, view: ViewKind) -> Styles {
         let ids = LayerKind::ALL.map(|layer| Renderer::of(view, layer));
-        let [still, live] = ids.map(|id| style_for(styling, id));
+        let [still, mut live] = ids.map(|id| style_for(styling, id));
+        // two things only what stands still has: light that spills, and a picture made fine and then small
+        live.bloom = 0.0;
+        if live.draw == Drawing::Fine {
+            live.draw = Drawing::Pixels;
+        }
         let palettes = ids.map(|id| palette_for(styling, id).clone());
         let [a, b] = ids.map(|id| styling.scope.place(id));
         Styles { still, live, stand_out: styling.stand_out(view), palettes, one_palette: a == b }

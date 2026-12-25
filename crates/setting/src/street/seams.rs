@@ -32,16 +32,25 @@ fn places(world: &world::World) -> [Pos; 3] {
 
 #[test]
 fn the_picture_from_pieces_is_the_whole_one() {
+    pieces_against_whole(3, &[8 * 4, 17 * 4 + 1, 22 * 4], &[0.0]);
+}
+#[test]
+fn it_is_so_at_other_turns_too() {
+    pieces_against_whole(1, &[17 * 4 + 1], &[30.0, 90.0, 137.0, 180.0, 225.0, 301.0]);
+}
+
+/// Draws the first places at these quarters of an hour and turns of the camera, whole and in pieces.
+fn pieces_against_whole(first: usize, quarters: &[i64], turns: &[f64]) {
     let world = genesis::generate(&Params { seed: 1, ..Params::default() });
     let town = Arc::new(Town::of(&world));
     let styles = styles_of(&mut Styling::read(&Val::parse(STYLE).expect("the style file")).expect("a styling"));
-    let m = Measure::of(land::tile_m(&town), &styles.still, SIZE[0], SIZE[1]);
+    let north = Measure::of(land::tile_m(&town), &styles.still, SIZE[0], SIZE[1]);
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get().min(6));
     let mut cache = Cache::default();
     let (mut points, mut other, mut most, mut lost) = (0_usize, 0, 0, 0);
-    for (n, p) in places(&world).into_iter().enumerate() {
+    for (n, p) in places(&world).into_iter().enumerate().take(first) {
         let things = [(3, 1), (-2, 2), (1, -2)].map(|(x, y)| Lying { id: (n as i32 * 10 + y + 5) as u32, kind: Kind::Barrel, count: 1, lies: Lies::Tile(Pos::new(p.x + x, p.y + y)) });
-        for quarter in [8 * 4, 17 * 4 + 1, 22 * 4] {
+        for (quarter, m) in quarters.iter().flat_map(|q| turns.iter().map(|t| (*q, north.turned(*t)))) {
             let key = Key { quarter, weather: Weather::named("clear").expect("clear"), season: Season::Summer };
             let moved = BTreeSet::new();
             let ask = Ask { town: &town, things: &things, moved: &moved, season: key.season, detail: stand::WOOD_DETAIL, hour: key.hour(), ground: true, threads };
@@ -69,7 +78,7 @@ fn the_picture_from_pieces_is_the_whole_one() {
             for id in each(m.pieces(seen)) {
                 let points = m.points([id[0], id[1], id[0], id[1]]);
                 let (_, lab) = draw(points, Some(palette.clone()));
-                let piece = Piece::of(id, key, 0, lab.cut(&m, points, id), m.ground(points), lab.built().expect("a world"));
+                let piece = Piece::of(id, m, key, 0, lab.cut(&m, points, id), lab.built().expect("a world"));
                 glass.lay(&m, &Arc::new(piece));
             }
             // the points of the screen under the glass, which reaches a little farther
@@ -80,13 +89,13 @@ fn the_picture_from_pieces_is_the_whole_one() {
             let off = |(a, b): (&[u8; 3], &[u8; 4])| a.iter().zip(b).map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(0);
             let wrong: Vec<(usize, u8)> = a.iter().zip(&b).map(off).enumerate().filter(|(_, d)| *d > 0).collect();
             let drawn = b.iter().filter(|p| p[3] > 0).count();
-            println!("{p:?} {}:00: {} points, {} differ, by {} at most, first {:?}", key.hour(), a.len(), wrong.len(), wrong.iter().map(|w| w.1).max().unwrap_or(0), wrong.first().map(|w| [w.0 % whole.cols, w.0 / whole.cols]));
+            println!("{p:?} {}:00 at {}: {} points, {} differ, by {} at most, first {:?}", key.hour(), m.turn, a.len(), wrong.len(), wrong.iter().map(|w| w.1).max().unwrap_or(0), wrong.first().map(|w| [w.0 % whole.cols, w.0 / whole.cols]));
             points += a.len();
             other += wrong.len();
             most = most.max(wrong.iter().map(|w| w.1).max().unwrap_or(0));
             lost += a.len() - drawn;
         }
     }
-    println!("{points} points in 9 pictures, {other} differ, by {most} at most; {lost} show nothing");
+    println!("{points} points, {other} differ, by {most} at most; {lost} show nothing");
     assert_eq!((other, lost), (0, 0));
 }

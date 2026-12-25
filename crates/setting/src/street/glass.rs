@@ -21,8 +21,9 @@ pub struct Shine {
     pub palette: Option<Palette>,
     pub key: Key,
     pub version: u64,
-    /// The points of the whole picture that it is good for.
+    /// The points of the whole picture that it is good for, and the measure they are told in.
     pub points: Points,
+    pub measure: Measure,
 }
 impl Shine {
     /// About how many bytes its maps take.

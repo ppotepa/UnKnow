@@ -3,7 +3,7 @@
 //! show the same thing at the same place.
 
 use super::land::{self, tile_m};
-use super::reach::{Bounds, Reach};
+use super::reach::{Bounds, Ground, Reach};
 use super::stand::{self, Item, What};
 use crate::plan::{house_of, House, Town};
 use crate::worker::each;
@@ -221,7 +221,7 @@ pub fn build(ask: &Ask, cache: &mut Cache, reach: &mut Reach) -> Built {
     let lamps: Vec<_> = lamps.collect();
     reach.learn(items.iter().map(|i| i.2).chain(houses.iter().map(|h| h.2 .1)), lamps);
 
-    let mut all = if ask.ground { lay_ground(ask, cache, reach.ground) } else { Vec::new() };
+    let mut all = if ask.ground { lay_ground(ask, cache, &reach.ground) } else { Vec::new() };
     let (mut whats, mut flames, mut leaves) = (Vec::new(), Vec::new(), Vec::new());
     for (item, k, b) in items.into_iter().filter(|i| reach.needs(&i.2)) {
         let thing = whats.len() as i32;
@@ -322,14 +322,19 @@ fn lamps_of(k: &Mesh, at: [f64; 3], turn: f64, scale: f64) -> Vec<solid::Lamp> {
 }
 
 /// The sheets of the ground and what is strewn on it.
-fn lay_ground(ask: &Ask, cache: &mut Cache, [x0, z0, x1, z1]: [f64; 4]) -> Vec<Taking> {
+fn lay_ground(ask: &Ask, cache: &mut Cache, ground: &Ground) -> Vec<Taking> {
     let on = |v: f64, side: f64| (v / side).floor() as i32;
-    let net = |x0: f64, z0: f64, x1: f64, z1: f64, side: f64| -> Vec<[i32; 2]> { (on(z0, side)..=on(z1, side)).flat_map(|j| (on(x0, side)..=on(x1, side)).map(move |i| [i, j])).collect() };
-    let mut out: Vec<Arc<Mesh>> = net(x0, z0, x1, z1, SHEET).into_iter().map(|id| sheet(ask, cache, id).mesh.clone()).collect();
+    // the squares of this side that meet the ground, or come so near
+    let net = |side: f64, by: f64| -> Vec<[i32; 2]> {
+        let [x0, z0, x1, z1] = ground.span(by).map(|v| on(v, side));
+        let square = |c: &[i32; 2]| [c[0], c[1], c[0] + 1, c[1] + 1].map(|v| f64::from(v) * side);
+        (z0..=z1).flat_map(|j| (x0..=x1).map(move |i| [i, j])).filter(|c| ground.near(square(c), by)).collect()
+    };
+    let mut out: Vec<Arc<Mesh>> = net(SHEET, 0.0).into_iter().map(|id| sheet(ask, cache, id).mesh.clone()).collect();
     if cache.cells.len() > CELLS {
         cache.cells.clear();
     }
-    let cells = net(x0 - BLADES, z0 - BLADES, x1 + BLADES, z1 + BLADES, CELL);
+    let cells = net(CELL, BLADES);
     let many = (SHEET / CELL) as i32;
     let of = |c: &[i32; 2]| c.map(|v| v.div_euclid(many));
     let mut new: Vec<[i32; 2]> = cells.iter().filter(|c| !cache.cells.contains_key(*c)).copied().collect();

@@ -38,6 +38,7 @@ pub(super) fn map_vkey(vk: usize) -> Option<Key> {
         0x76 => Key::Dev7,
         0x77 => Key::Dev8,
         0x10 => Key::Run,
+        0x12 => Key::Turn,
         0x08 => Key::Backspace,
         0x2E => Key::Delete,
         0x24 => Key::Home,
@@ -46,6 +47,22 @@ pub(super) fn map_vkey(vk: usize) -> Option<Key> {
         0x22 => Key::PageDown,
         _ => return None,
     })
+}
+
+/// While Alt is down the window is told of keys and characters by messages of their own.
+pub(super) const WM_SYSKEYDOWN: u32 = 0x0104;
+pub(super) const WM_SYSKEYUP: u32 = 0x0105;
+pub(super) const WM_SYSCHAR: u32 = 0x0106;
+
+/// Whether a message of a key is for the game: all but those that the system answers itself (F10, and with Alt the space
+/// bar for the window's menu and F4 to close it). Alt itself comes by the messages of its own; by the others it is a
+/// part of AltGr.
+pub(super) fn for_game(m: u32, vk: usize) -> bool {
+    match m {
+        WM_SYSKEYDOWN | WM_SYSKEYUP | WM_SYSCHAR => !matches!(vk, 0x20 | 0x73 | 0x79),
+        WM_KEYDOWN => vk != VK_MENU as usize,
+        _ => true,
+    }
 }
 
 /// Whether holding the key `vk` sends it again, as the window's key repeat does: the keys of
@@ -126,5 +143,5 @@ pub(super) fn char_of_unit(pending: &mut Option<u16>, unit: u16) -> Option<char>
 /// The keys of the game that are held while they are down (walking and running): each must be let go once the window can
 /// no longer hear the key come up.
 pub(super) fn is_held_key(k: Key) -> bool {
-    matches!(k, Key::WalkUp | Key::WalkDown | Key::WalkLeft | Key::WalkRight | Key::Run)
+    matches!(k, Key::WalkUp | Key::WalkDown | Key::WalkLeft | Key::WalkRight | Key::Run | Key::Turn)
 }

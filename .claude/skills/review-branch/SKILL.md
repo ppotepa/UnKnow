@@ -1,11 +1,11 @@
 ---
 name: review-branch
-description: Use to review a worker's branch in the uknown repository before it is merged, by a fixed checklist; read-only.
+description: Use to review a worker's commits in the uknown repository before it is merged, by a fixed checklist; read-only.
 ---
 
 # Reviewing a worker's branch before the merge
 
-The reviewer changes no file. It reads `git diff main...<branch>` (from the repository root, or `git -C <worktree> diff main...HEAD`) and the packet the branch was built from.
+The reviewer changes no file. It reads the packet and its commits on the epic's branch: `git -C <the epic's worktree> show <commit>`, or `git diff main...epic/<number>` for the whole branch. It makes no worktree.
 
 ## The checklist
 

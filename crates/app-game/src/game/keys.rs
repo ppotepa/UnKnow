@@ -4,6 +4,9 @@ use super::*;
 
 impl Game {
     pub fn key(&mut self, key: Key, down: bool) {
+        if crate::turned::alt(self, key, down) {
+            return;
+        }
         if down {
             self.side.skip();
             self.stop_walk();
@@ -104,6 +107,9 @@ impl Game {
     /// side's cursor and the book lives in the side (`focus.rs`).
     pub(super) fn key_side(&mut self, key: Key, down: bool) {
         use crate::focus::{Holder, Outcome};
+        if crate::turned::del(self, key, down) {
+            return;
+        }
         if let Some(slot) = crate::focus::walk_slot(key) {
             if !down {
                 self.held[slot] = false;

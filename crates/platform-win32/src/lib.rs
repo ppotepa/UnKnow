@@ -245,7 +245,7 @@ use geometry::{frame_for, fine_for, layout, client_to_frame, lparam_point};
 mod keymap;
 #[cfg(test)]
 use keymap::clip_text;
-use keymap::{map_vkey, repeats, altgr_letter, read_clipboard, char_of_unit, is_held_key};
+use keymap::{map_vkey, repeats, altgr_letter, read_clipboard, char_of_unit, is_held_key, for_game, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_SYSCHAR};
 mod state;
 use state::{WindowState, MouseCapture, mouse_message};
 mod clock;
@@ -281,7 +281,7 @@ unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> L
             0
         }
         WM_ERASEBKGND => 1,
-        WM_KEYDOWN => {
+        WM_KEYDOWN | WM_SYSKEYDOWN if for_game(m, w) => {
             // AltGr and a letter is a character (`WM_CHAR`), not a key of the game.
             if altgr_letter(w, GetKeyState(VK_CONTROL) < 0, GetKeyState(VK_MENU) < 0) {
                 return 0;
@@ -305,12 +305,13 @@ unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> L
             }
             0
         }
-        WM_KEYUP => {
+        WM_KEYUP | WM_SYSKEYUP if for_game(m, w) => {
             // The modifiers are read first: the state is touched once, by a call that makes no WinAPI call itself.
             let altgr = altgr_letter(w, GetKeyState(VK_CONTROL) < 0, GetKeyState(VK_MENU) < 0);
             (*ptr).key_up(w, altgr);
             0
         }
+        WM_SYSCHAR if for_game(m, w) => 0, // else the window answers with a sound
         WM_CHAR => {
             let st = &mut *ptr;
             let ch = char_of_unit(&mut st.high_surrogate, w as u16);

@@ -1,12 +1,14 @@
-//! The measure of the street's picture. The camera looks north from above, 45 degrees down and without perspective, so the
+//! The measure of the street's picture. The camera looks from above, 45 degrees down and without perspective, so the
 //! whole map is one wide picture: a place of the ground lies on a fixed point of it, and the screen is a window that moves
-//! by whole points. The picture is drawn in pieces fixed to the map.
+//! by whole points. The picture is drawn in pieces fixed to the map. The camera looks north or is turned from there
+//! (`Measure::turn`): then all of this is so for the map as it lies turned before it.
 //!
-//! Points of the screen are counted from the north-west corner of the map; a point of the picture (`Measure::point` of the
-//! screen's, as the style asks) likewise.
+//! Points of the screen are counted from the north-west corner of the map, which stays where it is at any turn; a point of
+//! the picture (`Measure::point` of the screen's, as the style asks) likewise.
 
-use solid::math::round;
-use solid::{Camera, Drawing, Lens, Style, Window};
+use super::reach::Ground;
+use solid::math::{app, round, ry, RAD};
+use solid::{Camera, Drawing, Lens, Style, Window, M3};
 use std::f64::consts::FRAC_1_SQRT_2;
 
 /// Points of the screen to a tile of the map, across.
@@ -41,6 +43,10 @@ pub struct Measure {
     pub side: i64,
     /// Points of the picture drawn round a window and cut off.
     pub edge: i64,
+    /// Points to a metre of the map of the sun.
+    pub sun: f64,
+    /// How far the camera is turned from the north, in degrees: at 90 it looks west.
+    pub turn: f64,
 }
 impl Measure {
     /// `style`: that of the still picture, which says how many lines it has.
@@ -55,7 +61,15 @@ impl Measure {
         }
         let four = |v: f64| (v / 4.0).ceil().max(1.0) as i64 * 4;
         let side = round(PIECE / point / 4.0).max(1.0) as i64 * 4;
-        Measure { w, h, across, down: across * FRAC_1_SQRT_2, point: point as i64, fine: fine as usize, side, edge: four(CORNER * across / point + 2.0) }
+        Measure { w, h, across, down: across * FRAC_1_SQRT_2, point: point as i64, fine: fine as usize, side, edge: four(CORNER * across / point + 2.0), sun: (2.0 * across / point).clamp(36.0, 64.0), turn: 0.0 }
+    }
+    /// The same, looking another way.
+    pub fn turned(self, turn: f64) -> Measure {
+        Measure { turn, ..self }
+    }
+    /// The world as it lies before the camera: across, up, and toward it.
+    pub fn way(&self) -> M3 {
+        ry(-self.turn * RAD)
     }
     /// The size of the screen in points of the picture.
     pub fn full(&self) -> [usize; 2] {
@@ -67,6 +81,7 @@ impl Measure {
     }
     /// The centre that shows a place of the ground (metres) in the middle.
     pub fn centre(&self, x: f64, z: f64) -> Centre {
+        let [x, _, z] = app(&self.way(), [x, 0.0, z]);
         [(x * self.across).round() as i64, (z * self.down).round() as i64]
     }
     /// The first point of the screen when it looks at a centre.
@@ -87,14 +102,15 @@ impl Measure {
         let at = |v: i32| i64::from(v) * self.side;
         [at(x0), at(y0), at(x1 + 1) - 1, at(y1 + 1) - 1]
     }
-    /// The ground that points of the picture show, `[x0, z0, x1, z1]` in metres.
-    pub fn ground(&self, [x0, y0, x1, y1]: Points) -> [f64; 4] {
+    /// The ground that points of the picture show.
+    pub fn ground(&self, [x0, y0, x1, y1]: Points) -> Ground {
         let p = self.point as f64;
-        [x0 as f64 * p / self.across, y0 as f64 * p / self.down, (x1 + 1) as f64 * p / self.across, (y1 + 1) as f64 * p / self.down]
+        let rect = [x0 as f64 * p / self.across, y0 as f64 * p / self.down, (x1 + 1) as f64 * p / self.across, (y1 + 1) as f64 * p / self.down];
+        Ground { rect, way: self.way() }
     }
     /// How the whole picture is seen, for points of the picture.
     pub fn lens(&self) -> Lens {
-        let r = Lens::of(&Camera { pitch: 45.0, span: 1.0, ..Camera::default() }, 1.0, 1.0, 1.0).r;
+        let r = Lens::of(&Camera { yaw: self.turn, pitch: 45.0, span: 1.0, ..Camera::default() }, 1.0, 1.0, 1.0).r;
         Lens::new(r, [0.0; 3], self.metre(), 0.0, 0.0, 400.0, true)
     }
     /// The window that shows these points.

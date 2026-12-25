@@ -18,6 +18,7 @@ mod stand;
 mod seams;
 #[cfg(test)]
 mod tests;
+mod turning;
 mod view;
 
 use crate::plan::Town;
@@ -29,10 +30,13 @@ use maker::Steps;
 pub(crate) use maker::{Maker, Wish as StreetWish};
 use movers::Movers;
 use scheduler::Scheduler;
+use solid::math::app;
 use solid::{Light, PaletteUse, Styles, Styling, ViewKind};
 use std::collections::BTreeSet;
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex, PoisonError};
+pub(crate) use turning::Facing;
+use turning::{Next, Ways};
 use view::{each, meet, wider, Centre, Measure};
 
 /// Things of the street among the people's numbers: they are counted from here.
@@ -78,8 +82,17 @@ pub(crate) struct Street {
     town: Arc<Town>,
     /// The map whose colours the palettes are of: the map as it was at the last change near the picture.
     painted: Arc<Town>,
+    /// Its own styles, and those of the picture that is shown: while the view turns it is a plainer one.
     styles: Arc<Styles>,
+    worn: Arc<Styles>,
+    /// How it is seen to the north, by the size of the screen, and the way the watcher wants to look.
+    ways: Option<Ways>,
+    facing: Facing,
+    /// The place of the watcher, in metres.
+    eye: [f64; 2],
+    /// The measure of the picture that is shown, and the picture that will follow it.
     measure: Option<Measure>,
+    next: Option<Next>,
     threads: usize,
     /// The make of the trees of a wood.
     detail: f64,
@@ -123,8 +136,12 @@ impl Street {
     /// What moves is drawn in another style; the pieces that are drawn stay, so the still layer must not have changed.
     pub fn dress(&mut self, styling: &mut Styling) {
         self.styles = Arc::new(styles_of(styling));
+        self.next = None;
         let Some(m) = &self.measure else { return };
-        let mut glass = Glass::new(m, &self.styles);
+        let ways = Ways::of(land::tile_m(&self.town), &self.styles, m.w, m.h);
+        self.worn = if m.point == ways.full.measure.point { &ways.full } else { &ways.quick }.styles.clone();
+        self.ways = Some(ways);
+        let mut glass = Glass::new(m, &self.worn);
         if let Some(shine) = self.glass.take().and_then(|old| old.shine) {
             glass.light(shine);
         }
@@ -135,11 +152,17 @@ impl Street {
         let (send, answers) = channel();
         let steps = Arc::<Mutex<Steps>>::default();
         let maker = Maker::new(send, steps.clone());
+        let styles = Arc::new(styles_of(&mut styling));
         let street = Street {
             painted: town.clone(),
             town,
-            styles: Arc::new(styles_of(&mut styling)),
+            worn: styles.clone(),
+            styles,
+            ways: None,
+            facing: Facing::default(),
+            eye: [0.0; 2],
             measure: None,
+            next: None,
             threads: 1,
             detail: stand::WOOD_DETAIL,
             things: Arc::default(),
@@ -204,8 +227,9 @@ impl Street {
     /// The watcher is, or will be, here at this moment.
     fn stand(&mut self, eye: Spot, moment: &Moment) {
         self.plan.at(moment);
-        let Some(m) = &self.measure else { return };
         let [x, _, z] = self.town.metres(eye);
+        self.eye = [x, z];
+        let Some(m) = &self.measure else { return };
         self.plan.walk(m, m.centre(x, z));
     }
     /// Something has changed at a place of the ground, so wide and so high: the pieces that show it or its shadow, in
@@ -217,9 +241,13 @@ impl Street {
             return true;
         };
         let light = Light::of(&key.light());
-        let [dx, dz] = [light.dir[0], light.dir[2]].map(|d| -d / light.dir[1].max(0.1) * tall);
+        // all as it lies before the camera
+        let way = m.way();
+        let (dir, [x, _, z]) = (app(&way, light.dir), app(&way, [x, 0.0, z]));
+        let wide = wide * (way[0][0].abs() + way[0][2].abs());
+        let [dx, dz] = [dir[0], dir[2]].map(|d| -d / dir[1].max(0.1) * tall);
         let (x0, x1, z0, z1) = (x - wide + dx.min(0.0), x + wide + dx.max(0.0), z - wide - tall + dz.min(0.0), z + wide + dz.max(0.0));
-        let on = |v: f64, by: f64| ((v * by) as i64).div_euclid(m.point);
+        let on = |v: f64, by: f64| ((v * by).floor() as i64).div_euclid(m.point);
         let ids = m.pieces([on(x0, m.across), on(z0, m.down), on(x1, m.across), on(z1, m.down)]);
         if !meet(&ids, &wider(m.pieces(m.seen(self.plan.now)), 5)) {
             return false;

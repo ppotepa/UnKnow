@@ -16,7 +16,8 @@ pub(super) fn draw(c: &mut Canvas, g: &Game) {
     let mut c = c.part(0, 0, v.x + v.w, v.y + v.h);
     if !g.indoors() {
         let mut list: Vec<usize> = (0..g.beasts.len()).filter(|&i| g.beasts[i].alive || beasts::pose_of(g, i) == beasts::BeastPose::Dead).collect();
-        list.sort_by_key(|&i| g.beasts[i].at.y);
+        let down = |i: usize| g.turned.in_picture((g.beasts[i].at.x, g.beasts[i].at.y)).1;
+        list.sort_by(|&a, &b| down(a).total_cmp(&down(b)));
         for i in list {
             let at = g.beasts[i].at;
             let Some((x, y, ..)) = project::flat_box(g, at) else { continue };

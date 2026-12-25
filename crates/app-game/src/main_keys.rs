@@ -99,6 +99,11 @@ pub(super) fn feed(game: &mut Game, spec: &str) {
             game.step();
             continue;
         }
+        // "!turn:45" looks at the street from another side, so many degrees from the north (Alt and the mouse).
+        if let Some(turn) = part.trim().strip_prefix("!turn:").and_then(|t| t.parse::<f64>().ok()) {
+            game.turned.turn = turn.rem_euclid(360.0);
+            continue;
+        }
         if part.trim() == "!living" {
             game.enable_living();
             continue;

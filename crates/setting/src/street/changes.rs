@@ -27,6 +27,12 @@ impl Changes {
         self.everywhere();
         self.log.clear();
     }
+    /// The street is seen from another side: the pieces have other numbers.
+    pub fn turned(&mut self) {
+        self.commit();
+        self.oldest = self.version;
+        self.log.clear();
+    }
     /// A change of these pieces, part of the next version. `shades`: it changes what throws shadows on those who walk
     /// there, or a lamp.
     pub fn record(&mut self, ids: Ids, shades: bool) {

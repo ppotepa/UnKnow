@@ -1,9 +1,9 @@
 //! A finished piece of the street's still picture.
 
 use super::build::{Built, Flame, Leaf};
-use super::reach::{shown_on, Bounds};
+use super::reach::Bounds;
 use super::stand::What;
-use super::view::Id;
+use super::view::{Id, Measure};
 use crate::Season;
 use solid::{Cutting, Weather};
 use std::collections::HashMap;
@@ -33,6 +33,8 @@ pub type Shown = (What, bool);
 /// A finished piece.
 pub struct Piece {
     pub id: Id,
+    /// The measure it was drawn for.
+    pub measure: Measure,
     pub key: Key,
     /// How much of what changed in the street it knows of.
     pub version: u64,
@@ -49,9 +51,9 @@ pub struct Piece {
     pub leafy: bool,
 }
 impl Piece {
-    /// A piece cut out of the picture of a world, with the number of the lump that each point shows; `ground`: the ground
-    /// it shows.
-    pub fn of(id: Id, key: Key, version: u64, (cut, lumps): (Cutting, Vec<i32>), ground: [f64; 4], built: &Built) -> Piece {
+    /// A piece cut out of the picture of a world, with the number of the lump that each point shows.
+    pub fn of(id: Id, measure: Measure, key: Key, version: u64, (cut, lumps): (Cutting, Vec<i32>), built: &Built) -> Piece {
+        let ground = measure.ground(measure.points([id[0], id[1], id[0], id[1]]));
         let (mut shown, mut at) = (Vec::new(), Vec::with_capacity(lumps.len()));
         let mut known: HashMap<i32, u16> = HashMap::new();
         for lump in lumps {
@@ -64,11 +66,11 @@ impl Piece {
                 })
             }));
         }
-        let flames = built.flames.iter().filter(|(_, b)| shown_on(&ground, b)).map(|(f, _)| f.clone()).collect();
-        let leaves = built.leaves.iter().filter(|(_, b)| shown_on(&ground, b)).map(|(l, _)| l.clone()).collect();
-        let stands = built.whats.iter().zip(&built.boxes).filter(|(w, b)| !matches!(w, What::House(_)) && b.lo[0] <= b.hi[0] && shown_on(&ground, b)).map(|(w, b)| (*w, *b)).collect();
+        let flames = built.flames.iter().filter(|(_, b)| ground.shows(b)).map(|(f, _)| f.clone()).collect();
+        let leaves = built.leaves.iter().filter(|(_, b)| ground.shows(b)).map(|(l, _)| l.clone()).collect();
+        let stands = built.whats.iter().zip(&built.boxes).filter(|(w, b)| !matches!(w, What::House(_)) && b.lo[0] <= b.hi[0] && ground.shows(b)).map(|(w, b)| (*w, *b)).collect();
         let leafy = (0..at.len()).any(|i| cut.leaf(i));
-        Piece { id, key, version, cut: Arc::new(cut), shown, at, stands, flames, leaves, leafy }
+        Piece { id, measure, key, version, cut: Arc::new(cut), shown, at, stands, flames, leaves, leafy }
     }
     /// About how many bytes it takes.
     pub fn bytes(&self) -> usize {

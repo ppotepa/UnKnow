@@ -47,6 +47,7 @@ mod hints;
 mod lines;
 mod looks;
 mod looks_on;
+mod turned;
 mod music;
 mod notices;
 mod pointer;
