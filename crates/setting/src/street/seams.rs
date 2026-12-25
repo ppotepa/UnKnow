@@ -40,7 +40,7 @@ fn the_picture_from_pieces_is_the_whole_one() {
     let mut cache = Cache::default();
     let (mut points, mut other, mut most, mut lost) = (0_usize, 0, 0, 0);
     for (n, p) in places(&world).into_iter().enumerate() {
-        let things = [(3, 1), (-2, 2), (1, -2)].map(|(x, y)| Lying { id: n as u32 * 10 + y as u32, kind: Kind::Barrel, count: 1, lies: Lies::Tile(Pos::new(p.x + x, p.y + y)) });
+        let things = [(3, 1), (-2, 2), (1, -2)].map(|(x, y)| Lying { id: (n as i32 * 10 + y + 5) as u32, kind: Kind::Barrel, count: 1, lies: Lies::Tile(Pos::new(p.x + x, p.y + y)) });
         for quarter in [8 * 4, 17 * 4 + 1, 22 * 4] {
             let key = Key { quarter, weather: Weather::named("clear").expect("clear"), season: Season::Summer };
             let moved = BTreeSet::new();

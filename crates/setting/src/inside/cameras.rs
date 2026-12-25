@@ -180,7 +180,7 @@ impl Search<'_> {
         // enough of the places, evenly
         let step = places.len().div_ceil(24);
         let some: Vec<[f64; 2]> = places.iter().copied().step_by(step).collect();
-        let mut all: Vec<(f64, Eye)> = Vec::new();
+        let mut all: Vec<(f64, Eye, bool)> = Vec::new();
         for e in self.eyes() {
             let shut: Vec<bool> = some.iter().map(|p| covered(e, *p, self.solid)).collect();
             let (dx, dz) = (mid[0] - e[0], mid[1] - e[2]);
@@ -210,7 +210,7 @@ impl Search<'_> {
                         let seen = seen / some.len() as f64;
                         let bright: f64 = self.bright.iter().filter(|(b, _)| eye.see(*b).is_some_and(|q| q[0].abs() < 1.4 && q[1].abs() < 0.9)).map(|(_, w)| w).sum();
                         let worth = seen * 10.0 - lost + (bright.min(3.0)) * 0.7 - (fov - 58.0_f64).max(0.0) * 0.035 - if far < 1.5 { (1.5 - far) * 2.0 } else { 0.0 } - if twice { 1.0 } else { 0.0 } - (large - 1.0).max(0.0) - lamp;
-                        all.push((worth, eye));
+                        all.push((worth, eye, lost == 0.0));
                     }
                 }
             }
@@ -218,9 +218,10 @@ impl Search<'_> {
         all.sort_by(|a, b| b.0.total_cmp(&a.0));
         // the closer look counts what fills the picture; one place of an eye does not take all the turns
         let mut from: Vec<(V3, usize)> = Vec::new();
-        let mut best: Option<(f64, Eye)> = None;
+        // an eye that has every place in its picture goes before one that has not, whatever else they are worth
+        let mut best: Option<(bool, f64, Eye)> = None;
         let mut looked = 0;
-        for (worth, eye) in all {
+        for (worth, eye, whole) in all {
             match from.iter_mut().find(|(e, _)| *e == eye.e) {
                 Some((_, n)) if *n >= 3 => continue,
                 Some((_, n)) => *n += 1,
@@ -229,15 +230,15 @@ impl Search<'_> {
             let net = net_of(&eye, self.solid, &self.room);
             let spare = if self.store { 0.5 } else { 1.0 };
             let worth = worth - net.close * 12.0 - net.front * 5.0 - (net.floor - 0.4).max(0.0) * 6.0 * spare - (net.ceil - 0.12).max(0.0) * 8.0 - (self.walls_near(&eye) - 0.03).max(0.0) * 30.0;
-            if best.is_none_or(|b| worth > b.0) {
-                best = Some((worth, eye));
+            if best.is_none_or(|b| (whole, worth) > (b.0, b.1)) {
+                best = Some((whole, worth, eye));
             }
             looked += 1;
             if looked >= CLOSELY {
                 break;
             }
         }
-        let eye = best.map_or_else(|| eye_of([mid[0], 1.6, mid[1]], 0.0, 0.3, 70.0, 0.0), |b| b.1);
+        let eye = best.map_or_else(|| eye_of([mid[0], 1.6, mid[1]], 0.0, 0.3, 70.0, 0.0), |b| b.2);
         (eye, (mid[0] - eye.e[0]).hypot(mid[1] - eye.e[2]).max(0.8))
     }
 }
