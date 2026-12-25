@@ -13,6 +13,8 @@ use lingua::voice::{Idiom, IDIOM_SIZES};
 use lingua::marks::Register;
 use world::Person;
 
+pub(crate) mod budget;
+
 const SALT: u64 = 0x1D10_1EC7;
 
 /// How much a person says.

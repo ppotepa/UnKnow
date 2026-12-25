@@ -1,6 +1,7 @@
 //! Plans and waits for the lines no one asked for, and small readings of the world.
 
 use super::*;
+use crate::listening::Stakes;
 
 /// What a line of the resident is about: the thing of its first reading.
 pub fn topic_of(text: &str) -> Option<Concept> {
@@ -48,11 +49,13 @@ pub fn busy_toward_visitor(me: PersonId, to: PersonId, g: &Ground) -> bool {
 
 /// Why `me` ends the talk with `to` now, after `n` replies in a row, if it does.
 pub fn leaving(me: PersonId, to: PersonId, g: &Ground, n: u32) -> Option<Leaving> {
-    leaving_with_listening(me, to, g, n, None)
+    leaving_with_listening(me, to, g, n, None, Stakes::default())
 }
 
-/// As [`leaving`], modulated by `me`'s dynamic `listening` level (`0..=100`) when active (`Organic.listening`).
-pub fn leaving_with_listening(me: PersonId, to: PersonId, g: &Ground, n: u32, listening: Option<u8>) -> Option<Leaving> {
+/// As [`leaving`], modulated by `me`'s dynamic `listening` level (`0..=100`) when active (`Organic.listening`), and held
+/// back by the `stakes` of the talk. Nobody takes leave to go where they already stand, and only a grudge ends a talk
+/// with something open in it: terms, a matter unfinished, a price named, or a wrong told today.
+pub fn leaving_with_listening(me: PersonId, to: PersonId, g: &Ground, n: u32, listening: Option<u8>, stakes: Stakes) -> Option<Leaving> {
     let patience = reply::patience_toward(me, to, g).clamp(0, 100) as u32;
     let hungry = g.living.is_some_and(|l| l.hunger(me) >= HUNGRY);
     let hour = g.sim.now().hour();
@@ -62,7 +65,7 @@ pub fn leaving_with_listening(me: PersonId, to: PersonId, g: &Ground, n: u32, li
         Some(Leaving::Grudge)
     } else if n >= 2 && hungry {
         Some(Leaving::Hunger)
-    } else if n >= 3 && (LATE_FROM..24).contains(&hour) {
+    } else if n >= 3 && (LATE_FROM..24).contains(&hour) && !serving(me, g) {
         Some(Leaving::Late)
     } else if let Some(lvl) = listening {
         let (low, bored_at, work_at) = if visitor { (20, 6, 8 + patience / 8 + u32::from(lvl) / 10) } else { (30, 3, 3 + patience / 34 + u32::from(lvl) / 15) };
@@ -78,8 +81,30 @@ pub fn leaving_with_listening(me: PersonId, to: PersonId, g: &Ground, n: u32, li
     } else {
         None
     };
-    // Work, busyness and boredom do not end a talk while terms of a request between the two stand open.
-    why.filter(|w| !matches!(w, Leaving::Work | Leaving::Busy | Leaving::Bored) || !terms_open(me, to, g))
+    let why = why?;
+    let here = g.stands.iter().find(|s| s.who == me).and_then(|s| s.place);
+    if destination(g.sim.world(), me, why).is_some_and(|p| here == Some(p)) {
+        return None;
+    }
+    let held = why != Leaving::Grudge
+        && (stakes.unfinished
+            || g.quote.is_some_and(|q| q.me == me && q.asker == to)
+            || terms_open(me, to, g)
+            || wronged_today(me, to, g));
+    (!held).then_some(why)
+}
+
+/// Whether `me` holds a wrong that `to` told it today.
+fn wronged_today(me: PersonId, to: PersonId, g: &Ground) -> bool {
+    let today = g.sim.now().day();
+    g.soc.minds.held_of(me).iter().any(|h| h.teller == Some(to) && h.acquired.day() == today && h.claim.wrong())
+}
+
+/// "I am going to the inn.": where one who says it must go is going, when it goes anywhere.
+pub fn whither(world: &world::World, who: PersonId, why: Leaving) -> Option<String> {
+    let place = world.places.get(destination(world, who, why)?.index())?;
+    let plan = Say::new(Act::Assert, Concept::Go).agent(Np::Speaker).place(Np::site(place.name.clone(), place.id.0)).ongoing().plan();
+    Some(crate::speech::default_tongue().realize(&plan, &LanguageContext::everything()).text)
 }
 
 /// True when the two have terms of an open request between them that are agreed or countered, in either direction.
@@ -136,7 +161,7 @@ pub fn plan_of(kind: Kind) -> lingua::speech_plan::SpeechPlan {
         Kind::Prompt | Kind::Return => Act::AskIf,
         Kind::Close => Act::Exclaim,
         Kind::After => Act::Assert,
-        Kind::Leave(_) => Act::Farewell,
+        Kind::Leave(_) | Kind::Farewell(_) => Act::Farewell,
         Kind::Woken | Kind::Decline => Act::Refuse,
         Kind::Parting { thanks: true } => Act::Accept,
         Kind::Parting { thanks: false } => Act::Farewell,

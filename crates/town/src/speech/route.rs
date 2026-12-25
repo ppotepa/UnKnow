@@ -139,8 +139,8 @@ impl Chat {
             if asleep && addressed && may_answer && organic && self.organic.turns && !g.resident(u.speaker) {
                 self.turns.woke(s.who, u.speaker, now, u.id);
             }
-            // A visitor who speaks to someone is never met with silence: one too stirred to talk turns away, says so
-            // once a line, and still hears an apology.
+            // One too stirred to talk turns away from a visitor who speaks to it: it says so once, meets later lines
+            // with silence, and still hears an apology.
             let turns_away = unwilling && !asleep && (addressed || shunned) && may_answer && organic && self.organic.turns && !g.resident(u.speaker);
             if turns_away && !self.turns.walking(s.who, u.speaker, now) {
                 self.turns.shun(s.who, u.speaker, now.plus(crate::slight::STIRRED_SHUN));
@@ -195,9 +195,15 @@ impl Chat {
                 }
                 self.turns.forgive(s.who, u.speaker);
             }
+            if player && self.organic.turns && self.turns.walking(s.who, u.speaker, now)
+                && (addressed || shunned) && !blurred && self.calls_back(&a, u.speaker, s.who, g, now)
+            {
+                // An apology or the news of a wrong calls it back: the line is answered as any other.
+                self.turns.call_back(s.who, u.speaker);
+            }
             if player && self.organic.turns && self.turns.walking(s.who, u.speaker, now) {
-                // One who has said it must go still answers each line put to it, once and shortly: a thanks or a
-                // farewell with its courtesy, any other line with the acknowledgement of one it cannot stay for.
+                // One who has walked off answers a thanks or a farewell with its courtesy, and one other line with the
+                // acknowledgement of one it cannot stay for. Later lines are not answered.
                 if addressed {
                     match a.readings.first().map(|r| r.utt.act).filter(|act| understood && matches!(act, Act::Farewell | Act::Thank)) {
                         Some(act) => self.turns.part_once(s.who, u.speaker, now, u.id, act == Act::Thank),
