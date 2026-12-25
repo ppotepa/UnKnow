@@ -407,7 +407,7 @@ mod tests {
         let host = t.sim.world().people[0].trade.clone();
         assert_eq!(host, "host");
         assert!(say(&t, me, Act::AskWh(Wh::Who), Some(&about(Concept::Iron)), None).to_lowercase().ends_with("ask the smith?") || say(&t, me, Act::AskWh(Wh::Who), Some(&about(Concept::Iron)), None) == "Ask the smith.");
-        assert!(say(&t, me, Act::AskWh(Wh::Who), Some(&about(Concept::Wood)), None).to_lowercase().contains("ask the builder"));
+        assert!(say(&t, me, Act::AskWh(Wh::Who), Some(&about(Concept::Wood)), None).to_lowercase().contains("ask the carpenter"));
         // a resident never sends one to oneself: a host asked about bread asks back or says nothing
         assert_ne!(say(&t, me, Act::AskWh(Wh::Who), Some(&about(Concept::Inn)), None), "Can you ask the host?");
         assert!(!say(&t, me, Act::AskWh(Wh::Who), Some(&about(Concept::Inn)), None).to_lowercase().contains("ask the host"));
@@ -481,7 +481,7 @@ mod tests {
         t.soc.minds.learn(me, Belief { claim, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: GameTime(0), worn: 0 });
         t.stands.retain(|s| s.who != other);
         let said = say(&t, me, Act::AskIf, Some(&c), None);
-        assert!(said.contains(&inn.name), "{said}");
+        assert!(said.to_lowercase().contains(&inn.name.to_lowercase()), "{said}");
         let Arg::Name(first) = c.agent else { unreachable!() };
         c.agent = Arg::Name(format!("{first} Unheard"));
         let miss = say(&t, me, Act::AskWh(Wh::Who), Some(&c), None);

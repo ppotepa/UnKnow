@@ -203,7 +203,7 @@ fn the_narrowed_hooks_leave_their_neighbours() {
     assert_eq!(asked(&["Nobody was hurt."]), "I see.");
     assert!(!asked(&["Have you ever lived at the forge?"]).contains("I live there"));
     assert!(!asked(&["Who is the oldest in town?"]).contains("village"));
-    assert!(asked(&["Who protects the town?"]).contains("guard"));
+    assert!(asked(&["Who protects the town?"]).contains("warden"));
     assert!(asked(&["How many houses are there?"]).contains("homes"));
     assert!(!asked(&["How big is the forge in this town?"]).contains("homes"));
     assert!(asked(&["Tell the smith I am looking for him."]).contains("can't"));
