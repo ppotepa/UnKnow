@@ -23,7 +23,7 @@
       "joint": 0.15,
       "ink": 0.3,
       "texture": 0.45,
-      "strands": 0.3,
+      "strands": 1.7,
       "folds": 1.3
     }
   }
