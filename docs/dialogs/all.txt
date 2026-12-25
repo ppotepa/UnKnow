@@ -9622,3 +9622,97 @@ say Welcome.
 say Enjoy your meal.
 say Good night.
 say See you tomorrow.
+
+# ====================================================================================================
+# nt: natural talk, the lines of the owner's plan (hunger, repair, cover, wrongs, trade and life, orders, news, pronouns)
+# ====================================================================================================
+
+scenario nt1-hungry-goes-on
+# goal A hungry resident says so once, still answers, and no line is refused twice.
+resident role potter
+hunger 90
+say Do you have a family?
+say What are their names?
+# reject 3 another time
+say How old are you?
+# reject 4 another time
+say Thanks.
+# expect 4 (?:welcome|no problem|pleasure)
+
+scenario nt1-theft-not-dropped
+# goal A report of a wrong is heard out.
+resident role smith
+hunger 90
+say Someone took my purse last night.
+say It was from my room at the inn.
+# reject 3 another time
+say I had five coins in it.
+# reject 4 another time
+say What should I do now?
+# reject * (?:boar|flour|another time)
+
+scenario nt2-own-trade-words
+# goal No word of the resident's own trade is asked about.
+resident role cook
+# reject 1 what do you mean
+say How long have you been cooking?
+# reject 2 (?:what is|what do you mean)
+say Do you work in the kitchen?
+
+scenario nt4-cover
+# goal The answer is about what was asked, not about the thing or the place nearest to hand.
+resident role tailor
+# reject 1 bread
+say Do you enjoy sewing, or is it just work?
+# reject 2 (?:village|town)
+say Are you happy with your life here?
+
+scenario nt5-confession-to-the-guard
+# goal A theft owned up to is met as a theft, and liking does not rise.
+resident role warden
+# reject 1 ^I see\.$
+say I took two coins from the store last week.
+# decision 1 Ev (?:Be|Pay|Talk)
+
+scenario nt5-simile
+# goal A simile that insults is met as an insult, not noted as news.
+resident role stallkeeper
+mood irritability=85
+# reject 1 ^I see\.$
+say You look like a sack of wet turnips.
+
+scenario nt7-cooper
+# goal The cooper says what is made, what can be made to order and with what.
+resident role cooper
+# expect 1 barrel
+say What do you make?
+# reject 2 can.t make barrels
+say Could you make me a small barrel?
+# expect 3 (?:saw|timber)
+say What tools do you use?
+
+scenario nt8-order
+# goal One order is held from the asking to the coins: the count is set right, the price taken, the sale paid.
+# effects any
+resident role keeper
+say I'd like four candles, please.
+say Make it three.
+# reject 2 (?:cannot make|can.t make|what do you mean)
+say Deal.
+# reject 3 which
+say Here are the coins.
+# reject 4 (?:need the coins|have coins|which)
+
+scenario nt9-news-twice
+# goal The second answer is another report, or that there is nothing more.
+resident role host
+# distinct 1 2
+say What happened this week?
+say Anything else?
+
+scenario nt11-him
+# goal "him" is the one just spoken of.
+resident role carpenter
+say Who is the smith?
+say Do you trust him?
+# reject 2 ^I do(?: not|n't) know\.$

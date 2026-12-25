@@ -34,6 +34,13 @@ impl Chat {
             for q in &c.open {
                 h.u8(2).u32(q.thing.0).u16(q.qty).u32(q.coins);
             }
+            if self.organic.orders {
+                if let Some(o) = &c.order {
+                    h.u8(0x6F).u32(o.me.0).u32(o.asker.0).u16(o.good as u16).u16(o.unit.map_or(u16::MAX, |u| u as u16))
+                        .u32(o.qty).u8(o.stage as u8).u8(o.quote.is_some() as u8);
+                    if let Some(q) = o.quote { h.u32(q.thing.0).u16(q.qty).u32(q.coins); }
+                }
+            }
             for &(by, to, topic) in &c.locations {
                 h.u8(0x6C).u32(by.0).u32(to.0).u32(topic.place().0);
             }
