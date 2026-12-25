@@ -6,6 +6,7 @@
 //! the substantive readings of the line, so the first sentence was taken for the reading that came first.
 
 use super::*;
+use crate::english::peel::{Mark, Sort};
 
 /// The most sentences of a line that are read by themselves; a longer line is read as it was before.
 const MOST: usize = 6;
@@ -183,6 +184,77 @@ fn first_comma(text: &str) -> Option<usize> {
 /// read by itself, whatever reading the line had whole ("Thank you, that is all.", "Sorry, where is the forge?"). A head that is
 /// no such act ("If you can, help me.") leaves the line whole.
 pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Analysis {
+    if let Some(said) = addressed(text, cx) {
+        return again_kept(text, said, cx);
+    }
+    let mut out = lead_cut(text, whole, cx);
+    if out.readings.is_empty() && out.sentences.is_empty() {
+        out = by_parts(text, &out, cx).unwrap_or(out);
+    }
+    again_kept(text, out, cx)
+}
+
+/// "What is your name again?" read whole by any reader keeps that it was asked again, for the one who answers.
+fn again_kept(text: &str, mut a: Analysis, cx: &LanguageContext) -> Analysis {
+    use super::super::peel;
+    if peel::peel_enabled() && !a.readings.is_empty() && !a.marks.iter().any(|m| m.kind == Kind::Again) {
+        if let Some(p) = peel::peel(text, &super::names_in_reach(cx)) {
+            a.marks.extend(p.marks.into_iter().filter(|m| m.kind == Kind::Again));
+            a.marks.sort_by_key(|m| m.span);
+        }
+    }
+    a
+}
+
+/// "How do you know, Hera?", "What do you do, friend?": the listener's name, or a word of address of the words of talk,
+/// after the last comma of a line says to whom it is said, and is no part of what it says. The line is read without it, where it reads so.
+fn addressed(text: &str, cx: &LanguageContext) -> Option<Analysis> {
+    let comma = text.rfind(',')?;
+    let name = text[comma + 1..].trim().trim_end_matches(['.', '?', '!']);
+    let listener = cx.addressee_name.as_deref().unwrap_or("");
+    let named = listener.eq_ignore_ascii_case(name) || listener.split_whitespace().any(|n| n.eq_ignore_ascii_case(name));
+    let called = !name.is_empty() && (named || super::super::peel::addresses(&name.to_lowercase(), "", true));
+    let head = text[..comma].trim_end();
+    if !called || !head.chars().any(char::is_alphanumeric) {
+        return None;
+    }
+    let mark = text.trim_end().chars().last().filter(|c| matches!(c, '.' | '?' | '!'));
+    let mut line = head.to_string();
+    line.extend(mark);
+    let mut a = analyze(&line, cx);
+    if a.readings.is_empty() || a.unsupported.is_some() {
+        return None;
+    }
+    let at = comma + 1 + text[comma + 1..].find(name)?;
+    a.marks.push(Mark { kind: Kind::Address, text: text[at..at + name.len()].to_string(), span: (at, at + name.len()), grade: None, sort: Sort::Filler });
+    Some(a)
+}
+
+/// "Bran, where does he live?": a name of the talk set before a comma stands where its pronoun is said.
+fn fronted_name(text: &str, cx: &LanguageContext) -> Option<String> {
+    let (head, rest) = text.split_once(',')?;
+    let head = head.trim();
+    let talking = super::names_in_reach(cx).into_iter().any(|n| n.eq_ignore_ascii_case(head));
+    if talking || head.contains(char::is_whitespace) || !is_a_name(head, cx) {
+        return None;
+    }
+    let mut done = false;
+    let words: Vec<String> = rest
+        .split_whitespace()
+        .map(|w| {
+            let bare = w.trim_end_matches(|c: char| !c.is_alphanumeric());
+            if !done && (bare.eq_ignore_ascii_case("he") || bare.eq_ignore_ascii_case("she")) {
+                done = true;
+                format!("{head}{}", &w[bare.len()..])
+            } else {
+                w.to_string()
+            }
+        })
+        .collect();
+    done.then(|| words.join(" "))
+}
+
+fn lead_cut(text: &str, whole: Analysis, cx: &LanguageContext) -> Analysis {
     if whole.sentences.len() > 1 {
         return whole;
     }
@@ -281,3 +353,174 @@ fn append(seq: &mut super::super::sequence::Sequence, more: &super::super::seque
         seq.choices.push(c);
     }
 }
+
+/// The words that join a part to the one before it: the part is read without them.
+const JOINERS: [&str; 7] = ["so", "because", "when", "if", "but", "and", "or"];
+
+/// The joining words a line is cut before.
+const CUT_BEFORE: [&str; 4] = ["so", "because", "when", "if"];
+
+/// What a part weighs among the parts of a line: a question before a request, a request before a statement, a statement
+/// before a greeting.
+fn weight(act: Act) -> u8 {
+    match act {
+        _ if social(act) => 0,
+        Act::AskWh(_) | Act::AskIf | Act::Clarify => 3,
+        Act::Request | Act::Offer | Act::Propose | Act::Promise => 2,
+        _ => 1,
+    }
+}
+
+/// The names that may open a line as whom it is said to, or a person it is about: the two who talk and those told of.
+fn is_a_name(word: &str, cx: &LanguageContext) -> bool {
+    let told = cx.referents.iter().filter_map(|r| r.name.as_deref()).chain(cx.mentions.iter().filter_map(|m| m.name.as_deref()));
+    let low = word.to_lowercase();
+    super::names_in_reach(cx).into_iter().chain(told.flat_map(str::split_whitespace)).any(|n| n.to_lowercase() == low)
+}
+
+/// The bytes where the parts of a line start: after a comma, before a joining word, and with `clauses` where a clause of the
+/// likeliest cutting ([`segment`](super::super::segment::segment)) starts.
+fn cuts(text: &str, clauses: bool) -> Vec<usize> {
+    let toks: Vec<_> = super::super::token::tokenize(text).into_iter().filter(|t| !matches!(t.k, super::super::token::TK::Cue(_))).collect();
+    let mut out = vec![0];
+    for (i, t) in toks.iter().enumerate().skip(1) {
+        if toks[i - 1].t == "," || toks[i - 1].t == ";" || CUT_BEFORE.contains(&t.t.as_str()) {
+            out.push(t.s);
+        }
+    }
+    if clauses {
+        let words: Vec<&str> = toks.iter().map(|t| t.t.as_str()).collect();
+        if let Some(cut) = super::super::segment::segment(&words).first() {
+            out.extend(cut.segments.iter().filter_map(|s| toks.get(s.span.start)).map(|t| t.s));
+        }
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// A line that reads nothing whole, read by its parts. A name at its head is taken off; then the line is cut at its commas
+/// and joining words, and where that reads nothing, at its clauses too. None when no part reads.
+pub(super) fn by_parts(text: &str, whole: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
+    if let Some(line) = fronted_name(text, cx) {
+        let mut a = analyze(&line, cx);
+        if !a.readings.is_empty() {
+            super::lines::stand_for(text, &mut a);
+            return Some(a);
+        }
+    }
+    let words: Vec<(usize, &str)> = text.split_whitespace().map(|w| (w.as_ptr() as usize - text.as_ptr() as usize, w.trim_matches(|c: char| !c.is_alphanumeric()))).collect();
+    let named = words.iter().take_while(|(_, w)| is_a_name(w, cx)).count();
+    if named > 0 && named < words.len() {
+        let from = words[named].0;
+        let rest = analyze(&text[from..], cx);
+        if !rest.readings.is_empty() {
+            let mut out = assemble(text, from, whole.clone(), Analysis::default(), rest);
+            let end = text[..from].trim_end_matches(|c: char| !c.is_alphanumeric()).len();
+            out.marks.push(Mark { kind: Kind::Address, text: text[..end].to_string(), span: (0, end), grade: None, sort: Sort::Filler });
+            out.marks.sort_by_key(|m| m.span);
+            return Some(out);
+        }
+    }
+    joined_parts(text, &cuts(text, false), cx).or_else(|| joined_parts(text, &cuts(text, true), cx))
+}
+
+/// The parts of a line between the places of `starts`, each read by itself; an unread part is a gap with its place and
+/// spoils none of the others. A part after "or" is the other choice of the question before it.
+fn joined_parts(text: &str, starts: &[usize], cx: &LanguageContext) -> Option<Analysis> {
+    if starts.len() < 2 {
+        return None;
+    }
+    let asks = text.trim_end().ends_with('?');
+    let mut out = Analysis::default();
+    let mut found: Vec<Reading> = Vec::new();
+    let mut gaps: Vec<(usize, usize)> = Vec::new();
+    for (k, &start) in starts.iter().enumerate() {
+        let end = starts.get(k + 1).copied().unwrap_or(text.len());
+        let mut from = start;
+        let mut other = false;
+        loop {
+            let rest = &text[from..end];
+            let trimmed = rest.trim_start();
+            let word = trimmed.split(|c: char| !c.is_alphabetic()).next().unwrap_or("");
+            if !JOINERS.iter().any(|j| word.eq_ignore_ascii_case(j)) {
+                from += rest.len() - trimmed.len();
+                break;
+            }
+            other |= word.eq_ignore_ascii_case("or");
+            from += rest.len() - trimmed.len() + word.len();
+        }
+        let piece = text[from..end].trim_end_matches(|c: char| c.is_whitespace() || matches!(c, ',' | ';'));
+        if !piece.chars().any(char::is_alphanumeric) {
+            continue;
+        }
+        let span = (from, from + piece.len());
+        // "Do you sell bread, or ale?": the head of a choice is a question, though the mark stands after the other choice
+        let before_or = text[end..].trim_start().split(' ').next().is_some_and(|w| w.eq_ignore_ascii_case("or"));
+        let line = if asks && before_or { format!("{piece}?") } else { piece.to_string() };
+        let mut a = analyze(&line, cx);
+        if other {
+            if let Some(first) = found.last_mut().filter(|r| r.utt.content.as_ref().is_some_and(|c| c.link.is_none())) {
+                if let Some(second) = a.readings.first().and_then(|r| r.utt.content.clone()).or_else(|| other_choice(first, piece, cx)) {
+                    if let Some(c) = first.utt.content.as_mut() {
+                        c.link = Some(Box::new(Link { op: crate::mcl::Op::Or, others: vec![second], holder: Arg::None }));
+                    }
+                    let linked = first.clone();
+                    if let Some(s) = out.sentences.last_mut() {
+                        *s = linked.clone();
+                    }
+                    if let Some(m) = out.seq.messages.last_mut() {
+                        m.reading = Some(linked);
+                    }
+                    continue;
+                }
+            }
+        }
+        if a.readings.is_empty() {
+            gaps.push(span);
+            continue;
+        }
+        let shift = |s: &(usize, usize)| (s.0 + from, s.1 + from);
+        out.unknown.extend(a.unknown.iter().map(shift));
+        out.class_only.extend(a.class_only.iter().map(shift));
+        out.ambiguous_ref |= a.ambiguous_ref;
+        out.marks.extend(a.marks.drain(..).map(|mut m| {
+            m.span = shift(&m.span);
+            m
+        }));
+        if found.first().is_none_or(|r| weight(a.readings[0].utt.act) > weight(r.utt.act)) {
+            out.missing = a.missing;
+        }
+        if a.sentences.is_empty() {
+            out.sentences.push(a.readings[0].clone());
+        } else {
+            out.sentences.append(&mut a.sentences);
+        }
+        found.append(&mut a.readings);
+        append(&mut out.seq, &a.seq, from);
+    }
+    if found.is_empty() {
+        return None;
+    }
+    found.sort_by_key(|r| std::cmp::Reverse(weight(r.utt.act)));
+    out.readings = found;
+    let mut gaps = gaps.into_iter();
+    out.unsupported = gaps.next();
+    out.unknown.extend(gaps);
+    out.unknown.sort_unstable();
+    Some(out)
+}
+
+/// "... or ale?": a thing said as the other choice stands in the place of the thing of the question before it.
+fn other_choice(first: &Reading, piece: &str, cx: &LanguageContext) -> Option<Content> {
+    let words: Vec<String> = piece.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_string).collect();
+    let arg = super::arg_of_text(&words, cx)?;
+    let mut c = first.utt.content.clone()?;
+    let slot = [&mut c.thing, &mut c.patient, &mut c.place].into_iter().find(|a| matches!(a, Arg::Thing { .. } | Arg::Name(_)))?;
+    *slot = arg;
+    Some(c)
+}
+
+#[cfg(test)]
+#[path = "messy_tests.rs"]
+mod messy_tests;

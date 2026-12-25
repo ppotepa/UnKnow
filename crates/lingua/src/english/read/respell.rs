@@ -85,7 +85,8 @@ fn literal(low: &str) -> bool {
 fn known(word: &str, cx: &LanguageContext) -> bool {
     let low = word.to_lowercase();
     let told = cx.referents.iter().filter_map(|r| r.name.as_deref()).chain(cx.mentions.iter().filter_map(|m| m.name.as_deref()));
-    is_form(&low) || super::names_in_reach(cx).into_iter().chain(told).any(|n| n.to_lowercase() == low)
+    // a name is a name in any case, and so is each word of it: it is never a slip
+    is_form(&low) || super::names_in_reach(cx).into_iter().chain(told.flat_map(str::split_whitespace)).any(|n| n.to_lowercase() == low)
 }
 
 /// Whether the spelling is a known form of four letters or more.

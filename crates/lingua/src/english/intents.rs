@@ -59,6 +59,8 @@ struct Soft {
 
 struct Data {
     casual: Vec<(String, Vec<String>)>,
+    /// Wordings of several words and what they are written as, in file order.
+    phrases: Vec<(Vec<String>, Vec<String>)>,
     start: Vec<Soft>,
     any: Vec<Soft>,
     end: Vec<Soft>,
@@ -203,7 +205,7 @@ fn pattern(src: &str, classes: &[(String, Vec<Vec<String>>)], casual: &[(String,
 
 /// `more` gives the words of a class beside those its row writes.
 fn parse(src: &str, more: fn(&str) -> Vec<Vec<String>>) -> Data {
-    let mut d = Data { casual: Vec::new(), start: Vec::new(), any: Vec::new(), end: Vec::new(), lead: Vec::new() };
+    let mut d = Data { casual: Vec::new(), phrases: Vec::new(), start: Vec::new(), any: Vec::new(), end: Vec::new(), lead: Vec::new() };
     let mut classes: Vec<(String, Vec<Vec<String>>)> = Vec::new();
     let mut section = String::new();
     for raw in src.lines() {
@@ -211,7 +213,7 @@ fn parse(src: &str, more: fn(&str) -> Vec<Vec<String>>) -> Data {
         if line.is_empty() {
             continue;
         }
-        if let Some(h) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')).filter(|h| matches!(*h, "casual" | "words" | "lead")) {
+        if let Some(h) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')).filter(|h| matches!(*h, "casual" | "phrases" | "words" | "lead")) {
             section = h.trim().to_string();
             continue;
         }
@@ -219,6 +221,10 @@ fn parse(src: &str, more: fn(&str) -> Vec<Vec<String>>) -> Data {
             "casual" => {
                 let (k, v) = line.split_once('=').unwrap_or_else(|| panic!("intents.txt: casual row `{line}`"));
                 d.casual.push((k.trim().to_string(), words_of(v)));
+            }
+            "phrases" => {
+                let (k, v) = line.split_once('=').unwrap_or_else(|| panic!("intents.txt: phrases row `{line}`"));
+                d.phrases.push((words_of(k), words_of(v)));
             }
             "words" => {
                 let (k, v) = line.split_once('=').unwrap_or_else(|| panic!("intents.txt: words row `{line}`"));
@@ -403,10 +409,31 @@ fn is_wh(w: &Word) -> bool {
     WH.contains(&w.t.as_str())
 }
 
-/// The line without its politeness wrappers.
+/// The words with each wording of [`phrases`] written as what it stands for, the longest that fits first.
+fn phrased(toks: Vec<Word>) -> Vec<Word> {
+    let d = data();
+    let mut out = Vec::with_capacity(toks.len());
+    let mut at = 0;
+    while at < toks.len() {
+        let fits = |k: &[String]| at + k.len() <= toks.len() && k.iter().zip(&toks[at..]).all(|(w, t)| *w == t.t);
+        match d.phrases.iter().filter(|(k, _)| fits(k)).max_by_key(|(k, _)| k.len()) {
+            Some((k, to)) => {
+                out.extend(to.iter().map(|w| Word { t: w.clone(), o: w.clone() }));
+                at += k.len();
+            }
+            None => {
+                out.push(toks[at].clone());
+                at += 1;
+            }
+        }
+    }
+    out
+}
+
+/// The line without its politeness wrappers, its wordings of several words written out first.
 fn soften(toks: Vec<Word>) -> Vec<Word> {
     let d = data();
-    let mut toks = toks;
+    let mut toks = phrased(toks);
     loop {
         let mut changed = false;
         for s in &d.start {

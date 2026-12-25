@@ -354,6 +354,29 @@ impl Work<'_> {
         false
     }
 
+    /// "The bread, is it fresh?": a thing named before a comma, with its pronoun after it, is taken off to stand in the
+    /// pronoun's place. Gives the pronoun and what is written for it.
+    fn fronted(&mut self) -> Option<(String, String)> {
+        let comma = (1..FRONTED_WORDS).find(|&at| self.comma(at))?;
+        if !DETERMINERS.contains(&self.t(0)) || self.keep.len() < comma + 3 {
+            return None;
+        }
+        let at = (comma + 1..self.keep.len()).find(|&at| {
+            let (word, before) = (self.t(at), self.t(at - 1));
+            // "Is there any?", "There is none.": that "there" is no place
+            matches!(word, "it" | "he" | "she") || (word == "there" && !matches!(before, "is" | "are") && !matches!(self.t(at + 1), "is" | "are"))
+        })?;
+        let pronoun = self.t(at).to_string();
+        let way = pronoun == "there" && GOING.contains(&self.t(at - 1));
+        let (first, last) = (self.keep[0], self.keep[comma]);
+        let named = &self.text[self.toks[first].s..self.toks[last].e];
+        let mut chars = named.chars();
+        let lower: String = chars.next().into_iter().flat_map(char::to_lowercase).chain(chars).collect();
+        let thing = if way { format!("to {lower}") } else { lower };
+        self.take(Kind::Open, Sort::Filler, 0, comma + 1, None);
+        Some((pronoun, thing))
+    }
+
     /// The words that stay, written as one sentence. None when an end of a sentence is left inside it: a line of several
     /// sentences is the business of the reader of sequences.
     fn core(&self) -> Option<String> {
@@ -408,6 +431,35 @@ pub fn holds_word(word: &str) -> bool {
     table::one_word(&w) || courtesies().iter().any(|c| c.words == w)
 }
 
+/// The most words of a thing named before a comma, and the words such a naming starts with.
+const FRONTED_WORDS: usize = 3;
+const DETERMINERS: [&str; 9] = ["the", "this", "that", "my", "your", "his", "her", "our", "their"];
+/// Verbs of going, after which "there" is a way to the place.
+const GOING: [&str; 4] = ["get", "go", "walk", "come"];
+
+/// The core with the first `pronoun` written as `thing`, with a capital where it opens the line.
+fn in_place(core: &str, pronoun: &str, thing: &str) -> String {
+    let mut done = false;
+    let words: Vec<String> = core
+        .split(' ')
+        .enumerate()
+        .map(|(k, w)| {
+            let bare = w.trim_end_matches(|c: char| !c.is_alphanumeric());
+            if done || !bare.eq_ignore_ascii_case(pronoun) {
+                return w.to_string();
+            }
+            done = true;
+            let mut said = thing.chars();
+            let said: String = match said.next() {
+                Some(c) if k == 0 => c.to_uppercase().chain(said).collect(),
+                first => first.into_iter().chain(said).collect(),
+            };
+            format!("{said}{}", &w[bare.len()..])
+        })
+        .collect();
+    words.join(" ")
+}
+
 /// The line without its words of talk, or none when it has none. `names` are the names the line may be spoken to
 /// (the listener's and the speaker's own), whole or word by word, in any case.
 pub fn peel(text: &str, names: &[&str]) -> Option<Peeled> {
@@ -415,10 +467,14 @@ pub fn peel(text: &str, names: &[&str]) -> Option<Peeled> {
     let names: Vec<String> = names.iter().flat_map(|n| n.split_whitespace()).map(|n| n.chars().filter(|c| !is_apostrophe(*c)).flat_map(char::to_lowercase).collect()).collect();
     let mut w = Work { text, toks: &toks, keep: (0..toks.len()).collect(), marks: Vec::new() };
     while w.start(&names) || w.end(&names) || w.inside() {}
+    let fronted = w.fronted();
     if w.marks.is_empty() {
         return None;
     }
-    let core = w.core()?;
+    let mut core = w.core()?;
+    if let Some((pronoun, thing)) = fronted {
+        core = in_place(&core, &pronoun, &thing);
+    }
     let mut marks = w.marks;
     marks.sort_by_key(|m| m.span.0);
     Some(Peeled { core, marks })

@@ -377,6 +377,11 @@ mod parts {
 }
 pub(super) use parts::says_own_name;
 
+/// Whether the graph of the world has an entry for the spelling and is read (with the switch off no reader gives it a role).
+fn world_word(word: &str) -> bool {
+    super::worldread::worldgraph_enabled() && worldgraph::graph().words.find(word).iter().any(|h| h.whole)
+}
+
 pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     let toks = tokenize(text);
     let mut cue = None;
@@ -461,7 +466,8 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
                 }
             }
             prev_unk = w.unk;
-            let ask = w.unk && !super::graph::classed(&w.t) && !super::peel::holds_word(&w.t);
+            // a word of an entry of the world's files is a thing of the world, read as `Ent::Entry` (docs/lingua.md 22.18): it is not asked about
+            let ask = w.unk && !super::graph::classed(&w.t) && !super::peel::holds_word(&w.t) && !world_word(&w.t);
             if ask {
                 match (prev_asked, asked.last_mut()) {
                     (true, Some(last)) => last.1 = w.e,
