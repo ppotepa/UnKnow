@@ -156,6 +156,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
             && t.lies.is_empty() && t.recalled.is_none() {
             t.parts[t.main].response = trade_response(dialogue, heard, t.plan(), g, tr).map(Into::into);
         }
+        super::compose::settle_manner(t, heard, tr);
         t.print = print;
         for part in &mut t.parts {
             if let lingua::mcl::Operation::Say { to: addressee, .. } = &mut part.said.op {

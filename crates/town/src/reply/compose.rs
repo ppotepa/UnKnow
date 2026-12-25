@@ -98,3 +98,51 @@ pub(in crate::reply) fn on_the_wrong_told(me: PersonId, asker: PersonId, heard: 
     let told = crate::answers::statement::Told { me, asker, now, reg: super::register_for(me, asker, g), g, tr, heard, whole, bias };
     crate::answers::statement::heeds::taken_up(&told)
 }
+
+/// Whether parts are dropped as said already (`Organic.idiolect`). [`Trade`] does not carry the switch yet, so it is off:
+/// the line to change once it does.
+fn says_once(_tr: &Trade) -> bool {
+    false
+}
+
+/// The turn as it leaves the decision (switch `idiolect`), with nothing said twice: see [`say_once`]. A line that asks to
+/// hear it again is left as it is.
+pub(in crate::reply) fn settle_manner(turn: &mut Turn, heard: &Analysis, tr: &Trade) {
+    if !says_once(tr) || turn.recalled.is_some() {
+        return;
+    }
+    let asked = heard.readings.first().is_some_and(|r| crate::answers::talk::want(r.utt.act, r.utt.content.as_ref()).is_some());
+    say_once(turn, tr.again.filter(|_| !asked));
+}
+
+/// Drops a part that says what an earlier part says, and a part that is the resident's last reply (`again`) over again
+/// while another part remains. A part with a deed, a stock or a price is never dropped.
+fn say_once(turn: &mut Turn, again: Option<&SpeechPlan>) {
+    let fixed = |p: &ReplyPart| p.deed.is_some() || matches!(p.role, Role::Stock | Role::Price);
+    let same = |a: &ReplyPart, b: &ReplyPart| a.said.plan == b.said.plan
+        && a.response.as_ref().map(|r| &r.text) == b.response.as_ref().map(|r| &r.text);
+    let mut keep: Vec<bool> = turn.parts.iter().enumerate()
+        .map(|(i, p)| fixed(p) || !turn.parts[..i].iter().any(|q| same(q, p)))
+        .collect();
+    if let Some(last) = again {
+        let new = turn.parts.iter().zip(&keep).any(|(p, k)| *k && p.said.plan != *last);
+        if new {
+            for (p, k) in turn.parts.iter().zip(&mut keep) {
+                *k &= fixed(p) || p.said.plan != *last;
+            }
+        }
+    }
+    if keep.iter().all(|k| *k) {
+        return;
+    }
+    // the main part gone, the first part left that is no greeting carries the reply
+    if !keep[turn.main] {
+        let left = |greeting: bool| turn.parts.iter().zip(&keep).position(|(p, k)| *k && (greeting || p.said.plan.utt.act != Act::Greet));
+        turn.main = left(false).or_else(|| left(true)).unwrap_or(0);
+    }
+    retain(turn, &keep);
+}
+
+#[cfg(test)]
+#[path = "compose_tests.rs"]
+mod tests;
