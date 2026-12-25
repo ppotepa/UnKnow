@@ -2,7 +2,7 @@
 # Controls for the pool, the talk step, the town functions and -Known of gate.ps1, with small fake programs. No cargo
 # and no build; needs python. Run with: pwsh -NoProfile -File scripts/test-gate-pool.ps1
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'gate.ps1')
+. (Join-Path $PSScriptRoot 'gate.ps1') -Known 'the-option.txt'
 
 $work = Join-Path ([IO.Path]::GetTempPath()) ("gate-pool-" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
@@ -128,10 +128,14 @@ else:
     Assert-True ((Get-TownProblem $run 0 $line ('b' * 16)) -like '*the world moved*') 'another hash is named'
     Assert-True ((Get-TownProblem $run 101 $line ('a' * 16)) -like '*exit 101') 'a failed run is named'
 
+    # The list must not live in the variable of the option: PowerShell names differ in case only, and loading the parts of
+    # the gate would empty it (found 2026-12-25).
+    Assert-True ($Known -eq 'the-option.txt') "the parts of the gate leave the option -Known alone: '$Known'"
+
     # 5. -Known: listed failures (with or without `slow`) are excused, others and crashes are not.
     $list = Join-Path $work 'known.txt'
     Set-Content -LiteralPath $list -Value @('# before the wave', 'a::red', 'b::slow::old')
-    $script:Known = Read-KnownList $list
+    $script:KnownTests = Read-KnownList $list
     $result = { param([int]$Code, [string[]]$Names)
         $text = "failures:`n" + (($Names | ForEach-Object { "    $_" }) -join "`n") + "`n`ntest result: FAILED. 1 passed; $($Names.Count) failed; 0 ignored;"
         [pscustomobject]@{ Artifact = [pscustomobject]@{ Name = 'x (x)' }; Code = $Code; Text = $text } }
@@ -140,7 +144,7 @@ else:
     Assert-True (-not (Test-KnownFailure (& $result -1073741819 @('a::red')))) 'a crash is not'
     $report = @(Get-KnownReport)
     Assert-True ($report[0] -like '*known): 4; not known: 2' -and ($report -join "`n") -like '*a::new*') "the counts and the names: $report"
-    $script:Known = $null
+    $script:KnownTests = $null
     Assert-True (-not (Test-KnownFailure (& $result 101 @('a::red')))) 'without the option nothing is excused'
 
     Write-Host "gate pool: $checks checks passed"

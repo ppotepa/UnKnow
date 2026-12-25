@@ -544,7 +544,7 @@ $Towns = @($Towns | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $limited = $Packages.Count -gt 0 -or $Cases.Count -gt 0 -or $Towns.Count -gt 0
 if ($Known -and $Measure) { Stop-BadUse '-Known needs -Fast, -Merge or -Full' }
 if ($Known -and -not (Test-Path -LiteralPath $Known)) { Stop-BadUse "no file '$Known'" }
-if ($Known) { $script:Known = Read-KnownList $Known }
+if ($Known) { $script:KnownTests = Read-KnownList $Known }
 if ($limited -and -not ($Merge -or $Full)) { Stop-BadUse '-Packages, -Cases and -Towns need -Merge or -Full' }
 foreach ($t in $Towns) { if ($t -notmatch '^\d+:\d+$') { Stop-BadUse "-Towns takes SEED:DAYS, not '$t'" } }
 if (($Save -or $Compare) -and -not $Measure) { Stop-BadUse '-Save and -Compare need -Measure' }
