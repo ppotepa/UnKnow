@@ -14,23 +14,29 @@ use procedural_characters::figure::sit::Seat;
 use procedural_characters::figure::style::Style;
 use procedural_characters::figure::{build_figure, tempo_of, travel, Seen};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 /// Steps to a cycle of the legs or of what is done (the mock-up's `frames`).
 const FRAMES: i64 = 8;
 /// Cycles of what is done in place before the first comes again.
 const ROUNDS: i64 = 4;
+/// Eighths of a cycle that one mesh of what stands still is held: eight meshes serve all its rounds.
+const HELD: i64 = 4;
+/// The shares of a passing from one doing to another that are told apart, of sixteen.
+const SHARES: u8 = 4;
 /// The share of the steps of every sheet that is made (the mock-up's scene).
 const FINE: f64 = 0.8;
+/// The same for one who is far.
+const FAR_FINE: f64 = 0.5;
+/// The same when only the drawings are wanted: they are the same at any fineness under 1, and the mesh costs little.
+const DRAWN_FINE: f64 = 0.1;
 
-thread_local! {
-    /// The style of those who walk: no two steps differ, so that one cycle makes all of a walk.
-    static STRIDING: Style = {
-        let mut style = STYLE.with(Clone::clone);
-        style.vary = 0.0;
-        style
-    };
-}
+/// The style of those who walk: no two steps differ, so that one cycle makes all of a walk.
+static STRIDING: LazyLock<Style> = LazyLock::new(|| {
+    let mut style = STYLE.clone();
+    style.vary = 0.0;
+    style
+});
 
 /// Where in its time an action is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -72,6 +78,8 @@ pub(super) struct Spec {
     on: Option<On>,
     /// Metres along the way by which the ground of this pose is ahead of the ground passed.
     pub offset: f64,
+    /// Far from who looks: a coarser mesh.
+    pub coarse: bool,
 }
 
 /// The other of two by what says them: who, what they do, what each holds toward the other, and which is first.
@@ -85,6 +93,7 @@ pub(super) struct Key {
     from: Option<(Doing, u8)>,
     pair: Option<PairKey>,
     on: Option<[i32; 4]>,
+    coarse: bool,
 }
 
 impl Key {
@@ -141,26 +150,39 @@ fn period(who: &Actor) -> f64 {
 fn doing(who: &figure::Known, shown: &Shown, moment: Moment) -> (Doing, f64) {
     let action = moment.action;
     let mut doing = Doing { action: action as u8, hauls: loaded(action, shown.hauls), step: Step::Once(moment.picture) };
-    STYLE.with(|usual| {
-        STRIDING.with(|striding| {
-            if actor(who, usual, doing).action.moves() {
-                let one = actor(who, striding, doing);
-                let cycle = (travel(&one, 1.0) - travel(&one, 0.0)) * TALL;
-                let eighth = cycle / FRAMES as f64;
-                let n = (shown.passed / eighth).round();
-                doing.step = Step::Stride((n as i64).rem_euclid(FRAMES) as u8);
-                return (doing, n * eighth - shown.passed);
-            }
-            if !runs_once(action) {
-                // people are out of step with each other
-                let own = (f64::from(shown.id) * 0.618_034).fract();
-                let time = shown.clock / period(&actor(who, usual, doing)) + own;
-                let n = (time * FRAMES as f64 + 1e-6).floor() as i64;
-                doing.step = Step::Loop(n.rem_euclid(FRAMES * ROUNDS) as u8);
-            }
-            (doing, 0.0)
-        })
-    })
+    let usual: &Style = &STYLE;
+    if actor(who, usual, doing).action.moves() {
+        let one = actor(who, &STRIDING, doing);
+        let cycle = (travel(&one, 1.0) - travel(&one, 0.0)) * TALL;
+        let eighth = cycle / FRAMES as f64;
+        let n = (shown.passed / eighth).round();
+        doing.step = Step::Stride((n as i64).rem_euclid(FRAMES) as u8);
+        return (doing, n * eighth - shown.passed);
+    }
+    if !runs_once(action) {
+        // people are out of step with each other
+        let own = (f64::from(shown.id) * 0.618_034).fract();
+        let time = shown.clock / period(&actor(who, usual, doing)) + own;
+        let n = (time * FRAMES as f64 + 1e-6).floor() as i64;
+        doing.step = Step::Loop(looped(action, n));
+    }
+    (doing, 0.0)
+}
+
+/// The step of a loop, of the `n` eighths of a cycle gone by. Eight meshes serve: what stands still goes through its
+/// rounds in half cycles, work goes round one cycle, since its beat would be lost in halves.
+fn looped(action: Action, n: i64) -> u8 {
+    let step = match action {
+        Action::Hammer | Action::Dig | Action::Tend | Action::Saw | Action::Sew => n.rem_euclid(FRAMES),
+        _ => n.rem_euclid(FRAMES * ROUNDS) / HELD * HELD,
+    };
+    step as u8
+}
+
+/// The share of a passing as it is shown: the middle of its quarter.
+fn quartered(share: u8) -> u8 {
+    let wide = 16 / SHARES;
+    share.min(15) / wide * wide + wide / 2
 }
 
 fn rounded(b: Bond) -> [i16; 7] {
@@ -178,13 +200,13 @@ impl Spec {
         let (now, offset) = timed(one, one.stance.now);
         // what one sits or lies on holds them: no passing from what they did before
         let on = one.on.filter(|_| !matches!(now.step, Step::Stride(_)));
-        let from = one.stance.from.filter(|_| on.is_none_or(|on| on == On::Work)).map(|(was, share)| (timed(one, was).0, share));
+        let from = one.stance.from.filter(|_| on.is_none_or(|on| on == On::Work)).map(|(was, share)| (timed(one, was).0, quartered(share)));
         let pair = other.and_then(|o| {
             let (mine, theirs) = (one.with?, o.with?);
             let doing = timed(o, o.stance.now).0;
             Some(Pair { who: Arc::clone(&o.who.of), mark: o.who.mark, doing, bond: mine.bond, back: theirs.bond, first: leads(one, o) })
         });
-        Spec { who: Arc::clone(&one.who.of), mark: one.who.mark, now, from, pair, on, offset }
+        Spec { who: Arc::clone(&one.who.of), mark: one.who.mark, now, from, pair, on, offset, coarse: false }
     }
 
     pub fn key(&self) -> Key {
@@ -195,7 +217,7 @@ impl Spec {
             On::Bed { top, pillow } => [3, mm(top), mm(pillow), 0],
             On::Work => [4, 0, 0, 0],
         });
-        Key { mark: self.mark, now: self.now, from: self.from, pair, on }
+        Key { mark: self.mark, now: self.now, from: self.from, pair, on, coarse: self.coarse }
     }
 
     pub fn mark(&self) -> u64 {
@@ -209,33 +231,41 @@ impl Spec {
 
     /// Runs `f` on the actor of this pose and the seconds that go with it.
     fn with_actor<R>(&self, f: impl FnOnce(&Actor, f64) -> R) -> R {
-        STYLE.with(|usual| {
-            STRIDING.with(|striding| {
-                let (mut me, clock) = moment(&self.who, usual, striding, self.now);
-                if let Some((was, share)) = self.from {
-                    me.from = Some(Passing { was: Box::new(moment(&self.who, usual, striding, was).0), share: f64::from(share) / 16.0 });
-                }
-                if let Some(pair) = &self.pair {
-                    let you = moment(&pair.who, usual, striding, pair.doing).0;
-                    let [a, b] = if pair.first { pair_up(&me, &you, pair.bond, pair.back, clock) } else { pair_up(&you, &me, pair.back, pair.bond, clock) };
-                    me = if pair.first { a } else { b };
-                }
-                if let Some(on) = self.on {
-                    // the furniture is the room's
-                    me.place = false;
-                    if let On::Seat { top, table, eats } = on {
-                        me.seat = Some(Seat { top: top / TALL, table: table.map(|t| t / TALL), eats });
-                    }
-                }
-                f(&me, clock)
-            })
-        })
+        let (usual, striding): (&Style, &Style) = (&STYLE, &STRIDING);
+        let (mut me, clock) = moment(&self.who, usual, striding, self.now);
+        if let Some((was, share)) = self.from {
+            me.from = Some(Passing { was: Box::new(moment(&self.who, usual, striding, was).0), share: f64::from(share) / 16.0 });
+        }
+        if let Some(pair) = &self.pair {
+            let you = moment(&pair.who, usual, striding, pair.doing).0;
+            let [a, b] = if pair.first { pair_up(&me, &you, pair.bond, pair.back, clock) } else { pair_up(&you, &me, pair.back, pair.bond, clock) };
+            me = if pair.first { a } else { b };
+        }
+        if let Some(on) = self.on {
+            // the furniture is the room's
+            me.place = false;
+            if let On::Seat { top, table, eats } = on {
+                me.seat = Some(Seat { top: top / TALL, table: table.map(|t| t / TALL), eats });
+            }
+        }
+        f(&me, clock)
     }
 
     /// The scene of the library for this pose, its marks, and the actor it was made of.
     pub fn scene(&self) -> (Scene, Parts) {
+        self.sheets(if self.coarse { FAR_FINE } else { FINE })
+    }
+
+    /// The materials of the scene with what is drawn on them, in the order of `scene`, on a mesh that costs little.
+    pub fn drawn(&self) -> Scene {
+        self.sheets(DRAWN_FINE).0
+    }
+
+    /// The scene at a share of the steps of every sheet.
+    fn sheets(&self, fine: f64) -> (Scene, Parts) {
+        super::SCENES.fetch_add(1, Ordering::Relaxed);
         self.with_actor(|who, clock| {
-            let mut scene = Scene::new(FINE);
+            let mut scene = Scene::new(fine);
             let marks = build_figure(&mut scene, who, clock, &Seen::default());
             // the skeleton as the scene was built of it: laid down if the body lies
             let shown = who.from.as_ref().filter(|f| f.share < 0.5).map_or(who, |f| &f.was);
@@ -294,6 +324,7 @@ fn stuff(of: Stuff) -> solid::Stuff {
 pub(super) fn build(spec: Spec) -> Pose {
     static SERIAL: AtomicU64 = AtomicU64::new(1);
     let serial = SERIAL.fetch_add(1, Ordering::Relaxed);
+    super::POSES.fetch_add(1, Ordering::Relaxed);
     let spec = Arc::new(spec);
     let (scene, parts) = spec.scene();
     let mut mesh = solid::Mesh::default();

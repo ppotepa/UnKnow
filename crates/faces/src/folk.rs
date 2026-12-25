@@ -20,7 +20,31 @@ use pose::{Key, Pose, Spec};
 use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+/// Poses built (meshes made) since the program began.
+static POSES: AtomicU64 = AtomicU64::new(0);
+/// Figures made by the library, for a mesh or for its drawings.
+static SCENES: AtomicU64 = AtomicU64::new(0);
+/// Reads of the style file of the figures.
+pub(crate) static STYLES: AtomicU64 = AtomicU64::new(0);
+
+/// How much work the people have cost since the program began.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Counts {
+    pub poses: u64,
+    pub scenes: u64,
+    pub styles: u64,
+}
+
+/// The counts so far.
+#[doc(hidden)]
+pub fn counts() -> Counts {
+    Counts { poses: POSES.load(Relaxed), scenes: SCENES.load(Relaxed), styles: STYLES.load(Relaxed) }
+}
 
 /// Metres to a height of the library: a grown person.
 pub const TALL: f64 = 1.75;
@@ -36,9 +60,11 @@ pub struct Known {
 impl Known {
     /// The person of the game `who`, with the seed of their details.
     pub fn new(who: &people::Person, seed: u64) -> Known {
+        let of = figure::Known::new(who, seed);
+        // The mesh and its drawings are made of these two alone: what of the person does not reach them orphans no pose.
         let mut hasher = DefaultHasher::new();
-        (format!("{who:?}"), seed).hash(&mut hasher);
-        Known { of: Arc::new(figure::Known::new(who, seed)), mark: hasher.finish() }
+        (format!("{:?}", (&of.person, &of.feel)), seed).hash(&mut hasher);
+        Known { of: Arc::new(of), mark: hasher.finish() }
     }
 }
 
@@ -123,12 +149,39 @@ pub struct Folk {
     pub anchors: Vec<Anchors>,
 }
 
+/// Who looks at a crowd: what may be spent on new poses for them, and who is far.
+#[derive(Clone, Copy, Debug)]
+pub struct Watch {
+    /// The `Shown::id` of the player: always shown as they are now, and the others are served by their nearness to them.
+    pub player: u32,
+    /// Metres from the player beyond which a coarser mesh serves.
+    pub far: f64,
+    /// Once so much has gone into new poses in one call, the others keep the pose shown before.
+    pub time: Duration,
+}
+
+/// What may be spent on new poses in one call.
+enum Budget {
+    Poses(usize),
+    Time(Duration),
+}
+
+/// A person as they were shown last.
+struct Stand {
+    pose: Arc<Pose>,
+    place: Place,
+    /// Their mesh put in its place, kept once they have stood there for two calls.
+    world: Option<Arc<solid::World>>,
+}
+
 /// The kept poses.
 pub struct Crowd {
     /// The most poses kept; the least recently used are dropped.
     pub kept: usize,
     poses: HashMap<Key, (Arc<Pose>, u64)>,
-    last: HashMap<u32, Arc<Pose>>,
+    last: HashMap<u32, Stand>,
+    /// The world of the last call, with who is in it in their order.
+    whole: Option<(Vec<u32>, Arc<solid::World>)>,
     tick: u64,
 }
 
@@ -139,6 +192,7 @@ impl Default for Crowd {
 }
 
 /// Where the mesh of a person goes.
+#[derive(Clone, Copy)]
 struct Place {
     at: [f64; 3],
     turn: f64,
@@ -147,23 +201,39 @@ struct Place {
 impl Crowd {
     /// A crowd with nothing built yet.
     pub fn new() -> Crowd {
-        Crowd { kept: KEPT, poses: HashMap::new(), last: HashMap::new(), tick: 0 }
+        Crowd { kept: KEPT, poses: HashMap::new(), last: HashMap::new(), whole: None, tick: 0 }
     }
 
     /// The people of this step as one world. A pose is built once per person, stance and step of the pose; at most
     /// `budget` new ones are built in one call and the others are shown in their last pose. One who has no pose at all
     /// is built whatever the budget: nobody is ever missing.
     pub fn folk(&mut self, people: &[Shown], budget: usize) -> Folk {
+        self.gather(people, None, Budget::Poses(budget))
+    }
+
+    /// The same for one who looks: a budget of time, the nearest served first, and the far ones coarser.
+    pub fn folk_for(&mut self, people: &[Shown], watch: &Watch) -> Folk {
+        self.gather(people, Some(watch), Budget::Time(watch.time))
+    }
+
+    fn gather(&mut self, people: &[Shown], watch: Option<&Watch>, budget: Budget) -> Folk {
         self.tick += 1;
         let ids: HashMap<u32, usize> = people.iter().enumerate().map(|(i, p)| (p.id, i)).collect();
-        let mut world = solid::World::new();
-        let mut anchors = Vec::with_capacity(people.len());
-        let mut shown = HashMap::with_capacity(people.len());
-        let mut fresh = 0;
-        for one in people {
+        let eye = watch.and_then(|w| ids.get(&w.player)).map(|&i| people[i].at);
+        let off: Vec<f64> = people.iter().map(|p| eye.map_or(0.0, |[x, _, z]| (p.at[0] - x).hypot(p.at[2] - z))).collect();
+        let player = |i: usize| watch.is_some_and(|w| w.player == people[i].id);
+        let mut order: Vec<usize> = (0..people.len()).collect();
+        if watch.is_some() {
+            order.sort_by(|&a, &b| player(b).cmp(&player(a)).then(off[a].total_cmp(&off[b])));
+        }
+        let mut posed: Vec<Option<(Arc<Pose>, f64)>> = people.iter().map(|_| None).collect();
+        let (mut fresh, mut spent) = (0, Duration::ZERO);
+        for i in order {
+            let one = &people[i];
             let other = one.with.and_then(|w| ids.get(&w.id)).map(|&i| &people[i]);
             let other = other.filter(|o| o.id != one.id && o.with.is_some_and(|w| w.id == one.id));
-            let spec = Spec::new(one, other);
+            let mut spec = Spec::new(one, other);
+            spec.coarse = watch.is_some_and(|w| off[i] > w.far);
             let key = spec.key();
             let mut offset = spec.offset;
             let found = match self.poses.get_mut(&key) {
@@ -172,7 +242,11 @@ impl Crowd {
                     Some(Arc::clone(pose))
                 }
                 None => {
-                    let stale = if fresh < budget { None } else { self.stale(one.id, one.who.mark) };
+                    let over = match budget {
+                        Budget::Poses(most) => fresh >= most,
+                        Budget::Time(most) => !player(i) && spent >= most,
+                    };
+                    let stale = if over { self.stale(one.id, one.who.mark) } else { None };
                     if stale.is_some() {
                         offset = 0.0;
                     }
@@ -181,25 +255,74 @@ impl Crowd {
             };
             let pose = found.unwrap_or_else(|| {
                 fresh += 1;
+                let began = Instant::now();
                 let pose = Arc::new(pose::build(spec));
+                spent += began.elapsed();
                 self.poses.insert(key, (Arc::clone(&pose), self.tick));
                 pose
             });
+            posed[i] = Some((pose, offset));
+        }
+        let folk = self.put(people, &ids, posed);
+        self.drop_old();
+        folk
+    }
+
+    /// Puts the poses in their places. Who has the pose and the place of the last call keeps their mesh as it was put,
+    /// and when that is so for everybody the last world serves again.
+    fn put(&mut self, people: &[Shown], ids: &HashMap<u32, usize>, posed: Vec<Option<(Arc<Pose>, f64)>>) -> Folk {
+        let mut anchors = Vec::with_capacity(people.len());
+        let mut shown = HashMap::with_capacity(people.len());
+        // for each the kept mesh, or the pose and place to take in
+        let mut parts = Vec::with_capacity(people.len());
+        let mut same = true;
+        for (one, (pose, offset)) in people.iter().zip(posed.into_iter().flatten()) {
+            let other = one.with.and_then(|w| ids.get(&w.id)).map(|&i| &people[i]);
+            let other = other.filter(|o| o.id != one.id && o.with.is_some_and(|w| w.id == one.id));
             let place = place(one, other, &pose, offset);
-            take(&mut world, &pose, &place, one.id);
             anchors.push(pose.anchors(one.id, place.at, place.turn));
-            shown.insert(one.id, pose);
+            let stand = match self.last.remove(&one.id).filter(|s| s.pose.serial == pose.serial && s.place.holds(&place)) {
+                Some(mut stand) => {
+                    stand.world.get_or_insert_with(|| {
+                        let mut world = solid::World::new();
+                        take(&mut world, &stand.pose, &stand.place, one.id);
+                        Arc::new(world)
+                    });
+                    stand
+                }
+                None => {
+                    same = false;
+                    Stand { pose, place, world: None }
+                }
+            };
+            parts.push((one.id, stand.world.clone(), Arc::clone(&stand.pose), stand.place));
+            shown.insert(one.id, stand);
         }
         self.last = shown;
-        self.drop_old();
-        Folk { world: Arc::new(world), anchors }
+        let order: Vec<u32> = people.iter().map(|p| p.id).collect();
+        let world = match &self.whole {
+            Some((before, world)) if same && *before == order => Arc::clone(world),
+            _ => {
+                let mut world = solid::World::new();
+                for (id, kept, pose, place) in parts {
+                    match kept {
+                        Some(kept) => world.append((*kept).clone()),
+                        None => take(&mut world, &pose, &place, id),
+                    };
+                }
+                Arc::new(world)
+            }
+        };
+        self.whole = Some((order, Arc::clone(&world)));
+        Folk { world, anchors }
     }
 
     /// The last pose of a person, or any kept one of who they are.
     fn stale(&self, id: u32, mark: u64) -> Option<Arc<Pose>> {
-        let last = self.last.get(&id).filter(|p| p.spec.mark() == mark);
+        let last = self.last.get(&id).map(|s| &s.pose);
+        let own = last.filter(|p| p.spec.mark() == mark);
         let kept = || self.poses.iter().filter(|(k, _)| k.mark() == mark).max_by_key(|(_, (p, used))| (*used, p.serial));
-        last.cloned().or_else(|| kept().map(|(_, (p, _))| Arc::clone(p))).or_else(|| self.last.get(&id).cloned())
+        own.cloned().or_else(|| kept().map(|(_, (p, _))| Arc::clone(p))).or_else(|| last.cloned())
     }
 
     fn drop_old(&mut self) {
@@ -210,6 +333,13 @@ impl Crowd {
         used.sort_unstable();
         let last = used[used.len() - self.kept - 1];
         self.poses.retain(|_, (p, used)| (*used, p.serial) > last);
+    }
+}
+
+impl Place {
+    /// Whether a mesh put at `self` is as good at `other`: a tenth of a millimetre and less than is seen of a turn.
+    fn holds(&self, other: &Place) -> bool {
+        self.at.iter().zip(other.at).all(|(a, b)| (a - b).abs() < 1e-4) && (self.turn - other.turn).abs() < 0.01
     }
 }
 
@@ -234,7 +364,7 @@ fn place(one: &Shown, other: Option<&Shown>, pose: &Pose, offset: f64) -> Place 
     Place { at, turn }
 }
 
-fn take(world: &mut solid::World, pose: &Pose, place: &Place, id: u32) {
+fn take<'a>(world: &'a mut solid::World, pose: &Pose, place: &Place, id: u32) -> &'a mut solid::World {
     let take = solid::Take { at: place.at, turn: place.turn, scale: TALL, thing: id as i32, ..solid::Take::default() };
-    world.take(&pose.mesh, &take);
+    world.take(&pose.mesh, &take)
 }

@@ -60,7 +60,7 @@ fn every_stance_is_the_librarys_mesh_on_the_floor() {
         assert_eq!(folk.anchors.len(), people.len());
         for (one, anchors) in people.iter().zip(&folk.anchors) {
             let lump = folk.world.lumps.iter().find(|l| l.thing == one.id as i32).unwrap();
-            let (scene, _) = crowd.last[&one.id].spec.scene();
+            let (scene, _) = crowd.last[&one.id].pose.spec.scene();
             assert_eq!(lump.t1 - lump.t0, scene.triangles.len());
             let low = corners(&folk.world, one.id).map(|p| p[1]).fold(f64::MAX, f64::min);
             assert_eq!(anchors.id, one.id);
@@ -69,7 +69,7 @@ fn every_stance_is_the_librarys_mesh_on_the_floor() {
             }
             assert!(anchors.top >= anchors.head[1]);
             if !lying(one.stance.now.action) {
-                if crowd.last[&one.id].spec.strides() {
+                if crowd.last[&one.id].pose.spec.strides() {
                     striding = striding.min(low);
                 } else {
                     // what is dug out of the ground lies in it
@@ -131,7 +131,7 @@ fn a_foot_that_carries_the_weight_stays_where_it_stands() {
                 let spec = pose::Spec::new(&one, None);
                 let offset = spec.offset;
                 crowd.folk(std::slice::from_ref(&one), usize::MAX);
-                let pose = &crowd.last[&one.id];
+                let pose = &crowd.last[&one.id].pose;
                 let at = [one.at[0] + s * offset, 0.0, one.at[2] + c * offset];
                 let now = pose.tread.map(|(p, down)| (Pose::put(p, at, turn), down));
                 for side in 0..2 {
@@ -211,4 +211,98 @@ fn a_sleeper_lies_on_the_bed_with_the_head_on_the_pillow() {
             z += 0.2;
         }
     }
+}
+
+/// What every drawing of some materials gives at points all over its sheet.
+fn drawn(mats: &[solid::Material]) -> Vec<(usize, u64)> {
+    let mut out = Vec::new();
+    for tex in mats.iter().filter_map(|m| m.tex.as_ref()) {
+        for k in 0..24 {
+            for n in 0..24 {
+                let mut hit = solid::Hit { m: 0, l: 0.0, px: 0.004, x: 0.0, y: 0.0, z: 0.0 };
+                tex(f64::from(k) * 15.0 - 180.0, f64::from(n) / 23.0, &mut hit);
+                out.push((hit.m, hit.l.to_bits()));
+            }
+        }
+    }
+    out
+}
+
+#[test]
+fn drawings_built_again_on_a_coarse_mesh_are_the_same() {
+    let known: Vec<Known> = (0..40).map(|i| Known::new(&Person::from_seed(i * 13 + 2), i)).collect();
+    for action in [Action::Idle, Action::Sew, Action::Sleep, Action::Attack] {
+        let people: Vec<Shown> = known.iter().enumerate().map(|(i, who)| shown(i as u32, who, action)).collect();
+        // the thread that built the poses has the drawings of the fine mesh
+        let mats = Crowd::new().folk(&people, usize::MAX).world.mats.clone();
+        let here = drawn(&mats);
+        assert!(std::thread::spawn(move || drawn(&mats)).join().unwrap() == here, "{action:?}");
+    }
+}
+
+#[test]
+fn eight_meshes_serve_what_is_done_in_place_and_a_passing_has_four_shares() {
+    let known = folk_of();
+    for action in [Action::Idle, Action::Talk, Action::Hammer] {
+        let mut keys = std::collections::HashSet::new();
+        for step in 0..2000 {
+            let one = Shown { clock: f64::from(step) / 60.0, ..shown(0, &known[0], action) };
+            keys.insert(pose::Spec::new(&one, None).key());
+        }
+        assert_eq!(keys.len(), 8, "{action:?}");
+    }
+    let shares: std::collections::HashSet<_> = (0..16)
+        .map(|share| {
+            let mut one = shown(0, &known[0], Action::Idle);
+            one.stance.from = Some((Moment { action: Action::Walk, picture: 0 }, share));
+            pose::Spec::new(&one, None).key()
+        })
+        .collect();
+    assert_eq!(shares.len(), 4);
+}
+
+#[test]
+fn only_what_reaches_the_figure_marks_a_person() {
+    let who = Person::from_seed(8);
+    let mark = |who: &Person| Known::new(who, 3).mark;
+    let mut other = who;
+    other.marks.dirt = other.marks.dirt.wrapping_add(1);
+    assert_eq!(mark(&who), mark(&other), "dirt is not drawn on the figure");
+    other.carrying = !who.carrying;
+    assert_ne!(mark(&who), mark(&other));
+}
+
+#[test]
+fn without_time_only_the_player_is_built_and_the_far_are_coarse() {
+    let known = folk_of();
+    let people = |action| -> Vec<Shown> { known.iter().enumerate().map(|(i, who)| shown(i as u32, who, action)).collect() };
+    let watch = Watch { player: 3, far: 100.0, time: std::time::Duration::ZERO };
+    let mut crowd = Crowd::new();
+    let first = crowd.folk_for(&people(Action::Idle), &watch);
+    assert_eq!(first.world.lumps.len(), known.len(), "who has no pose is built whatever the time");
+    let before = crowd.poses.len();
+    crowd.folk_for(&people(Action::Hammer), &watch);
+    assert_eq!(crowd.poses.len(), before + 1);
+    assert!(crowd.last[&3].pose.spec.key() == pose::Spec::new(&people(Action::Hammer)[3], None).key(), "the player is as they are now");
+    // they stand 2 m apart along x: beyond 5 m of the player are the last ones
+    let near = Crowd::new().folk_for(&people(Action::Idle), &watch).world;
+    let far = Crowd::new().folk_for(&people(Action::Idle), &Watch { far: 5.0, ..watch }).world;
+    for (a, b) in near.lumps.iter().zip(&far.lumps) {
+        let coarse = (a.thing - 3).abs() * 2 > 5;
+        assert_eq!(b.t1 - b.t0 < a.t1 - a.t0, coarse, "{}", a.thing);
+    }
+}
+
+#[test]
+fn who_stands_keeps_their_mesh_and_a_still_crowd_its_world() {
+    let known = folk_of();
+    let mut people: Vec<Shown> = known.iter().enumerate().map(|(i, who)| shown(i as u32, who, Action::Idle)).collect();
+    let mut crowd = Crowd::new();
+    let [a, b, c] = [0; 3].map(|_| crowd.folk(&people, usize::MAX).world);
+    assert!(Arc::ptr_eq(&b, &c));
+    assert_eq!((&a.v, &a.i), (&c.v, &c.i));
+    people[2].at[2] += 1.0;
+    let moved = crowd.folk(&people, usize::MAX).world;
+    let fresh = Crowd::new().folk(&people, usize::MAX).world;
+    assert_eq!((&moved.v, &moved.i, &moved.tm, &moved.tp, &moved.part_tag), (&fresh.v, &fresh.i, &fresh.tm, &fresh.tp, &fresh.part_tag));
 }

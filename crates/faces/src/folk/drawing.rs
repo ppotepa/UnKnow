@@ -2,7 +2,7 @@
 //!
 //! The library's drawings cannot go from one thread to another, and a texture of the world must. So a texture holds
 //! what says the pose, and each thread that paints keeps the drawings of the poses it has seen, building them again
-//! when it has none.
+//! on a coarse mesh when it has none. The painter's helpers are new at every picture, so this must cost little.
 
 use super::pose::Spec;
 use procedural_characters::figure::scene::{Drawing, Hit, Scene};
@@ -63,7 +63,7 @@ pub(super) fn tex(serial: u64, spec: Arc<Spec>, m: usize) -> solid::Tex {
                 Rc::clone(all)
             });
             let all = found.unwrap_or_else(|| {
-                let all = drawings(spec.scene().0);
+                let all = drawings(spec.drawn());
                 store.keep(serial, Rc::clone(&all));
                 all
             });

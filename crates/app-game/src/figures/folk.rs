@@ -7,20 +7,23 @@
 use super::{action_of, carrying_of, seed_of};
 use crate::game::Game;
 use art::people::{Action, Person};
-use faces::folk::{Anchors, Crowd, Known, On, Shown};
+use faces::folk::{Anchors, Crowd, Known, On, Shown, Watch};
 use faces::{After, Moment, Pace, Stance};
 use kernel::PersonId;
 use setting::{Rest, Setting, Spot};
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::time::Duration;
 use world::built::{units, FixtureKind, Station, Task, UNIT};
 
 /// Steps of the game that an eighth of a turn takes.
 const TURN: u64 = 3;
 /// Who was out of sight for more steps than this begins anew.
 const GAP: u64 = 30;
-/// New poses built in one frame, some four milliseconds each. The others keep their last one.
-const FRESH: usize = 3;
+/// Once so much of a frame has gone into new poses, some four milliseconds each, the others keep their last one.
+const FRESH: Duration = Duration::from_millis(2);
+/// Who is farther than this from the player, in tiles, is made of a coarser mesh.
+const FAR: f64 = 8.0;
 /// How far the top of a head, with what is worn on it, is over its middle, in metres.
 const CROWN: f64 = 0.2;
 /// Who is nearer than this to the eye of a room, in metres, is not drawn: the back of a head would fill the picture.
@@ -233,8 +236,33 @@ pub(crate) struct Folk {
     tracks: BTreeMap<u32, Track>,
     /// Where the heads and hands of the last frame's people were, by the person.
     anchors: BTreeMap<u32, Anchors>,
-    /// The measures of the fixtures somebody has used, by the person and their place on it.
-    rests: BTreeMap<(u32, i32, i32), Option<Rest>>,
+    rests: Rests,
+}
+
+/// A place on a fixture: the building's place, the level, the fixture and the spot.
+type Perch = (u32, i8, u16, i32, i32);
+
+/// The measures of the fixtures somebody has used, as one setting shows them.
+#[derive(Default)]
+struct Rests {
+    /// The address of the setting they were measured in: the `Folk` outlives it.
+    of: usize,
+    known: BTreeMap<Perch, Rest>,
+}
+
+impl Rests {
+    /// The measures at `at` in the setting `of`; what is not found is asked for again the next time.
+    fn get(&mut self, of: usize, at: Perch, measure: impl FnOnce() -> Option<Rest>) -> Option<Rest> {
+        if self.of != of {
+            (self.of, self.known) = (of, BTreeMap::new());
+        }
+        if let Some(&rest) = self.known.get(&at) {
+            return Some(rest);
+        }
+        let rest = measure()?;
+        self.known.insert(at, rest);
+        Some(rest)
+    }
 }
 
 impl Folk {
@@ -282,7 +310,9 @@ impl Folk {
                 let mut turn = f64::from(stance.turn) * 45.0;
                 let on = used.and_then(|used| {
                     let setting::Floor::In { place, level } = sight.spot.floor else { return None };
-                    let rest = *self.rests.entry((who.0, sight.spot.x, sight.spot.y)).or_insert_with(|| setting.rest_of(place, level, usize::from(used.station.fixture), [at[0], at[2]]));
+                    let fixture = used.station.fixture;
+                    let perch = (place.0, level, fixture, sight.spot.x, sight.spot.y);
+                    let rest = self.rests.get(std::ptr::from_ref(setting) as usize, perch, || setting.rest_of(place, level, usize::from(fixture), [at[0], at[2]]));
                     let eats = g.sim.bodies()[who.index()].activity == world::Activity::Meal;
                     let (on, feet, facing) = posed(&used, rest?, sight.action, eats, at)?;
                     (at, turn) = (feet, facing);
@@ -303,7 +333,8 @@ impl Folk {
                 }
             })
             .collect();
-        let folk = self.crowd.folk(&shown, FRESH);
+        let watch = Watch { player: g.player.0, far: FAR * metre, time: FRESH };
+        let folk = self.crowd.folk_for(&shown, &watch);
         self.anchors = folk.anchors.into_iter().map(|a| (a.id, a)).collect();
         folk.world
     }
@@ -312,5 +343,23 @@ impl Folk {
     pub(crate) fn crown(&self, who: PersonId) -> Option<[f64; 3]> {
         let a = self.anchors.get(&who.0)?;
         Some([a.head[0], a.top.min(a.head[1] + CROWN), a.head[2]])
+    }
+}
+
+#[cfg(test)]
+mod rests_tests {
+    use super::*;
+
+    #[test]
+    fn a_measure_is_of_its_fixture_and_setting_and_a_miss_is_asked_again() {
+        let rest = |top: f64| Some(Rest { top, pillow: 0.0, head: [0.0; 2], mid: [0.0; 2], turn: 0.0, deep: 0.0 });
+        let top = |r: Option<Rest>| r.map(|r| r.top);
+        let mut rests = Rests::default();
+        assert_eq!(top(rests.get(1, (0, 0, 0, 5, 5), || None)), None);
+        assert_eq!(top(rests.get(1, (0, 0, 0, 5, 5), || rest(0.4))), Some(0.4));
+        assert_eq!(top(rests.get(1, (0, 0, 0, 5, 5), || rest(0.9))), Some(0.4));
+        assert_eq!(top(rests.get(1, (0, 1, 0, 5, 5), || rest(0.5))), Some(0.5), "another level");
+        assert_eq!(top(rests.get(1, (0, 0, 2, 5, 5), || rest(0.6))), Some(0.6), "another fixture");
+        assert_eq!(top(rests.get(2, (0, 0, 0, 5, 5), || rest(0.7))), Some(0.7), "another setting");
     }
 }

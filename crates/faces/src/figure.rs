@@ -16,6 +16,7 @@ use procedural_characters::figure::picture::{Frame, Painter};
 use procedural_characters::figure::style::{Style, Value, View};
 use procedural_characters::figure::{paint, pass_time, tempo_of, travel, Seen, Settings};
 use std::cell::RefCell;
+use std::sync::LazyLock;
 
 /// How far down the camera looks on the people of a room, in degrees. On the street it is the `pitch` of the style.
 const ROOM_PITCH: f64 = 20.0;
@@ -145,6 +146,7 @@ const STYLE_FILE: &str = include_str!("figure-style.json");
 
 /// The style of the figures. How people move is no part of it: that comes from who they are.
 fn style() -> Style {
+    crate::folk::STYLES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut settings = Settings::default();
     let left = settings.read(STYLE_FILE).expect("figure-style.json is JSON");
     assert!(left.is_empty(), "figure-style.json: not known {left:?}");
@@ -155,8 +157,10 @@ fn style() -> Style {
     settings.styles.style(View::Figure)
 }
 
+/// The style of the figures, read once for all threads.
+pub(crate) static STYLE: LazyLock<Style> = LazyLock::new(style);
+
 thread_local! {
-    pub(crate) static STYLE: Style = style();
     static PAINTER: RefCell<Painter> = RefCell::new(Painter::default());
 }
 
@@ -202,22 +206,20 @@ fn beats(cycle: f64, hold: u64, rounds: f64) -> u16 {
 
 /// How the pictures of what a person does follow each other.
 pub fn pace(who: &people::Person, seed: u64, action: Action) -> Pace {
-    STYLE.with(|style| {
-        let known = Known::new(who, seed);
-        let one = known.actor(style, action);
-        match plan(action) {
-            Plan::Steps(to_cycle, rounds) => {
-                let cycle = (travel(&one, f64::from(rounds)) - travel(&one, 0.0)) / f64::from(rounds);
-                let tiles = cycle * TALL / f64::from(to_cycle);
-                Pace::Ground { way: (tiles * 256.0).round() as u64, count: to_cycle * rounds }
-            }
-            Plan::Beats(hold, rounds, after) => {
-                let count = beats(one.action.time() / tempo_of(&one), hold, rounds);
-                Pace::Clock { hold, count, after }
-            }
-            Plan::Once(hold, count, _) => Pace::Clock { hold, count, after: After::Stay },
+    let known = Known::new(who, seed);
+    let one = known.actor(&STYLE, action);
+    match plan(action) {
+        Plan::Steps(to_cycle, rounds) => {
+            let cycle = (travel(&one, f64::from(rounds)) - travel(&one, 0.0)) / f64::from(rounds);
+            let tiles = cycle * TALL / f64::from(to_cycle);
+            Pace::Ground { way: (tiles * 256.0).round() as u64, count: to_cycle * rounds }
         }
-    })
+        Plan::Beats(hold, rounds, after) => {
+            let count = beats(one.action.time() / tempo_of(&one), hold, rounds);
+            Pace::Clock { hold, count, after }
+        }
+        Plan::Once(hold, count, _) => Pace::Clock { hold, count, after: After::Stay },
+    }
 }
 
 /// How many steps of the game it takes to go over from one action to another. A blow does not wait, and neither do
@@ -226,16 +228,15 @@ pub fn passing(who: &people::Person, seed: u64, was: Action, now: Action) -> u64
     if was == now {
         return 0;
     }
-    STYLE.with(|style| {
-        let known = Known::new(who, seed);
-        let time = pass_time(&known.actor(style, was), &known.actor(style, now));
-        let most = match now {
-            Action::Attack | Action::Hit | Action::Defend | Action::Chop => 0.1,
-            _ if was.strides() || now.strides() => 0.25,
-            _ => 1.2,
-        };
-        (time.min(most) * SECOND).round() as u64
-    })
+    let style = &*STYLE;
+    let known = Known::new(who, seed);
+    let time = pass_time(&known.actor(style, was), &known.actor(style, now));
+    let most = match now {
+        Action::Attack | Action::Hit | Action::Defend | Action::Chop => 0.1,
+        _ if was.strides() || now.strides() => 0.25,
+        _ => 1.2,
+    };
+    (time.min(most) * SECOND).round() as u64
 }
 
 /// A drawn figure and the pixel of it that stands on the ground.
@@ -256,7 +257,8 @@ pub fn room(t: i32) -> ((i32, i32), (i32, i32)) {
 pub fn figure(who: &people::Person, seed: u64, stance: &Stance, t: i32) -> Drawn {
     let ((w, h), foot) = room(t);
     let known = Known::new(who, seed);
-    let picture = STYLE.with(|style| {
+    let style = &*STYLE;
+    let picture = {
         let (mut one, clock) = known.at(style, stance.now);
         if let Some((was, share)) = stance.from {
             let was = Box::new(known.at(style, was).0);
@@ -266,7 +268,7 @@ pub fn figure(who: &people::Person, seed: u64, stance: &Stance, t: i32) -> Drawn
         let seen = Seen { yaw: f64::from(stance.turn % 8) * 45.0, pitch };
         let frame = Frame { width: w as usize, height: h as usize, under: (h - foot.1) as usize, tall: f64::from(t) * TALL, close: None };
         PAINTER.with(|painter| paint(&mut painter.borrow_mut(), &[one], clock, &seen, frame))
-    });
+    };
     let mut cell = Cell::new(w, h);
     if let Some(picture) = picture {
         cell.px = retro::figure(&picture.rgba);
