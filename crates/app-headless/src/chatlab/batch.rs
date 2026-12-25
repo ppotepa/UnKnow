@@ -12,13 +12,20 @@
 //! - the batch exits 0 when every script was run, whatever its own code, and fails when the folder cannot be read
 //!   or written.
 //!
-//! This first form runs the scripts one after another and builds every town anew: `--jobs` and `--fresh` are read
-//! and change nothing yet (packet V3 makes the prepared town and the threads).
+//! Each thread keeps the towns it has prepared (`dialogs::play`), so the scripts of a folder that share a scene pay
+//! for its town once. A script starts from the switches a new thread starts with, and a thread whose script panicked
+//! is ended and another takes its place, so nothing a script leaves behind reaches the next one.
 
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
 use std::time::Instant;
 
 use super::run_script_in;
+use crate::dialogs::play;
+
+/// The stack of a thread that runs scripts: the reader recurses, and a thread has less than the main one by default.
+const STACK: usize = 16 << 20;
 
 /// How a batch is run.
 #[derive(Clone, Copy, Debug)]
@@ -27,6 +34,16 @@ pub struct Options {
     pub jobs: usize,
     /// Every town is built anew, as the single run builds it.
     pub fresh: bool,
+}
+
+/// What the threads of a batch share.
+struct Work<'a> {
+    dir: &'a Path,
+    names: Vec<String>,
+    next: AtomicUsize,
+    /// The exit code and milliseconds of each script, in the order of the names.
+    rows: Mutex<Vec<Option<(i32, u128)>>>,
+    fresh: bool,
 }
 
 /// Runs every script of `dir` and writes its transcript and the table of the batch there.
@@ -41,14 +58,56 @@ pub fn run(dir: &Path, options: Options) -> std::io::Result<()> {
         }
     }
     names.sort();
-    let _ = options;
-    let mut rows = String::new();
-    for name in &names {
-        let (code, ms) = one(dir, name)?;
-        rows.push_str(&format!("{name}\t{code}\t{ms}\n"));
+    let rows = Mutex::new(vec![None; names.len()]);
+    let work = Work { dir, names, next: AtomicUsize::new(0), rows, fresh: options.fresh };
+    std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..options.jobs.max(1)).map(|_| scope.spawn(|| keep_running(&work))).collect();
+        threads.into_iter().try_for_each(|t| t.join().unwrap_or_else(|_| Err(std::io::Error::other("a thread of the batch stopped"))))
+    })?;
+    let done = work.rows.into_inner().map_err(|_| std::io::Error::other("the table of the batch is lost"))?;
+    let mut table = String::new();
+    for (name, row) in work.names.iter().zip(done) {
+        if let Some((code, ms)) = row {
+            table.push_str(&format!("{name}\t{code}\t{ms}\n"));
+        }
     }
-    std::fs::write(dir.join("batch.tsv"), rows)
+    std::fs::write(dir.join("batch.tsv"), table)
 }
+
+/// One job: threads one after another until no script is left.
+fn keep_running(work: &Work) -> std::io::Result<()> {
+    loop {
+        let finished = std::thread::scope(|scope| {
+            let thread = std::thread::Builder::new().stack_size(STACK).spawn_scoped(scope, || take_scripts(work))?;
+            thread.join().unwrap_or_else(|_| Err(std::io::Error::other("a thread of the batch stopped")))
+        })?;
+        if finished {
+            return Ok(());
+        }
+    }
+}
+
+/// Runs scripts on this thread; true when none is left, false after one that panicked, whose thread is not used again.
+fn take_scripts(work: &Work) -> std::io::Result<bool> {
+    play::set_fresh(work.fresh);
+    let english = lingua::tongues::english();
+    let start = english.switches();
+    loop {
+        let at = work.next.fetch_add(1, Ordering::Relaxed);
+        let Some(name) = work.names.get(at) else { return Ok(true) };
+        english.apply(&start);
+        let (code, ms) = one(work.dir, name)?;
+        if let Some(row) = work.rows.lock().ok().as_mut().and_then(|rows| rows.get_mut(at)) {
+            *row = Some((code, ms));
+        }
+        if code == PANICKED {
+            return Ok(false);
+        }
+    }
+}
+
+/// The exit code of a run that panicked.
+const PANICKED: i32 = 101;
 
 /// One script run as the single run runs it: its exit code and the milliseconds it took.
 fn one(dir: &Path, name: &str) -> std::io::Result<(i32, u128)> {
@@ -69,8 +128,11 @@ fn one(dir: &Path, name: &str) -> std::io::Result<(i32, u128)> {
         Err(panic) => {
             let said = panic.downcast_ref::<String>().cloned().or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default();
             std::fs::write(dir.join(format!("{name}.err")), said)?;
-            101
+            PANICKED
         }
     };
     Ok((code, ms))
 }
+
+#[cfg(test)]
+mod tests;
