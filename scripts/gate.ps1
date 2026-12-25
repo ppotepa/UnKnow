@@ -12,7 +12,7 @@
    the slot's). Test and tool processes run below normal priority. Each step prints wall and processor seconds.
    -Known FILE     test names, one a line, red before a wave: they are counted and do not fail the gate (`slow` segments are ignored)
    -Packages a,b   -Cases "basic-*"   -Towns 1:1,2:2   limit -Merge and -Full to a small scope; the last line then says "limited", so it is no gate.
-   -Fast and -Merge skip the slow tests (unit tests in a module `slow`, integration tests named slow_*) and print how many.
+   -Fast and -Merge leave out the slow tests (a module `slow`, names slow_*, and scripts/slow-tests.tsv: what took a second or more) and print how many.
    -Times (with -Fast, -Merge or -Full): the seconds of every test and the processor seconds of every binary in <target>\gate-times.tsv (the next run takes its order
    from it; per-test rows also in -Evidence when given); prints the 15 slowest and the sum per binary.
    gate.ps1 -Measure [-Days 30]    release headless run, seeds 1 to 5, --living on --speech organic --speech-metrics: one Markdown table
@@ -48,7 +48,7 @@ $Repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).ProviderPath
 $Keep = '^(error|warning(?!: hard linking))|^\s*-->|^failures:|^----|test result:|FAILED|panicked'
 $script:Failures = New-Object System.Collections.Generic.List[string]
 $script:LogPath = ''
-# Set by Invoke-Fast and by -Merge: test binaries get --skip slow_ --skip slow:: (the quick tier). -Full never sets it.
+# Set by Invoke-Fast and by -Merge: test binaries leave out the slow tests (gate-times.ps1). -Full never sets it.
 $script:SkipSlow = $false
 $Invariant = [Globalization.CultureInfo]::InvariantCulture
 . (Join-Path $PSScriptRoot 'gate-run.ps1')
@@ -272,6 +272,9 @@ function Get-BinaryProblems([object]$Result, [bool]$HaveRows) {
         if ($Result.Code -eq 0) { "evidence incomplete: $name exited 0 and printed no libtest summary" }
         return
     }
+    # Exactly the tests meant to be left out were: with those that ran they are all the binary has.
+    $left = $Result.Artifact.LeftOut
+    if ($null -ne $left -and $summary.Filtered -ne $left.Count) { "evidence incomplete: $name left out $($summary.Filtered) tests, $($left.Count) were meant" }
     if (-not $HaveRows) { return }
     $rows = [regex]::Matches($Result.Text, '(?m)^test (.+?) \.\.\. (ok|FAILED|ignored)\b')
     $ok = @($rows | Where-Object { $_.Groups[2].Value -eq 'ok' }).Count
@@ -294,7 +297,7 @@ function Invoke-PlannedTests([object[]]$Bins, [string]$Label, [int]$Parallelism,
     $testArgs = if ($Evidence -or $Times) { '--format pretty' } else { '-q' }
     if ($Times) { $testArgs += ' -Z unstable-options --report-time' }
     # Filtered tests print no rows and are in no summary count, so the row/summary check below stays valid.
-    if ($script:SkipSlow) { $testArgs += ' --skip slow_ --skip slow::' }
+    if ($script:SkipSlow) { Set-LeftOut $bins (Read-SlowList $script:SlowListPath) }
     $liveLog = if ($Sequential -and $Evidence) { "$Evidence.live" } else { '' }
     if ($liveLog) { [IO.File]::WriteAllText($liveLog, '') }
     $passed = 0; $failed = 0

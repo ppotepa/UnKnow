@@ -163,9 +163,24 @@ function Save-TimesFile([string]$Path, [object[]]$Binaries, [object[]]$Tests) {
 # Without a record these packages are taken first, in this order (masterplan, "Test speed").
 $HeavyPackages = @('app-headless', 'town', 'lingua', 'app-game')
 
+# The times of a binary without the tests left out; its processor seconds were measured with whatever ran then.
+function Get-TimesWithout($Entry, $LeftOut) {
+    $sum = 0.0; $longest = 0.0
+    foreach ($name in $Entry.Rows.Keys) {
+        $secs = 0.0
+        if ($name -eq '' -or $LeftOut.Contains($name)) { continue }
+        if ([double]::TryParse($Entry.Rows[$name].Split("`t")[4], [Globalization.NumberStyles]::Float, $Invariant, [ref]$secs)) {
+            $sum += $secs; if ($secs -gt $longest) { $longest = $secs }
+        }
+    }
+    [pscustomobject]@{ Sum = $sum; Longest = $longest; Cpu = 0.0 }
+}
+
 # The weight (seconds, larger runs first) and the threads of one test binary.
 function Get-BinaryShare($Binary, [hashtable]$Times, [int]$Budget) {
     $e = $Times["$($Binary.Package)`t$($Binary.Kind)`t$($Binary.Target)"]
+    # What is left out of this run counts neither for the weight nor for the threads.
+    if ($e -and $Binary.LeftOut) { $e = Get-TimesWithout $e $Binary.LeftOut }
     $most = [Math]::Max(1, [int][Math]::Ceiling($Budget * 0.6))
     if ($e -and ($e.Cpu -gt 0 -or $e.Sum -gt 0)) {
         $weight = if ($e.Cpu -gt 0) { $e.Cpu } else { $e.Sum }
@@ -191,7 +206,7 @@ function Invoke-BinaryRuns([object[]]$Bins, [string]$TestArgs, [string]$LiveLog,
             $environment = @{ CARGO_MANIFEST_DIR = $b.Dir }
             # libtest takes -Z unstable-options (for --report-time) on a stable toolchain only with this variable.
             if ($Bootstrap) { $environment.RUSTC_BOOTSTRAP = '1' }
-            [pscustomobject]@{ Exe = $b.Exe; Arguments = "$TestArgs --test-threads=$threads"; Dir = $b.Dir; Env = $environment
+            [pscustomobject]@{ Exe = $b.Exe; Arguments = "$TestArgs$($b.SkipArgs) --test-threads=$threads"; Dir = $b.Dir; Env = $environment
                 Threads = $threads; Label = $b.Name; LiveLog = $LiveLog; Artifact = $b; Weight = $share.Weight; Name = $b.Name }
         }) | Sort-Object -Property @{ Expression = 'Weight'; Descending = $true }, Name
     Invoke-Pool $items $script:Budget $Parallelism | ForEach-Object {

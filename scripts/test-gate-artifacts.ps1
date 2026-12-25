@@ -122,8 +122,30 @@ try {
     Assert-True ((Read-LibtestSummary 'test result: ok. 2 passed; 0 failed; 0 ignored;').Filtered -eq 0) 'a summary without the count has 0 filtered'
     $note = Get-SkipNote @('test result: ok. 12 passed; 0 failed; 1 ignored; 0 measured; 3 filtered out; finished in 0.31s',
         'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.01s', 'no summary here')
-    Assert-True ($note -eq '   -Fast skipped 7 slow tests (names slow_* or slow::*); -Full runs them') "the note sums the binaries: $note"
+    Assert-True ($note -eq '   left out 7 slow tests (slow_*, slow::* and scripts/slow-tests.tsv); -Full runs them') "the note sums the binaries: $note"
     Assert-True ($null -eq (Get-SkipNote @('test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s'))) 'nothing skipped prints no note'
+
+    # 3d2. What the quick tier leaves out: by name and by the list, exactly, and the listed names that are gone.
+    $list = Join-Path $work 'slow.tsv'
+    Set-Content -LiteralPath $list -Value @('# written by a script', "package`tkind`ttarget`ttest`tseconds", "p`tlib`tp`ta::long`t2.5", "p`tlib`tp`ta::gone`t9", "q`tlib`tq`ta::quick`t3")
+    $slow = Read-SlowList $list
+    Assert-True ($slow.Count -eq 2 -and $slow["p`tlib`tp"].Count -eq 2) 'the list is read by binary'
+    $of = Get-LeftOut @('a::quick', 'a::long', 'a::long_name', 'a::slow::one', 'slow_two') $slow["p`tlib`tp"]
+    Assert-True (($of.Left -join ' ') -eq 'a::long a::slow::one slow_two') "a name that only contains a listed one stays: $($of.Left)"
+    Assert-True (($of.Gone -join ' ') -eq 'a::gone') 'a listed name the binary lacks is told'
+    Assert-True (@((Get-LeftOut @('a::quick') $null).Left).Count -eq 0 -and (Read-SlowList (Join-Path $work 'none')).Count -eq 0) 'no list, nothing left out'
+    $partial = New-FakeBinary 'partial' 0 @('a::one: test', 'a::slow::two: test', 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.01s')
+    Set-LeftOut @($partial) @{}
+    Assert-True ($partial.SkipArgs -eq ' --exact --skip a::slow::two') "the skip is exact: $($partial.SkipArgs)"
+    $run = [pscustomobject]@{ Artifact = $partial; Code = 0; Error = $null; Text = 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out;' }
+    Assert-True (@(Get-BinaryProblems $run $false).Count -eq 0) 'as many left out as meant is clean'
+    $run.Text = 'test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out;'
+    Assert-True (@(Get-BinaryProblems $run $false)[0] -like '*left out 2 tests, 1 were meant') 'one left out too many is named'
+    $shareFile = Join-Path $work 'share.tsv'
+    Set-Content -LiteralPath $shareFile -Value @($TimesHeader, "p`tlib`tp`t`t60`t90", "p`tlib`tp`ta::long`t50`t", "p`tlib`tp`ta::b`t2`t", "p`tlib`tp`ta::c`t2`t")
+    $bin = [pscustomobject]@{ Package = 'p'; Kind = 'lib'; Target = 'p'; LeftOut = [Collections.Generic.HashSet[string]]::new([string[]]@('a::long')) }
+    $share = Get-BinaryShare $bin (Read-TimesFile $shareFile) 10
+    Assert-True ($share.Weight -eq 4 -and $share.Threads -eq 2) "the share counts only what runs: $($share.Weight), $($share.Threads)"
 
     # 3e. -Times: a trailing " <1.234s>" is read as seconds, and reaches the evidence rows and the report.
     $timed = @(Get-TestRows "test a::slow ... ok <1.234s>`r`ntest a::quick ... ok`ntest a::skip ... ignored, why <0.5s>`ntest a::bad ... FAILED <12s>")
