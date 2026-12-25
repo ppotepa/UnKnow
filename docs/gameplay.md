@@ -402,7 +402,7 @@ Measured on 2026-12-25 (a probe in `faces`, 12 people): townsfolk went 3.6 m/s a
 - **The clock.** A step of the game owes `time_scale * pace * rate` sixtieths of a game second; whole seconds go to the town, the rest is kept. A step that owes no whole second still runs everything but the town's advance. The pace of an open talk stays `town::wait::DESK_SECOND`.
 - **The player.** Units a step follow from `player_walk` or `player_run` and the tile's width (6 and 16); two keys held go no faster than one. Townsfolk who hurry are shown running.
 - **Grain.** `faces::folk::Grain` says how many poses a cycle has (`NEAR`, `FAR`); `Watch::near` says where the fine one ends. A pose names its step as `n` of `of`, so both grains live in one store. Who walks alone has the next step asked for ahead.
-- **Glide.** `app-game/src/figures/folk/glide.rs`: the place shown goes after the true one as a critically damped spring, clamped to a lag. The turn follows the way of the motion, else the facing of the simulation, by at most 6 degrees a step. Who sits, lies or serves keeps the place of the furniture.
+- **Glide.** `app-game/src/figures/folk/glide.rs`: the place shown goes after the true one by a share of what is left with every step, so it never passes it, and is never farther behind than a lag. The turn follows the way of the motion, else the facing of the simulation, by at most 6 degrees a step. Who sits, lies or serves keeps the place of the furniture.
 - **Counters.** `faces::folk::tally()`: poses kept, waiting, shown stale, built; the developer's view shows them.
 
 Not built: steps that differ from one to the next (needs poses over several cycles); the talk's pace as a share of the time scale.
