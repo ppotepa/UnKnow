@@ -29,12 +29,12 @@ fn person(s: &Setting, at: Spot, thing: i32) -> Arc<Solids> {
 /// How many points of the shape of the watcher are drawn when they are marked, how many points of their body are seen
 /// without it, and about how many points the whole of them takes.
 fn shown(s: &mut Setting, eye: Spot) -> [usize; 3] {
-    s.watch(eye, &noon());
     s.mark(&[7]);
-    while s.work(1000.0) < 1.0 {}
+    let done = s.wait_until_ready(eye, &noon(), 120_000);
+    assert!(done >= 1.0, "the picture at {eye:?} is not whole after two minutes: {done}");
     // what is under the leaves comes a little later
     for _ in 0..40 {
-        s.work(20.0);
+        s.work(12.0);
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     let folk = person(s, eye, 7);

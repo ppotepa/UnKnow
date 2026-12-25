@@ -8,6 +8,7 @@ use super::reach::Reach;
 use super::view::{each, holds, wider, Id, Ids, Measure, Points};
 use crate::plan::Town;
 use crate::{Lying, Part};
+use world::lamps::{lamp_lit, LampKind};
 use solid::view::seen_in;
 use solid::{Cutting, Held, Light, Palette, PaletteUse, Show, Sight, Styles, View, Window};
 use std::collections::{BTreeSet, VecDeque};
@@ -18,6 +19,10 @@ use std::time::Instant;
 /// The world is built for so many pieces at the most: what is held for them all is small, and a change of one of them is
 /// shown soon.
 const TOGETHER: i32 = 30;
+/// So many pieces at the most are drawn in one step, between two looks for a newer wish.
+const STEP: i32 = 6;
+/// A world is built to serve so many quarters of an hour from the one it was built for: the sun moves over them.
+const QUARTERS: i64 = 4;
 /// Points to a metre of the map of the sun for those who move, and along each side of the maps of their lamps.
 const SOFT: f64 = 20.0;
 const SMALL: usize = 128;
@@ -113,33 +118,50 @@ fn together(id: Id, wanted: &[Id], may: impl Fn(Ids) -> bool) -> Ids {
     }
 }
 
+/// Which lamps of the map burn at a quarter of an hour: the lanterns, and the others. A lamp that is lit is another solid.
+fn lamps_at(quarter: i64) -> [bool; 2] {
+    let minute = (quarter.rem_euclid(96) * 15) as u32;
+    [LampKind::Lantern, LampKind::Post].map(|kind| lamp_lit(kind, minute, true))
+}
+
 /// A world with its light, ready to be drawn window by window.
 pub struct Lab {
     pub view: View,
     part: Option<Built>,
     reach: Option<Reach>,
     points: Points,
+    /// The light it was built for.
     key: Option<Key>,
     version: u64,
+    /// So many quarters from that of `key` it serves.
+    quarters: i64,
 }
 impl Default for Lab {
     fn default() -> Lab {
-        Lab { view: View::new(0, 0), part: None, reach: None, points: [0; 4], key: None, version: 0 }
+        Lab { view: View::new(0, 0), part: None, reach: None, points: [0; 4], key: None, version: 0, quarters: 0 }
     }
 }
 impl Lab {
-    /// Whether its world shows these points as they are now.
+    /// Whether its world holds these points as they are now, in whatever light: the light is given apart (`light`).
     pub fn serves(&self, points: &Points, key: &Key, version: u64) -> bool {
-        self.part.is_some() && holds(&self.points, points) && self.key == Some(*key) && self.version == version
+        let lit = |built: Key| built.season == key.season && (key.quarter - built.quarter).rem_euclid(96) < self.quarters && lamps_at(built.quarter) == lamps_at(key.quarter);
+        self.part.is_some() && holds(&self.points, points) && self.key.is_some_and(lit) && self.version == version
     }
     /// Builds the world for these points.
     pub fn build(&mut self, m: &Measure, points: Points, key: &Key, version: u64, ask: &Ask, cache: &mut Cache) {
+        self.build_for(m, points, key, version, QUARTERS, ask, cache);
+    }
+    /// The same for so many quarters from that of `key`, as far as the same lamps burn in them.
+    #[allow(clippy::too_many_arguments)]
+    fn build_for(&mut self, m: &Measure, points: Points, key: &Key, version: u64, quarters: i64, ask: &Ask, cache: &mut Cache) {
         // the world before goes first, so that there are never two
         self.part = None;
-        let light = Light::of(&key.light());
-        let mut reach = Reach::of(m.ground(wider(points, m.edge)), &[light.dir], light.night > 0.02);
+        let served = (0..quarters).map(|n| Key { quarter: (key.quarter + n).rem_euclid(96), ..*key }).filter(|k| lamps_at(k.quarter) == lamps_at(key.quarter));
+        let lights: Vec<Light> = served.map(|k| Light::of(&k.light())).collect();
+        let suns: Vec<_> = lights.iter().map(|l| l.dir).collect();
+        let mut reach = Reach::of(m.ground(wider(points, m.edge)), &suns, lights.iter().any(|l| l.night > 0.02));
         self.part = Some(build(ask, cache, &mut reach));
-        (self.reach, self.points, self.key, self.version) = (Some(reach), points, Some(*key), version);
+        (self.reach, self.points, self.key, self.version, self.quarters) = (Some(reach), points, Some(*key), version, quarters);
     }
     /// Makes the maps of a light, unless they are there. `palette`: the colours of the next windows.
     pub fn light(&mut self, m: &Measure, key: &Key, palette: Option<Palette>) {
@@ -196,7 +218,8 @@ fn area(m: &Measure, points: Points, id: Id) -> solid::Area {
 pub struct Maker {
     cache: Cache,
     lab: Lab,
-    palettes: VecDeque<(Key, Option<Palette>)>,
+    /// The colours of each light, on the map and with the make of the trees that they were taken from.
+    palettes: VecDeque<(Key, Arc<Town>, f64, Option<Palette>)>,
     /// What was sent and not yet seen by the wish at work, with its number.
     sent: VecDeque<(u64, Name)>,
     count: u64,
@@ -250,7 +273,7 @@ impl Maker {
         if let Job::Bare(_) = job {
             return self.bare(wish, id);
         }
-        let ids = together(id, &pieces, |ids| self.lab.serves(&m.points(ids), &wish.key, wish.version));
+        let ids = together(id, &pieces, |ids @ [x0, y0, x1, y1]| (x1 + 1 - x0) * (y1 + 1 - y0) <= STEP && self.lab.serves(&m.points(ids), &wish.key, wish.version));
         self.lab.draw(m, m.points(ids), &wish.styles);
         let mut heard = true;
         for id in each(ids) {
@@ -263,17 +286,21 @@ impl Maker {
         self.note(|s| (s.piece, s.still, s.bytes) = (ms(from), s.still + ms(from), bytes));
         heard
     }
+    /// The palette kept for this light on this map with trees of this make.
+    fn palette_of(&self, key: &Key, town: &Arc<Town>, detail: f64) -> Option<Option<Palette>> {
+        self.palettes.iter().find(|p| p.0 == *key && Arc::ptr_eq(&p.1, town) && p.2 == detail).map(|p| p.3.clone())
+    }
     /// The maps of the light of a wish and its palette.
     fn light(&mut self, wish: &Wish) {
         let m = &wish.measure;
-        let palette = self.palettes.iter().find(|p| p.0 == wish.key).map(|p| p.1.clone());
+        let palette = self.palette_of(&wish.key, &wish.town, wish.detail);
         self.lab.light(m, &wish.key, palette.clone().flatten());
         if palette.is_none() {
             let made = self.lab.palette(m, &wish.styles, wish.threads);
             if self.palettes.len() >= PALETTES {
                 self.palettes.pop_front();
             }
-            self.palettes.push_back((wish.key, made.clone()));
+            self.palettes.push_back((wish.key, wish.town.clone(), wish.detail, made.clone()));
             self.lab.light(m, &wish.key, made);
         }
     }
@@ -292,8 +319,8 @@ impl Maker {
     fn shine(&mut self, wish: &Wish, ids: Ids) -> bool {
         let from = Instant::now();
         let mut lab = Lab::default();
-        lab.build(&wish.measure, wish.measure.points(ids), &wish.key, wish.version, &Maker::ask(wish, false), &mut self.cache);
-        let palette = self.palettes.iter().find(|p| p.0 == wish.key).and_then(|p| p.1.clone());
+        lab.build_for(&wish.measure, wish.measure.points(ids), &wish.key, wish.version, 1, &Maker::ask(wish, false), &mut self.cache);
+        let palette = self.palette_of(&wish.key, &wish.town, wish.detail).flatten();
         let Some(shine) = lab.shine(&wish.measure, wish.threads, palette) else { return false };
         self.note(|s| s.light = ms(from));
         self.send(Name::Light(ids, wish.key, wish.version), Answer::Light(Box::new(shine)))
@@ -301,4 +328,21 @@ impl Maker {
 }
 fn ms(from: Instant) -> f64 {
     from.elapsed().as_secs_f64() * 1000.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_palette_is_not_kept_for_another_map_or_make_of_the_trees() {
+        let town = || Arc::new(Town::of(&genesis::generate(&world::Params { seed: 1, size: 48, ..world::Params::default() })));
+        let (first, second) = (town(), town());
+        let key = Key { quarter: 48, weather: solid::Weather::Clear, season: crate::Season::Summer };
+        let mut maker = Maker::new(std::sync::mpsc::channel().0, Default::default());
+        maker.palettes.push_back((key, first.clone(), 0.3, None));
+        assert!(maker.palette_of(&key, &first, 0.3).is_some());
+        assert!(maker.palette_of(&key, &second, 0.3).is_none());
+        assert!(maker.palette_of(&key, &first, 1.0).is_none());
+    }
 }

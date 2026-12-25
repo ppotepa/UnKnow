@@ -16,7 +16,7 @@ use solid::math::{add, app, fixed, ry, RAD, V3};
 use solid::tex::{rough, Rough};
 use solid::{Kit, Lamp, Mesh, Stuff, Take, Val, World};
 use std::collections::{BTreeMap, HashMap};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use world::built::{Building, FixtureKind, OpeningKind, RoomUse, Side};
 use kernel::PlaceId;
 use light::borrowed;
@@ -29,7 +29,51 @@ const WIDE_ROOM: f64 = 18.0;
 /// How far each part stands open and whether it burns, where something was said of it.
 pub(crate) type States = BTreeMap<Part, (f64, bool)>;
 
-type Kept = Arc<std::sync::Mutex<HashMap<String, Arc<Mesh>>>>;
+/// So many fitted solids of a level are kept.
+const KEPT: usize = 400;
+
+/// Fitted solids by their thing and description, those used least recently the first to go.
+#[derive(Default)]
+struct Meshes {
+    /// Each solid with the count of the use that was its last.
+    by_key: HashMap<String, (u64, Arc<Mesh>)>,
+    used: u64,
+    /// How many solids had to be made.
+    misses: u64,
+}
+impl Meshes {
+    fn get(&mut self, key: &str) -> Option<Arc<Mesh>> {
+        self.used += 1;
+        let (last, mesh) = self.by_key.get_mut(key)?;
+        *last = self.used;
+        Some(mesh.clone())
+    }
+    /// Keeps a solid that had to be made.
+    fn put(&mut self, key: String, mesh: Arc<Mesh>) {
+        self.misses += 1;
+        if self.by_key.len() >= KEPT && !self.by_key.contains_key(&key) {
+            let old = self.by_key.iter().min_by_key(|(_, (last, _))| *last).map(|(k, _)| k.clone());
+            old.and_then(|k| self.by_key.remove(&k));
+        }
+        self.used += 1;
+        self.by_key.insert(key, (self.used, mesh));
+    }
+}
+
+/// What one thing puts into a world at a moment, ready to be taken.
+type Pieces = Arc<Vec<(Arc<Mesh>, Take)>>;
+
+/// The pieces of a thing for one state of it, by the step of the flicker.
+#[derive(Default)]
+struct Slot {
+    state: Vec<u64>,
+    steps: [Option<Pieces>; 8],
+}
+
+/// Nothing that is only kept can be left half changed by a panic.
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 /// What a thing of a level is to the game.
 #[derive(Clone, PartialEq, Debug)]
@@ -67,7 +111,9 @@ pub(crate) struct Level {
     /// The light of the windows.
     windows: Vec<Lamp>,
     /// Solids of what lives, by thing, part and state.
-    kept: Kept,
+    kept: Arc<Mutex<Meshes>>,
+    /// What each of `things` last put into a world, so that a picture only looks it up.
+    slots: Arc<Mutex<Vec<Slot>>>,
 }
 
 /// How a thing is as it was last said: shut and burning until something is said.
@@ -88,7 +134,7 @@ impl Level {
     pub fn new(town: &Town, house: Arc<House>, nr: i8, lying: &[Lying]) -> Option<Level> {
         let b = town.building(house.place)?;
         let level = b.level(nr)?;
-        let mut out = Level { place: house.place, nr, house: house.clone(), things: Vec::new(), loose: 0, windows: Vec::new(), kept: Default::default() };
+        let mut out = Level { place: house.place, nr, house: house.clone(), things: Vec::new(), loose: 0, windows: Vec::new(), kept: Default::default(), slots: Default::default() };
         out.shell(town, b);
         out.ways(town, b);
         let own = |f: &world::built::Fixture| level.room_at((f.floor.x0 + f.floor.x1) / 2, (f.floor.y0 + f.floor.y1) / 2);
@@ -187,6 +233,8 @@ impl Level {
     /// Puts the loose things of this level where they lie; those before are gone.
     pub fn lay(&mut self, town: &Town, all: &[Lying]) {
         self.things.truncate(self.loose);
+        // the numbers of the loose things mean other things now, and a copy of this level keeps its own
+        self.slots = Default::default();
         let own = |place: PlaceId, level: i8| place == self.place && level == self.nr;
         let floor = self.house.floor(self.nr);
         // what lies lowest first, so that what is on it finds its top
@@ -294,17 +342,12 @@ impl Level {
     /// The solid of a description brought onto the floor of its thing, made once.
     fn fitted(&self, i: usize, t: &Thing, d: &Val, at: V3, turn: f64) -> Option<Arc<Mesh>> {
         let key = format!("{i}{}", d.write());
-        let kept = || self.kept.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some(m) = kept().get(&key) {
-            return Some(m.clone());
+        if let Some(m) = lock(&self.kept).get(&key) {
+            return Some(m);
         }
         // made without the lock: the painter's thread and the game's both come here
         let m = Arc::new(t.fit.of(&*solid_of(d)?, at, turn));
-        let mut kept = kept();
-        if kept.len() > 400 {
-            kept.clear();
-        }
-        kept.insert(key, m.clone());
+        lock(&self.kept).put(key, m.clone());
         Some(m)
     }
     fn take(&self, i: usize, t: &Thing, part: &str, quiet: bool, useful: bool) -> Take {
@@ -349,56 +392,104 @@ impl Level {
         }
         w
     }
-    /// Takes what lives into a world as it is at a moment (`clock` in seconds).
+    /// Takes what lives into a world as it is at a moment (`clock` in seconds). A thing whose state and step of the
+    /// flicker were seen before is only looked up.
     pub fn live(&self, states: &States, clock: f64, w: &mut World) {
-        let flicker = |i: usize| ((clock * FLICKER).floor() + i as f64 * 3.0).rem_euclid(8.0);
-        for (i, t) in self.things.iter().enumerate() {
-            if t.d.is_null() {
-                if i == 0 {
-                    self.front_door(states, w);
-                }
-                continue;
-            }
-            let mut d = self.now(t, states);
-            let burns = !d.is("lit", "no");
-            if burns {
-                d.set("flicker", flicker(i));
-            }
-            if lidded(&d) && d.n("open") > 0.0 || burns && flickers(&d) {
-                d.remove(if lidded(&d) { "flicker" } else { "" });
-                if let Some(m) = self.fitted(i, t, &d, [0.0; 3], 0.0) {
-                    w.take(&without_lamps(&m), &self.take(i, t, "", flickers(&d), true));
-                }
-            }
-            for mut p in self.parts(t, &d) {
-                let fire = p.d.is("kind", "fire");
-                if fire && p.d.is("lit", "no") {
+        let tick = (clock * FLICKER).floor();
+        let mut found: Vec<(usize, usize, Option<Pieces>)> = Vec::with_capacity(self.things.len());
+        let mut state_now = Vec::new();
+        {
+            let mut slots = lock(&self.slots);
+            slots.resize_with(self.things.len(), Slot::default);
+            for (i, t) in self.things.iter().enumerate() {
+                // of what has no kind only the house has something that lives: its front door
+                if t.d.is_null() && i != 0 {
                     continue;
                 }
-                match &t.what {
-                    What::Wall { level, leaves } => {
-                        let Some((_, opening)) = leaves.iter().find(|(name, _)| *name == p.name).filter(|_| *level == self.nr) else { continue };
-                        let (open, _) = state(states, Part::Door { place: self.place, level: *level, opening: *opening });
-                        p.d.set("open", fixed(open, 2));
-                    }
-                    What::Fixture { .. } if !fire => {
-                        p.d.set("open", fixed(self.part_of(t).map_or(0.0, |q| state(states, q).0), 2));
-                    }
-                    _ => {}
+                let step = if t.d.is_null() { 0 } else { (tick + i as f64 * 3.0).rem_euclid(8.0) as usize };
+                self.state_of(t, states, &mut state_now);
+                let slot = &mut slots[i];
+                if slot.state != state_now {
+                    *slot = Slot { state: state_now.clone(), ..Slot::default() };
                 }
-                if let Some(m) = self.fitted(i, t, &p.d, p.at, p.turn) {
-                    w.take(&without_lamps(&m), &self.take(i, t, &p.name, fire, true));
+                found.push((i, step, slot.steps[step].clone()));
+            }
+        }
+        for (i, step, known) in found {
+            let pieces = known.unwrap_or_else(|| {
+                // made without the lock: the painter's thread and the game's both come here
+                let made = Arc::new(self.pieces(i, states, step));
+                self.state_of(&self.things[i], states, &mut state_now);
+                let slot = &mut lock(&self.slots)[i];
+                if slot.state == state_now {
+                    slot.steps[step] = Some(made.clone());
+                }
+                made
+            });
+            for (mesh, take) in pieces.iter() {
+                w.take(mesh, take);
+            }
+        }
+    }
+    /// The numbers of the states that what a thing puts into a world depends on.
+    fn state_of(&self, t: &Thing, states: &States, out: &mut Vec<u64>) {
+        out.clear();
+        let door = |level: i8, opening: usize| state(states, Part::Door { place: self.place, level, opening }).0.to_bits();
+        match &t.what {
+            _ if t.d.is_null() => out.push(door(0, self.house.door)),
+            What::Wall { level, leaves } if *level == self.nr => out.extend(leaves.iter().map(|(_, opening)| door(*level, *opening))),
+            _ => {
+                if let Some(part) = self.part_of(t) {
+                    let (open, burning) = state(states, part);
+                    out.extend([open.to_bits(), u64::from(burning)]);
                 }
             }
         }
     }
-    fn front_door(&self, states: &States, w: &mut World) {
-        let (open, _) = state(states, Part::Door { place: self.place, level: 0, opening: self.house.door });
-        for (d, at, turn) in self.house.leaves(fixed(open, 2)) {
-            if let Some(m) = solid_of(&d) {
-                w.take(&m, &Take { at, turn, thing: BASE, part: "door".to_string(), useful: true, ..Take::default() });
+    /// What a thing puts into a world as the states say it is, at a step of the flicker.
+    fn pieces(&self, i: usize, states: &States, step: usize) -> Vec<(Arc<Mesh>, Take)> {
+        let t = &self.things[i];
+        if t.d.is_null() {
+            return self.front_door(states);
+        }
+        let mut out = Vec::new();
+        let mut d = self.now(t, states);
+        let burns = !d.is("lit", "no");
+        if burns {
+            d.set("flicker", step as f64);
+        }
+        if lidded(&d) && d.n("open") > 0.0 || burns && flickers(&d) {
+            d.remove(if lidded(&d) { "flicker" } else { "" });
+            if let Some(m) = self.fitted(i, t, &d, [0.0; 3], 0.0) {
+                out.push((without_lamps(&m), self.take(i, t, "", flickers(&d), true)));
             }
         }
+        for mut p in self.parts(t, &d) {
+            let fire = p.d.is("kind", "fire");
+            if fire && p.d.is("lit", "no") {
+                continue;
+            }
+            match &t.what {
+                What::Wall { level, leaves } => {
+                    let Some((_, opening)) = leaves.iter().find(|(name, _)| *name == p.name).filter(|_| *level == self.nr) else { continue };
+                    let (open, _) = state(states, Part::Door { place: self.place, level: *level, opening: *opening });
+                    p.d.set("open", fixed(open, 2));
+                }
+                What::Fixture { .. } if !fire => {
+                    p.d.set("open", fixed(self.part_of(t).map_or(0.0, |q| state(states, q).0), 2));
+                }
+                _ => {}
+            }
+            if let Some(m) = self.fitted(i, t, &p.d, p.at, p.turn) {
+                out.push((without_lamps(&m), self.take(i, t, &p.name, fire, true)));
+            }
+        }
+        out
+    }
+    fn front_door(&self, states: &States) -> Vec<(Arc<Mesh>, Take)> {
+        let (open, _) = state(states, Part::Door { place: self.place, level: 0, opening: self.house.door });
+        let leaves = self.house.leaves(fixed(open, 2)).into_iter();
+        leaves.filter_map(|(d, at, turn)| Some((solid_of(&d)?, Take { at, turn, thing: BASE, part: "door".to_string(), useful: true, ..Take::default() }))).collect()
     }
     /// The parts of a thing that live by themselves, each with its name and its place in the metres of the thing.
     fn parts(&self, _t: &Thing, d: &Val) -> Vec<PartOf> {
@@ -557,4 +648,48 @@ fn ground(house: &House) -> Mesh {
         k.face("ground", earth, &pts, Some(&pts.map(|p| [p[0], p[2]])));
     }
     k.mesh
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::plan::house_of;
+
+    #[test]
+    fn a_picture_at_a_moment_seen_before_makes_nothing() {
+        let world = genesis::generate(&world::Params { seed: 1, ..world::Params::default() });
+        let town = Town::of(&world);
+        let tavern = world.places.iter().find(|p| p.kind == world::PlaceKind::Tavern).expect("a tavern").id;
+        let house = Arc::new(house_of(&town, tavern).expect("a house"));
+        let level = Level::new(&town, house.clone(), 0, &[]).expect("a level");
+        let taken = |states: &States, clock: f64| {
+            let mut w = World::new();
+            level.live(states, clock, &mut w);
+            (w.lumps.len(), w.bytes())
+        };
+        let shut = States::new();
+        let first = taken(&shut, 0.3);
+        let made = lock(&level.kept).misses;
+        assert_eq!(taken(&shut, 0.3), first);
+        assert_eq!(lock(&level.kept).misses, made);
+        // the front door swings and is shut again: nothing of the room is made anew
+        let door = Part::Door { place: tavern, level: 0, opening: house.door };
+        for n in 1..=10 {
+            taken(&States::from([(door, (f64::from(n) / 10.0, true))]), 0.3);
+        }
+        assert_eq!(taken(&shut, 0.3), first);
+        assert_eq!(lock(&level.kept).misses, made);
+    }
+
+    #[test]
+    fn the_solid_used_least_recently_goes_first() {
+        let mut meshes = Meshes::default();
+        for n in 0..KEPT {
+            meshes.put(n.to_string(), Arc::new(Mesh::default()));
+        }
+        assert!(meshes.get("0").is_some());
+        meshes.put("one more".to_string(), Arc::new(Mesh::default()));
+        assert!(meshes.get("0").is_some() && meshes.get("1").is_none());
+        assert_eq!(meshes.misses, KEPT as u64 + 1);
+    }
 }

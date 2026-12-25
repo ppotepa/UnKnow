@@ -4,7 +4,7 @@
 use super::land::{self, middle, tile_m};
 use super::stand::{self, Item, What};
 use crate::plan::{house_of, Town};
-use crate::{Floor, Moment, Pick, Season, Setting, Spot};
+use crate::{Floor, Moment, Pick, Scene, Season, Setting, Spot};
 use scenery::scene::solid_of;
 use solid::{Mesh, Styling, Take, Val, Weather, World as Solids};
 use std::sync::Arc;
@@ -185,8 +185,8 @@ fn spot(p: Pos) -> Spot {
     Spot { floor: Floor::Out, x: p.x * 256 + 128, y: p.y * 256 + 128 }
 }
 fn look(setting: &mut Setting, at: Spot) -> Vec<u8> {
-    setting.watch(at, &noon());
-    while setting.work(1000.0) < 1.0 {}
+    let done = setting.wait_until_ready(at, &noon(), 120_000);
+    assert!(done >= 1.0, "the picture at {at:?} is not whole after two minutes: {done}");
     setting.draw(None, 1.0).to_vec()
 }
 /// A tile of open ground with open ground all round it, near the square.
@@ -288,4 +288,96 @@ fn what_lies_over_the_street_finds_its_place() {
     assert!(setting.toward(far, 0).expect("a picture")[0] > 480.0);
     assert_eq!((setting.looking(), setting.extent(&Pick::Thing(99))), (None, None));
     assert_eq!(setting.spot_under(setting.metres(far)), Some(far));
+}
+
+/// A street with its painter, looking at open ground at noon.
+fn standing_there() -> (super::Street, super::Maker, Arc<Town>, Spot) {
+    let (_, town) = town_of(1);
+    let town = Arc::new(town);
+    let styling = Styling::read(&Val::parse(STYLE).expect("the style file")).expect("a styling");
+    let (mut street, maker) = super::Street::new(town.clone(), styling);
+    let eye = spot(open_ground(&town));
+    street.size(480, 320, 1);
+    street.watch(eye, &noon());
+    (street, maker, town, eye)
+}
+
+#[test]
+fn a_door_that_is_shut_again_goes_back_to_the_still_picture() {
+    let (mut street, _, town, _) = standing_there();
+    let place = town.places.iter().find(|p| town.building(p.id).is_some()).expect("a house");
+    let opening = house_of(&town, place.id).expect("a house").door;
+    let door = crate::Part::Door { place: place.id, level: 0, opening };
+    street.part(door, 0.5, false);
+    assert!(street.moved.contains(&door));
+    street.part(door, 0.0, false);
+    assert!(street.parts.is_empty() && street.moved.is_empty());
+}
+
+#[test]
+fn a_change_while_indoors_is_recorded_by_its_place() {
+    let (mut street, _, town, eye) = standing_there();
+    street.leave();
+    let (oldest, at) = (street.oldest, town.metres(eye));
+    street.change([at[0], at[2]], [1.0, 1.0], true);
+    street.changed();
+    assert_eq!((street.oldest, street.changes.len()), (oldest, 1));
+}
+
+#[test]
+fn only_what_stands_asks_for_a_new_light() {
+    let (mut street, _, town, eye) = standing_there();
+    let (before, at) = (street.shaded, town.metres(eye));
+    street.change([at[0], at[2]], [1.0, 1.0], false);
+    street.changed();
+    assert_eq!(street.shaded, before);
+    street.change([at[0], at[2]], [1.0, 1.0], true);
+    street.changed();
+    assert_eq!(street.shaded, street.version);
+    let p = open_ground(&town);
+    let shades = |tile: Tile| {
+        let mut new = (*town).clone();
+        new.map.set(p, tile);
+        stand::changes(&town, &new, &[p], Season::Summer, stand::WOOD_DETAIL).iter().any(|c| c.2)
+    };
+    assert!(shades(Tile::Rock) && !shades(Tile::Water));
+}
+
+#[test]
+fn a_world_serves_other_quarters_until_a_lamp_is_lit() {
+    let (street, _, town, eye) = standing_there();
+    let m = street.measure.expect("a measure");
+    let at = town.metres(eye);
+    let points = m.points(m.pieces(m.seen(m.centre(at[0], at[2]))));
+    let points = [points[0], points[1], points[0] + m.side - 1, points[1] + m.side - 1];
+    let moved = std::collections::BTreeSet::new();
+    let key = |quarter| super::piece::Key { quarter, weather: Weather::Clear, season: Season::Summer };
+    let built = |quarter| {
+        let ask = super::build::Ask { town: &town, things: &[], moved: &moved, season: Season::Summer, detail: stand::WOOD_DETAIL, hour: key(quarter).hour(), ground: true, threads: 1 };
+        let mut lab = super::maker::Lab::default();
+        lab.build(&m, points, &key(quarter), 0, &ask, &mut super::build::Cache::default());
+        lab
+    };
+    let noon = built(48);
+    assert!(noon.serves(&points, &key(49), 0) && !noon.serves(&points, &key(52), 0) && !noon.serves(&points, &key(49), 1));
+    // the lamps of the posts are lit at seven in the evening
+    let dusk = built(75);
+    assert!(dusk.serves(&points, &key(75), 0) && !dusk.serves(&points, &key(76), 0));
+}
+
+#[test]
+fn a_step_of_the_painter_draws_a_few_pieces() {
+    let (mut street, mut maker, _, _) = standing_there();
+    let Some(crate::Work::Street(wish)) = street.wish() else { panic!("no wish") };
+    let mut drawn = 0;
+    for _ in 0..8 {
+        // the same wish runs out of pieces once they are all sent
+        if !maker.step(&wish) {
+            break;
+        }
+        let step = street.answers.try_iter().count();
+        assert!(step <= 6, "{step} pieces in one step");
+        drawn += step;
+    }
+    assert!(drawn > 0);
 }

@@ -223,6 +223,20 @@ pub struct Looking {
 }
 
 /// The game's world as a picture.
+///
+/// The order of the calls in a frame:
+///
+/// 1. `size`, when the size of the screen has changed (and `lay`, `part`, `mark`, `change` for what has changed);
+/// 2. `watch`: where the watcher is now;
+/// 3. `work`: takes what the painter's thread has finished and tells it what is wanted next;
+/// 4. `ready`: whether the still picture of the present camera is whole (`work` gives the same number);
+/// 5. `draw`: the picture with the people;
+/// 6. then the questions about that picture: `see`, `pick`, `runs`, `toward`, `floor_at`, `before`, `extent`.
+///
+/// The budget of `work` is how long it may wait, in milliseconds. Up to `PATIENT` (16 ms) it never waits, whatever the
+/// number: the game gives 0, and the pieces that differ only by their light are laid one after another. Above `PATIENT`
+/// it waits until the present picture and what `prepare` asked for are drawn, or the budget is spent, and lays every
+/// piece at once; only tools and tests do that. Who has no frames of their own uses `wait_until_ready`.
 pub struct Setting {
     town: Arc<Town>,
     inside: inside::Inside,
@@ -234,6 +248,10 @@ pub struct Setting {
     styling: Styling,
     /// Where the watcher is.
     eye: Option<Spot>,
+    /// A wish was written down since the last picture: the painter's thread may not have said it is busy yet.
+    posted: bool,
+    /// The rooms of the tools' calls (`cameras`, `level_world`, `named`): the game's own are not pushed out by them.
+    tools: inside::Inside,
 }
 impl Setting {
     /// Copies what it needs of the world; the styling is the game's style file read by `solid::Styling::read`.
@@ -241,7 +259,8 @@ impl Setting {
         let town = Arc::new(Town::of(world));
         let (inside, rooms) = inside::Inside::new(town.clone(), styling.clone());
         let (street, pieces) = street::Street::new(town.clone(), styling.clone());
-        Setting { inside, street, styling, worker: Worker::new(pieces, rooms), threads: 1, town, eye: None }
+        let tools = inside::Inside::new(town.clone(), styling.clone()).0;
+        Setting { inside, street, tools, styling, worker: Worker::new(pieces, rooms), threads: 1, town, eye: None, posted: false }
     }
     fn now(&self) -> &dyn Scene {
         match self.eye {
@@ -270,12 +289,14 @@ impl Setting {
     pub fn lay(&mut self, things: &[Lying]) {
         self.inside.lay(things);
         self.street.lay(things);
+        self.tools.lay(things);
     }
     /// Says how far a part stands open (0 to 1) and whether it burns. Until it is said, doors and lids are shut and
     /// fires burn.
     pub fn part(&mut self, part: Part, open: f64, burning: bool) {
         self.inside.part(part, open, burning);
         self.street.part(part, open, burning);
+        self.tools.part(part, open, burning);
     }
     /// The watcher (the player) is here now. Outside the camera follows them; inside it is the set camera of the zone
     /// of the room they stand in. Says what changed.
@@ -299,7 +320,18 @@ impl Setting {
     fn post(&mut self) {
         let indoors = matches!(self.eye, Some(Spot { floor: Floor::In { .. }, .. }));
         let first = if self.inside.waits() { true } else { indoors && !self.street.waits() };
-        self.worker.post(self.street.wish().into_iter().chain(self.inside.wish()), first);
+        let mut works = self.street.wish().into_iter().chain(self.inside.wish()).peekable();
+        self.posted |= works.peek().is_some();
+        self.worker.post(works, first);
+    }
+    /// How many threads draw what moves: all of them only while the painter's thread has nothing to do.
+    fn draw_threads(&mut self) -> usize {
+        let posted = std::mem::take(&mut self.posted);
+        if !posted && self.worker.idle() {
+            self.threads
+        } else {
+            shared(self.threads)[1]
+        }
     }
     /// How long the steps of the last pictures of the street took.
     pub fn street_times(&self) -> Times {
@@ -344,6 +376,19 @@ impl Setting {
             std::thread::sleep(Duration::from_micros(500));
         }
     }
+    /// Works as the game does, frame after frame with a short sleep between, until the still picture that a watcher at
+    /// `eye` sees is whole, or `timeout_ms` are over. Gives `ready`: less than 1 when the time ran out.
+    pub fn wait_until_ready(&mut self, eye: Spot, moment: &Moment, timeout_ms: u64) -> f64 {
+        let until = Instant::now() + Duration::from_millis(timeout_ms);
+        loop {
+            self.watch(eye, moment);
+            let done = self.work(0.0);
+            if done >= 1.0 || Instant::now() >= until {
+                return done;
+            }
+            std::thread::sleep(Duration::from_millis(4));
+        }
+    }
     /// Asks for the picture ahead that a watcher at `eye` will see: call it when a scene of a door or of stairs begins,
     /// or earlier. It comes before everything else.
     pub fn prepare(&mut self, eye: Spot, moment: &Moment) {
@@ -353,7 +398,7 @@ impl Setting {
     /// The picture: red, green, blue and opacity, `w * h * 4` bytes, with the people: `thing` of a part of their world
     /// is the person's number. `clock` in seconds, for flames and wind.
     pub fn draw(&mut self, folk: Option<Arc<Solids>>, clock: f64) -> &[u8] {
-        let threads = if self.worker.idle() { self.threads } else { shared(self.threads)[1] };
+        let threads = self.draw_threads();
         self.now_mut().draw(folk, clock, threads)
     }
     /// Where a point of the world is on the last picture; `up_cm` above the floor (a head, a hand). `None` when it is
@@ -379,15 +424,15 @@ impl Setting {
     }
     /// The set cameras of a level of a building; the watcher's zone picks one.
     pub fn cameras(&mut self, place: PlaceId, level: i8) -> Vec<Set> {
-        self.inside.cameras(place, level)
+        self.tools.cameras(place, level)
     }
     /// What stands still on a level as a world of solids, for tests and tools.
     pub fn level_world(&mut self, place: PlaceId, level: i8) -> Option<Solids> {
-        self.inside.world(place, level)
+        self.tools.world(place, level)
     }
     /// What a thing of `level_world` is, by its number.
     pub fn named(&mut self, place: PlaceId, level: i8, thing: i32) -> Option<Pick> {
-        self.inside.named(place, level, thing)
+        self.tools.named(place, level, thing)
     }
     /// World coordinates in metres of a spot, for who builds the people.
     pub fn metres(&self, at: Spot) -> [f64; 3] {
@@ -527,5 +572,25 @@ impl Setting {
             (height(dz * c + dx * s, 0.62).unwrap_or(0.0), 0.0, mid)
         };
         Some(Rest { mid, turn, deep: size[1] / 2.0, top, pillow, head })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_picture_just_after_a_wish_does_not_take_all_threads() {
+        let world = genesis::generate(&world::Params { seed: 1, size: 48, ..world::Params::default() });
+        let style = solid::Val::parse(include_str!("../../app-game/src/world-style.json")).expect("the style file");
+        let mut s = Setting::new(&world, Styling::read(&style).expect("a styling"));
+        s.size(320, 200, 8);
+        while !s.worker.idle() {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let moment = Moment { hour: 12.0, weather: Weather::Clear, season: Season::Summer, day: 1 };
+        let at = world.places[0].entry;
+        s.watch(Spot { floor: Floor::Out, x: at.x * 256 + 128, y: at.y * 256 + 128 }, &moment);
+        assert_eq!(s.draw_threads(), shared(8)[1]);
     }
 }

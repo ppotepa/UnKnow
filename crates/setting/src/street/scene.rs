@@ -26,7 +26,7 @@ impl Scene for Street {
         self.drawn = None;
         // what was drawn for the size before is not taken
         self.version += 1;
-        self.oldest = self.version;
+        (self.oldest, self.shaded) = (self.version, self.version);
         self.changes.clear();
         self.frame = [0, 0, 0, 255].repeat(w * h);
     }
@@ -42,21 +42,20 @@ impl Scene for Street {
         let (old, new) = (known(&self.things), known(&things));
         let other = |a: &Known, b: &Known| -> Vec<[f64; 2]> { b.iter().filter(|&(id, t)| a.get(id) != Some(t)).filter_map(|(_, t)| t.1).collect() };
         for at in other(&old, &new).into_iter().chain(other(&new, &old)) {
-            self.change(at, THING);
+            self.change(at, THING, true);
         }
         self.things = Arc::new(things);
         self.changed();
     }
     fn part(&mut self, part: Part, open: f64, burning: bool) {
         let Part::Door { place, level: 0, .. } = part else { return };
-        if open <= 0.0 && !self.parts.contains_key(&part) {
-            return;
-        }
-        // a door that moves for the first time leaves the still picture; after that only the live one changes
-        if self.parts.insert(part, (open, burning)).is_none() {
+        // a door that moves for the first time leaves the still picture, and one that is shut again goes back to it; in
+        // between only the live one changes
+        let turned = if open <= 0.0 { self.parts.remove(&part).is_some() } else { self.parts.insert(part, (open, burning)).is_none() };
+        if turned {
             self.moved = Arc::new(self.parts.keys().copied().collect());
             if let Some(entry) = self.town.place(place).map(|p| p.entry) {
-                self.change(land::middle(&self.town, entry), DOOR);
+                self.change(land::middle(&self.town, entry), DOOR, true);
                 self.changed();
             }
         }

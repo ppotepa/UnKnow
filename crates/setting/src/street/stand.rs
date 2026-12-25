@@ -214,8 +214,9 @@ fn board(town: &Town, p: Pos) -> Item {
 }
 
 /// Where the picture of the street changes when these tiles do: places of the ground, with how wide and how high what
-/// changes there may be, in metres.
-pub fn changes(old: &Town, new: &Town, tiles: &[Pos], season: Season, detail: f64) -> Vec<([f64; 2], [f64; 2])> {
+/// changes there may be, in metres, and whether what changes there stands up: what throws shadows on those who walk, and
+/// lamps. The ground and what is walked over do not.
+pub fn changes(old: &Town, new: &Town, tiles: &[Pos], season: Season, detail: f64) -> Vec<([f64; 2], [f64; 2], bool)> {
     let last = new.map.size() - 1;
     let mut starts: Vec<Tiles> = Vec::new();
     for p in tiles {
@@ -230,7 +231,7 @@ pub fn changes(old: &Town, new: &Town, tiles: &[Pos], season: Season, detail: f6
             starts.push([q.x, q.y, q.x + dx, q.y + dy]);
         }
     }
-    let mut out: Vec<_> = tiles.iter().map(|p| (middle(new, *p), [0.75 * tile_m(new), 0.4])).collect();
+    let mut out: Vec<_> = tiles.iter().map(|p| (middle(new, *p), [0.75 * tile_m(new), 0.4], false)).collect();
     for [x0, y0, x1, y1] in starts {
         let on = [x0.max(0), y0.max(0), x1.min(last), y1.min(last)];
         let [a, b] = [old, new].map(|t| standing(t, on, season, 12.0, detail));
@@ -243,7 +244,7 @@ pub fn changes(old: &Town, new: &Town, tiles: &[Pos], season: Season, detail: f6
                 _ if matches!(i.what, What::Tile(p) if [old, new].iter().any(|t| t.map.get(p) == Tile::Lamp)) => [LIGHT, 3.0],
                 _ => [1.6, 2.6],
             };
-            let here = ([i.at[0], i.at[2]], size);
+            let here = ([i.at[0], i.at[2]], size, !i.flat);
             if !out.contains(&here) {
                 out.push(here);
             }

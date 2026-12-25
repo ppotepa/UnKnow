@@ -23,7 +23,7 @@ use rooms::{lying_on, Room, Rooms};
 use solid::{Styles, Styling, View, ViewKind, World, V3};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc::{channel, Receiver};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use world::built::Cell;
 
 /// Finished pictures, their worlds and their maps of the light take no more bytes than this, unless those wanted now do;
@@ -56,6 +56,9 @@ pub(crate) struct Inside {
     pictures: Vec<Drawn>,
     now: Option<Stand>,
     ahead: Option<Stand>,
+    /// The names of the pictures of `now` and `ahead`, kept until what they are made of changes (`rename`).
+    now_name: OnceLock<Option<Name>>,
+    ahead_name: OnceLock<Option<Name>>,
     /// The picture that was drawn last is the last picture.
     shown: Option<Name>,
     answers: Receiver<Answer>,
@@ -102,6 +105,8 @@ impl Inside {
             pictures: Vec::new(),
             now: None,
             ahead: None,
+            now_name: OnceLock::new(),
+            ahead_name: OnceLock::new(),
             shown: None,
             answers,
             got: 0,
@@ -136,13 +141,23 @@ impl Inside {
         let room = self.rooms.find(s.place, s.nr).filter(|r| r.lying == lying_on(&self.lying, s.place, s.nr))?;
         Some(Name { place: s.place, nr: s.nr, shot: s.shot?, light: s.light, still: room.level.still_key(&self.states) })
     }
-    fn have(&self, s: &Stand) -> Option<usize> {
-        let name = self.name(s)?;
-        self.pictures.iter().position(|p| p.name.is(&name))
+    fn now_name(&self) -> Option<&Name> {
+        self.now_name.get_or_init(|| self.now.as_ref().and_then(|s| self.name(s))).as_ref()
+    }
+    fn ahead_name(&self) -> Option<&Name> {
+        self.ahead_name.get_or_init(|| self.ahead.as_ref().and_then(|s| self.name(s))).as_ref()
+    }
+    /// What lies, a state, a stand or a level has changed: the names are made anew when next asked for.
+    fn rename(&mut self) {
+        (self.now_name, self.ahead_name) = (OnceLock::new(), OnceLock::new());
+    }
+    fn have(&self, name: Option<&Name>) -> Option<usize> {
+        let name = name?;
+        self.pictures.iter().position(|p| p.name.is(name))
     }
     /// The picture to show: the one wanted, else the last one of its camera, else the one that is shown.
     fn best(&self) -> Option<usize> {
-        let of = |s: &Stand| self.have(s).or_else(|| self.pictures.iter().rposition(|p| (p.name.place, p.name.nr, Some(p.name.shot)) == (s.place, s.nr, s.shot)));
+        let of = |s: &Stand| self.have(self.now_name()).or_else(|| self.pictures.iter().rposition(|p| (p.name.place, p.name.nr, Some(p.name.shot)) == (s.place, s.nr, s.shot)));
         let shown = || self.shown.as_ref().and_then(|n| self.pictures.iter().position(|p| p.name.is(n)));
         self.now.as_ref().and_then(of).or_else(shown)
     }
@@ -182,7 +197,12 @@ impl Inside {
     }
     /// The present level, made here when the painter has not yet.
     fn room(&mut self, place: PlaceId, nr: i8) -> Option<Arc<Room>> {
-        self.rooms.make(place, nr, lying_on(&self.lying, place, nr))
+        let before = self.rooms.changes;
+        let room = self.rooms.make(place, nr, lying_on(&self.lying, place, nr));
+        if self.rooms.changes != before {
+            self.rename();
+        }
+        room
     }
     /// The cameras of a level: the room, its zone and the camera of each.
     pub fn cameras(&mut self, place: PlaceId, nr: i8) -> Vec<crate::Set> {
@@ -244,12 +264,14 @@ impl Scene for Inside {
     fn lay(&mut self, things: &[Lying]) {
         if *self.lying != things {
             self.lying = Arc::new(things.to_vec());
+            self.rename();
         }
     }
     fn part(&mut self, part: Part, open: f64, burning: bool) {
         let state = (open.clamp(0.0, 1.0), burning);
         if self.states.get(&part) != Some(&state) {
             Arc::make_mut(&mut self.states).insert(part, state);
+            self.rename();
         }
     }
     fn watch(&mut self, eye: Spot, moment: &Moment) -> bool {
@@ -259,9 +281,15 @@ impl Scene for Inside {
             (Some(a), Some(b)) => (a.place, a.nr) != (b.place, b.nr) || a.shot.is_some() && a.shot != b.shot,
             (a, b) => a.is_some() != b.is_some(),
         };
+        // a step within the zone of a camera leaves the name of the picture as it is
+        let named = |s: Option<Stand>| s.map(|s| (s.place, s.nr, s.shot, s.light));
+        if named(self.now) != named(stand) {
+            self.rename();
+        }
         self.now = stand;
         if self.ahead.zip(stand).is_some_and(|(a, b)| (a.place, a.nr) == (b.place, b.nr)) {
             self.ahead = None;
+            self.rename();
         }
         cut
     }
@@ -271,19 +299,21 @@ impl Scene for Inside {
             self.pictures = keep;
             Vec::into_iter(out).for_each(|p| self.spares.put(p.view));
             self.shown = None;
+            self.rename();
             // the painter was told these pictures are had: coming back at the same place asks for them anew
             self.asked = None;
         }
     }
     fn prepare(&mut self, eye: Spot, moment: &Moment) {
         self.ahead = self.stand(eye, moment);
+        self.rename();
     }
     fn ready(&self) -> f64 {
-        let done = self.now.as_ref().is_some_and(|s| self.have(s).is_some());
+        let done = self.have(self.now_name()).is_some();
         f64::from(u8::from(done))
     }
     fn waits(&self) -> bool {
-        self.ahead.as_ref().is_some_and(|s| self.have(s).is_none())
+        self.ahead.is_some() && self.have(self.ahead_name()).is_none()
     }
     fn take(&mut self, _hurry: bool) {
         let mut news = false;
@@ -303,6 +333,7 @@ impl Scene for Inside {
         for s in [&mut self.now, &mut self.ahead].into_iter().flatten().filter(|s| s.shot.is_none()) {
             s.shot = self.rooms.find(s.place, s.nr).and_then(|r| shot_at(&r.shots, s.cell, None));
         }
+        self.rename();
         self.forget();
     }
     fn wish(&mut self) -> Option<Work> {

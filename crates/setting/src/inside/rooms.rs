@@ -41,10 +41,12 @@ pub(crate) struct Rooms {
     pub town: Arc<Town>,
     houses: Vec<Arc<House>>,
     rooms: Vec<Arc<Room>>,
+    /// How many times a level has been kept: what was said of a level may no longer hold after it moves.
+    pub changes: u64,
 }
 impl Rooms {
     pub fn new(town: Arc<Town>) -> Rooms {
-        Rooms { town, houses: Vec::new(), rooms: Vec::new() }
+        Rooms { town, houses: Vec::new(), rooms: Vec::new(), changes: 0 }
     }
     /// A level that is kept.
     pub fn find(&self, place: PlaceId, nr: i8) -> Option<&Arc<Room>> {
@@ -57,6 +59,7 @@ impl Rooms {
             self.rooms.remove(0);
         }
         self.rooms.push(room);
+        self.changes += 1;
     }
     /// A level with these things on it (those of `lying_on`), made or laid anew where it has to be.
     pub fn make(&mut self, place: PlaceId, nr: i8, lying: Vec<Lying>) -> Option<Arc<Room>> {

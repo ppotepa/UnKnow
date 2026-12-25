@@ -46,6 +46,8 @@ const CHANGES: usize = 64;
 /// Loose things and doors are no wider and no higher, in metres.
 const THING: [f64; 2] = [1.3, 1.3];
 const DOOR: [f64; 2] = [1.6, 2.4];
+/// A door on the move is shown at so many angles from shut to open: each is built once and used again.
+const SWING: f64 = 16.0;
 /// So far round the watcher the leaves over them open, in metres.
 const OPEN: f64 = 1.5;
 
@@ -84,11 +86,15 @@ pub(crate) struct Street {
     changes: VecDeque<(u64, Ids)>,
     /// Pieces older than this may lack a change that is forgotten.
     oldest: u64,
+    /// The last change of what throws shadows on those who walk, or of the lamps: their light is made anew for it.
+    shaded: u64,
     now: Centre,
     /// Where the watcher walks to: the signs of across and down, from a place a little way back.
     heading: [i64; 2],
     from: Centre,
     key: Option<Key>,
+    /// The key it was last: a change while the watcher is indoors is recorded by its place with it.
+    last: Option<Key>,
     present: bool,
     /// The pieces to have, and those that have come.
     round: Ids,
@@ -141,10 +147,12 @@ impl Street {
             version: 0,
             changes: VecDeque::new(),
             oldest: 0,
+            shaded: 0,
             now: [0; 2],
             heading: [0; 2],
             from: [0; 2],
             key: None,
+            last: None,
             present: false,
             round: [0; 4],
             pieces: HashMap::new(),
@@ -172,7 +180,7 @@ impl Street {
     pub fn detail(&mut self, detail: f64) {
         if detail != self.detail {
             (self.detail, self.version) = (detail, self.version + 1);
-            self.oldest = self.version;
+            (self.oldest, self.shaded) = (self.version, self.version);
             self.changes.clear();
         }
     }
@@ -191,9 +199,9 @@ impl Street {
     }
     /// The map has changed at these tiles; the houses are the same.
     pub fn turn(&mut self, town: Arc<Town>, tiles: &[world::Pos]) {
-        let season = self.key.map_or(Default::default(), |k| k.season);
-        for (at, size) in stand::changes(&self.town, &town, tiles, season, self.detail) {
-            self.change(at, size);
+        let season = self.last.map_or(Default::default(), |k| k.season);
+        for (at, size, shades) in stand::changes(&self.town, &town, tiles, season, self.detail) {
+            self.change(at, size, shades);
         }
         self.town = town;
         self.changed();
@@ -205,6 +213,7 @@ impl Street {
     /// The watcher is, or will be, here at this moment.
     fn stand(&mut self, eye: Spot, moment: &Moment) {
         self.key = Some(Street::key_of(moment));
+        self.last = self.key;
         let Some(m) = &self.measure else { return };
         let [x, _, z] = self.town.metres(eye);
         self.now = m.centre(x, z);
@@ -244,11 +253,12 @@ impl Street {
         self.bares.get(&p.id).filter(|b| b.key == p.key && same(between(b)))
     }
     /// Something has changed at a place of the ground, so wide and so high: the pieces that show it or its shadow, in
-    /// the light before or after, have to be drawn anew. Far away nothing is drawn yet.
-    fn change(&mut self, [x, z]: [f64; 2], [wide, tall]: [f64; 2]) {
-        let (Some(m), Some(key)) = (&self.measure, &self.key) else {
+    /// the light before or after, have to be drawn anew. Far away nothing is drawn yet. `shades`: it changes what throws
+    /// shadows on those who walk there, or a lamp.
+    fn change(&mut self, [x, z]: [f64; 2], [wide, tall]: [f64; 2], shades: bool) {
+        let (Some(m), Some(key)) = (&self.measure, &self.last) else {
             self.version += 1;
-            self.oldest = self.version;
+            (self.oldest, self.shaded) = (self.version, self.version);
             return;
         };
         let light = Light::of(&key.light());
@@ -263,6 +273,9 @@ impl Street {
             self.oldest = self.changes.pop_front().map_or(self.oldest, |c| c.0);
         }
         self.changes.push_back((self.version + 1, ids));
+        if shades {
+            self.shaded = self.version + 1;
+        }
     }
     /// The changes said since the last time count as one.
     fn changed(&mut self) {
@@ -319,7 +332,7 @@ impl Street {
         jobs.extend(light(covers(view) && !covers(round)));
         let stale = of(true, &dim);
         // the light of what moves follows when the pieces have changed
-        jobs.extend(light(covers(round) && stale.is_empty() && shine.is_some_and(|s| s.key != *key || s.version < self.version)));
+        jobs.extend(light(covers(round) && stale.is_empty() && shine.is_some_and(|s| s.key != *key || s.version < self.shaded)));
         jobs.extend(stale);
         jobs.extend(of(false, &changed));
         jobs.extend(of(false, &dim));
@@ -381,7 +394,7 @@ impl Street {
         }
         for leaf in glass.among(view).flat_map(|p| &p.leaves) {
             let Some(thing) = number(leaf.what) else { continue };
-            let open = self.parts.get(&leaf.part).map_or(0.0, |p| p.0);
+            let open = self.parts.get(&leaf.part).map_or(0.0, |p| (p.0 * SWING).round() / SWING);
             for (k, set) in leaf.solids(open, thing) {
                 world.take(&k, &Take { useful: true, ..set });
             }
