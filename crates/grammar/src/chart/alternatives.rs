@@ -2,7 +2,7 @@
 //! and the building of a `Tree` from the selected steps.
 
 use super::meter::{Charge, Meter};
-use super::{Chart, Kid, Memo, MAX_EXPECTATION_DEPTH, MAX_EXPECTATION_VISITS, MAX_PARSE_ALTERNATIVES};
+use super::{Chart, Kid, Link, Memo, MAX_EXPECTATION_DEPTH, MAX_EXPECTATION_VISITS, MAX_PARSE_ALTERNATIVES, NONE};
 use crate::{Elem, AGREEMENT_PENALTY, Exhausted, Leaf, Parse, ParseAlternatives, Sym, TNode, Tree};
 use std::collections::BTreeSet;
 
@@ -48,31 +48,24 @@ impl<'g> Chart<'g> {
     fn best_roots(&mut self) -> Vec<(usize, u64, Vec<usize>)> {
         let g = self.g;
         let n = self.tokens.len();
-        let mut best_of: Vec<Option<(u64, Vec<usize>)>> = vec![None; g.constructions.len()];
-        for i in 0..self.sets[n].len() {
-            let (p, d, o) = {
-                let it = &self.sets[n][i];
-                (it.prod, it.dot, it.origin)
-            };
-            if o != 0 || g.prods[p].lhs != 0 || d != g.prods[p].items.len() {
-                continue;
-            }
-            let Some(ci) = g.prods[p].construction else {
-                continue;
-            };
+        let mut found: Vec<(usize, u64, usize)> = Vec::new();
+        let complete: Vec<(usize, usize)> = self.roots().collect();
+        for (i, ci) in complete {
             let Some((penalty, _)) = self.best(n, i) else {
                 continue;
             };
-            match &mut best_of[ci] {
-                Some((old, roots)) if penalty == *old => roots.push(i),
-                Some((old, _)) if penalty > *old => {}
-                slot => *slot = Some((penalty, vec![i])),
-            }
+            found.push((ci, penalty, i));
         }
-        best_of.into_iter().enumerate().filter_map(|(ci, slot)| {
-            let (penalty, roots) = slot?;
-            Some((ci, penalty.saturating_add(u64::from(g.constructions[ci].penalty)), roots))
-        }).collect()
+        // by construction, then cost, then the place in the set
+        found.sort_unstable();
+        found
+            .chunk_by(|a, b| a.0 == b.0)
+            .map(|of| {
+                let (ci, penalty, _) = of[0];
+                let roots = of.iter().take_while(|r| r.1 == penalty).map(|r| r.2).collect();
+                (ci, penalty.saturating_add(u64::from(g.constructions[ci].penalty)), roots)
+            })
+            .collect()
     }
 
     pub(super) fn alternatives(&mut self) -> ParseAlternatives {
@@ -118,12 +111,12 @@ impl<'g> Chart<'g> {
     }
 
     fn derivations(&self, set: usize, idx: usize, search: &mut Derivations) -> Vec<Derivation> {
-        let cost = |set: usize, idx: usize| match &self.memo[set][idx] {
-            Memo::Done(Some((penalty, _))) => Some(*penalty),
+        let cost = |set: usize, idx: usize| match self.memo(set, idx) {
+            Memo::Done(Some((penalty, _))) => Some(penalty),
             _ => None,
         };
         let Some(best) = cost(set, idx) else { return Vec::new() };
-        let item = &self.sets[set][idx];
+        let item = self.b.sets[set][idx];
         if item.dot == 0 {
             return if search.meter.keep_free() { vec![Derivation::default()] } else { Vec::new() };
         }
@@ -141,7 +134,10 @@ impl<'g> Chart<'g> {
         }
         search.visits += 1;
         let mut results = Vec::new();
-        'ways: for way in &item.ways {
+        let mut next = item.first;
+        'ways: while next != NONE {
+            let Link { way, next: after } = self.b.ways[next];
+            next = after;
             let prefix_cost = way.prev.map_or(Some(0), |(s, i)| cost(s, i));
             let child_cost = match way.kid {
                 Kid::Tok { penalty, .. } => Some(u64::from(penalty)),
@@ -189,7 +185,7 @@ impl<'g> Chart<'g> {
     /// The tree of the complete `Line` item `i` of set `n`: node 0 is the construction.
     fn tree(&self, n: usize, i: usize, ci: usize, selected: &mut impl Iterator<Item = Vec<Kid>>) -> Tree {
         let g = self.g;
-        let prod = self.sets[n][i].prod;
+        let prod = self.b.sets[n][i].prod;
         let mut nodes = vec![TNode {
             sym: g.constructions[ci].name.clone(),
             label: None,
@@ -238,7 +234,7 @@ impl<'g> Chart<'g> {
                 out.push(nodes.len() - 1);
             }
             Kid::Done { set, idx } => {
-                let item = &self.sets[set][idx];
+                let item = &self.b.sets[set][idx];
                 let (prod, origin) = (item.prod, item.origin);
                 let rule = g.prods[prod].lhs;
                 let steps = selected.next().unwrap_or_else(|| self.steps(set, idx));

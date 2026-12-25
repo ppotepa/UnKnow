@@ -147,7 +147,7 @@ impl Construction {
 }
 
 /// One reading of a token: its class, the features it has, a penalty (a slip), and a tag for the caller.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Lex {
     pub class: u16,
     pub feats: u64,
@@ -157,7 +157,7 @@ pub struct Lex {
 
 /// A word of the line with every reading the caller found for it. A token with no reading may still
 /// stand for an open class (see `Grammar::parse`).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Token {
     pub text: String,
     pub lex: Vec<Lex>,
