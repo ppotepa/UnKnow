@@ -413,14 +413,77 @@ def _trace_fields(why):
     return fields, duplicates
 
 
-def run(case, engine, out):
+def write_script(case, out):
+    """NAME.chat: the commands of one talk, with /why and /parse after each spoken line."""
+    source = "\n".join(setup_lines(case)) + "\n" + "".join(
+        f"{cmd}\n" if kind == "state" else f"{cmd}\n/why\n/parse {line}\n" for kind, cmd, line, _ in case["steps"])
+    path = (out / case["id"]).with_suffix(".chat")
+    path.write_text(source, encoding="utf-8")
+    return path
+
+
+def play_alone(path, engine):
+    """One talk in a process of its own."""
+    return subprocess.run([engine, "chat", "--script", path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+
+
+def play_batch(chosen, engine, out, jobs):
+    """Every talk in one process (`chat --batch`): each case id to what a process of its own would have returned."""
+    for case in chosen:
+        write_script(case, out)
+    ran = subprocess.run([engine, "chat", "--batch", out, "--jobs", str(jobs)], stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, timeout=max(3600, 30 * len(chosen)))
+    if ran.stderr:
+        (out / "batch.stderr").write_bytes(ran.stderr)
+    if ran.returncode:
+        raise RuntimeError(f"chat --batch exited {ran.returncode}: {ran.stderr.decode('utf-8', 'replace')[-2000:]}")
+    codes = {}
+    for row in (out / "batch.tsv").read_text(encoding="utf-8").splitlines():
+        name, code, _ = row.split("\t")
+        codes[name] = int(code)
+    played = {}
+    for case in chosen:
+        path = out / case["id"]
+        said, errors = path.with_suffix(".out"), path.with_suffix(".err")
+        stdout = said.read_bytes() if said.is_file() else b""
+        said.unlink(missing_ok=True)
+        stderr = errors.read_bytes() if errors.is_file() else b""
+        if case["id"] not in codes:
+            raise RuntimeError(f"batch.tsv has no row for {case['id']}")
+        played[case["id"]] = subprocess.CompletedProcess([], codes[case["id"]], stdout, stderr)
+    return played
+
+
+def sample_names(names, count):
+    """The talks played a second time: a fixed rule from their names, the same whatever the order or the machine."""
+    return sorted(names, key=lambda name: (hashlib.sha256(name.encode()).hexdigest(), name))[:count]
+
+
+def verify(names, played, engine, out, jobs):
+    """Plays the named talks in processes of their own and returns the names whose output or exit code differ."""
+    folder = out / "alone"
+    folder.mkdir()
+
+    def differs(name):
+        path = folder / f"{name}.chat"
+        path.write_bytes((out / f"{name}.chat").read_bytes())
+        try:
+            alone = play_alone(path, engine)
+        except subprocess.TimeoutExpired:
+            return name
+        path.with_suffix(".txt").write_bytes(alone.stdout)
+        same = alone.returncode == played[name].returncode and alone.stdout == played[name].stdout
+        return None if same else name
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+        return [name for name in pool.map(differs, names) if name]
+
+
+def run(case, engine, out, played=None):
+    """One talk: its rows. `played` is what the batch gave for it; without it the talk runs in its own process."""
     path = out / case["id"]
     setup = setup_lines(case)
-    source = "\n".join(setup) + "\n" + "".join(
-        f"{cmd}\n" if kind == "state" else f"{cmd}\n/why\n/parse {line}\n" for kind, cmd, line, _ in case["steps"])
-    path.with_suffix(".chat").write_text(source, encoding="utf-8")
-    result = subprocess.run([engine, "chat", "--script", path.with_suffix(".chat")],
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+    result = played[case["id"]] if played is not None else play_alone(write_script(case, out), engine)
     path.with_suffix(".txt").write_bytes(result.stdout)
     if result.stderr:
         path.with_suffix(".err").write_bytes(result.stderr)
@@ -509,10 +572,10 @@ def bare_turn(case, index):
     return not any(kind not in EFFECTS for kind, _ in case["checks"].get(index, ()))
 
 
-def attempt(case, engine, out):
+def attempt(case, engine, out, played=None):
     """`run` for the one file: a talk that cannot be played is a fault of that talk and does not stop the others."""
     try:
-        return run(case, engine, out)
+        return run(case, engine, out, played)
     except (RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
         text = (out / case["id"]).with_suffix(".txt")
         said = re.findall(r"^error: (.*)$", text.read_text(encoding="utf-8", errors="replace"), flags=re.M) if text.is_file() else []
@@ -530,7 +593,12 @@ def main():
     parser.add_argument("--suite", choices=list(CONTROLS),
                         help="run a controls suite instead of the fifty: exchange, graph-controls, graph-controls-complex, "
                              "or all (the one file with every talk)")
-    parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--jobs", type=int, default=3,
+                        help="threads of the one process, or processes at once with --fresh")
+    parser.add_argument("--fresh", action="store_true", help="a process of its own for every talk, not one for all")
+    parser.add_argument("--verify-sample", type=int, default=0, metavar="N",
+                        help="play N talks, chosen by a fixed rule from their names, in processes of their own as well; "
+                             "exit 3 when one differs")
     parser.add_argument("--lint-attrs", action="store_true",
                         help="list per suite fixture the mcl directives that name no polarity or no tense; runs alone, exit 0")
     args = parser.parse_args()
@@ -554,6 +622,8 @@ def main():
         if empty := [p for p in args.cases if not fnmatch.filter(suite, p)]:
             parser.error(f"no scenario is called {', '.join(empty)}")
         chosen = [suite[k] for p in args.cases for k in fnmatch.filter(suite, p)]
+    if args.fresh and args.verify_sample:
+        parser.error("--verify-sample compares the one process with talks of their own: not with --fresh")
     if not args.engine.is_file() or args.jobs < 1 or len({c["id"] for c in chosen}) != len(chosen):
         parser.error("check the engine, job count and scenario IDs")
     args.out.mkdir(parents=True, exist_ok=False)
@@ -562,9 +632,19 @@ def main():
     detail = [f"prompts {hashlib.sha256(words.encode()).hexdigest()}",
               f"engine {hashlib.sha256(args.engine.read_bytes()).hexdigest()}",
               f"fixture {hashlib.sha256(data).hexdigest()}"]
+    engine = args.engine.resolve()
+    folder = args.out.resolve()
+    played = None if args.fresh else play_batch(chosen, engine, folder, args.jobs)
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
         play = attempt if args.suite == "all" else run
-        results = list(pool.map(lambda c: play(c, args.engine.resolve(), args.out), chosen))
+        results = list(pool.map(lambda c: play(c, engine, args.out, played), chosen))
+    different = []
+    if args.verify_sample:
+        names = sample_names([c["id"] for c in chosen], args.verify_sample)
+        different = verify(names, played, engine, folder, args.jobs)
+        detail.append(f"verified {len(names)} talks in processes of their own: {len(different)} differ "
+                      f"{' '.join(different)}".rstrip())
+        print(detail[-1])
     issues = turns = failed = uncovered = checked = missing = partial = bare = 0
     with (args.out / "replies.txt").open("w", encoding="utf-8") as view, \
          (args.out / "turns.tsv").open("w", encoding="utf-8", newline="") as table:
@@ -593,6 +673,8 @@ def main():
                f"{time.monotonic() - start:.1f} s")
     (args.out / "summary.txt").write_text("\n".join(detail + [summary, "Contextual review required."]) + "\n", encoding="utf-8")
     print(summary)
+    if different:
+        return 3
     return int(bool(issues))
 
 
