@@ -559,6 +559,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 481 | Poses are built ahead and on two threads (2026-12-25, the coordinator, after the walk was measured): a cycle of the legs is told in 24 steps, and the next poses of one who is alone are asked for before they are needed. Its grain by nearness to the player is replaced by decision 483 |
 | 482 | A person is shown where they glide to (2026-12-25, the coordinator): the picture follows the place of the simulation with a speed that grows and falls by degrees, never further behind than 25 cm (the player 10 cm). Whoever walks faces the way they go and turns by degrees; the ground their legs pass is that of the place shown |
 | 483 | Figures have one beat (2026-12-25, the owner: a constant rate of pictures for figures is the strongest immersion, and a turn has it too): `faces::folk::Grain::fps`, 8 pictures a second, for everybody in sight alike. On a beat a figure is another picture, between two it is the same: its pose in whatever it does, the way it faces, what it passes from and its place. A cycle of what is done in place is a whole number of beats, so every beat gives another pose. Who jumps, as through a door, is shown at once. `Grain::planted` says whether the place waits for the beat too (it does: a foot that stands stays) |
+| 484 | People walk a third faster than first set (2026-12-25, the owner, who has seen the game): townsfolk 192 cm a second, in haste 300, the player 225. The player's run stays 450, twice their walk |
 
 ## 5. Open questions for the owner
 

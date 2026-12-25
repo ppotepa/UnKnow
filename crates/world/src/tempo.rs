@@ -28,7 +28,7 @@ pub struct Tempo {
 
 impl Tempo {
     /// The tempo of a world when nothing else is asked for.
-    pub const DEFAULT: Tempo = Tempo { time_scale: 60, walk: 144, hurry: 225, child: 70, old: 75, player_walk: 169, player_run: 450 };
+    pub const DEFAULT: Tempo = Tempo { time_scale: 60, walk: 192, hurry: 300, child: 70, old: 75, player_walk: 225, player_run: 450 };
 
     /// Game seconds a person of `age` years needs to cross a tile `tile_cm` wide: a whole number, at least one.
     pub fn tile_seconds(&self, tile_cm: u16, age: u8, hurries: bool) -> u32 {
@@ -58,14 +58,14 @@ mod tests {
 
     #[test]
     fn a_grown_person_needs_more_game_seconds_for_a_tile_the_faster_the_clock_runs() {
-        assert_eq!(Tempo::DEFAULT.tile_seconds(120, 30, false), 50);
-        assert_eq!(Tempo { time_scale: 24, ..Tempo::DEFAULT }.tile_seconds(120, 30, false), 20);
+        assert_eq!(Tempo::DEFAULT.tile_seconds(120, 30, false), 38);
+        assert_eq!(Tempo { time_scale: 24, ..Tempo::DEFAULT }.tile_seconds(120, 30, false), 15);
     }
 
     #[test]
     fn who_hurries_needs_fewer_seconds() {
-        assert_eq!(Tempo::DEFAULT.tile_seconds(120, 30, true), 32);
-        assert_eq!(Tempo { time_scale: 24, ..Tempo::DEFAULT }.tile_seconds(120, 30, true), 13);
+        assert_eq!(Tempo::DEFAULT.tile_seconds(120, 30, true), 24);
+        assert_eq!(Tempo { time_scale: 24, ..Tempo::DEFAULT }.tile_seconds(120, 30, true), 10);
     }
 
     #[test]

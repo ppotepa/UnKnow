@@ -182,7 +182,7 @@ fn advance_until_happening_ignores_buffered_output_and_finishes_a_second() {
 
 #[test]
 fn a_stretch_of_one_tile_ends_after_exactly_the_seconds_of_the_walkers_age() {
-    for (age, need) in [(30, 50), (8, 72), (70, 67)] {
+    for (age, need) in [(30, 38), (8, 54), (70, 50)] {
         let mut world = twelve();
         world.people[0].age = age;
         let mut sim = Sim::new(world);

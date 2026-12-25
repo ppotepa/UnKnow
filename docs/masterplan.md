@@ -1501,8 +1501,8 @@ The owner's word: people walk strangely fast and stiffly, and who stands has few
 
 | Packet | What | Owns | Seen in the game | State |
 |---|---|---|---|---|
-| GA1 | `world::Tempo`, `Params.tempo`, `Sim::hurries`; the simulation asks `tile_seconds` | `world/src/{lib,tempo}.rs`, `sim/src/{lib,walk,step,tests}.rs`, `sim/src/tests/indoors.rs`, who builds `Params` outside the game | townsfolk at 1.4 m/s, children and the old slower | merged, not compiled |
-| GA2 | the clock from the parameter, the player's walk, two keys, `--time-scale` | `app-game/src/{game,wild,figures,main_session,pin}.rs`, `game/stepping.rs`, `game/space/walk.rs`, the options | the player at 1.7 m/s, running at 4.5; a longer day with the same walk | merged, not compiled |
+| GA1 | `world::Tempo`, `Params.tempo`, `Sim::hurries`; the simulation asks `tile_seconds` | `world/src/{lib,tempo}.rs`, `sim/src/{lib,walk,step,tests}.rs`, `sim/src/tests/indoors.rs`, who builds `Params` outside the game | townsfolk at 1.9 m/s, children and the old slower | merged, not compiled |
+| GA2 | the clock from the parameter, the player's walk, two keys, `--time-scale` | `app-game/src/{game,wild,figures,main_session,pin}.rs`, `game/stepping.rs`, `game/space/walk.rs`, the options | the player at 2.25 m/s, running at 4.5; a longer day with the same walk | merged, not compiled |
 | GB | `Grain`, `Watch.near`, steps as `n` of `of`, poses ahead, `tally()` | `faces/src/folk.rs`, `folk/{pose,grain}.rs`, their tests | a smooth walk near the player, people at rest alive | merged, not compiled |
 | GC | `Glide`, the turn by degrees | `app-game/src/figures/folk.rs`, `figures/folk/{glide,pairs}.rs` | setting out and stopping by degrees, bends, the face the way of the walk | merged, not compiled |
 | GD | two threads for poses, the counters shown | `faces/src/folk/worker.rs`, `app-game/src/devview.rs` | with `--dev`: poses kept, waiting, stale | merged, not compiled |

@@ -198,12 +198,12 @@ fn covered(keys: &[Key], run: bool) -> (i32, i32) {
 
 #[test]
 fn a_second_of_walking_or_running_passes_the_tempos_way_and_two_keys_are_no_faster() {
-    assert_eq!(covered(&[Key::WalkRight], false), (360, 0));
+    assert_eq!(covered(&[Key::WalkRight], false), (480, 0));
     assert_eq!(covered(&[Key::WalkRight], true), (960, 0));
     let (dx, dy) = covered(&[Key::WalkRight, Key::WalkDown], false);
     let way = dx * dx + dy * dy;
-    // Within 8 percent of 360 units, compared by squares.
-    assert!((332 * 332..=388 * 388).contains(&way), "{dx} {dy}");
+    // Within 8 percent of 480 units, compared by squares.
+    assert!((442 * 442..=518 * 518).contains(&way), "{dx} {dy}");
 }
 
 #[test]

@@ -89,7 +89,7 @@ fn the_player_is_never_inside_a_wall_or_a_door_tile_outdoors() {
 fn running_is_faster_than_the_walk_and_fast_time_does_not_change_it() {
     let mut g = at_hour(12);
     let walking = g.walk_speed();
-    assert_eq!(walking, 6, "169 cm a second on a tile of 120 cm");
+    assert_eq!(walking, 8, "225 cm a second on a tile of 120 cm");
     g.set_running(true);
     assert_eq!(g.walk_speed(), 16, "450 cm a second");
     g.set_running(false);
