@@ -4,7 +4,7 @@
 
 use crate::game::Game;
 use crate::screen::Layout;
-use pane::{Font, FrameSurface, Painter, Rect, Role, Theme};
+use pane::{Font, FrameSurface, Painter, Rect, Role};
 
 /// What the player lets be heard. Both on and the music at its full level by default;
 /// `--music 0|1`, `--effects 0|1` and `--volume 0..100` set it.
@@ -87,9 +87,7 @@ pub(crate) fn click(g: &mut Game, x: i32, y: i32) -> bool {
 /// darker paper, faint text and a line through the word, so that it reads without colour.
 pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     let Some(rects) = audible_rects(g) else { return };
-    let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
-    let theme = Theme::generate(g.sim.world().params.seed, &colors);
-    let font = Font::proportional();
+    let (theme, font) = crate::side::frame::look(g, frame);
     let mut surface = FrameSurface::new(frame);
     let mut p = Painter::new(&mut surface);
     p.set_clip(g.screen.world);

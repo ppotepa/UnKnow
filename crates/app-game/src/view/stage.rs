@@ -5,9 +5,10 @@
 use crate::figures::Folk;
 use crate::game::{spot_on, Fix, Game};
 use kernel::{PersonId, PlaceId};
-use setting::{Lies, Lying, Moment, Part, Passage, Season, Setting, Spot};
+use setting::{Lies, Lying, Moment, Part, Passage, Setting, Spot};
 use sim::Floor;
 use std::collections::BTreeMap;
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 use world::built::{Building, FixtureKind, OpeningKind, UNIT};
 use world::items::Item;
@@ -37,7 +38,8 @@ const AHEAD: i32 = 3 * UNIT;
 /// The dark between two pictures: a door or stairs were passed, or there was never a picture yet.
 #[derive(Clone, Copy)]
 pub(crate) struct Passing {
-    pub since: Instant,
+    /// The time of the frame it began at, on the stage's clock.
+    pub since: Duration,
     /// None at the start.
     pub through: Option<Passage>,
 }
@@ -54,8 +56,16 @@ pub(crate) struct Stage {
     /// The frame and the floor what lies about was last read at.
     laid: Option<(u64, Floor, usize)>,
     pub(super) passing: Option<Passing>,
+    /// The time of the frame, when the caller hands it in; with none it is the machine's clock.
+    clock: Option<Duration>,
     /// The picture, 0x00RRGGBB a point.
     rgb: Vec<u32>,
+}
+
+/// The machine's time since it was first asked for.
+fn wall() -> Duration {
+    static FROM: OnceLock<Instant> = OnceLock::new();
+    FROM.get_or_init(Instant::now).elapsed()
 }
 
 /// A number for the map as it is drawn.
@@ -72,19 +82,7 @@ fn mark_of(map: &world::Map) -> u64 {
 /// The light of the game's minute.
 pub(crate) fn moment(g: &Game) -> Moment {
     let now = g.sim.now();
-    let weather = match g.sim.weather() {
-        sim::weather::Weather::Clear => "clear",
-        sim::weather::Weather::Cloudy => "cloudy",
-        sim::weather::Weather::Rain => "rain",
-        sim::weather::Weather::Snow => "snow",
-        sim::weather::Weather::Fog => "fog",
-    };
-    let season = match now.season() {
-        kernel::time::Season::Spring => Season::Spring,
-        kernel::time::Season::Summer => Season::Summer,
-        kernel::time::Season::Autumn => Season::Autumn,
-        kernel::time::Season::Winter => Season::Winter,
-    };
+    let super::sky::Day { weather, season, .. } = super::sky::day_of(g);
     Moment { hour: f64::from(now.hour()) + f64::from(now.minute()) / 60.0, weather: solid::Weather::named(weather).unwrap_or(solid::Weather::ALL[0]), season, day: now.day() as u32 }
 }
 
@@ -178,6 +176,7 @@ impl Stage {
             parts: BTreeMap::new(),
             laid: None,
             passing: None,
+            clock: None,
             rgb: Vec::new(),
         }
     }
@@ -189,11 +188,22 @@ impl Stage {
         let Some(mut stage) = g.stage.take() else { return Box::new(Stage::new(g)) };
         if stage.map != map {
             if !stage.setting.change(g.sim.world()) {
-                return Box::new(Stage { folk: stage.folk, ..Stage::new(g) });
+                return Box::new(Stage { folk: stage.folk, clock: stage.clock, ..Stage::new(g) });
             }
             stage.map = map;
         }
         stage
+    }
+
+    /// The time of the frame.
+    fn now(&self) -> Duration {
+        self.clock.unwrap_or_else(wall)
+    }
+
+    /// Hands in the time of the frames to come, for a run that must play the same on every machine: its dark lasts by
+    /// this time alone, and the picture it waits for is drawn to its end.
+    pub(super) fn set_time(&mut self, now: Duration) {
+        self.clock = Some(now);
     }
 
     /// Tells the picture of this frame's world: its size, the watcher, what lies where, the doors and the fires.
@@ -208,7 +218,7 @@ impl Stage {
             // The dark is for the first picture only: after a change of size the pieces show as they arrive, and the
             // world goes on.
             if self.rgb.is_empty() {
-                self.passing = Some(Passing { since: Instant::now(), through: None });
+                self.passing = Some(Passing { since: self.now(), through: None });
             }
         }
         if self.laid.is_none_or(|(at, floor, n)| g.anim < at || g.anim >= at + LAID_EVERY || floor != g.floor || n != g.ground.len()) {
@@ -219,7 +229,7 @@ impl Stage {
         let moment = moment(g);
         let change = self.setting.watch(g.spot(), &moment);
         if change.passage.is_some() {
-            self.passing = Some(Passing { since: Instant::now(), through: change.passage });
+            self.passing = Some(Passing { since: self.now(), through: change.passage });
         }
         if let Some(eye) = ahead(g) {
             self.setting.prepare(eye, &moment);
@@ -243,7 +253,7 @@ impl Stage {
                 let burning = burns(g, place);
                 for (fixture, f) in l.fixtures.iter().enumerate() {
                     let open = match f.kind {
-                        FixtureKind::Hatch => g.used.hatches.contains(&place),
+                        FixtureKind::Hatch => g.sim.doors.hatches.contains(&place),
                         FixtureKind::Chest => {
                             let thing = crate::objects::thing_of(g, Fix { place, level, nr: fixture });
                             thing.and_then(|id| g.life.living()?.things.get(id)).is_some_and(|t| t.open)
@@ -277,7 +287,12 @@ impl Stage {
 
     /// True while the dark of a passage lasts.
     pub(super) fn dark(&mut self) -> bool {
-        if self.passing.is_some_and(|p| self.setting.ready() >= 1.0 && (p.through.is_none() || p.since.elapsed() >= PASSAGE)) {
+        if self.clock.is_some() && self.passing.is_some() {
+            // how long the painter takes must not say how many turns the dark lasts
+            while self.setting.work(1000.0) < 1.0 {}
+        }
+        let now = self.now();
+        if self.passing.is_some_and(|p| self.setting.ready() >= 1.0 && (p.through.is_none() || now.saturating_sub(p.since) >= PASSAGE)) {
             self.passing = None;
         }
         self.passing.is_some()
@@ -301,18 +316,15 @@ impl Stage {
         let across = |n: usize, points: i32| n as i32 / points / 2 + 3;
         let people = super::span("folk.solids", || self.folk.solids(g, &self.setting, (across(w, TILE_POINTS), across(h, TILE_POINTS * 7 / 10))));
         let picture = super::span("setting.draw", || self.setting.draw(Some(people), g.anim as f64 / 60.0));
-        super::span("paint.convert", || {
-            self.rgb.clear();
-            self.rgb.extend(picture.as_chunks::<4>().0.iter().map(|p| u32::from(p[0]) << 16 | u32::from(p[1]) << 8 | u32::from(p[2])));
-            self.rgb.resize(w * h, 0);
-        });
+        super::span("paint.convert", || convert(picture, &mut self.rgb, w, h));
     }
 
     /// Paints the dark instead.
     pub(super) fn night(&mut self) {
         self.rgb.resize(self.size.0 * self.size.1, 0);
         if let Some(passing) = self.passing {
-            super::dark::paint(&mut self.rgb, self.size.0, passing);
+            let lasted = self.now().saturating_sub(passing.since);
+            super::dark::paint(&mut self.rgb, self.size.0, passing.through, lasted);
         }
     }
 
@@ -324,6 +336,26 @@ impl Stage {
     /// The top of a person's head, in metres, as they were last drawn.
     pub(super) fn crown(&self, who: PersonId) -> Option<[f64; 3]> {
         self.folk.crown(who)
+    }
+}
+
+/// Turns a picture of `w` by `h` points, four bytes each, red first, into `out`, 0x00RRGGBB a point; what the picture
+/// lacks is black. `out` takes new room only when its size grows.
+fn convert(picture: &[u8], out: &mut Vec<u32>, w: usize, h: usize) {
+    out.resize(w * h, 0);
+    if w == 0 {
+        return;
+    }
+    let mut rows = picture.chunks_exact(w * 4);
+    for to in out.chunks_exact_mut(w) {
+        match rows.next() {
+            Some(row) => {
+                for (p, c) in to.iter_mut().zip(row.as_chunks::<4>().0) {
+                    *p = u32::from_be_bytes([0, c[0], c[1], c[2]]);
+                }
+            }
+            None => to.fill(0),
+        }
     }
 }
 
@@ -423,6 +455,18 @@ mod tests {
         let fresh = rest(&mut g);
         let differ = kept.iter().zip(&fresh).filter(|(a, b)| a != b).count();
         assert_eq!(differ, 0, "points differ from a new stage, of {}", fresh.len());
+    }
+
+    #[test]
+    fn a_picture_is_turned_row_by_row_into_the_same_room() {
+        let mut out = Vec::new();
+        convert(&[1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 0, 10, 11, 12, 0], &mut out, 2, 2);
+        assert_eq!(out, [0x0001_0203, 0x0004_0506, 0x0007_0809, 0x000A_0B0C]);
+        let at = out.as_ptr();
+        // a picture a row short leaves that row black, in the same room
+        convert(&[13, 14, 15, 255, 16, 17, 18, 255], &mut out, 2, 2);
+        assert_eq!(out, [0x000D_0E0F, 0x0010_1112, 0, 0]);
+        assert_eq!(out.as_ptr(), at);
     }
 
     #[test]

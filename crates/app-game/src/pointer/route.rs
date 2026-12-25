@@ -1,4 +1,10 @@
 //! The walk a click begins: the click on the world, the goal, the route and the arrival.
+//!
+//! What a click on the world reads: the picture last painted (`view::project::pick`), so it is for what the eye sees
+//! there, as the painter has it by then. It is not read from the world's geometry. While there is no picture to read,
+//! before the first one and in the dark of a passage, a click on the world (left or right) is not lost: it is kept
+//! (`Pointer::pending`), the newest one only, and answered in the first frame of the walk that has a picture, at the
+//! pixel it was made. A key, or a later click, puts it away; so does a talk, a list or a menu that is open by then.
 
 use super::*;
 use world::built::{units_of_tile, FixtureKind, UNIT};
@@ -22,8 +28,51 @@ impl Game {
         free.max_by_key(far)
     }
 
+    /// True when there is a picture of the world for a click to be read from.
+    pub(super) fn pictured(&self) -> bool {
+        self.stage.is_some() && !crate::view::waiting(self)
+    }
+
+    /// Keeps a click on the world that has no picture to be read from. False when there is one, or the point is not
+    /// of the world.
+    pub(super) fn keep_click(&mut self, x: i32, y: i32, right: bool, event: Option<EventId>) -> bool {
+        if self.pictured() || !self.screen.world.contains(x, y) {
+            return false;
+        }
+        self.pointer.pending = Some(Pending { x, y, right, event });
+        true
+    }
+
+    /// A left click that reached the world: a pile, a piece of furniture, else a walk.
+    pub(super) fn click_scene(&mut self, x: i32, y: i32) {
+        // A pile of what was dropped, within reach, is picked up; a table, counter or shelf in a room shows what the
+        // character sees on it.
+        if !self.click_pile(x, y) && !crate::side::say::click_furniture(self, x, y) {
+            self.click_world(x, y);
+        }
+    }
+
+    /// Answers the click kept for want of a picture, once there is one.
+    fn answer_pending(&mut self) {
+        if !self.pictured() {
+            return;
+        }
+        let Some(p) = self.pointer.pending.take() else { return };
+        if self.busy() || self.offer.is_some() || self.pointer.menu.is_some() {
+            return;
+        }
+        self.journal.open(p.event);
+        if !p.right {
+            self.click_scene(p.x, p.y);
+        } else if !self.open_menu(p.x, p.y) {
+            self.pointer.route = None;
+            self.held = [false; 4];
+        }
+        self.journal.close(p.event);
+    }
+
     /// A click on the street or in the room: walk to what is under it.
-    pub(super) fn click_world(&mut self, x: i32, y: i32) {
+    fn click_world(&mut self, x: i32, y: i32) {
         if let Some(goal) = crate::view::project::pick(self, x, y) {
             self.go_then(goal, None);
         }
@@ -66,17 +115,45 @@ impl Game {
         self.pointer.ended = Some(crate::pointer::Ended { goal, ok: false, until: self.age + ENDED_FRAMES });
     }
 
+    /// The tile a goal is at: a person's and a beast's own, a door's in the wall, a piece of furniture's middle. None
+    /// for a goal that is gone.
+    pub(crate) fn goal_at(&self, goal: Goal) -> Option<Pos> {
+        let under = |x: i32, y: i32| Pos::new(x.div_euclid(UNIT), y.div_euclid(UNIT));
+        Some(match goal {
+            Goal::Person(p) => self.tile_of(p),
+            Goal::Beast(i) => self.beasts.get(i)?.at,
+            Goal::Door(id) => self.sim.world().place(id).entry,
+            Goal::Board => self.board.at,
+            Goal::Exit => self.building()?.door.tile(),
+            Goal::Way(level, opening) => {
+                let r = self.building()?.level(level)?.openings.get(opening)?.cells;
+                Cell::new((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2).tile()
+            }
+            Goal::Thing(p) | Goal::Tile(p) => p,
+            Goal::Cell(_, c) => c.tile(),
+            Goal::Fixture(f) => {
+                let f = self.fixture(f)?.floor;
+                under((f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2)
+            }
+        })
+    }
+
+    /// The tile of the street before a place: the step before the door of its building, else its entry.
+    pub(crate) fn front_of(&self, place: PlaceId) -> Pos {
+        let world = self.sim.world();
+        world.building(place).map_or(world.place(place).entry, |b| b.step)
+    }
+
     /// The tile of the street a walk heads for, and how many steps from it still count as there.
     fn goal_tile(&self, goal: Goal) -> Option<(Pos, u32)> {
-        Some(match goal {
-            Goal::Person(p) => (self.tile_of(p), 1),
-            Goal::Beast(i) => (self.beasts.get(i)?.at, 1),
-            Goal::Door(id) => (self.sim.world().building(id)?.step, 0),
-            Goal::Board => (self.board.at, 1),
-            Goal::Tile(p) => (p, 0),
-            Goal::Thing(p) => (p, 1),
+        let slack = match goal {
+            // a door is walked to from before it
+            Goal::Door(id) => return Some((self.front_of(id), 0)),
+            Goal::Person(_) | Goal::Beast(_) | Goal::Board | Goal::Thing(_) => 1,
+            Goal::Tile(_) => 0,
             Goal::Exit | Goal::Way(..) | Goal::Cell(..) | Goal::Fixture(_) => return None,
-        })
+        };
+        Some((self.goal_at(goal)?, slack))
     }
 
     /// The cells of the building a walk may end on, the best first.
@@ -317,9 +394,8 @@ impl Game {
         }
     }
 
-    /// Opens the menu of the thing under the pointer. False when nothing there offers anything.
-    pub(super) fn open_menu(&mut self) -> bool {
-        let (x, y) = (self.pointer.x, self.pointer.y);
+    /// Opens the menu of the thing at a pixel of the frame. False when nothing there offers anything.
+    pub(super) fn open_menu(&mut self, x: i32, y: i32) -> bool {
         let Some(goal) = crate::view::project::pick(self, x, y) else { return false };
         let lines = self.menu_lines(goal);
         if lines.is_empty() {
@@ -355,34 +431,11 @@ impl Game {
         Some(way.into_iter().map(|p| (0, units_of_tile(p).0, units_of_tile(p).1)).collect())
     }
 
-    /// The tiles to walk on the street, found by breadth first search over walkable tiles.
+    /// The tiles to walk on the street, over those feet may stand on.
     fn plan_tiles(&self, goal: Goal) -> Option<Vec<Pos>> {
-        let start = self.player_tile();
         let (target, slack) = self.goal_tile(goal)?;
-        let mut parent: HashMap<Pos, Pos> = HashMap::new();
-        let mut queue = VecDeque::from([start]);
-        parent.insert(start, start);
-        while let Some(p) = queue.pop_front() {
-            if p.steps_to(target) <= slack {
-                let mut path = vec![];
-                let mut at = p;
-                while at != start {
-                    path.push(at);
-                    at = parent[&at];
-                }
-                path.reverse();
-                return Some(path);
-            }
-            for (dx, dy) in [(0, -1), (0, 1), (-1, 0), (1, 0)] {
-                let next = Pos::new(p.x + dx, p.y + dy);
-                let far = (next.x - start.x).abs() > SEARCH || (next.y - start.y).abs() > SEARCH;
-                if !far && !parent.contains_key(&next) && self.standable(next) {
-                    parent.insert(next, p);
-                    queue.push_back(next);
-                }
-            }
-        }
-        None
+        let order = [(0, -1), (0, 1), (-1, 0), (1, 0)];
+        sim::Sim::search(self.player_tile(), SEARCH, order, |p| self.standable(p), |p| p.steps_to(target) <= slack)
     }
 
     /// True when the player is on the tile or the cell of a step.
@@ -396,6 +449,7 @@ impl Game {
     /// One frame of a walk begun by a click: holds the direction keys toward
     /// the next step of the path, or acts on arrival.
     pub(crate) fn follow_route(&mut self) {
+        self.answer_pending();
         let Some(mut r) = self.pointer.route.take() else { return };
         self.held = [false; 4];
         if r.place != self.room_place() {
@@ -437,5 +491,6 @@ impl Game {
     pub(crate) fn stop_walk(&mut self) {
         self.pointer.route = None;
         self.pointer.menu = None;
+        self.pointer.pending = None;
     }
 }

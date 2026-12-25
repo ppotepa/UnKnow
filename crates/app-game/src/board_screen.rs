@@ -170,8 +170,7 @@ impl Game {
 
 /// The line of the status for the piece of work the player follows: its first words and its reward.
 pub(crate) fn tracked_line(g: &Game) -> Option<String> {
-    let id = g.tracked?;
-    let op = g.opportunities().into_iter().find(|o| o.id == id)?;
+    let op = crate::side::frame::followed(g)?;
     let words: String = op.text.chars().take(28).collect();
     Some(if op.reward > 0 { format!("Following: {words} ({} coins)", op.reward) } else { format!("Following: {words}") })
 }
@@ -408,9 +407,8 @@ use cards::{card, sheet};
 
 /// Draws the screen over the world.
 pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
-    let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
-    let theme = Theme::generate(g.sim.world().params.seed, &colors);
-    let pointer = if g.pointer.shown { Pointer { x: g.pointer.x, y: g.pointer.y, ..Default::default() } } else { Pointer { x: -1000, y: -1000, ..Default::default() } };
+    let (theme, _) = crate::side::frame::look(g, frame);
+    let pointer = crate::side::frame::hover(g);
     let mut surface = pane::FrameSurface::new(frame);
     let mut p = Painter::new(&mut surface);
     p.set_clip(g.screen.world);

@@ -79,7 +79,7 @@ fn face_block(w: i32, h: i32, f: &Figure, unit: i32) -> Portrait {
             }
         }
     }
-    Portrait { w, px, clear: 255 }
+    Portrait { w, px: px.into(), clear: 255 }
 }
 
 /// The lines the chat holds. `named`: the player has spoken with Malin, so there is a thread.

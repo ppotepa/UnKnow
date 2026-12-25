@@ -125,7 +125,7 @@ fn a_line_with_a_portrait_draws_it_in_the_margin() {
         l.who = who;
         c.push(ThreadId::Here, "", l);
         if with {
-            c.set_portrait(7, Portrait { w: 10, px: vec![5; 100], clear: 0 });
+            c.set_portrait(7, Portrait { w: 10, px: vec![5; 100].into(), clear: 0 });
         }
         let r = Rect::new(20, 20, 220, 120);
         let mut buf = Buffer::new(300, 200);

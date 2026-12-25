@@ -2,24 +2,21 @@
 
 use super::*;
 
+/// How far the world's part of a frame came.
+enum Stepped {
+    /// The simulation rate is zero: the world did not move.
+    Stood,
+    /// The town did not finish its advance: the frame ends here.
+    Unfinished,
+    Ran,
+}
+
 impl Game {
     /// Advances the session by one frame.
     pub fn step(&mut self) {
         self.side.tick(&self.lines);
-        self.step_world();
-    }
-
-    pub(super) fn step_world(&mut self) {
         if self.winter_finished() { return; }
-        self.age += 1;
-        if self.age.is_multiple_of(u64::from(self.speeds.of(crate::speeds::Rate::Animation))) {
-            self.anim += 1;
-        }
-        self.refresh_known();
-        crate::side::learn_places(self);
-        crate::hints::check(self);
-        // A talk that ended, or that the bell cut short, lets the person addressed go.
-        self.keep_talk();
+        self.serve_before_world();
         // The world waits while the player chooses or looks at their things. While a talk
         // is open it goes on at the talk's pace and the player stands (packet LIVE).
         let talking = self.busy();
@@ -33,15 +30,37 @@ impl Game {
         }
         // The developer's simulation rate: at zero the world stands still; the player and the frame do not.
         let rate = self.speeds.of(crate::speeds::Rate::Simulation);
-        if rate == 0 {
-            self.settle_frame();
-            return;
+        let seconds = (if talking { 1 } else { self.pace }) * rate;
+        match self.step_world(seconds, talking) {
+            Stepped::Stood => self.settle_frame(),
+            Stepped::Unfinished => {}
+            Stepped::Ran => self.serve_after_world(),
+        }
+    }
+
+    /// The frame's counters and what the interface does before the world moves: places learnt, hints and the open talk.
+    fn serve_before_world(&mut self) {
+        self.age += 1;
+        if self.age.is_multiple_of(u64::from(self.speeds.of(crate::speeds::Rate::Animation))) {
+            self.anim += 1;
+        }
+        self.refresh_known();
+        crate::side::learn_places(self);
+        crate::hints::check(self);
+        // A talk that ended, or that the bell cut short, lets the person addressed go.
+        self.keep_talk();
+    }
+
+    /// The world's part of a frame: `seconds` of game time, none when time stands. It reads nothing of what the
+    /// interface is doing; `talking` says that the time runs at the pace of a talk, which is then watched.
+    fn step_world(&mut self, seconds: u32, talking: bool) -> Stepped {
+        if seconds == 0 {
+            return Stepped::Stood;
         }
         self.keep_group_reach();
         self.hear_step();
         self.life.move_focus(self.street_tile());
-        let seconds = (if talking { 1 } else { self.pace }) * rate;
-        if !town::advance(self, seconds) { return; }
+        if !town::advance(self, seconds) { return Stepped::Unfinished; }
         if talking {
             self.watch_talk();
         }
@@ -50,6 +69,11 @@ impl Game {
         self.carry_home();
         self.hear_step();
         self.neighbour_approach();
+        Stepped::Ran
+    }
+
+    /// What the interface does after the world has moved: the chat's pulse, a passing word, and the frame's end.
+    fn serve_after_world(&mut self) {
         crate::side::say::pulse(self);
 
         if self.age.is_multiple_of(PASSING_EVERY) && !self.legacy_voice_off() {
@@ -144,7 +168,6 @@ impl Game {
         let mut h = Hash64::new();
         h.bytes(b"session-v3").u64(town::domain_hash(&self.sim, &self.soc, &self.life, &self.board)).i32(self.x).i32(self.y).u64(self.age);
         h.u32(self.pace).u8(self.facing as u8).u8(self.running as u8).u64(self.faded.0);
-        self.used.hash_into(&mut h);
         for key in self.held { h.u8(key as u8); }
         // The word before the board's cursor held the old full-screen book's cursor (shut:
         // u64::MAX) and the last word its scroll (0). Both stay as constants, so that the
@@ -215,6 +238,15 @@ impl Game {
         self.pointer.hash_into(&mut h);
         self.hearing.hash_into(&mut h);
         if let Some(w) = &self.winter { w.hash_into(&mut h); }
+        h.u8(self.climbed as u8).u64(self.took.len() as u64);
+        for &crate::tasks::Took { task, wage, gave_back } in &self.took {
+            h.u32(task).u32(wage).u8(gave_back as u8);
+        }
+        // The chain has no hash of its own; its debug form holds every field of it.
+        h.bytes(format!("{:?}", self.chain).as_bytes());
         h.finish()
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -12,13 +12,14 @@
 //! be extended from outside the crate, so the cards and their queue are kept here, in the
 //! same manner (a card stays `pane::hints::CARD_FRAMES` frames, one at a time, the rest wait).
 
+use std::cell::RefCell;
 use std::collections::VecDeque;
 
 use crate::view::project::{self, Box4};
-use crate::game::{Game, Target};
+use crate::game::{Game, Offer, Target};
 use crate::lines::{Source, Thread};
 use pane::widgets;
-use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Role, Theme, Ui};
+use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Role, Ui};
 
 /// The height of a key strip of one row; each further row takes `ROW_H` more.
 pub(crate) const STRIP_H: i32 = 16;
@@ -259,6 +260,61 @@ pub(crate) fn check(g: &mut Game) {
     }
 }
 
+/// What is in the ring and what targets offer, as far as one frame has asked.
+#[derive(Default)]
+struct Ring {
+    target: Option<Option<Target>>,
+    offers: Vec<(Target, Vec<Offer>)>,
+}
+
+thread_local! {
+    /// The answers of the frame being drawn; none outside one. View state, in no hash.
+    static FRAME: RefCell<Option<Ring>> = const { RefCell::new(None) };
+}
+
+/// While it lives, `target` and `offers` answer each question once. The drawer of a frame holds one: it reads the
+/// game and changes nothing, so the answers stay true until it is dropped.
+pub(crate) struct OnceAFrame(());
+
+pub(crate) fn once_a_frame() -> OnceAFrame {
+    FRAME.with(|f| *f.borrow_mut() = Some(Ring::default()));
+    OnceAFrame(())
+}
+
+impl Drop for OnceAFrame {
+    fn drop(&mut self) {
+        FRAME.with(|f| *f.borrow_mut() = None);
+    }
+}
+
+/// `Game::target`, asked once a frame.
+pub(crate) fn target(g: &Game) -> Option<Target> {
+    if let Some(t) = FRAME.with(|f| f.borrow().as_ref().and_then(|r| r.target)) {
+        return t;
+    }
+    let t = g.target();
+    FRAME.with(|f| {
+        if let Some(r) = f.borrow_mut().as_mut() {
+            r.target = Some(t);
+        }
+    });
+    t
+}
+
+/// `Game::offers` of a target, its `allowed` checks run once a frame.
+pub(crate) fn offers(g: &Game, t: Target) -> Vec<Offer> {
+    if let Some(o) = FRAME.with(|f| f.borrow().as_ref().and_then(|r| r.offers.iter().find(|o| o.0 == t).map(|o| o.1.clone()))) {
+        return o;
+    }
+    let o = g.offers(t);
+    FRAME.with(|f| {
+        if let Some(r) = f.borrow_mut().as_mut() {
+            r.offers.push((t, o.clone()));
+        }
+    });
+    o
+}
+
 /// The widgets of the side that pulse now.
 pub(crate) fn pulses(g: &Game) -> Vec<&'static str> {
     if !g.hints_on {
@@ -302,7 +358,7 @@ pub(crate) fn strip_pairs(g: &Game) -> Vec<(&'static str, &'static str)> {
     use crate::focus::Holder;
     let holder = g.focus.holder();
     let open: Option<Vec<(&'static str, &'static str)>> = if let Some(menu) = &g.offer {
-        Some(crate::view::offer_keys(g.offers(menu.target).len()))
+        Some(crate::view::offer_keys(offers(g, menu.target).len()))
     } else if let Some(kind) = crate::windows::state(g) {
         Some(crate::windows::keys(g, kind))
     } else if g.winter_cursor().is_some() {
@@ -324,7 +380,7 @@ pub(crate) fn strip_pairs(g: &Game) -> Vec<(&'static str, &'static str)> {
     if matches!(holder, Holder::World | Holder::Book | Holder::Chat) {
         out.push(("WASD", "walk"));
         // E acts on the target only when it offers something (in organic play a person may offer nothing).
-        if g.target().is_some_and(|t| !g.offers(t).is_empty()) {
+        if target(g).is_some_and(|t| !offers(g, t).is_empty()) {
             out.push(("E", "act"));
         }
         // In organic normal play T opens the typed line, whoever is near (`Game::typed_talk`).
@@ -409,9 +465,7 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game, offers: &[(char, Strin
     // What stands over heads, which the card and the prompt keep clear of.
     let mut avoid = if g.teach.card().is_some() || !offers.is_empty() { crate::bubbles::rects(&present::canvas::Canvas::new(frame), g) } else { Vec::new() };
     avoid.extend(crate::minimap::covers(g));
-    let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
-    let theme = Theme::generate(g.sim.world().params.seed, &colors);
-    let font = Font::proportional();
+    let (theme, font) = crate::side::frame::look(g, frame);
     let input = Input { pointer: Pointer { x: -1000, y: -1000, ..Default::default() }, nav: Vec::new() };
     let mut surface = FrameSurface::new(frame);
     let mut painter = Painter::new(&mut surface);
@@ -441,8 +495,7 @@ fn figure_box(g: &Game, who: kernel::PersonId) -> Option<Box4> {
 /// The boxes the prompt keeps clear of, on the frame: the player's figure and head, the figure or
 /// thing in the ring, and (given) the bubbles over heads. None when nothing is in the ring.
 pub(crate) fn prompt_keep_clear(g: &Game, bubbles: &[Box4]) -> Option<(Box4, Vec<Box4>)> {
-    let target = g.offer.as_ref().map(|m| m.target).or_else(|| g.target())?;
-    let at = match target {
+    let at = match g.offer.as_ref().map(|m| m.target).or_else(|| target(g))? {
         Target::Person(who) => figure_box(g, who)?,
         other => project::hold(g, crate::hover::goal_of(other))?,
     };

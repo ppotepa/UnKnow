@@ -19,7 +19,6 @@ use platform::{Key, Mouse};
 use present::canvas::Canvas;
 use present::palette as pal;
 use present::ui;
-use std::collections::{HashMap, VecDeque};
 use world::built::Cell;
 use world::{PlaceKind, Pos};
 
@@ -141,6 +140,16 @@ pub struct Route {
     then: Option<Act>,
 }
 
+/// A click on the world that found no picture to be read from, kept until there is one. In no hash.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Pending {
+    pub(crate) x: i32,
+    pub(crate) y: i32,
+    pub(crate) right: bool,
+    /// What the chronicle wrote the click as: the cause of what comes of it.
+    event: Option<EventId>,
+}
+
 /// The pointer: where it is, whether to draw it, and the walk its last click began.
 #[derive(Clone, Debug, Default)]
 pub struct Pointer {
@@ -148,6 +157,7 @@ pub struct Pointer {
     pub y: i32,
     pub shown: bool,
     pub(crate) route: Option<Route>,
+    pub(crate) pending: Option<Pending>,
     /// The right-click menu, while it is open. In no hash.
     pub(crate) menu: Option<Menu>,
     /// The thing in reach and since which frame, for the fade of its mark. In no hash.
@@ -279,6 +289,7 @@ impl Game {
         self.side.skip();
         self.pointer.x = x;
         self.pointer.y = y;
+        self.pointer.pending = None;
         let event = self.jot_mouse(&format!("Click:{x}:{y}"));
         // The board, trade, terms and the register are windows (windows.rs); a talk's rows
         // are in the side's composer, which `side::click` answers.
@@ -303,12 +314,8 @@ impl Game {
             }
         } else if self.offer.is_some() {
             self.click_offer(x, y);
-        } else if self.click_pile(x, y) {
-            // A pile of what was dropped, within reach, is picked up.
-        } else if crate::side::say::click_furniture(self, x, y) {
-            // A table, counter or shelf in a room: what the character sees on it.
-        } else {
-            self.click_world(x, y);
+        } else if !self.keep_click(x, y, false, event) {
+            self.click_scene(x, y);
         }
         self.journal.close(event);
     }
@@ -317,12 +324,14 @@ impl Game {
     /// back, as Esc does.
     pub fn right_click(&mut self) {
         let event = self.jot_mouse("RClick");
+        let (x, y) = (self.pointer.x, self.pointer.y);
+        self.pointer.pending = None;
         if self.busy() {
             self.pointer.menu = None;
             self.press(Key::Cancel);
         } else if self.pointer.menu.take().is_some() {
             // A second right click puts the menu away.
-        } else if !self.open_menu() {
+        } else if self.keep_click(x, y, true, event) || !self.open_menu(x, y) {
             self.pointer.route = None;
             self.held = [false; 4];
         }
@@ -373,6 +382,8 @@ impl Game {
 }
 
 mod route;
+#[cfg(test)]
+mod pending_tests;
 
 // ---------------------------------------------------------------------------------------
 // The menu on the screen.

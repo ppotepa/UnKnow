@@ -4,7 +4,6 @@
 
 use crate::game::{Game, Offer, Target};
 use pane::model::{Focus, Portrait};
-use world::PlaceKind;
 
 /// What is in the ring: the person in a talk shown in the side, the target of an open list
 /// of offers, else the nearest target.
@@ -20,7 +19,7 @@ pub(crate) fn target(g: &Game) -> Option<Target> {
     }
     match g.offer.as_ref() {
         Some(menu) => Some(menu.target),
-        None => g.target(),
+        None => crate::hints::target(g),
     }
 }
 
@@ -44,20 +43,7 @@ pub(crate) fn on_self_tab(g: &Game) -> bool {
 /// The name of a target as the character may call it: a person by name only when the
 /// name is tied to the face, else by what can be seen of them.
 pub(crate) fn title(g: &Game, t: Target) -> String {
-    let world = g.sim.world();
-    match (t, known_keeper(g, t)) {
-        (Target::Person(who), _) => g.known.title(world, who),
-        (Target::Stall(_), Some(k)) => format!("A stall, kept by {}", g.known.short_label(world, k)),
-        (Target::Stall(_), None) => "A stall".to_string(),
-        (Target::Store(id), Some(k)) => format!("{}, kept by {}", world.place(id).name, g.known.short_label(world, k)),
-        (Target::Store(id), None) => world.place(id).name.clone(),
-        (Target::Board, _) => format!("The notice board of {}", world.name),
-        (Target::Beast(i), _) => crate::beasts::title(g.beasts[i].beast).to_string(),
-        (Target::Door(id), _) if world.place(id).kind == PlaceKind::Home => "The door of a home".to_string(),
-        (Target::Door(_), _) => "A door".to_string(),
-        (Target::Exit, _) => "The way out".to_string(),
-        (Target::Object(_) | Target::Fixture(_), _) => crate::hover::label(g, crate::hover::goal_of(t)).unwrap_or_else(|| "Something".to_string()),
-    }
+    crate::view::title_of(g, t, known_keeper(g, t))
 }
 
 /// The keeper of a target when the player may name them: in sight (in the same room or
@@ -73,7 +59,7 @@ pub(crate) fn known_keeper(g: &Game, t: Target) -> Option<kernel::PersonId> {
 /// open it is the list itself, the cursor's row marked, the same rows the world shows.
 fn lines(g: &Game, t: Target) -> Vec<String> {
     if let Some(menu) = g.offer.as_ref().filter(|m| m.target == t) {
-        return g.offers(t).iter().enumerate().map(|(i, o)| format!("{} {}", if i == menu.cursor { ">" } else { "-" }, o.label())).collect();
+        return crate::hints::offers(g, t).iter().enumerate().map(|(i, o)| format!("{} {}", if i == menu.cursor { ">" } else { "-" }, o.label())).collect();
     }
     let world = g.sim.world();
     match t {
@@ -151,7 +137,7 @@ pub(crate) fn offers(g: &Game, t: Target) -> Vec<(char, String)> {
     if talk && g.typed_talk() {
         out.push(('T', "Talk".to_string()));
     }
-    for o in g.offers(t) {
+    for o in crate::hints::offers(g, t) {
         if o == Offer::Talk && talk {
             if !g.typed_talk() {
                 out.push(('T', word(o).to_string()));
@@ -195,6 +181,7 @@ fn portrait(g: &Game, t: Target) -> Option<Portrait> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use world::PlaceKind;
 
     #[test]
     fn the_self_tab_shows_the_character_card_with_their_portrait() {

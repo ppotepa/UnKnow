@@ -41,7 +41,7 @@ fn focus_model() -> Focus {
         title: "a grey-haired stranger in yellow".into(),
         lines: vec!["Keeps Sarner Goods, a shop on the square. You have traded here twice and been told a great deal about the weather.".into()],
         offers: hints::prompt(&["Talk", "Trade"]),
-        portrait: Some(Portrait { w: 10, px: (0..220).map(|i| (i % 7) as u8 + 1).collect(), clear: 0 }),
+        portrait: Some(Portrait { w: 10, px: (0..220).map(|i| (i % 7) as u8 + 1).collect::<Vec<u8>>().into(), clear: 0 }),
     }
 }
 

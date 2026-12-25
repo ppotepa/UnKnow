@@ -9,7 +9,7 @@
 
 use crate::game::Game;
 use pane::model::Map;
-use pane::{ButtonStyle, Font, FrameSurface, Input, Painter, Pointer, Rect, Theme, Ui};
+use pane::{ButtonStyle, FrameSurface, Input, Painter, Rect, Ui};
 use std::cell::{Cell, RefCell};
 
 /// Pixels kept between the panel and the edge of the world area.
@@ -67,7 +67,7 @@ struct Still {
 }
 
 /// A number for the map as it is, as the stage marks it (`view::stage`).
-fn mark_of(map: &world::Map) -> u64 {
+pub(crate) fn mark_of(map: &world::Map) -> u64 {
     let mut h = 0xCBF2_9CE4_8422_2325u64;
     for y in 0..map.size() {
         for x in 0..map.size() {
@@ -110,9 +110,10 @@ pub(crate) fn with_model<R>(g: &Game, f: impl FnOnce(&Map) -> R) -> R {
             None => g.player_tile(),
         };
         s.map.you = (at.x, at.y);
-        s.map.marks = crate::side::book::followed_mark(g).0;
-        let to = g.tracked.and_then(|id| g.opportunities().into_iter().find(|o| o.id == id)).and_then(|op| g.author_place(&op));
-        s.map.route = to.map(|to| crate::side::book::route_to(g, at, world.place(to).entry)).unwrap_or_default();
+        // The note is for the book's map page; the panel draws none.
+        (s.map.marks, s.map.note) = crate::side::book::followed_mark(g);
+        let to = crate::side::book::followed_place(g);
+        s.map.route = to.map(|to| crate::side::book::route_on(g, mark, at, world.place(to).entry)).unwrap_or_default();
         f(&s.map)
     })
 }
@@ -204,10 +205,8 @@ fn draw_plan(ui: &mut Ui, r: Rect, m: &Plan) {
 
 /// Draws the button and, when shown, the panel, over the world area.
 pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
-    let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
-    let theme = Theme::generate(g.sim.world().params.seed, &colors);
-    let font = Font::proportional();
-    let pointer = if g.pointer.shown { Pointer { x: g.pointer.x, y: g.pointer.y, ..Default::default() } } else { Pointer { x: -1000, y: -1000, ..Default::default() } };
+    let (theme, font) = crate::side::frame::look(g, frame);
+    let pointer = crate::side::frame::hover(g);
     let world = g.screen.world;
     let (panel, button) = rects(world);
     let on = shown(g);

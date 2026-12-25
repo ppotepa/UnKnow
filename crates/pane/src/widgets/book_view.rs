@@ -36,7 +36,7 @@ pub(super) fn item_rows(rows: &[ItemRow]) -> Vec<Item> {
 /// The map page: the town drawn small (each learned place a block, the player a dot, the chosen
 /// place outlined in the accent), and the names of the places beneath it as a list. Returns the
 /// row of the list clicked this frame.
-pub(super) fn map_page(ui: &mut Ui, a: Rect, m: &Map, cursor: Option<usize>) -> Option<usize> {
+pub(super) fn map_page(ui: &mut Ui, a: Rect, m: &Map, cursor: Option<usize>, marked: &mut BookLayout) -> Option<usize> {
     let t = *ui.theme;
     let (tw, th) = (m.size.0.max(1), m.size.1.max(1));
     let top = a.h * 62 / 100;
@@ -68,7 +68,9 @@ pub(super) fn map_page(ui: &mut Ui, a: Rect, m: &Map, cursor: Option<usize>) -> 
         if r.w >= ui.font.measure_as(&initial, Role::Body) + 3 && r.h >= ui.font.line + 1 && !initial.is_empty() {
             ui.label(r.x + 2, r.y + 1, &initial, t.paper);
         }
-        if ui.clicked(Rect::new(r.x - 1, r.y - 1, r.w + 2, r.h + 2)) {
+        let at = Rect::new(r.x - 1, r.y - 1, r.w + 2, r.h + 2);
+        marked.marks.push((at, Mark::Place(i)));
+        if ui.clicked(at) {
             clicked = Some(i);
         }
         if cursor == Some(i) {
@@ -105,7 +107,7 @@ pub(super) fn map_page(ui: &mut Ui, a: Rect, m: &Map, cursor: Option<usize>) -> 
     let legend = if m.note.is_empty() { "The ringed dot is you.".to_string() } else { format!("The ringed dot is you. {}", m.note) };
     ui.label(a.x + 2, a.y + mh + 2, &fit(ui.font, &legend, (a.w - 4).max(0)), t.faint);
     let rest = Rect::new(a.x, a.y + gap + font_line(ui), a.w, (a.h - gap - font_line(ui)).max(0));
-    let row = page(ui, rest, &items_of_map(m), cursor);
+    let row = page(ui, rest, &items_of_map(m), cursor, marked);
     clicked.or(row)
 }
 
@@ -164,7 +166,7 @@ pub(super) fn lay_item(font: &Font, page_w: i32, it: &Item) -> (Vec<String>, Vec
 
 /// The page of the open tab: whole entries only, and a count of those that did not fit.
 /// Returns the entry clicked this frame, if one was.
-pub(super) fn page(ui: &mut Ui, a: Rect, list: &[Item], cursor: Option<usize>) -> Option<usize> {
+pub(super) fn page(ui: &mut Ui, a: Rect, list: &[Item], cursor: Option<usize>, marked: &mut BookLayout) -> Option<usize> {
     let t = *ui.theme;
     let font = ui.font;
     let line = font.line;
@@ -194,6 +196,7 @@ pub(super) fn page(ui: &mut Ui, a: Rect, list: &[Item], cursor: Option<usize>) -
         let (h, b, eh) = &laid[i];
         let sel = cursor == Some(i);
         let row = Rect::new(a.x, y, a.w, *eh);
+        marked.marks.push((row, Mark::Row(i)));
         if ui.clicked(row) {
             clicked = Some(i);
         }
@@ -411,6 +414,55 @@ pub struct BookHit {
     pub row: Option<usize>,
 }
 
+/// What a rectangle of a drawn book answers to a click.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Mark {
+    Tab(usize),
+    /// A block of the map page; it wins over the list under the map.
+    Place(usize),
+    Row(usize),
+    /// The You page's smaller (-1) or larger (+1) button.
+    Step(i8),
+    Face,
+}
+
+/// Where the last drawing of a book put what answers a click, so that a click is read without drawing again.
+#[derive(Clone, Debug, Default)]
+pub struct BookLayout {
+    open: usize,
+    pub(super) marks: Vec<(Rect, Mark)>,
+}
+
+/// What a click on a drawn book meets: the tab or row, the step of the You page's size and its Face button.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LayoutHit {
+    pub hit: BookHit,
+    pub step: i8,
+    pub face: bool,
+}
+
+impl BookLayout {
+    /// A click at (x, y), as `book_with_rows` would have answered it.
+    pub fn hit(&self, x: i32, y: i32) -> LayoutHit {
+        let mut out = LayoutHit { hit: BookHit { choice: Choice::None, row: None }, step: 0, face: false };
+        let (mut place, mut row) = (None, None);
+        for &(r, mark) in &self.marks {
+            if !r.contains(x, y) {
+                continue;
+            }
+            match mark {
+                Mark::Tab(t) => out.hit.choice = if t == self.open { Choice::None } else { Choice::Tab(t) },
+                Mark::Place(i) => place = Some(i),
+                Mark::Row(i) => row = Some(i),
+                Mark::Step(s) => out.step = s,
+                Mark::Face => out.face = true,
+            }
+        }
+        out.hit.row = place.or(row);
+        out
+    }
+}
+
 /// `book_pulsing` with a cursor: `cursor` is the index of the chosen row of the open tab,
 /// drawn as `Ui::list` draws a selected row (accent fill, light ink). The page scrolls to
 /// keep it whole. A caller shows it only while the book has the keys. The row under the
@@ -437,7 +489,11 @@ pub fn book_with_rows(ui: &mut Ui, r: Rect, m: &Book, focused: bool, pulses: &[&
         let mut sel = m.tab.min(BOOK_TABS.len() - 1);
         let (labels, icons) = book_tab_plan(ui.font, tabs.w);
         let changed = if icons { ui.tabs(tabs, &labels, &mut sel) } else { plain_tabs(ui, tabs, &labels, &mut sel) };
+        let mut marked = BookLayout { open: sel, marks: Vec::new() };
         for (i, (tr, whole)) in tab_rects(ui.font, tabs, &labels, sel, icons).iter().enumerate() {
+            if *whole {
+                marked.marks.push((*tr, Mark::Tab(i)));
+            }
             if *whole && tab_pulse_id(i).is_some_and(|id| pulses.contains(&id)) {
                 pulse_mark(ui, tr.x + tr.w - 6, tr.y + 2);
             }
@@ -447,17 +503,18 @@ pub fn book_with_rows(ui: &mut Ui, r: Rect, m: &Book, focused: bool, pulses: &[&
         let tips_before = ui.tips.len();
         let list = if sel == 1 && !extras.rows.is_empty() { item_rows(&extras.rows) } else { items(m, sel) };
         let row = match (sel, &extras.you) {
-            (6, _) => map_page(ui, a, &m.map, cursor),
+            (6, _) => map_page(ui, a, &m.map, cursor, &mut marked),
             (0, Some(you)) => {
-                extras.step.set(you_page(ui, a, you, &m.self_lines, &extras.face_flip));
+                extras.step.set(you_page(ui, a, you, &m.self_lines, &extras.face_flip, &mut marked));
                 None
             }
-            _ => page(ui, a, &list, cursor),
+            _ => page(ui, a, &list, cursor, &mut marked),
         };
         ui.p.set_clip(old);
         // Only the tooltips the rows queued; those of other widgets stay queued for their own caller.
         let tips = ui.tips.split_off(tips_before.min(ui.tips.len()));
         crate::draw_tips(ui.p, ui.theme, ui.font, &tips);
+        *extras.layout.borrow_mut() = marked;
         BookHit { choice: if changed { Choice::Tab(sel) } else { Choice::None }, row }
     })
 }

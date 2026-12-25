@@ -160,7 +160,7 @@ fn a_door_that_is_not_a_store_cannot_take_meat_by_the_menu_either() {
 }
 
 /// The text of every line of the game's own words that a player can read.
-const SOURCES: [&str; 30] = [
+const SOURCES: [&str; 39] = [
     include_str!("view.rs"),
     include_str!("game.rs"),
     include_str!("book.rs"),
@@ -191,10 +191,19 @@ const SOURCES: [&str; 30] = [
     include_str!("view/stage.rs"),
     include_str!("view/zoom.rs"),
     include_str!("game/space.rs"),
+    include_str!("view/marks.rs"),
+    include_str!("view/pick.rs"),
+    include_str!("view/sky.rs"),
+    include_str!("game/space/doors.rs"),
+    include_str!("game/space/reach.rs"),
+    include_str!("game/space/stairs.rs"),
+    include_str!("game/space/walk.rs"),
+    include_str!("game/query/tests.rs"),
+    include_str!("game/stepping/tests.rs"),
 ];
 
 /// The files of `SOURCES`, relative to `src`, in the same order.
-const SOURCE_PATHS: [&str; 30] = [
+const SOURCE_PATHS: [&str; 39] = [
     "view.rs",
     "game.rs",
     "book.rs",
@@ -225,6 +234,15 @@ const SOURCE_PATHS: [&str; 30] = [
     "view/stage.rs",
     "view/zoom.rs",
     "game/space.rs",
+    "view/marks.rs",
+    "view/pick.rs",
+    "view/sky.rs",
+    "game/space/doors.rs",
+    "game/space/reach.rs",
+    "game/space/stairs.rs",
+    "game/space/walk.rs",
+    "game/query/tests.rs",
+    "game/stepping/tests.rs",
 ];
 
 /// Every `.rs` file in a folder, at any depth, as a `/` separated path relative to `src` (none when the folder is absent).

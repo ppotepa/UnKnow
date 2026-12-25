@@ -344,6 +344,7 @@ impl<'a> Stream<'a> {
 
     /// The last `tail` lines of the stream, in a chat with Here open.
     pub(crate) fn tail(&self, g: &'a Game, tail: usize) -> Chat {
+        super::frame::count(super::frame::Built::Chat);
         let mut c = Chat::new();
         if self.here.len() < tail {
             if let Some(first) = earlier(g) {

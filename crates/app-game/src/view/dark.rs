@@ -1,8 +1,8 @@
 //! The dark between two pictures: a black frame, and at a door the doorway with its leaf coming open, while the next
 //! picture is made. It is painted straight into the picture of the world.
 
-use super::stage::Passing;
 use setting::Passage;
+use std::time::Duration;
 
 const NIGHT: u32 = 0x0008_070A;
 const FRAME: u32 = 0x002B_2420;
@@ -18,10 +18,10 @@ fn mix(a: u32, b: u32, k: u32) -> u32 {
     one(16) | one(8) | one(0)
 }
 
-/// Paints the dark into a picture `w` points wide.
-pub(super) fn paint(rgb: &mut [u32], w: usize, passing: Passing) {
+/// Paints the dark into a picture `w` points wide, `lasted` after it began; `through` is what was passed.
+pub(super) fn paint(rgb: &mut [u32], w: usize, through: Option<Passage>, lasted: Duration) {
     rgb.fill(NIGHT);
-    if w == 0 || !matches!(passing.through, Some(Passage::Door { .. })) {
+    if w == 0 || !matches!(through, Some(Passage::Door { .. })) {
         return;
     }
     let (w, h) = (w as i32, (rgb.len() / w) as i32);
@@ -30,7 +30,7 @@ pub(super) fn paint(rgb: &mut [u32], w: usize, passing: Passing) {
     let (left, top) = ((w - wide) / 2, (h - tall) / 2);
     let post = (wide / 14).max(2);
     // The leaf turns away on its left hinge: what is seen of it narrows, and its far edge is lower at the top.
-    let open = (passing.since.elapsed().as_millis().min(OPENS) * 256 / OPENS) as i32;
+    let open = (lasted.as_millis().min(OPENS) * 256 / OPENS) as i32;
     let leaf = wide - 2 * post;
     let seen = leaf * (256 - open * 3 / 4) / 256;
     let slope = tall * open / 256 / 12;

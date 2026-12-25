@@ -189,12 +189,7 @@ impl Game {
 
     /// The player's own state in plain words.
     pub fn self_lines(&self) -> Vec<String> {
-        let health = match self.soc.health[self.player.index()] {
-            80.. => "well",
-            50..=79 => "a little bruised",
-            25..=49 => "hurt",
-            _ => "badly hurt",
-        };
+        let health = crate::side::status::health_word(self.soc.health[self.player.index()]);
         let t = self.player_tension;
         let level = |u: Unit, low: &'static str, mid: &'static str, high: &'static str| match u.0 as u32 * 100 / 65535 {
             ..=24 => low,

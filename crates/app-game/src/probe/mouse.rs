@@ -8,7 +8,7 @@ use crate::pointer::{self, Act, Goal as Spot, LeftClick, Word};
 use crate::view::project;
 use crate::windows;
 use town::item_words::ItemWords;
-use world::built::{units_of_tile, FixtureKind, UNIT};
+use world::built::{units_of_tile, FixtureKind};
 use world::Pos;
 
 /// The pixel of a point of the screen, in the frame. A tile's pixel is that of its middle on the player's floor.
@@ -25,20 +25,9 @@ fn pixel(g: &mut Game, p: Point) -> Result<(i32, i32), String> {
     at.filter(|&(x, y)| g.screen.world.contains(x, y)).ok_or_else(|| format!("{what} is not on the screen"))
 }
 
-/// The tile a goal is at: where a walk to it ends.
+/// The tile a goal is at, as the probe writes it; the player's own for a goal that is gone.
 fn tile_of(g: &Game, goal: Spot) -> Pos {
-    let under = |x: i32, y: i32| Pos::new(x.div_euclid(UNIT), y.div_euclid(UNIT));
-    match goal {
-        Spot::Person(p) => g.tile_of(p),
-        Spot::Beast(i) => g.beasts[i].at,
-        Spot::Door(id) => g.sim.world().place(id).entry,
-        Spot::Board => g.board.at,
-        Spot::Exit => g.building().map_or(g.player_tile(), |b| b.door.tile()),
-        Spot::Way(level, opening) => g.building().and_then(|b| Some(b.level(level)?.openings.get(opening)?.cells)).map_or(g.player_tile(), |r| world::built::Cell::new((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2).tile()),
-        Spot::Thing(p) | Spot::Tile(p) => p,
-        Spot::Cell(_, c) => c.tile(),
-        Spot::Fixture(f) => g.fixture(f).map_or(g.player_tile(), |f| under((f.floor.x0 + f.floor.x1) / 2, (f.floor.y0 + f.floor.y1) / 2)),
-    }
+    g.goal_at(goal).unwrap_or(g.player_tile())
 }
 
 /// The kind word of a goal, as the probe writes it.

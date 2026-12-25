@@ -13,8 +13,7 @@ pub(crate) use signature::person_of;
 pub(crate) use folk::Folk;
 
 use art::people::{Action, Bearing, Mood, Person};
-use art::Cell;
-use faces::{Drawn, Mode, Motion, Shot};
+use faces::{Mode, Motion, Shot};
 use kernel::PersonId;
 use pane::model::Portrait;
 use std::cell::RefCell;
@@ -156,7 +155,7 @@ impl Hash for Key {
 /// The drawn pictures by their keys, each with the age of its last use, and how many draws made them.
 #[derive(Default)]
 struct Store {
-    cells: HashMap<Key, (u64, Drawn)>,
+    cells: HashMap<Key, (u64, Portrait)>,
     next: u64,
     draws: usize,
 }
@@ -181,14 +180,14 @@ pub(crate) fn evict_half<K: Ord, V>(cells: &mut std::collections::BTreeMap<K, (u
 }
 
 /// Runs `f` on the picture kept under `key`, drawn with `draw` when it is not there.
-fn kept<R>(key: Key, draw: impl FnOnce() -> Drawn, f: impl FnOnce(&Drawn) -> R) -> R {
+fn kept(key: Key, draw: impl FnOnce() -> Portrait) -> Portrait {
     CACHE.with(|c| {
         let mut c = c.borrow_mut();
         c.next += 1;
         let age = c.next;
         if let Some(found) = c.cells.get_mut(&key) {
             found.0 = age;
-            return f(&found.1);
+            return found.1.clone();
         }
         if c.cells.len() >= CACHE_LIMIT {
             // Drop the older half by the age of the last use, so that what is in use stays.
@@ -197,9 +196,9 @@ fn kept<R>(key: Key, draw: impl FnOnce() -> Drawn, f: impl FnOnce(&Drawn) -> R) 
             let cut = ages[ages.len() / 2];
             c.cells.retain(|_, v| v.0 >= cut);
         }
-        let cell = draw();
+        let drawn = draw();
         c.draws += 1;
-        f(&c.cells.entry(key).or_insert((age, cell)).1)
+        c.cells.entry(key).or_insert((age, drawn)).1.clone()
     })
 }
 
@@ -217,12 +216,7 @@ pub(crate) const CARD: (i32, i32) = (42, 60);
 fn portrait(mode: Mode, who: &Person, seed: u64, shot: Shot, w: i32, h: i32, motion: Motion) -> Portrait {
     let who = Person { carrying: false, barefoot: false, bearing: Bearing::Plain, ..*who };
     let key = Key { mode, shot, seed, w, h, motion, who };
-    let draw = || {
-        let mut cell = Cell::new(w, h);
-        cell.px = faces::portrait(mode, &who, seed, shot, w, h, motion);
-        Drawn { cell, foot: (0, 0) }
-    };
-    kept(key, draw, |drawn| Portrait { w, px: drawn.cell.px.clone(), clear: art::CLEAR })
+    kept(key, || Portrait { w, px: faces::portrait(mode, &who, seed, shot, w, h, motion).into(), clear: art::CLEAR })
 }
 
 /// What a person's face does in this frame: it blinks and looks aside, the mouth follows the words of the newest line

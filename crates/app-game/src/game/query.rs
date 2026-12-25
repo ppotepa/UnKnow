@@ -2,6 +2,13 @@
 
 use super::*;
 
+/// The door the player means from the tile `here`, of doors given as (place, entry, step before it): the one whose
+/// step is that tile (`true`), else the first whose entry is within one of it.
+fn door_for<T: Copy>(doors: impl Iterator<Item = (T, Pos, Option<Pos>)> + Clone, here: Pos) -> Option<(T, bool)> {
+    let at_step = doors.clone().find(|d| d.2 == Some(here)).map(|d| (d.0, true));
+    at_step.or_else(|| doors.into_iter().find(|d| d.1.steps_to(here) <= 1).map(|d| (d.0, false)))
+}
+
 impl Game {
     /// Turns the levels of cognitive detail on around the player (7S1): far residents take their
     /// turn less often; the focus follows the player's tile each step.
@@ -19,11 +26,11 @@ impl Game {
         }
         // The board or a door first when the player stands at it: people crowd the square.
         let world = self.sim.world();
-        let door = world.places.iter().find(|p| p.indoor && p.entry.steps_to(here) <= 1);
-        let front = |p: &world::Place| world.building(p.id).map(|b| b.step);
+        let doors = world.places.iter().filter(|p| p.indoor).map(|p| (p.id, p.entry, world.building(p.id).map(|b| b.step)));
+        let door = door_for(doors, here);
         let store = |id: PlaceId| if self.sim.world().place(id).kind == PlaceKind::Store { Target::Store(id) } else { Target::Door(id) };
-        if let Some(p) = door.filter(|p| front(p) == Some(here)) {
-            return Some(store(p.id));
+        if let Some((id, true)) = door {
+            return Some(store(id));
         }
         if self.board.at.steps_to(here) <= 1 {
             return Some(Target::Board);
@@ -43,7 +50,7 @@ impl Game {
                 }
             }
         }
-        door.map(|p| store(p.id))
+        door.map(|(id, _)| store(id))
     }
 
     /// True for a person whose trade has goods to sell.
@@ -188,3 +195,6 @@ impl Game {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

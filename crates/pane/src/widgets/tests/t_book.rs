@@ -269,7 +269,7 @@ fn the_you_page_replaces_the_self_page_and_its_buttons_step_the_size() {
     let th = theme();
     let r = Rect::new(20, 40, 200, 160);
     let font = Font::proportional();
-    let portrait = Portrait { w: 48, px: vec![th.accent; 48 * 48], clear: 255 };
+    let portrait = Portrait { w: 48, px: vec![th.accent; 48 * 48].into(), clear: 255 };
     let you = |size: usize| YouModel { portrait: portrait.clone(), size, lines: vec!["In hand: a spear.".into()], face: false };
     let go = |size: usize, at: (i32, i32), page: bool| {
         let extras = BookExtras { you: page.then(|| you(size)), ..Default::default() };
@@ -319,7 +319,7 @@ fn the_book_leaves_the_tooltips_of_other_widgets_queued_and_the_you_page_keeps_t
     let page = |lines: Vec<String>| {
         let mut b = book_model(0);
         b.self_lines = lines;
-        let extras = BookExtras { you: Some(YouModel { portrait: Portrait { w: 96, px: vec![th.accent; 96 * 96], clear: 255 }, size: 2, lines: vec![], face: false }), ..Default::default() };
+        let extras = BookExtras { you: Some(YouModel { portrait: Portrait { w: 96, px: vec![th.accent; 96 * 96].into(), clear: 255 }, size: 2, lines: vec![], face: false }), ..Default::default() };
         let mut buf = Buffer::new(400, 300);
         buf.px.fill(MARK);
         {
@@ -338,14 +338,14 @@ fn the_book_leaves_the_tooltips_of_other_widgets_queued_and_the_you_page_keeps_t
 #[test]
 fn the_face_is_the_head_and_shoulders_enlarged_from_the_same_pixels() {
     let px: Vec<u8> = (0..48 * 48).map(|i| (i % 251) as u8).collect();
-    let p = Portrait { w: 48, px, clear: 255 };
+    let p = Portrait { w: 48, px: px.into(), clear: 255 };
     let small = face_crop(&p, 0);
     assert_eq!((small.w, small.px.len() as i32), (32 * 3, 32 * 3 * 32 * 3), "a third of the width gone, enlarged three times");
     // Each source pixel is repeated: the first pixel of the crop is the source pixel at (8, 0).
     assert_eq!(small.px[0], p.px[8]);
     assert_eq!(small.px[2], p.px[8]);
     assert_eq!(small.px[3], p.px[9]);
-    let big = face_crop(&Portrait { w: 96, px: vec![7; 96 * 96], clear: 255 }, 2);
+    let big = face_crop(&Portrait { w: 96, px: vec![7; 96 * 96].into(), clear: 255 }, 2);
     assert_eq!((big.w, big.px.len() as i32), (64 * 2, 64 * 2 * 64 * 2));
     assert_eq!(face_crop(&Portrait::default(), 1), Portrait::default());
 }
@@ -355,7 +355,7 @@ fn the_face_button_flips_and_the_face_page_differs_from_the_body_page() {
     let th = theme();
     let r = Rect::new(20, 40, 200, 160);
     let font = Font::proportional();
-    let portrait = Portrait { w: 48, px: (0..48 * 48).map(|i| (i % 5) as u8 + 1).collect(), clear: 255 };
+    let portrait = Portrait { w: 48, px: (0..48 * 48).map(|i| (i % 5) as u8 + 1).collect::<Vec<u8>>().into(), clear: 255 };
     let go = |face: bool, at: (i32, i32)| {
         let extras = BookExtras { you: Some(YouModel { portrait: portrait.clone(), size: 0, lines: vec![], face }), ..Default::default() };
         let inp = Input { pointer: Pointer { x: at.0, y: at.1, released: true, ..Default::default() }, nav: Vec::new() };
@@ -373,4 +373,33 @@ fn the_face_button_flips_and_the_face_page_differs_from_the_body_page() {
     let label_w = font.measure_as("Portrait 48 px", Role::Body);
     let (x, y) = (r.x + 4 + 6 + label_w + 5, r.y + 25 + 6);
     assert!(go(false, (x, y)).1, "a click on the Face button flips it");
+}
+
+/// The layout a draw keeps answers every click as drawing with the click does.
+#[test]
+fn the_kept_layout_answers_clicks_as_a_draw_with_the_click_does() {
+    let th = theme();
+    let font = Font::proportional();
+    let r = Rect::new(20, 40, 200, 160);
+    let you = YouModel { portrait: Portrait { w: 48, px: vec![th.accent; 48 * 48].into(), clear: 255 }, size: 1, lines: vec![], face: false };
+    for tab in 0..7 {
+        let m = book_model(tab);
+        let draw = |pointer: Pointer| {
+            let extras = BookExtras { you: (tab == 0).then(|| you.clone()), ..Default::default() };
+            let inp = Input { pointer, nav: Vec::new() };
+            let mut buf = Buffer::new(400, 300);
+            let mut p = Painter::new(&mut buf);
+            let mut ui = Ui::docked(&mut p, &th, &font, &inp, r, false);
+            let hit = book_with_rows(&mut ui, r, &m, false, &[], None, &extras);
+            (hit, extras)
+        };
+        let kept = draw(Pointer { x: -1000, y: -1000, ..Default::default() }).1.layout.into_inner();
+        for y in (r.y..r.y + r.h).step_by(3) {
+            for x in (r.x..r.x + r.w).step_by(3) {
+                let (hit, extras) = draw(Pointer { x, y, released: true, ..Default::default() });
+                let got = kept.hit(x, y);
+                assert_eq!((got.hit, got.step, got.face), (hit, extras.step.get(), extras.face_flip.get()), "tab {tab} at {x},{y}");
+            }
+        }
+    }
 }

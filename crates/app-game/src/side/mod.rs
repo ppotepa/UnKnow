@@ -14,6 +14,7 @@ pub(crate) mod chat;
 pub(crate) mod composer;
 pub(crate) mod say;
 pub(crate) mod focus;
+pub(crate) mod frame;
 pub(crate) mod research;
 pub(crate) mod status;
 
@@ -40,11 +41,11 @@ fn pointer(g: &Game) -> Pointer {
 
 /// Draws the side into the screen's `side` rectangle, over whatever lies there.
 pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
+    // What is in the ring and what it offers are asked once while this frame is drawn.
+    let _once = crate::hints::once_a_frame();
     crate::windows::draw(frame, g);
     let Ok(mut placed) = crate::screen::solve(g.screen.table, g.screen.frame) else { return };
-    let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
-    let theme = Theme::generate(g.sim.world().params.seed, &colors);
-    let font = Font::proportional();
+    let (theme, font) = self::frame::look(g, frame);
     // A talk's composer is laid over the foot of the side (or grows into the chat's lines
     // in a table that has a `composer` node), and is drawn apart.
     let talk = composer::place(g, &font, &mut placed);
@@ -93,7 +94,9 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     }
     for p in books {
         let cursor = book::cursor(g);
-        widgets::book_with_rows(&mut ui, p.rect, &book, cursor.is_some(), &pulses, cursor, &item_rows::extras(g));
+        let extras = item_rows::extras(g);
+        widgets::book_with_rows(&mut ui, p.rect, &book, cursor.is_some(), &pulses, cursor, &extras);
+        book::keep(g, p.rect, &extras);
     }
     if let Some(r) = talk {
         // Every key but the chat's goes to the talk, whoever was last given the keys.

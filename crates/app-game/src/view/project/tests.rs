@@ -288,16 +288,21 @@ fn in_a_passage_nothing_has_a_place_and_the_game_waits() {
     crate::view::settle(&mut g);
     let mut frame = platform::Frame::new(960, 540);
     let tavern = place_of(&g, PlaceKind::Tavern);
+    let mut at = |g: &mut Game, ms| {
+        crate::view::hand_time(g, std::time::Duration::from_millis(ms));
+        crate::view::frame(&mut frame, g);
+    };
+    at(&mut g, 1000);
     g.enter(tavern);
-    let from = std::time::Instant::now();
-    crate::view::frame(&mut frame, &mut g);
+    at(&mut g, 1000);
     assert!(crate::view::waiting(&g), "the door is passed in the dark");
     assert!(head(&g, g.player).is_none() && pick(&g, 200, 200).is_none());
-    while crate::view::waiting(&g) {
-        crate::view::frame(&mut frame, &mut g);
-        assert!(from.elapsed().as_secs() < 60, "the dark never ends");
-    }
-    assert!(from.elapsed().as_millis() >= 250, "the door is seen to open");
+    // the dark goes by the time handed in alone, however long the frames take
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    at(&mut g, 1249);
+    assert!(crate::view::waiting(&g), "the door is seen to open");
+    at(&mut g, 1250);
+    assert!(!crate::view::waiting(&g), "the picture was drawn to its end while the dark lasted");
     assert!(head(&g, g.player).is_some(), "the first picture of the room has the player in it");
 }
 

@@ -72,14 +72,14 @@ pub(crate) fn you(g: &Game) -> YouModel {
 /// nothing, so the portrait and the rows are made only when their page is open.
 pub(crate) fn extras(g: &Game) -> BookExtras {
     let tab = super::book::tab(g);
-    BookExtras { rows: if tab == 1 { rows(g) } else { Vec::new() }, you: (tab == 0).then(|| you(g)), step: Cell::new(0), face_flip: Cell::new(false) }
+    BookExtras { rows: if tab == 1 { rows(g) } else { Vec::new() }, you: (tab == 0).then(|| you(g)), ..Default::default() }
 }
 
-/// Applies what the book's click pass found: a click on the You page's smaller or larger button moves the size.
-/// Call it with the extras the click was drawn with, and only for the click's own pass.
-pub(crate) fn settle(e: &BookExtras) {
-    step_you_size(e.step.get());
-    if e.face_flip.get() {
+/// Applies what a click on the book met on the You page: the smaller or larger button moves the size (`step`), the
+/// Face button turns between face and body (`face`).
+pub(crate) fn settle(step: i8, face: bool) {
+    step_you_size(step);
+    if face {
         FACE.with(|f| f.set(!f.get()));
     }
 }
@@ -149,14 +149,11 @@ mod tests {
 
     #[test]
     fn a_face_click_flips_the_face_and_a_size_step_still_applies() {
-        let e = BookExtras::default();
-        e.face_flip.set(true);
-        e.step.set(1);
         let (before, size) = (face(), you_size());
-        settle(&e);
+        settle(1, true);
         assert_eq!(face(), !before);
         assert_eq!(you_size(), you_size_after(size, 1));
-        settle(&BookExtras::default());
+        settle(0, false);
         assert_eq!(face(), !before, "no click, no flip");
     }
 }

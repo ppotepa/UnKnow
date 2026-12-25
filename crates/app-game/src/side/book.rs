@@ -9,10 +9,12 @@
 use town::item_words::ItemWords;
 use crate::focus::Holder;
 use crate::game::Game;
-use pane::model::{Book, Gear as GearLine, Map, MapPlace, Person};
-use pane::widgets::{BookHit, Choice};
+use pane::model::{Book, Gear as GearLine, Map, Person};
+use pane::widgets::{BookExtras, BookHit, BookLayout, Choice};
+use std::cell::RefCell;
 use world::items::Item;
 use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Theme, Ui};
+use super::frame::{count, followed, Built};
 use platform::Key;
 
 /// Wide enough that the old book's wrapping never breaks a sentence: each entry
@@ -63,6 +65,7 @@ pub(crate) fn model(g: &Game) -> Book {
 /// things page holds one row for each thing carried, in the order the old book lists them, so a
 /// row is an index into `Game::inventory`; the coins are in the status.
 pub(crate) fn model_of(g: &Game, tab: usize) -> Book {
+    count(Built::Book);
     let mut book = Book { tab, ..Book::default() };
     match tab {
         0 => book.self_lines = g.self_lines(),
@@ -91,84 +94,46 @@ pub(crate) fn model_of(g: &Game, tab: usize) -> Book {
 }
 
 /// The map page: the places the player has learned of, with their names, and where the
-/// player stands. Nothing of a place not learned of is in it.
+/// player stands. Nothing of a place not learned of is in it. It is the minimap's map
+/// (`minimap::with_model`), drawn large with a list under it.
 fn map(g: &Game) -> Map {
-    let world = g.sim.world();
-    let here = g.room_place();
-    let places = g
-        .learned
-        .iter()
-        .map(|&id| {
-            let p = world.place(id);
-            let kind = format!("{:?}", p.kind);
-            // A home is shown as a house: its name would give away a family name not yet learnt.
-            let name = if p.kind == world::PlaceKind::Home { "A house".to_string() } else { p.name.clone() };
-            MapPlace { name, kind, x: p.corner.x, y: p.corner.y, w: p.width, h: p.height, here: here == Some(id) }
-        })
-        .collect();
-    let at = match g.room_place() {
-        Some(id) => world.place(id).entry,
-        None => g.player_tile(),
-    };
-    let n = world.params.size as i32;
-    let streets = (0..n * n).map(|i| world.map.get(world::Pos::new(i % n, i / n)) == world::Tile::Path).collect();
-    let (marks, note) = followed_mark(g);
-    let route = followed_place(g).map(|to| route_to(g, at, world.place(to).entry)).unwrap_or_default();
-    Map { size: (n, n), you: (at.x, at.y), places, streets, marks, note, route }
+    crate::minimap::with_model(g, Map::clone)
 }
 
 /// The place of the piece of work the player follows, when they know it.
-fn followed_place(g: &Game) -> Option<kernel::PlaceId> {
-    let id = g.tracked?;
-    let op = g.opportunities().into_iter().find(|o| o.id == id)?;
-    g.author_place(&op)
+pub(crate) fn followed_place(g: &Game) -> Option<kernel::PlaceId> {
+    g.author_place(&followed(g)?)
 }
 
+/// What a route is found from: the world, its map as it is (`minimap::mark_of`), the start and the goal.
+type RouteKey = (u64, u64, i32, i32, i32, i32);
+/// A route found: the tiles from the first step to the goal.
+type Route = Vec<(i32, i32)>;
+
 thread_local! {
-    /// The last few routes found, by seed, start and goal: the map is drawn every frame.
-    static ROUTES: std::cell::RefCell<Vec<((u64, i32, i32, i32, i32), Vec<(i32, i32)>)>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// The last few routes found: the map is drawn every frame.
+    static ROUTES: RefCell<Vec<(RouteKey, Route)>> = const { RefCell::new(Vec::new()) };
 }
 
 /// The way from `from` to `goal` over the street tiles (breadth first, four directions, the goal itself
 /// allowed): the tiles from the first step to the goal, or none when the streets do not reach it.
-pub(crate) fn route_to(g: &Game, from: world::Pos, goal: world::Pos) -> Vec<(i32, i32)> {
+#[cfg(test)]
+pub(crate) fn route_to(g: &Game, from: world::Pos, goal: world::Pos) -> Route {
+    route_on(g, crate::minimap::mark_of(&g.sim.world().map), from, goal)
+}
+
+/// `route_to` with the number of the map as it is already taken.
+pub(crate) fn route_on(g: &Game, mark: u64, from: world::Pos, goal: world::Pos) -> Route {
     let world = g.sim.world();
-    let key = (world.params.seed, from.x, from.y, goal.x, goal.y);
+    let key = (world.params.seed, mark, from.x, from.y, goal.x, goal.y);
     if let Some(hit) = ROUTES.with(|r| r.borrow().iter().find(|(k, _)| *k == key).map(|(_, v)| v.clone())) {
         return hit;
     }
     let n = world.params.size as i32;
-    let at = |p: world::Pos| (p.y * n + p.x) as usize;
-    let mut came: Vec<i32> = vec![-2; (n * n) as usize];
-    let mut queue = std::collections::VecDeque::new();
-    if (0..n).contains(&from.x) && (0..n).contains(&from.y) {
-        came[at(from)] = -1;
-        queue.push_back(from);
-    }
-    while let Some(p) = queue.pop_front() {
-        if p == goal {
-            break;
-        }
-        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-            let q = world::Pos::new(p.x + dx, p.y + dy);
-            if !(0..n).contains(&q.x) || !(0..n).contains(&q.y) || came[at(q)] != -2 {
-                continue;
-            }
-            if q == goal || world.map.get(q) == world::Tile::Path {
-                came[at(q)] = at(p) as i32;
-                queue.push_back(q);
-            }
-        }
-    }
-    let mut way = Vec::new();
-    if (0..n).contains(&goal.x) && (0..n).contains(&goal.y) && came[at(goal)] != -2 {
-        let mut i = at(goal) as i32;
-        while i >= 0 && came[i as usize] >= 0 {
-            way.push((i % n, i / n));
-            i = came[i as usize];
-        }
-        way.reverse();
-    }
+    let inside = |p: world::Pos| (0..n).contains(&p.x) && (0..n).contains(&p.y);
+    let open = |q: world::Pos| inside(q) && (q == goal || world.map.get(q) == world::Tile::Path);
+    let found = inside(from).then(|| sim::Sim::search(from, n, [(1, 0), (-1, 0), (0, 1), (0, -1)], open, |p| p == goal));
+    let way: Route = found.flatten().unwrap_or_default().into_iter().map(|p| (p.x, p.y)).collect();
     ROUTES.with(|r| {
         let mut r = r.borrow_mut();
         if r.len() >= 8 {
@@ -182,8 +147,7 @@ pub(crate) fn route_to(g: &Game, from: world::Pos, goal: world::Pos) -> Vec<(i32
 /// The map's mark for the piece of work the player follows: a ring on the author's place when the
 /// player knows it, else a line saying it is not known yet.
 pub(crate) fn followed_mark(g: &Game) -> (Vec<pane::model::MapMark>, String) {
-    let Some(id) = g.tracked else { return (Vec::new(), String::new()) };
-    let Some(op) = g.opportunities().into_iter().find(|o| o.id == id) else { return (Vec::new(), String::new()) };
+    let Some(op) = followed(g) else { return (Vec::new(), String::new()) };
     let Some(place) = g.author_place(&op) else { return (Vec::new(), format!("Followed paper: {}", crate::board_screen::NOT_KNOWN.to_lowercase())) };
     let p = g.sim.world().place(place);
     let label = if g.known.named(op.issuer) { g.mind_names().short(op.issuer) } else { "Posted here".to_string() };
@@ -339,23 +303,72 @@ pub(crate) fn confirm(g: &mut Game) {
     }
 }
 
-/// What a click at (x, y) does to the book drawn in `r`: the tabs and rows are found by
-/// drawing the book once more, off screen, with the click, so the click hits exactly what
-/// was drawn.
-pub(crate) fn hit(g: &Game, frame: Rect, r: Rect, x: i32, y: i32) -> BookHit {
+/// What the layout of a drawn book depends on, as far as the player can change it between two frames.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Shown {
+    game: usize,
+    seed: u64,
+    r: Rect,
+    tab: usize,
+    cursor: Option<usize>,
+    size: usize,
+    face: bool,
+}
+
+impl Shown {
+    fn of(g: &Game, r: Rect) -> Shown {
+        Shown {
+            game: std::ptr::from_ref(g) as usize,
+            seed: g.sim.world().params.seed,
+            r,
+            tab: tab(g),
+            cursor: cursor(g),
+            size: super::item_rows::you_size(),
+            face: super::item_rows::face(),
+        }
+    }
+}
+
+thread_local! {
+    /// The layout of the book as the last frame drew it. View state, in no hash.
+    static DRAWN: RefCell<Option<(Shown, BookLayout)>> = const { RefCell::new(None) };
+}
+
+/// Keeps the layout the frame's drawing of the book in `r` left in `extras`, for the clicks that follow.
+pub(crate) fn keep(g: &Game, r: Rect, extras: &BookExtras) {
+    let layout = extras.layout.take();
+    DRAWN.with(|d| *d.borrow_mut() = Some((Shown::of(g, r), layout)));
+}
+
+/// The layout of the book in `r`: what the frame drew; a book not drawn as it now stands (no frame yet, or a key
+/// turned the page since) is drawn once off screen.
+fn layout(g: &Game, frame: Rect, r: Rect) -> BookLayout {
+    let shown = Shown::of(g, r);
+    if let Some(l) = DRAWN.with(|d| d.borrow().as_ref().filter(|k| k.0 == shown).map(|k| k.1.clone())) {
+        return l;
+    }
+    count(Built::Scratch);
     let mut scratch = platform::Frame::new(frame.w.max(1) as usize, frame.h.max(1) as usize);
     let theme = Theme::generate(g.sim.world().params.seed, &present::palette::PALETTES[0].colors);
     let font = Font::proportional();
-    let input = Input { pointer: Pointer { x, y, down: false, pressed: true, released: true, wheel: 0 }, nav: Vec::new() };
+    let input = Input { pointer: Pointer { x: -1000, y: -1000, ..Default::default() }, nav: Vec::new() };
     let m = model(g);
     let mut surface = FrameSurface::new(&mut scratch);
     let mut painter = Painter::new(&mut surface);
     painter.set_clip(r);
     let mut ui = Ui::docked(&mut painter, &theme, &font, &input, r, false);
     let ex = super::item_rows::extras(g);
-    let h = pane::widgets::book_with_rows(&mut ui, r, &m, cursor(g).is_some(), &[], cursor(g), &ex);
-    super::item_rows::settle(&ex);
-    h
+    pane::widgets::book_with_rows(&mut ui, r, &m, cursor(g).is_some(), &[], cursor(g), &ex);
+    ex.layout.take()
+}
+
+/// What a click at (x, y) does to the book drawn in `r`: the tabs and rows are read from
+/// where the drawing put them, so the click hits exactly what was drawn. A click on the You
+/// page's buttons acts here.
+pub(crate) fn hit(g: &Game, frame: Rect, r: Rect, x: i32, y: i32) -> BookHit {
+    let met = layout(g, frame, r).hit(x, y);
+    super::item_rows::settle(met.step, met.face);
+    met.hit
 }
 
 /// Frames within which a second click on the same row is a double click.
@@ -470,7 +483,8 @@ pub(crate) fn row_pixel(g: &Game, item: Item) -> Option<(i32, i32)> {
     let r = pane::layout::find(&placed, "book")?.rect;
     let x = r.x + r.w / 2;
     let row = (0..rows(g)).find(|&i| item_at(g, i) == Some(item))?;
-    (r.y..r.y + r.h).find(|&y| hit(g, g.screen.frame, r, x, y).row == Some(row)).map(|y| (x, y))
+    let drawn = layout(g, g.screen.frame, r);
+    (r.y..r.y + r.h).find(|&y| drawn.hit(x, y).hit.row == Some(row)).map(|y| (x, y))
 }
 
 #[cfg(test)]

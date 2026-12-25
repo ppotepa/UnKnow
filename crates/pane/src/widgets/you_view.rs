@@ -2,7 +2,7 @@
 //! in hand and on the body. The portrait is drawn at the size asked for, so the page blits it 1:1.
 
 use super::*;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 
 /// The sizes of the portrait, in pixels, from which the page picks by an index.
 pub const YOU_SIZES: [i32; 3] = [48, 72, 96];
@@ -29,6 +29,8 @@ pub struct BookExtras {
     pub step: Cell<i8>,
     /// Set when the Face button was clicked in the frame.
     pub face_flip: Cell<bool>,
+    /// Where the draw put what answers a click.
+    pub layout: RefCell<BookLayout>,
 }
 
 /// The size index one step from `size` (`step` -1 or +1), kept inside `YOU_SIZES`.
@@ -51,7 +53,7 @@ pub fn face_crop(p: &Portrait, size: usize) -> Portrait {
             px.push(p.px[((y / scale) * p.w + x0 + x / scale) as usize]);
         }
     }
-    Portrait { w: cw * scale, px, clear: p.clear }
+    Portrait { w: cw * scale, px: px.into(), clear: p.clear }
 }
 
 /// A small square button: pressed when `on`, only its mark when not. True when clicked.
@@ -67,7 +69,7 @@ fn pad(ui: &mut Ui, r: Rect, label: &str, on: bool) -> bool {
 }
 
 /// Draws the page in `a`; returns -1 or +1 when the smaller or larger button was clicked, else 0.
-pub(super) fn you_page(ui: &mut Ui, a: Rect, m: &YouModel, more: &[String], flip: &Cell<bool>) -> i8 {
+pub(super) fn you_page(ui: &mut Ui, a: Rect, m: &YouModel, more: &[String], flip: &Cell<bool>, marked: &mut BookLayout) -> i8 {
     let t = *ui.theme;
     let size = m.size.min(YOU_SIZES.len() - 1);
     let mut step = 0;
@@ -76,11 +78,20 @@ pub(super) fn you_page(ui: &mut Ui, a: Rect, m: &YouModel, more: &[String], flip
     ui.label(a.x + 2, a.y + 3, &label, t.faint);
     let lw = ui.font.measure_as(&label, Role::Body);
     let fb = Rect::new(a.x + 6 + lw, a.y, 30, 13);
-    if fb.x + fb.w < a.x + a.w - 32 && ui.button_styled(fb, if face_on { "Body" } else { "Face" }, crate::ButtonStyle::Quiet) {
-        flip.set(true);
+    if fb.x + fb.w < a.x + a.w - 32 {
+        marked.marks.push((fb, super::book_view::Mark::Face));
+        if ui.button_styled(fb, if face_on { "Body" } else { "Face" }, crate::ButtonStyle::Quiet) {
+            flip.set(true);
+        }
     }
     let plus = Rect::new(a.x + a.w - 15, a.y, 13, 13);
     let minus = Rect::new(plus.x - 15, a.y, 13, 13);
+    if size > 0 {
+        marked.marks.push((minus, super::book_view::Mark::Step(-1)));
+    }
+    if size + 1 < YOU_SIZES.len() {
+        marked.marks.push((plus, super::book_view::Mark::Step(1)));
+    }
     if pad(ui, minus, "-", size > 0) {
         step = -1;
     }

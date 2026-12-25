@@ -3,6 +3,7 @@
 use super::*;
 
 /// Options read from the command line.
+#[derive(Clone)]
 pub(super) struct Options {
     pub(super) seed: u64,
     pub(super) scale: u32,
@@ -46,8 +47,34 @@ pub(super) struct Options {
     pub(super) road: bool,
 }
 
+/// What the process's command line says, read once.
+struct Parsed {
+    options: Options,
+    frame_size: (usize, usize),
+    fine: i32,
+}
+
+/// The command line, parsed at the first call; a bad value ends the run there.
+fn parsed() -> &'static Parsed {
+    static PARSED: std::sync::OnceLock<Parsed> = std::sync::OnceLock::new();
+    PARSED.get_or_init(|| {
+        let args = args();
+        or_exit(try_parse_options(&args).and_then(|options| {
+            Ok(Parsed { options, frame_size: frame_size_of(&args)?, fine: fine_of(&args)? })
+        }))
+    })
+}
+
+/// The value of a command line that was read, or the end of the run with what was wrong in it.
+fn or_exit<T>(read: Result<T, String>) -> T {
+    read.unwrap_or_else(|e| {
+        eprintln!("{e}");
+        std::process::exit(2)
+    })
+}
+
 pub(super) fn options() -> Options {
-    parse_options(&args())
+    parsed().options.clone()
 }
 
 /// The speech system of the player: `--speech old|organic` among the process's arguments.
@@ -70,7 +97,22 @@ pub(super) fn living_on(o: &Options, speech: town::organic::SpeechMode) -> bool 
     o.living.unwrap_or(o.road || speech == town::organic::SpeechMode::Organic)
 }
 
+/// The options whose value is read here or that a later reader takes as a number: each must have one.
+const VALUED: &[&str] = &[
+    "--demo", "--scenario", "--living", "--seed", "--scale", "--frames", "--size", "--people", "--warp", "--mute",
+    "--palette", "--shot", "--keys", "--at", "--record", "--log", "--board", "--fine", "--zoom", "--music",
+    "--effects", "--volume", "--bench-frames",
+];
+
+/// `try_parse_options`, ending the run on a bad value: for the tests, which give their own arguments.
+#[cfg(test)]
 pub(super) fn parse_options(args: &[String]) -> Options {
+    or_exit(try_parse_options(args))
+}
+
+/// The options of `args`, or what is wrong with them, naming the option and the text given. Options read
+/// elsewhere are passed over, but the numbers among them are checked here.
+pub(super) fn try_parse_options(args: &[String]) -> Result<Options, String> {
     let mut o = Options {
         seed: 1,
         scale: 2,
@@ -91,56 +133,67 @@ pub(super) fn parse_options(args: &[String]) -> Options {
     };
     let mut i = 0;
     while i < args.len() {
-        if matches!(args[i].as_str(), "--dev" | "--no-log" | "--no-trial" | "--group-conversations" | "--research" | "--no-window" | "--typewriter") {
-            o.no_trial |= args[i] == "--no-trial";
-            o.dev |= args[i] == "--dev";
-            o.no_log |= args[i] == "--no-log";
-            o.group_conversations |= args[i] == "--group-conversations";
+        let name = args[i].as_str();
+        if matches!(name, "--dev" | "--no-log" | "--no-trial" | "--group-conversations" | "--research" | "--no-window" | "--typewriter" | "--windowed") {
+            o.no_trial |= name == "--no-trial";
+            o.dev |= name == "--dev";
+            o.no_log |= name == "--no-log";
+            o.group_conversations |= name == "--group-conversations";
             i += 1;
             continue;
         }
-        if i + 1 >= args.len() {
-            if matches!(args[i].as_str(), "--scenario" | "--demo") {
-                eprintln!("Missing value for {}", args[i]);
-                std::process::exit(2);
+        let Some(text) = args.get(i + 1) else {
+            if VALUED.contains(&name) {
+                return Err(format!("Missing value for {name}"));
             }
             break;
-        }
-        let value = args[i + 1].parse::<u64>().unwrap_or(0);
-        match args[i].as_str() {
-            "--demo" => o.demo = Some(match args[i + 1].as_str() {
+        };
+        let number = || text.parse::<u64>().map_err(|_| format!("{name} needs a whole number, not {text}"));
+        match name {
+            "--demo" => o.demo = Some(match text.as_str() {
                 "evening" => town::demo::Span::Evening,
                 "week" => town::demo::Span::Week,
-                _ => { eprintln!("Expected --demo evening or --demo week"); std::process::exit(2); }
+                _ => return Err(format!("Expected --demo evening or --demo week, not {text}")),
             }),
             // `--scenario town|road|towns` picks the world; any other value is a demo script.
-            "--scenario" if matches!(args[i + 1].as_str(), "town" | "road" | "towns") => o.road = args[i + 1] == "road",
-            "--scenario" => o.scenario = Some(args[i + 1].clone()),
-            "--living" => o.living = match args[i + 1].as_str() {
+            "--scenario" if matches!(text.as_str(), "town" | "road" | "towns") => o.road = text == "road",
+            "--scenario" => o.scenario = Some(text.clone()),
+            "--living" => o.living = match text.as_str() {
                 "on" => Some(true),
                 "off" => Some(false),
-                _ => { eprintln!("Expected --living on or --living off"); std::process::exit(2); }
+                _ => return Err(format!("Expected --living on or --living off, not {text}")),
             },
-            "--seed" => o.seed = value,
-            "--scale" => o.scale = value.clamp(1, 8) as u32,
-            "--frames" => o.frames = value,
+            "--seed" => o.seed = number()?,
+            "--scale" => o.scale = number()?.clamp(1, 8) as u32,
+            "--frames" => o.frames = number()?,
             // `--size WxH` is the frame's size, read by `frame_size_of`.
-            "--size" if !args[i + 1].contains('x') => o.size = value.clamp(40, 128) as u16,
-            "--people" => o.people = value.clamp(1, 200) as u16,
-            "--warp" => o.warp = value.min(100_000) as u32,
-            "--mute" => o.mute = value != 0,
-            "--palette" => o.palette = value as usize % PALETTES.len(),
-            "--shot" => o.shot = Some(args[i + 1].clone()),
-            "--keys" => o.keys = args[i + 1].clone(),
-            "--at" => o.at = args[i + 1].clone(),
-            "--record" => o.record = Some(args[i + 1].clone()),
-            "--log" => o.log = Some(args[i + 1].clone()),
-            "--board" => o.board = (value as usize).clamp(1, board::MAX_SIZE),
+            "--size" if text.contains('x') => {
+                frame_size_of(&args[i..i + 2])?;
+            }
+            "--size" => o.size = number()?.clamp(40, 128) as u16,
+            "--people" => o.people = number()?.clamp(1, 200) as u16,
+            "--warp" => o.warp = number()?.min(100_000) as u32,
+            "--mute" => o.mute = number()? != 0,
+            "--palette" if text == "auto" => o.palette = AUTO,
+            "--palette" => o.palette = number()? as usize % PALETTES.len(),
+            "--shot" => o.shot = Some(text.clone()),
+            "--keys" => o.keys = text.clone(),
+            "--at" => o.at = text.clone(),
+            "--record" => o.record = Some(text.clone()),
+            "--log" => o.log = Some(text.clone()),
+            "--board" => o.board = (number()? as usize).clamp(1, board::MAX_SIZE),
+            "--fine" => {
+                fine_of(&args[i..i + 2])?;
+            }
+            // Read by `zoom_of`, `audible_of` and the bench.
+            "--zoom" | "--music" | "--effects" | "--volume" | "--bench-frames" => {
+                number()?;
+            }
             _ => {}
         }
         i += 2;
     }
-    o
+    Ok(o)
 }
 
 /// `--NAME on|off` among the arguments: `None` when not given.
@@ -246,20 +299,14 @@ pub(super) fn portraits_of(args: &[String]) -> faces::Mode {
 
 /// The frame size chosen on the command line; a bad choice ends the run.
 pub(super) fn frame_size() -> (usize, usize) {
-    frame_size_of(&args()).unwrap_or_else(|e| {
-        eprintln!("{e}");
-        std::process::exit(2)
-    })
+    parsed().frame_size
 }
 
 /// The screen chosen on the command line for a run with no window, at a frame of `size`, the world as fine as
 /// `--fine` says; a bad choice ends the run.
 pub(super) fn layout(size: (usize, usize)) -> screen::Screen {
-    let args = args();
-    layout_of(&args, size).and_then(|s| Ok(s.finer(fine_of(&args)?))).unwrap_or_else(|e| {
-        eprintln!("{e}");
-        std::process::exit(2)
-    })
+    let fine = parsed().fine;
+    or_exit(layout_of(&args(), size)).finer(fine)
 }
 
 pub(super) fn play_script(o: &Options) -> bool {
@@ -270,3 +317,7 @@ pub(super) fn play_script(o: &Options) -> bool {
     }
     true
 }
+
+#[cfg(test)]
+#[path = "main_options_tests.rs"]
+mod tests;

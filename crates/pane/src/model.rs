@@ -22,7 +22,8 @@ pub struct Status {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Portrait {
     pub w: i32,
-    pub px: Vec<u8>,
+    /// Shared, so that a picture that is kept is handed out without being copied.
+    pub px: std::rc::Rc<[u8]>,
     pub clear: u8,
 }
 

@@ -11,13 +11,16 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use world::{Activity, Expression};
+use world::{Activity, Expression, PlaceKind};
 
 mod compose;
 mod dark;
 mod flat;
+mod marks;
+mod pick;
 pub(crate) mod project;
 mod signs;
+mod sky;
 mod stage;
 mod zoom;
 pub(crate) use compose::sky_of;
@@ -121,9 +124,6 @@ fn over_world(c: &mut Canvas, g: &Game) {
     }
     if g.overlay {
         overlay(c, g);
-    }
-    if crate::windows::kind(g).is_none() {
-        crate::winter_view::draw(c, g);
     }
 }
 
@@ -247,20 +247,32 @@ fn ringed(g: &Game) -> Option<crate::pointer::Goal> {
     g.offer.as_ref().map(|m| m.target).or_else(|| g.target()).map(crate::hover::goal_of)
 }
 
-/// The menu of what a target offers.
+/// What a target is called, over its menu and in the side's focus. `keeper` is who the caller may name as keeping a
+/// stall or a store.
+pub(crate) fn title_of(g: &Game, target: Target, keeper: Option<PersonId>) -> String {
+    let world = g.sim.world();
+    match (target, keeper) {
+        (Target::Person(who), _) => g.known.title(world, who),
+        (Target::Stall(_), Some(k)) => format!("A stall, kept by {}", g.known.short_label(world, k)),
+        (Target::Stall(_), None) => "A stall".to_string(),
+        (Target::Store(id), Some(k)) => format!("{}, kept by {}", world.place(id).name, g.known.short_label(world, k)),
+        (Target::Store(id), None) => world.place(id).name.clone(),
+        (Target::Board, _) => format!("The notice board of {}", world.name),
+        (Target::Beast(i), _) => crate::beasts::title(g.beasts[i].beast).to_string(),
+        (Target::Door(id), _) if world.place(id).kind == PlaceKind::Home => "The door of a home".to_string(),
+        (Target::Door(_), _) => "A door".to_string(),
+        (Target::Exit, _) => "The way out".to_string(),
+        (Target::Object(_) | Target::Fixture(_), _) => crate::hover::label(g, crate::hover::goal_of(target)).unwrap_or_else(|| "Something".to_string()),
+    }
+}
+
 /// Where the offer menu of a target stands: its rectangle (x, y, w, h), the
 /// distance from its top to the first row, and the lines of its title.
 pub(crate) fn offer_layout(g: &Game, target: Target) -> ((i32, i32, i32, i32), i32, Vec<String>) {
-    let world = g.sim.world();
     let title = match (target, g.keeper(target)) {
-        (Target::Person(who), _) => g.known.title(world, who),
-        (Target::Stall(_), Some(k)) => format!("A stall, kept by {}", g.known.short_label(world, k)),
-        (Target::Store(id), Some(k)) => format!("{}, kept by {}", world.place(id).name, g.known.short_label(world, k)),
-        (Target::Board, _) => format!("The notice board of {}", world.name),
-        (Target::Beast(i), _) => crate::beasts::title(g.beasts[i].beast).to_string(),
-        (Target::Object(_) | Target::Fixture(_), _) => crate::hover::capital(&crate::hover::label(g, crate::hover::goal_of(target)).unwrap_or_default()),
-        (Target::Door(_) | Target::Exit, _) => crate::side::focus::title(g, target),
-        _ => "Nobody keeps it now".to_string(),
+        (Target::Stall(_) | Target::Store(_), None) => "Nobody keeps it now".to_string(),
+        (Target::Object(_) | Target::Fixture(_), keeper) => crate::hover::capital(&title_of(g, target, keeper)),
+        (_, keeper) => title_of(g, target, keeper),
     };
     let rows = g.offers(target).len() as i32;
     let v = g.screen.world;
@@ -330,6 +342,15 @@ pub(crate) fn camera_spot(g: &Game) -> Option<(i32, i32)> {
 /// True while the dark of a passage or of the first picture lasts: the game waits.
 pub(crate) fn waiting(g: &Game) -> bool {
     g.stage.as_ref().is_some_and(|s| s.passing.is_some())
+}
+
+/// Hands in the time of the frames to come, counted from any fixed start. A run of set turns and one the probe drives
+/// tell it by their turns, so that the dark of a passage lasts the same number of them on every machine; the game as
+/// played does not, and goes by the machine's clock.
+pub(crate) fn hand_time(g: &mut Game, now: std::time::Duration) {
+    let mut stage = Stage::of(g);
+    stage.set_time(now);
+    g.stage = Some(stage);
 }
 
 /// Draws the world, the interface and the pointer into `frame`. The world is a picture of its own, in finer points

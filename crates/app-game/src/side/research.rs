@@ -17,7 +17,7 @@ use kernel::{Fx, PersonId};
 use mind::{Module, Profile, Topology};
 use overmind::affect::{Channel, CHANNELS};
 use pane::widgets::{fit, wrap2};
-use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Role, Theme, Ui};
+use pane::{Font, FrameSurface, Input, Painter, Pointer, Rect, Role, Ui};
 use town::speech::Reach;
 
 /// What the research panel keeps between frames: the shared topology of the minds, to read
@@ -439,9 +439,7 @@ pub(crate) fn draw_over(frame: &mut platform::Frame, g: &Game) {
     if g.research.is_none() {
         return;
     }
-    let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
-    let theme = Theme::generate(g.sim.world().params.seed, &colors);
-    let font = Font::proportional();
+    let (theme, font) = super::frame::look(g, frame);
     let input = Input { pointer: Pointer { x: -1000, y: -1000, ..Default::default() }, nav: Vec::new() };
     let side = g.screen.side;
     let m = model(g);
@@ -455,6 +453,7 @@ pub(crate) fn draw_over(frame: &mut platform::Frame, g: &Game) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pane::Theme;
     use crate::screen::Screen;
     use town::minds::{Config, Minds, Mode};
     use world::Params;

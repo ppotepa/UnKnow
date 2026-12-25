@@ -113,12 +113,6 @@ pub(super) enum Goal {
     Places(Vec<PlaceId>),
 }
 
-/// The tile before a place's door for a building, else its entry.
-fn stand_for(g: &Game, id: PlaceId) -> Pos {
-    let world = g.sim.world();
-    world.building(id).map_or(world.place(id).entry, |b| b.step)
-}
-
 /// The places a name or a kind word stands for.
 fn places_named(g: &Game, q: &str) -> Vec<PlaceId> {
     let q = q.trim().trim_matches('"').to_ascii_lowercase();
@@ -233,13 +227,13 @@ impl Goto {
             None => {
                 self.push = 0;
                 hold(g, &mut self.down, [false; 4]);
-                let ways: Vec<(usize, PlaceId)> = places.iter().filter_map(|&p| Some((g.plan(Spot::Tile(stand_for(g, p)))?.len(), p))).collect();
+                let ways: Vec<(usize, PlaceId)> = places.iter().filter_map(|&p| Some((g.plan(Spot::Tile(g.front_of(p)))?.len(), p))).collect();
                 let Some(&(_, near)) = ways.iter().min_by_key(|w| w.0) else { return self.fail(g) };
                 self.to = Some(near);
                 near
             }
         };
-        match on_the_way(g, Spot::Tile(stand_for(g, to))) {
+        match on_the_way(g, Spot::Tile(g.front_of(to))) {
             Walked::On => None,
             Walked::NoWay => self.fail(g),
             Walked::There if g.sim.world().building(to).is_some() && crate::doors::hours(g, to).is_some() => self.push(g, to, false),

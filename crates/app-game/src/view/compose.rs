@@ -18,20 +18,8 @@ pub(crate) struct Picture<'a> {
 
 /// The sky of the game's weather and the season's number, as the palette reads them.
 pub(crate) fn sky_of(g: &Game) -> (pal::Sky, u8) {
-    let sky = match g.sim.weather() {
-        sim::weather::Weather::Clear => pal::Sky::Clear,
-        sim::weather::Weather::Cloudy => pal::Sky::Cloudy,
-        sim::weather::Weather::Rain => pal::Sky::Rain,
-        sim::weather::Weather::Snow => pal::Sky::Snow,
-        sim::weather::Weather::Fog => pal::Sky::Fog,
-    };
-    let season = match g.sim.now().season() {
-        kernel::time::Season::Spring => 0,
-        kernel::time::Season::Summer => 1,
-        kernel::time::Season::Autumn => 2,
-        kernel::time::Season::Winter => 3,
-    };
-    (sky, season)
+    let d = super::sky::day_of(g);
+    (d.sky, d.number)
 }
 
 /// The columns and rows of `v` that lie in the frame.
@@ -79,7 +67,8 @@ pub(crate) fn finish(frame: &mut platform::Frame, world: Picture, screen: &crate
     let wide = w * fine;
     for (y, (row, out)) in pixels.chunks_exact(w).zip(rgb.chunks_exact_mut(wide * fine)).enumerate() {
         let open = if rows.contains(&y) { columns.clone() } else { 0..0 };
-        let down = (y as i32 - vy) as usize * fine;
+        // Only a row of the world has a place in the picture; a row above it has none.
+        let down = (y as i32).saturating_sub(vy).max(0) as usize * fine;
         let mut x = 0;
         while x < w {
             let hole = open.contains(&x) && row[x] == HOLE;
@@ -106,5 +95,22 @@ pub(crate) fn finish(frame: &mut platform::Frame, world: Picture, screen: &crate
             }
             x = end;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_world_lower_than_the_frame_s_top_leaves_the_rows_above_it_to_the_interface() {
+        let mut screen = crate::screen::Screen::split();
+        screen.world = pane::Rect::new(0, 3, 4, 2);
+        screen.fine = 1;
+        let mut frame = platform::Frame::new(4, 5);
+        open(&mut frame, screen.world);
+        finish(&mut frame, Picture { rgb: &[0x0012_3456; 8], wide: 4 }, &screen, 1);
+        assert!(frame.rgb[..12].iter().all(|&c| c == rgb32(frame.palette[0])), "{:?}", &frame.rgb[..12]);
+        assert!(frame.rgb[12..].iter().all(|&c| c == 0x0012_3456));
     }
 }

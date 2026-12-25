@@ -575,3 +575,37 @@ fn the_book_builds_the_open_page_alone() {
     }
     assert!(!book::model_of(&g, 1).things.is_empty());
 }
+
+#[test]
+fn thirty_frames_of_an_unchanged_game_build_each_model_at_most_once_a_frame() {
+    use super::frame::{built, Built};
+    let mut g = noon();
+    fill(&mut g, 5);
+    // A paper followed: the town's list is made for the line, the ring and the way.
+    g.tracked = g.opportunities().first().map(|o| o.id);
+    assert!(g.tracked.is_some(), "the town offers some work");
+    super::book::open_tab(&mut g, 6);
+    let before = [built(Built::Book), built(Built::Chat), built(Built::Followed)];
+    let first = picture(&g);
+    for _ in 1..30 {
+        assert_eq!(picture(&g), first);
+    }
+    assert!(built(Built::Book) - before[0] <= 30, "the book");
+    assert!(built(Built::Chat) - before[1] <= 30, "the chat");
+    assert_eq!(built(Built::Followed) - before[2], 1, "the followed paper is sought once a step");
+}
+
+#[test]
+fn a_click_on_a_drawn_book_does_not_draw_it_again() {
+    use super::frame::{built, Built};
+    let mut g = noon();
+    super::book::open_tab(&mut g, 1);
+    picture(&g);
+    let item = g.inventory()[0].0;
+    let drawn = built(Built::Scratch);
+    let (x, y) = book::row_pixel(&g, item).expect("a row");
+    let r = pane::layout::find(&crate::screen::solve(g.screen.table, g.screen.frame).unwrap(), "book").unwrap().rect;
+    assert_eq!(book::hit(&g, g.screen.frame, r, x, y).row, Some(0));
+    assert_eq!(built(Built::Scratch), drawn);
+}
+

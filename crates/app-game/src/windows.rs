@@ -340,9 +340,8 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
         Some(Win::Board) => crate::board_screen::draw(frame, g),
         Some(Win::Trade) => crate::trade_screen::draw(frame, g),
         Some(_) => {
-            let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
-            let theme = Theme::generate(g.sim.world().params.seed, &colors);
-            let pointer = if g.pointer.shown { Pointer { x: g.pointer.x, y: g.pointer.y, ..Default::default() } } else { Pointer { x: -1000, y: -1000, ..Default::default() } };
+            let (theme, _) = crate::side::frame::look(g, frame);
+            let pointer = crate::side::frame::hover(g);
             let mut surface = FrameSurface::new(frame);
             let mut p = Painter::new(&mut surface);
             p.set_clip(g.screen.world);

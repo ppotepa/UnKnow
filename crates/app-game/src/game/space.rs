@@ -2,6 +2,14 @@
 //! building, as everybody's. Out of doors the player walks on the tiles of the map; in a building on the cells of its
 //! plan where a body has room, through doorways and over stairs. A building is entered and left by walking through its
 //! outer door.
+//!
+//! This file has the position itself and what may be stood on; the walk is in `walk`, the outer doors in `doors`, the
+//! stairs in `stairs` and what a hand reaches in `reach`.
+
+mod doors;
+mod reach;
+mod stairs;
+mod walk;
 
 use super::*;
 use sim::{Floor, Floors};
@@ -9,8 +17,6 @@ use world::built::{units_of_tile, Building, Cell, Fixture, FixtureKind, Side, UN
 
 /// How near the outer door, in units along either axis, the player stands at it.
 const AT_DOOR: i32 = 96;
-/// How far a hand reaches to a fixture, in units from the body's middle to its edge.
-const HAND: i64 = 224;
 /// Half the box of the feet out of doors, in units: across and down.
 const FEET: (i32, i32) = (64, 32);
 
@@ -95,7 +101,7 @@ impl Game {
     pub(crate) fn stand_at(&mut self, at: Fix) {
         let l = self.building().and_then(|b| b.level(at.level)).expect("the level of the fixture");
         let (r, cells) = (l.fixtures[at.nr].floor, l.cells);
-        let free = (cells.y0..cells.y1).flat_map(|y| (cells.x0..cells.x1).map(move |x| Cell::new(x, y))).filter(|&c| self.free_cell(at.level, c));
+        let free = cells.cells().filter(|&c| self.free_cell(at.level, c));
         let mut near: Vec<(i64, (i32, i32))> = free.map(|c| c.middle()).map(|(x, y)| (r.apart2(x, y), (x, y))).collect();
         near.sort();
         for (_, (x, y)) in near.into_iter().take(12) {
@@ -194,224 +200,8 @@ impl Game {
             let (mx, my) = c.middle();
             i64::from(mx - x).pow(2) + i64::from(my - y).pow(2)
         };
-        let cells = (l.cells.y0..l.cells.y1).flat_map(|cy| (l.cells.x0..l.cells.x1).map(move |cx| Cell::new(cx, cy)));
-        cells.filter(|&c| far(c) <= within * within && self.free_cell(level, c)).min_by_key(|&c| (far(c), c))
-    }
-
-    /// The building whose outer door the player pushes against from the step before it, going by `(dx, dy)`.
-    fn door_ahead(&self, dx: i32, dy: i32) -> Option<PlaceId> {
-        let here = self.player_tile();
-        let beyond = Pos::new(here.x + dx, here.y + dy);
-        let world = self.sim.world();
-        world.built.iter().find(|b| b.step == here && b.door.tile() == beyond).map(|b| b.place)
-    }
-
-    /// True when the player stands in the outer doorway of their building and goes out of it by `(dx, dy)`.
-    fn way_out(&self, dx: i32, dy: i32) -> bool {
-        let Floor::In { level: 0, .. } = self.floor else { return false };
-        let Some(level) = self.building().and_then(|b| b.level(0)) else { return false };
-        let side = level.doorway_at(self.x, self.y).and_then(|o| level.openings[o].out);
-        side.map(Side::step) == Some((dx, dy))
-    }
-
-    /// True when the player is at the outer door, inside.
-    pub(crate) fn at_way_out(&self) -> bool {
-        self.floor.level() == 0 && self.building().is_some_and(|b| {
-            let (x, y) = b.door.middle();
-            (x - self.x).abs().max((y - self.y).abs()) <= AT_DOOR
-        })
-    }
-
-    /// The stairs or the hatch of the link that starts where the player stands, and where it leads.
-    fn link_here(&self) -> Option<(Fix, (i8, Cell))> {
-        let Floor::In { place, level } = self.floor else { return None };
-        let b = self.building()?;
-        let here = Cell::of(self.x, self.y);
-        let (_, there, _) = b.links_of(level).find(|l| l.0 == here)?;
-        // the flight or the hatch stands on the plan of one of the two levels, or of both
-        let near = |nr: i8| {
-            let l = b.level(nr)?;
-            let ways = l.fixtures.iter().enumerate().filter(|(_, f)| matches!(f.kind, FixtureKind::Stairs | FixtureKind::Hatch));
-            ways.map(|(k, f)| (f.floor.apart2(self.x, self.y), k)).min().map(|(far, k)| (far, Fix { place, level: nr, nr: k }))
-        };
-        let fix = [near(level), near(there.0)].into_iter().flatten().min_by_key(|f| f.0)?.1;
-        Some((fix, there))
-    }
-
-    /// Goes on over the stairs when the player stands at an end of them and walks toward them by `(dx, dy)`. A hatch
-    /// must stand open. True when the player is on another level now.
-    fn climb(&mut self, dx: i32, dy: i32) -> bool {
-        let Some((fix, _)) = self.link_here() else { return false };
-        let Some(f) = self.fixture(fix) else { return false };
-        let (cx, cy) = ((f.floor.x0 + f.floor.x1) / 2, (f.floor.y0 + f.floor.y1) / 2);
-        if (cx - self.x) * dx + (cy - self.y) * dy <= 0 {
-            return false;
-        }
-        self.go_over()
-    }
-
-    /// Takes the player over the stairs or through the hatch they stand at the end of. False when there is none, or the
-    /// hatch is shut.
-    pub(crate) fn go_over(&mut self) -> bool {
-        let Some((fix, (level, cell))) = self.link_here() else { return false };
-        if self.fixture(fix).is_some_and(|f| f.kind == FixtureKind::Hatch) && !self.used.hatches.contains(&fix.place) {
-            if self.toast.is_none() {
-                self.say_toast("The hatch is shut.".to_string());
-            }
-            return false;
-        }
-        let (x, y) = cell.middle();
-        self.move_to(Floor::In { place: fix.place, level }, x, y);
-        self.climbed = true;
-        self.bubbles.clear();
-        true
-    }
-
-    /// The fixture itself.
-    pub(crate) fn fixture(&self, at: Fix) -> Option<&Fixture> {
-        self.sim.world().building(at.place)?.level(at.level)?.fixtures.get(at.nr)
-    }
-
-    /// The fixture of the player's level at a position in units.
-    pub(crate) fn fixture_at(&self, x: i32, y: i32) -> Option<Fix> {
-        let Floor::In { place, level } = self.floor else { return None };
-        let nr = self.building()?.level(level)?.fixture_at(x, y)?;
-        Some(Fix { place, level, nr })
-    }
-
-    /// True when the player can lay a hand on a fixture: they stand by it, in the same room.
-    pub(crate) fn by_fixture(&self, at: Fix) -> bool {
-        if (self.room_place(), self.floor.level()) != (Some(at.place), at.level) {
-            return false;
-        }
-        let Some((level, f)) = self.building().and_then(|b| b.level(at.level)).and_then(|l| Some((l, l.fixtures.get(at.nr)?))) else { return false };
-        let near = (self.x.clamp(f.floor.x0, f.floor.x1 - 1), self.y.clamp(f.floor.y0, f.floor.y1 - 1));
-        f.floor.apart2(self.x, self.y) <= HAND * HAND && level.together(near, (self.x, self.y))
-    }
-
-    /// The fixtures at hand that stand in the way, the one the player faces first, then by how near they are.
-    pub(crate) fn fixtures_by_hand(&self) -> Vec<Fix> {
-        let Floor::In { place, level } = self.floor else { return Vec::new() };
-        let Some(l) = self.building().and_then(|b| b.level(level)) else { return Vec::new() };
-        let (dx, dy) = step_of(self.facing);
-        let mut near: Vec<(bool, i64, Fix)> = l
-            .fixtures
-            .iter()
-            .enumerate()
-            .filter(|(_, f)| f.kind.in_the_way())
-            .map(|(nr, f)| (f.floor, Fix { place, level, nr }))
-            .filter(|&(_, fix)| self.by_fixture(fix))
-            .map(|(r, fix)| {
-                let faced = (1..=HAND as i32 / 32).any(|k| r.holds(self.x + dx * k * 32, self.y + dy * k * 32));
-                (!faced, r.apart2(self.x, self.y), fix)
-            })
-            .collect();
-        near.sort();
-        near.into_iter().map(|n| n.2).collect()
-    }
-
-    /// The fixture the player faces, near enough to lay a hand on.
-    pub(crate) fn fixture_ahead(&self) -> Option<Fix> {
-        let (dx, dy) = step_of(self.facing);
-        (1..=HAND as i32 / 32).find_map(|k| self.fixture_at(self.x + dx * k * 32, self.y + dy * k * 32)).filter(|&f| self.by_fixture(f))
-    }
-
-    /// Units the player walks in one frame. Running doubles it, and the player's rate (speeds.rs)
-    /// multiplies it. Fast time (F4, `pace`) does not: it speeds the world, not the walk.
-    pub fn walk_speed(&self) -> i32 {
-        UNIT / 16 * if self.running { 2 } else { 1 } * self.speeds.of(crate::speeds::Rate::Player) as i32
-    }
-
-    /// The player starts or stops running, as the run key goes down or up.
-    pub fn set_running(&mut self, on: bool) {
-        if self.running != on {
-            self.running = on;
-            self.jot_run_key(on);
-        }
-    }
-
-    /// One frame of the walk the held keys ask for: over the floor, along what is in the way, through the outer door
-    /// and over the stairs.
-    pub(super) fn walk(&mut self) {
-        let dx = self.held[3] as i32 - self.held[2] as i32;
-        let dy = self.held[1] as i32 - self.held[0] as i32;
-        if dx == 0 && dy == 0 {
-            (self.walked, self.climbed) = (0, false);
-            return;
-        }
-        self.facing = facing_of((dx, dy), self.facing);
-        // A unit at a time, the axes apart, so the player slides along obstacles.
-        let (mut x, mut y, start) = (self.x, self.y, Cell::of(self.x, self.y));
-        let mut stopped = Vec::new();
-        for _ in 0..self.walk_speed() {
-            for (sx, sy) in [(dx, 0), (0, dy)] {
-                if (sx, sy) == (0, 0) || stopped.contains(&(sx, sy)) {
-                    continue;
-                }
-                if self.blocked(x + sx, y + sy) {
-                    stopped.push((sx, sy));
-                } else {
-                    (x, y) = (x + sx, y + sy);
-                }
-            }
-        }
-        if (x, y) != (self.x, self.y) {
-            self.move_to(self.floor, x, y);
-            self.walked += 1;
-            if Cell::of(x, y) != start {
-                self.climbed = false;
-            }
-        } else {
-            self.walked = 0;
-        }
-        for (sx, sy) in stopped {
-            if self.way_out(sx, sy) {
-                return self.go_out();
-            }
-            if let Some(place) = self.door_ahead(sx, sy).filter(|_| !self.indoors()) {
-                return self.push_door(place);
-            }
-        }
-        // Who came up the stairs with the key held does not go down again with the same press.
-        if !self.climbed && self.indoors() {
-            for (sx, sy) in [(dx, 0), (0, dy)] {
-                if (sx, sy) != (0, 0) && self.climb(sx, sy) {
-                    return;
-                }
-            }
-        }
-    }
-
-    /// Walking into a door: an open public place is entered; a home or a shut
-    /// place stops the player in front of it.
-    fn push_door(&mut self, place: PlaceId) {
-        if self.public_open(place) && self.shut_words(place).is_none() {
-            let cause = self.pushed;
-            self.journal.open(cause);
-            self.enter(place);
-            self.journal.close(cause);
-            return;
-        }
-        if self.toast.is_none() {
-            let home = self.sim.world().place(place).kind == PlaceKind::Home;
-            let words = match self.shut_words(place) {
-                Some(shut) => Some(shut),
-                None if home && self.invited(place) => Some("This is a home. E goes in.".to_string()),
-                None if home => Some("This is a home. E knocks, or goes in uninvited.".to_string()),
-                None => None,
-            };
-            if let Some(words) = words {
-                self.say_toast(words);
-            }
-        }
-    }
-
-    /// The player walks out through the outer door.
-    fn go_out(&mut self) {
-        let cause = self.pushed;
-        self.journal.open(cause);
-        self.leave();
-        self.journal.close(cause);
+        let lattice = self.within.as_ref()?.floors.lattice(level)?;
+        lattice.nearest((x, y), l.cells, |c| far(c) <= within * within)
     }
 
     /// Where a person's feet are, in units of their floor.
