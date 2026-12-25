@@ -52,6 +52,49 @@ impl Setting {
             // under a table's top and under the back of a chair
             (height(dz * c + dx * s, 0.62).unwrap_or(0.0), 0.0, mid)
         };
-        Some(Rest { mid, turn, deep: size[1] / 2.0, top, upper: 0.0, pillow, head })
+        let upper = if f.kind == world::built::FixtureKind::Counter { counter_top(&mesh, [lo, hi], x, dz * c + dx * s) } else { 0.0 };
+        Some(Rest { mid, turn, deep: size[1] / 2.0, top, upper, pillow, head })
+    }
+}
+
+/// How far inside the keeper's edge of a counter its top is felt for, and how far apart the places along it, in metres.
+const INSIDE: f64 = 0.06;
+const APART: f64 = 0.08;
+
+/// The top of a counter before whoever stands at `(x, z)` of its own frame: the least of the heights at seven places
+/// along the edge on their side, so that a mug or a loaf does not lift it; 0 where there is none.
+fn counter_top(mesh: &solid::Mesh, [lo, hi]: [solid::V3; 2], x: f64, z: f64) -> f64 {
+    let z = if z < 0.0 { lo[2] + INSIDE } else { hi[2] - INSIDE };
+    let along = |i: i32| (x + f64::from(i) * APART).min(hi[0] - 0.04).max(lo[0] + 0.04);
+    (-3..=3).filter_map(|i| solids::top_at(mesh, along(i), z, 1.25)).min_by(f64::total_cmp).unwrap_or(0.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Floor, Setting, Spot, Styling};
+    use world::built::{FixtureKind, Task};
+
+    #[test]
+    fn every_counter_of_a_town_has_a_top_for_the_hands() {
+        let style = solid::Val::parse(include_str!("../../app-game/src/world-style.json")).expect("the style file");
+        let mut counters = 0;
+        for seed in 1..=5 {
+            let world = genesis::generate(&world::Params { seed, size: 48, ..world::Params::default() });
+            let setting = Setting::new(&world, Styling::read(&style).expect("a styling"));
+            for b in &world.built {
+                for level in &b.levels {
+                    for (nr, _) in level.fixtures.iter().enumerate().filter(|(_, f)| f.kind == FixtureKind::Counter) {
+                        for st in level.stations.iter().filter(|s| usize::from(s.fixture) == nr && s.task == Task::Serve) {
+                            let floor = Floor::In { place: b.place, level: level.nr };
+                            let [x, _, z] = setting.metres(Spot { floor, x: st.rest.0, y: st.rest.1 });
+                            let rest = setting.rest_of(b.place, level.nr, nr, [x, z]).expect("a counter is shown");
+                            assert!((0.8..=1.15).contains(&rest.upper), "seed {seed}: a top at {}", rest.upper);
+                            counters += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert!(counters >= 10, "{counters} places at counters");
     }
 }
