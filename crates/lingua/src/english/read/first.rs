@@ -33,6 +33,22 @@ pub fn reset_graph_fallbacks() {
     FALLBACKS.with(|f| f.borrow_mut().clear());
 }
 
+/// Runs `compute` and takes back the fallbacks it counted, to be counted by whoever uses its result.
+pub(super) fn counted_apart<T>(compute: impl FnOnce() -> T) -> (T, Vec<(&'static str, u32)>) {
+    let before = FALLBACKS.with(|f| f.take());
+    let out = compute();
+    (out, FALLBACKS.with(|f| f.replace(before)))
+}
+
+/// Counts again what [`counted_apart`] took.
+pub(super) fn count_again(counts: &[(&'static str, u32)]) {
+    for &(reader, times) in counts {
+        for _ in 0..times {
+            count(reader);
+        }
+    }
+}
+
 fn count(reader: &'static str) {
     FALLBACKS.with(|f| {
         let mut f = f.borrow_mut();

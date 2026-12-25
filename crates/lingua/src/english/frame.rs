@@ -210,15 +210,28 @@ fn in_place_name(words: &[String], i: usize) -> bool {
 /// Whether the word is a person's name: capitalised in the line, and no word the lexicon or the grammar knows ("Hi Win!",
 /// "Actually, forget it.").
 pub(super) fn is_name(w: &str) -> bool {
-    w.chars().next().is_some_and(char::is_uppercase)
-        && w.chars().all(|c| c.is_alphabetic() || c == '\'')
-        && !PRONOUNS.contains(&lower(w).as_str())
-        && !DETS.contains(&lower(w).as_str())
-        && entries_for(&lower(w)).next().is_none()
-        && !super::lexicon::is_function(&lower(w))
+    if !w.chars().next().is_some_and(char::is_uppercase) || !w.chars().all(|c| c.is_alphabetic() || c == '\'') {
+        return false;
+    }
+    let low = lower(w);
+    !PRONOUNS.contains(&low.as_str())
+        && !DETS.contains(&low.as_str())
+        && entries_for(&low).next().is_none()
+        && !super::lexicon::is_function(&low)
         // a word of talk or of the grammar that opens a line is nobody: "Hi", "Please", "Actually"
-        && !super::peel::talk_word(&lower(w))
-        && !crate::english::graph::classes::rows().iter().any(|r| r.word == lower(w))
+        && !super::peel::talk_word(&low)
+        && !class_word(&low)
+}
+
+/// Whether the word has a row in the table of word classes. The table never changes, so its words are sorted once.
+fn class_word(low: &str) -> bool {
+    static WORDS: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
+    let words = WORDS.get_or_init(|| {
+        let mut words: Vec<&'static str> = crate::english::graph::classes::rows().iter().map(|r| r.word).collect();
+        words.sort_unstable();
+        words
+    });
+    words.binary_search(&low).is_ok()
 }
 
 /// As [`node_of`], a name of the words being put in `names` and standing as `Ent::Name`. A possessive noun

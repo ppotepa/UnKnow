@@ -68,9 +68,14 @@ impl Firsts {
         self.written.contains(word)
     }
 
-    /// The terminals the token can be read as; `open` says which classes a word with no reading may stand for.
-    pub(super) fn of_token(&self, token: &Token, open: impl Fn(u16) -> bool) -> Vec<u64> {
-        let mut bits = vec![0u64; self.words];
+    /// How many words a row of terminals takes.
+    pub(super) fn words(&self) -> usize {
+        self.words
+    }
+
+    /// Sets in `bits` (empty, [`Firsts::words`] long) the terminals the token can be read as; `open` says which classes
+    /// a word with no reading may stand for.
+    pub(super) fn of_token(&self, token: &Token, open: impl Fn(u16) -> bool, bits: &mut [u64]) {
         let mut set = |at: usize| bits[at / 64] |= 1 << (at % 64);
         if let Some(at) = self.literals.get(token.text.as_str()) {
             set(*at);
@@ -80,7 +85,6 @@ impl Firsts {
                 set(*at);
             }
         }
-        bits
     }
 
     /// Whether the production can start with a token of these terminals.

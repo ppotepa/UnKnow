@@ -7,8 +7,7 @@ use crate::speech::helpers::not_twice;
 /// Every thing an activity of a resident's trade uses or makes is asked about, to a resident of that trade: no line is met
 /// with a request to say it again. A denial ("I don't have sacks.") is an answer. A word that fails here is data lacking in
 /// `languages/en/lexicon/`.
-#[test]
-fn a_resident_knows_the_words_of_its_own_trade() {
+fn check_the_words_of_its_own_trade(most: usize) {
     let graph = worldgraph::graph();
     let base = Fix::new();
     let mut trades: Vec<(String, PersonId)> = Vec::new();
@@ -18,7 +17,7 @@ fn a_resident_knows_the_words_of_its_own_trade() {
         }
     }
     let mut failed = Vec::new();
-    for (trade, who) in trades {
+    for (trade, who) in trades.into_iter().take(most) {
         let Some(kind) = crate::graph_view::trade_entry(&trade) else { continue };
         let mut words: Vec<String> = Vec::new();
         for act in graph.activities() {
@@ -49,6 +48,20 @@ fn a_resident_knows_the_words_of_its_own_trade() {
         }
     }
     assert!(failed.is_empty(), "{failed:#?}");
+}
+
+#[test]
+fn a_resident_knows_the_words_of_its_own_trade_short() {
+    check_the_words_of_its_own_trade(2);
+}
+
+mod slow {
+    use super::*;
+
+    #[test]
+    fn a_resident_knows_the_words_of_its_own_trade() {
+        check_the_words_of_its_own_trade(usize::MAX);
+    }
 }
 
 #[test]

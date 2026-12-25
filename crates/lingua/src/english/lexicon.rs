@@ -1,5 +1,7 @@
 //! The closed lexicon: the spellings of the concepts of [`crate::concepts`], and the function words.
 
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
 use super::Quality;
 use crate::concepts::Concept::{self, *};
 use super::Time as TimeKind;
@@ -102,26 +104,31 @@ fn alt_form(word: &str) -> Form {
 
 /// Looks a lower-case word up.
 pub fn lookup(word: &str) -> Hit {
-    let mut hit = Hit::default();
-    for e in LEX {
-        if e.verb {
-            if hit.verb.is_none() {
+    index().get(word).copied().unwrap_or_default()
+}
+
+/// Every spelling of the lexicon with what it is: the first entry that has it as a verb and the first that has it as a
+/// noun, and in one entry the forms before the other spellings and the singular before the plural.
+fn index() -> &'static BTreeMap<&'static str, Hit> {
+    static INDEX: OnceLock<BTreeMap<&'static str, Hit>> = OnceLock::new();
+    INDEX.get_or_init(|| {
+        let mut all: BTreeMap<&'static str, Hit> = BTreeMap::new();
+        for e in LEX {
+            if e.verb {
                 let forms = [(0, Form::Base), (1, Form::Third), (2, Form::Past), (3, Form::Past), (4, Form::Ing)];
-                if let Some((_, f)) = forms.iter().find(|(i, _)| e.w[*i] == word) {
-                    hit.verb = Some((e.c, *f));
-                } else if e.alt.contains(&word) {
-                    hit.verb = Some((e.c, alt_form(word)));
+                for (word, form) in forms.iter().map(|&(i, f)| (e.w[i], f)).chain(e.alt.iter().map(|&w| (w, alt_form(w)))) {
+                    all.entry(word).or_default().verb.get_or_insert((e.c, form));
+                }
+            } else {
+                let one = std::iter::once(&e.w[0]).chain(e.alt.iter()).map(|&w| (w, false));
+                let many = std::iter::once(&e.w[1]).chain(e.alt_pl.iter()).map(|&w| (w, true));
+                for (word, plural) in one.chain(many) {
+                    all.entry(word).or_default().noun.get_or_insert((e.c, plural));
                 }
             }
-        } else if hit.noun.is_none() {
-            if e.w[0] == word || e.alt.contains(&word) {
-                hit.noun = Some((e.c, false));
-            } else if e.w[1] == word || e.alt_pl.contains(&word) {
-                hit.noun = Some((e.c, true));
-            }
         }
-    }
-    hit
+        all
+    })
 }
 
 /// Words that are always understood and always available: they carry no
@@ -169,3 +176,33 @@ pub fn say_number(n: u32) -> String {
 
 #[cfg(test)]
 mod item_term_tests;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The entries read one after another, as the index says it has read them.
+    fn scanned(word: &str) -> (Option<(Concept, bool)>, Option<(Concept, Form)>) {
+        let verb = LEX.iter().filter(|e| e.verb).find_map(|e| {
+            let forms = [Form::Base, Form::Third, Form::Past, Form::Past, Form::Ing];
+            match e.w.iter().position(|w| *w == word) {
+                Some(i) => Some((e.c, forms[i])),
+                None => e.alt.contains(&word).then(|| (e.c, alt_form(word))),
+            }
+        });
+        let noun = LEX.iter().filter(|e| !e.verb).find_map(|e| {
+            let one = e.w[0] == word || e.alt.contains(&word);
+            (one || e.w[1] == word || e.alt_pl.contains(&word)).then_some((e.c, !one))
+        });
+        (noun, verb)
+    }
+
+    #[test]
+    fn every_spelling_of_the_lexicon_is_looked_up_as_a_scan_of_the_entries_finds_it() {
+        let spellings = LEX.iter().flat_map(|e| e.w.iter().chain(e.alt).chain(e.alt_pl).copied()).chain(["", "zork", "the"]);
+        for word in spellings {
+            let hit = lookup(word);
+            assert_eq!((hit.noun, hit.verb), scanned(word), "{word:?}");
+        }
+    }
+}

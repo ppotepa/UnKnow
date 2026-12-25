@@ -1,25 +1,29 @@
 //! The searches of the chart under this thread's budget (and, inside a turn, under the turn's one account), each
-//! noting a cut search for the watch. The readers of one line ask the chart for the same words again and again, and so do
-//! the listeners of one line: what a search found is kept for the last few lines, with the work it did, so an answer from
-//! memory debits the account of the turn as the search itself did. The reader is `graph/mod.rs`.
+//! noting a cut search for the watch. The readers of one line ask the chart for the same words again and again, and so
+//! do the listeners of one line, and a town says the same lines day after day: what a search found is kept, some thousands
+//! of them, with the work it did, so an answer from memory debits the account of the turn as the search itself did. The
+//! reader is `graph/mod.rs`.
 
 use std::cell::RefCell;
-use std::collections::VecDeque;
+use std::collections::BTreeMap;
+use std::fmt::Debug;
+use std::rc::Rc;
 
 use grammar::{Exhausted, ExpectationSearch, Grammar, ParseAlternatives, SearchBudget, SearchWork, Searched, Token};
 
 use super::classes::Word;
 use super::search::{budget, note, spend, Note};
 use super::{said_of, tokens};
+use crate::kept::{keeping, Keeping};
 
-/// How many searches of each kind a thread keeps.
-const KEPT: usize = 48;
+/// How many searches of each kind a thread keeps; a full store is emptied.
+const KEPT: usize = 4096;
 
-/// The last searches, the newest last: the grammar ([`Grammar::print`]) and the words asked, with what was found.
-type Memory<T> = RefCell<VecDeque<(u64, Vec<Token>, T)>>;
+/// The finished searches: the grammar ([`Grammar::print`]) and the words asked, with what was found.
+type Memory<T> = RefCell<BTreeMap<(u64, Vec<Token>), Rc<T>>>;
 
 /// The result of a search: what it cost, and why it stopped if it did.
-trait Found: Clone {
+trait Found: PartialEq + Debug {
     fn cost(&self) -> (SearchWork, Option<Exhausted>);
 }
 
@@ -41,35 +45,45 @@ fn covers(b: &SearchBudget, w: &SearchWork) -> bool {
 }
 
 thread_local! {
-    static FIRST: Memory<Searched> = const { RefCell::new(VecDeque::new()) };
-    static ALL: Memory<ParseAlternatives> = const { RefCell::new(VecDeque::new()) };
+    static FIRST: Memory<Searched> = const { RefCell::new(BTreeMap::new()) };
+    static ALL: Memory<ParseAlternatives> = const { RefCell::new(BTreeMap::new()) };
+    /// The looks at the shapes read first ([`look_noted`]).
+    static SHAPES: Memory<ParseAlternatives> = const { RefCell::new(BTreeMap::new()) };
 }
 
-/// The search of these tokens, from memory where the same was just asked. The same grammar and tokens always give the same
-/// result with the same work, so what is kept of a finished search answers for every budget that covers its work; a search
-/// that was cut is not kept. Nothing but the time depends on the memory.
-fn once<T: Found>(memory: &'static std::thread::LocalKey<Memory<T>>, g: &Grammar, tokens: &[Token], search: impl FnOnce(&SearchBudget) -> T) -> T {
-    let (grammar, budget) = (g.print(), budget());
-    let kept = memory.with_borrow(|kept| kept.iter().rev().find(|k| k.0 == grammar && k.1 == tokens).filter(|k| covers(&budget, &k.2.cost().0)).map(|k| k.2.clone()));
+/// The search of these tokens, from memory where the same was asked before. The same grammar and tokens always give the
+/// same result with the same work, so what is kept of a finished search answers for every budget that covers its work; a
+/// search that was cut is not kept. Nothing but the time depends on the memory.
+fn once<T: Found>(memory: &'static std::thread::LocalKey<Memory<T>>, g: &Grammar, tokens: Vec<Token>, search: impl Fn(&[Token], &SearchBudget) -> T) -> Rc<T> {
+    let budget = budget();
+    let keeping = keeping();
+    if keeping == Keeping::Off {
+        return Rc::new(search(&tokens, &budget));
+    }
+    let key = (g.print(), tokens);
+    let kept = memory.with_borrow(|kept| kept.get(&key).filter(|k| covers(&budget, &k.cost().0)).cloned());
     if let Some(found) = kept {
+        if keeping == Keeping::Checked {
+            let again = search(&key.1, &budget);
+            assert!(again == *found, "a kept search differs from the search made again: {key:?}");
+        }
         return found;
     }
-    let found = search(&budget);
+    let found = Rc::new(search(&key.1, &budget));
     if found.cost().1.is_none() {
         memory.with_borrow_mut(|kept| {
-            if kept.len() == KEPT {
-                kept.pop_front();
+            if kept.len() >= KEPT {
+                kept.clear();
             }
-            kept.push_back((grammar, tokens.to_vec(), found.clone()));
+            kept.insert(key, Rc::clone(&found));
         });
     }
     found
 }
 
 /// The first-only parse of a line under this thread's budget. A search that was cut is noted and gives no parses.
-pub(super) fn run(g: &Grammar, text: &str, words: &[Word]) -> Searched {
-    let tokens = tokens(g, words);
-    let found = once(&FIRST, g, &tokens, |budget| g.parse_searched(&tokens, budget));
+pub(super) fn run(g: &Grammar, text: &str, words: &[Word]) -> Rc<Searched> {
+    let found = once(&FIRST, g, tokens(g, words), |tokens, budget| g.parse_searched(tokens, budget));
     spend(found.work, found.cause);
     if let Some(cause) = found.cause {
         note(Note::Incomplete { line: text.to_string(), cause, work: found.work });
@@ -78,14 +92,24 @@ pub(super) fn run(g: &Grammar, text: &str, words: &[Word]) -> Searched {
 }
 
 /// Every minimum-cost derivation of a line under this thread's budget; a search that was cut is noted.
-pub(super) fn run_alternatives(g: &Grammar, text: &str, words: &[Word]) -> ParseAlternatives {
-    let tokens = tokens(g, words);
-    let found = once(&ALL, g, &tokens, |budget| g.parse_alternatives_within(&tokens, budget));
+pub(super) fn run_alternatives(g: &Grammar, text: &str, words: &[Word]) -> Rc<ParseAlternatives> {
+    let found = once(&ALL, g, tokens(g, words), |tokens, budget| g.parse_alternatives_within(tokens, budget));
     spend(found.work, found.cause);
     if let Some(cause) = found.cause {
         note(Note::Incomplete { line: text.to_string(), cause, work: found.work });
     }
     found
+}
+
+/// Every minimum-cost derivation of the constructions `wanted` names, for a look that spends and notes nothing: none
+/// when no such construction reads the line whole, and then the derivations are not listed. `wanted` must depend on the
+/// grammar alone, and be the same at every call: what is kept is kept by the grammar and the words.
+pub(super) fn look_noted(g: &Grammar, words: &[Word], wanted: impl Fn(usize) -> bool) -> Rc<ParseAlternatives> {
+    once(&SHAPES, g, tokens(g, words), |tokens, budget| {
+        let mut found = g.parse_alternatives_where(tokens, budget, &wanted);
+        found.parses.retain(|p| wanted(p.construction));
+        found
+    })
 }
 
 /// The words of a line as written, without the end of the line: the line a note gives when the caller holds words
@@ -98,12 +122,12 @@ fn words_line(words: &[Word]) -> String {
 /// (the composition and dialogue readers). A search that was cut is noted, and its outcome has no parses, as
 /// `Grammar::parse` gives it: the caller reads `cause` when it must give no answer of its own.
 pub(in crate::english) fn parse_noted(g: &Grammar, words: &[Word], tokens: &[Token]) -> Searched {
-    let found = once(&FIRST, g, tokens, |budget| g.parse_searched(tokens, budget));
+    let found = once(&FIRST, g, tokens.to_vec(), |tokens, budget| g.parse_searched(tokens, budget));
     spend(found.work, found.cause);
     if let Some(cause) = found.cause {
         note(Note::Incomplete { line: words_line(words), cause, work: found.work });
     }
-    found
+    Rc::unwrap_or_clone(found)
 }
 
 /// The expectation search of a line's tokens under this thread's budget, for the composition reader. A chart that
@@ -120,10 +144,10 @@ pub(in crate::english) fn expectation_noted(g: &Grammar, words: &[Word], tokens:
 /// Every minimum-cost derivation of a line's tokens under this thread's budget; a search that was cut is noted, and
 /// `incomplete` says so to the caller, as `Grammar::parse_alternatives` does.
 pub(in crate::english) fn alternatives_noted(g: &Grammar, words: &[Word], tokens: &[Token]) -> ParseAlternatives {
-    let found = once(&ALL, g, tokens, |budget| g.parse_alternatives_within(tokens, budget));
+    let found = once(&ALL, g, tokens.to_vec(), |tokens, budget| g.parse_alternatives_within(tokens, budget));
     spend(found.work, found.cause);
     if let Some(cause) = found.cause {
         note(Note::Incomplete { line: words_line(words), cause, work: found.work });
     }
-    found
+    Rc::unwrap_or_clone(found)
 }

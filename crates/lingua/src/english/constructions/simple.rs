@@ -30,7 +30,7 @@ mod recipient;
 mod idioms;
 mod short;
 pub(super) use self::short::short_answer;
-pub(in crate::english) use self::clauses::with_recipient_after_to;
+pub(in crate::english) use self::clauses::{recipient_after_to, with_recipient_after_to};
 
 /// "on day one" to "on day twelve".
 const DAY_WORDS: [&str; 13] = word_list!(SIMPLE_DAY_WORDS);

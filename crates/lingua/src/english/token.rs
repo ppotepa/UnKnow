@@ -1,7 +1,10 @@
 //! Tokens: Unicode-safe, with contractions expanded and cues set apart.
 //! Every token keeps the byte span of the text it came from.
 
+use std::cell::RefCell;
+
 use super::Cue;
+use crate::kept::{kept, Store};
 
 /// What a token is.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -64,8 +67,18 @@ fn ends_token(c: Option<char>) -> bool {
     c.is_none_or(|c| !c.is_alphanumeric())
 }
 
+thread_local! {
+    /// The words of the last lines asked about: a reading cuts the same line into words at every step.
+    static CUT: RefCell<Store<String, Vec<Tok>>> = const { RefCell::new(Store::new(1024)) };
+}
+
 /// Splits text into tokens.
 pub fn tokenize(text: &str) -> Vec<Tok> {
+    // made of the text and the word lists alone, so the text is the whole key
+    kept(&CUT, &text.to_string(), || cut(text))
+}
+
+fn cut(text: &str) -> Vec<Tok> {
     let mut out = Vec::new();
     let mut it = text.char_indices().peekable();
     let mut prev: Option<char> = None;

@@ -15,6 +15,9 @@
 //! four harm verbs the packet names ([`EXEMPT`]), which the reader needs and 3L7 holds without a
 //! reader concept.
 
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
+
 use super::adapt::from_legend;
 use super::lexicon::{self as lex, Form, Hit};
 use super::morph::{self, AForm, Cat, Features, NForm, VForm};
@@ -138,36 +141,43 @@ fn could_be(lemma: &str, irr: &[&str], word: &str) -> bool {
 
 /// The reader's own reading of a spelling in this table: the noun or verb it can be.
 fn table_hit(word: &str) -> Hit {
-    let mut out = Hit::default();
-    for c in CLASSES.iter().filter(|c| matches!(c.cat, Cat::Noun | Cat::Verb)) {
-        for (lemma, own, irr) in words(c) {
-            if !could_be(lemma, irr, word) {
-                continue;
-            }
-            let Some(r) = reading(c, own) else { continue };
-            for (form, f) in spellings(c.cat, lemma, irr) {
-                if form != word {
-                    continue;
-                }
-                match f {
-                    Features::Noun(n) if out.noun.is_none() => out.noun = Some((r, n == NForm::Plural)),
-                    // A participle that is not also a past form ("stolen") is not offered to the reader:
-                    // the reader's clause for "was" + participle fails on it, where an unknown word read.
-                    Features::Verb(v) if v != VForm::Participle && out.verb.is_none() => {
-                        let f = match v {
-                            VForm::Base => Form::Base,
-                            VForm::Third => Form::Third,
-                            VForm::Past | VForm::Participle => Form::Past,
-                            VForm::Ing => Form::Ing,
-                        };
-                        out.verb = Some((r, f));
+    index().get(word).copied().unwrap_or_default()
+}
+
+/// Every spelling of the table's nouns and verbs with what the reader takes it for, made once: the table never changes.
+fn index() -> &'static BTreeMap<String, Hit> {
+    static INDEX: OnceLock<BTreeMap<String, Hit>> = OnceLock::new();
+    INDEX.get_or_init(|| {
+        let mut all: BTreeMap<String, Hit> = BTreeMap::new();
+        for c in CLASSES.iter().filter(|c| matches!(c.cat, Cat::Noun | Cat::Verb)) {
+            for (lemma, own, irr) in words(c) {
+                let Some(r) = reading(c, own) else { continue };
+                for (form, f) in spellings(c.cat, lemma, irr) {
+                    if !could_be(lemma, irr, &form) {
+                        continue;
                     }
-                    _ => {}
+                    match f {
+                        Features::Noun(n) => {
+                            all.entry(form).or_default().noun.get_or_insert((r, n == NForm::Plural));
+                        }
+                        // A participle that is not also a past form ("stolen") is not offered to the reader:
+                        // the reader's clause for "was" + participle fails on it, where an unknown word read.
+                        Features::Verb(v) if v != VForm::Participle => {
+                            let f = match v {
+                                VForm::Base => Form::Base,
+                                VForm::Third => Form::Third,
+                                VForm::Past | VForm::Participle => Form::Past,
+                                VForm::Ing => Form::Ing,
+                            };
+                            all.entry(form).or_default().verb.get_or_insert((r, f));
+                        }
+                        _ => {}
+                    }
                 }
             }
         }
-    }
-    out
+        all
+    })
 }
 
 /// The reader's lookup: its own lexicon first; this table only for a word the lexicon does not

@@ -225,6 +225,11 @@ thread_local! {
     static MERGE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+/// Whether such a join is being said as one clause now.
+pub(in crate::english) fn merging() -> bool {
+    MERGE.with(std::cell::Cell::get)
+}
+
 /// Runs `f` with the events of an `And` that differ in the filler of one role said as one clause.
 pub(in crate::english) fn with_merged_values<T>(f: impl FnOnce() -> T) -> T {
     let before = MERGE.with(|c| c.replace(true));

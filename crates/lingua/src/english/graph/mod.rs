@@ -3,6 +3,7 @@
 //! of a line their token classes, reads a meaning off a parse and names what is wrong with a line.
 
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
 use grammar::{Grammar, Lex, Outcome, Parse, Token};
@@ -173,7 +174,8 @@ pub(super) fn grammar_has_word(word: &str) -> bool {
 /// words is no name, though the lexicon takes it for one at the start of a line ("Where is the inn?"), so its name
 /// class is left out.
 pub(super) fn given(w: &Word) -> Vec<usize> {
-    let table = classes::rows().iter().any(|r| r.word == w.text);
+    static TABLE: OnceLock<BTreeSet<&'static str>> = OnceLock::new();
+    let table = TABLE.get_or_init(|| classes::rows().iter().map(|r| r.word).collect()).contains(w.text.as_str());
     w.cls.iter().enumerate().filter(|(_, c)| !(table && c.class == "NAME")).map(|(i, _)| i).collect()
 }
 
@@ -372,8 +374,8 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
         return None;
     }
     with_grammar(|g| {
-        let out = run(g, text, &words).outcome;
-        for p in &out.parses {
+        let found = run(g, text, &words);
+        for p in &found.outcome.parses {
             let own = written(p, &words);
             let bound = by_recipe::bound(g, p, &words, cx);
             let gaps: Vec<_> = unknown.iter().filter(|span| !bound && !own.contains(span)).collect();
@@ -434,7 +436,7 @@ pub fn view(text: &str, cx: &LanguageContext) -> View {
         return View { verdict: Verdict::Unread, construction: None, message: None, expected: Vec::new(), classes };
     }
     let (hit, expected) = with_grammar(|g| {
-        let mut out = run(g, text, &words).outcome;
+        let mut out = run(g, text, &words).outcome.clone();
         // a row read before the older readers is the one that reads the line
         out.parses.sort_by_key(|p| !shape::is_first(g, p.construction));
         // A shape with "means none" can vouch for syntax without a message.
@@ -488,9 +490,9 @@ pub fn expect(prefix: &str) -> Vec<String> {
     }
     with_grammar(|g| {
         let found = run(g, prefix, &words);
-        let out = found.outcome;
+        let out = &found.outcome;
         if found.cause.is_none() && out.furthest == words.len() {
-            out.expected
+            out.expected.clone()
         } else {
             Vec::new()
         }

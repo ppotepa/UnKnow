@@ -1,6 +1,10 @@
 //! The direct clause: what a clause takes up, and its fronted and joined forms.
 
 use super::*;
+use std::collections::BTreeSet;
+
+/// Every field of a message: two that are equal here are worded alike.
+type Parts = (mcl::Act, Ent, Ent, mcl::Certainty, mcl::Source, Vec<Node>, Vec<String>);
 use crate::english::analyze::shape::shape;
 
 /// The act a statement of the speaker's own deed is said under (docs/lingua.md 22.14): "I will kill the boar." (the simple
@@ -328,6 +332,9 @@ pub(super) fn direct_joined(core: &str, text: &str, cx: &LanguageContext) -> Opt
             _ => continue,
         };
         for main in seg_clauses(&s, r) {
+            // The joins no wording of which is the line. Whether one is depends on the message and the main clause, not on
+            // the frame it was made with, and many frames and orders give the same message.
+            let mut refused: BTreeSet<Parts> = BTreeSet::new();
             for fm in joined_frames(&main.group) {
                 let Some(mm) = clause_message(&main, &fm, cx).filter(|m| m.names.is_empty()) else { continue };
                 for sub in seg_clauses(&s, c) {
@@ -345,9 +352,14 @@ pub(super) fn direct_joined(core: &str, text: &str, cx: &LanguageContext) -> Opt
                                 if !message_known(&m, cx) {
                                     continue;
                                 }
+                                let parts = (m.act, m.speaker.clone(), m.addressee.clone(), m.certainty, m.source.clone(), m.nodes.clone(), m.names.clone());
+                                if refused.contains(&parts) {
+                                    continue;
+                                }
                                 if let Some(r) = found(&m, &main, text, &fm) {
                                     return Some(r);
                                 }
+                                refused.insert(parts);
                             }
                         }
                     }

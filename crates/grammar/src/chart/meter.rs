@@ -91,6 +91,24 @@ impl Meter {
         }
     }
 
+    /// Counts `n` candidate edges at once, as `n` calls of [`Meter::charge`] with `Charge::Edge` would.
+    pub(super) fn charge_edges(&mut self, n: usize) -> bool {
+        if n == 0 {
+            return true;
+        }
+        if self.halted {
+            return false;
+        }
+        let n = n as u64;
+        if n > self.budget.edge_visits.saturating_sub(self.work.edge_visits) {
+            self.work.edge_visits = self.work.edge_visits.max(self.budget.edge_visits);
+            self.exhaust(Exhausted::EdgeVisits);
+            return false;
+        }
+        self.work.edge_visits += n;
+        true
+    }
+
     /// Partial derivations that were counted when made and are dropped now.
     pub(super) fn release(&mut self, n: usize) {
         self.live = self.live.saturating_sub(n as u64);

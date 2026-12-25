@@ -18,6 +18,11 @@ pub(in crate::english) fn with_recipient_after_to<T>(f: impl FnOnce() -> T) -> T
     out
 }
 
+/// Whether the recipient is said after "to" now.
+pub(in crate::english) fn recipient_after_to() -> bool {
+    RECIPIENT_AFTER_TO.with(std::cell::Cell::get)
+}
+
 impl<'a> B<'a> {
     /// The clause of an event.
     pub(in super::super) fn clause(&self, id: NodeId, negated: bool, shape: &Shape) -> Result<Clause, Gap> {

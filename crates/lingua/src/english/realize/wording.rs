@@ -235,7 +235,9 @@ pub(super) fn dress(text: String, plan: &SpeechPlan, cx: &LanguageContext, phras
     if !marked || matches!(plan.utt.act, Act::Greet | Act::AskIf | Act::AskWh(_)) {
         return match alts.len() {
             0 => text,
-            n if super::choose::is_on() => super::choose::pick(&text, &alts, (phrase - 1) % n, phrase, &reads),
+            // The choice asks its gate of the plain wording and of the variants only, and each of them has been
+            // read in this call: none is read a second time.
+            n if super::choose::is_on() => super::choose::pick(&text, &alts, (phrase - 1) % n, phrase, &|t| t == text || alts.iter().any(|a| a == t) || reads(t)),
             n => alts[(phrase - 1) % n].clone(),
         };
     }
