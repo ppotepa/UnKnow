@@ -407,3 +407,30 @@ fn how_do_you_know_asks_about_what_i_said() {
     let reply = said(&mut f, "How do you know?");
     assert!(!reply.starts_with("You told me"), "{reply}");
 }
+
+#[test]
+fn a_theft_told_with_took_is_met_as_a_theft() {
+    let mut f = organic();
+    let reply = said(&mut f, "Someone took my purse last night.");
+    assert!(reply.contains("sorry"), "{reply}");
+}
+
+#[test]
+fn a_confessed_theft_does_not_raise_liking() {
+    let mut f = organic();
+    let (host, visitor) = (f.host, f.visitor);
+    let before = f.soc.minds.relation(host, visitor).liking;
+    let reply = said(&mut f, "I took two coins from the Lornley Goods last week.");
+    assert_ne!(reply, "I see.");
+    assert!(f.soc.minds.relation(host, visitor).liking <= before, "{reply}");
+}
+
+#[test]
+fn a_simile_to_a_sack_is_an_insult() {
+    let mut f = organic();
+    let (host, visitor) = (f.host, f.visitor);
+    let before = f.soc.minds.relation(host, visitor).liking;
+    let reply = said(&mut f, "You look like a sack of wet turnips.");
+    assert_ne!(reply, "I see.");
+    assert!(f.soc.minds.relation(host, visitor).liking <= before, "{reply}");
+}

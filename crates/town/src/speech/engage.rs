@@ -114,8 +114,12 @@ impl Chat {
             }
         }
         // An affront or a kindness is taken by its meaning; an affront is no fact about the world to keep.
-        let meanings: Vec<lingua::mcl::Message> = parts.iter().map(|part| default_tongue().heard(part).0).collect();
-        let kinds: Vec<Option<crate::slight::Kind>> = meanings.iter().map(|m| crate::slight::classify(m, speaker, listener)).collect();
+        let appraise = self.organic.appraise;
+        let meanings: Vec<lingua::mcl::Message> = parts.iter().map(|part| {
+            let m = default_tongue().heard(part).0;
+            if appraise { crate::wrongdoing::normalise(&m, speaker, listener, g) } else { m }
+        }).collect();
+        let kinds: Vec<Option<crate::slight::Kind>> = meanings.iter().map(|m| crate::slight::classify_with(m, speaker, listener, appraise)).collect();
         self.slights.extend(kinds.iter().flatten().map(|&kind| crate::slight::Felt { who: listener, by: speaker, kind }));
         // The claim of each clause is normalised in the order said, with the same scope, doubt and listening as a line of
         // one clause: a clause that is no assertion, is quoted or conditional, or names someone unknown is refused with
@@ -137,7 +141,12 @@ impl Chat {
                 self.filled.push(listener);
                 continue;
             }
-            match crate::hear::normalise_line(part, &h, self.organic.wide_memory, listening_lvl) {
+            let claims = if appraise {
+                crate::hear::normalise_deed_line(part, &h, self.organic.wide_memory, listening_lvl)
+            } else {
+                crate::hear::normalise_line(part, &h, self.organic.wide_memory, listening_lvl)
+            };
+            match claims {
                 Ok(claims) => {
                     for heard in claims {
                         if !stored.iter().any(|s| s.held.claim == heard.held.claim) {

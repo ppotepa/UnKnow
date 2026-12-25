@@ -14,7 +14,7 @@ use crate::slight::{Kind, BOLD_RISK, FEARFUL_NEUROTICISM, SHORT_PATIENCE};
 use know::context::Context;
 
 pub(super) fn react(t: &Told, r: &Reading, msg: &Message, ctx: &Context) -> Option<Reaction> {
-    let kind = crate::slight::classify(msg, t.asker, t.me)?;
+    let kind = crate::slight::classify_with(msg, t.asker, t.me, t.tr.appraise)?;
     let person = t.g.sim.world().people.get(t.me.index());
     let character = person.map_or_else(world::Character::default, |p| p.character);
     let neuroticism = person.map_or(0, |p| (u32::from(p.temperament.neuroticism.0) * 100 / 65_535) as u8);

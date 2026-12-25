@@ -427,7 +427,11 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
         && crate::speech::default_tongue().heard(r).0.nodes.contains(&lingua::mcl::Node::En(lingua::mcl::Ent::Unknown));
     if asker.index() >= g.sim.bodies().len() && r.utt.act != Act::Promise && (!whole || (heard.unknown.is_empty() && heard.unsupported.is_none())) {
         let told = answers::statement::Told { me, asker, now, reg: register_for(me, asker, g), g, tr, heard, whole, bias };
-        if let Some(said) = answers::statement::heeds::react(&told, &crate::speech::default_tongue().heard(r).0) {
+        let mut msg = crate::speech::default_tongue().heard(r).0;
+        if tr.appraise {
+            msg = crate::wrongdoing::normalise(&msg, asker, me, g);
+        }
+        if let Some(said) = answers::statement::heeds::react(&told, &msg) {
             match (tr.beside, said.words.clone()) {
                 (Some(out), Some(words)) => *out.borrow_mut() = Some(answers::families::Beside { words: Some(words), basis: said.basis, ..Default::default() }),
                 _ => resting_on(tr, said.basis),

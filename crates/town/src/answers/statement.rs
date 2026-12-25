@@ -59,7 +59,11 @@ pub(crate) struct Reaction {
 /// What a told line is met with before any doubt or bare acknowledgement: distrust, an affront or praise, news of a third
 /// person, and the speaker's own sorrow or gladness.
 pub(crate) fn told(t: &Told, r: &Reading, ctx: &mut Context) -> Option<Reaction> {
-    let (msg, _) = crate::speech::default_tongue().heard(r);
+    let (mut msg, _) = crate::speech::default_tongue().heard(r);
+    // what the deed told of amounts to (`wrongdoing.rs`)
+    if t.tr.appraise {
+        msg = crate::wrongdoing::normalise(&msg, t.asker, t.me, t.g);
+    }
     if msg.validate().is_err() {
         return None;
     }
