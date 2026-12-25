@@ -271,6 +271,8 @@ impl Scene for Inside {
             self.pictures = keep;
             Vec::into_iter(out).for_each(|p| self.spares.put(p.view));
             self.shown = None;
+            // the painter was told these pictures are had: coming back at the same place asks for them anew
+            self.asked = None;
         }
     }
     fn prepare(&mut self, eye: Spot, moment: &Moment) {
