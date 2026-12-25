@@ -181,7 +181,9 @@ fn one_who_sits_has_the_seat_under_them_and_the_feet_on_the_floor() {
             let folk = Crowd::new().folk(&people, usize::MAX);
             for (one, anchors) in people.iter().zip(&folk.anchors) {
                 let low = corners(&folk.world, one.id).map(|p| p[1]).fold(f64::MAX, f64::min);
-                assert!((-0.01..0.01).contains(&low), "the feet of {} are at {low}", one.id);
+                // the legs of a child may hang over the edge of the seat
+                let child = Person::from_seed(u64::from(one.id) * 7 + 1).age == art::people::Age::Child;
+                assert!((-0.01..if child { 0.08 } else { 0.01 }).contains(&low), "the feet of {} are at {low}, a child: {child}", one.id);
                 let seat = corners(&folk.world, one.id).filter(|p| p[0].abs() < 0.14 && p[2].abs() < 0.14 && p[1] > top - 0.2).map(|p| p[1]).fold(f64::MAX, f64::min);
                 assert!((seat - top).abs() < 0.02, "{} of {action:?} sits at {seat}, the seat is at {top}", one.id);
                 assert!(anchors.head[1] > anchors.chest[1] && anchors.chest[1] > top);

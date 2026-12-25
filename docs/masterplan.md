@@ -1261,15 +1261,15 @@ Gates. **G0**: pilot equal, time measured, own `sin` and `cos` decided. **G1**: 
 
 ### 12.1 What the game does not show yet · 2026-12-25
 
-Branch `life`. The joints between the packets (`On::Counter`, `With::share`, `Rest::upper`, `view/dark.rs` `Doorway`, `figures/folk/station.rs`, `view/signs.rs`, the library's `Action::Serve`) are made first, with nothing changed in the picture; then the five run at once.
+Merged into `main` on 2026-12-25. The joints between the packets (`On::Counter`, `With::share`, `Rest::upper`, `view/dark.rs` `Doorway`, `figures/folk/station.rs`, `view/signs.rs`, the library's `Action::Serve`) are made first, with nothing changed in the picture; then the five run at once.
 
 | Packet | What | Owns | Done when | State |
 |---|---|---|---|---|
-| LA | silhouettes, opened crowns, the board as a solid | `app-game/src/view/{stage,project,pick,flat}.rs`, `beasts.rs`, `setting/src/lib.rs` | the player is seen behind a house, under an oak and behind furniture; the board is picked and read | merged into `life` at `74987fb8` |
-| LB | two in talk turned to each other | `faces/src/folk*`, `app-game/src/figures/folk.rs`, `figures/folk/pairs.rs`, library `pair.rs` | feet stay within 2 cm, nothing jumps at the start or the end | merged into `life` at `fa6fcf40` |
+| LA | silhouettes, opened crowns, the board as a solid | `app-game/src/view/{stage,project,pick,flat}.rs`, `beasts.rs`, `setting/src/lib.rs` | the player is seen behind a house, under an oak and behind furniture; the board is picked and read | merged: `74987fb8` |
+| LB | two in talk turned to each other | `faces/src/folk*`, `app-game/src/figures/folk.rs`, `figures/folk/pairs.rs`, library `pair.rs` | feet stay within 2 cm, nothing jumps at the start or the end | merged: `fa6fcf40` |
 | LC | clothes of one who sits, arms of one who sleeps | library `drape.rs`, `sit.rs`, `plight.rs`, `build.rs`, `checks/looks.rs` | no fault in 1,728 pictures | merged: no fault in 1,728 pictures of who sits; the arms of who sleeps lie, caps cover the ears |
-| LD | hands of whoever serves at a counter | library `bodies.rs`, `work.rs`, `motion.rs`, `checks/moving.rs`; `figures/folk/station.rs`, `setting/src/rest.rs` | hands on the counter, not in it nor in the goods | merged into `life` at `2947888b` |
-| LE | signs clear of heads, the door in the dark, the developer's panels | `app-game/src/view/{signs,dark}.rs`, `hover.rs`, `devview.rs`, `minimap.rs`, `hints.rs` | one behind the other: both heads seen; each house shows its own door | merged into `life` at `07422afe` |
+| LD | hands of whoever serves at a counter | library `bodies.rs`, `work.rs`, `motion.rs`, `checks/moving.rs`; `figures/folk/station.rs`, `setting/src/rest.rs` | hands on the counter, not in it nor in the goods | merged: `2947888b` |
+| LE | signs clear of heads, the door in the dark, the developer's panels | `app-game/src/view/{signs,dark}.rs`, `hover.rs`, `devview.rs`, `minimap.rs`, `hints.rs` | one behind the other: both heads seen; each house shows its own door | merged: `07422afe` |
 
 ## 13. Review of the game on the picture of solids · 2026-12-25
 
@@ -1347,7 +1347,7 @@ Severity: **H** stops play or is a fault seen, **M** costs time or risk, **L** t
 | C4 | H | `faces/src/folk.rs:47` | `mark` hashes `format!("{who:?}")`: a mood, a load or a wound orphans every pose of the person. | Key on what changes the mesh; keep body apart from face. |
 | C5 | M | `app-game/src/figures/folk.rs:19,242` | The budget of new poses counts poses, not time, knows no distance, and builds on the game's thread; everybody in view is made a world of solids again each frame. | A budget of milliseconds or a worker; skip who has not changed. |
 | C6 | M | `faces/src/folk/pose.rs:17` | One fineness (`FINE` 0.8) at any distance; `Crowd::folk` transforms every corner and clones materials and names each frame. | A coarse level by distance; keep the world of one who stands. |
-| C7 | L | `faces/src/folk.rs` (`With`), `pose.rs` (`Pair`) | Two in talk are paired since LB (`figures/folk/pairs.rs`). | Done on `life`. |
+| C7 | L | `faces/src/folk.rs` (`With`), `pose.rs` (`Pair`) | Two in talk are paired since LB (`figures/folk/pairs.rs`). | Done. |
 
 #### D. Speed of a frame: the street's and the rooms' live picture
 
@@ -1473,7 +1473,7 @@ Severity: **H** stops play or is a fault seen, **M** costs time or risk, **L** t
 | # | Sev | Where | Finding | Change |
 |---|---|---|---|---|
 | L1 | M | `scenery/src/rooms*`, `town*`, `scene.rs:153-282` | The game uses `covered`, `eye_of`, `net_of`, `Block`, `Eye`; the mock-up's furnisher, ready scenes, `world_of`, `movers_at`, `burning` (over 2,000 lines) are called by examples and tests only and repeat `setting/src/inside`. | A crate or feature for development, or delete. |
-| L2 | M | `setting/src/lib.rs:404,421,428` | `mark`, `board` and `door_of` are called since LA and LE. | Done on `life`. |
+| L2 | M | `setting/src/lib.rs:404,421,428` | `mark`, `board` and `door_of` are called since LA and LE. | Done. |
 | L3 | L | `present/src/lighting.rs` (but `rgb32`), `present/src/sprite.rs`, `world/src/joint.rs:5-7` | Left from the old drawing; a comment names `present::tiles`, which is gone. | Delete; mend the comment. |
 | L4 | L | `solid/src/paint/marks.rs:89`, `fixtures`; `app-game/src/hover.rs` (alt marks), `view/stage.rs:22-23`, `side/chat.rs` (unread counts) | Used by comparisons with the mock-up only; a flag nothing sets; budgets with no effect; counts for a row that is hidden. | Behind a feature, or remove. |
 | L5 | L | `solid/src/view/part.rs`, `view/parts.rs` | One is held windows, the other drawing in steps. | `window.rs`, `steps.rs`. |

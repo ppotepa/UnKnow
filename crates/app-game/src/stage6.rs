@@ -160,7 +160,7 @@ fn a_door_that_is_not_a_store_cannot_take_meat_by_the_menu_either() {
 }
 
 /// The text of every line of the game's own words that a player can read.
-const SOURCES: [&str; 39] = [
+const SOURCES: [&str; 41] = [
     include_str!("view.rs"),
     include_str!("game.rs"),
     include_str!("book.rs"),
@@ -170,6 +170,7 @@ const SOURCES: [&str; 39] = [
     include_str!("doors.rs"),
     include_str!("side/composer.rs"),
     include_str!("view/signs.rs"),
+    include_str!("view/signs/tests.rs"),
     include_str!("game/keys.rs"),
     include_str!("game/organic_talk.rs"),
     include_str!("game/query.rs"),
@@ -185,6 +186,7 @@ const SOURCES: [&str; 39] = [
     include_str!("game/combat_tests.rs"),
     include_str!("view/compose.rs"),
     include_str!("view/dark.rs"),
+    include_str!("view/dark/tests.rs"),
     include_str!("view/flat.rs"),
     include_str!("view/project.rs"),
     include_str!("view/project/tests.rs"),
@@ -203,7 +205,7 @@ const SOURCES: [&str; 39] = [
 ];
 
 /// The files of `SOURCES`, relative to `src`, in the same order.
-const SOURCE_PATHS: [&str; 39] = [
+const SOURCE_PATHS: [&str; 41] = [
     "view.rs",
     "game.rs",
     "book.rs",
@@ -213,6 +215,7 @@ const SOURCE_PATHS: [&str; 39] = [
     "doors.rs",
     "side/composer.rs",
     "view/signs.rs",
+    "view/signs/tests.rs",
     "game/keys.rs",
     "game/organic_talk.rs",
     "game/query.rs",
@@ -228,6 +231,7 @@ const SOURCE_PATHS: [&str; 39] = [
     "game/combat_tests.rs",
     "view/compose.rs",
     "view/dark.rs",
+    "view/dark/tests.rs",
     "view/flat.rs",
     "view/project.rs",
     "view/project/tests.rs",
