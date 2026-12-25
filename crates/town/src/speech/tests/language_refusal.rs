@@ -15,8 +15,8 @@ use lingua::plan::{
     Attachment, Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, ListenerReading, ListenerView,
     Readings, Standing, TurnPart, TurnReadings, Wording,
 };
-use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use crate::test_tongue::Count;
+use std::sync::{Arc, Mutex};
 
 use crate::speech::quote_of;
 use crate::speech::wording as wordings;
@@ -62,23 +62,23 @@ struct Seen {
 /// `read_turn`): those are fallbacks.
 #[derive(Default)]
 struct Tally {
-    primary: Cell<usize>,
-    fallback: Cell<usize>,
-    reads: RefCell<Vec<Seen>>,
+    primary: Count,
+    fallback: Count,
+    reads: Mutex<Vec<Seen>>,
 }
 
 struct Probe {
     answer: Answer,
     inner: Box<dyn Tongue>,
     meaning: Message,
-    tally: Rc<Tally>,
+    tally: Arc<Tally>,
 }
 
 impl Probe {
-    fn new(answer: Answer) -> (Probe, Rc<Tally>) {
+    fn new(answer: Answer) -> (Probe, Arc<Tally>) {
         let inner = lingua::tongues::english_owned();
         let meaning = inner.read_direct(LINE, &Context::default()).candidates.first().expect("English reads the line").meaning.clone();
-        let tally = Rc::new(Tally::default());
+        let tally = Arc::new(Tally::default());
         (Probe { answer, inner, meaning, tally: tally.clone() }, tally)
     }
 
@@ -142,7 +142,7 @@ impl LanguagePort for Probe {
             };
             ListenerReading { turns: self.turns(text), attached, ..ListenerReading::default() }
         };
-        self.tally.reads.borrow_mut().push(Seen {
+        self.tally.reads.lock().unwrap().push(Seen {
             listener: listener.addressee_name.map(str::to_owned),
             knows: listener.knows.len(),
             says: listener.says.len(),
@@ -221,7 +221,7 @@ fn live(answer: Option<Answer>) -> Live {
     let before = holdings(&mut f);
     let to = Some(f.host);
     f.say(LINE, Volume::Say, to);
-    let (primary, fallback, seen) = tally.map_or((0, 0, Vec::new()), |t| (t.primary.get(), t.fallback.get(), t.reads.borrow().clone()));
+    let (primary, fallback, seen) = tally.map_or((0, 0, Vec::new()), |t| (t.primary.get(), t.fallback.get(), t.reads.lock().unwrap().clone()));
     let reads = f.life.take_lab();
     let host = reads.iter().find(|r| r.listener == f.host).expect("the host read the line");
     let host_readings = host.analysis.readings.len();
@@ -389,7 +389,7 @@ fn two_listeners(without_bread: Option<usize>, order: [usize; 2]) -> [(Act, Opti
         got[i] = (reply.plan.utt.act, reply.plan.utt.content.as_ref().map(|c| c.pred));
     }
     // Each read was for one listener and carried that listener's vocabulary alone.
-    let reads = tally.reads.borrow();
+    let reads = tally.reads.lock().unwrap();
     assert!(reads.len() >= 2);
     for read in reads.iter() {
         let i = who.iter().position(|&w| Some(name(&f, w)) == read.listener).expect("the read names one of the two");
@@ -428,7 +428,7 @@ mod wording_fails {
     #[derive(Clone)]
     struct Failing {
         lossy: bool,
-        asked: Rc<Cell<usize>>,
+        asked: Arc<Count>,
     }
 
     impl LanguagePort for Failing {
@@ -464,7 +464,7 @@ mod wording_fails {
         let said = tongue().realize_varied(&plan, &LanguageContext::everything(), Variation::default());
         assert!(said.lost.is_empty() && !said.text.trim().is_empty(), "the plan can be worded whole: {}", said.text);
         for lossy in [true, false] {
-            let adapter = Failing { lossy, asked: Rc::new(Cell::new(0)) };
+            let adapter = Failing { lossy, asked: Arc::new(Count::default()) };
             let reply = realised(&adapter, &plan, None);
             assert!(adapter.asked.get() >= 1, "lossy {lossy}: the adapter was asked first");
             assert!(!reply.text.contains(LOST), "lossy {lossy}: a wording with a role lost is never spoken: {}", reply.text);
@@ -478,7 +478,7 @@ mod wording_fails {
     #[test]
     fn a_blank_wording_delivers_no_quote() {
         let plan = quote_plan();
-        let adapter = Failing { lossy: false, asked: Rc::new(Cell::new(0)) };
+        let adapter = Failing { lossy: false, asked: Arc::new(Count::default()) };
         for words in [(" ", true), ("", true), ("\t", false)] {
             let reply = realised(&adapter, &plan, Some(words));
             assert!(reply.text.is_empty(), "{words:?}: nothing was spoken");
@@ -489,7 +489,7 @@ mod wording_fails {
     #[test]
     fn words_given_whole_by_the_producer_open_no_quote_and_a_part_not_whole_opens_none_either() {
         let plan = quote_plan();
-        let adapter = Failing { lossy: false, asked: Rc::new(Cell::new(0)) };
+        let adapter = Failing { lossy: false, asked: Arc::new(Count::default()) };
         for words in [("It costs 2 coins.", true), ("Two coins.", false)] {
             let reply = realised(&adapter, &plan, Some(words));
             let [part] = reply.parts.as_slice() else { panic!("{words:?}: one part") };

@@ -39,16 +39,29 @@ pub(crate) fn everything() -> LanguageContext {
     LanguageContext::everything()
 }
 
+/// How often a test port was asked: a `Cell<usize>` that may cross threads, as every tongue may.
+#[derive(Default, Debug)]
+pub(crate) struct Count(std::sync::atomic::AtomicUsize);
+
+impl Count {
+    pub(crate) fn get(&self) -> usize {
+        self.0.load(std::sync::atomic::Ordering::SeqCst)
+    }
+    pub(crate) fn set(&self, n: usize) {
+        self.0.store(n, std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
 /// A test port with English for everything but the `LanguagePort` calls.
 pub(crate) struct Over<P> {
     /// Shared by a copy: a test port counts its calls, and a copy of the tongue is the same port.
-    port: std::rc::Rc<P>,
+    port: std::sync::Arc<P>,
     english: Box<dyn Tongue>,
 }
 
 /// `port` as a `Tongue`.
-pub(crate) fn over<P: LanguagePort + 'static>(port: P) -> Box<dyn Tongue> {
-    Box::new(Over { port: std::rc::Rc::new(port), english: lingua::tongues::english_owned() })
+pub(crate) fn over<P: LanguagePort + Send + Sync + 'static>(port: P) -> Box<dyn Tongue> {
+    Box::new(Over { port: std::sync::Arc::new(port), english: lingua::tongues::english_owned() })
 }
 
 impl<P: LanguagePort> LanguagePort for Over<P> {
@@ -150,12 +163,12 @@ impl<P: LanguagePort> Words for Over<P> {
     fn item_varies(&self, c: Concept) -> bool { self.english.item_varies(c) }
 }
 
-impl<P: LanguagePort> Tongue for Over<P> {
+impl<P: LanguagePort + Send + Sync> Tongue for Over<P> {
     fn boxed(&self) -> Box<dyn Tongue>
     where
         Self: 'static,
     {
-        Box::new(Over { port: std::rc::Rc::clone(&self.port), english: self.english.boxed() })
+        Box::new(Over { port: std::sync::Arc::clone(&self.port), english: self.english.boxed() })
     }
     fn apply(&self, s: &Switches) {
         self.english.apply(s)

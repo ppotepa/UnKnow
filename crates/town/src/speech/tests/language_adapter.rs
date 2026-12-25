@@ -16,8 +16,8 @@ use lingua::plan::{
     Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, ListenerReading, ListenerView, Readings,
     Standing, TurnPart, TurnReadings, Wording,
 };
-use std::cell::Cell;
-use std::rc::Rc;
+use crate::test_tongue::Count;
+use std::sync::Arc;
 
 pub(super) const PRICE: &str =
     "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Bread given | n2 En asked";
@@ -41,19 +41,19 @@ pub(super) enum Script {
 
 #[derive(Default)]
 pub(super) struct Calls {
-    pub primary: Cell<usize>,
-    pub fallback: Cell<usize>,
+    pub primary: Count,
+    pub fallback: Count,
 }
 
 pub(super) struct Scripted {
     script: Script,
     inner: Box<dyn Tongue>,
-    calls: Rc<Calls>,
+    calls: Arc<Calls>,
 }
 
 impl Scripted {
-    pub(super) fn new(script: Script) -> (Scripted, Rc<Calls>) {
-        let calls = Rc::new(Calls::default());
+    pub(super) fn new(script: Script) -> (Scripted, Arc<Calls>) {
+        let calls = Arc::new(Calls::default());
         (Scripted { script, inner: lingua::tongues::english_owned(), calls: calls.clone() }, calls)
     }
 

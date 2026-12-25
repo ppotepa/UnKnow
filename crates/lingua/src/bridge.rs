@@ -46,7 +46,7 @@ pub struct Switches {
 }
 
 /// One object for the town.
-pub trait Tongue: LanguagePort + Plans + Reader + Lines + Words + Speaking + Hearing + Answering + Send {
+pub trait Tongue: LanguagePort + Plans + Reader + Lines + Words + Speaking + Hearing + Answering + Send + Sync {
     /// Sets the thread switches named in `s`. Same scope as the setters: the thread.
     fn apply(&self, s: &Switches);
     /// The switches as they are now (all `Some`).

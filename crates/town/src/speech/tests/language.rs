@@ -522,7 +522,7 @@ fn projected_sleep_questions_deliver_the_same_place_without_a_deed() {
 /// counts the turns it was asked to read.
 struct Refusing {
     gap: bool,
-    turns_read: std::rc::Rc<std::cell::Cell<usize>>,
+    turns_read: std::sync::Arc<crate::test_tongue::Count>,
 }
 
 impl lingua::plan::LanguagePort for Refusing {
@@ -564,7 +564,7 @@ fn l41_read(language: Option<Refusing>) -> (usize, usize, usize) {
 fn a_port_refusal_with_a_gap_leaves_no_english_reading_but_a_pass_and_english_still_read() {
     let (english, _, _) = l41_read(None);
     assert!(english > 0, "English reads the line");
-    let counter = || std::rc::Rc::new(std::cell::Cell::new(0));
+    let counter = || std::sync::Arc::new(crate::test_tongue::Count::default());
     let (refused, _, _) = l41_read(Some(Refusing { gap: true, turns_read: counter() }));
     assert_eq!(refused, 0, "no English reading behind a refusal");
     let (passed, _, _) = l41_read(Some(Refusing { gap: false, turns_read: counter() }));
@@ -576,7 +576,7 @@ fn a_port_refusal_with_a_gap_leaves_no_english_reading_but_a_pass_and_english_st
 #[test]
 fn the_adapter_is_asked_once_for_each_listener_and_nothing_leaks_between_them() {
     for gap in [true, false] {
-        let turns_read = std::rc::Rc::new(std::cell::Cell::new(0));
+        let turns_read = std::sync::Arc::new(crate::test_tongue::Count::default());
         let (_, listeners, asked) = l41_read(Some(Refusing { gap, turns_read: turns_read.clone() }));
         assert!(listeners >= 1);
         assert_eq!(asked, listeners, "gap {gap}: one read of the adapter for each listener's trace");
