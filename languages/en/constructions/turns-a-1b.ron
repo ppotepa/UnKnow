@@ -203,6 +203,18 @@ GrammarFile(
             ),
             examples: ["And then?"],
         ),
+        // "And?" after a piece of news or a part of a story: go on. "Anything else?" and "What else?" are the rows below.
+        Construction(
+            name: "story-and",
+            seq: "\"and\" END",
+            means: "story-next",
+            formula: "a fixed phrase that steers the telling of a story",
+            meaning: (
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 En D Thing",
+                direction: Input,
+            ),
+            examples: ["And?"],
+        ),
         Construction(
             name: "story-what-next",
             seq: "\"what\" \"happened\" \"next\" END",
