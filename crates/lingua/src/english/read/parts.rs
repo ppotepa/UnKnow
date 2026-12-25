@@ -188,7 +188,8 @@ pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Anal
         return again_kept(text, said, cx);
     }
     let mut out = lead_cut(text, whole, cx);
-    if out.readings.is_empty() && out.sentences.is_empty() {
+    // a line whose messages are already read one by one keeps them, the unread one with its place
+    if out.readings.is_empty() && out.sentences.is_empty() && out.seq.messages.iter().all(|m| m.reading.is_none()) {
         out = by_parts(text, &out, cx).unwrap_or(out);
     }
     again_kept(text, out, cx)
@@ -402,6 +403,11 @@ fn cuts(text: &str, clauses: bool) -> Vec<usize> {
 /// A line that reads nothing whole, read by its parts. A name at its head is taken off; then the line is cut at its commas
 /// and joining words, and where that reads nothing, at its clauses too. None when no part reads.
 pub(super) fn by_parts(text: &str, whole: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
+    // "I - I'm hungry.": a line that opens by saying its first word again is a restart, and no line of parts
+    let mut opening = text.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty());
+    if opening.next().zip(opening.next()).is_some_and(|(a, b)| a.eq_ignore_ascii_case(b)) {
+        return None;
+    }
     if let Some(line) = fronted_name(text, cx) {
         let mut a = analyze(&line, cx);
         if !a.readings.is_empty() {
