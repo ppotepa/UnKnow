@@ -1,6 +1,6 @@
-//! Drawings of this stage: the beasts of the wild and the notice board on the square. A beast is the
-//! art crate's drawing of its kind, seeded by its place in the game and facing left, in the pose the
-//! game gives it; the signs over it and the board are drawn here.
+//! Drawings of this stage: the beasts of the wild. A beast is the art crate's drawing of its
+//! kind, seeded by its place in the game and facing left, in the pose the game gives it; the signs over it
+//! are drawn here.
 
 use overmind::Beast;
 use present::canvas::Canvas;
@@ -223,26 +223,6 @@ pub fn posed(c: &mut Canvas, b: Beast, pose: BeastPose, seed: u64, x: i32, y: i3
 #[cfg(test)]
 pub(crate) fn cache_state() -> (usize, usize) {
     CACHE.with(|c| (c.borrow().cells.len(), c.borrow().draws))
-}
-
-/// The height of the board on a tile of `t` pixels, from the foot of the tile to the top of its roof.
-pub fn board_height(t: i32) -> i32 {
-    21 * (t / 16).max(1)
-}
-
-/// The notice board on its two posts, standing on the tile at `(x, y)`.
-pub fn board_post(c: &mut Canvas, x: i32, y: i32, t: i32) {
-    let u = (t / 16).max(1);
-    let base = y + t - u;
-    c.fill(x + 3 * u, base - 14 * u, u * 2, 14 * u, pal::TRUNK);
-    c.fill(x + 11 * u, base - 14 * u, u * 2, 14 * u, pal::TRUNK);
-    c.fill(x + u, base - 20 * u, 14 * u, 2 * u, pal::ROOF);
-    c.fill(x + 2 * u, base - 18 * u, 12 * u, 9 * u, pal::PAPER);
-    c.outline(x + 2 * u, base - 18 * u, 12 * u, 9 * u, pal::INK);
-    for row in 0..3 {
-        let width = [8, 6, 7][row as usize];
-        c.fill(x + 4 * u, base - 16 * u + row * 2 * u, width * u, u.max(1), pal::INK);
-    }
 }
 
 #[cfg(test)]

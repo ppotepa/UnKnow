@@ -183,7 +183,7 @@ pub(crate) trait Scene {
     fn prepare(&mut self, eye: Spot, moment: &Moment);
     /// How much of the still picture of the present camera is drawn, 0 to 1.
     fn ready(&self) -> f64;
-    /// Whether what `prepare` asked for is not drawn yet.
+    /// Whether what `prepare` asked for, or what is under the leaves over who is marked, is not drawn yet.
     fn waits(&self) -> bool;
     /// Takes over what the painter's thread has finished. `hurry`: nobody watches, so nothing changes little by little.
     fn take(&mut self, hurry: bool);
@@ -364,6 +364,10 @@ impl Setting {
     pub fn ready(&self) -> f64 {
         self.now().ready()
     }
+    /// Whether the leaves over who is marked can be opened: what is under them comes after the picture is whole.
+    pub fn opened(&self) -> bool {
+        !matches!(self.eye, Some(Spot { floor: Floor::Out, .. })) || !self.street.waits()
+    }
     /// Takes over what the painter's thread has finished and tells it what is wanted next, in far less than a
     /// millisecond; call it every frame. Only with a budget longer than a frame it waits for the present picture and for
     /// what `prepare` asked for, up to that time. Gives `ready`.
@@ -475,9 +479,7 @@ impl Setting {
     }
     /// Who shall not be lost from sight, by their numbers among the people: first the watcher, then four others at the
     /// most. Where the still picture hides them their shape is drawn over it, and the leaves over the watcher's head
-    /// open.
-    ///
-    /// Not called by the game yet: the silhouettes and the opened crowns do not show in play.
+    /// open. Say it before `watch`: what is under the leaves is drawn only while somebody is marked.
     pub fn mark(&mut self, who: &[u32]) {
         let who = &who[..who.len().min(MARKS)];
         self.inside.mark(who);
@@ -494,9 +496,7 @@ impl Setting {
         }
         same
     }
-    /// Where the notice board of the town stands, if it has one.
-    ///
-    /// Not called by the game yet: the notice board does not show in play.
+    /// Where the notice board of the town stands, if it has one. `change` keeps it.
     pub fn board(&mut self, at: Option<Pos>) {
         if at != self.town.board {
             self.turn(Town { board: at, ..(*self.town).clone() });

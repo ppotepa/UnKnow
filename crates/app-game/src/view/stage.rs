@@ -34,6 +34,8 @@ const DOOR_REACH: i32 = UNIT * 3 / 4;
 const LEAF: u8 = 12;
 /// How near a door the picture behind it is asked for, in units.
 const AHEAD: i32 = 3 * UNIT;
+/// So many people are not lost from sight at the most.
+const MARKED: usize = 5;
 
 /// The dark between two pictures: a door or stairs were passed, or there was never a picture yet.
 #[derive(Clone, Copy)]
@@ -49,6 +51,8 @@ pub(crate) struct Stage {
     pub(super) setting: Setting,
     folk: Folk,
     size: (usize, usize),
+    /// Who is not lost from sight in this frame, the player first (`marked`).
+    pub(super) marked: Vec<u32>,
     /// What the plan was made of; another map (a tree felled, a gate swung) needs another one.
     map: u64,
     /// How far each leaf and lid stands open, in twelfths, and whether a fire burns.
@@ -100,6 +104,27 @@ pub(crate) fn burns(g: &Game, place: PlaceId) -> bool {
         _ => (5, 22),
     };
     if from <= to { (from..to).contains(&hour) } else { hour >= from || hour < to }
+}
+
+/// Who shall not be lost from sight (decision 478): the player, the one they talk with, then those whose words are shown,
+/// the nearest first and of two as near the one with the lower number, so that the order holds from frame to frame.
+fn marked(g: &Game) -> Vec<u32> {
+    let far = |p: PersonId| {
+        let (x, y) = g.feet(p);
+        i64::from(x - g.x).pow(2) + i64::from(y - g.y).pow(2)
+    };
+    let bubbles = g.hearing.speech.bubbles.iter().filter(|b| b.until > g.age).map(|b| b.who);
+    let mut heard: Vec<PersonId> = bubbles.chain(g.visible_talks().map(|(_, t)| t.speaker)).filter(|&p| p != g.player).collect();
+    heard.sort_by_key(|&p| (far(p), p));
+    let mut out = vec![g.player.0];
+    // a typed talk opens no conversation of the menu: the town knows whom it is with
+    let partner = g.conv.as_ref().map(|c| c.who).or_else(|| g.life.chat().engaged(g.player));
+    for who in partner.into_iter().chain(heard) {
+        if out.len() < MARKED && !out.contains(&who.0) && g.with_player(who) {
+            out.push(who.0);
+        }
+    }
+    out
 }
 
 /// The thing of the town that shows an item the player dropped.
@@ -172,10 +197,13 @@ impl Stage {
     fn new(g: &Game) -> Stage {
         let styling = solid::Val::parse(STYLE).ok().and_then(|v| solid::Styling::read(&v).ok()).unwrap_or_else(solid::looks::start);
         let world = g.sim.world();
+        let mut setting = Setting::new(world, styling);
+        setting.board(Some(g.board.at));
         Stage {
-            setting: Setting::new(world, styling),
+            setting,
             folk: Folk::default(),
             size: (0, 0),
+            marked: Vec::new(),
             map: mark_of(&world.map),
             parts: BTreeMap::new(),
             laid: None,
@@ -212,7 +240,8 @@ impl Stage {
         self.clock = Some(now);
     }
 
-    /// Tells the picture of this frame's world: its size, the watcher, what lies where, the doors and the fires.
+    /// Tells the picture of this frame's world: its size, what lies where, the doors and the fires, who is not lost from
+    /// sight, the watcher.
     pub(super) fn tell(&mut self, g: &Game) {
         let v = g.view();
         let size = (v.w.max(1) as usize, v.h.max(1) as usize);
@@ -230,6 +259,8 @@ impl Stage {
             self.setting.lay(&lying(g));
         }
         self.parts(g);
+        self.marked = marked(g);
+        self.setting.mark(&self.marked);
         let moment = moment(g);
         let change = self.setting.watch(g.spot(), &moment);
         if change.passage.is_some() {
@@ -294,7 +325,7 @@ impl Stage {
     pub(super) fn dark(&mut self) -> bool {
         if self.clock.is_some() && self.passing.is_some() {
             // how long the painter takes must not say how many turns the dark lasts
-            while self.setting.work(1000.0) < 1.0 {}
+            self.whole();
         }
         let now = self.now();
         if self.passing.is_some_and(|p| self.setting.ready() >= 1.0 && (p.through.is_none() || now.saturating_sub(p.since) >= PASSAGE)) {
@@ -308,10 +339,15 @@ impl Stage {
         self.setting.work(NO_WAIT);
     }
 
+    /// Waits for the painter: at least once, for after a change of the map the picture counts as whole while the old
+    /// pieces still stand in it; and until the leaves over the player are open.
+    fn whole(&mut self) {
+        while self.setting.work(1000.0) < 1.0 || !self.setting.opened() {}
+    }
+
     /// Draws until the picture of the present camera is whole.
     pub(super) fn finish(&mut self) {
-        // at least once: after a change of the map the picture counts as whole while the old pieces still stand in it
-        while self.setting.work(1000.0) < 1.0 {}
+        self.whole();
         // a picture asked for whole has everybody in their own pose
         self.folk.complete();
         self.passing = None;
@@ -393,9 +429,15 @@ mod tests {
     use world::terrain::Edit;
 
     fn town() -> Game {
+        let mut g = noon();
+        g.sim.advance(6 * 3600);
+        g
+    }
+
+    /// The same at noon, when many are out of doors.
+    fn noon() -> Game {
         let mut g = crate::session(&crate::parse_options(&["--seed".to_string(), "1".to_string()]), false);
         g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap();
-        g.sim.advance(6 * 3600);
         g
     }
 
@@ -471,5 +513,84 @@ mod tests {
         g.zoom_by(1);
         crate::view::frame(&mut frame, &mut g);
         assert!(!crate::view::waiting(&g), "a zoom step keeps the picture and the world going");
+    }
+
+    /// The first tile the player can stand on that `wanted` takes.
+    fn place(g: &Game, wanted: impl Fn(world::Pos) -> bool) -> world::Pos {
+        let n = g.sim.world().map.size();
+        (1..n - 1).flat_map(|y| (1..n - 1).map(move |x| world::Pos::new(x, y))).find(|&p| g.standable(p) && wanted(p)).expect("such a place")
+    }
+
+    /// How many points of the picture the marks change where the player stands.
+    fn changed_by_marks(g: &mut Game) -> usize {
+        let with = rest(g);
+        let mut stage = g.stage.take().unwrap();
+        assert_eq!(stage.marked[0], g.player.0);
+        stage.setting.mark(&[]);
+        stage.paint(g);
+        let differ = with.iter().zip(stage.picture().rgb).filter(|(a, b)| a != b).count();
+        g.stage = Some(stage);
+        differ
+    }
+
+    #[test]
+    fn the_player_shows_behind_a_house_and_in_the_open_as_they_are() {
+        let mut g = town();
+        // the tile north of a house, at the middle of its wall
+        let walls: Vec<world::Pos> = g.sim.world().built.iter().map(|b| g.sim.world().place(b.place)).map(|p| world::Pos::new(p.corner.x + p.width / 2, p.corner.y - 1)).collect();
+        let behind = place(&g, |p| walls.contains(&p));
+        g.stand_on(behind);
+        let differ = changed_by_marks(&mut g);
+        assert!(differ > 200, "{differ} points of the shape behind a house");
+        assert!(crate::view::project::hidden(&g, g.player) && crate::view::project::shows(&g, g.player));
+        // wide open ground; no tuft at the feet, whose leaves open too
+        let tuft = |g: &Game, p: world::Pos| g.sim.world().map.get(p) == world::Tile::Tuft;
+        let free = |x: i32, y: i32, p: world::Pos| g.standable(p) && !(x.abs() <= 1 && y.abs() <= 2 && tuft(&g, p));
+        let open = place(&g, |p| (-2..=4).all(|y| (-2..=2).all(|x| free(x, y, world::Pos::new(p.x + x, p.y + y)))));
+        g.stand_on(open);
+        assert_eq!(changed_by_marks(&mut g), 0, "nothing hides the player at {open:?}");
+    }
+
+    #[test]
+    fn a_picture_asked_for_whole_has_the_leaves_over_the_player_open() {
+        let mut g = town();
+        let tree = |g: &Game, x: i32, y: i32| g.sim.world().map.get(world::Pos::new(x, y)) == world::Tile::Tree;
+        let under = place(&g, |p| tree(&g, p.x, p.y + 1));
+        g.stand_on(under);
+        crate::view::settle(&mut g);
+        let whole = g.stage.as_ref().unwrap().picture().rgb.to_vec();
+        let later = rest(&mut g);
+        assert_eq!(whole.iter().zip(&later).filter(|(a, b)| a != b).count(), 0, "points came later at {under:?}");
+        let differ = changed_by_marks(&mut g);
+        assert!(differ > 400, "{differ} points of the opened leaves at {under:?}");
+    }
+
+    #[test]
+    fn the_player_then_who_they_talk_with_then_the_nearest_who_speak_are_marked() {
+        use crate::bubbles::{Mark, SpeechBubble};
+        let mut g = noon();
+        g.hearing.speech.bubbles.clear();
+        g.hearing.talks.clear();
+        assert_eq!(marked(&g), [g.player.0]);
+        let mut out: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|&p| g.with_player(p)).collect();
+        assert!(out.len() >= 7, "{} people in the street", out.len());
+        let last = out.pop().unwrap();
+        let bubble = |g: &Game, who: PersonId, until: u64| SpeechBubble { id: town::organic::SpeechId(1000 + u64::from(who.0)), who, mark: Mark::Talking, whisper: false, until: g.age + until };
+        // each of them twice, and one whose words are gone
+        for &who in out.iter().chain(&out) {
+            let b = bubble(&g, who, 100);
+            g.hearing.speech.bubbles.push(b);
+        }
+        let gone = bubble(&g, last, 0);
+        g.hearing.speech.bubbles.push(gone);
+        let near = |g: &Game, p: PersonId| (i64::from(g.feet(p).0 - g.x).pow(2) + i64::from(g.feet(p).1 - g.y).pow(2), p.0);
+        out.sort_by_key(|&p| near(&g, p));
+        let first = |g: &Game, own: &[PersonId]| -> Vec<u32> { std::iter::once(g.player).chain(own.iter().copied()).take(MARKED).map(|p| p.0).collect() };
+        assert_eq!(marked(&g), first(&g, &out));
+        g.hearing.speech.bubbles.reverse();
+        assert_eq!(marked(&g), first(&g, &out), "the order they spoke in does not matter");
+        g.begin_menu_talk(out[5]);
+        assert_eq!(marked(&g)[..2], [g.player.0, out[5].0], "the one of the talk comes before those who are nearer");
+        assert_eq!(marked(&g).len(), MARKED);
     }
 }

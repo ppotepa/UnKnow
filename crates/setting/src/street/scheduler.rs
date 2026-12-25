@@ -91,6 +91,11 @@ impl Scheduler {
         let y = y - m.down as i64;
         m.pieces([x - r[0], y - r[1], x + r[0], y + r[1]].map(|v| v.div_euclid(m.point)))
     }
+    /// The pieces round the watcher whose leaves cannot be opened yet: what is under them is still to be drawn.
+    pub fn shut<'a>(&'a self, m: &Measure, changes: &'a Changes) -> impl Iterator<Item = Id> + 'a {
+        let covered = |id: &Id| self.pieces.get(id).is_some_and(|p| p.leafy && self.fresh(changes, p) && self.bare(changes, p).is_none());
+        each(self.open(m)).filter(covered)
+    }
     /// What should be drawn now, the first thing first. `marked`: somebody shall not be lost from sight.
     pub fn jobs(&self, m: &Measure, key: &Key, changes: &Changes, glass: Option<&Glass>, marked: bool) -> Vec<Job> {
         let seen = m.seen(self.now);
@@ -117,8 +122,7 @@ impl Scheduler {
         jobs.extend(of(true, &changed));
         jobs.extend(light(!covers(view)));
         if marked {
-            let covered = |id: &Id| self.pieces.get(id).is_some_and(|p| p.leafy && self.fresh(changes, p) && self.bare(changes, p).is_none());
-            jobs.extend(each(self.open(m)).filter(covered).map(Job::Bare));
+            jobs.extend(self.shut(m, changes).map(Job::Bare));
         }
         jobs.extend(of(false, &new));
         jobs.extend(light(covers(view) && !covers(round)));
