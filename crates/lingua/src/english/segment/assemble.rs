@@ -1,6 +1,7 @@
 //! The segmentation of a line from the chosen links: `segment`, its checked form and the build.
 
 use super::*;
+use crate::kept::{kept, Store};
 
 /// Every way to cut a line into clauses, the most likely first; none when the line has no verb
 /// group the composer writes. `tokens` are the words and punctuation of the line as the tokenizer
@@ -10,7 +11,25 @@ pub fn segment(tokens: &[&str]) -> Vec<Segmentation> {
 }
 
 /// [`segment`], and whether the search of links stopped at a limit, so that a cutting may be missing.
+///
+/// A cutting is made of the words and the composer's own tables; the forms a word can come from also read the words of
+/// entries when those are open and the graph of the world is on. The last lines cut are kept by all of that.
 pub fn segment_checked(tokens: &[&str]) -> (Vec<Segmentation>, bool) {
+    use crate::english::worldread::{entries_open, worldgraph_enabled};
+    let key = (entries_open() && worldgraph_enabled(), tokens.iter().map(|t| t.to_string()).collect::<Vec<_>>());
+    kept(&CUT, &key, || cut(tokens))
+}
+
+/// A line by its words, and whether the words of entries were read with them.
+type Words = (bool, Vec<String>);
+/// The cuttings of a line, and whether one may be missing.
+type Cuttings = (Vec<Segmentation>, bool);
+
+thread_local! {
+    static CUT: std::cell::RefCell<Store<Words, Cuttings>> = const { std::cell::RefCell::new(Store::new(2048)) };
+}
+
+fn cut(tokens: &[&str]) -> Cuttings {
     let c = Ctx::new(tokens);
     if c.n() == 0 {
         return (Vec::new(), false);
