@@ -158,11 +158,12 @@ fn advance_until_happening_ignores_buffered_output_and_finishes_a_second() {
     sim.now = GameTime((sim.now.day() + 1) * GameTime::DAY - 1);
     for i in 0..2 {
         sim.at_place[i] = None;
+        sim.hurry[i] = false;
+        let progress = sim.tile_seconds(i) - 1;
         sim.walkers[i] = Some(Walker {
             from: Point::tile(Pos::new(14, 20)), path: [Leg::tile(Pos::new(15, 20))].into(),
-            progress: STEP_SECONDS - 1, place: PlaceId(2), face: None,
+            progress, place: PlaceId(2), face: None,
         });
-        sim.hurry[i] = false;
     }
     let before = sim.out.len();
     let mut reference = sim.clone();
@@ -177,6 +178,36 @@ fn advance_until_happening_ignores_buffered_output_and_finishes_a_second() {
         _ => None,
     }).collect();
     assert_eq!(arrivals, [(PersonId(0), sim.now()), (PersonId(1), sim.now())]);
+}
+
+#[test]
+fn a_stretch_of_one_tile_ends_after_exactly_the_seconds_of_the_walkers_age() {
+    for (age, need) in [(30, 50), (8, 72), (70, 67)] {
+        let mut world = twelve();
+        world.people[0].age = age;
+        let mut sim = Sim::new(world);
+        sim.queue.clear();
+        sim.walkers.fill(None);
+        sim.hurry[0] = false;
+        sim.spots[0] = None;
+        sim.at_place[0] = None;
+        assert_eq!(sim.tile_seconds(0), need, "{age} years");
+        sim.walkers[0] = Some(Walker { from: Point::tile(Pos::new(14, 20)), path: [Leg::tile(Pos::new(15, 20))].into(), progress: 0, place: PlaceId(2), face: None });
+        sim.advance(need - 1);
+        assert!(sim.walkers[0].is_some(), "one second before the end, {age} years");
+        sim.advance(1);
+        assert!(sim.walkers[0].is_none(), "there after {need} seconds, {age} years");
+    }
+}
+
+#[test]
+fn who_is_anxious_hurries_and_who_is_calm_does_not() {
+    let mut sim = Sim::new(twelve());
+    for (anxiety, hurries) in [(90, true), (0, false)] {
+        sim.set_tension(PersonId(0), Tension { anxiety: pct(anxiety), ..Tension::ZERO });
+        sim.settle_all();
+        assert_eq!(sim.hurries(PersonId(0)), hurries, "anxiety {anxiety}");
+    }
 }
 
 #[test]

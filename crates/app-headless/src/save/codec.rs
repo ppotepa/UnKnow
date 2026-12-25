@@ -2,7 +2,7 @@
 
 use kernel::Hash64;
 use town::living::Without;
-use world::Params;
+use world::{Params, Tempo};
 
 use super::input::{input_line, parse_input};
 use super::session::parse_fixture;
@@ -57,6 +57,14 @@ impl Save {
         put(format!("size={}", self.params.size));
         put(format!("people={}", self.params.people));
         put(format!("tile_cm={}", self.params.tile_cm));
+        let t = self.params.tempo;
+        put(format!("time_scale={}", t.time_scale));
+        put(format!("walk={}", t.walk));
+        put(format!("hurry={}", t.hurry));
+        put(format!("child={}", t.child));
+        put(format!("old={}", t.old));
+        put(format!("player_walk={}", t.player_walk));
+        put(format!("player_run={}", t.player_run));
         for line in self.opts.lines(self.params.scenario, &self.without) {
             put(line);
         }
@@ -113,6 +121,9 @@ impl Save {
         }
         let hex = |k: &str| get(k).and_then(|v| u64::from_str_radix(v, 16).map_err(|_| format!("bad {k}")));
         let num = |k: &str| get(k).and_then(|v| v.parse::<u64>().map_err(|_| format!("bad {k}")));
+        let wide = |k: &str| -> Result<u16, String> { parts::narrow_u16(k, num(k)?) };
+        let byte = |k: &str| -> Result<u8, String> { u8::try_from(num(k)?).map_err(|_| format!("bad {k}: more than {}", u8::MAX)) };
+        let tempo = Tempo { time_scale: wide("time_scale")?, walk: wide("walk")?, hurry: wide("hurry")?, child: byte("child")?, old: byte("old")?, player_walk: wide("player_walk")?, player_run: wide("player_run")? };
         let (opts, scenario, without) = Options::from_pairs(&kv).map_err(|e| if e.starts_with("missing ") { format!("truncated save: {e}") } else { e })?;
         let events = {
             let (n, d) = get("events")?.split_once(':').ok_or("bad events")?;
@@ -144,7 +155,7 @@ impl Save {
             engine: get("engine")?.to_string(),
             minds: get("minds")?.to_string(),
             world: hex("world")?,
-            params: Params { seed: num("seed")?, size: parts::narrow_u16("size", num("size")?)?, people: parts::narrow_u16("people", num("people")?)?, scenario, tile_cm: parts::narrow_u16("tile_cm", num("tile_cm")?)? },
+            params: Params { seed: num("seed")?, size: parts::narrow_u16("size", num("size")?)?, people: parts::narrow_u16("people", num("people")?)?, scenario, tile_cm: wide("tile_cm")?, tempo },
             opts,
             at: num("at")?,
             state: hex("state")?,

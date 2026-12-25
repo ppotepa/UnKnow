@@ -65,7 +65,7 @@ pub fn prototype_params(seed: u64) -> Params {
 pub fn generate_setting(setting: Setting, params: &Params) -> World {
     match setting {
         Setting::Ordinary => generate(params),
-        Setting::Prototype => prototype(&Params { people: PROTOTYPE_PEOPLE, size: params.size.max(96), scenario: Scenario::Town, seed: params.seed, tile_cm: params.tile_cm }),
+        Setting::Prototype => prototype(&Params { people: PROTOTYPE_PEOPLE, size: params.size.max(96), scenario: Scenario::Town, seed: params.seed, tile_cm: params.tile_cm, tempo: params.tempo }),
     }
 }
 

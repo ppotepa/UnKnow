@@ -164,7 +164,7 @@ impl Sim {
             }
             let Some(mut w) = self.walkers[i].take() else { continue };
             w.progress += seconds;
-            let step = if self.hurry[i] { HURRY_SECONDS } else { STEP_SECONDS };
+            let step = self.tile_seconds(i);
             if w.progress >= w.path[0].seconds(step) {
                 w.from = w.path.pop_front().expect("a walker always has a next stretch").to;
                 if w.from.floor == Floor::Out {
@@ -202,6 +202,12 @@ impl Sim {
             b.moving = true;
             self.walkers[i] = Some(w);
         }
+    }
+
+    /// The game seconds person `i` needs for a tile as they go now.
+    pub(super) fn tile_seconds(&self, i: usize) -> u32 {
+        let params = &self.world.params;
+        params.tempo.tile_seconds(params.tile_cm, self.world.people[i].age, self.hurry[i])
     }
 
     /// A walker has entered `p`: open ground (grass, tuft or dirt) wears by one, saturating.
