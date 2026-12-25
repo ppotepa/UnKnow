@@ -3,7 +3,7 @@
 //! ahead; here the finished ones are kept, one is shown, and what moves is drawn over it.
 
 mod cameras;
-mod furnish;
+pub(crate) mod furnish;
 mod level;
 mod maker;
 mod rooms;

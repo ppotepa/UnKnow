@@ -7,13 +7,13 @@
 use super::{action_of, carrying_of, seed_of};
 use crate::game::Game;
 use art::people::{Action, Person};
-use faces::folk::{Anchors, Crowd, Known, Shown};
+use faces::folk::{Anchors, Crowd, Known, On, Shown};
 use faces::{After, Moment, Pace, Stance};
 use kernel::PersonId;
-use setting::{Setting, Spot};
+use setting::{Rest, Setting, Spot};
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use world::built::UNIT;
+use world::built::{units, FixtureKind, Station, Task, UNIT};
 
 /// Steps of the game that an eighth of a turn takes.
 const TURN: u64 = 3;
@@ -27,6 +27,84 @@ const CROWN: f64 = 0.2;
 const TOO_NEAR: f64 = 1.5;
 /// The steps of the game in a second.
 const STEPS: f64 = 60.0;
+
+/// The top of a table, over the floor, in metres.
+const TABLE: f64 = 0.77;
+/// How far before the front of a bench or an anvil a worker stands, to the middle of their feet, and how far at most
+/// they are moved there from the middle of their cell.
+const AT_WORK: f64 = 0.25;
+const MOVED: f64 = 0.6;
+
+/// The station a person has come to and does not leave this frame.
+#[derive(Clone, Copy)]
+struct Use {
+    station: Station,
+    fixture: FixtureKind,
+    /// A table stands before who sits there.
+    table: bool,
+}
+
+fn use_of(g: &Game, who: PersonId) -> Option<Use> {
+    let (place, level, nr) = g.sim.station_of(who)?;
+    let body = &g.sim.bodies()[who.index()];
+    let built = g.sim.world().built.iter().find(|b| b.place == place)?.level(level)?;
+    let station = *built.stations.get(nr)?;
+    if body.moving || (body.x, body.y) != station.rest || body.floor.place() != Some(place) || body.floor.level() != level {
+        return None;
+    }
+    let (dx, dy) = station.facing.step();
+    let ahead = units(45, i32::from(g.sim.world().params.tile_cm));
+    let (x, y) = (station.rest.0 + dx * ahead, station.rest.1 + dy * ahead);
+    let table = built.fixtures.iter().any(|f| f.kind == FixtureKind::Table && f.floor.holds(x, y));
+    Some(Use { station, fixture: built.fixtures.get(usize::from(station.fixture))?.kind, table })
+}
+
+fn sits(used: &Use) -> bool {
+    matches!(used.station.task, Task::Sit | Task::Pray) && matches!(used.fixture, FixtureKind::Bench | FixtureKind::Chair | FixtureKind::Stool)
+}
+
+/// What one does at a station in place of what they would do anywhere.
+fn action_at(used: &Use, action: Action) -> Action {
+    let free = !matches!(action, Action::Sleep | Action::Talk | Action::Listen | Action::Death | Action::Stunned | Action::Hit);
+    match used.station.task {
+        _ if !free => action,
+        _ if sits(used) => Action::Idle,
+        Task::Work | Task::Cook => match used.fixture {
+            FixtureKind::Anvil | FixtureKind::Forge => Action::Hammer,
+            FixtureKind::Loom | FixtureKind::SpinningWheel => Action::Sew,
+            FixtureKind::Oven | FixtureKind::Hearth | FixtureKind::Table => Action::Tend,
+            // a counter is too high for hands at a board
+            FixtureKind::Counter => Action::Idle,
+            // nobody digs in a house
+            _ if action == Action::Dig => Action::Tend,
+            _ => action,
+        },
+        Task::Serve | Task::Buy | Task::Fetch => Action::Idle,
+        _ => action,
+    }
+}
+
+/// Where the furniture puts a person: on it or before it, the place of their feet and the way they face.
+fn posed(used: &Use, rest: Rest, action: Action, eats: bool, at: [f64; 3]) -> Option<(On, [f64; 3], f64)> {
+    let facing = setting::plan::turn_of(used.station.facing);
+    if used.station.task == Task::Sleep {
+        let on = On::Bed { top: rest.top, pillow: rest.pillow };
+        return (action == Action::Sleep).then_some((on, [rest.head[0], at[1], rest.head[1]], rest.turn));
+    }
+    if sits(used) {
+        let table = used.table.then_some(TABLE);
+        return (!action.lying()).then_some((On::Seat { top: rest.top, table, eats }, at, facing));
+    }
+    let mut feet = at;
+    if matches!(used.station.task, Task::Work | Task::Cook) {
+        let (s, c) = facing.to_radians().sin_cos();
+        let off = (rest.mid[0] - at[0]) * s + (rest.mid[1] - at[2]) * c - rest.deep - AT_WORK;
+        if off.abs() < MOVED {
+            feet = [at[0] + s * off, at[1], at[2] + c * off];
+        }
+    }
+    (!action.lying()).then_some((On::Work, feet, facing))
+}
 
 /// The way a body faces in eighths of a turn.
 pub(super) fn turn_of(f: sim::Facing) -> u8 {
@@ -155,6 +233,8 @@ pub(crate) struct Folk {
     tracks: BTreeMap<u32, Track>,
     /// Where the heads and hands of the last frame's people were, by the person.
     anchors: BTreeMap<u32, Anchors>,
+    /// The measures of the fixtures somebody has used, by the person and their place on it.
+    rests: BTreeMap<(u32, i32, i32), Option<Rest>>,
 }
 
 impl Folk {
@@ -178,6 +258,12 @@ impl Folk {
         }
         let mine = Sight { at: g.anim, spot: eye, turn: turn_of(g.facing), action: action_of(g, g.player, g.walked > 0) };
         now.push((g.player, mine));
+        let used: Vec<Option<Use>> = now.iter().map(|&(who, _)| if who == g.player { None } else { use_of(g, who) }).collect();
+        for ((_, sight), used) in now.iter_mut().zip(&used) {
+            if let Some(used) = used {
+                sight.action = action_at(used, sight.action);
+            }
+        }
 
         let mut stances = Vec::with_capacity(now.len());
         for &(who, sight) in &now {
@@ -190,18 +276,30 @@ impl Folk {
         let shown: Vec<Shown> = now
             .iter()
             .zip(&stances)
-            .map(|(&(who, sight), &stance)| {
+            .zip(&used)
+            .map(|((&(who, sight), &stance), used)| {
+                let mut at = setting.metres(sight.spot);
+                let mut turn = f64::from(stance.turn) * 45.0;
+                let on = used.and_then(|used| {
+                    let setting::Floor::In { place, level } = sight.spot.floor else { return None };
+                    let rest = *self.rests.entry((who.0, sight.spot.x, sight.spot.y)).or_insert_with(|| setting.rest_of(place, level, usize::from(used.station.fixture), [at[0], at[2]]));
+                    let eats = g.sim.bodies()[who.index()].activity == world::Activity::Meal;
+                    let (on, feet, facing) = posed(&used, rest?, sight.action, eats, at)?;
+                    (at, turn) = (feet, facing);
+                    Some(on)
+                });
                 let track = &self.tracks[&who.0];
                 Shown {
                     id: who.0,
                     who: &track.who,
                     stance,
-                    at: setting.metres(sight.spot),
-                    turn: f64::from(stance.turn) * 45.0,
+                    at,
+                    turn,
                     passed: track.ground as f64 / f64::from(UNIT) * metre,
                     clock,
-                    hauls: track.look.carrying,
+                    hauls: track.look.carrying && on.is_none(),
                     with: None,
+                    on,
                 }
             })
             .collect();

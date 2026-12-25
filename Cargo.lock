@@ -99,6 +99,7 @@ dependencies = [
  "platform",
  "present",
  "procedural-characters",
+ "scenery",
  "solid",
 ]
 

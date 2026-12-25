@@ -11,3 +11,7 @@ platform = { path = "../platform" }
 solid = { path = "../solid" }
 # Our own library, a git submodule without dependencies (decision 383).
 procedural-characters = { path = "../../vendor/procedural-characters-frontend" }
+
+[dev-dependencies]
+# the example puts people on real furniture
+scenery = { path = "../scenery" }

@@ -1,5 +1,6 @@
 use super::pose::Pose;
 use super::*;
+use super::On;
 use crate::figure::Moment;
 use art::people::{Action, Person, ACTIONS};
 
@@ -14,7 +15,7 @@ fn stance(action: Action) -> Stance {
 }
 
 fn shown<'a>(id: u32, who: &'a Known, action: Action) -> Shown<'a> {
-    Shown { id, who, stance: stance(action), at: [f64::from(id) * 2.0, 0.0, 0.0], turn: 30.0, passed: 0.0, clock: 0.7, hauls: false, with: None }
+    Shown { id, who, stance: stance(action), at: [f64::from(id) * 2.0, 0.0, 0.0], turn: 30.0, passed: 0.0, clock: 0.7, hauls: false, with: None, on: None }
 }
 
 /// Every stance: each action, a load, a passing, and two together.
@@ -169,4 +170,45 @@ fn skin_and_faces_come_over() {
     let here = sample(&mats);
     assert!(!here.is_empty());
     assert_eq!(std::thread::spawn(move || sample(&mats)).join().unwrap(), here);
+}
+
+#[test]
+fn one_who_sits_has_the_seat_under_them_and_the_feet_on_the_floor() {
+    let known = folk_of();
+    for (top, table, eats) in [(0.45, None, false), (0.46, Some(0.77), false), (0.43, Some(0.77), true)] {
+        for action in [Action::Idle, Action::Talk, Action::Listen] {
+            let people: Vec<Shown> = known.iter().enumerate().map(|(i, who)| Shown { at: [0.0; 3], turn: 0.0, on: Some(On::Seat { top, table, eats }), ..shown(i as u32, who, action) }).collect();
+            let folk = Crowd::new().folk(&people, usize::MAX);
+            for (one, anchors) in people.iter().zip(&folk.anchors) {
+                let low = corners(&folk.world, one.id).map(|p| p[1]).fold(f64::MAX, f64::min);
+                assert!((-0.01..0.01).contains(&low), "the feet of {} are at {low}", one.id);
+                let seat = corners(&folk.world, one.id).filter(|p| p[0].abs() < 0.14 && p[2].abs() < 0.14 && p[1] > top - 0.2).map(|p| p[1]).fold(f64::MAX, f64::min);
+                assert!((seat - top).abs() < 0.02, "{} of {action:?} sits at {seat}, the seat is at {top}", one.id);
+                assert!(anchors.head[1] > anchors.chest[1] && anchors.chest[1] > top);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_sleeper_lies_on_the_bed_with_the_head_on_the_pillow() {
+    let known = folk_of();
+    let (top, pillow) = (0.555, 0.66);
+    let people: Vec<Shown> = known.iter().enumerate().map(|(i, who)| Shown { at: [0.0; 3], turn: 0.0, on: Some(On::Bed { top, pillow }), ..shown(i as u32, who, Action::Sleep) }).collect();
+    let folk = Crowd::new().folk(&people, usize::MAX);
+    for (one, anchors) in people.iter().zip(&folk.anchors) {
+        let low = corners(&folk.world, one.id).map(|p| p[1]).fold(f64::MAX, f64::min);
+        assert!((low - top).abs() < 0.02, "{} lies at {low}", one.id);
+        assert!(anchors.head[0].hypot(anchors.head[2]) < 0.12, "the head of {} is at {:?}", one.id, anchors.head);
+        assert!(anchors.head[1] > pillow, "the head of {} is in the pillow: {}", one.id, anchors.head[1]);
+        let to = corners(&folk.world, one.id).map(|p| p[2]).fold(f64::MIN, f64::max);
+        assert!(to < 1.6, "{} hangs over the foot of the bed: {to}", one.id);
+        // the body from the shoulders down is on the mattress over its whole length
+        let mut z = 0.4;
+        while z + 0.2 < to {
+            let low = corners(&folk.world, one.id).filter(|p| p[2] >= z && p[2] < z + 0.2).map(|p| p[1]).fold(f64::MAX, f64::min);
+            assert!(low < top + 0.03, "{} is over the bed by {} at {z}", one.id, low - top);
+            z += 0.2;
+        }
+    }
 }

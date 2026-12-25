@@ -1,12 +1,15 @@
 //! A sheet of the people as solids: `cargo run --release -p faces --example folk_sheet -- OUT.png`.
 //!
 //! Above, twelve people in six stances seen from above at 45 degrees; below, the same people, two in each stance, at
-//! the height of the eyes. Prints how long thirty people take with every pose new and with every pose kept.
+//! the height of the eyes. Under them people on and at real furniture, from a room's camera and from above: four at a
+//! table on stools, one on a bench, two asleep, one at an anvil and one behind a counter. Prints how long thirty
+//! people take with every pose new and with every pose kept.
 use art::people::{Action, Person};
-use faces::folk::{Bond, Crowd, Folk, Known, Shown, With};
+use faces::folk::{Bond, Crowd, Folk, Known, On, Shown, With};
 use faces::Stance;
 use solid::looks::start;
-use solid::{Camera, Kit, Moment, Show, Styles, Take, View, ViewKind, World};
+use scenery::{build, plain_of};
+use solid::{Camera, Kit, Mesh, Moment, Show, Styles, Take, View, ViewKind, World};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -34,6 +37,7 @@ fn one(id: u32, who: &Known, row: usize, at: [f64; 3]) -> Shown<'_> {
         clock: 3.0,
         hauls,
         with: pair.then_some(With { id: id ^ 1, bond }),
+        on: None,
     }
 }
 
@@ -47,16 +51,91 @@ fn ground() -> Arc<World> {
     Arc::new(world)
 }
 
-fn picture(folk: &Folk, h: usize, kind: ViewKind, camera: &Camera) -> Vec<u8> {
+fn picture(under: Arc<World>, folk: &Folk, h: usize, kind: ViewKind, camera: &Camera) -> Vec<u8> {
     let mut view = View::new(SIZE.0, h);
     view.styled(&Styles::of(&mut start(), kind), false);
     let show = Show { inside: camera.eye.is_some(), ..Show::default() };
-    view.set_world(ground(), &Moment { hour: 13.0, ..Moment::default() }, &show);
+    view.set_world(under, &Moment { hour: 13.0, ..Moment::default() }, &show);
     view.look(camera);
     let mut work = view.start(usize::MAX, Some(Arc::clone(&folk.world)));
     while view.advance(&mut work).is_some() {}
     view.draw_live(Some(Arc::clone(&folk.world)), 0.0);
     view.compose()
+}
+
+/// The highest place under `most` that a line straight down at (x, z) meets.
+fn top_at(mesh: &Mesh, x: f64, z: f64, most: f64) -> f64 {
+    let mut best = 0.0_f64;
+    for t in mesh.i.as_chunks::<3>().0 {
+        let [a, b, c] = [0, 1, 2].map(|n| mesh.place(t[n] as usize));
+        let (u, v) = ([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
+        let area = u[0] * v[2] - u[2] * v[0];
+        if area.abs() < 1e-9 {
+            continue;
+        }
+        let (px, pz) = (x - a[0], z - a[2]);
+        let (s, t) = ((px * v[2] - pz * v[0]) / area, (u[0] * pz - u[2] * px) / area);
+        let y = a[1] + u[1] * s + v[1] * t;
+        if s >= 0.0 && t >= 0.0 && s + t <= 1.0 && y <= most {
+            best = best.max(y);
+        }
+    }
+    best
+}
+
+/// A room with its furniture, and the people on and at it.
+fn furnished(known: &[Known]) -> (Arc<World>, Folk) {
+    let mut world = World::new();
+    world.take(&floor().mesh, &Take { ground: true, ..Take::default() });
+    let mut set = |kind: &str, more: &[(&str, f64)], at: [f64; 3], turn: f64| {
+        let mut d = plain_of(kind);
+        for (key, x) in more {
+            d.set(key, *x);
+        }
+        let mesh = build(&d).expect("a kind of the furniture").mesh;
+        world.take(&mesh, &Take { at, turn, ..Take::default() });
+        mesh
+    };
+    let mut people: Vec<Shown> = Vec::new();
+    let mut add = |action: Action, at: [f64; 3], turn: f64, on: On| {
+        let id = people.len() as u32;
+        people.push(Shown { id, who: &known[if id == 8 { 11 } else { id as usize }], stance: Stance::at(0, action), at, turn, passed: 0.0, clock: 1.3 + f64::from(id) * 0.9, hauls: false, with: None, on: Some(on) });
+    };
+
+    set("table", &[("long", 1.4), ("wide", 0.8)], [-3.3, 0.0, 0.0], 0.0);
+    for (n, (x, z, turn)) in [(-3.65, -0.6, 0.0), (-2.95, -0.6, 0.0), (-3.65, 0.6, 180.0), (-2.95, 0.6, 180.0)].into_iter().enumerate() {
+        let stool = set("stool", &[], [x, 0.0, z], turn);
+        let action = [Action::Idle, Action::Talk, Action::Listen, Action::Idle][n];
+        add(action, [x, 0.0, z], turn, On::Seat { top: top_at(&stool, 0.0, 0.0, 0.62), table: Some(0.77), eats: n % 3 == 0 });
+    }
+    let bench = set("benchIn", &[], [-1.5, 0.0, 0.0], 0.0);
+    add(Action::Idle, [-1.5, 0.0, 0.0], 0.0, On::Seat { top: top_at(&bench, 0.0, 0.0, 0.62), table: None, eats: false });
+
+    for x in [0.0, 1.35] {
+        let bed = set("bed", &[], [x, 0.0, 0.0], 0.0);
+        let ends = [f64::MAX, f64::MIN];
+        let [lo, hi] = (0..bed.nv()).map(|n| bed.place(n)[2]).fold(ends, |[a, b], z| [a.min(z), b.max(z)]);
+        let head = lo + 0.17 * (hi - lo);
+        let top = top_at(&bed, 0.0, lo + 0.6 * (hi - lo), 0.9);
+        let pillow = top_at(&bed, 0.0, head, 0.9).max(top);
+        add(Action::Sleep, [x, 0.0, head], 0.0, On::Bed { top, pillow });
+    }
+
+    set("anvil", &[], [3.3, 0.0, 0.0], 0.0);
+    add(Action::Hammer, [2.76, 0.0, 0.0], 90.0, On::Work);
+    set("counter", &[("long", 1.4)], [4.8, 0.0, 0.0], 0.0);
+    add(Action::Idle, [4.8, 0.0, -0.53], 0.0, On::Work);
+
+    let folk = Crowd::new().folk(&people, usize::MAX);
+    (Arc::new(world), folk)
+}
+
+/// A floor of boards to stand the furniture on.
+fn floor() -> Kit {
+    let mut kit = Kit::new();
+    let wood = kit.mat("#8b6f52", solid::Stuff::Wood, None);
+    kit.block("floor", wood, [0.0, -0.25, 0.0], [20.0, 0.25, 12.0], Default::default());
+    kit
 }
 
 fn ms(t: Instant) -> f64 {
@@ -81,7 +160,7 @@ fn main() {
         .collect();
     let above = Crowd::new().folk(&all, usize::MAX);
     let camera = Camera { at: [0.0, 0.6, 0.0], pitch: 45.0, span: 8.5, ..Camera::default() };
-    let mut sheet = picture(&above, UPPER, ViewKind::Above, &camera);
+    let mut sheet = picture(ground(), &above, UPPER, ViewKind::Above, &camera);
 
     let row: Vec<Shown> = (0..PEOPLE)
         .map(|i| {
@@ -92,8 +171,14 @@ fn main() {
         .collect();
     let level = Crowd::new().folk(&row, usize::MAX);
     let camera = Camera { at: [0.0, 1.0, 0.0], eye: Some([0.0, 1.6, 14.0]), fov: 16.0, ..Camera::default() };
-    sheet.extend(picture(&level, SIZE.1 - UPPER, ViewKind::Room, &camera));
-    std::fs::write(&out, png::png(&sheet, SIZE.0, SIZE.1)).expect("the picture is written");
+    sheet.extend(picture(ground(), &level, SIZE.1 - UPPER, ViewKind::Room, &camera));
+    let (room, folk) = furnished(&known);
+    let camera = Camera { at: [0.6, 0.6, 0.0], eye: Some([0.6, 3.4, 8.6]), fov: 34.0, ..Camera::default() };
+    sheet.extend(picture(Arc::clone(&room), &folk, UPPER, ViewKind::Room, &camera));
+    let camera = Camera { at: [0.6, 0.4, 0.0], pitch: 62.0, span: 4.6, ..Camera::default() };
+    sheet.extend(picture(room, &folk, UPPER, ViewKind::Above, &camera));
+
+    std::fs::write(&out, png::png(&sheet, SIZE.0, SIZE.1 + 2 * UPPER)).expect("the picture is written");
 
     let thirty: Vec<Shown> = (0..30).map(|i| one(i, &known[i as usize], (i % 6) as usize, [f64::from(i), 0.0, 0.0])).collect();
     let mut crowd = Crowd::new();
