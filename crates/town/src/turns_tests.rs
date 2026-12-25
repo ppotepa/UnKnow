@@ -27,6 +27,11 @@ fn workshop(turns: bool) -> Town {
 }
 
 fn town_at(turns: bool, kind: world::PlaceKind) -> Town {
+    town_with(turns, kind, false)
+}
+
+/// `all_day`: the host works at its place from the morning on, the evening too.
+fn town_with(turns: bool, kind: world::PlaceKind, all_day: bool) -> Town {
     let h = Unit::HALF;
     let persona = Persona {
         sheet: world::Sheet::new([5; 7], [world::Skill::Speak, world::Skill::Read, world::Skill::Charm]),
@@ -48,6 +53,11 @@ fn town_at(turns: bool, kind: world::PlaceKind) -> Town {
     world.people[host.index()].character = world::Character::from_values(v);
     world.people[host.index()].temperament.sociability = Unit::from_percent(80);
     world.people[host.index()].temperament.warmth = Unit::from_percent(60);
+    if all_day {
+        for slot in world.people[host.index()].routine.iter_mut().filter(|s| s.minute >= 9 * 60) {
+            (slot.activity, slot.place) = (world::Activity::Work, inn);
+        }
+    }
     let player = PersonId(world.people.len() as u32);
     let sim = Sim::new(world);
     let mut soc = Society::from_world(sim.world(), persona, sim.now());
@@ -236,6 +246,8 @@ fn a_hungry_resident_says_so_once_and_answers_four_more_lines() {
     assert_eq!(texts(&t.say("And the mill?", 30)), [LATER]);
     assert!(t.say("And the mine?", 30).is_empty());
     t.pass(WALKED);
+    // it has gone to eat: the player goes after it
+    t.stand_by_the_host();
     assert!(!t.say("Where is the well?", 20).is_empty(), "answers again after a while");
     // The episode tells it apart from the other walking away.
     t.skip(11 * 60);
@@ -280,7 +292,7 @@ fn a_report_of_a_wrong_is_not_walked_away_from() {
 
 #[test]
 fn a_host_serving_at_the_inn_does_not_leave_for_the_hour() {
-    let mut t = counter(true);
+    let mut t = town_with(true, world::PlaceKind::Tavern, true);
     let (host, inn) = (t.host, t.inn);
     for _ in 0..(3 * 24 * 60) {
         if t.sim.now().hour() >= 21 && t.sim.bodies()[host.index()].inside() == Some(inn) {

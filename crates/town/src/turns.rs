@@ -257,6 +257,8 @@ pub struct Turns {
     walked: Vec<Departure>,
     /// Those who said they must go and still answer a few lines.
     pressed: Vec<Pressed>,
+    /// Who was told of a wrong by whom, and on which day.
+    wronged: Vec<(PersonId, PersonId, u64)>,
     woken: Vec<(PersonId, GameTime)>,
     shared_stock: Vec<SharedStock>,
     /// Residents who said a leave-taking and whose body has not been sent yet (drained the same tick).
@@ -286,7 +288,7 @@ pub use helpers::*;
 impl Turns {
     /// Nothing is owed or kept.
     pub fn is_empty(&self) -> bool {
-        self.items.is_empty() && self.runs.is_empty() && self.walked.is_empty() && self.pressed.is_empty() && self.woken.is_empty() && self.shared_stock.is_empty()
+        self.items.is_empty() && self.runs.is_empty() && self.walked.is_empty() && self.pressed.is_empty() && self.wronged.is_empty() && self.woken.is_empty() && self.shared_stock.is_empty()
             && self.needs.is_empty() && self.bound.is_empty()
     }
 
@@ -532,6 +534,7 @@ impl Turns {
         // One whose farewell is no longer owed is not pressed any more.
         let items = &self.items;
         self.pressed.retain(|p| items.iter().any(|i| i.me == p.me && i.to == p.to && matches!(i.kind, Kind::Farewell(_))));
+        self.wronged.retain(|w| w.2 == now.day());
         self.woken.retain(|w| now.since(w.1) < WOKEN_GAP);
         self.shared_stock.retain(|s| s.day == now.day());
         self.needs.retain(|n| n.2 == now.day());

@@ -136,6 +136,9 @@ impl Chat {
             }
         }
         let heard = p.heard.readings.first().map(|r| self.language.heard(r).0);
+        if heard.as_ref().and_then(|m| crate::appraise::appraise(m, p.speaker, p.me, g, now).wrong).is_some_and(|w| w.by != crate::appraise::Party::Speaker) {
+            self.turns.note_wronged(p.me, p.speaker, now.day());
+        }
         let stakes = self.leave_stakes(p.me, p.speaker, heard.as_ref(), now, g);
         let priced = g.with_quote(self.open_price(p.me, p.speaker));
         if let Some(why) = crate::turns::leaving_with_listening(p.me, p.speaker, &priced, n, listening_lvl, stakes) {
@@ -143,13 +146,13 @@ impl Chat {
         }
     }
 
-    /// What holds `me` to the talk with `to`: a matter of the line heard, or a question of its own that waits.
+    /// What holds `me` to the talk with `to`: a matter of the line heard, a wrong told today, or a question of its own that waits.
     fn leave_stakes(&self, me: PersonId, to: PersonId, msg: Option<&lingua::mcl::Message>, now: GameTime, g: &Ground) -> crate::listening::Stakes {
         let turn = crate::listening::ListenTurn {
             listener: me, speaker: to, prev: None, addressed: true, streak: 1, msg, profile_reads: true, has_unknown: false, g,
         };
         let mut stakes = self.stakes(&turn, now);
-        stakes.unfinished |= self.turns.waits_answer(me, to);
+        stakes.unfinished |= self.turns.waits_answer(me, to) || self.turns.wronged(me, to, now.day());
         stakes
     }
 

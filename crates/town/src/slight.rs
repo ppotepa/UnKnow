@@ -206,8 +206,16 @@ fn likened_to_a_thing(m: &Message) -> bool {
     let role = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| node(m, *id));
     m.act == MAct::Assert && !attrs.negative && legend::name_of(*concept) == "Resemble"
         && matches!(role(Role::Agent), Some(Node::En(Ent::Addressee)))
-        && matches!(role(Role::Theme), Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)))
-            if legend::get(*concept).is_some_and(|e| matches!(e.class, legend::Class::Thing | legend::Class::Material)))
+        && match role(Role::Theme) {
+            Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))) =>
+                legend::get(*concept).is_some_and(|e| matches!(e.class, legend::Class::Thing | legend::Class::Material)),
+            // a word of the world's files: what lies under the lifeless there
+            Some(Node::En(Ent::Entry(key))) => {
+                let graph = worldgraph::graph();
+                graph.by_key(*key).zip(graph.by_name("object")).is_some_and(|(n, lifeless)| graph.is_under(n, lifeless))
+            }
+            _ => false,
+        }
 }
 
 /// The deed `by` did to `to`, as the belief the one it was done to holds.

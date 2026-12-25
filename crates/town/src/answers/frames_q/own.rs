@@ -42,7 +42,7 @@ pub(crate) fn about_own(q: &Query, m: &Message, reg: Register) -> Option<(Speech
                 None
             }
         }
-        (MAct::AskWh, "Make") if now && asked_of_me && only(Role::Agent, Role::Material) && ent_of(Role::Material) == Some(&Ent::Asked) => {
+        (MAct::AskWh, "Make") if now && asked_of_me && roles.iter().all(|x| matches!(x.0, Role::Agent | Role::Theme | Role::Source)) && ent_of(Role::Source) == Some(&Ent::Asked) => {
             tell_used(gr, mine, &["material"], None, reg)
         }
         (MAct::AskIf | MAct::Request, "Make") if asked_of_me && !matches!(attrs.tense, Some((Tense::Past, _)))

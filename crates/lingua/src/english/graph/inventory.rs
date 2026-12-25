@@ -326,9 +326,9 @@ fn the_question_names_the_open_slot() {
     let zorb = |class: &str, span: (usize, usize)| Trouble { kind: Kind::Unknown { span, class: class.to_string() }, certain: false };
     assert_eq!(question(&zorb("N", (13, 17)), "Where is the zorb?").as_deref(), Some("What is a zorb?"));
     assert_eq!(question(&zorb("N", (13, 18)), "Where is the zorbs?").as_deref(), Some("What are zorbs?"));
-    assert_eq!(question(&zorb("N", (13, 16)), "Where is the owl?").as_deref(), Some("What is an owl?"));
+    assert_eq!(question(&zorb("N", (13, 16)), "Where is the owl?"), None, "a word the language holds is not asked about");
     assert_eq!(question(&zorb("V", (2, 8)), "I zorbed the bread.").as_deref(), Some("What do you mean, zorbed?"));
-    assert_eq!(question(&zorb("N", (3, 11)), "Is business good?").as_deref(), Some("What do you mean, business?"));
+    assert_eq!(question(&zorb("N", (3, 11)), "Is business good?"), None);
 
     assert_eq!(flipped(&words(&["Did", "you"])), words(&["Did", "I"]));
     assert_eq!(flipped(&words(&["Can", "I"])), words(&["Can", "you"]));

@@ -52,6 +52,9 @@ impl Turns {
         for p in &self.pressed {
             h.u8(0x50).u32(p.me.0).u32(p.to.0).u8(p.why as u8).u8(p.left);
         }
+        for w in &self.wronged {
+            h.u8(0x57).u32(w.0 .0).u32(w.1 .0).u64(w.2);
+        }
         for w in &self.woken {
             h.u32(w.0 .0).u64(w.1 .0);
         }

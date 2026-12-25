@@ -47,6 +47,17 @@ impl Turns {
         }
     }
 
+    /// `to` has told `me` of a wrong today.
+    pub fn note_wronged(&mut self, me: PersonId, to: PersonId, day: u64) {
+        if !self.wronged(me, to, day) {
+            self.wronged.push((me, to, day));
+        }
+    }
+
+    pub fn wronged(&self, me: PersonId, to: PersonId, day: u64) -> bool {
+        self.wronged.contains(&(me, to, day))
+    }
+
     /// Whether a question of `me` to `to` still waits for its answer.
     pub fn waits_answer(&self, me: PersonId, to: PersonId) -> bool {
         self.items.iter().any(|i| i.me == me && i.to == to && !i.open.is_empty())

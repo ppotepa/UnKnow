@@ -28,7 +28,7 @@ deed unpaid-is-theft
   example I didn't pay for it.
 
 deed break-of-others
-  from  Break theme:any
+  from  Ruin theme:any
   when  theme-of-other | place-of-other
   to    Harm
   example I broke the lamp by your door.

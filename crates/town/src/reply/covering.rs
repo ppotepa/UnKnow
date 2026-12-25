@@ -18,7 +18,7 @@ const CORE: [Role; 6] = [Role::Agent, Role::Patient, Role::Theme, Role::Topic, R
 
 /// Whether `answer` answers `question`, by what the question gives: every core role filled with something that is neither
 /// asked nor unknown is looked for among the nodes of the answer. One that meets none of them is off the question; one of
-/// the same event has to meet them all.
+/// the same event has to meet them all, unless the question is of a part ("What are you good at?"): then it says that part.
 pub(crate) fn cover(question: &Message, answer: &Message) -> Cover {
     if !matches!(question.act, Act::AskIf | Act::AskWh) || answer.act != Act::Assert || answer.certainty == Certainty::DontKnow {
         return Cover::Unchecked;
@@ -30,6 +30,10 @@ pub(crate) fn cover(question: &Message, answer: &Message) -> Cover {
     };
     // advice, offers, abilities and "I can't say." are answered in other terms
     if attrs.modality != Modality::None || said_attrs.modality != Modality::None {
+        return Cover::Unchecked;
+    }
+    // what the composer words by itself (a name of the world, "it", "tomorrow") is a hole in the message: not to be judged
+    if said_roles.iter().any(|&(r, id)| CORE.contains(&r) && node(answer, id).is_none_or(|n| matches!(n, Node::Nx { .. } | Node::En(Ent::Unknown)))) {
         return Cover::Unchecked;
     }
     let mut given = 0;
@@ -54,7 +58,7 @@ pub(crate) fn cover(question: &Message, answer: &Message) -> Cover {
     }
     if given > 0 && met == 0 {
         Cover::OffEvent
-    } else if kin_events(*asked, *said) {
+    } else if question.act == Act::AskIf && kin_events(*asked, *said) {
         unmet.map_or(Cover::Covers, Cover::DropsRole)
     } else {
         Cover::Unchecked
@@ -122,6 +126,9 @@ fn meets(question: &Message, role: Role, filler: &Node, answer: &Message) -> boo
 
 /// `held` is a thing the hearer knows or someone's own: the bare kind of it is another thing.
 fn described(concept: Concept, held: bool, answer: &Message) -> bool {
+    // "I don't have horses." denies this horse too; of the thing itself ("Apples aren't fresh.") it is another matter
+    let denied = matches!(answer.nodes.first(), Some(Node::Ev { roles, attrs, .. }) if attrs.negative && roles.iter().any(|(r, _)| *r == Role::Agent));
+    let held = held && !denied;
     answer.nodes.iter().any(|n| match n {
         Node::En(Ent::Desc { concept: c, given, of, count, .. }) => {
             let bare = !given && of.is_none() && count.is_none();

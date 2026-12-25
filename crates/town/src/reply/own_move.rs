@@ -62,7 +62,7 @@ pub(crate) fn pick(turn: &Turn, heard: &Heard, me: PersonId, asker: PersonId, ct
         if let Some(q) = open_role(m, ctx) {
             return Some(OwnMove::AskOpenRole(q));
         }
-        if let Some(q) = ask_back(m, ctx, tr) {
+        if let Some(q) = ask_back(m, names_itself(turn, me, g), ctx, tr) {
             return Some(OwnMove::AskBack(q));
         }
     }
@@ -114,8 +114,15 @@ fn open_role(m: &Message, ctx: &mut Context) -> Option<Message> {
     Some(q)
 }
 
+/// Whether the answer gives the resident's own name: what was asked is its name, however the line was read.
+fn names_itself(turn: &Turn, me: PersonId, g: &Ground) -> bool {
+    let own = g.sim.world().people.get(me.index()).map(|p| p.name.as_str());
+    let said = crate::speech::default_tongue().said(turn.plan()).0;
+    matches!(said.names.as_slice(), [name] if Some(name.as_str()) == own) && said.nodes.contains(&Node::En(Ent::Speaker))
+}
+
 /// The visitor asked the resident's name, work or home: the same is asked back of one of whom it is not held.
-fn ask_back(m: &Message, ctx: &mut Context, tr: &Trade) -> Option<Message> {
+fn ask_back(m: &Message, named_itself: bool, ctx: &mut Context, tr: &Trade) -> Option<Message> {
     if !matches!(m.act, MAct::AskWh) || !m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Addressee))) {
         return None;
     }
@@ -126,7 +133,7 @@ fn ask_back(m: &Message, ctx: &mut Context, tr: &Trade) -> Option<Message> {
     let asks_after_the_hearer = roles.iter().any(|(r, id)| *r == Role::Agent && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Addressee)));
     let asked_thing = roles.iter().any(|(_, id)| m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Asked)));
     let named = |name: &str| m.nodes.iter().any(|n| matches!(n, Node::Ev { concept, .. } | Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == name));
-    let kind = if named("Name") {
+    let kind = if named("Name") || named_itself {
         Kind::Name
     } else if named("Job") || (legend::name_of(*concept) == "Do" && asks_after_the_hearer && asked_thing) {
         Kind::Trade

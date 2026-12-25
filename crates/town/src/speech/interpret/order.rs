@@ -88,13 +88,13 @@ fn count_meant(utt: &Utterance, form: Option<Form>, asked: bool, price: u32, ord
         return None;
     }
     match (utt.act, c.pred, &c.thing) {
-        // "Make it two." is read as a sum put against the price. A sum of no more than half of the price is no bid
-        // the seller would meet, so it counts goods; a larger one stays a bid.
+        // "Make it two." is read as a sum put against the price. A sum of no more than half of the price is no bid the
+        // seller would meet, and the price itself or more is no bid at all, so these count goods; the rest are bids.
         (Act::Propose, Concept::Pay, thing) => {
             let n = c.coins?;
             let bare = !asked && !matches!(form, Some(Form::Counter(_) | Form::Goods { .. }))
                 && !matches!(thing, Arg::Thing { concept: Concept::Coin, .. });
-            (bare && n > 0 && n <= in_stock(g, order.me, order.good) && u64::from(n) * 2 <= u64::from(price) + 1).then_some((n, order.unit))
+            (bare && n > 0 && n <= in_stock(g, order.me, order.good) && (n >= price || u64::from(n) * 2 <= u64::from(price) + 1)).then_some((n, order.unit))
         }
         // "Make it two bags.": a measure is no good of its own, unless the seller has it to sell
         (Act::Request, Concept::Have | Concept::Buy, &Arg::Thing { concept, .. })
@@ -188,6 +188,13 @@ impl Chat {
                 choice.reading.before.information_only = true;
                 order.qty = n;
                 order.unit = unit;
+                self.convs[i].order = Some(order);
+                return;
+            }
+            // the count set right by a reader before this one: the price of that many is asked
+            let priced = utt.content.as_ref().filter(|c| c.pred == Concept::Cost && matches!(utt.act, Act::AskWh(_)) && matches!(c.thing, Arg::Thing { concept, .. } if concept == order.good));
+            if let Some(n) = priced.and_then(|c| c.qty).filter(|&n| n > 0 && n != order.qty) {
+                order.qty = n;
                 self.convs[i].order = Some(order);
                 return;
             }

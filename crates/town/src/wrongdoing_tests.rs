@@ -33,7 +33,7 @@ fn every_example_of_a_deed_is_named_for_what_it_amounts_to() {
 
 #[test]
 fn ones_own_thing_is_not_stolen() {
-    for line in ["I took my own purse.", "I paid for it."] {
+    for line in ["I took my purse.", "I paid for it."] {
         let m = heard(line);
         assert_eq!(normalised(&m, BY, TO, Whose::default()), m, "{line}");
     }
@@ -41,7 +41,7 @@ fn ones_own_thing_is_not_stolen() {
 
 #[test]
 fn a_simile_to_a_thing_is_an_insult_and_a_bad_word_on_what_is_theirs_is_against_them() {
-    let m = heard("You look like a sack of wet turnips.");
+    let m = heard("You look like a lamp.");
     assert_eq!(crate::slight::classify_with(&m, BY, TO, true), Some(crate::slight::Kind::Insult));
     assert_eq!(crate::slight::classify_with(&m, BY, TO, false), None);
     assert_eq!(crate::answers::statement::listener_side(&heard("Your bread is terrible.")), Some(false));

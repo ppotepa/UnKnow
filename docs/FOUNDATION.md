@@ -555,7 +555,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 478 | An answer is checked against its question by the roles the question gives (2026-12-25, the owner's plan; the rule by the coordinator, within 454): what is off gives way to the ladder; no event is named in the check. |
 | 479 | What a told deed amounts to is data (2026-12-25, the owner's plan): `town/data/deeds.txt`; bond, reply and memory meet one deed whatever verb it was told with. |
 | 480 | One move of the resident's own at the end of a reply, at most (2026-12-25, the owner's plan), by its character and bond. |
-| 481 | One order held through a sale (2026-12-25, the owner's plan). A bare number after a price is a count when twice the number is no more than the price and there is stock for it, else a bid (the coordinator). |
+| 481 | One order held through a sale (2026-12-25, the owner's plan). A bare number after a price is a count when there is stock for it and the number is no more than half of the price, or the price itself or more; else a bid (the coordinator). |
 | 482 | News is told by weight and once in a talk (2026-12-25, the owner's plan). `world::Bio` gets the years in the trade and the kin it was learnt from (the owner, 2026-12-25). |
 | 483 | A line with no reading may be answered from what was caught of it (2026-12-25, the owner), behind the switch `salvage`: said as thought, never a deed, no message built from words. |
 

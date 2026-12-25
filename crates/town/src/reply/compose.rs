@@ -7,7 +7,7 @@ use lingua::concepts::Concept;
 use lingua::marks::Quality;
 use lingua::plan::Link;
 use lingua::say::{Np, Say};
-use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, Role as MRole};
+use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, Role as MRole, Tense};
 use lingua::speech_plan::{Analysis, Reading, SpeechPlan};
 
 use super::covering::{cover, Cover};
@@ -187,8 +187,16 @@ pub(in crate::reply) fn settle_manner(turn: &mut Turn, heard: &Analysis, tr: &Tr
     say_once(turn, tr.again.filter(|_| !asked));
 }
 
+/// Whether a part says what the resident itself will do.
+fn binds(part: &ReplyPart) -> bool {
+    let m = crate::speech::default_tongue().said(&part.said.plan).0;
+    m.act == MAct::Promise || matches!(m.nodes.first(), Some(Node::Ev { roles, attrs, .. }) if matches!(attrs.tense, Some((Tense::Future, _)))
+        && roles.iter().any(|(r, id)| *r == MRole::Agent && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Speaker))))
+}
+
 /// Drops a part that says what an earlier part says, and a part that is the resident's last reply (`again`) over again
-/// while another part remains. A part with a deed, a stock or a price is never dropped.
+/// while another part remains. A part with a deed, a stock or a price is never dropped, and what the resident binds itself
+/// to ("I will pay you 13 coins.") may be said again.
 fn say_once(turn: &mut Turn, again: Option<&SpeechPlan>) {
     let fixed = |p: &ReplyPart| p.deed.is_some() || matches!(p.role, Role::Stock | Role::Price);
     let same = |a: &ReplyPart, b: &ReplyPart| a.said.plan == b.said.plan
@@ -200,7 +208,7 @@ fn say_once(turn: &mut Turn, again: Option<&SpeechPlan>) {
         let new = turn.parts.iter().zip(&keep).any(|(p, k)| *k && p.said.plan != *last);
         if new {
             for (p, k) in turn.parts.iter().zip(&mut keep) {
-                *k &= fixed(p) || p.said.plan != *last;
+                *k &= fixed(p) || binds(p) || p.said.plan != *last;
             }
         }
     }

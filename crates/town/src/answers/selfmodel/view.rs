@@ -77,6 +77,18 @@ fn read<'m>(a: &Ask, m: &'m Message, focus: Option<PersonId>) -> Option<(PersonI
         "Rely" | "Trust" if !attrs.negative && at(Role::Agent) == Some(&Node::En(Ent::Addressee)) => {
             Some((at(Role::Patient).or_else(|| at(Role::Theme)).and_then(person)?, Asked::Trust))
         }
+        // the same, as the reader gives it: the trust one has of a person
+        "Have" if !attrs.negative && at(Role::Agent) == Some(&Node::En(Ent::Addressee)) => {
+            let Node::En(Ent::Desc { concept, of: Some(of), .. }) = at(Role::Theme)? else { return None };
+            if legend::name_of(*concept) != "Trust" {
+                return None;
+            }
+            let whom = match m.nodes.get(usize::from(of.0))? {
+                Node::En(Ent::Unknown) => focus?,
+                named => person(named)?,
+            };
+            Some((whom, Asked::Trust))
+        }
         "Be" if at(Role::Place).is_none() && at(Role::Time).is_none() => {
             let theme = at(Role::Theme)?;
             let quality = at(Role::Quality)?;

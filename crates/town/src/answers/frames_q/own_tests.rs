@@ -56,7 +56,7 @@ fn a_weaver_names_the_loom_and_the_wool() {
     let t = town("weaver");
     let tools = said(&t, "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Use agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked").expect("the tools");
     assert!(tools.contains("loom"), "{tools}");
-    let stuff = said(&t, "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Make agent:n1 material:n2 t:now | n1 En addressee | n2 En asked").expect("the materials");
+    let stuff = said(&t, "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Make agent:n1 source:n2 t:now | n1 En addressee | n2 En asked").expect("the materials");
     assert!(stuff.contains("wool"), "{stuff}");
 }
 

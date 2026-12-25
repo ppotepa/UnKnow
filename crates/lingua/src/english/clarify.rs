@@ -392,5 +392,6 @@ fn a_word_of_talk_is_never_unknown() {
     let line = "Actually zorbles the zorb up.";
     let heard = Engine.analyze(line, &LanguageContext::everything());
     let said: Vec<String> = heard.unknown.iter().map(|&(a, b)| line[a..b].to_lowercase()).collect();
-    assert!(said.iter().all(|w| w.split_whitespace().all(|w| w != "actually" && w != "up")), "{said:?}");
+    // a particle may stand with its unknown verb ("zorb up"), never alone
+    assert!(said.iter().all(|w| w.contains("zorb")), "{said:?}");
 }
