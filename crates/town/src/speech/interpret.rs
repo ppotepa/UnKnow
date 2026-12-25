@@ -364,6 +364,7 @@ pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue
 }
 
 #[derive(Default)]
+#[derive(Clone)]
 pub(super) struct Before {
     pub binding: Option<Binding>,
     pub sale: Option<(ThingId, u16, u32)>,

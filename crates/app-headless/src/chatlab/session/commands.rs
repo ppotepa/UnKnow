@@ -70,6 +70,7 @@ impl Session {
         let texts: Vec<(&str, &str)> = read.iter().map(|(n, t)| (*n, t.as_str())).collect();
         match lingua::english::pack::load(&texts) {
             Ok(counts) => {
+                play::note_load(&texts);
                 let said: Vec<String> = counts.iter().map(|(name, n)| format!("{name} {n}")).collect();
                 out.push(Event::Info(format!("loaded: {}", said.join(", "))));
             }

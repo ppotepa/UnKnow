@@ -236,6 +236,13 @@ impl Tongue for English<'_> {
     fn with<'a>(&'a self, s: PortSettings<'a>) -> Box<dyn Tongue + 'a> {
         Box::new(English::new(s.cx).with_variation(s.var).with_told_days(s.told_days))
     }
+    fn boxed(&self) -> Box<dyn Tongue>
+    where
+        Self: 'static,
+    {
+        // English owned by a chat is `without_settings`; its language settings are the thread's switches.
+        Box::new(English::without_settings())
+    }
 }
 
 #[cfg(test)]
