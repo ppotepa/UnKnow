@@ -38,7 +38,7 @@ pub(crate) fn set_fresh(on: bool) {
 fn key(sc: &Scenario, profile: &str) -> String {
     let edited = (!sc.edits.traits.is_empty()).then_some((&sc.sel, &sc.edits.traits));
     let s = lingua::tongues::english().switches();
-    format!("{:?}", (profile, sc.seed, sc.small, sc.lived, sc.time, edited, (s.composer, s.frame_only, s.implied)))
+    format!("{:?}", (profile, sc.seed, sc.small, sc.lived, sc.time, edited, (s.frame_only, s.implied)))
 }
 
 /// The scenario's town built and advanced to the hour of the first line.
@@ -55,7 +55,8 @@ pub(super) fn at_hour(sc: &Scenario, profile: &str) -> Result<Town, String> {
     }
     let town = build(sc, profile)?;
     if let Ok(spare) = town.fork() {
-        let switches = town.life.chat().tongue().switches();
+        // The composer is one switch of the process, not of the thread: the town turns it on once and it stays.
+        let switches = Switches { composer: None, ..town.life.chat().tongue().switches() };
         HELD.with_borrow_mut(|held| {
             if held.len() >= MOST {
                 held.clear();

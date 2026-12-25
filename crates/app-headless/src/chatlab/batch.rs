@@ -21,6 +21,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
 
+use lingua::bridge::Switches;
+
 use super::run_script_in;
 use crate::dialogs::play;
 
@@ -58,6 +60,10 @@ pub fn run(dir: &Path, options: Options) -> std::io::Result<()> {
         }
     }
     names.sort();
+    // The composer is one switch of the whole process, and the town turns it on the first time it asks (`town::answer`),
+    // after which no thread may turn it off again. It is on before the threads start, so that none reads it half set.
+    let composer = std::env::var("UKNOWN_COMPOSER").map_or(true, |v| v != "old");
+    lingua::tongues::english().apply(&Switches { composer: Some(composer), ..Default::default() });
     let rows = Mutex::new(vec![None; names.len()]);
     let work = Work { dir, names, next: AtomicUsize::new(0), rows, fresh: options.fresh };
     std::thread::scope(|scope| {
@@ -91,7 +97,8 @@ fn keep_running(work: &Work) -> std::io::Result<()> {
 fn take_scripts(work: &Work) -> std::io::Result<bool> {
     play::set_fresh(work.fresh);
     let english = lingua::tongues::english();
-    let start = english.switches();
+    // The thread's own switches as a new thread has them; the composer is the process's and is left as it is.
+    let start = Switches { composer: None, ..english.switches() };
     loop {
         let at = work.next.fetch_add(1, Ordering::Relaxed);
         let Some(name) = work.names.get(at) else { return Ok(true) };
