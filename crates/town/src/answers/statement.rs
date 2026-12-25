@@ -363,6 +363,7 @@ mod mine;
 pub(crate) mod heeds;
 mod third;
 mod uptake;
+pub(crate) use uptake::tie_plan;
 mod weigh;
 
 /// Which side a concept stands on: good when the dictionary's ladder leads from it to Good, or from its opposite to Bad;

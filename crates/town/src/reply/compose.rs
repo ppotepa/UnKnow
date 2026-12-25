@@ -3,15 +3,23 @@
 use kernel::{GameTime, PersonId};
 use know::context::Context;
 use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::marks::Quality;
+use lingua::plan::Link;
+use lingua::say::{Np, Say};
 use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, Role as MRole};
 use lingua::speech_plan::{Analysis, Reading, SpeechPlan};
 
 use super::covering::{cover, Cover};
-use super::{ReplyPart, Role, Trade, Turn};
+use super::own_move::{self, OwnMove};
+use super::{PartId, ReplyPart, Role, Trade, Turn};
 use crate::answer::Said;
-use crate::appraise::Appraisal;
+use crate::appraise::{Appraisal, Party};
 use crate::basis::Basis;
 use crate::speech::Ground;
+
+/// The interest from which a line is owed more than "I see.".
+pub(super) const MATTERS: u8 = 30;
 
 /// The line the turn answers, as it was read, and what it means to the one who answers.
 pub(crate) struct Heard<'a> {
@@ -21,12 +29,77 @@ pub(crate) struct Heard<'a> {
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn compose(turn: Turn, heard: &Heard, me: PersonId, asker: PersonId, _ctx: &mut Context, g: &Ground, now: GameTime, tr: &Trade) -> Turn {
+pub(crate) fn compose(turn: Turn, heard: &Heard, me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, now: GameTime, tr: &Trade) -> Turn {
     let mut turn = turn;
     if tr.basis {
         covered(&mut turn, heard, me, asker, g, now, tr);
     }
+    if tr.initiative && !tr.pressed {
+        if let Some(own) = own_move::pick(&turn, heard, me, asker, ctx, g, now, tr) {
+            add(&mut turn, own, heard, tr);
+        }
+    }
+    if tr.appraise {
+        met(&mut turn, heard);
+    }
     turn
+}
+
+/// Whether a part is the bare acknowledgement ("I see.").
+fn bare(part: &ReplyPart) -> bool {
+    part.said.plan.utt.act == Act::Exclaim && part.said.plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::See)
+}
+
+fn said_to(part: &ReplyPart) -> Option<u8> {
+    match &part.said.op {
+        lingua::mcl::Operation::Say { to, .. } => *to,
+        _ => None,
+    }
+}
+
+/// Puts the resident's own move after the answer. A bare "I see." to a line that matters gives way to it (switch
+/// `appraise`).
+fn add(turn: &mut Turn, own: OwnMove, heard: &Heard, tr: &Trade) {
+    let Some(main) = turn.parts.get(turn.main) else { return };
+    let (reg, to) = (super::direct(main.said.plan.register), said_to(main));
+    let tongue = crate::speech::default_tongue();
+    let (plan, basis) = match own {
+        OwnMove::AskOpenRole(m) | OwnMove::AskBack(m) => (tongue.plan_of(&m, reg), Basis::Formula),
+        OwnMove::Tie(plan) => (Some(plan), Basis::Inferred("bond")),
+        OwnMove::Related(plan) => (Some(plan), Basis::Inferred("news")),
+        OwnMove::Need(plan) => (Some(plan), Basis::Inferred("need")),
+    };
+    let Some(plan) = plan.filter(|plan| turn.parts.iter().all(|p| p.said.plan != *plan)) else { return };
+    let matters = tr.appraise && heard.appraisal.is_some_and(|a| a.wrong.is_some() || a.slight.is_some() || a.interest >= MATTERS);
+    if matters && turn.parts.len() == 1 && bare(&turn.parts[0]) {
+        let part = &mut turn.parts[0];
+        part.said = Said::of(plan, to);
+        part.basis = basis;
+        return;
+    }
+    let sentence = turn.parts.last().map_or(0, |p| p.id.sentence);
+    let mut part = ReplyPart::main(Said::of(plan, to));
+    part.role = Role::Extra;
+    part.link = Link::Next;
+    part.basis = basis;
+    part.id = PartId::of(sentence, turn.parts.len());
+    turn.parts.push(part);
+}
+
+/// No bare "I see." is said to a wrong told: with nothing better, it is called bad by one who did it and met with sorrow
+/// otherwise.
+fn met(turn: &mut Turn, heard: &Heard) {
+    let Some(wrong) = heard.appraisal.and_then(|a| a.wrong) else { return };
+    let at = turn.main;
+    let Some(part) = turn.parts.get_mut(at).filter(|p| bare(p)) else { return };
+    let (reg, to) = (part.said.plan.register, said_to(part));
+    let plan = if wrong.by == Party::Speaker {
+        Say::new(Act::Assert, Concept::Be).agent(Np::Dummy).quality(Quality::Bad).register(super::direct(reg)).plan()
+    } else {
+        super::reaction::acknowledge(Quality::Bad, reg)
+    };
+    part.said = Said::of(plan, to);
+    part.basis = Basis::Formula;
 }
 
 /// Whether a part is an answer that may be taken back: an answer to the first sentence, with no deed, no fixed words,

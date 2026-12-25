@@ -2,9 +2,10 @@
 //! spoken of, a question about the one thing the line leaves open, or a word on a remark. Character and bond decide
 //! whether it adds anything.
 
+use kernel::{GameTime, PersonId};
 use know::context::Context;
 use lingua::acts::Act;
-use lingua::marks::Quality;
+use lingua::marks::{Quality, Register};
 use lingua::mcl::gist::Stance;
 use lingua::mcl::rungs::Facet;
 use lingua::mcl::{dict, legend, Ent, Message, Node, NodeId, Role, Tense};
@@ -15,6 +16,7 @@ use lingua::speech_plan::{LanguageContext, Reading, SpeechPlan};
 use super::{event, is_trade, negative, side, Reaction, Told};
 use crate::basis::Basis;
 use crate::idiolect::{bearing_toward, Talk, Warmth};
+use crate::speech::Ground;
 
 /// Whether the one told says something of its own to this listener.
 pub(super) fn forthcoming(t: &Told) -> bool {
@@ -28,32 +30,39 @@ fn node<'a>(m: &'a Message, roles: &[(Role, NodeId)], role: Role) -> Option<&'a 
 
 /// "The smith is my friend.": what the one told thinks of the person spoken of.
 pub(super) fn tie(t: &Told, m: &Message) -> Option<Reaction> {
+    let plan = tie_plan(t.me, t.asker, t.now, t.reg, t.g, m)?;
+    Some(Reaction { plans: vec![plan], basis: Basis::Inferred("bond"), words: None })
+}
+
+/// The line of [`tie`], for the resident's own move as well (`reply/own_move.rs`).
+pub(crate) fn tie_plan(me: PersonId, asker: PersonId, now: GameTime, reg: Register, g: &Ground, m: &Message) -> Option<SpeechPlan> {
     // a dislike of a person is met with one's own tie to them; any other denial says no tie
     let likes = matches!(m.nodes.first(), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Like");
-    if !forthcoming(t) || negative(m) && !likes {
+    let bearing = bearing_toward(me, asker, g);
+    if bearing.talk == Talk::Terse || bearing.warmth == Warmth::Cold || negative(m) && !likes {
         return None;
     }
     let (roles, _) = event(m)?;
-    let people = &t.g.sim.world().people;
+    let people = &g.sim.world().people;
     let name = [Role::Theme, Role::Patient].into_iter().find_map(|r| match node(m, roles, r)? {
         Node::En(Ent::Name(k)) => m.names.get(usize::from(*k)).cloned(),
         Node::En(Ent::Desc { concept, of: None, .. }) if is_trade(*concept) => people.iter()
             // only one the listener has met: a name is said from what it knows, never from the town's books
-            .find(|p| p.id != t.me && p.id != t.asker && crate::concepts::mcl_of_trade(&p.trade) == Some(*concept)
-                && t.g.soc.minds.relation(t.me, p.id).familiarity > 0)
+            .find(|p| p.id != me && p.id != asker && crate::concepts::mcl_of_trade(&p.trade) == Some(*concept)
+                && g.soc.minds.relation(me, p.id).familiarity > 0)
             .map(|p| p.name.clone()),
         _ => None,
     })?;
-    let ask = crate::answers::people::Ask { me: t.me, asker: t.asker, now: t.now, reg: t.reg, g: t.g };
+    let ask = crate::answers::people::Ask { me, asker, now, reg, g };
     let plan = crate::answers::people::likes(&ask, &name);
     // nobody asked: a liking that would be refused is left unsaid, and with none either way the tie is that it knows them
     let plan = match plan.utt.content.as_ref().map(|c| c.pred) {
         Some(Concept::Like) if plan.certainty != lingua::marks::Certainty::DontKnow => plan,
-        _ if people.iter().any(|p| p.name == name && t.g.soc.minds.relation(t.me, p.id).familiarity > 0) =>
-            Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::Name(name)).register(t.reg).plan(),
+        _ if people.iter().any(|p| p.name == name && g.soc.minds.relation(me, p.id).familiarity > 0) =>
+            Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::Name(name)).register(reg).plan(),
         _ => return None,
     };
-    (plan.utt.act != Act::Refuse).then(|| Reaction { plans: vec![plan], basis: Basis::Inferred("bond"), words: None })
+    (plan.utt.act != Act::Refuse).then_some(plan)
 }
 
 /// "Kana owes me five coins.", "I live at the inn.": a debt or a home told whole is taken to memory.

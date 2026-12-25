@@ -54,6 +54,29 @@ pub(crate) fn taken_up(t: &Told) -> Option<SpeechPlan> {
     put(t, "Assert", "n0 Ev Talk agent:n1 recipient:n2 t:now m:should | n1 En addressee | n2 En name:0", Some(&guard.name))
 }
 
+/// The first part of a deed told that is not told yet (who did it, what was taken, where, when), as the nodes of the
+/// question of it; none when all are told. The reply to a wrong done and the resident's own move (`reply/own_move.rs`)
+/// ask the same.
+pub(crate) fn open_part(m: &Message) -> Option<&'static str> {
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
+    let open = |r: Role| match roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0))) {
+        Some(Node::En(e)) => *e == Ent::Unknown,
+        Some(Node::Ev { .. } | Node::Nu { .. }) => false,
+        _ => true,
+    };
+    if open(Role::Agent) {
+        Some("n0 Ev Do agent:n1 theme:n2 t:past | n1 En asked | n2 En unknown")
+    } else if legend::name_of(*concept) == "Steal" && open(Role::Theme) {
+        Some("n0 Ev Take agent:n1 theme:n2 t:past | n1 En unknown | n2 En asked")
+    } else if open(Role::Place) {
+        Some("n0 Ev Happen place:n1 t:past | n1 En asked")
+    } else if open(Role::Time) {
+        Some("n0 Ev Happen time:n1 t:past | n1 En asked")
+    } else {
+        None
+    }
+}
+
 /// Whether the one asked trades in the thing.
 pub(super) fn sells(t: &Told, thing: Concept) -> bool {
     t.g.sim.world().people.get(t.me.index()).and_then(|p| crate::concepts::mcl_of_trade(&p.trade))
@@ -127,17 +150,9 @@ pub(crate) fn react(t: &Told, m: &Message) -> Option<Reaction> {
     match name {
         // A wrong told: a word for it, then the first part not told yet; with all told, what is done about it.
         _ if past && wrong && !i && at(Role::Agent) != Some(&Ent::Addressee) && [Role::Patient, Role::Theme, Role::Recipient].into_iter().any(mine) => {
-            let open = |r: Role| matches!(at(r), None | Some(Ent::Unknown)) && !roles.iter().any(|(x, id)| *x == r && matches!(node(*id), Some(Node::Ev { .. } | Node::Nu { .. })));
-            let next = if open(Role::Agent) {
-                asks(t, "n0 Ev Do agent:n1 theme:n2 t:past | n1 En asked | n2 En unknown")
-            } else if name == "Steal" && open(Role::Theme) {
-                asks(t, "n0 Ev Take agent:n1 theme:n2 t:past | n1 En unknown | n2 En asked")
-            } else if open(Role::Place) {
-                asks(t, "n0 Ev Happen place:n1 t:past | n1 En asked")
-            } else if open(Role::Time) {
-                asks(t, "n0 Ev Happen time:n1 t:past | n1 En asked")
-            } else {
-                taken_up(t)
+            let next = match open_part(m) {
+                Some(nodes) => asks(t, nodes),
+                None => taken_up(t),
             };
             Some(plain(std::iter::once(sorry()).chain(next).collect()))
         }
