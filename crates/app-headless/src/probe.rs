@@ -143,7 +143,7 @@ fn one(setup: &Setup, who: PersonId) -> Row {
     let alone = wait_at_home(&mut town, who);
     let visitor = PersonId(town.sim.world().people.len() as u32);
     let stand = crate::spot::with(&town, who, visitor);
-    town.life.set_visitors(vec![stand], PURSE);
+    crate::spot::put_visitor(&mut town, stand, PURSE);
     let tool = tool_of(&town, who);
     let mut row = Row { loc: 0, alone, answers: [Answer::Silent; 4], register: None };
     for (i, line) in LINES.iter().enumerate() {

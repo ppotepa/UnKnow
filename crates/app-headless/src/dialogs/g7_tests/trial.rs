@@ -463,7 +463,7 @@ fn window(town: &mut Town, seconds: u32, tally: &mut Tally) -> Vec<Reply> {
 fn put_to(town: &mut Town, who: PersonId, visitor: PersonId, text: &str, tally: &mut Tally) -> Answer {
     let stand = stand_at(town, who, visitor);
     let before = town.soc.minds.all_held(who);
-    town.life.set_visitors(vec![stand], 50);
+    crate::spot::put_visitor(town, stand, 50);
     let id = town.life.next_line_id();
     let u = Utter { id, speaker: visitor, from: stand, text: text.to_string(), volume: Volume::Say, to: Some(who) };
     let deliveries = {
@@ -507,7 +507,7 @@ pub(super) fn run(spec: &Spec) -> Obs {
         stand = out_from(&town, clerk_at, tiles);
     }
     let distance = (stand.tile().x - clerk_at.tile().x).abs().max((stand.tile().y - clerk_at.tile().y).abs());
-    town.life.set_visitors(vec![stand], 50);
+    crate::spot::put_visitor(&mut town, stand, 50);
     town.life.set_lab(true);
 
     let before = held_of_all(&town, people);

@@ -12,7 +12,7 @@ use crate::leader_run::Kind;
 impl Session {
     /// A session of `scene` with no line said yet: the town built from the scene and the clock at its first line.
     pub fn new(scene: Scene) -> Result<Session, String> {
-        let world = genesis_world(scene.seed, scene.small);
+        let world = genesis_world(scene.seed, scene.small)?;
         let cast = selector(&world, &scene.cast, scene.seed)?;
         let mut others = Vec::new();
         for (word, at) in &scene.others {
@@ -163,7 +163,7 @@ impl Session {
 
     pub(super) fn restand(&mut self) {
         let stand = play::stand_of(&self.town, self.who, self.visitor);
-        self.town.life.set_visitors(vec![stand], PURSE);
+        crate::spot::put_visitor(&mut self.town, stand, PURSE);
         if !self.by.is_empty() {
             let world = self.town.sim.world();
             let placed = self.by.iter().map(|(b, d)| crate::spot::beside(world, stand, *b, *d)).collect();

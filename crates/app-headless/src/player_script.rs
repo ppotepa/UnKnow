@@ -157,7 +157,7 @@ impl Player {
         // The society's coins are taken into the ledger first, so the visitor's purse is minted
         // into an account that already is the one purse.
         settle(town);
-        town.life.set_visitors(vec![stand], PURSE);
+        spot::put_visitor(town, stand, PURSE);
         for (item, n) in KIT {
             town.soc.goods[who.index()].add(item, n);
         }

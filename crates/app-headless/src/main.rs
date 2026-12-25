@@ -186,7 +186,7 @@ impl Town {
     fn start_edited(params: &Params, mut journal: Journal, file: Option<LogFile>, choices: Option<BufWriter<std::fs::File>>, run_file: Option<std::fs::File>, setup: RunSetup, edit: Option<&dyn Fn(&mut world::World)>) -> std::io::Result<Town> {
         let RunSetup { days, capture_choices, group_conversations, minds, middle, lived } = setup;
         #[allow(unused_mut)]
-        let mut world = genesis::generate(params);
+        let mut world = genesis::try_generate(params).map_err(|e| std::io::Error::other(e.to_string()))?;
         if let Some(e) = edit { e(&mut world); }
         if middle {
             for p in &mut world.people {
