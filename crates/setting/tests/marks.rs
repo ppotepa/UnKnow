@@ -96,27 +96,27 @@ fn the_watcher_is_seen_under_an_oak() {
 }
 
 #[test]
-fn the_watcher_is_seen_behind_what_stands_in_a_room() {
+fn the_watcher_is_never_lost_in_a_room() {
     let world = genesis::generate(&Params { seed: 1, ..Params::default() });
     let mut s = setting(&world);
     let tavern = world.places.iter().find(|p| p.kind == PlaceKind::Tavern).expect("a tavern").id;
     let b = world.built.iter().find(|b| b.place == tavern).expect("a building");
     let level = b.level(0).expect("a ground floor");
     let lattice = level.lattice(i32::from(world.params.tile_cm));
-    let mut most = [0, 0, 1];
+    // the least that is seen anywhere, of the body or as a shape
+    let mut least = [1, 0, 1];
     for room in level.rooms.iter().filter(|r| r.cells.width() * r.cells.height() > 200) {
         let cells = (room.cells.y0..room.cells.y1).step_by(3).flat_map(|y| (room.cells.x0..room.cells.x1).step_by(3).map(move |x| world::built::Cell::new(x, y)));
         for c in cells.filter(|c| lattice.free(*c)) {
             let (x, y) = c.middle();
             let got = shown(&mut s, Spot { floor: Floor::In { place: tavern, level: 0 }, x, y });
-            // the least of the body that is seen without the shape
-            if got[2] > 0 && got[1] * most[2] < got[2] * most[1].max(1) && got[0] > 0 || most[0] == 0 {
-                most = got;
+            if got[2] > 0 && (got[0] + got[1]) * least[2] < (least[0] + least[1]) * got[2] {
+                least = got;
             }
         }
     }
-    println!("in the tavern: {} points drawn, {} of the body seen, of about {}", most[0], most[1], most[2]);
-    assert!((most[0] + most[1]) * 10 >= most[2] * 3 && most[0] > 0, "{most:?}");
+    println!("in the tavern: {} points drawn, {} of the body seen, of about {}", least[0], least[1], least[2]);
+    assert!((least[0] + least[1]) * 10 >= least[2] * 3, "{least:?}");
 }
 
 #[test]

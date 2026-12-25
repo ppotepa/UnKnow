@@ -10,7 +10,7 @@ Found on the way: a walk begun by a click went on after it was given up; `ACTION
 
 Seen in a release build at seed 1, 960x540: the shapes, the counter, the talk, the board, before and after. Not seen: the dark of a passage in play (a picture of the probe skips it), pairs indoors, serving in the shop.
 
-Tests, once, on a machine at 100 percent from other work: the library 77 and 1 pass. The game with its probe: 732 of 733 done, 22 red, 20 of them red before this wave. The two new ones are mended: two test files were missing from the list the words on screen are read from, and the picture of a felled tree differed from a new stage in 2 of 264,384 points at the edge of leaves opened over the player (what lies under leaves is drawn in a window of its own; the test allows four points there and none elsewhere). In `faces` one test asked that a child on a bench stand on the floor; the legs of a child hang now, and the test asks it of the grown only. Frame time before and after was not measured: the machine was never quiet.
+Tests, once, on a machine at 100 percent from other work: the library 77 and 1 pass. The game with its probe: 733 tests, 701 pass, 22 red, 20 of them red before this wave, 10 ignored. The two new ones are mended: two test files were missing from the list the words on screen are read from, and the picture of a felled tree differed from a new stage in 2 of 264,384 points at the edge of leaves opened over the player (what lies under leaves is drawn in a window of its own; the test allows four points there and none elsewhere). In `faces` one test asked that a child on a bench stand on the floor; the legs of a child hang now, and the test asks it of the grown only. In `setting` the test of the shape in a room asked for a shape always; it asks now that the player is lost from sight nowhere in the tavern. Frame time before and after was not measured: the machine was never quiet.
 
 Waits, their causes and what changed:
 
@@ -18,7 +18,7 @@ Waits, their causes and what changed:
 |---|---|---|
 | 15 minutes, a worker's test of two minutes | two slots, shared with another session | workers do not queue to test the game (`AGENTS.md`) |
 | 17 minutes, the release build that takes 4.5 | built beside a full test build and the other session's runs at 100 percent | with no queue the coordinator starts one heavy thing at a time |
-| over 7 minutes, `no_shown_mouse_action_does_nothing` | a new game with a new picture of the town for every row of every menu | the picture goes from game to game; still over 25 minutes on a machine at 100 percent and not seen to finish, so it is open |
+| over 7 minutes, `no_shown_mouse_action_does_nothing` | a new game with a new picture of the town for every row of every menu | the picture goes from game to game; it passes, but still took over half an hour on a machine at 100 percent, so it stays open to make quick |
 | 100 seconds and more, `every_boundary_of_two_polls...` | 21 games; making one takes 3 to 7 seconds on a busy machine, as the town lives through its morning | one game |
 
 ## 2026-12-25 · Everything merged, the first picture mended, the game on solids reviewed
