@@ -129,16 +129,16 @@ fn the_evening_and_the_hours_are_told_from_the_plan_of_the_day() {
 fn a_kin_word_is_the_kin_the_household_holds() {
     let t = town();
     let world = t.sim.world();
-    let held = |me: PersonId, kind: world::Kin| world.bio(me).is_some_and(|b| b.kin.iter().any(|(_, k)| *k == kind));
-    // a brother is a sibling by the dictionary; a husband is a spouse by the world's files
+    let brother_of = |me: PersonId| world.bio(me).is_some_and(|b| b.kin.iter().any(|(q, k)| *k == world::Kin::Sibling && world.people[q.index()].sex == world::Sex::Man));
+    // a brother is a sibling by the dictionary, and a man
     for p in world.people.iter().take(8) {
         let brother = format!("{IF} | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Brother");
         let said = t.ask(p.id, 12, &brother);
         let said = said.expect("answered");
         let refused = said.contains("say") || said.contains("know");
         if !refused {
-            assert_eq!(!is_no(&said), held(p.id, world::Kin::Sibling), "{}: {said}", p.name);
-            assert!(said.contains("sibling"), "{said}");
+            assert_eq!(!is_no(&said), brother_of(p.id), "{}: {said}", p.name);
+            assert!(said.contains("brother"), "{said}");
         }
     }
 }

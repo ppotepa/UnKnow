@@ -404,10 +404,10 @@ fn who_was_seen_and_where_a_named_person_was_are_said_from_the_sights_and_a_pers
     let mut f = at_the_counter(1);
     f.life.set_organic(memory_on());
     f.wait(240);
-    assert_eq!(asked(&mut f, "Who did you see today?"), "Lemon Marler, a moment ago.");
-    assert_eq!(asked(&mut f, "Did you see Lemon today?"), "Yes, a moment ago.");
-    assert_eq!(asked(&mut f, "Where was Lemon this morning?"), "At the Ember Plow, a moment ago.");
-    assert_eq!(asked(&mut f, "Who was at the inn this morning?"), "Lemon Marler, a moment ago.");
+    assert_eq!(asked(&mut f, "Who did you see today?"), "Lena Marler, a moment ago.");
+    assert_eq!(asked(&mut f, "Did you see Lena today?"), "Yes, a moment ago.");
+    assert_eq!(asked(&mut f, "Where was Lena this morning?"), "At the Ember Plow, a moment ago.");
+    assert_eq!(asked(&mut f, "Who was at the inn this morning?"), "Lena Marler, a moment ago.");
     assert_eq!(asked(&mut f, "Who was at the market this morning?"), "Nobody that I remember.");
     let never = f.sim.world().people.iter().map(|p| p.name.split(' ').next().unwrap().to_string()).find(|n| {
         let held = f.life.chat().memory().of(f.host);

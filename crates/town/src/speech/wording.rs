@@ -197,7 +197,7 @@ fn word_in_turn(
         match content.pred {
             Concept::Be => content.agent == Arg::Speaker && legend::entry(concept.mcl()).class == Class::Trade,
             Concept::Have => content.agent == Arg::Speaker
-                && (matches!(concept, Concept::Family | Concept::Spouse | Concept::Child)
+                && (matches!(concept, Concept::Family | Concept::Spouse | Concept::Child | Concept::Husband | Concept::Wife | Concept::Son | Concept::Daughter)
                     || content.qty.is_some() && crate::reply::kind_of(concept).is_some()),
             Concept::Cost => content.coins.is_some() && crate::reply::kind_of(concept).is_some(),
             _ => false,

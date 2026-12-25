@@ -31,7 +31,7 @@ fn the_selected_language_handles_age_location_and_clarification_in_the_live_repl
             }
             if message.act == lingua::mcl::Act::Assert && message.nodes.iter().any(|node| {
                 matches!(node, Node::En(Ent::Desc { concept, .. }) if matches!(
-                    lingua::mcl::legend::name_of(*concept), "Family" | "Spouse" | "Child"
+                    lingua::mcl::legend::name_of(*concept), "Family" | "Spouse" | "Child" | "Husband" | "Wife" | "Son" | "Daughter"
                 ))
             }) {
                 return self.custom_words.then(|| Wording { text: "My household is so recorded.".into(), lost: Vec::new() });

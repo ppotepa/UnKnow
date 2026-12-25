@@ -297,8 +297,10 @@ fn the_family_reply_agrees_with_the_hosts_kinship_record() {
     assert!(bio.kin.iter().any(|&(_, kind)| kind == world::Kin::Spouse));
     assert!(bio.kin.iter().all(|&(_, kind)| kind != world::Kin::Child));
     scene.soc.minds.adjust(scene.host, scene.visitor, 30, 0, 0);
+    let spouse = bio.kin.iter().find(|&&(_, kind)| kind == world::Kin::Spouse).expect("a spouse").0;
+    let said = if scene.sim.world().people[spouse.index()].sex == world::Sex::Man { "I have a husband." } else { "I have a wife." };
     let response = scene.ask("Do you have a family?");
-    assert!(response.iter().any(|(_, words)| words == "I am married."), "{response:?}");
+    assert!(response.iter().any(|(_, words)| words == said), "{response:?}");
 }
 
 #[test]
