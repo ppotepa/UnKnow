@@ -11,6 +11,9 @@
 //! not told. No news held is "Nothing much."; nothing held of the board, of help or of work is
 //! "I don't know.".
 //!
+//! With the switch `memory` on a caller asks through `reply_weighed` and `another_weighed`: the heaviest news is told
+//! first (`news/weight.rs`) and none of them twice in one talk.
+//!
 //! An event of today is told in the present perfect's place as "today", one of yesterday as
 //! "yesterday", an older one as "earlier" (the past tense, no day named).
 //!
@@ -428,7 +431,25 @@ pub(crate) fn nothing_much(reg: Register) -> SpeechPlan {
 /// The best held claim that `make` can word: newest day first, then the most confident, then the
 /// strongest evidence, then the claim itself (a total order, so the answer is the same on each call).
 fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>]) -> Option<SpeechPlan> {
-    select(a, board_only, makers, false, &[])
+    select(a, board_only, makers, false, &[], false)
+}
+
+/// As [`reply`] with the switch `memory` on: news is told the heaviest first and not twice in one talk; when all has
+/// been told, "Nothing much.". `told` are the reports of this talk.
+pub(crate) fn reply_weighed(a: &Ask, act: Act, c: &Content, told: &[u64]) -> Option<SpeechPlan> {
+    Some(match want(act, c)? {
+        Want::News => select(a, false, &[event], false, told, true).unwrap_or_else(|| nothing_much(a.reg)),
+        w => tell(a, w),
+    })
+}
+
+/// As [`another`] with the switch `memory` on: the next news by weight.
+pub(crate) fn another_weighed(a: &Ask, topic: lingua::asked::Notice, seen: &[u64]) -> Option<SpeechPlan> {
+    use lingua::asked::Notice;
+    match topic {
+        Notice::News | Notice::More | Notice::Today => select(a, false, &[event], topic == Notice::Today, seen, true),
+        _ => another(a, topic, seen),
+    }
 }
 
 /// Two differently supported claims can still yield the same story. Compare
@@ -441,13 +462,13 @@ pub(crate) fn another(a: &Ask, topic: lingua::asked::Notice, seen: &[u64]) -> Op
     use lingua::asked::Notice;
     match topic {
         Notice::News | Notice::More | Notice::Today =>
-            select(a, false, &[event], topic == Notice::Today, seen),
-        Notice::OtherHelp => select(a, false, &[need], false, seen),
-        Notice::Jobs | Notice::NeedWork => select(a, false, &[job], false, &[]).or_else(|| request_work(a)),
-        Notice::Hiring => select(a, false, &[job], false, &[]),
+            select(a, false, &[event], topic == Notice::Today, seen, false),
+        Notice::OtherHelp => select(a, false, &[need], false, seen, false),
+        Notice::Jobs | Notice::NeedWork => select(a, false, &[job], false, &[], false).or_else(|| request_work(a)),
+        Notice::Hiring => select(a, false, &[job], false, &[], false),
         Notice::HiringHere => select(a, false, &[|ask, fact| {
             if fact.agent == Who::Person(ask.me) { job(ask, fact) } else { None }
-        }], false, &[]),
+        }], false, &[], false),
     }
 }
 
@@ -492,11 +513,12 @@ pub(crate) fn claim_told(a: &Ask, said: &lingua::mcl::Message) -> Option<know::c
         .map(|h| h.claim.clone())
 }
 
-fn select(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>], today: bool, seen: &[u64]) -> Option<SpeechPlan> {
+fn select(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>], today: bool, seen: &[u64], weighed: bool) -> Option<SpeechPlan> {
     let mut held: Vec<&know::Held> = crate::answers::hush::held_of(&a.g.soc.minds, a.me).filter(|h| u32::from(h.confidence.0) * 100 / 65_535 >= HELD_AT && (!board_only || from_board(h))).collect();
-    held.sort_by(|x, y| {
-        let key = |h: &know::Held| (day_of(h.claim.gist().time), h.confidence.0, h.evidence);
-        key(y).cmp(&key(x)).then_with(|| y.claim.cmp(&x.claim))
+    // With `weighed` off every weight is 0 and the order is day, confidence, evidence.
+    held.sort_by_cached_key(|h| {
+        let weight = if weighed { weight::weight(a, h) } else { 0 };
+        std::cmp::Reverse((weight, day_of(h.claim.gist().time), h.confidence.0, h.evidence, h.claim.clone()))
     });
     for h in held {
         if today && !matches!(h.claim.gist().time, Moment::Day(d) if d == a.now.day() as u32) {
@@ -534,6 +556,8 @@ pub fn tell(a: &Ask, w: Want) -> SpeechPlan {
 
 mod alarm;
 mod need;
+mod weight;
+pub(crate) use weight::stance;
 pub(crate) use need::{need_price, own_need};
 mod pay;
 pub(crate) use pay::pay_asked;

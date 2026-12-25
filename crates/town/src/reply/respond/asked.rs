@@ -196,7 +196,9 @@ pub(super) fn news_asked(a: &mut Arm) -> Out {
     }
     let seen = mentioned_kinds(ctx, tr);
     let ask = answers::news::Ask { me, asker, now, reg, g, mentioned: &seen };
-    let mut said = answers::news::reply(&ask, utt.act, content)?;
+    // With `memory` the news is told by weight and not twice in one talk (answers/news/weight.rs).
+    let weighed = tr.memory.is_some();
+    let mut said = if weighed { answers::news::reply_weighed(&ask, utt.act, content, tr.reports)? } else { answers::news::reply(&ask, utt.act, content)? };
     // Work asked of one who knows of none is said so, not left a bare "I don't know.".
     if said.certainty == Certainty::DontKnow && answers::news::want(utt.act, content) == Some(answers::news::Want::Work) {
         said = lingua::response::Response::NoJobs.plan(reg);
@@ -207,6 +209,14 @@ pub(super) fn news_asked(a: &mut Arm) -> Out {
     }
     said.register = direct(reg);
     resting_on(tr, if said.certainty == Certainty::DontKnow { crate::basis::Basis::Formula } else { crate::basis::Basis::Inferred("news") });
+    // With `memory`: a word of what the teller thinks of those in a wrong it has told, in place of a second piece.
+    if let (true, true, Some(out)) = (weighed && player, answers::news::want(utt.act, content) == Some(answers::news::Want::News), tr.beside) {
+        if let Some(mut own) = answers::news::stance(&ask, &said) {
+            own.register = direct(reg);
+            out.borrow_mut().get_or_insert_with(Default::default).more.push((own, crate::basis::Basis::Inferred("people")));
+            return Some((said, None, 3 + slow));
+        }
+    }
     // One who adds to what is asked tells a second piece of news.
     if player && said.utt.act == Act::Assert && said.certainty != Certainty::DontKnow
         && answers::news::want(utt.act, content) == Some(answers::news::Want::News)
@@ -215,7 +225,8 @@ pub(super) fn news_asked(a: &mut Arm) -> Out {
             < u32::from(crate::idiolect::bearing_toward(me, asker, g).adds)
     {
         let told_ids: Vec<u64> = tr.reports.iter().copied().chain([answers::news::report_id(&said)]).collect();
-        if let (Some(mut next), Some(out)) = (answers::news::another(&ask, lingua::asked::Notice::More, &told_ids), tr.beside) {
+        let next = if weighed { answers::news::another_weighed } else { answers::news::another };
+        if let (Some(mut next), Some(out)) = (next(&ask, lingua::asked::Notice::More, &told_ids), tr.beside) {
             next.register = direct(reg);
             out.borrow_mut().get_or_insert_with(Default::default).more.push((next, crate::basis::Basis::Inferred("news")));
         }
