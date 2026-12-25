@@ -500,6 +500,11 @@ impl Turns {
         self.push(Item { me, to, kind, due: now.plus(1), because, text: String::new(), topic: None, qty: None, expectation: None, open: Vec::new() });
     }
 
+    /// Whether `me` has told `to` that it must go and still answers a few lines, shortly.
+    pub fn pressed(&self, _me: PersonId, _to: PersonId) -> bool {
+        false
+    }
+
     /// Whether `me` has left the talk with `to` and is not answering yet.
     pub fn walking(&self, me: PersonId, to: PersonId, now: GameTime) -> bool {
         self.walked.iter().any(|w| w.me == me && w.to == to && now < w.until)

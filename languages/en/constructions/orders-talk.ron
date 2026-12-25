@@ -1,0 +1,7 @@
+// The short lines of a sale: a measure of a good, the count set right, the price taken, the coins handed over (docs/lingua.md).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+    ],
+)

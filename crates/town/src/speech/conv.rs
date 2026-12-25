@@ -43,6 +43,10 @@ pub(super) struct Conv {
     pub(super) pardoned: Vec<PersonId>,
     /// How many times a price was called too much here (organic mode), bounded.
     pub(super) haggled: u8,
+    /// How the residents here have worded their last replies: what a manner is rationed by. In no hash.
+    pub(super) manner: Manner,
+    /// The order open between a buyer and a seller here (`sale_order.rs`); kept only with the switch `orders` on.
+    pub(super) order: Option<crate::sale_order::Order>,
     /// The plan of the last line a resident said here, who said it: what "Repeat that." goes back to.
     pub(super) last_said: Option<(PersonId, SpeechPlan)>,
     /// The plans of all the parts of the last reply a resident said here that arrived whole, who said it: what "Pardon?" and "I don't
@@ -85,6 +89,17 @@ pub(super) struct Conv {
     pub(super) guess: Option<Guess>,
     /// The resident's own questions that wait for an answer, newest last (`intent`; in no hash).
     pub(super) opens: Vec<expect::Open>,
+}
+
+/// What a resident's last replies to this listener were worded with. One row for each resident who speaks here.
+#[derive(Clone, Debug, Default)]
+pub(super) struct Manner {
+    /// The short line said last (its index in `SHORT_LINES`).
+    pub(super) short: Vec<(PersonId, usize)>,
+    /// Who stammered in its last reply.
+    pub(super) stammered: Vec<PersonId>,
+    /// How many replies ago each opened one with its opener.
+    pub(super) opened: Vec<(PersonId, u8)>,
 }
 
 /// The most forms waiting to settle in one talk.
@@ -208,6 +223,8 @@ pub(super) struct Pending {
     pub(super) line: String,
     /// The surface the reader's spans refer to when two turns formed one construction.
     pub(super) completed: Option<String>,
+    /// What was caught of a line with no reading (`salvage.rs`; in no hash).
+    pub(super) partial: Option<lingua::plan::Partial>,
     /// The willingness points the net added when the reply was decided.
     pub(super) bias: i8,
     /// The speak decision the reply's outcome is credited to.
@@ -469,6 +486,8 @@ mod tests {
             open: Vec::new(),
             pardoned: Vec::new(),
             haggled: 0,
+            manner: Default::default(),
+            order: None,
             last_said: None,
             last_parts: None,
             last_ground: None,

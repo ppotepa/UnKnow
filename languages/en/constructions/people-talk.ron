@@ -1,0 +1,7 @@
+// Two people spoken of together, and more asked after the news (docs/lingua.md).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+    ],
+)

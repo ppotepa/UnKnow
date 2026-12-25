@@ -20,7 +20,7 @@ mod standing_tests;
 mod validate_tests;
 
 pub use listener::{
-    Attachment, ListenerFacts, ListenerHints, ListenerReading, ListenerView, MentionKind, PartOfDay, Standing, ViewMention,
+    Attachment, ListenerFacts, ListenerHints, ListenerReading, ListenerView, MentionKind, PartOfDay, Partial, Standing, ViewMention,
     ViewReferent,
 };
 pub use turn::TurnReadings;

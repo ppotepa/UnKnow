@@ -18,6 +18,7 @@ pub fn hints_of(analysis: &Analysis) -> ListenerHints {
         unknown: analysis.unknown.iter().map(|&(start, end)| start..end).collect(),
         class_only: analysis.class_only.iter().map(|&(start, end)| start..end).collect(),
         missing: analysis.missing.iter().copied().map(role).collect(),
+        partial: None,
     }
 }
 
