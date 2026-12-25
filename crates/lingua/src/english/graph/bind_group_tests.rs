@@ -64,3 +64,14 @@ fn a_noun_of_an_entry_stays_named() {
     assert!(described(&words("a zork")).is_none(), "a word of no entry is not guessed");
     crate::english::set_worldgraph(false);
 }
+
+#[test]
+fn those_apples_are_these_apples_not_the_kind() {
+    for text in ["these apples", "those apples"] {
+        let Some((Ent::Desc { concept: c, given, qualities, .. }, _)) = described(&words(text)) else { panic!("{text}: not read") };
+        assert_eq!((c, given, qualities), (concept("Apple"), true, Vec::new()), "{text}");
+    }
+    let Some((Ent::Desc { given, .. }, _)) = described(&words("apples")) else { panic!("not read") };
+    assert!(!given, "no determiner: the kind");
+}
+
