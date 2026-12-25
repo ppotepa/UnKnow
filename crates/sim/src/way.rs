@@ -4,10 +4,11 @@
 use std::collections::VecDeque;
 
 use kernel::{Hash64, PersonId, PlaceId};
-use world::built::{units_of_tile, Building, Cell, CELL, UNIT};
+use world::built::{units_of_tile, Building, Cell, Rect, CELL, UNIT};
 use world::Pos;
 
-use super::floors::{Floors, Node};
+use super::doors::DoorId;
+use super::floors::{within, Floors, Node};
 use super::path::{hash_floor, tile_of};
 use super::spots::{Aim, Spot};
 use super::{look_toward, Floor, Happening, Sim};
@@ -25,7 +26,7 @@ impl Point {
         let (x, y) = units_of_tile(p);
         Point { x, y, floor: Floor::Out }
     }
-    fn inside(place: PlaceId, (level, cell): Node) -> Point {
+    pub(super) fn inside(place: PlaceId, (level, cell): Node) -> Point {
         let (x, y) = cell.middle();
         Point { x, y, floor: Floor::In { place, level } }
     }
@@ -98,10 +99,10 @@ fn footing(b: &Building, floors: &Floors, level: i8, x: i32, y: i32) -> Option<C
     floors.lattice(level)?.nearest((x, y), l.cells, |_| true)
 }
 
-/// Adds the way between two cells of a building.
-fn walk_in(legs: &mut Vec<Leg>, b: &Building, floors: &mut Floors, from: Node, to: Node) -> Option<()> {
+/// Adds the way between two cells of a building that goes through none of the `barred` doorways.
+fn walk_in(legs: &mut Vec<Leg>, b: &Building, floors: &mut Floors, from: Node, to: Node, barred: &[(i8, Rect)]) -> Option<()> {
     let mut at = from;
-    for (next, steps) in floors.way(b, from, to)? {
+    for (next, steps) in floors.way_barred(b, from, to, barred)? {
         let there = Point::inside(b.place, next);
         legs.push(if next.0 == at.0 { Leg::straight(Point::inside(b.place, at), there) } else { Leg { to: there, long: steps as i32 * CELL } });
         at = next;
@@ -120,7 +121,7 @@ fn settle(legs: &mut Vec<Leg>, s: &Spot) {
 
 impl Sim {
     /// The way from a point to what a walk is for, and the spot at its end when that is in a building.
-    fn way(&mut self, who: usize, start: Point, place: PlaceId, aim: Aim) -> Option<(Vec<Leg>, Option<Spot>)> {
+    pub(super) fn way(&mut self, who: usize, start: Point, place: PlaceId, aim: Aim) -> Option<(Vec<Leg>, Option<Spot>)> {
         let here = match start.floor {
             Floor::In { place, level } => Some((self.building_at(place), level)),
             Floor::Out => None,
@@ -135,17 +136,19 @@ impl Sim {
 
         let mut tile = tile_of(start.x, start.y);
         if let Some((k, node)) = from {
+            // a walk that stays in the building minds its inner doors; the way out is open to everybody
+            let barred = if spot.is_some_and(|s| s.place == self.world.built[k].place) { self.barred(who, k) } else { Vec::new() };
             let (b, floors) = (&self.world.built[k], &mut self.floors[k]);
             let foot = Point::inside(b.place, node);
             if foot != start {
                 legs.push(Leg::straight(start, foot));
             }
             if let Some(s) = spot.filter(|s| s.place == b.place) {
-                walk_in(&mut legs, b, floors, node, (s.level, s.stand))?;
+                walk_in(&mut legs, b, floors, node, (s.level, s.stand), &barred)?;
                 settle(&mut legs, &s);
                 return Some((legs, spot));
             }
-            walk_in(&mut legs, b, floors, node, (0, b.door))?;
+            walk_in(&mut legs, b, floors, node, (0, b.door), &[])?;
             legs.push(Leg::straight(Point::inside(b.place, (0, b.door)), Point::tile(b.step)));
             tile = b.step;
         }
@@ -157,13 +160,35 @@ impl Sim {
         legs.extend(self.pathfinder.find(&self.world.map, tile, to)?.into_iter().map(Leg::tile));
         if let Some(s) = spot {
             let k = self.building_at(place);
+            if !self.doors.none_shut() && !self.passes(PersonId(who as u32), DoorId::front(place, Some(&self.world.built[k]))) {
+                return None;
+            }
+            let barred = self.barred(who, k);
             let (b, floors) = (&self.world.built[k], &mut self.floors[k]);
             let door = (0, b.door);
             legs.push(Leg::straight(Point::tile(b.step), Point::inside(b.place, door)));
-            walk_in(&mut legs, b, floors, door, (s.level, s.stand))?;
+            walk_in(&mut legs, b, floors, door, (s.level, s.stand), &barred)?;
             settle(&mut legs, &s);
         }
         Some((legs, spot))
+    }
+
+    /// Whether the next stretch of a walk into a building goes through a door that was shut to the walker after the
+    /// way was planned.
+    pub(super) fn shut_out(&self, who: usize, w: &Walker) -> bool {
+        let Some(&Leg { to, .. }) = w.path.front() else { return false };
+        let Floor::In { place, level } = to.floor else { return false };
+        if place != w.place {
+            return false;
+        }
+        let k = self.building_at(place);
+        match w.from.floor {
+            Floor::Out => !self.passes(PersonId(who as u32), DoorId::front(place, Some(&self.world.built[k]))),
+            Floor::In { level: was, .. } => {
+                let barred = self.barred(who, k);
+                within(&barred, (level, Cell::of(to.x, to.y))) && !within(&barred, (was, Cell::of(w.from.x, w.from.y)))
+            }
+        }
     }
 
     /// Sends a person to a place. Who walks already ends the stretch they are on first. Without a way they stay with

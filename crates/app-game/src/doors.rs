@@ -8,6 +8,7 @@ use kernel::rng::stream;
 use kernel::{draw_below, GameTime, PersonId, PlaceId};
 use know::Onlooker;
 use overmind::{Bond, Op};
+use sim::doors::DoorId;
 use world::built::FixtureKind;
 use world::{Attribute, PlaceKind};
 
@@ -27,10 +28,15 @@ impl Game {
     /// What a shut public door says, on the card and in the toast alike: the name and the hours.
     /// None for a door that is open now and for a place with no hours (a home).
     pub fn shut_words(&self, place: PlaceId) -> Option<String> {
-        if self.used.shut.contains(&place) {
+        if self.sim.doors.shut(self.front_door(place)) {
             return Some("You have shut the door.".to_string());
         }
         self.hours_shut(place)
+    }
+
+    /// The name of a place's outer door in the store of shut doors.
+    pub(crate) fn front_door(&self, place: PlaceId) -> DoorId {
+        DoorId::front(place, self.sim.world().building(place))
     }
 
     /// The words for a place that its hours keep shut now, not counting a door the player shut.

@@ -94,6 +94,9 @@ impl Sim {
         let mut floors: Vec<_> = world.built.iter().map(|b| floors::Floors::new(b, world.params.tile_cm as i32)).collect();
         let mut sim = Sim {
             wear: vec![0; side * side],
+            doors: Default::default(),
+            #[cfg(test)]
+            asked_doors: Default::default(),
             world_hash: digest::world_hash(&world),
             pathfinder: Pathfinder::new(&world.map),
             terrain: world::terrain::Terrain::new(world.map.clone()),
@@ -284,6 +287,7 @@ impl Sim {
         }
         self.hash_errands(&mut h);
         self.hash_holds(&mut h);
+        self.doors.hash_into(&mut h);
         h.finish()
     }
 }

@@ -19,33 +19,6 @@ use world::terrain::{Edit, MATURE};
 use world::things::{At, Kind, ThingId};
 use world::{PlaceKind, Pos};
 
-/// What the player has done to objects that the world does not keep itself: the doors they shut, the hatches they
-/// opened.
-/// (A tree felled, a gate swung, a chest opened live in the terrain and the things.)
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Used {
-    pub shut: Vec<PlaceId>,
-    /// The buildings whose cellar hatch stands open.
-    pub hatches: Vec<PlaceId>,
-}
-
-impl Used {
-    pub(crate) fn hash_into(&self, h: &mut kernel::Hash64) {
-        if !self.shut.is_empty() {
-            h.u8(0xD7);
-            for p in &self.shut {
-                h.u32(p.0);
-            }
-        }
-        if !self.hatches.is_empty() {
-            h.u8(0xD8);
-            for p in &self.hatches {
-                h.u32(p.0);
-            }
-        }
-    }
-}
-
 /// The object a piece of the street or the room is, if it is one.
 fn of_piece(p: Piece) -> Option<Object> {
     Some(match p {
@@ -98,8 +71,7 @@ pub(crate) fn thing_of(g: &Game, f: Fix) -> Option<ThingId> {
     };
     let floor = g.fixture(f)?.floor;
     let things = &g.life.living()?.things;
-    let here = |at: At| matches!(at, At::Floor { place, level, x, y } if (place, level) == (f.place, f.level) && floor.holds(x, y));
-    things.ids().into_iter().find(|&id| things.get(id).is_some_and(|t| t.kind == kind && here(t.at)))
+    things.on_floor(f.place, f.level, floor).into_iter().find(|&id| things.get(id).is_some_and(|t| t.kind == kind))
 }
 
 /// The thing of the town at a goal, when the goal is a fixture that holds things.
@@ -130,12 +102,12 @@ fn ctx(g: &Game, goal: Goal, o: Object) -> Ctx {
     match (o, goal) {
         (Object::Tree, _) => c.mature = living.is_some_and(|l| l.terrain.trees().iter().any(|t| t.pos == at && t.size == MATURE)),
         (Object::Door, Goal::Door(id)) => {
-            c.open = !g.used.shut.contains(&id) && g.hours_shut(id).is_none();
+            c.open = !g.sim.doors.shut(g.front_door(id)) && g.hours_shut(id).is_none();
             c.shut_by = g.hours_shut(id).map(|_| "The door is shut just now.");
         }
         (Object::Chest, _) => {
             c.open = match hatch(g, goal) {
-                Some(f) => g.used.hatches.contains(&f.place),
+                Some(f) => g.sim.doors.hatches.contains(&f.place),
                 None => holder(g, goal).and_then(|id| living?.things.get(id)).is_some_and(|t| t.open),
             }
         }
@@ -172,7 +144,7 @@ pub(crate) fn offered(g: &Game, goal: Goal) -> Vec<Action> {
         .copied()
         .filter(|&a| match a {
             // A door offers what undoes the player's own shutting, or the shutting of an open one.
-            Action::Open if o == Object::Door => g.used.shut.contains(&door_id(goal)),
+            Action::Open if o == Object::Door => g.sim.doors.shut(g.front_door(door_id(goal))),
             Action::Close if o == Object::Door => c.open,
             Action::Open => !c.open,
             Action::Close => c.open,
@@ -291,16 +263,15 @@ pub(crate) fn perform(g: &mut Game, goal: Goal, a: Action) -> bool {
 fn fell(g: &mut Game, at: Pos) -> Result<u16, String> {
     let day = g.sim.now().day() as u32;
     let who = g.player;
-    let world = g.sim.world().clone();
+    let world = g.sim.world();
     let Some(l) = g.life.living_mut() else { return Err("You need an axe to fell a tree.".to_string()) };
     let Some(axe) = l.things.held_by(who).into_iter().find(|&id| l.things.get(id).is_some_and(|t| t.kind == Kind::Axe)) else {
         return Err("You need an axe to fell a tree.".to_string());
     };
     let wood = l.terrain.yield_of(at);
-    match l.ledger.fell(&world, &mut l.things, &mut l.terrain, who, axe, at, day) {
+    match l.ledger.fell(world, &mut l.things, &mut l.terrain, who, axe, at, day) {
         Ok(_) => {
-            let terrain = l.terrain.clone();
-            g.sim.set_terrain(&terrain);
+            g.sim.set_terrain(&l.terrain);
             Ok(wood)
         }
         Err(_) => Err("The axe finds no hold.".to_string()),
@@ -311,35 +282,31 @@ fn fell(g: &mut Game, at: Pos) -> Result<u16, String> {
 fn swing(g: &mut Game, goal: Goal, o: Object, at: Pos, open: bool) -> Result<(), String> {
     match o {
         Object::Door => {
-            let id = door_id(goal);
-            if open {
-                g.used.shut.retain(|p| *p != id);
-            } else if !g.used.shut.contains(&id) {
-                g.used.shut.push(id);
-            }
+            let id = g.front_door(door_id(goal));
+            g.sim.doors.set(id, !open);
             Ok(())
         }
         Object::Chest => {
             if let Some(f) = hatch(g, goal) {
-                g.used.hatches.retain(|p| *p != f.place);
                 if open {
-                    g.used.hatches.push(f.place);
+                    g.sim.doors.hatches.open(sim::doors::HatchId { place: f.place, level: f.level, nr: f.nr as u16 });
+                } else {
+                    g.sim.doors.hatches.shut_all(f.place);
                 }
                 return Ok(());
             }
             let id = holder(g, goal).ok_or("Nothing is there.")?;
             let s = g.stand();
-            let world = g.sim.world().clone();
+            let world = g.sim.world();
             let l = g.life.living_mut().ok_or("Nothing is there.")?;
             let deed = if open { Deed::Open(id) } else { Deed::Close(id) };
-            handle::act(&world, &mut l.things, &s, &[], &deed).map(|_| ()).map_err(|_| "You cannot reach it.".to_string())
+            handle::act(world, &mut l.things, &s, &[], &deed).map(|_| ()).map_err(|_| "You cannot reach it.".to_string())
         }
         Object::Gate => {
             let day = g.sim.now().day() as u32;
             let l = g.life.living_mut().ok_or("The gate will not move.")?;
             l.terrain.apply(Edit::Swing(at), day).map_err(|_| "The gate will not move.".to_string())?;
-            let terrain = l.terrain.clone();
-            g.sim.set_terrain(&terrain);
+            g.sim.set_terrain(&l.terrain);
             Ok(())
         }
         _ => Ok(()),
@@ -351,7 +318,7 @@ fn carry(g: &mut Game, goal: Goal, put: bool) -> Result<String, String> {
     let table = holder(g, goal).ok_or("There is no table here.")?;
     let s = g.stand();
     let who = g.player;
-    let world = g.sim.world().clone();
+    let world = g.sim.world();
     let l = g.life.living_mut().ok_or("There is no table here.")?;
     let (id, deed) = if put {
         let id = *l.things.held_by(who).first().ok_or("You hold nothing to put down.")?;
@@ -362,7 +329,7 @@ fn carry(g: &mut Game, goal: Goal, put: bool) -> Result<String, String> {
         (id, Deed::Take(id, qty))
     };
     let kind = l.things.get(id).map_or("thing", |t| t.kind.name());
-    match handle::act(&world, &mut l.things, &s, &[], &deed) {
+    match handle::act(world, &mut l.things, &s, &[], &deed) {
         Ok(Done::Moved { .. }) if put => Ok(format!("You put the {kind} on the table.")),
         Ok(Done::Moved { .. }) => Ok(format!("You take the {kind} from the table.")),
         Ok(_) => Ok(String::new()),

@@ -5,7 +5,7 @@
 
 use std::collections::VecDeque;
 
-use world::built::{Building, Cell, Lattice};
+use world::built::{Building, Cell, Lattice, Rect};
 
 /// A cell on a level of a building.
 pub type Node = (i8, Cell);
@@ -83,10 +83,10 @@ impl Floors {
 
     /// The cells one step or one link away, each with its steps: the straight ones first, then the slanted ones,
     /// then the links in the building's order.
-    fn beside<'a>(&'a self, b: &'a Building, at: Node) -> impl Iterator<Item = (Node, u16)> + 'a {
+    fn beside<'a>(&'a self, b: &'a Building, at: Node, barred: &'a [(i8, Rect)]) -> impl Iterator<Item = (Node, u16)> + 'a {
         let steps = self.storey(at.0).into_iter().flat_map(move |s| s.lattice.around(at.1)).map(move |c| ((at.0, c), 1));
         let links = b.links_of(at.0).filter(move |l| l.0 == at.1).map(|(_, there, steps)| (there, steps.max(1)));
-        steps.chain(links)
+        steps.chain(links).filter(move |&(n, _)| !within(barred, n))
     }
 
     /// The distances of all cells to `to`. Of more than `KEPT` fields the one asked for longest ago is let go, and
@@ -101,7 +101,7 @@ impl Floors {
                     self.fields.remove(oldest);
                     k -= usize::from(oldest < k);
                 }
-                let far = self.flood(b, to);
+                let far = self.flood(b, to, &[]);
                 self.fields.insert(k, Field { to, far, used: 0 });
                 k
             }
@@ -110,9 +110,9 @@ impl Floors {
         &self.fields[k]
     }
 
-    fn flood(&self, b: &Building, to: Node) -> Vec<u16> {
+    fn flood(&self, b: &Building, to: Node, barred: &[(i8, Rect)]) -> Vec<u16> {
         let mut far = vec![FAR; self.cells];
-        let Some(start) = self.index(to) else { return far };
+        let Some(start) = self.index(to).filter(|_| !within(barred, to)) else { return far };
         far[start] = 0;
         // the cells reached at the distance `now`, then at each one after it; a link lands some rings further on
         let mut rings = VecDeque::from([vec![to]]);
@@ -122,7 +122,7 @@ impl Floors {
                 if self.index(at).is_none_or(|k| far[k] != now) {
                     continue; // reached before by a shorter way
                 }
-                for (next, steps) in self.beside(b, at) {
+                for (next, steps) in self.beside(b, at, barred) {
                     let Some(k) = self.index(next) else { continue };
                     let there = now.saturating_add(steps);
                     if there < far[k] {
@@ -155,18 +155,39 @@ impl Floors {
     /// before. Of ways as short the straight step is taken before the slanted one.
     pub fn way(&mut self, b: &Building, from: Node, to: Node) -> Option<Vec<(Node, u16)>> {
         self.field(b, to);
-        let mut left = self.steps(to, from);
+        self.down(b, from, to, &[], |n| self.steps(to, n))
+    }
+
+    /// `way` for somebody who may not go through some doorways. Who stands in one of them may still leave it. The
+    /// distances are worked out for this walk alone, so the kept ones never know of a door.
+    pub(super) fn way_barred(&mut self, b: &Building, from: Node, to: Node, barred: &[(i8, Rect)]) -> Option<Vec<(Node, u16)>> {
+        if barred.is_empty() {
+            return self.way(b, from, to);
+        }
+        let barred: Vec<_> = barred.iter().copied().filter(|&d| !within(&[d], from)).collect();
+        let far = self.flood(b, to, &barred);
+        self.down(b, from, to, &barred, |n| self.index(n).map_or(FAR, |k| far[k]))
+    }
+
+    /// Goes down the distances to `to`, one step or link at a time.
+    fn down(&self, b: &Building, from: Node, to: Node, barred: &[(i8, Rect)], far: impl Fn(Node) -> u16) -> Option<Vec<(Node, u16)>> {
+        let mut left = far(from);
         if left == FAR {
             return None;
         }
         let (mut at, mut way) = (from, Vec::new());
         while at != to {
-            let next = self.beside(b, at).find(|&(n, steps)| left >= steps && self.steps(to, n) == left - steps)?;
+            let next = self.beside(b, at, barred).find(|&(n, steps)| left >= steps && far(n) == left - steps)?;
             way.push(next);
             (at, left) = (next.0, left - next.1);
         }
         Some(way)
     }
+}
+
+/// Whether a cell lies in one of the doorways.
+pub(super) fn within(doorways: &[(i8, Rect)], at: Node) -> bool {
+    doorways.iter().any(|d| d.0 == at.0 && d.1.holds(at.1.x, at.1.y))
 }
 
 #[cfg(test)]
@@ -233,7 +254,7 @@ mod tests {
                     if far == FAR {
                         assert!(!f.free(at), "{at:?} is free and cut off");
                     } else if at != to {
-                        let best = f.beside(&b, at).map(|(n, steps)| f.steps(to, n).saturating_add(steps)).min();
+                        let best = f.beside(&b, at, &[]).map(|(n, steps)| f.steps(to, n).saturating_add(steps)).min();
                         assert_eq!(best, Some(far), "{at:?}");
                     }
                 }

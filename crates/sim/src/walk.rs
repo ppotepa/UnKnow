@@ -136,7 +136,7 @@ impl Sim {
         }
     }
 
-    /// A walker whose way is cut stops where the stretch began; in a building they find themselves a spot there.
+    /// A walker whose way is cut, by the terrain or by a shut door, stops where the stretch began; in a building they find themselves a spot there.
     fn stop(&mut self, i: usize) {
         let w = self.walkers[i].take().expect("only a walker is stopped");
         self.spots[i] = None;
@@ -171,6 +171,11 @@ impl Sim {
                     self.tread(tile_of(w.from.x, w.from.y));
                 }
                 w.progress = 0;
+                if !self.doors.none_shut() && self.shut_out(i, &w) {
+                    self.walkers[i] = Some(w);
+                    self.stop(i);
+                    continue;
+                }
             }
             let Some(&leg) = w.path.front() else {
                 let b = &mut self.bodies[i];

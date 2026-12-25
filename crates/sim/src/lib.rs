@@ -340,6 +340,11 @@ pub struct Sim {
     holds: Vec<hold::Hold>,
     /// How worn each tile of the map is, index `y * size + x`: walkers add to it and days ease it (`walk.rs`).
     wear: Vec<u8>,
+    /// The doors that are shut and the hatches that stand open (`doors.rs`).
+    pub doors: doors::Doors,
+    /// How often a door was asked whether it lets somebody in.
+    #[cfg(test)]
+    asked_doors: std::cell::Cell<u32>,
 }
 
 impl Sim {

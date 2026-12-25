@@ -203,6 +203,6 @@ fn a_gate_swings_in_the_game_and_the_tile_lets_through() {
 fn what_the_player_did_to_nothing_leaves_the_hash_as_it_was() {
     let a = game();
     let b = game();
-    assert_eq!(a.used, Used::default());
+    assert_eq!(a.sim.doors, sim::doors::Doors::default());
     assert_eq!(a.hash(), b.hash());
 }

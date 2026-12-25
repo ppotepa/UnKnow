@@ -1,10 +1,17 @@
 //! Which doors have been shut and which hatches opened. A door nobody has shut and a hatch nobody has opened are as
-//! the town was made, so an empty store changes nothing and adds nothing to a hash. No walker asks here yet.
+//! the town was made, so an empty store changes nothing and adds nothing to a hash.
+//!
+//! Who passes a shut door (decision 474): a public place lets anybody through while its hours keep it open; a person
+//! always passes the doors of their home and of the place they work at or keep; the shut door of any other place
+//! stops them. Passing out of a building is always allowed. Breaking in is not modelled.
 
 use std::collections::BTreeSet;
 
-use kernel::{Hash64, PlaceId};
-use world::built::Building;
+use kernel::{Hash64, PersonId, PlaceId};
+use world::built::{Building, OpeningKind, Rect};
+use world::{items::stock_for, Activity, PlaceKind, World};
+
+use crate::Sim;
 
 /// A door of a building: the level and the number of the opening among the level's openings.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -65,6 +72,11 @@ impl Doors {
         self.shut.contains(&id)
     }
 
+    /// Whether no door at all is shut: then no walk asks about doors.
+    pub fn none_shut(&self) -> bool {
+        self.shut.is_empty()
+    }
+
     /// Shuts a door, or opens it again.
     pub fn set(&mut self, id: DoorId, shut: bool) {
         if shut {
@@ -88,6 +100,60 @@ impl Doors {
                 h.u32(d.place.0).u8(d.level as u8).u32(u32::from(d.nr));
             }
         }
+    }
+}
+
+/// The hours a public place is open, from the hour to before the hour; none for a home, a farm and the open places.
+/// The same table as `town::public_hours`: a store follows the routine of whoever keeps it.
+pub fn open_hours(world: &World, place: PlaceId) -> Option<(u8, u8)> {
+    match world.places.get(place.index())?.kind {
+        PlaceKind::Store => keeper_hours(world, place).or(Some((8, 18))),
+        PlaceKind::Tavern => Some((10, 23)),
+        PlaceKind::Shrine => Some((6, 21)),
+        PlaceKind::Workshop => Some((7, 18)),
+        _ => None,
+    }
+}
+
+/// From the first hour of the keeper's work at a place to the end of the last.
+fn keeper_hours(world: &World, place: PlaceId) -> Option<(u8, u8)> {
+    let r = &world.people.iter().find(|p| p.work == place && !stock_for(&p.trade).is_empty())?.routine;
+    let works = |s: &world::Slot| s.activity == Activity::Work && s.place == place;
+    let first = r.iter().position(works)?;
+    let close = r.get(r.iter().rposition(works)? + 1)?.minute;
+    Some(((r[first].minute / 60) as u8, close.div_ceil(60) as u8))
+}
+
+impl Sim {
+    /// Whether a door lets a person in now.
+    pub fn passes(&self, who: PersonId, door: DoorId) -> bool {
+        #[cfg(test)]
+        self.asked_doors.set(self.asked_doors.get() + 1);
+        !self.doors.shut(door) || self.welcome(who, door.place)
+    }
+
+    /// Whether the shut doors of a place let a person through: it is their home or their work, or it is public and
+    /// open at this hour.
+    fn welcome(&self, who: PersonId, place: PlaceId) -> bool {
+        let p = self.world.person(who);
+        let hour = self.now.hour() as u8;
+        p.home == place || p.work == place || open_hours(&self.world, place).is_some_and(|(open, close)| hour >= open && hour < close)
+    }
+
+    /// The inner doorways of a building that a person may not go through, each with its level. The outer door is
+    /// asked about where a walk comes in.
+    pub(crate) fn barred(&self, who: usize, k: usize) -> Vec<(i8, Rect)> {
+        let b = &self.world.built[k];
+        if self.doors.none_shut() || self.welcome(PersonId(who as u32), b.place) {
+            return Vec::new();
+        }
+        let front = DoorId::front(b.place, Some(b));
+        let shut = |level: i8, i: usize| {
+            let id = DoorId { place: b.place, level, opening: i as u16 };
+            id != front && self.doors.shut(id)
+        };
+        let of = b.levels.iter().flat_map(|l| l.openings.iter().enumerate().filter(move |(i, o)| o.kind == OpeningKind::Door && shut(l.nr, *i)).map(move |(_, o)| (l.nr, o.cells)));
+        of.collect()
     }
 }
 

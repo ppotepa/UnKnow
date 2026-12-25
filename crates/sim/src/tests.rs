@@ -11,6 +11,7 @@ mod towns;
 use towns::{level, pct_of, seeded};
 mod walks;
 mod indoors;
+mod shut_doors;
 
 #[test]
 fn domain_hash_covers_future_relevant_state_and_world_identity() {
