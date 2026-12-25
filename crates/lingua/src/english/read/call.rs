@@ -7,8 +7,10 @@ use std::cell::{Cell, RefCell};
 use crate::english::{Analysis, LanguageContext};
 use crate::kept::{kept, Store};
 
-/// Which reader was asked, the number of the call, the listener, the line, and the switches the reader turns itself.
-type Asked = (&'static str, u64, usize, String, [usize; 3], [bool; 3]);
+/// Which reader was asked, the number of the call, the listener, the line, and the switches the reader turns itself: the depths of constructions, cuts,
+/// compositions and inner clauses, and whether the composer words by the grammar, the recipient goes after "to", the
+/// wordings of entries are compared and a clause may leave a phrase out.
+type Asked = (&'static str, u64, usize, String, [usize; 4], [bool; 4]);
 /// A reading with the fallbacks counted while it was made.
 type Read = (Analysis, Vec<(&'static str, u32)>);
 
@@ -60,9 +62,28 @@ pub(super) fn once(reader: &'static str, text: &str, cx: &LanguageContext, read:
             all.len() - 1
         }
     });
-    let depths = [usize::from(super::lines::depth()), usize::from(super::edge::depth()), crate::english::composition::level()];
-    let turned = [crate::english::realize::from_grammar(), crate::english::constructions::recipient_after_to(), crate::english::worldread::entries_open()];
+    let depths = [usize::from(super::lines::depth()), usize::from(super::edge::depth()), crate::english::composition::level(), crate::english::graph::bind::loose::clause_depth()];
+    let turned = [crate::english::realize::from_grammar(), crate::english::constructions::recipient_after_to(), crate::english::worldread::entries_open(), crate::english::graph::bind::loose::loose()];
     let (a, counts) = kept(&READINGS, &(reader, call, listener, text.to_string(), depths, turned), || super::first::counted_apart(read));
     super::first::count_again(&counts);
     a
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::english::graph::bind::loose::loosely;
+    use crate::english::read::analyze;
+
+    #[test]
+    fn a_line_read_strictly_and_loosely_in_one_call_keeps_each_reading_apart() {
+        let cx = LanguageContext::everything();
+        let line = "Do you like cats?";
+        let (strict, loose) = (analyze(line, &cx), loosely(|| analyze(line, &cx)));
+        assert_ne!(strict, loose, "the line tells the two passes apart");
+        let _call = enter();
+        assert_eq!(analyze(line, &cx), strict);
+        assert_eq!(loosely(|| analyze(line, &cx)), loose);
+        assert_eq!(analyze(line, &cx), strict);
+    }
 }
