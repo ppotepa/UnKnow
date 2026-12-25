@@ -3,12 +3,11 @@
 use super::glass::{corner, Glass};
 use super::maker::{Answer, Wish};
 use super::stand::What;
-use super::view::{each, holds, meet, wider, Id, Measure};
-use super::{is, land, Street, DOOR, OPEN, OURS, THING};
+use super::view::{each, holds, meet, wider, Measure};
+use super::{land, Street, DOOR, OPEN, OURS, THING};
 use crate::{Lies, Lying, Moment, Part, Pick, Scene, Spot, Work};
-use solid::layer::P0;
 use solid::{Marks, World, V3};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -186,41 +185,19 @@ impl Scene for Street {
             }
         })
     }
-    fn runs(&self, pick: &Pick) -> Vec<(u32, u32, u32)> {
-        let Some((glass, m, corner)) = self.last() else { return Vec::new() };
-        // the triangles of those who move that are meant, and in each piece the numbers that are
-        let movers = glass.view.sight.movers.as_ref().map_or(&[][..], |w| &w.lumps);
-        let meant = |thing: i32| if thing < OURS { u32::try_from(thing).is_ok_and(|id| *pick == Pick::Person(id)) } else { self.our(thing).is_some_and(|w| is(w, pick)) };
-        let spans: Vec<(i32, i32)> = movers.iter().filter(|l| meant(l.thing)).map(|l| (P0 + l.t0 as i32, P0 + l.t1 as i32)).collect();
-        let numbers: HashMap<Id, Vec<u16>> = glass.laid.iter().map(|(id, p)| (*id, (0..p.shown.len()).filter(|n| is(p.shown[*n].0, pick)).map(|n| n as u16).collect::<Vec<_>>())).filter(|(_, n)| !n.is_empty()).collect();
-        let mut out = Vec::new();
-        if spans.is_empty() && numbers.is_empty() {
-            return out;
-        }
-        let ids = &glass.view.live;
-        for y in 0..m.h {
-            let mut from: Option<usize> = None;
-            for x in 0..=m.w {
-                let on = x < m.w
-                    && glass.finer(m, corner, [x as i64, y as i64]).is_some_and(|(a, b)| {
-                        let id = ids.ids[b * ids.w + a];
-                        if id >= P0 {
-                            return spans.iter().any(|(a, b)| id >= *a && id < *b);
-                        }
-                        let [px, py] = [(x as i64 + corner[0]).div_euclid(m.point), (y as i64 + corner[1]).div_euclid(m.point)];
-                        let id = [px.div_euclid(m.side) as i32, py.div_euclid(m.side) as i32];
-                        !numbers.is_empty() && numbers.get(&id).is_some_and(|n| n.contains(&glass.laid[&id].at[(py.rem_euclid(m.side) * m.side + px.rem_euclid(m.side)) as usize]))
-                    });
-                match (on, from) {
-                    (true, None) => from = Some(x),
-                    (false, Some(a)) => {
-                        out.push((y as u32, a as u32, x as u32 - 1));
-                        from = None;
-                    }
-                    _ => {}
-                }
-            }
-        }
-        out
+    fn runs(&self, picks: &[Pick]) -> Vec<(u32, u32, u32)> {
+        self.runs_on(picks)
+    }
+    fn toward(&self, p: V3) -> Option<[f64; 2]> {
+        self.toward_on(p)
+    }
+    fn level_at(&self, at: [f64; 2], up: f64) -> Option<(V3, f64)> {
+        self.level_on(at, up)
+    }
+    fn before(&self, at: [f64; 2], board: V3) -> bool {
+        self.before_on(at, board)
+    }
+    fn extent(&self, pick: &Pick) -> Option<[V3; 2]> {
+        self.extent_on(pick)
     }
 }

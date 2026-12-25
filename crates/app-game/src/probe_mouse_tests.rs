@@ -76,7 +76,7 @@ fn shut_door(g: &mut Game) -> PlaceId {
 }
 
 #[test]
-fn rclick_on_a_person_lists_look_chat() {
+fn rclick_on_a_person_lists_talk_and_look() {
     let mut g = game(1);
     let who = outdoors(&g);
     let at = g.tile_of(who);
@@ -85,8 +85,8 @@ fn rclick_on_a_person_lists_look_chat() {
     let mut m = Machine::new(0, None).unwrap();
     let lines = m.run(&mut g, &format!("rclick at={x},{y}"));
     assert!(lines[0].starts_with("menu person "), "{lines:?}");
-    assert_eq!(lines[1], "row 1 Look ok", "{lines:?}");
-    assert_eq!(lines[2], "row 2 Chat ok", "{lines:?}");
+    assert_eq!(lines[1], "row 1 Talk ok", "{lines:?}");
+    assert_eq!(lines[2], "row 2 Look ok", "{lines:?}");
     assert!(lines[3..].iter().all(|l| l.starts_with("row ")), "{lines:?}");
 }
 
@@ -100,11 +100,11 @@ fn choose_walks_up_then_acts() {
     let (x, y) = on_person(&g, who);
     let mut m = Machine::new(0, None).unwrap();
     let menu = m.run(&mut g, &format!("rclick at={x},{y}"));
-    let chat = menu.iter().find(|l| l.starts_with("row ") && l.contains(" Chat ")).expect("a Chat row");
+    let chat = menu.iter().find(|l| l.starts_with("row ") && l.contains(" Talk ")).expect("a Talk row");
     let n = chat.split(' ').nth(1).unwrap();
     let said = m.run(&mut g, &format!("choose {n}"));
     assert_eq!(said.len(), 1, "{said:?}");
-    assert!(said[0].starts_with("walk to ") && said[0].ends_with(" then chat"), "{said:?}");
+    assert!(said[0].starts_with("walk to ") && said[0].ends_with(" then talk"), "{said:?}");
     assert!(g.pointer.route.is_some(), "the choice began a walk");
     let waited = m.run(&mut g, "wait frames=300");
     assert!(waited[0].starts_with("waited "), "{waited:?}");

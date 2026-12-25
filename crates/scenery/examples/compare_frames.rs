@@ -122,7 +122,7 @@ fn first_stage(d: &Drawn, s: &Val, bin: &Bin) -> Option<(&'static str, String)> 
     let (w, v) = (&d.world, &d.view);
     let f32s = |k: &str| bin.f32s(s.at(k));
     let corners: Vec<i32> = w.i.iter().map(|&i| i as i32).collect();
-    let near = v.sight.near().map_or(Vec::new(), |m| m.key.clone());
+    let near = v.sight.near().map_or(Vec::new(), |m| m.key.to_vec());
     let mesh = corners_of(&w.v, &f32s("v")).or_else(|| (corners != bin.i32s(s.at("i")) || w.tm != bin.u16s(s.at("tm")) || w.tp != bin.u16s(s.at("tp"))).then(|| "triangles".to_string()));
     let stages: [Named; 8] = [
         ("world", Box::new(|| mesh.clone())),

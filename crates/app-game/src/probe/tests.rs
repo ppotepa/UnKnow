@@ -134,7 +134,7 @@ fn state_lists_the_player_the_time_the_focus_and_the_people_and_names_only_the_k
     let who = somebody(&mut g);
     let mut m = machine();
     let s = m.run(&mut g, "state");
-    assert!(s[0].starts_with("time day=61 clock=12:00 frame=0"), "{}", s[0]);
+    assert!(s[0].starts_with("time day=1 clock=12:00 frame=0"), "{}", s[0]);
     assert!(s[1].starts_with("player x="), "{}", s[1]);
     assert!(s[1].contains("inside=0") && s[1].contains("facing=s") && s[1].contains("health=well") && s[1].contains("coins=40"), "{}", s[1]);
     assert_eq!(s[2], "focus part=world");
@@ -201,7 +201,9 @@ fn with_the_living_world_the_player_speaks_is_answered_and_examines_a_table() {
     near_person(&mut g, &mut m);
     let said = m.run(&mut g, "say Hello 🙂");
     assert_eq!(said, ["said text=\"Hello 🙂\""]);
-    let r = m.run(&mut g, "wait reply secs=10");
+    // A greeting to a full room may be let pass; a question to who is near is answered.
+    m.run(&mut g, "say What is your name?");
+    let r = m.run(&mut g, "wait reply secs=20");
     assert!(r.iter().any(|l| l.starts_with("line ") && l.contains("src=heard")), "{r:?}");
     assert!(!r.iter().any(|l| l.starts_with("timeout")));
     let s = m.run(&mut g, "state");

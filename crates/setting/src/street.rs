@@ -2,6 +2,7 @@
 //! is drawn in pieces fixed to the map, on the painter's thread (`maker`); here they are laid under a view as large as the
 //! screen (`glass`) that is moved by whole points as the watcher walks, and what moves is drawn over them.
 
+mod ask;
 mod build;
 mod glass;
 mod land;
@@ -18,7 +19,7 @@ mod view;
 
 use crate::plan::Town;
 use crate::things::foot;
-use crate::{Lies, Lying, Moment, Part, Pick, Spot};
+use crate::{Lies, Lying, Moment, Part, Spot};
 use glass::Glass;
 use maker::{Answer, Bare, Job, Steps};
 pub(crate) use maker::{Maker, Wish as StreetWish};
@@ -235,9 +236,12 @@ impl Street {
     fn knows(&self, id: Id, version: u64) -> bool {
         version >= self.oldest && !self.changes.iter().any(|(later, ids)| *later > version && meet(ids, &[id[0], id[1], id[0], id[1]]))
     }
-    /// What is under the leaves of a piece as it is shown.
+    /// What is under the leaves of a piece as it is shown: drawn in the same light, with nothing changed in between.
+    /// What has changed since both were drawn does not matter, for the piece still shows it.
     fn bare(&self, p: &Piece) -> Option<&Bare> {
-        self.bares.get(&p.id).filter(|b| b.key == p.key && self.knows(b.id, b.version) && self.knows(p.id, p.version))
+        let between = |b: &Bare| (b.version.min(p.version), b.version.max(p.version));
+        let same = |(old, new): (u64, u64)| old == new || old >= self.oldest && !self.changes.iter().any(|(at, ids)| *at > old && *at <= new && meet(ids, &[p.id[0], p.id[1], p.id[0], p.id[1]]));
+        self.bares.get(&p.id).filter(|b| b.key == p.key && same(between(b)))
     }
     /// Something has changed at a place of the ground, so wide and so high: the pieces that show it or its shadow, in
     /// the light before or after, have to be drawn anew. Far away nothing is drawn yet.
@@ -392,14 +396,5 @@ impl Street {
     /// The thing of the street that a number among those who move means.
     fn our(&self, thing: i32) -> Option<What> {
         self.ours.get(usize::try_from(thing - OURS).ok()?).copied()
-    }
-}
-/// Whether a thing of the street is what was picked.
-fn is(what: What, pick: &Pick) -> bool {
-    match (what, pick) {
-        (What::Tile(a), Pick::Tile(b)) => a == *b,
-        (What::Thing(a), Pick::Thing(b)) => a == *b,
-        (What::Door { place, opening }, Pick::Door { place: p, level: 0, opening: o }) => place == *p && opening == *o,
-        _ => false,
     }
 }

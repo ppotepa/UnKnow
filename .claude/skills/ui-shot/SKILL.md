@@ -9,17 +9,17 @@ Use it before you change a screen or widget (the "before" picture), after the ch
 
 ## Commands
 
-Run from anywhere (PowerShell). Output goes to `D:\Temp\ui-shot`, build output to `D:\Temp\ui-shot-target`.
+Run from the repository root (PowerShell). Pictures go to `<drive of the checkout>\Build\unknow\<checkout>\ui-shot\pictures`, build output to `...\ui-shot\target`; `-Out` and `-Target` change them.
 
 ```
-pwsh D:\Git\uknown\.claude\skills\ui-shot\shot.ps1 -Game -Sheet          # all built-in game shots + sheet.png
-pwsh D:\Git\uknown\.claude\skills\ui-shot\shot.ps1 -Game -Shots book,board
-pwsh D:\Git\uknown\.claude\skills\ui-shot\shot.ps1 -Game -Name mine -Keys "I,Down" -At store
-pwsh D:\Git\uknown\.claude\skills\ui-shot\shot.ps1 -Game -Name mine -Demo evening -Keys "Z"   # the demo evening (or week)
-pwsh D:\Git\uknown\.claude\skills\ui-shot\shot.ps1 -Game -Shots street,talk -Size 640x480
-pwsh D:\Git\uknown\.claude\skills\ui-shot\shot.ps1 -Game -Shots street -Layout D:\Temp\table.txt   # a layout table with world and side
-pwsh D:\Git\uknown\.claude\skills\ui-shot\shot.ps1 -Proto -Sheet         # ui-pane: book, shop, board
-pwsh D:\Git\uknown\.claude\skills\ui-shot\shot.ps1 -Proto -Size 960x540 -Palette 2
+pwsh .claude/skills/ui-shot/shot.ps1 -Game -Sheet          # all built-in game shots + sheet.png
+pwsh .claude/skills/ui-shot/shot.ps1 -Game -Shots book,board
+pwsh .claude/skills/ui-shot/shot.ps1 -Game -Name mine -Keys "I,Down" -At store
+pwsh .claude/skills/ui-shot/shot.ps1 -Game -Name mine -Demo evening -Keys "Z"   # the demo evening (or week)
+pwsh .claude/skills/ui-shot/shot.ps1 -Game -Shots street,talk -Size 640x480
+pwsh .claude/skills/ui-shot/shot.ps1 -Game -Shots street -Layout my-table.txt   # a layout table with world and side
+pwsh .claude/skills/ui-shot/shot.ps1 -Proto -Sheet         # ui-pane: book, shop, board
+pwsh .claude/skills/ui-shot/shot.ps1 -Proto -Size 960x540 -Palette 2
 ```
 
 Built-in game shots: `street`, `book`, `book-self`, `book-requests`, `book-journal`, `book-people`, `board`, `shop`, and, in the demo evening, `winter-register`, `winter-ask`, `winter-pack`, `winter-bell`, `winter-dawn`, `winter-end`, `town-evening`, `ring-offers`, `talk`, `talk-ask`, `talk-how`, `talk-reply`. A shot may carry `demo` (`evening` or `week`); `-Demo` sets it for `-Name`. The baseline pictures (the split layout at 960x540 and 640x480) and the digests are in `docs/ui-baseline/`; its `check.ps1` compares against them. The pictures from before the side, with the old full-screen layout, are in `docs/ui-baseline/before/` and are not compared. With neither `-Game` nor `-Proto`, both run. `-Seed N` (default 1), `-Out`, `-Target` change the seed and the folders.
@@ -32,7 +32,7 @@ Read the PNG files with the Read tool (or `sheet.png` for an overview) and look 
 
 ## Traps
 
-- C: is full. Never build there; the script refuses a target on C: and any target inside the repository. Do not pass `-Target` on C:.
+- Never build on C: or inside the repository; the script refuses both. A checkout on C: needs `-Target` and `-Out` on the build drive.
 - Other agents may be editing the tree, so `-Game` can fail to compile. Then report the compiler text and stop. Do not fix their code. `-Proto` builds on its own and often still works.
 - `-Proto` also shoots the mock-up of the new layout (`ui-mock`, states `walk`, `talk`, `board`) as `mock-walk`, `mock-talk`, `mock-board`, with the same `-Size` and `-Palette`. For another state, tab or layout table run `ui-mock.exe` from the target folder yourself: `--state`, `--tab`, `--layout FILE`, `--size WxH`, `--shot FILE`.
 - The game is a GUI exe: run it through the script, not by hand in the shell (a plain call does not wait for it). A shot never opens a window.
@@ -43,4 +43,4 @@ Read the PNG files with the Read tool (or `sheet.png` for an overview) and look 
 
 ## Where pictures go
 
-Pictures stay in `D:\Temp\ui-shot`. Copy any into `docs/` only when the task says so, with the name the task gives.
+Pictures stay in the output folder. Copy any into `docs/` only when the task says so, with the name the task gives.

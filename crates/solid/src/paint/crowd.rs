@@ -13,6 +13,9 @@ const RUNGS: usize = 4;
 /// The soft edge of what stands before a lamp, in metres: about as wide as a body.
 const WIDE: f64 = 0.16;
 
+/// What a lamp gives to all sides of a round body on average: the mean of `step(-0.25, 0.6, f)` for `f` from -1 to 1.
+const ROUND: f64 = 0.4125;
+
 /// What light comes to one height of a body.
 #[derive(Clone, Copy, Debug, Default)]
 struct Rung {
@@ -63,6 +66,11 @@ impl Crowd {
     pub fn of(sight: &Sight, movers: &World, sun: &[bool], most: usize, fill: f64) -> Crowd {
         let mut out = Crowd::default();
         for (l, sunny) in movers.lumps.iter().zip(sun) {
+            // the leaf of a door is thin and has a room on either side: it is lit point by point, as what stands still
+            if l.useful {
+                out.of.push((l.t1, usize::MAX));
+                continue;
+            }
             let n = out.bodies.iter().position(|b| l.thing >= 0 && b.thing == l.thing).unwrap_or_else(|| {
                 out.bodies.push(Body { thing: l.thing, lo: l.lo, hi: l.hi, sunny: false, strong: Vec::new(), rungs: Default::default() });
                 out.bodies.len() - 1
@@ -76,7 +84,7 @@ impl Crowd {
         }
         out
     }
-    /// Whose a triangle of those who move is.
+    /// Whose a triangle of those who move is; `None` for a part of a thing, which every lamp is asked for.
     pub fn who(&self, t: usize) -> Option<&Body> {
         let (_, n) = self.of.get(self.of.partition_point(|l| l.0 <= t))?;
         self.bodies.get(*n)
@@ -123,9 +131,11 @@ impl Body {
                 let Some((k, open)) = lamps[n][i] else { continue };
                 let (to, k) = (sub(l.lamp.p, p), k * (open + (1.0 - open) * back));
                 let r = len(to).max(0.01);
-                for (side, sum) in rung.others.iter_mut().enumerate() {
-                    let f = to[side / 2] / r * if side % 2 == 0 { 1.0 } else { -1.0 };
-                    *sum = add(*sum, mul(l.lamp.color, k * step(-0.25, 0.6, f)));
+                let falls: [f64; 6] = std::array::from_fn(|side| step(-0.25, 0.6, to[side / 2] / r * if side % 2 == 0 { 1.0 } else { -1.0 }));
+                // six sides see less of a lamp straight before one of them than a round body does, and more of one between
+                let even = ROUND * 6.0 / falls.iter().sum::<f64>().max(0.1);
+                for (sum, f) in rung.others.iter_mut().zip(falls) {
+                    *sum = add(*sum, mul(l.lamp.color, k * even * f));
                 }
             }
         }
@@ -156,5 +166,8 @@ mod tests {
         let (east, west) = (body.at(1.0, [1.0, 0.0, 0.0]).1, body.at(1.0, [-1.0, 0.0, 0.0]).1);
         assert!(east[0] > 0.01 && west[0] == 0.0, "{east:?} {west:?}");
         assert!(crowd.who(movers.nt()).is_none());
+        movers.take(&k.mesh, &Take { thing: 4, useful: true, ..Take::default() });
+        let crowd = Crowd::of(&sight, &movers, &vec![false; movers.lumps.len()], 2, 1.0);
+        assert!(crowd.who(0).is_some() && crowd.who(movers.nt() - 1).is_none());
     }
 }

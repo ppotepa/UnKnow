@@ -193,8 +193,33 @@ pub(crate) trait Scene {
     fn see(&self, p: solid::V3) -> Option<[f64; 2]>;
     /// What a point of the last picture shows.
     fn pick(&self, x: f64, y: f64) -> Option<Pick>;
-    /// The points of the last picture that show this, as runs `(y, x0, x1)`; `x1` is the last point.
-    fn runs(&self, pick: &Pick) -> Vec<(u32, u32, u32)>;
+    /// The points of the last picture that show one of these, as runs `(y, x0, x1)`; `x1` is the last point.
+    fn runs(&self, picks: &[Pick]) -> Vec<(u32, u32, u32)>;
+    /// Where a place in metres is on the last picture, or would be if it went on past its edges.
+    fn toward(&self, p: solid::V3) -> Option<[f64; 2]>;
+    /// The place at a height, in metres, in the line of sight through a point of the last picture, and how far over that
+    /// height is what is seen there: without end for the sky and for who moves.
+    fn level_at(&self, at: [f64; 2], up: f64) -> Option<(solid::V3, f64)>;
+    /// Whether what a point of the last picture shows stands nearer than an upright board at a place.
+    fn before(&self, at: [f64; 2], board: solid::V3) -> bool;
+    /// The box round the solids of the last picture that show this, in metres.
+    fn extent(&self, pick: &Pick) -> Option<[solid::V3; 2]>;
+    /// The set camera of the next `draw`; `None` where the camera follows the watcher.
+    fn looking(&self) -> Option<Looking> {
+        None
+    }
+}
+
+/// The set camera in use.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Looking {
+    /// Its number among the cameras of the level, and how many there are.
+    pub nr: usize,
+    pub of: usize,
+    /// The room it stands in, an index into the rooms of its level.
+    pub room: usize,
+    /// Where its eye is, in metres.
+    pub eye: solid::V3,
 }
 
 /// The game's world as a picture.
@@ -234,8 +259,8 @@ impl Setting {
         self.at(self.eye.map_or(Floor::Out, |e| e.floor))
     }
 
-    /// Sets the size of the picture and how many threads may draw it, all together: a third of them, four at most, draw
-    /// what moves on the game's thread, the others what stands still.
+    /// Sets the size of the picture and how many threads may draw it, all together: half of them draw what moves on
+    /// the game's thread, the others what stands still; all of them what moves when nothing else is to be drawn.
     pub fn size(&mut self, w: usize, h: usize, threads: usize) {
         self.threads = threads;
         self.inside.size(w, h, threads);
@@ -346,7 +371,11 @@ impl Setting {
     }
     /// The points of the last picture that show this, as runs `(y, x0, x1)` with both ends in it, for an outline.
     pub fn runs(&self, pick: &Pick) -> Vec<(u32, u32, u32)> {
-        self.now().runs(pick)
+        self.runs_of(std::slice::from_ref(pick))
+    }
+    /// The same for several things at once.
+    pub fn runs_of(&self, picks: &[Pick]) -> Vec<(u32, u32, u32)> {
+        self.now().runs(picks)
     }
     /// The set cameras of a level of a building; the watcher's zone picks one.
     pub fn cameras(&mut self, place: PlaceId, level: i8) -> Vec<Set> {
@@ -406,5 +435,46 @@ impl Setting {
             self.town = Arc::new(town);
             self.street.turn(self.town.clone(), &tiles);
         }
+    }
+}
+
+/// For what the game lays over the picture.
+impl Setting {
+    /// Where a place is on the last picture as if it went on past its edges: what hangs on somebody out of it hangs at
+    /// its edge. `None` when there is no picture or the place is on another floor.
+    pub fn toward(&self, at: Spot, up_cm: i32) -> Option<[f64; 2]> {
+        let [x, y, z] = self.metres(at);
+        self.toward_place([x, y + f64::from(up_cm) / 100.0, z]).filter(|_| self.eye.is_some_and(|e| e.floor == at.floor))
+    }
+    /// The same for a place in metres.
+    pub fn toward_place(&self, p: solid::V3) -> Option<[f64; 2]> {
+        self.now().toward(p)
+    }
+    /// The place of the watcher's floor in the line of sight through a point of the last picture, and how far over that
+    /// floor, in metres, is what is seen there: nothing where it is the floor itself, less than nothing down a
+    /// shaft, without end for who moves.
+    pub fn floor_at(&self, x: f64, y: f64) -> Option<(Spot, f64)> {
+        let floor = self.eye?.floor;
+        let up = self.metres(Spot { floor, x: 0, y: 0 })[1];
+        let (place, over) = self.now().level_at([x, y], up)?;
+        let (x, y) = self.town.units(place);
+        Some((Spot { floor, x, y }, over))
+    }
+    /// Whether what a point of the last picture shows stands nearer than an upright board at a spot would.
+    pub fn before(&self, x: f64, y: f64, board: Spot) -> bool {
+        self.now().before([x, y], self.metres(board))
+    }
+    /// The box round the solids of the last picture that show this, in metres: its least and its greatest corner.
+    pub fn extent(&self, pick: &Pick) -> Option<[solid::V3; 2]> {
+        self.now().extent(pick)
+    }
+    /// The set camera the next `draw` looks through; `None` out of doors, where the camera follows the watcher.
+    pub fn looking(&self) -> Option<Looking> {
+        self.now().looking()
+    }
+    /// The spot of the watcher's floor under a place in metres.
+    pub fn spot_under(&self, p: solid::V3) -> Option<Spot> {
+        let (x, y) = self.town.units(p);
+        Some(Spot { floor: self.eye?.floor, x, y })
     }
 }

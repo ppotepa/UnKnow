@@ -5,7 +5,6 @@
 use crate::figures::Folk;
 use crate::game::{spot_on, Fix, Game};
 use kernel::{PersonId, PlaceId};
-use present::lighting::{hearth_state, Fire, RoomKind};
 use setting::{Lies, Lying, Moment, Part, Passage, Season, Setting, Spot};
 use sim::Floor;
 use std::collections::BTreeMap;
@@ -89,19 +88,16 @@ pub(crate) fn moment(g: &Game) -> Moment {
     Moment { hour: f64::from(now.hour()) + f64::from(now.minute()) / 60.0, weather: solid::Weather::named(weather).unwrap_or(solid::Weather::ALL[0]), season, day: now.day() as u32 }
 }
 
-/// Whether the fires of a building burn now.
-fn burns(g: &Game, place: PlaceId) -> bool {
-    let kind = match g.sim.world().place(place).kind {
-        PlaceKind::Home | PlaceKind::Farm => RoomKind::Home,
-        PlaceKind::Tavern => RoomKind::Tavern,
-        PlaceKind::Workshop => RoomKind::Workshop,
-        PlaceKind::Shrine => RoomKind::Shrine,
-        PlaceKind::Store | PlaceKind::Square | PlaceKind::Well => RoomKind::Store,
+/// Whether the fires of a building burn now: where guests come from an hour before the door opens until it shuts, in a
+/// workshop while it is open, elsewhere from the first meal of the day until bedtime. The light of a room is its fire's.
+pub(crate) fn burns(g: &Game, place: PlaceId) -> bool {
+    let hour = g.sim.now().hour();
+    let (from, to) = match (g.sim.world().place(place).kind, crate::doors::hours(g, place)) {
+        (PlaceKind::Tavern, Some((open, shut))) => (u32::from(open).saturating_sub(1), u32::from(shut)),
+        (PlaceKind::Workshop, Some((open, shut))) => (u32::from(open), u32::from(shut)),
+        _ => (5, 22),
     };
-    let now = g.sim.now();
-    let open = crate::doors::hours(g, place).map_or((0, 0), |(a, b)| (u32::from(a) * 60, u32::from(b) * 60));
-    let fire = hearth_state(g.sim.world().params.seed, place.0, kind, now.day(), now.hour() * 60 + now.minute(), open);
-    matches!(fire, Some(Fire::Hearth | Fire::Forge))
+    if from <= to { (from..to).contains(&hour) } else { hour >= from || hour < to }
 }
 
 /// The thing of the town that shows an item the player dropped.
@@ -202,7 +198,9 @@ impl Stage {
         let size = (v.w.max(1) as usize, v.h.max(1) as usize);
         if self.size != size {
             self.size = size;
-            self.setting.size(size.0, size.1, 1);
+            // three quarters of the machine at most: the rest is the game's own thread, the sound and the system
+            let threads = std::thread::available_parallelism().map_or(4, |n| (n.get() * 3 / 4).clamp(2, 12));
+            self.setting.size(size.0, size.1, threads);
             self.passing = Some(Passing { since: Instant::now(), through: None });
         }
         if self.laid.is_none_or(|(at, floor, n)| g.anim < at || g.anim >= at + LAID_EVERY || floor != g.floor || n != g.ground.len()) {
@@ -314,9 +312,9 @@ impl Stage {
         super::compose::Picture { rgb: &self.rgb, wide: self.size.0 }
     }
 
-    /// How high over their feet the top of a person is, in centimetres, as they were last drawn.
-    pub(super) fn top_cm(&self, who: PersonId, spot: Spot) -> Option<i32> {
-        self.folk.top_cm(&self.setting, who, spot)
+    /// The top of a person's head, in metres, as they were last drawn.
+    pub(super) fn crown(&self, who: PersonId) -> Option<[f64; 3]> {
+        self.folk.crown(who)
     }
 }
 

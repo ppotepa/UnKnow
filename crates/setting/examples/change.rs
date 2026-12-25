@@ -2,7 +2,7 @@
 //!
 //! In a street that is wholly drawn a thing is put down beside the watcher, a front door is moved for the first time, a
 //! tree is felled, a field tile is dug up and the notice board is put up. For each it prints the time from the call to
-//! the picture that shows it, at 60 frames a second. With a folder the pictures after each, the watcher under a tree and
+//! the picture that shows it, frame after frame. With a folder the pictures after each, the watcher under a tree and
 //! behind a house, and the steps of a door's dark scene are written there.
 #[path = "rooms/png.rs"]
 mod png;
@@ -15,7 +15,6 @@ use world::things::Kind;
 use world::{Params, PlaceKind, Pos, Tile, World};
 
 const STYLE: &str = include_str!("../../app-game/src/world-style.json");
-const FRAME: Duration = Duration::from_micros(16_667);
 
 /// A game that watches from one spot.
 struct Game {
@@ -38,34 +37,43 @@ impl Game {
         self.eye = eye;
         self.setting.watch(eye, &self.moment);
         while self.setting.work(1000.0) < 1.0 {}
-        // all that is wanted beside it, too
-        for _ in 0..120 {
-            self.frame();
-            std::thread::sleep(FRAME);
-        }
+        self.rest();
     }
-    /// The time from a change to the first picture that differs.
+    /// Goes on until nothing in the picture has changed for a second, and gives that picture and when it was first there.
+    fn rest(&mut self) -> (Vec<u8>, Instant) {
+        let (mut last, mut since) = (self.frame(), Instant::now());
+        let from = since;
+        while since.elapsed().as_secs_f64() < 1.0 && from.elapsed().as_secs() < 30 {
+            std::thread::sleep(Duration::from_millis(4));
+            let now = self.frame();
+            if now != last {
+                (last, since) = (now, Instant::now());
+            }
+        }
+        if from.elapsed().as_secs() >= 30 {
+            println!("the picture does not come to rest");
+        }
+        (last, since)
+    }
+    /// The time from a change to the first picture that differs, and to the last one.
     fn time(&mut self, name: &str, change: impl FnOnce(&mut Setting)) {
-        let before = self.frame();
+        let (before, _) = self.rest();
         let from = Instant::now();
         change(&mut self.setting);
         let said = from.elapsed().as_secs_f64() * 1000.0;
-        loop {
-            let now = self.frame();
-            if now != before {
-                break;
-            }
-            if from.elapsed().as_secs() > 5 {
-                println!("{name}: no change in five seconds");
-                return;
-            }
+        let mut now = self.frame();
+        while now == before && from.elapsed().as_secs() < 5 {
             std::thread::sleep(Duration::from_millis(4));
+            now = self.frame();
         }
-        println!("{name}: seen after {:.0} ms (the call itself {said:.1} ms)", from.elapsed().as_secs_f64() * 1000.0);
-        for _ in 0..60 {
-            self.frame();
-            std::thread::sleep(FRAME);
+        if now == before {
+            println!("{name}: no change in five seconds");
+            return;
         }
+        let first = from.elapsed().as_secs_f64() * 1000.0;
+        let points = before.chunks(4).zip(now.chunks(4)).filter(|(a, b)| a != b).count();
+        let (_, last) = self.rest();
+        println!("{name}: seen after {first:.0} ms ({points} points), whole after {:.0} ms (the call itself {said:.1} ms)", (last - from).as_secs_f64().max(first / 1000.0) * 1000.0);
         self.keep(name);
     }
     fn keep(&mut self, name: &str) {

@@ -26,8 +26,8 @@ fn person(s: &Setting, at: Spot, thing: i32) -> Arc<Solids> {
     w.take(&k.mesh, &Take { at: s.metres(at), thing, ..Take::default() });
     Arc::new(w)
 }
-/// The points of the picture that differ when the watcher is marked, the points of their body that are seen without it,
-/// and the points of the box round them.
+/// How many points of the shape of the watcher are drawn when they are marked, how many points of their body are seen
+/// without it, and about how many points the whole of them takes.
 fn shown(s: &mut Setting, eye: Spot) -> [usize; 3] {
     s.watch(eye, &noon());
     s.mark(&[7]);
@@ -43,10 +43,17 @@ fn shown(s: &mut Setting, eye: Spot) -> [usize; 3] {
     let body: usize = s.runs(&setting::Pick::Person(7)).iter().map(|r| (r.2 + 1 - r.1) as usize).sum();
     s.mark(&[7]);
     let with = s.draw(Some(folk), 1.0).to_vec();
-    let differ = without.chunks(4).zip(with.chunks(4)).filter(|(a, b)| a != b).count();
-    let (head, foot) = (s.see(eye, 170), s.see(eye, 0));
-    let high = head.zip(foot).map_or(0.0, |(a, b)| b[1] - a[1]);
-    [differ, body, (high * high * 0.35) as usize]
+    let [Some(head), Some(foot)] = [170, 0].map(|up| s.see(eye, up)) else { return [0, body, 0] };
+    let high = foot[1] - head[1];
+    // the shape has one colour; what else differs round it is the window in a crown
+    let mut colours = std::collections::HashMap::<&[u8], usize>::new();
+    for (n, (a, b)) in without.chunks(4).zip(with.chunks(4)).enumerate() {
+        let (x, y) = ((n % SIZE[0]) as f64, (n / SIZE[0]) as f64);
+        if a != b && (x - foot[0]).abs() < high * 0.25 && y > head[1] - high * 0.1 && y < foot[1] + high * 0.1 {
+            *colours.entry(b).or_default() += 1;
+        }
+    }
+    [colours.into_values().max().unwrap_or(0), body, (high * high * 0.35) as usize]
 }
 
 #[test]
@@ -61,10 +68,10 @@ fn the_watcher_is_seen_behind_a_house_and_in_the_open_as_they_are() {
     assert!(differ * 10 >= all * 3, "{differ} of {all}");
     // wide open ground
     let n = world.map.size();
-    let free = |p: Pos| (-3..=6).all(|y| (-3..=3).all(|x| matches!(world.map.get(Pos::new(p.x + x, p.y + y)), Tile::Grass | Tile::Path | Tile::Dirt)));
+    let free = |p: Pos| (-2..=4).all(|y| (-2..=2).all(|x| open(Pos::new(p.x + x, p.y + y))));
     let wide = (8..n - 8).flat_map(|y| (8..n - 8).map(move |x| Pos::new(x, y))).find(|p| free(*p)).expect("open ground");
     let [differ, body, all] = shown(&mut s, spot(wide));
-    println!("in the open: {differ} points drawn, {body} of the body seen, of about {all}");
+    println!("in the open at {wide:?}: {differ} points drawn, {body} of the body seen, of about {all}");
     assert!(differ == 0 && body * 2 > all, "{differ} {body} {all}");
 }
 

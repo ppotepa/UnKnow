@@ -138,6 +138,8 @@ pub struct Built {
     pub world: Arc<World>,
     /// What each thing of the world is, by its number.
     pub whats: Vec<What>,
+    /// The box round the solids of each of them that stand still, in metres; an empty one for none.
+    pub boxes: Vec<Bounds>,
     /// What lives by itself and is drawn with the people, with the boxes it takes: flames, and the doors that have been
     /// moved.
     pub flames: Vec<(Arc<Flame>, Bounds)>,
@@ -247,7 +249,15 @@ pub fn build(ask: &Ask, cache: &mut Cache, reach: &mut Reach) -> Built {
         }
     }
     let world = taken(ask.threads, &all);
-    Built { world: Arc::new(world), whats, flames, leaves }
+    let mut boxes = vec![Bounds { lo: [f64::INFINITY; 3], hi: [f64::NEG_INFINITY; 3] }; whats.len()];
+    for l in &world.lumps {
+        if let Some(b) = usize::try_from(l.thing).ok().and_then(|n| boxes.get_mut(n)) {
+            for a in 0..3 {
+                (b.lo[a], b.hi[a]) = (b.lo[a].min(l.lo[a]), b.hi[a].max(l.hi[a]));
+            }
+        }
+    }
+    Built { world: Arc::new(world), whats, boxes, flames, leaves }
 }
 /// Whether a thing may have to do with a part of the picture, before its solid is known.
 fn near(i: &Item, reach: &Reach) -> bool {

@@ -249,7 +249,8 @@ impl<'a> Painter<'a> {
         let ask = match same {
             false => n2,
             true if q > 1 && self.tint_of(desk.ids[0]).m.tex.is_some() => {
-                if l.live {
+                // of people in a crowd as little is asked as of what stands still
+                if l.live && self.sight.crowd.is_none() {
                     n2
                 } else {
                     2

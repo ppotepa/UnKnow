@@ -15,6 +15,8 @@ const CLEAR: f64 = 0.16;
 const UNDER: f64 = 0.42;
 /// So many of the best places are looked at closely.
 const CLOSELY: usize = 40;
+/// What a place counts against an eye when whoever stands there is out of its picture.
+const LOST: f64 = 4.0;
 
 /// A set camera and the part of a room it belongs to.
 #[derive(Clone, Debug)]
@@ -190,22 +192,24 @@ impl Search<'_> {
             let twice = taken.iter().any(|t| (t[0] - e[0]).hypot(t[2] - e[2]) < 0.8);
             for turn in [-14.0, 0.0, 14.0] {
                 for pitch in [down - 0.1, down + 0.06] {
-                    for fov in [48.0, 58.0, 68.0, 78.0] {
+                    for fov in [48.0, 58.0, 68.0, 78.0, 90.0] {
                         let eye = eye_of(e, yaw + turn * RAD, pitch, fov, 0.0);
                         let mut seen = 0.0;
                         let mut large = 0.0_f64;
+                        let lost = lost(&eye, places);
                         for (p, shut) in some.iter().zip(&shut) {
+                            // head and hips count when the feet are cut off
+                            let whole = eye.whole(*p);
+                            let framed = whole || framed(&eye, *p);
                             if *shut {
                                 continue;
                             }
-                            // head and hips count when the feet are cut off
-                            let half = |y: f64| eye.see([p[0], y, p[1]]).is_some_and(|q| q[0].abs() < 1.25 && q[1].abs() < 0.95);
-                            seen += if eye.whole(*p) { 1.0 } else if half(1.68) && half(0.95) { 0.6 } else { 0.0 };
+                            seen += if whole { 1.0 } else if framed { 0.6 } else { 0.0 };
                             large = large.max(eye.tall(*p).min(2.0));
                         }
                         let seen = seen / some.len() as f64;
                         let bright: f64 = self.bright.iter().filter(|(b, _)| eye.see(*b).is_some_and(|q| q[0].abs() < 1.4 && q[1].abs() < 0.9)).map(|(_, w)| w).sum();
-                        let worth = seen * 10.0 + (bright.min(3.0)) * 0.7 - (fov - 58.0_f64).max(0.0) * 0.035 - if far < 1.5 { (1.5 - far) * 2.0 } else { 0.0 } - if twice { 1.0 } else { 0.0 } - (large - 1.0).max(0.0) - lamp;
+                        let worth = seen * 10.0 - lost + (bright.min(3.0)) * 0.7 - (fov - 58.0_f64).max(0.0) * 0.035 - if far < 1.5 { (1.5 - far) * 2.0 } else { 0.0 } - if twice { 1.0 } else { 0.0 } - (large - 1.0).max(0.0) - lamp;
                         all.push((worth, eye));
                     }
                 }
@@ -238,6 +242,16 @@ impl Search<'_> {
     }
 }
 
+/// Whether the head and the hips of whoever stands at a place are in the picture of an eye.
+fn framed(eye: &Eye, p: [f64; 2]) -> bool {
+    [1.68, 0.95].iter().all(|y| eye.see([p[0], *y, p[1]]).is_some_and(|q| q[0].abs() < 1.2 && q[1].abs() < 0.95))
+}
+
+/// What the places out of the picture count against an eye.
+fn lost(eye: &Eye, places: &[[f64; 2]]) -> f64 {
+    places.iter().filter(|p| !framed(eye, **p)).count() as f64 * LOST
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -259,5 +273,36 @@ mod tests {
         assert_eq!(shot_at(&shots, Cell::new(2, 2), Some(1)), Some(0));
         assert_eq!(shot_at(&shots, Cell::new(5, 2), Some(1)), Some(1));
         assert_eq!(shot_at(&shots, Cell::new(5, 2), None), Some(0));
+    }
+
+    /// The frame of a camera cuts nobody off who stands in its zone.
+    #[test]
+    fn a_camera_has_all_of_its_zone_in_the_picture() {
+        let world = genesis::generate(&world::Params { seed: 1, ..world::Params::default() });
+        let town = Town::of(&world);
+        let (mut all, mut cut) = (0, 0);
+        for b in &town.built {
+            let house = std::sync::Arc::new(crate::plan::house_of(&town, b.place).expect("a house"));
+            for plan in &b.levels {
+                let Some(level) = Level::new(&town, house.clone(), plan.nr, &[]) else { continue };
+                let lattice = plan.lattice(town.tile_cm);
+                for (n, shot) in shots(&town, &level).iter().enumerate() {
+                    let lens = solid::Lens::of(&shot.camera, 1152.0, 918.0, 1.0);
+                    let z = shot.zone;
+                    let free: Vec<Cell> = (z.y0..z.y1).flat_map(|y| (z.x0..z.x1).map(move |x| Cell::new(x, y))).filter(|c| lattice.free(*c)).collect();
+                    let framed = |c: &&Cell| {
+                        let [x, z] = town.span(Rect::new(c.x, c.y, c.x + 1, c.y + 1).in_units()).mid();
+                        [0.95, 1.6].iter().all(|y| lens.see([x, level.house.floor(level.nr) + y, z]).is_some_and(|q| q[0] > 0.0 && q[0] < 1152.0 && q[1] > 0.0 && q[1] < 918.0))
+                    };
+                    let lost = free.len() - free.iter().filter(framed).count();
+                    (all, cut) = (all + free.len(), cut + lost);
+                    if lost > 0 {
+                        println!("{:?} {} camera {n}, a {:?} of {} by {} cells: {lost} of {} places out of the picture", b.place, plan.nr, plan.rooms[shot.room].purpose, z.width(), z.height(), free.len());
+                    }
+                }
+            }
+        }
+        println!("{cut} of {all} places out of the picture of their camera");
+        assert!(cut == 0, "{cut} of {all}");
     }
 }

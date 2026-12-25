@@ -14,13 +14,13 @@ The protocol and every command are in [docs/probe.md](../../../docs/probe.md). T
 Build and start a headless game, run a file of commands, and stop it (the script always stops a game it started when `-Stop` is given):
 
 ```
-pwsh -NoProfile -File D:\Git\uknown\scripts\probe.ps1 -Start -NoWindow -GameArgs "--seed 1 --living on" -File D:\Temp\session.txt -Stop
-pwsh -NoProfile -File D:\Git\uknown\scripts\probe.ps1 -Start -NoWindow -Command state -Stop
-pwsh -NoProfile -File D:\Git\uknown\scripts\probe.ps1 -Command state look          # a game already running on the port
-pwsh -NoProfile -File D:\Git\uknown\scripts\probe.ps1 -Stop
+pwsh -NoProfile -File scripts/probe.ps1 -Start -NoWindow -GameArgs "--seed 1 --living on" -File session.txt -Stop
+pwsh -NoProfile -File scripts/probe.ps1 -Start -NoWindow -Command state -Stop
+pwsh -NoProfile -File scripts/probe.ps1 -Command state look          # a game already running on the port
+pwsh -NoProfile -File scripts/probe.ps1 -Stop
 ```
 
-Build output goes to `D:\Temp\lw-probe-client`; the script refuses a target on C: and one inside the repository. Several commands: use `-File` (one command per line, `#` for comments) or PowerShell's array form. `pwsh -File` does not bind several `-Command` values reliably.
+Run from the repository root. Build output goes to `<drive of the checkout>\Build\unknow\<checkout>\probe` (`-Target` changes it); the script refuses a target on C: and one inside the repository. Several commands: use `-File` (one command per line, `#` for comments) or PowerShell's array form. `pwsh -File` does not bind several `-Command` values reliably.
 
 ## Reading the result
 
@@ -35,4 +35,4 @@ Build output goes to `D:\Temp\lw-probe-client`; the script refuses a target on C
 - The probe is built only with the `probe` feature. A "no game answers" error with `-Start` means the build or the start failed; read the message.
 - `wait minutes=1440` advances a full game day in one command; a long wait may need `-TimeoutSec 300`.
 - Do not start the game by hand in the shell (a GUI exe does not wait); use the script.
-- C: is full. Never build there; use the script's target.
+- Never build on C:; use the script's target, or `-Target` on the build drive.

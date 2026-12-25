@@ -1,7 +1,7 @@
 //! A finished piece of the street's still picture.
 
 use super::build::{Built, Flame, Leaf};
-use super::reach::shown_on;
+use super::reach::{shown_on, Bounds};
 use super::stand::What;
 use super::view::Id;
 use crate::Season;
@@ -40,6 +40,8 @@ pub struct Piece {
     /// What stands in it, and for each point a number in this list; past its end for the bare ground.
     pub shown: Vec<Shown>,
     pub at: Vec<u16>,
+    /// What stands still in it, seen or hidden, with the box round its solids in metres.
+    pub stands: Vec<(What, Bounds)>,
     /// What is missing in it, since it is drawn with the people: flames, and the doors that have been moved.
     pub flames: Vec<Arc<Flame>>,
     pub leaves: Vec<Arc<Leaf>>,
@@ -64,11 +66,12 @@ impl Piece {
         }
         let flames = built.flames.iter().filter(|(_, b)| shown_on(&ground, b)).map(|(f, _)| f.clone()).collect();
         let leaves = built.leaves.iter().filter(|(_, b)| shown_on(&ground, b)).map(|(l, _)| l.clone()).collect();
+        let stands = built.whats.iter().zip(&built.boxes).filter(|(w, b)| !matches!(w, What::House(_)) && b.lo[0] <= b.hi[0] && shown_on(&ground, b)).map(|(w, b)| (*w, *b)).collect();
         let leafy = (0..at.len()).any(|i| cut.leaf(i));
-        Piece { id, key, version, cut: Arc::new(cut), shown, at, flames, leaves, leafy }
+        Piece { id, key, version, cut: Arc::new(cut), shown, at, stands, flames, leaves, leafy }
     }
     /// About how many bytes it takes.
     pub fn bytes(&self) -> usize {
-        self.cut.bytes() + self.at.len() * 2
+        self.cut.bytes() + self.at.len() * 2 + self.stands.len() * std::mem::size_of::<(What, Bounds)>()
     }
 }

@@ -146,7 +146,10 @@ impl Teach {
     /// Takes the card of `f` away, up or waiting; the next waiting card comes up. It
     /// counts as shown and does not come again.
     fn drop(&mut self, f: First) {
-        self.queue.retain(|&q| q != f);
+        if self.queue.contains(&f) {
+            self.queue.retain(|&q| q != f);
+            self.shown.push(f);
+        }
         if self.card.is_some_and(|(c, _)| c == f) {
             self.card = None;
             if let Some(next) = self.queue.pop_front() {
@@ -404,7 +407,8 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game, offers: &[(char, Strin
     }
     let v = crate::winter_view::strip_area(g);
     // What stands over heads, which the card and the prompt keep clear of.
-    let avoid = if g.teach.card().is_some() || !offers.is_empty() { crate::bubbles::rects(&present::canvas::Canvas::new(frame), g) } else { Vec::new() };
+    let mut avoid = if g.teach.card().is_some() || !offers.is_empty() { crate::bubbles::rects(&present::canvas::Canvas::new(frame), g) } else { Vec::new() };
+    avoid.extend(crate::minimap::covers(g));
     let colors: [platform::Rgb; 64] = std::array::from_fn(|i| frame.palette[i]);
     let theme = Theme::generate(g.sim.world().params.seed, &colors);
     let font = Font::proportional();
@@ -420,7 +424,9 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game, offers: &[(char, Strin
         draw_prompt(&mut ui, g, above, offers, &avoid);
     }
     if let Some(c) = g.teach.card().filter(|_| !held(g)) {
-        draw_card(&mut ui, above, c.text, &avoid);
+        // under the two buttons in the corner
+        let down = crate::audible::audible_rects(g).map_or(0, |r| (r[0].y + r[0].h - v.y - 4).clamp(0, above.h));
+        draw_card(&mut ui, Rect::new(above.x, above.y + down, above.w, above.h - down), c.text, &[avoid.as_slice(), &heads(g)].concat());
     }
     widgets::keys_from(&mut ui, Rect::new(v.x, v.y + v.h - strip_h, v.w, strip_h), &pairs);
 }
@@ -438,11 +444,22 @@ pub(crate) fn prompt_keep_clear(g: &Game, bubbles: &[Box4]) -> Option<(Box4, Vec
     let target = g.offer.as_ref().map(|m| m.target).or_else(|| g.target())?;
     let at = match target {
         Target::Person(who) => figure_box(g, who)?,
-        other => project::box_of(g, crate::hover::goal_of(other))?,
+        other => project::hold(g, crate::hover::goal_of(other))?,
     };
     let mut avoid: Vec<Box4> = figure_box(g, g.player).into_iter().collect();
     avoid.extend_from_slice(bubbles);
     Some((at, avoid))
+}
+
+/// The boxes of the heads in the picture, which the prompt and the card cover only when they have no other place.
+fn heads(g: &Game) -> Vec<Box4> {
+    let all = (0..=g.player.0).map(kernel::PersonId).filter(|&p| p == g.player || g.with_player(p));
+    all.filter_map(|p| project::person_box(g, p)).map(|(x, y, w, h)| (x, y, w, h / 4)).collect()
+}
+
+/// True when a box of the prompt lies over one of these.
+fn over(b: Rect, boxes: &[Box4]) -> bool {
+    boxes.iter().any(|a| b.x < a.0 + a.2 && a.0 < b.x + b.w && b.y < a.1 + a.3 && a.1 < b.y + b.h)
 }
 
 /// The place of the prompt `pw` by `ph` in `r`, beside the thing in the ring `at`: on its right
@@ -484,7 +501,8 @@ fn draw_prompt(ui: &mut Ui, g: &Game, r: Rect, offers: &[(char, String)], bubble
     let t = *ui.theme;
     let font = ui.font;
     let (pw, ph, rows) = prompt_size(font, offers, r);
-    let b = prompt_place(r, at, pw, ph, &avoid);
+    let all = [avoid.as_slice(), &heads(g)].concat();
+    let b = Some(prompt_place(r, at, pw, ph, &all)).filter(|&b| !over(b, &all)).unwrap_or_else(|| prompt_place(r, at, pw, ph, &avoid));
     ui.p.fill(b, t.ink);
     ui.p.fill(b.inset(1), t.paper);
     ui.p.fill(Rect::new(b.x + 1, b.y + 1, 3, (b.h - 2).max(0)), t.frame);

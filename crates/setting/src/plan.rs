@@ -35,7 +35,7 @@ pub struct Town {
     /// Where the notice board stands, once the game has said it.
     pub board: Option<Pos>,
     /// The trades worked at the places, in the order of the people.
-    trades: Vec<(PlaceId, String)>,
+    pub(crate) trades: Vec<(PlaceId, String)>,
 }
 impl Town {
     pub fn of(world: &World) -> Town {

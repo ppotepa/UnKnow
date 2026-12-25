@@ -1,7 +1,7 @@
-//! People in a room look as they do with every lamp asked at every point, though only the strongest are.
+//! People and the leaves of doors in a room look as they do with every lamp asked at every point, though only the strongest are.
 
 use super::cameras::shots;
-use super::level::{Level, BASE};
+use super::level::Level;
 use super::maker::FEW;
 use crate::plan::{house_of, Town};
 use crate::{Floor, Spot};
@@ -65,7 +65,7 @@ fn people_look_as_if_every_lamp_were_asked() {
             let (mut sum, mut points, mut light) = (0.0, 0, BTreeMap::<i32, [f64; 3]>::new());
             for i in (0..l.cols * l.rows).filter(|i| all.1[*i] >= MOVING_PART) {
                 let id = all.2[(i / l.cols * l.q + l.q / 2) * l.w + i % l.cols * l.q + l.q / 2] - P0;
-                let Some(who) = movers.lumps.iter().find(|l| (l.t0 as i32..l.t1 as i32).contains(&id)).map(|l| l.thing).filter(|w| *w < BASE) else { continue };
+                let Some(who) = movers.lumps.iter().find(|l| (l.t0 as i32..l.t1 as i32).contains(&id)).map(|l| l.thing) else { continue };
                 let [a, b] = [&all.0, &some.0].map(|o| [0, 1, 2].map(|n| f64::from(o[i * 4 + n])));
                 sum += (0..3).map(|n| (a[n] - b[n]).abs()).sum::<f64>() / 3.0;
                 points += 1;
@@ -75,7 +75,7 @@ fn people_look_as_if_every_lamp_were_asked() {
             let mean = sum / f64::from(points.max(1));
             // somebody of whom only a few points are seen has no brightness of their own
             let shift = light.values().filter(|v| v[2] >= 20.0).map(|v| (v[1] / v[0] - 1.0) * 100.0).fold(0.0, |a: f64, b| if b.abs() > a.abs() { b } else { a });
-            println!("{name} at {hour}:00: {} people, {points} points, differ by {mean:.2} of 255 on average; the most changed is {shift:+.1} % as bright; {} lamps", light.len(), view.sight.lamps.len());
+            println!("{name} at {hour}:00: {} people and leaves, {points} points, differ by {mean:.2} of 255 on average; the most changed is {shift:+.1} % as bright; {} lamps", light.len(), view.sight.lamps.len());
             if let Some(dir) = &out {
                 for (which, picture) in [("before", &all.3), ("after", &some.3)] {
                     std::fs::write(format!("{dir}/{name}-{hour}-{which}.png"), png::png(picture, SIZE[0], SIZE[1])).expect("a picture");

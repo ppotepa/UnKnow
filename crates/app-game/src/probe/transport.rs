@@ -5,7 +5,7 @@ use super::machine::{Machine, Submit};
 use super::protocol::Args;
 use crate::game::Game;
 use std::io::{Read, Write};
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener};
 
 /// The longest request line taken.
 const MAX_LINE: usize = 1 << 16;

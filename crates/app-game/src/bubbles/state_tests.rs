@@ -153,3 +153,17 @@ fn an_ended_talk_fades() {
     assert!(at(FADE) > at(8) && at(8) > 0, "{lit_by_left:?}");
     assert_eq!(*lit_by_left.last().unwrap(), 0, "gone at its end");
 }
+
+#[test]
+fn a_talk_ends_at_the_door_the_player_goes_through() {
+    let (mut g, a) = scene();
+    bubble(&mut g, a, Mark::Words(SURFACE_FULL.to_string()));
+    spot(&mut g, a, |l| !l.speech.is_empty());
+    g.say.to = Some(a);
+    assert_eq!(crate::side::say::slash::addressee(&g, "Good day.", g.say.to), Some(a));
+    let tavern = g.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).unwrap().id;
+    g.enter(tavern);
+    crate::view::settle(&mut g);
+    assert!(g.indoors() && laid_out(&g).speech.is_empty(), "nobody of the street is heard in the room");
+    assert_eq!(crate::side::say::slash::addressee(&g, "Good day.", g.say.to), None, "a line said now is for nobody outside");
+}

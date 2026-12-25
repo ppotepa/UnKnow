@@ -3,19 +3,16 @@
 
 use super::*;
 use crate::beasts;
-use crate::game::spot_of_tile;
 
-/// Draws them, with the origin of `c` at the corner of the frame.
+/// Draws them into the frame.
 pub(super) fn draw(c: &mut Canvas, g: &Game) {
-    let v = g.screen.world;
-    let mut c = c.part(v.x, v.y, v.w, v.h);
     let t = project::tile_px(g);
-    if let Some((x, y)) = ring_point(g) {
-        ring(&mut c, x - v.x, y - v.y, (t / 16).max(1));
+    if let Some(goal) = ringed(g) {
+        project::ring(g, goal, |x, y| c.pixel(x, y, pal::ACCENT));
     }
+    let v = g.screen.world;
+    let mut c = c.part(0, 0, v.x + v.w, v.y + v.h);
     if !g.indoors() {
-        // The north-west corner of the square a flat picture of a tile is drawn in: its foot is the middle of the tile.
-        let corner = |at| project::spot_px(g, spot_of_tile(at), 0).map(|(x, y)| (x - v.x - t / 2, y - v.y + t / 4 - t));
         let mut list: Vec<(i32, Option<usize>)> = vec![(g.board.at.y, None)];
         for (i, b) in g.beasts.iter().enumerate() {
             if b.alive || beasts::pose_of(g, i) == beasts::BeastPose::Dead {
@@ -24,34 +21,47 @@ pub(super) fn draw(c: &mut Canvas, g: &Game) {
         }
         list.sort_by_key(|l| l.0);
         for (_, what) in list {
+            let at = what.map_or(g.board.at, |i| g.beasts[i].at);
+            let Some((x, y, ..)) = project::flat_box(g, at) else { continue };
+            // what stands nearer hides it: those pixels are put back as they were
+            let around = (x - t / 2, y - t / 2, 2 * t, 2 * t);
+            let hidden: Vec<(i32, i32, u8)> = (around.1..around.1 + around.3)
+                .flat_map(|py| (around.0..around.0 + around.2).map(move |px| (px, py)))
+                .filter(|&(px, py)| v.contains(px, py) && project::before(g, px, py, at))
+                .filter_map(|(px, py)| Some((px, py, c.at(px, py)?)))
+                .collect();
             match what {
-                None => {
-                    if let Some((x, y)) = corner(g.board.at) {
-                        beasts::board_post(&mut c, x, y, t);
-                    }
-                }
+                None => beasts::board_post(&mut c, x, y, t),
                 Some(i) => {
-                    let b = &g.beasts[i];
-                    if let Some((x, y)) = corner(b.at) {
-                        let (kx, ky) = crate::combat::knock(g, i);
-                        beasts::posed(&mut c, b.beast, beasts::pose_of(g, i), beasts::seed_of(g, i), x + kx, y + ky, t, g.anim + 31 * i as u64);
-                    }
+                    let (kx, ky) = crate::combat::knock(g, i);
+                    beasts::posed(&mut c, g.beasts[i].beast, beasts::pose_of(g, i), beasts::seed_of(g, i), x + kx, y + ky, t, g.anim + 31 * i as u64);
                 }
+            }
+            for (px, py, was) in hidden {
+                c.pixel(px, py, was);
             }
         }
     }
     signs(&mut c, g, t);
 }
 
-/// The signs over the heads of who is with the player.
+/// How much of the frame the sign over a person's head takes, upwards from the head; nothing when they have none.
+pub(crate) fn sign_height(g: &Game, who: PersonId) -> i32 {
+    let u = (project::tile_px(g) / 16).max(1);
+    let has = who != g.player && g.with_player(who) && !project::hidden(g, who) && kind_of(g.sim.tension(who).expression(), g.marks.iter().any(|m| m.0 == who)) != 0;
+    if has { 9 * (8 * u + (2 * u).max(4)) / 8 } else { 0 }
+}
+
+/// The signs over the heads of who is with the player, but for who is hidden behind something.
 fn signs(c: &mut Canvas, g: &Game, t: i32) {
-    let v = g.screen.world;
     let mut people: Vec<PersonId> = (0..g.sim.bodies().len() as u32).map(PersonId).filter(|&p| p != g.player && g.with_player(p)).collect();
     people.sort_by_key(|&p| (g.feet(p).1, p.0));
     for who in people {
         let heard = g.marks.iter().any(|m| m.0 == who);
         let Some((kind, eighths)) = track(who.0, kind_of(g.sim.tension(who).expression(), heard), g.anim) else { continue };
         let ((Some(rows), ink), Some((x, y))) = (sign_rows(kind), project::head(g, who)) else { continue };
-        sign_box(c, x - v.x, y - v.y, (t / 16).max(1), rows, ink, pal::INK, eighths);
+        if !project::hidden(g, who) {
+            sign_box(c, x, y, (t / 16).max(1), rows, ink, pal::INK, eighths);
+        }
     }
 }

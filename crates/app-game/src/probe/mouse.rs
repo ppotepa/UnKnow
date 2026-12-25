@@ -8,7 +8,7 @@ use crate::pointer::{self, Act, Goal as Spot, LeftClick, Word};
 use crate::view::project;
 use crate::windows;
 use town::item_words::ItemWords;
-use world::built::{units_of_tile, UNIT};
+use world::built::{units_of_tile, FixtureKind, UNIT};
 use world::Pos;
 
 /// The pixel of a point of the screen, in the frame. A tile's pixel is that of its middle on the player's floor.
@@ -34,6 +34,7 @@ fn tile_of(g: &Game, goal: Spot) -> Pos {
         Spot::Door(id) => g.sim.world().place(id).entry,
         Spot::Board => g.board.at,
         Spot::Exit => g.building().map_or(g.player_tile(), |b| b.door.tile()),
+        Spot::Way(level, opening) => g.building().and_then(|b| Some(b.level(level)?.openings.get(opening)?.cells)).map_or(g.player_tile(), |r| world::built::Cell::new((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2).tile()),
         Spot::Thing(p) | Spot::Tile(p) => p,
         Spot::Cell(_, c) => c.tile(),
         Spot::Fixture(f) => g.fixture(f).map_or(g.player_tile(), |f| under((f.floor.x0 + f.floor.x1) / 2, (f.floor.y0 + f.floor.y1) / 2)),
@@ -48,6 +49,7 @@ fn goal_kind(goal: Spot) -> &'static str {
         Spot::Door(_) => "door",
         Spot::Board => "board",
         Spot::Exit => "exit",
+        Spot::Way(..) => "way",
         Spot::Thing(_) => "thing",
         Spot::Fixture(_) => "fixture",
         Spot::Tile(_) => "tile",
@@ -65,6 +67,22 @@ pub(super) fn hover_line(g: &Game) -> String {
     match hover::hovered(g) {
         Some(goal) => format!("hover {} {}", goal_kind(goal), value(&goal_name(g, goal))),
         None => "hover none".to_string(),
+    }
+}
+
+/// Where the pointer is on the frame and what a click there is for, bare floor too: `pointer x= y= on=floor at=x,y`, the
+/// place in units; `on=nothing` on a wall, on a roof and where nobody can stand.
+pub(super) fn pointer_line(g: &Game) -> String {
+    let row = Row::new("pointer").kv("x", g.pointer.x).kv("y", g.pointer.y);
+    match hover::pointed(g) {
+        Some(goal) => {
+            let at = match goal {
+                Spot::Cell(_, c) => c.middle(),
+                _ => units_of_tile(tile_of(g, goal)),
+            };
+            row.kv("on", goal_kind(goal)).kv("at", format!("{},{}", at.0, at.1)).done()
+        }
+        None => row.kv("on", "nothing").done(),
     }
 }
 
@@ -96,11 +114,13 @@ pub(super) fn trade_lines(g: &Game) -> Vec<String> {
 }
 
 /// What a left click on a goal does on arrival, as the pointer does it with no act chosen: the
-/// list of offers, else a chat, else a look at a thing, else nothing.
+/// list of offers, else a chat, else a look at a thing (`climb` on stairs and a hatch), else nothing; `through` is a door gone through.
 fn left_act(g: &Game, goal: Spot) -> &'static str {
     match g.left_click_act(goal) {
+        LeftClick::Through => "through",
         LeftClick::List(_) => "list",
         LeftClick::Chat => "chat",
+        LeftClick::Look if matches!(goal, Spot::Fixture(f) if g.fixture(f).is_some_and(|f| matches!(f.kind, FixtureKind::Stairs | FixtureKind::Hatch))) => "climb",
         LeftClick::Look => "look",
         LeftClick::Nothing => "none",
     }
@@ -151,7 +171,7 @@ pub(super) fn rclick_cmd(g: &mut Game, p: Point) -> Result<Vec<String>, String> 
         return Err("busy: a talk or a window has the keys (send `close`)".to_string());
     }
     let (x, y) = pixel(g, p)?;
-    let goal = project::pick(g, x, y).ok_or("not on the screen")?;
+    let goal = project::pick(g, x, y).ok_or("no menu: nothing there offers anything")?;
     if g.menu_rows(goal).is_empty() {
         return Err("no menu: nothing there offers anything".to_string());
     }
