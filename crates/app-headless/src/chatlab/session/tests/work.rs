@@ -3,8 +3,18 @@
 use super::*;
 use crate::chatlab::session::{Scene, Session};
 
+/// What the resident said, each reply without the filler its hesitation may put first ("Well, ..."): whether one comes
+/// is a draw of the turn and of the speaker's mood (`town::idiolect::hesitates`), and these tests are of what is answered.
 fn said(events: &[Event]) -> Vec<String> {
-    events.iter().filter_map(|e| match e { Event::Say { text, .. } => Some(text.clone()), _ => None }).collect()
+    events.iter().filter_map(|e| match e { Event::Say { text, .. } => Some(unfilled(text)), _ => None }).collect()
+}
+
+/// A reply without the filler before it, its first letter a capital again.
+fn unfilled(text: &str) -> String {
+    let filler = |head: &str| lingua::voice::OPENERS.iter().any(|w| !w.is_empty() && head.eq_ignore_ascii_case(w));
+    let Some((_, rest)) = text.split_once(", ").filter(|(head, _)| filler(head)) else { return text.to_string() };
+    let mut letters = rest.chars();
+    letters.next().map_or_else(String::new, |first| first.to_uppercase().chain(letters).collect())
 }
 
 fn keeper() -> Session {
@@ -45,17 +55,16 @@ fn the_visitor_is_told_the_price_of_a_count_across_the_shelf_and_may_name_the_co
 #[test]
 fn work_is_asked_for_in_every_form_and_gets_the_answer_of_the_plain_question() {
     crate::kept_tests::on_kept(|| {
-    // With no offer standing each gets what the plain question gets (a need of the keeper is work for a visitor), up to the lead-in ("Well,") the register may put before it.
-    let bare = |l: &[String]| l.iter().map(|x| x.strip_prefix("Well, ").unwrap_or(x).to_string()).collect::<Vec<_>>();
-    let plain = bare(&said(&keeper().apply("Do you have work for me?")));
+    // With no offer standing each gets what the plain question gets (a need of the keeper is work for a visitor).
+    let plain = said(&keeper().apply("Do you have work for me?"));
     assert_eq!(plain.len(), 1);
     for line in ["Can I work here?", "Can I work for you?", "I can work for you."] {
-        assert_eq!(bare(&said(&keeper().apply(line))), plain, "{line}");
+        assert_eq!(said(&keeper().apply(line)), plain, "{line}");
     }
     // With an offer of their own they tell it, as to "I need work.".
     let mut s = keeper();
     s.apply("/offer Bread 2 4");
-    assert_eq!(bare(&said(&s.apply("Can I work for you?"))), ["I need two loaves at Sarner Goods for 4 coins."]);
+    assert_eq!(said(&s.apply("Can I work for you?")), ["I need two loaves at Sarner Goods for 4 coins."]);
     assert_eq!(said(&s.apply("How do I get this job?")), ["You should ask me at Sarner Goods."]);
     })
 }
@@ -112,8 +121,7 @@ fn the_job_told_is_the_topic_of_the_talk() {
 #[test]
 fn a_need_of_a_ware_not_kept_is_denied_as_the_question_of_having_it_is() {
     crate::kept_tests::on_kept(|| {
-    let bare = |l: Vec<String>| l.iter().map(|x| x.strip_prefix("Well, ").unwrap_or(x).to_string()).collect::<Vec<_>>();
-    assert_eq!(bare(said(&keeper().apply("I need a rope."))), bare(said(&keeper().apply("Do you have a rope?"))));
+    assert_eq!(said(&keeper().apply("I need a rope.")), said(&keeper().apply("Do you have a rope?")));
     // The steps of work and of a kept ware stay as they were.
     let work = said(&keeper().apply("I need work."));
     assert!(work[0].contains("I need timber."), "{work:?}");
