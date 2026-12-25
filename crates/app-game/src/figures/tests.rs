@@ -74,6 +74,7 @@ fn the_players_blows_and_wounds_show() {
     g.anim = 520;
     assert_eq!(action_of(&g, me, false), Action::Idle, "a kill leaves only the swing");
     g.struck = Some((0, Blow::Wounded(6), 500));
+    g.soc.goods[me.index()].worn = None;
     assert_eq!(action_of(&g, me, false), Action::Hit, "gored: thrown back after the swing");
     g.anim = 560;
     assert_eq!(action_of(&g, me, false), Action::Idle);
@@ -90,6 +91,7 @@ fn defend_stunned_and_death_follow_health_and_armour() {
     let me = g.player;
     g.anim = 500;
     g.struck = Some((0, Blow::Wounded(6), 500 - 20));
+    g.soc.goods[me.index()].worn = None;
     assert_eq!(action_of(&g, me, false), Action::Hit, "bare: thrown back");
     g.soc.goods[me.index()].worn = Some(world::items::Item::Coat);
     assert_eq!(action_of(&g, me, false), Action::Defend, "armoured: braced");
@@ -254,6 +256,7 @@ fn the_chat_portrait_is_ten_by_ten_and_clear_of_nothing() {
 fn the_bust_has_the_size_asked_for_and_shows_what_is_held_and_worn() {
     let mut g = game();
     let me = g.player;
+    g.soc.goods[me.index()].worn = None;
     let bare = bust(g.portraits, &of(&g, me), seed_of(me), 72, Motion::default());
     assert_eq!((bare.w, bare.px.len()), (72, 72 * 72));
     assert_eq!(bust(g.portraits, &of(&g, me), seed_of(me), 48, Motion::default()).px.len(), 48 * 48);

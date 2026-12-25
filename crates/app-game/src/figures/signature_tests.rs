@@ -228,3 +228,19 @@ fn town_sheet() {
     }
     std::fs::write(out, file).expect("the sheet is written");
 }
+
+/// The owner's wish of 2026-12-25: whatever the seed and the size of the town, the player begins as a man in light
+/// armour, with short hair that is not grey.
+#[test]
+fn the_player_begins_as_a_man_in_a_jerkin() {
+    for seed in 1..=4 {
+        for people in 12..=18 {
+            let g = Game::new(&world::Params { seed, size: 44, people, ..world::Params::default() });
+            let me = of(&g, g.player);
+            assert!(!me.woman && me.garment != Garment::Gown, "seed {seed}, {people} people");
+            assert_eq!((me.body, me.age, me.grey), (BodyWear::Jerkin, Age::Adult, 0), "seed {seed}, {people} people");
+            assert!(me.hair < 6 && g.look.hair_style == 0, "seed {seed}, {people} people");
+            assert!(Item::Jerkin.effect().guard > 0 && g.soc.goods[g.player.index()].count(Item::Jerkin) == 1);
+        }
+    }
+}

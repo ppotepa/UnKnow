@@ -328,7 +328,8 @@ impl Game {
         }
         let seed = params.seed;
         let pick = |what: u64, n: u32| draw_below(seed, stream::APPEARANCE, u64::MAX, what, 0, n) as u8;
-        let look = Look { skin: pick(0, 4), hair: pick(1, 8), hair_style: pick(2, 2), cloth: pick(3, 8), build: 1 };
+        // A young man with short hair; the last two colours of hair are grey and white.
+        let look = Look { skin: pick(0, 4), hair: pick(1, 6), hair_style: 0, cloth: pick(3, 8), build: 1 };
         let player = PersonId(world.people.len() as u32);
         let board = crate::board::Board::on_square(&world);
         let beasts = crate::wild::place(&world);
@@ -338,6 +339,9 @@ impl Game {
         mine.coins = 40;
         mine.add(Item::Bread, 1);
         mine.add(Item::Hide, 2);
+        // Light armour, worn from the first step.
+        mine.add(Item::Jerkin, 1);
+        mine.worn = Some(Item::Jerkin);
         soc.health[player.index()] = 80;
         let language = lingua::tongues::english_owned();
         let life = town::Life::with_language(&sim, &mut soc, language);

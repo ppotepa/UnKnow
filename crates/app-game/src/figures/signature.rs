@@ -66,12 +66,14 @@ pub(crate) struct Facts<'a> {
     pub marks: Marks,
     /// The one the family takes its face from; None for a person without kin.
     pub family: Option<PersonId>,
+    /// A man whatever the id would make of them: the player.
+    pub man: bool,
 }
 
 impl Default for Facts<'_> {
     /// A person of whom nothing but the look is known: middling, healthy.
     fn default() -> Self {
-        Facts { trade: "", estate: 60, marks: Marks::default(), family: None }
+        Facts { trade: "", estate: 60, marks: Marks::default(), family: None, man: false }
     }
 }
 
@@ -191,8 +193,9 @@ pub(crate) fn person_with(id: PersonId, look: Look, age: u8, goods: &Holdings, f
     let kind = [Garment::Tunic, Garment::Tunic, Garment::Kaftan, Garment::Gown, Garment::Gown, Garment::Robe][(h % 6) as usize];
     // A balding head is a man's, whatever the id would give him to wear.
     let balding = look.hair_style % 4 == 2;
-    let kind = if balding && kind == Garment::Gown { Garment::Tunic } else { kind };
-    let woman = kind == Garment::Gown || (!balding && pick(id, 7, &[true, false, false, false]));
+    let man = balding || facts.man;
+    let kind = if man && kind == Garment::Gown { Garment::Tunic } else { kind };
+    let woman = kind == Garment::Gown || (!man && pick(id, 7, &[true, false, false, false]));
     let wear = if adult { trade_wear(facts.trade) } else { TradeWear::default() };
     let (cut, gear) = head_of(id, look, woman, means, facts.trade, &wear);
     let garment = match wear.garment {
@@ -435,11 +438,11 @@ fn marks_of(g: &crate::game::Game, who: PersonId) -> Marks {
 pub(super) fn facts_of(g: &crate::game::Game, who: PersonId) -> Facts<'_> {
     let (estate, marks) = (estate_of(g, who), marks_of(g, who));
     if who == g.player {
-        return Facts { estate, marks, ..Facts::default() };
+        return Facts { estate, marks, man: true, ..Facts::default() };
     }
     let w = g.sim.world();
     let p = w.person(who);
-    Facts { trade: &p.trade, estate, marks, family: family_of(w, who) }
+    Facts { trade: &p.trade, estate, marks, family: family_of(w, who), man: false }
 }
 
 /// The description of a person of the game, the player included: their record, and the expression their feelings show
