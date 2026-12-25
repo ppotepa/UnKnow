@@ -32,7 +32,7 @@ pub static WORLD_LOOKS: [Look; 10] = [
         key: "pixels",
         name: "Pixel art",
         about: "clear points, few tones, a dark line round everything",
-        numbers: &[("lines", n(360.0)), ("samples", n(3.0)), ("tones", n(7.0)), ("soft", n(0.25)), ("dither", n(0.3)), ("inTones", n(1.0)), ("contrast", n(1.0)), ("texture", n(0.7)), ("innerDark", n(0.3))],
+        numbers: &[("lines", n(360.0)), ("samples", n(3.0)), ("tones", n(7.0)), ("soft", n(0.25)), ("skinSoft", n(0.75)), ("dither", n(0.3)), ("inTones", n(1.0)), ("contrast", n(1.0)), ("texture", n(0.7)), ("innerDark", n(0.3))],
     },
     Look {
         key: "console",

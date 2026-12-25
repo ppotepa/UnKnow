@@ -181,7 +181,8 @@ impl<'a> Painter<'a> {
             }
         }
         let Some(id) = of else { return 0.0 };
-        let tone = self.tint_of(id).tones.at(banded(s, 0.62 - 0.62 * s.outer_dark * s.contrast.max(0.5), 0, 0));
+        let tint = self.tint_of(id);
+        let tone = tint.tones.at(banded(s, tint.m.kind, 0.62 - 0.62 * s.outer_dark * s.contrast.max(0.5), 0, 0));
         let dim = 1.0 - 0.25 * (1.0 - self.lift) * self.sight.light.night;
         *c = std::array::from_fn(|k| mix(tone[k], LINE[k], s.ink) * dim);
         much.min(1.0) * 255.0

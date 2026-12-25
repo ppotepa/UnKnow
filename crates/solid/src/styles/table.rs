@@ -66,7 +66,7 @@ const fn knob(group: &'static str, key: &'static str, name: &'static str, [plain
 }
 
 /// All numbers, group by group. 0 lines: as many as the screen has.
-pub const NUMBERS: [Knob; 36] = [
+pub const NUMBERS: [Knob; 37] = [
     knob("picture", "lines", "Lines of the picture", [0.0, 0.0, 1080.0, 20.0], None),
     knob("picture", "samples", "Finer points in each", [2.0, 1.0, 4.0, 1.0], None),
     knob("picture", "facets", "Flat facets", [0.0, 0.0, 1.0, 0.05], LIVE),
@@ -81,6 +81,7 @@ pub const NUMBERS: [Knob; 36] = [
     knob("light", "rim", "Light round the edge", [0.0, 0.0, 1.0, 0.05], None),
     knob("colour", "tones", "Tones of one colour", [11.0, 0.0, 20.0, 1.0], None),
     knob("colour", "soft", "Soft steps between tones", [0.0, 0.0, 1.0, 0.05], None),
+    knob("colour", "skinSoft", "Soft steps on skin", [0.0, 0.0, 1.0, 0.05], None),
     knob("colour", "saturation", "Strength of colours", [1.0, 0.0, 2.0, 0.05], None),
     knob("colour", "shade", "Colour in the shadows", [1.0, 0.0, 2.0, 0.05], None),
     knob("colour", "paper", "Bare paper", [0.0, 0.0, 1.0, 0.05], None),

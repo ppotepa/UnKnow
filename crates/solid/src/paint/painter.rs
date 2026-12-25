@@ -359,13 +359,13 @@ impl<'a> Painter<'a> {
         *c = if self.smooth && !same && desk.picks.len() > 1 {
             let mut sum = [0.0; 3];
             for (tint, v) in &desk.picks {
-                let one = tint.tones.at(banded(s, in_tone(f64::from(*v)), x, y) * (1.0 - line));
+                let one = tint.tones.at(banded(s, tint.m.kind, in_tone(f64::from(*v)), x, y) * (1.0 - line));
                 sum = add(sum, one);
             }
             sum.map(|v| v / desk.picks.len() as f64)
         } else {
             let with_marks = marked(s, in_tone(shaped), at[0] / mpp + at[2] * 0.3 / mpp, (at[1] - at[2]) / mpp, mpp / TALL);
-            tint.tones.at(banded(s, with_marks, x, y) * (1.0 - line))
+            tint.tones.at(banded(s, m.kind, with_marks, x, y) * (1.0 - line))
         };
         let shade = clamp(1.25 - much, 0.0, 1.0);
         if s.paper != 0.0 {

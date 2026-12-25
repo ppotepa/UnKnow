@@ -13,15 +13,17 @@ pub fn bayer(x: usize, y: usize) -> f64 {
     BAYER[(y & 3) * 4 + (x & 3)]
 }
 
-/// A light in steps; the style's `soft` says how wide the way from one step to the next is.
-pub fn banded(style: &Style, l: f64, x: usize, y: usize) -> f64 {
+/// A light in steps; the style's `soft` says how wide the way from one step to the next is. Skin takes the wider of
+/// `soft` and `skinSoft` and no chequer, so that a face is shaded without hard edges where cloth keeps its steps.
+pub fn banded(style: &Style, kind: Stuff, l: f64, x: usize, y: usize) -> f64 {
     if style.tones == 0.0 && style.dither == 0.0 {
         return l;
     }
     let n = if style.tones == 0.0 { 8.0 } else { style.tones };
-    let v = l * n + if style.dither == 0.0 { 0.0 } else { ((bayer(x, y) + 0.5) / 16.0 - 0.5) * style.dither };
+    let skin = kind == Stuff::Skin;
+    let v = l * n + if skin || style.dither == 0.0 { 0.0 } else { ((bayer(x, y) + 0.5) / 16.0 - 0.5) * style.dither };
     let f = floor(v) as f64;
-    let (r, s) = (v - f, style.soft / 2.0);
+    let (r, s) = (v - f, if skin { style.soft.max(style.skin_soft) } else { style.soft } / 2.0);
     let more = if s != 0.0 {
         step(0.5 - s, 0.5 + s, r)
     } else if r >= 0.5 {
@@ -156,4 +158,23 @@ pub fn hatched(style: &Style, on: &Drawn, i: usize, dark: f64, px: f64, kind: St
         ink = ink.max(line(width, d1)).max(line(between, d2));
     }
     ink
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::looks::WORLD_LOOKS;
+    use crate::styles::world_look;
+
+    #[test]
+    fn skin_passes_from_tone_to_tone_without_a_step() {
+        let pixels = world_look(&WORLD_LOOKS[0], 1.0);
+        assert_eq!(pixels.skin_soft, 0.75);
+        let jump = |kind| {
+            let at = |i: i32| banded(&pixels, kind, 0.2 + f64::from(i) * 0.002, 0, 0);
+            (0..300).map(|i| (at(i + 1) - at(i)).abs()).fold(0.0, f64::max)
+        };
+        assert!(jump(Stuff::Skin) < 0.02, "{}", jump(Stuff::Skin));
+        assert!(jump(Stuff::Cloth) > 0.01 && jump(Stuff::Cloth) > 2.0 * jump(Stuff::Skin), "{}", jump(Stuff::Cloth));
+    }
 }

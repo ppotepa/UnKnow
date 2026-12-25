@@ -49,8 +49,8 @@ fn wind_moves_only_leaves() {
 #[test]
 fn tones_go_in_steps_and_are_made_anew_for_another_shade() {
     let three = Style { tones: 3.0, ..Style::plain() };
-    assert_eq!(banded(&three, 0.3, 0, 0), 1.0 / 3.0);
-    assert_eq!(banded(&Style { tones: 0.0, ..three }, 0.3, 0, 0), 0.3);
+    assert_eq!(banded(&three, Stuff::Wood, 0.3, 0, 0), 1.0 / 3.0);
+    assert_eq!(banded(&Style { tones: 0.0, ..three }, Stuff::Wood, 0.3, 0, 0), 0.3);
     let m = Material { c: [100.0, 80.0, 60.0], kind: Stuff::Wood, tex: None, weight: 1.0, glow: 0.0, always: false, through: false, base: 0 };
     let mut kept = Vec::new();
     tones::keep(3, &mut kept, std::slice::from_ref(&m), 1.0);

@@ -304,7 +304,7 @@ fn small(b: &mut Bench, dir: &Path) -> Result<(), String> {
         b.rows("small functions", 1, (1e-9, apart), &got, &want, &|i| rows[i].write(), &mut |_| false);
         b.end();
     };
-    each("banded", &|s, n, _| paint::banded(s, n(1), n(2) as usize, n(3) as usize));
+    each("banded", &|s, n, _| paint::banded(s, solid::Stuff::Cloth, n(1), n(2) as usize, n(3) as usize));
     each("marked", &|s, n, _| paint::marked(s, n(1), n(2), n(3), n(4)));
     each("strokes", &|s, n, r| paint::strokes(s, [n(1), n(2)], r[3].truthy(), kind(&r[4]), n(5), n(6)));
     let fig = json.at("figure");

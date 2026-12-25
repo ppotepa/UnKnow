@@ -89,6 +89,7 @@ style! {
     rim "rim" 0.0 "Light on the rim.";
     tones "tones" 11.0 "Tones of each colour.";
     soft "soft" 0.0 "Soft steps between tones.";
+    skin_soft "skinSoft" 0.0 "Soft steps between tones of skin.";
     saturation "saturation" 1.0 "Saturation.";
     shade "shade" 1.0 "Colour of the shade.";
     paper "paper" 0.0 "Paper.";
