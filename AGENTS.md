@@ -26,12 +26,12 @@ These add to the workspace's instructions.
 
 The owner's rule of 2026-12-25 (decision 479): nobody waits for what does not need waiting, and the owner sees each result when it is there, not at the end.
 
-1. **A worker writes code.** Its check is `cargo check -p <crate> --tests` and its own new tests by name, one minute a run at the most. It does not build the game, take pictures of it, measure it or run wide test filters; it names in its report what it did not check, the tests its change may touch, and where in the game the change can be seen.
-2. **The coordinator builds the game once for everybody**, in one target folder, and looks at the pictures.
+1. **A worker writes code.** Its check is `cargo check -p <crate> --tests` and its own new tests by name, one minute a run at the most. It does not queue for the slot to test the game: when a check would wait, it commits, says what was not run, and the coordinator runs it with everybody's. It does not build the game, take pictures of it, measure it or run wide test filters; it names in its report what it did not check, the tests its change may touch, and where in the game the change can be seen.
+2. **The coordinator builds the game once for everybody**, in one target folder, and looks at the pictures. Before workers branch off a commit with shared interfaces it runs the tests of every crate that commit touches: a fault there is copied into every packet.
 3. **Each packet is merged as soon as it is done**, alone, after its diff is read; its picture before and after is shown to the owner at once. No packet waits for another without a named reason.
 4. **At most three workers when their checks need heavy builds** (two run at a time, `scripts/slot.ps1`); up to five when they only write.
 5. **All tests run once, at the end of a wave**, in the background, against the list of what was red before it.
-6. **A test or a build that takes over a minute is a fault to mend**, not something to wait for: find what is slow in it and note it.
+6. **A test or a build that takes over a minute is a fault to mend**, not something to wait for: find what is slow in it and note it. One that holds the slot longer is stopped and mended first.
 7. **The coordinator watches the process itself.** While something runs, it does other work: reads a finished diff, prepares the next merge, looks for what is slow. After every wave it writes in `LOG.md` the longest waits with their minutes, their cause and what is changed, and corrects this section when a rule proves wrong. A long run is announced with its minutes before it begins.
 
 ## How the work is organised
