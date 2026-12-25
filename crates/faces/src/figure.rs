@@ -378,7 +378,12 @@ fn person_of(who: &people::Person, seed: u64) -> fp::Person {
         // as far apart as grown people are on average
         shoulders: if who.woman && grown { 0.95 } else { 1.02 },
         hips: if who.woman && grown { 1.08 } else { 0.98 },
+        height: 1.0,
+        bust: 0.0,
+        waist: 1.0,
+        neck: 1.0,
         age: f64::from(who.years.clamp(3, 85)),
+        grey: None,
         gait: pick(seed, 20, &[0.0, 100.0, 200.0, 300.0, 400.0, 500.0, 600.0, 700.0, 800.0, 900.0]) + (seed % 97) as f64,
         bearing: match who.bearing {
             people::Bearing::Plain => fp::Bearing::Plain,
