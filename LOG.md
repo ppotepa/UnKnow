@@ -2,6 +2,23 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-25 · What the game did not show of its solids: five packets (branch `life`)
+
+Decisions 476 to 479. The player, the one they talk with and whoever's words are shown are not lost from sight: behind a house, under a crown and behind furniture their shape is drawn, and only when half of their head and shoulders is hidden, for a lamp post had drawn a dark band over whoever passed it. Two in talk turn to each other and nobody moves. Whoever serves has their hands on the counter. The board is a solid. A sign gives way to a head: aside, at half size, or none. The dark of a passage shows that house's own door. Of 1,728 pictures of people who sit 336 had something showing through, now none; the upper arm of one who sleeps lies on them.
+
+Found on the way: a walk begun by a click went on after it was given up; `ACTIONS` had `Serve` out of its place, so every action from sawing on was drawn as its neighbour, on this branch only (the compiler checks the order now).
+
+Seen in a release build at seed 1, 960x540: the shapes, the counter, the talk, the board, before and after. Not seen: the dark of a passage in play (a picture of the probe skips it), pairs indoors, serving in the shop.
+
+Waits, their causes and what changed:
+
+| Wait | Cause | Changed |
+|---|---|---|
+| 15 minutes, a worker's test of two minutes | two slots, shared with another session | workers do not queue to test the game (`AGENTS.md`) |
+| 17 minutes, the release build that takes 4.5 | built beside a full test build and the other session's runs at 100 percent | with no queue the coordinator starts one heavy thing at a time |
+| over 7 minutes, `no_shown_mouse_action_does_nothing` | a new game with a new picture of the town for every row of every menu | the picture goes from game to game; its new time is not yet known |
+| 100 seconds and more, `every_boundary_of_two_polls...` | 21 games; making one takes 3 to 7 seconds on a busy machine, as the town lives through its morning | one game |
+
 ## 2026-12-25 · Everything merged, the first picture mended, the game on solids reviewed
 
 Merged into `main` and pushed: all 34 `solid/*` branches and `dialogs` through `solid-world` (`a80d696e`), with the work left uncommitted in the worktrees of `solid/s5`, `solid/tg` and `dialogs` committed as found. Both lanes had used decisions 437 to 444: those of the world as solids are now 466 to 473, in the foundation, the briefs and the code's comments. The character engine's submodule is at `0c0dfe5`, pushed. Left out: four changed files of the engine in the worktree of `solid/d2` (cloth over a lap), not compiled.
