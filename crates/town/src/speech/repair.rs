@@ -473,6 +473,10 @@ impl Chat {
             && matches!(repairing, Some(lingua::speech_plan::Repair::UnknownWord(_) | lingua::speech_plan::Repair::ClassWord(_))) {
             hush = true;
         }
+        // A line with no reading of which something was caught is met from that (`salvage.rs`), or with a short line.
+        if organic && self.organic.salvage && !hush && !p.looking && repair.is_none() && gap.is_none() && p.partial.is_some() {
+            hush = true;
+        }
         RepairRead { repair, hush, gap, vague, word }
     }
 }

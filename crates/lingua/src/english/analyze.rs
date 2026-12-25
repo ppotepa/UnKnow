@@ -245,7 +245,7 @@ const STOP: [&str; 9] = word_list!(ANALYZE_STOP);
 const PRONOUNS: [&str; 17] = word_list!(ANALYZE_PRONOUNS);
 const DETS: [&str; 13] = word_list!(ANALYZE_DETS);
 
-fn quality_of(t: &str) -> Option<Quality> {
+pub(super) fn quality_of(t: &str) -> Option<Quality> {
     Some(match t {
         "good" => Quality::Good,
         "fine" => Quality::Fine,

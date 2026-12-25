@@ -27,11 +27,13 @@ fn law(reading: &ListenerReading, line: &str, cx: &LanguageContext) -> (Standing
     let given = compat::analysis_for(reading, line, cx);
     let standing = reading.standing();
     assert_eq!(compat::refused(reading), standing == Standing::Refused, "{line}");
-    assert_eq!(reading.hints, compat::hints_of(&kept), "{line}: the hints are the unclear things of the kept analysis");
+    // (what was caught of an unread line is no part of an analysis)
+    let unclear = crate::plan::ListenerHints { partial: None, ..reading.hints.clone() };
+    assert_eq!(unclear, compat::hints_of(&kept), "{line}: the hints are the unclear things of the kept analysis");
     if standing == Standing::Refused {
         assert!(given.readings.is_empty() && given.sentences.is_empty() && given.alternatives.is_empty(), "{line}: {given:?}");
         assert!(given.seq == Analysis::default().seq && given.marks.is_empty(), "{line}");
-        assert_eq!(compat::hints_of(&given), reading.hints, "{line}: what is unclear stays for the repair question");
+        assert_eq!(compat::hints_of(&given), unclear, "{line}: what is unclear stays for the repair question");
         assert_eq!((given.unsupported, given.ambiguous_ref), (kept.unsupported, kept.ambiguous_ref), "{line}");
         assert!(reading.turns.protects_deeds(), "{line}: a refusal authorizes no deed");
     } else {

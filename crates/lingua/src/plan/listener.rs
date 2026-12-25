@@ -34,6 +34,8 @@ pub struct Partial {
     /// The concepts of the words the lexicon holds, with their spans, in the order of the line.
     pub concepts: Vec<(Concept, Range<usize>)>,
     pub names: Vec<(String, Range<usize>)>,
+    /// The qualities said, with their spans. They are no concepts of the lexicon.
+    pub qualities: Vec<(crate::marks::Quality, Range<usize>)>,
 }
 
 impl ListenerHints {

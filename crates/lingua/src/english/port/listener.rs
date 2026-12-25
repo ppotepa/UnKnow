@@ -239,6 +239,10 @@ fn refuse_deeds(read: &mut TurnReadings, text: &str, stop: SearchStop) {
 pub(super) fn read(adapter: &English<'_>, text: &str, context: &Context, view: &ListenerView<'_>) -> ListenerReading {
     let (listener, _) = context_of(view);
     let (turns, analysis) = adapter.read_english(text, context, &listener);
-    let hints = crate::english::compat::hints_of(&analysis);
+    let mut hints = crate::english::compat::hints_of(&analysis);
+    // A line with no turn and no reading: what was caught of it, for a guess that is said as one.
+    if turns.turns.is_empty() && analysis.readings.is_empty() && analysis.sentences.is_empty() {
+        hints.partial = crate::english::partial::of(text, &listener);
+    }
     ListenerReading { turns, hints, attached: crate::english::compat::attach(analysis) }.checked(text)
 }
