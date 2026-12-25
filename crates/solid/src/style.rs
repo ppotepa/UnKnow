@@ -152,7 +152,7 @@ mod tests {
         s.edges = Edges::Outer;
         s.draw = Drawing::Fine;
         assert_eq!(Style::read(&s.write()), s);
-        assert_eq!(Style::KEYS.len(), 36);
+        assert_eq!(Style::KEYS.len(), 37);
         assert_eq!(Style::plain().get("outerDark"), Some(0.86));
     }
 }
