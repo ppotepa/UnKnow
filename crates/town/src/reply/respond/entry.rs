@@ -333,6 +333,22 @@ pub(in crate::reply) fn join_sentence_answers_of(mut parts: Vec<(u8, Turn)>, lef
     (!turn.parts.is_empty()).then_some(turn)
 }
 
+/// Whether no word the listener does not know stands in a main role of the reading (agent, patient, thing, place): none
+/// is left unknown or missing, so an unknown word is only a side word and blocks no answer.
+pub(super) fn side_words_only(heard: &Analysis, reading: Option<&Reading>) -> bool {
+    use lingua::speech_plan::Role as Slot;
+    if heard.unknown.is_empty() {
+        return true;
+    }
+    let Some(c) = reading.and_then(|r| r.utt.content.as_ref()) else { return false };
+    ![&c.agent, &c.patient, &c.thing, &c.place].contains(&&Arg::Unknown)
+        && !heard.missing.iter().any(|r| matches!(r, Slot::Agent | Slot::Patient | Slot::Thing | Slot::Place))
+}
+
+#[cfg(test)]
+#[path = "side_words_tests.rs"]
+mod side_words_tests;
+
 /// What the resident would answer to `reading` and nothing of it done: the plan and the ground it rests on. The talk's context
 /// is a copy, the trade leaves nothing beside, and an answer that would do something (sell, promise, ask) is no answer here.
 #[allow(clippy::too_many_arguments)]
@@ -379,7 +395,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
         _ => None,
     };
     let known_words = if whole {
-        heard.unknown.is_empty() && heard.class_only.is_empty() && heard.unsupported.is_none()
+        side_words_only(heard, reading) && heard.class_only.is_empty() && heard.unsupported.is_none()
     } else {
         heard.seq.messages.iter().filter(|part| part.reading.as_ref() == reading).all(|part| {
             part.clear() && !heard.class_only.iter().any(|&(from, to)| from < part.span.1 && part.span.0 < to)

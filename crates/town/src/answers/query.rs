@@ -411,7 +411,19 @@ pub(crate) fn answer_from(q: &Query, question: &Message, reg: Register, keep: im
     // A record that contradicts the yes-or-no question is said under a no ("No. Alta Garr is a smith.").
     let parts = if found.message.act == MAct::Correct { vec![Say::bare(Act::Refuse).register(reg).plan(), plan] } else { vec![plan] };
     let main = parts.len() - 1;
-    Some(Turn::of(parts, main, None, 0).with_basis(found.basis))
+    let mut turn = Turn::of(parts, main, None, 0);
+    // "I heard it was Elna, not Wiric.": a record of another agent or place stands against what was asked
+    let against = held::denied(q, question, &found.message).and_then(|message| {
+        said_plan(q, &Found { message, basis: found.basis, certainty: found.certainty }, reg)
+    });
+    if let Some(against) = against {
+        let mut part = Turn::of(vec![against], 0, None, 0);
+        if let Some(mut part) = part.parts.pop() {
+            part.link = lingua::plan::Link::Contrast;
+            turn.parts.push(part);
+        }
+    }
+    Some(turn.with_basis(found.basis))
 }
 
 #[cfg(test)]

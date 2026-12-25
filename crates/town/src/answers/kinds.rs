@@ -302,6 +302,10 @@ fn read_in(g: &Graph, m: &Message, can_say: &dyn Fn(&Message) -> bool) -> Option
             let said = tellings(g, n, false, TELLINGS).iter().map(|t| telling_says(g, &subject, n, t, hear)).collect();
             told(n, said)
         }
+        // What a thing is made of, what it is used for and what parts a place has: the relations of the files.
+        (MAct::AskWh, "Make") if asked(Role::Source) => linked_says(g, m, role(Role::Theme)?, "made_of", ("Make", Role::Theme, Role::Source), can_say),
+        (MAct::AskWh, "Use") if asked(Role::Purpose) => linked_says(g, m, role(Role::Theme)?, "used_for", ("Use", Role::Theme, Role::Purpose), can_say),
+        (MAct::AskWh, "Have") if asked(Role::Theme) => linked_says(g, m, role(Role::Agent)?, "has_part", ("Have", Role::Agent, Role::Theme), can_say),
         (MAct::AskWh, ev) => {
             let rows = rows_for(ev);
             let base = rows.first()?;
@@ -331,6 +335,26 @@ fn read_in(g: &Graph, m: &Message, can_say: &dyn Fn(&Message) -> bool) -> Option
         }
         _ => None,
     }
+}
+
+/// The values the files link to the kind asked about, each said as one statement of the event.
+fn linked_says(g: &Graph, m: &Message, subject: NodeId, rel: &str, (event, of, value): (&str, Role, Role), can_say: &dyn Fn(&Message) -> bool) -> Option<Told> {
+    let n = kind_in(g, m, subject)?;
+    let hear = hearsay(g, n);
+    let Some(Node::En(subject)) = node(m, subject) else { return None };
+    let sentence: Vec<Message> = g.linked(n, rel).into_iter().take(VALUES)
+        .filter_map(|v| {
+            // the writer words a deed by someone, not one by nobody
+            let mut roles = vec![(of, subject.clone()), (value, ent(g, v, false))];
+            if of != Role::Agent {
+                roles.insert(0, (Role::Agent, Ent::Unknown));
+            }
+            message(false, event, roles, hear)
+        })
+        .filter(|x| can_say(x))
+        .collect();
+    let basis = if hear { Basis::Canon(g.key_of(n)) } else { Basis::World("kinds") };
+    (!sentence.is_empty()).then(|| Told { sentences: vec![sentence], basis })
 }
 
 /// Telling about a kind, or what is known of it: its two most telling relations or qualities.
@@ -395,6 +419,23 @@ pub(crate) fn read_reply(m: &Message, reg: Register) -> Option<(SpeechPlan, Vec<
     let mut all = plans(&told, reg).into_iter();
     let first = all.next()?;
     Some((first, all.collect(), told.basis))
+}
+
+/// The answer to a question of what a thing is made of or used for, or what parts it has, when the files link something
+/// to it; `None` for any other line.
+pub(crate) fn linked_reply(m: &Message, reg: Register) -> Option<(SpeechPlan, Basis)> {
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
+    let asked = |r: Role| roles.iter().any(|x| x.0 == r && matches!(node(m, x.1), Some(Node::En(Ent::Asked))));
+    let linked = match legend::name_of(*concept) {
+        "Make" => asked(Role::Source),
+        "Use" => asked(Role::Purpose),
+        "Have" => asked(Role::Theme),
+        _ => false,
+    };
+    if m.act != MAct::AskWh || !linked {
+        return None;
+    }
+    read_reply(m, reg).map(|(plan, _, basis)| (plan, basis))
 }
 
 /// "What does a clerk do?" asked of a clerk: the same facts said in the first person, so that nobody else is named as

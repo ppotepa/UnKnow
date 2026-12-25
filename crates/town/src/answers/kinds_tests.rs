@@ -126,3 +126,19 @@ fn each_row_of_the_table_has_its_event_in_the_legend_and_its_relation_in_the_sch
 fn a_past_question_is_not_a_question_of_a_kind() {
     assert_eq!(said("Did anybody get hurt?"), None);
 }
+
+#[test]
+fn what_a_thing_is_made_of_or_used_for_comes_from_the_links_of_the_files() {
+    let answer = |line: &str| {
+        let m = read_line(line)?;
+        let (plan, basis) = linked_reply(&m, Register::Plain)?;
+        Some((tongue().realize(&plan, &cx()).text, basis))
+    };
+    let (bread, basis) = answer("What is bread made of?").expect("bread is made of flour");
+    assert!(bread.to_lowercase().contains("flour"), "{bread}");
+    assert_eq!(basis, Basis::World("kinds"));
+    let (hoe, _) = answer("What is a hoe used for?").expect("a hoe is used for work");
+    assert!(hoe.to_lowercase().contains("hoe"), "{hoe}");
+    // no other question of the same events is taken
+    assert!(answer("Who sells candles?").is_none());
+}

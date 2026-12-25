@@ -60,7 +60,6 @@ fn answer_one(
     let w = (i16::from(willing_toward(me, asker, g)) + i16::from(bias) - wary / 2).clamp(0, 100) as u8;
     let (grudge, heated) = stance(me, asker, g, tr.suspicion);
     let low_listening = tr.listening.is_some_and(|l| l < 30);
-    // A grudge, high-arousal anger or fear, or low listening (< 30) makes the answer short (register Curt).
     let reg = if grudge || heated || low_listening { Register::Curt } else { cooler(register_for(me, asker, g), tr.suspicion) };
     let slow = slowness(me, g);
     // A line of several sentences is read by parts: what is unclear in another sentence does not unsettle this one.
@@ -90,8 +89,7 @@ fn answer_one(
         use lingua::speech_plan::Role::{Patient, Thing};
         m.is_empty() || (pays && m.iter().all(|r| *r == Thing)) || ((finds || closes || counts) && m.iter().all(|r| *r == Thing)) || (offered.is_some() && m.iter().all(|r| matches!(r, Thing | Patient)))
     };
-    // "I see.", "Great.": what was seen is what was just told, so the thing left unsaid is no guess.
-    // "I am passing through.": the place not stayed at is the one they are in.
+    // "I see.", "Great.": what was seen is what was just told. "I am passing through.": the place not stayed at is this one.
     // "Tell me more.", "What else?": what is to be told is the listener's to choose.
     // "I do not want to eat.": what one declines to do is whole without what it would be done to.
     let noted = reading.is_some_and(|r| r.utt.content.as_ref().is_some_and(|c| match r.utt.act {
@@ -105,7 +103,7 @@ fn answer_one(
     let formula = reading.is_some_and(|r| r.confidence >= 50 && r.utt.content.is_none() && matches!(r.utt.act, Act::Thank | Act::Apologize));
     let clear = reading.is_some_and(|r| r.confidence >= 50)
         && (!whole || formula
-            || (heard.unknown.is_empty() && heard.unsupported.is_none() && missing(&heard.missing) && !heard.ambiguous_ref))
+            || (entry::side_words_only(heard, reading) && heard.unsupported.is_none() && missing(&heard.missing) && !heard.ambiguous_ref))
         && (whole || offered.is_some()
             || noted || !reading.and_then(|r| r.utt.content.as_ref()).is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown)));
     // A reading that rests on a word known only by its class, or that has a role of no known thing, never
@@ -131,6 +129,10 @@ fn answer_one(
     };
     // A question of the families of events is answered from the evidence of its family, before any older answer. A role
     // left open is the family's to judge; a word the resident does not know is asked about first.
+    // What a thing is made of or used for, or has as parts, comes before the arms that say where it is bought.
+    if let Some((plan, basis)) = message.as_ref().filter(|_| player && tr.worldgraph && !grudge && known_words && recalled.is_none()).and_then(|m| answers::kinds::linked_reply(m, direct(reg))) {
+        return { resting_on(tr, basis); Some((plan, None, 2 + slow)) };
+    } // else on to the older arms
     // What it will do tomorrow (answers/plans.rs): from its agreed requests, its loans and its routine, before the families.
     let plans = message.as_ref().filter(|_| player && tr.intent && !grudge && known_words && recalled.is_none() && offered.is_none()).and_then(|m| {
         answers::plans::reply(&answers::plans::Ask { me, asker, reg: direct(reg), g, tr }, m)

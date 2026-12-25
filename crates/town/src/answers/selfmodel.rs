@@ -10,7 +10,7 @@ use lingua::say::{Arg, Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::Register;
-use lingua::mcl::{legend, Ent, Message, Node, Role};
+use lingua::mcl::{legend, Act as MAct, Aspect, Attrs, Certainty as MCertainty, Ent, Message, Node, NodeId, Role, Source as MSource, Tense};
 use lingua::speech_plan::Content;
 use world::{Activity, Kin};
 
@@ -139,7 +139,92 @@ pub(crate) fn facts(me: PersonId, asker: PersonId, now: GameTime, g: &Ground) ->
     safety::add(&mut out, &cx);
     traits::add(&mut out, &cx);
     likes::add(&mut out, &cx);
+    life_of(&mut out, &cx);
     out
+}
+
+/// A statement of the one who answers with the world's ids, its roles in the canonical order; none when it is not valid.
+fn record(cx: &Cx, event: &str, roles: Vec<(Role, Node)>, aspect: Option<Aspect>, names: Vec<String>) -> Option<Message> {
+    let attrs = Attrs { tense: Some((Tense::Now, None)), aspect, ..Attrs::NONE };
+    let placed = roles.iter().enumerate().map(|(k, (role, _))| (*role, NodeId(k as u8 + 1))).collect();
+    let mut nodes = vec![Node::Ev { concept: legend::concept(event)?, roles: placed, attrs }];
+    nodes.extend(roles.into_iter().map(|(_, node)| node));
+    let m = Message { act: MAct::Assert, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: MCertainty::Sure, source: MSource::None, nodes, names }.canonical();
+    m.validate().ok()?;
+    crate::memory::bound(&m, cx.me, cx.asker)
+}
+
+fn kind(concept: lingua::mcl::Concept) -> Node {
+    Node::En(Ent::Desc { concept, count: None, qualities: Vec::new(), of: None, given: false })
+}
+
+fn once(out: &mut Vec<Message>, message: Option<Message>) {
+    if let Some(m) = message.filter(|m| !out.contains(m)) {
+        out.push(m);
+    }
+}
+
+/// What the history and the things of the town hold of the one who answers: the years in the town and at the trade, what
+/// the workshop makes and from what, the tools carried, what is sold and where, and who is in the house.
+fn life_of(out: &mut Vec<Message>, cx: &Cx) {
+    let world = cx.g.sim.world();
+    let Some(person) = world.people.get(cx.me.index()) else { return };
+    let me = || Node::En(Ent::Speaker);
+    let at = |id: kernel::PlaceId| Node::En(Ent::Place(id.0));
+    let town = legend::concept("Town").map(|c| Node::En(Ent::Desc { concept: c, count: None, qualities: Vec::new(), of: None, given: true }));
+    let bio = world.bio(cx.me);
+    if let (Some(bio), Some(town), Some(duration)) = (bio, town, legend::concept("Duration")) {
+        for (event, years) in [("Live", bio.years_here), ("Labour", bio.years_in_trade)] {
+            if years == 0 {
+                continue;
+            }
+            let mut roles = vec![(Role::Agent, me())];
+            // one who was at the trade before coming does not say where
+            if years <= bio.years_here {
+                roles.push((Role::Place, town.clone()));
+            }
+            roles.push((Role::Time, kind(duration)));
+            roles.push((Role::Amount, Node::Nu { n: u32::from(years), coins: false }));
+            once(out, record(cx, event, roles, Some(Aspect::Done), Vec::new()));
+        }
+    }
+    let files = worldgraph::graph();
+    for ware in craft::wares(cx.g, cx.me, true) {
+        let material = files
+            .named("legend", legend::name_of(ware))
+            .and_then(|n| match n {
+                worldgraph::Named::Concept(n) => files.linked(n, "made_of").first().copied(),
+                _ => None,
+            })
+            .and_then(|m| files.names_of("legend", m).find_map(legend::concept));
+        let mut roles = vec![(Role::Agent, me()), (Role::Theme, kind(ware))];
+        roles.extend(material.map(|m| (Role::Source, kind(m))));
+        once(out, record(cx, "Make", roles, None, Vec::new()));
+    }
+    for ware in craft::wares(cx.g, cx.me, false) {
+        let roles = vec![(Role::Agent, me()), (Role::Theme, kind(ware)), (Role::Place, at(person.work))];
+        once(out, record(cx, "Sell", roles, None, Vec::new()));
+    }
+    if let Some(living) = cx.g.living {
+        use world::things::Kind;
+        for id in living.things.held_by(cx.me) {
+            let Some(thing) = living.things.get(id).filter(|t| matches!(t.kind, Kind::Axe | Kind::Saw | Kind::Hammer | Kind::Spade)) else { continue };
+            let roles = vec![(Role::Agent, me()), (Role::Theme, kind(crate::concepts::mcl_of_thing(thing.kind)))];
+            once(out, record(cx, "Have", roles, Some(Aspect::State), Vec::new()));
+        }
+    }
+    // the family and the house are private
+    if cx.private {
+        return;
+    }
+    if let (Some(n), Some(people)) = (bio.map(|b| b.kin.len() as u32).filter(|n| *n > 0), legend::concept("Person")) {
+        let many = Node::En(Ent::Desc { concept: people, count: Some(n.min(255) as u16), qualities: Vec::new(), of: None, given: false });
+        once(out, record(cx, "Have", vec![(Role::Agent, me()), (Role::Theme, many)], Some(Aspect::State), Vec::new()));
+    }
+    for other in world.people.iter().filter(|p| p.id != cx.me && p.home == person.home) {
+        let roles = vec![(Role::Agent, Node::En(Ent::Name(0))), (Role::Place, at(person.home))];
+        once(out, record(cx, "Live", roles, Some(Aspect::State), vec![other.name.clone()]));
+    }
 }
 
 /// What the one who answers is asked of its own life in a yes-or-no question or a question of the day, answered from what it

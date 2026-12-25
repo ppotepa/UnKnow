@@ -28,6 +28,20 @@ impl Graph {
         self.activities().into_iter().filter(|&a| self.doer(a) == Some(kind)).collect()
     }
 
+    /// What a thing stands to in a relation of the files (`made_of`, `used_for`, `has_part`), in the files' order: its own
+    /// values, else those of the nearest kind above it that has any.
+    pub fn linked(&self, thing: NodeId, rel: &str) -> Vec<NodeId> {
+        let mut at = Some(thing);
+        while let Some(n) = at {
+            let found: Vec<NodeId> = self.rels.iter().filter(|r| r.a == n && r.r == rel).map(|r| r.b).collect();
+            if !found.is_empty() {
+                return found;
+            }
+            at = self.node(n).parent;
+        }
+        Vec::new()
+    }
+
     /// Every activity whose entry names this thing as what it makes.
     pub fn makers(&self, thing: NodeId) -> Vec<NodeId> {
         self.activities().into_iter().filter(|&a| self.fixed(a, "result") == Some(thing)).collect()

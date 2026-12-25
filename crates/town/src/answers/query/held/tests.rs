@@ -490,3 +490,61 @@ fn an_unasked_day_is_not_said() {
     let Some(Node::Ev { roles, .. }) = m.nodes.first() else { panic!("an event") };
     assert!(roles.iter().all(|(r, _)| *r != Role::Time), "{}", m.spell());
 }
+
+
+#[test]
+fn a_record_of_another_agent_stands_against_the_name_asked() {
+    let mut t = town();
+    let me = p(1);
+    hold_told(&mut t, me, p(7), attack(3, 4, 56));
+    trust(&mut t, me, 60);
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let tr = Trade { basis: true, ..Trade::OLD };
+    let qy = Query { me, asker: asker(&t), now: t.sim.now(), g: &g, tr: &tr };
+    let turn = answer(&qy, &did_attack(&t, p(6), p(4)), Register::Plain).expect("an answer");
+    assert_eq!(turn.parts.len(), 2);
+    assert_eq!(turn.parts[1].link, lingua::plan::Link::Contrast);
+    let agreed = answer(&qy, &did_attack(&t, p(3), p(4)), Register::Plain).expect("an answer");
+    assert_eq!(agreed.parts.len(), 1);
+}
+
+#[test]
+fn the_history_and_the_house_are_among_what_one_holds_of_oneself() {
+    let t = town();
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let world = t.sim.world();
+    let (mut made, mut housed) = (false, false);
+    for person in &world.people {
+        let facts = crate::answers::selfmodel::facts(person.id, asker(&t), t.sim.now(), &g);
+        for (i, m) in facts.iter().enumerate() {
+            assert!(!facts[i + 1..].contains(m), "said twice: {}", m.spell());
+        }
+        let spelled: Vec<String> = facts.iter().map(Message::spell).collect();
+        let here = world.bio(person.id).expect("a bio").years_here;
+        assert!(spelled.iter().any(|s| s.contains("Ev Live") && s.contains(&format!("Nu {here}"))), "{spelled:?}");
+        made |= spelled.iter().any(|s| s.contains("Ev Make") && s.contains("source:"));
+        housed |= spelled.iter().any(|s| s.contains("Ev Live") && s.contains("name:0"));
+    }
+    assert!(made && housed, "made:{made} housed:{housed}");
+}
+
+#[test]
+fn a_feeling_told_in_the_present_still_holds_the_days_after() {
+    let mut t = town();
+    let me = p(1);
+    let a = asker(&t);
+    let say = |act: Act| Say::new(act, Concept::Like).agent(Np::Name("Yora".to_string())).thing(Np::Bare(Concept::Apple)).message();
+    // as a hearer keeps it: dated with the day it was told
+    let mut told = say(Act::Assert);
+    let day = Node::Nu { n: 0, coins: false };
+    told.nodes.push(day);
+    let at = lingua::mcl::NodeId(u8::try_from(told.nodes.len() - 1).expect("few nodes"));
+    if let Some(Node::Ev { roles, attrs, .. }) = told.nodes.first_mut() {
+        roles.push((Role::Time, at));
+        attrs.tense = None;
+    }
+    let claim = Claim::try_from_message_wide(&told.canonical()).expect("a claim");
+    assert_eq!(claim.day(), Some(0));
+    hold_told(&mut t, me, a, claim);
+    assert_eq!(answers(&t, me, &say(Act::AskIf)).len(), 1);
+}
