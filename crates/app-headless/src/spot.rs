@@ -1,12 +1,21 @@
 //! Where the game without a window puts a speaker: a real spot of a building's plan, or of the open ground.
 
 use kernel::{PersonId, PlaceId};
+use sim::Floor;
 use town::handle::Stand;
 use world::built::{Cell, Task, UNIT};
 use world::things::At;
 use world::{Place, World};
 
 use crate::Town;
+
+/// Stands the one visitor of a headless tool at `stand`: the town knows them as somebody who talks, and the simulation
+/// is told where they are, as the game tells it (contacts and open doors depend on it).
+pub(crate) fn put_visitor(town: &mut Town, stand: Stand, coins: u32) {
+    let floor = stand.place.map_or(Floor::Out, |place| Floor::In { place, level: stand.level });
+    town.sim.set_player(stand.x, stand.y, floor);
+    town.life.set_visitors(vec![stand], coins);
+}
 
 /// Somebody standing where the resident `of` is: on their floor, at their position.
 pub(crate) fn with(town: &Town, of: PersonId, speaker: PersonId) -> Stand {

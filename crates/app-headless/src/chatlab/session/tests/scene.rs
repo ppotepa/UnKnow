@@ -36,7 +36,7 @@ fn scene_commands_fold_into_the_scene_and_the_rest_is_refused() {
 
 #[test]
 fn a_cast_by_first_name_and_by_id_reach_the_same_person() {
-    let world = genesis_world(1, false);
+    let world = genesis_world(1, false).expect("a world");
     let (id, first) = first_person_with_unique_first_name(&world);
     let by_id = Session::new(Scene { cast: id.to_string(), ..Scene::default() }).unwrap();
     let by_name = Session::new(Scene { cast: first, ..Scene::default() }).unwrap();
@@ -90,7 +90,7 @@ fn a_mood_is_set_on_the_person_spoken_with_and_survives_a_rebuild() {
 
 #[test]
 fn a_replay_skips_a_line_to_someone_removed_and_says_so() {
-    let world = genesis_world(1, false);
+    let world = genesis_world(1, false).expect("a world");
     let smith = world.people.iter().find(|p| p.trade == "smith").unwrap();
     let first = first_name(&smith.name);
     let mut s = Session::new(Scene::default()).unwrap();

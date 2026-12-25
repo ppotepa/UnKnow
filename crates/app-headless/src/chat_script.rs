@@ -209,7 +209,7 @@ impl Stage {
             .unwrap_or_default();
         let mut stand = Stand::outdoors(visitor, Pos::new(0, 0));
         stand_at(town, &mut stand, &start);
-        town.life.set_visitors(vec![stand], PURSE);
+        crate::spot::put_visitor(town, stand, PURSE);
         let day_start = town.sim.now().day() * GameTime::DAY;
         let mut stage = Stage { stand, visitor, folk, names, day_start, log: Vec::new(), echo };
         stage.line(format!("script {label}: the visitor (person {}) stands at {start}", visitor.0));
@@ -237,7 +237,7 @@ impl Stage {
         match cmd {
             Cmd::Goto { place, .. } => {
                 if stand_at(town, &mut self.stand, place) {
-                    town.life.set_visitors(vec![self.stand], PURSE);
+                    crate::spot::put_visitor(town, self.stand, PURSE);
                     let s = format!("[{}] the visitor goes to {place}; present: {}", stamp(town.sim.now()), present(town, &self.stand, &self.names));
                     self.line(s);
                 } else {

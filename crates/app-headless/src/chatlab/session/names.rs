@@ -44,9 +44,9 @@ pub(super) fn clock_text(now: u64, day0: u64) -> String {
 }
 
 /// The world `build_town` makes for a seed: the same people, traits aside.
-pub(super) fn genesis_world(seed: u64, small: bool) -> world::World {
+pub(super) fn genesis_world(seed: u64, small: bool) -> Result<world::World, String> {
     let (size, people) = if small { (44, 16) } else { (world::Params::default().size, world::Params::default().people) };
-    genesis::generate(&world::Params { seed, size, people, ..world::Params::default() })
+    genesis::try_generate(&world::Params { seed, size, people, ..world::Params::default() }).map_err(|e| e.to_string())
 }
 
 /// The profile name `build_town` takes: the scene's profile, or with its switches the `profile+switch+...` form

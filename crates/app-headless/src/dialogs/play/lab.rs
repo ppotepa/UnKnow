@@ -31,7 +31,7 @@ impl Lab<'_> {
 
     pub(super) fn restand(&mut self) {
         self.stand = stand_of(self.town, self.who, self.visitor);
-        self.town.life.set_visitors(vec![self.stand], PURSE);
+        crate::spot::put_visitor(self.town, self.stand, PURSE);
         if !self.by.is_empty() {
             let world = self.town.sim.world();
             let placed = self.by.iter().map(|(b, d)| crate::spot::beside(world, self.stand, *b, *d)).collect();
