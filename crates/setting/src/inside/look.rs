@@ -73,8 +73,10 @@ fn people_look_as_if_every_lamp_were_asked() {
                 (of[0], of[1], of[2]) = (of[0] + a.iter().sum::<f64>(), of[1] + b.iter().sum::<f64>(), of[2] + 1.0);
             }
             let mean = sum / f64::from(points.max(1));
-            // somebody of whom only a few points are seen has no brightness of their own
-            let shift = light.values().filter(|v| v[2] >= 20.0).map(|v| (v[1] / v[0] - 1.0) * 100.0).fold(0.0, |a: f64, b| if b.abs() > a.abs() { b } else { a });
+            // somebody of whom only a few points are seen has no brightness of their own; and on somebody in the dark two of
+            // 255 are a large part of what there is, and nothing to the eye
+            let seen = |v: &&[f64; 3]| v[2] >= 20.0 && (v[1] - v[0]).abs() / v[2] / 3.0 > 2.0;
+            let shift = light.values().filter(seen).map(|v| (v[1] / v[0] - 1.0) * 100.0).fold(0.0, |a: f64, b| if b.abs() > a.abs() { b } else { a });
             println!("{name} at {hour}:00: {} people and leaves, {points} points, differ by {mean:.2} of 255 on average; the most changed is {shift:+.1} % as bright; {} lamps", light.len(), view.sight.lamps.len());
             if let Some(dir) = &out {
                 for (which, picture) in [("before", &all.3), ("after", &some.3)] {

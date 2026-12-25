@@ -37,7 +37,10 @@ impl Ways {
         let plain = |s: &mut Style| (s.lines, s.samples) = (lines, 1.0);
         plain(&mut quick.still);
         plain(&mut quick.live);
-        Ways { full, quick: of(Arc::new(quick)) }
+        let mut quick = of(Arc::new(quick));
+        // one map serves both: when the view stops, and when it turns again, none is made
+        quick.measure.sun = full.measure.sun;
+        Ways { full, quick }
     }
 }
 /// The way the watcher wants to look: degrees from the north, and whether they are still turning.

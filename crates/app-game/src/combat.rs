@@ -86,7 +86,8 @@ pub(crate) fn knock(g: &Game, i: usize) -> (i32, i32) {
     }
     let amp = (crate::view::project::tile_px(g) / 4) * (KNOCK_FRAMES - (g.anim - m.at)) as i32 / KNOCK_FRAMES as i32;
     let here = g.player_tile();
-    ((b.at.x - here.x).signum() * amp, (b.at.y - here.y).signum() * amp)
+    let (x, y) = g.turned.in_picture(((b.at.x - here.x).signum() * amp, (b.at.y - here.y).signum() * amp));
+    (x.round() as i32, y.round() as i32)
 }
 
 /// Draws the marks of the blows that lie in the world: the corners round the beast in reach and the sparks of a hit.

@@ -89,6 +89,8 @@ pub enum Key {
     Dev8,
     /// Held to run.
     Run,
+    /// Alt: held, the mouse turns the view.
+    Turn,
     /// Free-text editing keys: the line editor of the chat uses them.
     Backspace,
     Delete,

@@ -56,6 +56,7 @@ fn key_word(key: Key) -> &'static str {
         Key::Dev7 => "F7",
         Key::Dev8 => "F8",
         Key::Run => "Shift",
+        Key::Turn => "Alt",
         Key::Backspace => "Backspace",
         Key::Delete => "Delete",
         Key::Home => "Home",

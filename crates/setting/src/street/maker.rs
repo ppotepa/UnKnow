@@ -172,7 +172,7 @@ impl Lab {
     /// Makes the maps of a light, unless they are there. `palette`: the colours of the next windows.
     pub fn light(&mut self, m: &Measure, key: &Key, palette: Option<Palette>) {
         let (Some(part), Some(reach)) = (&self.part, &self.reach) else { return };
-        let held = Held { at: [0.0; 3], metre: (2.0 * m.metre()).clamp(36.0, 64.0), lo: reach.lit().lo, hi: reach.lit().hi, least: LEAST, lamps: None, palette };
+        let held = Held { at: [0.0; 3], metre: m.sun, lo: reach.lit().lo, hi: reach.lit().hi, least: LEAST, lamps: None, palette };
         self.view.hold(held).set_world(part.world.clone(), &key.light(), &Show { most: usize::MAX, ..Show::default() });
     }
     /// Draws the still picture of these points.
@@ -224,6 +224,10 @@ fn area(m: &Measure, points: Points, id: Id) -> solid::Area {
 pub struct Maker {
     cache: Cache,
     lab: Lab,
+    /// The other world: that for all turns of the view while `lab` is an ordinary one, and the other way round. So the
+    /// view turns again without a wait.
+    other: Lab,
+    round: bool,
     /// The colours of each light, on the map and with the make of the trees that they were taken from.
     palettes: VecDeque<(Key, Arc<Town>, f64, Option<Palette>)>,
     /// What was sent and not yet seen by the wish at work, with its number.
@@ -234,7 +238,7 @@ pub struct Maker {
 }
 impl Maker {
     pub fn new(answers: Sender<Answer>, steps: Arc<Mutex<Steps>>) -> Maker {
-        Maker { cache: Cache::default(), lab: Lab::default(), palettes: VecDeque::new(), sent: VecDeque::new(), count: 0, answers, steps }
+        Maker { cache: Cache::default(), lab: Lab::default(), other: Lab::default(), round: false, palettes: VecDeque::new(), sent: VecDeque::new(), count: 0, answers, steps }
     }
     fn note(&self, f: impl FnOnce(&mut Steps)) {
         f(&mut self.steps.lock().unwrap_or_else(PoisonError::into_inner));
@@ -255,6 +259,10 @@ impl Maker {
         let open: Vec<&Job> = wish.jobs.iter().filter(|job| !self.sent.iter().any(|s| s.1 == wish.name(job))).collect();
         let Some(job) = open.first() else { return false };
         let (m, from) = (&wish.measure, Instant::now());
+        if self.round != wish.round.is_some() {
+            std::mem::swap(&mut self.lab, &mut self.other);
+            self.round = !self.round;
+        }
         self.lab.view.threads(wish.threads);
         let id = match job {
             Job::Piece(id) | Job::Bare(id) => *id,
@@ -270,13 +278,13 @@ impl Maker {
                 Some(at) => self.lab.build_round(m, m.points(ids), at, &wish.key, wish.version, &ask, &mut self.cache),
                 None => self.lab.build(m, m.points(ids), &wish.key, wish.version, &ask, &mut self.cache),
             }
-            let (triangles, bytes) = (self.lab.built().map_or(0, |b| b.world.nt()), self.lab.bytes());
+            let (triangles, bytes) = (self.lab.built().map_or(0, |b| b.world.nt()), self.lab.bytes() + self.other.bytes());
             self.note(|s| *s = Steps { build: ms(from), triangles, bytes, still: 0.0, ..*s });
             return true;
         }
         self.light(wish);
         if ms(from) > 1.0 {
-            let bytes = self.lab.bytes();
+            let bytes = self.lab.bytes() + self.other.bytes();
             self.note(|s| (s.maps, s.still, s.bytes) = (ms(from), 0.0, bytes));
         }
         let from = Instant::now();
@@ -292,7 +300,7 @@ impl Maker {
             let piece = Piece::of(id, *m, wish.key, wish.version, cut, built);
             heard &= self.send(wish.name(&Job::Piece(id)), Answer::Piece(Arc::new(piece)));
         }
-        let bytes = self.lab.bytes();
+        let bytes = self.lab.bytes() + self.other.bytes();
         self.note(|s| (s.piece, s.still, s.bytes) = (ms(from), s.still + ms(from), bytes));
         heard
     }

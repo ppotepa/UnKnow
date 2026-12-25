@@ -170,6 +170,8 @@ pub struct Game {
     pub(crate) portraits: faces::Mode,
     /// The looks tried on (F5 to F8). Not part of the game's state.
     pub(crate) looks_on: crate::looks_on::LooksOn,
+    /// The side the street is seen from (Alt and the mouse). Not part of the game's state.
+    pub(crate) turned: crate::turned::Turned,
     /// The world as it is drawn, made at the first frame (`view::frame`). Rendering state only.
     pub(crate) stage: Option<Box<crate::view::Stage>>,
     pub bubbles: Vec<Bubble>,
@@ -378,6 +380,7 @@ impl Game {
             zoom: 1,
             portraits: faces::Mode::default(),
             looks_on: crate::looks_on::LooksOn::default(),
+            turned: crate::turned::Turned::default(),
             stage: None,
             bubbles: Vec::new(),
             voice: RuleVoice,

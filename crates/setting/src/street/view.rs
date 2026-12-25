@@ -43,6 +43,8 @@ pub struct Measure {
     pub side: i64,
     /// Points of the picture drawn round a window and cut off.
     pub edge: i64,
+    /// Points to a metre of the map of the sun.
+    pub sun: f64,
     /// How far the camera is turned from the north, in degrees: at 90 it looks west.
     pub turn: f64,
 }
@@ -59,7 +61,7 @@ impl Measure {
         }
         let four = |v: f64| (v / 4.0).ceil().max(1.0) as i64 * 4;
         let side = round(PIECE / point / 4.0).max(1.0) as i64 * 4;
-        Measure { w, h, across, down: across * FRAC_1_SQRT_2, point: point as i64, fine: fine as usize, side, edge: four(CORNER * across / point + 2.0), turn: 0.0 }
+        Measure { w, h, across, down: across * FRAC_1_SQRT_2, point: point as i64, fine: fine as usize, side, edge: four(CORNER * across / point + 2.0), sun: (2.0 * across / point).clamp(36.0, 64.0), turn: 0.0 }
     }
     /// The same, looking another way.
     pub fn turned(self, turn: f64) -> Measure {

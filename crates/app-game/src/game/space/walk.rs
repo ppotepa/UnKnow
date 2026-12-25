@@ -2,8 +2,7 @@
 
 use super::*;
 
-/// What each axis of a walk keeps when two are held, in 256ths: one over the square root of two.
-const BOTH_AXES: i32 = 181;
+use crate::turned::{Turned, AGAINST, WHOLE};
 
 impl Game {
     /// Units the player walks in one frame: the world's walking or running speed, at least one unit, times the player's
@@ -39,16 +38,24 @@ impl Game {
             (self.walked, self.climbed) = (0, false);
             return;
         }
+        // The keys go by the picture. A room is seen from where its camera stands, and a walk the mouse began goes by the
+        // map.
+        let north = Turned::default();
+        let by_map = self.indoors() || self.pointer.walking_to().is_some();
+        let step = if by_map { &north } else { &self.turned }.on_map((dx, dy));
+        // the ways it goes, those it barely goes left out
+        let of = |v: i32| if v.abs() < AGAINST { 0 } else { v.signum() };
+        let (dx, dy) = (of(step.0), of(step.1));
         self.facing = facing_of((dx, dy), self.facing);
         // A unit at a time, the axes apart, so the player slides along obstacles.
         let (mut x, mut y, start) = (self.x, self.y, Cell::of(self.x, self.y));
         let mut stopped = Vec::new();
         let speed = self.walk_speed();
-        // Two keys held go no faster than one.
-        let units = if dx != 0 && dy != 0 { ((speed * BOTH_AXES + 128) / 256).max(1) } else { speed };
-        for _ in 0..units {
-            for (sx, sy) in [(dx, 0), (0, dy)] {
-                if (sx, sy) == (0, 0) || stopped.contains(&(sx, sy)) {
+        // how far each axis has come after so many units of the way
+        let come = |units: i32, part: i32| (units * part.abs() + WHOLE / 2) / WHOLE;
+        for n in 1..=speed {
+            for (sx, sy, part) in [(step.0.signum(), 0, step.0), (0, step.1.signum(), step.1)] {
+                if come(n, part) == come(n - 1, part) || stopped.contains(&(sx, sy)) {
                     continue;
                 }
                 if self.blocked(x + sx, y + sy) {
@@ -67,7 +74,7 @@ impl Game {
         } else {
             self.walked = 0;
         }
-        for (sx, sy) in stopped {
+        for (sx, sy) in stopped.into_iter().filter(|s| *s == (dx, 0) || *s == (0, dy)) {
             if self.way_out(sx, sy) {
                 return self.go_out();
             }

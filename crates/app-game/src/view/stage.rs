@@ -272,6 +272,7 @@ impl Stage {
             self.laid = Some((g.anim, g.floor, g.ground.len()));
             self.setting.lay(&lying(g));
         }
+        self.setting.face(g.turned.turn, g.turned.going);
         self.parts(g);
         self.marked = marked(g);
         self.setting.mark(&self.marked);
@@ -376,7 +377,13 @@ impl Stage {
             self.folk.complete();
         }
         let across = |n: usize, points: i32| n as i32 / points / 2 + 3;
-        let people = super::span("folk.solids", || self.folk.solids(g, &self.setting, (across(w, TILE_POINTS), across(h, TILE_POINTS * 7 / 10))));
+        let mut within = (across(w, TILE_POINTS), across(h, TILE_POINTS * 7 / 10));
+        if g.turned.turn != 0.0 {
+            // the corners of the picture may lie any way on the map
+            let far = f64::from(within.0).hypot(f64::from(within.1)).ceil() as i32;
+            within = (far, far);
+        }
+        let people = super::span("folk.solids", || self.folk.solids(g, &self.setting, within));
         super::span("setting.draw", || {
             self.setting.draw_words(Some(people), g.anim as f64 / 60.0);
         });

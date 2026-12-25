@@ -38,26 +38,33 @@ fn main() -> Result<(), String> {
     };
     println!("the first picture: {:.0} ms", whole(&mut s));
     shot(&mut s, "north")?;
-    let (from, mut changed, mut longest, mut last) = (Instant::now(), 0, 0.0_f64, Instant::now());
-    let (mut shown, mut turn, mut frames, mut slow) = (s.see(Spot { x: eye.x + 512, ..eye }, 0), 0.0, 0, 0.0_f64);
-    while from.elapsed() < Duration::from_secs(2) {
-        let frame = Instant::now();
-        turn = from.elapsed().as_secs_f64() * 120.0;
-        s.face(turn, true);
-        s.watch(eye, &moment);
-        s.work(0.0);
-        s.draw(None, 1.0);
-        let now = s.see(Spot { x: eye.x + 512, ..eye }, 0);
-        if now != shown {
-            (changed, longest, shown) = (changed + 1, longest.max(last.elapsed().as_secs_f64() * 1000.0), now);
-            last = Instant::now();
+    for time in ["first", "second"] {
+        let (from, mut changed, mut longest, mut last) = (Instant::now(), 0, 0.0_f64, Instant::now());
+        let (mut shown, mut turn, mut frames, mut slow, mut wait) = (s.see(Spot { x: eye.x + 512, ..eye }, 0), 0.0, 0, 0.0_f64, 0.0);
+        while from.elapsed() < Duration::from_secs(2) {
+            let frame = Instant::now();
+            turn = from.elapsed().as_secs_f64() * 120.0;
+            s.face(turn, true);
+            s.watch(eye, &moment);
+            s.work(0.0);
+            s.draw(None, 1.0);
+            let now = s.see(Spot { x: eye.x + 512, ..eye }, 0);
+            if now != shown {
+                if changed == 0 {
+                    (wait, last) = (last.elapsed().as_secs_f64() * 1000.0, Instant::now());
+                }
+                (changed, longest, shown) = (changed + 1, longest.max(last.elapsed().as_secs_f64() * 1000.0), now);
+                last = Instant::now();
+            }
+            (frames, slow) = (frames + 1, slow.max(frame.elapsed().as_secs_f64() * 1000.0));
+            std::thread::sleep(Duration::from_millis(16).saturating_sub(frame.elapsed()));
         }
-        (frames, slow) = (frames + 1, slow.max(frame.elapsed().as_secs_f64() * 1000.0));
-        std::thread::sleep(Duration::from_millis(16).saturating_sub(frame.elapsed()));
+        println!("the {time} two seconds of turning: {changed} pictures, the first after {wait:.0} ms, then {longest:.0} ms apart at the most; {frames} frames, the slowest {slow:.0} ms");
+        let t = s.street_times();
+        println!("  its world {:.0} ms, maps {:.0} ms, all pictures {:.0} ms; {} triangles", t.build, t.maps, t.still, t.triangles);
+        shot(&mut s, "turning")?;
+        s.face(turn, false);
+        println!("the full picture after it: {:.0} ms", whole(&mut s));
     }
-    println!("two seconds of turning: {changed} pictures, the longest wait {longest:.0} ms; {frames} frames, the slowest {slow:.0} ms");
-    shot(&mut s, "turning")?;
-    s.face(turn, false);
-    println!("the full picture after it: {:.0} ms", whole(&mut s));
     shot(&mut s, "stopped")
 }
