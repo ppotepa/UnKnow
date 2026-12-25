@@ -28,6 +28,8 @@ mod purse_tests;
 #[cfg(test)]
 mod qa_tests;
 #[cfg(test)]
+mod lent;
+#[cfg(test)]
 mod mouse_tests;
 #[cfg(test)]
 mod probe_mouse_tests;

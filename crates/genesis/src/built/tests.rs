@@ -47,13 +47,18 @@ fn the_same_seed_builds_the_same_and_another_seed_not() {
     }
 }
 
+/// The default town of seeds 1 to 40, made once for all the tests that only read it.
+fn towns() -> &'static [World] {
+    static MADE: std::sync::OnceLock<Vec<World>> = std::sync::OnceLock::new();
+    MADE.get_or_init(|| (1..=40).map(|seed| crate::generate(&Params { seed, ..Params::default() })).collect())
+}
+
 /// How many of the buildings of a kind hold for a rule, over the default town.
 fn each(kind: PlaceKind, rule: impl Fn(&World, &Building) -> bool) -> (usize, usize) {
     let mut counts = (0, 0);
-    for seed in 1..=40 {
-        let w = crate::generate(&Params { seed, ..Params::default() });
+    for w in towns() {
         for b in w.built.iter().filter(|b| w.place(b.place).kind == kind) {
-            counts.0 += usize::from(rule(&w, b));
+            counts.0 += usize::from(rule(w, b));
             counts.1 += 1;
         }
     }
@@ -90,8 +95,8 @@ fn each_kind_of_place_has_what_it_is_for() {
 
 #[test]
 fn no_window_is_in_a_cellar_and_every_other_level_has_light() {
-    for seed in 1..=20 {
-        let w = crate::generate(&Params { seed, ..Params::default() });
+    for w in &towns()[..20] {
+        let seed = w.params.seed;
         for b in &w.built {
             for l in &b.levels {
                 let windows = l.openings.iter().filter(|o| o.kind == OpeningKind::Window).count();
@@ -139,12 +144,14 @@ fn a_house_of_any_size_with_its_door_anywhere_is_sound() {
 fn counts_by_kind_of_place() {
     for (name, size, people) in [("default town", 96, 30), ("small town", 44, 16)] {
         println!("{name}, seeds 1 to 40: per building levels, rooms, fixtures, stations, left out");
+        let small: Vec<World> = if size == 96 { Vec::new() } else { (1..=40).map(|seed| crate::generate(&Params { seed, size, people, ..Params::default() })).collect() };
+        let worlds = if size == 96 { towns() } else { &small[..] };
+        let raised: Vec<_> = worlds.iter().map(|w| (w, raise_counted(w))).collect();
         let mut most: Vec<(FixtureKind, usize)> = Vec::new();
         for kind in [PlaceKind::Home, PlaceKind::Tavern, PlaceKind::Store, PlaceKind::Workshop, PlaceKind::Shrine] {
             let (mut n, mut sums, mut with) = (0, [0usize; 5], [0usize; 3]);
-            for seed in 1..=40 {
-                let w = crate::generate(&Params { seed, size, people, ..Params::default() });
-                for (b, left) in raise_counted(&w).iter().filter(|(b, _)| w.place(b.place).kind == kind) {
+            for (w, raised) in &raised {
+                for (b, left) in raised.iter().filter(|(b, _)| w.place(b.place).kind == kind) {
                     n += 1;
                     let count = |f: &dyn Fn(&Level) -> usize| b.levels.iter().map(f).sum::<usize>();
                     let now = [b.levels.len(), count(&|l| l.rooms.len()), count(&|l| l.fixtures.len()), count(&|l| l.stations.len()), left.len()];

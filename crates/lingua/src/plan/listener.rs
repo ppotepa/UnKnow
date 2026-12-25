@@ -60,11 +60,11 @@ pub enum Standing {
 /// What an adapter keeps beside its reading for its own consumers (the English adapter keeps its `Analysis`).
 /// It is no part of what a reading is: two readings are equal whatever they carry, and nothing neutral looks inside.
 #[derive(Clone, Default)]
-pub struct Attachment(Option<std::rc::Rc<dyn std::any::Any>>);
+pub struct Attachment(Option<std::sync::Arc<dyn std::any::Any + Send + Sync>>);
 
 impl Attachment {
-    pub fn of<T: std::any::Any>(value: T) -> Self {
-        Self(Some(std::rc::Rc::new(value)))
+    pub fn of<T: std::any::Any + Send + Sync>(value: T) -> Self {
+        Self(Some(std::sync::Arc::new(value)))
     }
 
     /// The attached value, when there is one of type `T`.

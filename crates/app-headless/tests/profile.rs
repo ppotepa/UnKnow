@@ -111,9 +111,9 @@ fn slow_full_is_pinned_deterministic_and_the_books_balance() {
 
 #[test]
 fn an_option_given_by_hand_beats_the_profile() {
-    let full = stdout_of(&["--seed", "1", "--days", "2", "--profile", "full"]);
+    let small = |more: &[&str]| [&["--seed", "1", "--size", "44", "--people", "16", "--days", "1", "--profile", "full"], more].concat().iter().map(|a| a.to_string()).collect::<Vec<_>>();
+    let [full, hand] = &run_all(vec![small(&[]), small(&["--will", "rules"])])[..] else { panic!("two runs") };
     assert!(full.contains("minds decisions"), "full chooses with the net");
-    let hand = stdout_of(&["--seed", "1", "--days", "2", "--profile", "full", "--will", "rules"]);
     assert!(!hand.contains("minds decisions"), "--will rules beats the profile's net");
     assert!(hand.contains("living: reconcile ok"), "the rest of the profile stays");
 }

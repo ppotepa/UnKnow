@@ -17,18 +17,24 @@ fn played(scene: &str) -> (u64, String) {
     (hash, said)
 }
 
-/// The first session of a scene builds its town (and keeps a copy of it); the second takes a copy of the kept one. A
-/// test runs on a thread of its own, so nothing is kept before the first.
+/// A session on a town built anew, and one on a copy of a town that another thread has built, are the same. Each runs on
+/// a thread of its own, so that nothing of the one is left for the other.
 fn a_copy_is_the_town(scene: &str) {
-    let before = play::counts();
-    let anew = played(scene);
-    let middle = play::counts();
-    let copy = played(scene);
-    let after = play::counts();
-    assert_eq!((middle.built - before.built, middle.copied - before.copied), (1, 0), "the first session of {scene:?} builds");
-    assert_eq!((after.built - middle.built, after.copied - middle.copied), (0, 1), "the second session of {scene:?} copies");
-    assert_eq!(after.refused, None, "{scene:?}");
+    let on_a_new_thread = |fresh: bool| {
+        let scene = scene.to_string();
+        let run = move || {
+            play::set_fresh(fresh);
+            (played(&scene), play::counts())
+        };
+        std::thread::Builder::new().stack_size(16 << 20).spawn(run).unwrap()
+    };
+    let (anew, kept) = (on_a_new_thread(true), on_a_new_thread(false));
+    let ((anew, built), (first, _)) = (anew.join().unwrap(), kept.join().unwrap());
+    let (copy, copied) = on_a_new_thread(false).join().unwrap();
+    assert_eq!((built.built, built.copied), (1, 0), "a fresh session of {scene:?} builds");
+    assert_eq!((copied.built, copied.copied, copied.refused), (0, 1, None), "a later session of {scene:?} copies");
     assert_eq!(anew, copy, "a copy for {scene:?}");
+    assert_eq!(anew, first, "the first copy for {scene:?}");
 }
 
 #[test]
@@ -104,16 +110,17 @@ fn a_reset_after_a_loaded_grammar_builds_under_it() {
     std::fs::create_dir_all(&dir).unwrap();
     let lang = empty_grammar(&dir);
     let mut session = Session::new(scene_of("").unwrap()).unwrap();
+    let first = play::counts();
     session.apply("/reset");
     let before = play::counts();
-    assert_eq!((before.built, before.copied), (1, 1), "a reset takes a copy");
+    assert_eq!((before.built - first.built, before.copied - first.copied), (0, 1), "a reset takes a copy");
     session.apply(&format!("/lang {}", lang.display()));
     session.apply("/reset");
     let loaded = play::counts();
-    assert_eq!((loaded.built, loaded.copied), (2, 1), "a reset under another grammar builds anew");
+    assert_eq!((loaded.built - before.built, loaded.copied - before.copied), (1, 0), "a reset under another grammar builds anew");
     session.apply("/reset");
     let again = play::counts();
-    assert_eq!((again.built, again.copied), (3, 1), "and again: a thread that loaded a grammar keeps no town");
+    assert_eq!((again.built - loaded.built, again.copied - loaded.copied), (1, 0), "and again: a thread that loaded a grammar keeps no town");
     assert_eq!(again.refused, None);
     let _ = std::fs::remove_dir_all(&dir);
 }

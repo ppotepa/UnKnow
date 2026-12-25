@@ -214,7 +214,7 @@ pub struct Choice {
 /// A mind that turns a weighing into intents: the best one, and at most one
 /// more of another kind (two more when the frame is about the person or their
 /// own) when it scores high enough. `Nothing` is never chosen beside another.
-pub trait Will {
+pub trait Will: Send {
     fn choose(&mut self, w: &Weighing) -> Vec<Choice>;
     /// Stable policy identity for replay admission; unversioned adapters can
     /// still produce diagnostic records but cannot pass replay admission.

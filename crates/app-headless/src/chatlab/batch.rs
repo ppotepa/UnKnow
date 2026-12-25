@@ -12,11 +12,9 @@
 //! - the batch exits 0 when every script was run, whatever its own code, and fails when the folder cannot be read
 //!   or written.
 //!
-//! Each thread keeps the towns it has prepared (`dialogs::play`), so the scripts of a folder that share a scene pay
-//! for its town once. A script starts from the switches a new thread starts with, and a thread whose script panicked or
+//! The towns prepared are kept for all threads (`dialogs::play`, decision 504), so the scripts of a folder that share a
+//! scene pay for its town once. A script starts from the switches a new thread starts with, and a thread whose script panicked or
 //! loaded a grammar (`/lang`) is ended and another takes its place, so nothing a script leaves behind reaches the next.
-//! A town cannot cross threads (`Box<dyn Tongue>` of its chat and `Box<dyn Will>` of its life are not `Send`), so a
-//! thread per script would build every town anew.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};

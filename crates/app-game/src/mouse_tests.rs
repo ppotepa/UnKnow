@@ -7,6 +7,7 @@ use crate::view::project;
 use world::built::UNIT;
 use crate::game::{Game, Target};
 use crate::hover::{self, Mark, Piece};
+use crate::lent::Lent;
 use pane::Role;
 use crate::pointer::{Goal, Word, ENDED_FRAMES};
 use crate::screen::Screen;
@@ -16,12 +17,12 @@ fn args(list: &[&str]) -> Vec<String> {
     list.iter().map(|a| a.to_string()).collect()
 }
 
-/// A new game of a seed at a frame size, six hours in.
-fn game(seed: u64, (w, h): (i32, i32)) -> Game {
+/// A new game of a seed at a frame size, six hours in, with the picture of its town borrowed.
+fn game(seed: u64, (w, h): (i32, i32)) -> Lent {
     let mut g = crate::session(&crate::parse_options(&args(&["--seed", &seed.to_string()])), false);
     g.screen = Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
     g.sim.advance(6 * 3600);
-    g
+    Lent::new(g)
 }
 
 /// The tiles of a kind, nearest the player first.
@@ -533,7 +534,8 @@ fn a_disabled_row_says_why() {
     use crate::pointer::Act;
     let mut g = game(1, (960, 540));
     let keeper = a_keeper(&g).expect("a keeper in the town");
-    g.soc.minds.adjust(keeper, g.player, 30, -40, -70);
+    let player = g.player;
+    g.soc.minds.adjust(keeper, player, 30, -40, -70);
     let rows = g.menu_rows(Goal::Person(keeper));
     assert!(rows.iter().any(|r| r.0 == Act::Trade && !r.1), "{rows:?}");
     assert_eq!(g.why_not(Goal::Person(keeper), Act::Trade).as_deref(), Some("They will not deal with you."));
@@ -546,7 +548,8 @@ fn choosing_trade_opens_the_trade_window() {
     // A keeper out of doors: one inside a shop cannot be reached from the street.
     let keeper = (0..g.player.0).map(kernel::PersonId).find(|&p| g.is_keeper(p) && g.sim.bodies()[p.index()].inside().is_none()).expect("a keeper out of doors");
     let (x, y) = g.feet(keeper);
-    g.teleport(g.sim.bodies()[keeper.index()].floor, x, y + UNIT);
+    let floor = g.sim.bodies()[keeper.index()].floor;
+    g.teleport(floor, x, y + UNIT);
     g.go_then(Goal::Person(keeper), Some(Act::Trade));
     for _ in 0..900 {
         if g.pointer.route.is_none() {
@@ -564,7 +567,8 @@ fn alt_marks_show_only_known_facts() {
     let mut g = game(1, (960, 540));
     let keeper = a_keeper(&g).expect("a keeper in the town");
     let (x, y) = g.feet(keeper);
-    g.teleport(g.sim.bodies()[keeper.index()].floor, x, y + UNIT);
+    let floor = g.sim.bodies()[keeper.index()].floor;
+    g.teleport(floor, x, y + UNIT);
     g.known = Default::default();
     assert!(hover::alt_marks_of(&g).is_empty(), "off: no marks");
     g.set_alt_marks(true);
