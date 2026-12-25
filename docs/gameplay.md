@@ -396,7 +396,7 @@ Not built and named as gaps: solids for beasts; events and words for storeys and
 
 ## 11. How people move (decisions 480 to 483)
 
-Measured on 2026-12-25 (a probe in `faces`, 12 people): townsfolk went 3.6 m/s and the player 4.5 m/s, where the figures' own walk is 1.1 to 1.6 m/s, so legs went 2.4 to 5 times their tempo; a cycle of the legs had 8 poses and the body jumped 20 cm; who stood changed pose 0.6 times a second. State: the wave of `docs/masterplan.md` section 14 is merged on branch `gait`, not compiled and not tested.
+Measured on 2026-12-25 (a probe in `faces`, 12 people): townsfolk went 3.6 m/s and the player 4.5 m/s, where the figures' own walk is 1.1 to 1.6 m/s, so legs went 2.4 to 5 times their tempo; a cycle of the legs had 8 poses and the body jumped 20 cm; who stood changed pose 0.6 times a second. State: the wave of `docs/masterplan.md` section 14 is in `main`; the owner has seen the game; the tests were not run.
 
 - **Tempo.** `world::Tempo` (in `Params`, in the hash): `time_scale` game seconds to a second of the player's time, and speeds in centimetres a second of the player's time: `walk` 192, `hurry` 300, `child` 70 and `old` 75 percent of them, `player_walk` 225, `player_run` 450. `Tempo::tile_seconds` gives the game seconds for a tile; the simulation asks it for every walker. At scale 60 a grown person needs 38 game seconds for a tile of 120 cm, at 24 15.
 - **The clock.** A step of the game owes `time_scale * pace * rate` sixtieths of a game second; whole seconds go to the town, the rest is kept. A step that owes no whole second still runs everything but the town's advance. The pace of an open talk stays `town::wait::DESK_SECOND`.
