@@ -60,29 +60,43 @@ pub(super) fn say_to(sim: &mut Sim, soc: &mut Society, board: &mut Board, life: 
     pass(sim, soc, board, life, 14).into_iter().filter(|s| s.utter.to == Some(player)).collect()
 }
 
-#[test]
-fn a_fact_told_to_a_villager_comes_back() {
-    for seed in 1..=3u64 {
-        let (mut sim, mut soc, mut board, mut life, host, player) = counter(seed);
-        let other = PersonId((host.0 + 1) % sim.world().people.len() as u32);
-        soc.minds.adjust(host, other, 60, 0, 0);
-        let name = sim.world().people[other.index()].name.split_whitespace().next().expect("a name").to_string();
-        // Told today, and asked the same day: the question has no day, so the telling covers it.
-        say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, &format!("I gave {name} the bread today."));
-        let asked = format!("Did I give {name} the bread?");
-        let first = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, &asked);
-        let first = first.first().unwrap_or_else(|| panic!("seed {seed}: the host answers"));
-        assert_eq!(first.plan.utt.act, Act::Assert, "seed {seed}: {first:?}");
-        assert_ne!(first.plan.certainty, Certainty::DontKnow, "seed {seed}: it is recalled: {first:?}");
+fn check_a_fact_told_comes_back(seed: u64, day_later: bool) {
+    let (mut sim, mut soc, mut board, mut life, host, player) = counter(seed);
+    let other = PersonId((host.0 + 1) % sim.world().people.len() as u32);
+    soc.minds.adjust(host, other, 60, 0, 0);
+    let name = sim.world().people[other.index()].name.split_whitespace().next().expect("a name").to_string();
+    // Told today, and asked the same day: the question has no day, so the telling covers it.
+    say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, &format!("I gave {name} the bread today."));
+    let asked = format!("Did I give {name} the bread?");
+    let first = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, &asked);
+    let first = first.first().unwrap_or_else(|| panic!("seed {seed}: the host answers"));
+    assert_eq!(first.plan.utt.act, Act::Assert, "seed {seed}: {first:?}");
+    assert_ne!(first.plan.certainty, Certainty::DontKnow, "seed {seed}: it is recalled: {first:?}");
+    if day_later {
         // A day later, asked again: the same answer, with the host brought back to the counter.
         pass(&mut sim, &mut soc, &mut board, &mut life, 24 * 60 * 60);
         stand_by(&sim, &mut life, host, player);
         let later = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, &asked);
         let later = later.first().unwrap_or_else(|| panic!("seed {seed}: the host answers a day later"));
         assert_ne!(later.plan.certainty, Certainty::DontKnow, "seed {seed}: still recalled a day later: {later:?}");
-        // A person never told of is still "I don't know".
-        let unknown = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "Did I give Mira the bread?");
-        assert!(!unknown.is_empty() && unknown.iter().all(|s| s.plan.certainty == Certainty::DontKnow), "seed {seed}: {unknown:?}");
+    }
+    // A person never told of is still "I don't know".
+    let unknown = say_to(&mut sim, &mut soc, &mut board, &mut life, player, host, "Did I give Mira the bread?");
+    assert!(!unknown.is_empty() && unknown.iter().all(|s| s.plan.certainty == Certainty::DontKnow), "seed {seed}: {unknown:?}");
+}
+
+/// Told today, asked today.
+#[test]
+fn a_fact_told_to_a_villager_comes_back_short() {
+    check_a_fact_told_comes_back(1, false);
+}
+
+mod slow {
+    use super::*;
+
+    #[test]
+    fn a_fact_told_to_a_villager_comes_back() {
+        golden::par(vec![1u64, 2, 3], |seed| check_a_fact_told_comes_back(seed, true));
     }
 }
 

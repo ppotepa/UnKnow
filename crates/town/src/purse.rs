@@ -240,10 +240,9 @@ mod tests {
         r.life.living().unwrap().reconcile().unwrap();
     }
 
-    #[test]
-    fn a_wage_and_a_meal_move_one_purse() {
+    fn check_a_wage_and_a_meal_move_one_purse(days: u32) {
         let mut r = Run::new(2);
-        for _ in 0..2 * 24 * 60 {
+        for _ in 0..days * 24 * 60 {
             r.minute();
         }
         assert!(r.one_purse(), "the window and the ledger differ");
@@ -253,10 +252,14 @@ mod tests {
     }
 
     #[test]
-    fn the_ledger_balances_over_thirty_days() {
-        for seed in 1..=5u64 {
+    fn a_wage_and_a_meal_move_one_purse_short() {
+        check_a_wage_and_a_meal_move_one_purse(1);
+    }
+
+    fn check_the_ledger_balances_over_thirty_days(days: u32) {
+        for seed in 1..=if days < 30 { 1u64 } else { 5 } {
             let mut r = Run::new(seed);
-            for day in 1..=30 {
+            for day in 1..=days {
                 for _ in 0..24 * 60 {
                     r.minute();
                 }
@@ -278,6 +281,11 @@ mod tests {
                 assert!(r.one_purse(), "seed {seed} day {day}");
             }
         }
+    }
+
+    #[test]
+    fn the_ledger_balances_over_thirty_days_short() {
+        check_the_ledger_balances_over_thirty_days(1);
     }
 
     #[test]
@@ -335,5 +343,19 @@ mod tests {
         let entries = r.ledger().entries().len();
         r.life.one_purse(&mut r.soc);
         assert_eq!(r.ledger().entries().len(), entries, "the coins are moved once");
+    }
+
+    mod slow {
+        use super::*;
+
+        #[test]
+        fn a_wage_and_a_meal_move_one_purse() {
+            check_a_wage_and_a_meal_move_one_purse(2);
+        }
+
+        #[test]
+        fn the_ledger_balances_over_thirty_days() {
+            check_the_ledger_balances_over_thirty_days(30);
+        }
     }
 }

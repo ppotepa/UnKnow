@@ -246,8 +246,10 @@ mod town_tests {
         }
     }
 
-    /// One organic living town for `days` days; `on` sets the levels around the square.
-    pub fn town(seed: u64, days: u32, on: Option<Config>, poke: &mut dyn FnMut(&mut Life, &mut Sim, u32)) -> Out {
+    pub const DAY: u32 = 24 * 60;
+
+    /// One organic living town for some minutes; `on` sets the levels around the square.
+    pub fn town(seed: u64, minutes: u32, on: Option<Config>, poke: &mut dyn FnMut(&mut Life, &mut Sim, u32)) -> Out {
         let world = genesis::generate(&Params { seed, ..Params::default() });
         let square = world.places.iter().find(|p| p.kind == PlaceKind::Square).map_or(Pos::new(0, 0), |p| p.entry);
         let mut board = Board::on_square(&world);
@@ -260,7 +262,7 @@ mod town_tests {
             life.set_attention(Some(square), cfg);
         }
         let mut out = Out { folk: sim.world().people.len(), ..Out::default() };
-        for minute in 0..days * 24 * 60 {
+        for minute in 0..minutes {
             poke(&mut life, &mut sim, minute);
             sim.advance(60);
             let mut timed = Vec::new();
@@ -294,13 +296,23 @@ mod town_tests {
         use super::*;
 
         #[test]
+        fn history_stays_continuous_no_far_person_goes_unlooked_at_beyond_the_cadence() {
+            check_history_stays_continuous(3 * DAY);
+        }
+
+        #[test]
+        fn an_important_event_wakes_a_far_person_in_the_town() {
+            check_an_important_event_wakes(DAY, 600);
+        }
+
+        #[test]
         fn off_changes_nothing_and_on_is_deterministic() {
-            let off = town(3, 2, None, &mut quiet);
-            let off2 = town(3, 2, None, &mut quiet);
+            let off = town(3, 2 * DAY, None, &mut quiet);
+            let off2 = town(3, 2 * DAY, None, &mut quiet);
             assert_eq!(off.hash, off2.hash);
             assert_eq!(off.tally, Tally::default());
-            let on = town(3, 2, Some(Config::DEFAULT), &mut quiet);
-            let on2 = town(3, 2, Some(Config::DEFAULT), &mut quiet);
+            let on = town(3, 2 * DAY, Some(Config::DEFAULT), &mut quiet);
+            let on2 = town(3, 2 * DAY, Some(Config::DEFAULT), &mut quiet);
             assert_eq!(on.hash, on2.hash);
             assert_ne!(on.hash, off.hash, "the levels are a real change of state");
             let far = on.tally.taken[Level::Far as usize] + on.tally.skipped[Level::Far as usize];
@@ -310,28 +322,36 @@ mod town_tests {
         }
     }
 
-    #[test]
-    fn history_stays_continuous_no_far_person_goes_unlooked_at_beyond_the_cadence() {
-        let on = town(2, 3, Some(Config::DEFAULT), &mut quiet);
+    fn check_history_stays_continuous(minutes: u32) {
+        let on = town(2, minutes, Some(Config::DEFAULT), &mut quiet);
         assert!(on.longest > 1, "someone far thought rarely");
         assert!(on.longest <= Config::DEFAULT.far_every, "longest gap {} looks", on.longest);
     }
 
-    #[test]
-    fn an_important_event_wakes_a_far_person_in_the_town() {
-        // Everyone is made tense at once at minute 600; the cadence of a far person alone would skip most of them.
-        let mut calm = town(2, 1, Some(Config::DEFAULT), &mut quiet);
+    /// Everyone is made tense at once at `at`; the cadence of a far person alone would skip most of them.
+    fn check_an_important_event_wakes(minutes: u32, at: u32) {
+        let mut calm = town(2, minutes, Some(Config::DEFAULT), &mut quiet);
         let mut stir = |_: &mut Life, sim: &mut Sim, minute: u32| {
-            if minute == 600 {
+            if minute == at {
                 for i in 0..sim.world().people.len() {
                     let t = world::Tension { anxiety: Unit(65535), irritability: Unit(65535), suspicion: Unit(65535) };
                     sim.set_tension(PersonId(i as u32), t);
                 }
             }
         };
-        let stirred = town(2, 1, Some(Config::DEFAULT), &mut stir);
+        let stirred = town(2, minutes, Some(Config::DEFAULT), &mut stir);
         assert!(stirred.tally.woken > calm.tally.woken, "woken {} vs {}", stirred.tally.woken, calm.tally.woken);
         calm.hungry.clear();
+    }
+
+    #[test]
+    fn history_stays_continuous_no_far_person_goes_unlooked_at_beyond_the_cadence_short() {
+        check_history_stays_continuous(2 * 60);
+    }
+
+    #[test]
+    fn an_important_event_wakes_a_far_person_in_the_town_short() {
+        check_an_important_event_wakes(2 * 60, 30);
     }
 
     /// The measurement of the row: 30 days, seeds 1 to 3, levels off and on. Run with
@@ -344,8 +364,8 @@ mod town_tests {
         let cfg = Config { near: env("S1_NEAR", 12) as u32, mid: env("S1_MID", 30) as u32, mid_every: env("S1_MIDEVERY", 2), far_every: env("S1_FAR", 6), tense: Config::DEFAULT.tense };
         eprintln!("config {cfg:?}");
         for seed in 1..=5u64 {
-            let off = town(seed, days, None, &mut quiet);
-            let on = town(seed, days, Some(cfg), &mut quiet);
+            let off = town(seed, days * DAY, None, &mut quiet);
+            let on = town(seed, days * DAY, Some(cfg), &mut quiet);
             let skipped: u64 = on.tally.skipped.iter().sum();
             let all: u64 = skipped + on.tally.taken.iter().sum::<u64>();
             eprintln!("seed {seed} folk {}: hungry median off {} on {} | trades off {} on {} | seeks off {} on {} | lines off {} on {} | quarrels off {} on {} | turns skipped {skipped}/{all} | levels {:?}", off.folk, off.median_hungry(), on.median_hungry(), off.trades, on.trades, off.seeks, on.seeks, off.lines, on.lines, off.quarrels, on.quarrels, on.tally);

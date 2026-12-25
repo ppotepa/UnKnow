@@ -14,26 +14,43 @@ fn said(f: &mut Fix, line: &str) -> String {
     only(f.ask_host(line).1).utter.text
 }
 
-/// Each row: what the line asks, and what a resident who has nothing of the thing says. The first six are words the world's
-/// files hold with no ware behind them, the last three a word nothing holds.
-#[test]
-fn a_thing_nobody_here_holds_is_answered_by_the_event_of_the_line() {
-    for (line, reply) in [
-        ("Do you sell maps?", "I don't have maps."),
-        ("Do you buy maps?", "I don't have maps."),
-        ("Who sells maps?", "I don't know who sells maps."),
-        ("Do you have a saddle?", "I don't have saddles."),
-        ("How much is a saddle?", "I don't have saddles."),
-        ("I need a saddle.", "I don't have saddles."),
-        ("Who has a saddle?", "I don't know who has saddles."),
-        ("Where can I find a map?", "I don't know where maps are."),
-        ("Is there any porridge?", "I don't know of any porridge here."),
-        ("Do you sell zorgons?", "I don't have zorgons."),
-        ("How much are zorgons?", "I don't have zorgons."),
-        ("I want a zorgon.", "I don't have zorgons."),
-    ] {
+/// Lines about a thing nobody here holds, each with its reply.
+const NOBODY_HOLDS: [(&str, &str); 12] = [
+    ("Do you sell maps?", "I don't have maps."),
+    ("Do you buy maps?", "I don't have maps."),
+    ("Who sells maps?", "I don't know who sells maps."),
+    ("Do you have a saddle?", "I don't have saddles."),
+    ("How much is a saddle?", "I don't have saddles."),
+    ("I need a saddle.", "I don't have saddles."),
+    ("Who has a saddle?", "I don't know who has saddles."),
+    ("Where can I find a map?", "I don't know where maps are."),
+    ("Is there any porridge?", "I don't know of any porridge here."),
+    ("Do you sell zorgons?", "I don't have zorgons."),
+    ("How much are zorgons?", "I don't have zorgons."),
+    ("I want a zorgon.", "I don't have zorgons."),
+];
+
+fn check_nobody_holds(rows: &[(&str, &str)]) {
+    for &(line, reply) in rows {
         let mut f = full_fix();
         assert_eq!(said(&mut f, line), reply, "{line}");
+    }
+}
+
+#[test]
+fn a_thing_nobody_here_holds_is_answered_by_the_event_of_the_line_short() {
+    // A sale, a maker and a word the grammar does not know.
+    check_nobody_holds(&[NOBODY_HOLDS[0], NOBODY_HOLDS[2], NOBODY_HOLDS[9]]);
+}
+
+mod slow {
+    use super::*;
+
+    /// Each row: what the line asks, and what a resident who has nothing of the thing says. The first six are words the world's
+    /// files hold with no ware behind them, the last three a word nothing holds.
+    #[test]
+    fn a_thing_nobody_here_holds_is_answered_by_the_event_of_the_line() {
+        check_nobody_holds(&NOBODY_HOLDS);
     }
 }
 

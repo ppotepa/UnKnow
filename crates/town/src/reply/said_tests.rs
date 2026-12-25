@@ -11,8 +11,8 @@ fn persona() -> Persona {
     Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } }
 }
 
-/// A town of 16 run for days with organic speech; every turn `respond` gave is kept.
-fn run(seed: u64, days: u32) -> Vec<(Turn, bool)> {
+/// A town of 16 run for some minutes with organic speech; every turn `respond` gave is kept.
+fn run(seed: u64, minutes: u32) -> Vec<(Turn, bool)> {
     TURNS.with(|c| c.borrow_mut().clear());
     let world = genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() });
     let mut board = Board::on_square(&world);
@@ -22,7 +22,7 @@ fn run(seed: u64, days: u32) -> Vec<(Turn, bool)> {
     let mut life = Life::new(&sim, &mut soc);
     life.set_living(&sim);
     life.set_speech_mode(crate::organic::SpeechMode::Organic);
-    for _ in 0..days * 24 * 60 {
+    for _ in 0..minutes {
         sim.advance(60);
         let mut timed = Vec::new();
         sim.drain_timed(&mut timed);
@@ -87,9 +87,8 @@ fn bounded_answers_keep_stock_when_a_price_would_displace_another_answer() {
     assert_eq!(earlier.plan().utt.act, Act::Offer);
 }
 
-#[test]
-fn to_is_the_facing_record() {
-    let turns = run(2, 6);
+fn check_to_is_the_facing_record(minutes: u32) {
+    let turns = run(2, minutes);
     let mut faced = 0;
     for (t, has) in &turns {
         for s in &t.parts {
@@ -99,4 +98,18 @@ fn to_is_the_facing_record() {
         }
     }
     assert!(faced > 0, "no reply faced anyone");
+}
+
+#[test]
+fn to_is_the_facing_record_short() {
+    check_to_is_the_facing_record(8 * 60);
+}
+
+mod slow {
+    use super::*;
+
+    #[test]
+    fn to_is_the_facing_record() {
+        check_to_is_the_facing_record(6 * 24 * 60);
+    }
 }
