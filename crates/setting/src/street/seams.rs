@@ -36,7 +36,7 @@ fn the_picture_from_pieces_is_the_whole_one() {
 }
 #[test]
 fn it_is_so_at_other_turns_too() {
-    pieces_against_whole(1, &[17 * 4 + 1], &[30.0, 90.0, 137.0, 180.0, 225.0, 301.0]);
+    pieces_against_whole(1, &[17 * 4 + 1], &[30.0, 45.0, 90.0, 137.0, 180.0, 225.0, 301.0]);
 }
 
 /// Draws the first places at these quarters of an hour and turns of the camera, whole and in pieces.
