@@ -1,16 +1,21 @@
 //! The mouse: every row of every right-click menu does something (moved whole from `qa_tests.rs`).
 
 use super::*;
+use std::cell::RefCell;
+
+/// The picture of the town, handed on from game to game: they are all of one town, and making it is the most of the work.
+type Handed = RefCell<Option<Box<crate::view::Stage>>>;
 
 // ---------------------------------------------------------------------------------------
 // 7. The mouse: every row of every right-click menu does something
 // ---------------------------------------------------------------------------------------
 
-/// A new game of a seed at a frame size, at the hour the town is about.
-fn mouse_game(seed: u64, (w, h): (i32, i32)) -> Game {
+/// A new game of a seed at a frame size, at the hour the town is about, with the picture of the game before it.
+fn mouse_game(seed: u64, (w, h): (i32, i32), stage: &Handed) -> Game {
     let mut g = crate::session(&crate::parse_options(&args(&["--seed", &seed.to_string()])), false);
     g.screen = Screen::from_table_at(crate::screen::TABLE, w, h).unwrap();
     g.sim.advance(6 * 3600);
+    g.stage = stage.take();
     crate::view::settle(&mut g);
     g
 }
@@ -75,11 +80,12 @@ fn settle(g: &mut Game) {
 
 /// For one thing of one game, every row of its menu on a fresh game: chosen, it changes what the
 /// player could notice. The rows that did not are named.
-fn dead_rows(make: &dyn Fn() -> Game, goal: crate::pointer::Goal, at: (i32, i32), label: &str, tried: &mut u32) -> Vec<String> {
+fn dead_rows(make: &dyn Fn() -> Game, stage: &Handed, goal: crate::pointer::Goal, at: (i32, i32), label: &str, tried: &mut u32) -> Vec<String> {
     let mut dead = Vec::new();
     let mut g = make();
     right_click_at(&mut g, at);
     let Some(menu) = g.pointer.menu.clone() else { return vec![format!("{label}: a right click on {goal:?} opens nothing")] };
+    stage.replace(g.stage.take());
     assert_eq!(menu.goal, goal, "{label}");
     for (i, (act, can)) in menu.rows.iter().enumerate() {
         let mut g = make();
@@ -95,6 +101,7 @@ fn dead_rows(make: &dyn Fn() -> Game, goal: crate::pointer::Goal, at: (i32, i32)
         if mouse_print(&g) == before {
             dead.push(format!("{label}: {goal:?} row {i} ({act:?}, can {can}) changed nothing"));
         }
+        stage.replace(g.stage.take());
     }
     dead
 }
@@ -105,8 +112,9 @@ mod slow {
     /// The rows that do nothing in the street of a seed's town or in the first public place that lets the player in at
     /// this hour, how many were tried, and the kinds of thing.
     fn tried_in(seed: u64, room: bool) -> (Vec<String>, u32, Vec<std::mem::Discriminant<crate::pointer::Goal>>) {
+        let stage = Handed::default();
         let make = || {
-            let mut g = mouse_game(seed, (960, 540));
+            let mut g = mouse_game(seed, (960, 540), &stage);
             if room {
                 let places: Vec<kernel::PlaceId> = g.sim.world().places.iter().filter(|p| p.indoor).map(|p| p.id).collect();
                 for &id in &places {
@@ -123,11 +131,14 @@ mod slow {
         };
         let label = format!("seed {seed} {}", if room { "room" } else { "street" });
         let (mut dead, mut tried, mut kinds) = (Vec::new(), 0, Vec::new());
-        for &(goal, at) in &things_in_view(&make()) {
+        let mut first = make();
+        let things = things_in_view(&first);
+        stage.replace(first.stage.take());
+        for &(goal, at) in &things {
             if !room {
                 kinds.push(std::mem::discriminant(&goal));
             }
-            dead.extend(dead_rows(&make, goal, at, &label, &mut tried));
+            dead.extend(dead_rows(&make, &stage, goal, at, &label, &mut tried));
         }
         (dead, tried, kinds)
     }
@@ -139,7 +150,7 @@ mod slow {
     /// and of a room are both tried.
     #[test]
     fn no_shown_mouse_action_does_nothing() {
-        // every row is tried on a game made anew, so the four places are gone through side by side
+        // every row is tried on a game made anew; the four places are gone through side by side
         let parts: Vec<_> = std::thread::scope(|s| {
             let of = [(1, false), (1, true), (7, false), (7, true)].map(|(seed, room)| s.spawn(move || tried_in(seed, room)));
             of.into_iter().map(|t| t.join().expect("a street or a room")).collect()
