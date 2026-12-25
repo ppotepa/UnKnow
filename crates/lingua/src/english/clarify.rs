@@ -11,12 +11,14 @@ fn word(line: &str, span: (usize, usize)) -> String {
     line.get(span.0..span.1).unwrap_or("").trim().to_lowercase()
 }
 
-/// Whether the language holds the word of the span as it stands in the line: a form of the lexicon, a word of the grammar
-/// ("ago"), or a name by its capital ("San").
-fn held(line: &str, span: (usize, usize)) -> bool {
+/// Whether the language holds the word of the span as it stands in the line: a form of the lexicon or of the general table,
+/// a word of the grammar ("ago") or of talk ("actually"), or a name by its capital ("San"). No clarification names such a
+/// word: the resident knows it, so whatever it did not follow is something else (docs/lingua.md, invariant I1).
+pub(super) fn held(line: &str, span: (usize, usize)) -> bool {
     let written = line.get(span.0..span.1).unwrap_or("").trim();
     let low = written.to_lowercase();
-    !super::morph::analyse(&low).is_empty() || super::lexicon::is_function(&low) || super::frame::is_name(written)
+    !super::morph::analyse(&low).is_empty() || super::lexicon::is_function(&low) || super::peel::holds_word(&low)
+        || super::general::holds(&low) || super::frame::is_name(written)
 }
 
 /// Whether a typed noun is already a plural, by the morphology: the lexicon and the world's nouns say so of the forms they hold; of
@@ -177,10 +179,12 @@ pub(super) fn unmodelled_goods(line: &str, request: Clarification<'_>) -> bool {
 }
 
 pub(super) fn wording(line: &str, request: Clarification<'_>, style: ClarificationStyle) -> Option<ClarificationWords> {
-    // A word of the language in a line with words lost ("... insulted a farmer at ... yesterday") was not misunderstood: the
-    // hearing failed, and that is what is asked about. A word the language does not hold is still asked about by itself.
+    // A word of the language was not misunderstood, so it is never asked about: what is asked about, if anything, is what was
+    // not caught ("... insulted a farmer at ... yesterday"). A word the language does not hold is still asked about by itself.
+    // A denial or a not-knowing keeps the word: "I don't have sacks." says what is meant.
+    let questions = matches!(style, ClarificationStyle::Standard | ClarificationStyle::NameGap { .. });
     let request = match request {
-        Clarification::Word { start, end, .. } if line.contains("...") && held(line, (start, end)) => Clarification::Partial,
+        Clarification::Word { start, end, .. } if (line.contains("...") || questions && on_boundaries(line, (start, end))) && held(line, (start, end)) => Clarification::Partial,
         other => other,
     };
     let (text, clause) = match style {
@@ -273,9 +277,9 @@ fn named(line: &str, request: Clarification<'_>, seed: u64) -> Option<(String, b
     }
 }
 
-/// What a resident says to a line it could not follow, when it has said "Pardon?" already: it asks for the
-/// part that is missing.
-pub const SHORT_NAMED: [&str; 5] = ["Which part?", "I lost you there.", "Say it another way?", "Which word?", "What do you mean by that?"];
+/// What a resident says to a line it could not follow, when it has said "Pardon?" already: it asks as a person would, and
+/// speaks of no word and no part of the line.
+pub const SHORT_NAMED: [&str; 5] = ["Sorry?", "I lost you there.", "How do you mean?", "I don't follow.", "What do you mean by that?"];
 
 
 #[cfg(test)]
@@ -294,9 +298,9 @@ mod tests {
             let s = line.find(w).unwrap();
             (s, s + w.len())
         };
-        let line = "Do you have a pen?";
-        let r = Repair::UnknownWord(word(line, "pen"));
-        assert!(["What is a pen?", "A what?", "A pen? What is that?"].contains(&repair(Some(&r), line, true, 0).unwrap().0.as_str()));
+        let line = "Do you have a zorble?";
+        let r = Repair::UnknownWord(word(line, "zorble"));
+        assert!(["What is a zorble?", "A what?", "A zorble? What is that?"].contains(&repair(Some(&r), line, true, 0).unwrap().0.as_str()));
         let line = "Do you sell cheese?";
         assert_eq!(repair(Some(&Repair::UnknownWord(word(line, "cheese"))), line, true, 0).unwrap().0, "I don't have cheese.");
         assert_eq!(repair(Some(&Repair::UnresolvedReferent), "Can I buy it?", false, 0).unwrap().0, "Which one?");
@@ -311,9 +315,9 @@ mod tests {
         let line = "Kan ... told me that ... insulted Jola ... at ... house today.";
         let lost = repair(Some(&Repair::UnknownWord(word(line, "insulted"))), line, false, 0).unwrap().0;
         assert!(!lost.contains("insulted") && !lost.starts_with("What do you mean"), "{lost}");
-        // heard whole, the same word is asked about, and so is a word the language does not hold in a line with gaps
+        // heard whole, a word of the language is not asked about either; a word it does not hold is, in a line with gaps too
         let line = "Kan Garr told me that Yora insulted Jola today.";
-        assert_eq!(repair(Some(&Repair::UnknownWord(word(line, "insulted"))), line, false, 0).unwrap().0, "What do you mean, insulted?");
+        assert_eq!(repair(Some(&Repair::UnknownWord(word(line, "insulted"))), line, false, 0), None);
         // a word of the grammar and a name of which the other half was lost are held too
         for (line, w) in [("San Dray told me that Yovin Marl ... Lela Harler two ... ago.", "ago"), ("I ... San ... 6 coins today.", "San")] {
             let lost = repair(Some(&Repair::UnknownWord(word(line, w))), line, false, 0).unwrap().0;
@@ -356,10 +360,37 @@ fn a_noun_is_asked_about_by_how_it_was_typed() {
 #[cfg(test)]
 #[test]
 fn an_unfamiliar_adjective_is_asked_about_without_an_article() {
-    let line = "The evening is pleasant.";
-    let request = Clarification::Word { start: 15, end: 23, class_only: false };
+    let line = "The evening is glimpy.";
+    let request = Clarification::Word { start: 15, end: 21, class_only: false };
     for style in [ClarificationStyle::Standard, ClarificationStyle::NameGap { variant: 0 }] {
         let words = wording(line, request, style).unwrap();
-        assert_eq!(words.text, "What do you mean, pleasant?");
+        assert_eq!(words.text, "What do you mean, glimpy?");
     }
+}
+
+#[cfg(test)]
+#[test]
+fn a_held_word_is_never_asked_about() {
+    for (line, w) in [("How long have you been cooking?", "cooking"), ("What is a stall?", "stall"), ("Are you actually here?", "actually"), ("I lost my saddle.", "saddle")] {
+        let start = line.find(w).unwrap();
+        let request = Clarification::Word { start, end: start + w.len(), class_only: true };
+        for style in [ClarificationStyle::Standard, ClarificationStyle::NameGap { variant: 0 }] {
+            assert!(wording(line, request, style).is_none(), "{line}");
+        }
+    }
+    // a denial still names the thing
+    let line = "Do you sell saddles?";
+    let start = line.find("saddles").unwrap();
+    let request = Clarification::Word { start, end: start + 7, class_only: true };
+    assert_eq!(wording(line, request, ClarificationStyle::NoStock).unwrap().text, "I don't have saddles.");
+}
+
+#[cfg(test)]
+#[test]
+fn a_word_of_talk_is_never_unknown() {
+    use crate::english::{Engine, LanguageContext, LanguageEngine};
+    let line = "Actually zorbles the zorb up.";
+    let heard = Engine.analyze(line, &LanguageContext::everything());
+    let said: Vec<String> = heard.unknown.iter().map(|&(a, b)| line[a..b].to_lowercase()).collect();
+    assert!(said.iter().all(|w| w.split_whitespace().all(|w| w != "actually" && w != "up")), "{said:?}");
 }

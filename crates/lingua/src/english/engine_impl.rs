@@ -57,12 +57,8 @@ pub fn repair(a: &Analysis, offers: &[OpenOffer]) -> Option<Repair> {
             return Some(Repair::UnresolvedReferent);
         }
     }
-    // A word known only by its class, in a reading that is not settled by a formula, is asked about.
-    if let Some(span) = a.class_only.first() {
-        if rests_on_class(best.utt.act) {
-            return Some(Repair::ClassWord(*span));
-        }
-    }
+    // A word known only by its class has a concept in the general table and is read as it: the reading stands, with what
+    // confidence it has, and the word is not asked about. A line with no reading still reports it, above.
     a.ambiguous_ref.then_some(Repair::AmbiguousReferent)
 }
 
@@ -176,4 +172,13 @@ impl Engine {
     pub fn realize_phrased(&self, plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Realization {
         realize::realize_with(plan, cx, var, phrase)
     }
+}
+
+#[cfg(test)]
+#[test]
+fn a_class_word_with_a_concept_is_read_as_it() {
+    let line = "Do you have a saddle?";
+    let heard = Engine.analyze(line, &LanguageContext::everything());
+    assert!(!heard.readings.is_empty() && !heard.class_only.is_empty(), "{heard:?}");
+    assert_eq!(repair(&heard, &[]), None);
 }

@@ -61,8 +61,10 @@ fn a_line_that_turns_on_the_word_asks_about_it_once_a_day() {
 
 #[test]
 fn a_line_nothing_of_which_is_read_still_asks_about_its_only_unknown_word() {
+    // a word the language holds is not asked about, whatever the line turns on
     let mut f = full_fix();
-    assert_eq!(said(&mut f, "I lost my saddle."), "What is a saddle?");
+    let lost = said(&mut f, "I lost my saddle.");
+    assert!(!lost.starts_with("What is") && !lost.starts_with("What do you mean,"), "{lost}");
     let mut f = full_fix();
     assert_eq!(said(&mut f, "My brother is a zorgon."), "What is a zorgon?");
 }

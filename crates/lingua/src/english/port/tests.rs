@@ -115,8 +115,8 @@ fn recognising_a_ware_does_not_decide_whether_to_deny_stock() {
     let stock = Clarification::Word { start: 12, end: 18, class_only: false };
     let language = English::without_settings();
     assert!(language.unmodelled_goods(line, stock));
-    let question = language.clarify(line, stock, ClarificationStyle::NameGap { variant: 0 }).unwrap();
-    assert!(question.asks);
+    // a word of the language is not asked about
+    assert!(language.clarify(line, stock, ClarificationStyle::NameGap { variant: 0 }).is_none());
     let denial = language.clarify(line, stock, ClarificationStyle::NoStock).unwrap();
     assert!(!denial.asks);
     assert_eq!(denial.text, "I don't have cheese.");

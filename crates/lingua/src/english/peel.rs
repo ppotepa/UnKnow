@@ -401,6 +401,13 @@ pub fn talk_word(word: &str) -> bool {
     rows().iter().any(alone) || courtesies().iter().any(|c| c.words == word)
 }
 
+/// Whether the word is one of talk by itself: any one-word row of any section of the table, whatever its conditions. A
+/// listener holds such a word, so it is never taken for one it does not know.
+pub fn holds_word(word: &str) -> bool {
+    let w: String = word.chars().filter(|c| !is_apostrophe(*c)).flat_map(char::to_lowercase).collect();
+    table::one_word(&w) || courtesies().iter().any(|c| c.words == w)
+}
+
 /// The line without its words of talk, or none when it has none. `names` are the names the line may be spoken to
 /// (the listener's and the speaker's own), whole or word by word, in any case.
 pub fn peel(text: &str, names: &[&str]) -> Option<Peeled> {

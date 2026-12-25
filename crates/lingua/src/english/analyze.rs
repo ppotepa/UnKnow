@@ -461,7 +461,7 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
                 }
             }
             prev_unk = w.unk;
-            let ask = w.unk && !super::graph::classed(&w.t);
+            let ask = w.unk && !super::graph::classed(&w.t) && !super::peel::holds_word(&w.t);
             if ask {
                 match (prev_asked, asked.last_mut()) {
                     (true, Some(last)) => last.1 = w.e,

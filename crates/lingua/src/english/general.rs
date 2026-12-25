@@ -110,6 +110,11 @@ fn legend_name(c: &Class, own: &'static str) -> &'static str {
     }
 }
 
+/// Whether the table has the spelling, as any part of speech and any form of it.
+pub(super) fn holds(word: &str) -> bool {
+    CLASSES.iter().any(|c| words(c).any(|(lemma, _, irr)| could_be(lemma, irr, word) && spellings(c.cat, lemma, irr).iter().any(|(form, _)| form == word)))
+}
+
 /// Keep the specific dictionary concept when checking a proposed noun definition.
 pub(super) fn noun_concept(word: &str) -> Option<crate::mcl::Concept> {
     CLASSES.iter().filter(|c| c.cat == Cat::Noun).find_map(|c| {
