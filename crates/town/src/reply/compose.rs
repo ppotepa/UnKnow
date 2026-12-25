@@ -119,6 +119,14 @@ fn covered(turn: &mut Turn, heard: &Heard, me: PersonId, asker: PersonId, g: &Gr
     }
     let at = turn.main;
     let Some(main) = turn.parts.get(at).filter(|p| replaceable(p)) else { return };
+    // "Where do I begin?" names no job: what the offer that is the matter of the talk holds answers it.
+    if main.basis == Basis::World("offers") && crate::answers::offers::work_ask(asked).is_some() {
+        return;
+    }
+    // "Did Jola give Malin the bread?": what was told of it answers whether it happened, by whatever names it is held.
+    if told_whether(asked, main.basis) {
+        return;
+    }
     let tongue = crate::speech::default_tongue();
     if !matches!(cover(asked, &tongue.said(&main.said.plan).0), Cover::OffEvent | Cover::DropsRole(_)) {
         return;
@@ -141,6 +149,11 @@ fn covered(turn: &mut Turn, heard: &Heard, me: PersonId, asker: PersonId, g: &Gr
         .map(|(i, p)| i == at || !(replaceable(p) && p.said.plan.utt.act == Act::Assert))
         .collect();
     retain(turn, &keep);
+}
+
+/// Whether the question is of whether something happened and the answer is what somebody told of it.
+fn told_whether(asked: &Message, basis: Basis) -> bool {
+    asked.act == MAct::AskIf && matches!(asked.nodes.first(), Some(Node::Ev { .. })) && basis.is_report()
 }
 
 /// Takes the parts not kept out of the turn; the main part is kept by the caller.
@@ -184,7 +197,8 @@ pub(in crate::reply) fn settle_manner(turn: &mut Turn, heard: &Analysis, tr: &Tr
         return;
     }
     let asked = heard.readings.first().is_some_and(|r| crate::answers::talk::want(r.utt.act, r.utt.content.as_ref()).is_some());
-    say_once(turn, tr.again.filter(|_| !asked));
+    let greeted = heard.sentences.iter().any(|r| r.utt.act == Act::Greet);
+    say_once(turn, tr.again.filter(|_| !asked), greeted);
 }
 
 /// Whether a part says what the resident itself will do.
@@ -196,8 +210,8 @@ fn binds(part: &ReplyPart) -> bool {
 
 /// Drops a part that says what an earlier part says, and a part that is the resident's last reply (`again`) over again
 /// while another part remains. A part with a deed, a stock or a price is never dropped, and what the resident binds itself
-/// to ("I will pay you 13 coins.") may be said again.
-fn say_once(turn: &mut Turn, again: Option<&SpeechPlan>) {
+/// to ("I will pay you 13 coins.") may be said again, and so may the greeting that returns the greeting of this line.
+fn say_once(turn: &mut Turn, again: Option<&SpeechPlan>, greeted: bool) {
     let fixed = |p: &ReplyPart| p.deed.is_some() || matches!(p.role, Role::Stock | Role::Price);
     let same = |a: &ReplyPart, b: &ReplyPart| a.said.plan == b.said.plan
         && a.response.as_ref().map(|r| &r.text) == b.response.as_ref().map(|r| &r.text);
@@ -214,7 +228,7 @@ fn say_once(turn: &mut Turn, again: Option<&SpeechPlan>) {
         let new = turn.parts.iter().zip(&keep).any(|(p, k)| *k && !added(p) && p.said.plan != *last);
         if new {
             for (p, k) in turn.parts.iter().zip(&mut keep) {
-                *k &= fixed(p) || binds(p) || p.said.plan != *last;
+                *k &= fixed(p) || binds(p) || (greeted && p.said.plan.utt.act == Act::Greet) || p.said.plan != *last;
             }
         }
     }
