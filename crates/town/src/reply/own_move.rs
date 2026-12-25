@@ -6,7 +6,7 @@ use kernel::{draw_below, stream, GameTime, PersonId};
 use know::context::Context;
 use lingua::acts::Act;
 use lingua::marks::Register;
-use lingua::mcl::dict::{self, Rel};
+use lingua::mcl::dict;
 use lingua::mcl::{legend, Act as MAct, Concept, Ent, Message, Modality, Node, Role, Tense};
 use lingua::speech_plan::SpeechPlan;
 
@@ -32,8 +32,6 @@ const SALT: u64 = 0x0E30_17ED;
 const RELATED_FROM: u8 = 50;
 /// The wariness from which nothing is told unasked.
 const WARY_FROM: i32 = 60;
-/// What no relation of the legend says is talk of work or dealing: wanting a thing, and its price.
-const DEALING: [&str; 2] = ["Need", "Cost"];
 
 /// Whether the turn leaves room for a move: nothing done, refused, asked again or already asked in it.
 fn open_for_more(turn: &Turn) -> bool {
@@ -80,14 +78,18 @@ pub(crate) fn pick(turn: &Turn, heard: &Heard, me: PersonId, asker: PersonId, ct
     if let Some(plan) = related(m, heard, me, asker, g, now, reg, tr) {
         return Some(OwnMove::Related(plan));
     }
-    // its own need is no part of another matter: a need or a job just told, or a price that waits for its answer
-    let dealing = g.quote.is_some_and(|q| q.me == me && q.asker == asker)
-        || turn.parts.iter().any(|p| p.said.plan.utt.content.as_ref().is_some_and(|c| c.pred == lingua::concepts::Concept::Need || c.coins.is_some()));
-    if of_work_or_goods(m) && !dealing {
-        let ask = crate::answers::news::Ask { me, asker, now, reg, g, mentioned: &[] };
-        return crate::answers::news::own_need(&ask).map(OwnMove::Need);
+    // its own need is said once in a talk, of work alone, and is no part of another matter: a denial, a need or a job just
+    // told, or a price that waits for its answer
+    let need = legend::concept("Need")?;
+    let other_matter = g.quote.is_some_and(|q| q.me == me && q.asker == asker)
+        || turn.parts.iter().any(|p| p.said.plan.utt.content.as_ref().is_some_and(|c| c.neg || c.pred == lingua::concepts::Concept::Need || c.coins.is_some()));
+    if !of_work(m) || other_matter || ctx.deed_asked(need) {
+        return None;
     }
-    None
+    let ask = crate::answers::news::Ask { me, asker, now, reg, g, mentioned: &[] };
+    let plan = crate::answers::news::own_need(&ask)?;
+    ctx.note_deed_asked(need);
+    Some(OwnMove::Need(plan))
 }
 
 /// The question of the first part of a told deed that was left open, once in a talk for its verb. Of a wrong every part
@@ -148,6 +150,14 @@ fn ask_back(m: &Message, named_itself: bool, ctx: &mut Context, tr: &Trade) -> O
     if tr.facts.iter().any(|f| f.said.kind == kind) || ctx.deed_asked(*concept) {
         return None;
     }
+    // a question of its own that the visitor let pass is not followed by another
+    let marker = |k: Kind| legend::concept(match k { Kind::Name => "Name", Kind::Trade => "Job", _ => "Home" });
+    if [Kind::Name, Kind::Trade, Kind::Origin].into_iter().any(|k| marker(k).is_some_and(|c| ctx.deed_asked(c)) && !tr.facts.iter().any(|f| f.said.kind == k)) {
+        return None;
+    }
+    if let Some(c) = marker(kind) {
+        ctx.note_deed_asked(c);
+    }
     let plan = match kind {
         Kind::Name => super::naming::ask_name(Register::Plain),
         _ => crate::player_facts::question_plan(kind)?,
@@ -181,21 +191,18 @@ fn related(m: &Message, heard: &Heard, me: PersonId, asker: PersonId, g: &Ground
         .find_map(|h| crate::answers::news::belief_line(&ask, h).filter(|plan| !tr.reports.contains(&crate::answers::news::report_id(plan))))
 }
 
-/// Whether the line is about work, goods or help, and does not ask what one should do.
-fn of_work_or_goods(m: &Message) -> bool {
-    !matches!(m.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.modality == Modality::Should)
+/// Whether the line is about work, and asks neither what one should do nor where something is.
+fn of_work(m: &Message) -> bool {
+    let Some(Node::Ev { roles, attrs, .. }) = m.nodes.first() else { return false };
+    let where_is = roles.iter().any(|(r, id)| *r == Role::Place && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Asked)));
+    attrs.modality != Modality::Should && !where_is
         && m.nodes.iter().any(|n| matches!(n, Node::Ev { concept, .. } | Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))
             if of_trade(*concept)))
 }
 
-/// A trade; work and its kinds; a deed a trade is there for, or a thing used for one; a deed coins are used for.
+/// A trade, or work and its kinds.
 fn of_trade(c: Concept) -> bool {
-    let a_trade = |x: Concept| legend::get(x).is_some_and(|e| e.class == legend::Class::Trade);
-    a_trade(c)
-        || legend::concept("Work").is_some_and(|work| dict::is_a(c, work))
-        || std::iter::once(c).chain(dict::related(c, Rel::UsedFor)).any(|deed| dict::inverse(deed, Rel::UsedFor).into_iter().any(a_trade))
-        || legend::concept("Coin").is_some_and(|coin| dict::related(coin, Rel::UsedFor).contains(&c))
-        || DEALING.contains(&legend::name_of(c))
+    legend::get(c).is_some_and(|e| e.class == legend::Class::Trade) || legend::concept("Work").is_some_and(|work| dict::is_a(c, work))
 }
 
 #[cfg(test)]

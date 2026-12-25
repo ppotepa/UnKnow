@@ -205,7 +205,13 @@ fn say_once(turn: &mut Turn, again: Option<&SpeechPlan>) {
         .map(|(i, p)| fixed(p) || !turn.parts[..i].iter().any(|q| same(q, p)))
         .collect();
     if let Some(last) = again {
-        let new = turn.parts.iter().zip(&keep).any(|(p, k)| *k && p.said.plan != *last);
+        // what is added of the same thing cannot stand for the answer ("I make wheat." for "I don't have wheat.")
+        let thing = |p: &SpeechPlan| p.utt.content.as_ref().and_then(|c| match c.thing {
+            lingua::say::Arg::Thing { concept, .. } => Some(concept),
+            _ => None,
+        });
+        let added = |p: &ReplyPart| p.role == Role::Extra && thing(&p.said.plan).is_some() && thing(&p.said.plan) == thing(last);
+        let new = turn.parts.iter().zip(&keep).any(|(p, k)| *k && !added(p) && p.said.plan != *last);
         if new {
             for (p, k) in turn.parts.iter().zip(&mut keep) {
                 *k &= fixed(p) || binds(p) || p.said.plan != *last;

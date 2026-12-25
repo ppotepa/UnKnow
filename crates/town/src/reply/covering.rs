@@ -42,6 +42,10 @@ pub(crate) fn cover(question: &Message, answer: &Message) -> Cover {
     let mut unmet = None;
     for &(role, id) in roles.iter().filter(|(r, _)| CORE.contains(r)) {
         let Some(filler) = node(question, id).filter(|n| concrete(n)) else { continue };
+        // a place read as how someone is ("Do you feel well?") is a word misread, and trouble is told of in any terms
+        if concept_of(filler).is_some_and(|c| an_event(c) || (role == Role::Quality && class(c) == Some(legend::Class::Place))) {
+            continue;
+        }
         if meets(question, role, filler, answer) {
             given += 1;
             met += 1;
@@ -53,7 +57,10 @@ pub(crate) fn cover(question: &Message, answer: &Message) -> Cover {
             unmet = unmet.or(Some(role));
         }
     }
-    if others > 0 && unmet.is_none() {
+    // "Is there a well near here?" / "The Well is a well.": one named is an answer to whether there is one
+    let one_named = unmet == Some(Role::Quality) && roles.iter().any(|(r, id)| *r == Role::Theme && matches!(node(question, *id), Some(Node::En(Ent::Desc { given: false, of: None, .. }))))
+        && said_roles.iter().any(|(r, id)| *r == Role::Theme && matches!(node(answer, *id), Some(Node::En(Ent::Name(_) | Ent::Place(_) | Ent::Person(_) | Ent::Thing(_)))));
+    if one_named || others > 0 && unmet.is_none() {
         return Cover::Unchecked;
     }
     if given > 0 && met == 0 {
@@ -76,6 +83,21 @@ fn concrete(n: &Node) -> bool {
             | Node::Nu { .. }
             | Node::En(Ent::Speaker | Ent::Addressee | Ent::Person(_) | Ent::Place(_) | Ent::Thing(_) | Ent::Name(_) | Ent::Desc { .. } | Ent::Kind(_))
     )
+}
+
+/// The concept a noun of the message names; none for an event of its own.
+fn concept_of(n: &Node) -> Option<Concept> {
+    match n {
+        Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) => Some(*concept),
+        _ => None,
+    }
+}
+
+/// Whether the noun names something that happens, in the legend or in the world's files ("trouble").
+fn an_event(c: Concept) -> bool {
+    let graph = worldgraph::graph();
+    class(c) == Some(legend::Class::Event)
+        || graph.by_name(&legend::name_of(c).to_lowercase()).zip(graph.by_name("event")).is_some_and(|(n, event)| graph.is_under(n, event))
 }
 
 fn is_person(n: &Node) -> bool {
@@ -141,7 +163,8 @@ fn described(concept: Concept, held: bool, answer: &Message) -> bool {
         Node::En(Ent::Person(_)) => of_persons(concept),
         Node::En(Ent::Place(_)) => class(concept) == Some(legend::Class::Place),
         Node::En(Ent::Thing(_)) => class(concept) == Some(legend::Class::Thing),
-        Node::En(Ent::Name(_)) => of_persons(concept) || class(concept) == Some(legend::Class::Place),
+        // the days have names too ("Friday")
+        Node::En(Ent::Name(_)) => of_persons(concept) || matches!(class(concept), Some(legend::Class::Place | legend::Class::Time)),
         _ => false,
     })
 }

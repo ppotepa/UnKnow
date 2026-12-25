@@ -95,3 +95,19 @@ fn a_kind_one_does_not_have_denies_the_one_asked_after() {
     let a = msg("say", "n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Horse q:Plural");
     assert_eq!(cover(&q, &a), Cover::Covers);
 }
+
+#[test]
+fn a_named_one_a_day_and_a_quarrel_are_answers() {
+    let q = msg("if", "n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Well | n2 En D Near");
+    let a = Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En name:0 | n2 En D Well | names The Well").unwrap();
+    assert_eq!(cover(&q, &a), Cover::Unchecked);
+    let q = msg("wh", "n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Week given | n2 En asked");
+    let a = Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En name:0 | names Friday").unwrap();
+    assert_eq!(cover(&q, &a), Cover::Unchecked);
+    let q = msg("if", "n0 Ev Feel agent:n1 quality:n2 t:now | n1 En addressee | n2 En D Well");
+    let a = msg("say", "n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Good");
+    assert!(matches!(cover(&q, &a), Cover::Covers | Cover::Unchecked));
+    let q = msg("wh", "n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Trouble given");
+    let a = msg("say", "n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Angry");
+    assert_eq!(cover(&q, &a), Cover::Unchecked);
+}

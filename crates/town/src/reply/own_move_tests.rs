@@ -4,7 +4,7 @@ use lingua::concepts::Concept;
 use lingua::mcl::Message;
 use lingua::say::{Np, Say};
 
-use super::{of_work_or_goods, open_for_more, open_role};
+use super::{of_work, open_for_more, open_role};
 use crate::reply::Turn;
 
 fn told(nodes: &str) -> Message {
@@ -29,6 +29,7 @@ fn at_most_one_own_move_a_turn() {
 
 #[test]
 fn no_own_need_on_an_unrelated_line() {
-    assert!(!of_work_or_goods(&told("n0 Ev Like agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Fish")));
-    assert!(of_work_or_goods(&told("n0 Ev Need agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Work")));
+    assert!(!of_work(&told("n0 Ev Be theme:n1 place:n2 t:now | n1 En D Forge given | n2 En asked")));
+    assert!(!of_work(&told("n0 Ev Like agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Fish")));
+    assert!(of_work(&told("n0 Ev Need agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Work")));
 }

@@ -177,6 +177,8 @@ pub(crate) struct QuoteView<'a> {
     pub(crate) orders: bool,
     pub(crate) worldgraph: bool,
     pub(crate) og: crate::deceit::Og<'a>,
+    /// Where a second part of the answer is left.
+    pub(crate) beside: Option<&'a std::cell::RefCell<Option<answers::families::Beside>>>,
 }
 
 impl QuoteView<'_> {
@@ -193,7 +195,7 @@ impl<'a> Trade<'a> {
 
     /// The view of the rules of naming a price.
     pub(crate) fn quote(&self) -> QuoteView<'a> {
-        QuoteView { organic: self.organic, focus_on: self.focus_on, orders: self.orders, worldgraph: self.worldgraph, og: self.og }
+        QuoteView { organic: self.organic, focus_on: self.focus_on, orders: self.orders, worldgraph: self.worldgraph, og: self.og, beside: self.beside }
     }
 
     /// The same trade without the stage trace: the answers owed to earlier questions are not traced, but keep their

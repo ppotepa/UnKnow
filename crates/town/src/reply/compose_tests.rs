@@ -25,6 +25,10 @@ fn the_last_reply_is_left_out_only_when_something_else_is_said() {
     say_once(&mut turn, Some(&last));
     assert_eq!(turn.parts.len(), 1);
     assert_eq!(turn.plan(), &like(Concept::Fish));
+    let of_wheat = |c: Concept| Say::new(Act::Assert, c).agent(Np::Speaker).thing(Np::Bare(Concept::Wheat)).plan();
+    let mut same = Turn::of(vec![of_wheat(Concept::Have), of_wheat(Concept::Make)], 0, None, 0);
+    say_once(&mut same, Some(&of_wheat(Concept::Have)));
+    assert_eq!(same.plan(), &of_wheat(Concept::Have));
     let mut alone = Turn::of(vec![like(Concept::Bread)], 0, None, 0);
     say_once(&mut alone, Some(&last));
     assert_eq!(alone.parts.len(), 1);
