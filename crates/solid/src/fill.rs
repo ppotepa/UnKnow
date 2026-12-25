@@ -204,6 +204,26 @@ impl Fill<'_> {
         let (from, to) = scratch.parts.iter().flat_map(|p| &p.tris).fold((self.h, 0), |(a, b), d| (a.min(d.y0 as usize), b.max(d.y1 as usize + 1)));
         from.min(to)..to
     }
+    /// The box that each lump can touch at the most, after `place`, with its number among `lumps`.
+    pub(crate) fn boxes(&self, scratch: &Scratch) -> Vec<(usize, Touched)> {
+        let mut out: Vec<(usize, Touched)> = scratch.lumps.iter().map(|&l| (l, Touched::none(self.w, self.h))).collect();
+        let (right, down) = (self.w as i64 - 1, self.h as i64 - 1);
+        for part in &scratch.parts {
+            let mut from = 0;
+            for &(lump, to) in &part.lumps {
+                let all = &mut out[lump as usize].1;
+                for d in &part.tris[from..to as usize] {
+                    let [a, b, c] = d.at.map(|p| f64::from(p[0]));
+                    let (x0, x1) = if d.cut { (0, right) } else { ((a.min(b).min(c).floor() as i64).max(0), (a.max(b).max(c).ceil() as i64).min(right)) };
+                    if x0 <= x1 {
+                        *all = all.with(Touched { x0, x1, y0: i64::from(d.y0), y1: i64::from(d.y1).min(down) });
+                    }
+                }
+                from = to as usize;
+            }
+        }
+        out
+    }
     /// Draws into `key` and, when given, `ids`; tells the box it touched.
     pub fn run(&self, scratch: &mut Scratch, key: &mut [f32], ids: Option<&mut [i32]>) -> Touched {
         self.run_on(1, scratch, false, key, ids).into_iter().fold(Touched::none(self.w, self.h), |all, (_, t)| all.with(t))

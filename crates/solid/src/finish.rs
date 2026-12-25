@@ -129,6 +129,11 @@ impl Finish {
         }
     }
 
+    /// About how many bytes it takes.
+    pub fn bytes(&self) -> usize {
+        let spilt = self.made.as_ref().map_or(0, Vec::len) + self.glow.as_ref().map_or(0, |g| g.map.len());
+        (spilt + self.across.len() + self.down.len()) * 4
+    }
     /// The light this layer spills, as the live layer above it takes it (`View.colours`): weaker the more the live
     /// layer stands out (0 to 1), none when it stands out nearly wholly or nothing is spilt.
     pub fn for_live(&self, stand_out: f64) -> Option<Glow> {

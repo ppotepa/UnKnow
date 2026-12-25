@@ -27,6 +27,10 @@ impl Layer {
         let fine = style.draw == Drawing::Fine && !self.live;
         let (q, k) = if fine { (1, w.fine) } else { (w.fine, 1) };
         self.shape(w.cols, w.rows, q, k, w.point);
+        self.aim(w);
+    }
+    /// The place and the lens of a window; its size and its finer points are those of this layer.
+    pub(crate) fn aim(&mut self, w: &Window) {
         self.first = w.first;
         let f = w.fine as f64;
         self.t = Lens::new(w.lens.r, w.lens.at, w.lens.s * f, -(w.first[0] as f64) * f, -(w.first[1] as f64) * f, 400.0, true);

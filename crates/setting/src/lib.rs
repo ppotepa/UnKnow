@@ -14,6 +14,7 @@
 //! `plan` turns a building into a house, `inside` shows a level of it, `street` shows the map, `things` the loose
 //! things, `frame` answers about a finished picture of a level. The same world and the same calls give the same picture.
 
+mod door;
 pub mod frame;
 mod inside;
 pub mod plan;
@@ -21,6 +22,7 @@ mod solids;
 mod street;
 mod things;
 mod worker;
+pub use door::Door;
 pub use street::Times;
 
 use kernel::PlaceId;
@@ -33,6 +35,8 @@ use world::Pos;
 
 /// With at least so many milliseconds `Setting::work` waits for the picture (tools and tests); no frame has them.
 const PATIENT: f64 = 16.0;
+/// The watcher and four others.
+const MARKS: usize = 5;
 
 /// Where something is: on the street, or on a level of a building.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -169,6 +173,8 @@ pub(crate) trait Scene {
     fn part(&mut self, part: Part, open: f64, burning: bool);
     /// The watcher is here now; whether another camera looks.
     fn watch(&mut self, eye: Spot, moment: &Moment) -> bool;
+    /// These people shall not be lost from sight, the watcher first.
+    fn mark(&mut self, who: &[u32]);
     /// The watcher is in the other scene now.
     fn leave(&mut self);
     /// Makes the picture ready that `watch` with the same words would ask for.
@@ -224,6 +230,8 @@ pub struct Setting {
     worker: Worker,
     /// The most threads at work at once.
     threads: usize,
+    /// The style of the scenes of the doors.
+    styling: Styling,
     /// Where the watcher is.
     eye: Option<Spot>,
 }
@@ -232,8 +240,8 @@ impl Setting {
     pub fn new(world: &world::World, styling: Styling) -> Setting {
         let town = Arc::new(Town::of(world));
         let (inside, rooms) = inside::Inside::new(town.clone(), styling.clone());
-        let (street, pieces) = street::Street::new(town.clone(), styling);
-        Setting { inside, street, worker: Worker::new(pieces, rooms), threads: 1, town, eye: None }
+        let (street, pieces) = street::Street::new(town.clone(), styling.clone());
+        Setting { inside, street, styling, worker: Worker::new(pieces, rooms), threads: 1, town, eye: None }
     }
     fn now(&self) -> &dyn Scene {
         match self.eye {
@@ -251,8 +259,8 @@ impl Setting {
         self.at(self.eye.map_or(Floor::Out, |e| e.floor))
     }
 
-    /// Sets the size of the picture and how many threads may draw it, all together: a third of them, four at most, draw
-    /// what moves on the game's thread, the others what stands still.
+    /// Sets the size of the picture and how many threads may draw it, all together: half of them draw what moves on
+    /// the game's thread, the others what stands still; all of them what moves when nothing else is to be drawn.
     pub fn size(&mut self, w: usize, h: usize, threads: usize) {
         self.threads = threads;
         self.inside.size(w, h, threads);
@@ -389,6 +397,44 @@ impl Setting {
     /// that a single tree always has (`scenery`'s setting `detail`).
     pub fn detail(&mut self, detail: f64) {
         self.street.detail(detail);
+    }
+    /// Who shall not be lost from sight, by their numbers among the people: first the watcher, then four others at the
+    /// most. Where the still picture hides them their shape is drawn over it, and the leaves over the watcher's head
+    /// open.
+    pub fn mark(&mut self, who: &[u32]) {
+        let who = &who[..who.len().min(MARKS)];
+        self.inside.mark(who);
+        self.street.mark(who);
+    }
+    /// The map of the world has changed: a gate opened, a crop grew, a tree was felled. Only what stands near the tiles
+    /// that differ is drawn anew, and what was there is shown until then. False when the houses differ too: then the
+    /// game needs a new `Setting`.
+    pub fn change(&mut self, world: &world::World) -> bool {
+        let town = Town { board: self.town.board, ..Town::of(world) };
+        let same = town.same_houses(&self.town);
+        if same {
+            self.turn(town);
+        }
+        same
+    }
+    /// Where the notice board of the town stands, if it has one.
+    pub fn board(&mut self, at: Option<Pos>) {
+        if at != self.town.board {
+            self.turn(Town { board: at, ..(*self.town).clone() });
+        }
+    }
+    /// The front door of a house, for the dark scene of a passage. `None` when the opening of the ground floor is not the
+    /// front door.
+    pub fn door_of(&self, place: PlaceId, opening: usize) -> Option<Door> {
+        let house = plan::house_of(&self.town, place).filter(|h| h.door == opening)?;
+        Some(Door::of(house, &mut self.styling.clone()))
+    }
+    fn turn(&mut self, town: Town) {
+        let tiles = town.changed(&self.town);
+        if !tiles.is_empty() {
+            self.town = Arc::new(town);
+            self.street.turn(self.town.clone(), &tiles);
+        }
     }
 }
 

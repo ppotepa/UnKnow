@@ -1,5 +1,7 @@
 //! A level of a building as a world of solids: what stands still, and what lives by itself (leaves, lids, flames).
 
+mod light;
+
 use super::furnish::{leaf, partition, shown, sizes, stairs, walls};
 use crate::plan::{turn_of, way_from, House, Span, Town, HATCH_RIM};
 use crate::solids::{extent, top_at, Fit, Freedom};
@@ -17,11 +19,10 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use world::built::{Building, FixtureKind, OpeningKind, RoomUse, Side};
 use kernel::PlaceId;
+use light::borrowed;
 
 /// The number of the first thing of a level in its worlds; smaller ones are people.
 pub(crate) const BASE: i32 = 1 << 24;
-/// How high a wall lantern hangs: over the heads, and in a cellar right under the ceiling.
-const LANTERN: [f64; 2] = [2.0, 1.95];
 /// A dark room larger than this, in square metres, has two lanterns.
 const WIDE_ROOM: f64 = 18.0;
 
@@ -112,6 +113,7 @@ impl Level {
         }
         if let Ok(n) = usize::try_from(nr) {
             out.windows = window_lamps(&house.plan, n).into_iter().map(|l| Lamp { p: add(house.at, app(&ry(house.turn * RAD), l.p)), ..l }).collect();
+            out.windows.extend(borrowed(town, level, house.floor(nr)));
         }
         out.loose = out.things.len();
         out.lay(town, lying);
@@ -182,41 +184,6 @@ impl Level {
             }
         }
     }
-    /// A lantern on a free stretch of a wall of a room, the longest there is.
-    fn lantern(&mut self, town: &Town, level: &world::built::Level, room: usize) {
-        let r = town.span(level.rooms[room].cells.in_units());
-        let taken: Vec<Span> = level.openings.iter().map(|o| town.span(o.cells.in_units())).collect();
-        let blocks = self.blocks(town, level);
-        let others: Vec<[f64; 2]> = blocks.iter().filter(|b| b.on_wall).map(|b| [b.x, b.z]).collect();
-        let mut best: Option<(f64, V3, f64)> = None;
-        for side in Side::ALL {
-            let lying = matches!(side, Side::North | Side::South);
-            let long = if lying { r.wide() } else { r.deep() };
-            for n in 1..8 {
-                let t = long * f64::from(n) / 8.0;
-                let [x, z] = match side {
-                    Side::North => [r.x0 + t, r.z0],
-                    Side::South => [r.x0 + t, r.z1],
-                    Side::West => [r.x0, r.z0 + t],
-                    Side::East => [r.x1, r.z0 + t],
-                };
-                let clear = taken.iter().map(|s| (s.x0 - x).max(x - s.x1).max(0.0).hypot((s.z0 - z).max(z - s.z1).max(0.0))).fold(1.0, f64::min);
-                // stairs and whatever is tall stand in its light
-                let shut = blocks.iter().any(|b| b.y1 > 1.7 && x > b.x0 - 0.2 && x < b.x1 + 0.2 && z > b.z0 - 0.2 && z < b.z1 + 0.2);
-                let apart = others.iter().map(|q| (q[0] - x).hypot(q[1] - z)).fold(5.0, f64::min);
-                let worth = clear + apart * 0.3 - (t / long - 0.5).abs() * 0.3 - if shut { 2.0 } else { 0.0 };
-                if best.is_none_or(|b| worth > b.0) {
-                    best = Some((worth, [x, self.house.floor(level.nr), z], turn_of(side.back())));
-                }
-            }
-        }
-        if let Some((_, at, turn)) = best {
-            let mut d = Val::map();
-            d.set("kind", "wallLamp").set("seed", room as f64 + 1.0).set("on", "on a wall").set("high", LANTERN[usize::from(level.nr < 0)]);
-            self.put(d, at, turn, None, What::Shell);
-        }
-    }
-
     /// Puts the loose things of this level where they lie; those before are gone.
     pub fn lay(&mut self, town: &Town, all: &[Lying]) {
         self.things.truncate(self.loose);
@@ -461,6 +428,10 @@ impl Level {
     /// What a thing of this level's worlds shows.
     pub fn what(&self, thing: i32) -> Option<&What> {
         usize::try_from(thing - BASE).ok().and_then(|i| self.things.get(i)).map(|t| &t.what)
+    }
+    /// For each lump of a world of this level whether it is a wall of the house or in it.
+    pub fn walls(&self, world: &World) -> Arc<[bool]> {
+        world.lumps.iter().map(|l| matches!(self.what(l.thing), Some(What::Shell | What::Wall { .. }))).collect()
     }
     /// Whether a thing is the house or its cellar.
     pub fn is_shell(&self, thing: i32) -> bool {

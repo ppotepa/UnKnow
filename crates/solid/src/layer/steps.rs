@@ -29,7 +29,7 @@ impl Layer {
         self.first = [0; 2];
         self.shape(cols, rows, q, k, point);
     }
-    pub(super) fn restyle(&mut self, style: &Style) {
+    pub(crate) fn restyle(&mut self, style: &Style) {
         if self.style != *style {
             self.style = style.clone();
             self.tones = Tones::default();

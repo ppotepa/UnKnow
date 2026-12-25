@@ -32,6 +32,8 @@ pub struct Item {
     pub turn: f64,
     pub scale: f64,
     pub what: What,
+    /// The tile where it was found, counted row by row: a run of fence at its first one.
+    pub row: i32,
     /// It is walked over: water, crops, flowers.
     pub flat: bool,
     /// Its flame moves.
@@ -60,6 +62,9 @@ fn named(what: &str) -> Val {
 
 /// The make of the trees of a wood when the game says nothing: a fifth of the triangles (`scenery`'s `detail`).
 pub const WOOD_DETAIL: f64 = 0.3;
+
+/// The light of a lamp reaches no farther, in metres.
+const LIGHT: f64 = 7.5;
 
 /// Whether a tree stands in a wood: with it, three or more trees within two tiles.
 fn wooded(town: &Town, p: Pos) -> bool {
@@ -158,7 +163,7 @@ fn fence_item(town: &Town, from: Pos, long: f64, at: [f64; 3], turn: f64, tile: 
     let mut d = named("Tile::Fence");
     d.set("long", long).set("tall", 0.9).set("sort", if roll(town, from, 4) < 0.5 { "rails" } else { "pales" });
     d.set("seed", f64::from(1 + of(town, from, 5, 6)));
-    Item { d, at, turn, scale: 1.0, what: What::Tile(tile), flat: false, burns: false }
+    Item { d, at, turn, scale: 1.0, what: What::Tile(tile), row: 0, flat: false, burns: false }
 }
 
 /// The side of a tile that looks to a neighbour of which `is` holds: the step there and the turn that faces back.
@@ -196,7 +201,55 @@ pub fn lamp(town: &Town, p: Pos, hour: f64) -> Item {
     let minute = (hour.rem_euclid(24.0) * 60.0) as u32;
     let lit = lamp_lit(kind, minute, true);
     d.set("lit", if lit { "yes" } else { "no" }).set("seed", f64::from(1 + of(town, p, 6, 2)));
-    Item { d, at: [x, 0.0, z], turn, scale: 1.0, what: What::Tile(p), flat: false, burns: lit }
+    Item { d, at: [x, 0.0, z], turn, scale: 1.0, what: What::Tile(p), row: 0, flat: false, burns: lit }
+}
+
+/// The notice board, its face to the south.
+fn board(town: &Town, p: Pos) -> Item {
+    let [x, z] = middle(town, p);
+    let mut d = Val::map();
+    d.set("kind", "noticeBoard").set("seed", f64::from(1 + of(town, p, 17, 6)));
+    // it stands at the back of its tile, so that there is room before it
+    Item { d, at: [x, 0.0, z - 0.2 * tile_m(town)], turn: 0.0, scale: 1.0, what: What::Tile(p), row: 0, flat: false, burns: false }
+}
+
+/// Where the picture of the street changes when these tiles do: places of the ground, with how wide and how high what
+/// changes there may be, in metres.
+pub fn changes(old: &Town, new: &Town, tiles: &[Pos], season: Season, detail: f64) -> Vec<([f64; 2], [f64; 2])> {
+    let last = new.map.size() - 1;
+    let mut starts: Vec<Tiles> = Vec::new();
+    for p in tiles {
+        // what stands beside goes by its neighbours: whether a tree stands in a wood, how water joins
+        starts.push([p.x - 2, p.y - 2, p.x + 2, p.y + 2]);
+        // and a run of fence is one solid, found at its first tile
+        for (town, (dx, dy)) in [old, new].into_iter().flat_map(|t| [(t, (1, 0)), (t, (0, 1))]) {
+            let mut q = Pos::new(p.x - dx, p.y - dy);
+            while town.map.contains(q) && town.map.get(q) == Tile::Fence {
+                q = Pos::new(q.x - dx, q.y - dy);
+            }
+            starts.push([q.x, q.y, q.x + dx, q.y + dy]);
+        }
+    }
+    let mut out: Vec<_> = tiles.iter().map(|p| (middle(new, *p), [0.75 * tile_m(new), 0.4])).collect();
+    for [x0, y0, x1, y1] in starts {
+        let on = [x0.max(0), y0.max(0), x1.min(last), y1.min(last)];
+        let [a, b] = [old, new].map(|t| standing(t, on, season, 12.0, detail));
+        let same = |i: &Item, o: &Item| i.at == o.at && i.turn == o.turn && i.scale == o.scale && i.d == o.d;
+        let gone = a.iter().filter(|i| !b.iter().any(|o| same(i, o)));
+        for i in gone.chain(b.iter().filter(|i| !a.iter().any(|o| same(i, o)))) {
+            let size = match i.d.s("kind") {
+                "tree" => [4.5, i.d.n("tall") + 1.5],
+                "fence" => [i.d.n("long") / 2.0 + 0.3, 1.3],
+                _ if matches!(i.what, What::Tile(p) if [old, new].iter().any(|t| t.map.get(p) == Tile::Lamp)) => [LIGHT, 3.0],
+                _ => [1.6, 2.6],
+            };
+            let here = ([i.at[0], i.at[2]], size);
+            if !out.contains(&here) {
+                out.push(here);
+            }
+        }
+    }
+    out
 }
 
 /// What stands on the tiles of `region`, row by row. Runs of fence are given at their first tile. `detail` is the make
@@ -208,7 +261,7 @@ pub fn standing(town: &Town, region: Tiles, season: Season, hour: f64, detail: f
         for x in region[0]..=region[2] {
             let p = Pos::new(x, y);
             let [cx, cz] = middle(town, p);
-            let here = |d: Val, turn: f64, scale: f64, flat: bool| Item { d, at: [cx, 0.0, cz], turn, scale, what: What::Tile(p), flat, burns: false };
+            let here = |d: Val, turn: f64, scale: f64, flat: bool| Item { d, at: [cx, 0.0, cz], turn, scale, what: What::Tile(p), row: 0, flat, burns: false };
             // the table's water, footbridge, field and gate are a metre wide
             let fit = t;
             let seeded = |what: &str, k: u64, n: u32| {
@@ -221,6 +274,10 @@ pub fn standing(town: &Town, region: Tiles, season: Season, hour: f64, detail: f
                 d.set("join", join(town, p));
                 here(d, 0.0, fit, true)
             };
+            let before = out.len();
+            if town.board == Some(p) {
+                out.push(board(town, p));
+            }
             match map.get(p) {
                 Tile::Tree => {
                     let (d, turn) = tree(town, p, season, detail);
@@ -270,6 +327,9 @@ pub fn standing(town: &Town, region: Tiles, season: Season, hour: f64, detail: f
                 Tile::Lamp => out.push(lamp(town, p, hour)),
                 _ => {}
             }
+            for item in &mut out[before..] {
+                item.row = y * map.size() + x;
+            }
         }
     }
     out
@@ -289,7 +349,7 @@ pub fn lying(town: &Town, things: &[Lying]) -> Vec<Item> {
             d.set("count", f64::from(l.count.clamp(6, 16)));
         }
         d.set("seed", f64::from(1 + l.id % 5));
-        Item { d, at, turn: f64::from(l.id % 12) * 30.0, scale: 1.0, what: What::Thing(l.id), flat: false, burns: false }
+        Item { d, at, turn: f64::from(l.id % 12) * 30.0, scale: 1.0, what: What::Thing(l.id), row: 0, flat: false, burns: false }
     };
     let mut waiting = Vec::new();
     for l in things {

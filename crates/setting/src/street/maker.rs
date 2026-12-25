@@ -1,25 +1,26 @@
 //! What draws the street on the painter's thread: the world of solids round the watcher, its light, and one piece of
-//! the picture after another; and the canvas they are laid on.
+//! the picture after another; and the light that falls on those who walk there.
 
 use super::build::{build, Ask, Built, Cache};
-use super::piece::{Canvas, Ground, Key, Piece};
+use super::glass::Shine;
+use super::piece::{Key, Piece};
 use super::reach::Reach;
 use super::view::{each, holds, wider, Id, Ids, Measure, Points};
 use crate::plan::Town;
-use crate::worker::Spares;
 use crate::{Lying, Part};
 use solid::view::seen_in;
-use solid::{Cutting, Held, Light, Palette, PaletteUse, Show, Styles, View, Window};
-use std::collections::{BTreeSet, HashMap, VecDeque};
-use std::ops::Range;
+use solid::{Cutting, Held, Light, Palette, PaletteUse, Show, Sight, Styles, View, Window};
+use std::collections::{BTreeSet, VecDeque};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
-/// One world serves so many quarters of an hour, unless the lamps change: the sun does not go far meanwhile.
-const QUARTERS: i64 = 4;
-/// The quarters of a day at which lamps are lit or put out (`world::lamps`).
-const LAMPS: [i64; 3] = [6 * 4, 17 * 4, 19 * 4];
+/// The world is built for so many pieces at the most: what is held for them all is small, and a change of one of them is
+/// shown soon.
+const TOGETHER: i32 = 30;
+/// Points to a metre of the map of the sun for those who move, and along each side of the maps of their lamps.
+const SOFT: f64 = 20.0;
+const SMALL: usize = 128;
 /// Lamps weaker than this throw no shadows: those behind windows.
 const LEAST: f64 = 2.0;
 /// The colours of a light are taken from a picture of the whole part so many times smaller.
@@ -29,6 +30,7 @@ const PALETTES: usize = 8;
 
 /// What the street wants drawn: the first of its jobs first.
 pub struct Wish {
+    pub town: Arc<Town>,
     /// So many answers had come when it was written.
     pub got: u64,
     pub measure: Measure,
@@ -40,34 +42,46 @@ pub struct Wish {
     pub moved: Arc<BTreeSet<Part>>,
     /// The make of the trees of a wood.
     pub detail: f64,
-    /// The pieces that will be wanted next: one world is built for all of them.
-    pub round: Ids,
     pub jobs: Vec<Job>,
 }
 /// One thing to draw.
+#[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Job {
     Piece(Id),
-    /// A canvas for these points with these pieces on it, and those drawn since.
-    Canvas(Points, HashMap<Id, Arc<Piece>>),
+    /// What is under the leaves of a piece.
+    Bare(Id),
+    /// The light that falls on what moves among these pieces.
+    Light(Ids),
 }
 /// What a job is known by.
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Name {
     Piece(Id, Key, u64),
-    Canvas(Points, Key, u64),
+    Bare(Id, Key, u64),
+    Light(Ids, Key, u64),
 }
 impl Wish {
     fn name(&self, job: &Job) -> Name {
         match job {
             Job::Piece(id) => Name::Piece(*id, self.key, self.version),
-            Job::Canvas(points, _) => Name::Canvas(*points, self.key, self.version),
+            Job::Bare(id) => Name::Bare(*id, self.key, self.version),
+            Job::Light(ids) => Name::Light(*ids, self.key, self.version),
         }
     }
 }
 /// What was drawn.
 pub enum Answer {
     Piece(Arc<Piece>),
-    Canvas(Box<Canvas>),
+    /// The picture of a piece without its leaves, opaque where they hide something.
+    Bare(Bare),
+    Light(Box<Shine>),
+}
+/// What is under the leaves of a piece.
+pub struct Bare {
+    pub id: Id,
+    pub key: Key,
+    pub version: u64,
+    pub under: Arc<Vec<[u8; 4]>>,
 }
 /// How long the steps took, in milliseconds.
 #[derive(Clone, Copy, Debug, Default)]
@@ -78,7 +92,8 @@ pub struct Steps {
     pub piece: f64,
     /// All pieces since the last world or light.
     pub still: f64,
-    pub canvas: f64,
+    /// The light for what moves.
+    pub light: f64,
     pub triangles: usize,
     /// About how many bytes the world takes and its maps.
     pub bytes: usize,
@@ -104,49 +119,49 @@ pub struct Lab {
     part: Option<Built>,
     reach: Option<Reach>,
     points: Points,
-    season: crate::Season,
+    key: Option<Key>,
     version: u64,
-    quarters: Range<i64>,
 }
 impl Default for Lab {
     fn default() -> Lab {
-        Lab { view: View::new(0, 0), part: None, reach: None, points: [0; 4], season: Default::default(), version: 0, quarters: 0..0 }
+        Lab { view: View::new(0, 0), part: None, reach: None, points: [0; 4], key: None, version: 0 }
     }
-}
-/// The quarters round one that a world can serve.
-fn quarters(at: i64) -> Range<i64> {
-    let border = LAMPS.into_iter().filter(|b| *b > at).min().unwrap_or(24 * 4);
-    at..(at + QUARTERS).min(border.max(at + 1))
 }
 impl Lab {
     /// Whether its world shows these points as they are now.
     pub fn serves(&self, points: &Points, key: &Key, version: u64) -> bool {
-        self.part.is_some() && holds(&self.points, points) && self.season == key.season && self.version == version && self.quarters.contains(&key.quarter)
+        self.part.is_some() && holds(&self.points, points) && self.key == Some(*key) && self.version == version
     }
     /// Builds the world for these points.
     pub fn build(&mut self, m: &Measure, points: Points, key: &Key, version: u64, ask: &Ask, cache: &mut Cache) {
-        self.quarters = quarters(key.quarter);
-        let lights: Vec<Light> = self.quarters.clone().map(|quarter| Light::of(&Key { quarter, ..*key }.light())).collect();
-        let suns: Vec<_> = lights.iter().map(|l| l.dir).collect();
-        let mut reach = Reach::of(m.ground(wider(points, m.edge)), &suns, lights.iter().any(|l| l.night > 0.02));
+        // the world before goes first, so that there are never two
+        self.part = None;
+        let light = Light::of(&key.light());
+        let mut reach = Reach::of(m.ground(wider(points, m.edge)), &[light.dir], light.night > 0.02);
         self.part = Some(build(ask, cache, &mut reach));
-        (self.reach, self.points, self.season, self.version) = (Some(reach), points, key.season, version);
+        (self.reach, self.points, self.key, self.version) = (Some(reach), points, Some(*key), version);
     }
     /// Makes the maps of a light, unless they are there. `palette`: the colours of the next windows.
     pub fn light(&mut self, m: &Measure, key: &Key, palette: Option<Palette>) {
         let (Some(part), Some(reach)) = (&self.part, &self.reach) else { return };
-        let held = Held { at: [0.0; 3], metre: (2.0 * m.metre()).clamp(36.0, 64.0), lo: reach.lit.lo, hi: reach.lit.hi, least: LEAST, palette };
+        let held = Held { at: [0.0; 3], metre: (2.0 * m.metre()).clamp(36.0, 64.0), lo: reach.lit.lo, hi: reach.lit.hi, least: LEAST, lamps: None, palette };
         self.view.hold(held).set_world(part.world.clone(), &key.light(), &Show { most: usize::MAX, ..Show::default() });
     }
     /// Draws the still picture of these points.
     pub fn draw(&mut self, m: &Measure, points: Points, styles: &Styles) {
         self.view.draw_window(&m.window(wider(points, m.edge)), m.full(), &styles.still);
     }
-    /// Cuts a piece out of the picture of these points.
-    pub fn cut(&self, m: &Measure, points: Points, id: Id) -> Cutting {
-        let of = m.points([id[0], id[1], id[0], id[1]]);
-        let at = |v: i64, first: i64| (v - first + m.edge) as usize;
-        self.view.cut_out([at(of[0], points[0]), at(of[1], points[1]), at(of[2], points[0]), at(of[3], points[1])])
+    /// Cuts a piece out of the picture of these points, with the number of the lump that each point shows.
+    pub fn cut(&self, m: &Measure, points: Points, id: Id) -> (Cutting, Vec<i32>) {
+        self.view.cut_out(area(m, points, id))
+    }
+    /// The light that falls on what moves: soft maps of what throws shadows, the ground left out.
+    fn shine(mut self, m: &Measure, threads: usize, palette: Option<Palette>) -> Option<Shine> {
+        let (Some(part), Some(reach), Some(key)) = (self.part.take(), &self.reach, self.key) else { return None };
+        let held = Held { at: [0.0; 3], metre: SOFT.min(2.0 * m.metre()), lo: reach.lit.lo, hi: reach.lit.hi, least: LEAST, lamps: Some(SMALL), palette: None };
+        self.view.threads(threads).hold(held).set_world(part.world, &key.light(), &Show { most: usize::MAX, ..Show::default() });
+        let sight = Sight { world: Arc::default(), ..self.view.sight };
+        Some(Shine { sight, palette, key, version: self.version, points: self.points })
     }
     /// The colours of this light, out of a small picture of the whole part.
     pub fn palette(&mut self, m: &Measure, styles: &Styles, threads: usize) -> Option<Palette> {
@@ -166,116 +181,124 @@ impl Lab {
         self.part.as_ref()
     }
     fn bytes(&self) -> usize {
-        let world = self.part.as_ref().map_or(0, |b| b.world.v.len() * 4 + b.world.nt() * 16 + b.world.mats.len() * 100);
-        world + self.view.bytes().iter().sum::<usize>()
+        let maps: usize = self.view.maps().iter().map(|m| m.1).sum();
+        self.part.as_ref().map_or(0, |b| b.world.bytes()) + self.view.bytes() + maps
     }
+}
+/// Where a piece lies in the picture of these points.
+fn area(m: &Measure, points: Points, id: Id) -> solid::Area {
+    let of = m.points([id[0], id[1], id[0], id[1]]);
+    let at = |v: i64, first: i64| (v - first + m.edge) as usize;
+    [at(of[0], points[0]), at(of[1], points[1]), at(of[2], points[0]), at(of[3], points[1])]
 }
 
 /// Draws the street.
 pub struct Maker {
-    town: Arc<Town>,
     cache: Cache,
     lab: Lab,
     palettes: VecDeque<(Key, Option<Palette>)>,
     /// What was sent and not yet seen by the wish at work, with its number.
     sent: VecDeque<(u64, Name)>,
     count: u64,
-    /// Pieces the next canvas may need that the wish does not know of yet.
-    fresh: VecDeque<(u64, Arc<Piece>)>,
     answers: Sender<Answer>,
-    spares: Spares,
     steps: Arc<Mutex<Steps>>,
 }
 impl Maker {
-    pub fn new(town: Arc<Town>, answers: Sender<Answer>, spares: Spares, steps: Arc<Mutex<Steps>>) -> Maker {
-        Maker { town, cache: Cache::default(), lab: Lab::default(), palettes: VecDeque::new(), sent: VecDeque::new(), count: 0, fresh: VecDeque::new(), answers, spares, steps }
+    pub fn new(answers: Sender<Answer>, steps: Arc<Mutex<Steps>>) -> Maker {
+        Maker { cache: Cache::default(), lab: Lab::default(), palettes: VecDeque::new(), sent: VecDeque::new(), count: 0, answers, steps }
     }
     fn note(&self, f: impl FnOnce(&mut Steps)) {
         f(&mut self.steps.lock().unwrap_or_else(PoisonError::into_inner));
     }
+    /// Sends what was drawn. Nobody listens any more when the setting is being dropped.
+    fn send(&mut self, name: Name, answer: Answer) -> bool {
+        self.count += 1;
+        self.sent.push_back((self.count, name));
+        self.answers.send(answer).is_ok()
+    }
+    /// The world that a wish asks for, with its ground or without.
+    fn ask(wish: &Wish, ground: bool) -> Ask<'_> {
+        Ask { town: &wish.town, things: &wish.things, moved: &wish.moved, season: wish.key.season, detail: wish.detail, hour: wish.key.hour(), ground, threads: wish.threads }
+    }
     /// Does the next thing of a wish; false when all of it is done.
     pub fn step(&mut self, wish: &Wish) -> bool {
         self.sent.retain(|s| s.0 > wish.got);
-        self.fresh.retain(|s| s.0 > wish.got);
-        self.spares.trim();
-        let open = |job: &&Job| {
-            let name = wish.name(job);
-            !self.sent.iter().any(|s| s.1 == name)
-        };
-        let Some(job) = wish.jobs.iter().find(open) else { return false };
-        let (m, name) = (&wish.measure, wish.name(job));
-        let points = match job {
-            Job::Piece(id) => m.points([id[0], id[1], id[0], id[1]]),
-            Job::Canvas(points, _) => *points,
-        };
-        let from = Instant::now();
-        let ms = |t: Instant| t.elapsed().as_secs_f64() * 1000.0;
+        let open: Vec<&Job> = wish.jobs.iter().filter(|job| !self.sent.iter().any(|s| s.1 == wish.name(job))).collect();
+        let Some(job) = open.first() else { return false };
+        let (m, from) = (&wish.measure, Instant::now());
         self.lab.view.threads(wish.threads);
-        if !self.lab.serves(&points, &wish.key, wish.version) {
-            let ask = Ask { town: &self.town, things: &wish.things, moved: &wish.moved, season: wish.key.season, detail: wish.detail, hour: wish.key.hour(), threads: wish.threads };
-            let round = m.points(wish.round);
-            let round = std::array::from_fn(|n| if n < 2 { round[n].min(points[n]) } else { round[n].max(points[n]) });
-            self.lab.build(m, round, &wish.key, wish.version, &ask, &mut self.cache);
-            let (triangles, build) = (self.lab.built().map_or(0, |b| b.world.nt()), ms(from));
-            self.note(|s| (s.build, s.triangles, s.still) = (build, triangles, 0.0));
+        let id = match job {
+            Job::Piece(id) | Job::Bare(id) => *id,
+            Job::Light(ids) => return self.shine(wish, *ids),
+        };
+        // the pieces beside it that are wanted too are drawn with it: one large window takes less than its parts
+        let mut pieces: Vec<Id> = open.iter().filter_map(|j| if let Job::Piece(id) = j { Some(*id) } else { None }).collect();
+        if !self.lab.serves(&m.points([id[0], id[1], id[0], id[1]]), &wish.key, wish.version) {
+            pieces.extend(open.iter().filter_map(|j| if let Job::Bare(id) = j { Some(*id) } else { None }));
+            let ids = together(id, &pieces, |[x0, y0, x1, y1]| (x1 + 1 - x0) * (y1 + 1 - y0) <= TOGETHER);
+            self.lab.build(m, m.points(ids), &wish.key, wish.version, &Maker::ask(wish, true), &mut self.cache);
+            let (triangles, bytes) = (self.lab.built().map_or(0, |b| b.world.nt()), self.lab.bytes());
+            self.note(|s| *s = Steps { build: ms(from), triangles, bytes, still: 0.0, ..*s });
             return true;
         }
+        self.light(wish);
+        if ms(from) > 1.0 {
+            let bytes = self.lab.bytes();
+            self.note(|s| (s.maps, s.still, s.bytes) = (ms(from), 0.0, bytes));
+        }
+        let from = Instant::now();
+        if let Job::Bare(_) = job {
+            return self.bare(wish, id);
+        }
+        let ids = together(id, &pieces, |ids| self.lab.serves(&m.points(ids), &wish.key, wish.version));
+        self.lab.draw(m, m.points(ids), &wish.styles);
+        let mut heard = true;
+        for id in each(ids) {
+            let cut = self.lab.cut(m, m.points(ids), id);
+            let Some(built) = self.lab.built() else { return false };
+            let piece = Piece::of(id, wish.key, wish.version, cut, m.ground(m.points([id[0], id[1], id[0], id[1]])), built);
+            heard &= self.send(Name::Piece(id, wish.key, wish.version), Answer::Piece(Arc::new(piece)));
+        }
+        let bytes = self.lab.bytes();
+        self.note(|s| (s.piece, s.still, s.bytes) = (ms(from), s.still + ms(from), bytes));
+        heard
+    }
+    /// The maps of the light of a wish and its palette.
+    fn light(&mut self, wish: &Wish) {
+        let m = &wish.measure;
         let palette = self.palettes.iter().find(|p| p.0 == wish.key).map(|p| p.1.clone());
         self.lab.light(m, &wish.key, palette.clone().flatten());
-        let maps = ms(from);
-        let palette = palette.unwrap_or_else(|| {
+        if palette.is_none() {
             let made = self.lab.palette(m, &wish.styles, wish.threads);
             if self.palettes.len() >= PALETTES {
                 self.palettes.pop_front();
             }
             self.palettes.push_back((wish.key, made.clone()));
-            self.lab.light(m, &wish.key, made.clone());
-            made
-        });
-        if maps > 1.0 {
-            let bytes = self.lab.bytes();
-            self.note(|s| (s.maps, s.still, s.bytes) = (maps, 0.0, bytes));
+            self.lab.light(m, &wish.key, made);
         }
-        let from = Instant::now();
-        let Some(built) = self.lab.built() else { return false };
-        let (world, lively) = (built.world.clone(), built.lively.clone());
-        let answer = match job {
-            Job::Piece(id) => {
-                // those beside it that are wanted too are drawn with it: one large window takes less than its parts
-                let open: Vec<Id> = wish.jobs.iter().filter(open).filter_map(|j| if let Job::Piece(id) = j { Some(*id) } else { None }).collect();
-                let ids = together(*id, &open, |ids| self.lab.serves(&m.points(ids), &wish.key, wish.version));
-                self.lab.draw(m, m.points(ids), &wish.styles);
-                let mut heard = true;
-                for id in each(ids) {
-                    let cut = self.lab.cut(m, m.points(ids), id);
-                    let points = m.points([id[0], id[1], id[0], id[1]]);
-                    let piece = Arc::new(Piece::of(id, wish.key, wish.version, cut, m.ground(points), &world, &lively));
-                    self.count += 1;
-                    self.fresh.push_back((self.count, piece.clone()));
-                    self.sent.push_back((self.count, Name::Piece(id, wish.key, wish.version)));
-                    heard &= self.answers.send(Answer::Piece(piece)).is_ok();
-                }
-                self.note(|s| (s.piece, s.still) = (ms(from), s.still + ms(from)));
-                return heard;
-            }
-            Job::Canvas(_, pieces) => {
-                let view = self.spares.take().unwrap_or_else(|| View::new(0, 0));
-                let ground = Ground { measure: m, styles: &wish.styles, palette, sight: self.lab.view.sight.clone(), threads: wish.threads };
-                let mut canvas = Canvas::new(view, points, wish.key, wish.version, lively, ground);
-                for id in canvas.room(m) {
-                    // what the wish says is shown comes first: the light changes piece by piece
-                    let last = || self.fresh.iter().rev().map(|p| &p.1).find(|p| p.id == id);
-                    if let Some(piece) = pieces.get(&id).or_else(last) {
-                        canvas.lay(m, piece);
-                    }
-                }
-                self.note(|s| s.canvas = ms(from));
-                Answer::Canvas(Box::new(canvas))
-            }
-        };
-        self.count += 1;
-        self.sent.push_back((self.count, name));
-        // nobody listens any more when the setting is being dropped
-        self.answers.send(answer).is_ok()
     }
+    /// Draws a piece once more without its leaves.
+    fn bare(&mut self, wish: &Wish, id: Id) -> bool {
+        let (m, points) = (&wish.measure, wish.measure.points([id[0], id[1], id[0], id[1]]));
+        self.lab.draw(m, points, &wish.styles);
+        let whole = self.lab.cut(m, points, id).0;
+        self.lab.view.bare = true;
+        self.lab.draw(m, points, &wish.styles);
+        self.lab.view.bare = false;
+        let under = Arc::new(self.lab.view.cut_bare(area(m, points, id), &whole));
+        self.send(Name::Bare(id, wish.key, wish.version), Answer::Bare(Bare { id, key: wish.key, version: wish.version, under }))
+    }
+    /// Makes the light that falls on what moves among these pieces.
+    fn shine(&mut self, wish: &Wish, ids: Ids) -> bool {
+        let from = Instant::now();
+        let mut lab = Lab::default();
+        lab.build(&wish.measure, wish.measure.points(ids), &wish.key, wish.version, &Maker::ask(wish, false), &mut self.cache);
+        let palette = self.palettes.iter().find(|p| p.0 == wish.key).and_then(|p| p.1.clone());
+        let Some(shine) = lab.shine(&wish.measure, wish.threads, palette) else { return false };
+        self.note(|s| s.light = ms(from));
+        self.send(Name::Light(ids, wish.key, wish.version), Answer::Light(Box::new(shine)))
+    }
+}
+fn ms(from: Instant) -> f64 {
+    from.elapsed().as_secs_f64() * 1000.0
 }

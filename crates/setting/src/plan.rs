@@ -10,7 +10,7 @@ use scenery::{plain_of, whole_of};
 use solid::math::{fixed, RAD, V3};
 use solid::{Draw, Kit, Mesh, Val};
 use world::built::{Building, FixtureKind, Level, OpeningKind, Rect, Side, CELL, UNIT};
-use world::{Map, Place, PlaceKind, World};
+use world::{Map, Place, PlaceKind, Pos, World};
 
 /// Between a ceiling and the floor over it, in metres, as the houses are built.
 const FLOOR: f64 = 0.22;
@@ -32,13 +32,25 @@ pub struct Town {
     pub places: Vec<Place>,
     /// Sorted by place.
     pub built: Vec<Building>,
+    /// Where the notice board stands, once the game has said it.
+    pub board: Option<Pos>,
     /// The trades worked at the places, in the order of the people.
-    trades: Vec<(PlaceId, String)>,
+    pub(crate) trades: Vec<(PlaceId, String)>,
 }
 impl Town {
     pub fn of(world: &World) -> Town {
         let trades = world.people.iter().map(|p| (p.work, p.trade.clone())).collect();
-        Town { seed: world.params.seed, tile_cm: i32::from(world.params.tile_cm), map: world.map.clone(), places: world.places.clone(), built: world.built.clone(), trades }
+        Town { seed: world.params.seed, tile_cm: i32::from(world.params.tile_cm), map: world.map.clone(), places: world.places.clone(), built: world.built.clone(), board: None, trades }
+    }
+    /// Whether the same houses stand in both, so that only tiles may differ.
+    pub fn same_houses(&self, o: &Town) -> bool {
+        (self.seed, self.tile_cm, self.map.size()) == (o.seed, o.tile_cm, o.map.size()) && self.places == o.places && self.built == o.built
+    }
+    /// The tiles that differ from those of a town with the same houses.
+    pub fn changed(&self, o: &Town) -> Vec<Pos> {
+        let n = self.map.size();
+        let differ = |p: &Pos| self.map.get(*p) != o.map.get(*p) || (self.board == Some(*p)) != (o.board == Some(*p));
+        (0..n * n).map(|i| Pos::new(i % n, i / n)).filter(differ).collect()
     }
     /// Metres to a unit of a position.
     pub fn m(&self) -> f64 {
@@ -200,16 +212,23 @@ impl House {
     }
     /// The leaf of its front door, `open` from 0 to 1: a description with its place in the world and its turn.
     pub fn leaves(&self, open: f64) -> Vec<(Val, V3, f64)> {
+        let place = |(v, [x, y, z], turn): (Val, V3, f64)| {
+            let [wx, wz] = self.world([x, z]);
+            (v, [wx, y, wz], self.turn + turn)
+        };
+        self.own_leaves(open).into_iter().map(place).collect()
+    }
+    /// The same in the house's own metres, where the front looks to +z.
+    pub fn own_leaves(&self, open: f64) -> Vec<(Val, V3, f64)> {
         let place = |mut v: Val| {
             let [mut x, y, z]: V3 = v.remove("at").row();
             if self.hung_right {
                 x = 2.0 * self.plan.door.x - x;
                 v.set("hinge", "right");
             }
-            let [wx, wz] = self.world([x, z]);
-            let turn = self.turn + v.n("turn");
+            let turn = v.n("turn");
             v.set("open", open);
-            (v, [wx, y, wz], turn)
+            (v, [x, y, z], turn)
         };
         door_parts_with(&self.d, &self.plan).into_iter().map(place).collect()
     }
