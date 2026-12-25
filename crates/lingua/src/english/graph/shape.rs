@@ -6,7 +6,7 @@
 use grammar::Grammar;
 
 use super::classes::classify;
-use super::{budget, content_words, enabled, meaning, tokens, with_grammar, Analysis, LanguageContext, MAX_WORDS};
+use super::{content_words, enabled, meaning, with_grammar, Analysis, LanguageContext, MAX_WORDS};
 
 /// Whether a construction of the grammar is read first.
 pub(super) fn is_first(g: &Grammar, construction: usize) -> bool {
@@ -36,8 +36,8 @@ pub fn read_first(text: &str, cx: &LanguageContext) -> Option<Analysis> {
             return None;
         }
         // a look at the shapes, not a reading of the turn: it spends none of the turn's account
-        let found = super::search::diagnostic(|| g.parse_alternatives_within(&tokens(g, &words), &budget()));
-        for p in found.parses.iter().filter(|p| is_first(g, p.construction)) {
+        let found = super::search::diagnostic(|| super::noted::look_noted(g, &words, |c| is_first(g, c)));
+        for p in &found.parses {
             match meaning::of(g, p, &words, text, cx) {
                 Ok(meaning::Meaning::Reading(mut r, m)) => {
                     super::priced::fill(&mut r, cx);

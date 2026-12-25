@@ -19,7 +19,7 @@ enum Got {
 fn read_by(line: &str, name: &str) -> Got {
     with_grammar(|g| {
         let words = classify(line);
-        let out = run(g, line, &words).outcome;
+        let out = run(g, line, &words).outcome.clone();
         let Some(p) = out.parses.iter().find(|p| g.constructions()[p.construction].name == name) else { return Got::Other };
         match meaning::of(g, p, &words, line, &LanguageContext::everything()) {
             Ok(Meaning::Reading(_, m)) => Got::Reading(m),
