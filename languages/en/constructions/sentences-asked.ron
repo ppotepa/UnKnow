@@ -251,5 +251,33 @@ GrammarFile(
         Construction(name: "why-say-so-then", first: true, seq: "\"why\" DO:x Np:S \"say\" \"so\" END", means: "none", level: A2,
             meaning: (head: "AskWh graph n0 Ev Say agent:n1 topic:n2 cause:n3 t:now | n1 ?S:Anaphor | n2 Nx 0+0 | n3 En asked", direction: Input, ignore: ["x"]),
             examples: ["Why does the warden say so?"]),
+
+        // ---- Two things offered to choose between, with no verb: "Bread or meat?".
+        Construction(name: "one-or-the-other", first: true, seq: "Np:a \"or\" Np:b END(q)", means: "none", level: A2,
+            meaning: (head: "AskIf graph n0 Op Or n1 n4 | n1 Ev Want agent:n2 theme:n3 t:now a:state | n2 En addressee | n3 ?a | n4 Ev Want agent:n2 theme:n5 t:now a:state | n5 ?b", direction: Input),
+            examples: ["Bread or meat?", "Water or milk?"]),
+
+        // ---- A relative clause after somebody: "somebody who will not forgive you".
+        Construction(name: "know-somebody-who-will", first: true, seq: "\"do\" \"you\" \"know\" AnyPerson Whom \"will\" V(base):L Np:o END", means: "none", level: B1,
+            meaning: (head: "AskIf graph n0 Op Rel n1 n4 | n1 Ev Know agent:n2 topic:n3 t:now a:state | n2 En addressee | n3 En D Person | n4 Ev @L:verb:base agent:n3 patient:n5 t:fut | n5 ?o:Anaphor", direction: Input, ignore: ["AnyPerson", "Whom"]),
+            examples: ["Do you know someone who will help me?", "Do you know anybody who will buy it?"]),
+        Construction(name: "know-somebody-who-will-not", first: true, seq: "\"do\" \"you\" \"know\" AnyPerson Whom \"will\" NOT V(base):L Np:o END", means: "none", level: B1,
+            meaning: (head: "AskIf graph n0 Op Rel n1 n4 | n1 Ev Know agent:n2 topic:n3 t:now a:state | n2 En addressee | n3 En D Person | n4 Op Not n5 | n5 Ev @L:verb:base agent:n3 patient:n6 t:fut | n6 ?o:Anaphor", direction: Input, ignore: ["AnyPerson", "Whom", "NOT"]),
+            examples: ["Do you know someone who will not forgive you?"]),
+
+        // ---- Whether there is anybody of a kind, told by a deed.
+        Construction(name: "is-there-anyone-who", first: true, seq: "\"is\" \"there\" AnyPerson Whom V(fin):L Rest* END", means: "none", level: B1,
+            meaning: (head: "AskWh @L:verb:any t=@L? clause", direction: Input, ignore: ["AnyPerson", "Whom"], fixed: [(role: "agent", value: "asked")]),
+            examples: ["Is there anyone who sells rope?"]),
+        Construction(name: "is-there-anyone-who-modal", first: true, seq: "\"is\" \"there\" AnyPerson Whom MOD:x NOT:neg? V(base):L Rest* END", means: "none", level: B1,
+            meaning: (head: "AskWh @L:verb:base m=@x neg=@neg clause", direction: Input, ignore: ["AnyPerson", "Whom"], fixed: [(role: "agent", value: "asked")]),
+            examples: ["Is there anyone who can help me?"]),
+
+        // ---- An amount before the goods: "a sack of salt", "a few apples", "a lot of flour". The unit is never the good.
+        Rule(name: "UnitWord", alts: ["\"sack\"", "\"bag\"", "\"bowl\"", "\"cup\"", "\"mug\"", "\"jug\"", "\"loaf\"", "\"piece\"", "\"measure\""]),
+        Rule(name: "AmountOf", alts: ["\"a\" UnitWord \"of\"", "\"a\" \"few\"", "\"a\" \"little\"", "\"a\" \"lot\" \"of\""]),
+        Construction(name: "an-amount-please", first: true, seq: "AmountOf N:o \"please\" END", means: "none", level: A2,
+            meaning: (head: "Request graph n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 ?o | n3 En speaker", direction: Input, ignore: ["AmountOf"]),
+            examples: ["A few apples, please.", "A cup of water, please."]),
     ],
 )

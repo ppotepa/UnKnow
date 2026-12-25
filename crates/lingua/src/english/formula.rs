@@ -419,3 +419,6 @@ mod tests;
 
 #[cfg(test)]
 mod request_tests;
+
+#[cfg(test)]
+mod reading_tests;

@@ -168,6 +168,23 @@ GrammarFile(
             level: A1,
             examples: ["See you.", "Catch you later.", "I will see you later."],
         ),
+        // "Good day" greets; after thanks or a word that closes the talk, or with "then" behind it, it takes leave.
+        Rule(name: "CloseLead", alts: ["\"thanks\"", "\"thank\" \"you\"", "\"well\"", "\"and\"", "\"well\" \"then\"", "\"right\" \"then\""]),
+        Rule(name: "DayParting", alts: ["CloseLead END? \"good\" \"day\" GreetWhom?", "\"good\" \"day\" GreetWhom? \"then\""]),
+        Construction(
+            name: "farewell-good-day",
+            seq: "DayParting END",
+            means: "none",
+            meaning: (
+                // Input: the plain farewell says the message.
+                head: "Farewell graph n0 En unknown",
+                direction: Input,
+                ignore: ["DayParting"],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Thank you, good day.", "Well then, good day to you.", "Good day to you then."],
+        ),
         Rule(name: "LaterWord", alts: ["\"later\"", "\"laters\"", "\"so\" \"long\""]),
         Rule(name: "LaterWhom", alts: ["\"then\"", "\"now\"", "\"everyone\"", "\"all\""]),
         Construction(

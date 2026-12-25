@@ -282,7 +282,7 @@ GrammarFile(
         ),
         // A thing asked for with its number, or by the measure it comes in. Not first: a reading of the turns keeps the sale.
         Rule(name: "CanIHave", alts: ["\"can\" \"i\" \"have\"", "\"could\" \"i\" \"have\"", "\"may\" \"i\" \"have\"", "\"can\" \"i\" \"get\"", "\"i\" \"will\" \"have\""]),
-        Rule(name: "Measure", alts: ["\"a\" \"glass\" \"of\"", "\"a\" \"cup\" \"of\"", "\"a\" \"bowl\" \"of\"", "\"a\" \"bit\" \"of\"", "\"some\" \"of\" \"the\""]),
+        Rule(name: "Measure", alts: ["\"a\" \"glass\" \"of\"", "\"a\" \"cup\" \"of\"", "\"a\" \"bowl\" \"of\"", "\"a\" \"bit\" \"of\"", "\"a\" \"sack\" \"of\"", "\"a\" \"bag\" \"of\"", "\"a\" \"loaf\" \"of\"", "\"a\" \"jug\" \"of\"", "\"a\" \"mug\" \"of\"", "\"a\" \"piece\" \"of\"", "\"a\" \"measure\" \"of\"", "\"some\" \"of\" \"the\""]),
         Construction(
             name: "can-i-have",
             seq: "CanIHave Np:o END",

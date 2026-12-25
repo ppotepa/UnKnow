@@ -121,21 +121,23 @@ GrammarFile(
             examples: ["What is north of here?"],
         ),
         // The purpose and the stuff of a thing: "What is an axe for?", "What is salt used for?", "What is bread made of?".
+        // What a thing is used, kept or known for is its purpose.
+        Rule(name: "PutTo", alts: ["\"used\"", "\"kept\"", "\"known\""]),
         Construction(
             name: "what-is-for",
-            seq: "\"what\" COP Np:o \"used\"? \"for\" END",
+            seq: "\"what\" COP Np:o PutTo? \"for\" END",
             means: "none",
             meaning: (
                 // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Use t=now",
                 direction: Input,
-                ignore: ["COP"],
-                bind: [(role: "theme", from: "o", read: "Thing|Material")],
+                ignore: ["COP", "PutTo"],
+                bind: [(role: "theme", from: "o", read: "Thing|Material|Place")],
                 fixed: [(role: "agent", value: "unknown"), (role: "purpose", value: "asked")],
             ),
             first: true,
             level: B1,
-            examples: ["What is an axe for?", "What is salt used for?"],
+            examples: ["What is an axe for?", "What is salt used for?", "What is the well kept for?", "What is the shrine known for?"],
         ),
         Construction(
             name: "what-is-made-of",
