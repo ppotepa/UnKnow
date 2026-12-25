@@ -30,6 +30,11 @@ thread_local! {
     static DEPTH: Cell<u8> = const { Cell::new(0) };
 }
 
+/// How many cuts the line being read stands behind.
+pub(super) fn depth() -> u8 {
+    DEPTH.with(Cell::get)
+}
+
 const PREPS_PLACE: [&str; 14] = word_list!(EDGE_PREPS_PLACE);
 const PREPS_TIME: [&str; 6] = word_list!(EDGE_PREPS_TIME);
 const PREPS_UNTIL: [&str; 1] = word_list!(EDGE_PREPS_UNTIL);

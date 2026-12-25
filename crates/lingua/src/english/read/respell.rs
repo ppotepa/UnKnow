@@ -158,6 +158,11 @@ thread_local! {
     static USED: Cell<u32> = const { Cell::new(0) };
 }
 
+/// Whether a try is open: every reading of a candidate is counted against its budget.
+pub(super) fn trying() -> bool {
+    LEFT.with(Cell::get).is_some()
+}
+
 /// The readings of candidate lines the last try of this thread used.
 /// The reading of the line with its slip mended, standing for the line as typed.
 fn mended(text: &str, target: &Word<'_>, (word, mut a): (String, Analysis)) -> Analysis {

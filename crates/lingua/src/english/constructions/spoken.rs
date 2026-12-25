@@ -119,6 +119,11 @@ struct Row {
     examples: Vec<String>,
 }
 
+/// Whether one row is forced now (a test).
+pub(super) fn forcing() -> bool {
+    FORCED.with(|f| f.borrow().is_some())
+}
+
 thread_local! {
     /// A construction the check of speaking treats as if its recipe said `direction both` (see [`say_forced`]).
     static FORCED: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };

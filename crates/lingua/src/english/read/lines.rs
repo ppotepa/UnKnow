@@ -231,15 +231,21 @@ pub(super) fn analyze_lines(text: &str, cx: &LanguageContext) -> Analysis {
     a
 }
 
+thread_local! {
+    static DEPTH: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+}
+
+/// How many constructions are reading their parts as lines, one inside another.
+pub(super) fn depth() -> u8 {
+    DEPTH.with(std::cell::Cell::get)
+}
+
 fn read_lines(text: &str, cx: &LanguageContext) -> Analysis {
     let a = base(text, cx);
     if !a.readings.is_empty() && a.unknown.is_empty() && a.unsupported.is_none() {
         return a;
     }
     // A construction reads its parts as lines, and a part may hold a construction; the depth is bounded.
-    thread_local! {
-        static DEPTH: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
-    }
     if DEPTH.with(|d| d.get()) >= 2 {
         return a;
     }
