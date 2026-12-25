@@ -189,8 +189,14 @@ pub(crate) trait Scene {
     fn take(&mut self, hurry: bool);
     /// What should be drawn, when that has changed since the last time.
     fn wish(&mut self) -> Option<Work>;
-    /// The picture with the people, four bytes a point; on so many threads.
-    fn draw(&mut self, folk: Option<Arc<Solids>>, clock: f64, threads: usize) -> &[u8];
+    /// Draws the picture with the people, on so many threads; `words` gives it.
+    fn draw(&mut self, folk: Option<Arc<Solids>>, clock: f64, threads: usize);
+    /// The last picture, 0x00RRGGBB a point.
+    fn words(&self) -> &[u32];
+    /// The fourth byte of each point of the last picture: 0 where nothing is drawn yet.
+    fn opacity(&self) -> u8 {
+        255
+    }
     /// Where a place of the world (metres) is on the last picture.
     fn see(&self, p: solid::V3) -> Option<[f64; 2]>;
     /// What a point of the last picture shows.
@@ -232,7 +238,7 @@ pub struct Looking {
 /// 2. `watch`: where the watcher is now;
 /// 3. `work`: takes what the painter's thread has finished and tells it what is wanted next;
 /// 4. `ready`: whether the still picture of the present camera is whole (`work` gives the same number);
-/// 5. `draw`: the picture with the people;
+/// 5. `draw_words` (or `draw`, the same as bytes): the picture with the people;
 /// 6. then the questions about that picture: `see`, `pick`, `runs`, `toward`, `floor_at`, `before`, `extent`.
 ///
 /// The budget of `work` is how long it may wait, in milliseconds. Up to `PATIENT` (16 ms) it never waits, whatever the
@@ -252,6 +258,8 @@ pub struct Setting {
     eye: Option<Spot>,
     /// A wish was written down since the last picture: the painter's thread may not have said it is busy yet.
     posted: bool,
+    /// The last picture as bytes, made only when `draw` asks for them.
+    rgba: Vec<u8>,
     /// The rooms of the tools' calls (`cameras`, `level_world`, `named`): the game's own are not pushed out by them.
     tools: inside::Inside,
 }
@@ -262,7 +270,7 @@ impl Setting {
         let (inside, rooms) = inside::Inside::new(town.clone(), styling.clone());
         let (street, pieces) = street::Street::new(town.clone(), styling.clone());
         let tools = inside::Inside::new(town.clone(), styling.clone()).0;
-        Setting { inside, street, tools, styling, worker: Worker::new(pieces, rooms), threads: 1, town, eye: None, posted: false }
+        Setting { inside, street, tools, styling, worker: Worker::new(pieces, rooms), threads: 1, town, eye: None, posted: false, rgba: Vec::new() }
     }
     fn now(&self) -> &dyn Scene {
         match self.eye {
@@ -400,8 +408,28 @@ impl Setting {
     /// The picture: red, green, blue and opacity, `w * h * 4` bytes, with the people: `thing` of a part of their world
     /// is the person's number. `clock` in seconds, for flames and wind.
     pub fn draw(&mut self, folk: Option<Arc<Solids>>, clock: f64) -> &[u8] {
+        self.draw_words(folk, clock);
+        let scene: &dyn Scene = match self.eye {
+            Some(Spot { floor: Floor::In { .. }, .. }) => &self.inside,
+            _ => &self.street,
+        };
+        let (words, opacity) = (scene.words(), scene.opacity());
+        self.rgba.resize(words.len() * 4, 0);
+        for (to, word) in self.rgba.as_chunks_mut::<4>().0.iter_mut().zip(words) {
+            let [_, r, g, b] = word.to_be_bytes();
+            *to = [r, g, b, opacity];
+        }
+        &self.rgba
+    }
+    /// The same picture as words, 0x00RRGGBB a point, `w * h` of them: nothing is turned into another form on the way.
+    pub fn draw_words(&mut self, folk: Option<Arc<Solids>>, clock: f64) -> &[u32] {
         let threads = self.draw_threads();
-        self.now_mut().draw(folk, clock, threads)
+        self.now_mut().draw(folk, clock, threads);
+        self.words()
+    }
+    /// The picture as it was last drawn, as `draw_words` gave it.
+    pub fn words(&self) -> &[u32] {
+        self.now().words()
     }
     /// Where a point of the world is on the last picture; `up_cm` above the floor (a head, a hand). `None` when it is
     /// not in view or on another floor.

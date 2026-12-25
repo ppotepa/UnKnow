@@ -3,13 +3,30 @@
 use super::glass::{corner, Glass};
 use super::maker::{Answer, Wish};
 use super::stand::What;
-use super::view::{each, holds, meet, wider, Measure};
-use super::{land, Street, DOOR, OPEN, OURS, THING};
+use super::view::{each, holds, meet, wider, Id, Measure};
+use super::{land, Street, DOOR, OPEN, OURS, SWAY, THING};
 use crate::{Lies, Lying, Moment, Part, Pick, Scene, Spot, Work};
 use solid::{Marks, World, V3};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Instant;
+
+/// All that the picture of a frame hangs on, for one size: while it is the same, the last picture is given again.
+#[derive(PartialEq)]
+pub struct Look {
+    /// The first point of the view and of the screen.
+    first: [i64; 2],
+    corner: [i64; 2],
+    laying: u64,
+    lights: u64,
+    /// Which world of those who move (`Movers::count`), and who is marked.
+    movers: u64,
+    marked: Vec<u32>,
+    /// What is under the leaves round the watcher, by its address.
+    bares: Vec<(Id, usize)>,
+    /// The step of the wind, where there are leaves to move.
+    sway: Option<i64>,
+}
 
 impl Scene for Street {
     fn size(&mut self, w: usize, h: usize, threads: usize) {
@@ -26,9 +43,10 @@ impl Scene for Street {
         self.plan.bares.clear();
         self.glass = measure.map(|m| Box::new(Glass::new(&m, &self.styles)));
         self.drawn = None;
+        (self.kept, self.movers.made) = (None, None);
         // what was drawn for the size before is not taken
         self.changes.anew();
-        self.frame = [0, 0, 0, 255].repeat(w * h);
+        self.frame = vec![0; w * h];
     }
     fn lay(&mut self, things: &[Lying]) {
         let street = |l: &&Lying| matches!(l.lies, Lies::Tile(_) | Lies::OnThing(_) | Lies::Floor(Spot { floor: crate::Floor::Out, .. }));
@@ -87,6 +105,8 @@ impl Scene for Street {
     }
     fn take(&mut self, hurry: bool) {
         let plan = &mut self.plan;
+        // a new frame: more of what lies outside the picture may be laid
+        plan.outside = 0;
         for answer in plan.answers.try_iter() {
             plan.got += 1;
             match answer {
@@ -132,33 +152,49 @@ impl Scene for Street {
             return None;
         }
         self.plan.asked = asked;
-        let wish = Wish { town: self.town.clone(), got: self.plan.got, measure: m, styles: self.styles.clone(), threads: crate::shared(self.threads)[0], key, version, things: self.things.clone(), moved: self.moved.clone(), detail: self.detail, jobs };
+        let wish = Wish { town: self.town.clone(), painted: self.painted.clone(), got: self.plan.got, measure: m, styles: self.styles.clone(), threads: crate::shared(self.threads)[0], key, version, things: self.things.clone(), moved: self.moved.clone(), detail: self.detail, jobs };
         Some(Work::Street(Arc::new(wish)))
     }
-    fn draw(&mut self, folk: Option<Arc<World>>, clock: f64, threads: usize) -> &[u8] {
+    fn draw(&mut self, folk: Option<Arc<World>>, clock: f64, threads: usize) {
         let t = Instant::now();
         self.settle(false, false);
         self.drawn = Some(self.plan.now);
         let (Some(m), Some(mut glass)) = (self.measure, self.glass.take()) else {
-            self.frame.as_chunks_mut::<4>().0.fill([0, 0, 0, 255]);
-            return &self.frame;
+            self.frame.fill(0);
+            return;
         };
         glass.aim(&m, self.plan.now);
-        // those who move are drawn anew
-        glass.release();
-        let movers = self.movers.gather(&glass, m.pieces(m.seen(self.plan.now)), folk, clock);
+        let view = m.pieces(m.seen(self.plan.now));
+        let movers = self.movers.gather(&glass, view, folk, clock);
+        let mut bares = Vec::new();
         for id in each(self.plan.open(&m)) {
             // a crown that has changed since is not opened
-            let bare = glass.laid.get(&id).and_then(|p| self.plan.bare(&self.changes, p));
-            glass.view.lay_bare(corner(&m, id), bare.map(|b| b.under.clone()));
+            let bare = glass.laid.get(&id).and_then(|p| self.plan.bare(&self.changes, p)).map(|b| b.under.clone());
+            bares.push((id, bare.as_ref().map_or(0, |b| Arc::as_ptr(b) as usize)));
+            glass.view.lay_bare(corner(&m, id), bare);
         }
+        // the wind moves the leaves in steps
+        let step = (clock * SWAY).floor();
+        let sway = glass.among(view).any(|p| p.leafy).then_some(step as i64);
+        let look = Look { first: glass.first, corner: m.corner(self.plan.now), laying: glass.laying, lights: glass.lights, movers: self.movers.count, marked: self.movers.marked.clone(), bares, sway };
+        if self.kept.as_ref() == Some(&look) {
+            self.live = [t.elapsed().as_secs_f64() * 1000.0, 0.0];
+            self.glass = Some(glass);
+            return;
+        }
+        self.kept = Some(look);
+        self.live_draws += 1;
+        // those who move are drawn anew
+        glass.release();
         glass.view.marks = Marks { who: self.movers.marked.iter().map(|&who| (who as i32, false)).collect(), open: OPEN, walls: Arc::default() };
-        glass.view.threads(threads).draw_live(Some(movers), clock);
+        glass.view.threads(threads).draw_live(Some(movers), step / SWAY);
         self.live[0] = t.elapsed().as_secs_f64() * 1000.0;
         let t = Instant::now();
-        glass.view.compose_part(glass.from(&m, m.corner(self.plan.now)), [m.w, m.h], &mut self.frame);
+        glass.view.compose_part_words(glass.from(&m, m.corner(self.plan.now)), [m.w, m.h], &mut self.frame, m.w);
         self.live[1] = t.elapsed().as_secs_f64() * 1000.0;
         self.glass = Some(glass);
+    }
+    fn words(&self) -> &[u32] {
         &self.frame
     }
     fn see(&self, p: V3) -> Option<[f64; 2]> {

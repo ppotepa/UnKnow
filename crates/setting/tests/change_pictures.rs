@@ -1,6 +1,7 @@
 //! What is said to a `Setting` while it runs ends in the picture that a new `Setting`, told the same before its first
-//! picture, draws: the same bytes. The colours are not taken from the scene here: a palette is made from the part of the
-//! street that is drawn first after a change of the map, which is not the part that a new `Setting` draws first.
+//! picture, draws: the same bytes. Most tests take no colours from the scene: after what does not change the map a running
+//! `Setting` keeps its palette, and a new one makes its own of what it was told. A change of the map is compared with the
+//! game's own palette too.
 use setting::{Floor, Lies, Lying, Moment, Part, Season, Setting, Spot};
 use solid::{Styling, Val, Weather};
 use std::time::Duration;
@@ -14,7 +15,10 @@ const SIZE: [usize; 2] = [640, 480];
 fn setting(world: &World, size: [usize; 2]) -> Setting {
     let style = STYLE.replace("\"use\":\"scene\"", "\"use\":\"none\"");
     assert_ne!(style, STYLE, "the style file names its palette otherwise");
-    let mut s = Setting::new(world, Styling::read(&Val::parse(&style).expect("the style file")).expect("a styling"));
+    styled(world, size, &style)
+}
+fn styled(world: &World, size: [usize; 2], style: &str) -> Setting {
+    let mut s = Setting::new(world, Styling::read(&Val::parse(style).expect("the style file")).expect("a styling"));
     s.size(size[0], size[1], 4);
     s
 }
@@ -73,6 +77,22 @@ fn a_changed_map_is_the_map() {
     assert!(running.change(&new), "the houses are the same");
     let after = picture(&mut running, spot(here));
     let fresh = picture(&mut setting(&new, SIZE), spot(here));
+    assert!(differ(&before, &after) > 0, "the rock shows");
+    assert_eq!(differ(&after, &fresh), 0, "points that differ from the new one");
+}
+
+#[test]
+fn a_changed_map_is_the_map_in_the_colours_of_the_scene() {
+    assert!(STYLE.contains("\"use\":\"scene\""), "the game takes its colours from the scene");
+    let old = common::town(1);
+    let here = old.places[0].entry;
+    let mut new = old.clone();
+    new.map.set(beside(&old, here), Tile::Rock);
+    let mut running = styled(&old, SIZE, STYLE);
+    let before = picture(&mut running, spot(here));
+    assert!(running.change(&new), "the houses are the same");
+    let after = picture(&mut running, spot(here));
+    let fresh = picture(&mut styled(&new, SIZE, STYLE), spot(here));
     assert!(differ(&before, &after) > 0, "the rock shows");
     assert_eq!(differ(&after, &fresh), 0, "points that differ from the new one");
 }

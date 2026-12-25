@@ -42,6 +42,9 @@ pub struct Glass {
     pub laid: HashMap<Id, Arc<Piece>>,
     /// The light, once there is one.
     pub shine: Option<Box<Shine>>,
+    /// Counts the pieces laid and let go, and the lights: the picture hangs on both.
+    pub laying: u64,
+    pub lights: u64,
     /// Those who moved in the last picture, and the numbers at its finer points: kept when laying a piece or another
     /// light has taken them out of the view before the next picture.
     held: Option<Arc<World>>,
@@ -56,7 +59,7 @@ impl Glass {
         view.wind = WIND;
         view.few = Some(FEW);
         view.pane(&m.window([0, 0, four(w), four(h)]), m.full(), styles);
-        Glass { view, first: [0; 2], laid: HashMap::new(), shine: None, held: None, held_numbers: Vec::new() }
+        Glass { view, first: [0; 2], laid: HashMap::new(), shine: None, laying: 0, lights: 0, held: None, held_numbers: Vec::new() }
     }
     /// Keeps those who move for the questions about the last picture: call it before anything that takes them out of
     /// the view.
@@ -92,6 +95,7 @@ impl Glass {
     pub fn lay(&mut self, m: &Measure, piece: &Arc<Piece>) {
         self.view.lay(corner(m, piece.id), &piece.cut);
         self.laid.insert(piece.id, piece.clone());
+        self.laying += 1;
     }
     /// Lets all pieces go but these.
     pub fn keep(&mut self, m: &Measure, ids: &Ids) {
@@ -99,12 +103,14 @@ impl Glass {
         if self.laid.keys().any(|id| !on(id)) {
             self.laid.retain(|id, _| on(id));
             self.view.lift(|at| on(&at.map(|v| v.div_euclid(m.side) as i32)));
+            self.laying += 1;
         }
     }
     /// Another light falls on what moves.
     pub fn light(&mut self, shine: Box<Shine>) {
         self.view.shine(shine.sight.clone(), shine.palette.clone());
         self.shine = Some(shine);
+        self.lights += 1;
     }
     /// The pieces that lie among these.
     pub fn among<'a>(&'a self, ids: Ids) -> impl Iterator<Item = &'a Arc<Piece>> + 'a {

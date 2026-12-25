@@ -29,7 +29,7 @@ use maker::Steps;
 pub(crate) use maker::{Maker, Wish as StreetWish};
 use movers::Movers;
 use scheduler::Scheduler;
-use solid::{Light, Styles, Styling, ViewKind};
+use solid::{Light, PaletteUse, Styles, Styling, ViewKind};
 use std::collections::BTreeSet;
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -53,6 +53,8 @@ const DOOR: [f64; 2] = [1.6, 2.4];
 const SWING: f64 = 16.0;
 /// So far round the watcher the leaves over them open, in metres.
 const OPEN: f64 = 1.5;
+/// So many steps a second the wind moves the leaves in: between two of them an unchanged picture is kept.
+const SWAY: f64 = 8.0;
 
 /// How long the steps of the last pictures took, in milliseconds, and how large the world is.
 #[derive(Clone, Copy, Debug, Default)]
@@ -74,6 +76,8 @@ pub struct Times {
 /// The scene of the street.
 pub(crate) struct Street {
     town: Arc<Town>,
+    /// The map whose colours the palettes are of: the map as it was at the last change near the picture.
+    painted: Arc<Town>,
     styles: Arc<Styles>,
     measure: Option<Measure>,
     threads: usize,
@@ -89,8 +93,19 @@ pub(crate) struct Street {
     steps: Arc<Mutex<Steps>>,
     /// The place the last picture looked at.
     drawn: Option<Centre>,
-    frame: Vec<u8>,
+    frame: Vec<u32>,
     live: [f64; 2],
+    /// What `frame` was drawn of, and how often it was drawn.
+    kept: Option<scene::Look>,
+    live_draws: u64,
+}
+
+impl crate::Setting {
+    /// How often the street has drawn what moves anew, rather than given the last picture again: for tests.
+    #[doc(hidden)]
+    pub fn live_draws(&self) -> u64 {
+        self.street.live_draws
+    }
 }
 
 /// The still picture has nothing of a kind that only a room has, and what depends on the edges of the screen cannot be
@@ -111,6 +126,7 @@ impl Street {
         let steps = Arc::<Mutex<Steps>>::default();
         let maker = Maker::new(send, steps.clone());
         let street = Street {
+            painted: town.clone(),
             town,
             styles: Arc::new(styles_of(&mut styling)),
             measure: None,
@@ -126,6 +142,8 @@ impl Street {
             drawn: None,
             frame: Vec::new(),
             live: [0.0; 2],
+            kept: None,
+            live_draws: 0,
         };
         (street, maker)
     }
@@ -157,10 +175,19 @@ impl Street {
     /// The map has changed at these tiles; the houses are the same.
     pub fn turn(&mut self, town: Arc<Town>, tiles: &[world::Pos]) {
         let season = self.plan.last.map_or(Default::default(), |k| k.season);
+        let mut near = false;
         for (at, size, shades) in stand::changes(&self.town, &town, tiles, season, self.detail) {
-            self.change(at, size, shades);
+            near |= self.change(at, size, shades);
         }
         self.town = town;
+        // Colours taken from the scene move with what stands in it: with them every piece is another one, as in a
+        // street that starts on this map. A change far away leaves the colours as they are.
+        if near {
+            self.painted = self.town.clone();
+            if self.styles.palettes[0].from == PaletteUse::Scene {
+                self.changes.everywhere();
+            }
+        }
         self.changes.commit();
     }
 
@@ -173,11 +200,11 @@ impl Street {
     }
     /// Something has changed at a place of the ground, so wide and so high: the pieces that show it or its shadow, in
     /// the light before or after, have to be drawn anew. Far away nothing is drawn yet. `shades`: it changes what throws
-    /// shadows on those who walk there, or a lamp.
-    fn change(&mut self, [x, z]: [f64; 2], [wide, tall]: [f64; 2], shades: bool) {
+    /// shadows on those who walk there, or a lamp. False when it is too far to be seen.
+    fn change(&mut self, [x, z]: [f64; 2], [wide, tall]: [f64; 2], shades: bool) -> bool {
         let (Some(m), Some(key)) = (&self.measure, &self.plan.last) else {
             self.changes.everywhere();
-            return;
+            return true;
         };
         let light = Light::of(&key.light());
         let [dx, dz] = [light.dir[0], light.dir[2]].map(|d| -d / light.dir[1].max(0.1) * tall);
@@ -185,9 +212,10 @@ impl Street {
         let on = |v: f64, by: f64| ((v * by) as i64).div_euclid(m.point);
         let ids = m.pieces([on(x0, m.across), on(z0, m.down), on(x1, m.across), on(z1, m.down)]);
         if !meet(&ids, &wider(m.pieces(m.seen(self.plan.now)), 5)) {
-            return;
+            return false;
         }
         self.changes.record(ids, shades);
+        true
     }
     /// Where a loose thing of the street lies on the ground.
     fn lies(&self, all: &[Lying], t: &Lying) -> Option<[f64; 2]> {

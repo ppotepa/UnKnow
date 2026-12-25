@@ -15,6 +15,8 @@ use std::time::Instant;
 
 /// What the last wish was made of: the light, the changes, the answers heard and what to draw.
 type Asked = (Key, u64, u64, Vec<Job>);
+/// So many pieces outside the picture are laid in a frame: laying one takes a few milliseconds.
+const OUTSIDE: usize = 2;
 
 /// Where the watcher is, the pieces to have and those that have come.
 pub struct Scheduler {
@@ -36,10 +38,12 @@ pub struct Scheduler {
     pub asked: Option<Asked>,
     /// When a piece last changed its light.
     turned: Instant,
+    /// The pieces outside the picture that were laid in this frame.
+    pub outside: usize,
 }
 impl Scheduler {
     pub fn new(answers: Receiver<Answer>) -> Scheduler {
-        Scheduler { now: [0; 2], heading: [0; 2], from: [0; 2], key: None, last: None, present: false, round: [0; 4], pieces: HashMap::new(), bares: HashMap::new(), answers, got: 0, asked: None, turned: Instant::now() }
+        Scheduler { now: [0; 2], heading: [0; 2], from: [0; 2], key: None, last: None, present: false, round: [0; 4], pieces: HashMap::new(), bares: HashMap::new(), answers, got: 0, asked: None, turned: Instant::now(), outside: 0 }
     }
     fn key_of(moment: &Moment) -> Key {
         Key { quarter: (moment.hour.rem_euclid(24.0) * 4.0).floor() as i64, weather: moment.weather, season: moment.season }
@@ -126,8 +130,8 @@ impl Scheduler {
         jobs.extend(of(false, &dim));
         jobs
     }
-    /// Lays the pieces that have come: new ones and changed ones at once, those that differ by their light one after
-    /// another. `hurry`: all of them. `keep`: nothing is drawn after this, so those who moved are kept for the
+    /// Lays the pieces that have come: in the picture new ones and changed ones at once, those that differ by their
+    /// light one after another; outside it the nearest first, a few in a frame. `hurry`: all of them. `keep`: nothing is drawn after this, so those who moved are kept for the
     /// questions about the last picture.
     pub fn settle(&mut self, m: &Measure, glass: &mut Glass, changes: &Changes, hurry: bool, keep: bool) {
         glass.keep(m, &wider(self.round, 1));
@@ -142,18 +146,29 @@ impl Scheduler {
             glass.lay(m, piece);
         };
         let mut wave: Vec<(i64, Arc<Piece>)> = Vec::new();
+        let mut later: Vec<(i64, Arc<Piece>)> = Vec::new();
         for (id, new) in &self.pieces {
             let jump = match glass.laid.get(id) {
                 Some(old) if Arc::ptr_eq(old, new) => continue,
                 Some(old) => changes.knows(old.id, old.version) && old.key.quarter.abs_diff(new.key.quarter) <= 4 && old.key.season == new.key.season,
                 None => false,
             };
-            if !jump || hurry || !meet(&view, &[id[0], id[1], id[0], id[1]]) {
+            let off = [0, 1].map(|n| i64::from(id[n]) * m.side + m.side / 2 - mid[n]);
+            let far = off[0] * off[0] + off[1] * off[1];
+            if hurry {
                 lay(glass, new);
+            } else if !meet(&view, &[id[0], id[1], id[0], id[1]]) {
+                later.push((far, new.clone()));
+            } else if jump {
+                wave.push((far, new.clone()));
             } else {
-                let off = [0, 1].map(|n| i64::from(id[n]) * m.side + m.side / 2 - mid[n]);
-                wave.push((off[0] * off[0] + off[1] * off[1], new.clone()));
+                lay(glass, new);
             }
+        }
+        later.sort_by_key(|w| (w.0, w.1.id));
+        for (_, piece) in later.into_iter().take(OUTSIDE.saturating_sub(self.outside)) {
+            lay(glass, &piece);
+            self.outside += 1;
         }
         if let Some((_, piece)) = wave.into_iter().min_by_key(|w| (w.0, w.1.id)) {
             if self.turned.elapsed().as_secs_f64() >= WAVE / many as f64 {

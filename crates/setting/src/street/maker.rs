@@ -36,6 +36,8 @@ const PALETTES: usize = 8;
 /// What the street wants drawn: the first of its jobs first.
 pub struct Wish {
     pub town: Arc<Town>,
+    /// The map that the colours are kept for (`Street::turn`).
+    pub painted: Arc<Town>,
     /// So many answers had come when it was written.
     pub got: u64,
     pub measure: Measure,
@@ -293,14 +295,14 @@ impl Maker {
     /// The maps of the light of a wish and its palette.
     fn light(&mut self, wish: &Wish) {
         let m = &wish.measure;
-        let palette = self.palette_of(&wish.key, &wish.town, wish.detail);
+        let palette = self.palette_of(&wish.key, &wish.painted, wish.detail);
         self.lab.light(m, &wish.key, palette.clone().flatten());
         if palette.is_none() {
             let made = self.lab.palette(m, &wish.styles, wish.threads);
             if self.palettes.len() >= PALETTES {
                 self.palettes.pop_front();
             }
-            self.palettes.push_back((wish.key, wish.town.clone(), wish.detail, made.clone()));
+            self.palettes.push_back((wish.key, wish.painted.clone(), wish.detail, made.clone()));
             self.lab.light(m, &wish.key, made);
         }
     }
@@ -320,7 +322,7 @@ impl Maker {
         let from = Instant::now();
         let mut lab = Lab::default();
         lab.build_for(&wish.measure, wish.measure.points(ids), &wish.key, wish.version, 1, &Maker::ask(wish, false), &mut self.cache);
-        let palette = self.palette_of(&wish.key, &wish.town, wish.detail).flatten();
+        let palette = self.palette_of(&wish.key, &wish.painted, wish.detail).flatten();
         let Some(shine) = lab.shine(&wish.measure, wish.threads, palette) else { return false };
         self.note(|s| s.light = ms(from));
         self.send(Name::Light(ids, wish.key, wish.version), Answer::Light(Box::new(shine)))

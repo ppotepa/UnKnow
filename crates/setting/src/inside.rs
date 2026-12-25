@@ -68,7 +68,7 @@ pub(crate) struct Inside {
     tools: Arc<Mutex<Tools>>,
     /// Who shall not be lost from sight, the watcher first.
     marked: Vec<u32>,
-    frame: Vec<u8>,
+    frame: Vec<u32>,
 }
 
 /// Whether two hours are nearer than a quarter to each other.
@@ -258,7 +258,7 @@ impl Scene for Inside {
             self.size = (w, h);
             (self.shown, self.asked) = (None, None);
             self.pictures.clear();
-            self.frame = vec![0; w * h * 4];
+            self.frame = vec![0; w * h];
         }
     }
     fn lay(&mut self, things: &[Lying]) {
@@ -350,12 +350,12 @@ impl Scene for Inside {
         self.asked = Some(wish.clone());
         Some(Work::Inside(wish))
     }
-    fn draw(&mut self, folk: Option<Arc<World>>, clock: f64, threads: usize) -> &[u8] {
+    fn draw(&mut self, folk: Option<Arc<World>>, clock: f64, threads: usize) {
         let Some(i) = self.best() else {
             // nothing is drawn yet
             self.frame.fill(0);
             self.shown = None;
-            return &self.frame;
+            return;
         };
         // the one shown last is the last to go
         let mut p = self.pictures.remove(i);
@@ -365,9 +365,18 @@ impl Scene for Inside {
         p.level.live(&self.states, clock, &mut movers);
         p.view.marks.who = self.marked.iter().map(|&who| (who as i32, self.apart(&p.name, &movers, who))).collect();
         p.view.threads(threads).draw_live(Some(Arc::new(movers)), clock);
-        p.view.compose_into(&mut self.frame);
+        p.view.compose_words(&mut self.frame, self.size.0);
         self.pictures.push(p);
+    }
+    fn words(&self) -> &[u32] {
         &self.frame
+    }
+    fn opacity(&self) -> u8 {
+        if self.shown.is_some() {
+            255
+        } else {
+            0
+        }
     }
     fn see(&self, p: V3) -> Option<[f64; 2]> {
         self.last()?.1.see(p)
