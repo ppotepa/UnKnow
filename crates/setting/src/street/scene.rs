@@ -115,10 +115,9 @@ impl Scene for Street {
             let near = wider(self.open(&m), 1);
             self.bares.retain(|id, _| meet(&near, &[id[0], id[1], id[0], id[1]]));
         }
-        // while nobody watches nothing changes little by little
-        if hurry || !self.present {
-            self.settle(true);
-        }
+        // while nobody watches nothing changes little by little; a watcher who is shown the dark draws nothing, and
+        // the pieces are laid here all the same, or the first picture would never be whole
+        self.settle(hurry || !self.present);
     }
     fn waits(&self) -> bool {
         !self.present && self.key.is_some() && self.ready() < 1.0
