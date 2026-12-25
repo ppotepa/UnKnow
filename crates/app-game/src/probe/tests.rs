@@ -173,6 +173,8 @@ fn goto_tavern_arrives_inside_it_and_a_wall_stops_a_walk() {
     let to = g.sim.world().places.iter().find(|p| p.kind == PlaceKind::Square).unwrap().entry;
     let r = m.run(&mut g, &format!("goto {},{}", to.x, to.y));
     assert!(r[0].starts_with("arrived") && g.player_tile() == to, "{r:?} {:?}", g.player_tile());
+    m.run(&mut g, "wait minutes=2");
+    assert_eq!(g.player_tile(), to, "who has arrived stands there");
     assert!(m.run(&mut g, "goto Nowhere At All")[0].starts_with("err unknown place"));
     assert!(m.run(&mut g, "goto 0,0")[0].starts_with("err"), "a tree is no place to stand");
 

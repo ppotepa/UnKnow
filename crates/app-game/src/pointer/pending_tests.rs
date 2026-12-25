@@ -46,6 +46,25 @@ fn a_click_before_the_picture_is_answered_by_the_first_one_and_the_newest_wins()
     assert!(g.pointer.pending.is_none());
 }
 
+/// The walk is dropped with the direction it held: whoever presses a key on the way stands, and does not walk on alone.
+#[test]
+fn a_key_on_the_way_stops_the_walk() {
+    let mut g = game();
+    let [(a, _), (b, _)] = floors(&mut g);
+    for at in [a, b] {
+        g.click(at.0, at.1);
+        g.follow_route();
+        if g.pointer.walking_to().is_some() && g.held != [false; 4] {
+            g.key(platform::Key::Hints, true);
+            g.key(platform::Key::Hints, false);
+            assert!(g.pointer.walking_to().is_none());
+            assert_eq!(g.held, [false; 4]);
+            return;
+        }
+    }
+    panic!("no walk began");
+}
+
 #[test]
 fn a_key_puts_a_kept_click_away() {
     let mut g = game();

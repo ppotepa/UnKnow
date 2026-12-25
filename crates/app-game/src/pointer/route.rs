@@ -487,9 +487,11 @@ impl Game {
         self.pointer.route = Some(r);
     }
 
-    /// Drops any walk begun by a click, and the menu: any key puts both away.
+    /// Drops any walk begun by a click, with the direction it held, and the menu: any key puts both away.
     pub(crate) fn stop_walk(&mut self) {
-        self.pointer.route = None;
+        if self.pointer.route.take().is_some() {
+            self.held = [false; 4];
+        }
         self.pointer.menu = None;
         self.pointer.pending = None;
     }

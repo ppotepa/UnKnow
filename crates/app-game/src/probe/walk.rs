@@ -162,7 +162,7 @@ enum Walked {
 /// Goes on with the walk to `goal`, or begins it.
 fn on_the_way(g: &mut Game, goal: Spot) -> Walked {
     if g.arrived(goal) {
-        g.pointer.route = None;
+        g.stop_walk();
         return Walked::There;
     }
     if g.pointer.route.as_ref().is_none_or(|r| r.goal != goal) {
@@ -177,7 +177,7 @@ impl Goto {
     }
 
     fn end(&mut self, g: &mut Game) {
-        g.pointer.route = None;
+        g.stop_walk();
         hold(g, &mut self.down, [false; 4]);
     }
 
