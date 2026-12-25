@@ -215,6 +215,10 @@ pub(super) fn why(body: &str, cx: &LanguageContext) -> Option<Analysis> {
 /// What "it" stands for in this clause. Where a place is asked about ("Is it far?") the records of the talk say which, and with
 /// no record it is the only place that stands by; anywhere else it is a thing.
 fn place_asked(c: &Content, cx: &LanguageContext, ambiguous: &mut bool) -> Option<Arg> {
+    // what is killed is a creature: the records of the talk say which, and nothing else that stands by is one
+    if c.pred == Concept::Kill {
+        return None;
+    }
     if !super::super::reference::wants_place(c) {
         return thing(cx, ambiguous);
     }
@@ -233,11 +237,15 @@ fn place_asked(c: &Content, cx: &LanguageContext, ambiguous: &mut bool) -> Optio
 /// whether it is meant.
 fn thing(cx: &LanguageContext, ambiguous: &mut bool) -> Option<Arg> {
     let last = cx.last.as_ref().and_then(|u| u.content.as_ref()).and_then(|c| match &c.thing {
-        Arg::Thing { concept, .. } => Some(*concept),
+        // a time or a property told last is no "it", nor is the settlement
+        Arg::Thing { concept, .. } if super::super::reference::pointable(*concept) && *concept != Concept::Town => Some(*concept),
         _ => None,
     });
     let known = |concept: Concept, id: Option<u32>| Arg::Thing { concept, det: Det::The, referent: id };
-    let by: Vec<&Referent> = cx.referents.iter().filter(|r| !r.person && (cx.mentions.is_empty() || !super::super::reference::is_place_concept(r.concept))).collect();
+    let by: Vec<&Referent> = cx.referents.iter()
+        .filter(|r| !r.person && r.concept != Concept::Town && super::super::reference::pointable(r.concept))
+        .filter(|r| cx.mentions.is_empty() || !super::super::reference::is_place_concept(r.concept))
+        .collect();
     let spoken: Vec<&&Referent> = by.iter().filter(|r| Some(r.concept) == last).collect();
     match (by.as_slice(), spoken.as_slice()) {
         ([], _) if cx.mentions.is_empty() => last.map(|c| known(c, None)),

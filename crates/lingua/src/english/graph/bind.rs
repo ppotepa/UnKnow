@@ -63,12 +63,14 @@ mod cover;
 mod clause;
 #[path = "bind_thing.rs"]
 mod things;
+#[path = "bind_loose.rs"]
+pub(in crate::english) mod loose;
 #[path = "bind_source.rs"]
 mod source;
 #[path = "bind_valency.rs"]
 mod valency;
 #[path = "bind_group.rs"]
-mod group;
+pub(in crate::english::graph) mod group;
 #[path = "bind_degree.rs"]
 mod degree;
 #[path = "bind_told.rs"]
@@ -343,17 +345,22 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
     let asked = r.clause && r.view.is_some() && r.fixed.contains(&(Role::Theme, Fixed::Asked));
     if r.clause {
         let asks = matches!(r.act, Act::AskIf | Act::AskWh);
-        let clause = clause::Clause { tree, words, root: 0, phrases: left.into_iter().map(|(_, k)| k).collect(), roles, object: (!placeholder || asked) && r.view.is_some(), asks };
-        let Some((ways, front)) = clause.bind(r.event, r.view.as_ref().map(|v| v.verbs(tree, words)).as_deref(), &mut ents, &mut names) else { return Lowered::NoMatch };
         let Some(attrs) = r.attrs.resolve(r.negative, tree, words) else { return Lowered::NoMatch };
-        // a question word in front asks for its role
-        let act = if front && r.act == Act::AskIf { Act::AskWh } else { r.act };
-        let read = ways.into_iter().find_map(|way| {
-            let nodes = ents.iter().cloned().chain(way.nodes).collect();
-            let inner = tree.nodes[0].kids.iter().any(|&k| matches!(tree.nodes[k].sym.as_str(), "Told" | "Bare"));
-            let m = finish(r, act, way.concept, way.roles, attrs, nodes, names.clone(), Over { purpose: way.purpose, which: way.which })?;
-            Some(if inner || way.small { told::attitude(m, told::act_within(tree, words)).canonical() } else { m })
-        });
+        let read = |phrases: Vec<usize>| {
+            let (mut ents, mut names) = (ents.clone(), names.clone());
+            let clause = clause::Clause { tree, words, root: 0, phrases, roles: roles.clone(), object: (!placeholder || asked) && r.view.is_some(), asks };
+            let (ways, front) = clause.bind(r.event, r.view.as_ref().map(|v| v.verbs(tree, words)).as_deref(), &mut ents, &mut names)?;
+            // a question word in front asks for its role
+            let act = if front && r.act == Act::AskIf { Act::AskWh } else { r.act };
+            ways.into_iter().find_map(|way| {
+                let nodes = ents.iter().cloned().chain(way.nodes).collect();
+                let inner = tree.nodes[0].kids.iter().any(|&k| matches!(tree.nodes[k].sym.as_str(), "Told" | "Bare"));
+                let m = finish(r, act, way.concept, way.roles, attrs, nodes, names.clone(), Over { purpose: way.purpose, which: way.which })?;
+                Some(if inner || way.small { told::attitude(m, told::act_within(tree, words)).canonical() } else { m })
+            })
+        };
+        let left: Vec<usize> = left.into_iter().map(|(_, k)| k).collect();
+        let read = read(left.clone()).or_else(|| loose::fewer(&left, tree, words, asks).into_iter().find_map(read));
         return read.map_or(Lowered::NoMatch, Lowered::Meaning);
     }
     roles.sort_by_key(|(role, _)| *role);
@@ -385,7 +392,7 @@ struct Over {
 
 /// The message of the event a recipe gave, with what the head says over it; none when it is no message.
 fn finish(r: &Recipe, act: Act, concept: Concept, mut roles: Vec<(Role, NodeId)>, attrs: Attrs, mut ents: Vec<Node>, names: Vec<String>, over: Over) -> Option<Message> {
-    if r.beneficiary && legend::signature(concept).may.contains(&Role::Beneficiary) {
+    if r.beneficiary {
         ents.push(Node::En(Ent::Addressee));
         roles.push((Role::Beneficiary, NodeId(ents.len() as u8)));
         roles.sort_by_key(|(role, _)| *role);

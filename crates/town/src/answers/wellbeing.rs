@@ -131,11 +131,7 @@ pub(crate) struct Mishap {
 /// and happen.rs emit them, but no town code writes them into a resident's claims), and anything done to others
 /// that the resident does not hold: that is `Standing::Unknown`, so an empty list means nothing held.
 pub(crate) fn mishap(me: PersonId, g: &Ground, now: GameTime) -> Vec<Mishap> {
-    let mut out: Vec<Mishap> = g
-        .soc
-        .minds
-        .held_of(me)
-        .iter()
+    let mut out: Vec<Mishap> = crate::answers::hush::held_of(&g.soc.minds, me)
         .filter(|h| h.acquired <= now)
         .filter_map(|h| {
             let gist = h.claim.gist();

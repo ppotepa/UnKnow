@@ -104,6 +104,14 @@ pub fn word_loss(c: Unit) -> u32 {
     }
 }
 
+/// What stands for a word that was not caught.
+pub const LOST: &str = "...";
+
+/// Whether words of a line as one listener caught it were lost on the way.
+pub fn words_lost(perceived: &str) -> bool {
+    perceived.split_whitespace().any(|w| w == LOST)
+}
+
 /// The words a listener catches of `text`: each word survives or becomes "..." by a draw keyed by
 /// `(seed, id, listener, word index)`. The second value tells whether any word was lost.
 pub fn perceive(text: &str, c: Unit, seed: u64, id: SpeechId, listener: PersonId) -> (String, bool) {
@@ -118,7 +126,7 @@ pub fn perceive(text: &str, c: Unit, seed: u64, id: SpeechId, listener: PersonId
         .map(|(i, w)| {
             if draw_below(seed, stream::TALK, id.0, SALT ^ (u64::from(listener.0) << 20) ^ i as u64, 0, 65_536) < p {
                 lost = true;
-                "..."
+                LOST
             } else {
                 w
             }

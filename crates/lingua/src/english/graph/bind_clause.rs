@@ -11,12 +11,12 @@
 
 use super::cover::light_word;
 use super::ent;
-use super::things::{days_ago, thing};
+use super::things::{days_ago, days_named, how_done, opens, thing, CAUSE, COMPANY};
 use super::valency::{class_of, patterns, someone, ways};
 use super::open::{opined, small, undergone, voiced};
 use super::{degree, group, told, Found, Recipe};
 use crate::english::frames;
-use crate::english::graph::classes::{is_site, marked, Word};
+use crate::english::graph::classes::{has, is_site, marked, Word};
 use crate::english::morph::AForm;
 use crate::english::{attach, entry, morph};
 use crate::mcl::legend::{self, Class};
@@ -33,11 +33,13 @@ pub(super) enum Asks {
     Place,
     Time,
     Cause,
+    /// "how": by what means.
+    Means,
 }
 
 impl Asks {
     fn of(word: &Word) -> Option<Asks> {
-        let said = [("agent", Asks::Person), ("patient", Asks::Person), ("theme", Asks::Thing), ("place", Asks::Place), ("time", Asks::Time), ("cause", Asks::Cause)];
+        let said = [("agent", Asks::Person), ("patient", Asks::Person), ("theme", Asks::Thing), ("place", Asks::Place), ("time", Asks::Time), ("cause", Asks::Cause), ("manner", Asks::Means)];
         said.into_iter().find(|(feature, _)| marked(word, "WH", feature)).map(|(_, asks)| asks)
     }
 }
@@ -138,7 +140,12 @@ impl Clause<'_> {
     /// are added; and whether a question word was bound. None when a phrase is not one the clause can hold.
     pub(super) fn bind(&self, event: Option<Concept>, verbs: Option<&[&'static str]>, ents: &mut Vec<Node>, names: &mut Vec<String>) -> Option<(Vec<Bound>, bool)> {
         let (mut items, mut held) = (Vec::new(), self.roles.clone());
-        if self.object {
+        // "Were you born here?": where nothing is done to anything, the subject of the passive is the doer
+        let doer = self.object && verbs.is_some_and(|v| !v.is_empty() && v.iter().all(|&l| ent::event_of(l, None).is_some_and(lone_doer)));
+        if doer && held.iter().any(|(r, _)| *r == Role::Theme) {
+            held.retain(|(r, _)| *r != Role::Agent);
+            held.iter_mut().filter(|(r, _)| *r == Role::Theme).for_each(|(r, _)| *r = Role::Agent);
+        } else if self.object {
             if let Some(at) = held.iter().position(|(r, _)| *r == Role::Theme) {
                 let (_, node) = held.remove(at);
                 let mut item = Item::new(Shape::Group, node, ents.get(usize::from(node.0).checked_sub(1)?)?.clone());
@@ -158,7 +165,7 @@ impl Clause<'_> {
             (Some(concept), _) if legend::name_of(concept) == "Be" => be(&mut items, &mut held, ents, self.root != 0, &mut out),
             (Some(concept), _) => {
                 // "It was nice talking to you.": what the row's own event is about
-                let mut about: Vec<_> = items.iter().filter_map(|i| if let Shape::Told(comp) = i.shape { Some((vec![comp], vec![Role::Topic])) } else { None }).collect();
+                let mut about: Vec<_> = items.iter().filter_map(|i| if let Shape::Told(comp) = i.shape { Some((vec![comp], vec![Role::Topic], None)) } else { None }).collect();
                 // "I have got work.": and with nothing told, the thing that follows
                 if about.is_empty() && !held.iter().any(|(r, _)| matches!(r, Role::Theme | Role::Patient)) {
                     about = patterns(None, concept);
@@ -229,7 +236,8 @@ impl Clause<'_> {
     fn named_until(&self, at: usize, items: &[Item], ents: &[Node]) -> Option<usize> {
         let ends = |k: &usize| self.tree.nodes[*k].to == at;
         let id = if self.phrases.iter().any(ends) {
-            items.last().filter(|i| i.shape == Shape::Group)?.node
+            // "at the shrine of Aelur": the thing named may stand behind a preposition
+            items.last().filter(|i| matches!(i.shape, Shape::Group | Shape::Prep(_)))?.node
         } else {
             let subject = self.tree.nodes[self.root].kids.iter().find(|k| ends(k) && self.tree.nodes[**k].label.as_deref() == Some("S"))?;
             self.tree.nodes.get(*subject).and(self.roles.iter().find(|(r, _)| matches!(r, Role::Agent | Role::Theme)))?.1
@@ -281,10 +289,17 @@ impl Clause<'_> {
                 return None;
             }
             let first = said.first()?.text.as_str();
+            // "I work hard.": a lone word that is adjective and adverb, after the verb, says how and is no thing
+            let how = self.tree.nodes[at].sym != "Pred" && matches!(said, [w] if has(w, "ADV") && has(w, "ADJ") && !grades(w) && !light_word(w));
             match node.sym.as_str() {
                 // "What bread do you have?": it stands for the question word, where that stands for it
                 "Np" if kind == Some(at) => one = Some(thing(said, names, ents.len() + 1)?),
+                // "Did you see it yourself?": with its thing already said, the word only stresses who
+                "Np" if (front.is_some() || self.object || items.iter().any(|i| i.shape == Shape::Group)) && matches!(said, [w] if marked(w, "PRON", "self")) => {}
+                "Np" if how && !predicate => items.push(Item::new(Shape::Adverb(first.to_string()), NodeId(0), Node::En(Ent::Unknown))),
                 "Np" | "Pred" if group::whose(said).is_some() => push(Shape::Whose, vec![Node::En(group::whose(said)?)], items, ents)?,
+                // "He died last week."
+                "Np" if days_named(said).is_some() => push(Shape::When, vec![Node::En(days_named(said)?)], items, ents)?,
                 "Np" => {
                     let nodes = thing(said, names, ents.len() + 1)?;
                     push(Shape::Group, nodes, items, ents)?;
@@ -310,10 +325,15 @@ impl Clause<'_> {
                     }
                     measured(at, nodes, ents)?;
                 }
+                // "with care": how, which claims nothing
+                "Pp" if COMPANY.contains(&first) && said.get(1..).is_some_and(how_done) => {}
                 "Pp" => {
-                    let nodes = thing(said.get(1..)?, names, ents.len() + 1)?;
-                    push(Shape::Prep(first.to_string()), nodes, items, ents)?;
-                    items.last_mut()?.site = is_site(&said[1..]);
+                    // "because of the boar": two words that are one preposition
+                    let n = opens(said, &CAUSE).unwrap_or(1);
+                    let nodes = thing(said.get(n..)?, names, ents.len() + 1)?;
+                    let prep = said.get(..n)?.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" ");
+                    push(Shape::Prep(prep), nodes, items, ents)?;
+                    items.last_mut()?.site = is_site(said.get(n..)?);
                 }
                 // "Do you think so?": a word of degree with nothing to grade is what was just said
                 "ADV" if said.first().is_some_and(grades) && self.asks && node.to >= self.words.len() - 1 => {}
@@ -330,6 +350,10 @@ impl Clause<'_> {
                     }
                 }
                 "ADV" | "ADJ" if said.first().is_some_and(light_word) => {}
+                // "He never helps me.": the word denies the deed (`denies`) and is no phrase of it
+                "ADV" if said.first().is_some_and(|w| marked(w, "ADV", "none")) => {}
+                // "They work a lot.": how much a thing is done has no place in the message
+                "Extent" => {}
                 // "I don't want wood later.": more late than now is a time, which the reader of times has, and no quality of the wood
                 "ADJ" if !predicate && ent::quality_of(first, Class::Quality).is_some_and(|(q, form)| legend::name_of(q) == "Late" && form == Some(AForm::Comparative)) => return None,
                 // "Did you see anything strange?": the quality of a thing nobody names stands behind it
@@ -340,6 +364,7 @@ impl Clause<'_> {
                 }
                 // after the predicate "later" is no quality ("You are at the inn later.")
                 "ADJ" if predicate && self.tree.nodes[at].sym != "Pred" => return None,
+                "ADJ" if how && !predicate => items.push(Item::new(Shape::Adverb(first.to_string()), NodeId(0), Node::En(Ent::Unknown))),
                 "ADJ" | "Pred" | "Topmost" => {
                     let (quality, form) = degree::predicate(said)?;
                     push(Shape::Quality, vec![Node::En(quality)], items, ents)?;
@@ -395,6 +420,7 @@ impl Clause<'_> {
             (Some(Asks::Place), Some("at" | "in")) => Shape::Asked(&[Role::Place]),
             (Some(Asks::Time), None) => Shape::Asked(&[Role::Time]),
             (Some(Asks::Cause), None) => Shape::Asked(&[Role::Cause]),
+            (Some(Asks::Means), None) => Shape::Asked(&[Role::Instrument]),
             _ => return None,
         };
         if kind.is_some() {
@@ -427,7 +453,7 @@ impl Clause<'_> {
     /// told. What is done, given or said is no such role: without it the clause is cut short, and stays without its message.
     fn complete(&self, way: &mut Bound, from: usize) {
         for need in legend::signature(way.concept).needs {
-            let open = |r: &Role| matches!(r, Role::Recipient | Role::Source | Role::Goal | Role::Place) || (self.asks && need == [Role::Topic]) || (way.class == Some(frames::VerbClass::Consumption) && *r == Role::Theme);
+            let open = |r: &Role| matches!(r, Role::Recipient | Role::Source | Role::Goal | Role::Place) || (self.asks && need == [Role::Topic]) || (way.class == Some(frames::VerbClass::Consumption) && *r == Role::Theme) || (self.asks && *r == Role::Patient);
             if need.iter().any(|r| way.roles.iter().any(|(k, _)| k == r)) || !need.iter().all(open) {
                 continue;
             }
@@ -505,6 +531,12 @@ fn be(items: &mut Vec<Item>, held: &mut Vec<(Role, NodeId)>, ents: &[Node], with
     if let Some(concept) = legend::concept(if back.is_some() { "Come" } else if whose.is_some() { "Belong" } else { "Be" }) {
         ways(&[], items, None, concept, out);
     }
+}
+
+/// Whether an event has its doer and nothing else but what any deed may take.
+fn lone_doer(concept: Concept) -> bool {
+    let sig = legend::signature(concept);
+    sig.may.iter().chain(sig.needs.iter().flatten()).all(|r| *r == Role::Agent || crate::english::any_deed(*r))
 }
 
 /// "The bread was stolen by a boy.": in a passive, a phrase with "by" that names someone is the doer the row leaves unknown.

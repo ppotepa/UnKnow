@@ -72,7 +72,7 @@ pub(super) fn answer_negated(a: &Ask, e: &Event) -> Option<Reply> {
 
 /// The largest sum of coins somebody (`by`, or anyone but the asker) is believed to owe the one asked.
 fn owed_held<'a>(a: &Ask<'a>, by: Option<PersonId>) -> Option<(PersonId, u16, &'a know::Held)> {
-    a.g.soc.minds.held_of(a.me).iter()
+    crate::answers::hush::held_of(&a.g.soc.minds, a.me)
         .filter(|h| h.claim.asserts() && !h.claim.beyond())
         .filter_map(|h| {
             let gist = h.claim.gist();

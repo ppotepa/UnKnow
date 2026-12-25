@@ -295,3 +295,18 @@ fn a_request_for_an_entry_noun_is_read_as_for_a_known_noun() {
     }
     set_worldgraph(false);
 }
+
+/// "... at Sarner Goods two days ago.": a phrase with a word of the grammar in it is no name of one thing. The graph is not
+/// asked about it, and the day of the line stays a day.
+#[test]
+fn a_phrase_with_a_word_of_the_grammar_is_not_guessed_as_a_thing() {
+    set_worldgraph(true);
+    let words = |s: &str| s.split(' ').map(str::to_string).collect::<Vec<_>>();
+    for phrase in ["days ago", "two days ago", "Goods two days ago"] {
+        assert!(read_noun(&words(phrase)).is_none(), "{phrase}");
+    }
+    let read = Engine.analyze("A boar attacked Kan Garr at Sarner Goods two days ago.", &LanguageContext::everything());
+    let m = crate::english::speech::heard(read.readings.first().expect("the line is read")).0.spell();
+    assert!(m.contains("place:") && m.contains("time:") && !m.contains("instrument:"), "{m}");
+    set_worldgraph(false);
+}

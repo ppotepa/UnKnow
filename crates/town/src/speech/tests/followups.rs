@@ -450,8 +450,10 @@ fn a_correction_can_interrupt_a_claim_once_without_refreshing_it_forever() {
 fn a_parent_told_of_is_asked_about_and_a_house_pointed_at_is_asked_which() {
     let mut f = at_the_counter(1);
     f.life.set_organic(conversation_on());
-    assert!(asked(&mut f, "My father was a hunter.").ends_with('?'));
-    assert!(asked(&mut f, "Who lives in that house?").ends_with('?'));
+    let father = asked(&mut f, "My father was a hunter.");
+    assert!(father.ends_with('?'), "{father}");
+    let house = asked(&mut f, "Who lives in that house?");
+    assert!(house.ends_with('?'), "{house}");
 }
 
 #[test]
@@ -489,7 +491,8 @@ fn a_price_refused_after_it_was_said_is_answered_with_a_price() {
 #[test]
 fn a_better_weapon_a_swap_and_a_greeting_are_answered_from_what_they_are() {
     let mut f = at_the_counter(1);
-    f.life.set_organic(conversation_on());
+    // the answers built from the question's own message are given with every switch of the game on (`basis` among them)
+    f.life.set_organic(crate::features::Organic::all());
     let better = asked(&mut f, "Which is better, the spear or the knife?");
     assert!(better.to_lowercase().contains("spear"), "{better}");
     let deal = asked(&mut f, "If I bring you wood, will you give me bread?");

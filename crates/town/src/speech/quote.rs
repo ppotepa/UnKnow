@@ -3,6 +3,16 @@
 
 use super::*;
 
+/// Whether the message tells of something its speaker said before: a past act of a kind of saying (to say, to tell, to ask, to
+/// greet, by the dictionary of concepts) done by the speaker.
+fn own_saying(m: &lingua::mcl::Message) -> bool {
+    use lingua::mcl::{dict, legend, Ent, Node, Role, Tense};
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
+    let by_speaker = roles.iter().any(|(r, id)| *r == Role::Agent && matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Speaker))));
+    let saying = legend::concept("Say").is_some_and(|say| *concept == say || dict::is_a(*concept, say));
+    by_speaker && saying && matches!(attrs.tense, Some((Tense::Past, _)))
+}
+
 impl Chat {
     /// A deed the line did not bind (information only, another deed than the bound one) or an earlier part that acts, turns
     /// the turn into a question. Gives whether it did.
@@ -43,7 +53,9 @@ impl Chat {
                 if !matches!(p.report, Report::Answer { .. }) { return None; }
                 let plan = e.answer.as_ref().and_then(|a| self.language.report_plan(a))
                     .or_else(|| e.pair.as_ref().map(|_| Say::bare(Act::Assert).plan()))?;
-                Some((plan, self.language.reported_answer(&e.words)))
+                // a line that already reports the resident's own saying ("I said hello.") is said again as it was, not quoted inside a quote
+                let own_report = e.answer.as_ref().is_some_and(own_saying);
+                Some((plan, if own_report { e.words.clone() } else { self.language.reported_answer(&e.words) }))
             });
             let (report, words) = match quote {
                 Some(quote) => quote,

@@ -453,7 +453,7 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         _ => None,
     };
     let mut turn = if grudge && matches!(response, R::Decline) {
-        Turn::one(answers::nonanswer::not_told(reg), None, latency)
+        Turn::one(answers::nonanswer::not_told(me, asker, g), None, latency)
     } else {
         let mut turn = Turn::one(response.plan(reg), None, latency);
         turn.parts[turn.main].response = Some(response.into());

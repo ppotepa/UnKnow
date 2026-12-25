@@ -286,7 +286,8 @@ peat
 
 oil
   is: fuel
-  has: texture:smooth 80, used:light 70
+  has: texture:smooth 80
+  used_for: light 70
   coins: 5
 
 # --- other_stuff

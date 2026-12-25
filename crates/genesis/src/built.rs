@@ -1,4 +1,4 @@
-//! The inside of every building (decision 438): levels, rooms, the way between levels and the furniture, drawn from
+//! The inside of every building (decision 467): levels, rooms, the way between levels and the furniture, drawn from
 //! the seed and the place. The plan is `world::built`; this module fills it.
 //!
 //! A building is tried several times over, each time with draws of its own, until everything it cannot do without has

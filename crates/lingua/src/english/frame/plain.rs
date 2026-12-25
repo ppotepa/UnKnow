@@ -23,7 +23,7 @@ pub(super) fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) 
     let be = name == "Be";
     let cost = name == "Cost";
     let sig = legend::signature(concept);
-    let allowed = |r: Role| matches!(r, Role::Time | Role::Place) || sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
+    let allowed = |r: Role| crate::english::any_deed(r) || sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
     let mut words: Vec<String> = c.before.clone();
     let ns = words.len();
     words.extend(c.after.iter().cloned());

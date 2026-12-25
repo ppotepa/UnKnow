@@ -337,6 +337,7 @@ pub(crate) fn said_plan(q: &Query, f: &Found, reg: Register) -> Option<SpeechPla
     if matches!(f.basis, Basis::Held(_) | Basis::Told(_)) {
         held::named(q, &mut m);
     }
+    held::day_counted(&mut m, q.now.day());
     m.act = MAct::Assert;
     m.certainty = f.certainty;
     m.speaker = Ent::Speaker;
@@ -396,7 +397,7 @@ pub(crate) fn said_unasked(q: &Query, f: &Found, reg: Register) -> Option<Speech
     said_plan(q, &f, reg)
 }
 
-pub(crate) use held::{answer, answer_early, beliefs, found_of};
+pub(crate) use held::{answer, answer_early, beliefs, ever, found_of};
 #[cfg(test)]
 pub(crate) use held::may_tell;
 

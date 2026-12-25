@@ -125,8 +125,11 @@ pub(super) fn halves(op: Op, tree: &Tree, words: &[Word]) -> Option<Message> {
     // "Do you know if he is at home?", "Do you remember when you sold it?": where the deed lacks what it is about, the second clause says
     // that, and no condition and no time
     let open = |m: &Message| matches!(m.nodes.first(), Some(Node::Ev { roles, .. }) if roles.iter().any(|(r, id)| *r == Role::Topic && m.nodes[usize::from(id.0)] == Node::En(Ent::Unknown)));
+    // "I am not sure if the farm has flour.": one is sure of something, and the second clause says of what
+    let sure = |m: &Message| matches!(m.nodes.first(), Some(Node::Ev { roles, .. }) if roles.iter().any(|(r, id)| *r == Role::Quality
+        && matches!(&m.nodes[usize::from(id.0)], Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Sure")));
     let told_by = matches!(op, Op::If(_)) || tree.nodes[0].kids.iter().any(|&k| tree.nodes[k].sym == "Once");
-    if told_by && tree.nodes[part("a")?].from < tree.nodes[part("b")?].from && main.first().is_some_and(open) {
+    if told_by && tree.nodes[part("a")?].from < tree.nodes[part("b")?].from && main.first().is_some_and(|m| open(m) || sure(m)) {
         return None;
     }
     if let Op::If(_) = op {

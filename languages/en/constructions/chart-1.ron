@@ -6,7 +6,7 @@
 GrammarFile(
     items: [
         Rule(name: "SiteName", alts: ["SITESTART SITEMIDDLE SITEHEAD"]),
-        Rule(name: "Np", alts: ["PRON:h", "NAME:h NAME?", "DET:d? NUM:n? ADJ:q* N:m? N:h", "POSS:d ADJ:q* N:h", "NUM:h", "DET:d? SiteName:h", "DET:d Deg:g ADJ:q N:h", "POSS:d Deg:g ADJ:q N:h", "Owner:w ADJ:q* N:h", "Owner:w Deg:g ADJ:q N:h", "NUM:n \"more\" ADJ:q* N:h", "PRON:h \"all\"", "\"all\" \"of\" PRON:h"]),
+        Rule(name: "Np", alts: ["PRON:h", "NAME:h NAME?", "DET:d? NUM:n? ADJ:q* N:m? N:h", "POSS:d ADJ:q* N:h", "NUM:h", "DET:d? SiteName:h", "DET:d Deg:g ADJ:q N:h", "POSS:d Deg:g ADJ:q N:h", "Owner:w ADJ:q* N:h", "Owner:w Deg:g ADJ:q N:h", "NUM:n \"more\" ADJ:q* N:h", "\"more\" ADJ:q* N:h", "QUANT:d ADJ:q* N:h", "\"a\" \"lot\" \"of\" ADJ:q* N:h", "\"lots\" \"of\" ADJ:q* N:h", "\"one\" \"of\" DET:d ADJ:q* N:h", "PRON:h \"else\"", "\"each\" \"other\"", "\"the\" \"others\"", "PRON:h \"all\"", "\"all\" \"of\" PRON:h"]),
         // Whose a thing is, said by a noun or a name: "the mayor's name", "my brother's axe", "Bran's father's name".
         Rule(name: "Owner", alts: ["DET:d ADJ:q* N:h \"'s\"", "POSS:d ADJ:q* N:h \"'s\"", "NAME:h NAME? \"'s\"", "Owner:w N:h \"'s\""]),
         // The degree of a quality, where the adjective has no form of its own for it: "more expensive".
@@ -14,10 +14,13 @@ GrammarFile(
         // The one of all in that degree, with no noun: "the oldest", "the most expensive".
         Rule(name: "Topmost", alts: ["\"the\" Deg:g? ADJ"]),
         Rule(name: "Than", alts: ["\"than\" Np:o"]),
-        Rule(name: "Pp", alts: ["PREP:p Np:o"]),
+        Rule(name: "Pp", alts: ["PREP:p Np:o", "\"because\" \"of\" Np:o", "\"like\" Np:o"]),
         // How long ago: "two days ago", "a week ago".
         Rule(name: "Ago", alts: ["NUM:n N:h \"ago\"", "\"a\" N:h \"ago\""]),
-        Rule(name: "Rest", alts: ["Np", "Pp", "ADJ", "ADV", "TIME", "Ago", "THERE", "\"right\" THERE", "\"over\" THERE", "Than"]),
+        // How much or how far, beside the deed: "They work a lot.", "I miss them very much." The binder reads the clause without it.
+        Rule(name: "Extent", alts: ["\"a\" \"lot\"", "\"a\" \"little\"", "\"a\" \"bit\"", "\"very\" \"much\"", "\"so\" \"much\"", "\"most\"", "\"best\"", "\"as\" \"well\"", "\"at\" \"all\"",
+            "\"all\" \"day\"", "\"all\" \"the\" \"time\"", "\"right\" \"now\"", "\"together\"", "\"first\"", "\"anymore\""]),
+        Rule(name: "Rest", alts: ["Np", "Pp", "ADJ", "ADV", "TIME", "Ago", "THERE", "\"right\" THERE", "\"over\" THERE", "\"in\" THERE", "Than", "Extent"]),
         Rule(name: "Pred", alts: ["ADJ", "Np", "Pp", "ADV", "THERE", "Deg:g ADJ"]),
         Rule(name: "Aux", alts: ["COP", "DO", "MOD", "HAVE"]),
         // A word that opens a statement and says nothing of it: "Yes, I will kill the boar." (docs/lingua.md 22.14)
@@ -449,6 +452,10 @@ GrammarFile(
         Construction(name: "said-statement", first: true, penalty: 1, seq: "Np:S V(fin):L Rest* Told END", agree: ["S.h ~ L : 3s 3p"], means: "none", level: B1,
             meaning: (head: "Assert @L:verb:any t=@L? clause", direction: Input, bind: [(role: "agent", from: "S", read: "Anaphor")], require: [(at: "L", words: ["say", "says", "said", "tell", "tells", "told"]), (at: "END", words: [".", "!", ""])]),
             examples: ["He told me that you are the mayor.", "He says the inn is closed."]),
+        // "I was told that the inn is closed.": what one nobody names said to the subject. The subject is the verb's own object, as in every passive.
+        Construction(name: "passive-told-statement", penalty: 1, seq: "Np:S COP:x V(part):L Told END", agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"], means: "none", level: B2,
+            meaning: (head: "Assert @L:verb:any t=@x? clause", direction: Input, bind: [(role: "theme", from: "S", read: "Anaphor")], fixed: [(role: "agent", value: "unknown")], require: [(at: "L", words: ["told"]), (at: "END", words: [".", "!", ""])]),
+            examples: ["I was told that the inn serves hot meals.", "I was told that the stranger is a farmer."]),
         Construction(name: "told-do-statement", penalty: 1, seq: "Np:S DO:x NOT:neg? ADV? V(base):L Rest* Told END", agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"], means: "none", level: B1,
             meaning: (head: "Assert @L:verb:base t=@x? neg=@neg clause", direction: Input, bind: [(role: "agent", from: "S", read: "Anaphor")]),
             examples: ["I don't like talking to him.", "I don't know that he is here."]),

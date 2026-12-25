@@ -23,7 +23,7 @@ opt-level = "s"
 [profile.release.package.faces]
 opt-level = 3
 
-# The picture of the world is computed point by point (decisions 437 and 440): speed before size.
+# The picture of the world is computed point by point (decisions 466 and 469): speed before size.
 [profile.release.package.solid]
 opt-level = 3
 

@@ -196,7 +196,7 @@ impl Bld {
             return;
         }
         let sig = legend::signature(concept);
-        let ok = |r: Role| matches!(r, Role::Time | Role::Place) || sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
+        let ok = |r: Role| crate::english::any_deed(r) || sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
         let mut roles: Vec<(Role, NodeId)> = Vec::new();
         let mut attrs = Attrs { negative: c.neg, ..Attrs::NONE };
         let owner = self.arg(&c.owner, None, None);

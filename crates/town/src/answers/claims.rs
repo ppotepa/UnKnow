@@ -44,12 +44,14 @@ pub(crate) fn stands(me: PersonId, claim: &Claim, g: &Ground) -> Stands {
     let mut says: Vec<PersonId> = Vec::new();
     let mut denies: Vec<PersonId> = Vec::new();
     // The sources of the claim itself (P29b): live ones count, a withdrawn one never does.
-    let views = minds.sources_of(me, claim);
+    // of a claim under silence no source is named either
+    let kept = minds.held(me, claim).is_some() && crate::answers::hush::held(minds, me, claim).is_none();
+    let views = if kept { Vec::new() } else { minds.sources_of(me, claim) };
     for s in views.iter().filter(|s| !s.withdrawn) {
         origins.push(s.via.or(s.teller).unwrap_or(me));
         says.push(s.teller.unwrap_or(me));
     }
-    for h in minds.held_of(me) {
+    for h in crate::answers::hush::held_of(minds, me) {
         if !minds.fits_claims(&h.claim, claim) && h.claim.contradicts(claim) {
             denies.push(h.teller.unwrap_or(me));
         }

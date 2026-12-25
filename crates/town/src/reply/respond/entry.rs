@@ -7,6 +7,8 @@ pub fn respond(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, no
 }
 
 pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
+    // what was promised silence is, for this reply, as if not held
+    let _quiet = answers::hush::quiet(me, ctx.owner, tr.hushed);
     // The context of this decision, built and fingerprinted; the decision does not read it yet (3S6).
     let print = {
         let facing = ctx.owner.filter(|&a| a != me);
@@ -409,13 +411,23 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
     let asker = ctx.owner.filter(|&a| a != me)?;
     let threat = reading.is_some_and(|r| crate::slight::classify(&crate::speech::default_tongue().heard(r).0, asker, me) == Some(crate::slight::Kind::Threat));
     // A promise of the player's that no rule takes ("I will go to the mill.") is heard as a thing told, and so is a threat.
-    let told = |r: &Reading| r.utt.act == Act::Assert || threat
+    let told = |r: &Reading| matches!(r.utt.act, Act::Assert | Act::Offer) || threat
         || (tr.intent && r.utt.act == Act::Promise && r.utt.content.as_ref().is_some_and(|c| c.agent == Arg::Speaker));
     let r = reading.filter(|r| told(r) && r.confidence >= 50)?;
     let clear = !whole || (heard.unknown.is_empty() && heard.unsupported.is_none() && heard.missing.is_empty() && !heard.ambiguous_ref);
-    let unknown = r.utt.content.as_ref().is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown))
+    let unknown = r.utt.content.as_ref().is_some_and(|c| !super::wish_of_act(c) && [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown))
         // an entry of the world's files ("in the war") is no part left open, though the flat content has no word for it
         && crate::speech::default_tongue().heard(r).0.nodes.contains(&lingua::mcl::Node::En(lingua::mcl::Ent::Unknown));
+    if asker.index() >= g.sim.bodies().len() && r.utt.act != Act::Promise && (!whole || (heard.unknown.is_empty() && heard.unsupported.is_none())) {
+        let told = answers::statement::Told { me, asker, now, reg: register_for(me, asker, g), g, tr, heard, whole, bias };
+        if let Some(said) = answers::statement::heeds::react(&told, &crate::speech::default_tongue().heard(r).0) {
+            match (tr.beside, said.words.clone()) {
+                (Some(out), Some(words)) => *out.borrow_mut() = Some(answers::families::Beside { words: Some(words), basis: said.basis, ..Default::default() }),
+                _ => resting_on(tr, said.basis),
+            }
+            return Some(Turn::of(said.plans, 0, None, 2 + slowness(me, g)).with_basis(said.basis));
+        }
+    }
     if !clear || unknown {
         return None;
     }

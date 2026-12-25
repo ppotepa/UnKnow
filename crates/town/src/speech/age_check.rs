@@ -24,10 +24,12 @@ fn checked(plan: &SpeechPlan) -> Option<u32> {
 }
 
 /// Whether a reply made of `plan` as its main part is the bare acknowledgement or the bare "what?", the answers to a line nothing
-/// read: those are the ones a check-back replaces. A question that names somebody ("Do you mean Ada or Bran?") asks something.
+/// read: those are the ones a check-back replaces. A question that names somebody ("Do you mean Ada or Bran?") or a kind
+/// ("Which place do you mean?") asks something.
 pub(super) fn is_blank_answer(plan: &SpeechPlan) -> bool {
+    let said = crate::speech::default_tongue().said(plan).0;
     matches!(plan.utt.act, Act::Exclaim | Act::Clarify) && plan.utt.content.as_ref().is_none_or(|c| c.pred == Concept::See || c.pred == Concept::Be)
-        && crate::speech::default_tongue().said(plan).0.names.is_empty()
+        && said.names.is_empty() && !said.nodes.iter().any(|n| matches!(n, lingua::mcl::Node::En(lingua::mcl::Ent::Desc { .. })))
 }
 
 impl Chat {

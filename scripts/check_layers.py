@@ -45,7 +45,7 @@ RANK = {
     "kernel": 0, "grammar": 0, "worldgraph": 0, "platform": 0, "audio": 0, "golden": 0,
     # Our character engine, a submodule in vendor/ with no dependencies (decision 383).
     "procedural-characters": 0,
-    # The drawing of the world as solids (decision 437): `solid` has no dependencies, `scenery` builds on it.
+    # The drawing of the world as solids (decision 466): `solid` has no dependencies, `scenery` builds on it.
     "solid": 0, "scenery": 1,
     # `setting` turns the plan of the world into them; the game calls it for its picture.
     "setting": 3,

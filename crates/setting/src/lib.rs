@@ -1,5 +1,5 @@
 //! The game's world as a picture: the plan of the map and of its buildings (`world`) turned into worlds of solids
-//! (`scenery`), looked at through cameras and drawn (`solid`). Decisions 437 and 438, `docs/gameplay.md` section 10.
+//! (`scenery`), looked at through cameras and drawn (`solid`). Decisions 466 and 467, `docs/gameplay.md` section 10.
 //!
 //! The game says what lies where, which parts stand open or burn, and where the watcher is; it gets a picture, and
 //! answers about it: where a spot is on the screen and what a point of the screen shows. The people come in as a world

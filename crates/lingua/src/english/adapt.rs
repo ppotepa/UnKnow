@@ -268,7 +268,7 @@ fn fix_question(b: &mut Bld, wh: Wh) -> bool {
         }),
         _ => false,
     };
-    let ok = |r: Role| matches!(r, Role::Time | Role::Place) || (r == Role::Amount && long) || sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
+    let ok = |r: Role| crate::english::any_deed(r) || (r == Role::Amount && long) || sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
     let role = match wh {
         Wh::When => Role::Time,
         Wh::HowMuch | Wh::HowMany => Role::Amount,

@@ -39,7 +39,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
         (MAct::AskWh, "Like") if me && attrs.negative && asked(Role::Cause) =>
             tie_to_trade(a, lingua::concepts::from_mcl(desc(Role::Patient)?)?),
         // "What do you want in life?": what it is short of
-        (MAct::AskWh, "Want") if me && !attrs.negative && !past && roles.len() == 2 && asked(Role::Theme) => {
+        (MAct::AskWh, "Want") if me && !attrs.negative && !past && crate::answers::extra::core(m, roles) == 2 && asked(Role::Theme) => {
             let item = super::wants::needed(a.me, a.g, a.now)?;
             Some(Say::new(Act::Assert, Concept::Want).agent(Np::Speaker).thing(Np::Bare(item)).register(a.reg).said())
         }
@@ -51,8 +51,8 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
         (MAct::AskWh, "Be") if !past && !attrs.negative && roles.iter().all(|(r, _)| matches!(r, Role::Theme | Role::Place | Role::Cause)) && matches!(at(Role::Theme), Some(Node::En(Ent::Addressee))) && asked(Role::Cause) =>
             why_here(a, at(Role::Place)),
         // "What do you know?", "What can I ask you?": what it can tell is its news
-        (MAct::AskWh, "Know") if me && !attrs.negative && asked(Role::Topic) && roles.len() == 2 && m.names.is_empty() => Some(tidings(a)),
-        (MAct::AskWh, "Ask") if !attrs.negative && !past && roles.len() == 3 && asked(Role::Topic) && matches!(at(Role::Agent), Some(Node::En(Ent::Speaker)))
+        (MAct::AskWh, "Know") if me && !attrs.negative && asked(Role::Topic) && crate::answers::extra::core(m, roles) == 2 && m.names.is_empty() => Some(tidings(a)),
+        (MAct::AskWh, "Ask") if !attrs.negative && !past && crate::answers::extra::core(m, roles) == 3 && asked(Role::Topic) && matches!(at(Role::Agent), Some(Node::En(Ent::Speaker)))
             && matches!(at(Role::Recipient), Some(Node::En(Ent::Addressee))) => Some(tidings(a)),
         (MAct::AskWh, "Be") if !past && !attrs.negative && matches!(at(Role::Theme), Some(Node::En(Ent::Addressee))) && asked(Role::Topic)
             && desc(Role::Quality).map(legend::name_of) == Some("Good") => Some(crate::answers::own::trade(a)),
@@ -176,7 +176,7 @@ fn been(a: &Ask, m: &Message, kind: MConcept) -> Option<SpeechPlan> {
     if canon.by_concept(name).is_empty() {
         return None;
     }
-    let there = a.g.soc.minds.held_of(a.me).iter().any(|h| {
+    let there = crate::answers::hush::held_of(&a.g.soc.minds, a.me).any(|h| {
         let k = h.claim.message();
         let Some(Node::Ev { roles, .. }) = k.nodes.first() else { return false };
         let node = |id: &NodeId| k.nodes.get(usize::from(id.0));
@@ -224,7 +224,7 @@ fn goes(a: &Ask, kind: MConcept) -> Option<SpeechPlan> {
 /// "How much money do you have?": the coins of its own purse; to one it tells nothing, that it would rather not say.
 fn purse(a: &Ask) -> Option<SpeechPlan> {
     if tells(a.g.soc.minds.relation(a.me, a.asker).trust) == Tells::Not {
-        return Some(crate::answers::nonanswer::not_told(a.reg));
+        return Some(crate::answers::nonanswer::not_told(a.me, a.asker, a.g));
     }
     let coins = a.g.living?.ledger.coins(crate::ledger::Account::Person(a.me));
     let have = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker);

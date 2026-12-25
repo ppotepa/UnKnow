@@ -83,7 +83,7 @@ fn the_overlay_changes_only_the_concept_and_the_roles_of_the_valency_fit_the_eve
         let valency = frames::valency(o.lemma).expect("an overlay row has a valency");
         for pattern in valency.patterns {
             for role in pattern.roles {
-                let allowed = matches!(role, Role::Place | Role::Time) || sig.may.contains(role) || sig.needs.iter().any(|alt| alt.contains(role));
+                let allowed = crate::english::any_deed(*role) || sig.may.contains(role) || sig.needs.iter().any(|alt| alt.contains(role));
                 assert!(allowed, "{}: the valency has {role:?}, which the event of the row cannot take", o.lemma);
             }
         }

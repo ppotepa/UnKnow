@@ -116,10 +116,7 @@ fn source_of(h: &know::Held) -> Source {
 
 /// What `me` believes about `topic`: every held claim that involves them, in the order the mind keeps them (sorted by claim).
 pub fn about(me: PersonId, topic: PersonId, g: &Ground) -> Vec<Believes> {
-    g.soc
-        .minds
-        .held_of(me)
-        .iter()
+    crate::answers::hush::held_of(&g.soc.minds, me)
         .filter(|h| h.claim.involves(topic))
         .map(|h| Believes {
             claim: h.claim.clone(),

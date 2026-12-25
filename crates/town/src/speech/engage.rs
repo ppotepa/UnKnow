@@ -122,9 +122,19 @@ impl Chat {
         // its own reason and does not take the others with it. The same claim said twice in one line is kept once.
         let mut stored: Vec<crate::hear::Heard> = Vec::new();
         let mut refused: Vec<crate::hear::Why> = Vec::new();
+        let before = self.last_claim.get(&(listener.0, speaker.0)).filter(|c| now.since(c.held.acquired) < GameTime::DAY)
+            .map(|c| c.held.claim.clone());
         for (part, kind) in parts.iter().zip(&kinds) {
             if kind.is_some_and(crate::slight::Kind::affront) {
                 refused.push(crate::hear::Why::Act);
+                continue;
+            }
+            // a part that goes on from the deed told last fills what it left open
+            let last = stored.last().map(|s| &s.held.claim).or(before.as_ref());
+            if let Some(full) = last.and_then(|c| crate::hear::filled(c, part, &h, self.organic.wide_memory, listening_lvl)) {
+                stored.pop();
+                stored.push(full);
+                self.filled.push(listener);
                 continue;
             }
             match crate::hear::normalise_line(part, &h, self.organic.wide_memory, listening_lvl) {
@@ -142,13 +152,6 @@ impl Chat {
         for why in refused {
             self.kept.push((listener, Kept::Refused(why)));
         }
-        // "Don't tell anyone.": what this speaker told last is not passed on.
-        if meanings.iter().any(crate::answers::requests::asks_silence) {
-            if let Some(heard) = self.last_claim.get(&(listener.0, speaker.0)) {
-                let claim = heard.held.claim.clone();
-                self.secrets.insert((listener.0, claim.message().to_bytes()), claim);
-            }
-        }
         // "I saw it.": the claim told before is surer, and is kept again.
         if meanings.iter().any(saw_it) {
             // "I saw it." is no fact of its own: it must not take the place of the one it speaks for.
@@ -156,13 +159,30 @@ impl Chat {
             if let Some(claim) = self.last_claim.get_mut(&(listener.0, speaker.0)).filter(|c| c.held.claim.is_deed() || c.held.claim.wrong()) {
                 let confidence = &mut claim.held.confidence.0;
                 *confidence = confidence.saturating_add(kernel::Unit::from_percent(20).0).min(kernel::Unit::from_percent(95).0);
-                self.heard.push((listener, claim.clone()));
+                self.surer.push((listener, claim.clone()));
             }
         }
         for heard in stored {
             self.last_claim.insert((listener.0, speaker.0), heard.clone());
             self.kept.push((listener, Kept::Stored(Box::new(heard.clone()))));
             self.heard.push((listener, heard));
+        }
+    }
+
+    /// What `me` promised to keep to itself, in the order of the map.
+    pub(super) fn hushed(&self, me: PersonId) -> Vec<know::claim::Claim> {
+        self.secrets.iter().filter(|((by, _), _)| *by == me.0).map(|(_, claim)| claim.clone()).collect()
+    }
+
+    /// "Don't tell anyone.": what this speaker told last is not passed on, once the reply has promised that.
+    fn keep_secret(&mut self, me: PersonId, speaker: PersonId, a: &Analysis, turn: &reply::Turn) {
+        let parts = if a.sentences.len() > 1 { &a.sentences } else { &a.readings };
+        let asked = parts.iter().any(|r| crate::answers::requests::asks_silence(&default_tongue().heard(r).0));
+        let promised = turn.parts.iter().map(|p| &p.said.plan.utt)
+            .any(|u| u.act == Act::Refuse && u.content.as_ref().is_some_and(|c| c.pred == Concept::Tell && c.agent == Arg::Speaker));
+        if let Some(heard) = self.last_claim.get(&(me.0, speaker.0)).filter(|_| asked && promised) {
+            let claim = heard.held.claim.clone();
+            self.secrets.insert((me.0, claim.message().to_bytes()), claim);
         }
     }
 
@@ -178,6 +198,12 @@ impl Chat {
             t.push("construction", graph.unwrap_or_else(|| "none".to_string()));
             t
         });
+        let mut analysis = analysis;
+        let filled = self.filled.contains(&me);
+        // "it" in a line that filled a claim is the thing of that deed, whatever the reader took it for
+        if let Some(heard) = self.last_claim.get(&(me.0, u.speaker.0)).filter(|_| filled) {
+            crate::hear::point_at(&mut analysis, &heard.held.claim);
+        }
         let line = &delivery.heard;
         let since = self.conv_of(me, u.speaker).filter(|&i| !self.convs[i].closed).map(|i| now.since(self.convs[i].last_at).min(u64::from(u32::MAX)) as u32);
         let at = match self.conv_of(me, u.speaker) {
@@ -318,7 +344,8 @@ impl Chat {
         let again_plan = self.convs[at].last_said.as_ref().filter(|l| l.0 == me).map(|l| l.1.clone());
         let news_plan = self.convs[at].told_news.as_ref().filter(|l| l.0 == me).map(|l| l.1.clone());
         let debts = self.debts_between(me, u.speaker, now, g.living);
-        let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, prev_name: self.facts.superseded_name(me, u.speaker, now), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), heard: Some(now), told: self.convs[at].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), telling: self.convs[at].story.as_ref().and_then(|s| s.topic.as_ref()), claimed: self.last_claim(me, u.speaker).is_some(), recent: self.convs[at].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), last_told: self.convs[at].last_told.filter(|(by, _)| *by == me).map(|(_, fp)| fp), last_heard: self.convs[at].last_heard.filter(|(by, _)| *by == me).map(|(_, fp)| fp), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, said_on: self.convs[at].last_ground, news: news_plan.as_ref(), recalled: None, aside: self.convs[at].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: None, dispute: self.convs[at].dispute.filter(|&(by, to, _)| by == me && to == u.speaker).map(|(_, _, source)| source), intent: self.mode == SpeechMode::Organic && self.organic.intent, canon: self.mode == SpeechMode::Organic && self.organic.canon, norms: self.mode == SpeechMode::Organic && self.organic.norms, learning: self.mode == SpeechMode::Organic && self.organic.learning, basis: self.mode == SpeechMode::Organic && self.organic.basis, worldgraph: self.mode == SpeechMode::Organic && self.organic.worldgraph, peel: self.mode == SpeechMode::Organic && self.organic.peel, offers: &self.offers, trace: None };
+        let hushed = self.hushed(me);
+        let tr = reply::Trade { hushed: &hushed, filled, guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(u.speaker), organic: self.mode == SpeechMode::Organic, infer: self.mode == SpeechMode::Organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known, facts, prev_name: self.facts.superseded_name(me, u.speaker, now), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening: listening_lvl, memory: self.organic.memory.then_some(&self.memory), heard: Some(now), told: self.convs[at].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), telling: self.convs[at].story.as_ref().and_then(|s| s.topic.as_ref()), claimed: self.last_claim(me, u.speaker).is_some(), recent: self.convs[at].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[at].started), last_question: self.convs[at].exchange.as_ref().map(|e| e.question), last_told: self.convs[at].last_told.filter(|(by, _)| *by == me).map(|(_, fp)| fp), last_heard: self.convs[at].last_heard.filter(|(by, _)| *by == me).map(|(_, fp)| fp), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[at].claim.as_ref().filter(|c| c.shared(me, u.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[at].reports, said_on: self.convs[at].last_ground, news: news_plan.as_ref(), recalled: None, aside: self.convs[at].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: None, dispute: self.convs[at].dispute.filter(|&(by, to, _)| by == me && to == u.speaker).map(|(_, _, source)| source), intent: self.mode == SpeechMode::Organic && self.organic.intent, canon: self.mode == SpeechMode::Organic && self.organic.canon, norms: self.mode == SpeechMode::Organic && self.organic.norms, learning: self.mode == SpeechMode::Organic && self.organic.learning, basis: self.mode == SpeechMode::Organic && self.organic.basis, worldgraph: self.mode == SpeechMode::Organic && self.organic.worldgraph, peel: self.mode == SpeechMode::Organic && self.organic.peel, offers: &self.offers, trace: None };
         let planned = if gap.as_ref().is_some_and(|t| t.certain && self.language.trouble_question(t, line).is_some()) {
             // "My name is" and no name: the name is asked for, as a question that waits for it (RAPORT A3), not a bare "what?".
             let asks_name = g_open_predicate(gap.as_ref()) && reply::naming::introduction_without_name(&analysis);
@@ -336,10 +363,8 @@ impl Chat {
             }
             (planned, _) => planned,
         };
+        self.keep_heard(at, me, u.speaker, line, &analysis, reading.as_ref(), g);
         let conv = &mut self.convs[at];
-        if let Some(r) = &reading {
-            self.language.note_mentions(&mut conv.mentions, r);
-        }
         conv.last = reading;
         let cid = conv.id;
         // A newer line of the same speaker replaces any reply still waiting.
@@ -357,6 +382,7 @@ impl Chat {
         match planned {
             None => false,
             Some(turn) => {
+                self.keep_secret(me, u.speaker, &analysis, &turn);
                 if let (Some(interpret::Binding::Quote), Some(Deed::Sell { thing, qty, coins })) = (before.binding, turn.deed()) {
                     before.sale = Some((*thing, *qty, *coins));
                 }
@@ -384,6 +410,7 @@ impl Chat {
                     heard: analysis,
                     understood: delivery.understood,
                     reconstructed: false,
+                    filled,
                     report: Report::None,
                     line: line.clone(),
                     completed,

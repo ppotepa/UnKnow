@@ -254,6 +254,7 @@ fn d5_pending(me: PersonId, speaker: PersonId, because: u64, line: &str, underst
         gap: None,
         understood,
         reconstructed: false,
+        filled: false,
         report: Report::None,
         line: line.into(),
         completed: None,

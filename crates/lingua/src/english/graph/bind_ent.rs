@@ -108,6 +108,7 @@ fn desc(concept: Concept, given: bool) -> Ent {
 
 /// The entity a slot of words stands for, and the class of what it is (none for a pronoun of the talk).
 pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Option<Class>)> {
+    let words = super::things::amount_dropped(words);
     if let [only] = words {
         if let Some((ent, class)) = indefinite(only) {
             return Some((ent, Some(class)));
@@ -119,6 +120,11 @@ pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Op
         if is("addressee") || is("speaker") {
             return Some((if is("speaker") { Ent::Speaker } else { Ent::Addressee }, None));
         }
+    }
+    // "What do the others think?": the other people, whom the talk says
+    if super::things::opens(words, &super::things::OTHERS) == Some(words.len()) {
+        let kind = crate::english::adapt::plural_quality().into_iter().collect();
+        return Some((Ent::Desc { concept: legend::concept("Person")?, count: None, qualities: kind, of: None, given: true }, Some(Class::Person)));
     }
     let spelled: Vec<&str> = words.iter().map(|w| w.text.as_str()).collect();
     match spelled.as_slice() {
@@ -477,7 +483,7 @@ fn own_event(lemma: &str) -> Option<Concept> {
 /// Whether a verb says every role: the subject, the adjuncts of time and place, and the others by one pattern of the
 /// valency of the verb or by the view of its family.
 pub(super) fn carries(lemma: &str, view: Option<families::ViewId>, roles: &[Role]) -> bool {
-    let core = |r: &&Role| !matches!(r, Role::Agent | Role::Time | Role::Until | Role::Place);
+    let core = |r: &&Role| **r != Role::Agent && !crate::english::any_deed(**r);
     let table = families::families();
     let by_view = view.is_some_and(|v| roles.iter().all(|r| table.carried(v, *r).is_some()));
     by_view || frames::valency(lemma).is_some_and(|v| v.patterns.iter().any(|p| roles.iter().filter(core).all(|r| p.roles.contains(r))))

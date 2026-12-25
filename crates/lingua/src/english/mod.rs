@@ -40,6 +40,12 @@
 
 // The named word lists of the package (languages/en/function/lists-*.ron), as the macros `word_list!` and `pair_list!`.
 include!(concat!(env!("OUT_DIR"), "/word_lists.rs"));
+/// Whether any deed may take the role whatever its signature says (mcl/valid.rs).
+pub(crate) fn any_deed(role: crate::mcl::Role) -> bool {
+    use crate::mcl::Role::{Beneficiary, Cause, Instrument, Place, Purpose, Side, Time, Until};
+    matches!(role, Time | Place | Until | Side | Instrument | Beneficiary | Purpose | Cause)
+}
+
 pub mod about_me;
 pub mod adapt;
 pub mod choose;
@@ -118,7 +124,7 @@ mod worldread;
 pub use crate::acts::{Act, Wh};
 pub use crate::concepts::Concept;
 pub use port::{listener_facts, taught};
-pub use graph::{set_turn_account, turn_account};
+pub use graph::{named_things, set_turn_account, turn_account};
 pub use turns::{scope_pass, set_scope_pass};
 pub use peel::{peel_enabled, set_peel};
 pub use realize::{composer_on, composer_stats, from_grammar, old_realizer_calls, set_composer, set_from_grammar, Variation, PHRASES};

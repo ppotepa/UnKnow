@@ -9,6 +9,8 @@ use crate::verdict::Trouble;
 pub trait Speaking {
     /// Adds what the utterance mentions to the records, newest first (`english::reference::note`).
     fn note_mentions(&self, records: &mut Vec<Mention>, u: &Utterance);
+    /// Adds the people of the town a line names, read or not (`english::reference::note_people`).
+    fn note_people(&self, records: &mut Vec<Mention>, line: &str, people: &[(u32, &str)]);
     /// The line that parts a talk, thanked or not (`english::lead::parting`).
     fn parting(&self, thanks: bool) -> &'static str;
     /// What a resident woken at night says (`english::lead::woken`).

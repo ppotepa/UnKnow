@@ -56,6 +56,7 @@ mod repair;
 mod age_check;
 mod settle;
 mod short;
+mod spoken;
 pub mod observe;
 mod story;
 pub mod typed_trade;
@@ -170,6 +171,8 @@ pub struct Chat {
     /// The claims the listeners took in from the line of the player, for `Life::say_inner` to store; drained
     /// there, and in no hash.
     heard: Vec<(PersonId, crate::hear::Heard)>,
+    /// What a listener holds surer since its teller said they saw it (`take_surer`); taken in the same call, in no hash.
+    surer: Vec<(PersonId, crate::hear::Heard)>,
     /// The orders and tasks of the town as the game last showed them; a copy, in no hash.
     chain: Option<Box<crate::chain::Chain>>,
     /// The work the town offers, as the game last listed it (`opportunity::listed`); a copy, derived, in no hash and never saved.
@@ -179,6 +182,8 @@ pub struct Chat {
     withdrawn: Vec<(PersonId, PersonId)>,
     /// What each listener made of the line just routed (`kept_of`); in no hash.
     kept: Vec<(PersonId, Kept)>,
+    /// The listeners for whom the line just routed filled an open part of the claim told last; in no hash.
+    filled: Vec<PersonId>,
     /// What bystanders kept of lines not told to them (packet OA, `overhear`); in no hash.
     pub(crate) overheard: crate::overhear::Log,
     /// The lies residents told (packet OG, switch `deceit`); in no hash.
@@ -273,10 +278,12 @@ impl Chat {
             memory: Default::default(),
             impressions: Default::default(),
             heard: Vec::new(),
+            surer: Vec::new(),
             chain: None,
             offers: Vec::new(),
             withdrawn: Vec::new(),
             kept: Vec::new(),
+            filled: Vec::new(),
             overheard: Default::default(),
             lies: Default::default(),
             taken_up: Vec::new(),

@@ -40,6 +40,8 @@ enum Sign {
     Quality(Quality),
     /// "I have no coins."
     NoCoins,
+    /// "I want to eat.": a wish to do the act, of nothing in particular.
+    Wish(Concept),
 }
 
 /// One row of the table.
@@ -67,6 +69,15 @@ fn quality(name: &str) -> Quality {
     }
 }
 
+fn wished(name: &str) -> Concept {
+    match name {
+        "Eat" => Concept::Eat,
+        "Sleep" => Concept::Sleep,
+        "Rest" => Concept::Rest,
+        other => panic!("infer.txt: no wish {other}"),
+    }
+}
+
 fn offer_named(name: &str) -> Offer {
     match name {
         "sleep" => Offer::Sleep,
@@ -89,7 +100,11 @@ pub(crate) fn rows() -> Vec<Row> {
         .map(|l| {
             let mut cols = l.split('|').map(str::trim);
             let words = cols.next().unwrap_or("").split(',').map(str::trim).collect();
-            let signs = cols.next().unwrap_or("").split(',').map(str::trim).map(|s| if s == "no-coins" { Sign::NoCoins } else { Sign::Quality(quality(s)) }).collect();
+            let signs = cols.next().unwrap_or("").split(',').map(str::trim).map(|s| match s.strip_prefix("want-") {
+                Some(act) => Sign::Wish(wished(act)),
+                None if s == "no-coins" => Sign::NoCoins,
+                None => Sign::Quality(quality(s)),
+            }).collect();
             Row { words, signs, offer: offer_named(cols.next().unwrap_or("")) }
         })
         .collect()
@@ -106,6 +121,13 @@ fn sign(k: &Content) -> Option<Sign> {
     // "I have no coins.": a negative of having coins (or a purse of none).
     if k.pred == Concept::Have && (k.neg && matches!(k.thing, Arg::Thing { concept: Concept::Coin, .. }) || k.coins == Some(0) && !k.neg) {
         return Some(Sign::NoCoins);
+    }
+    // "I want to eat.", "I would like to sleep.": the act wished for is the thing, and what it is done to is not said
+    // ("I want to eat bread." is a wish for bread: the seller's matter, not a need of a place).
+    if k.pred == Concept::Want && !k.neg && matches!(k.patient, Arg::None | Arg::Unknown) && matches!(k.inner_agent, Arg::None | Arg::Speaker) {
+        if let Arg::Thing { concept, det: Det::Bare, .. } = k.thing {
+            return Some(Sign::Wish(concept));
+        }
     }
     None
 }
@@ -317,6 +339,10 @@ mod tests {
         ("I am broke.", Offer::Work),
         ("I am new here.", Offer::Who),
         ("I could eat a horse.", Offer::Eat),
+        ("I want to eat.", Offer::Eat),
+        ("I would like to eat.", Offer::Eat),
+        ("I want to sleep.", Offer::Sleep),
+        ("I want to rest.", Offer::Sleep),
     ];
 
     #[test]
@@ -324,7 +350,7 @@ mod tests {
         for (line, offer) in READ {
             assert_eq!(offer_for(&content(line)), Some(*offer), "{line}");
         }
-        for line in ["The bread is cold.", "My friend is tired.", "The inn is old.", "I am not tired."] {
+        for line in ["The bread is cold.", "My friend is tired.", "The inn is old.", "I am not tired.", "I want to eat bread.", "I want bread.", "I do not want to eat."] {
             assert_eq!(offer_for(&content(line)), None, "{line}");
         }
     }

@@ -8,8 +8,20 @@ pub(crate) fn refuse_kin(a: &Ask) -> SpeechPlan {
 }
 
 /// The refusal to tell; its true reason is said beside it (`refusal_reason`).
-pub(crate) fn refusal(_a: &Ask) -> SpeechPlan {
-    Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said()
+pub(crate) fn refusal(a: &Ask) -> SpeechPlan {
+    Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).because(why_not(a.me, a.asker, a.g)).register(Register::Polite).said()
+}
+
+/// The reason said with a refusal: a dislike of the asker, else not knowing them, else no wish to talk of it.
+pub(crate) fn why_not(me: PersonId, asker: PersonId, g: &Ground) -> Say {
+    let rel = g.soc.minds.relation(me, asker);
+    if rel.liking < 0 {
+        Say::new(Act::Assert, Concept::Like).agent(Np::Speaker).patient(Np::Addressee).no()
+    } else if rel.familiarity < 10 {
+        Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Addressee).no()
+    } else {
+        Say::new(Act::Assert, Concept::Want).agent(Np::Speaker).thing(Np::Bare(Concept::Talk)).no()
+    }
 }
 
 /// Whether a plan is a refusal to tell.

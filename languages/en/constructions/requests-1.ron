@@ -153,7 +153,7 @@ GrammarFile(
             examples: ["Tell me about the smith.", "Tell me more about the baker."],
         ),
         // What a thing told is met with, when the teller is asked whether it is so.
-        Rule(name: "Doubt", alts: ["\"really\"", "\"is\" \"that\" \"true\"", "\"is\" \"that\" \"so\"", "\"how\" \"do\" \"you\" \"know\"", "\"how\" \"do\" \"you\" \"know\" \"that\"", "\"who\" \"says\" \"so\""]),
+        Rule(name: "Doubt", alts: ["\"really\"", "\"is\" \"that\" \"true\"", "\"is\" \"that\" \"so\"",]),
         Construction(
             name: "is-that-so",
             // Input: what is pointed at is not named in the message, so it cannot be said back.
@@ -167,7 +167,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
-            examples: ["Really?", "Is that true?", "How do you know that?", "Who says so?"],
+            examples: ["Really?", "Is that true?"],
         ),
         // A word on what was told that asks nothing.
         Rule(name: "Reaction", alts: ["\"great\"", "\"wonderful\"", "\"good\"", "\"excellent\"", "\"nice\"", "\"lovely\"", "\"maybe\"", "\"i\" \"doubt\" \"it\""]),

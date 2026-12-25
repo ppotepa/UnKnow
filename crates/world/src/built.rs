@@ -1,4 +1,4 @@
-//! What is built: every building as levels of rooms on a lattice finer than the map (decision 438).
+//! What is built: every building as levels of rooms on a lattice finer than the map (decision 467).
 //!
 //! A building stands on its place's footprint and has levels: the ground floor is 0, a storey above is 1, a cellar
 //! is -1. A level has rooms, openings in its walls and fixtures (furniture and stairs). One measure holds for the

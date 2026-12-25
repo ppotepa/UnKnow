@@ -207,13 +207,18 @@ fn in_place_name(words: &[String], i: usize) -> bool {
     b - a >= 2 && place_name(&words[a..b])
 }
 
-/// Whether the word is a person's name: capitalised in the line, and no word the lexicon knows.
+/// Whether the word is a person's name: capitalised in the line, and no word the lexicon or the grammar knows ("Hi Win!",
+/// "Actually, forget it.").
 pub(super) fn is_name(w: &str) -> bool {
     w.chars().next().is_some_and(char::is_uppercase)
         && w.chars().all(|c| c.is_alphabetic() || c == '\'')
         && !PRONOUNS.contains(&lower(w).as_str())
         && !DETS.contains(&lower(w).as_str())
         && entries_for(&lower(w)).next().is_none()
+        && !super::lexicon::is_function(&lower(w))
+        // a word of talk or of the grammar that opens a line is nobody: "Hi", "Please", "Actually"
+        && !super::peel::talk_word(&lower(w))
+        && !crate::english::graph::classes::rows().iter().any(|r| r.word == lower(w))
 }
 
 /// As [`node_of`], a name of the words being put in `names` and standing as `Ent::Name`. A possessive noun

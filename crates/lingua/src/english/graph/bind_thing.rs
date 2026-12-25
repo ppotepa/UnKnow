@@ -1,13 +1,36 @@
 //! What a captured group of a clause stands for: the thing of a noun group, and the day so many days ago.
 
 use super::{ent, group, money};
-use crate::english::graph::classes::{marked, named_with_article, Word};
+use crate::english::entry;
+use crate::english::graph::classes::{has, marked, named_with_article, Word};
+use crate::english::morph::Cat;
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{Ent, Node, NodeId};
+
+const AMOUNTS: [&str; 3] = word_list!(GROUP_AMOUNTS);
+const CLOSERS: [&str; 1] = word_list!(GROUP_CLOSERS);
+const ONE_OF: [&str; 1] = word_list!(GROUP_ONE_OF);
+const RECIPROCAL: [&str; 1] = word_list!(GROUP_RECIPROCAL);
+pub(super) const OTHERS: [&str; 1] = word_list!(GROUP_OTHERS);
+pub(super) const CAUSE: [&str; 1] = word_list!(ADJUNCT_CAUSE);
+pub(super) const COMPANY: [&str; 1] = word_list!(ADJUNCT_COMPANY);
+const MANNER: [&str; 2] = word_list!(ADJUNCT_MANNER);
 
 /// The nodes a noun group stands for, the last the thing itself. A sum of coins is an amount. A group with "no"
 /// denies the clause, which its row must say.
 pub(super) fn thing(said: &[Word], names: &mut Vec<String>, at: usize) -> Option<Vec<Node>> {
+    // "Are people good to each other?": one another, whom the talk says
+    if opens(said, &RECIPROCAL) == Some(said.len()) {
+        return Some(vec![Node::En(Ent::Unknown)]);
+    }
+    // "one of the wheels": one of its kind
+    if let Some([the, rest @ ..]) = opens(said, &ONE_OF).and_then(|n| said.get(n..)) {
+        if has(the, "DET") {
+            let (concept, _) = group::noun(&rest.last()?.text)?;
+            return Some(vec![Node::En(Ent::Desc { concept, count: Some(1), qualities: Vec::new(), of: None, given: false })]);
+        }
+    }
+    let said = amount_dropped(said);
     // "every day" is a habit, no day
     if said.first().is_some_and(|w| matches!(w.text.as_str(), "no" | "every" | "each")) {
         return None;
@@ -42,6 +65,50 @@ pub(super) fn thing(said: &[Word], names: &mut Vec<String>, at: usize) -> Option
         [only] if ent::points_back(only) => Some(vec![Node::En(Ent::Unknown)]),
         _ => group::owned(said, names, at).map(|(nodes, _)| nodes),
     }
+}
+
+/// The group without the words that only say how much of it ("a lot of things", "many people", "much flour"), for which the
+/// message has no place, and without a closing "else" ("anything else").
+pub(super) fn amount_dropped(said: &[Word]) -> &[Word] {
+    let lead = opens(said, &AMOUNTS).or_else(|| said.first().filter(|w| has(w, "QUANT")).map(|_| 1));
+    let said = match lead {
+        Some(n) if n < said.len() => said.get(n..).unwrap_or(said),
+        _ => said,
+    };
+    match said {
+        [head @ .., last] if CLOSERS.contains(&last.text.as_str()) && !head.is_empty() => head,
+        _ => said,
+    }
+}
+
+/// How many words of the group the first wording of the list that opens it takes.
+pub(super) fn opens(said: &[Word], list: &[&str]) -> Option<usize> {
+    list.iter().find_map(|wording| {
+        let n = wording.split(' ').count();
+        (said.len() >= n && wording.split(' ').zip(said).all(|(a, b)| a == b.text)).then_some(n)
+    })
+}
+
+/// "with care", "with pleasure", "with joy": a bare word for how a deed is done, which names no tool.
+pub(super) fn how_done(said: &[Word]) -> bool {
+    let [w] = said else { return false };
+    let felt = |c| legend::get(c).is_some_and(|e| e.class == Class::Feeling);
+    MANNER.contains(&w.text.as_str()) || entry::entries_for(&w.text).filter(|e| e.cat == Cat::Noun).filter_map(|e| e.concept).any(felt)
+}
+
+/// "last week", "last night": a time gone by that a noun of time and "last" name together.
+pub(super) fn days_named(said: &[Word]) -> Option<Ent> {
+    let [which, unit] = said else { return None };
+    if which.text != "last" {
+        return None;
+    }
+    let concept = match legend::name_of(group::noun(&unit.text)?.0) {
+        // the night of yesterday
+        "Night" | "Evening" | "Morning" => "Yesterday",
+        "Week" | "Month" | "Year" | "Winter" | "Spring" | "Summer" | "Autumn" => "Earlier",
+        _ => return None,
+    };
+    Some(Ent::Desc { concept: legend::concept(concept)?, count: None, qualities: Vec::new(), of: None, given: false })
 }
 
 /// "two days ago", "a week ago": so many days before today.

@@ -257,6 +257,25 @@ impl Life {
         }
     }
 
+    /// A wrong owned up to by the one who did it moves the hearer as a wrong seen does, at half the weight of a theft
+    /// felt by the one wronged, and at a quarter for one it was not done to: the word of the doer is less than a sight of
+    /// the deed, and owning up to it is worth something. Called before the claim is learnt, so it is felt once.
+    pub(crate) fn owned_up(&mut self, hearer: PersonId, held: &know::Held, cx: &mut Ctx) {
+        let claim = &held.claim;
+        let Some(doer) = claim.doer().filter(|&d| held.teller == Some(d)) else { return };
+        if hearer.index() >= self.folk || !claim.wrong() || !claim.is_fact() || cx.soc.minds.held(hearer, claim).is_some() {
+            return;
+        }
+        let social = match claim.gist().verb {
+            "Steal" | "Take" => Social::Theft,
+            "Attack" | "Hit" | "Kill" => Social::Attack,
+            "Lie" => Social::Lie,
+            _ => Social::Insult,
+        };
+        let percent = if claim.done_to() == Some(hearer) { THEFT_FELT / 2 } else { THEFT_FELT / 4 };
+        self.wrong_felt(hearer, Some(doer), social, percent, cx);
+    }
+
     /// What one feels at a wrong or a loss. No tension is added: the incident's shock already did.
     fn wrong_felt(&mut self, who: PersonId, by: Option<PersonId>, social: Social, percent: u8, cx: &mut Ctx) {
         if !self.affect || !cx.soc.affect_on() {

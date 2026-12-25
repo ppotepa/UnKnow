@@ -182,7 +182,7 @@ fn hunger_and_tiredness_are_read_from_the_town() {
     assert!(["I am tired.", "I want to sleep."].contains(&own_says(&f, p, 23, "Are you tired?").as_str()));
     // the reader now takes "Are you well?" for the class of "How are you?" (`paraphrase/intents-1.ron`, wellbeing), which reply.rs answers
     assert_eq!(own_says(&f, p, 12, "Are you well?"), "(none)");
-    assert_eq!(own_says(&f, p, 12, "Are you sick?"), "I am not sick.");
+    assert_eq!(own_says(&f, p, 12, "Are you sick?"), "I am not ill.");
     assert_eq!(own_says(&f, p, 12, "Are you sad?"), "I am not sad.");
     assert_eq!(own_says(&f, p, 12, "Are you happy?"), "I am happy.");
     assert_eq!(own_says(&f, p, 23, "Are you happy?"), "I am not happy.");

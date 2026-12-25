@@ -175,6 +175,10 @@ fn slot_of(comp: Comp) -> Option<Slot> {
         Comp::PpAt => prep("at"),
         Comp::PpIn => prep("in"),
         Comp::PpOn => prep("on"),
+        Comp::PpOver => prep("over"),
+        Comp::PpOf => prep("of"),
+        Comp::PpAfter => prep("after"),
+        Comp::PpLike => prep("like"),
         // A clause, an infinitive, an adjective or a particle fills no slot a family binds.
         _ => None,
     }

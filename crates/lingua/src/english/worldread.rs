@@ -148,6 +148,11 @@ fn guess_noun(words: &[String]) -> Guess {
     if words.len() < 2 {
         return Guess::Unknown;
     }
+    // A phrase with a word of the grammar in it ("days ago", "goods two days ago") is no name of one thing, and the graph is
+    // asked about the name of a thing only.
+    if words.iter().any(|w| is_function_word(&w.to_lowercase())) {
+        return Guess::Unknown;
+    }
     // as written, so that a capital still shows a name
     judge(&words.join(" "))
 }
@@ -370,6 +375,14 @@ pub(super) fn whole_line(text: &str) -> Option<(Analysis, bool)> {
         }
         Guess::Unknown => None,
     }
+}
+
+/// The plural a word of the world's files is written with ("grandchild", "grandchildren").
+pub(super) fn plural_of(lemma: &str) -> Option<&'static str> {
+    let words = &worldgraph::graph().words;
+    words.find(lemma).iter().map(|h| words.lexeme(h.lexeme))
+        .find(|l| l.pos == Pos::Noun && !l.mass && !l.plural_only && l.lemma == lemma)?
+        .form(worldgraph::lexicon::Form::Plural)
 }
 
 /// Whether the speaker has the word of an entry: everyone has it with no [`Wording`] set, otherwise the draw is

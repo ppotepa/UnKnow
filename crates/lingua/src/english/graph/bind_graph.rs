@@ -38,7 +38,7 @@ pub(super) struct GraphSpec {
 fn stand_in(roles: &[Role]) -> Option<&'static str> {
     (0..).map_while(|i| legend::get(Concept(i)).map(|e| (Concept(i), e))).filter(|(_, e)| e.class == Class::Event).find_map(|(c, e)| {
         let sig = legend::signature(c);
-        let allowed = |r: &Role| matches!(r, Role::Time | Role::Place) || sig.may.contains(r) || sig.needs.iter().any(|a| a.contains(r));
+        let allowed = |r: &Role| crate::english::any_deed(*r) || sig.may.contains(r) || sig.needs.iter().any(|a| a.contains(r));
         let whole = sig.needs.iter().all(|a| a.iter().any(|r| roles.contains(r)));
         (whole && roles.iter().all(allowed) && !sig.proposition.iter().any(|r| roles.contains(r))).then_some(e.name)
     })

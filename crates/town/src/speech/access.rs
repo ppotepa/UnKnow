@@ -447,6 +447,11 @@ impl Chat {
         std::mem::take(&mut self.heard)
     }
 
+    /// The claims a listener holds surer since the last call: their teller said they saw it ("I saw it with my own eyes.").
+    pub fn take_surer(&mut self) -> Vec<(PersonId, crate::hear::Heard)> {
+        std::mem::take(&mut self.surer)
+    }
+
     /// Shows the talk the orders and tasks of the town, which the game keeps. What a resident tells of them is only
     /// what the record says it was told.
     pub(crate) fn show_chain(&mut self, chain: &crate::chain::Chain) {

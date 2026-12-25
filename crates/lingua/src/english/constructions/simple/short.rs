@@ -16,6 +16,34 @@ fn same(m: &Message, n: &Node, q: &Message, k: &Node) -> bool {
     }
 }
 
+/// The word that says alone that nobody, nothing, nowhere or at no time fills what was asked: where the denial is of the
+/// deed asked about, with all else as the question has it and in the asked role no one in particular, or nothing said.
+fn none_word(b: &B, q: &Message, ids: &[NodeId]) -> Option<&'static str> {
+    let (Some(Node::Ev { concept: asked_event, roles: asked_roles, .. }), [id]) = (q.nodes.first(), ids) else { return None };
+    let Some(Node::Ev { concept, roles, .. }) = b.node(*id) else { return None };
+    let (role, _) = asked_roles.iter().find(|(_, i)| q.nodes.get(usize::from(i.0)) == Some(&Node::En(Ent::Asked)))?;
+    let rest_stands = asked_roles.iter().filter(|(r, _)| r != role).all(|(r, i)| {
+        roles.iter().find(|(k, _)| k == r).and_then(|(_, n)| b.node(*n)).zip(q.nodes.get(usize::from(i.0))).is_some_and(|(x, k)| same(b.m, x, q, k))
+    });
+    if concept != asked_event || !rest_stands || roles.iter().any(|(r, _)| r != role && !asked_roles.iter().any(|(k, _)| k == r)) {
+        return None;
+    }
+    let kind = match roles.iter().find(|(r, _)| r == role).and_then(|(_, n)| b.node(*n)) {
+        Some(Node::En(Ent::Desc { concept, count: None, qualities, of: None, given: false })) if qualities.is_empty() => {
+            match legend::name_of(*concept) {
+                "Person" => "person",
+                "Thing" => "thing",
+                _ => return None,
+            }
+        }
+        None if *role == Role::Time => "time",
+        None if matches!(role, Role::Place | Role::Goal | Role::Source) => "place",
+        _ => return None,
+    };
+    let rows = crate::english::graph::classes::rows();
+    rows.iter().find(|r| r.feats.contains(&"none") && r.feats.contains(&kind)).map(|r| r.word)
+}
+
 /// The asked part of the sure answer `m` to the question `q`, or none where the whole sentence is to be said.
 pub(in crate::english) fn short_answer(m: &Message, q: &Message, who: &Who) -> Option<String> {
     if m.act != Act::Assert || m.certainty != Certainty::Sure || m.source != Source::None || !matches!(q.act, Act::AskWh | Act::AskIf) {
@@ -59,7 +87,7 @@ pub(in crate::english) fn short_answer(m: &Message, q: &Message, who: &Who) -> O
         return shapes().into_iter().find(|s| whole && s.act == act).map(|s| s.bare.to_string()).filter(|t| !t.is_empty());
     }
     if attrs.negative {
-        return None;
+        return none_word(&b, q, &ids).map(|word| sentence_text(word, false));
     }
     let asks = |r: Role| matches!(asked_node(r), Some(Node::En(Ent::Asked)));
     if legend::name_of(*asked_event) == "Do" && asks(Role::Theme) && concept != asked_event {

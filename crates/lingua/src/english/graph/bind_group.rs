@@ -43,7 +43,7 @@ pub(super) fn adjective(lemma: &str) -> Option<Concept> {
 }
 
 /// The concept of a noun and whether it is plural: the words of the game first, then the whole lexicon.
-pub(super) fn noun(word: &str) -> Option<(Concept, bool)> {
+pub(in crate::english::graph) fn noun(word: &str) -> Option<(Concept, bool)> {
     if let Some((concept, plural)) = lexicon::lookup(word).noun {
         return Some((concept.mcl(), plural));
     }
@@ -102,7 +102,7 @@ pub(super) fn entry_group(word: &str, before: &[Word]) -> Option<(Ent, Class)> {
             let given = det.is_some_and(|d| ent::definite(&d.text));
             Some((Ent::Desc { concept, count, qualities, of: None, given }, legend::get(concept)?.class))
         }
-        _ if count.is_none() && qualities.is_empty() => Some((ent, Class::Thing)),
+        _ if count.is_none() && qualities.is_empty() || super::loose::loose() => Some((ent, Class::Thing)),
         _ => None,
     }
 }
@@ -130,10 +130,16 @@ pub(super) fn owned(words: &[Word], names: &mut Vec<String>, at: usize) -> Optio
         Some(ent) => vec![Node::En(ent)],
         None => match owner.split_last()? {
             (ending, group) if ending.text == "'s" => holder(group, names, at)?,
+            // "her cart", "their house": an owner spoken of before, whom the message leaves unknown
+            (det, []) if has(det, "POSS") => vec![Node::En(Ent::Unknown)],
             _ => return None,
         },
     };
     let (thing, class) = described(rest)?;
+    // "our plan": an entry has no place for an owner, so only a reading that may leave something out keeps it alone
+    if matches!(thing, Ent::Entry(_)) && super::loose::loose() {
+        return Some((vec![Node::En(thing)], class));
+    }
     let Ent::Desc { concept, count, mut qualities, .. } = thing else { return None };
     if class == Class::Event {
         return None;

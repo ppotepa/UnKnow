@@ -185,9 +185,30 @@ fn pair_near(t: &mut Town, idle: bool) -> (PersonId, PersonId) {
     panic!("no two townsmen near each other");
 }
 
+/// A townsman who is awake, not at work and has no other townsman where it stands: news in hand goes first
+/// (`src_people`), so the open question is looked for where there is nobody to tell news to but the visitor.
+fn idle_alone(t: &mut Town) -> PersonId {
+    for _ in 0..(48 * 60) {
+        let st = crate::speech::resident_stands(&t.sim);
+        for a in 0..16usize {
+            let free = !matches!(t.sim.bodies()[a].activity, world::Activity::Work | world::Activity::Sleep);
+            if free && st[a].place.is_some() && (0..16usize).all(|b| a == b || st[a].place != st[b].place) {
+                return PersonId(a as u32);
+            }
+        }
+        t.sim.advance(60);
+    }
+    panic!("no townsman alone and awake");
+}
+
 /// Tells `a` that the player is a farmer and lets `a` and `b`, who like each other, pass the hour; the lines said.
 fn told_to_a_and_passed_to_b(t: &mut Town) -> (PersonId, PersonId, Vec<Spoken>) {
     let (a, b) = pair_near(t, false);
+    // Both speak the language in full: hearsay is worded one of five ways, three of them reported speech ("I was told
+    // that ..."), which a learner below B1 does not read. The game's residents are native speakers.
+    let every = Concept::every();
+    t.life.chat.set_vocab(a, &every, &every);
+    t.life.chat.set_vocab(b, &every, &every);
     t.soc.minds.adjust(a, b, 40, 30, 10);
     t.soc.minds.adjust(b, a, 40, 30, 10);
     t.stand_by(a);
@@ -202,21 +223,28 @@ fn told_to_a_and_passed_to_b(t: &mut Town) -> (PersonId, PersonId, Vec<Spoken>) 
 #[test]
 fn what_a_villager_was_told_is_passed_to_another_as_heard() {
     let mut t = counter(1);
-    let (a, b, _) = told_to_a_and_passed_to_b(&mut t);
+    let (a, b, lines) = told_to_a_and_passed_to_b(&mut t);
     assert_eq!(t.held(a)[0].evidence, Evidence::Told);
     let got: Vec<Fact> = t.held(b).into_iter().filter(|f| f.said.kind == Kind::Trade).collect();
-    assert_eq!(got.len(), 1, "B holds it once: {got:?}");
+    let said: Vec<_> = lines.iter().filter(|s| s.utter.speaker == a).map(|s| (s.utter.to.map(|o| o.0), s.utter.text.as_str())).collect();
+    assert_eq!(got.len(), 1, "B ({}) holds it once: {got:?}; A ({}) said in the hour: {said:?}", b.0, a.0);
     assert_eq!((got[0].evidence, got[0].teller, got[0].hops), (Evidence::Hearsay, a, 2));
     assert!(got[0].percent < t.held(a)[0].percent);
+}
+
+/// Whether a line says, as something its speaker heard, that somebody is a farmer, whichever wording of hearsay was
+/// drawn ("I was told that ...", "Someone told me ...", "They say ...").
+fn says_heard_farmer(line: &str) -> bool {
+    let a = tongue().analyze(line, &LanguageContext::everything());
+    a.readings.first().is_some_and(|r| r.certainty == lingua::mcl::Certainty::Heard) && line.contains("farmer")
 }
 
 #[test]
 fn a_claim_made_to_one_villager_is_heard_back_from_another() {
     let mut t = counter(1);
-    let (a, b, _) = told_to_a_and_passed_to_b(&mut t);
+    let (_, b, _) = told_to_a_and_passed_to_b(&mut t);
     let heard = t.to_player();
-    eprintln!("PROBE the player told villager {} \"I am a farmer.\"; to the player, said: {heard:?} (villager {} was told by {})", a.0, b.0, a.0);
-    let back: Vec<_> = heard.iter().filter(|(who, l)| *who == b.0 && l.contains("was told") && l.contains("farmer")).collect();
+    let back: Vec<_> = heard.iter().filter(|(who, l)| *who == b.0 && says_heard_farmer(l)).collect();
     assert_eq!(back.len(), 1, "B says it back once, as heard: {heard:?}");
     assert!(t.held(b).iter().any(|f| f.voiced), "marked said");
     // Not said again.
@@ -228,13 +256,13 @@ fn a_claim_made_to_one_villager_is_heard_back_from_another() {
 #[test]
 fn a_villager_who_knows_nothing_asks_one_open_question_a_day() {
     let mut t = counter(1);
-    let (a, _) = pair_near(&mut t, true);
+    let a = idle_alone(&mut t);
     t.stand_by(a);
     t.pass(3 * 3600);
     let day = t.sim.now().day();
     let asked: Vec<_> = t.to_player().into_iter().filter(|(who, l)| *who == a.0 && l.ends_with('?')).collect();
-    eprintln!("PROBE open question of villager {}: {asked:?}", a.0);
-    assert_eq!(asked.len(), 1, "{asked:?}");
+    let said: Vec<_> = t.life.chat().emissions().iter().filter(|e| e.speaker == a).map(|e| (e.target, e.surface.clone())).collect();
+    assert_eq!(asked.len(), 1, "{asked:?}; all it said in three hours: {said:?}");
     assert_eq!(t.life.chat().facts().asked(a, t.player).map(|q| q.day), Some(day as u32));
 }
 

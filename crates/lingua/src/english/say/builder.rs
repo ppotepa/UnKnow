@@ -152,7 +152,7 @@ impl B {
         let main = self.main.unwrap_or(0);
         let Node::Ev { concept, .. } = self.nodes[main].clone() else { return false };
         let sig = legend::signature(concept);
-        let ok = |r: Role| matches!(r, Role::Time | Role::Place) || sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
+        let ok = |r: Role| crate::english::any_deed(r) || sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
         let role = match wh {
             Wh::When => Role::Time,
             Wh::HowMuch | Wh::HowMany => Role::Amount,
@@ -291,7 +291,7 @@ impl B {
         };
         debug_assert_eq!(legend::get(concept).map(|e| e.class), Some(Class::Event));
         let sig = legend::signature(concept);
-        let ok = |r: Role| matches!(r, Role::Time | Role::Place) || sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
+        let ok = |r: Role| crate::english::any_deed(r) || sig.may.contains(&r) || sig.needs.iter().any(|a| a.contains(&r));
         let mut roles: Vec<(Role, NodeId)> = Vec::new();
         let mut attrs = Attrs { negative: neg, ..Attrs::NONE };
         let owner = s.owner.as_ref().map(|o| self.np(o, None, None));

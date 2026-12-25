@@ -23,6 +23,8 @@ mod by_recipe;
 mod complete;
 pub(in crate::english) mod defaults;
 mod meaning;
+mod named;
+pub use named::named_things;
 mod means;
 mod priced;
 mod pronoun;

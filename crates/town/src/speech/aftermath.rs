@@ -170,7 +170,7 @@ impl Chat {
                             c.ctx.ingest_message(&message, p.me);
                         }
                     }
-                    self.language.note_mentions(&mut c.mentions, &plan.utt);
+                    spoken::keeping_asked(&mut c.mentions, |m| self.language.note_mentions(m, &plan.utt));
                     c.last = Some(plan.utt.clone());
                     if let Some(content) = &plan.utt.content {
                         for arg in [&content.thing, &content.agent] {
@@ -189,6 +189,13 @@ impl Chat {
             let fresh_prices = complete_parts().filter_map(|(part, _)| part.price)
                 .filter(|q| reply::sale_stands(&g, q.me, q.thing, q.qty));
             if self.mode == SpeechMode::Organic {
+                let mut fresh_prices = fresh_prices.peekable();
+                // a mended request: the new quote takes the place of the last one that stood between the two
+                if p.before.replaces && fresh_prices.peek().is_some() {
+                    if let Some(at) = c.open.iter().rposition(|o| o.me == p.me && o.asker == p.speaker) {
+                        c.open.remove(at);
+                    }
+                }
                 for q in fresh_prices {
                     c.open.retain(|o| o.thing != q.thing);
                     c.open.push(q);

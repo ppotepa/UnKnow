@@ -1,5 +1,5 @@
 //! The inside of a building beyond one room, which the mock-up lacks: inner walls with their doorways, stairs, a hatch
-//! with its ladder, the shell of a cellar and racks for stock (decision 438).
+//! with its ladder, the shell of a cellar and racks for stock (decision 467).
 //!
 //! Every kind is in the house's metres and stands on y = 0 of its own level with its front toward +z. `partition` and
 //! `cellar` take the colours of the house they belong to: `house` in their description is the seed of that house, and

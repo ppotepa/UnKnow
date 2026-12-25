@@ -14,9 +14,11 @@ use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{self, Attrs, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense};
 use world::Evidence;
 
+mod fill;
 pub(crate) mod spots;
 mod when;
 
+pub(crate) use fill::{filled, point_at};
 use when::when_with;
 
 /// What the listener's language makes of a reading as a message.
@@ -200,8 +202,9 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
             Node::En(Ent::Addressee) => Node::En(Ent::Person(h.listener.0)),
             Node::En(Ent::Asked) => return Err(refuse(Why::Asked)),
             // "something": a thing that is not said
+            // "somebody", "something": who or what is not said
             Node::En(Ent::Desc { concept, count: None, qualities, of: None, given: false })
-                if qualities.is_empty() && legend::name_of(*concept) == "Thing" => Node::En(Ent::Unknown),
+                if qualities.is_empty() && matches!(legend::name_of(*concept), "Thing" | "Person") => Node::En(Ent::Unknown),
             Node::En(Ent::Desc { concept, count: None, qualities, of, given: true }) if qualities.is_empty() => {
                 let Some(place) = spots::described(h.places, m, *concept, *of) else { continue };
                 gone.extend(*of);
@@ -460,7 +463,8 @@ pub fn recall_plan(r: &Reading, h: &Hearing, minds: &Minds) -> Option<(Content, 
         attrs.tense = None;
     }
     let claim = normalise_message(&asked, h, false, 100, &message, !lost.0.is_empty(), None).ok()?.held.claim;
-    let held = minds.held(h.listener, &claim)?;
+    // a wrong of its own is admitted or kept back by the query, never told here
+    let held = minds.held(h.listener, &claim).filter(|x| !overmind::own_wrong(h.listener, &x.claim))?;
     let certainty = if held.confidence.0 >= Unit::from_percent(80).0 {
         Certainty::Sure
     } else if held.confidence.0 >= Unit::from_percent(50).0 {
@@ -482,7 +486,7 @@ pub fn recall_plan(r: &Reading, h: &Hearing, minds: &Minds) -> Option<(Content, 
     c.time = match held.claim.gist().time {
         world::Moment::Day(d) if d.saturating_add(1) == h.now.day() as u32 => Time::Yesterday,
         world::Moment::Day(d) if d == h.now.day() as u32 => Time::Today,
-        world::Moment::Day(d) => Time::Day(d),
+        world::Moment::Day(_) => Time::Earlier,
         _ => Time::None,
     };
     Some((c, certainty))

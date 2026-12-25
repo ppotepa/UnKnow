@@ -100,7 +100,7 @@ fn never_heard(m: &Message, reg: Register) -> Option<SpeechPlan> {
 /// The parts of the first legend held, in the order of the tale; one who holds only a beginning says so.
 fn tale(q: &Query, reg: Register, told: &[u64]) -> Option<Turn> {
     let canon = &q.g.sim.world().canon;
-    let mut held: Vec<(u32, usize, &know::Held)> = q.g.soc.minds.held_of(q.me).iter().filter(|h| h.claim.beyond() && h.claim.asserts())
+    let mut held: Vec<(u32, usize, &know::Held)> = crate::answers::hush::held_of(&q.g.soc.minds, q.me).filter(|h| h.claim.beyond() && h.claim.asserts())
         .filter_map(|h| crate::canon_claims::tale_part(canon, h.claim.message()).map(|(legend, at)| (legend.0, at, h))).collect();
     held.sort_by_key(|(legend, at, _)| (*legend, *at));
     let legend = held.first()?.0;
@@ -134,6 +134,11 @@ pub(crate) fn reply(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Opti
         return None;
     }
     let mut found: Vec<query::Found> = query::ask(q, m).into_iter().filter(|f| matches!(f.basis, Basis::Canon(_))).collect();
+    // Asked of "your" kin, what is held of another's ("their parent") is no answer.
+    if m.nodes.iter().any(|n| matches!(n, lingua::mcl::Node::En(Ent::Desc { of: Some(o), .. }) if m.nodes.get(usize::from(o.0)) == Some(&lingua::mcl::Node::En(Ent::Addressee)))) {
+        found.retain(|f| !f.message.nodes.iter().any(|n| matches!(n, lingua::mcl::Node::En(Ent::Desc { of: Some(o), .. })
+            if matches!(f.message.nodes.get(usize::from(o.0)), Some(lingua::mcl::Node::En(Ent::Person(p))) if *p != q.me.0))));
+    }
     // What is held twice, surer and less sure, is said once: the surest comes first.
     let mut seen: Vec<(Vec<lingua::mcl::Node>, Vec<String>)> = Vec::new();
     found.retain(|f| {

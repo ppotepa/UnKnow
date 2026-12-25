@@ -115,6 +115,22 @@ pub fn classify(text: &str) -> Vec<Word> {
             super::super::frame::place_name(&[out[j - 1].orig.clone(), out[j].orig.clone()]) {
             for w in &mut out[j - 1..=j] { add(&mut w.cls, cls("NAME", &["3s"], None, 0)); }
         }
+        // A name of two words of which one is also a word of the language ("Win Haskley", "Sarner Goods"): beside a
+        // word that can only be a name, a capitalised word of an open class may be its other half. At the head of a
+        // sentence the capital says nothing, and what the lexicon says of the word stays the first reading (the name is
+        // a guess, penalty 2). Inside a sentence the capital is the writer's own mark of a name ("I helped Win Haskley."):
+        // there the name is the first reading, and the word of the lexicon the dearer one.
+        if out[j - 1].cap && out[j].cap {
+            for (name, other) in [(j - 1, j), (j, j - 1)] {
+                if super::super::frame::is_name(&out[name].orig) && open_word(&out[other]) {
+                    let heads = other == 0 || has(&out[other - 1], "END");
+                    if !heads {
+                        for c in &mut out[other].cls { c.penalty = c.penalty.saturating_add(1); }
+                    }
+                    add(&mut out[other].cls, cls("NAME", &["3s"], None, if heads { 2 } else { 0 }));
+                }
+            }
+        }
         // A three-word site is one bounded constituent, never three
         // arbitrary capitalised names. Preserve ordinary noun readings.
         if j >= 2 && out[j - 2..=j].iter().all(|w| w.cap) {
@@ -143,6 +159,12 @@ pub fn classify(text: &str) -> Vec<Word> {
         });
     }
     out
+}
+
+/// Whether every class of the word is one a name is made of (a noun, a verb, a quality), and none says it is a name. A word
+/// that says how sure or when ("Maybe Ada has a room.") is no part of a name.
+fn open_word(w: &Word) -> bool {
+    !w.cls.is_empty() && w.cls.iter().all(|c| matches!(c.class, "N" | "V" | "ADJ"))
 }
 
 /// Marks three words as one name of a place.
@@ -203,6 +225,10 @@ fn told_names(out: &mut [Word]) {
 
 /// The name a line consists of, when it is one name and nothing else ("Harlley.", "Bedre Harlley").
 pub(in crate::english) fn named_alone(text: &str) -> Option<String> {
+    // a line that is a formula of the language ("Hello.", "Thanks.") is that formula, never somebody's name
+    if crate::english::formula::formula(text).is_some() {
+        return None;
+    }
     let words = classify(text);
     let (end, name) = words.split_last()?;
     let only_name = |w: &Word| w.cap && !w.cls.is_empty() && w.cls.iter().all(|c| c.class == "NAME");
@@ -266,7 +292,7 @@ fn word_classes(t: &Tok) -> Vec<Cls> {
             "DO" | "HAVE" | "MOD" => Some(r.word),
             _ => None,
         };
-        add(&mut out, cls(r.class, &r.feats, lemma, 0));
+        add(&mut out, cls(r.class, &r.feats, lemma, u8::from(r.feats.contains(&"particle"))));
     }
     if number_word(&t.t).is_some() {
         add(&mut out, cls("NUM", &[], None, 0));
@@ -326,6 +352,19 @@ fn add_lexical(out: &mut Vec<Cls>, class: &'static str, mut feats: Vec<&'static 
 
 #[cfg(test)]
 mod tests {
+    /// "Win Haskley", "Sarner Goods": a word of the language written with a capital beside a word that can only be a name.
+    #[test]
+    fn a_word_of_the_language_beside_a_sure_name_may_be_its_other_half() {
+        let named = |text: &str, at: usize| super::has(&super::classify(text)[at], "NAME");
+        assert!(named("Win Haskley helped me.", 0) && named("Win Haskley helped me.", 1));
+        assert!(named("I went to Sarner Goods.", 4));
+        // a word that says how sure is no part of a name, and a word of the language alone is none
+        assert!(!named("Maybe Ada has a room.", 0) && !named("Win the game.", 0));
+        // inside a sentence the capital marks the name: it is the first reading there, and a guess at the head of the line
+        let cost = |text: &str, at: usize| super::classify(text)[at].cls.iter().find(|c| c.class == "NAME").map(|c| c.penalty);
+        assert_eq!((cost("I helped Win Haskley today.", 2), cost("Win Haskley helped me.", 0)), (Some(0), Some(2)));
+    }
+
     #[test]
     fn an_indefinite_pronoun_is_no_unknown_word() {
         assert!(super::classed("anybody") && !super::classed("breed") && !super::classed("yours"));

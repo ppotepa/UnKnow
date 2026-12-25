@@ -175,6 +175,13 @@ pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Contex
         }
         return dk(reg);
     };
+    // "How much is a basket?" asks the price of a ware and points at no thing of the talk; so does the price looked up for
+    // "Too much." with none said. A basket the one asked keeps for itself is not that ware, and nothing is presumed of it:
+    // the answer is that of one who does not sell baskets. A request to be sold one ("Can you sell me a notebook?") is not this.
+    let ware = (c.pred == Concept::Cost || c.agent == Arg::None) && matches!(c.thing, Arg::Thing { referent: None, .. });
+    if ware && tr.organic && sale_stock(g, me, kind) == 0 && crate::presume::kept_for_oneself(g, me, id, kind) {
+        return Some((Say::new(Act::Assert, Concept::Sell).agent(Np::Speaker).thing(Np::Bare(concept)).no().register(direct(reg)).plan(), None, 3 + slow));
+    }
     // Packet OG: a request that rests on what the asker could not know is challenged; an asker may be lied to.
     if tr.og.on() && g.quote.is_none_or(|q| !(q.me == me && q.asker == asker)) {
         let now = g.sim.now();

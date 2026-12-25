@@ -288,17 +288,19 @@ ladder
 
 lantern
   is: tool
-  has: used:light, light:bright 60
+  has: light:bright 60
+  used_for: light
   coins: 14
 
 torch
   is: tool
-  has: used:light 90, temp:hot 60, light:bright 70
+  has: temp:hot 60, light:bright 70
+  used_for: light 90
   coins: 1
 
 candle
   is: tool
-  has: used:light 90
+  used_for: light 90
   made_of: wax 80
   coins: 2
 
@@ -335,7 +337,8 @@ millstone
 
 lamp
   is: tool
-  has: used:light 90, light:bright 50, size:small 60
+  has: light:bright 50, size:small 60
+  used_for: light 90
   made_of: clay 80, iron 40
   coins: 8
 

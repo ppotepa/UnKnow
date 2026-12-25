@@ -327,7 +327,10 @@ fn clause_claim(part: &Reading, h: &Hearing, speaker: PersonId, gaps: usize, los
     if part.certainty == Certainty::DontKnow {
         return Err("dont_know");
     }
-    let mut heard = hear::normalise_with(part, h, wide, 100).map_err(|e| e.reason)?;
+    // A line with words lost is read through its gaps, each filled with "something" or "someone": what such a reading holds beyond
+    // who did what to whom, where and when is the filler's guess, not what was said. It is kept only as far as the town's own
+    // reading of a claim goes, never wide.
+    let mut heard = hear::normalise_with(part, h, wide && gaps == 0, 100).map_err(|e| e.reason)?;
     // A claim that has lost both who and what says nothing.
     let g = *heard.held.claim.gist();
     let said_of = [g.agent != world::Who::Unknown, g.patient != world::Who::Unknown, g.thing != world::Stuff::None];

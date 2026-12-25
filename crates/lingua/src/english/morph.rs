@@ -77,6 +77,14 @@ pub fn verb_form(lemma: &str, f: VForm) -> String {
     by_rule(paradigm, lemma).unwrap_or_default()
 }
 
+/// "grandchild", "grandchildren": a word made of a word of the lexicon and a noun with its own plural takes that plural.
+fn compound_plural(lemma: &str) -> Option<String> {
+    IRREGULAR_NOUNS.iter().find_map(|(last, plural)| {
+        let first = lemma.strip_suffix(last).filter(|f| f.len() >= 3)?;
+        super::entry::entries_for(first).next().map(|_| format!("{first}{plural}"))
+    })
+}
+
 /// The form of a noun: by rule, unless the noun is irregular or has one form for both numbers.
 pub fn noun_form(lemma: &str, f: NForm) -> String {
     if f == NForm::Singular {
@@ -87,6 +95,12 @@ pub fn noun_form(lemma: &str, f: NForm) -> String {
     }
     if let Some(t) = IRREGULAR_NOUNS.iter().find(|t| t.0 == lemma) {
         return t.1.to_string();
+    }
+    if let Some(plural) = super::worldread::plural_of(lemma) {
+        return plural.to_string();
+    }
+    if let Some(plural) = compound_plural(lemma) {
+        return plural;
     }
     by_rule(rules::NOUN_PLURAL, lemma).unwrap_or_default()
 }

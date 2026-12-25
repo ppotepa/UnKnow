@@ -174,6 +174,8 @@ pub enum MentionKind {
     Price,
     /// A refusal, kept whole in [`ViewMention::said`].
     Refusal,
+    /// The last question or request of the speaker, kept whole in [`ViewMention::said`].
+    Asked,
 }
 
 /// One thing the conversation has mentioned.

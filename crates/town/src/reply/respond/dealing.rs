@@ -22,8 +22,7 @@ pub(super) fn work_group(a: &mut Arm) -> Option<Out> {
             && !c.is_some_and(|c| answers::takeup_done::asks_pay(&answers::takeup::Ask { me, asker, now: a.now, reg: direct(a.reg), g, again: tr.again }, utt.act, c))
             && message.as_ref().is_some_and(|m| answers::offers::work_ask(m).is_some()
             && offer_in_talk(me, asker, &*a.ctx, g, tr, a.reg).is_some_and(|op| answers::offers::asked_of(m, &op).is_some())) => Some(job_asked(a)),
-        // The same with no job told in this talk: what work there is, or that there is none. "Which job?" is no question
-        // to one who spoke of no job.
+        // The same with no job told in this talk: what work there is, or none. "Which job?" is no question to one who spoke of no job.
         Act::AskWh(_) if player && tr.intent && !own_work_asked(utt.act, c, tr) && message.as_ref().is_some_and(|m| answers::offers::presumes_job(m) && !at_a_place(m))
             && offer_in_talk(me, asker, &*a.ctx, g, tr, a.reg).is_none() => Some(jobs::no_job_told(a)),
         // "What do you pay?" with no job told and none backed: whether there is work at all.
@@ -129,6 +128,8 @@ pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
         Act::Refuse if c.is_some_and(|c| c.pred == Concept::Buy) && open_quote(g, me, asker).is_some() => Some(too_much(a)),
         // "Too much" with no price said yet: the ware of the talk is priced; else the ware named is let go, or asked for.
         Act::Refuse if player && tr.organic && c.is_some_and(|c| c.pred == Concept::Buy) => Some(dear_unquoted(a)),
+        // "I do not want to eat.": what the visitor declines to do themselves is taken as a bare no is; no part of it is asked about.
+        Act::Refuse if player && tr.organic && c.is_some_and(|c| c.agent == Arg::Speaker) => Some(no_said(a)),
         // "How about four": taken at or above the floor, else met halfway or held.
         Act::Propose if c.is_some_and(|c| c.pred == Concept::Pay && c.coins.is_some()) && open_quote(g, me, asker).is_some() => Some(counter_proposed(a)),
         // "How much wheat do you have?": the believed quantity, never the world's.

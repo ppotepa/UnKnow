@@ -15,7 +15,8 @@ impl Claim {
     }
 
     /// Two claims are rivals of the game's own kind (not the frame's rule): of one exact victim on
-    /// one day, two exact doers or two places of the same deed; a pleasant and an unpleasant
+    /// one day, two exact doers or two places of the same deed (not of a deed one can meet from several on one day, as a lie or
+    /// a help is, and not two hunters of one beast); a pleasant and an unpleasant
     /// feeling of one person toward another; two different incidents at one place on one day.
     pub fn rivals(&self, o: &Claim) -> bool {
         let (a, b) = (&self.view, &o.view);
@@ -100,11 +101,18 @@ pub(super) fn with_role(mut f: Gist, from: &Gist, role: Facet) -> Gist {
     f
 }
 
+/// A deed one person can meet from several doers, or several times, on one day: what is said to them (a lie, an insult, a threat,
+/// a broken promise) and what is done for them (help, a gift). Two accounts of such a deed are two deeds, never one told two ways.
+fn many_a_day(verb: &str) -> bool {
+    matches!(verb, "Lie" | "Insult" | "Threaten" | "BreakPromise" | "Aid" | "Give")
+}
+
 pub(crate) fn rival_deeds(a: &Gist, b: &Gist) -> bool {
     let victim = a.patient.is_exact() || a.patient == Who::Town;
-    let same = a.verb == b.verb && a.is_deed() && b.is_deed() && a.patient == b.patient && victim;
+    let same = a.verb == b.verb && a.is_deed() && b.is_deed() && a.patient == b.patient && victim && !many_a_day(a.verb);
     let day = a.day().is_some() && a.day() == b.day();
-    let doers = matches!((a.agent, b.agent), (Who::Person(x), Who::Person(y)) if x != y);
+    // a beast falls to a party: two hunters named for one kill are no two accounts of it
+    let doers = !a.is_hunt() && matches!((a.agent, b.agent), (Who::Person(x), Who::Person(y)) if x != y);
     let places = matches!((a.place, b.place), (Site::At(x), Site::At(y)) if x != y);
     same && day && (doers || places)
 }

@@ -80,8 +80,21 @@ impl Chat {
                 Some(clarify(false))
             }
             None if p.looking => Some(reply::Turn::of(vec![looking_plan()], 0, None, 0)),
-            None => reply::respond_to(p.dialogue, p.me, &p.heard, ctx, g2, now, p.bias, tr)
-                .map(|t| if tr.basis { crate::answers::news::grounded(t, p.me, p.speaker, g2, now) } else { t }),
+            None => {
+                let turn = reply::respond_to(p.dialogue, p.me, &p.heard, ctx, g2, now, p.bias, tr)
+                    .map(|t| if tr.basis { crate::answers::news::grounded(t, p.me, p.speaker, g2, now) } else { t });
+                // A line of which words were lost on the way, and which came to nothing, was not heard: that is what is asked
+                // about ("Pardon?", "The bakery, you said?"), never what it meant.
+                let came_to_nothing = turn.as_ref().is_some_and(|t| matches!(t.parts.as_slice(), [part]
+                    if part.said.plan.utt.act == Act::Clarify && part.said.plan.utt.content.is_none()));
+                if came_to_nothing && crate::delivery::words_lost(&p.line) {
+                    let style = lingua::plan::ClarificationStyle::NameGap { variant: seed ^ p.because };
+                    if let Some(words) = self.language.clarify(&p.line, self.language.clarification(None), style) {
+                        *said = Some(words.text);
+                    }
+                }
+                turn
+            }
         }
     }
 }

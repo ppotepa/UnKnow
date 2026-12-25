@@ -27,6 +27,8 @@ pub(super) struct Row {
 pub(super) struct Lists {
     pub(super) rows: Vec<Row>,
     pub(super) soft: Vec<Courtesy>,
+    /// The openers that only name a topic ("as for"), as their words.
+    topics: Vec<Vec<String>>,
 }
 
 fn file() -> &'static Lists {
@@ -68,12 +70,18 @@ fn parse(src: &str) -> Lists {
     let mut out: Vec<Row> = Vec::new();
     let mut soft: Vec<Courtesy> = Vec::new();
     let mut kind = None;
+    let mut topics: Vec<Vec<String>> = Vec::new();
+    let mut topic = false;
     for raw in src.lines() {
         let line = raw.split('#').next().unwrap_or("").trim();
         if line.is_empty() {
             continue;
         }
         if let Some(h) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+            topic = h == "topic";
+            if topic {
+                continue;
+            }
             kind = Some(match h {
                 "open" => Kind::Open,
                 "greet" => Kind::Greet,
@@ -86,6 +94,10 @@ fn parse(src: &str) -> Lists {
                 "soft" => Kind::Soft,
                 other => panic!("peel.txt: section `{other}`"),
             });
+            continue;
+        }
+        if topic {
+            topics.push(sort_of(line).1.split_whitespace().map(str::to_string).collect());
             continue;
         }
         let kind = kind.unwrap_or_else(|| panic!("peel.txt: row `{line}` before a section"));
@@ -135,7 +147,26 @@ fn parse(src: &str) -> Lists {
         out.push(row);
     }
     out.sort_by_key(|r| std::cmp::Reverse(r.words.len()));
-    Lists { rows: out, soft }
+    topics.sort_by_key(|words| std::cmp::Reverse(words.len()));
+    Lists { rows: out, soft, topics }
+}
+
+/// A line that names a topic and then goes on ("As for the mill, who owns it?"): the thing named, and where the rest starts.
+pub(crate) fn topic_opener(text: &str) -> Option<(&str, usize)> {
+    let cut = text.find([',', ':', ';', '\u{2013}', '\u{2014}'])?;
+    let after = &text[cut..];
+    let rest = cut + after.len() - after.trim_start_matches(|c: char| !c.is_alphanumeric()).len();
+    if rest >= text.len() {
+        return None;
+    }
+    let head = text[..cut].trim_start();
+    file().topics.iter().find_map(|opener| {
+        let thing = opener.iter().try_fold(head, |tail, word| {
+            let after = tail.get(word.len()..)?;
+            (tail[..word.len()].eq_ignore_ascii_case(word) && after.starts_with(char::is_whitespace)).then(|| after.trim_start())
+        })?;
+        (!thing.is_empty() && thing.split_whitespace().count() <= 4).then_some((thing, rest))
+    })
 }
 
 /// Whether the file has this wording, whatever its conditions (for the tests that keep the lists of the readers in step).

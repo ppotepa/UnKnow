@@ -435,7 +435,7 @@ GrammarFile(
         ),
         Construction(
             name: "is-there",
-            seq: "COP:x \"there\" Np:S Rest* END",
+            seq: "COP:x \"there\" \"ever\"? Np:S Rest* END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (

@@ -48,7 +48,7 @@ pub(crate) fn asks_closing(m: &lingua::mcl::Message) -> bool {
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
     let at = |role: Role| roles.iter().find(|(x, _)| *x == role).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
     m.act == lingua::mcl::Act::AskWh && legend::name_of(*concept) == "Close" && !attrs.negative && attrs.modality == Modality::None
-        && attrs.tense.is_none_or(|(tense, _)| tense == Tense::Now) && roles.len() == 2
+        && attrs.tense.is_none_or(|(tense, _)| tense == Tense::Now) && crate::answers::extra::core(m, roles) == 2
         && at(Role::Agent) == Some(&Node::En(Ent::Addressee)) && at(Role::Time) == Some(&Node::En(Ent::Asked))
 }
 

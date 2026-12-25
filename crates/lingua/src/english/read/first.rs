@@ -52,6 +52,7 @@ fn fallback(name: &'static str) -> Option<(&'static str, &'static str)> {
         "class" => ("class", "fallback:class"),
         "stock" => ("stock", "fallback:stock"),
         "peel" => ("peel", "fallback:peel"),
+        "topic" => ("topic", "fallback:topic"),
         "respelled" => ("respelled", "fallback:respelled"),
         "learned" => ("learned", "fallback:learned"),
         "about" => ("about", "fallback:about"),

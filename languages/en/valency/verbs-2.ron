@@ -117,7 +117,7 @@ Valency(verbs: [
     (comps: [That], roles: [Topic], example: "He complains that it is cold."),
 ]),
 (lemma: "suggest", class: Communication, patterns: [
-    (comps: [Np], roles: [Topic], example: "I suggest a plan."),
+    (comps: [Np], roles: [Theme], example: "I suggest a plan."),
     (comps: [That], roles: [Topic], example: "I suggest that we wait."),
     (comps: [Ing], roles: [Topic], example: "I suggest waiting."),
 ]),
@@ -131,7 +131,7 @@ Valency(verbs: [
 ]),
 (lemma: "praise", class: Communication, patterns: [
     (comps: [Np], roles: [Patient], example: "She praises the cook."),
-    (comps: [Np, PpFor], roles: [Patient, Topic], example: "She praises him for the work."),
+    (comps: [Np, PpFor], roles: [Patient, Cause], example: "She praises him for the work."),
 ]),
 (lemma: "blame", class: Communication, patterns: [
     (comps: [Np], roles: [Patient], example: "They blame the guard."),
@@ -193,6 +193,9 @@ Valency(verbs: [
     (comps: [Np], roles: [Theme], example: "I make bread."),
     (comps: [Np, PpFrom], roles: [Theme, Source], example: "I make a bowl from clay."),
     (comps: [Np, PpWith], roles: [Theme, Instrument], example: "I make a bowl with my hands."),
+    (comps: [Particle("up"), PpWith], roles: [Side, Side], example: "I make up with her.", concept: "Reconcile"),
+    (comps: [Particle("up")], roles: [Side], example: "We make up.", concept: "Reconcile"),
+    (comps: [Particle("up"), Np], roles: [Theme, Theme], example: "I make up a story."),
 ]),
 (lemma: "create", class: Creation, patterns: [
     (comps: [Np], roles: [Theme], example: "He creates a song."),
@@ -207,14 +210,14 @@ Valency(verbs: [
 ]),
 (lemma: "bake", class: Creation, patterns: [
     (comps: [Np], roles: [Theme], example: "She bakes bread."),
-    (comps: [Np, PpFor], roles: [Theme, Recipient], example: "She bakes bread for him."),
+    (comps: [Np, PpFor], roles: [Theme, Beneficiary], example: "She bakes bread for him."),
 ]),
 (lemma: "brew", class: Creation, patterns: [
     (comps: [Np], roles: [Theme], example: "He brews ale."),
 ]),
 (lemma: "cook", class: Creation, patterns: [
     (comps: [Np], roles: [Theme], example: "She cooks the soup."),
-    (comps: [Np, PpFor], roles: [Theme, Recipient], example: "She cooks a meal for him."),
+    (comps: [Np, PpFor], roles: [Theme, Beneficiary], example: "She cooks a meal for him."),
 ]),
 (lemma: "sew", class: Creation, patterns: [
     (comps: [Np], roles: [Theme], example: "She sews a coat."),
@@ -407,6 +410,9 @@ Valency(verbs: [
     (comps: [Np], roles: [Theme], example: "I find the key."),
     (comps: [Np, PpIn], roles: [Theme, Place], example: "I find bread in the shop."),
     (comps: [That], roles: [Theme], example: "I find that it is cold."),
+    (comps: [Particle("out"), Np], roles: [Theme, Theme], example: "I find out the truth."),
+    (comps: [Particle("out"), PpAbout], roles: [Theme, Theme], example: "I find out about the boar."),
+    (comps: [Particle("out"), That], roles: [Topic, Topic], example: "I find out that he left.", concept: "Learn"),
 ]),
 (lemma: "use", class: Contact, patterns: [
     (comps: [Np], roles: [Theme], example: "I use the axe."),
@@ -473,7 +479,7 @@ Valency(verbs: [
 ]),
 (lemma: "admire", class: Emotion, patterns: [
     (comps: [Np], roles: [Patient], example: "I admire her."),
-    (comps: [Np, PpFor], roles: [Patient, Topic], example: "I admire her for her work."),
+    (comps: [Np, PpFor], roles: [Patient, Cause], example: "I admire her for her work."),
 ]),
 (lemma: "envy", class: Emotion, patterns: [
     (comps: [Np], roles: [Patient], example: "I envy him."),

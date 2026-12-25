@@ -296,8 +296,8 @@ General(classes: [
     (
         name: "size adjective", cat: Adj, concept: "Big",
         plain: [
-            "vast", "immense", "enormous", "massive", "giant", "gigantic", "colossal", "bulky", "hefty",
-            "stout", "sturdy", "chunky", "broad", "spacious", "roomy",
+            "vast", "immense", "gigantic", "colossal", "bulky", "hefty",
+            "stout", "sturdy", "chunky", "spacious", "roomy",
         ],
         own: [
             (word: "minute", concept: "Small"),
@@ -314,14 +314,14 @@ General(classes: [
     (
         name: "shape adjective", cat: Adj, concept: "Thing",
         plain: [
-            "curved", "bent", "crooked", "twisted", "straight", "angular", "oval", "circular",
+            "curved", "twisted", "straight", "angular", "oval", "circular",
             "rounded",
         ],
     ),
     (
         name: "colour adjective", cat: Adj, concept: "Fine",
         plain: [
-            "pale", "vivid", "dim", "silver", "pink", "purple", "orange",
+            "vivid", "dim", "silver", "pink", "purple", "orange",
             "violet", "scarlet", "crimson", "navy", "amber", "ochre", "tan",
         ],
     ),
@@ -333,9 +333,7 @@ General(classes: [
         name: "temperature adjective", cat: Adj, concept: "Hot",
         plain: ["boiling", "scalding", "sultry", "steaming", "baking"],
         own: [
-            (word: "freezing", concept: "Cold"),
             (word: "icy", concept: "Cold"),
-            (word: "chilly", concept: "Cold"),
             (word: "frozen", concept: "Cold"),
             (word: "lukewarm", concept: "Warm"),
             (word: "tepid", concept: "Warm"),
@@ -345,7 +343,6 @@ General(classes: [
         name: "sound adjective", cat: Adj, concept: "Loud",
         plain: ["booming", "ringing", "deafening"],
         own: [
-            (word: "silent", concept: "Quiet"),
             (word: "hushed", concept: "Quiet"),
             (word: "muffled", concept: "Quiet"),
             (word: "faint", concept: "Quiet"),
@@ -356,7 +353,7 @@ General(classes: [
     (
         name: "touch and smell adjective", cat: Adj, concept: "Dirty",
         plain: [
-            "stinky", "smelly", "musty", "rancid", "slippery", "sticky", "greasy", "oily", "damp", "moist",
+            "stinky", "smelly", "musty", "rancid", "slippery", "sticky", "greasy", "oily", "moist",
             "soggy", "sodden", "slimy", "prickly", "fluffy", "furry", "woolly", "silky", "velvety", "bumpy",
             "lumpy", "mouldy",
         ],
@@ -364,18 +361,17 @@ General(classes: [
     (
         name: "age adjective", cat: Adj, concept: "Old",
         plain: [
-            "ancient", "antique", "aged", "elderly", "mature", "juvenile", "weathered", "worn", "shabby",
+            "antique", "aged", "mature", "juvenile", "weathered", "worn", "shabby",
             "tattered", "threadbare", "faded",
         ],
         own: [
-            (word: "modern", concept: "New"),
             (word: "recent", concept: "New"),
             (word: "adult", concept: "Young"),
         ],
     ),
     (
         name: "speed adjective", cat: Adj, concept: "Busy",
-        plain: ["swift", "rapid", "brisk", "speedy", "hasty"],
+        plain: ["brisk", "speedy", "hasty"],
         own: [
             (word: "sluggish", concept: "Quiet"),
             (word: "leisurely", concept: "Quiet"),
@@ -388,7 +384,7 @@ General(classes: [
     ),
     (
         name: "strength adjective", cat: Adj, concept: "Fine",
-        plain: ["mighty", "powerful", "tough", "robust", "solid"],
+        plain: ["mighty", "robust"],
         own: [
             (word: "frail", concept: "Bad"),
             (word: "feeble", concept: "Bad"),
@@ -399,25 +395,19 @@ General(classes: [
     ),
     (
         name: "kind character adjective", cat: Adj, concept: "Kind",
-        plain: ["generous", "cheerful", "patient", "loyal", "faithful", "trustworthy"],
+        plain: [],
     ),
     (
         name: "hard character adjective", cat: Adj, concept: "Bad",
         plain: [
-            "stingy", "greedy", "wicked", "evil", "vile", "cheeky", "impolite", "jealous", "envious", "vain",
+            "vile", "cheeky", "impolite", "vain",
             "cunning", "crafty", "grumpy", "gloomy",
         ],
         own: [
             (word: "diligent", concept: "Good"),
-            (word: "eager", concept: "Good"),
-            (word: "keen", concept: "Good"),
             (word: "reluctant", concept: "Afraid"),
             (word: "impatient", concept: "Afraid"),
-            (word: "anxious", concept: "Afraid"),
-            (word: "bold", concept: "Afraid"),
-            (word: "timid", concept: "Afraid"),
             (word: "cowardly", concept: "Afraid"),
-            (word: "modest", concept: "Quiet"),
             (word: "gallant", concept: "Honest"),
             (word: "noble", concept: "Honest"),
             (word: "shrewd", concept: "Fine"),
@@ -425,37 +415,29 @@ General(classes: [
     ),
     (
         name: "mood adjective", cat: Adj, concept: "Happy",
-        plain: ["joyful", "delighted", "thrilled", "pleased", "content"],
+        plain: ["pleased", "content"],
         own: [
-            (word: "miserable", concept: "Sad"),
-            (word: "terrified", concept: "Afraid"),
             (word: "alarmed", concept: "Afraid"),
-            (word: "nervous", concept: "Afraid"),
-            (word: "annoyed", concept: "Angry"),
-            (word: "furious", concept: "Angry"),
             (word: "irritated", concept: "Angry"),
         ],
     ),
     (
         name: "health adjective", cat: Adj, concept: "Fine",
-        plain: ["hale", "skilled", "gifted", "capable"],
+        plain: ["hale", "gifted", "capable"],
         own: [
-            (word: "unwell", concept: "Ill"),
             (word: "poorly", concept: "Ill"),
             (word: "sore", concept: "Ill"),
             (word: "dizzy", concept: "Ill"),
-            (word: "injured", concept: "Broken"),
             (word: "bruised", concept: "Broken"),
         ],
     ),
     (
         name: "money adjective", cat: Adj, concept: "Rich",
-        plain: ["wealthy", "affluent", "prosperous", "plentiful", "abundant"],
+        plain: ["affluent", "prosperous", "plentiful", "abundant"],
         own: [
             (word: "broke", concept: "Poor"),
             (word: "needy", concept: "Poor"),
             (word: "scarce", concept: "Poor"),
-            (word: "costly", concept: "Dear"),
             (word: "pricey", concept: "Dear"),
             (word: "inexpensive", concept: "Cheap"),
             (word: "bargain", concept: "Cheap"),
@@ -463,7 +445,7 @@ General(classes: [
     ),
     (
         name: "distance adjective", cat: Adj, concept: "Far",
-        plain: ["distant", "remote", "faraway"],
+        plain: ["remote", "faraway"],
         own: [
             (word: "adjacent", concept: "Near"),
             (word: "neighbouring", concept: "Near"),
@@ -480,7 +462,7 @@ General(classes: [
     ),
     (
         name: "truth adjective", cat: Adj, concept: "Fine",
-        plain: ["actual", "genuine", "accurate", "exact", "correct"],
+        plain: ["actual", "genuine", "accurate", "exact"],
         own: [
             (word: "mistaken", concept: "Bad"),
             (word: "untrue", concept: "Bad"),
@@ -491,24 +473,19 @@ General(classes: [
     ),
     (
         name: "usefulness adjective", cat: Adj, concept: "Good",
-        plain: ["useful", "valuable", "necessary", "vital"],
+        plain: ["vital"],
         own: [
             (word: "worthless", concept: "Bad"),
             (word: "incompetent", concept: "Bad"),
-            (word: "clumsy", concept: "Bad"),
-            (word: "urgent", concept: "Busy"),
         ],
     ),
     (
         name: "appearance adjective", cat: Adj, concept: "Clean",
-        plain: ["shiny", "glossy", "gleaming", "tidy", "neat", "spotless"],
+        plain: ["shiny", "glossy", "gleaming", "spotless"],
         own: [
-            (word: "messy", concept: "Dirty"),
             (word: "untidy", concept: "Dirty"),
-            (word: "filthy", concept: "Dirty"),
             (word: "grubby", concept: "Dirty"),
             (word: "grimy", concept: "Dirty"),
-            (word: "muddy", concept: "Dirty"),
             (word: "plain", concept: "Bad"),
         ],
     ),

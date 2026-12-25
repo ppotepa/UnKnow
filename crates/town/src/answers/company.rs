@@ -192,7 +192,8 @@ pub(crate) fn reply(a: &requests::Ask, m: &Message) -> Option<Answer> {
         return Some(Answer { plan: words.plan(a.reg), more: Vec::new(), words: Some(words) });
     }
     // "Will you come to the inn tonight?", "Come to the inn."
-    if matches!(m.act, MAct::Request | MAct::Invite | MAct::AskIf) && matches!(name, "Come" | "Go") && is(agent, Ent::Addressee) {
+    // "Do you go to the inn often?" asks of a habit and invites nobody.
+    if matches!(m.act, MAct::Request | MAct::Invite | MAct::AskIf) && matches!(name, "Come" | "Go") && is(agent, Ent::Addressee) && !super::habit::is_habit(m) {
         let to = role(m, roles, Role::Goal)?;
         return invited(a, m, goal(a, m, to)?);
     }

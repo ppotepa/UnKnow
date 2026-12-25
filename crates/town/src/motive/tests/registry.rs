@@ -85,7 +85,13 @@ fn direct(life: &mut Life, who: PersonId, me: &Stand, stands: &[Stand], grid: &G
         let c = Candidate { id: 0, kind: CandKind::Greet, target: SpeechTarget::Person(o), motive: Motive::Greeting, evidence: None, expected_cost: 12, urgency: 30, relevance: 40 + r.familiarity / 2, plan: Some(Say::bare(Act::Greet).plan()), intent: Intent::Sincere, alt_of: None };
         append(&mut out, c);
     }
-    life.murmur_candidates(who, me, &near, working, cx, &mut |c| append(&mut out, c));
+    let mut murmurs = Vec::new();
+    life.murmur_candidates(who, me, &near, working, cx, &mut |c| murmurs.push(c));
+    for c in murmurs {
+        if !life.chat.motives().small.held_back(who, &c, now) {
+            append(&mut out, c);
+        }
+    }
     life.player_candidates(who, &near, working, cx, &mut |c| append(&mut out, c));
     life.src_people(&super::super::candidates::Gather { who, me: *me, near: near.clone(), working, variants }, cx, &mut out);
     if variants {

@@ -17,6 +17,7 @@
 //   < a b      not when the word before it is one of these
 //   = N        how often, 0 to 100 (the section [often])
 // The rows of [soft] have conditions of their own, named there.
+// The rows of [topic] open a line by naming its topic; a comma, colon or dash ends the thing, and no switch turns them off.
 // At least two words always stay, so "So what?" and "Hello, Alta." are left alone. The longest wording wins.
 #![enable(implicit_some, unwrap_variant_newtypes)]
 
@@ -45,6 +46,11 @@ Sections(
             "filler | oi",
             "filler | psst",
             "focus | and ~q",
+            "focus | and ! a an the some one two three for",
+            "focus | no ~c",
+            "filler | no ~q",
+            "filler | yes ~c",
+            "filler | well ~c",
             "focus | but",
             "time | then ~q",
             "time | now ~q ~c",
@@ -58,20 +64,23 @@ Sections(
             "filler | alright ~q",
             "filler | alright so",
             "filler | alright then ~q",
-            "filler | all right ~q ~c",
-            "filler | right ~q ~c",
+            "filler | all right ~c",
+            "filler | right ~c",
             "filler | right then ~q",
             "filler | right so ~q",
             "filler | yes ~q ~c",
+            "filler | ok ~c",
+            "filler | okay ~c",
+            "filler | then ~c",
             "filler | yeah ~q",
             "filler | yep ~q ~c",
             "filler | good ~q ~c",
             "filler | great ~q ~c",
-            "filler | fine ~q ~c",
+            "filler | fine ~c",
             "filler | nice ~q ~c",
             "filler | cool ~q ~c",
             "filler | i see ~q ~c",
-            "hedge | sorry ~q",
+            "hedge | sorry ~p",
             "hedge | excuse me",
             "hedge | pardon me",
             "hedge | pardon ~q ~c",
@@ -243,6 +252,12 @@ Sections(
         (name: "tail", lines: [
             "time | then ~now < since until till by now and before from back if",
             "filler | then exactly",
+            "filler | i guess ~c",
+            "filler | i suppose ~c",
+            "filler | i think ~c",
+            "hedge | sorry ~c",
+            "filler | too ~c",
+            "filler | as well ~c",
             "focus | exactly < not",
             "filler | exactly then",
             "focus | precisely < not",
@@ -313,6 +328,19 @@ Sections(
             "focus | isnt he ~c",
             "focus | isnt she ~c",
             "focus | isnt that so ~c",
+            "focus | are you ~c",
+            "focus | is it ~c",
+            "focus | is he ~c",
+            "focus | is she ~c",
+            "focus | are they ~c",
+            "focus | do you ~c",
+            "focus | does he ~c",
+            "focus | does she ~c",
+            "focus | does it ~c",
+            "focus | did you ~c",
+            "focus | will you ~c",
+            "focus | can you ~c",
+            "focus | have you ~c",
             "focus | dont you ~c",
             "focus | do you not ~c",
             "focus | dont they ~c",
@@ -403,6 +431,15 @@ Sections(
         // order they stand here; this layer takes off the ones of the start and the end as well, the end only after a comma.
         //   ~start ~any ~end   where it is said
         //   ~ask               only when a question word comes next ("do you know where ...")
+        (name: "topic", lines: [
+            "filler | speaking of",
+            "filler | as for",
+            "filler | as to",
+            "filler | about",
+            "filler | regarding",
+            "filler | on the subject of",
+            "filler | talking of",
+        ]),
         (name: "soft", lines: [
             "hedge | excuse me ~start",
             "hedge | pardon me ~start",

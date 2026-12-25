@@ -97,6 +97,9 @@ impl Chat {
             if p.looking {
                 h.u8(0x4C);
             }
+            if p.filled {
+                h.u8(0x46);
+            }
             if self.organic.memory {
                 h.u8(p.understood as u8);
                 match p.report {

@@ -55,7 +55,7 @@ pub(super) fn danger_of_code(code: u8) -> Option<u8> {
 fn feared(a: &Ask, state: &Me) -> Vec<Concept> {
     let mut codes: Vec<u8> = Vec::new();
     if state.uneasy() {
-        codes.extend(a.g.soc.minds.held_of(a.me).iter().filter_map(harm_by));
+        codes.extend(crate::answers::hush::held_of(&a.g.soc.minds, a.me).filter_map(harm_by));
     }
     if state.fearful() {
         codes.extend(beast_codes().filter(|&code| danger_of_code(code).is_some_and(|d| d >= DANGEROUS_AT)));
@@ -80,9 +80,9 @@ pub(super) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
         return Some(refuse_kin(a));
     }
     let minds = &a.g.soc.minds;
-    let beast = feared(a, &me).into_iter().next().or_else(|| minds.held_of(a.me).iter().filter_map(harm_by).find_map(beast_concept));
+    let beast = feared(a, &me).into_iter().next().or_else(|| crate::answers::hush::held_of(minds, a.me).filter_map(harm_by).find_map(beast_concept));
     let wrongdoer = || {
-        minds.held_of(a.me).iter().filter(|h| h.claim.asserts() && h.claim.wrong() && h.claim.done_to() == Some(a.me)).find_map(|h| {
+        crate::answers::hush::held_of(minds, a.me).filter(|h| h.claim.asserts() && h.claim.wrong() && h.claim.done_to() == Some(a.me)).find_map(|h| {
             let who = h.claim.doer().filter(|&p| p != a.me && p != a.asker)?;
             Some(a.g.sim.world().people.get(who.index())?.name.clone())
         })

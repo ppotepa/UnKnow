@@ -115,7 +115,7 @@ pub(crate) fn unknown_doer(g: &Ground, me: PersonId, m: &Message, reg: Register)
         _ => None,
     })?;
     let done_to = g.sim.world().people.iter().find(|p| p.name == *who || p.name.split_whitespace().next() == Some(who.as_str()))?.id;
-    if g.soc.minds.held_of(me).iter().any(|h| h.claim.done_to() == Some(done_to) && h.claim.is_deed()) {
+    if crate::answers::hush::held_of(&g.soc.minds, me).any(|h| h.claim.done_to() == Some(done_to) && h.claim.is_deed()) {
         return None;
     }
     let plan = lingua::say::not_known_message(m.clone(), lingua::acts::Wh::Who, reg)?;

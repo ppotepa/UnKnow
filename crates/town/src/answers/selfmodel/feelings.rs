@@ -30,7 +30,7 @@ fn trouble(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
     let bad = matches!(at(Role::Quality), Some(Node::En(Ent::Desc { concept, .. }))
         if legend::name_of(*concept) == "Trouble" || legend::concept("Bad").is_some_and(|b| lingua::mcl::dict::is_a(*concept, b)));
-    if m.act != MAct::AskWh || attrs.negative || !bad || roles.len() != 2 || legend::name_of(*concept) != "Be" || !matches!(at(Role::Theme), Some(Node::En(Ent::Asked))) {
+    if m.act != MAct::AskWh || attrs.negative || !bad || crate::answers::extra::core(m, roles) != 2 || legend::name_of(*concept) != "Be" || !matches!(at(Role::Theme), Some(Node::En(Ent::Asked))) {
         return None;
     }
     let me = Me::of(a.me, a.asker, a.now, a.g)?;

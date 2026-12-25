@@ -29,7 +29,7 @@ pub(crate) fn also_held(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     }
     let news = crate::answers::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
     let today = a.now.day() as u32;
-    let mut held: Vec<(u8, u32, &know::Held)> = a.g.soc.minds.held_of(a.me).iter()
+    let mut held: Vec<(u8, u32, &know::Held)> = crate::answers::hush::held_of(&a.g.soc.minds, a.me)
         .filter(|h| h.claim.doer() == Some(who) && h.claim.is_deed() && h.claim.asserts()
             && u32::from(h.confidence.0) * 100 / 65_535 >= super::HELD_AT)
         .filter_map(|h| {
@@ -44,7 +44,7 @@ pub(crate) fn also_held(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
 /// The home of a person as the one asked believes it, the surest such belief.
 pub(crate) fn home_held<'a>(a: &Ask<'a>, who: PersonId) -> Option<&'a know::Held> {
     let g = a.g;
-    g.soc.minds.held_of(a.me).iter()
+    crate::answers::hush::held_of(&g.soc.minds, a.me)
         .filter(|h| h.claim.asserts() && !h.claim.beyond() && h.claim.gist().verb == "Live"
             && h.claim.gist().agent == lingua::mcl::gist::Who::Person(who)
             && matches!(h.claim.gist().place, lingua::mcl::gist::Site::At(_)))
@@ -53,7 +53,7 @@ pub(crate) fn home_held<'a>(a: &Ask<'a>, who: PersonId) -> Option<&'a know::Held
 
 /// What fills `role` in the surest belief of `event` about `who`, with that belief.
 pub(crate) fn held_node<'a>(g: &'a Ground<'a>, me: PersonId, who: PersonId, event: &str, role: Role) -> Option<(&'a know::Held, &'a Node)> {
-    g.soc.minds.held_of(me).iter()
+    crate::answers::hush::held_of(&g.soc.minds, me)
         .filter(|h| h.claim.asserts() && !h.claim.beyond())
         .filter_map(|h| {
             let m = h.claim.message();
@@ -71,7 +71,7 @@ pub(crate) fn held_node<'a>(g: &'a Ground<'a>, me: PersonId, who: PersonId, even
 
 /// Whether it is held that somebody is `who`'s spouse, child, parent or sibling.
 fn kin_held(a: &Ask, who: PersonId, kin: lingua::concepts::Concept) -> bool {
-    a.g.soc.minds.held_of(a.me).iter().filter(|h| h.claim.asserts() && !h.claim.beyond()).any(|h| {
+    crate::answers::hush::held_of(&a.g.soc.minds, a.me).filter(|h| h.claim.asserts() && !h.claim.beyond()).any(|h| {
         let m = h.claim.message();
         let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return false };
         roles.iter().any(|(r, id)| {

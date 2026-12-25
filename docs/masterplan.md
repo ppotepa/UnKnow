@@ -1215,7 +1215,7 @@ graph TD
 
 ## 12. The world as solids · 2026-12-24
 
-Decisions 437 to 439; the mechanism is in `docs/gameplay.md` section 10. The coordinator works on the branch `solid-world`, each worker on `solid/<packet>` in a worktree of its own. At most five workers at a time (the owner's word of 2026-12-24), a packet starting as soon as a worker is free: the stronger model (O) for the picture's arithmetic, the core and the view, the smaller one (S) for solids translated one to one, tools and removal; at most three of either. Only the crates being changed are built; the whole game is tested at the gates. A branch is read by a worker who did not write it, then merged by the coordinator.
+Decisions 466 to 468; the mechanism is in `docs/gameplay.md` section 10. The coordinator works on the branch `solid-world`, each worker on `solid/<packet>` in a worktree of its own. At most five workers at a time (the owner's word of 2026-12-24), a packet starting as soon as a worker is free: the stronger model (O) for the picture's arithmetic, the core and the view, the smaller one (S) for solids translated one to one, tools and removal; at most three of either. Only the crates being changed are built; the whole game is tested at the gates. A branch is read by a worker who did not write it, then merged by the coordinator.
 
 ```
 E0 pilot -> G0 -> wave 1 (R1 R2 R3 K1-K7 N1 F1) -> G1 -> C1 -> wave 2 (C2 C3 C4 C5 N2 T1) -> G2 -> V0 -> wave 3 (V1-V5 F2) -> G3

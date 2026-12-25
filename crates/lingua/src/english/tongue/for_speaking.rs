@@ -11,6 +11,9 @@ impl crate::bridge::Speaking for crate::english::port::English<'_> {
     fn note_mentions(&self, records: &mut Vec<Mention>, u: &Utterance) {
         reference::note(records, u)
     }
+    fn note_people(&self, records: &mut Vec<Mention>, line: &str, people: &[(u32, &str)]) {
+        reference::note_people(records, line, people)
+    }
     fn parting(&self, thanks: bool) -> &'static str {
         lead::parting(thanks)
     }

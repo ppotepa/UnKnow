@@ -1,0 +1,232 @@
+# More of the everyday things of 94-everyday.txt. The format: world/FORMAT.md
+
+fence
+  is: object
+
+hall
+  is: place
+
+pool
+  is: place
+
+cage
+  is: item
+
+bath
+  is: household
+
+stove
+  is: household
+
+oven
+  is: household
+
+lid
+  is: household
+
+pillow
+  is: household
+
+towel
+  is: household
+
+soap
+  is: household
+
+comb
+  is: household
+
+clock
+  is: household
+
+bell
+  is: household
+
+string
+  is: item
+
+wire
+  is: item
+
+button
+  is: clothing
+
+pocket
+  is: clothing
+
+sleeve
+  is: clothing
+
+ribbon
+  is: clothing
+
+cap
+  is: clothing
+
+jacket
+  is: clothing
+
+robe
+  is: clothing
+
+suit
+  is: clothing
+
+mask
+  is: clothing
+
+silk
+  is: material
+
+cotton
+  is: material
+
+ink
+  is: writing
+
+powder
+  is: material
+
+poison
+  is: medicine
+
+picture
+  is: valuable
+
+statue
+  is: valuable
+
+gift
+  is: valuable
+
+present
+  is: valuable
+
+toy
+  is: play_item
+
+card
+  is: play_item
+
+game
+  is: play_item
+
+riddle
+  is: play_item
+
+tune
+  is: idea
+
+pipe
+  is: household
+
+throne
+  is: valuable
+
+seat
+  is: household
+
+flag
+  is: item
+
+scale
+  is: tool
+
+word.sail
+  is: transport
+
+tile
+  is: material
+
+rice
+  is: food
+
+juice
+  is: food
+
+tomb
+  is: place
+
+view
+  is: idea
+
+ticket
+  is: writing
+
+shell
+  is: object
+
+eye
+  is: body_part
+
+back
+  is: body_part
+
+louse
+  is: object
+
+mage
+  is: other_role
+
+half
+  is: idea
+
+way
+  is: idea
+
+kind
+  is: idea
+
+part
+  is: idea
+
+word
+  is: idea
+
+information
+  is: idea
+
+care
+  is: idea
+
+charge
+  is: idea
+
+hate
+  is: idea
+
+homework
+  is: idea
+
+cactus
+  is: plant
+
+fungus
+  is: plant
+
+snow
+  is: idea
+
+light
+  is: idea
+
+hoof
+  is: body_part
+
+luggage
+  is: item
+
+equipment
+  is: item
+
+beam
+  is: object
+
+guild
+  is: place
+
+payment
+  is: idea
+
+pizza
+  is: item

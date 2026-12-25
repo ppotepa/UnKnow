@@ -33,11 +33,13 @@ fn valency_is_well_formed() {
             let sig = legend::signature(c);
             let mut allowed: Vec<Role> = sig.needs.iter().flatten().copied().collect();
             allowed.extend(sig.may.iter().copied());
-            allowed.extend([Role::Agent, Role::Time, Role::Place]);
+            allowed.extend(Role::ALL.into_iter().filter(|r| *r == Role::Agent || crate::english::any_deed(*r)));
             for p in v.patterns {
                 for r in p.roles {
                     let excused = ROLE_EXCEPTIONS.iter().any(|(l, role, _)| *l == v.lemma && role == r);
-                    if !allowed.contains(r) && !excused {
+                    let own = p.concept.and_then(legend::concept).map(legend::signature);
+                    let owned = own.is_some_and(|s| s.may.contains(r) || s.needs.iter().any(|a| a.contains(r)));
+                    if !allowed.contains(r) && !owned && !excused {
                         problems.push(format!(
                             "{}: role {} is not in the signature of {} ({:?})",
                             v.lemma,

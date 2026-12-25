@@ -16,6 +16,8 @@ pub enum Kind {
     Price,
     /// A refusal, kept whole in [`Mention::said`].
     Refusal,
+    /// The last question or request of the speaker, kept whole in [`Mention::said`].
+    Asked,
 }
 
 /// One record of what was spoken of.
@@ -29,7 +31,7 @@ pub struct Mention {
     pub coins: Option<u32>,
     /// More than one of it was spoken of.
     pub plural: bool,
-    /// The utterance itself, for a refusal.
+    /// The utterance itself, for a refusal and a kept question.
     pub said: Option<Box<Utterance>>,
     /// The quality said of the thing ("The apple is red."): what tells it from another of its concept, for "the red one"
     /// (`resolve_which_one`). None when no quality was said of it.

@@ -334,6 +334,8 @@ def measures(run):
     bonds = dict((k, int(v)) for k, v in re.findall(r"(\w+)=(-?\d+)", (re.search(r"^bonds .*$", head, re.M) or [""])[0]))
     sold = sorted((c["sold"] for c in run.per_person.values()), reverse=True)
     incidents = len(run.unexplained)
+    # a resident who answers "What do you mean ...?" did not read the line it was told
+    lost = sum(1 for line in run.said if line[4].startswith("What do you mean"))
     return [
         ("knowledge that came from a person, %", 100 * run.learnt["told by a person"] / learnt if learnt else None, 40, True),
         ("lines about people and deeds, %", sum(shares.get(k, 0) for k in ("news", "hearsay", "ask_after", "people")) / 10 if shares else None, 25, True),
@@ -341,6 +343,7 @@ def measures(run):
         ("change of the mean liking, points", abs(bonds["liking_end"] - bonds["liking_start"]) / bonds["pairs"] if bonds else None, 5, False),
         ("sales by the one who sells most, %", 100 * sold[0] / sum(sold) if sold and sum(sold) else None, 60, False),
         ("incidents with nobody in them", incidents, 0, False),
+        ("lines a listener did not understand, %", 100 * lost / len(run.said) if run.said else None, 1, False),
     ]
 
 

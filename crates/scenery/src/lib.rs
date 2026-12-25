@@ -1,4 +1,4 @@
-//! What the world looks like: every kind of thing as a solid made from a description and a seed (decision 437,
+//! What the world looks like: every kind of thing as a solid made from a description and a seed (decision 466,
 //! `docs/gameplay.md` section 10).
 //!
 //! A translation of the mock-up `spikes/world-2d5`, one module for each of its files, made to give the same solids:

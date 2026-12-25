@@ -33,6 +33,7 @@ use crate::speech::Ground;
 
 mod held;
 mod likes;
+mod manner;
 pub(crate) use held::{also_held, family, held_node, home_held};
 pub(crate) use likes::likes;
 use likes::likes_asker;
@@ -333,7 +334,7 @@ fn lives_at(a: &Ask, asked: &Arg, line: Option<&lingua::mcl::Message>) -> Speech
         // "the Brantham house"
         _ if line.is_some_and(|m| house_named(world, m).is_some()) => line.and_then(|m| house_named(world, m)),
         // "that house" points at one the listener cannot see pointed at: it asks which.
-        Arg::Thing { concept: Concept::Home, det: lingua::marks::Det::That | lingua::marks::Det::The, .. } => return lingua::response::Response::WhichPlace.plan(a.reg),
+        Arg::Thing { concept: Concept::Home, det: lingua::marks::Det::That | lingua::marks::Det::The, .. } => return lingua::say::which_of(Concept::Place, a.reg),
         // "there" with nothing bound to it names no place
         Arg::Unknown => return lingua::say::which_of(Concept::Place, a.reg),
         // with nowhere stood in there is no "here" to mean
@@ -389,7 +390,7 @@ fn house_named(world: &world::World, m: &lingua::mcl::Message) -> Option<kernel:
 /// "Who lives with you?": the names of the household, or that one lives alone; kept back as other matters of kin are.
 fn household(a: &Ask) -> SpeechPlan {
     let own = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
-    super::own::housemates(&own).map_or_else(|| crate::answers::nonanswer::not_told(a.reg), |names| lingua::response::Response::Housemates(names).plan(a.reg))
+    super::own::housemates(&own).map_or_else(|| crate::answers::nonanswer::not_told(a.me, a.asker, a.g), |names| lingua::response::Response::Housemates(names).plan(a.reg))
 }
 
 fn do_you_know(a: &Ask, name: &str) -> SpeechPlan {
@@ -440,7 +441,7 @@ fn deed_held(a: &Ask, who: PersonId) -> Option<(&'static str, Option<Say>)> {
                 k.time(match day {
                     d if d == today && d > 0 => Time::Today,
                     d if d > 0 && d + 1 == today => Time::Yesterday,
-                    d if d > 0 => Time::Day(d),
+                    d if d > 0 => u8::try_from(today.saturating_sub(d)).map_or(Time::Earlier, Time::Ago),
                     _ => Time::None,
                 })
             }),
@@ -462,12 +463,13 @@ fn opinion(a: &Ask, name: &str) -> SpeechPlan {
     let subject = world.people[who.index()].name.clone();
     let open = tells(a.g.soc.minds.relation(a.me, a.asker).trust);
     if open == Tells::Not {
-        return Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said();
+        let why = super::own::why_not(a.me, a.asker, a.g);
+        return Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).because(why).register(Register::Polite).said();
     }
     let be = |q: Quality, neg: bool| Say::new(Act::Assert, Concept::Be).agent(Np::Name(subject.clone())).quality(q).negated(neg).register(a.reg).said();
     if open == Tells::Guarded {
-        // Guarded: nothing that is held is told.
-        return be(Quality::Fine, false);
+        // Guarded: no deed and no reproach is told.
+        return manner::manner(a, who, false).unwrap_or_else(|| who_is(a, name));
     }
     let liking = a.g.soc.minds.relation(a.me, who).liking;
     let mut k = Say::new(Act::Assert, Concept::Be).agent(Np::Name(subject.clone())).quality(Quality::Good);
@@ -483,9 +485,13 @@ fn opinion(a: &Ask, name: &str) -> SpeechPlan {
                 k = k.because(t);
             }
         }
-        None if liking >= LIKED_AT => return be(Quality::Good, false),
-        None if liking <= -LIKED_AT => return be(Quality::Good, true),
-        None => return be(Quality::Fine, false),
+        None => {
+            return manner::manner(a, who, true).unwrap_or_else(|| match liking {
+                l if l >= LIKED_AT => be(Quality::Good, false),
+                l if l <= -LIKED_AT => be(Quality::Good, true),
+                _ => who_is(a, name),
+            })
+        }
     }
     k.certainty(Certainty::Sure).register(a.reg).said()
 }
@@ -494,12 +500,7 @@ fn opinion(a: &Ask, name: &str) -> SpeechPlan {
 /// the resident), the newest day first and then the most confident, with the claim itself last so that the order is total. An
 /// opinion is named by the one who holds it (`via`), not by the one who passed it on.
 fn gossip_held<'a>(a: &'a Ask) -> Vec<(&'a know::Held, PersonId)> {
-    let mut out: Vec<(&know::Held, PersonId)> = a
-        .g
-        .soc
-        .minds
-        .held_of(a.me)
-        .iter()
+    let mut out: Vec<(&know::Held, PersonId)> = crate::answers::hush::held_of(&a.g.soc.minds, a.me)
         .filter(|h| h.claim.involves(a.asker) && h.claim.is_fact())
         .filter_map(|h| {
             let source = if h.evidence == world::Evidence::Opinion { h.via.or(h.teller) } else { h.teller }?;

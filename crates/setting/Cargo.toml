@@ -5,7 +5,7 @@ edition.workspace = true
 publish.workspace = true
 
 # The game's world as a picture: the plan of the map and of its buildings turned into worlds of solids, set cameras
-# indoors, the street outdoors, the pictures that are kept, and where things are on the screen (decision 437).
+# indoors, the street outdoors, the pictures that are kept, and where things are on the screen (decision 466).
 [dependencies]
 kernel = { path = "../kernel" }
 world = { path = "../world" }

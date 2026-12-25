@@ -1,4 +1,4 @@
-//! Solids and their picture: the drawing of the world (decision 437, `docs/gameplay.md` section 10).
+//! Solids and their picture: the drawing of the world (decision 466, `docs/gameplay.md` section 10).
 //!
 //! A translation of the mock-up `spikes/world-2d5` (`kit.js`, `draw.js`, `paint.js`, `finish.js`, `palette.js`,
 //! `styles.js`, `looks.js`), made to give the same picture. This crate depends on nothing. What a thing looks like is

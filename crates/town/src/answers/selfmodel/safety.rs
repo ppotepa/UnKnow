@@ -29,7 +29,7 @@ fn lately_in_town(gist: &world::Gist, today: u32) -> bool {
 /// The deed or beast held that makes the town unsafe now: the surest of the days of the news.
 fn threat<'a>(me: kernel::PersonId, now: kernel::GameTime, g: &'a crate::speech::Ground) -> Option<&'a know::Held> {
     let today = now.day() as u32;
-    g.soc.minds.held_of(me).iter().filter(|h| {
+    crate::answers::hush::held_of(&g.soc.minds, me).filter(|h| {
         let gist = h.claim.gist();
         let sure_enough = u32::from(h.confidence.0) * 100 / 65_535 >= THINK_AT;
         let harm = gist.mode == world::Stance::Fact && h.claim.gravity() >= HARM_GRAVITY && h.claim.wrong();

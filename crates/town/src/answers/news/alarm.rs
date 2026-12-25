@@ -12,7 +12,7 @@ pub(super) fn alarm(a: &Ask, what: Concept) -> SpeechPlan {
     } else {
         crate::weigh::threat_claim(&h.claim) > 0
     };
-    let mut held: Vec<&know::Held> = a.g.soc.minds.held_of(a.me).iter()
+    let mut held: Vec<&know::Held> = crate::answers::hush::held_of(&a.g.soc.minds, a.me)
         .filter(|h| u32::from(h.confidence.0) * 100 / 65_535 >= HELD_AT && fits(h))
         .collect();
     held.sort_by(|x, y| {
@@ -29,7 +29,7 @@ pub(super) fn alarm(a: &Ask, what: Concept) -> SpeechPlan {
 
 /// The newest belief that has the beast in it, among those `old` lets through.
 pub(crate) fn beast_belief<'a>(a: &Ask<'a>, old: &dyn Fn(&know::Held) -> bool) -> Option<&'a know::Held> {
-    a.g.soc.minds.held_of(a.me).iter()
+    crate::answers::hush::held_of(&a.g.soc.minds, a.me)
         .filter(|h| { let g = h.claim.gist(); u32::from(h.confidence.0) * 100 / 65_535 >= HELD_AT && (boar(&g.agent) || boar(&g.patient)) && old(h) })
         .max_by_key(|h| (day_of(h.claim.gist().time), h.confidence.0, h.evidence))
 }
@@ -51,7 +51,7 @@ pub(crate) fn posted_boar(a: &Ask) -> Option<SpeechPlan> {
 /// "Where is the boar?": the place of the newest deed held of it, while its trouble is on; with it the key of that claim.
 pub(crate) fn whereabouts(a: &Ask) -> Option<(SpeechPlan, u64)> {
     a.g.sim.trouble()?;
-    let mut held: Vec<&know::Held> = a.g.soc.minds.held_of(a.me).iter()
+    let mut held: Vec<&know::Held> = crate::answers::hush::held_of(&a.g.soc.minds, a.me)
         .filter(|h| { let g = h.claim.gist(); u32::from(h.confidence.0) * 100 / 65_535 >= HELD_AT && (boar(&g.agent) || boar(&g.patient)) && place_of(a, g.place).is_some() })
         .collect();
     held.sort_by(|x, y| {

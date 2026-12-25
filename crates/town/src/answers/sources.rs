@@ -54,7 +54,7 @@ fn private_place(a: &Ask, claim: &Claim) -> bool {
 /// How the resident stands to telling `claim`, from what it holds and who asks. Nothing held is `Uninformed` whoever asks:
 /// a resident cannot keep back what it does not have.
 pub(crate) fn telling(a: &Ask, claim: &Claim) -> Telling {
-    let held = a.g.soc.minds.held(a.me, claim);
+    let held = crate::answers::hush::held(&a.g.soc.minds, a.me, claim);
     if held.is_none() && claims::stands(a.me, claim, a.g) == Stands::Unknown {
         return Telling::Uninformed;
     }
@@ -74,7 +74,12 @@ fn withhold(a: &Ask) -> Option<Reply> {
 /// thing said was none of these, so there is nothing to ask about.
 /// Whether the last deed the asker told of is held as more likely than not.
 fn believes_asker(a: &Ask) -> bool {
-    a.g.soc.minds.held_of(a.me).iter().filter(|h| h.teller == Some(a.asker) && h.claim.is_deed()).max_by_key(|h| h.acquired)
+    believes(a.me, a.asker, a.g)
+}
+
+/// Whether `me` thinks true the newest deed `asker` told it of: what "Is it true?" is answered from, whatever was said since.
+pub(crate) fn believes(me: PersonId, asker: PersonId, g: &crate::speech::Ground) -> bool {
+    crate::answers::hush::held_of(&g.soc.minds, me).filter(|h| h.teller == Some(asker) && (h.claim.is_deed() || h.claim.wrong())).max_by_key(|h| h.acquired)
         .is_some_and(|h| u32::from(h.confidence.0) * 100 / 65_535 >= THINK_AT)
 }
 
@@ -225,7 +230,7 @@ pub(crate) fn how_known(a: &Ask, claim: &Claim) -> Option<Reply> {
     if telling(a, claim) == Telling::Withheld {
         return withhold(a);
     }
-    let Some(h) = a.g.soc.minds.held(a.me, claim) else { return resting(cannot_say(a), Basis::Inferred("nothing-held")) };
+    let Some(h) = crate::answers::hush::held(&a.g.soc.minds, a.me, claim) else { return resting(cannot_say(a), Basis::Inferred("nothing-held")) };
     match (h.evidence, h.teller) {
         (Evidence::Own | Evidence::Witnessed, _) => Reply::of(saw(a)),
         (_, Some(p)) => Reply::of(says(a, teller(a, p), true)),
@@ -240,16 +245,16 @@ pub(crate) fn who_says(a: &Ask, claim: &Claim) -> Option<Reply> {
         return withhold(a);
     }
     let minds = &a.g.soc.minds;
-    let own = minds.held(a.me, claim).filter(|h| h.evidence >= Evidence::Witnessed);
+    let own = crate::answers::hush::held(minds, a.me, claim).filter(|h| h.evidence >= Evidence::Witnessed);
     match claims::stands(a.me, claim, a.g) {
         Stands::Disputed { says: yes, denies } => {
             let (y, n) = (yes.iter().copied().find(|&p| p != a.me), denies.iter().copied().find(|&p| p != a.me));
             match (y, n) {
-                (Some(y), Some(n)) => two(says(a, teller(a, y), true), says(a, teller(a, n), false)).map(|r| with_view(minds.held(a.me, claim), r)),
+                (Some(y), Some(n)) => two(says(a, teller(a, y), true), says(a, teller(a, n), false)).map(|r| with_view(crate::answers::hush::held(minds, a.me, claim), r)),
                 _ => resting(cannot_say(a), Basis::Inferred("nothing-held")),
             }
         }
-        Stands::Alone(p) => Reply::of(says(a, teller(a, p), true).certainty(minds.held(a.me, claim).map_or(Certainty::Guess, own_certainty))),
+        Stands::Alone(p) => Reply::of(says(a, teller(a, p), true).certainty(crate::answers::hush::held(minds, a.me, claim).map_or(Certainty::Guess, own_certainty))),
         Stands::Agreed(_) if own.is_some() => Reply::of(saw(a)),
         Stands::Agreed(n) => {
             let tellers: Vec<PersonId> = minds.sources_of(a.me, claim).into_iter().filter(|s| !s.withdrawn).filter_map(|s| s.teller).take(2).collect();
@@ -282,7 +287,7 @@ pub(crate) fn same_as(a: &Ask, whom: PersonId, claim: &Claim) -> Option<Reply> {
         Stands::Agreed(_) | Stands::Disputed { .. } | Stands::Withdrawn(_) => {
             let minds = &a.g.soc.minds;
             let held_says = minds.sources_of(a.me, claim).iter().any(|s| !s.withdrawn && s.teller == Some(whom));
-            let held_denies = minds.held_of(a.me).iter().any(|h| h.teller == Some(whom) && !minds.fits_claims(&h.claim, claim) && h.claim.contradicts(claim));
+            let held_denies = crate::answers::hush::held_of(minds, a.me).any(|h| h.teller == Some(whom) && !minds.fits_claims(&h.claim, claim) && h.claim.contradicts(claim));
             if held_says {
                 Reply::of(says(a, teller(a, whom), true))
             } else if held_denies {
@@ -317,7 +322,7 @@ pub(crate) fn is_it_true(a: &Ask, claim: &Claim) -> Option<Reply> {
     if telling(a, claim) == Telling::Withheld {
         return withhold(a);
     }
-    if a.g.soc.minds.held(a.me, claim).is_some_and(|h| h.evidence >= Evidence::Witnessed) {
+    if crate::answers::hush::held(&a.g.soc.minds, a.me, claim).is_some_and(|h| h.evidence >= Evidence::Witnessed) {
         return Reply::of(saw(a));
     }
     who_says(a, claim)

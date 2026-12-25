@@ -2,12 +2,13 @@
 //! resolves what points back to them.
 //!
 //! [`note`] turns an utterance into [`Mention`] records, newest first: the people it names, the
-//! things it speaks of with the price said of them, and a refusal as a whole. The reader's
+//! things it speaks of with the price said of them, and a refusal or the last question or request as a whole. The reader's
 //! [`resolve`] and [`fill`] read the follow-ups of a conversation against those records and the
 //! last line:
 //!
 //! * "And you?" is the last question asked of the speaker, turned to the listener;
 //! * "Why not?" asks the reason of the last refusal;
+//! * "And a candle.", "What about tomorrow?", "I meant three." are the last question or request with one part replaced;
 //! * "the cheaper one", "the other one", "the first one" pick one of the things mentioned;
 //! * "it", "he", "she", "they" left unresolved by the parser take the newest record that fits;
 //! * "How much?" after a mention of goods asks the price of those goods;
@@ -24,6 +25,12 @@ pub use self::back::{back_reference, Asker, BackReference};
 mod chart;
 mod repair;
 pub use self::repair::{repair_request, RepairRequest};
+mod fragment;
+mod record;
+pub use self::record::{mentions_of, note, note_people, note_sentence};
+use self::record::{by_name, known, same};
+#[cfg(test)]
+use self::record::mention;
 mod resolve;
 pub use self::resolve::resolve;
 pub use self::resolve::fill;
@@ -31,10 +38,6 @@ pub use self::resolve::needs_mentions;
 pub(super) use self::resolve::{replace_third, wants_place};
 
 pub use crate::mentions::{Kind, Mention, KEEP};
-
-fn mention(kind: Kind, concept: Concept) -> Mention {
-    Mention { kind, concept, name: None, id: None, coins: None, plural: false, said: None, quality: None, ago: 0 }
-}
 
 fn is_person_concept(c: Concept) -> bool {
     super::lexicon::is_person(c) && c != Concept::Person
@@ -53,6 +56,11 @@ fn is_trade(c: Concept) -> bool {
 /// A property of something else, no thing of its own that a later "it" stands for: "What is your name?", "How much does it pay?".
 fn is_property(c: Concept) -> bool {
     matches!(c, Concept::Name | Concept::Price | Concept::Reward | Concept::Distance)
+}
+
+/// Whether "it" may stand for a thing of this concept: no time, no length of time and no property of something else.
+pub(super) fn pointable(c: Concept) -> bool {
+    !is_time_concept(c) && !is_property(c)
 }
 
 fn is_time_concept(c: Concept) -> bool {
@@ -90,216 +98,6 @@ fn kind_of_arg(a: &Arg) -> Option<Kind> {
         }
         _ => None,
     }
-}
-
-fn collect_clause_mentions(c: &Content, out: &mut Vec<Mention>) {
-    if super::speech::stated_age(c).is_some() {
-        return;
-    }
-    let start = out.len();
-    let priced = matches!(c.pred, Concept::Cost | Concept::Sell | Concept::Buy);
-    // "The apple is red.": the quality is said of the subject, the agent or, with no agent, the thing
-    let described = if c.pred == Concept::Be && !c.neg && c.quality.is_some() {
-        if matches!(c.agent, Arg::Thing { .. }) {
-            Some(0)
-        } else if c.agent == Arg::None && matches!(c.thing, Arg::Thing { .. }) {
-            Some(2)
-        } else {
-            None
-        }
-    } else {
-        None
-    };
-    for (slot, arg) in [(0, &c.agent), (1, &c.patient), (2, &c.thing), (3, &c.place), (4, &c.owner)] {
-        match arg {
-            Arg::Name(n) => {
-                let mut m = if slot == 3 && !matches!(c.pred, Concept::Go | Concept::Come) {
-                    mention(Kind::Place, Concept::Place)
-                } else {
-                    mention(Kind::Person, Concept::Man)
-                };
-                m.name = Some(n.clone());
-                if !out.iter().any(|o| same(o, &m)) {
-                    out.push(m);
-                }
-            }
-            // "anybody", "something": nothing is named, so what was spoken of before stays
-            Arg::Thing { concept: Concept::Person | Concept::Thing, det: Det::Open, referent: None } => {}
-            Arg::Thing { concept, det, referent } => {
-                let kind = if is_person_concept(*concept) {
-                    Kind::Person
-                } else if slot == 3 || is_place_concept(*concept) {
-                    Kind::Place
-                } else {
-                    Kind::Thing
-                };
-                let mut m = mention(kind, *concept);
-                m.id = *referent;
-                m.plural = kind == Kind::Thing
-                    && (c.qty.is_some_and(|q| q > 1) || (*det == Det::Bare && !super::lexicon::entry(*concept).mass));
-                if priced && kind == Kind::Thing {
-                    m.coins = c.coins;
-                }
-                if kind == Kind::Thing && described == Some(slot) {
-                    m.quality = c.quality;
-                }
-                if !out.iter().any(|o| same(o, &m)) {
-                    out.push(m);
-                }
-            }
-            _ => {}
-        }
-    }
-    // Copular identification ("Hera is the farmer.", "The farmer is Hera.") names one person, not two.
-    if c.link.is_none() && matches!(c.pred, Concept::Be | Concept::Name) {
-        let added = &out[start..];
-        let persons: Vec<usize> = added
-            .iter()
-            .enumerate()
-            .filter(|(_, m)| m.kind == Kind::Person)
-            .map(|(i, _)| start + i)
-            .collect();
-        if let [i, j] = persons.as_slice() {
-            let (a, b) = (&out[*i], &out[*j]);
-            if (a.name.is_some() && b.name.is_none() && b.concept != Concept::Man)
-                || (b.name.is_some() && a.name.is_none() && a.concept != Concept::Man)
-            {
-                let concept = if a.name.is_none() { a.concept } else { b.concept };
-                let name = a.name.clone().or_else(|| b.name.clone());
-                let id = a.id.or(b.id);
-                out.remove(*j);
-                out[*i].concept = concept;
-                out[*i].name = name;
-                out[*i].id = id;
-            }
-        }
-    }
-    if let (Some(coins), false) = (c.coins, out[start..].iter().any(|m| m.coins.is_some())) {
-        let mut m = mention(Kind::Price, Concept::Cost);
-        m.coins = Some(coins);
-        out.push(m);
-    }
-    if let Some(link) = &c.link {
-        for other in &link.others {
-            collect_clause_mentions(other, out);
-        }
-    }
-}
-
-/// The things a message lists ("I sell bread and grain."), in the order said: the clause of a plan keeps only the first of them.
-fn listed(c: &Content) -> Vec<Mention> {
-    use crate::mcl::{Ent, Message, Node, NodeId, Op, Role};
-    fn walk(m: &Message, id: NodeId, left: u8, out: &mut Vec<Mention>) {
-        let (Some(node), Some(left)) = (m.nodes.get(usize::from(id.0)), left.checked_sub(1)) else { return };
-        match node {
-            Node::Op { op: Op::And, args } => args.iter().for_each(|a| walk(m, *a, left, out)),
-            Node::Ev { roles, .. } => roles.iter().filter(|(r, _)| matches!(r, Role::Theme | Role::Patient)).for_each(|(_, a)| walk(m, *a, left, out)),
-            Node::En(Ent::Desc { concept, count, given, .. }) => {
-                let Some(concept) = crate::concepts::from_mcl(*concept).filter(|c| !is_person_concept(*c) && !is_place_concept(*c)) else { return };
-                let mut thing = mention(Kind::Thing, concept);
-                thing.plural = count.map_or(!*given && !super::lexicon::entry(concept).mass, |n| n > 1);
-                out.push(thing);
-            }
-            _ => {}
-        }
-    }
-    let mut out = Vec::new();
-    if let Some(m) = c.frame.as_ref().and_then(|f| f.message.as_deref()) {
-        walk(m, NodeId(0), 4, &mut out);
-    }
-    if out.len() > 1 { out } else { Vec::new() }
-}
-
-/// The records an utterance makes, in the order of its roles.
-pub fn mentions_of(u: &Utterance) -> Vec<Mention> {
-    let mut out = Vec::new();
-    if u.act == Act::Refuse || u.content.as_ref().is_some_and(|c| c.neg && u.act == Act::Assert) {
-        let mut m = mention(Kind::Refusal, u.content.as_ref().map_or(Concept::Do, |c| c.pred));
-        m.said = Some(Box::new(u.clone()));
-        out.push(m);
-    }
-    if let Some(c) = &u.content {
-        collect_clause_mentions(c, &mut out);
-        for m in listed(c) {
-            if !out.iter().any(|o| same(o, &m)) {
-                out.push(m);
-            }
-        }
-    }
-    out
-}
-
-fn same(a: &Mention, b: &Mention) -> bool {
-    if a.kind != b.kind || a.kind == Kind::Refusal || a.kind == Kind::Price {
-        return false;
-    }
-    // one place of the world is one however it was named ("the inn", "The Ember Plow")
-    if a.kind == Kind::Place && b.kind == Kind::Place && a.id.is_some() && a.id == b.id {
-        return true;
-    }
-    let ids_ok = a.id == b.id || a.id.is_none() || b.id.is_none();
-    if !ids_ok || a.concept != b.concept {
-        return false;
-    }
-    // two things of one concept that were told apart by different qualities, and not known to be one by id, are two
-    if a.kind == Kind::Thing && a.quality.is_some() && b.quality.is_some() && a.quality != b.quality && !(a.id.is_some() && a.id == b.id) {
-        return false;
-    }
-    if a.name == b.name {
-        return true;
-    }
-    // "the smith" and the smith who was named, "the inn" and the inn that was named
-    let named_once = a.name.is_none() || b.name.is_none();
-    named_once && (a.kind == Kind::Person && a.concept != Concept::Man || a.kind == Kind::Place && a.concept != Concept::Place)
-}
-
-/// One record of two of the same: the newer keeps what it says and takes the rest from the older.
-fn joined(mut newer: Mention, older: &Mention) -> Mention {
-    newer.coins = newer.coins.or(older.coins);
-    newer.id = newer.id.or(older.id);
-    newer.name = newer.name.or_else(|| older.name.clone());
-    newer.plural |= older.plural;
-    newer.quality = newer.quality.or(older.quality);
-    newer
-}
-
-/// A record whose name is that of a place or a thing that stands by is a record of it: a clause keeps "The Ember Plow" as a
-/// name only, and does not say that it is the inn.
-fn by_name(mut m: Mention, cx: &LanguageContext) -> Mention {
-    let known = m.name.as_deref().and_then(|n| cx.referents.iter().rev().find(|r| !r.person && r.name.as_deref().is_some_and(|x| x.eq_ignore_ascii_case(n))));
-    if let Some(r) = known {
-        m.kind = if is_place_concept(r.concept) { Kind::Place } else { Kind::Thing };
-        (m.concept, m.id) = (r.concept, Some(r.id));
-    }
-    m
-}
-
-/// The records of the talk, newest first, each thing, place and person once.
-fn known(cx: &LanguageContext) -> Vec<Mention> {
-    let mut out: Vec<Mention> = Vec::new();
-    for m in &cx.mentions {
-        let m = by_name(m.clone(), cx);
-        match out.iter().position(|o| same(o, &m)) {
-            Some(at) => out[at] = joined(out[at].clone(), &m),
-            None => out.push(m),
-        }
-    }
-    out
-}
-
-/// Adds what the utterance mentions to the records, newest first: a thing mentioned again moves to
-/// the front and keeps the price it had when the new mention gives none. Every other record is one line older.
-pub fn note(records: &mut Vec<Mention>, u: &Utterance) {
-    for r in records.iter_mut() {
-        r.ago = r.ago.saturating_add(1);
-    }
-    for mut m in mentions_of(u).into_iter().rev() {
-        if let Some(at) = records.iter().position(|o| same(o, &m)) {
-            m = joined(m, &records.remove(at));
-        }
-        records.insert(0, m);
-    }
-    records.truncate(KEEP);
 }
 
 fn lower_words(text: &str) -> Vec<String> {
@@ -517,7 +315,9 @@ fn pick_kind(cx: &LanguageContext, keep: impl Fn(&Mention) -> bool) -> (Option<M
         .enumerate()
         .map(|(idx, &m)| {
             let item = identified && m.id.is_some() && m.kind == Kind::Thing;
-            let lines = if item { 0 } else { i32::from(m.ago.min(4)) };
+            // a person stays the one meant until another is named; a thing fades sooner
+            let cap = if m.kind == Kind::Person { 32 } else { 4 };
+            let lines = if item { 0 } else { i32::from(m.ago.min(cap)) };
             let recency = 70i32 - (idx as i32 * 4) - lines * 15;
             let mentioned_last = !item && last_ms.iter().any(|lm| keep(lm) && same(lm, m));
             let in_last = if mentioned_last && denied_in_last && m.kind == Kind::Thing {

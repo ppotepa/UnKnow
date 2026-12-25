@@ -28,7 +28,7 @@ pub(crate) fn toward(a: &Ask, m: &Message) -> Option<lingua::response::Response>
     use lingua::response::{Range, Response};
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
     let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
-    if attrs.negative || roles.len() != 2 || matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _))) || m.act != MAct::AskWh || legend::name_of(*concept) != "Be" || at(Role::Place) != Some(&Node::En(Ent::Asked)) {
+    if attrs.negative || crate::answers::extra::core(m, roles) != 2 || matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _))) || m.act != MAct::AskWh || legend::name_of(*concept) != "Be" || at(Role::Place) != Some(&Node::En(Ent::Asked)) {
         return None;
     }
     let Some(Node::En(Ent::Desc { concept: way, .. })) = at(Role::Theme) else { return None };

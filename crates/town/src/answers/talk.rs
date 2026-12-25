@@ -138,17 +138,6 @@ pub(crate) fn asks_truth(m: &lingua::mcl::Message) -> bool {
         && roles.iter().any(|(r, id)| *r == Role::Quality && matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))) if legend::name_of(*concept) == "True"))
 }
 
-/// What the resident thinks of what was told it, asked right after a line on its source.
-pub(crate) fn of_the_told(last: &SpeechPlan) -> Option<lingua::response::Response> {
-    use lingua::response::Response;
-    let pred = last.utt.content.as_ref()?.pred;
-    if last.utt == Response::Believed.plan(last.register).utt {
-        Some(Response::Believed)
-    } else {
-        (pred == Concept::Tell).then_some(Response::Doubtful)
-    }
-}
-
 /// "What do you mean by that?": the reader's question of what the one addressed means.
 pub(crate) fn asks_meaning(m: &lingua::mcl::Message) -> bool {
     use lingua::mcl::{legend, Act as MAct, Ent, Node, Role};
@@ -169,10 +158,10 @@ pub(crate) fn meant(a: &Ask, on: Option<Basis>) -> Option<SpeechPlan> {
         let name = a.g.sim.world().people.get(p.index())?.name.clone();
         Some(Say::new(Act::Assert, Concept::Tell).agent(Np::Name(name)).patient(Np::Speaker).time(lingua::marks::Time::Earlier).register(a.reg).said())
     };
-    let held_of = a.g.soc.minds.held_of(a.me);
+    let held_of = || crate::answers::hush::held_of(&a.g.soc.minds, a.me);
     let held = match on? {
         Basis::Told(p) if p != a.me && p != a.asker => return teller(p),
-        Basis::Held(key) => held_of.iter().find(|h| {
+        Basis::Held(key) => held_of().find(|h| {
             let mut hash = kernel::Hash64::new();
             h.claim.hash_into(&mut hash);
             hash.finish() == key
@@ -180,7 +169,7 @@ pub(crate) fn meant(a: &Ask, on: Option<Basis>) -> Option<SpeechPlan> {
         Basis::Inferred("news") => {
             let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
             let claim = super::news::claim_reported(&news, super::news::report_id(last))?;
-            held_of.iter().find(|h| h.claim == claim)
+            held_of().find(|h| h.claim == claim)
         }
         _ => None,
     }?;

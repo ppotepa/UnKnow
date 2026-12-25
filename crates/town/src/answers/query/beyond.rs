@@ -125,7 +125,7 @@ pub(super) fn event_rank(q: &Query, m: &Message) -> u8 {
 /// ("Have you heard of dragons?" has no belief of the event Hear), in the order of `event_rank`, then certainty, then text.
 pub(super) fn believed(q: &Query, question: &Message, found: &mut Vec<Cand>) {
     let before = found.len();
-    for held in q.g.soc.minds.held_of(q.me).iter().filter(|h| h.claim.beyond()) {
+    for held in crate::answers::hush::held_of(&q.g.soc.minds, q.me).filter(|h| h.claim.beyond()) {
         if !matches(q, question, held.claim.message()) {
             continue;
         }
@@ -143,7 +143,7 @@ pub(super) fn believed(q: &Query, question: &Message, found: &mut Vec<Cand>) {
     if wanted.is_empty() {
         return;
     }
-    for held in q.g.soc.minds.held_of(q.me).iter().filter(|h| h.claim.beyond()) {
+    for held in crate::answers::hush::held_of(&q.g.soc.minds, q.me).filter(|h| h.claim.beyond()) {
         let message = held.claim.message();
         let about = concepts_named(q, message, true);
         if !about.iter().any(|c| wanted.contains(c)) {

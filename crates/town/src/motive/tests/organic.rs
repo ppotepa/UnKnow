@@ -372,7 +372,8 @@ fn a_neighbour_believed_ignorant_is_told_in_full_and_what_it_really_holds_change
     let (now, inn) = (f.sim.now(), f.inn);
     perceive(cook, inn, f.sim.world(), f.life.living().expect("living"), &mut f.soc.minds, now, None);
     let before = candidates_beside(&mut f, cook, other);
-    let news: Vec<&Candidate> = before.iter().filter(|c| c.kind == CandKind::Tell && c.target == SpeechTarget::Person(other)).collect();
+    // The news of the shelf rests on a state seen; a deed of a neighbour may be told beside it.
+    let news: Vec<&Candidate> = before.iter().filter(|c| c.kind == CandKind::Tell && c.evidence.is_some() && c.target == SpeechTarget::Person(other)).collect();
     assert_eq!(news.len(), 1, "something seen at the work is news to a liked neighbour: {before:?}");
     let key = news[0].claim().expect("a claim").key;
     assert_eq!(news[0].relevance, 60, "believed ignorant: told in full");

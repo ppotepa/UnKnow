@@ -119,6 +119,18 @@ impl Response {
                 Some((last, [])) => return format!("I live with {last}."),
                 Some((last, rest)) => return format!("I live with {} and {last}.", rest.join(", ")),
             },
+            Self::Fellows(names) => match names.split_last() {
+                None => "I work alone.",
+                Some((last, [])) => return format!("I work with {last}."),
+                Some((last, rest)) => return format!("I work with {} and {last}.", rest.join(", ")),
+            },
+            Self::Regulars(names) => match names.split_last() {
+                None => "Hardly anyone comes here.",
+                Some((last, [])) => return format!("{last} comes here."),
+                Some((last, rest)) => return format!("{} and {last} come here.", rest.join(", ")),
+            },
+            Self::YourChoice => "That's up to you.",
+            Self::Consider => "I'll think about it.",
             Self::Route { query, destination, name, dx, dy, range, .. } =>
                 return directions(query, destination, &name, dx, dy, range),
             Self::WhichItem => "Which one do you mean?",
@@ -127,6 +139,7 @@ impl Response {
             Self::ComeBack => "Come back when you can pay.",
             Self::NoLoan => "Even so, I won't lend you the coins.",
             Self::Agreed => "All right.",
+            Self::GoodLuck => "Good luck.",
             Self::Welcome => "Welcome to town.",
             Self::Appreciate => "Thank you.",
             Self::NoMoreNews => "I haven't heard any more news.",
