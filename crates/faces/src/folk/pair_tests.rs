@@ -45,7 +45,7 @@ fn pair(known: &[Known], n: usize, gap: f64, share: f64) -> [Shown<'_>; 2] {
 /// The pose of one of two and where it goes.
 fn stood(two: &[Shown; 2], side: usize, change: impl FnOnce(&mut Spec)) -> (Pose, Place) {
     let (one, other) = (&two[side], &two[1 - side]);
-    let mut spec = Spec::new(one, Some(other));
+    let mut spec = Spec::new(one, Some(other), NEAR);
     change(&mut spec);
     let offset = spec.offset;
     let pose = pose::build(spec);
@@ -202,7 +202,7 @@ fn a_pose_that_stands_in_is_where_its_person_is() {
 }
 
 #[test]
-fn a_talk_takes_eight_poses_of_each_and_the_same_call_gives_the_same_key() {
+fn a_talk_takes_one_loop_of_poses_of_each_and_the_same_call_gives_the_same_key() {
     let known = folk_of();
     for (n, gap) in [(0, 0.8), (1, 1.2), (3, 1.7)] {
         let mut keys = [(); 2].map(|()| std::collections::HashSet::new());
@@ -210,16 +210,16 @@ fn a_talk_takes_eight_poses_of_each_and_the_same_call_gives_the_same_key() {
             let mut two = pair(&known, n, gap, 1.0);
             two.iter_mut().for_each(|one| one.clock = f64::from(step) / 60.0);
             for (side, keys) in keys.iter_mut().enumerate() {
-                let key = || Spec::new(&two[side], Some(&two[1 - side])).key();
+                let key = || Spec::new(&two[side], Some(&two[1 - side]), NEAR).key();
                 assert!(key() == key());
                 keys.insert(key());
             }
         }
-        assert_eq!(keys.map(|k| k.len()), [8, 8], "pair {n}");
+        assert_eq!(keys.map(|k| k.len()), [usize::from(NEAR.still * NEAR.rounds); 2], "pair {n}");
     }
     let shares: std::collections::HashSet<_> = (0..=32).map(|share| {
         let two = pair(&known, 1, 1.2, f64::from(share) / 32.0);
-        Spec::new(&two[0], Some(&two[1])).key()
+        Spec::new(&two[0], Some(&two[1]), NEAR).key()
     }).collect();
     assert_eq!(shares.len(), 8, "alone, six parts of the way, and together");
 }
@@ -243,5 +243,7 @@ fn a_talk_costs_no_more_than_the_poses_of_two_more_loops() {
     };
     let (alone, together) = (made(false), made(true));
     println!("two who talk: {together} poses, alone {alone}");
-    assert!(together <= alone + 2 * (8 + 2 * 7), "{together} against {alone}");
+    // of each: one loop, and on each of the two ways of turning the parts of the way and the steps gone by meanwhile
+    let looped = u64::from(NEAR.still * NEAR.rounds);
+    assert!(together <= alone + 2 * (looped + 2 * 12), "{together} against {alone}");
 }

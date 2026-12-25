@@ -1,14 +1,19 @@
 //! The people of a moment as solids: each a mesh of the character engine's figure, taken into one `solid::World`
 //! with the places of head, chest and hand (the mock-up's `folk.js`).
 //!
-//! A pose is a finite thing: eight steps to a cycle of the legs or of what is done. It is built once, kept, and put
-//! wherever its person is; for one who looks it is built on a thread apart (`worker`). One who walks is held at the ground their pose has gone, so that a standing foot stays where
-//! it is; the body follows in steps of an eighth of a cycle. Feelings and style are those of `figure`; only the small
-//! differences from step to step are left out of a walk, so that eight steps make all of it.
+//! A pose is a finite thing: a number of steps to a cycle of the legs or of what is done, more near the player than far
+//! from them (`grain`). It is built once, kept, and put wherever its person is; for one who looks it is built on a thread
+//! apart (`worker`), and the next step of who walks alone before it is needed. One who walks is held at the ground their
+//! pose has gone, so that a standing foot stays where it is; the body follows in steps of the cycle. Feelings and style
+//! are those of `figure`; only the small differences from step to step are left out of a walk, so that one cycle makes
+//! all of it.
 
 mod drawing;
+mod grain;
 mod pose;
 mod settle;
+#[cfg(test)]
+mod grain_tests;
 #[cfg(test)]
 mod pair_tests;
 #[cfg(test)]
@@ -19,11 +24,12 @@ pub use procedural_characters::figure::person::Bond;
 
 use crate::figure::{self, Stance};
 use art::people;
+use grain::{FAR, NEAR};
 use pose::{Key, Pose, Spec};
 use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
-use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::sync::Arc;
 use worker::Worker;
 
@@ -47,6 +53,31 @@ pub struct Counts {
 #[doc(hidden)]
 pub fn counts() -> Counts {
     Counts { poses: POSES.load(Relaxed), scenes: SCENES.load(Relaxed), styles: STYLES.load(Relaxed) }
+}
+
+/// Poses kept after the last call of a crowd.
+static TALLY_KEPT: AtomicUsize = AtomicUsize::new(0);
+/// Wishes sent to the worker in that call.
+static TALLY_WAITING: AtomicUsize = AtomicUsize::new(0);
+/// People shown in a pose that was not theirs in that call.
+static TALLY_STALE: AtomicUsize = AtomicUsize::new(0);
+
+/// What the crowd holds and owes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Tally {
+    /// Poses kept.
+    pub kept: usize,
+    /// Wishes sent to the thread that builds.
+    pub waiting: usize,
+    /// People shown in a pose that is not theirs.
+    pub stale: usize,
+    /// Poses built since the program began.
+    pub built: u64,
+}
+
+/// The counters of the last call of a crowd.
+pub fn tally() -> Tally {
+    Tally { kept: TALLY_KEPT.load(Relaxed), waiting: TALLY_WAITING.load(Relaxed), stale: TALLY_STALE.load(Relaxed), built: POSES.load(Relaxed) }
 }
 
 /// Metres to a height of the library: a grown person.
@@ -167,6 +198,8 @@ pub struct Watch {
     pub player: u32,
     /// Metres from the player beyond which a coarser mesh serves.
     pub far: f64,
+    /// Metres from the player within which the time of a pose is told finely.
+    pub near: f64,
     /// The call returns only when everybody is as they are now: for a run that must play the same on every machine.
     /// Otherwise who has no pose yet keeps the pose shown before, or stands in one kept, until theirs is built.
     pub complete: bool,
@@ -251,17 +284,24 @@ impl Crowd {
         // who has no pose kept and is not built here, and what is wanted for them, in the order of the serving
         let (mut missing, mut wishes) = (Vec::new(), Vec::new());
         let mut fresh = 0;
+        // the next step of who walks, asked for before it is needed; and how many are shown in a pose not theirs
+        let looks_ahead = budget.is_none() && watch.is_some_and(|w| !w.complete);
+        let (mut ahead, mut stood_in) = (Vec::new(), 0);
         for i in order {
             let one = &people[i];
             let other = one.with.and_then(|w| ids.get(&w.id)).map(|&i| &people[i]);
             let other = other.filter(|o| o.id != one.id && o.with.is_some_and(|w| w.id == one.id));
-            let mut spec = Spec::new(one, other);
+            let grain = if watch.is_some_and(|w| off[i] > w.near) { FAR } else { NEAR };
+            let mut spec = Spec::new(one, other, grain);
             spec.coarse = watch.is_some_and(|w| off[i] > w.far);
             let key = spec.key();
             let offset = spec.offset;
             if let Some((pose, used)) = self.poses.get_mut(&key) {
                 *used = self.tick;
                 posed[i] = Some((Arc::clone(pose), offset));
+                if looks_ahead {
+                    ahead.extend(spec.ahead());
+                }
                 continue;
             }
             let Some(most) = budget else {
@@ -272,7 +312,10 @@ impl Crowd {
             };
             let stale = if fresh >= most { self.stale(one.id, one.who.mark).or_else(|| self.stand_in(&spec)) } else { None };
             posed[i] = Some(match stale {
-                Some(pose) => (pose, 0.0),
+                Some(pose) => {
+                    stood_in += 1;
+                    (pose, 0.0)
+                }
                 None => {
                     fresh += 1;
                     let pose = Arc::new(pose::build(spec));
@@ -281,6 +324,13 @@ impl Crowd {
                 }
             });
         }
+        // after all the wishes of who has no pose
+        for spec in ahead {
+            let key = spec.key();
+            if !self.poses.contains_key(&key) {
+                wishes.push((key, Arc::new(spec)));
+            }
+        }
         if !wishes.is_empty() {
             self.ask(&wishes, watch.is_some_and(|w| w.complete));
         }
@@ -288,11 +338,17 @@ impl Crowd {
             let one = &people[i];
             posed[i] = match self.poses.get(&key) {
                 Some((pose, _)) => Some((Arc::clone(pose), spec.offset)),
-                None => self.stale(one.id, one.who.mark).or_else(|| self.stand_in(&spec)).map(|pose| (pose, 0.0)),
+                None => {
+                    stood_in += 1;
+                    self.stale(one.id, one.who.mark).or_else(|| self.stand_in(&spec)).map(|pose| (pose, 0.0))
+                }
             };
         }
         let folk = self.put(people, &ids, posed);
         self.drop_old();
+        TALLY_KEPT.store(self.poses.len(), Relaxed);
+        TALLY_WAITING.store(wishes.len(), Relaxed);
+        TALLY_STALE.store(stood_in, Relaxed);
         folk
     }
 

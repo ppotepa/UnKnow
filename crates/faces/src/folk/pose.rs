@@ -1,5 +1,6 @@
 //! One pose: what says it, and the mesh and places that the character engine gives for it.
 
+use super::grain::{Grain, SERVED};
 use super::settle::Settle;
 use super::{drawing, Anchors, On, Shown, TALL};
 use crate::figure::{self, Moment, STYLE};
@@ -16,14 +17,6 @@ use procedural_characters::figure::{build_figure, tempo_of, travel, Seen};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock};
 
-/// Steps to a cycle of the legs or of what is done (the mock-up's `frames`).
-const FRAMES: i64 = 8;
-/// Cycles of what is done in place before the first comes again.
-const ROUNDS: i64 = 4;
-/// Eighths of a cycle that one mesh of what stands still is held: eight meshes serve all its rounds.
-const HELD: i64 = 4;
-/// The shares of a passing from one doing to another that are told apart, of sixteen.
-const SHARES: u8 = 4;
 /// The share of the steps of every sheet that is made (the mock-up's scene).
 const FINE: f64 = 0.8;
 /// The same for one who is far.
@@ -47,10 +40,10 @@ static STRIDING: LazyLock<Style> = LazyLock::new(|| {
 /// Where in its time an action is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Step {
-    /// Of one cycle of the legs.
-    Stride(u8),
-    /// Of the cycles of what is done in place.
-    Loop(u8),
+    /// Step `n` of one cycle of the legs, which has `of` of them.
+    Stride { n: u8, of: u8 },
+    /// Step `n` of the cycles of what is done in place, `of` of them to a cycle.
+    Loop { n: u8, of: u8 },
     /// The picture of what runs once.
     Once(u16),
 }
@@ -175,43 +168,42 @@ fn period(who: &Actor) -> f64 {
 }
 
 /// An action of a person at a moment, and how far the ground of its step is ahead of the ground passed.
-fn doing(who: &figure::Known, shown: &Shown, moment: Moment) -> (Doing, f64) {
+fn doing(who: &figure::Known, shown: &Shown, moment: Moment, grain: Grain) -> (Doing, f64) {
     let action = moment.action;
     let mut doing = Doing { action: action as u8, hauls: loaded(action, shown.hauls), step: Step::Once(moment.picture) };
     let usual: &Style = &STYLE;
     if actor(who, usual, doing).action.moves() {
         let one = actor(who, &STRIDING, doing);
         let cycle = (travel(&one, 1.0) - travel(&one, 0.0)) * TALL;
-        let eighth = cycle / FRAMES as f64;
-        let n = (shown.passed / eighth).round();
-        doing.step = Step::Stride((n as i64).rem_euclid(FRAMES) as u8);
-        return (doing, n * eighth - shown.passed);
+        let of = grain.stride;
+        let step = cycle / f64::from(of);
+        let n = (shown.passed / step).round();
+        doing.step = Step::Stride { n: (n as i64).rem_euclid(i64::from(of)) as u8, of };
+        return (doing, n * step - shown.passed);
     }
     if !runs_once(action) {
         // people are out of step with each other
         let own = (f64::from(shown.id) * 0.618_034).fract();
         let time = shown.clock / period(&actor(who, usual, doing)) + own;
-        let n = (time * FRAMES as f64 + 1e-6).floor() as i64;
-        doing.step = Step::Loop(looped(action, n));
+        let (of, rounds) = looped(action, grain);
+        let n = (time * f64::from(of) + 1e-6).floor() as i64;
+        doing.step = Step::Loop { n: n.rem_euclid(i64::from(of) * i64::from(rounds)) as u8, of };
     }
     (doing, 0.0)
 }
 
-/// The step of a loop, of the `n` eighths of a cycle gone by. Eight meshes serve: what stands still goes through its
-/// rounds in half cycles, work goes round one cycle, since its beat would be lost in halves.
-fn looped(action: Action, n: i64) -> u8 {
-    let step = match action {
-        Action::Hammer | Action::Dig | Action::Tend | Action::Saw | Action::Sew => n.rem_euclid(FRAMES),
-        // each round of serving is another movement
-        Action::Serve => n.rem_euclid(FRAMES * ROUNDS),
-        _ => n.rem_euclid(FRAMES * ROUNDS) / HELD * HELD,
-    };
-    step as u8
+/// The steps to a cycle of what is done in place, and the cycles before the first comes again: work goes round one.
+fn looped(action: Action, grain: Grain) -> (u8, u8) {
+    match action {
+        Action::Hammer | Action::Dig | Action::Tend | Action::Saw | Action::Sew => (grain.looped, 1),
+        Action::Serve => (grain.looped, SERVED),
+        _ => (grain.still, grain.rounds),
+    }
 }
 
-/// The share of a passing as it is shown: the middle of its quarter.
-fn quartered(share: u8) -> u8 {
-    let wide = 16 / SHARES;
+/// The share of a passing as it is shown: the middle of its part.
+fn quartered(share: u8, grain: Grain) -> u8 {
+    let wide = 16 / grain.shares;
     share.min(15) / wide * wide + wide / 2
 }
 
@@ -221,9 +213,9 @@ fn rounded(b: Bond) -> [i16; 7] {
 
 impl Spec {
     /// What says the pose of `one`, who is with `other` if they name each other. Two who walk together keep the time of
-    /// the first, and so do two who may touch; others who stand keep their own.
-    pub fn new(one: &Shown, other: Option<&Shown>) -> Spec {
-        let own = |of: &Shown| doing(&of.who.of, of, of.stance.now).0;
+    /// the first, and so do two who may touch; others who stand keep their own. `grain` says how finely time is told.
+    pub fn new(one: &Shown, other: Option<&Shown>, grain: Grain) -> Spec {
+        let own = |of: &Shown| doing(&of.who.of, of, of.stance.now, grain).0;
         let company = |of: &Shown| {
             let action = actor(&of.who.of, &STYLE, own(of)).action;
             (!action.busy() && !action.lies() && of.on.is_none()).then_some(action.moves())
@@ -236,17 +228,17 @@ impl Spec {
         let lead = other.filter(|o| one_time && !leads(one, o)).unwrap_or(one);
         let timed = |of: &Shown, moment: Moment| {
             let shown = Shown { id: lead.id, passed: lead.passed, clock: lead.clock, who: of.who, stance: of.stance, at: of.at, turn: of.turn, hauls: of.hauls, with: of.with, on: of.on };
-            doing(&of.who.of, &shown, moment)
+            doing(&of.who.of, &shown, moment, grain)
         };
         let (mut now, offset) = timed(one, one.stance.now);
         // what one sits or lies on holds them: no passing from what they did before
-        let on = one.on.filter(|_| !matches!(now.step, Step::Stride(_)));
-        let from = one.stance.from.filter(|_| on.is_none_or(|on| matches!(on, On::Work | On::Counter { .. }))).map(|(was, share)| (timed(one, was).0, quartered(share)));
+        let on = one.on.filter(|_| !matches!(now.step, Step::Stride { .. }));
+        let from = one.stance.from.filter(|_| on.is_none_or(|on| matches!(on, On::Work | On::Counter { .. }))).map(|(was, share)| (timed(one, was).0, quartered(share, grain)));
         let pair = other.and_then(|o| {
             let (bond, back) = bonds?;
             let mut doing = timed(o, o.stance.now).0;
             // the other is at the same step as this one: a step of their own would make a pose of every two steps
-            if matches!((now.step, doing.step), (Step::Loop(_), Step::Loop(_))) {
+            if matches!((now.step, doing.step), (Step::Loop { .. }, Step::Loop { .. })) {
                 if lead.id == one.id { doing.step = now.step } else { now.step = doing.step }
             }
             let (gap, share) = if strides { (0, 2 * TURNS) } else { (gap, turned(share_of(one, o))) };
@@ -271,6 +263,16 @@ impl Spec {
         self.mark
     }
 
+    /// The same person one step of the legs further: for one who walks alone and passes from nothing.
+    pub fn ahead(&self) -> Option<Spec> {
+        let Step::Stride { n, of } = self.now.step else { return None };
+        if self.pair.is_some() || self.from.is_some() {
+            return None;
+        }
+        let now = Doing { step: Step::Stride { n: (n + 1) % of, of }, ..self.now };
+        Some(Spec { who: Arc::clone(&self.who), mark: self.mark, now, from: None, pair: None, on: self.on, offset: self.offset, coarse: self.coarse })
+    }
+
     /// How well this pose does for one who should be in `other`: on the same furniture first, then simply standing.
     pub fn suits(&self, other: &Spec) -> (bool, bool) {
         (self.on == other.on, self.now.action == Action::Idle as u8 && self.from.is_none() && self.pair.is_none())
@@ -278,7 +280,7 @@ impl Spec {
 
     /// Whether the legs carry them along.
     pub fn strides(&self) -> bool {
-        matches!(self.now.step, Step::Stride(_))
+        matches!(self.now.step, Step::Stride { .. })
     }
 
     /// Runs `f` on the actor of this pose and the seconds that go with it.
@@ -369,9 +371,9 @@ fn moment<'a>(who: &'a figure::Known, usual: &'a Style, striding: &'a Style, doi
             }
             return (one, clock);
         }
-        Step::Stride(n) | Step::Loop(n) => f64::from(n) / FRAMES as f64,
+        Step::Stride { n, of } | Step::Loop { n, of } => f64::from(n) / f64::from(of),
     };
-    let style = if matches!(doing.step, Step::Stride(_)) { striding } else { usual };
+    let style = if matches!(doing.step, Step::Stride { .. }) { striding } else { usual };
     let mut one = actor(who, style, doing);
     (one.cycle, one.phase) = (time.floor(), time - time.floor());
     let clock = time * period(&one);
