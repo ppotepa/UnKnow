@@ -2,7 +2,7 @@
 //! the room they stand in. Its still pictures are drawn in parts and kept while the watcher is in the building.
 
 mod cameras;
-mod furnish;
+pub(crate) mod furnish;
 mod level;
 mod stage;
 

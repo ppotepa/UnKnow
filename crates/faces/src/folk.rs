@@ -8,6 +8,7 @@
 
 mod drawing;
 mod pose;
+mod settle;
 #[cfg(test)]
 mod tests;
 
@@ -50,6 +51,29 @@ pub struct With {
     pub bond: Bond,
 }
 
+/// What of the room a person is on or at. Heights are metres over the floor under them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum On {
+    /// On a seat: `Shown::at` is the floor under its middle, `turn` the way they face.
+    Seat {
+        /// The top of the seat.
+        top: f64,
+        /// The top of the table before them.
+        table: Option<f64>,
+        /// The right hand goes from the table to the mouth.
+        eats: bool,
+    },
+    /// Asleep on a bed: `Shown::at` is the floor under the middle of the pillow, `turn` the way from head to feet.
+    Bed {
+        /// The top of what they lie on.
+        top: f64,
+        /// The top of the pillow, at least `top`.
+        pillow: f64,
+    },
+    /// On their feet at a piece of furniture that stands in the world: the figure brings none of its own.
+    Work,
+}
+
 /// One person to show.
 pub struct Shown<'a> {
     /// Comes back as the `thing` of every part of their mesh.
@@ -72,6 +96,8 @@ pub struct Shown<'a> {
     /// The one they stand with. Two who name each other are placed about the middle of their two places
     /// and, unless they walk, turned to each other whatever `turn` says.
     pub with: Option<With>,
+    /// What they sit or lie on, or work at. It does not count for one who walks.
+    pub on: Option<On>,
 }
 
 /// Where the parts of a person are in the world, in metres.
@@ -198,7 +224,14 @@ fn place(one: &Shown, other: Option<&Shown>, pose: &Pose, offset: f64) -> Place 
     }
     let (s, c) = turn.to_radians().sin_cos();
     at = [at[0] + s * offset, at[1], at[2] + c * offset];
-    Place { at, turn: turn + pose.turn }
+    let turn = turn + pose.turn;
+    if let Some(On::Bed { top, .. }) = one.on {
+        // the head on the pillow, the whole body on the mattress
+        let head = pose.head_on_floor();
+        let [x, _, z] = Pose::put([head[0], 0.0, head[1]], [0.0; 3], turn);
+        at = [at[0] - x, at[1] + top, at[2] - z];
+    }
+    Place { at, turn }
 }
 
 fn take(world: &mut solid::World, pose: &Pose, place: &Place, id: u32) {

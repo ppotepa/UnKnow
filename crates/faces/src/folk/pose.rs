@@ -1,6 +1,7 @@
 //! One pose: what says it, and the mesh and places that the character engine gives for it.
 
-use super::{drawing, Anchors, Shown, TALL};
+use super::settle::Settle;
+use super::{drawing, Anchors, On, Shown, TALL};
 use crate::figure::{self, Moment, STYLE};
 use art::people::{Action, ACTIONS};
 use procedural_characters::figure::actor::{Action as Act, Actor, Body, Passing};
@@ -9,6 +10,7 @@ use procedural_characters::figure::pair::pair_up;
 use procedural_characters::figure::person::Bond;
 use procedural_characters::figure::pose::{Skeleton, R};
 use procedural_characters::figure::scene::{Scene, Stuff};
+use procedural_characters::figure::sit::Seat;
 use procedural_characters::figure::style::Style;
 use procedural_characters::figure::{build_figure, tempo_of, travel, Seen};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -67,6 +69,7 @@ pub(super) struct Spec {
     now: Doing,
     from: Option<(Doing, u8)>,
     pair: Option<Pair>,
+    on: Option<On>,
     /// Metres along the way by which the ground of this pose is ahead of the ground passed.
     pub offset: f64,
 }
@@ -81,6 +84,7 @@ pub(super) struct Key {
     now: Doing,
     from: Option<(Doing, u8)>,
     pair: Option<PairKey>,
+    on: Option<[i32; 4]>,
 }
 
 impl Key {
@@ -168,22 +172,30 @@ impl Spec {
     pub fn new(one: &Shown, other: Option<&Shown>) -> Spec {
         let lead = other.filter(|o| !leads(one, o)).unwrap_or(one);
         let timed = |of: &Shown, moment: Moment| {
-            let shown = Shown { id: lead.id, passed: lead.passed, clock: lead.clock, who: of.who, stance: of.stance, at: of.at, turn: of.turn, hauls: of.hauls, with: of.with };
+            let shown = Shown { id: lead.id, passed: lead.passed, clock: lead.clock, who: of.who, stance: of.stance, at: of.at, turn: of.turn, hauls: of.hauls, with: of.with, on: of.on };
             doing(&of.who.of, &shown, moment)
         };
         let (now, offset) = timed(one, one.stance.now);
-        let from = one.stance.from.map(|(was, share)| (timed(one, was).0, share));
+        // what one sits or lies on holds them: no passing from what they did before
+        let on = one.on.filter(|_| !matches!(now.step, Step::Stride(_)));
+        let from = one.stance.from.filter(|_| on.is_none_or(|on| on == On::Work)).map(|(was, share)| (timed(one, was).0, share));
         let pair = other.and_then(|o| {
             let (mine, theirs) = (one.with?, o.with?);
             let doing = timed(o, o.stance.now).0;
             Some(Pair { who: Arc::clone(&o.who.of), mark: o.who.mark, doing, bond: mine.bond, back: theirs.bond, first: leads(one, o) })
         });
-        Spec { who: Arc::clone(&one.who.of), mark: one.who.mark, now, from, pair, offset }
+        Spec { who: Arc::clone(&one.who.of), mark: one.who.mark, now, from, pair, on, offset }
     }
 
     pub fn key(&self) -> Key {
         let pair = self.pair.as_ref().map(|p| (p.mark, p.doing, rounded(p.bond), rounded(p.back), p.first));
-        Key { mark: self.mark, now: self.now, from: self.from, pair }
+        let mm = |x: f64| (x * 1000.0).round() as i32;
+        let on = self.on.map(|on| match on {
+            On::Seat { top, table, eats } => [1 + i32::from(eats), mm(top), table.map_or(0, mm), 0],
+            On::Bed { top, pillow } => [3, mm(top), mm(pillow), 0],
+            On::Work => [4, 0, 0, 0],
+        });
+        Key { mark: self.mark, now: self.now, from: self.from, pair, on }
     }
 
     pub fn mark(&self) -> u64 {
@@ -207,6 +219,13 @@ impl Spec {
                     let you = moment(&pair.who, usual, striding, pair.doing).0;
                     let [a, b] = if pair.first { pair_up(&me, &you, pair.bond, pair.back, clock) } else { pair_up(&you, &me, pair.back, pair.bond, clock) };
                     me = if pair.first { a } else { b };
+                }
+                if let Some(on) = self.on {
+                    // the furniture is the room's
+                    me.place = false;
+                    if let On::Seat { top, table, eats } = on {
+                        me.seat = Some(Seat { top: top / TALL, table: table.map(|t| t / TALL), eats });
+                    }
                 }
                 f(&me, clock)
             })
@@ -307,11 +326,27 @@ pub(super) fn build(spec: Spec) -> Pose {
     mesh.parts = scene.parts.clone();
     mesh.tag_of = scene.parts.clone();
     drawing::keep(serial, scene);
-    let Parts { head, chest, hand, tread, turn } = parts;
+    let Parts { mut head, mut chest, mut hand, tread, turn } = parts;
+    if let Some(On::Bed { top: bed, pillow }) = spec.on {
+        let places = mesh.v.as_chunks::<8>().0.iter().map(|q| [f64::from(q[0]), f64::from(q[1]), f64::from(q[2])]);
+        let settle = Settle::new(places, head[2], (pillow - bed).max(0.0) / TALL);
+        top = 0.0;
+        for q in mesh.v.as_chunks_mut::<8>().0 {
+            let p = settle.put([f64::from(q[0]), f64::from(q[1]), f64::from(q[2])]);
+            q[1] = p[1] as f32;
+            top = top.max(q[1]);
+        }
+        [head, chest, hand] = [head, chest, hand].map(|p| settle.put(p));
+    }
     Pose { serial, spec, mesh, head, chest, hand, top: f64::from(top), tread, turn }
 }
 
 impl Pose {
+    /// Where the middle of the head is over the floor plan, beside the middle of the feet.
+    pub fn head_on_floor(&self) -> [f64; 2] {
+        [self.head[0], self.head[2]]
+    }
+
     /// A place of the mesh in the world, when it stands at `at` turned by `turn` degrees.
     pub fn put(p: [f64; 3], at: [f64; 3], turn: f64) -> [f64; 3] {
         let (s, c) = turn.to_radians().sin_cos();
