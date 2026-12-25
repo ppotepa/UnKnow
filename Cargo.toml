@@ -76,8 +76,10 @@ debug = "line-tables-only"
 # Tests run the simulation for days: at opt-level 1 the town and headless tests run about five
 # times faster (36 s to 7 s) for 20 s more of a cold build, with the same results (measured
 # 2026-12-15). Overflow checks and debug assertions stay on.
+# Without the thin-local LTO of the default the tests of `town` compile in 76 s instead of 96 (2026-12-25, one pair).
 # Less debug information to generate and link in test builds (to be measured by the lead at the check:
 # the builds showed "optimized + debuginfo"); panics keep file and line.
 [profile.test]
 opt-level = 1
 debug = "line-tables-only"
+lto = "off"
