@@ -336,11 +336,10 @@ fn rules_choose_nothing_alone_when_nothing_presses() {
     assert_eq!(c[0].intent, Intent::Nothing);
 }
 
-#[test]
-fn the_same_seed_gives_the_same_life() {
+fn check_the_same_seed_gives_the_same_life(days: u32) {
     let go = || {
         let (mut sim, mut soc, mut board, mut life) = town(3);
-        let reports = run(&mut sim, &mut soc, &mut board, &mut life, 2 * 24 * 60);
+        let reports = run(&mut sim, &mut soc, &mut board, &mut life, days * 24 * 60);
         (reports.len(), life.hash(), soc.hash(), sim.hash())
     };
     let a = go();
@@ -349,9 +348,13 @@ fn the_same_seed_gives_the_same_life() {
 }
 
 #[test]
-fn people_form_intents_and_some_carry_them_out() {
+fn the_same_seed_gives_the_same_life_short() {
+    check_the_same_seed_gives_the_same_life(1);
+}
+
+fn check_people_form_intents_and_some_carry_them_out(days: u32) {
     let (mut sim, mut soc, mut board, mut life) = town(1);
-    let reports = run(&mut sim, &mut soc, &mut board, &mut life, 3 * 24 * 60);
+    let reports = run(&mut sim, &mut soc, &mut board, &mut life, days * 24 * 60);
     let intents = reports.iter().filter(|r| matches!(r.what, What::Intent { .. })).count();
     let acts = reports.iter().filter(|r| matches!(r.what, What::Act(_))).count();
     assert!(intents > 10 && acts > 5, "{intents} intents, {acts} acts");
@@ -359,6 +362,11 @@ fn people_form_intents_and_some_carry_them_out() {
     let n = marks.len();
     marks.dedup();
     assert_eq!(marks.len(), n, "each report has its own mark");
+}
+
+#[test]
+fn people_form_intents_and_some_carry_them_out_short() {
+    check_people_form_intents_and_some_carry_them_out(1);
 }
 
 /// Runs until the first request is up; gives its id.
@@ -448,3 +456,45 @@ fn every_store_has_its_keepers_hours() {
 }
 
 include!("tests/more.rs");
+
+mod slow {
+    use super::*;
+
+    #[test]
+    fn the_same_seed_gives_the_same_life() {
+        check_the_same_seed_gives_the_same_life(2);
+    }
+
+    #[test]
+    fn people_form_intents_and_some_carry_them_out() {
+        check_people_form_intents_and_some_carry_them_out(3);
+    }
+
+    #[test]
+    fn hostility_does_not_run_away_in_thirty_days() {
+        // Seed 8: the quarrels of every seed 1 to 20 reach 50 percent hostility at some day (checked after 5S5), but
+        // the three snapshots catch it only on some seeds; seed 4 caught none once the character traits moved the draws.
+        let (mut sim, mut soc, mut board, mut life) = felt_town(8);
+        let folk = sim.bodies().len() as u32;
+        let mut curve = Vec::new();
+        for day in 1..=30 {
+            run(&mut sim, &mut soc, &mut board, &mut life, 24 * 60);
+            life.take();
+            if day % 10 == 0 {
+                let mut hostile = 0u32;
+                for me in 0..folk {
+                    for other in (0..folk).filter(|&o| o != me) {
+                        hostile += u32::from(soc.relation_view(PersonId(me), PersonId(other)).unwrap().hostility >= Unit::from_percent(50));
+                    }
+                }
+                curve.push(hostile);
+            }
+        }
+        // One in five of the ordered pairs is a generous bound: the town quarrels, it does not fall apart.
+        let pairs = folk * (folk - 1);
+        assert!(curve.iter().all(|&h| h * 5 <= pairs), "hostile pairs by day 10, 20, 30: {curve:?} of {pairs}");
+        // Two who quarrelled make up when they meet calm again (decision 430), so a snapshot may find the town at peace: the
+        // quarrels reach the relation on some day of the three, not on each.
+        assert!(curve.iter().any(|&h| h > 0), "the quarrels do reach the relation: {curve:?}");
+    }
+}

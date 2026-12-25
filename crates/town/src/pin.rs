@@ -468,16 +468,20 @@ fn scenes_text(out: &mut String) {
     spell_scene(out);
 }
 
-#[test]
-fn present_behaviour_is_pinned() {
-    let mut run = String::new();
-    let mut records = Vec::new();
-    run_texts(&mut run, &mut records);
-    check("town-pin-run", &run);
-    let mut scenes = String::new();
-    scenes_text(&mut scenes);
-    check("town-pin-scenes", &scenes);
-    let mut recorded = String::new();
-    records_text(&records, &mut recorded);
-    check("town-pin-records", &recorded);
+mod slow {
+    use super::*;
+
+    #[test]
+    fn present_behaviour_is_pinned() {
+        let mut run = String::new();
+        let mut records = Vec::new();
+        run_texts(&mut run, &mut records);
+        check("town-pin-run", &run);
+        let mut scenes = String::new();
+        scenes_text(&mut scenes);
+        check("town-pin-scenes", &scenes);
+        let mut recorded = String::new();
+        records_text(&records, &mut recorded);
+        check("town-pin-records", &recorded);
+    }
 }

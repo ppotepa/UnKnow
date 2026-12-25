@@ -65,33 +65,6 @@ fn the_clock_dates_social_events() {
     assert!(met <= minute && minute - met <= 1, "last_met {met} is the minute of the event {minute}");
 }
 
-#[test]
-fn hostility_does_not_run_away_in_thirty_days() {
-    // Seed 8: the quarrels of every seed 1 to 20 reach 50 percent hostility at some day (checked after 5S5), but
-    // the three snapshots catch it only on some seeds; seed 4 caught none once the character traits moved the draws.
-    let (mut sim, mut soc, mut board, mut life) = felt_town(8);
-    let folk = sim.bodies().len() as u32;
-    let mut curve = Vec::new();
-    for day in 1..=30 {
-        run(&mut sim, &mut soc, &mut board, &mut life, 24 * 60);
-        life.take();
-        if day % 10 == 0 {
-            let mut hostile = 0u32;
-            for me in 0..folk {
-                for other in (0..folk).filter(|&o| o != me) {
-                    hostile += u32::from(soc.relation_view(PersonId(me), PersonId(other)).unwrap().hostility >= Unit::from_percent(50));
-                }
-            }
-            curve.push(hostile);
-        }
-    }
-    // One in five of the ordered pairs is a generous bound: the town quarrels, it does not fall apart.
-    let pairs = folk * (folk - 1);
-    assert!(curve.iter().all(|&h| h * 5 <= pairs), "hostile pairs by day 10, 20, 30: {curve:?} of {pairs}");
-    // Two who quarrelled make up when they meet calm again (decision 430), so a snapshot may find the town at peace: the
-    // quarrels reach the relation on some day of the three, not on each.
-    assert!(curve.iter().any(|&h| h > 0), "the quarrels do reach the relation: {curve:?}");
-}
 
 #[test]
 fn a_quarrels_resentment_fades() {
