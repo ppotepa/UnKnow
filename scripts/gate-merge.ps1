@@ -89,6 +89,10 @@ function Invoke-Towns([string]$Exe, [object[]]$Runs, [bool]$Full) {
 # the suite's findings and do not fail the gate; a talk suite that did not finish, a talk that was not played (it panics,
 # refuses a line or does not answer: exit 4; no talk of the reference does) or one that differs between the two ways
 # (exit 3) does.
+# The batch of talks does not get faster past six threads: all 1,038 talks took 306 s of wall time and 1,312 processor
+# seconds with six, 381 s and 1,656 with ten, 644 s and 623 with one (one run each, 2026-12-25). Every thread builds its
+# own towns and warms its own reader, so more threads cost more processor time.
+$TalkJobs = 6
 function Invoke-Talks([string]$Exe, [string[]]$Only, [int]$Sample) {
     $alone = if ($Sample -ge 1000000) { 'every one' } else { "$Sample" }
     Say "-- talk suite, all talks in one process, $alone also in a process of its own"
@@ -97,7 +101,7 @@ function Invoke-Talks([string]$Exe, [string[]]$Only, [int]$Sample) {
     $folder = Join-Path $dir ('talks\run-{0:yyyyMMdd-HHmmss-fff}-{1}' -f (Get-Date), $PID)
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $folder) | Out-Null
     $toolArgs = @('-I', '-B', (Join-Path $PSScriptRoot 'check-talk.py'), '--engine', $Exe, '--out', $folder, '--suite', 'all',
-        '--jobs', "$($script:Budget)", '--verify-sample', "$Sample")
+        '--jobs', "$([Math]::Min($script:Budget, $TalkJobs))", '--verify-sample', "$Sample")
     if ($Only.Count -gt 0) { $toolArgs += @('--cases') + $Only }
     $out = @(& python @toolArgs 2>&1 | ForEach-Object { $_.ToString() })
     $code = $LASTEXITCODE
