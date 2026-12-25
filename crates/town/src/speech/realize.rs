@@ -241,7 +241,7 @@ impl Chat {
                     link: part.link,
                 }
             });
-            let mannered = parts.get(at).and_then(|part| part.said.mannered()).map(|text| (at, text));
+            let mannered = parts.get(at).and_then(|part| part.said.mannered(&crate::answer::sex_of(gm.ground().sim.world()))).map(|text| (at, text));
             let language = self.language.with(PortSettings { cx: &cx, var, told_days: 0 });
             wording::realise(prepared, &*self.language, &*language, &cx, var, (p.me, p.speaker), mannered)
         };

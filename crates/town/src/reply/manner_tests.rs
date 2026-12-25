@@ -32,7 +32,7 @@ fn a_calm_speaker_is_whole_and_says_what_was_said_before() {
     let m = Mood::CALM.manner(Register::Plain);
     assert_eq!((m.brevity, m.broken, m.cut_off), (0, false, false));
     for p in plans() {
-        assert_eq!(Said::of(p, None).in_manner(m).mannered(), None, "a whole manner leaves the text to the realizer");
+        assert_eq!(Said::of(p, None).in_manner(m).mannered(&|_| None), None, "a whole manner leaves the text to the realizer");
     }
 }
 
@@ -55,7 +55,7 @@ fn the_same_answer_from_a_calm_and_a_rattled_person_differs_in_manner_only() {
             *ma,
         )
         .unwrap();
-        let broken = rattled.mannered().expect("a rattled speaker has a mannered text");
+        let broken = rattled.mannered(&|_| None).expect("a rattled speaker has a mannered text");
         assert_ne!(whole, broken);
         assert!(broken.contains(" - "), "{broken}");
         // It says the same: dropping the stammered first word leaves the whole line (the reader
@@ -75,7 +75,7 @@ fn brevity_and_breaking_follow_the_feelings() {
     assert!(!m(Mood { fear: 60, ..Mood::CALM }).broken);
     let all = Mood { anxiety: 59, fear: 100, anger: 100, sadness: 100, shame: 100, hungry: true, ..Mood::CALM };
     assert_eq!(m(all).brevity, 3);
-    let short_lines: Vec<String> = plans().into_iter().filter_map(|p| Said::of(p, None).in_manner(m(LOW)).mannered()).collect();
+    let short_lines: Vec<String> = plans().into_iter().filter_map(|p| Said::of(p, None).in_manner(m(LOW)).mannered(&|_| None)).collect();
     assert_eq!(short_lines.len(), 2);
 }
 
@@ -87,4 +87,22 @@ fn character_leans_the_bar() {
     let sad = Mood { sadness: 65, ..Mood::CALM };
     assert_eq!(sad.manner(Register::Plain).brevity, 1);
     assert_eq!(Mood { gossip: 80, ..sad }.manner(Register::Plain).brevity, 0, "the talkative say the whole of it");
+}
+
+#[test]
+fn a_woman_is_she_and_a_man_is_he() {
+    use lingua::mcl::{Ent, Node};
+    let world = genesis::generate(&world::Params { seed: 1, ..world::Params::default() });
+    for (sex, pronoun) in [(world::Sex::Woman, "she"), (world::Sex::Man, "he")] {
+        let who = world.people.iter().find(|p| p.sex == sex).expect("both sexes live here").id.0;
+        let mut said = Said::of(say(Act::Assert, bread(Concept::Need)), None).in_manner(RATTLED.manner(Register::Plain));
+        let Operation::Say { message, .. } = &mut said.op else { panic!("a line") };
+        for node in &mut message.nodes {
+            if *node == Node::En(Ent::Speaker) {
+                *node = Node::En(Ent::Person(who));
+            }
+        }
+        let text = said.mannered(&crate::answer::sex_of(&world)).expect("a rattled speaker has a mannered text").to_lowercase();
+        assert!(text.split(|c: char| !c.is_alphabetic()).any(|w| w == pronoun), "{sex:?}: {text}");
+    }
 }

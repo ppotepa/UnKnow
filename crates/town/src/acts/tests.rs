@@ -14,7 +14,7 @@ fn every_act_of_the_row_can_be_started() {
         let l = started(row);
         assert_eq!(l.message.validate(), Ok(()), "{row:?}");
         assert_eq!(l.message.act, row.act(), "{row:?}");
-        let text = l.text().unwrap_or_else(|| panic!("{row:?} has no words: {}", l.message.spell()));
+        let text = l.text(&|_| None).unwrap_or_else(|| panic!("{row:?} has no words: {}", l.message.spell()));
         println!("start {row:?}: {text}");
     }
 }
@@ -54,7 +54,7 @@ fn every_act_of_the_row_has_a_reply() {
         for st in stances() {
             let r = reply(&heard, &st, Register::Plain).unwrap_or_else(|| panic!("{row:?} has no reply"));
             assert_eq!(r.message.validate(), Ok(()), "{row:?} {st:?}");
-            let text = r.text().unwrap_or_else(|| panic!("{row:?} reply has no words: {}", r.message.spell()));
+            let text = r.text(&|_| None).unwrap_or_else(|| panic!("{row:?} reply has no words: {}", r.message.spell()));
             println!("{row:?} ({}/{} {:?} auth={} able={}): {text}", st.willing, st.trust, st.holds, st.authority, st.able);
         }
     }
@@ -95,7 +95,7 @@ fn what_a_mind_answers_follows_how_it_stands() {
 
 #[test]
 fn an_introduction_is_given_back_with_the_minds_own_name() {
-    let t = reply(&started(Row::Introduce).message, &Stance::open(), Register::Plain).unwrap().text().unwrap();
+    let t = reply(&started(Row::Introduce).message, &Stance::open(), Register::Plain).unwrap().text(&|_| None).unwrap();
     assert!(t.contains("Yora"), "{t}");
 }
 
@@ -107,13 +107,13 @@ fn the_acts_the_reader_reads_back() {
     let mut lines: Vec<(String, Row, Message)> = Vec::new();
     for row in Row::ALL {
         let l = started(row);
-        lines.push((l.text().unwrap(), row, l.message));
+        lines.push((l.text(&|_| None).unwrap(), row, l.message));
     }
     for rep in Row::ALL.iter().flat_map(|row| {
         let h = started(*row).message;
         reply(&h, &Stance::open(), Register::Plain).map(|r| (*row, r))
     }) {
-        lines.push((rep.1.text().unwrap(), rep.0, rep.1.message));
+        lines.push((rep.1.text(&|_| None).unwrap(), rep.0, rep.1.message));
     }
     for (text, row, m) in &lines {
         let heard = tongue().analyze(text, &cx).readings.into_iter().next().map(|r| tongue().heard(&r).0);

@@ -36,6 +36,15 @@ pub fn set_old_composer(on: bool) {
     crate::speech::default_tongue().apply(&lingua::bridge::Switches { composer: Some(!on), ..Default::default() });
 }
 
+/// Whether a person is a man, for "he" and "she": a resident as the world says; the id past the last of them is the
+/// player, a man.
+pub(crate) fn sex_of(world: &world::World) -> impl Fn(&lingua::mcl::Ent) -> Option<bool> + '_ {
+    move |e| match e {
+        lingua::mcl::Ent::Person(n) => Some(world.people.get(*n as usize).is_none_or(|p| p.sex == world::Sex::Man)),
+        _ => None,
+    }
+}
+
 /// How a line was worded.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Via {
@@ -109,7 +118,7 @@ impl Said {
     /// The text of the answer's message in its manner, when the manner is not whole and the
     /// composer can say the message in it; none otherwise (the whole text then stands). Joined
     /// clauses and formulas stay whole; no word of the message is added or changed.
-    pub fn mannered(&self) -> Option<String> {
+    pub fn mannered(&self, sex: &dyn Fn(&lingua::mcl::Ent) -> Option<bool>) -> Option<String> {
         use lingua::voice::{nobody, Who};
         let Operation::Say { message, manner, .. } = &self.op else { return None };
         if lingua::voice::speech(*manner) == lingua::voice::Speech::Whole {
@@ -125,8 +134,7 @@ impl Said {
         if self.lost.iter().any(|l| *l != "cue") {
             return None;
         }
-        let sex = |_: &lingua::mcl::Ent| None;
-        let who = Who { speaker: &lingua::mcl::Ent::Speaker, addressee: &lingua::mcl::Ent::Addressee, sex: &sex, name: &nobody };
+        let who = Who { speaker: &lingua::mcl::Ent::Speaker, addressee: &lingua::mcl::Ent::Addressee, sex, name: &nobody };
         let style = lingua::voice::Style { contract: manner.register != English::Curt };
         crate::speech::default_tongue().say_manner(message, &who, style, *manner).ok().filter(|t| !t.trim().is_empty())
     }
@@ -163,7 +171,7 @@ mod tests {
         use lingua::say::{Np, Say};
         let welcome = Say::new(Act::Exclaim, Concept::HelpV).agent(Np::Speaker).patient(Np::Addressee).plan();
         let broken = Manner { register: English::Plain, brevity: 3, broken: true, cut_off: false };
-        assert_eq!(Said::of(welcome, None).in_manner(broken).mannered(), None, "a formula stays the formula under stress");
+        assert_eq!(Said::of(welcome, None).in_manner(broken).mannered(&|_| None), None, "a formula stays the formula under stress");
     }
 
     #[test]

@@ -137,10 +137,9 @@ pub struct Line {
 
 impl Line {
     /// The words of the line, when the composer has words for it.
-    pub fn text(&self) -> Option<String> {
+    pub fn text(&self, sex: &dyn Fn(&Ent) -> Option<bool>) -> Option<String> {
         let (speaker, addressee) = (Ent::Speaker, Ent::Addressee);
-        let nobody = |_: &Ent| None;
-        let who = Who { speaker: &speaker, addressee: &addressee, sex: &nobody, name: &lingua::voice::nobody };
+        let who = Who { speaker: &speaker, addressee: &addressee, sex, name: &lingua::voice::nobody };
         crate::speech::default_tongue().say_in(&self.message, &who, lingua::voice::Style { contract: self.register != Register::Curt }, self.register)
             .ok()
             .filter(|t| !t.trim().is_empty())
