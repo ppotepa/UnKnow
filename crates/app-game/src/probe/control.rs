@@ -186,11 +186,11 @@ impl Job for Tap {
 /// run key is held for Enter when it is a call (`Some(true)`), as Shift+Enter is.
 /// A line that starts with `/` must parse as the typed line does, and its addressee must be near.
 pub(super) fn check_line(g: &Game, text: &str) -> Result<(), String> {
-    if !text.starts_with('/') {
+    if !text.starts_with('/') || say::slash::deed(text).is_some() {
         return Ok(());
     }
     match say::slash::parse(text) {
-        Err(say::slash::Bad::Unknown(c)) => Err(format!("unknown command {c}; use /w, /c, /s or /to")),
+        Err(say::slash::Bad::Unknown(c)) => Err(format!("unknown command {c}; use /w, /c, /s, /to, /trade, /give or /listen")),
         Err(say::slash::Bad::Empty) => Err("the command needs words (and a name for /w and /to)".to_string()),
         Ok(p) => match &p.to {
             Some(name) if say::slash::resolve(g, name).is_none() => Err("Nobody near answers to that.".to_string()),

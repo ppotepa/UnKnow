@@ -3,7 +3,7 @@
 use crate::focus::Holder;
 use crate::game::{Game, Offer, Target};
 use crate::lines::{Source, Thread};
-use world::built::{FixtureKind, UNIT};
+use world::built::FixtureKind;
 use world::Pos;
 use crate::{feed, parse_options, session, Options};
 use kernel::PersonId;
@@ -170,85 +170,57 @@ fn someone_in_reach(g: &mut Game) -> PersonId {
 }
 
 #[test]
-fn t_in_organic_play_opens_the_typed_line_addressed_to_the_nearest_person() {
+fn e_beside_a_person_opens_the_line_addressed_to_them() {
     let mut g = in_the_tavern();
     assert!(g.typed_talk());
-    let near = someone_in_reach(&mut g);
+    let who = someone_in_reach(&mut g);
+    assert_eq!(g.target(), Some(Target::Person(who)));
+    g.key(Key::Act, true);
+    assert_eq!(crate::side::say::addressee(&g), Some(who));
+    assert!(g.typing() && g.offer.is_none() && g.conv.is_none());
+}
+
+#[test]
+fn t_beside_a_person_opens_the_line_for_nobody() {
+    let mut g = in_the_tavern();
+    someone_in_reach(&mut g);
     feed(&mut g, "T");
     assert!(g.typing() && g.conv.is_none() && g.offer.is_none(), "T opens the typed line, not a menu talk");
-    assert_eq!(g.say.to, Some(near), "the line is addressed to the nearest person");
+    assert_eq!(crate::side::say::addressee(&g), None);
+    let head = crate::side::say::head_of(&g);
+    assert!(head == "To nobody:" || head.ends_with(" near:"), "{head}");
 }
 
-/// Decision 364: a typed line stays with the partner of the open talk while in reach; the one walked up to (within the
-/// nearest reach, two tiles) takes it only when the partner is not within it; with no talk open the nearest is addressed.
-/// Outdoors, the player stands at the feet of a person `a` with another `b` for whom `at(g, a, b)` gives the place the
-/// player then stands at; a talk is opened with `a` first. `b` is `None` when no two people in the town fit.
-fn talk_then_stand(at: impl Fn(&Game, PersonId, PersonId) -> Option<(i32, i32)>) -> (Game, PersonId, Option<PersonId>) {
-    let mut g = session(&options("", 120), false);
-    let everyone: Vec<PersonId> = (0..g.player.0).map(PersonId).collect();
-    let mut found = None;
-    'search: for &a in &everyone {
-        g.stand_where(a);
-        if !g.with_player(a) {
-            continue;
-        }
-        for &b in &everyone {
-            if b != a && g.with_player(b) {
-                if let Some(xy) = at(&g, a, b) {
-                    found = Some((a, b, xy));
-                    break 'search;
-                }
-            }
-        }
-    }
-    let Some((a, b, xy)) = found else { return (g, PersonId(0), None) };
-    g.stand_where(a);
-    assert_eq!(g.life.chat().engaged(g.player), None, "no talk is open yet");
-    feed(&mut g, "T");
-    assert_eq!(g.say.to, Some(a), "with no talk open the nearest is addressed");
+#[test]
+fn t_during_an_open_talk_opens_the_line_for_nobody() {
+    let mut g = in_the_tavern();
+    let who = someone_in_reach(&mut g);
+    g.open_line_to(who);
     feed(&mut g, "type:Hello|Z");
     frames(&mut g, 2 * crate::bubbles::HOLD_MAX as u32);
-    assert_eq!(g.life.chat().engaged(g.player), Some(a), "the talk with the one addressed is open");
-    // People move while the talk runs: the place is asked for again, at where they stand now.
-    let (x, y) = at(&g, a, b).unwrap_or(xy);
-    g.teleport(g.floor, x, y);
-    (g, a, Some(b))
-}
-
-fn gap(g: &Game, p: PersonId, q: PersonId) -> i32 {
-    let (a, b) = (g.feet(p), g.feet(q));
-    (a.0 - b.0).abs().max((a.1 - b.1).abs())
+    feed(&mut g, "T");
+    assert_eq!(g.say.to, None);
 }
 
 #[test]
-fn the_partner_keeps_the_line_when_nobody_else_is_within_two_tiles() {
-    let (mut g, a, b) = talk_then_stand(|g, a, b| (gap(g, a, b) > 2 * UNIT).then(|| g.feet(a)));
-    b.expect("a second person farther than two tiles from the partner");
-    assert!(g.close_by(a).is_some() && g.close_by(b.unwrap()).is_none());
-    feed(&mut g, "T");
-    assert_eq!(g.say.to, Some(a));
-}
+fn trade_is_reached_from_the_talk() {
+    let mut g = session(&options("", 120), false);
+    let everyone = (0..g.player.0).map(PersonId);
+    let keeper = everyone.clone().find(|&p| g.is_keeper(p) && g.offers(Target::Person(p)).contains(&Offer::Trade)).expect("a keeper who trades");
+    g.stand_where(keeper);
+    g.open_line_to(keeper);
+    feed(&mut g, "type:/trade|Z");
+    assert_eq!(crate::windows::state(&g), Some(crate::windows::Win::Trade));
+    assert!(!g.typing());
 
-#[test]
-fn the_partner_keeps_the_line_when_both_are_within_two_tiles() {
-    // The player stands a third of the way from the second person to the partner: both within two tiles, the second nearer.
-    let (mut g, a, b) = talk_then_stand(|g, a, b| {
-        let (pa, pb) = (g.feet(a), g.feet(b));
-        (gap(g, a, b) > 0 && gap(g, a, b) <= 3 * UNIT).then(|| (pb.0 + (pa.0 - pb.0) / 3, pb.1 + (pa.1 - pb.1) / 3))
-    });
-    let b = b.expect("a second person within three tiles of the partner");
-    assert!(g.close_by(a).is_some() && g.close_by(b).is_some() && g.nearest() == Some(b));
-    feed(&mut g, "T");
-    assert_eq!(g.say.to, Some(a), "two people near: the partner, not the nearest");
-}
-
-#[test]
-fn the_one_walked_up_to_takes_the_line_when_the_partner_is_farther_than_two_tiles() {
-    let (mut g, a, b) = talk_then_stand(|g, a, b| (gap(g, a, b) > 2 * UNIT).then(|| g.feet(b)));
-    let b = b.expect("a second person farther than two tiles from the partner");
-    assert!(g.close_by(a).is_none() && g.nearest() == Some(b));
-    feed(&mut g, "T");
-    assert_eq!(g.say.to, Some(b));
+    let mut h = in_the_tavern();
+    let who = someone_in_reach(&mut h);
+    let other = everyone.clone().find(|&p| !h.is_keeper(p) && crate::side::say::slash::in_reach(&h, p)).unwrap_or(who);
+    assert!(!h.offers(Target::Person(other)).contains(&Offer::Trade));
+    h.open_line_to(other);
+    feed(&mut h, "type:/trade|Z");
+    assert!(h.typing() && h.conv.is_none(), "refused, the line stays");
+    assert_eq!(h.toast.as_ref().map(|t| t.0.as_str()), Some("That cannot be done just now."));
 }
 
 #[test]
@@ -292,11 +264,11 @@ fn with_old_speech_t_opens_the_menu_talk_and_a_person_offers_talk() {
 }
 
 #[test]
-fn the_ring_says_talk_in_organic_play_and_with_old_speech() {
+fn the_ring_says_e_talk_in_organic_play_and_t_talk_with_old_speech() {
     let mut g = in_the_tavern();
     let near = someone_in_reach(&mut g);
     let t = Target::Person(near);
-    assert!(crate::side::focus::offers(&g, t).contains(&('T', "Talk".to_string())), "{:?}", crate::side::focus::offers(&g, t));
+    assert_eq!(crate::side::focus::offers(&g, t), [('E', "Talk".to_string())]);
     assert!(!crate::side::focus::offers(&g, t).iter().any(|(_, w)| w == "Chat"), "Chat is Talk now");
     g.life.set_speech_mode(town::organic::SpeechMode::Old);
     assert!(crate::side::focus::offers(&g, t).contains(&('T', "Talk".to_string())));

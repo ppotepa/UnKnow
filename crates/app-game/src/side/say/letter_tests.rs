@@ -81,6 +81,15 @@ fn t_opens_the_box_and_its_letter_is_dropped_even_when_it_comes_in_the_next_poll
 }
 
 #[test]
+fn e_opens_the_box_on_a_person_and_its_letter_is_dropped() {
+    let (mut g, a) = beside_someone();
+    g.stand_where(a);
+    assert!(press(&mut g, Key::Act, true));
+    assert!(typing(&g));
+    assert_eq!(g.say.editor.text(), "");
+}
+
+#[test]
 fn a_press_that_is_not_a_letter_never_asks_to_drop_the_next_character() {
     let (mut g, _) = beside_someone();
     assert!(!press(&mut g, Key::Talk, false));

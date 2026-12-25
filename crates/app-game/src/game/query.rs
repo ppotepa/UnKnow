@@ -182,18 +182,6 @@ impl Game {
         }
         best.map(|(_, who)| who)
     }
-
-    /// Who a typed line goes to when the box opens (decision 364): the partner of the open talk while they are in
-    /// reach, unless someone else stands within the nearest reach and the partner does not (the one walked up to
-    /// takes it); with no partner in reach, the nearest.
-    pub fn addressee_for_typing(&self) -> Option<PersonId> {
-        let partner = self.life.chat().engaged(self.player).filter(|&p| crate::side::say::slash::in_reach(self, p));
-        match partner {
-            Some(p) if self.close_by(p).is_some() || self.nearest().is_none() => Some(p),
-            Some(_) => self.nearest(),
-            None => self.nearest(),
-        }
-    }
 }
 
 #[cfg(test)]

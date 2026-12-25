@@ -155,12 +155,12 @@ fn left_click_on_a_person_chats_or_lists() {
     let at = g.tile_of(who);
     stand_near(&mut g, at, 1);
     let (x, y) = on_person(&g, who);
-    // What a left click on a person does, from the game's own offers and talk mode: the list
-    // when there is one, else a chat when the line is typed, else nothing.
-    let want = if !g.offers(Target::Person(who)).is_empty() {
-        "list"
-    } else if g.typed_talk() {
+    // What a left click on a person does, from the game's own offers and talk mode: a chat
+    // when the line is typed, else the list when there is one, else nothing.
+    let want = if g.typed_talk() {
         "chat"
+    } else if !g.offers(Target::Person(who)).is_empty() {
+        "list"
     } else {
         "none"
     };

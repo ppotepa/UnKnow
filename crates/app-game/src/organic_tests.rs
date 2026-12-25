@@ -99,6 +99,8 @@ fn enter(g: &mut Game, name: &str) {
 fn typed(g: &mut Game, text: &str) {
     use crate::bubbles::HOLD_MAX;
     crate::feed(g, "T");
+    // The line is addressed: to the partner of the talk in reach, else to the nearest.
+    g.say.to = g.life.chat().engaged(g.player).filter(|&p| crate::side::say::slash::in_reach(g, p)).or_else(|| g.nearest());
     crate::feed(g, &format!("type:{text}"));
     crate::feed(g, "Z");
     let start = g.sim.now().0;

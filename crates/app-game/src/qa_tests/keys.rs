@@ -313,7 +313,7 @@ fn play_by_the_screen(size: (i32, i32)) -> Player {
     assert!(p.g.conv.is_none(), "Esc leaves the trade");
 
     // A chat: walk towards the nearest person outdoors until one is in reach, then T opens the
-    // typed line addressed to them (organic normal play has no menu talk).
+    // typed line for nobody (organic normal play has no menu talk).
     for _ in 0..20 {
         if p.g.nearest().is_some() {
             break;
@@ -328,7 +328,7 @@ fn play_by_the_screen(size: (i32, i32)) -> Player {
     assert!(p.can(Key::Talk), "T is shown");
     p.press(Key::Talk);
     assert!(p.g.typing() && p.g.conv.is_none(), "T opens the typed chat, not a menu talk");
-    assert_eq!(p.g.say.to, near, "the line is addressed to the nearest person");
+    assert_eq!(p.g.say.to, None, "T says it aloud");
     p.mark("a chat, the box has the keys");
     // The box names its own keys (Enter says, Esc cancels), so Esc is not in the strip while it is open.
     let esc = Press(Key::Cancel, 1);

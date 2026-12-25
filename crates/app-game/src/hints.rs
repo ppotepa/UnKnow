@@ -68,7 +68,7 @@ const fn card(first: First, text: &'static str, about: Option<&'static str>) -> 
 pub(crate) const CARDS: &[Card] = &[
     card(First::Purse, "You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry.", None),
     card(First::Target, "The ring shows what you can act on. Press E to act.", None),
-    card(First::Person, "You have not met this person. Press T to chat.", Some("people")),
+    card(First::Person, "You have not met this person. Press E to talk.", Some("people")),
     card(First::GreyBubble, "A grey bubble means someone is saying something you cannot make out yet. Stand closer.", None),
     card(First::Board, "This is the town board. Press E to read what is posted.", None),
     card(First::BoardRead, "What you read is kept in your journal. Press J to look at it.", Some("journal")),
@@ -374,18 +374,31 @@ pub(crate) fn strip_pairs(g: &Game) -> Vec<(&'static str, &'static str)> {
     }
     // The typed line takes the letters, H among them: only what the line does is named.
     if crate::side::say::typing(g) {
-        return if g.say.editor.text().is_empty() { vec![("Esc", "cancel")] } else { vec![("Enter", "say"), ("Esc", "cancel")] };
+        let mut out = if g.say.editor.text().is_empty() { vec![("Esc", "cancel")] } else { vec![("Enter", "say"), ("Esc", "cancel")] };
+        if let Some(who) = crate::side::say::addressee(g) {
+            let held = g.offers(Target::Person(who));
+            if held.contains(&Offer::Trade) {
+                out.push(("/trade", "trade"));
+            }
+            if held.iter().any(|o| matches!(o, Offer::Give | Offer::GiveBread | Offer::GiveHide | Offer::GiveWood | Offer::GiveHerbs)) {
+                out.push(("/give", "give"));
+            }
+        }
+        return out;
     }
     let mut out: Vec<(&'static str, &'static str)> = Vec::new();
     if matches!(holder, Holder::World | Holder::Book | Holder::Chat) {
         out.push(("WASD", "walk"));
         // E acts on the target only when it offers something (in organic play a person may offer nothing).
-        if target(g).is_some_and(|t| !offers(g, t).is_empty()) {
+        let at = target(g);
+        if g.typed_talk() && matches!(at, Some(Target::Person(_))) {
+            out.push(("E", "talk"));
+        } else if at.is_some_and(|t| !offers(g, t).is_empty()) {
             out.push(("E", "act"));
         }
-        // In organic normal play T opens the typed line, whoever is near (`Game::typed_talk`).
+        // In organic normal play T opens the typed line for nobody, whoever is near (`Game::typed_talk`).
         if g.typed_talk() {
-            out.push(("T", "chat"));
+            out.push(("T", "say"));
         } else if g.nearest().is_some() {
             out.push(("T", "talk"));
         }

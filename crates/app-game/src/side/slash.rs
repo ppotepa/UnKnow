@@ -2,10 +2,13 @@
 //! `/c text` calls, `/s text` says, `/to NAME text` says to a named addressee. A name with
 //! spaces is put in quotes. A line that does not start with `/` is a plain say.
 //!
+//! `/trade`, `/give THING` and `/listen` say nothing: they do with the addressee of the line what
+//! their offer list holds (`deed`).
+//!
 //! A person can be addressed only by what the player could call them: the name once it is
 //! tied to the face, else what can be seen of them ("cook", "grey-haired").
 
-use crate::game::Game;
+use crate::game::{Game, Offer};
 use kernel::PersonId;
 use town::speech::Volume;
 
@@ -30,7 +33,7 @@ pub(crate) fn in_reach_count(g: &Game) -> usize {
 /// An empty line is for `open_to`; a command that names no one or one who is not in reach is for
 /// no one.
 pub(crate) fn addressee(g: &Game, raw: &str, open_to: Option<PersonId>) -> Option<PersonId> {
-    if raw.trim().is_empty() {
+    if raw.trim().is_empty() || deed(raw).is_some() {
         return open_to.filter(|&p| in_reach(g, p));
     }
     let parsed = parse(raw).ok()?;
@@ -59,6 +62,32 @@ pub(crate) enum Bad {
     Unknown(String),
     /// The command has no words, or no addressee to go with them.
     Empty,
+}
+
+/// A command of the line that says nothing and does something with its addressee.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Deed {
+    Do(Offer),
+    /// `/give` without a thing that can be given.
+    GiveWhat,
+}
+
+/// The deed a line commands, if it is one of those commands.
+pub(crate) fn deed(line: &str) -> Option<Deed> {
+    let mut words = line.trim().strip_prefix('/')?.split_whitespace().map(str::to_lowercase);
+    Some(Deed::Do(match words.next()?.as_str() {
+        "trade" => Offer::Trade,
+        "listen" => Offer::Listen,
+        "give" => match words.next().as_deref() {
+            Some("bread") => Offer::GiveBread,
+            Some("hide") => Offer::GiveHide,
+            Some("wood") => Offer::GiveWood,
+            Some("herbs") => Offer::GiveHerbs,
+            Some("meat") => Offer::Give,
+            _ => return Some(Deed::GiveWhat),
+        },
+        _ => return None,
+    }))
 }
 
 /// The name, bare or in quotes, at the start of `s`, and what follows it.
@@ -261,7 +290,7 @@ mod tests {
         assert!(g.send("/w Zzyzx psst").is_none());
         assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("Nobody near answers to that."));
         assert!(g.send("/x hi").is_none());
-        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("Unknown command /x. Use /w, /c, /s or /to."));
+        assert_eq!(g.toast.as_ref().map(|t| t.0.as_str()), Some("Unknown command /x. Use /w, /c, /s, /to, /trade, /give or /listen."));
         assert!(g.send("/s").is_none());
         // A name the player does not know is not used; the first name of a stranger does not match.
         let (mut h, _, _) = beside_someone();

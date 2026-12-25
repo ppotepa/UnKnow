@@ -311,17 +311,30 @@ fn organic_noon() -> Game {
 }
 
 #[test]
-fn in_organic_play_the_strip_always_says_t_chat_and_the_stranger_card_says_chat() {
+fn in_organic_play_the_strip_always_says_t_say_and_the_stranger_card_says_e_talk() {
     let mut g = organic_noon();
     assert!(g.typed_talk());
     g.stand_on(world::Pos::new(-1000, -1000));
     assert!(g.nearest().is_none());
-    assert!(strip_pairs(&g).contains(&("T", "chat")), "{:?}", strip_pairs(&g));
+    assert!(strip_pairs(&g).contains(&("T", "say")), "{:?}", strip_pairs(&g));
     assert!(!strip_pairs(&g).contains(&("T", "talk")));
     in_the_ring(&mut g);
     check(&mut g);
-    assert_eq!(g.teach.card().map(|c| c.text), Some("You have not met this person. Press T to chat."));
-    assert_eq!(card_of(First::Person).text, "You have not met this person. Press T to chat.");
+    assert_eq!(g.teach.card().map(|c| c.text), Some("You have not met this person. Press E to talk."));
+    assert_eq!(card_of(First::Person).text, "You have not met this person. Press E to talk.");
+}
+
+#[test]
+fn the_strip_says_e_talk_and_t_say() {
+    let mut g = organic_noon();
+    let who = in_the_ring(&mut g);
+    let pairs = strip_pairs(&g);
+    assert!(pairs.contains(&("E", "talk")) && pairs.contains(&("T", "say")), "{pairs:?}");
+    // With the line open to a keeper the strip names the commands.
+    let keeper = (0..g.player.0).map(PersonId).find(|&p| g.offers(Target::Person(p)).contains(&Offer::Trade)).unwrap_or(who);
+    g.stand_where(keeper);
+    g.open_line_to(keeper);
+    assert_eq!(strip_pairs(&g).contains(&("/trade", "trade")), g.offers(Target::Person(keeper)).contains(&Offer::Trade));
 }
 
 #[test]
@@ -332,7 +345,7 @@ fn with_old_speech_the_strip_says_t_talk_only_in_reach() {
     assert!(!strip_pairs(&g).contains(&("T", "talk")));
     in_the_ring(&mut g);
     assert!(strip_pairs(&g).contains(&("T", "talk")));
-    assert!(!strip_pairs(&g).contains(&("T", "chat")));
+    assert!(!strip_pairs(&g).contains(&("T", "say")));
 }
 
 #[test]

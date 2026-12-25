@@ -1,6 +1,7 @@
 //! What the game does with the free line: typing, history, sending, and the replies that come back.
 
 use super::*;
+use crate::game::Target;
 
 /// What the player says on choosing Talk.
 const GREETING: &str = "Hello.";
@@ -156,10 +157,37 @@ impl Game {
     /// cannot go (an unknown command, nobody near by that name) stays in the line.
     pub(super) fn send_line(&mut self) {
         let raw = self.say.editor.text().to_string();
+        if let Some(deed) = slash::deed(&raw) {
+            return self.do_deed(deed, &raw);
+        }
         if self.send(&raw).is_some() {
             self.close_line();
             self.focus.give(Holder::World);
         }
+    }
+
+    /// `/trade`, `/give` and `/listen`: what the addressee's offer list would do. Refused, with
+    /// the line left open, when nobody is addressed or their list does not hold it now.
+    fn do_deed(&mut self, deed: slash::Deed, raw: &str) {
+        let slash::Deed::Do(offer) = deed else {
+            return self.refuse("Give what? bread, hide, wood, herbs or meat.".to_string());
+        };
+        let Some(who) = self.say.to.filter(|&p| slash::in_reach(self, p)) else {
+            return self.refuse("Nobody is addressed.".to_string());
+        };
+        let target = Target::Person(who);
+        if !self.offers(target).contains(&offer) {
+            return self.refuse("That cannot be done just now.".to_string());
+        }
+        if self.say.history.last().map(String::as_str) != Some(raw) {
+            self.say.history.push(raw.to_string());
+            if self.say.history.len() > HISTORY {
+                self.say.history.remove(0);
+            }
+        }
+        self.close_line();
+        self.focus.give(Holder::World);
+        self.take_offer(target, offer);
     }
 
     /// Closes the box to type in, dropping what was typed: an unsent draft is never speech.
@@ -227,7 +255,7 @@ impl Game {
         let parsed = match slash::parse(raw) {
             Ok(p) => p,
             Err(slash::Bad::Unknown(c)) => {
-                self.refuse(format!("Unknown command {c}. Use /w, /c, /s or /to."));
+                self.refuse(format!("Unknown command {c}. Use /w, /c, /s, /to, /trade, /give or /listen."));
                 return None;
             }
             Err(slash::Bad::Empty) => return None,

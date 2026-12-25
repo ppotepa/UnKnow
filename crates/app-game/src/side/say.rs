@@ -104,7 +104,7 @@ const HISTORY: usize = 12;
 /// A press of a key, from the window's events. `letter` is true when the adapter says the press came from the letter of the
 /// key (`InputEvent::PressLetter`: Z and X, which are also Confirm and Cancel, and T). While the free line has the keys the
 /// letter is typed by the character that follows it, in this poll or the next, so the press is not a key; Enter and Esc
-/// (`letter` false) are always keys. Returns whether the "t" that follows is the letter of the T that opened the box, to be
+/// (`letter` false) are always keys. Returns whether the "t" or "e" that follows is the letter of the T or E that opened the box, to be
 /// dropped: the box was not open before the press and is open now.
 pub(crate) fn press(g: &mut Game, key: Key, letter: bool) -> bool {
     let was_typing = typing(g);
@@ -112,7 +112,7 @@ pub(crate) fn press(g: &mut Game, key: Key, letter: bool) -> bool {
         return false;
     }
     g.key(key, true);
-    letter && key == Key::Talk && !was_typing && typing(g)
+    letter && matches!(key, Key::Talk | Key::Act) && !was_typing && typing(g)
 }
 
 /// True while the free line has the keys.
@@ -360,7 +360,7 @@ fn target_name(g: &Game) -> Option<String> {
 }
 
 /// The head of the input row now.
-fn head_of(g: &Game) -> String {
+pub(crate) fn head_of(g: &Game) -> String {
     let parsed = slash::parse(g.say.editor.text()).ok();
     let call = parsed.as_ref().is_some_and(|p| !p.plain && p.volume == Volume::Call) || g.running;
     // A whisper goes to the one it names and to nobody else.

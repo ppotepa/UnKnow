@@ -222,8 +222,9 @@ impl Game {
         match self.target_of(goal) {
             Some(Target::Exit) => LeftClick::Through,
             Some(Target::Door(id) | Target::Store(id)) if self.public_open(id) && self.shut_words(id).is_none() => LeftClick::Through,
-            Some(t) if !matches!(t, Target::Object(_) | Target::Fixture(_)) && !self.offers(t).is_empty() => LeftClick::List(t),
+            // In typed speech a click on a person talks to them, as E does.
             _ if matches!(goal, Goal::Person(_)) && self.typed_talk() => LeftClick::Chat,
+            Some(t) if !matches!(t, Target::Object(_) | Target::Fixture(_)) && !self.offers(t).is_empty() => LeftClick::List(t),
             _ if matches!(goal, Goal::Thing(_) | Goal::Fixture(_)) => LeftClick::Look,
             _ => LeftClick::Nothing,
         }

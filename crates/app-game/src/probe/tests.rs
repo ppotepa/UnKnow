@@ -251,13 +251,13 @@ fn the_free_line_and_the_keys_are_driven_like_a_players() {
     assert_eq!(m.run(&mut g, "face w"), ["facing dir=w"]);
     assert_eq!(g.facing, Facing::Left);
     assert!(m.run(&mut g, "key bogus")[0].starts_with("err"));
-    // Act next to a person opens the list of offers, and the card says so.
+    // Act next to a person opens the typed line to them, and the card says so.
     let who = somebody(&mut g);
     let r = m.run(&mut g, "act");
     assert_eq!(r[0], "acted");
-    assert!(g.offer.is_some() && r.iter().any(|l| l.starts_with("card ")), "{r:?} {who:?}");
+    assert!(g.offer.is_none() && g.typing() && r.iter().any(|l| l.starts_with("card ")), "{r:?} {who:?}");
     let r = m.run(&mut g, "key Esc");
-    assert!(r[0].starts_with("key name=Esc") && g.offer.is_none(), "{r:?}");
+    assert!(r[0].starts_with("key name=Esc") && !g.typing(), "{r:?}");
     let before = g.age;
     assert_eq!(m.run(&mut g, "step frames=5")[0], "stepped frames=5");
     assert_eq!(g.age, before + 5);

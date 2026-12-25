@@ -71,16 +71,6 @@ impl Game {
         }
     }
 
-    /// T in organic normal play opens the typed line (decision 364): addressed to the partner of the open talk while
-    /// that talk is not closed (the town's own state, `Chat::engaged`) and the partner stands in reach of a word,
-    /// unless another stands within the nearest reach and the partner does not; the nearest person when no talk is open.
-    pub(super) fn type_to_nearest(&mut self) {
-        match self.addressee_for_typing() {
-            Some(who) => self.open_line_to(who),
-            None => self.open_line(),
-        }
-    }
-
     /// T opens a talk with the nearest person (the menu talk: old speech and the winter demo).
     pub(super) fn talk_to_nearest(&mut self) {
         if let Some(who) = self.nearest() {
@@ -116,9 +106,12 @@ impl Game {
             return;
         }
         match key {
-            // In organic normal play T opens the box to type in, addressed to the nearest person.
+            // In organic normal play T says it aloud: the line is for nobody, whoever is near (a name in it still addresses them).
+            Key::Talk if self.typed_talk() => {
+                self.say.to = None;
+                return self.open_line();
+            }
             // Old speech and the winter demo keep the menu talk with the nearest person.
-            Key::Talk if self.typed_talk() => return self.type_to_nearest(),
             Key::Talk => return self.talk_to_nearest(),
             // In the demo, Tab opens the winter register as it always has.
             Key::Menu if self.winter.is_some() => return self.press(key),
@@ -211,8 +204,10 @@ impl Game {
                 if let Some(target) = self.target() {
                     self.held = [false; 4];
                     self.walked = 0;
-                    // A person with nothing to offer (organic normal play, no meat) has no list.
-                    if !self.offers(target).is_empty() {
+                    // E on a person is talk in typed speech; the rest of their offers are commands of the line.
+                    if matches!(target, Target::Person(_)) && self.typed_talk() {
+                        self.take_offer(target, Offer::Talk);
+                    } else if !self.offers(target).is_empty() {
                         self.offer = Some(OfferMenu { target, cursor: 0 });
                     }
                 }
@@ -244,62 +239,67 @@ impl Game {
             Key::Confirm => {
                 let (target, offer) = (menu.target, offers[menu.cursor]);
                 self.offer = None;
-                match (target, offer) {
-                    (Target::Person(who), Offer::Talk) => {
-                        self.bubbles.retain(|b| b.who != who);
-                        self.begin_talk(who);
-                    }
-                    (_, Offer::Listen) => {
-                        if let Some((id, _)) = self.group_conversation_here() {
-                            self.begin_group_conversation(id);
-                        }
-                    }
-                    (_, Offer::Trade) => {
-                        if let Some(who) = self.keeper(target) {
-                            self.bubbles.retain(|b| b.who != who);
-                            self.begin_trade(who);
-                        }
-                    }
-                    (Target::Person(who), Offer::Give) => {
-                        self.give_meat(who);
-                    }
-                    (Target::Person(who), Offer::GiveWood) => {
-                        self.give_wood(who);
-                    }
-                    (Target::Person(who), Offer::GiveHerbs) => {
-                        self.give_herbs(who);
-                    }
-                    (Target::Person(who), Offer::GiveHide) => {
-                        self.give_hide(who);
-                    }
-                    (Target::Person(who), Offer::GiveBread) => {
-                        self.give_bread(who);
-                    }
-                    (Target::Store(id), Offer::Stores) => {
-                        self.store_meat(id);
-                    }
-                    (Target::Person(_), Offer::Stores) => {
-                        if let Some(id) = self.room_place() {
-                            self.store_meat(id);
-                        }
-                    }
-                    (_, Offer::Read) => self.reading = Some(0),
-                    (Target::Store(id) | Target::Door(id), Offer::Enter | Offer::Intrude) => self.enter(id),
-                    (_, Offer::Leave) => self.leave(),
-                    (t, Offer::Use(a)) => {
-                        crate::objects::perform_offer(self, t, a);
-                    }
-                    // A held key or a quick second click waits out the swing (`combat.rs`); `strike` itself does not.
-                    // A bare toast, not a line of the chat: a held key would write it every frame.
-                    (Target::Beast(_), Offer::Strike) if !self.pointer.combat.ready(self.age) => {
-                        self.toast = Some(("You are still swinging.".to_string(), self.age + 30));
-                    }
-                    (Target::Beast(i), Offer::Strike) => {
-                        self.pointer.combat.swung(self.age);
-                        self.strike(i);
-                    }
-                    _ => {}
+                self.take_offer(target, offer);
+            }
+            _ => {}
+        }
+    }
+
+    /// Does what a row of an offer list says; the commands of the typed line do the same.
+    pub(crate) fn take_offer(&mut self, target: Target, offer: Offer) {
+        match (target, offer) {
+            (Target::Person(who), Offer::Talk) => {
+                self.bubbles.retain(|b| b.who != who);
+                self.begin_talk(who);
+            }
+            (_, Offer::Listen) => {
+                if let Some((id, _)) = self.group_conversation_here() {
+                    self.begin_group_conversation(id);
                 }
+            }
+            (_, Offer::Trade) => {
+                if let Some(who) = self.keeper(target) {
+                    self.bubbles.retain(|b| b.who != who);
+                    self.begin_trade(who);
+                }
+            }
+            (Target::Person(who), Offer::Give) => {
+                self.give_meat(who);
+            }
+            (Target::Person(who), Offer::GiveWood) => {
+                self.give_wood(who);
+            }
+            (Target::Person(who), Offer::GiveHerbs) => {
+                self.give_herbs(who);
+            }
+            (Target::Person(who), Offer::GiveHide) => {
+                self.give_hide(who);
+            }
+            (Target::Person(who), Offer::GiveBread) => {
+                self.give_bread(who);
+            }
+            (Target::Store(id), Offer::Stores) => {
+                self.store_meat(id);
+            }
+            (Target::Person(_), Offer::Stores) => {
+                if let Some(id) = self.room_place() {
+                    self.store_meat(id);
+                }
+            }
+            (_, Offer::Read) => self.reading = Some(0),
+            (Target::Store(id) | Target::Door(id), Offer::Enter | Offer::Intrude) => self.enter(id),
+            (_, Offer::Leave) => self.leave(),
+            (t, Offer::Use(a)) => {
+                crate::objects::perform_offer(self, t, a);
+            }
+            // A held key or a quick second click waits out the swing (`combat.rs`); `strike` itself does not.
+            // A bare toast, not a line of the chat: a held key would write it every frame.
+            (Target::Beast(_), Offer::Strike) if !self.pointer.combat.ready(self.age) => {
+                self.toast = Some(("You are still swinging.".to_string(), self.age + 30));
+            }
+            (Target::Beast(i), Offer::Strike) => {
+                self.pointer.combat.swung(self.age);
+                self.strike(i);
             }
             _ => {}
         }
