@@ -19,7 +19,9 @@ impl Chat {
     pub(super) fn admit_turn(&self, p: &Pending, turn: &mut reply::Turn, earlier: &[reply::Turn]) -> bool {
         // a name told ("My name is Anna, I am a baker.") commits nobody to anything: it is taken in whatever else the line says
         let acts = |d: &reply::Deed| !matches!(d, reply::Deed::Named);
-        let ambiguous_action = turn.deed().is_some_and(|d| acts(d) && (p.before.information_only
+        // a goodbye is taken as one whatever stands unread beside it: leaving commits nobody to anything
+        let goodbye = |d: &reply::Deed| matches!(d, reply::Deed::Leave) && interpret::says_goodbye(&p.heard);
+        let ambiguous_action = turn.deed().is_some_and(|d| acts(d) && !goodbye(d) && (p.before.information_only
             || p.before.binding.is_some_and(|binding| !binding.permits(d, p.before.sale))))
             || earlier.iter().any(|part| part.deed().is_some_and(acts) || part.recalled.is_some());
         // "I will pay.": a promise with a part left open is heard or agreed to, and binds nobody

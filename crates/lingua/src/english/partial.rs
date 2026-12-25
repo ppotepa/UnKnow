@@ -8,11 +8,25 @@ use crate::plan::Partial;
 /// Classes of the words that only hold a sentence together: the lexicon is not asked about them.
 const GRAMMAR: [&str; 13] = ["DET", "PRON", "POSS", "PREP", "COP", "DO", "HAVE", "MOD", "WH", "NOT", "THERE", "PLEASE", "YES"];
 
+/// The words that, after a name, are part of the name of a place ("Venner Farm", "the Venner house"): the endings the
+/// town gives its places (`genesis`), which lingua cannot read from the world.
+const PLACE_ENDS: &[&str] = &word_list!(PARTIAL_PLACE_ENDS);
+
 /// The classes one of which, first in a line, makes it a question.
 const OPENS_A_QUESTION: [&str; 5] = ["WH", "COP", "DO", "HAVE", "MOD"];
 
 fn is_of(w: &Word, classes: &[&str]) -> bool {
     w.cls.iter().any(|c| classes.contains(&c.class))
+}
+
+/// The first name and the surname of one of the two who are talking.
+fn own_name(full: &Option<String>) -> Option<(&str, Option<&str>)> {
+    let mut words = full.as_deref()?.split_whitespace();
+    Some((words.next()?, words.next_back()))
+}
+
+fn bare(w: &str) -> &str {
+    w.strip_suffix("'s").unwrap_or(w)
 }
 
 fn speaks_of(w: &Word, whom: &str) -> bool {
@@ -29,11 +43,34 @@ pub(super) fn of(text: &str, listener: &LanguageContext) -> Option<Partial> {
         about_speaker: words.iter().any(|w| speaks_of(w, "speaker")),
         ..Partial::default()
     };
+    out.asks_where_or_who = out.asks && words.iter().any(|w| w.cls.iter().any(|c| c.class == "WH" && c.feats.iter().any(|f| *f == "place" || *f == "agent")));
+    let own: Vec<_> = [own_name(&listener.speaker_name), own_name(&listener.addressee_name)].into_iter().flatten().collect();
     // whether the word before was a name, so that a name of two words is kept whole
     let mut in_name = false;
-    for w in &words {
+    // the surname that goes with a first name just passed over
+    let mut skipped: Option<&str> = None;
+    let mut at = 0;
+    while let Some(w) = words.get(at) {
+        at += 1;
         let span = w.span.0..w.span.1;
+        let surname = skipped.take();
+        if let [of, whom, ..] = &words[at..] {
+            if w.text == "shrine" && of.text == "of" && whom.cap {
+                out.names.push((format!("Shrine of {}", bare(&whom.orig)), span.start..whom.span.1));
+                (at, in_name) = (at + 2, false);
+                continue;
+            }
+        }
         if w.cap && super::frame::is_name(&w.orig) {
+            // Who talks and who listens are no subject of the line; a surname said alone is also the name of a house.
+            if surname == Some(bare(&w.orig)) {
+                in_name = false;
+                continue;
+            }
+            if let Some(&(_, last)) = own.iter().find(|(first, _)| *first == bare(&w.orig)) {
+                (skipped, in_name) = (last, false);
+                continue;
+            }
             match out.names.last_mut().filter(|_| in_name) {
                 Some((name, at)) => {
                     name.push(' ');
@@ -43,6 +80,14 @@ pub(super) fn of(text: &str, listener: &LanguageContext) -> Option<Partial> {
                 None => out.names.push((w.orig.clone(), span)),
             }
             in_name = true;
+            if let Some(end) = words.get(at).filter(|end| PLACE_ENDS.contains(&end.text.as_str())) {
+                if let Some((name, whole)) = out.names.last_mut() {
+                    name.push(' ');
+                    name.push_str(&end.orig);
+                    whole.end = end.span.1;
+                }
+                (at, in_name) = (at + 1, false);
+            }
             continue;
         }
         in_name = false;
@@ -50,6 +95,10 @@ pub(super) fn of(text: &str, listener: &LanguageContext) -> Option<Partial> {
             continue;
         }
         if let Some(quality) = super::analyze::quality_of(&w.text) {
+            // a capitalised word after "the" is part of what something is called
+            if w.cap && at >= 2 && words[at - 2].text == "the" {
+                continue;
+            }
             out.qualities.push((quality, span));
             continue;
         }
@@ -76,6 +125,36 @@ mod tests {
         assert!(part.qualities.iter().any(|(q, _)| *q == Quality::Young), "{part:?}");
         assert!(part.concepts.iter().any(|(c, _)| matches!(c, Concept::Builder)), "{part:?}");
         assert!(part.names.is_empty(), "{part:?}");
+    }
+
+    fn between(text: &str, speaker: &str, listener: &str) -> Partial {
+        let mut cx = LanguageContext::everything();
+        (cx.speaker_name, cx.addressee_name) = (Some(speaker.to_string()), Some(listener.to_string()));
+        of(text, &cx).expect("something is caught")
+    }
+
+    fn names(part: &Partial) -> Vec<&str> {
+        part.names.iter().map(|(n, _)| n.as_str()).collect()
+    }
+
+    #[test]
+    fn who_talks_and_who_listens_are_no_subject_of_the_line() {
+        let part = between("Bevin Harler, the bread of Rusk around here, Mara", "Mara Venner", "Bevin Harler");
+        assert_eq!(names(&part), ["Rusk"], "{part:?}");
+        let part = between("Is the Harler house by the bread?", "Mara Venner", "Bevin Harler");
+        assert_eq!(names(&part), ["Harler house"], "{part:?}");
+    }
+
+    #[test]
+    fn the_word_of_a_place_belongs_to_its_name() {
+        let part = between("And the Venner Farm, the Shrine of Aelur bread", "Mara Venner", "Bevin Harler");
+        assert_eq!(names(&part), ["Venner Farm", "Shrine of Aelur"], "{part:?}");
+    }
+
+    #[test]
+    fn a_question_of_where_or_who_is_told_apart() {
+        assert!(between("Where the bread of Rusk?", "Mara", "Bevin").asks_where_or_who);
+        assert!(!between("How the bread of Rusk?", "Mara", "Bevin").asks_where_or_who);
     }
 
     #[test]

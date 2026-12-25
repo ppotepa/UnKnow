@@ -37,7 +37,13 @@ Lists(
         (name: "TURNS_LINKS_PRONOUNS", words: [
             "it", "he", "she", "him", "her",
         ]),
+        (name: "PARTIAL_PLACE_ENDS", words: [
+            "farm", "forge", "joinery", "goods", "house",
+        ]),
         (name: "FUNCTION", words: [
+            "yours", "mine", "yourself", "myself", "itself", "himself", "herself", "themselves",
+            "ourselves", "both", "same", "ones", "somewhere", "another", "often", "sometimes",
+            "roughly", "honestly", "exactly", "truly",
             "against", "alongside", "a", "an", "the", "this", "that", "these",
             "those", "my", "your", "his", "her", "their", "our", "its",
             "some", "any", "i", "me", "you", "he", "him", "she",

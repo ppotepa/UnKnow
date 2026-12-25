@@ -281,7 +281,17 @@ fn bids(turn: &lingua::plan::turn::Turn, sum: u32) -> bool {
         && m.meaning.nodes.iter().all(|n| !matches!(n, Node::Nu { n, coins } if !coins || *n != sum))
 }
 
+/// Whether any sentence of the line is a goodbye.
+pub(super) fn says_goodbye(a: &Analysis) -> bool {
+    a.readings.iter().chain(&a.sentences).any(|r| r.utt.act == Act::Farewell)
+}
+
+/// What the line binds: what its one move that acts binds, else the goodbye said in any sentence of it.
 pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue: &Dialogue, text: &str) -> Option<Binding> {
+    bound_move(graph, a, dialogue, text).or_else(|| says_goodbye(a).then_some(Binding::Farewell))
+}
+
+fn bound_move(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue: &Dialogue, text: &str) -> Option<Binding> {
     use lingua::mcl::{Act as M, Ent, Node, Role};
     use lingua::plan::turn::{Open, Scope};
     use lingua::plan::Gap;

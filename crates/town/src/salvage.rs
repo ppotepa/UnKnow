@@ -15,35 +15,55 @@ use crate::basis::Basis;
 use crate::reply::{self, Trade, Turn};
 use crate::speech::Ground;
 
-pub(crate) fn answer(partial: &Partial, me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, now: GameTime, tr: &Trade) -> Option<Turn> {
-    let turn = about_the_one_asked(partial, me, asker, g, now)
+pub(crate) fn answer(partial: &Partial, line: &str, me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, now: GameTime, tr: &Trade) -> Option<Turn> {
+    let turn = about_the_one_asked(partial, line, me, asker, g, now)
         .or_else(|| about_one_named(partial, me, asker, g, now))
         .or_else(|| about_a_good(partial, me, ctx, g, now, tr))?;
     guess(turn)
 }
 
+/// What stands before a quality that is said of the one asked.
+const OF_YOU: [&[&str]; 5] = [&["you", "are"], &["you're"], &["are", "you"], &["you", "look"], &["you", "seem"]];
+
+/// Whether the words right before byte `at` of the line say that what follows is said of the one asked.
+fn said_of_you(line: &str, at: usize) -> bool {
+    let before: Vec<String> = line.get(..at).unwrap_or("").split_whitespace().map(|w| w.to_lowercase().replace('\u{2019}', "'")).collect();
+    OF_YOU.iter().any(|words| before.len() >= words.len() && before[before.len() - words.len()..].iter().zip(words.iter()).all(|(a, b)| a == b))
+}
+
+fn class_of(c: Concept) -> Option<Class> {
+    legend::get(c.mcl()).map(|e| e.class)
+}
+
+/// Whether a caught concept names something: not a deed and not a quality.
+fn is_noun(c: Concept) -> bool {
+    !matches!(class_of(c), Some(Class::Event | Class::Quality))
+}
+
 /// A quality or a trade said of the one asked: the yes-or-no question of that quality, then the trade it has.
-fn about_the_one_asked(partial: &Partial, me: PersonId, asker: PersonId, g: &Ground, now: GameTime) -> Option<Turn> {
+fn about_the_one_asked(partial: &Partial, line: &str, me: PersonId, asker: PersonId, g: &Ground, now: GameTime) -> Option<Turn> {
     if !partial.about_addressee {
         return None;
     }
     let ask = answers::own::Ask { me, asker, now, reg: Register::Plain, g };
-    let asked = partial.qualities.iter().find_map(|(quality, _)| {
+    let asked = partial.qualities.iter().filter(|(_, span)| said_of_you(line, span.start)).find_map(|(quality, _)| {
         let mut c = Content::new(Concept::Be);
         c.agent = Arg::Addressee;
         c.quality = Some(*quality);
         answers::own::reply(&ask, Act::AskIf, &c)
     });
     let trade = || {
-        let is_trade = |c: &Concept| legend::get(c.mcl()).is_some_and(|e| e.class == Class::Trade);
-        partial.concepts.iter().any(|(c, _)| is_trade(c)).then(|| answers::own::trade(&ask))
+        let only_trades = !partial.concepts.is_empty() && partial.concepts.iter().all(|(c, _)| class_of(*c) == Some(Class::Trade));
+        only_trades.then(|| answers::own::trade(&ask))
     };
     asked.or_else(trade).map(one)
 }
 
-/// A place or a person named in a question: where it is, or who.
+/// A place or a person asked after: a question of where or who, or a line with one name and nothing else to it.
 fn about_one_named(partial: &Partial, me: PersonId, asker: PersonId, g: &Ground, now: GameTime) -> Option<Turn> {
-    if !partial.asks {
+    let lone = partial.names.len() == 1 && partial.qualities.is_empty() && !partial.concepts.iter().any(|(c, _)| is_noun(*c))
+        && (partial.asks || partial.concepts.is_empty());
+    if !(partial.asks && partial.asks_where_or_who || lone) {
         return None;
     }
     let place = answers::place::Ask { me, asker, now, reg: Register::Plain, g };
@@ -60,18 +80,31 @@ fn about_one_named(partial: &Partial, me: PersonId, asker: PersonId, g: &Ground,
         c.thing = Arg::Asked;
         answers::people::reply(&people, Act::AskWh(Wh::Who), &c).filter(known)
     };
-    let named = partial.names.iter().find_map(|(name, _)| who_is(name).or_else(|| where_is(Arg::Name(name.clone()))));
+    let named = partial.names.iter().find_map(|(name, _)| {
+        if answers::site::named(&place, name) == answers::site::Named::None {
+            who_is(name)
+        } else {
+            where_is(Arg::Name(name.clone()))
+        }
+    });
+    // a kind of place is asked after only when nothing else was caught
     let kind = || {
-        partial.concepts.iter().filter(|(c, _)| answers::place::is_place_kind(*c))
-            .find_map(|(c, _)| where_is(Arg::Thing { concept: *c, det: Det::The, referent: None }))
+        if !partial.names.is_empty() || !partial.qualities.is_empty() || !partial.concepts.iter().all(|(c, _)| answers::place::is_place_kind(*c)) {
+            return None;
+        }
+        partial.concepts.iter().find_map(|(c, _)| where_is(Arg::Thing { concept: *c, det: Det::The, referent: None }))
     };
     named.or_else(kind).map(one)
 }
 
 /// A good named that the one asked has: what it has of it, as the question of stock is answered.
 fn about_a_good(partial: &Partial, me: PersonId, ctx: &mut Context, g: &Ground, now: GameTime, tr: &Trade) -> Option<Turn> {
-    let good = partial.concepts.iter().map(|(c, _)| *c)
-        .find(|c| reply::kind_of(*c).is_some_and(|kind| !reply::own_things(g, me, kind).is_empty()))?;
+    if !partial.asks {
+        return None;
+    }
+    let mut nouns = partial.concepts.iter().map(|(c, _)| *c).filter(|c| is_noun(*c));
+    let good = nouns.next().filter(|_| nouns.next().is_none())
+        .filter(|c| reply::kind_of(*c).is_some_and(|kind| !reply::own_things(g, me, kind).is_empty()))?;
     let mut c = Content::new(Concept::Have);
     c.agent = Arg::Addressee;
     c.thing = Arg::Thing { concept: good, det: Det::Bare, referent: None };
@@ -84,8 +117,9 @@ fn one(plan: SpeechPlan) -> Turn {
     Turn::of(vec![plan], 0, None, 0)
 }
 
+/// Whether the plan tells something: "I don't know." and "I don't know Rusk." tell nothing.
 fn known(plan: &SpeechPlan) -> bool {
-    plan.certainty != Certainty::DontKnow
+    plan.certainty != Certainty::DontKnow && !plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Know && c.neg)
 }
 
 /// The turn as a guess: none when it would do something or knows nothing, else each part it is sure of is said as thought.
@@ -93,9 +127,15 @@ fn guess(mut turn: Turn) -> Option<Turn> {
     if turn.parts.iter().any(|part| part.deed.is_some()) || !turn.parts.iter().any(|part| known(&part.said.plan)) {
         return None;
     }
-    for part in &mut turn.parts {
+    // a refusal is no matter of doubt
+    for part in turn.parts.iter_mut().filter(|part| part.said.plan.utt.act != Act::Refuse) {
         if part.said.plan.certainty == Certainty::Sure {
             part.said.plan.certainty = Certainty::Think;
+            // the words are made from the message of the plan, when it has one: the doubt stands there too
+            let frame = part.said.plan.utt.content.as_mut().and_then(|c| c.frame.as_mut());
+            if let Some(message) = frame.and_then(|f| f.message.as_mut()) {
+                message.certainty = Certainty::Think;
+            }
         }
     }
     for part in &mut turn.parts {

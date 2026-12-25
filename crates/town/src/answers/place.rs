@@ -262,7 +262,7 @@ pub(crate) fn sought(a: &Ask, act: Act, c: &Content) -> Option<Sought> {
     let world = a.g.sim.world();
     let met = crate::hear::met(&world.people, &a.g.soc.minds, a.me)(&name).is_some_and(|id| id != a.me);
     match super::site::named(a, &name) {
-        super::site::Named::None => None,
+        super::site::Named::None | super::site::Named::Private => None,
         super::site::Named::One(id) if !met => {
             let kind = crate::concepts::eng_of_place_kind(world.places.get(id.index())?.kind);
             Some(Sought::Place { id, kind, query })
@@ -280,8 +280,17 @@ pub(crate) fn is_place_kind(c: Concept) -> bool {
     kinds_of(c).is_some()
 }
 
+/// The name of a place as it stands in a sentence: "the Ember Plow". The wording puts the article before a house and a
+/// shrine itself (`constructions/simple/idioms.rs`).
+fn said_name(place: &Place) -> String {
+    match place.name.strip_prefix("The ") {
+        Some(rest) => format!("the {rest}"),
+        None => place.name.clone(),
+    }
+}
+
 fn where_content(subject: Np, place: &Place) -> Say {
-    Say::new(Act::Assert, Concept::Be).agent(subject).place(Np::Name(place.name.clone()))
+    Say::new(Act::Assert, Concept::Be).agent(subject).place(Np::Name(said_name(place)))
 }
 
 /// A kind asked, a name answered: "The inn is The Ember Plow."
@@ -478,11 +487,12 @@ fn by_name(a: &Ask, name: &str, distance: bool) -> Told {
     match site::named(a, name) {
         Named::None if distance => None,
         Named::None => person(a, name),
+        Named::Private => Some(Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said()),
         Named::Several(_) => which(),
         Named::One(_) if met => which(),
         Named::One(id) => {
             let p = world.places.get(id.index())?;
-            let s = Say::new(Act::Assert, Concept::Be).agent(Np::Name(p.name.clone()));
+            let s = Say::new(Act::Assert, Concept::Be).agent(Np::Name(said_name(p)));
             match at(a.g, a.asker).map(|st| dist(st.tile(), p.entry)) {
                 Some(t) if t <= NEAR => sure(a, s.quality(Quality::Near)),
                 Some(t) if t <= WALK => sure(a, s.thing(Np::Name("a short walk".to_string()))),

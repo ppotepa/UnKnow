@@ -47,7 +47,13 @@ impl Chat {
         // A line with no reading is first answered from what was caught of it (`salvage.rs`).
         let caught = p.partial.as_ref().filter(|_| self.mode == SpeechMode::Organic && self.organic.salvage && (repair.is_some() || hush)
             && taught.is_none() && told_word.is_none() && framed.is_none() && mend.is_none());
-        let salvaged = caught.and_then(|partial| crate::salvage::answer(partial, p.me, p.speaker, ctx, g2, now, tr));
+        let salvaged = caught.and_then(|partial| crate::salvage::answer(partial, &p.line, p.me, p.speaker, ctx, g2, now, tr));
+        // Nothing to answer with, and something was named: it is asked back ("Venner Farm, you said?"). The line given to
+        // the language is the name with the rest of it lost, which is all that was caught.
+        let asked_back = caught.filter(|_| salvaged.is_none() && repair.is_none()).and_then(|partial| partial.names.first()).and_then(|(name, _)| {
+            let style = lingua::plan::ClarificationStyle::NameGap { variant: seed ^ p.because };
+            self.language.clarify(&format!("... {name}"), self.language.clarification(None), style)
+        });
         match repair {
             _ if salvaged.is_some() => salvaged,
             // A word taught, or a guess about a new form asked about: a fixed answer, whatever else was unclear.
@@ -78,6 +84,10 @@ impl Chat {
                 *said = Some(words.text);
                 // Words that ask nothing ("I don't have quuxes.") say that nothing is held.
                 Some(if asks { clarify(words.clause) } else { clarify(false).with_basis(crate::basis::Basis::Inferred("nothing-held")) })
+            }
+            None if asked_back.is_some() => {
+                *said = asked_back.map(|words| words.text);
+                Some(clarify(false))
             }
             // The word was asked about already today: never silence, a short line that asks again.
             None if hush => {

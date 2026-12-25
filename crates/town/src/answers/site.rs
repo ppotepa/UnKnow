@@ -18,6 +18,8 @@ pub(crate) enum Named {
     One(PlaceId),
     /// More than one known place has this name; sorted by id.
     Several(Vec<PlaceId>),
+    /// Somebody else's home: it is known by the name, and no way to it is given.
+    Private,
 }
 
 /// The words of a name, lowercased, without a leading article.
@@ -29,24 +31,25 @@ fn key(name: &str) -> Vec<String> {
     words
 }
 
-/// The known place or places a name may mean. A private home is never given away by its name: the rule followed is
-/// the one `place::kinds_of` follows for the word "home" (no kind of place is read from it) and the day account
-/// follows when it hides homes (`answers/day.rs`): a `PlaceKind::Home` is never named, even one the resident knows
-/// of the people it has met. The order is by id, which `known_places` already gives.
+/// The known place or places a name may mean. A private home is never given away by its name: the home of the one asked
+/// is theirs to tell of, another's is `Private` (the day account hides homes too, `answers/day.rs`). The order is by id,
+/// which `known_places` already gives.
 pub(crate) fn named(a: &Ask, name: &str) -> Named {
     let wanted = key(name);
     if wanted.is_empty() {
         return Named::None;
     }
     let world = a.g.sim.world();
-    let found: Vec<PlaceId> = known_places(a)
+    let own = world.people.get(a.me.index()).map(|p| p.home);
+    let matching: Vec<_> = known_places(a)
         .into_iter()
         .filter_map(|id| world.places.get(id.index()))
-        .filter(|p| p.kind != PlaceKind::Home && key(&p.name) == wanted)
-        .map(|p| p.id)
+        .filter(|p| key(&p.name) == wanted)
         .collect();
+    let found: Vec<PlaceId> = matching.iter().filter(|p| p.kind != PlaceKind::Home || own == Some(p.id)).map(|p| p.id).collect();
     match found.as_slice() {
-        [] => Named::None,
+        [] if matching.is_empty() => Named::None,
+        [] => Named::Private,
         [one] => Named::One(*one),
         _ => Named::Several(found),
     }

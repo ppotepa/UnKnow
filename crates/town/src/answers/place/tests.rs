@@ -179,7 +179,7 @@ fn where_am_i_and_what_is_this_place_called() {
     let inn = t.place(PlaceKind::Tavern).id;
     let v = t.visitor;
     t.stands.last_mut().expect("the visitor").place = Some(inn);
-    assert_eq!(t.ask(v, "Where am I?", 1), format!("You are at {}.", t.sim.world().place(inn).name));
+    assert_eq!(t.ask(v, "Where am I?", 1), format!("You are at {}.", the(&t.sim.world().place(inn).name)));
 }
 
 #[test]
@@ -197,8 +197,8 @@ fn where_is_a_person_known_and_unknown() {
     assert_eq!(t.ask(me, &line, 5), DONT);
     // Seen today: said as it is. Seen days ago: "I think", with the day.
     t.hold(me, mara, inn.id, 5, 90);
-    assert_eq!(t.ask(me, &line, 5), format!("{full} is at {} today.", inn.name));
-    assert_eq!(t.ask(me, &line, 6), format!("I think {full} was at {} yesterday.", inn.name));
+    assert_eq!(t.ask(me, &line, 5), format!("{full} is at {} today.", the(&inn.name)));
+    assert_eq!(t.ask(me, &line, 6), format!("I think {full} was at {} yesterday.", the(&inn.name)));
     assert!(t.ask(me, &line, 9).starts_with(&format!("I think {full} ")), "{}", t.ask(me, &line, 9));
 }
 
@@ -217,7 +217,7 @@ fn answers_come_from_knowledge_not_the_world() {
     let elsewhere = t.sim.world().places.iter().find(|p| Some(p.id) != truth && p.kind == PlaceKind::Well).expect("a well").clone();
     t.hold(me, other, elsewhere.id, 1, 90);
     let full = t.sim.world().people[other.index()].name.clone();
-    assert_eq!(t.ask(me, &line, 1), format!("{full} is at {} today.", elsewhere.name));
+    assert_eq!(t.ask(me, &line, 1), format!("{full} is at {} today.", the(&elsewhere.name)));
     // And a question that is not about a place is not taken.
     assert_eq!(t.ask(me, "Where do you work?", 1), "(not a question of the place)");
 }
@@ -412,5 +412,8 @@ fn a_shop_is_the_store_and_a_kind_the_town_lacks_has_no_way() {
 
 /// A house or a shrine is named with its article.
 fn the(name: &str) -> String {
+    if let Some(rest) = name.strip_prefix("The ") {
+        return format!("the {rest}");
+    }
     if name.ends_with(" house") || name.starts_with("Shrine of ") { format!("the {name}") } else { name.to_string() }
 }
