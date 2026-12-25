@@ -55,7 +55,11 @@ fn of(town: &Town, p: Pos, k: u64, n: u32) -> u32 {
 
 /// The solid that the table names for a thing of the game, with its settings.
 fn named(what: &str) -> Val {
-    let (kind, mut d) = shown_as(what).unwrap_or(("crate", Val::map()));
+    dressed(shown_as(what).unwrap_or(("crate", Val::map())))
+}
+
+/// The description of a solid of a kind with its settings.
+fn dressed((kind, mut d): (&'static str, Val)) -> Val {
     d.set("kind", kind).set("seed", 1.0);
     d
 }
@@ -345,7 +349,7 @@ pub fn lying(town: &Town, things: &[Lying]) -> Vec<Item> {
         [a.cos() * 0.22 * t, a.sin() * 0.22 * t]
     };
     let item = |l: &Lying, at: [f64; 3]| {
-        let mut d = named(&format!("Kind::{:?}", l.kind));
+        let mut d = dressed(crate::things::shows(l.kind));
         if l.kind == Kind::Wood {
             d.set("count", f64::from(l.count.clamp(6, 16)));
         }

@@ -18,11 +18,13 @@ mod door;
 pub mod frame;
 mod inside;
 pub mod plan;
+mod rest;
 mod solids;
 mod street;
 mod things;
 mod worker;
 pub use door::Door;
+pub use rest::Rest;
 pub use street::Times;
 
 use kernel::PlaceId;
@@ -446,6 +448,8 @@ impl Setting {
     /// Who shall not be lost from sight, by their numbers among the people: first the watcher, then four others at the
     /// most. Where the still picture hides them their shape is drawn over it, and the leaves over the watcher's head
     /// open.
+    ///
+    /// Not called by the game yet: the silhouettes and the opened crowns do not show in play.
     pub fn mark(&mut self, who: &[u32]) {
         let who = &who[..who.len().min(MARKS)];
         self.inside.mark(who);
@@ -463,6 +467,8 @@ impl Setting {
         same
     }
     /// Where the notice board of the town stands, if it has one.
+    ///
+    /// Not called by the game yet: the notice board does not show in play.
     pub fn board(&mut self, at: Option<Pos>) {
         if at != self.town.board {
             self.turn(Town { board: at, ..(*self.town).clone() });
@@ -470,6 +476,8 @@ impl Setting {
     }
     /// The front door of a house, for the dark scene of a passage. `None` when the opening of the ground floor is not the
     /// front door.
+    ///
+    /// Not called by the game yet: the scene of a door does not show in play.
     pub fn door_of(&self, place: PlaceId, opening: usize) -> Option<Door> {
         let house = plan::house_of(&self.town, place).filter(|h| h.door == opening)?;
         Some(Door::of(house, &mut self.styling.clone()))
@@ -521,57 +529,6 @@ impl Setting {
     pub fn spot_under(&self, p: solid::V3) -> Option<Spot> {
         let (x, y) = self.town.units(p);
         Some(Spot { floor: self.eye?.floor, x, y })
-    }
-}
-
-/// Where and how high a body rests on a fixture, or stands at it. Metres.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Rest {
-    /// The middle of the floor the fixture takes, `[x, z]`.
-    pub mid: [f64; 2],
-    /// The degrees its front is turned: 0 to the south.
-    pub turn: f64,
-    /// From its middle to its front.
-    pub deep: f64,
-    /// The top of what one sits or lies on, over the floor.
-    pub top: f64,
-    /// The top of the pillow of a bed.
-    pub pillow: f64,
-    /// The floor under the middle of the pillow of a bed.
-    pub head: [f64; 2],
-}
-
-impl Setting {
-    /// The measures of a fixture for a body whose place on it is `at` (`[x, z]` of the world), as it is shown.
-    /// `None` where there is no such fixture.
-    pub fn rest_of(&self, place: PlaceId, level: i8, fixture: usize, at: [f64; 2]) -> Option<Rest> {
-        let town = &*self.town;
-        let (b, on) = (town.building(place)?, town.level(place, level)?);
-        let f = on.fixtures.get(fixture)?;
-        let house = plan::house_of(town, place)?;
-        let (d, free) = inside::furnish::shown(town, &house, b, on, f, false);
-        let mesh = scenery::scene::solid_of(&d)?;
-        let (lo, hi) = solids::extent(&mesh)?;
-        let size = inside::furnish::sizes(town, f);
-        let mesh = solids::Fit::onto(lo, hi, size, free).of(&mesh, [0.0; 3], 0.0);
-        let (lo, hi) = solids::extent(&mesh)?;
-        let (mid, turn) = (town.span(f.floor).mid(), plan::turn_of(f.facing));
-        let (s, c) = turn.to_radians().sin_cos();
-        // the body's place in the fixture's own frame
-        let (dx, dz) = (at[0] - mid[0], at[1] - mid[1]);
-        let x = dx * c - dz * s;
-        let height = |z: f64, most: f64| solids::top_at(&mesh, x, z, most);
-        let long = hi[2] - lo[2];
-        let (top, pillow, head) = if matches!(f.kind, world::built::FixtureKind::Bed | world::built::FixtureKind::Cradle) {
-            // the head board stands at the back, the pillow before it
-            let z = lo[2] + 0.17 * long;
-            let top = height(lo[2] + 0.6 * long, 0.9)?;
-            (top, height(z, 0.9).unwrap_or(top).max(top), [mid[0] + x * c + z * s, mid[1] - x * s + z * c])
-        } else {
-            // under a table's top and under the back of a chair
-            (height(dz * c + dx * s, 0.62).unwrap_or(0.0), 0.0, mid)
-        };
-        Some(Rest { mid, turn, deep: size[1] / 2.0, top, pillow, head })
     }
 }
 

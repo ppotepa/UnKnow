@@ -2,13 +2,23 @@
 //!
 //! Everything is worked out from the house's description alone, in the house's own metres. Footprints are measured on
 //! the built solids, so that nothing is placed by a guessed size. A kind that is not there yet is left out of the room.
+//!
+//! The game asks only what an eye sees ([`Block`], [`Eye`], [`covered`], [`eye_of`], [`net_of`]); the furnisher is the
+//! mock-up's, for the examples and tests, and is built with the feature `mockup`.
+#[cfg(feature = "mockup")]
 use crate::shapes::seed_or_one;
+#[cfg(feature = "mockup")]
 use crate::kinds::whole_of;
+#[cfg(feature = "mockup")]
 use crate::plan::{house_plan, Plan, PlanRoom, Side};
+#[cfg(feature = "mockup")]
 use solid::{Camera, Draw, Val, V3};
+#[cfg(feature = "mockup")]
 use std::collections::HashMap;
+#[cfg(feature = "mockup")]
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
+#[cfg(feature = "mockup")]
 /// A map of settings: `opts! {long: 1.4, load: "tools"}`.
 macro_rules! opts {
     ($($key:ident: $value:expr),* $(,)?) => {{
@@ -19,18 +29,29 @@ macro_rules! opts {
     }};
 }
 
+#[cfg(feature = "mockup")]
 mod cameras;
+#[cfg(feature = "mockup")]
 mod decorate;
 mod extent;
 mod eye;
+#[cfg(feature = "mockup")]
 mod furnishing;
+#[cfg(feature = "mockup")]
 mod grid;
+#[cfg(feature = "mockup")]
 mod look;
+#[cfg(feature = "mockup")]
 mod people;
+#[cfg(feature = "mockup")]
 mod picking;
+#[cfg(feature = "mockup")]
 mod place;
+#[cfg(feature = "mockup")]
 mod rating;
+#[cfg(feature = "mockup")]
 mod trades;
+#[cfg(feature = "mockup")]
 mod walk;
 
 pub use extent::Block;
@@ -39,6 +60,7 @@ pub use eye::{covered, eye_of, net_of, Eye, Net, TALL};
 /// A place on the floor: x and z.
 pub type Spot = [f64; 2];
 
+#[cfg(feature = "mockup")]
 /// A part of the floor that one camera looks at, in the house's own metres.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Zone {
@@ -48,6 +70,7 @@ pub struct Zone {
     pub z0: f64,
     pub z1: f64,
 }
+#[cfg(feature = "mockup")]
 impl Zone {
     /// Whether a place lies in it; the edges count.
     pub fn holds(&self, p: Spot) -> bool {
@@ -58,6 +81,7 @@ impl Zone {
     }
 }
 
+#[cfg(feature = "mockup")]
 /// A set camera of a room, in the metres of the house (y over the ground).
 #[derive(Clone, Debug, PartialEq)]
 pub struct RoomCamera {
@@ -74,6 +98,7 @@ pub struct RoomCamera {
     /// The part of the floor whose walker it follows.
     pub zone: Zone,
 }
+#[cfg(feature = "mockup")]
 impl RoomCamera {
     /// As the mock-up's scenes keep it.
     pub fn to_val(&self) -> Val {
@@ -87,6 +112,7 @@ impl RoomCamera {
     }
 }
 
+#[cfg(feature = "mockup")]
 /// A window of the ground floor: its wall, from where to where along x or z, and its sill over the floor.
 #[derive(Clone, Copy, Debug)]
 struct Window {
@@ -95,6 +121,7 @@ struct Window {
     b: f64,
     sill: f64,
 }
+#[cfg(feature = "mockup")]
 /// Who stands in the room: where, turned how, doing what.
 #[derive(Clone, Copy, Debug)]
 struct Stand {
@@ -103,6 +130,7 @@ struct Stand {
     action: &'static str,
 }
 
+#[cfg(feature = "mockup")]
 /// A room while it is furnished, and what was found out about it since.
 struct Room {
     d: Val,
@@ -134,6 +162,7 @@ struct Room {
     cams: OnceLock<Vec<RoomCamera>>,
 }
 
+#[cfg(feature = "mockup")]
 impl Room {
     fn new(d: Val, index: usize) -> Room {
         let plan = house_plan(&d);
@@ -191,9 +220,11 @@ impl Room {
     }
 }
 
+#[cfg(feature = "mockup")]
 /// How many rooms are kept.
 const KEPT: usize = 30;
 
+#[cfg(feature = "mockup")]
 /// The furnished room of a house; the same description is furnished once.
 fn room_of(house: &Val, index: usize) -> Arc<Room> {
     static MADE: OnceLock<Mutex<HashMap<String, Arc<Room>>>> = OnceLock::new();
@@ -215,19 +246,23 @@ fn room_of(house: &Val, index: usize) -> Arc<Room> {
     made.entry(key).or_insert(room).clone()
 }
 
+#[cfg(feature = "mockup")]
 /// The things that stand and hang in the ground floor of a house, each a description with `at`, `turn` and
 /// `inside: index`; `index` is the number of the house in its scene.
 pub fn furnish(house: &Val, index: usize) -> Vec<Val> {
     room_of(house, index).things.clone()
 }
+#[cfg(feature = "mockup")]
 /// A round through the room of a house, from turn to turn and back to the first, in the house's own metres.
 pub fn walk_in(house: &Val) -> Vec<Spot> {
     room_of(house, 0).walk().to_vec()
 }
+#[cfg(feature = "mockup")]
 /// The set cameras of the room of a house: one for each part of its floor, first the one that is seen first.
 pub fn room_cameras(house: &Val) -> Vec<RoomCamera> {
     room_of(house, 0).cams().to_vec()
 }
+#[cfg(feature = "mockup")]
 /// One room to look at, as a scene: a house with its furniture, the people in it and its first camera. `more` holds
 /// what differs from the usual house.
 pub fn room_scene(more: &Val) -> Val {
@@ -235,7 +270,7 @@ pub fn room_scene(more: &Val) -> Val {
     look::scene(&house, &room_of(&house, 0))
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "mockup"))]
 mod tests {
     use super::*;
 

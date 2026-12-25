@@ -6,3 +6,23 @@ publish.workspace = true
 
 # Draws solids: a kit to build them, a camera, depth, light and style. Depends on nothing (decision 466).
 [dependencies]
+
+[features]
+# The reading of the mock-up's fixtures, which only the comparisons with it use.
+mockup = []
+
+[[example]]
+name = "compare_finish"
+required-features = ["mockup"]
+
+[[example]]
+name = "compare_paint"
+required-features = ["mockup"]
+
+[[example]]
+name = "compare_scene"
+required-features = ["mockup"]
+
+[[example]]
+name = "compare_yard"
+required-features = ["mockup"]

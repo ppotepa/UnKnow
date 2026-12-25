@@ -311,29 +311,29 @@ fn a_door_that_is_shut_again_goes_back_to_the_still_picture() {
     street.part(door, 0.5, false);
     assert!(street.moved.contains(&door));
     street.part(door, 0.0, false);
-    assert!(street.parts.is_empty() && street.moved.is_empty());
+    assert!(street.movers.parts.is_empty() && street.moved.is_empty());
 }
 
 #[test]
 fn a_change_while_indoors_is_recorded_by_its_place() {
     let (mut street, _, town, eye) = standing_there();
     street.leave();
-    let (oldest, at) = (street.oldest, town.metres(eye));
+    let (oldest, at) = (street.changes.oldest, town.metres(eye));
     street.change([at[0], at[2]], [1.0, 1.0], true);
-    street.changed();
-    assert_eq!((street.oldest, street.changes.len()), (oldest, 1));
+    street.changes.commit();
+    assert_eq!((street.changes.oldest, street.changes.log.len()), (oldest, 1));
 }
 
 #[test]
 fn only_what_stands_asks_for_a_new_light() {
     let (mut street, _, town, eye) = standing_there();
-    let (before, at) = (street.shaded, town.metres(eye));
+    let (before, at) = (street.changes.shaded, town.metres(eye));
     street.change([at[0], at[2]], [1.0, 1.0], false);
-    street.changed();
-    assert_eq!(street.shaded, before);
+    street.changes.commit();
+    assert_eq!(street.changes.shaded, before);
     street.change([at[0], at[2]], [1.0, 1.0], true);
-    street.changed();
-    assert_eq!(street.shaded, street.version);
+    street.changes.commit();
+    assert_eq!(street.changes.shaded, street.changes.version);
     let p = open_ground(&town);
     let shades = |tile: Tile| {
         let mut new = (*town).clone();
@@ -375,7 +375,7 @@ fn a_step_of_the_painter_draws_a_few_pieces() {
         if !maker.step(&wish) {
             break;
         }
-        let step = street.answers.try_iter().count();
+        let step = street.plan.answers.try_iter().count();
         assert!(step <= 6, "{step} pieces in one step");
         drawn += step;
     }

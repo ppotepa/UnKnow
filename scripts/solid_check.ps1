@@ -41,7 +41,7 @@ function Invoke-Built([string[]]$Words) {
 
 Push-Location -LiteralPath $Repo
 try {
-    $built = @(Invoke-Built @('cargo', 'build', '--release', '-p', 'solid', '-p', 'scenery', '--examples'))
+    $built = @(Invoke-Built @('cargo', 'build', '--release', '-p', 'solid', '-p', 'scenery', '--examples', '--features', 'scenery/mockup'))
     if ($LASTEXITCODE -ne 0) {
         $built | Where-Object { $_ -match '^(error|warning)|^\s*-->' } | Write-Host
         Write-Host 'solid check: FAILED (the examples do not build)'

@@ -4,7 +4,7 @@
 use super::piece::{Key, Piece, Shown};
 use super::view::{each, Centre, Id, Ids, Measure, Points};
 use solid::layer::P0;
-use solid::{Palette, Sight, Styles, View, V3};
+use solid::{Palette, Sight, Styles, View, World, V3};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -42,6 +42,10 @@ pub struct Glass {
     pub laid: HashMap<Id, Arc<Piece>>,
     /// The light, once there is one.
     pub shine: Option<Box<Shine>>,
+    /// Those who moved in the last picture, and the numbers at its finer points: kept when laying a piece or another
+    /// light has taken them out of the view before the next picture.
+    held: Option<Arc<World>>,
+    held_numbers: Vec<i32>,
 }
 impl Glass {
     /// An empty one.
@@ -52,7 +56,31 @@ impl Glass {
         view.wind = WIND;
         view.few = Some(FEW);
         view.pane(&m.window([0, 0, four(w), four(h)]), m.full(), styles);
-        Glass { view, first: [0; 2], laid: HashMap::new(), shine: None }
+        Glass { view, first: [0; 2], laid: HashMap::new(), shine: None, held: None, held_numbers: Vec::new() }
+    }
+    /// Keeps those who move for the questions about the last picture: call it before anything that takes them out of
+    /// the view.
+    pub fn hold(&mut self) {
+        if let (None, Some(movers)) = (&self.held, &self.view.sight.movers) {
+            self.held_numbers.clone_from(&self.view.live.ids);
+            self.held = Some(movers.clone());
+        }
+    }
+    /// The next picture is drawn: what was kept is of no use any more.
+    pub fn release(&mut self) {
+        self.held = None;
+    }
+    /// Those who move in the last picture.
+    pub fn moving(&self) -> Option<&World> {
+        self.held.as_deref().or(self.view.sight.movers.as_deref())
+    }
+    /// The numbers at the finer points of the last picture.
+    pub fn numbers(&self) -> &[i32] {
+        if self.held.is_some() {
+            &self.held_numbers
+        } else {
+            &self.view.live.ids
+        }
     }
     /// Looks at a centre.
     pub fn aim(&mut self, m: &Measure, at: Centre) {
@@ -97,8 +125,8 @@ impl Glass {
     /// The number among those who move of whoever is at a point of the screen.
     pub fn mover(&self, m: &Measure, corner: [i64; 2], at: [i64; 2]) -> Option<i32> {
         let (x, y) = self.finer(m, corner, at)?;
-        let t = usize::try_from(self.view.live.ids[y * self.view.live.w + x] - P0).ok()?;
-        let movers = self.view.sight.movers.as_ref()?;
+        let t = usize::try_from(self.numbers()[y * self.view.live.w + x] - P0).ok()?;
+        let movers = self.moving()?;
         movers.lumps.iter().find(|l| t >= l.t0 && t < l.t1).map(|l| l.thing)
     }
     /// The place of the world at a point of the screen.
@@ -114,7 +142,7 @@ impl Glass {
     }
     /// About how many bytes it takes, its pieces not counted.
     pub fn bytes(&self) -> usize {
-        self.view.bytes() + self.shine.as_ref().map_or(0, |s| s.bytes())
+        self.view.bytes() + self.held_numbers.len() * 4 + self.shine.as_ref().map_or(0, |s| s.bytes())
     }
 }
 /// The first point of a piece.

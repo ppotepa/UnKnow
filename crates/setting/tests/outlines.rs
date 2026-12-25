@@ -19,8 +19,8 @@ fn noon() -> Moment {
 }
 /// Draws the picture to its end with people at some spots, numbered from 7 on.
 fn drawn(s: &mut Setting, eye: Spot, people: &[Spot]) {
-    s.watch(eye, &noon());
-    while s.work(1000.0) < 1.0 {}
+    let done = s.wait_until_ready(eye, &noon(), 120_000);
+    assert!(done >= 1.0, "the picture was not whole within 120 s: {done} of it was");
     let (mut k, mut w) = (Kit::new(), Solids::new());
     yard::walker(&mut k);
     for (n, at) in people.iter().enumerate() {

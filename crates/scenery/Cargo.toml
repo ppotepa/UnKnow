@@ -8,3 +8,31 @@ publish.workspace = true
 # solids from a description and a seed (decision 466).
 [dependencies]
 solid = { path = "../solid" }
+
+[features]
+# The furnisher, the ready scenes and the moving things of the mock-up, which only the examples and tests use.
+mockup = ["solid/mockup"]
+
+[[example]]
+name = "compare"
+required-features = ["mockup"]
+
+[[example]]
+name = "compare_frames"
+required-features = ["mockup"]
+
+[[example]]
+name = "compare_scenes"
+required-features = ["mockup"]
+
+[[example]]
+name = "compare_use"
+required-features = ["mockup"]
+
+[[example]]
+name = "ground"
+required-features = ["mockup"]
+
+[[example]]
+name = "shot"
+required-features = ["mockup"]

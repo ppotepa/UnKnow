@@ -18,16 +18,16 @@ impl Scene for Street {
         if measure == self.measure {
             return;
         }
-        (self.measure, self.asked, self.round) = (measure, None, [0; 4]);
-        self.surround();
-        self.pieces.clear();
-        self.bares.clear();
+        (self.measure, self.plan.asked, self.plan.round) = (measure, None, [0; 4]);
+        if let Some(m) = &measure {
+            self.plan.surround(m);
+        }
+        self.plan.pieces.clear();
+        self.plan.bares.clear();
         self.glass = measure.map(|m| Box::new(Glass::new(&m, &self.styles)));
         self.drawn = None;
         // what was drawn for the size before is not taken
-        self.version += 1;
-        (self.oldest, self.shaded) = (self.version, self.version);
-        self.changes.clear();
+        self.changes.anew();
         self.frame = [0, 0, 0, 255].repeat(w * h);
     }
     fn lay(&mut self, things: &[Lying]) {
@@ -45,113 +45,118 @@ impl Scene for Street {
             self.change(at, THING, true);
         }
         self.things = Arc::new(things);
-        self.changed();
+        self.changes.commit();
     }
     fn part(&mut self, part: Part, open: f64, burning: bool) {
         let Part::Door { place, level: 0, .. } = part else { return };
         // a door that moves for the first time leaves the still picture, and one that is shut again goes back to it; in
         // between only the live one changes
-        let turned = if open <= 0.0 { self.parts.remove(&part).is_some() } else { self.parts.insert(part, (open, burning)).is_none() };
+        let turned = if open <= 0.0 { self.movers.parts.remove(&part).is_some() } else { self.movers.parts.insert(part, (open, burning)).is_none() };
         if turned {
-            self.moved = Arc::new(self.parts.keys().copied().collect());
+            self.moved = Arc::new(self.movers.parts.keys().copied().collect());
             if let Some(entry) = self.town.place(place).map(|p| p.entry) {
                 self.change(land::middle(&self.town, entry), DOOR, true);
-                self.changed();
+                self.changes.commit();
             }
         }
     }
     fn watch(&mut self, eye: Spot, moment: &Moment) -> bool {
-        self.present = true;
+        self.plan.present = true;
         self.stand(eye, moment);
         false
     }
     fn leave(&mut self) {
-        if std::mem::take(&mut self.present) {
-            (self.key, self.drawn) = (None, None);
+        if std::mem::take(&mut self.plan.present) {
+            (self.plan.key, self.drawn) = (None, None);
         }
     }
     fn prepare(&mut self, eye: Spot, moment: &Moment) {
-        if !self.present {
+        if !self.plan.present {
             self.stand(eye, moment);
         }
     }
     fn ready(&self) -> f64 {
-        let (Some(m), Some(key), Some(glass)) = (&self.measure, &self.key, &self.glass) else { return 0.0 };
-        let view = m.pieces(m.seen(self.now));
-        let done = glass.among(view).filter(|p| self.fresh(p)).count() as f64 / each(view).count() as f64;
+        let (Some(m), Some(key), Some(glass)) = (&self.measure, &self.plan.key, &self.glass) else { return 0.0 };
+        let view = m.pieces(m.seen(self.plan.now));
+        let done = glass.among(view).filter(|p| self.plan.fresh(&self.changes, p)).count() as f64 / each(view).count() as f64;
         let light = glass.shine.as_ref().is_some_and(|s| s.key == *key && holds(&s.points, &m.points(view)));
         done * 0.95 + if light { 0.05 } else { 0.0 }
     }
     fn mark(&mut self, who: &[u32]) {
-        self.marked = who.to_vec();
+        self.movers.marked = who.to_vec();
     }
     fn take(&mut self, hurry: bool) {
-        for answer in self.answers.try_iter() {
-            self.got += 1;
+        let plan = &mut self.plan;
+        for answer in plan.answers.try_iter() {
+            plan.got += 1;
             match answer {
                 Answer::Piece(p) => {
                     // one drawn for another size, or later than a newer one
                     let side = self.measure.map_or(0, |m| m.side as usize);
-                    if p.cut.cols == side && p.version >= self.oldest {
-                        self.pieces.insert(p.id, p);
+                    if p.cut.cols == side && p.version >= self.changes.oldest {
+                        plan.pieces.insert(p.id, p);
                     }
                 }
                 Answer::Bare(b) => {
-                    if b.version >= self.oldest {
-                        self.bares.insert(b.id, b);
+                    if b.version >= self.changes.oldest {
+                        plan.bares.insert(b.id, b);
                     }
                 }
                 Answer::Light(shine) => {
-                    if let Some(glass) = self.glass.as_mut().filter(|_| shine.version >= self.oldest) {
+                    if let Some(glass) = self.glass.as_mut().filter(|_| shine.version >= self.changes.oldest) {
+                        glass.hold();
                         glass.light(shine);
                     }
                 }
             }
         }
         if let Some(m) = self.measure {
-            let keep = wider(self.round, 1);
-            self.pieces.retain(|id, _| meet(&keep, &[id[0], id[1], id[0], id[1]]));
-            let near = wider(self.open(&m), 1);
-            self.bares.retain(|id, _| meet(&near, &[id[0], id[1], id[0], id[1]]));
+            let keep = wider(plan.round, 1);
+            plan.pieces.retain(|id, _| meet(&keep, &[id[0], id[1], id[0], id[1]]));
+            let near = wider(plan.open(&m), 1);
+            plan.bares.retain(|id, _| meet(&near, &[id[0], id[1], id[0], id[1]]));
         }
         // while nobody watches nothing changes little by little; a watcher who is shown the dark draws nothing, and
         // the pieces are laid here all the same, or the first picture would never be whole
-        self.settle(hurry || !self.present);
+        self.settle(hurry || !self.plan.present, true);
     }
     fn waits(&self) -> bool {
-        !self.present && self.key.is_some() && self.ready() < 1.0
+        !self.plan.present && self.plan.key.is_some() && self.ready() < 1.0
     }
     fn wish(&mut self) -> Option<Work> {
-        let (m, key) = (self.measure?, self.key?);
-        let jobs = self.jobs(&m, &key);
-        let asked = Some((key, self.version, self.got, jobs.clone()));
-        if self.asked == asked {
+        let (m, key) = (self.measure?, self.plan.key?);
+        let version = self.changes.version;
+        let jobs = self.plan.jobs(&m, &key, &self.changes, self.glass.as_deref(), !self.movers.marked.is_empty());
+        let asked = Some((key, version, self.plan.got, jobs.clone()));
+        if self.plan.asked == asked {
             return None;
         }
-        self.asked = asked;
-        let wish = Wish { town: self.town.clone(), got: self.got, measure: m, styles: self.styles.clone(), threads: crate::shared(self.threads)[0], key, version: self.version, things: self.things.clone(), moved: self.moved.clone(), detail: self.detail, jobs };
+        self.plan.asked = asked;
+        let wish = Wish { town: self.town.clone(), got: self.plan.got, measure: m, styles: self.styles.clone(), threads: crate::shared(self.threads)[0], key, version, things: self.things.clone(), moved: self.moved.clone(), detail: self.detail, jobs };
         Some(Work::Street(Arc::new(wish)))
     }
     fn draw(&mut self, folk: Option<Arc<World>>, clock: f64, threads: usize) -> &[u8] {
         let t = Instant::now();
-        self.settle(false);
-        self.drawn = Some(self.now);
+        self.settle(false, false);
+        self.drawn = Some(self.plan.now);
         let (Some(m), Some(mut glass)) = (self.measure, self.glass.take()) else {
             self.frame.as_chunks_mut::<4>().0.fill([0, 0, 0, 255]);
             return &self.frame;
         };
-        glass.aim(&m, self.now);
-        let movers = self.movers(&m, &glass, folk, clock);
-        for id in each(self.open(&m)) {
+        glass.aim(&m, self.plan.now);
+        // those who move are drawn anew
+        glass.release();
+        let movers = self.movers.gather(&glass, m.pieces(m.seen(self.plan.now)), folk, clock);
+        for id in each(self.plan.open(&m)) {
             // a crown that has changed since is not opened
-            let bare = glass.laid.get(&id).and_then(|p| self.bare(p));
+            let bare = glass.laid.get(&id).and_then(|p| self.plan.bare(&self.changes, p));
             glass.view.lay_bare(corner(&m, id), bare.map(|b| b.under.clone()));
         }
-        glass.view.marks = Marks { who: self.marked.iter().map(|&who| (who as i32, false)).collect(), open: OPEN, walls: Arc::default() };
+        glass.view.marks = Marks { who: self.movers.marked.iter().map(|&who| (who as i32, false)).collect(), open: OPEN, walls: Arc::default() };
         glass.view.threads(threads).draw_live(Some(movers), clock);
         self.live[0] = t.elapsed().as_secs_f64() * 1000.0;
         let t = Instant::now();
-        glass.view.compose_part(glass.from(&m, m.corner(self.now)), [m.w, m.h], &mut self.frame);
+        glass.view.compose_part(glass.from(&m, m.corner(self.plan.now)), [m.w, m.h], &mut self.frame);
         self.live[1] = t.elapsed().as_secs_f64() * 1000.0;
         self.glass = Some(glass);
         &self.frame
@@ -170,7 +175,7 @@ impl Scene for Street {
         let at = [x, y].map(|v| v.floor() as i64);
         let (what, flat) = match glass.mover(m, corner, at) {
             Some(thing) if thing < OURS => return u32::try_from(thing).ok().map(Pick::Person),
-            Some(thing) => (self.our(thing), false),
+            Some(thing) => (self.movers.our(thing), false),
             None => glass.thing(m, [0, 1].map(|n| (at[n] + corner[n]).div_euclid(m.point))).map_or((None, true), |(what, flat)| (Some(what), flat)),
         };
         Some(match what {

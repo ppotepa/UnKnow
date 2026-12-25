@@ -4,12 +4,20 @@
 //! camera: {...}, light: {hour, weather, haze}}`. A thing with `inside: n` stands in the house that is `things[n]`: its
 //! place is counted from the middle of that house. A thing of a kind that does not exist is left out.
 use crate::kinds::{kind_of, whole_of, Group, Kind};
-use crate::plan::{hole_at, house_plan, Plan, Side};
-use crate::usable::{parts_of, usable};
+#[cfg(feature = "mockup")]
+use crate::plan::house_plan;
+use crate::plan::{hole_at, Plan, Side};
+use crate::usable::parts_of;
+#[cfg(feature = "mockup")]
+use crate::usable::usable;
 use solid::math::{add, app, fixed, mix, ry, RAD, V3};
-use solid::{Lamp, Mesh, Take, Val, When, World};
+use solid::{Lamp, Mesh, Val, When};
+#[cfg(feature = "mockup")]
+use solid::{Take, World};
 use std::cell::Cell;
-use std::collections::{BTreeSet, HashMap};
+#[cfg(feature = "mockup")]
+use std::collections::BTreeSet;
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 /// The solids already made, by their descriptions, those used least recently the first to go.
@@ -144,10 +152,12 @@ pub fn feet_of(scene: &Val) -> Vec<Val> {
     out
 }
 
+#[cfg(feature = "mockup")]
 /// The parts of a thing that live by themselves, as its door or its fire: each with its place in the world.
 pub fn parts_at(scene: &Val, i: usize) -> Vec<(Val, Take)> {
     scene.at("things").list().get(i).map_or_else(Vec::new, |t| parts_with(scene, t, i))
 }
+#[cfg(feature = "mockup")]
 /// The parts of the thing `i` when it is as `t` says.
 fn parts_with(scene: &Val, t: &Val, i: usize) -> Vec<(Val, Take)> {
     let (at, turn) = place_of(scene, t);
@@ -162,6 +172,7 @@ fn parts_with(scene: &Val, t: &Val, i: usize) -> Vec<(Val, Take)> {
         .collect()
 }
 
+#[cfg(feature = "mockup")]
 /// The world of a scene: the ground, what stands still, and last all that can be used, so that a renderer can tell
 /// them apart. `without`: what is left out now, `3` for a thing, `3.door` for a part of one, `3.` for a thing whose
 /// light stays.
@@ -211,6 +222,7 @@ pub fn world_of(scene: &Val, into: &mut World, without: Option<&BTreeSet<String>
         }
     }
 }
+#[cfg(feature = "mockup")]
 /// A house with things in it: they bring their own fire, so its own (the lamps from `n` on) goes, and day comes in
 /// through each window.
 fn windows(house: &Val, at: V3, turn: f64, n: usize, into: &mut World) {
@@ -236,6 +248,7 @@ pub fn window_lamps(plan: &Plan, storey: usize) -> Vec<Lamp> {
     out
 }
 
+#[cfg(feature = "mockup")]
 /// A thing that is just being used, or a part of one, as it is now. While it moves, or is being carried off, `world_of`
 /// leaves it out and it is drawn with the people.
 #[derive(Clone, Debug, PartialEq)]
@@ -249,6 +262,7 @@ pub struct Moving {
     /// Throws no shadow of its own, as a flame.
     pub quiet: bool,
 }
+#[cfg(feature = "mockup")]
 /// What moves at a moment: the people and the things that are being used. `folk`: the people at this moment, already
 /// taken into a world by the caller, so the clock itself changes nothing here.
 pub fn movers_at(scene: &Val, folk: World, moving: &[Moving], _clock: f64) -> World {
@@ -272,6 +286,7 @@ pub fn movers_at(scene: &Val, folk: World, moving: &[Moving], _clock: f64) -> Wo
 
 /// How many shapes a flame has in a second.
 pub const FLICKER: f64 = 8.0;
+#[cfg(feature = "mockup")]
 /// Flames never stand still: all burning things as they are at a moment, for `movers_at`, and the names `world_of`
 /// leaves out for them.
 pub fn burning(scene: &Val, clock: f64) -> (Vec<Moving>, BTreeSet<String>) {
@@ -314,6 +329,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "mockup")]
     fn what_burns_is_left_out_of_the_world_but_its_light_stays() {
         let s = house_with_a_chair();
         let (moving, without) = burning(&s, 0.4);

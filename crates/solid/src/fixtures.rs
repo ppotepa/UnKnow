@@ -1,6 +1,7 @@
 //! Reads what `spikes/world-2d5/fixtures.mjs` wrote from the mock-up, and says where a mesh made here differs.
 //!
 //! Used by the examples named `compare` and by tests that are given a folder of fixtures; nothing of the game uses it.
+#![cfg(feature = "mockup")]
 use crate::json::Val;
 use crate::mesh::{Hit, Mesh};
 use std::path::Path;

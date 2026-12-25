@@ -1,32 +1,45 @@
 //! How much room a thing takes.
+#[cfg(feature = "mockup")]
 use crate::kinds::kind_of;
+#[cfg(feature = "mockup")]
 use crate::scene::solid_of;
+#[cfg(feature = "mockup")]
 use solid::math::{V3, RAD};
+#[cfg(feature = "mockup")]
 use solid::Val;
+#[cfg(feature = "mockup")]
 use std::collections::HashMap;
+#[cfg(feature = "mockup")]
 use std::sync::{Mutex, OnceLock, PoisonError};
 
+#[cfg(feature = "mockup")]
 /// A thing at a wall keeps this far from it.
 pub const EDGE: f64 = 0.015;
+#[cfg(feature = "mockup")]
 /// Half the width of a person.
 pub const BODY: f64 = 0.24;
+#[cfg(feature = "mockup")]
 /// The step of the net of places on the floor.
 pub const CELL: f64 = 0.1;
 
+#[cfg(feature = "mockup")]
 /// `a` between two bounds; where they have crossed the lower one wins (unlike `solid::math::clamp`).
 pub fn cap(a: f64, lo: f64, hi: f64) -> f64 {
     a.min(hi).max(lo)
 }
 
+#[cfg(feature = "mockup")]
 /// The box round a solid that stands at the origin and is not turned.
 #[derive(Clone, Copy, Debug)]
 pub struct Extent {
     pub lo: V3,
     pub hi: V3,
 }
+#[cfg(feature = "mockup")]
 /// How many extents are kept.
 const KEPT: usize = 4000;
 
+#[cfg(feature = "mockup")]
 /// Measured on the built solid; `None` when there is no such kind.
 pub fn extent_of(t: &Val) -> Option<Extent> {
     static EXTENTS: OnceLock<Mutex<HashMap<String, Extent>>> = OnceLock::new();
@@ -77,6 +90,7 @@ pub struct Block {
     /// Holds the fire of the house.
     pub fire: bool,
 }
+#[cfg(feature = "mockup")]
 /// The box a turned thing takes with its origin at x, z.
 pub fn box_at(e: &Extent, x: f64, z: f64, turn: f64) -> Block {
     let (s, c) = (turn * RAD).sin_cos();
@@ -92,10 +106,12 @@ pub fn box_at(e: &Extent, x: f64, z: f64, turn: f64) -> Block {
     }
     b
 }
+#[cfg(feature = "mockup")]
 /// Whether two boxes lie nearer than `gap` on the floor.
 pub fn meet(a: &Block, b: &Block, gap: f64) -> bool {
     a.x0 < b.x1 + gap && a.x1 > b.x0 - gap && a.z0 < b.z1 + gap && a.z1 > b.z0 - gap
 }
+#[cfg(feature = "mockup")]
 /// The name of the kind of a thing; empty when there is no such kind.
 pub fn name_of(t: &Val) -> &'static str {
     kind_of(t.s("kind")).map_or("", |k| k.name)

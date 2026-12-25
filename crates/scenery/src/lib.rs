@@ -21,6 +21,7 @@ pub mod rooms;
 pub mod scene;
 mod shapes;
 pub mod street;
+#[cfg(feature = "mockup")]
 pub mod town;
 pub mod usable;
 

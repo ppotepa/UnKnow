@@ -26,13 +26,13 @@ impl Street {
         if thing < OURS {
             return u32::try_from(thing).is_ok_and(|id| *pick == Pick::Person(id));
         }
-        self.our(thing).is_some_and(|w| is(w, pick))
+        self.movers.our(thing).is_some_and(|w| is(w, pick))
     }
     /// The points of the screen that show one of these, as runs.
     pub(super) fn runs_on(&self, picks: &[Pick]) -> Vec<(u32, u32, u32)> {
         let Some((glass, m, corner)) = self.last() else { return Vec::new() };
         // the triangles of those who move that are meant, and in each piece the numbers that are
-        let movers = glass.view.sight.movers.as_ref().map_or(&[][..], |w| &w.lumps);
+        let movers = glass.moving().map_or(&[][..], |w| &w.lumps);
         let meant = |thing: i32| picks.iter().any(|pick| self.moves(thing, pick));
         let spans: Vec<(i32, i32)> = movers.iter().filter(|l| meant(l.thing)).map(|l| (P0 + l.t0 as i32, P0 + l.t1 as i32)).collect();
         let wanted = |s: &Shown| picks.iter().any(|pick| is(s.0, pick));
@@ -64,13 +64,13 @@ impl Street {
         if spans.is_empty() && numbers.is_empty() {
             return out;
         }
-        let ids = &glass.view.live;
+        let (ids, wide) = (glass.numbers(), glass.view.live.w);
         for y in y0..y1 {
             let mut from: Option<usize> = None;
             for x in x0..=x1 {
                 let on = x < x1
                     && glass.finer(m, corner, [x as i64, y as i64]).is_some_and(|(a, b)| {
-                        let id = ids.ids[b * ids.w + a];
+                        let id = ids[b * wide + a];
                         if id >= P0 {
                             return spans.iter().any(|(a, b)| id >= *a && id < *b);
                         }
@@ -121,7 +121,7 @@ impl Street {
         let pieces = (!matches!(pick, Pick::Person(_) | Pick::Floor(_))).then(|| glass.laid.values());
         let newest = pieces.into_iter().flatten().filter(|p| p.stands.iter().any(|s| is(s.0, pick))).max_by_key(|p| p.version);
         let still = newest.into_iter().flat_map(|p| &p.stands).filter(|s| is(s.0, pick)).map(|(_, b)| [b.lo, b.hi]);
-        let movers = glass.view.sight.movers.iter().flat_map(|w| &w.lumps).filter(|l| self.moves(l.thing, pick)).map(|l| [l.lo, l.hi]);
+        let movers = glass.moving().into_iter().flat_map(|w| &w.lumps).filter(|l| self.moves(l.thing, pick)).map(|l| [l.lo, l.hi]);
         still.chain(movers).filter(|b| b[0][0] <= b[1][0]).reduce(|a, b| [std::array::from_fn(|i| a[0][i].min(b[0][i])), std::array::from_fn(|i| a[1][i].max(b[1][i]))])
     }
 }
