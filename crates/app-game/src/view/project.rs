@@ -113,6 +113,12 @@ pub(crate) fn hidden(g: &Game, who: PersonId) -> bool {
     })
 }
 
+/// True when a person is not lost from sight: they are seen, or their shape is drawn over what hides them.
+#[cfg(test)]
+pub(crate) fn shows(g: &Game, who: PersonId) -> bool {
+    !hidden(g, who) || shown(g).is_some_and(|s| s.marked.contains(&who.0))
+}
+
 /// The part of the world's rectangle that a box takes.
 fn clipped(g: &Game, (x0, y0): (i32, i32), (x1, y1): (i32, i32)) -> Option<Box4> {
     let v = g.screen.world;
@@ -181,13 +187,6 @@ pub(crate) fn flat_box(g: &Game, at: Pos) -> Option<Box4> {
     Some((x - t / 2, y + t / 4 - t, t, t))
 }
 
-/// What a flat picture covers: its square, and for the board, which is taller, what stands over it.
-pub(super) fn flat_shape(g: &Game, at: Pos) -> Option<Box4> {
-    let (x, y, w, h) = flat_box(g, at)?;
-    let up = if at == g.board.at { (crate::beasts::board_height(h) - h).max(0) } else { 0 };
-    Some((x, y - up, w, h + up))
-}
-
 /// The box round a rectangle of the player's floor, in units.
 pub(super) fn ground(g: &Game, r: Rect) -> Option<Box4> {
     let setting = &shown(g)?.setting;
@@ -200,22 +199,24 @@ pub(super) fn named(g: &Game, goal: Goal) -> Option<Pick> {
         Goal::Person(p) => Pick::Person(p.0),
         Goal::Fixture(f) => Pick::Fixture { place: f.place, level: f.level, fixture: f.nr, part: String::new() },
         Goal::Thing(p) => Pick::Tile(p),
+        Goal::Board => Pick::Tile(g.board.at),
         Goal::Door(place) => Pick::Door { place, level: 0, opening: outer_door(g.sim.world().building(place)?)? },
         Goal::Exit => Pick::Door { place: g.room_place()?, level: 0, opening: outer_door(g.building()?)? },
         Goal::Way(level, opening) => Pick::Door { place: g.room_place()?, level, opening },
-        Goal::Beast(_) | Goal::Board | Goal::Tile(_) | Goal::Cell(..) => return None,
+        Goal::Beast(_) | Goal::Tile(_) | Goal::Cell(..) => return None,
     })
 }
 
 /// The box round a goal on the frame, within the world.
 pub(crate) fn box_of(g: &Game, goal: Goal) -> Option<Box4> {
-    let flat = |at| flat_shape(g, at).and_then(|(x, y, w, h)| clipped(g, (x, y), (x + w, y + h)));
     match goal {
         Goal::Person(p) => person_box(g, p),
-        Goal::Beast(i) => flat(g.beasts.get(i)?.at),
-        Goal::Board => flat(g.board.at),
+        Goal::Beast(i) => {
+            let (x, y, w, h) = flat_box(g, g.beasts.get(i)?.at)?;
+            clipped(g, (x, y), (x + w, y + h))
+        }
         Goal::Tile(_) | Goal::Cell(..) => ground(g, foot(g, goal)?.0),
-        Goal::Exit | Goal::Door(_) | Goal::Way(..) | Goal::Thing(_) | Goal::Fixture(_) => solids(g, &named(g, goal)?),
+        Goal::Exit | Goal::Door(_) | Goal::Way(..) | Goal::Thing(_) | Goal::Board | Goal::Fixture(_) => solids(g, &named(g, goal)?),
     }
 }
 

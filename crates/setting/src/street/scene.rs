@@ -141,7 +141,10 @@ impl Scene for Street {
         self.settle(hurry || !self.plan.present, true);
     }
     fn waits(&self) -> bool {
-        !self.plan.present && self.plan.key.is_some() && self.ready() < 1.0
+        if self.plan.present {
+            return !self.movers.marked.is_empty() && self.measure.is_some_and(|m| self.plan.shut(&m, &self.changes).next().is_some());
+        }
+        self.plan.key.is_some() && self.ready() < 1.0
     }
     fn wish(&mut self) -> Option<Work> {
         let (m, key) = (self.measure?, self.plan.key?);

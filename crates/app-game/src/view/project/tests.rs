@@ -59,6 +59,7 @@ fn goals(g: &Game) -> Vec<Goal> {
     let Some(level) = g.building().and_then(|b| b.level(g.floor.level())) else {
         let here = g.player_tile();
         out.extend(g.sim.world().built.iter().map(|b| Goal::Door(b.place)));
+        out.push(Goal::Board);
         let near = (-14..=14).flat_map(|dy| (-14..=14).map(move |dx| Pos::new(here.x + dx, here.y + dy)));
         out.extend(near.filter(|&p| crate::hover::piece(g, p).is_some()).map(Goal::Thing));
         return out;
@@ -89,8 +90,8 @@ fn check(g: &Game, what: &str) -> (usize, usize) {
     for goal in goals(g) {
         let Some((at, n)) = middle(g, goal) else { continue };
         let got = pick(g, at.0, at.1);
-        // the board and the beasts are flat pictures over the solids
-        assert!(got == Some(goal) || matches!(got, Some(Goal::Board | Goal::Beast(_))), "{what}: {goal:?}, {n} points round {at:?}, picks {got:?}");
+        // the beasts are flat pictures over the solids
+        assert!(got == Some(goal) || matches!(got, Some(Goal::Beast(_))), "{what}: {goal:?}, {n} points round {at:?}, picks {got:?}");
         let (x, y, w, h) = box_of(g, goal).unwrap_or_else(|| panic!("{what}: {goal:?} is seen and has no box"));
         assert!((x - 1..=x + w).contains(&at.0) && (y - 1..=y + h).contains(&at.1), "{what}: {goal:?} at {at:?} is out of its box {:?}", (x, y, w, h));
         seen += 1;
@@ -141,6 +142,31 @@ fn in_three_rooms_everything_seen_picks_itself() {
         assert!(seen >= 3, "{seen} things seen in {floor:?}");
         assert!(walls >= 20, "{walls} points of walls in {floor:?}");
     }
+}
+
+#[test]
+fn the_board_is_a_solid_that_picks_itself_and_a_house_before_it_hides_it() {
+    let mut g = town(1, 6);
+    let at = g.board.at;
+    g.stand_on(Pos::new(at.x, at.y + 2));
+    crate::view::settle(&mut g);
+    let (x, y) = pixel_of(&g, Goal::Board).expect("the board is seen from before it");
+    assert_eq!(picked(&g, x, y), Some(Pick::Tile(at)));
+    let (_, top, _, h) = box_of(&g, Goal::Board).expect("a box");
+    assert!(h > tile_px(&g) / 2, "the board stands up: {h}");
+    assert!(runs(&g, Goal::Board).iter().any(|r| r.0 <= top + h / 2 && pick(&g, (r.1 + r.2) / 2, r.0) == Some(Goal::Board)), "its upper half is seen");
+    // The same board on the tile north of a house.
+    let mut g = town(1, 6);
+    let world = g.sim.world();
+    let behind = world.built.iter().map(|b| world.place(b.place)).map(|p| Pos::new(p.corner.x + p.width / 2, p.corner.y - 1)).find(|&p| g.standable(p)).expect("a way behind a house");
+    g.board.at = behind;
+    g.stand_on(Pos::new(behind.x - 1, behind.y));
+    crate::view::settle(&mut g);
+    let [lo, hi] = shown(&g).unwrap().setting.extent(&Pick::Tile(behind)).expect("the board stands there");
+    let (x, y) = place_px(&g, [0, 1, 2].map(|n| (lo[n] + hi[n]) / 2.0)).unwrap();
+    assert!(g.screen.world.contains(x, y));
+    assert_ne!(picked(&g, x, y), Some(Pick::Tile(behind)), "the house hides the middle of the board");
+    assert_ne!(pick(&g, x, y), Some(Goal::Board));
 }
 
 /// Steps the game to the end of a walk.

@@ -1,5 +1,5 @@
-//! The flat pictures over the world, in pixels of the frame: the notice board, the beasts, the ring round what can be
-//! acted on. Farther ones are drawn first.
+//! The flat pictures over the world, in pixels of the frame: the beasts, the farther ones first, and the ring round what
+//! can be acted on.
 
 use super::*;
 use crate::beasts;
@@ -15,15 +15,10 @@ pub(super) fn draw(c: &mut Canvas, g: &Game) {
     let v = g.screen.world;
     let mut c = c.part(0, 0, v.x + v.w, v.y + v.h);
     if !g.indoors() {
-        let mut list: Vec<(i32, Option<usize>)> = vec![(g.board.at.y, None)];
-        for (i, b) in g.beasts.iter().enumerate() {
-            if b.alive || beasts::pose_of(g, i) == beasts::BeastPose::Dead {
-                list.push((b.at.y, Some(i)));
-            }
-        }
-        list.sort_by_key(|l| l.0);
-        for (_, what) in list {
-            let at = what.map_or(g.board.at, |i| g.beasts[i].at);
+        let mut list: Vec<usize> = (0..g.beasts.len()).filter(|&i| g.beasts[i].alive || beasts::pose_of(g, i) == beasts::BeastPose::Dead).collect();
+        list.sort_by_key(|&i| g.beasts[i].at.y);
+        for i in list {
+            let at = g.beasts[i].at;
             let Some((x, y, ..)) = project::flat_box(g, at) else { continue };
             // what stands nearer hides it: those pixels of it are put back as they were
             let around = (x - t / 2, y - t / 2, 2 * t, 2 * t);
@@ -32,13 +27,8 @@ pub(super) fn draw(c: &mut Canvas, g: &Game) {
                 .filter(|&(px, py)| v.contains(px, py))
                 .filter_map(|(px, py)| Some((px, py, c.at(px, py)?)))
                 .collect();
-            match what {
-                None => beasts::board_post(&mut c, x, y, t),
-                Some(i) => {
-                    let (kx, ky) = crate::combat::knock(g, i);
-                    beasts::posed(&mut c, g.beasts[i].beast, beasts::pose_of(g, i), beasts::seed_of(g, i), x + kx, y + ky, t, g.anim + 31 * i as u64);
-                }
-            }
+            let (kx, ky) = crate::combat::knock(g, i);
+            beasts::posed(&mut c, g.beasts[i].beast, beasts::pose_of(g, i), beasts::seed_of(g, i), x + kx, y + ky, t, g.anim + 31 * i as u64);
             // only what the picture of it changed is asked about
             if let Some(behind) = project::behind(g, at) {
                 for (px, py, was) in under {

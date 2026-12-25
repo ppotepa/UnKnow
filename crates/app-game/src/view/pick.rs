@@ -3,7 +3,7 @@
 
 #[cfg(test)]
 use super::project::box_of;
-use super::project::{flat_box, flat_shape, in_picture, named, scale, shown};
+use super::project::{flat_box, in_picture, named, scale, shown};
 use super::stage::dropped;
 use crate::game::{spot_of_tile, spot_on, Fix, Game};
 use crate::pointer::Goal;
@@ -52,15 +52,12 @@ pub(crate) fn pick_pile(g: &Game, x: i32, y: i32) -> Option<usize> {
 /// stand.
 pub(crate) fn pick(g: &Game, x: i32, y: i32) -> Option<Goal> {
     let picked = picked(g, x, y);
-    // The beasts and the board are flat pictures among the solids: seen where nothing stands before them.
+    // The beasts are flat pictures among the solids: seen where nothing stands before them.
     if !g.indoors() && g.screen.world.contains(x, y) {
-        let on = |at: Pos| flat_shape(g, at).is_some_and(|b| (b.0..b.0 + b.2).contains(&x) && (b.1..b.1 + b.3).contains(&y)) && !before(g, x, y, at);
+        let on = |at: Pos| flat_box(g, at).is_some_and(|b| (b.0..b.0 + b.2).contains(&x) && (b.1..b.1 + b.3).contains(&y)) && !before(g, x, y, at);
         let beast = (0..g.beasts.len()).filter(|&i| g.beasts[i].alive && on(g.beasts[i].at)).max_by_key(|&i| g.beasts[i].at.y);
         if let Some(i) = beast {
             return Some(Goal::Beast(i));
-        }
-        if on(g.board.at) {
-            return Some(Goal::Board);
         }
     }
     let Some(picked) = picked else { return down_a_hole(g, x, y) };
@@ -78,6 +75,7 @@ pub(crate) fn pick(g: &Game, x: i32, y: i32) -> Option<Goal> {
             let outer = g.building()?.level(level)?.openings.get(opening)?.out.is_some();
             Some(if outer { Goal::Exit } else { Goal::Way(level, opening) })
         }
+        Pick::Tile(p) if p == g.board.at => Some(Goal::Board),
         Pick::Tile(p) if crate::hover::piece(g, p).is_some() => Some(Goal::Thing(p)),
         Pick::Tile(_) | Pick::Floor(_) => on_floor(g, x, y).or_else(|| down_a_hole(g, x, y)),
     }

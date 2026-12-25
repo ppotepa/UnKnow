@@ -1,10 +1,11 @@
-//! How long the game's thread waits for the picture: `cargo run --release -p setting --example walk -- SEED [W H THREADS] [all]`.
+//! How long the game's thread waits for the picture: `cargo run --release -p setting --example walk -- SEED [W H THREADS] [all] [marks]`.
 //!
 //! A walk through a generated town at 60 frames a second and four tiles a second, from 17:00 to 19:00: along a street,
 //! across the square, to the forest's edge, into a tavern, up its stairs, down to its cellar and out again, with ten
 //! people round the watcher. Every frame calls what the game calls. It prints for each call the longest time and the
 //! 99th percentile on the calling thread, how many frames showed an undrawn piece or another camera, and the memory.
-//! `all` tells of every row of such frames and of every world that the painter's thread builds.
+//! `all` tells of every row of such frames and of every world that the painter's thread builds. `marks`: the watcher and
+//! four of the others are not lost from sight (`Setting::mark`).
 use setting::{Floor, Lies, Lying, Moment, Part, Season, Setting, Spot};
 use solid::{yard, Kit, Styling, Take, Val, Weather, World as Solids};
 use std::collections::{BTreeMap, HashMap, VecDeque};
@@ -156,7 +157,7 @@ impl Row {
     }
 }
 
-fn run(seed: u64, [w, h, threads]: [usize; 3], tell: bool) -> Result<(), String> {
+fn run(seed: u64, [w, h, threads]: [usize; 3], tell: bool, marks: bool) -> Result<(), String> {
     let world = genesis::generate(&Params { seed, ..Params::default() });
     let (legs, b) = walk(&world)?;
     let all: usize = legs.iter().map(|l| l.frames.len()).sum();
@@ -192,6 +193,9 @@ fn run(seed: u64, [w, h, threads]: [usize; 3], tell: bool) -> Result<(), String>
         }
         for &eye in &leg.frames {
             let at = moment(n);
+            if marks {
+                clock.time("mark", indoors, || setting.mark(&[0, 1, 2, 3, 4]));
+            }
             clock.time("watch", indoors, || setting.watch(eye, &at));
             clock.time("lay", indoors, || setting.lay(&things));
             let far = (f64::from(eye.x - b.step.x * 256 - 128)).hypot(f64::from(eye.y - b.step.y * 256 - 128)) / 256.0;
@@ -258,12 +262,12 @@ fn run(seed: u64, [w, h, threads]: [usize; 3], tell: bool) -> Result<(), String>
 }
 
 fn main() {
-    let tell = std::env::args().any(|a| a == "all");
+    let [tell, marks] = ["all", "marks"].map(|word| std::env::args().any(|a| a == word));
     let args: Vec<usize> = std::env::args().skip(1).filter_map(|a| a.parse().ok()).collect();
     let done = match args[..] {
-        [seed] => run(seed as u64, [1152, 918, 12], tell),
-        [seed, w, h, threads] => run(seed as u64, [w, h, threads], tell),
-        _ => Err("usage: walk SEED [W H THREADS] [all]".into()),
+        [seed] => run(seed as u64, [1152, 918, 12], tell, marks),
+        [seed, w, h, threads] => run(seed as u64, [w, h, threads], tell, marks),
+        _ => Err("usage: walk SEED [W H THREADS] [all] [marks]".into()),
     };
     if let Err(e) = done {
         eprintln!("{e}");
