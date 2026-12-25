@@ -124,6 +124,7 @@ fn over_world(c: &mut Canvas, g: &Game) {
     if g.overlay {
         overlay(c, g);
     }
+    crate::looks_on::draw(c, g);
 }
 
 /// A line about what just happened, over the hint at the foot of the world.
@@ -162,7 +163,7 @@ fn activity(a: Activity) -> &'static str {
 fn overlay(c: &mut Canvas, g: &Game) {
     let v = g.screen.world;
     let (x, y, w) = (v.x + v.w - 204, v.y + 28, 200);
-    ui::panel(c, x, y, w, 208);
+    ui::panel(c, x, y, w, 232);
     let mood = g.sim.mood();
     c.text(x + 8, y + 6, "town mood", pal::INK, 1);
     ui::meter(c, x + 8, y + 18, "anxiety", mood.anxiety.0);
@@ -197,7 +198,9 @@ fn overlay(c: &mut Canvas, g: &Game) {
     }
     c.text(x + 8, y + 180, "F1 palette  F2 overlay", pal::INK, 1);
     c.text(x + 8, y + 192, "F3 fright   F4 fast", pal::INK, 1);
-    standing(c, g, x, y + 212, w);
+    c.text(x + 8, y + 204, "F5 people  F6 world", pal::INK, 1);
+    c.text(x + 8, y + 216, "F7 build   F8 points", pal::INK, 1);
+    standing(c, g, x, y + 236, w);
 }
 
 /// The five people the town listens to most, with how much weight each carries,

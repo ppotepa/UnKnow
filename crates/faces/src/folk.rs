@@ -94,11 +94,26 @@ pub struct Known {
 impl Known {
     /// The person of the game `who`, with the seed of their details.
     pub fn new(who: &people::Person, seed: u64) -> Known {
-        let of = figure::Known::new(who, seed);
+        Known::built(who, seed, None)
+    }
+
+    /// The same, of a build of `builds`; with none, of the game's own.
+    pub fn built(who: &people::Person, seed: u64, build: Option<usize>) -> Known {
+        let of = figure::Known::new(who, seed, build);
         // The mesh and its drawings are made of these two alone: what of the person does not reach them orphans no pose.
         let mut hasher = DefaultHasher::new();
-        (format!("{:?}", (&of.person, &of.feel)), seed).hash(&mut hasher);
+        (format!("{:?}", (&of.person, &of.feel, build)), seed).hash(&mut hasher);
         Known { of: Arc::new(of), mark: hasher.finish() }
+    }
+
+    /// How the pictures of what the person does follow each other.
+    pub fn pace(&self, action: people::Action) -> figure::Pace {
+        self.of.pace(action)
+    }
+
+    /// How many steps of the game it takes to go over from one action to another.
+    pub fn passing(&self, was: people::Action, now: people::Action) -> u64 {
+        self.of.passing(was, now)
     }
 }
 

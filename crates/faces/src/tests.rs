@@ -1,4 +1,5 @@
 use super::*;
+use crate::folk::Known;
 use art::people::{Accessory, Action, Age, Bearing, BodyWear, Healing, Hurt, HurtKind, HurtPart, Cut, Dirt, FacialHair, Garment, Gear, Held, Marks, Mood, Outfit, Pattern, Shape};
 
 fn count(px: &[u8], other: &[u8]) -> usize {
@@ -245,7 +246,7 @@ fn what_a_person_wears_holds_and_suffers_shows_on_the_figure() {
 #[test]
 fn a_walk_tells_the_calling_the_years_and_the_health() {
     let plain = Person { bearing: Bearing::Plain, years: 30, marks: Marks::default(), mood: Mood::Neutral, ..bare(3) };
-    let step = |who: &Person| match pace(who, 3, Action::Walk) {
+    let step = |who: &Person| match Known::new(who, 3).pace(Action::Walk) {
         Pace::Ground { way, .. } => way,
         other => panic!("a walk goes by {other:?}"),
     };
@@ -271,7 +272,7 @@ fn pictures_follow_the_ground_or_the_clock_and_come_round() {
     assert_eq!(run(After::Back), [0, 1, 2, 3, 2, 1, 0, 1, 2]);
     assert_eq!(run(After::Stay), [0, 1, 2, 3, 3, 3, 3, 3, 3]);
     let who = bare(3);
-    let [walk, run] = [Action::Walk, Action::Run].map(|action| match pace(&who, 3, action) {
+    let [walk, run] = [Action::Walk, Action::Run].map(|action| match Known::new(&who, 3).pace(action) {
         Pace::Ground { way, count } => way * u64::from(count),
         other => panic!("{action:?} goes by {other:?}"),
     });
@@ -300,6 +301,6 @@ fn a_change_of_action_begins_with_the_old_and_ends_with_the_new() {
     assert_eq!(at(16), shown(&who, Action::Dig, 4, 2));
     assert_ne!(at(8), at(16));
     assert_ne!(at(8), at(0));
-    assert_eq!(passing(&who, 3, Action::Walk, Action::Walk), 0);
-    assert!(passing(&who, 3, Action::Idle, Action::Attack) < passing(&who, 3, Action::Idle, Action::Dig));
+    assert_eq!(Known::new(&who, 3).passing(Action::Walk, Action::Walk), 0);
+    assert!(Known::new(&who, 3).passing(Action::Idle, Action::Attack) < Known::new(&who, 3).passing(Action::Idle, Action::Dig));
 }

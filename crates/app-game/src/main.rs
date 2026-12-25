@@ -46,6 +46,7 @@ mod reads;
 mod hints;
 mod lines;
 mod looks;
+mod looks_on;
 mod music;
 mod notices;
 mod pointer;

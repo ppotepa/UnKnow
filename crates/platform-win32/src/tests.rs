@@ -208,6 +208,7 @@ fn key_map() {
     assert_eq!(map_vkey(0x0D), Some(Key::Confirm));
     assert_eq!(map_vkey(0x1B), Some(Key::Cancel));
     assert_eq!(map_vkey(0x73), Some(Key::Dev4));
+    assert_eq!([0x74, 0x75, 0x76, 0x77].map(map_vkey), [Key::Dev5, Key::Dev6, Key::Dev7, Key::Dev8].map(Some));
     assert_eq!(map_vkey(0x08), Some(Key::Backspace));
     assert_eq!(map_vkey(0x2E), Some(Key::Delete));
     assert_eq!(map_vkey(0x24), Some(Key::Home));

@@ -13,7 +13,7 @@ mod motion;
 mod person;
 mod retro;
 
-pub use figure::{figure, pace, passing, room, After, Drawn, Moment, Pace, Stance};
+pub use figure::{builds, figure, room, After, Drawn, Moment, Pace, Stance};
 pub use motion::{Motion, Mouth, HOLD};
 
 use art::cell::{tier, Cell, Pen};

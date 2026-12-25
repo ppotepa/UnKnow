@@ -17,6 +17,11 @@ impl Game {
         ((cm * UNIT + tile_frames / 2) / tile_frames).max(1) * self.speeds.of(crate::speeds::Rate::Player) as i32
     }
 
+    /// Whether the run key is down.
+    pub(crate) fn runs(&self) -> bool {
+        self.running
+    }
+
     /// The player starts or stops running, as the run key goes down or up.
     pub fn set_running(&mut self, on: bool) {
         if self.running != on {
