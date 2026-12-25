@@ -57,7 +57,7 @@ pub(super) use search::with_budget;
 #[allow(unused_imports)]
 pub(crate) use search::{listener_turn, turn, turn_stop};
 pub use search::{set_turn_account, turn_account};
-use noted::{run, run_alternatives};
+use noted::{run, run_alternatives, run_parses};
 pub(in crate::english) use noted::{alternatives_noted, expectation_noted, parse_noted};
 use search::{budget, spend, watched};
 use ties::note_ties;
@@ -374,7 +374,7 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
         return None;
     }
     with_grammar(|g| {
-        let found = run(g, text, &words);
+        let found = run_parses(g, text, &words);
         for p in &found.outcome.parses {
             let own = written(p, &words);
             let bound = by_recipe::bound(g, p, &words, cx);

@@ -107,7 +107,15 @@ impl Grammar {
     pub fn parse_searched(&self, tokens: &[Token], budget: &SearchBudget) -> Searched {
         let mut chart = Chart::new(self, tokens, *budget);
         chart.run();
-        chart.outcome()
+        chart.outcome(true)
+    }
+
+    /// [`Grammar::parse_searched`] for a caller that reads only the parses: the same parses, work and cause, and an
+    /// outcome that says nothing of what was expected or left open (both lists are empty), which costs much to list.
+    pub fn parse_searched_bare(&self, tokens: &[Token], budget: &SearchBudget) -> Searched {
+        let mut chart = Chart::new(self, tokens, *budget);
+        chart.run();
+        chart.outcome(false)
     }
 
     /// Enumerate tied derivations without changing the first-only parser, under `SearchBudget::DEFAULT`.
@@ -205,13 +213,7 @@ impl<'g> Chart<'g> {
                 match g.prods[p].items.get(d) {
                     None => self.complete(k, i, p, o),
                     Some(Elem { sym, .. }) => match sym {
-                        Sym::Rule(r) => {
-                            for &q in &g.rules[*r].prods {
-                                if self.opens(k, q) {
-                                    self.add(k, q, 0, k, None);
-                                }
-                            }
-                        }
+                        Sym::Rule(r) => self.predict(k, *r, false),
                         Sym::Class(c, f) => self.scan_class(k, i, (p, d, o), *c, *f),
                         Sym::Lit(s) => {
                             if tokens.get(k).is_some_and(|t| t.text == *s) {
@@ -239,6 +241,24 @@ impl<'g> Chart<'g> {
             self.list_waiting(k);
         }
         self.open_whole((0..=n).rev().find(|&k| !self.b.sets[k].is_empty()).unwrap_or(0));
+    }
+
+    /// Puts the productions of `rule` at set `k`: those the token there can start, or with `whole` all of them. Asked
+    /// again for the same set they are all there already, so each only counts as looked at.
+    fn predict(&mut self, k: usize, rule: usize, whole: bool) {
+        if let Some(&tried) = self.b.predicted.get(&(k, rule, whole)) {
+            self.meter.charge_edges(tried);
+            return;
+        }
+        let g = self.g;
+        let mut tried = 0;
+        for &q in &g.rules[rule].prods {
+            if whole || self.opens(k, q) {
+                self.add(k, q, 0, k, None);
+                tried += 1;
+            }
+        }
+        self.b.predicted.insert((k, rule, whole), tried);
     }
 
     /// Lists the items of the finished set `k` that wait for a rule, by the rule.
@@ -273,9 +293,7 @@ impl<'g> Chart<'g> {
         while i < self.b.sets[k].len() && !self.meter.halted() {
             let it = self.b.sets[k][i];
             if let Some(Elem { sym: Sym::Rule(r), .. }) = g.prods[it.prod].items.get(it.dot) {
-                for &q in &g.rules[*r].prods {
-                    self.add(k, q, 0, k, None);
-                }
+                self.predict(k, *r, true);
             }
             i += 1;
         }
@@ -496,7 +514,7 @@ impl<'g> Chart<'g> {
     }
 
     /// The outcome of the finished chart. A chart cut short by a budget gives no parses.
-    fn outcome(mut self) -> Searched {
+    fn outcome(mut self, whole: bool) -> Searched {
         let n = self.tokens.len();
         let cause = self.meter.cause();
         let parses = if self.meter.halted() {
@@ -506,7 +524,8 @@ impl<'g> Chart<'g> {
             self.parses()
         };
         let furthest = (0..=n).rev().find(|&k| !self.b.sets[k].is_empty()).unwrap_or(0);
-        let outcome = Outcome { parses, furthest, expected: self.expected(furthest), open: self.open(furthest) };
+        let (expected, open) = if whole { (self.expected(furthest), self.open(furthest)) } else { Default::default() };
+        let outcome = Outcome { parses, furthest, expected, open };
         Searched { outcome, work: self.meter.work(), cause }
     }
 }
