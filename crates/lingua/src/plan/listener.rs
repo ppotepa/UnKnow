@@ -20,11 +20,27 @@ pub struct ListenerHints {
     pub class_only: Vec<Range<usize>>,
     /// Roles the best reading needs and does not have.
     pub missing: Vec<Role>,
+    /// What was caught of a line with no reading. None when the line was read, or when nothing was caught.
+    pub partial: Option<Partial>,
+}
+
+/// What a listener catches of a line it cannot read: what is named in it and whom it is about. No role is guessed and no message made.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Partial {
+    /// The line asks something.
+    pub asks: bool,
+    pub about_addressee: bool,
+    pub about_speaker: bool,
+    /// The concepts of the words the lexicon holds, with their spans, in the order of the line.
+    pub concepts: Vec<(Concept, Range<usize>)>,
+    pub names: Vec<(String, Range<usize>)>,
+    /// The qualities said, with their spans. They are no concepts of the lexicon.
+    pub qualities: Vec<(crate::marks::Quality, Range<usize>)>,
 }
 
 impl ListenerHints {
     pub fn is_empty(&self) -> bool {
-        self.unknown.is_empty() && self.class_only.is_empty() && self.missing.is_empty()
+        self.unknown.is_empty() && self.class_only.is_empty() && self.missing.is_empty() && self.partial.is_none()
     }
 }
 

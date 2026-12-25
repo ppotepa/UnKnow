@@ -1,0 +1,16 @@
+// Two people spoken of together, and more asked after the news (docs/lingua.md).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        // ---- The tie of two: the one spoken to, and at its side the other of the pair (role `side`). With no word for the other it is
+        // left unknown, and the talk says who is in focus.
+        Construction(name: "are-you-two-friends", first: true, seq: "\"are\" YouTwo \"good\"? \"friends\" END", means: "none", level: A2,
+            meaning: (head: "AskIf graph n0 Ev Be theme:n1 quality:n2 side:n3 t:now a:state | n1 En addressee | n2 En D Friend | n3 En unknown", direction: Input, ignore: ["YouTwo"]),
+            examples: ["Are you two friends?", "Are the two of you friends?", "Are you two good friends?"]),
+        Rule(name: "YouTwo", alts: ["\"you\" \"two\"", "\"the\" \"two\" \"of\" \"you\"", "\"you\" \"both\""]),
+        Construction(name: "are-you-and-one-friends", first: true, seq: "\"are\" \"you\" \"and\" Np:S \"good\"? \"friends\" END", means: "none", level: A2,
+            meaning: (head: "AskIf graph n0 Ev Be theme:n1 quality:n2 side:n3 t:now a:state | n1 En addressee | n2 En D Friend | n3 ?S:Anaphor", direction: Input),
+            examples: ["Are you and the smith friends?", "Are you and Ada good friends?"]),
+    ],
+)

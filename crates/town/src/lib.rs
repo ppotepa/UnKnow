@@ -36,6 +36,10 @@ pub mod norms;
 pub mod canon_claims;
 mod plausible;
 mod slight;
+mod appraise;
+mod wrongdoing;
+mod salvage;
+pub mod sale_order;
 mod claims;
 pub mod chain;
 pub mod orders;
@@ -189,6 +193,7 @@ pub struct Plan {
 }
 
 /// The social life of one town.
+#[derive(Clone)]
 pub struct Life {
     seed: u64,
     /// The townsfolk: everyone with a body in the simulation.

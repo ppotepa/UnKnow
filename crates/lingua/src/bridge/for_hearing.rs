@@ -127,6 +127,8 @@ pub trait Hearing {
     fn formula(&self, text: &str) -> Option<&'static Formula>;
     /// `english::quantity::bare_quantity`.
     fn bare_quantity(&self, line: &str) -> Option<BareQuantity>;
+    /// `english::quantity::names_coins`.
+    fn names_coins(&self, line: &str) -> bool;
     /// `english::learn::describe::describe`.
     fn describe(&self, subject: &crate::learn_kinds::Known, nearby: &[crate::learn_kinds::Known], cx: &LanguageContext, taken: &[&str]) -> Result<LocalName, crate::learn_kinds::Refusal>;
     /// The word a line teaches and the kind it says the word is (`english::learn::definition`): lower case word, parent.

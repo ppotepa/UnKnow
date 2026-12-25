@@ -70,6 +70,7 @@ pub mod irregular;
 pub mod lead;
 pub mod learn;
 pub mod manner;
+mod partial;
 mod lexicon;
 mod attach;
 #[cfg(test)] mod attach_tests;

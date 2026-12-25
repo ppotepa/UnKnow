@@ -17,6 +17,7 @@ fn say_without_waiting(s: &mut Session) -> u64 {
 
 #[test]
 fn a_reply_to_an_earlier_line_is_shown_but_not_taken_for_the_current_line() {
+    crate::kept_tests::on_kept(|| {
     // The control: the reply to the line, waited for as that line.
     let mut control = Session::new(Scene::default()).unwrap();
     let id = say_without_waiting(&mut control);
@@ -41,4 +42,5 @@ fn a_reply_to_an_earlier_line_is_shown_but_not_taken_for_the_current_line() {
     say_without_waiting(&mut w);
     let (until, who) = (w.now() + PATIENCE, w.who);
     assert!(w.flow(until, false, who, None, &mut Vec::new()));
+    })
 }

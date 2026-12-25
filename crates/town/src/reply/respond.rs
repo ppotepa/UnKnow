@@ -143,14 +143,20 @@ fn answer_one(
     // The resident's own life asked in a yes-or-no question or of the day (answers/selfmodel: its doings, its day, its friends
     // and kin): always answered from what it holds.
     let of_self = message.as_ref().filter(|_| player && tr.basis && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none());
-    let named = of_self.and_then(|m| answers::selfmodel::words(&answers::own::Ask { me, asker, now, reg: direct(reg), g }, m));
+    // With `focus`: what it thinks of a person asked by a quality, by trust or by the tie of the two comes first.
+    let spoken = answers::selfmodel::in_focus(ctx, me, asker);
+    let named = of_self.and_then(|m| { let a = answers::own::Ask { me, asker, now, reg: direct(reg), g }; tr.focus_on.then(|| answers::selfmodel::viewed_words(&a, m, spoken)).flatten().or_else(|| answers::selfmodel::words(&a, m)) });
     let lived = named.as_ref().map(|words| words.plan(direct(reg)))
         .or_else(|| {
             let m = of_self?;
             let kin = answers::selfmodel::them_as_kin(m, tr.again);
-            answers::selfmodel::lived(&answers::own::Ask { me, asker, now, reg: direct(reg), g }, kin.as_ref().unwrap_or(m), tr.worldgraph)
+            let a = answers::own::Ask { me, asker, now, reg: direct(reg), g };
+            tr.focus_on.then(|| answers::selfmodel::viewed(&a, m, spoken)).flatten().or_else(|| answers::selfmodel::lived(&a, kin.as_ref().unwrap_or(m), tr.worldgraph))
         });
-    let family = message.as_ref().filter(|_| player && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none() && lived.is_none()).and_then(|m| {
+    // With `worldgraph`: what is asked of the trade of the one asked (answers/frames_q/own.rs).
+    let of_trade = message.as_ref().filter(|_| player && tr.worldgraph && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none())
+        .and_then(|m| answers::frames_q::about_own(&answers::query::Query { me, asker, now, g, tr }, m, direct(reg)));
+    let family = message.as_ref().filter(|_| player && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none() && lived.is_none() && of_trade.is_none()).and_then(|m| {
         let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes, tongue: crate::speech::default_tongue() };
         families::answer_traced(&ask, m, &tr.modes, tr.family_trace)
     });
@@ -160,7 +166,7 @@ fn answer_one(
             let ask = answers::own::Ask { me, asker, now, reg: direct(reg), g };
             answers::posted::answer(&ask, m).or_else(|| answers::roles::answer(&ask, m))
         });
-    let clear = (clear && !guessed) || ((followed.is_some() || lived.is_some() || around.is_some() || recalled.is_some() || family.is_some() || plans.is_some() || habit.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
+    let clear = (clear && !guessed) || ((followed.is_some() || lived.is_some() || around.is_some() || recalled.is_some() || family.is_some() || plans.is_some() || habit.is_some() || of_trade.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
     // A keeper in their own shop, with the asker standing there, is addressed: they always answer.
     let keeper = tr.organic && workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
     if !formula && tr.listening.is_some_and(|l| l < 50) && !heard.unknown.is_empty() {
@@ -322,6 +328,13 @@ fn answer_one(
     }
     if let Some(answer) = plans {
         resting_on(tr, crate::basis::Basis::SelfModel);
+        return Some((answer, None, 2 + slow));
+    }
+    if let Some((answer, more, basis)) = of_trade {
+        resting_on(tr, basis);
+        if let (Some(out), false) = (tr.beside, more.is_empty()) {
+            out.borrow_mut().get_or_insert_with(Default::default).more = more.into_iter().map(|plan| (plan, basis)).collect();
+        }
         return Some((answer, None, 2 + slow));
     }
     if let Some(answer) = habit {

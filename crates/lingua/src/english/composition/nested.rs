@@ -36,7 +36,7 @@ impl Drop for Level {
 }
 
 /// The level of the composition being read.
-pub(super) fn level() -> usize {
+pub(in crate::english) fn level() -> usize {
     LEVEL.with(Cell::get)
 }
 

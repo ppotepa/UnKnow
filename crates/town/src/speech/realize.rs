@@ -3,6 +3,13 @@
 
 use super::*;
 
+/// The draw of whether a broken manner breaks this reply into a stammer, and its chance per cent.
+const STAMMER_SALT: u64 = 0x4E54_3331;
+const STAMMER_PER_CENT: u32 = 35;
+/// The draw of whether a reply in the middle of a talk says the name of the one spoken to: one in so many.
+const NAME_SALT: u64 = 0x0A3E;
+const NAME_ONE_IN: u32 = 4;
+
 /// The words of a reply and what was decided while wording it.
 pub(super) struct Realized {
     pub cx: LanguageContext,
@@ -36,6 +43,20 @@ impl Chat {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn realize(&mut self, p: &Pending, gm: &GroundMut, plan: &SpeechPlan, parts: &mut Vec<reply::ReplyPart>, said: Option<String>,
         main: usize, worded: bool, joined: bool, revises_price: bool, explicit_complete: bool, mend: Option<crate::answers::talk::Meta>) -> Realized {
+        // One who has said it must go answers curtly, every part of the reply.
+        let curt;
+        let plan = if self.organic.turns && self.turns.pressed(p.me, p.speaker) {
+            for part in parts.iter_mut() {
+                part.said.plan.register = Register::Curt;
+                if let lingua::mcl::Operation::Say { manner, .. } = &mut part.said.op {
+                    manner.register = Register::Curt;
+                }
+            }
+            curt = SpeechPlan { register: Register::Curt, ..plan.clone() };
+            &curt
+        } else {
+            plan
+        };
         let mut cx = {
             let g = gm.ground();
             self.lang(p.me, p.speaker, &g)
@@ -68,7 +89,7 @@ impl Chat {
         }
         // A hesitation is said once in a turn, before its first sentence, and never in a repeat: it is not worded with the parts.
         // Whether this turn has one is drawn from the speaker's anxiety and neuroticism and the line it answers.
-        let hesitation = if self.organic.idiolect && !plainer {
+        let mut hesitation = if self.organic.idiolect && !plainer {
             let g = gm.ground();
             g.sim.world().people.get(p.me.index()).map_or_else(Default::default, |person| {
                 let mut h = Hash64::new();
@@ -78,8 +99,32 @@ impl Chat {
         } else {
             Default::default()
         };
+        // The filler is on a budget: at most one reply in three to one listener (`idiolect::budget`).
+        if self.organic.idiolect {
+            if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv) {
+                let statement = said.is_none() && !worded && !p.before.greet
+                    && parts.first().is_some_and(|part| part.said.plan.utt.act == Act::Assert && part.said.plan.register != Register::Curt);
+                let opens = statement && hesitation.opener != 0 && crate::idiolect::budget::allowed(&c.manner.opened, p.me);
+                if !opens {
+                    hesitation.opener = 0;
+                }
+                crate::idiolect::budget::note(&mut c.manner.opened, p.me, opens);
+            }
+        }
         var.idiom.opener = 0;
         let at = main.min(parts.len() - 1);
+        // A question is said back under "I don't know." only after a sure reading of it.
+        if self.organic.idiolect && said.is_none() {
+            for part in parts.iter_mut().filter(|part| part.response.is_none()) {
+                if let Some(bare) = crate::answers::nonanswer::bare_when_unsure(&part.said.plan, &p.heard) {
+                    let to = match &part.said.op {
+                        lingua::mcl::Operation::Say { to, .. } => *to,
+                        _ => None,
+                    };
+                    part.said = crate::answer::Said::of(bare, to);
+                }
+            }
+        }
         // "No, thank you." turns an offer down; a question is answered with a plain no.
         if p.heard.readings.first().is_some_and(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_))) {
             for part in parts.iter_mut().filter(|part| part.said.plan.utt.act == Act::Refuse && part.said.plan.utt.content.is_none()) {
@@ -96,8 +141,15 @@ impl Chat {
         // (a calm speaker, or the affect model off) leaves the text exactly as it was. Every part of
         // the reply carries the manner (a reply of several parts is the same speaker in the same
         // state); the words of the main part are set in it when it is worded by itself.
+        let mut broke = false;
         if self.mode == SpeechMode::Organic && said.is_none() && !plainer {
-            let manner = reply::Mood::of(p.me, &gm.ground()).manner(plan.register);
+            let mut manner = reply::Mood::of(p.me, &gm.ground()).manner(plan.register);
+            // A rattled speaker stammers now and then, and never in two replies running to one listener.
+            if self.organic.idiolect && manner.broken {
+                let again = self.convs.iter().any(|c| c.id == p.conv && c.manner.stammered.contains(&p.me));
+                let seed = gm.ground().sim.world().params.seed;
+                manner.broken = !again && draw_below(seed, stream::TALK, u64::from(p.me.0), STAMMER_SALT, p.because, 100) < STAMMER_PER_CENT;
+            }
             // A stammer ("I - I need help.") is once in a turn: the first part that is said as a clause takes it, the later
             // parts are said whole (the rest of the manner, short or cut off, stays on every part).
             let mut stammered = false;
@@ -105,7 +157,19 @@ impl Chat {
                 let clause = matches!(part.said.op, lingua::mcl::Operation::Say { .. }) && part.said.lost.is_empty();
                 let own = if manner.broken && stammered { lingua::mcl::Manner { broken: false, ..manner } } else { manner };
                 stammered |= manner.broken && clause;
+                // What is said of a named person keeps its verb: "Faric is honest.", never "Faric honest.".
+                let of_person = self.organic.idiolect && matches!(&part.said.op, lingua::mcl::Operation::Say { message, .. } if crate::answers::people::keeps_verb(message));
+                let own = if of_person { lingua::mcl::Manner { brevity: 0, ..own } } else { own };
                 part.said = part.said.clone().in_manner(own);
+            }
+            broke = stammered;
+        }
+        if self.organic.idiolect {
+            if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv) {
+                c.manner.stammered.retain(|&who| who != p.me);
+                if broke {
+                    c.manner.stammered.push(p.me);
+                }
             }
         }
         let sources: Vec<_> = parts.iter().map(|part| {
@@ -199,6 +263,10 @@ impl Chat {
                 if opens {
                     text = call_by_name(&text, name);
                 } else if closes {
+                    text = call_by_name_at_end(&text, name);
+                } else if self.organic.initiative && names
+                    && draw_below(gm.ground().sim.world().params.seed, stream::TALK, p.because, NAME_SALT, 0, NAME_ONE_IN) == 0
+                {
                     text = call_by_name_at_end(&text, name);
                 }
             }

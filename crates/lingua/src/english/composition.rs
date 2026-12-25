@@ -27,6 +27,7 @@ pub use self::expect::{expectations, Predictions};
 use self::expect::expectations_with;
 pub use self::overflow::overflow;
 pub use self::nested::MAX_NESTING;
+pub(in crate::english) use self::nested::level;
 pub use crate::turn_parts::{ChildState, Question, Turn};
 use crate::turn_parts::QuestionChild;
 pub(crate) use self::repair::repaired_line;

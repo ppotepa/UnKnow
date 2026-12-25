@@ -178,6 +178,7 @@ pub struct ReadTrace {
 }
 
 #[derive(Default)]
+#[derive(Clone)]
 pub(super) struct Lab {
     pub(super) reads: Vec<ReadTrace>,
     pub(super) deeds: Vec<DeedTrace>,
@@ -192,6 +193,7 @@ pub(super) struct Lab {
 }
 
 /// Answer families reached by the decision made when the resident was due to speak.
+#[derive(Clone)]
 pub struct FamilyTrace {
     pub trigger: u64,
     pub listener: PersonId,

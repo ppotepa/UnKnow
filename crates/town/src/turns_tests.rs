@@ -3,6 +3,7 @@ use crate::handle::Stand;
 use crate::speech::{Spoken, Utter, Volume};
 use crate::{Board, Ctx, Life};
 use kernel::{GameTime, PersonId, PlaceId, Unit};
+use lingua::response::Leaving;
 use overmind::{Persona, Society};
 use sim::Sim;
 
@@ -26,6 +27,11 @@ fn workshop(turns: bool) -> Town {
 }
 
 fn town_at(turns: bool, kind: world::PlaceKind) -> Town {
+    town_with(turns, kind, false)
+}
+
+/// `all_day`: the host works at its place from the morning on, the evening too.
+fn town_with(turns: bool, kind: world::PlaceKind, all_day: bool) -> Town {
     let h = Unit::HALF;
     let persona = Persona {
         sheet: world::Sheet::new([5; 7], [world::Skill::Speak, world::Skill::Read, world::Skill::Charm]),
@@ -47,6 +53,11 @@ fn town_at(turns: bool, kind: world::PlaceKind) -> Town {
     world.people[host.index()].character = world::Character::from_values(v);
     world.people[host.index()].temperament.sociability = Unit::from_percent(80);
     world.people[host.index()].temperament.warmth = Unit::from_percent(60);
+    if all_day {
+        for slot in world.people[host.index()].routine.iter_mut().filter(|s| s.minute >= 9 * 60) {
+            (slot.activity, slot.place) = (world::Activity::Work, inn);
+        }
+    }
     let player = PersonId(world.people.len() as u32);
     let sim = Sim::new(world);
     let mut soc = Society::from_world(sim.world(), persona, sim.now());
@@ -182,27 +193,62 @@ fn the_player_speaking_first_takes_the_afterthought_back() {
     assert!(next.iter().all(|x| !x.1.starts_with("Oh, and")), "{next:?}");
 }
 
-#[test]
-fn a_resident_with_work_waiting_ends_a_talk_it_has_had_enough_of_and_walks_on() {
+const GOING: &str = "I must get something to eat.";
+const LATER: &str = "Another time, perhaps.";
+const WALKED: u32 = 5 * 60;
+
+/// A hungry worker at its workshop: the food is elsewhere, so it has somewhere to go.
+fn hungry_workshop() -> Town {
     let mut t = workshop(true);
-    let (host, player) = (t.host, t.player);
+    let host = t.host;
+    t.life.living_mut().expect("living").set_hunger(host, 95);
+    t
+}
+
+/// The player asks until the resident says it must go; all it said.
+fn until_leave(t: &mut Town) -> Vec<(u32, String)> {
     let mut said = Vec::new();
     for q in questions() {
         said.extend(t.say(&q, 10));
-        if said.iter().any(|x| x.1 == "I should get back to work.") {
-            break;
+        if said.iter().any(|x| x.1.starts_with(GOING)) {
+            return said;
         }
     }
-    let at = said.iter().position(|x| x.1 == "I should get back to work.").unwrap_or_else(|| panic!("no leave-taking in {said:?}"));
-    assert!(at >= 7, "not at once: {said:?}");
-    // It walked on: the talk is closed, and every line put to it gets one short answer, never silence.
-    let after = t.say("And the mill?", 30);
-    assert_eq!(texts(&after), ["Another time, perhaps."], "{after:?}");
-    let after = t.say("And the mine?", 30);
-    assert_eq!(texts(&after), ["Another time, perhaps."], "{after:?}");
+    panic!("no leave-taking in {said:?}");
+}
+
+/// The resident has walked off from the player, as after its farewell.
+fn walked_off(t: &mut Town) {
+    let until = t.sim.now().plus(u64::from(WALKED));
+    let (host, player) = (t.host, t.player);
+    t.life.chat.turns_mut().walk_on(host, player, until, Leaving::Hunger);
+}
+
+fn with_reading(t: &mut Town) {
+    t.life.set_organic(crate::features::Organic { grammar: true, intent: true, native_vocab: true, turns: true, episodes: true, ..Default::default() });
+}
+
+#[test]
+fn a_hungry_resident_says_so_once_and_answers_four_more_lines() {
+    let mut t = hungry_workshop();
+    let (host, player) = (t.host, t.player);
+    let said = until_leave(&mut t);
+    assert_eq!(said.iter().filter(|x| x.1.starts_with(GOING)).count(), 1, "{said:?}");
+    assert!(said.iter().any(|x| x.1.starts_with(GOING) && x.1.contains("I am going to ")), "it says where: {said:?}");
+    assert!(t.life.chat().turns().pressed(host, player));
+    for q in ["Where is the well?", "Where is the forge?", "Where is the inn?"] {
+        let a = t.say(q, 10);
+        assert!(!a.is_empty() && a.iter().all(|x| x.1 != LATER && !x.1.starts_with(GOING) && x.1 != "Goodbye."), "{q}: {a:?}");
+    }
+    let last = t.say("Where is the farm?", 30);
+    assert_eq!(texts(&last).last(), Some(&"Goodbye."), "{last:?}");
+    assert!(!t.life.chat().turns().pressed(host, player));
+    assert_eq!(texts(&t.say("And the mill?", 30)), [LATER]);
+    assert!(t.say("And the mine?", 30).is_empty());
     t.pass(WALKED);
-    let later = t.say("Where is the well?", 20);
-    assert!(!later.is_empty(), "answers again after a while");
+    // it has gone to eat: the player goes after it
+    t.stand_by_the_host();
+    assert!(!t.say("Where is the well?", 20).is_empty(), "answers again after a while");
     // The episode tells it apart from the other walking away.
     t.skip(11 * 60);
     t.say("Hello.", 10);
@@ -210,94 +256,113 @@ fn a_resident_with_work_waiting_ends_a_talk_it_has_had_enough_of_and_walks_on() 
     assert_eq!(e, crate::episodes::Ending::Left);
 }
 
-const WALKED: u32 = 5 * 60;
-
 #[test]
-fn an_invitation_after_work_calls_gets_one_refusal_without_reopening_the_talk() {
-    let mut t = workshop(true);
-    t.life.set_organic(crate::features::Organic { grammar: true, intent: true, native_vocab: true, turns: true, episodes: true, ..Default::default() });
-    let (host, player) = (t.host, t.player);
-    let mut left = false;
-    for q in questions() {
-        if t.say(&q, 10).iter().any(|x| x.1 == "I should get back to work.") {
-            left = true;
-            break;
-        }
-    }
-    assert!(left);
-    // Each line put to it gets the one refusal and no more; none of them reopens the talk.
-    let decline = t.say("And the mill?", 4);
-    assert_eq!(decline.iter().map(|d| d.1.as_str()).collect::<Vec<_>>(), ["Another time, perhaps."]);
-    assert_eq!(texts(&t.say("Barter?", 6)), ["Another time, perhaps."]);
-    assert_eq!(texts(&t.say("Do you want to trade?", 6)), ["Another time, perhaps."]);
-    assert_ne!(t.life.chat().engaged(host), Some(player));
-    let episodes = t.life.chat().episodes().of(host, player);
-    assert_eq!(episodes.len(), 1);
-    assert_eq!(episodes[0].ending, crate::episodes::Ending::Left);
-}
-
-#[test]
-fn a_new_question_after_leaving_is_deferred_once_without_restoring_attention() {
-    let mut t = workshop(true);
-    t.life.set_organic(crate::features::Organic { grammar: true, intent: true, native_vocab: true, turns: true, episodes: true, ..Default::default() });
-    let (host, player) = (t.host, t.player);
-    let left = questions()
-        .iter().any(|q| t.say(&q, 10).iter().any(|x| x.1 == "I should get back to work."));
-    assert!(left);
-    assert_eq!(t.life.chat().engagement_of(host, player), None);
-    // Each question put to one who has walked on is deferred once and none is taken up.
-    let decline = t.say("And the mill?", 4);
-    assert_eq!(decline.iter().map(|d| d.1.as_str()).collect::<Vec<_>>(), ["Another time, perhaps."]);
-    assert_eq!(texts(&t.say("Any news?", 6)), ["Another time, perhaps."]);
-    assert_eq!(t.life.chat().engagement_of(host, player), None);
-    assert_eq!(texts(&t.say("Do you have any bread?", 6)), ["Another time, perhaps."]);
-    assert_eq!(t.life.chat().counters().sales, 0);
-}
-
-#[test]
-fn a_question_about_food_can_be_deferred_and_a_final_thank_you_acknowledged() {
-    let mut t = workshop(true);
-    t.life.set_organic(crate::features::Organic { grammar: true, intent: true, native_vocab: true, turns: true, episodes: true, ..Default::default() });
-    let (host, player) = (t.host, t.player);
-    let left = questions()
-        .iter().any(|q| t.say(&q, 10).iter().any(|x| x.1 == "I should get back to work."));
-    assert!(left);
-    assert_eq!(texts(&t.say("Food at the inn?", 6)), ["Another time, perhaps."]);
-    assert_eq!(texts(&t.say("Thanks for your time.", 6)), ["You're welcome."]);
-    assert_eq!(texts(&t.say("What about bread?", 4)), ["Another time, perhaps."]);
-    assert_eq!(t.life.chat().engagement_of(host, player), None);
-    assert_eq!(t.life.chat().counters().sales, 0);
-}
-
-#[test]
-fn a_resident_who_says_it_must_go_is_sent_to_work_and_not_before() {
-    let mut t = workshop(true);
+fn a_resident_who_says_it_must_go_is_sent_to_food_after_its_farewell_and_not_before() {
+    let mut t = hungry_workshop();
     let host = t.host;
-    let work = t.sim.world().people[host.index()].work;
-    assert!(t.sim.errand(host).is_none());
+    let food = crate::turns::destination(t.sim.world(), host, Leaving::Hunger).expect("a place with food");
+    until_leave(&mut t);
+    assert!(t.sim.errand(host).is_none(), "it stays for a few lines");
+    // The player says no more: the farewell comes of itself.
+    let quiet = t.pass(400);
+    assert_eq!(texts(&quiet).last(), Some(&"Goodbye."), "{quiet:?}");
+    let e = t.sim.errand(host).expect("the body goes on an errand");
+    assert_eq!(e.goal, sim::Goal::Place(food));
+}
+
+#[test]
+fn a_resident_at_its_own_workplace_does_not_leave_to_go_back_to_it() {
+    let mut t = workshop(true);
     let mut said = Vec::new();
-    for q in questions() {
+    for q in questions().into_iter().take(14) {
         said.extend(t.say(&q, 10));
-        if said.iter().any(|x| x.1 == "I should get back to work.") {
+    }
+    assert!(said.iter().all(|x| x.1 != "I should get back to work."), "{said:?}");
+}
+
+#[test]
+fn a_report_of_a_wrong_is_not_walked_away_from() {
+    let mut t = hungry_workshop();
+    let mut said = t.say("Someone stole my purse.", 10);
+    for q in questions().into_iter().take(5) {
+        said.extend(t.say(&q, 10));
+    }
+    assert!(said.iter().all(|x| !x.1.starts_with(GOING)), "{said:?}");
+}
+
+#[test]
+fn a_host_serving_at_the_inn_does_not_leave_for_the_hour() {
+    let mut t = town_with(true, world::PlaceKind::Tavern, true);
+    let (host, inn) = (t.host, t.inn);
+    for _ in 0..(3 * 24 * 60) {
+        if t.sim.now().hour() >= 21 && t.sim.bodies()[host.index()].inside() == Some(inn) {
             break;
         }
-        assert!(t.sim.errand(host).is_none(), "no errand before the leave-taking: {said:?}");
+        t.sim.advance(60);
     }
-    assert!(said.iter().any(|x| x.1 == "I should get back to work."), "{said:?}");
-    let e = t.sim.errand(host).expect("the body goes on an errand");
-    assert_eq!(e.goal, sim::Goal::Place(work));
+    assert!(t.sim.now().hour() >= 21 && t.sim.bodies()[host.index()].inside() == Some(inn), "the host serves in the evening");
+    t.stand_by_the_host();
+    let mut said = Vec::new();
+    for q in questions().into_iter().take(5) {
+        said.extend(t.say(&q, 10));
+    }
+    assert!(said.iter().all(|x| !x.1.starts_with("It is late.")), "{said:?}");
+}
+
+#[test]
+fn an_invitation_after_leaving_gets_one_refusal_without_reopening_the_talk() {
+    let mut t = workshop(true);
+    with_reading(&mut t);
+    let (host, player) = (t.host, t.player);
+    walked_off(&mut t);
+    assert_eq!(texts(&t.say("And the mill?", 4)), [LATER]);
+    assert!(t.say("Barter?", 6).is_empty());
+    assert!(t.say("Do you want to trade?", 6).is_empty());
+    assert!(t.say("Do you have any bread?", 6).is_empty());
+    assert_ne!(t.life.chat().engaged(host), Some(player));
+    assert_eq!(t.life.chat().engagement_of(host, player), None);
+    assert_eq!(t.life.chat().counters().sales, 0);
+}
+
+#[test]
+fn thanks_after_the_leave_taking_gets_its_courtesy() {
+    let mut t = workshop(true);
+    with_reading(&mut t);
+    walked_off(&mut t);
+    assert_eq!(texts(&t.say("Food at the inn?", 6)), [LATER]);
+    assert_eq!(texts(&t.say("Thanks for your time.", 6)), ["You're welcome."]);
+    assert!(t.say("What about bread?", 4).is_empty());
+}
+
+#[test]
+fn an_apology_calls_back_one_who_walked_off() {
+    let mut t = workshop(true);
+    with_reading(&mut t);
+    let (host, player) = (t.host, t.player);
+    walked_off(&mut t);
+    let said = t.say("I am sorry.", 20);
+    assert!(said.iter().all(|x| x.1 != LATER), "{said:?}");
+    assert!(!t.life.chat().turns().walking(host, player, t.sim.now()));
 }
 
 #[test]
 fn hunger_and_a_grudge_and_the_hour_give_their_own_reasons() {
-    let mut t = counter(true);
+    let mut t = hungry_workshop();
+    let said = until_leave(&mut t);
+    assert!(said.iter().any(|x| x.1.starts_with(GOING)), "{said:?}");
+}
+
+#[test]
+fn with_turns_off_nothing_changes() {
+    let mut t = workshop(false);
     let host = t.host;
     t.life.living_mut().expect("living").set_hunger(host, 95);
     let mut said = Vec::new();
-    for q in ["Where is the inn?", "Where is the shrine?", "Where is the forge?"] {
+    for q in questions().into_iter().take(6) {
         said.extend(t.say(&q, 10));
     }
-    assert!(said.iter().any(|x| x.1 == "I must get something to eat."), "{said:?}");
+    assert!(said.iter().all(|x| !x.1.starts_with(GOING) && x.1 != LATER), "{said:?}");
+    assert!(t.life.chat().turns().is_empty());
 }
 
 #[test]

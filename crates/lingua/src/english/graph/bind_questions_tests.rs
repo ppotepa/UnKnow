@@ -16,7 +16,7 @@ fn grammar() -> Grammar {
 /// What the recipe of the construction `name` makes of the line.
 fn by(g: &Grammar, line: &str, name: &str) -> Lowered {
     let words = classify(line);
-    let out = run(g, line, &words).outcome;
+    let out = run(g, line, &words).outcome.clone();
     let Some(p) = out.parses.iter().find(|p| g.constructions()[p.construction].name == name) else { return Lowered::NoMatch };
     let recipe = compile(&g.constructions()[p.construction]).expect("the recipe compiles").expect("the construction has a recipe");
     lower(&recipe, &p.tree, &words)

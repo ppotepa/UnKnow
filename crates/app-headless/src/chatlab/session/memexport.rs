@@ -159,14 +159,17 @@ mod tests {
 
     #[test]
     fn only_plain_mem_names_may_be_removed() {
+        crate::kept_tests::on_kept(|| {
         assert!(ours("3-Alta.mem"));
         for bad in ["", ".mem", "rows.tsv", "../x.mem", "a/b.mem", "a\\b.mem", "C:x.mem", "notes.txt"] {
             assert!(!ours(bad), "{bad:?}");
         }
+        })
     }
 
     #[test]
     fn a_new_export_removes_what_the_last_one_named_and_keeps_what_it_did_not() {
+        crate::kept_tests::on_kept(|| {
         let dir = folder("pure");
         let a = |n: &str| (n.to_string(), format!("text of {n}"));
         assert!(write(&dir, &[a("1-A.mem"), a("2-B.mem"), a("rows.tsv")]).is_none());
@@ -181,10 +184,12 @@ mod tests {
         assert!(write(&dir, &[a("rows.tsv")]).is_none());
         assert!(!dir.join("9-User.mem").exists(), "a plain .mem name the index claims is ours to remove");
         let _ = fs::remove_dir_all(&dir);
+        })
     }
 
     #[test]
     fn a_failed_export_says_how_far_it_got_and_removes_nothing() {
+        crate::kept_tests::on_kept(|| {
         let dir = folder("fail");
         let a = |n: &str| (n.to_string(), format!("text of {n}"));
         assert!(write(&dir, &[a("1-A.mem"), a("rows.tsv")]).is_none());
@@ -197,6 +202,7 @@ mod tests {
         assert!(dir.join("1-A.mem").exists(), "nothing was removed");
         assert_eq!(fs::read_to_string(dir.join(INDEX)).unwrap(), "1-A.mem\nrows.tsv\n", "the index is that of the last complete export");
         let _ = fs::remove_dir_all(&dir);
+        })
     }
 
     fn a(n: &str) -> (String, String) {
@@ -205,6 +211,7 @@ mod tests {
 
     #[test]
     fn the_failed_export_can_be_resumed_after_its_cause_is_removed() {
+        crate::kept_tests::on_kept(|| {
         let dir = folder("resume");
         assert!(write(&dir, &[a("1-A.mem"), a("rows.tsv")]).is_none());
         fs::remove_file(dir.join("rows.tsv")).unwrap();
@@ -219,10 +226,12 @@ mod tests {
         assert!(!dir.join(PENDING).exists());
         assert_eq!(fs::read_to_string(dir.join(INDEX)).unwrap(), "2-B.mem\nrows.tsv\n");
         let _ = fs::remove_dir_all(&dir);
+        })
     }
 
     #[test]
     fn a_pending_file_that_the_retry_wants_is_reused() {
+        crate::kept_tests::on_kept(|| {
         let dir = folder("reuse");
         fs::create_dir_all(dir.join("rows.tsv")).unwrap();
         assert!(write(&dir, &[a("3-C.mem"), a("rows.tsv")]).is_some());
@@ -232,10 +241,12 @@ mod tests {
         assert_eq!(mem_files(&dir), ["2-B.mem", "3-C.mem"]);
         assert!(!dir.join(PENDING).exists());
         let _ = fs::remove_dir_all(&dir);
+        })
     }
 
     #[test]
     fn a_taken_name_with_foreign_content_is_never_replaced() {
+        crate::kept_tests::on_kept(|| {
         let dir = folder("foreign");
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("2-B.mem"), "a user's notes").unwrap();
@@ -251,10 +262,12 @@ mod tests {
         assert_eq!(fs::read_to_string(dir.join("2-B.mem")).unwrap(), "a user's notes");
         assert_eq!(fs::read_to_string(dir.join(INDEX)).unwrap(), "1-A.mem\n", "the index is that of the last complete export");
         let _ = fs::remove_dir_all(&dir);
+        })
     }
 
     #[test]
     fn an_unreadable_index_stops_the_export_and_a_missing_one_does_not() {
+        crate::kept_tests::on_kept(|| {
         let dir = folder("index");
         fs::create_dir_all(dir.join(INDEX)).unwrap(); // a folder where the index should be: unreadable
         fs::write(dir.join("9-Old.mem"), "left from before").unwrap();
@@ -266,10 +279,12 @@ mod tests {
         assert!(write(&dir, &[a("1-A.mem"), a("rows.tsv")]).is_none(), "no index is a first export");
         assert!(dir.join("9-Old.mem").exists(), "no index names it, so it is not ours");
         let _ = fs::remove_dir_all(&dir);
+        })
     }
 
     #[test]
     fn a_delete_error_keeps_the_new_index_and_the_list_of_what_is_left() {
+        crate::kept_tests::on_kept(|| {
         let dir = folder("delete");
         assert!(write(&dir, &[a("1-A.mem"), a("4-D.mem"), a("rows.tsv")]).is_none());
         // A folder with something in it where a file was: it cannot be removed as a file.
@@ -287,15 +302,18 @@ mod tests {
         assert_eq!(mem_files(&dir), ["1-A.mem"]);
         assert!(!dir.join(PENDING).exists());
         let _ = fs::remove_dir_all(&dir);
+        })
     }
 
     #[test]
     fn a_name_that_climbs_out_of_the_folder_is_refused_before_any_write() {
+        crate::kept_tests::on_kept(|| {
         let dir = folder("climb");
         let note = write(&dir, &[a("1-A.mem"), a("../x.mem")]).expect("refused");
         assert!(note.contains("not a plain file name"), "{note}");
         assert!(!dir.join("1-A.mem").exists());
         let _ = fs::remove_dir_all(&dir);
+        })
     }
 
     /// The `.mem` files of the folder, apart from the one a user put there, and the ones the index names.
@@ -305,10 +323,10 @@ mod tests {
         (on_disk, named)
     }
 
-    #[test]
-    fn a_rebuilt_scene_leaves_no_file_of_a_person_who_is_gone_and_keeps_a_foreign_file() {
-        let dir = folder("session");
-        let mut s = Session::new(Scene::default()).unwrap();
+    /// The folder after every step that rebuilds the town of `scene`; `label` names the folder.
+    fn a_rebuild_keeps_the_folder_true(scene: Scene, label: &str) {
+        let dir = folder(label);
+        let mut s = Session::new(scene).unwrap();
         let note = |events: Vec<Event>| events.into_iter().any(|e| matches!(e, Event::Info(t) if t.starts_with("memdir ")));
         assert!(!note(s.apply(&format!("/memdir {}", dir.display()))));
         fs::create_dir_all(&dir).unwrap();
@@ -324,5 +342,20 @@ mod tests {
         }
         assert!(fs::read_to_string(dir.join("rows.tsv")).unwrap().lines().count() >= 1);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Leaves out the town of the game's full size: `slow::` runs it.
+    #[test]
+    fn a_rebuilt_small_scene_leaves_no_file_of_a_person_who_is_gone_and_keeps_a_foreign_file() {
+        crate::kept_tests::on_kept(|| a_rebuild_keeps_the_folder_true(Scene { small: true, ..Scene::default() }, "session-small"));
+    }
+
+    mod slow {
+        use super::*;
+
+        #[test]
+        fn a_rebuilt_scene_leaves_no_file_of_a_person_who_is_gone_and_keeps_a_foreign_file() {
+            crate::kept_tests::on_kept(|| a_rebuild_keeps_the_folder_true(Scene::default(), "session"));
+        }
     }
 }

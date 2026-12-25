@@ -79,11 +79,11 @@ $Test = @($Test | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 # A change of lingua changes what villagers read and say: town's tests go with it (2026-12-15: two
 # town tests broke after 5L3d was merged with -Test lingua alone).
 if ($Test -contains 'lingua' -and $Test -notcontains 'town') { $Test += 'town' }
-# -Test full: the whole gate (the workspace's tests, clippy, the bench), for a merge that changes an
+# -Test full: the gate of a merge (decision 496: the workspace's tests, clippy, the bench, the talks, one town), for a merge that changes an
 # API other branches use (2026-12-15: 4L1b removed `claim_of` and `world::Belief` from tests that
 # two parallel branches had just written; only a workspace build showed it).
 if ($Test -contains 'full') {
-    $gateOut = pwsh -NoProfile -File (Join-Path $PSScriptRoot 'gate.ps1') -Full -Target $Target
+    $gateOut = pwsh -NoProfile -File (Join-Path $PSScriptRoot 'gate.ps1') -Merge -Target $Target
     $gateCode = $LASTEXITCODE
     $gateOut | Select-String -CaseSensitive -Pattern 'test result:|gate:|FAILED|^error' | ForEach-Object { Write-Host $_ }
     git log -1 '--format=integrated %h %an <%ae>'

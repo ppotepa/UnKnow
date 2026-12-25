@@ -45,6 +45,8 @@ impl Chat {
         }
         let mut readings = Vec::new();
         let mut line_reads = Vec::new();
+        // What each caught of a line it could not read (switch `salvage`).
+        let mut partials: Vec<(PersonId, Option<lingua::plan::Partial>)> = Vec::new();
         let mut res_kept = 0u32;
         // The one who had turned away and was apologised to in the open: they answer it.
         let mut forgiven: Option<PersonId> = None;
@@ -139,8 +141,8 @@ impl Chat {
             if asleep && addressed && may_answer && organic && self.organic.turns && !g.resident(u.speaker) {
                 self.turns.woke(s.who, u.speaker, now, u.id);
             }
-            // A visitor who speaks to someone is never met with silence: one too stirred to talk turns away, says so
-            // once a line, and still hears an apology.
+            // One too stirred to talk turns away from a visitor who speaks to it: it says so once, meets later lines
+            // with silence, and still hears an apology.
             let turns_away = unwilling && !asleep && (addressed || shunned) && may_answer && organic && self.organic.turns && !g.resident(u.speaker);
             if turns_away && !self.turns.walking(s.who, u.speaker, now) {
                 self.turns.shun(s.who, u.speaker, now.plus(crate::slight::STIRRED_SHUN));
@@ -164,6 +166,9 @@ impl Chat {
             // the adapter passed the line on, and none when the adapter refused it (`compat::analysis_for`). It asks the
             // adapter nothing.
             let base = self.language.analysis_for(&read, &text, &cx);
+            if self.organic.salvage {
+                partials.push((s.who, read.hints.partial));
+            }
             let graph = read.turns;
             let interpret::Choice { analysis: a, mut reading, trace } = self.interpret(
                 s.who, &u, &text, &cx, &graph, base, repair, addressed || named, profile, g, now,
@@ -195,9 +200,15 @@ impl Chat {
                 }
                 self.turns.forgive(s.who, u.speaker);
             }
+            if player && self.organic.turns && self.turns.walking(s.who, u.speaker, now)
+                && (addressed || shunned) && !blurred && self.calls_back(&a, u.speaker, s.who, g, now)
+            {
+                // An apology or the news of a wrong calls it back: the line is answered as any other.
+                self.turns.call_back(s.who, u.speaker);
+            }
             if player && self.organic.turns && self.turns.walking(s.who, u.speaker, now) {
-                // One who has said it must go still answers each line put to it, once and shortly: a thanks or a
-                // farewell with its courtesy, any other line with the acknowledgement of one it cannot stay for.
+                // One who has walked off answers a thanks or a farewell with its courtesy, and one other line with the
+                // acknowledgement of one it cannot stay for. Later lines are not answered.
                 if addressed {
                     match a.readings.first().map(|r| r.utt.act).filter(|act| understood && matches!(act, Act::Farewell | Act::Thank)) {
                         Some(act) => self.turns.part_once(s.who, u.speaker, now, u.id, act == Act::Thank),
@@ -400,7 +411,8 @@ impl Chat {
             self.follow_up(me, &u, now, minds.as_deref_mut());
             let reading = readings.iter_mut().find(|(who, _)| *who == me).map(|(_, r)| std::mem::take(r)).unwrap_or_default();
             let read = line_reads.iter().find(|(who, _)| *who == me).map_or(engage::LineRead::Read, |(_, r)| *r);
-            if self.engage(me, &u, now, g, analysis, &heard_by[i].1, reading, read, minds.as_deref_mut()) {
+            let partial = partials.iter_mut().find(|(who, _)| *who == me).and_then(|(_, p)| p.take());
+            if self.engage(me, &u, now, g, analysis, &heard_by[i].1, reading, read, partial, minds.as_deref_mut()) {
                 heard_by[i].1.reach = Reach::Responding;
                 // Those who answer a greeting do so in turn, a few seconds apart, never together.
                 if let Some(p) = self.pending.last_mut().filter(|p| p.me == me && p.because == u.id) {

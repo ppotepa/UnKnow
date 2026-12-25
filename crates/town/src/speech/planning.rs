@@ -44,7 +44,12 @@ impl Chat {
         } else {
             reply::Turn::of(vec![crate::answers::nonanswer::not_followed(None, Register::Plain)], 0, None, 0)
         };
+        // A line with no reading is first answered from what was caught of it (`salvage.rs`).
+        let caught = p.partial.as_ref().filter(|_| self.mode == SpeechMode::Organic && self.organic.salvage && (repair.is_some() || hush)
+            && taught.is_none() && told_word.is_none() && framed.is_none() && mend.is_none());
+        let salvaged = caught.and_then(|partial| crate::salvage::answer(partial, p.me, p.speaker, ctx, g2, now, tr));
         match repair {
+            _ if salvaged.is_some() => salvaged,
             // A word taught, or a guess about a new form asked about: a fixed answer, whatever else was unclear.
             _ if taught.is_some() => {
                 let response = taught.take()?;
@@ -82,7 +87,8 @@ impl Chat {
             None if p.looking => Some(reply::Turn::of(vec![looking_plan()], 0, None, 0)),
             None => {
                 let turn = reply::respond_to(p.dialogue, p.me, &p.heard, ctx, g2, now, p.bias, tr)
-                    .map(|t| if tr.basis { crate::answers::news::grounded(t, p.me, p.speaker, g2, now) } else { t });
+                    .map(|t| if tr.basis { crate::answers::news::grounded(t, p.me, p.speaker, g2, now) } else { t })
+                    .map(|t| if tr.basis || tr.initiative || tr.appraise { self.composed(t, p, ctx, g2, now, tr) } else { t });
                 // A line of which words were lost on the way, and which came to nothing, was not heard: that is what is asked
                 // about ("Pardon?", "The bakery, you said?"), never what it meant.
                 let came_to_nothing = turn.as_ref().is_some_and(|t| matches!(t.parts.as_slice(), [part]
@@ -96,5 +102,13 @@ impl Chat {
                 turn
             }
         }
+    }
+
+    /// The turn as it leaves the decision: checked against what was asked, with at most one move of the resident's own (`reply/compose.rs`).
+    fn composed(&self, turn: reply::Turn, p: &Pending, ctx: &mut Context, g: &Ground<'_>, now: GameTime, tr: &reply::Trade<'_>) -> reply::Turn {
+        let message = p.heard.readings.first().map(|r| crate::speech::default_tongue().heard(r).0);
+        let appraisal = message.as_ref().filter(|_| tr.appraise).map(|m| crate::appraise::appraise(m, p.speaker, p.me, g, now));
+        let heard = reply::compose::Heard { message: message.as_ref(), appraisal: appraisal.as_ref() };
+        reply::compose::compose(turn, &heard, p.me, p.speaker, ctx, g, now, tr)
     }
 }

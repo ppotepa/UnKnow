@@ -45,18 +45,10 @@ pub fn count_unknown(lines: &[(String, String)], cx: &LanguageContext) -> Unknow
     let mut tokens = 0;
     let (mut unknown, mut class_only) = (0, 0);
     let mut by_word: BTreeMap<String, UnknownWord> = BTreeMap::new();
-    for (id, text) in lines {
-        let analysis = Engine.analyze(text, cx);
-        for (s, e) in token_spans(text) {
+    let judged = par::map(lines, |(_, text)| judge(text, cx));
+    for ((id, text), spans) in lines.iter().zip(judged) {
+        for (s, e, is_unknown, is_class) in spans {
             tokens += 1;
-            let (is_unknown, is_class) = if is_name(text, s, e) {
-                continue;
-            } else if capital_word(text, s, e) {
-                // Sentence-initial: the reader would take it as a name, so it is judged as lower case.
-                seen(&Engine.analyze(&lower_at(text, s), cx), s, e)
-            } else {
-                seen(&analysis, s, e)
-            };
             if !is_unknown && !is_class {
                 continue;
             }
@@ -79,6 +71,25 @@ pub fn count_unknown(lines: &[(String, String)], cx: &LanguageContext) -> Unknow
     let mut words: Vec<UnknownWord> = by_word.into_values().collect();
     words.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.word.cmp(&b.word)));
     UnknownCount { tokens, unknown, class_only, words }
+}
+
+/// Every token of a line: its span and whether it is unknown or class-only. A name is neither.
+fn judge(text: &str, cx: &LanguageContext) -> Vec<(usize, usize, bool, bool)> {
+    let analysis = Engine.analyze(text, cx);
+    token_spans(text)
+        .into_iter()
+        .map(|(s, e)| {
+            let (is_unknown, is_class) = if is_name(text, s, e) {
+                (false, false)
+            } else if capital_word(text, s, e) {
+                // Sentence-initial: the reader would take it as a name, so it is judged as lower case.
+                seen(&Engine.analyze(&lower_at(text, s), cx), s, e)
+            } else {
+                seen(&analysis, s, e)
+            };
+            (s, e, is_unknown, is_class)
+        })
+        .collect()
 }
 
 /// Whether the token at `s..e` is a name of the world: a capitalised word that does not start a

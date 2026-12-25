@@ -21,9 +21,9 @@ pub fn trouble(text: &str, heard: &Analysis) -> Option<Trouble> {
         if found.cause.is_some() {
             return None;
         }
-        let out = found.outcome;
+        let out = &found.outcome;
         if out.parses.is_empty() {
-            return unfinished(&words, &out);
+            return unfinished(&words, out);
         }
         let mut unknown = None;
         let mut needs = None;

@@ -59,14 +59,24 @@ pub struct Organic {
     /// The player's words of talk ("so", a name, "then", "usually") are taken off the line before it is read, and a habit and
     /// "Who are you?" have answers of their own (docs/lingua.md section 22.18).
     pub peel: bool,
+    /// Every understood line is appraised (what wrong it tells of, whose, how grave, whether it is news) and the reply and the bond
+    /// follow from that (docs/overmind.md, `appraise.rs`).
+    pub appraise: bool,
+    /// A reply may end with one move of the resident's own: a question back, a tie, something related (`reply/own_move.rs`).
+    pub initiative: bool,
+    /// One order is held through a talk, with its good, measure and count (`sale_order.rs`).
+    pub orders: bool,
+    /// A line with no reading is answered from what was caught of it (`salvage.rs`).
+    pub salvage: bool,
 }
 
 impl Organic {
     /// The names `--organic` takes, in the order of the fields.
-    pub const NAMES: [&'static str; 23] = [
+    pub const NAMES: [&'static str; 27] = [
         "overhear", "episodes", "turns", "native-vocab", "idiolect", "ladder", "repair", "deceit", "presume", "infer",
         "wide-memory", "focus", "listening", "synonyms", "memory", "grammar", "intent",
         "canon", "norms", "learning", "basis", "worldgraph", "peel",
+        "appraise", "initiative", "orders", "salvage",
     ];
 
     /// Which switches the group-talk paths read (R5 card B06A): `overhear` (a third party keeps only the words its own
@@ -83,7 +93,7 @@ impl Organic {
             ladder: true, repair: true, deceit: true, presume: true, infer: true,
             wide_memory: true, focus: true, listening: true, synonyms: true, memory: true,
             grammar: true, intent: true, canon: true, norms: true, learning: true, basis: true,
-            worldgraph: true, peel: true,
+            worldgraph: true, peel: true, appraise: true, initiative: true, orders: true, salvage: true,
         }
     }
 
@@ -112,6 +122,10 @@ impl Organic {
             "basis" => &mut self.basis,
             "worldgraph" => &mut self.worldgraph,
             "peel" => &mut self.peel,
+            "appraise" => &mut self.appraise,
+            "initiative" => &mut self.initiative,
+            "orders" => &mut self.orders,
+            "salvage" => &mut self.salvage,
             _ => return None,
         })
     }
@@ -174,9 +188,9 @@ mod tests {
         assert_eq!(only.enabled_names().collect::<Vec<_>>(), ["worldgraph"]);
         assert!(Organic::all().enabled_names().any(|n| n == "worldgraph"));
         assert_eq!(Organic::all().enabled_names().count(), Organic::NAMES.len());
-        assert_eq!(Organic::NAMES.len(), 23);
+        assert_eq!(Organic::NAMES.len(), 27);
         // The newest names are the last ones, so the saved options that do not have them read as before.
-        assert_eq!(Organic::NAMES[21..], ["worldgraph", "peel"]);
+        assert_eq!(Organic::NAMES[21..], ["worldgraph", "peel", "appraise", "initiative", "orders", "salvage"]);
         let only = Organic::parse("peel").unwrap();
         assert!(only.peel && !only.worldgraph && !Organic::default().peel);
     }

@@ -8,24 +8,38 @@ pub(crate) fn years(a: &Ask) -> Option<SpeechPlan> {
     years_of(a, "Live")
 }
 
-/// Everyone has worked here since they came: the years in the town are all working years.
+/// "I've worked in the town for 9 years.": the years at the trade (`world::Bio::years_in_trade`). One who was at it before
+/// they came does not say where.
 pub(crate) fn years_worked(a: &Ask) -> Option<SpeechPlan> {
     years_of(a, "Labour")
 }
 
 fn years_of(a: &Ask, event: &str) -> Option<SpeechPlan> {
     use lingua::mcl::{legend, Act as MAct, Aspect, Attrs, Certainty, Ent, Message, Modality, Node, NodeId, Role, Source, Tense};
-    let n = a.g.sim.world().bio(a.me)?.years_here;
+    let bio = a.g.sim.world().bio(a.me)?;
+    let working = event == "Labour";
+    let n = if working { bio.years_in_trade } else { bio.years_here };
+    if working && n == 0 {
+        return None;
+    }
+    let in_town = n <= bio.years_here;
     let desc = |name: &str, given: bool| legend::concept(name).map(|c| Node::En(Ent::Desc { concept: c, count: None, qualities: Vec::new(), of: None, given }));
     let attrs = Attrs { tense: Some((Tense::Now, None)), aspect: Some(Aspect::Done), negative: false, modality: Modality::None };
-    let roles = vec![(Role::Agent, NodeId(1)), (Role::Place, NodeId(2)), (Role::Time, NodeId(3)), (Role::Amount, NodeId(4))];
+    let amount = Node::Nu { n: u32::from(n), coins: false };
+    let mut said = vec![(Role::Agent, Node::En(Ent::Speaker))];
+    if in_town {
+        said.push((Role::Place, desc("Town", true)?));
+    }
+    said.push((Role::Time, desc("Duration", false)?));
+    said.push((Role::Amount, amount));
+    let roles: Vec<_> = said.iter().enumerate().map(|(k, (role, _))| (*role, NodeId(k as u8 + 1))).collect();
     let m = Message {
         act: MAct::Assert,
         speaker: Ent::Speaker,
         addressee: Ent::Addressee,
         certainty: Certainty::Sure,
         source: Source::None,
-        nodes: vec![Node::Ev { concept: legend::concept(event)?, roles, attrs }, Node::En(Ent::Speaker), desc("Town", true)?, desc("Duration", false)?, Node::Nu { n: u32::from(n), coins: false }],
+        nodes: std::iter::once(Node::Ev { concept: legend::concept(event)?, roles, attrs }).chain(said.into_iter().map(|(_, node)| node)).collect(),
         names: Vec::new(),
     };
     m.validate().ok()?;

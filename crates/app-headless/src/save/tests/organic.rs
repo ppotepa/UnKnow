@@ -91,26 +91,31 @@ fn find_minute(mk: &dyn Fn() -> Session, from: u64, until: u64, hit: &dyn Fn(&Se
 
 /// Straight run to `end`, and a run saved at `when`, written, read, resumed and run to `end`;
 /// the traces must be equal. Returns the straight trace and the resumed one's learning count
-/// after the save.
-fn organic_resume_equals_straight(mk: &dyn Fn() -> Session, when: u64, end: u64) -> (Session, usize) {
-    let mut a = mk();
-    a.advance_to(end);
-    let mut b = mk();
-    b.advance_to(when);
-    let before = resolved_total(&b);
-    let text = b.save().encode();
-    let save = Save::decode(&text).unwrap();
-    assert_eq!(save.encode(), text, "the save reads back to itself");
-    let mut r = resume(&save, false).unwrap();
-    assert_eq!(trace(&r), trace(&b), "the replay reaches the saved moment");
-    r.advance_to(end);
-    let (ta, tr) = (trace(&a), trace(&r));
-    assert_eq!(tr.0, ta.0, "final hash");
-    assert_eq!(tr.1, ta.1, "ordered printed events");
-    assert_eq!(tr.2, ta.2, "speech log");
-    assert_eq!(tr.3, ta.3, "resolutions and updates");
-    let after = resolved_total(&r) - before;
-    (a, after)
+/// after the save. The two runs are independent and are made at once (decision 309).
+fn organic_resume_equals_straight(mk: &(dyn Fn() -> Session + Sync), when: u64, end: u64) -> (Session, usize) {
+    std::thread::scope(|scope| {
+        let cut = scope.spawn(|| {
+            let mut b = mk();
+            b.advance_to(when);
+            let before = resolved_total(&b);
+            let text = b.save().encode();
+            let save = Save::decode(&text).unwrap();
+            assert_eq!(save.encode(), text, "the save reads back to itself");
+            let mut r = resume(&save, false).unwrap();
+            assert_eq!(trace(&r), trace(&b), "the replay reaches the saved moment");
+            r.advance_to(end);
+            (trace(&r), resolved_total(&r) - before)
+        });
+        let mut a = mk();
+        a.advance_to(end);
+        let (tr, after) = cut.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+        let ta = trace(&a);
+        assert_eq!(tr.0, ta.0, "final hash");
+        assert_eq!(tr.1, ta.1, "ordered printed events");
+        assert_eq!(tr.2, ta.2, "speech log");
+        assert_eq!(tr.3, ta.3, "resolutions and updates");
+        (a, after)
+    })
 }
 
 #[test]
@@ -156,8 +161,11 @@ fn t36_save_mid_sale() {
     let mut whens: Vec<u64> = find_minute(&mk, start, end, &pending).into_iter().collect();
     assert!(!whens.is_empty(), "a line is pending at some minute of the sale");
     whens.extend([start + 5 * 60, start + 15 * 60, start + 45 * 60]);
-    for when in whens {
-        organic_resume_equals_straight(&mk, when, end);
+    // Each moment is two runs at once, so three moments at a time keep to six runs.
+    for group in whens.chunks(3) {
+        golden::par(group.to_vec(), |when| {
+            organic_resume_equals_straight(&mk, when, end);
+        });
     }
     // The fixture is part of the save, and a save of it names it.
     let mut s = mk();

@@ -16,6 +16,8 @@
 //! The legend has no "bake" or "grind": the one verb is `Make`, which `table.rs` says is the legend's Bake. A frame that is not
 //! `make`, an entry the writer cannot say, or a message that does not validate gives no answer, and the line goes on to the ladder.
 //!
+//! What is asked of the trade of the one asked is in `frames_q/own.rs`.
+//!
 //! Two ways in: [`read_reply`] takes the message the reader made of the line (act AskWh, `Make` with the agent asked, `Come` with
 //! its source asked, `Need` with its theme asked and the purpose a kind), and [`from_text`] takes the raw line, only where the reader
 //! cannot read it: "bakes" is a word of the files of the world with no concept in the legend (`entry.rs`: `bake`, concept none), so
@@ -28,6 +30,9 @@ use lingua::mcl::{Act as MAct, Attrs, Certainty as MCertainty, Ent, Message, Nod
 use worldgraph::lexicon::Pos;
 use world::things::Kind;
 use worldgraph::{graph, Graph, Named, NodeId as GraphNode};
+
+mod own;
+pub(crate) use own::about_own;
 
 use super::making::missing;
 use crate::basis::Basis;

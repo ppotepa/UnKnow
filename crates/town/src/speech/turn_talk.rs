@@ -92,10 +92,23 @@ impl Chat {
         }
         let closed = self.convs.iter().any(|c| c.id == p.conv && c.closed) || plan.utt.act == Act::Farewell;
         if closed {
+            // One who had said it must go still goes, without a second farewell.
+            if let Some(why) = self.turns.pressed_why(p.me, p.speaker) {
+                self.turns.note_gone(p.me, why);
+            }
             self.turns.end(p.me, p.speaker);
             // The talk is over: what was owed in it is not said later, and no queued reply of the pair is revived (D-R5-3).
             self.floor.close_pair(p.me, p.speaker, None, crate::floor::CloseWhy::Topic);
             self.drop_replies_between(p.me, p.speaker);
+            return;
+        }
+        // One who has said it must go counts the lines it still answers, and plans nothing more of its own; a grudge
+        // alone ends the talk sooner.
+        if self.turns.pressed(p.me, p.speaker) {
+            self.turns.pressed_reply(p.me, p.speaker, now, line.id);
+            if crate::turns::leaving(p.me, p.speaker, g, 2) == Some(lingua::response::Leaving::Grudge) {
+                self.turns.plan_leave(p.me, p.speaker, now, line.id, lingua::response::Leaving::Grudge);
+            }
             return;
         }
         // A request to finish the same thought is still part of that turn.
@@ -122,9 +135,54 @@ impl Chat {
                 self.turns.plan_need(p.me, p.speaker, now, line.id, kind);
             }
         }
-        if let Some(why) = crate::turns::leaving_with_listening(p.me, p.speaker, g, n, listening_lvl) {
+        let heard = p.heard.readings.first().map(|r| self.language.heard(r).0);
+        if heard.as_ref().and_then(|m| crate::appraise::appraise(m, p.speaker, p.me, g, now).wrong).is_some_and(|w| w.by != crate::appraise::Party::Speaker) {
+            self.turns.note_wronged(p.me, p.speaker, now.day());
+        }
+        let stakes = self.leave_stakes(p.me, p.speaker, heard.as_ref(), now, g);
+        let priced = g.with_quote(self.open_price(p.me, p.speaker));
+        if let Some(why) = crate::turns::leaving_with_listening(p.me, p.speaker, &priced, n, listening_lvl, stakes) {
             self.turns.plan_leave(p.me, p.speaker, now, line.id, why);
         }
+    }
+
+    /// What holds `me` to the talk with `to`: a matter of the line heard, a wrong told today, or a question of its own that waits.
+    fn leave_stakes(&self, me: PersonId, to: PersonId, msg: Option<&lingua::mcl::Message>, now: GameTime, g: &Ground) -> crate::listening::Stakes {
+        let turn = crate::listening::ListenTurn {
+            listener: me, speaker: to, prev: None, addressed: true, streak: 1, msg, profile_reads: true, has_unknown: false, g,
+        };
+        let mut stakes = self.stakes(&turn, now);
+        stakes.unfinished |= self.turns.waits_answer(me, to) || self.turns.wronged(me, to, now.day());
+        stakes
+    }
+
+    /// A price `me` has named to `to` and not yet closed.
+    fn open_price(&self, me: PersonId, to: PersonId) -> Option<Quote> {
+        let c = &self.convs[self.conv_of(me, to)?];
+        c.quote.iter().chain(&c.open).find(|q| q.me == me && q.asker == to).copied()
+    }
+
+    /// Whether a line calls back one who walked off: an apology, or the telling of a wrong.
+    pub(super) fn calls_back(&self, a: &Analysis, by: PersonId, to: PersonId, g: &Ground, now: GameTime) -> bool {
+        crate::slight::says_sorry(a, |r| self.language.heard(r).0, by, to)
+            || a.readings.first().is_some_and(|r| {
+                r.confidence >= 50 && crate::appraise::appraise(&self.language.heard(r).0, by, to, g, now).wrong.is_some()
+            })
+    }
+
+    /// `me`, its leave said, walks off from `to`: the talk closes and it does not take it up for a while.
+    fn walk_off(&mut self, me: PersonId, to: PersonId, why: lingua::response::Leaving, now: GameTime) {
+        self.turns.note_gone(me, why);
+        if let Some(i) = self.conv_of(me, to) {
+            self.convs[i].closed = true;
+            if self.organic.episodes {
+                let cid = self.convs[i].id;
+                self.episodes.left(cid, me);
+            }
+        }
+        self.floor.close_pair(me, to, None, crate::floor::CloseWhy::Exit);
+        self.turns.walk_on(me, to, now.plus(crate::turns::WALKED_FOR), why);
+        self.pending.retain(|p| !(p.me == me && p.speaker == to));
     }
 
     /// The replies of `a` and `b` to each other that are queued are not said: the talk of the pair closed, and a reply queued for it is
@@ -258,13 +316,21 @@ impl Chat {
             if !resident || hearing(&gm.sight(), &me_at, &to_at, Volume::Say, true).is_none() || hearing(&gm.sight(), &to_at, &me_at, Volume::Say, true).is_none() {
                 // One of the two went out of hearing: the line is dropped, and so is every thread of the pair.
                 self.floor.close_pair(it.me, it.to, None, crate::floor::CloseWhy::Exit);
+                // The farewell goes unheard, but the one who said it must go still goes.
+                if let Kind::Farewell(why) = it.kind {
+                    self.turns.note_gone(it.me, why);
+                    self.turns.end(it.me, it.to);
+                }
                 continue;
             }
             let ended = self.conv_of(it.me, it.to).is_some_and(|i| self.convs[i].closed);
             if matches!(it.kind, Kind::Leave(_)) {
                 let n = self.turns.run_length(it.me, it.to, now);
                 let listening = self.engagement_of(it.me, it.to).filter(|_| self.organic.listening);
-                let Some(why) = crate::turns::leaving_with_listening(it.me, it.to, &gm.ground(), n, listening) else { continue };
+                let price = self.open_price(it.me, it.to);
+                let g = gm.ground();
+                let stakes = self.leave_stakes(it.me, it.to, None, now, &g);
+                let Some(why) = crate::turns::leaving_with_listening(it.me, it.to, &g.with_quote(price), n, listening, stakes) else { continue };
                 it.kind = Kind::Leave(why);
             }
             let text = match it.kind {
@@ -288,7 +354,14 @@ impl Chat {
                     it.text.clone()
                 }
                 Kind::Return => self.language.returned(&it.text, it.topic),
-                Kind::Leave(why) => self.language.leaving(why).to_string(),
+                Kind::Leave(why) => {
+                    let words = self.language.leaving(why);
+                    match crate::turns::whither(gm.sim.world(), it.me, why) {
+                        Some(to_where) => format!("{words} {to_where}"),
+                        None => words.to_string(),
+                    }
+                }
+                Kind::Farewell(_) => self.language.parting(false).to_owned(),
                 // Still owed, and still asked about: said only while the duty stands open or the request is open.
                 Kind::Remind(id) => {
                     let Some(duty) = self.duties.all().iter().find(|d| d.id == id && d.status == crate::norms::DutyStatus::Open) else { continue };
@@ -329,18 +402,20 @@ impl Chat {
                     }
                 }
                 Kind::Leave(why) => {
-                    self.turns.note_gone(it.me, why);
-                    if let Some(i) = self.conv_of(it.me, it.to) {
-                        self.convs[i].closed = true;
-                        if self.organic.episodes {
-                            let cid = self.convs[i].id;
-                            self.episodes.left(cid, it.me);
+                    use lingua::response::Leaving;
+                    // A visitor still gets a few short answers from one who is hungry, late or wanted at work.
+                    let stays = matches!(why, Leaving::Hunger | Leaving::Late | Leaving::Work | Leaving::Busy)
+                        && crate::turns::is_visitor(it.to, &gm.ground());
+                    if stays {
+                        self.turns.press(it.me, it.to, why, now, it.because);
+                        if let Some(i) = self.conv_of(it.me, it.to) {
+                            self.convs[i].last_at = now;
                         }
+                    } else {
+                        self.walk_off(it.me, it.to, why, now);
                     }
-                    self.floor.close_pair(it.me, it.to, None, crate::floor::CloseWhy::Exit);
-                    self.turns.walk_on(it.me, it.to, now.plus(crate::turns::WALKED_FOR), why);
-                    self.pending.retain(|p| !(p.me == it.me && p.speaker == it.to));
                 }
+                Kind::Farewell(why) => self.walk_off(it.me, it.to, why, now),
                 _ => {}
             }
             self.count_act(&plan.utt.act);

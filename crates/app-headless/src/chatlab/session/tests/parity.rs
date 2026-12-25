@@ -11,6 +11,7 @@ use crate::dialogs::scenario::{Edits, Scenario, Sel, Step, Tag};
 
 #[test]
 fn a_line_said_in_a_session_and_in_the_scripted_lab_reaches_the_resident_and_is_answered_the_same_way() {
+    crate::kept_tests::on_kept(|| {
     for line in ["Hello.", "Do you have any bread?"] {
         let scene = Scene::default();
         let mut session = Session::new(scene.clone()).unwrap();
@@ -40,4 +41,5 @@ fn a_line_said_in_a_session_and_in_the_scripted_lab_reaches_the_resident_and_is_
         assert!(!in_lab.is_empty(), "{line}: the lab got a reply, or there is nothing to compare");
         assert_eq!(in_session, in_lab, "{line}: the same words come back");
     }
+    })
 }

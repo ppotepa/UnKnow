@@ -3,6 +3,7 @@
 
 use super::*;
 
+#[derive(Clone)]
 pub(super) struct Member {
     pub(super) who: PersonId,
     pub(super) engagement: u8,
@@ -10,6 +11,7 @@ pub(super) struct Member {
 }
 
 /// A resident's own answer, linked to the move remembered in this conversation.
+#[derive(Clone)]
 pub(super) struct Exchange {
     pub(super) by: PersonId,
     pub(super) to: PersonId,
@@ -24,6 +26,7 @@ pub(super) struct Exchange {
     pub(super) in_focus: bool,
 }
 
+#[derive(Clone)]
 pub(super) struct Conv {
     pub(super) id: u32,
     pub(super) members: Vec<Member>,
@@ -43,6 +46,10 @@ pub(super) struct Conv {
     pub(super) pardoned: Vec<PersonId>,
     /// How many times a price was called too much here (organic mode), bounded.
     pub(super) haggled: u8,
+    /// How the residents here have worded their last replies: what a manner is rationed by. In no hash.
+    pub(super) manner: Manner,
+    /// The order open between a buyer and a seller here (`sale_order.rs`); kept only with the switch `orders` on.
+    pub(super) order: Option<crate::sale_order::Order>,
     /// The plan of the last line a resident said here, who said it: what "Repeat that." goes back to.
     pub(super) last_said: Option<(PersonId, SpeechPlan)>,
     /// The plans of all the parts of the last reply a resident said here that arrived whole, who said it: what "Pardon?" and "I don't
@@ -87,6 +94,17 @@ pub(super) struct Conv {
     pub(super) opens: Vec<expect::Open>,
 }
 
+/// What a resident's last replies to this listener were worded with. One row for each resident who speaks here.
+#[derive(Clone, Debug, Default)]
+pub(super) struct Manner {
+    /// The short line said last (its index in `SHORT_LINES`).
+    pub(super) short: Vec<(PersonId, usize)>,
+    /// Who stammered in its last reply.
+    pub(super) stammered: Vec<PersonId>,
+    /// How many replies ago each opened one with its opener.
+    pub(super) opened: Vec<(PersonId, u8)>,
+}
+
 /// The most forms waiting to settle in one talk.
 pub(super) const FORMS_WAIT_MAX: usize = 8;
 
@@ -103,6 +121,7 @@ pub(super) struct FormWait {
 
 /// A line of a new form and the known line it may mean (docs/lingua.md 22.16). It is answered only by the one asked, in this
 /// talk, to the question about it that was said and heard whole, in time (`Chat::learn_step`).
+#[derive(Clone)]
 pub(super) struct Guess {
     /// The resident that asked.
     pub(super) me: PersonId,
@@ -167,6 +186,7 @@ impl Conv {
     }
 }
 
+#[derive(Clone)]
 pub(super) struct Clarification {
     pub(super) player: PersonId,
     pub(super) listener: PersonId,
@@ -182,6 +202,7 @@ pub(super) enum Report {
     Answer { question: u64, explicit_report: bool },
 }
 
+#[derive(Clone)]
 pub(super) struct Pending {
     pub(super) work: Option<crate::answers::frames_q::Work>,
     pub(super) before: interpret::Before,
@@ -208,6 +229,8 @@ pub(super) struct Pending {
     pub(super) line: String,
     /// The surface the reader's spans refer to when two turns formed one construction.
     pub(super) completed: Option<String>,
+    /// What was caught of a line with no reading (`salvage.rs`; in no hash).
+    pub(super) partial: Option<lingua::plan::Partial>,
     /// The willingness points the net added when the reply was decided.
     pub(super) bias: i8,
     /// The speak decision the reply's outcome is credited to.
@@ -219,6 +242,7 @@ pub(super) struct Pending {
 }
 
 /// A reply spoken, watched for two minutes: does the one answered go on?
+#[derive(Clone)]
 pub(super) struct Watch {
     pub(super) me: PersonId,
     pub(super) speaker: PersonId,
@@ -232,6 +256,7 @@ pub(super) const HAGGLES: u8 = 3;
 /// How long after a reply the answered speaker's next line counts as going on.
 pub(super) const FOLLOW_UP: u64 = 2 * GameTime::MINUTE;
 
+#[derive(Clone)]
 pub(super) struct Loan {
     pub(super) thing: ThingId,
     pub(super) item: lingua::mcl::Concept,
@@ -242,6 +267,7 @@ pub(super) struct Loan {
     pub(super) decision: Option<u64>,
 }
 
+#[derive(Clone)]
 pub(super) struct Promised {
     pub(super) id: u32,
     pub(super) me: PersonId,
@@ -469,6 +495,8 @@ mod tests {
             open: Vec::new(),
             pardoned: Vec::new(),
             haggled: 0,
+            manner: Default::default(),
+            order: None,
             last_said: None,
             last_parts: None,
             last_ground: None,

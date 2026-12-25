@@ -40,8 +40,12 @@ mod testimony;
 mod neighbours;
 mod told_statements;
 mod purchase_route;
+mod orders;
 mod unknown_thing;
+mod salvage_talk;
+mod trade_words;
 mod going_on;
+mod spoken_of;
 pub(super) use support::with_counter_ground;
 use support::{promise_run, LONG, organic_yard, heard_by, grain_fix, grain_of, coins_of, cost_of, quoted, variant_chat, gv, crowd_at, answers, at_the_counter, open_say, tell_host, TRADE_SEVEN, open_pair, met_pair, say_from, feud, cool_down, friendship, willing_of, grammar_on, heard_as, memory_on, buy_bread, texts, asked, conversation_on, queue_meat, queue_terms, owed, DecliningLanguage, concern, next_day, host_profile, when};
 
@@ -69,11 +73,17 @@ impl Fix {
     }
 
     fn seeded(seed: u64) -> Fix {
-        let world = genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() });
+        Fix::seeded_as(seed, |_| {})
+    }
+
+    /// As `seeded`, the host changed before the town starts.
+    fn seeded_as(seed: u64, change: impl FnOnce(&mut world::Person)) -> Fix {
+        let mut world = genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() });
         let board = Board::on_square(&world);
         let jobs: Vec<kernel::PlaceId> = world.people.iter().map(|p| p.work).collect();
         let inn = world.places.iter().find(|p| p.kind == PlaceKind::Tavern).expect("an inn").id;
         let host = crate::living::seller_of(&world, &jobs, inn).expect("a host");
+        change(&mut world.people[host.index()]);
         let visitor = PersonId(world.people.len() as u32);
         let mut sim = Sim::new(world);
         let mut soc = Society::from_world(sim.world(), persona(), sim.now());

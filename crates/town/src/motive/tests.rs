@@ -91,11 +91,11 @@ fn world(without: &[Without], minutes: u32) -> Fix {
     f
 }
 
-/// Counts the minutes in which some resident (the cook included) is on an errand to the inn, over `days` days.
-fn inn_errand_minutes(f: &mut Fix, days: u32) -> u32 {
+/// Counts the minutes in which some resident (the cook included) is on an errand to the inn, over `minutes` minutes.
+fn inn_errand_minutes(f: &mut Fix, minutes: u32) -> u32 {
     let (inn, folk) = (f.inn, f.sim.world().people.len());
     let mut seen = 0;
-    for _ in 0..days * 24 * 60 {
+    for _ in 0..minutes {
         f.run(1);
         seen += (0..folk).filter(|&i| f.sim.errand(PersonId(i as u32)).is_some_and(|e| e.goal == sim::Goal::Place(inn))).count() as u32;
     }

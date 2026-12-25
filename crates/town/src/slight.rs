@@ -194,6 +194,30 @@ pub(crate) fn classify(m: &Message, by: PersonId, to: PersonId) -> Option<Kind> 
     crate::answers::statement::listener_side(m).map(|good| if good { Kind::Praise } else { Kind::Insult })
 }
 
+/// [`classify`], with what the switch `appraise` adds: a likeness to a thing ("You look like a sack of turnips.") is an
+/// insult.
+pub(crate) fn classify_with(m: &Message, by: PersonId, to: PersonId, appraise: bool) -> Option<Kind> {
+    classify(m, by, to).or_else(|| (appraise && by != to && likened_to_a_thing(m)).then_some(Kind::Insult))
+}
+
+/// The one addressed is said to look like a thing or a stuff: no person, and no beast, which may be named in praise.
+fn likened_to_a_thing(m: &Message) -> bool {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
+    let role = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| node(m, *id));
+    m.act == MAct::Assert && !attrs.negative && legend::name_of(*concept) == "Resemble"
+        && matches!(role(Role::Agent), Some(Node::En(Ent::Addressee)))
+        && match role(Role::Theme) {
+            Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))) =>
+                legend::get(*concept).is_some_and(|e| matches!(e.class, legend::Class::Thing | legend::Class::Material)),
+            // a word of the world's files: what lies under the lifeless there
+            Some(Node::En(Ent::Entry(key))) => {
+                let graph = worldgraph::graph();
+                graph.by_key(*key).zip(graph.by_name("object")).is_some_and(|(n, lifeless)| graph.is_under(n, lifeless))
+            }
+            _ => false,
+        }
+}
+
 /// The deed `by` did to `to`, as the belief the one it was done to holds.
 fn deed_claim(event: &str, by: PersonId, to: PersonId, place: Option<PlaceId>, day: u32) -> Option<Claim> {
     legend::concept(event)?;

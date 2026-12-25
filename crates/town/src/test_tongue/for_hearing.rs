@@ -69,6 +69,7 @@ impl<P: lingua::plan::LanguagePort> lingua::bridge::Hearing for Over<P> {
     fn turns(&self, text: &str) -> Vec<Turn> { self.english.turns(text) }
     fn formula(&self, text: &str) -> Option<&'static Formula> { self.english.formula(text) }
     fn bare_quantity(&self, line: &str) -> Option<BareQuantity> { self.english.bare_quantity(line) }
+    fn names_coins(&self, line: &str) -> bool { self.english.names_coins(line) }
     fn describe(&self, subject: &lingua::learn_kinds::Known, nearby: &[lingua::learn_kinds::Known], cx: &LanguageContext, taken: &[&str]) -> Result<LocalName, lingua::learn_kinds::Refusal> { self.english.describe(subject, nearby, cx, taken) }
     fn definition(&self, text: &str, cx: &LanguageContext) -> Option<(String, Concept)> { self.english.definition(text, cx) }
     fn parent_fragment(&self, text: &str, cx: &LanguageContext) -> Option<Concept> { self.english.parent_fragment(text, cx) }

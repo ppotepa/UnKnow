@@ -16,6 +16,11 @@ fn said(profile: &str, role: &str, lines: &[&str]) -> Vec<String> {
     plays[0].turns.iter().filter(|t| !t.answers.is_empty()).map(|t| t.answers[0].text.clone()).collect()
 }
 
+/// [`said`] for each case at once (decision 309): every case is a town of its own. The answers come in the order of the cases.
+fn each_said(cases: &[(&str, &str, &str)]) -> Vec<Vec<String>> {
+    golden::par(cases.to_vec(), |(profile, role, line)| said(profile, role, &[line]))
+}
+
 fn same_off(role: &str, lines: &[&str]) {
     // the switches off say what they said before: "I don't know." or a bare question, never a rung of the ladder
     let off = said(OFF, role, lines);
@@ -40,10 +45,12 @@ fn a_seller_nobody_here_knows_is_said_not_to_be_known() {
 
 #[test]
 fn repair_denies_a_thing_of_the_world_and_names_the_reference() {
-    assert_eq!(said(ON, "keeper", &["Do you have a pen?"]), ["I don't have pens."]);
-    assert_eq!(said(ON, "host", &["Can I buy it?"]), ["Which one?"]);
-    assert_eq!(said(OFF, "host", &["Can I buy it?"]), ["Which one do you mean?"]);
-    assert!(said(OFF, "keeper", &["Do you have a pen?"])[0] != "What is a pen?");
+    let (pen, buy) = ("Do you have a pen?", "Can I buy it?");
+    let got = each_said(&[(ON, "keeper", pen), (ON, "host", buy), (OFF, "host", buy), (OFF, "keeper", pen)]);
+    assert_eq!(got[0], ["I don't have pens."]);
+    assert_eq!(got[1], ["Which one?"]);
+    assert_eq!(got[2], ["Which one do you mean?"]);
+    assert!(got[3][0] != "What is a pen?");
 }
 
 #[test]
@@ -52,7 +59,7 @@ fn a_repeated_trouble_gets_a_short_line_that_names_it() {
     assert!(crate::dialogs::of_tests::NAMED.contains(&on[1].as_str()) && NAMED.contains(&on[2].as_str()), "{on:?}");
 }
 
-pub(super) const NAMED: [&str; 5] = ["Which part?", "I lost you there.", "Say it another way?", "Which word?", "What do you mean by that?"];
+pub(super) const NAMED: [&str; 5] = ["Sorry?", "I lost you there.", "How do you mean?", "I don't follow.", "What do you mean by that?"];
 
 #[test]
 fn line_1_where_is_the_smith_gives_the_place_or_says_the_town_has_none() {
@@ -95,15 +102,15 @@ fn line_5_who_needs_a_hand_is_no_one_when_nothing_is_held() {
 
 #[test]
 fn an_unmet_person_keeps_the_given_name_without_revealing_a_trade() {
-    let off = said(OFF, "host", &["Who is Alta?"]);
+    let got = each_said(&[(OFF, "host", "Who is Alta?"), (ON, "host", "Who is Alta?"), (ON, "smith", "Who is Bedre Harlley?"), (ON, "smith", "Who is Bedre Brantham?")]);
+    let [off, on, harlley, brantham] = [0, 1, 2, 3].map(|i| &got[i]);
     assert!(off[0].starts_with("I don't know"), "{off:?}");
-    let on = said(ON, "host", &["Who is Alta?"]);
     // The host has neither met Alta nor learned where Alta is. The world
     // knows the occupation, but a referral to the smith would disclose it.
-    assert_eq!(on, ["I don't know Alta."]);
-    assert_eq!(said(ON, "smith", &["Who is Bedre Harlley?"]), ["I don't know Bedre Harlley."]);
+    assert_eq!(*on, ["I don't know Alta."]);
+    assert_eq!(*harlley, ["I don't know Bedre Harlley."]);
     // without wide memory nothing is held of a neighbour's trade: the acquaintance alone is told
-    assert_eq!(said(ON, "smith", &["Who is Bedre Brantham?"]), ["I know Bedre Brantham."]);
+    assert_eq!(*brantham, ["I know Bedre Brantham."]);
 }
 
 #[test]

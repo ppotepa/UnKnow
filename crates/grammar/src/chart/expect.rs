@@ -70,12 +70,15 @@ impl<'g> Chart<'g> {
     /// The classes and literals that may come next at set `furthest`, sorted, no repeats.
     pub(super) fn expected(&self, furthest: usize) -> Vec<String> {
         let g = self.g;
-        let mut out: Vec<String> = self.sets[furthest]
-            .iter()
-            .filter_map(|it| g.prods[it.prod].items.get(it.dot))
-            .filter(|e| matches!(e.sym, Sym::Class(..) | Sym::Lit(_)))
-            .map(|e| self.text(&e.sym))
-            .collect();
+        // many items wait for the same symbol: each is written once
+        let mut seen: Vec<&Sym> = Vec::new();
+        for it in &self.b.sets[furthest] {
+            match g.prods[it.prod].items.get(it.dot) {
+                Some(e) if matches!(e.sym, Sym::Class(..) | Sym::Lit(_)) && !seen.contains(&&e.sym) => seen.push(&e.sym),
+                _ => {}
+            }
+        }
+        let mut out: Vec<String> = seen.into_iter().map(|sym| self.text(sym)).collect();
         out.sort();
         out.dedup();
         out
@@ -84,17 +87,17 @@ impl<'g> Chart<'g> {
     /// The terminals reachable at the end of this chart, with each requesting role path.
     pub(super) fn expectations(&self) -> ExpectationSearch {
         let chart = ChartSize {
-            positions: self.sets.len(),
-            items: self.sets.iter().map(Vec::len).sum(),
-            edges: self.sets.iter().flatten().map(|item| item.ways.len()).sum(),
+            positions: self.b.sets.len(),
+            items: self.b.sets.iter().map(Vec::len).sum(),
+            edges: self.b.ways.len(),
         };
         let end = self.tokens.len();
-        if self.sets[end].is_empty() {
+        if self.b.sets[end].is_empty() {
             return ExpectationSearch { chart, exhausted: self.meter.cause(), work: self.meter.work(), ..ExpectationSearch::default() };
         }
 
         let mut walk = ExpectationPaths::default();
-        for (i, item) in self.sets[end].iter().enumerate() {
+        for (i, item) in self.b.sets[end].iter().enumerate() {
             let Some(elem) = self.g.prods[item.prod].items.get(item.dot) else {
                 continue;
             };
@@ -146,7 +149,7 @@ impl<'g> Chart<'g> {
             return;
         }
 
-        let item = &self.sets[set][index];
+        let item = &self.b.sets[set][index];
         let prod = &self.g.prods[item.prod];
         if prod.lhs == 0 {
             if let Some(construction) = prod.construction {
@@ -156,7 +159,7 @@ impl<'g> Chart<'g> {
             }
         } else {
             let child_rule = prod.lhs;
-            let parents = &self.sets[item.origin];
+            let parents = &self.b.sets[item.origin];
             for (parent_index, parent) in parents.iter().enumerate() {
                 let parent_prod = &self.g.prods[parent.prod];
                 let Some(elem) = parent_prod.items.get(parent.dot) else {
@@ -191,22 +194,19 @@ impl<'g> Chart<'g> {
     }
     /// The open slots at set `furthest`: from each item waiting there, the items that wait for its rule
     /// up to a `Line` production; each such production gives the symbol it waits for at its dot.
-    pub(super) fn open(&self, furthest: usize) -> Vec<Open> {
+    pub(super) fn open(&mut self, furthest: usize) -> Vec<Open> {
         let g = self.g;
-        let mut seen: Vec<Vec<bool>> = self.sets.iter().map(|s| vec![false; s.len()]).collect();
+        // the parents of one rule from one set are the same for every item that leads there: they are followed once
+        let mut followed = std::mem::take(&mut self.b.followed);
         let mut stack: Vec<(usize, usize)> = Vec::new();
-        for (i, it) in self.sets[furthest].iter().enumerate() {
+        for (i, it) in self.b.sets[furthest].iter().enumerate() {
             if it.dot < g.prods[it.prod].items.len() {
                 stack.push((furthest, i));
             }
         }
         let mut out = Vec::new();
         while let Some((k, i)) = stack.pop() {
-            if seen[k][i] {
-                continue;
-            }
-            seen[k][i] = true;
-            let it = &self.sets[k][i];
+            let it = &self.b.sets[k][i];
             let prod = &g.prods[it.prod];
             if prod.lhs == 0 {
                 let Some(ci) = prod.construction else {
@@ -218,14 +218,20 @@ impl<'g> Chart<'g> {
                     slot_sym: self.slot(&elem.sym),
                     label: elem.label.clone(),
                 });
-            } else {
-                for (j, parent) in self.sets[it.origin].iter().enumerate() {
-                    let waits = g.prods[parent.prod]
-                        .items
-                        .get(parent.dot)
-                        .is_some_and(|e| e.sym == Sym::Rule(prod.lhs));
-                    if waits {
-                        stack.push((it.origin, j));
+            } else if followed.insert((it.origin, prod.lhs)) {
+                // the list of a set is whole unless the set was not finished, or was opened whole after it
+                if it.origin < self.listed && it.origin != furthest {
+                    let found = self.waiting_for(it.origin, prod.lhs);
+                    stack.extend(self.b.waiting[it.origin][found].iter().map(|w| (it.origin, w.1)));
+                } else {
+                    for (j, parent) in self.b.sets[it.origin].iter().enumerate() {
+                        let waits = g.prods[parent.prod]
+                            .items
+                            .get(parent.dot)
+                            .is_some_and(|e| e.sym == Sym::Rule(prod.lhs));
+                        if waits {
+                            stack.push((it.origin, j));
+                        }
                     }
                 }
             }
@@ -234,6 +240,7 @@ impl<'g> Chart<'g> {
             (a.construction, &a.slot_sym, &a.label).cmp(&(b.construction, &b.slot_sym, &b.label))
         });
         out.dedup();
+        self.b.followed = followed;
         out
     }
 }

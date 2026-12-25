@@ -78,6 +78,14 @@ fn strange(language: &dyn Tongue, a: &Analysis, by_word: bool) -> Option<(lingua
     Some((style, thing))
 }
 
+/// A line that turns on a thing the resident knows nothing of, denied as that: none for a line that asks no such thing.
+fn thing_denial(language: &dyn Tongue, a: &Analysis, r: &lingua::speech_plan::Repair, surface: &str) -> Option<lingua::plan::ClarificationWords> {
+    strange(language, a, true).and_then(|(style, entry)| match entry {
+        Some(key) => entry_denial(language, surface, key, style),
+        None => language.clarify(surface, language.clarification(Some(r)), style),
+    })
+}
+
 /// The denial of an entry of the world's files: its noun, as a count noun said with "a" (so it is told in the plural) or a mass
 /// noun bare, worded as the denial of a word of the line. A line that says the noun is denied as it says it ("the barn").
 fn entry_denial(language: &dyn Tongue, surface: &str, key: u32, style: lingua::plan::ClarificationStyle) -> Option<lingua::plan::ClarificationWords> {
@@ -368,12 +376,18 @@ impl Chat {
                 }
             }
         }
+        // A word known only by its class is read as its concept and is no trouble of the line; a thing nobody here holds is still
+        // denied as one.
+        if repairing.is_none() && organic && p.dialogue == reply::Dialogue::Ordinary && !denies_nothing && !remark && answerable(language, &p.heard) {
+            if let Some(&span) = p.heard.class_only.first() {
+                if let Some(denial) = thing_denial(language, &p.heard, &lingua::speech_plan::Repair::ClassWord(span), surface) {
+                    return RepairRead { repair: Some(denial), hush: false, gap: None, vague: None, word: None };
+                }
+            }
+        }
         let repairing = match repairing {
             Some(r @ (lingua::speech_plan::Repair::UnknownWord(_) | lingua::speech_plan::Repair::ClassWord(_))) if answerable(language, &p.heard) => {
-                let denial = strange(language, &p.heard, true).and_then(|(style, entry)| match entry {
-                    Some(key) => entry_denial(language, surface, key, style),
-                    None => language.clarify(surface, language.clarification(Some(&r)), style),
-                });
+                let denial = thing_denial(language, &p.heard, &r, surface);
                 if denial.is_some() {
                     return RepairRead { repair: denial, hush: false, gap: None, vague: None, word: None };
                 }
@@ -452,6 +466,16 @@ impl Chat {
                     }
                 }
             }
+        }
+        // A word of the language is never asked about, so a line that turns on one may be left with no question. It was still not
+        // understood: it is not acted on, and it is not met with silence.
+        if organic && !hush && !p.looking && repair.is_none() && gap.is_none()
+            && matches!(repairing, Some(lingua::speech_plan::Repair::UnknownWord(_) | lingua::speech_plan::Repair::ClassWord(_))) {
+            hush = true;
+        }
+        // A line with no reading of which something was caught is met from that (`salvage.rs`), or with a short line.
+        if organic && self.organic.salvage && !hush && !p.looking && repair.is_none() && gap.is_none() && p.partial.is_some() {
+            hush = true;
         }
         RepairRead { repair, hush, gap, vague, word }
     }

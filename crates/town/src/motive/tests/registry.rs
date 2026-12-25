@@ -144,11 +144,10 @@ fn run_path(minutes: u32, variants: bool, registry: bool) -> (Vec<Candidate>, (V
     (cands, rank, unmet)
 }
 
-#[test]
-fn the_registry_gives_the_candidates_ranks_and_winner_of_the_direct_path() {
+fn check_the_registry_gives_the_direct_path(at: &[u32], variants: &[bool]) {
     let mut longest = 0;
-    for minutes in [0, 45, 300] {
-        for variants in [false, true] {
+    for &minutes in at {
+        for &variants in variants {
             let old = run_path(minutes, variants, false);
             let new = run_path(minutes, variants, true);
             assert_eq!(old.0, new.0, "candidates after {minutes} minutes, variants {variants}");
@@ -158,6 +157,20 @@ fn the_registry_gives_the_candidates_ranks_and_winner_of_the_direct_path() {
         }
     }
     assert!(longest > 1, "some scenario had more than silence to compare");
+}
+
+#[test]
+fn the_registry_gives_the_candidates_ranks_and_winner_of_the_direct_path_short() {
+    check_the_registry_gives_the_direct_path(&[45], &[true]);
+}
+
+mod slow {
+    use super::*;
+
+    #[test]
+    fn the_registry_gives_the_candidates_ranks_and_winner_of_the_direct_path() {
+        check_the_registry_gives_the_direct_path(&[0, 45, 300], &[false, true]);
+    }
 }
 
 #[test]

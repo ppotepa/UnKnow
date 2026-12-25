@@ -30,7 +30,13 @@ pub mod errors;
 
 pub use voice::{Idiom, Setting, IDIOM_SIZES};
 pub(in crate::english) use joined::with_merged_values;
-pub(in crate::english) use simple::with_recipient_after_to;
+pub(in crate::english) use simple::{recipient_after_to, with_recipient_after_to};
+
+/// Whether no speaker's setting, merging of values or forced row stands over the composer: it words a message as it
+/// does for a reader, from the message and the switches set from outside.
+pub(in crate::english) fn composer_bare() -> bool {
+    voice::current().is_none() && !joined::merging() && !spoken::forcing()
+}
 
 /// The verb that says an event of the legend.
 pub(in crate::english) fn lemma_of(event: crate::mcl::Concept) -> Option<&'static str> {

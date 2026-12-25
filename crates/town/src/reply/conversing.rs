@@ -361,7 +361,13 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
             let seen = mentioned_kinds(ctx, tr);
             let ask = answers::news::Ask { me, asker, now, reg: direct(reg), g, mentioned: &seen };
             let listed = topic == Notice::NeedWork && offered_work(me, asker, g, tr, reg).is_some();
-            if let Some(plan) = answers::news::another(&ask, topic, tr.reports).filter(|_| !listed) {
+            // With `memory` the news is told by weight (answers/news/weight.rs).
+            let next = if tr.memory.is_some() {
+                answers::news::another_weighed(&ask, topic, tr.reports, &answers::news::spoken_of(ctx, me, asker))
+            } else {
+                answers::news::another(&ask, topic, tr.reports)
+            };
+            if let Some(plan) = next.filter(|_| !listed) {
                 return Turn::one(plan, None, latency);
             }
             // "I need work." is answered as news_asked answers it: the posted work, else the one who needs a hand.
@@ -379,7 +385,10 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
             }
             match topic {
                 Notice::Today => R::NoNewsToday,
-                Notice::News if tr.reports.is_empty() => return Turn::one(answers::news::tell(&ask, answers::news::Want::News), None, latency),
+                Notice::News if tr.reports.is_empty() => {
+                    let none = if tr.memory.is_some() { answers::news::nothing_much(direct(reg)) } else { answers::news::tell(&ask, answers::news::Want::News) };
+                    return Turn::one(none, None, latency);
+                }
                 Notice::News | Notice::More => R::NoMoreNews,
                 Notice::OtherHelp => R::NoOtherHelp,
                 Notice::Jobs | Notice::NeedWork => R::NoJobs,

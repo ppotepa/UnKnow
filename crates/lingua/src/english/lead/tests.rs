@@ -134,3 +134,13 @@ fn where_who_confirm_and_how_often_are_worded() {
     assert_eq!(often_said(true, 0, 7), "This is the first time I've seen you here.");
     assert_eq!(often_said(false, 1, 7), "Once before, I think.");
 }
+
+#[test]
+fn an_opener_keeps_i_and_a_name() {
+    for line in ["I see.", "I'm well.", "I'll come.", "I'd rather not.", "Kana Brantham needs help."] {
+        assert_eq!(lower_first(line), line);
+        assert_eq!(afterthought(line), format!("Oh, and {line}"));
+    }
+    assert_eq!(lower_first("The bread is ready."), "the bread is ready.");
+}
+

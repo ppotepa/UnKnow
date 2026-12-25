@@ -1,0 +1,62 @@
+// The short lines of a sale: a measure of a good, the count set right, the price taken, the coins handed over (docs/lingua.md).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        // A measure and a good is the good: "A cup of your ale, please." asks for ale, never for the cup (NT8).
+        Rule(name: "OrdMeasure", alts: ["\"cup\"", "\"bowl\"", "\"mug\"", "\"jug\"", "\"bag\"", "\"sack\"", "\"basket\""]),
+        Construction(
+            name: "order-measure-alone",
+            seq: "\"a\" OrdMeasure \"of\" TheYour? N:item PLEASE END",
+            means: "none",
+            first: true,
+            meaning: (
+                // Input: the measure is not said back by the message.
+                head: "Request Have t=now m=can",
+                direction: Input,
+                bind: [(role: "theme", from: "item", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker")],
+                ignore: ["OrdMeasure", "TheYour", "PLEASE"],
+            ),
+            level: A2,
+            examples: ["A cup of ale, please.", "A cup of your ale, please.", "A bowl of your soup, please."],
+        ),
+        // The same asked as a sentence. "your" is wanted, so that the older rows of "a loaf of bread" keep their lines.
+        Rule(name: "OrdAsk", alts: ["\"can\" \"i\" \"have\"", "\"could\" \"i\" \"have\"", "\"may\" \"i\" \"have\"", "\"i\" \"will\" \"have\"", "\"i\" \"will\" \"take\"", "\"i\" \"would\" \"like\"", "\"give\" \"me\""]),
+        Construction(
+            name: "order-measure-yours",
+            seq: "OrdAsk \"a\" OrdMeasure \"of\" \"your\" N:item PLEASE? END",
+            means: "none",
+            first: true,
+            meaning: (
+                // Input: the measure is not said back by the message.
+                head: "Request Have t=now m=can",
+                direction: Input,
+                bind: [(role: "theme", from: "item", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker")],
+                ignore: ["OrdAsk", "OrdMeasure", "PLEASE"],
+            ),
+            level: A2,
+            examples: ["Can I have a cup of your ale?", "I will have a bowl of your soup."],
+        ),
+        // The coins handed over. Without the row the line is read as asking whether the coins are in town.
+        Rule(name: "OrdHere", alts: ["\"here\" \"are\"", "\"here\" \"is\""]),
+        Construction(
+            name: "order-here-are-the-coins",
+            seq: "OrdHere TheYour? N:item END(stop)",
+            means: "none",
+            first: true,
+            meaning: (
+                // Input: a gift of coins is worded by the composer, not by this row.
+                head: "Offer Give",
+                direction: Input,
+                bind: [(role: "theme", from: "item", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+                ignore: ["OrdHere", "TheYour"],
+                require: [(at: "item", words: ["coins", "coin", "money", "silver"])],
+            ),
+            level: A2,
+            examples: ["Here are the coins.", "Here is your money."],
+        ),
+    ],
+)

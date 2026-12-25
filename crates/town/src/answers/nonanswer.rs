@@ -7,7 +7,7 @@ use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Register};
 use lingua::response::Response;
 use lingua::say::{Arg, Np, Say};
-use lingua::speech_plan::{Content, SpeechPlan};
+use lingua::speech_plan::{Analysis, Content, SpeechPlan};
 use lingua::mcl::{Ent, Message, Node, Role};
 
 use kernel::PersonId;
@@ -45,6 +45,17 @@ pub(crate) fn question_not_known(act: Act, c: &Content) -> Option<SpeechPlan> {
         (Act::AskWh(wh), Some(m)) => lingua::say::not_known_message(m.clone(), wh, Register::Plain),
         _ => asked_back_as_it_stands(act, c).not_known(),
     }
+}
+
+/// The confidence under which a question is not said back.
+const SURE: u8 = 90;
+
+/// "I don't know." says the question back only when the reading is sure: after a line read with less, or with a part it
+/// could not read, the bare words stand. None where `plan` stands as it is.
+pub(crate) fn bare_when_unsure(plan: &SpeechPlan, heard: &Analysis) -> Option<SpeechPlan> {
+    let says_back = plan.utt.act == Act::Assert && plan.certainty == Certainty::DontKnow && plan.utt.content.is_some();
+    let first = heard.readings.first().filter(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_)))?;
+    (says_back && (first.confidence < SURE || heard.unsupported.is_some())).then(|| not_known(None, plan.register))
 }
 
 /// Whether the event asked of has a participant the line left unread, or only "something".
@@ -90,5 +101,20 @@ mod tests {
     #[test]
     fn a_curt_speaker_still_asks() {
         assert_eq!(not_followed(None, Register::Curt).register, Register::Plain);
+    }
+
+    #[test]
+    fn a_question_is_said_back_only_after_a_sure_reading() {
+        use lingua::speech_plan::{LanguageContext, Reading};
+        let back = Say::new(Act::Assert, Concept::Be).agent(Np::The(Concept::Smith)).certainty(Certainty::DontKnow).said();
+        let mut heard = crate::speech::default_tongue().analyze("Where is the smith?", &LanguageContext::everything());
+        let first: &mut Reading = heard.readings.first_mut().expect("read");
+        first.confidence = 100;
+        assert_eq!(bare_when_unsure(&back, &heard), None);
+        heard.readings[0].confidence = SURE - 1;
+        assert_eq!(bare_when_unsure(&back, &heard), Some(not_known(None, back.register)));
+        heard.readings[0].confidence = 100;
+        heard.unsupported = Some((0, 5));
+        assert_eq!(bare_when_unsure(&back, &heard), Some(not_known(None, back.register)));
     }
 }

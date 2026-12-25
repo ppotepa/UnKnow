@@ -8,7 +8,7 @@ use crate::english::LanguageContext;
 pub(super) fn read(name: &str, line: &str) -> Option<String> {
     let words = classify(line);
     with_grammar(|g| {
-        let out = run(g, line, &words).outcome;
+        let out = run(g, line, &words).outcome.clone();
         out.parses.iter().filter(|p| g.constructions()[p.construction].name == name).find_map(|p| match meaning::of(g, p, &words, line, &LanguageContext::everything()) {
             Ok(meaning::Meaning::Reading(_, m)) => Some(m.spell()),
             _ => None,
@@ -97,4 +97,12 @@ fn a_thing_is_asked_for_and_a_relation_is_asked_about() {
     holds("modal-question", "Can I have it?", &["Request", "Ev Have agent:n1 theme:n2"]);
     holds("modal-question", "Can I trust him?", &["AskIf", "D Trust of:n3"]);
     holds("modal-question", "Will you work tomorrow?", &["AskIf", "Ev Labour agent:n1 time:n2 t:fut"]);
+}
+
+#[test]
+fn the_two_of_you_is_a_question_of_a_tie() {
+    let alone = read("are-you-two-friends", "Are you two friends?").expect("read");
+    assert!(alone.contains("theme:n1") && alone.contains("side:n3") && alone.contains("D Friend"), "{alone}");
+    let named = read("are-you-and-one-friends", "Are you and Ada friends?").expect("read");
+    assert!(named.contains("side:n3") && named.contains("Ada"), "{named}");
 }

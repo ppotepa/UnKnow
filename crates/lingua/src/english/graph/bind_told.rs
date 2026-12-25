@@ -33,6 +33,11 @@ thread_local! {
     static READ: RefCell<Vec<Known>> = const { RefCell::new(Vec::new()) };
 }
 
+/// How many inner clauses are being read, one in another.
+pub(in crate::english) fn depth() -> usize {
+    LEVEL.with(Cell::get)
+}
+
 /// The messages of the words read as a line of their own: by the rows, else by the readers of a whole line. None past the depth.
 fn alone(line: &str) -> Vec<Message> {
     let now = (generation(), LEVEL.with(Cell::get), graph_first(), super::native());

@@ -419,18 +419,21 @@ mod tests {
         /// composer pairs of a day are the same: the window is diagnosis of where a typed line falls, not earned evidence.
         #[test]
         fn the_opportunity_window_moves_the_typed_lines_and_never_the_composer_pairs() {
-            let composer = |days: u32| -> Vec<String> {
-                String::from_utf8(bytes(3, days)).unwrap().lines().filter(|l| l.starts_with("composer\t")).take(PER_DAY).map(str::to_string).collect()
-            };
-            let (short, long) = (composer(2), composer(5));
+            // Every assertion here reads the first day alone, so each window writes that day once; the two are written at
+            // once (decision 309).
+            let mut days_one = golden::par(vec![2u32, 5], |days| {
+                let mut out = Vec::new();
+                write_day(&mut out, 3, 1, days, &typed_lines()).unwrap();
+                String::from_utf8(out).unwrap()
+            });
+            let long_day = days_one.pop().unwrap();
+            let short_day = days_one.pop().unwrap();
+            let composer = |day: &str| -> Vec<String> { day.lines().filter(|l| l.starts_with("composer\t")).take(PER_DAY).map(str::to_string).collect() };
+            let (short, long) = (composer(&short_day), composer(&long_day));
             assert_eq!(short.len(), PER_DAY, "the first day holds its composer lines");
             assert_eq!(short, long, "the first day's composer pairs do not depend on the run's length");
-            let typed = |days: u32, day: u32| {
-                let mut out = Vec::new();
-                write_day(&mut out, 3, day, days, &typed_lines()).unwrap();
-                String::from_utf8(out).unwrap().lines().filter(|l| l.starts_with("typed\t")).count()
-            };
-            let (two, five) = (typed(2, 1), typed(5, 1));
+            let typed = |day: &str| day.lines().filter(|l| l.starts_with("typed\t")).count();
+            let (two, five) = (typed(&short_day), typed(&long_day));
             assert!(two > 0 && five > 0, "both windows hold typed lines on day 1: {two} {five}");
             assert!(two > five, "a shorter run puts more typed lines on each day: {two} against {five}");
         }

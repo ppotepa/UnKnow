@@ -187,6 +187,7 @@ pub struct HeadTally {
 const FLOOR_HOLD: Fx = Fx(-(1 << 16) / 3);
 
 /// Every townsperson's mind.
+#[derive(Clone)]
 pub struct Minds {
     cfg: Config,
     topo: Topology,

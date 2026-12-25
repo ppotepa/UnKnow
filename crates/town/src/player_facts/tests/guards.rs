@@ -124,13 +124,16 @@ fn needy() -> u32 {
     }).expect("one is short of a good")
 }
 
-#[test]
-fn the_need_is_the_work_and_its_price_follows() {
-    let who = needy();
-    let work = short(who, &["Is there any work?"]);
-    assert!(work.starts_with("I need") && !work.contains("I buy"), "{work}");
-    let start = short(who, &["Is there any work?", "When can I start?"]);
-    assert!(start.contains("Come back when you have the goods"), "{start}");
+mod slow {
+    use super::*;
+
+    #[test]
+    fn the_need_is_the_work_and_its_price_follows() {
+        let work = short(needy(), &["Is there any work?"]);
+        assert!(work.starts_with("I need") && !work.contains("I buy"), "{work}");
+        let start = short(needy(), &["Is there any work?", "When can I start?"]);
+        assert!(start.contains("Come back when you have the goods"), "{start}");
+    }
 }
 
 #[test]

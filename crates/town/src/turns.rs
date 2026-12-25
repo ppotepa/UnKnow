@@ -7,6 +7,8 @@
 //! the reason ("I should get back to work."), and for a while it does not take the talk up again.
 //! A topic cut off by another line is returned to once ("Anyway, about the bread, ..."). A resident
 //! woken at night answers once, curtly ("Go away, I'm sleeping.").
+//! One who is hungry, late or wanted at work says so once and still gives a visitor a few short answers before it goes
+//! (`pressed.rs`).
 //!
 //! This module keeps what is owed and decides; `speech.rs` hooks it in at the places where lines
 //! are heard and said and says the due lines in its tick, through the floor. The words are the
@@ -66,6 +68,8 @@ pub enum Kind {
     Return,
     /// "I should get back to work."
     Leave(Leaving),
+    /// The farewell of one who said it must go and stayed for a few lines (`pressed.rs`): then it goes.
+    Farewell(Leaving),
     /// "Go away, I'm sleeping."
     Woken,
     /// One acknowledgement to a fresh invitation while walking away.
@@ -232,6 +236,8 @@ struct Departure {
     to: PersonId,
     until: GameTime,
     parting: Parting,
+    /// The one refusal of this departure has been owed: later lines are not answered.
+    declined: bool,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -249,6 +255,10 @@ pub struct Turns {
     items: Vec<Item>,
     runs: Vec<Run>,
     walked: Vec<Departure>,
+    /// Those who said they must go and still answer a few lines.
+    pressed: Vec<Pressed>,
+    /// Who was told of a wrong by whom, and on which day.
+    wronged: Vec<(PersonId, PersonId, u64)>,
     woken: Vec<(PersonId, GameTime)>,
     shared_stock: Vec<SharedStock>,
     /// Residents who said a leave-taking and whose body has not been sent yet (drained the same tick).
@@ -278,7 +288,7 @@ pub use helpers::*;
 impl Turns {
     /// Nothing is owed or kept.
     pub fn is_empty(&self) -> bool {
-        self.items.is_empty() && self.runs.is_empty() && self.walked.is_empty() && self.woken.is_empty() && self.shared_stock.is_empty()
+        self.items.is_empty() && self.runs.is_empty() && self.walked.is_empty() && self.pressed.is_empty() && self.wronged.is_empty() && self.woken.is_empty() && self.shared_stock.is_empty()
             && self.needs.is_empty() && self.bound.is_empty()
     }
 
@@ -444,6 +454,7 @@ impl Turns {
     pub fn end(&mut self, me: PersonId, to: PersonId) {
         self.items.retain(|i| (i.me, i.to) != (me, to) || i.kind == Kind::Woken);
         self.runs.retain(|r| (r.me, r.to) != (me, to));
+        self.pressed.retain(|p| (p.me, p.to) != (me, to));
         self.bound.retain(|b| (b.me, b.to) != (me, to));
     }
 
@@ -456,14 +467,14 @@ impl Turns {
             Leaving::Busy | Leaving::Work | Leaving::Bored => Parting::CanDefer,
             Leaving::Hunger | Leaving::Late => Parting::Done,
         };
-        self.walked.push(Departure { me, to, until, parting });
+        self.walked.push(Departure { me, to, until, parting, declined: false });
         self.end(me, to);
     }
 
     /// `me` turns away from `to` until `until`.
     pub fn shun(&mut self, me: PersonId, to: PersonId, until: GameTime) {
         self.walked.retain(|w| !(w.me == me && w.to == to));
-        self.walked.push(Departure { me, to, until, parting: Parting::Shunned });
+        self.walked.push(Departure { me, to, until, parting: Parting::Shunned, declined: false });
         self.end(me, to);
     }
 
@@ -485,11 +496,18 @@ impl Turns {
         self.acknowledge(me, to, now, because, Kind::Parting { thanks });
     }
 
-    /// One short line for one line said to a resident who walked off: never two for the same line, never silence.
+    /// The line owed to one said to a resident who walked off: one refusal for the departure (later lines are met with
+    /// silence), and the courtesy of each thanks or farewell; never two for the same line.
     fn acknowledge(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64, kind: Kind) {
         let Some(w) = self.walked.iter_mut().find(|w| w.me == me && w.to == to && now < w.until) else { return };
         if self.items.iter().any(|i| i.me == me && i.to == to && i.because == because && matches!(i.kind, Kind::Decline | Kind::Parting { .. })) {
             return;
+        }
+        if kind == Kind::Decline {
+            if w.declined {
+                return;
+            }
+            w.declined = true;
         }
         w.parting = match (w.parting, kind) {
             (Parting::Shunned, _) => Parting::Shunned,
@@ -500,6 +518,11 @@ impl Turns {
         self.push(Item { me, to, kind, due: now.plus(1), because, text: String::new(), topic: None, qty: None, expectation: None, open: Vec::new() });
     }
 
+    /// `to` has called `me` back: the departure is forgotten.
+    pub fn call_back(&mut self, me: PersonId, to: PersonId) {
+        self.walked.retain(|w| !(w.me == me && w.to == to));
+    }
+
     /// Whether `me` has left the talk with `to` and is not answering yet.
     pub fn walking(&self, me: PersonId, to: PersonId, now: GameTime) -> bool {
         self.walked.iter().any(|w| w.me == me && w.to == to && now < w.until)
@@ -508,6 +531,10 @@ impl Turns {
     /// Forgets what has run out.
     pub fn tidy(&mut self, now: GameTime) {
         self.walked.retain(|w| now < w.until);
+        // One whose farewell is no longer owed is not pressed any more.
+        let items = &self.items;
+        self.pressed.retain(|p| items.iter().any(|i| i.me == p.me && i.to == p.to && matches!(i.kind, Kind::Farewell(_))));
+        self.wronged.retain(|w| w.2 == now.day());
         self.woken.retain(|w| now.since(w.1) < WOKEN_GAP);
         self.shared_stock.retain(|s| s.day == now.day());
         self.needs.retain(|n| n.2 == now.day());
@@ -531,6 +558,10 @@ impl Turns {
         self.push(i);
     }
 }
+
+mod pressed;
+pub use pressed::PRESSED_LINES;
+use pressed::Pressed;
 
 mod heard;
 #[allow(unused_imports)]

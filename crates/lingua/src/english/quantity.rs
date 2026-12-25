@@ -5,16 +5,16 @@
 
 use super::lexicon as lex;
 use super::Concept;
+use crate::concepts::is_unit;
 pub use crate::turn_parts::BareQuantity;
-
-
-/// Whether a concept is a container that counts goods ("five bags of flour").
-pub fn is_unit(c: Concept) -> bool {
-    matches!(c, Concept::Bag | Concept::Basket | Concept::Bowl | Concept::Cup)
-}
 
 fn noun(w: &str) -> Option<Concept> {
     super::general::after(lex::lookup(w), w).noun.map(|(c, _)| c)
+}
+
+/// Whether a line speaks of coins by name: "I will give you five coins." puts a sum, "Make it five." may count goods.
+pub fn names_coins(line: &str) -> bool {
+    line.to_lowercase().split(|c: char| !c.is_alphanumeric()).any(|w| noun(w) == Some(Concept::Coin))
 }
 
 /// Reads a line that is only "[count|some|the|a] [unit] [of] [good]". `None` for any other line,
@@ -40,7 +40,8 @@ pub fn bare_quantity(line: &str) -> Option<BareQuantity> {
             let c = noun(x)?;
             if is_unit(c) { (Some(c), None) } else { (None, Some(c)) }
         }
-        [x, "of", y] => {
+        // "a cup of your ale": whose good it is does not change what is counted
+        [x, "of", y] | [x, "of", "the" | "your", y] => {
             let u = noun(x).filter(|c| is_unit(*c))?;
             (Some(u), Some(noun(y).filter(|c| !is_unit(*c))?))
         }
@@ -81,6 +82,14 @@ mod tests {
         assert_eq!((q.qty, q.unit, q.good), (Some(5), None, Some(Concept::Bread)));
         let q = bare_quantity("Five bags of flour.").unwrap();
         assert_eq!((q.qty, q.unit, q.good), (Some(5), Some(Concept::Bag), Some(Concept::Flour)));
+    }
+
+    #[test]
+    fn a_count_of_the_listeners_good() {
+        for line in ["A bag of your flour.", "A bag of the flour."] {
+            let q = bare_quantity(line).unwrap();
+            assert_eq!((q.qty, q.unit, q.good), (Some(1), Some(Concept::Bag), Some(Concept::Flour)), "{line}");
+        }
     }
 
     #[test]

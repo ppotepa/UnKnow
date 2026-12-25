@@ -1,0 +1,234 @@
+//! The one exit of a reply: the answer is checked against the question (switch `basis`, `covering.rs`), then at most one move of the
+//! resident's own is added (switch `initiative`, `own_move.rs`).
+use kernel::{GameTime, PersonId};
+use know::context::Context;
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::marks::Quality;
+use lingua::plan::Link;
+use lingua::say::{Np, Say};
+use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, Role as MRole, Tense};
+use lingua::speech_plan::{Analysis, Reading, SpeechPlan};
+
+use super::covering::{cover, Cover};
+use super::own_move::{self, OwnMove};
+use super::{PartId, ReplyPart, Role, Trade, Turn};
+use crate::answer::Said;
+use crate::appraise::{Appraisal, Party};
+use crate::basis::Basis;
+use crate::speech::Ground;
+
+/// The interest from which a line is owed more than "I see.".
+pub(super) const MATTERS: u8 = 30;
+
+/// The line the turn answers, as it was read, and what it means to the one who answers.
+pub(crate) struct Heard<'a> {
+    pub message: Option<&'a Message>,
+    /// None with the switch `appraise` off.
+    pub appraisal: Option<&'a Appraisal>,
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn compose(turn: Turn, heard: &Heard, me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, now: GameTime, tr: &Trade) -> Turn {
+    let mut turn = turn;
+    if tr.basis {
+        covered(&mut turn, heard, me, asker, g, now, tr);
+    }
+    if tr.initiative && !tr.pressed {
+        if let Some(own) = own_move::pick(&turn, heard, me, asker, ctx, g, now, tr) {
+            add(&mut turn, own, heard, tr);
+        }
+    }
+    if tr.appraise {
+        met(&mut turn, heard);
+    }
+    turn
+}
+
+/// Whether a part is the bare acknowledgement ("I see.").
+fn bare(part: &ReplyPart) -> bool {
+    part.said.plan.utt.act == Act::Exclaim && part.said.plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::See)
+}
+
+fn said_to(part: &ReplyPart) -> Option<u8> {
+    match &part.said.op {
+        lingua::mcl::Operation::Say { to, .. } => *to,
+        _ => None,
+    }
+}
+
+/// Puts the resident's own move after the answer. A bare "I see." to a line that matters gives way to it (switch
+/// `appraise`).
+fn add(turn: &mut Turn, own: OwnMove, heard: &Heard, tr: &Trade) {
+    let Some(main) = turn.parts.get(turn.main) else { return };
+    let (reg, to) = (super::direct(main.said.plan.register), said_to(main));
+    let tongue = crate::speech::default_tongue();
+    let (plan, basis) = match own {
+        OwnMove::AskOpenRole(m) | OwnMove::AskBack(m) => (tongue.plan_of(&m, reg), Basis::Formula),
+        OwnMove::Tie(plan) => (Some(plan), Basis::Inferred("bond")),
+        OwnMove::Related(plan) => (Some(plan), Basis::Inferred("news")),
+        OwnMove::Need(plan) => (Some(plan), Basis::Inferred("need")),
+    };
+    let Some(plan) = plan.filter(|plan| turn.parts.iter().all(|p| p.said.plan != *plan)) else { return };
+    let matters = tr.appraise && heard.appraisal.is_some_and(|a| a.wrong.is_some() || a.slight.is_some() || a.interest >= MATTERS);
+    if matters && turn.parts.len() == 1 && bare(&turn.parts[0]) {
+        let part = &mut turn.parts[0];
+        part.said = Said::of(plan, to);
+        part.basis = basis;
+        return;
+    }
+    let sentence = turn.parts.last().map_or(0, |p| p.id.sentence);
+    let mut part = ReplyPart::main(Said::of(plan, to));
+    part.role = Role::Extra;
+    part.link = Link::Next;
+    part.basis = basis;
+    part.id = PartId::of(sentence, turn.parts.len());
+    turn.parts.push(part);
+}
+
+/// No bare "I see." is said to a wrong told: with nothing better, it is called bad by one who did it and met with sorrow
+/// otherwise.
+fn met(turn: &mut Turn, heard: &Heard) {
+    let Some(wrong) = heard.appraisal.and_then(|a| a.wrong) else { return };
+    let at = turn.main;
+    let Some(part) = turn.parts.get_mut(at).filter(|p| bare(p)) else { return };
+    let (reg, to) = (part.said.plan.register, said_to(part));
+    let plan = if wrong.by == Party::Speaker {
+        Say::new(Act::Assert, Concept::Be).agent(Np::Dummy).quality(Quality::Bad).register(super::direct(reg)).plan()
+    } else {
+        super::reaction::acknowledge(Quality::Bad, reg)
+    };
+    part.said = Said::of(plan, to);
+    part.basis = Basis::Formula;
+}
+
+/// Whether a part is an answer that may be taken back: an answer to the first sentence, with no deed, no fixed words,
+/// nothing told from memory and no lie.
+fn replaceable(part: &ReplyPart) -> bool {
+    part.id.sentence == 0 && !matches!(part.role, Role::Stock | Role::Price) && part.deed.is_none() && part.response.is_none()
+        && part.source.is_none() && !matches!(part.basis, Basis::Lie(_) | Basis::Mem(_))
+}
+
+/// An answer that is off what was asked gives way to what the ladder says of the question, and the parts said beside it
+/// go with it.
+#[allow(clippy::too_many_arguments)]
+fn covered(turn: &mut Turn, heard: &Heard, me: PersonId, asker: PersonId, g: &Ground, now: GameTime, tr: &Trade) {
+    let Some(asked) = heard.message.filter(|m| matches!(m.act, MAct::AskIf | MAct::AskWh)) else { return };
+    if turn.recalled.is_some() || !turn.lies.is_empty() {
+        return;
+    }
+    let at = turn.main;
+    let Some(main) = turn.parts.get(at).filter(|p| replaceable(p)) else { return };
+    let tongue = crate::speech::default_tongue();
+    if !matches!(cover(asked, &tongue.said(&main.said.plan).0), Cover::OffEvent | Cover::DropsRole(_)) {
+        return;
+    }
+    let reg = main.said.plan.register;
+    let to = match &main.said.op {
+        lingua::mcl::Operation::Say { to, .. } => *to,
+        _ => None,
+    };
+    let old = crate::answers::nonanswer::not_known(None, reg);
+    let new = match tongue.plan_of(asked, reg) {
+        Some(q) => super::respond::ladder_or(me, asker, now, reg, g, tr, &q.utt, q.utt.content.as_ref(), old),
+        None => old,
+    };
+    let part = &mut turn.parts[at];
+    part.said = Said::of(new, to);
+    part.basis = Basis::Inferred("uncovered");
+    part.why = None;
+    let keep: Vec<bool> = turn.parts.iter().enumerate()
+        .map(|(i, p)| i == at || !(replaceable(p) && p.said.plan.utt.act == Act::Assert))
+        .collect();
+    retain(turn, &keep);
+}
+
+/// Takes the parts not kept out of the turn; the main part is kept by the caller.
+fn retain(turn: &mut Turn, keep: &[bool]) {
+    turn.main = keep.iter().take(turn.main).filter(|k| **k).count();
+    let mut at = 0;
+    turn.parts.retain(|_| {
+        at += 1;
+        keep[at - 1]
+    });
+}
+
+/// "What should I do?" from one who told of a wrong today: what is to be done about that wrong, never what the board asks.
+#[allow(clippy::too_many_arguments)]
+pub(in crate::reply) fn on_the_wrong_told(me: PersonId, asker: PersonId, heard: &Analysis, reading: &Reading, whole: bool,
+    g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<SpeechPlan> {
+    if !tr.basis || !matches!(reading.utt.act, Act::AskWh(_)) {
+        return None;
+    }
+    let m = crate::speech::default_tongue().heard(reading).0;
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let by_me = roles.iter().any(|(r, id)| *r == MRole::Agent && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Speaker)));
+    if m.act != MAct::AskWh || legend::name_of(*concept) != "Do" || attrs.modality != Modality::Should || !by_me {
+        return None;
+    }
+    crate::answers::hush::held_of(&g.soc.minds, me)
+        .find(|h| h.teller == Some(asker) && h.acquired.day() == now.day() && h.claim.wrong() && h.claim.doer() != Some(asker))?;
+    let told = crate::answers::statement::Told { me, asker, now, reg: super::register_for(me, asker, g), g, tr, heard, whole, bias };
+    crate::answers::statement::heeds::taken_up(&told)
+}
+
+/// Whether parts are dropped as said already (`Organic.idiolect`).
+fn says_once(tr: &Trade) -> bool {
+    tr.idiolect
+}
+
+/// The turn as it leaves the decision (switch `idiolect`), with nothing said twice: see [`say_once`]. A line that asks to
+/// hear it again is left as it is.
+pub(in crate::reply) fn settle_manner(turn: &mut Turn, heard: &Analysis, tr: &Trade) {
+    if !says_once(tr) || turn.recalled.is_some() {
+        return;
+    }
+    let asked = heard.readings.first().is_some_and(|r| crate::answers::talk::want(r.utt.act, r.utt.content.as_ref()).is_some());
+    say_once(turn, tr.again.filter(|_| !asked));
+}
+
+/// Whether a part says what the resident itself will do.
+fn binds(part: &ReplyPart) -> bool {
+    let m = crate::speech::default_tongue().said(&part.said.plan).0;
+    m.act == MAct::Promise || matches!(m.nodes.first(), Some(Node::Ev { roles, attrs, .. }) if matches!(attrs.tense, Some((Tense::Future, _)))
+        && roles.iter().any(|(r, id)| *r == MRole::Agent && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Speaker))))
+}
+
+/// Drops a part that says what an earlier part says, and a part that is the resident's last reply (`again`) over again
+/// while another part remains. A part with a deed, a stock or a price is never dropped, and what the resident binds itself
+/// to ("I will pay you 13 coins.") may be said again.
+fn say_once(turn: &mut Turn, again: Option<&SpeechPlan>) {
+    let fixed = |p: &ReplyPart| p.deed.is_some() || matches!(p.role, Role::Stock | Role::Price);
+    let same = |a: &ReplyPart, b: &ReplyPart| a.said.plan == b.said.plan
+        && a.response.as_ref().map(|r| &r.text) == b.response.as_ref().map(|r| &r.text);
+    let mut keep: Vec<bool> = turn.parts.iter().enumerate()
+        .map(|(i, p)| fixed(p) || !turn.parts[..i].iter().any(|q| same(q, p)))
+        .collect();
+    if let Some(last) = again {
+        // what is added of the same thing cannot stand for the answer ("I make wheat." for "I don't have wheat.")
+        let thing = |p: &SpeechPlan| p.utt.content.as_ref().and_then(|c| match c.thing {
+            lingua::say::Arg::Thing { concept, .. } => Some(concept),
+            _ => None,
+        });
+        let added = |p: &ReplyPart| p.role == Role::Extra && thing(&p.said.plan).is_some() && thing(&p.said.plan) == thing(last);
+        let new = turn.parts.iter().zip(&keep).any(|(p, k)| *k && !added(p) && p.said.plan != *last);
+        if new {
+            for (p, k) in turn.parts.iter().zip(&mut keep) {
+                *k &= fixed(p) || binds(p) || p.said.plan != *last;
+            }
+        }
+    }
+    if keep.iter().all(|k| *k) {
+        return;
+    }
+    // the main part gone, the first part left that is no greeting carries the reply
+    if !keep[turn.main] {
+        let left = |greeting: bool| turn.parts.iter().zip(&keep).position(|(p, k)| *k && (greeting || p.said.plan.utt.act != Act::Greet));
+        turn.main = left(false).or_else(|| left(true)).unwrap_or(0);
+    }
+    retain(turn, &keep);
+}
+
+#[cfg(test)]
+#[path = "compose_tests.rs"]
+mod tests;

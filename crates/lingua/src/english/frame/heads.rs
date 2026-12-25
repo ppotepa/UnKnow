@@ -122,7 +122,7 @@ pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<
         }));
     }
     let (given, rest) = match lw[0].as_str() {
-        "the" | "this" | "that" => (true, &words[1..]),
+        "the" | "this" | "that" | "these" | "those" => (true, &words[1..]),
         "a" | "an" | "some" | "any" => (false, &words[1..]),
         _ => (false, words),
     };
@@ -145,7 +145,10 @@ pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<
     }
     let Some((c, plural, mut qualities)) = described(rest) else {
         // the last resort, with the switch on: the graph of the world's concepts (worldread.rs)
-        return super::super::worldread::read_noun(rest).map(Node::En);
+        return super::super::worldread::read_noun(rest).map(|e| match e {
+            Ent::Desc { concept, count, qualities, of, .. } if given => Node::En(Ent::Desc { concept, count, qualities, of, given }),
+            other => Node::En(other),
+        });
     };
     // "apples", "some apples": more than one with no number said (docs/lingua.md 19.6)
     if plural && count.is_none() && !given && !matches!(lw[0].as_str(), "a" | "an") && super::super::adapt::from_legend(c).is_some_and(|e| super::super::adapt::is_plural_group(e, super::super::Det::Bare, None)) {

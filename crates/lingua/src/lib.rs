@@ -12,6 +12,7 @@ pub mod bridge;
 pub mod tongues;
 pub mod concepts;
 pub mod english;
+pub mod kept;
 pub mod learn_kinds;
 pub mod marks;
 pub mod mentions;

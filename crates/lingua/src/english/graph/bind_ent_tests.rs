@@ -41,7 +41,7 @@ fn a_recipe_of_a_template_reads_what_the_older_readers_read() {
         for c in g.constructions().iter().filter(|c| TEMPLATES.contains(&c.name.as_str())) {
             for line in c.examples.iter().map(String::as_str).chain(EXTRA) {
                 let words = classify(line);
-                let out = run(g, line, &words).outcome;
+                let out = run(g, line, &words).outcome.clone();
                 for p in out.parses.iter().filter(|p| g.constructions()[p.construction].name == c.name) {
                     let new = match &*recipe(c) {
                         Ok(Some(r)) => match by_recipe::message(r, &p.tree, &words, &cx) {

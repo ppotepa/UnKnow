@@ -92,10 +92,12 @@ fn told_by_whom(m: &lingua::mcl::Message) -> Option<Option<&Node>> {
 
 pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
     // "Is it true?" after the visitor's own claim: they told it.
-    if a.tr.claimed && question == Known::True {
+    // A claim of the resident's own made since then is what is asked about.
+    let claimed = a.tr.claimed && a.tr.assertion.is_none() && a.tr.reports.is_empty();
+    if claimed && question == Known::True {
         return Reply::fixed(a, if believes_asker(a) { Response::Believed } else { Response::Doubtful });
     }
-    if a.tr.claimed {
+    if claimed {
         return by_teller(a, question, Np::Addressee, false);
     }
     // The news line just said names its own ground.

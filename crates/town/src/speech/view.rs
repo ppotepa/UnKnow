@@ -191,6 +191,8 @@ mod tests {
             open: Vec::new(),
             pardoned: Vec::new(),
             haggled: 0,
+            manner: Default::default(),
+            order: None,
             last_said: None,
             last_parts: None,
             last_ground: None,

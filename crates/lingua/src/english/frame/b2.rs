@@ -505,17 +505,6 @@ pub(super) fn plain_of(text: &str) -> Option<String> {
     Some(words.join(" "))
 }
 
-/// The words of the first letter's case put down where the word is one that is never a name.
-fn lower_first(q: &str) -> String {
-    let first = q.split(|c: char| !c.is_alphabetic() && c != '\'').next().unwrap_or("");
-    let plain = matches!(first, "The" | "There" | "It" | "We" | "You" | "They" | "This" | "That" | "He" | "She" | "My" | "Your" | "Our" | "A" | "An");
-    let mut cs = q.chars();
-    match cs.next() {
-        Some(c) if plain => c.to_lowercase().chain(cs).collect(),
-        _ => q.to_string(),
-    }
-}
-
 /// "Q provided that P." and "Q unless P." as "If P, q." and "Unless P, Q."
 fn fronted(text: &str, word: &str, lead: &str) -> Option<String> {
     let body = text.trim_end_matches('.');
@@ -524,7 +513,7 @@ fn fronted(text: &str, word: &str, lead: &str) -> Option<String> {
     if q.is_empty() || p.is_empty() || text.ends_with('?') {
         return None;
     }
-    Some(format!("{lead} {p}, {}.", lower_first(q)))
+    Some(format!("{lead} {p}, {}.", crate::english::lead::lower_first(q)))
 }
 
 /// Words that say what MCL says with a word the composer words otherwise (packet 6L1, group a): "provided that" is

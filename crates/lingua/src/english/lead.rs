@@ -7,7 +7,26 @@ mod response;
 
 pub use crate::response::{Asked, Known, Leaving, Range, Recall, Response};
 
-use super::realize::after_opener as lower_first;
+/// `text` as it goes on after an opener ("As I said, ...", "Well, ...") or inside a longer sentence: only a common word
+/// loses its capital. "I", "I'm", "I'll", "I'd" and a name keep theirs. The one rule of every composer of English.
+pub(super) fn lower_first(text: &str) -> String {
+    let first = text.split(|c: char| !c.is_alphabetic() && c != '\'').next().unwrap_or("");
+    // A word of the lexicon or a function word is a common word and loses its capital after the filler; "I" and any word the
+    // lexicon does not hold (a name) keep it.
+    let lower = first.to_lowercase();
+    let known = super::lexicon::lookup(&lower);
+    // A word the language gives a class in lower case is a common word. A second word with a capital that is not "I" makes the
+    // start a name of several words ("The Ember Plow", "Kana Brantham"), which keeps its capital.
+    let classed = super::graph::classes::classify(&lower).first().is_some_and(|w| !w.text.is_empty() && !w.cls.is_empty());
+    let second = text.split_whitespace().nth(1).unwrap_or("");
+    let named = second.chars().next().is_some_and(char::is_uppercase) && second != "I" && !second.starts_with("I'");
+    let plain = first != "I" && !first.starts_with("I'") && !named && (classed || known.noun.is_some() || known.verb.is_some() || super::lexicon::is_function(&lower));
+    let mut chars = text.chars();
+    if !plain {
+        return text.to_string();
+    }
+    chars.next().map(|f| f.to_lowercase().chain(chars).collect()).unwrap_or_default()
+}
 
 /// `text`, a question's answer, with the lead-in of an earlier asking. `v` picks the wording (`v % n`, n the
 /// wordings of `how`); wording 0 is the first wording of each state. Every wording reads back as the line.

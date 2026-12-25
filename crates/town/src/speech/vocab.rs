@@ -202,6 +202,13 @@ impl Chat {
                         refs.push(Referent { id: tid, concept: tc, person: false, name: None });
                     }
                 }
+                // The person the talk is of is who "he", "she" and "them" mean.
+                if let know::context::Resolve::One(RefKind::Person(pid)) = fctx.resolve_scored(know::context::RefFilter::Person) {
+                    if let Some(name) = g.name(pid).filter(|_| pid != listener && pid != speaker) {
+                        refs.retain(|r| !(r.person && r.name.as_deref() == Some(name.as_str())));
+                        refs.push(Referent { id: pid.0, concept: Concept::Person, person: true, name: Some(name) });
+                    }
+                }
             }
         }
         // A talk that reopens within the day takes up the topics of the last one.
