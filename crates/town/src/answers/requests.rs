@@ -1,7 +1,7 @@
 //! Requests and commands the reader already reads ("Can you help me?", "Come with me.", "Wait here.", "Tell me more.",
 //! "Can you spare a coin?", "Can I stay here tonight?", "Open the shop."), decided from what is true of the one asked
 //! and answered with a reason the composer can say (`because`), never with a bare "No thanks." (packet 2 of
-//! docs/measures/gaps.md; the generic reason of docs/dialogs/fixes/F5c.md step 3).
+//! docs/measures/gaps.md).
 //!
 //! The generic reason is a small table, `causes`: for each kind of request the causes that can stand in the way, in
 //! the order they are tried. A cause holds or not from `Me` (the hour, the hunger, the routine, the purse, the

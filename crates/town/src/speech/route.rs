@@ -472,7 +472,7 @@ impl Chat {
         if let Some((_, _, i)) = keeper {
             return vec![(i, false)];
         }
-        // The last partner of the last ten minutes (docs/masterplan.md 1S4): a talk closed by a farewell still counts.
+        // The last partner of the last ten minutes: a talk closed by a farewell still counts.
         let partner = self
             .convs
             .iter()

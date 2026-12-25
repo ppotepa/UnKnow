@@ -9,7 +9,7 @@
 //! the older 16 acts (`english::Act`), so a heard Order, Comfort or Forbid is not told apart before
 //! 6L5 gives the reader's message as the only reading. `reply` takes the message of what was heard;
 //! `row_of` names the act of a message. The town's hash and pins are untouched. Wiring it into
-//! `reply.rs` and `motive.rs` is an option of the owner (see docs/state/6S2.md).
+//! `reply.rs` and `motive.rs` is an option of the owner.
 use lingua::voice::Who;
 use lingua::say::{Np, Say};
 use lingua::acts::Act as EAct;

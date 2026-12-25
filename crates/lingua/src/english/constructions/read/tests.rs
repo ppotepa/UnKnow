@@ -1,6 +1,6 @@
 //! Tests of the constructions the reader recognises (packet 5L4): everything the composer says in
 //! 4L7 and 4L8 is read back, as far as the frame holds it, and one test for each of the lines of
-//! the audit of reader gaps (docs/reader-gaps.md) that a construction was the cause of.
+//! the audit of reader gaps that a construction was the cause of.
 //!
 //! "Reads back" is measured in the shape of the message: the family of its act, the operator at its
 //! root and the events under it. The frame holds no tense, aspect or modality, so a message is not

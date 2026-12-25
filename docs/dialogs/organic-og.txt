@@ -2,7 +2,7 @@
 # Run: dialogs --suite docs/dialogs/organic-og.txt --profile dev-talk,dev-talk+deceit+presume
 # The lab cannot set the asker's liking, move the asker out of sight of a shelf, whisper or ask a second
 # resident: those cases (liked and disliked asker, a lie found out by looking, a whisper to another) are
-# tests in crates/town/src/deceit.rs and presume.rs, and their lines are in docs/state/OG.md.
+# tests in crates/town/src/deceit.rs and presume.rs.
 suite organic-og
 seed 1
 profile dev-talk

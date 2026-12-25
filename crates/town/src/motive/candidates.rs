@@ -335,7 +335,7 @@ impl Life {
         }
     }
 
-    /// The player's claims about themself (masterplan 4S7): passed on as heard to a liked townsman, said back to
+    /// The player's claims about themself: passed on as heard to a liked townsman, said back to
     /// the player as heard, and an open question to a player of whom nothing is held.
     fn src_player(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
         self.player_candidates(g.who, &g.near, g.working, cx, &mut |c| append(out, c));
@@ -356,7 +356,7 @@ impl Life {
         }
     }
 
-    /// Lines about the player (masterplan 4S7), in `murmur_candidates`' third and fourth place.
+    /// Lines about the player, in `murmur_candidates`' third and fourth place.
     pub(super) fn player_candidates(&mut self, who: PersonId, near: &[(i32, PersonId)], working: bool, cx: &mut Ctx, push: &mut dyn FnMut(Candidate)) {
         use crate::player_facts::{self as pf, Pending};
         let now = cx.sim.now();

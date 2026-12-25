@@ -37,4 +37,4 @@ Add a `Profile` to `PROFILES` in `crates/town/src/profile.rs` with its flags (ma
 
 `town::profile::tests` covers profile parsing, unknown profiles, explicit options and flags a binary does not know. `app-game` covers the Full default and step-by-step player attention. `crates/app-headless/tests/profile.rs` compares Dev with the default command on seeds 1 to 3 over ten days. It runs each of the same three seeds twice under Full, checks ledger reconciliation and independently requires zero median daily hunger before checking `golden/profile-full.txt`. It also covers explicit overrides and the unknown-profile error. The app-game test modules still start without a profile. In the game executable, `launch_args` applies the Full default.
 
-The measures of `full` against `dev` with the same living world and speech are in [measures/profiles.md](measures/profiles.md); what is built and what is not is in [state/profiles.md](state/profiles.md).
+What is left of the profiles stands in the issues.

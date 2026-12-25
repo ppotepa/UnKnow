@@ -47,7 +47,7 @@ measure of every packet is the dialogue lab (`uknown-headless dialogs`, `docs/di
    state) only while its switch is on, so that the `dev` hashes do not move.
 6. **Measure.** Add scenarios for the feature to a suite of its own under `docs/dialogs/`
    (`organic-<packet>.txt`), run the lab before and after with `--organic <name>` against
-   `--organic none`, and put the transcripts' key lines in `docs/state/<packet>.md`.
+   `--organic none`, and put the transcripts' key lines in a comment on the issue.
 7. **Pins.** `golden/profile-full.txt` moves when a feature is on in `full`: re-record it in the
    branch and say so; the coordinator records it again at the merge. No other pin may move.
 

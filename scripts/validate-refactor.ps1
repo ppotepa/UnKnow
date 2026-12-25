@@ -123,7 +123,7 @@ try {
         # Both traces are kept: a build failure and a missing record are different entries in the failures list.
         if (Test-Path -LiteralPath $outcomes -PathType Leaf) {
             $null = Invoke-ValidationStep 'gate-comparison' 'rtk' @('proxy', 'python', '-I',
-                'scripts/compare-gate.py', 'docs/masterplan.md', $outcomes)
+                'scripts/compare-gate.py', 'scripts/historical-failures.txt', $outcomes)
         }
         else {
             $failures.Add('gate-evidence (missing record)')

@@ -50,5 +50,5 @@ description: Write or change a theme of the game's chiptune score (crates/audio/
 
 - Run `cargo test -p audio` and Clippy, with CARGO_TARGET_DIR on D:.
 - Use the music-listen skill for the numbers and the files to hear.
-- Write the result into `LOG.md`.
+- Write the result into a comment on the issue.
 - Several themes at once: one worker per two themes, with the packet skill. Each worker owns only its own theme files.

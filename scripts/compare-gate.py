@@ -1,4 +1,4 @@
-"""Classify workspace test results against the historical failures in masterplan §8.4."""
+"""Classify workspace test results against the historical failures in scripts/historical-failures.txt."""
 
 import argparse
 import csv

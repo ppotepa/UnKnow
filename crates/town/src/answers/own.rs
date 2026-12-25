@@ -1,4 +1,4 @@
-//! Questions about the one asked, answered from what the world models of them (masterplan 4S4; docs/lingua.md
+//! Questions about the one asked, answered from what the world models of them (docs/lingua.md
 //! 13.6): their trade, where they live, sleep and work, and whether they have children. The world models a
 //! person's name, trade, age, home, workplace, daily routine, temperament and tension, and (`world::Bio`) their
 //! kin in the household, the years since they came to the town and one or two things they like. A world with no

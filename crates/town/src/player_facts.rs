@@ -1,4 +1,4 @@
-//! Memory of the player (masterplan 4S7): what the player says of themself (a name, where they come
+//! Memory of the player: what the player says of themself (a name, where they come
 //! from, a trade, a need, a promise) is kept per listener, with the teller, and passes between
 //! villagers as hearsay; a villager who knows nothing of the player asks one open question.
 //!

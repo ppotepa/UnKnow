@@ -2179,7 +2179,7 @@ say I will sell you two loaves for three coins.
 say Three, sorry, two loaves.
 
 # ====================================================================================================
-# answers: The answers suite (docs/state/answers.md): the lines of docs/dialogs/gaps.txt that need a thread or a state, with the thread kept
+# answers: The answers suite: the lines of docs/dialogs/gaps.txt that need a thread or a state, with the thread kept
 # ====================================================================================================
 
 scenario answers-meta-repeat-price

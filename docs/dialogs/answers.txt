@@ -1,4 +1,4 @@
-# The answers suite (docs/state/answers.md): the lines of docs/dialogs/gaps.txt that need a thread or a state, with the thread kept
+# The answers suite: the lines of docs/dialogs/gaps.txt that need a thread or a state, with the thread kept
 # (`follow`) or the resident's state set (`need`, `mood`, `trait`, `time`). Plain text, English.
 suite answers
 seed 1

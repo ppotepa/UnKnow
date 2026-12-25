@@ -46,7 +46,7 @@ REQUIRED_VALUES = ("YES", "no")
 STATUSES = ("PASS", "FAIL", "BLOCKED", "UNMEASURED")
 MIN_UNITS = 100
 RATE_NUMERATOR, RATE_DENOMINATOR = 9, 10
-SEALED_SEEDS = frozenset(range(21, 26))  # masterplan 9.1; refused everywhere, no flag bypasses it
+SEALED_SEEDS = frozenset(range(21, 26))  # refused everywhere, no flag bypasses it
 WILSON_Z = 1.96
 VERDICT_COLUMNS = (
     "rubric", "revision", "engine_sha", "control_id", "batch", "mandatory", "kind",

@@ -322,7 +322,7 @@ mod tests {
         assert_eq!(offers, [Offer::Sleep, Offer::Eat, Offer::Way, Offer::Work, Offer::Shelter, Offer::Help, Offer::Who]);
     }
 
-    /// Lines the reader reads, and the offer each leads to; the lines it does not read are in docs/state/OH.md.
+    /// Lines the reader reads, and the offer each leads to.
     const READ: &[(&str, Offer)] = &[
         ("Today I'm exhausted.", Offer::Sleep),
         ("I am so tired.", Offer::Sleep),

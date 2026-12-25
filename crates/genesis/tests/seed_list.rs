@@ -2,7 +2,7 @@
 //! not show, found over seeds 1 to 50 of the default town. Each test names its seed and the tile,
 //! place or person at fault. Tests only: nothing here changes the generator or the world.
 //!
-//! The list, and where each item is checked, is in docs/state/8G1.md. This file holds the items
+//! This file holds the items
 //! that the genesis crate alone can see: walls and doors, farm fences, objects inside objects,
 //! routes of the people, and the reachable side of wells.
 

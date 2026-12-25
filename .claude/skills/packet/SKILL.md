@@ -19,7 +19,7 @@ Whenever building work is handed to a worker agent. The worker builds from the p
 
 ## Lanes
 
-Pick the template part for the lane (docs/masterplan.md section 6a, W7):
+Pick the template part for the lane:
 
 - **Lane L** (`lingua`, a core library, no game): tests in the crate and the corpus bench (`cargo run --release -p lingua-bench -- --check`); no hashes move. Two or three at once. A small model does it well when the interface is exact.
 - **Lane S** (`town`, `overmind`, `sim`): behaviour shows in measurements, not only tests: `scripts/gate.ps1 -Measure` before and after. Recorded hashes will move; the worker reports it and does not re-record them.
@@ -73,7 +73,7 @@ Use the cheapest model that can do the packet. Small models suit tables, fixture
 2. Read the diff and the review yourself; send real defects back to the worker (SendMessage) or repair small ones.
 3. Merge the branch into `main` (`git merge --no-ff w/<branch>`), run `scripts/gate.ps1 -Full`, re-record moved hashes once with `UPDATE_GOLDEN=1`, and read the difference of the golden files: every change must be one the packet meant.
 4. If the packet draws something, look at the pictures.
-5. Update the documents: decisions in section 4 of `docs/FOUNDATION.md` with dates, the state in the brief, the state table of `docs/masterplan.md`, and LOG.md. No cost figures.
+5. Update the documents: decisions in section 4 of `docs/FOUNDATION.md` with dates, the state in the brief. Comment on the issue: commit, what was run with its result, what was not checked; close it when its "Done when" is met. No cost figures.
 6. Commit, push (`gh auth switch -u ppotepa`, push, `gh auth switch -u clickbytes`), and remove the worktree and branch.
 
 ## Handback (light rules, from 2026-12-16)
@@ -83,8 +83,8 @@ The owner switched off the long pipelines. A worker hands back a branch that is 
 1. `git merge origin/main` first; resolve conflicts in your own files only.
 2. Run `cargo test -p <crate>` for every crate you changed and `gate.ps1 -Fast`. No `-Full`, no `-Measure`, no run over 10 days (one 100-day release run only where the packet says so).
 3. Do not re-record goldens. List each failing pin with the changed lines, old and new, judged better / same / worse. Worse means fix it before handback.
-4. Write `docs/state/<id>.md` (new file, 5 to 15 lines): what exists now, where, how it is tested, what is left. Never edit `docs/masterplan.md`, `docs/packets.tsv` or `docs/leftovers.md`.
+4. Put into the report what exists now, where, how it is tested and what is left; the coordinator writes it into the issue. Add no document.
 5. Never run `cargo fmt` or rustfmt; never run a bare `python -`; build only in your own folder on D: and delete it at the end.
 6. Report in at most 150 words: files, tests, failing pins, what is left.
 
-A reviewer (a separate Sonnet agent, skill `review-branch`) reads the diff, runs the branch's tests and answers MERGE or FIX with a list. The coordinator merges only MERGE branches, in batches, and keeps `docs/packets.tsv` current (`python -I scripts/ready.py`).
+A reviewer (a separate Sonnet agent, skill `review-branch`) reads the diff, runs the branch's tests and answers MERGE or FIX with a list. The coordinator merges only MERGE branches, in batches, and comments on their issues.

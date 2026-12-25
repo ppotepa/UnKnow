@@ -1,4 +1,4 @@
-//! News and work, answered from what the listener holds (masterplan 4S6; docs/lingua.md 13.6): what
+//! News and work, answered from what the listener holds (docs/lingua.md 13.6): what
 //! happened that was seen or heard, what was read on the board, who needs help, what there is to do.
 //! Nothing is read from the world but the names of people and places a held claim names; the board
 //! itself is not on the ground of a reply, so "the board" is what the listener has read of it (a claim

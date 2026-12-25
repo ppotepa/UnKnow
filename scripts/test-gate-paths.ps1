@@ -68,7 +68,7 @@ try {
     Assert-True ($p.Bench -and ($p.Crates -join ',') -eq 'lingua,town') 'lingua selects town and the bench'
 
     # Documentation only, and nothing at all.
-    $p = Plan @('docs/lingua.md', 'LOG.md')
+    $p = Plan @('docs/lingua.md', 'README.md')
     Assert-True ($p.Crates.Count -eq 0 -and (Text $p) -match 'run: nothing' -and (Text $p) -match 'not run: 2 documentation paths') 'docs run nothing and say so'
     Assert-True ((Text (Plan @())) -match 'run: nothing') 'no change runs nothing'
     $p = Plan @('Cargo.toml', 'misc/x.txt')

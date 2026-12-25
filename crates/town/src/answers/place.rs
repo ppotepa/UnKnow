@@ -1,4 +1,4 @@
-//! Questions about places, answered from what the listener knows (masterplan 4S2; docs/lingua.md
+//! Questions about places, answered from what the listener knows (docs/lingua.md
 //! 13.6 for the answer, 13.7 for what is held): where a place or a person is, where one can sleep
 //! or eat, where one is, what this place is called. Nothing is read from the world but what the
 //! listener stands in and sees; every other place comes from what a resident of the town knows

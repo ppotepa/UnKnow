@@ -2,7 +2,7 @@
 
 ## Check, 2026-12-16 (packet 8G2)
 
-`check.ps1` was run on main (b74d017) with a fresh build on D: and printed `same` for all 73 checks: the 21 digest rows and 52 pictures (26 at 960x540, 26 at 640x480). No picture differed, so none was taken again. The changes of 4G3 (the V fold key), 7G4 (shadows) and 7G8 (the Del key) were already in these folders from their own retakes; the check confirms the folders match the game as it is now. The audit of what the interface gives away was run on all 52 pictures; its result is in [docs/state/8G2.md](../state/8G2.md).
+`check.ps1` was run on main (b74d017) with a fresh build on D: and printed `same` for all 73 checks: the 21 digest rows and 52 pictures (26 at 960x540, 26 at 640x480). No picture differed, so none was taken again. The changes of 4G3 (the V fold key), 7G4 (shadows) and 7G8 (the Del key) were already in these folders from their own retakes; the check confirms the folders match the game as it is now. The audit of what the interface gives away was run on all 52 pictures.
 
 ## New pictures, 2026-12-16 (packet 4G3)
 

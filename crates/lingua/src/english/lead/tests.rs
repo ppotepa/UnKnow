@@ -34,7 +34,7 @@ fn the_leads_are_worded_as_the_town_says_them() {
 
 /// What the reader (not touched by this packet) makes of the lead-ins: never another event than the line's own.
 /// It reads a line with "Yes," or "Well," before it and the sentence form, but not yet "As I said," (no reading at
-/// all, not a wrong one): the gap is the reader's, noted in docs/state/OB.md.
+/// all, not a wrong one): the gap is the reader's.
 #[test]
 fn a_line_with_a_lead_in_is_never_read_as_another_event() {
     let plain = read("The bread costs 2 coins.");

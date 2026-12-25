@@ -74,7 +74,7 @@ The owner calls this layer lingua (the brief says GoLingua); its own brief, stat
 | Administrative | order, permit, forbid | missing |
 | Manipulative | lie, conceal, exaggerate | admission (`town::admit`) knows a deceiving intent and records it as one, but nothing in play ever chooses to deceive; not in typed speech |
 
-**Exists.** Typing is the default way to talk (decision 42). The reader knows 115 concepts and 16 acts. Measured on 2026-12-15 with 120 sentences a B2/C1 writer would type: 45 are read, 32 are answered, about 10 percent are answered adequately. The measurement, the causes and a graph of fixes are in [chat-english-analysis.md](chat-english-analysis.md).
+**Exists.** Typing is the default way to talk (decision 42). The reader knows 115 concepts and 16 acts. Measured on 2026-12-15 with 120 sentences a B2/C1 writer would type: 45 are read, 32 are answered, about 10 percent are answered adequately.
 
 **Gap.** The path "text, MCL, memory, decision, MCL, text" is not closed (section 2). Answers come from a short list of hand-written rules; feelings do not shape them (section 13).
 
@@ -498,7 +498,6 @@ Scheduled deeds with a world event ID pass it through Know's witness result. Tow
 
 ## 18. What to do first
 
-The packets for all of this, in order and with their owners, are lane S of [masterplan.md](masterplan.md).
 
 In this order, each one measurable by the probe or a run without a window:
 
@@ -663,7 +662,7 @@ Deduction is open to missing evidence. “Unknown” and “known false” need 
 
 Use the existing episode, event and retelling stores. Select from the speaker's accessible recollections by time, participation, evidence, emotional weight, intentions, trust, relevance and time available. Preserve source, uncertainty and event identity through retelling. Distinguish an observed act, a reported claim, a plan and a conjecture. A schedule alone cannot prove yesterday's activity.
 
-Keep a bounded plan per conversation with a current event, delivered references, remaining events and suspended questions. A side question can temporarily change focus. Resume only if the thread is still available and the listener asks or the exchange permits it. On interruption, record only what each listener received. Recheck disclosure, memory and current needs before continuing. Hearing the same rumour twice through a loop adds no independent witness. See masterplan §9.
+Keep a bounded plan per conversation with a current event, delivered references, remaining events and suspended questions. A side question can temporarily change focus. Resume only if the thread is still available and the listener asks or the exchange permits it. On interruption, record only what each listener received. Recheck disclosure, memory and current needs before continuing. Hearing the same rumour twice through a loop adds no independent witness.
 
 ### Graph migration contract v1 (2026-12-20)
 

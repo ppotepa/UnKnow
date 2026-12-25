@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 # Two heavy commands at a time on this machine: builds, tests, benchmarks and campaigns of every
-# worktree wait here for one of two slots (docs/masterplan.md section 11).
+# worktree wait here for one of two slots.
 #
 #   pwsh -NoProfile -File scripts/slot.ps1 TARGET [--keep-affinity] [--whole] PROGRAM ARGS...
 #

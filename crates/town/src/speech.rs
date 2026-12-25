@@ -158,7 +158,7 @@ pub struct Chat {
     /// The line being heard, as read in each context: caches of one line, not state.
     line_reads: Vec<(lingua::speech_plan::LanguageContext, lingua::plan::ListenerReading)>,
     line_analyses: Vec<(String, lingua::speech_plan::LanguageContext, lingua::speech_plan::Analysis)>,
-    /// What residents hold of the player's claims about themself (masterplan 4S7).
+    /// What residents hold of the player's claims about themself.
     facts: crate::player_facts::PlayerFacts,
     /// What residents remember of their past talks (packet OB; kept and hashed only with `episodes` on).
     episodes: crate::episodes::Episodes,

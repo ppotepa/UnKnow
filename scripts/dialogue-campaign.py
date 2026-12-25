@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Freeze and replay the discourse campaign described in masterplan §9."""
+"""Freeze and replay the discourse campaign."""
 
 import argparse
 from collections import Counter

@@ -8,7 +8,7 @@ from pathlib import Path
 import random
 import re
 
-SEALED_SEEDS = frozenset(range(21, 26))  # masterplan 9.1
+SEALED_SEEDS = frozenset(range(21, 26))  # never read by who changes the reader
 
 
 def sealed_case_ids(cases):

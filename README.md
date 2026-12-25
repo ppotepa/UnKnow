@@ -7,16 +7,12 @@ A small top-down 2D role-playing game for Windows in which the people of one tow
 | File | What it is |
 |---|---|
 | [docs/FOUNDATION.md](docs/FOUNDATION.md) | The project on one page, the parts and their crates, the rules, the decisions and the open questions |
-| [docs/masterplan.md](docs/masterplan.md) | The plan: every packet of work in nine stages and three lanes, and which requirement each one carries |
 | [docs/overmind.md](docs/overmind.md) | The minds, the town as an intelligence, the leader, MCL and GoLingua: what is wanted and what exists |
 | [docs/lingua.md](docs/lingua.md) | The language compiler and its intermediate language: what is wanted, what exists, research and a proposal |
 | [docs/gameplay.md](docs/gameplay.md) | World, graphics, interface and controls: what is wanted, the order of work and what exists |
-| [docs/chat-english-analysis.md](docs/chat-english-analysis.md) | The typed chat measured, and a graph of fixes |
 | [docs/probe.md](docs/probe.md) | Driving and checking the running game as text |
-| [docs/packets.tsv](docs/packets.tsv) | Every packet: its stage, lane, status (done, partial, open) and the files it owns |
-| [docs/graph.md](docs/graph.md) | The packets that are still open, and what each one waits for |
-| [docs/measures/](docs/measures/) | The figures reported for each packet, such as the release size in [8G4](docs/measures/8G4.md) |
-| [LOG.md](LOG.md) | What was done, newest first |
+| [Issues](https://github.com/ppotepa/UnKnow/issues) | The work: what is planned, under way and left, as epics with sub-issues |
+| [docs/measures/](docs/measures/) | Measurements that the briefs, tests and scripts refer to |
 | [AGENTS.md](AGENTS.md) | Rules for agents working here |
 
 ## Run it
@@ -32,7 +28,7 @@ pwsh -NoProfile -File scripts/gate.ps1 -Fast                # tests and clippy o
 sh scripts/size.sh                                          # release build of both binaries and their sizes
 ```
 
-Release binaries are `target/release/uknown.exe` (the game) and `target/release/uknown-headless.exe` (the town with no window). The game is the package: its size is reported against the 500,000-byte target of decision 38, which is advisory and may be exceeded for now. The latest measured sizes are in [docs/measures/8G4.md](docs/measures/8G4.md).
+Release binaries are `target/release/uknown.exe` (the game) and `target/release/uknown-headless.exe` (the town with no window). The game is the package: its size is reported against the 500,000-byte target of decision 38, which is advisory and may be exceeded for now.
 
 Keys: W, A, S, D walk; E acts on what the ring marks; T opens the chat, Enter sends, Esc closes; Tab moves between the world and the side's parts; C, I, P, R and J open the book's pages (self, things, people, requests, journal); the arrows move the cursor of what is open; H shows or hides the hints; F11 switches the full screen; Shift runs; L changes the portraits from solid (3D, the default) to flat (2D); F1 switches the palette; F2 shows the developer overlay; F4 runs time 60 times faster. The mouse clicks, right-clicks and walks to what is clicked.
 
@@ -69,7 +65,7 @@ Diagnostics, read-only and off unless asked: `--state`, `--speech-metrics`, `--p
 
 The plain game starts in a town of 16 people at noon on seed 1. Every run leaves a chronicle in `logs/`: each event with the events that caused it. Read it with `cargo run --release -p app-trace -- why logs/FILE.log "#142"`.
 
-Status: 182 of 215 packets in [docs/packets.tsv](docs/packets.tsv) are done, 12 are partial and 21 are open (as of 8G4). The plan is [docs/masterplan.md](docs/masterplan.md).
+What is planned and left stands in the [issues](https://github.com/ppotepa/UnKnow/issues).
 
 ## Crates
 
