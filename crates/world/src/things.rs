@@ -184,6 +184,28 @@ pub struct Things {
     slots: Vec<Option<Thing>>,
     /// Parent id to children, kept sorted. A cache of `at`.
     index: BTreeMap<u32, Vec<u32>>,
+    /// Place and level to the things standing directly on its floor, kept sorted. A cache of `at`.
+    floors: BTreeMap<(u32, i8), Vec<u32>>,
+}
+
+/// Takes an id into the list of a key of a cache.
+fn enter<K: Ord>(cache: &mut BTreeMap<K, Vec<u32>>, key: K, id: u32) {
+    let v = cache.entry(key).or_default();
+    if let Err(i) = v.binary_search(&id) {
+        v.insert(i, id);
+    }
+}
+
+/// Takes an id out of the list of a key of a cache; a list left empty goes.
+fn leave<K: Ord>(cache: &mut BTreeMap<K, Vec<u32>>, key: K, id: u32) {
+    if let Some(v) = cache.get_mut(&key) {
+        if let Ok(i) = v.binary_search(&id) {
+            v.remove(i);
+        }
+        if v.is_empty() {
+            cache.remove(&key);
+        }
+    }
 }
 
 fn parent(at: At) -> Option<ThingId> {
@@ -204,28 +226,23 @@ impl Things {
 
     fn link(&mut self, id: ThingId, at: At) {
         if let Some(p) = parent(at) {
-            let v = self.index.entry(p.0).or_default();
-            if let Err(i) = v.binary_search(&id.0) {
-                v.insert(i, id.0);
-            }
+            enter(&mut self.index, p.0, id.0);
+        } else if let At::Floor { place, level, .. } = at {
+            enter(&mut self.floors, (place.0, level), id.0);
         }
     }
 
     fn unlink(&mut self, id: ThingId, at: At) {
         if let Some(p) = parent(at) {
-            if let Some(v) = self.index.get_mut(&p.0) {
-                if let Ok(i) = v.binary_search(&id.0) {
-                    v.remove(i);
-                }
-                if v.is_empty() {
-                    self.index.remove(&p.0);
-                }
-            }
+            leave(&mut self.index, p.0, id.0);
+        } else if let At::Floor { place, level, .. } = at {
+            leave(&mut self.floors, (place.0, level), id.0);
         }
     }
 
     fn rebuild_index(&mut self) {
         self.index.clear();
+        self.floors.clear();
         let all: Vec<(ThingId, At)> = self.slots.iter().flatten().map(|t| (t.id, t.at)).collect();
         for (id, at) in all {
             self.link(id, at);
@@ -311,8 +328,8 @@ impl Things {
     /// Things standing directly on a level of a building inside a box of units (a cell, a room or the whole
     /// level), in id order.
     pub fn on_floor(&self, place: PlaceId, level: i8, within: Rect) -> Vec<ThingId> {
-        let here = |at: At| matches!(at, At::Floor { place: p, level: l, x, y } if p == place && l == level && within.holds(x, y));
-        self.slots.iter().flatten().filter(|t| here(t.at)).map(|t| t.id).collect()
+        let here = |&id: &ThingId| matches!(self.slot(id).map(|t| t.at), Some(At::Floor { x, y, .. }) if within.holds(x, y));
+        self.floors.get(&(place.0, level)).into_iter().flatten().map(|&i| ThingId(i)).filter(here).collect()
     }
 
     pub fn held_by(&self, who: PersonId) -> Vec<ThingId> {
@@ -475,7 +492,7 @@ impl Things {
         }
         let mut fresh = self.clone();
         fresh.rebuild_index();
-        if fresh.index != self.index {
+        if fresh.index != self.index || fresh.floors != self.floors {
             return Err("contents index is stale");
         }
         Ok(())
@@ -565,5 +582,7 @@ mod rules;
 #[allow(unused_imports)]
 pub use rules::*;
 
+#[cfg(test)]
+mod floor_tests;
 #[cfg(test)]
 mod tests;

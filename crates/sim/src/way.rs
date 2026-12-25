@@ -7,7 +7,6 @@ use kernel::{Hash64, PersonId, PlaceId};
 use world::built::{units_of_tile, Building, Cell, CELL, UNIT};
 use world::Pos;
 
-use super::contact::dist2;
 use super::floors::{Floors, Node};
 use super::path::{hash_floor, tile_of};
 use super::spots::{Aim, Spot};
@@ -96,8 +95,7 @@ fn footing(b: &Building, floors: &Floors, level: i8, x: i32, y: i32) -> Option<C
     if floors.free((level, here)) {
         return Some(here);
     }
-    let cells = (l.cells.y0..l.cells.y1).flat_map(|cy| (l.cells.x0..l.cells.x1).map(move |cx| Cell::new(cx, cy)));
-    cells.filter(|&c| floors.free((level, c))).min_by_key(|&c| (dist2(c.middle().0, c.middle().1, x, y), c))
+    floors.lattice(level)?.nearest((x, y), l.cells, |_| true)
 }
 
 /// Adds the way between two cells of a building.

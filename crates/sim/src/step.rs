@@ -70,8 +70,7 @@ impl Sim {
 
 #[cfg(test)]
 mod tests {
-    //! Card S10: the day boundary in both modes of stepping, against the second-by-second reference. Written without
-    //! a run: none of these has been run yet.
+    //! Card S10: the day boundary in both modes of stepping, against the second-by-second reference.
 
     use super::*;
     use world::Params;

@@ -99,8 +99,7 @@ pub(crate) fn off(world: &World, of: Stand, who: kernel::PersonId, tiles: i32) -
     let Some(place) = of.place else { return Stand { who, x: of.x + tiles * UNIT, ..of } };
     let level = world.building(place).and_then(|b| b.level(of.level)).expect("a level");
     let lattice = level.lattice(i32::from(world.params.tile_cm));
-    let cells = (level.cells.y0..level.cells.y1).flat_map(|y| (level.cells.x0..level.cells.x1).map(move |x| world::built::Cell::new(x, y)));
-    let spots = cells.filter(|&c| lattice.free(c)).map(|c| Stand { x: c.middle().0, y: c.middle().1, who, ..of });
+    let spots = level.cells.cells().filter(|&c| lattice.free(c)).map(|c| Stand { x: c.middle().0, y: c.middle().1, who, ..of });
     let sight = Sight::of(world, &[]);
     let found = spots.into_iter().find(|s| gap(&of, s) == tiles && sight.sees(&of, s));
     found.unwrap_or_else(|| panic!("no spot {tiles} tiles off {of:?}"))

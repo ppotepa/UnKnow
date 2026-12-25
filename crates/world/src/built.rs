@@ -96,6 +96,10 @@ impl Rect {
     pub const fn meets(self, other: Rect) -> bool {
         self.x0 < other.x1 && other.x0 < self.x1 && self.y0 < other.y1 && other.y0 < self.y1
     }
+    /// The cells of a box of cells: row by row from the north-west.
+    pub fn cells(self) -> impl Iterator<Item = Cell> + Clone {
+        (self.y0..self.y1).flat_map(move |y| (self.x0..self.x1).map(move |x| Cell::new(x, y)))
+    }
     /// A box of cells as a box of units.
     pub const fn in_units(self) -> Rect {
         Rect::new(self.x0 * CELL, self.y0 * CELL, self.x1 * CELL, self.y1 * CELL)
@@ -288,6 +292,11 @@ pub struct Link {
     pub high: (i8, Cell),
     /// What walking it costs, in steps of a cell.
     pub steps: u16,
+    /// The stairs or the hatch of the way on the lower level, as an index into its `fixtures`; none where nothing of
+    /// it stands there. It follows from the plan of the two levels, so it is in no hash.
+    pub low_fixture: Option<u16>,
+    /// The same on the upper level.
+    pub high_fixture: Option<u16>,
 }
 
 /// One building.
@@ -313,6 +322,16 @@ pub struct Lattice {
 impl Lattice {
     pub fn free(&self, c: Cell) -> bool {
         self.cells.holds(c.x, c.y) && self.free[((c.y - self.cells.y0) * self.cells.width() + (c.x - self.cells.x0)) as usize]
+    }
+    /// The free cell of a box of cells whose middle is nearest to a position in a straight line, of those `keep`
+    /// allows; of two as near the smaller cell.
+    pub fn nearest(&self, from: (i32, i32), among: Rect, keep: impl Fn(Cell) -> bool) -> Option<Cell> {
+        let apart = |c: Cell| {
+            let (x, y) = c.middle();
+            let (dx, dy) = (i64::from(x - from.0), i64::from(y - from.1));
+            dx * dx + dy * dy
+        };
+        among.cells().filter(|&c| self.free(c) && keep(c)).min_by_key(|&c| (apart(c), c))
     }
     /// The free cells beside a cell: the four straight ones, and a slanted one when both straight cells beside it
     /// are free too, so that nobody cuts a corner.

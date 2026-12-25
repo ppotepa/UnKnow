@@ -13,6 +13,9 @@ pub type Node = (i8, Cell);
 /// The distance of a cell from which no way leads.
 pub(super) const FAR: u16 = u16::MAX;
 
+/// How many fields of distance a building keeps; a walk needs two at a time.
+const KEPT: usize = 64;
+
 #[derive(Clone, Debug)]
 struct Storey {
     nr: i8,
@@ -26,6 +29,8 @@ struct Storey {
 pub(super) struct Field {
     to: Node,
     far: Vec<u16>,
+    /// When it was last asked for, by the count of the askings.
+    used: u64,
 }
 
 /// The free cells of every level of one building, and the ways between them.
@@ -35,6 +40,8 @@ pub struct Floors {
     cells: usize,
     /// Sorted by the cell they lead to.
     fields: Vec<Field>,
+    /// How often a field was asked for.
+    asked: u64,
 }
 
 impl Floors {
@@ -50,11 +57,16 @@ impl Floors {
                 Storey { nr: l.nr, lattice: l.lattice(tile_cm), first }
             })
             .collect();
-        Floors { storeys, cells, fields: Vec::new() }
+        Floors { storeys, cells, fields: Vec::new(), asked: 0 }
     }
 
     fn storey(&self, nr: i8) -> Option<&Storey> {
         self.storeys.iter().find(|s| s.nr == nr)
+    }
+
+    /// The free cells of a level.
+    pub fn lattice(&self, nr: i8) -> Option<&Lattice> {
+        self.storey(nr).map(|s| &s.lattice)
     }
 
     /// Whether a body may stand on a cell.
@@ -77,16 +89,24 @@ impl Floors {
         steps.chain(links)
     }
 
-    /// The distances of all cells to `to`.
+    /// The distances of all cells to `to`. Of more than `KEPT` fields the one asked for longest ago is let go, and
+    /// worked out again when it is wanted.
     pub(super) fn field(&mut self, b: &Building, to: Node) -> &Field {
+        self.asked += 1;
         let k = match self.fields.binary_search_by_key(&to, |f| f.to) {
             Ok(k) => k,
-            Err(k) => {
+            Err(mut k) => {
+                if self.fields.len() >= KEPT {
+                    let oldest = (0..self.fields.len()).min_by_key(|&i| self.fields[i].used).expect("there are fields");
+                    self.fields.remove(oldest);
+                    k -= usize::from(oldest < k);
+                }
                 let far = self.flood(b, to);
-                self.fields.insert(k, Field { to, far });
+                self.fields.insert(k, Field { to, far, used: 0 });
                 k
             }
         };
+        self.fields[k].used = self.asked;
         &self.fields[k]
     }
 
@@ -178,6 +198,26 @@ mod tests {
         assert_eq!(f.steps(door, bed), f.steps(bed, door));
         assert!(f.way(&b, (0, Cell::new(0, 0)), door).is_none());
         assert_eq!(f.way(&b, door, door), Some(Vec::new()));
+    }
+
+    #[test]
+    fn only_so_many_fields_are_kept_and_a_way_is_the_same_after() {
+        let (b, mut f) = sample();
+        let door = (0, b.door);
+        let bed = (1, b.level(1).unwrap().stations[0].stand);
+        let first = f.way(&b, door, bed);
+        let all: Vec<Node> = b.levels.iter().flat_map(|l| l.cells.cells().map(move |c| (l.nr, c))).filter(|&at| f.free(at)).collect();
+        assert!(all.len() > KEPT);
+        for &to in &all {
+            f.field(&b, to);
+            assert_eq!(f.steps(to, to), 0);
+            assert!(f.fields.len() <= KEPT);
+        }
+        assert!(f.fields.windows(2).all(|w| w[0].to < w[1].to));
+        // the last asked for are the ones kept
+        assert_eq!(f.steps(all[all.len() - KEPT], all[all.len() - KEPT]), 0);
+        assert_eq!(f.steps(all[0], all[0]), FAR);
+        assert_eq!(f.way(&b, door, bed), first);
     }
 
     #[test]

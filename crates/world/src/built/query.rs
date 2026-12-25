@@ -132,8 +132,7 @@ impl Building {
         let Some(level) = self.level(nr) else { return Vec::new() };
         let Some(floor) = level.rooms.get(room).map(|r| r.cells) else { return Vec::new() };
         let lattice = level.lattice(tile_cm);
-        let cells = (floor.y0..floor.y1).flat_map(|y| (floor.x0..floor.x1).map(move |x| Cell::new(x, y)));
-        cells.filter(|&c| lattice.free(c) && !self.kept(level, c)).collect()
+        floor.cells().filter(|&c| lattice.free(c) && !self.kept(level, c)).collect()
     }
 
     /// Whether two positions, each a level with `x` and `y`, see each other (see `Level::sees`). Nobody sees from

@@ -22,6 +22,7 @@ mod hold;
 mod path;
 mod step;
 mod digest;
+pub mod doors;
 pub mod weather;
 #[cfg(test)]
 mod tests;

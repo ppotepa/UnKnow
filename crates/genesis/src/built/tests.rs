@@ -220,3 +220,54 @@ fn a_town_as_text() {
         }
     }
 }
+
+/// What is wrong with the links of a building: an end that is not on free floor of a level, or a fixture that is named
+/// and is no stairs or hatch.
+fn bad_links(b: &Building, tile_cm: i32) -> Vec<String> {
+    let mut out = Vec::new();
+    for l in &b.links {
+        for ((nr, c), fixture) in [(l.low, l.low_fixture), (l.high, l.high_fixture)] {
+            let Some(level) = b.level(nr) else {
+                out.push(format!("place {}: a link to level {nr}, which is not there", b.place.0));
+                continue;
+            };
+            if !level.lattice(tile_cm).free(c) {
+                out.push(format!("place {}: the link's end {c:?} on level {nr} is not free", b.place.0));
+            }
+            let way = fixture.map(|k| level.fixtures.get(usize::from(k)).map(|f| f.kind));
+            if !matches!(way, None | Some(Some(FixtureKind::Stairs | FixtureKind::Hatch))) {
+                out.push(format!("place {}, level {nr}: the link names {way:?}", b.place.0));
+            }
+        }
+        if l.low_fixture.is_none() && l.high_fixture.is_none() {
+            out.push(format!("place {}: a link with no fixture", b.place.0));
+        }
+    }
+    out
+}
+
+#[test]
+fn every_link_leads_to_a_way_that_exists() {
+    let mut faults = Vec::new();
+    for (name, w) in worlds(1..=8) {
+        for b in &w.built {
+            faults.extend(bad_links(b, i32::from(w.params.tile_cm)).into_iter().map(|f| format!("{name}: {f}")));
+        }
+    }
+    assert!(faults.is_empty(), "{} faults:\n{}", faults.len(), faults[..faults.len().min(40)].join("\n"));
+}
+
+/// Every try at a building, not only the one kept: a way that was cut is no link.
+#[test]
+fn no_try_keeps_a_link_to_a_way_that_was_cut() {
+    let w = crate::generate(&Params::default());
+    let tile = i32::from(w.params.tile_cm);
+    for place in w.places.iter().filter(|p| p.indoor) {
+        let house = House::of(&w, place);
+        for k in 0..TRIES {
+            let mut rng = Rng::new(house.seed, stream::GENESIS, SUBJECT | u64::from(place.id.0) << 8 | k);
+            let made = house.build(&mut rng, Ask { storey: true, cellar: true, split: k % 3 != 2, small: k % 2 == 0 });
+            assert_eq!(bad_links(&made.building, tile), Vec::<String>::new(), "try {k}");
+        }
+    }
+}

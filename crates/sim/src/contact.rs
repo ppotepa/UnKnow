@@ -4,6 +4,9 @@ use world::built::UNIT;
 
 use super::*;
 
+/// Somebody in a building: the place, the level and the position.
+type Within = (PlaceId, i8, i32, i32);
+
 pub(super) fn dist2(ax: i32, ay: i32, bx: i32, by: i32) -> i64 {
     let dx = (ax - bx) as i64;
     let dy = (ay - by) as i64;
@@ -74,27 +77,44 @@ impl Sim {
 
     /// Whether two people are together, at most `reach` units apart.
     pub(super) fn meet(&self, i: usize, j: usize, reach: i32) -> bool {
+        self.meet_past(i, j, reach, self.indoors())
+    }
+
+    /// As `meet`; `stands` are those who may hold a door open.
+    fn meet_past(&self, i: usize, j: usize, reach: i32, stands: impl Iterator<Item = Within> + Clone) -> bool {
         let (a, b) = (&self.bodies[i], &self.bodies[j]);
-        self.together((a.floor, a.x, a.y), (b.floor, b.x, b.y), reach)
+        self.together((a.floor, a.x, a.y), (b.floor, b.x, b.y), reach, stands)
     }
 
     /// Whether a person and the player are together, at most `reach` units apart.
     pub fn by_the_player(&self, who: PersonId, reach: i32) -> bool {
         let b = &self.bodies[who.index()];
-        self.player.is_some_and(|(x, y, floor)| self.together((b.floor, b.x, b.y), (floor, x, y), reach))
+        self.player.is_some_and(|(x, y, floor)| self.together((b.floor, b.x, b.y), (floor, x, y), reach, self.indoors()))
+    }
+
+    /// Everybody who is in a building, the player too.
+    fn indoors(&self) -> impl Iterator<Item = Within> + Clone + '_ {
+        let player = self.player.iter().map(|&(x, y, floor)| (floor, x, y));
+        let about = self.bodies.iter().map(|b| (b.floor, b.x, b.y)).chain(player);
+        about.filter_map(|(floor, x, y)| Some((floor.place()?, floor.level(), x, y)))
+    }
+
+    /// Those of `indoors` who stand in a doorway: nobody else holds a door open. Nobody comes or goes in a contact
+    /// pass, so it gathers them once.
+    fn in_doorways(&self) -> Vec<Within> {
+        let doorway = |&(place, level, x, y): &Within| self.world.built[self.building_at(place)].level(level).is_some_and(|l| l.doorway_at(x, y).is_some());
+        self.indoors().filter(doorway).collect()
     }
 
     /// Out of doors two are together when they are near. In a building they are on one level and see each other: in
     /// one room, or through a doorway that stands open.
-    fn together(&self, a: (Floor, i32, i32), b: (Floor, i32, i32), reach: i32) -> bool {
+    fn together(&self, a: (Floor, i32, i32), b: (Floor, i32, i32), reach: i32, stands: impl Iterator<Item = Within> + Clone) -> bool {
         if a.0 != b.0 || dist2(a.1, a.2, b.1, b.2) > reach as i64 * reach as i64 {
             return false;
         }
         let Floor::In { place, level } = a.0 else { return true };
-        // everybody in the building, the player too: who stands in a doorway holds its door open
-        let player = self.player.iter().map(|&(x, y, floor)| (floor, x, y));
-        let about = self.bodies.iter().map(|b| (b.floor, b.x, b.y)).chain(player);
-        let inside = about.filter(|&(floor, ..)| floor.place() == Some(place)).map(|(floor, x, y)| (floor.level(), x, y));
+        // who stands in a doorway of the building holds its door open
+        let inside = stands.filter(move |s| s.0 == place).map(|(_, level, x, y)| (level, x, y));
         self.world.built[self.building_at(place)].in_sight((level, a.1, a.2), (level, b.1, b.2), inside)
     }
 
@@ -107,9 +127,10 @@ impl Sim {
         let now = self.now.0;
         let seed = self.world.params.seed;
         let n = self.bodies.len();
+        let doors = self.in_doorways();
         for i in 0..n {
             for j in i + 1..n {
-                if !self.near(i, j) {
+                if !self.meet_past(i, j, 2 * UNIT, doors.iter().copied()) {
                     continue;
                 }
                 let (ti, tj) = (self.tension[i], self.tension[j]);
@@ -139,7 +160,7 @@ impl Sim {
                         let room = t.irritability.complement();
                         t.irritability = t.irritability.saturating_add(pct(1).mul(room));
                     }
-                    self.bystanders(i, j);
+                    self.bystanders(i, j, &doors);
                     let m = &mut self.mood;
                     m.irritability = Unit(m.irritability.0.saturating_add(Unit(131).mul(m.irritability.complement()).0).min(MOOD_CAP));
                     self.last_talk.insert(key, now);
@@ -182,12 +203,12 @@ impl Sim {
 
 impl Sim {
     /// People near a quarrel, other than the pair, grow a little anxious.
-    pub(super) fn bystanders(&mut self, i: usize, j: usize) {
+    fn bystanders(&mut self, i: usize, j: usize, doors: &[Within]) {
         for k in 0..self.bodies.len() {
             if k == i || k == j {
                 continue;
             }
-            if self.meet(k, i, 3 * UNIT) {
+            if self.meet_past(k, i, 3 * UNIT, doors.iter().copied()) {
                 let t = &mut self.tension[k];
                 t.anxiety = t.anxiety.saturating_add(Unit(328));
             }

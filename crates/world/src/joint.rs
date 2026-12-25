@@ -2,9 +2,8 @@
 //!
 //! A piece is drawn from a mask of its four neighbours: one bit for each side that joins. The bits
 //! are the same for every kind, and so is the classification: no joins (alone), one (an end), two
-//! opposite (a straight), two at a corner, three (a T-joint) and four (a crossing). Pictures in `art`
-//! and `present` read the same bits; `present::tiles` keeps its own constants, equal to these, because
-//! `present` does not depend on `world`.
+//! opposite (a straight), two at a corner, three (a T-joint) and four (a crossing). The street's
+//! solids in `setting` read the same bits.
 
 use crate::{Map, Pos, Tile};
 

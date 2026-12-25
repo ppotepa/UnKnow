@@ -221,16 +221,18 @@ impl<'a> House<'a> {
             fit.d
         };
 
-        // ways whose other end found no room
+        // ways whose other end found no room, and the links of the others
         let mut cut = Vec::new();
+        let (mut below, mut over) = (None, None);
         if let Some(way) = down {
             let need = Rect::new(way.low.x - 1, way.low.y - 1, way.low.x + 2, way.low.y + 2);
             let need = if way.kind == FixtureKind::Stairs { around(need, way.floor) } else { need };
             let under = plan::cellar(rng, cells, need, tile);
             let plan = plan::Plan { rooms: vec![world::built::Room { cells: plan::inside(under), purpose: world::built::RoomUse::Store }], openings: Vec::new() };
             let mut d = Draft::new(level(-1, under, plan), way.low, tile);
-            if !arrive(&mut d, &way) {
-                cut.push(way.kind);
+            match arrive(&mut d, &way) {
+                Some(far) => below = Some(way.link(-1, far)),
+                None => cut.push(way.kind),
             }
             let most = if kind == PlaceKind::Tavern { FixtureKind::Barrel } else { FixtureKind::Crate };
             let d = furnish(rng, d, &mut |fit| furnish::stock(fit, 0, most));
@@ -242,8 +244,9 @@ impl<'a> House<'a> {
             let open = home && rng.percent(30);
             let plan = plan::storey(rng, plan::inside(cells), way.floor, way.wall, wanted, open, tile);
             let mut d = Draft::new(level(1, cells, plan), way.high, tile);
-            if !arrive(&mut d, &way) {
-                cut.push(way.kind);
+            match arrive(&mut d, &way) {
+                Some(far) => over = Some(way.link(0, far)),
+                None => cut.push(way.kind),
             }
             above = Some(furnish(rng, d, &mut |fit| furnish::storey(fit, home, &mut sleepers, adults)));
         }
@@ -260,7 +263,8 @@ impl<'a> House<'a> {
         }
         missing += 4 * cut.len() as u32;
         left.append(&mut cut);
-        let links: Vec<Link> = down.iter().map(|w| w.link(-1)).chain(up.iter().map(|w| w.link(0))).collect();
+        // a way that was cut leads nowhere and is no link, should the best try be one with such a way
+        let links: Vec<Link> = below.into_iter().chain(over).collect();
         let (dx, dy) = front.step();
         let step = world::Pos::new(place.entry.x + dx, place.entry.y + dy);
         Made { building: Building { place: place.id, levels, links, door, step }, missing, left }
@@ -274,15 +278,17 @@ fn around(cells: Rect, units: Rect) -> Rect {
 }
 
 /// The other end of a way: a flight of stairs takes floor there too, a ladder none. False when the level has no room
-/// for the flight, or the cell one steps off it onto is cut off.
-fn arrive(d: &mut Draft, way: &Way) -> bool {
+/// for the flight, or the cell one steps off it onto is cut off; else the flight put here, none for a ladder.
+fn arrive(d: &mut Draft, way: &Way) -> Option<Option<u16>> {
+    let mut far = None;
     if way.kind == FixtureKind::Stairs {
         let room = d.level.rooms.iter().position(|r| r.cells.holds(way.floor.x0.div_euclid(world::built::CELL), way.floor.y0.div_euclid(world::built::CELL))).unwrap_or(0);
         if !d.put(room, way.kind, way.floor, way.facing, way.seed, &[]) {
-            return false;
+            return None;
         }
+        far = Some(d.level.fixtures.len() as u16 - 1);
     }
     let here = if d.level.nr < 0 { way.low } else { way.high };
     d.hold(here);
-    d.joined(here)
+    d.joined(here).then_some(far)
 }

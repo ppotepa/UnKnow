@@ -85,14 +85,68 @@ impl Pathfinder {
     }
 }
 
-#[cfg(any(test, not(feature = "reference-step")))]
 const OPEN: u8 = 0;
-#[cfg(any(test, not(feature = "reference-step")))]
 const BLOCKED: u8 = 1;
-#[cfg(any(test, not(feature = "reference-step")))]
 const FIRST_DIRECTION: u8 = 2;
-#[cfg(any(test, not(feature = "reference-step")))]
 const START: u8 = 6;
+
+/// The one breadth-first search over a grid of states whose border is blocked: from `from`, the neighbours in the order
+/// of `offsets`, onto the cells still `OPEN` that `open` allows. It stops at the first cell found that `done` names and
+/// gives it back. Each cell reached holds the direction it was first reached by, and `queue` every cell written.
+fn flood(state: &mut [u8], queue: &mut Vec<usize>, offsets: [isize; 4], from: usize, mut open: impl FnMut(usize) -> bool, mut done: impl FnMut(usize) -> bool) -> Option<usize> {
+    state[from] = START;
+    queue.push(from);
+    if done(from) {
+        return Some(from);
+    }
+    let mut head = 0;
+    while let Some(&current) = queue.get(head) {
+        head += 1;
+        for (direction, offset) in offsets.into_iter().enumerate() {
+            let next = (current as isize + offset) as usize;
+            if state[next] == OPEN && open(next) {
+                state[next] = FIRST_DIRECTION + direction as u8;
+                queue.push(next);
+                if done(next) {
+                    return Some(next);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// The cells of the way `flood` found to `to`, excluding `from` and including `to`.
+fn trace(state: &[u8], offsets: [isize; 4], from: usize, to: usize) -> Vec<usize> {
+    let mut path = Vec::new();
+    let mut cell = to;
+    while cell != from {
+        path.push(cell);
+        cell = (cell as isize - offsets[(state[cell] - FIRST_DIRECTION) as usize]) as usize;
+    }
+    path.reverse();
+    path
+}
+
+impl crate::Sim {
+    /// The shortest way over the tiles by a rule of the caller: from `from`, the neighbours in the order of `order`,
+    /// onto the tiles `open` allows that are at most `reach` from the start along either axis, to the first tile `done`
+    /// names. The start is left out and is not asked of `open`; none when no such tile is reached. Of ways as short the
+    /// one whose tiles were found first is taken, so the order of the neighbours decides ties.
+    pub fn search(from: Pos, reach: i32, order: [(i32, i32); 4], mut open: impl FnMut(Pos) -> bool, mut done: impl FnMut(Pos) -> bool) -> Option<Vec<Pos>> {
+        let side = reach.max(0) as usize * 2 + 1;
+        let stride = side + 2;
+        let mut state = vec![BLOCKED; stride * stride];
+        for row in 1..=side {
+            state[row * stride + 1..row * stride + 1 + side].fill(OPEN);
+        }
+        let pos = |cell: usize| Pos::new(from.x - reach.max(0) - 1 + (cell % stride) as i32, from.y - reach.max(0) - 1 + (cell / stride) as i32);
+        let offsets = order.map(|(dx, dy)| dy as isize * stride as isize + dx as isize);
+        let start = (reach.max(0) as usize + 1) * (stride + 1);
+        let to = flood(&mut state, &mut Vec::new(), offsets, start, |c| open(pos(c)), |c| done(pos(c)))?;
+        Some(trace(&state, offsets, start, to).into_iter().map(pos).collect())
+    }
+}
 
 /// A walkability grid bordered by blocked cells, plus reusable search storage.
 #[derive(Clone, Debug)]
@@ -139,38 +193,11 @@ impl FlatRoutes {
         // Discovering the destination fixes its path, even before dequeuing it.
         let stride = self.stride as isize;
         let offsets = [-stride, 1, stride, -1];
-        self.tiles[from] = START;
-        self.queue.push(from);
-        let mut head = 0;
-        'search: while let Some(&current) = self.queue.get(head) {
-            head += 1;
-            for (direction, offset) in offsets.into_iter().enumerate() {
-                let next = (current as isize + offset) as usize;
-                if self.tiles[next] == OPEN {
-                    self.tiles[next] = FIRST_DIRECTION + direction as u8;
-                    self.queue.push(next);
-                    if next == to {
-                        break 'search;
-                    }
-                }
-            }
-        }
-
-        let path = if self.tiles[to] == OPEN {
-            None
-        } else {
-            let mut path = Vec::new();
-            let mut cell = to;
-            while cell != from {
-                let x = (cell % self.stride) as i32 - 1;
-                let y = (cell / self.stride) as i32 - 1;
-                path.push(Pos::new(x, y));
-                let direction = (self.tiles[cell] - FIRST_DIRECTION) as usize;
-                cell = (cell as isize - offsets[direction]) as usize;
-            }
-            path.reverse();
-            Some(path)
-        };
+        let found = flood(&mut self.tiles, &mut self.queue, offsets, from, |_| true, |c| c == to);
+        let path = found.map(|to| {
+            let at = |c: usize| Pos::new((c % self.stride) as i32 - 1, (c / self.stride) as i32 - 1);
+            trace(&self.tiles, offsets, from, to).into_iter().map(at).collect()
+        });
         for cell in self.queue.drain(..) {
             self.tiles[cell] = OPEN;
         }
@@ -262,6 +289,36 @@ mod tests {
                 assert_eq!(fast, slow, "sequence {seq}");
             }
         }
+    }
+
+    #[test]
+    fn search_by_the_simulation_rule_equals_reference() {
+        const UP_RIGHT_DOWN_LEFT: [(i32, i32); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
+        for seed in 0..200u64 {
+            let map = drawn_map(seed);
+            let q = |a: u64| Pos::new(
+                draw_below(seed, stream::TERRAIN, 10 + a, 0, 2, 64) as i32,
+                draw_below(seed, stream::TERRAIN, 20 + a, 0, 2, 64) as i32,
+            );
+            let (a, b) = (q(0), q(1));
+            if !map.walkable(a) || !map.walkable(b) {
+                continue;
+            }
+            let way = crate::Sim::search(a, 64, UP_RIGHT_DOWN_LEFT, |p| map.walkable(p), |p| p == b);
+            assert_eq!(way, bfs(&map, a, b), "seed {seed}");
+        }
+    }
+
+    #[test]
+    fn the_order_of_the_neighbours_decides_ties_and_the_reach_bounds_the_way() {
+        let (a, b) = (Pos::new(5, 5), Pos::new(6, 6));
+        let by = |order| crate::Sim::search(a, 3, order, |_| true, |p| p == b).unwrap();
+        assert_eq!(by([(0, -1), (0, 1), (-1, 0), (1, 0)]), vec![Pos::new(5, 6), b]);
+        assert_eq!(by([(1, 0), (-1, 0), (0, 1), (0, -1)]), vec![Pos::new(6, 5), b]);
+        let far = |reach| crate::Sim::search(a, reach, [(0, -1), (0, 1), (-1, 0), (1, 0)], |_| true, |p| p.x == 9);
+        assert_eq!(far(3), None);
+        assert_eq!(far(4).map(|w| w.len()), Some(4));
+        assert_eq!(crate::Sim::search(a, 3, [(0, -1); 4], |_| false, |p| p == a), Some(Vec::new()));
     }
 
     #[test]

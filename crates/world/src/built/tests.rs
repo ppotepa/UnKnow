@@ -354,3 +354,23 @@ fn the_sample_house_is_sound_for_every_width_of_a_tile() {
         assert!(b.level(0).unwrap().lattice(tile_cm).free(b.door));
     }
 }
+
+#[test]
+fn the_cells_of_a_box_go_row_by_row_and_the_nearest_free_one_is_the_smaller_of_two() {
+    let cells: Vec<Cell> = Rect::new(1, 2, 3, 4).cells().collect();
+    assert_eq!(cells, [Cell::new(1, 2), Cell::new(2, 2), Cell::new(1, 3), Cell::new(2, 3)]);
+    let b = Building::sample(PlaceId(0), Pos::new(0, 0));
+    for level in &b.levels {
+        let lattice = level.lattice(120);
+        let free: Vec<Cell> = level.cells.cells().filter(|&c| lattice.free(c)).collect();
+        for &c in &free {
+            assert_eq!(lattice.nearest(c.middle(), level.cells, |_| true), Some(c));
+            // without the cell itself one of its neighbours is as near as any, the smallest of them
+            let (x, y) = c.middle();
+            let apart = |n: Cell| Rect::new(x, y, x, y).apart2(n.middle().0, n.middle().1);
+            let want = free.iter().copied().filter(|&n| n != c).min_by_key(|&n| (apart(n), n));
+            assert_eq!(lattice.nearest((x, y), level.cells, |n| n != c), want);
+        }
+        assert_eq!(lattice.nearest((0, 0), level.cells, |_| false), None);
+    }
+}

@@ -97,17 +97,17 @@ fn a_flight_of_stairs_without_room_at_its_other_end_is_missed() {
     let level = b.level(1).expect("a storey");
     let flight = *level.fixtures_of(FixtureKind::Stairs).next().expect("stairs").1;
     let high = b.links.iter().find(|l| l.low.0 == 0).expect("a link").high.1;
-    let way = Way { kind: FixtureKind::Stairs, floor: flight.floor, facing: flight.facing, seed: flight.seed, wall: world::built::Side::North, low: high, high, steps: 1 };
+    let way = Way { kind: FixtureKind::Stairs, floor: flight.floor, facing: flight.facing, seed: flight.seed, wall: world::built::Side::North, low: high, high, steps: 1, ground: 0 };
     let bare = Level { fixtures: Vec::new(), stations: Vec::new(), ..level.clone() };
     let mut d = Draft::new(bare.clone(), high, i32::from(w.params.tile_cm));
-    assert!(arrive(&mut d, &way));
+    assert!(arrive(&mut d, &way).is_some());
     // a doorway opens onto the place of the flight
     let mut blocked = bare;
     let (x, y) = draft::centre(flight.floor);
     let c = Cell::of(x, y);
     blocked.openings.push(world::built::Opening { kind: world::built::OpeningKind::Arch, cells: Rect::new(c.x, c.y, c.x + 1, c.y + 1), out: None });
     let mut d = Draft::new(blocked, high, i32::from(w.params.tile_cm));
-    assert!(!arrive(&mut d, &way));
+    assert!(arrive(&mut d, &way).is_none());
 }
 
 #[test]

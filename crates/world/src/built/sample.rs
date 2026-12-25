@@ -84,7 +84,7 @@ impl Building {
         let mut b = Building {
             place,
             levels: vec![cellar(), ground(), storey()],
-            links: vec![Link { low: (-1, Cell::new(5, 12)), high: (0, Cell::new(5, 12)), steps: 8 }, Link { low: (0, Cell::new(21, 11)), high: (1, Cell::new(21, 3)), steps: 12 }],
+            links: vec![Link { low: (-1, Cell::new(5, 12)), high: (0, Cell::new(5, 12)), steps: 8, low_fixture: None, high_fixture: None }, Link { low: (0, Cell::new(21, 11)), high: (1, Cell::new(21, 3)), steps: 12, low_fixture: None, high_fixture: None }],
             door: Cell::new(7, 15),
             step: Pos::new(corner.x + 1, corner.y + 4),
         };

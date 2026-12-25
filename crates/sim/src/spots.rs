@@ -77,7 +77,7 @@ impl Taken {
 fn floor_of<'a>(b: &'a Building, floors: &'a Floors, taken: &'a Taken, purpose: Option<RoomUse>) -> impl Iterator<Item = Node> + 'a {
     b.levels.iter().flat_map(move |l| {
         let rooms = l.rooms.iter().filter(move |r| purpose.is_none_or(|p| p == r.purpose));
-        let cells = rooms.flat_map(|r| (r.cells.y0..r.cells.y1).flat_map(move |y| (r.cells.x0..r.cells.x1).map(move |x| Cell::new(x, y))));
+        let cells = rooms.flat_map(|r| r.cells.cells());
         cells.map(move |c| (l.nr, c)).filter(move |&at| floors.free(at) && !taken.has(at) && !b.kept(l, at.1))
     })
 }
@@ -86,9 +86,7 @@ fn floor_of<'a>(b: &'a Building, floors: &'a Floors, taken: &'a Taken, purpose: 
 fn middle(b: &Building, floors: &Floors) -> Option<Node> {
     let r = b.level(0)?.rooms.first()?.cells;
     let (x, y) = ((r.in_units().x0 + r.in_units().x1) / 2, (r.in_units().y0 + r.in_units().y1) / 2);
-    let cells = (r.y0..r.y1).flat_map(|cy| (r.x0..r.x1).map(move |cx| Cell::new(cx, cy)));
-    let apart = |c: Cell| dist2(c.middle().0, c.middle().1, x, y);
-    cells.map(|c| (0, c)).filter(|&at| floors.free(at)).min_by_key(|at| (apart(at.1), at.1))
+    floors.lattice(0)?.nearest((x, y), r, |_| true).map(|c| (0, c))
 }
 
 /// A place to sleep of a building: the level and the index into its `stations`.

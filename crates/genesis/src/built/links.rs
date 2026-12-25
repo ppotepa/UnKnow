@@ -22,11 +22,17 @@ pub(crate) struct Way {
     pub low: Cell,
     pub high: Cell,
     pub steps: u16,
+    /// The fixture put on the ground floor, as an index into its `fixtures`.
+    pub ground: u16,
 }
 
 impl Way {
-    pub fn link(&self, low: i8) -> Link {
-        Link { low: (low, self.low), high: (low + 1, self.high), steps: self.steps }
+    /// The link from level `low` up to the next, one of the two being the ground floor; `far` is the fixture of the
+    /// way on the other level, when it has one.
+    pub fn link(&self, low: i8, far: Option<u16>) -> Link {
+        let near = Some(self.ground);
+        let (low_fixture, high_fixture) = if low == 0 { (near, far) } else { (far, near) };
+        Link { low: (low, self.low), high: (low + 1, self.high), steps: self.steps, low_fixture, high_fixture }
     }
 }
 
@@ -64,7 +70,8 @@ pub(crate) fn stairs(d: &mut Draft, rng: &mut Rng, rooms: &[usize], make: Make, 
                 let (low, high) = (off(d, floor, foot), off(d, floor, foot.back()));
                 let (here, there) = if down { (high, low) } else { (low, high) };
                 if beyond.holds(there.x, there.y) && put(d, room, (FixtureKind::Stairs, floor, foot, seed), here) {
-                    return Some(Way { kind: FixtureKind::Stairs, floor, facing: foot, seed, wall, low, high, steps });
+                    let ground = d.level.fixtures.len() as u16 - 1;
+                    return Some(Way { kind: FixtureKind::Stairs, floor, facing: foot, seed, wall, low, high, steps, ground });
                 }
             }
         }
@@ -82,7 +89,8 @@ pub(crate) fn hatch(d: &mut Draft, rng: &mut Rng, rooms: &[usize], make: Make) -
             for side in [facing, Side::ALL[(facing as usize + 1) % 4], Side::ALL[(facing as usize + 3) % 4]] {
                 let c = off(d, floor, side);
                 if beyond.holds(c.x, c.y) && put(d, room, (FixtureKind::Hatch, floor, side, seed), c) {
-                    return Some(Way { kind: FixtureKind::Hatch, floor, facing: side, seed, wall: facing.back(), low: c, high: c, steps: cells(LADDER_CM, d.tile) as u16 });
+                    let ground = d.level.fixtures.len() as u16 - 1;
+                    return Some(Way { kind: FixtureKind::Hatch, floor, facing: side, seed, wall: facing.back(), low: c, high: c, steps: cells(LADDER_CM, d.tile) as u16, ground });
                 }
             }
         }
