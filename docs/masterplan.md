@@ -1258,3 +1258,227 @@ E0 pilot -> G0 -> wave 1 (R1 R2 R3 K1-K7 N1 F1) -> G1 -> C1 -> wave 2 (C2 C3 C4 
 | G3 | S | tests and pins of the game moved; old pictures of the world deleted | `app-game` tests, `art`, `present/src/{tiles,light,lighting}*` | the gate | running |
 
 Gates. **G0**: pilot equal, time measured, own `sin` and `cos` decided. **G1**: six scenes at three hours as in the mock-up, nothing floats. **G2**: everything compiles, the town lives sixty days, talk not worse than recorded. **G3**: `gate.ps1 -Full`, tables recorded again, frame time, a list for the owner at the keyboard.
+
+## 13. Review of the game on the picture of solids · 2026-12-25
+
+The owner's word: the game on the new picture is unplayable, so the whole of it is reviewed and then worked through in rounds, speed first; language is left out for now. Six readers (the smaller model, read-only, on `a80d696e`) took one part each: the frame's path in the game, the interface drawn every frame, `setting`, `solid`, `scenery` with `faces`, and the structure of the game and the new core. The coordinator measured. A finding below is a reader's claim from the code unless it says **measured**; a time it names is an estimate until a round measures it. A round takes rows from 13.3, measures before and after with the frame bench, and strikes the rows it closed.
+
+### 13.1 Measured (release, 1920x1080, world picture 1152x918, seed 1, noon, Windows, once or twice each)
+
+| What | Time a frame |
+|---|---|
+| A step of the simulation | 0.015 ms |
+| Drawing a frame in the street, residents talking nearby | median 100 to 162 ms, 95th percentile 295 to 328 ms (budget 33 ms) |
+| The same in the tavern | median 26 to 30 ms, 95th percentile 164 ms |
+| `bubbles::draw_talks` (all of it `bubbles::layout`) | 27 to 102 ms |
+| `side::draw` | 28 to 103 ms; its models and widgets together under 4 ms, the rest unmeasured, and it rises and falls with the bubbles |
+| `Stage::paint` | 27 ms: `Folk::solids` 10, `Setting::draw` 16 |
+| `flat::draw` | 4 ms |
+| `compose::finish` | 4 ms |
+| `tell`, `work`, minimap, pointer, hover | under 0.3 ms together |
+
+The walk of `setting` alone (`examples/walk`, twelve threads): `draw` in the street 3.4 ms median, 6.5 ms at the 99th percentile; in rooms 6.8 ms median, 13 ms at the 99th, 128 ms worst. So the picture of solids is not what makes the street slow: what the interface asks of the picture is. Not measured: the second caller of the bubble layout apart from the rest of the side, a walk, a night, a long game (the book and the chat grow), more than about six people in view.
+
+Fixed before the review (`a46ef575`): the first picture of a street never became whole, because pieces were laid only by `draw` and the game does not draw in the dark.
+
+### 13.2 What the review found, in short
+
+1. **The interface scans the whole picture.** Every bubble, dot and talk asks for the outline of its speaker (`Speaker::of` → `project::runs` → `runs_on`), which walks every point of the picture, and the whole layout is built twice a frame. Measured as the largest cost.
+2. **The game's clock is the drawing.** One step a turn of the loop with no catching up: at 160 ms a frame the world goes about six steps a second, and the keys are read as rarely. A dark of a passage, a change of size and a change of the map stop the world until a picture is whole.
+3. **Nothing is kept between frames in the interface.** The book's seven pages, the chat, the map, the layout table, the hint strip, the list of things to do are built anew each frame.
+4. **People are built again and again.** Poses seldom recur (32 steps of standing, the doing before in the key, a key from a `Debug` string), the painter's threads have no memory of their own, and there is one fineness for every distance.
+5. **The street's live draw does whole-screen work for a few people.** No crowd light on the street (`few`), a shadow map cleared and drawn every frame, every leaf swayed, the whole screen composed on one thread and copied twice.
+6. **Rules of the game live in the application.** Doors, hatches, felling, intrusion and the player's walking are in `app-game`; residents and the headless tools do not see them. `Game` has about 75 fields.
+7. **The seam between game and picture is unwritten.** The order of `size`, `watch`, `work`, `ready`, `draw` and the queries is implicit; a budget under 16 ms means nothing; tests wait in a way the game never does.
+8. **Translation leftovers.** Over 2,000 lines of the mock-up's rooms and scenes in `scenery`, the old lighting in `present`, three calls of `setting` the game never makes.
+
+### 13.3 Findings
+
+Severity: **H** stops play or is a fault seen, **M** costs time or risk, **L** tidiness. Paths are under `crates/`.
+
+#### A. Speed of a frame: what the interface asks of the picture
+
+| # | Sev | Where | Finding | Change |
+|---|---|---|---|---|
+| A1 | H | `app-game/src/bubbles/pop.rs:41`, `view/project.rs:390`, `setting/src/street/ask.rs:32`, `setting/src/frame.rs:72` | **Measured.** The outline of a speaker scans every point of the picture, with a closure and a hash lookup a point, after rebuilding a map of all laid pieces; it is used only for how wide the figure is beside the bubble. | Scan only the box of the thing, keep the runs for one picture and one pick; the bubble takes the box of the person. |
+| A2 | H | `app-game/src/bubbles.rs:375,415,423`, `hints.rs:410` | **Measured in part.** The layout of all bubbles is built in `draw_talks` and again in `rects` for the hint cards. | Build it once a frame and hand it to both. |
+| A3 | M | `app-game/src/bubbles/paint.rs:18` | A talk refused for overlap has already paid for its outline. | Ask for the rows after the place is found. |
+| A4 | M | `app-game/src/view/flat.rs:30`, `view/project.rs:274` | **Measured 4 ms.** For the board and each beast, `before` is asked for every point of a square of 2t by 2t, each time with `flat_box`, `floor_at` and a projection. | Find box and foot once a sprite and ask the picture for one mask. |
+| A5 | M | `app-game/src/hints.rs:455`, `bubbles.rs:355`, `view/project.rs:123` | `person_box` and `crown` run for everybody "with" the player (out of doors the whole town), each over all laid pieces (`extent_on`), several times a frame for the same person. | The boxes of the people on screen once a picture, shared. |
+| A6 | M | `app-game/src/view/flat.rs:49,56`, `sim/src/contact.rs:89` | Signs cover the whole town out of doors; indoors each `with_player` walks all bodies, so signs, heads and boxes grow with the square of the people. | The set of who is seen, once a frame. |
+| A7 | L | `app-game/src/bubbles/paint.rs:47` | Every fading bubble takes a whole frame of scratch (about 2 MB) and draws twice. | A scratch of the bubble's size, or dither while painting. |
+| A8 | L | `setting/src/street/ask.rs:32-103`, `setting/src/frame.rs:72-159` | Runs, extent, level and before are written twice, for the street and for rooms, with rules that drift. | One scanner behind a small trait of questions to a picture. |
+
+#### B. Speed of a frame: the interface itself
+
+| # | Sev | Where | Finding | Change |
+|---|---|---|---|---|
+| B1 | H | `app-game/src/side/mod.rs:60`, `side/book.rs:61` | All seven pages of the book are built every frame, whichever is open and even with the side hidden: beliefs cloned and sorted twice, every entry worded and wrapped. Grows with play. | Build the open page only, kept until the state it reads changes. |
+| B2 | H | `app-game/src/side/chat.rs:367` | The chat sorts and clones all held beliefs, walks the day's lines, searches claims line by line and clones lines into threads each frame; forty are drawn. | Keep the model until lines or beliefs change; build the tail that shows. |
+| B3 | M | `app-game/src/side/mod.rs:209,260` | `chat.clone()` copies every thread and portrait a frame to open one thread; while typing `chat_rect` builds the model again. | Open the thread in the model. |
+| B4 | M | `pane/src/widgets/chat_view.rs` | Up to forty lines wrapped and measured each frame, twice while typing; `Input::of` built three times. | Keep wrapped lines by line and width; pass one `Input`. |
+| B5 | M | `app-game/src/side/book.rs`, `board_screen.rs:172`, `minimap.rs` | `g.opportunities()` rebuilds and sorts the whole list several times a frame while a paper is followed. | Once a step. |
+| B6 | M | `app-game/src/minimap.rs:52` | While shown, the streets (size squared tiles) and names are rebuilt and redrawn each frame. | Keep the still layer by town. |
+| B7 | M | `app-game/src/figures.rs:188-196` | Each portrait formats a `Debug` string as key and clones its pixels each frame; a miss paints on the game's thread (about 10 ms) with four built models kept. | A hashed key, shared pixels, misses on a budget. |
+| B8 | L | `app-game/src/screen.rs:116` | The layout table is parsed on every draw, card, click and wheel. | Keep the solved layout in `Screen`. |
+| B9 | L | `app-game/src/hints.rs` | `target()` and `offers()` with their `allowed()` checks run several times a frame. | Once a frame. |
+| B10 | L | `app-game/src/side/book.rs` (`hit`, `rows`, `row_pixel`) | A click draws the book into a new frame; `row_pixel` does so a row. | Hit-test from the layout. |
+| B11 | L | `side/mod.rs:45`, `minimap.rs:164`, `audible.rs`, `hints.rs`, `windows.rs`, `side/research.rs` | Palette copy, `Theme::generate`, font and pointer set up in each; the winter register drawn twice (`view.rs:90`, `side/mod.rs:106`). | One context of the frame; draw the register once. |
+
+#### C. Speed of a frame: people
+
+| # | Sev | Where | Finding | Change |
+|---|---|---|---|---|
+| C1 | H | `faces/src/folk/drawing.rs:58`, `solid/src/crew.rs:26` | The cache of drawings is `thread_local` and the painter's helpers are new threads at every call: a helper that paints a textured person builds the whole figure (`spec.scene()`) and parses the style file again, every frame. Outside the 10 ms measured. Unverified: count `spec.scene()` first. | Drawing data that can be sent with the pose, or threads that live on. |
+| C2 | H | `faces/src/folk/pose.rs:150-160` | A standing pose is keyed by the clock's step modulo 32, a person and a doing: 32 meshes of about 4 ms before one recurs. | A loop of four to eight steps, or a still body with parts turned. |
+| C3 | H | `faces/src/folk/pose.rs:184` | The doing before, in sixteen shares, is in the key: each change of doing makes poses that seldom return. | Two to four shares, or blend two kept meshes. |
+| C4 | H | `faces/src/folk.rs:47` | `mark` hashes `format!("{who:?}")`: a mood, a load or a wound orphans every pose of the person. | Key on what changes the mesh; keep body apart from face. |
+| C5 | M | `app-game/src/figures/folk.rs:19,242` | The budget of new poses counts poses, not time, knows no distance, and builds on the game's thread; everybody in view is made a world of solids again each frame. | A budget of milliseconds or a worker; skip who has not changed. |
+| C6 | M | `faces/src/folk/pose.rs:17` | One fineness (`FINE` 0.8) at any distance; `Crowd::folk` transforms every corner and clones materials and names each frame. | A coarse level by distance; keep the world of one who stands. |
+| C7 | L | `faces/src/folk.rs` (`With`), `pose.rs` (`Pair`) | The game always passes `with: None`: pairs never run. | Use or remove. |
+
+#### D. Speed of a frame: the street's and the rooms' live picture
+
+| # | Sev | Where | Finding | Change |
+|---|---|---|---|---|
+| D1 | H | `setting/src/street/glass.rs:50`, `solid/src/view/pictures.rs:60`, `view/pane.rs:90` | The street never sets `View::few` (rooms do): every point of a body loops every lamp and reads nine samples of a texture where two would do. | `few = Some(3)` on the glass, as part of `Styles` so that it cannot be forgotten. |
+| D2 | H | `solid/src/view/moving.rs:103` | The map of what those who move shade (512 squared) is cleared and drawn each frame over the box of all movers, flames and door leaves among them. | Only lumps that move and stand in the sun, fitted to their box. |
+| D3 | H | `solid/src/view/moving.rs:210-245` | Lamps are chosen by the half diagonal of the box of all movers, so people apart defeat it; up to six maps are drawn one after another. | Test lamp against lump, draw maps side by side, keep a map while neither moved. |
+| D4 | H | `solid/src/view/pane.rs:266`, `setting/src/street/scene.rs:156`, `app-game/src/view/stage.rs:297`, `view/compose.rs:70` | The whole screen (about 1.06 million points) is composed on one thread each draw, then turned point by point into `Vec<u32>`, then copied into the frame. | Compose the boxes that changed, in bands, straight into 0x00RRGGBB. |
+| D5 | H | `setting/src/street/glass.rs:12,50`, `solid/src/paint.rs:172`, `view/moving.rs:89` | `WIND = 0.5`: every leaf point of the pane, margin included, takes three sines each frame with nobody moving. | A table of phases at 10 to 15 times a second, on screen only. |
+| D6 | H | `setting/src/street/glass.rs:55`, `solid/src/view/pane.rs:104-143` | While walking, each step of four points shifts every buffer of the pane on one thread and rescans the leaves. | A glass wider than the screen by a margin, aimed again when the margin is used. |
+| D7 | H | `setting/src/inside/level.rs:353-394` | In a room `live()` clones each thing's description, runs `parts_of` and writes a string key under a lock, each frame. | Resolve parts when a state changes; key by numbers. |
+| D8 | M | `setting/src/inside.rs:135-147`, `inside/rooms.rs:29`, `inside/level.rs:276` | `name()` clones what lies there and builds string keys at each `ready`, `best`, `looking` and `draw`. | Keep the name until what lies, a state or the stand changes. |
+| D9 | M | `setting/src/inside/level.rs:304`, `scenery/src/scene.rs:39-47` | The mesh cache is emptied whole at 400 (first in, first out in `scenery`); a miss builds on the game's thread. May be the 128 ms worst frame (unverified). | Least recently used, misses counted, door steps made by the painter. |
+| D10 | M | `setting/src/street.rs:362-389`, `street/scene.rs:56`, `scenery/src/scene.rs:53-63` | A door once moved stays among the moving parts for ever and is built anew for each angle (`solid_of` with an angle not stepped), though only the leaf turns. | Build the leaf shut and turn it in `Take.turn`; return shut doors to the still picture. |
+| D11 | M | `solid/src/paint/painter.rs:166-300`, `surface.rs:77`, `lit.rs:220` | A point of a body: 24 numbers widened to f64, roots, a `dyn` call for the texture, powers and noise, a vote of materials, then every lamp with four to nine taps. | Edges and normal once a triangle a frame, f32, two samples for live points. |
+| D12 | M | `solid/src/paint/painter.rs` (`less`), `lit.rs:38,70` | The first shadow on a point allocates two boxes; each point of contact loops all feet and all lamps. | A flat store a layer; feet by area. |
+| D13 | M | `solid/src/view/pane.rs:221` | `load` clears twice and divides in f64 a point, on one thread. | Multiply by the inverse, clear once, in bands. |
+| D14 | M | `solid/src/paint.rs:142` | `shade_point` works out points that `body_point` then overwrites. | Skip them where the layer is live. |
+| D15 | L | `solid/src/crew.rs:28` | Threads are started six or seven times a street frame; the cost on Windows is not measured. | Measure; then threads that live on. |
+| D16 | L | `setting/src/lib.rs:356` | `idle` can read true just after a wish was posted, so draw and painter both take all threads. | `idle = false` in `post()`. |
+
+#### E. Speed of still pictures and of changes
+
+| # | Sev | Where | Finding | Change |
+|---|---|---|---|---|
+| E1 | H | `app-game/src/view/stage.rs:186-193`, `setting/src/lib.rs:412` | A change of the map (a tree felled, a gate) builds a new `Setting` on the game's thread: the painter joined, every picture lost, the dark again. `Setting::change` exists for it and is never called. | Call `change()`; rebuild only when it says no. |
+| E2 | M | `setting/src/street.rs:249-252` | Indoors `key` is `None`, so any change of the street sets `oldest = version` and the whole street is drawn again on leaving. | Keep the last key and record the change by its place. |
+| E3 | M | `setting/src/street.rs:322`, `street/maker.rs:292-300` | After a change near the view the light job builds a second world of all that is around, beside the painter's own. | Rebuild the light only when shadows or lamps change, on the same geometry. |
+| E4 | M | `setting/src/street/maker.rs:132-143,236` | The painter's world is kept by the light's key too, so each quarter of an hour builds the same geometry again. | Key the world by version and region; light it apart. |
+| E5 | M | `solid/src/fill.rs:146,246`, `fill.rs:64-110` | Every band of rows walks every triangle; the scan divides twice a row a triangle in f64. | Triangles by band at `place`; stepped slopes in f32 (gives up bit equality with the mock-up: the owner's word needed). |
+| E6 | M | `solid/src/shade.rs`, `lit.rs:78` | A still point takes 13 taps of sky and 12 of sun, 12 more a lamp. | Stop early where the corners agree, or a coarser sky. |
+| E7 | L | `setting/src/street/maker.rs:238-260` | One step of the painter draws up to thirty pieces and cannot be broken off. | Fewer pieces a step. |
+| E8 | L | `scenery/src/ground/strew.rs`, `solid/src/view/areas.rs:33`, `fill/place.rs:217` | `look.floors` twice a point; all pairs of sixteen places over every row; a whole-world `Vec<bool>` filled on one thread. | Once; a hull; in the jobs. |
+| E9 | L | `app-game/src/objects.rs:294,332,354` | Felling, a chest and a table clone the whole `World` (gates and felling the `Terrain` too) to get past the borrow. | Borrow the fields apart. |
+| E10 | L | `app-game/src/objects.rs:90`, `sim/src/contact.rs:89-99`, `sim/src/floors.rs` | `thing_of` lists every thing a fixture; `together` walks all bodies a door cell; fields of distance are never let go. | An index by place and level; doorways once a pass; a bound. |
+
+#### F. The loop, time and the seam between game and picture
+
+| # | Sev | Where | Finding | Change |
+|---|---|---|---|---|
+| F1 | H | `app-game/src/main.rs:465-511` | One step a turn of the loop and no catching up: a slow frame slows the world and the keys alike. | Gather time and step several times a frame, with a cap. |
+| F2 | H | `app-game/src/view/stage.rs:199-205,272`, `main.rs:465` | Every change of size (a step of zoom, the side folded) empties all pictures, darkens the screen and stops the world until the new picture is whole. | Show the old picture, scaled, while the new one is painted. |
+| F3 | M | `app-game/src/main.rs:465`, `view/stage.rs:272` | Whether the world steps hangs on the picture and on 250 ms of the wall clock: the count of steps differs by machine. | A fixed number of steps for a passage, or keep stepping. |
+| F4 | M | `app-game/src/pointer/route.rs:27,323` | A click is read from the last painted picture: it does nothing before the first picture and in the dark, and depends on the painter's progress. | Read picks from the world's geometry, or write the rule down and test it. |
+| F5 | M | `setting/src/lib.rs:331-345` | The order `size`, `watch`, `work`, `ready`, `draw`, questions is nowhere said; a budget of 16 ms or less is ignored, a longer one changes both waiting and laying. `SPARE` and `DARK` in the game do nothing. | `pump()` and `wait_until_ready(timeout)`; the order in the documentation. |
+| F6 | M | `solid/src/view/pane.rs:165`, `setting/src/street.rs:346` | Laying a piece calls `restore()`, which wipes those who move: a question after `work` and before the next `draw` can miss people. Since `a46ef575` pieces are laid in `take`; the game asks after `draw` within a frame, and before `work` in the step. | Lay inside `draw` and count arrived pieces in `ready`, or keep the movers through a lay; a test for a pick after `work`. |
+| F7 | M | `app-game/src/game/stepping.rs:7-40` | The world's step reads the interface (`busy()`) and runs hints, places learnt and the chat's pulse. | A step without interface, given a rule for time; the interface reads its events. |
+| F8 | L | `app-game/src/bench.rs` | The bench is not the loop: two steps a frame, no waiting, no pointer; no times by part. | Drive the loop's own body with a script; give times by part; a budget asserted. |
+
+#### G. Faults
+
+| # | Sev | Where | Finding | Change |
+|---|---|---|---|---|
+| G1 | H | `setting/src/inside.rs:268-275,311` | `leave()` drops pictures but keeps `asked`: leaving a room and coming back at the same cell and light posts no wish, and `ready()` stays 0. Not observed. | `asked = None` where pictures go; a test of leaving and coming back. |
+| G2 | M | `app-game/src/figures/folk.rs:285` | `rests` is keyed by person, x and y with no floor or fixture, is never emptied and outlives the stage: a seat's height of another fixture, and a `None` for ever. | Key by place, level, fixture and spot; empty with a new setting. |
+| G3 | M | `app-game/src/objects.rs:26` (`Used`) | Shut doors and open hatches are known to the application only: residents walk through a door the player shut, and sight in `sim` ignores it. | Door and hatch state in `sim`. |
+| G4 | M | `app-game/src/side/mod.rs` (`g.side.see`) | Lines are marked seen when the chat rests and is not drawn. | Mark when `draw_chat` ran. |
+| G5 | M | `app-game/src/side/book.rs:126-134` | The cache of routes is keyed by seed, start and goal, yet walks paths that road work changes; it also outlives the session. | The terrain's revision in the key, or the cache in the view's state. |
+| G6 | M | `app-game/src/game/space.rs:226-240` | A link's stairs or hatch is guessed as the nearest such fixture on either level. Not observed. | Store the fixture in `world::built::Link`. |
+| G7 | M | `genesis/src/built.rs:263` | When all forty tries fail the best building is kept with links to ways that were cut. Not observed. | Leave cut ways out of `links`; a test fails on a cut that takes access. |
+| G8 | M | `solid/src/world.rs:160-163,199-200` | Numbers of materials and parts are cast to `u16` and wrap past 65,535; every `take` adds its materials again. Whether a real world reaches it is unknown. | `u32`, or assert and merge materials. |
+| G9 | L | `setting/src/lib.rs:381-390` | The tools' calls (`cameras`, `level_world`, `named`) fill the game's own store of rooms and can push out a room the painter will not send again. | A store of their own. |
+| G10 | L | `setting/src/street/maker.rs:269-277` | Palettes are kept by the light's key alone and outlive a change of the map or of `detail`. | Add the version. |
+| G11 | L | `app-game/src/game/query.rs:22` | `target()` takes the first indoor place whose entry is within one of the player; a neighbour's door can hide the right one. | Look for `building.step == here` first. |
+| G12 | L | `app-game/src/game/stepping.rs:143` | `Game::hash` is written by hand and leaves out `climbed`, `took` and `chain`. | Each state hashes itself, taken apart in full. |
+| G13 | L | `app-game/src/view/compose.rs:82` | Rows above the world give a negative number cast to `usize` (overflow in debug) if a layout puts the world lower. Unverified. | Compute for open rows only. |
+| G14 | L | `app-game/src/main_options.rs:73,217` | `--seed abc` becomes 0 without a word. | Parse once with errors. |
+
+#### H. Architecture
+
+| # | Sev | Where | Finding | Change |
+|---|---|---|---|---|
+| H1 | H | `app-game/src/doors.rs:114,153`, `objects.rs:234-375`, `combat.rs`, `wild.rs`, `game/space.rs:121` | Rules (intrusion, waking after a fall, felling, doors, hatches, the player's walking and collision, a private `Floors`) live in the application and change minds, rumours, purses and terrain: the headless tools cannot run or replay them (project rule 6 gives outcomes to the engine). | Commands of the player in `town` or `sim` that return outcomes; the application words them. |
+| H2 | M | `app-game/src/game.rs:167`, `view/stage.rs`, `minimap.rs:20`, `view/signs.rs:33`, `figures.rs:126`, `side/book.rs:124`, `board_screen.rs:232`, `beasts.rs:98`, `item_rows` | The renderer with its thread lives in `Game`; the rest of the view's state is in thread-locals, shared between games and tests on a thread. | One `View` owned by the loop. |
+| H3 | M | `app-game/src/side/mod.rs` (`show`, `anchor`, `see`, `scroll.set`), `side/chat.rs` | Drawing changes the view's state through `Cell` and `RefCell` on `&Game`: skipping or keeping a draw changes what the game does. | Move it to a step with `&mut`. |
+| H4 | M | `scripts/check_layers.py:44-66` | The layer check ranks the new crates but would let `world` depend on `solid`, `scenery` or `present`; only `lingua` and `sim` are held. The readers found no float, hash iteration, clock or thread in `world`, `genesis`, `sim`, `town` outside tests. | Forbid `solid`, `scenery`, `setting`, `faces`, `art`, `present` under `kernel`, `world`, `genesis`, `sim`, `town`. |
+| H5 | M | `scenery/src/extra.rs:54`, `setting/src/things.rs:10` | `scenery` knows the game's kinds as strings (`format!("Kind::{:?}")`); an unknown one becomes a crate without a word. | The mapping in `setting`, as a `match` that is whole. |
+| H6 | M | `scenery/src/usable.rs:40`, `check.rs:9-15`, `extra.rs:54`, `kinds.rs:40,44` | What a kind does is spread over string matches and lists; a new kind means several files and a miss is silent; `make` takes an untyped `Val` whose mistyped key reads as 0. | `use`, `budget` and a group on `Kind`; clamp to the declared range. |
+| H7 | M | `solid/src/view.rs:116`, `layer.rs:36` | `View` is a renderer of a whole picture, of a window and a compositor of a pane, switched by options; every buffer is public and `setting` reaches into them. | A still renderer, a pane and a shared live layer; private buffers, questions and a config. |
+| H8 | M | `app-game/src/side/mod.rs:43,106` | The side draws the world's windows, and the register twice. | One ordered list of layers in the frame. |
+| H9 | L | `setting/src/lib.rs:167-211` | The trait `Scene` mixes setting up, the painter's protocol, drawing and nine questions. | Three traits: update, paint, ask. |
+| H10 | L | `app-game/src/main_options.rs:73,217`, `game.rs:297-420` | Arguments are parsed again by many callers through a global; `start_on` also composes world, society, language and the start. | Parse once into `Options`; build a session in one place and hand it in. |
+
+#### I. One job for one thing
+
+| # | Sev | Where | Finding | Change |
+|---|---|---|---|---|
+| I1 | H | `app-game/src/game.rs:127` | `Game`: about 75 fields (simulation, rules, input, view, developer tools, chat, journal, the winter demo) and `impl` blocks in over thirty files. | A session without interface, a view's state, a developer's state; rules take the session only. |
+| I2 | M | `app-game/src/side/mod.rs:42` | `draw` solves the layout, builds five models and draws windows, bar, book, composer, chat, register, sound buttons, strip, research panel and the dragged thing. | Build models, then draw; world overlays from `view::frame`. |
+| I3 | M | `app-game/src/view/project.rs` | Mapping of places, hit-testing with rules of the game, rings and outlines in one file. | Project, pick and marks. |
+| I4 | M | `app-game/src/game/space.rs` (455 lines), `main.rs` (523 lines), `side/book.rs` | Movement, doors, stairs, reach and messages; module list, palette, sound, shots and the loop; models, mouse, keys and path search. | Split by job. |
+| I5 | M | `setting/src/street.rs:72-399`, `lib.rs:499` | `Street` (about thirty fields) keeps changes, schedules, lays, gathers movers and answers; `lib.rs` holds furniture geometry. | `Changes`, `Scheduler`, `Movers`; `rest_of` beside the furnishing. |
+| I6 | M | `scenery/src/nature/trees.rs` (`broad` about 230 lines, `pine` about 170) | Skeleton, leaves, snow, fruit and detail in one function each. | Skeleton, then dress. |
+| I7 | L | `setting/src/street/build.rs`, `app-game/src/figures/folk.rs` (`solids`) | Choosing, state, placing and meshing together. | Gather, track, show. |
+
+#### J. The same thing written twice
+
+| # | Sev | Where | Finding | Change |
+|---|---|---|---|---|
+| J1 | M | `setting/src/lib.rs:54-65`, `sim` (`Floor`), `world` things (`Stand`), `app-game` (`Dropped`, `Fix`, tuples) | A place on a floor has at least four shapes with conversions by hand. | `Floor` and `Spot` in `world`. |
+| J2 | M | `app-game/src/pointer/route.rs`, `side/book.rs:131`, `sim/src/path.rs`; `probe/walk.rs`, `probe/mouse.rs:29`, `objects.rs` | Three searches of the street with different rules; goal to tile three times; only the probe can walk from one building into another. | One search in `sim` with a rule of what can be walked; one goal to tile. |
+| J3 | M | `sim/src/way.rs:90`, `app-game/src/game/space.rs:191`, `town/src/sight.rs`, `sim/src/spots.rs` | The nearest free cell and the walk over a rectangle's cells, four times. | `Rect::cells()` and `Lattice::nearest` in `world::built`. |
+| J4 | M | `scenery/src/furniture/parts.rs`, `street/parts.rs`, `extra.rs:150-204` | Materials (wood, rough, iron), flame and light in two or three copies. | One module of materials and one flame. |
+| J5 | L | `scenery`: `disc`, `tri`, snow, "seed, else 1" (five places), the kit-and-make build (three), season lists (three, in different order) | Helpers written by several workers. | A module of shapes; `Kind::mesh(&Val)`; one list of seasons. |
+| J6 | L | `solid/src/view.rs`, `view/pane.rs`, `shade.rs`, `lens.rs`, `fill/place.rs`, `whole` | Two composers of the two layers; the turn in `Shade` twice; world to view in three files; two sets of `round` and `floor`. | One composer, one transform. |
+| J7 | L | `app-game`: `minimap.rs` and `side/book.rs` (the map), `view.rs` and `side/focus.rs` (titles), `book.rs` and `side/status.rs` (health words), `view/stage.rs:73` and `view/compose.rs:20` (weather, season) | Each twice. | One function each. |
+
+#### K. Tests
+
+| # | Sev | Where | Finding | Change |
+|---|---|---|---|---|
+| K1 | H | the gate on `a80d696e`, 2026-12-25 | **Measured.** The full gate fails in 21 test binaries and in `lingua-bench --check` and `solid check`; which are recorded values to record again and which are faults is not yet read. | Read them one by one (the round before any other). |
+| K2 | M | `setting/src/street/tests.rs:189`, `tests/marks.rs:34` | Tests wait with `work(1000)`, the patient path the game never takes (so the dark of `a46ef575` passed them), in loops that hang. | Budgets of 5 and 12 ms with an end. |
+| K3 | M | `setting/src/lib.rs:412-438` | No test reaches `change`, `board`, `door_of`, `detail`, a street door's `part`, the overflow of `CHANGES`, a change of size while running. | A picture after `change` or `part` against that of a fresh `Setting`. |
+| K4 | M | `solid/src/view` | Nothing in the crate tests the pane (`lay`, `aim`, `compose_part`), `few`, or the same picture on one and on twelve threads there. | A pane against a whole draw, at 1 and 12 threads, with `few`, walking. |
+| K5 | M | `faces`, `app-game/src/figures` | No test bounds the poses built a second for a crowd that stands or walks; none reaches `Folk`. | A count over some hundreds of frames, and of scenes built when painting on threads. |
+| K6 | L | `solid/src/crew.rs:37`, `sim/src/step.rs:74`, `app-game/src/main.rs:56-68` | `cfg!(test)` changes how jobs are split; a comment says its tests were never run; test modules named `stage3` to `stage6e`. | A threshold handed in; run them; names by subject. |
+| K7 | L | `app-game` | No test counts calls of `runs` or builds of the book and the chat a frame. | Counters with a bound. |
+
+#### L. Dead code
+
+| # | Sev | Where | Finding | Change |
+|---|---|---|---|---|
+| L1 | M | `scenery/src/rooms*`, `town*`, `scene.rs:153-282` | The game uses `covered`, `eye_of`, `net_of`, `Block`, `Eye`; the mock-up's furnisher, ready scenes, `world_of`, `movers_at`, `burning` (over 2,000 lines) are called by examples and tests only and repeat `setting/src/inside`. | A crate or feature for development, or delete. |
+| L2 | M | `setting/src/lib.rs:404,421,428` | The game never calls `mark`, `board` or `door_of`: silhouettes, opened crowns, the notice board and the door scene never show in play. | Wire them in or delete. |
+| L3 | L | `present/src/lighting.rs` (but `rgb32`), `present/src/sprite.rs`, `world/src/joint.rs:5-7` | Left from the old drawing; a comment names `present::tiles`, which is gone. | Delete; mend the comment. |
+| L4 | L | `solid/src/paint/marks.rs:89`, `fixtures`; `app-game/src/hover.rs` (alt marks), `view/stage.rs:22-23`, `side/chat.rs` (unread counts) | Used by comparisons with the mock-up only; a flag nothing sets; budgets with no effect; counts for a row that is hidden. | Behind a feature, or remove. |
+| L5 | L | `solid/src/view/part.rs`, `view/parts.rs` | One is held windows, the other drawing in steps. | `window.rs`, `steps.rs`. |
+
+### 13.4 Rounds
+
+Each round ends with the frame bench before and after (street at noon, tavern, a walk; 1920x1080; three runs) and the gate. A round touches one lane's files where it can.
+
+| Round | Rows | Aim |
+|---|---|---|
+| 0 | K1, F8 | The gate read and green or its recorded values recorded again; a bench that gives times by part, so that every later round is measured the same way. |
+| 1 | A1, A2, A3, A5, A6, A4 | What the interface asks of the picture: expected to take the street from over 100 ms to about 40 (an estimate: the bubbles and the side fall away, `paint` stays). |
+| 2 | F1, F2, F3, E1 | The world keeps its pace whatever a frame costs; no dark for a zoom, a fold or a felled tree. |
+| 3 | D1, D2, D3, D4, D5, D6 | The street's live draw. |
+| 4 | C1, C2, C3, C4, C5, C6 | People: poses that recur, nothing built on the painter's threads. |
+| 5 | B1 to B11, A7 | The interface keeps what it built. |
+| 6 | D7 to D16, E2 to E10 | Rooms, changes, still pictures. |
+| 7 | G1 to G14, F4, F5, F6, K2 to K7 | Faults and the tests that would have found them; the seam written down. |
+| 8 | H1, G3, I1, H2, H3, F7, J1, J2, J3 | Rules out of the application, `Game` split, one place on a floor. |
+| 9 | H4 to H10, I2 to I7, J4 to J7, L1 to L5 | Layers held by the check, the rest of the tidying, dead code out. |

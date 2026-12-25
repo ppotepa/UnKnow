@@ -2,6 +2,16 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-25 · Everything merged, the first picture mended, the game on solids reviewed
+
+Merged into `main` and pushed: all 34 `solid/*` branches and `dialogs` through `solid-world` (`a80d696e`), with the work left uncommitted in the worktrees of `solid/s5`, `solid/tg` and `dialogs` committed as found. Both lanes had used decisions 437 to 444: those of the world as solids are now 466 to 473, in the foundation, the briefs and the code's comments. The character engine's submodule is at `0c0dfe5`, pushed. Left out: four changed files of the engine in the worktree of `solid/d2` (cloth over a lap), not compiled.
+
+The full gate on `a80d696e`, once, Windows: FAILED in 21 test binaries and in `lingua-bench --check` and `solid check`; the failures are not yet read (`docs/masterplan.md` 13.3, K1). `main` was pushed in that state on the owner's order.
+
+The game showed a dark screen for ever: the street's `ready()` counted pieces laid on the glass, they were laid only by `draw`, and the game does not draw before the first picture is whole. Pieces are now laid when they are taken (`a46ef575`, `crates/setting/tests/first.rs`: 0.05 after 120 s before, whole in 0.8 s after); the game's window looked at once after the change.
+
+Measured, release, 1920x1080, seed 1, noon, one or two runs: a frame in the street 100 to 162 ms median, of it the bubbles' layout 27 to 102 ms and the side 28 to 103 ms, the picture of the world 27 ms; a step 0.015 ms. The review of the game and the picture by six readers and the rounds of work are in `docs/masterplan.md` section 13. Nothing of the review is changed in code yet.
+
 ## 2026-12-25 · Talk repaired by rules: written, read and compiled, not tested
 
 Decisions 454 to 465. The 595 lines of the day before were read for their causes: 120 with no reading, 56 read with a hole, 124 answered with nothing, 74 answered wrongly, and under them one cause, a reader and answers made of single cases, whose repairs did not carry over to new lines. This round replaces cases by rules. The reader: five roles any deed takes, bound by preposition and class; openers, closers, tags and address taken off every clause by data; adverbs a verb has no place for left out of the claim; verbs of two words as valency patterns with their own event; agreement before a clause; meanings for 151 verbs, 7 adjectives and 26 nouns. Reference: a pronoun takes the newest record of its kind; a line that is not read still leaves the people and things it names; parts of sentences and corrections go on from the last question or request; short moves take up what was held out; the parts of a wrong told over several lines are one claim. Answers: own deeds denied, a wrong told taken up, a ware asked of its dealer ordered, what a trade does from the world's files, how two stand from the bond with the deed behind it, a reason with every refusal, statements answered by what they do, a promised silence kept on every path, a confession that moves the bond.
