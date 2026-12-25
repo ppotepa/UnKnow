@@ -461,6 +461,7 @@ fn check_affect_on_starts_a_few_fewer_conversations_than_off_since_quarrels_coun
     let (_, _, _, off) = run_town(1, None, days, Feel::Off, true);
     let (_, _, _, on) = run_town(1, None, days, Feel::On, true);
     let (off, on) = (off.iter().sum::<u32>(), on.iter().sum::<u32>());
+    assert!(off > 0, "the run has conversations to compare");
     assert!(on <= off && on * 4 >= off * 3, "off {off}, on {on}");
 }
 
