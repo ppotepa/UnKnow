@@ -118,3 +118,17 @@ fn the_watcher_is_seen_behind_what_stands_in_a_room() {
     println!("in the tavern: {} points drawn, {} of the body seen, of about {}", most[0], most[1], most[2]);
     assert!((most[0] + most[1]) * 10 >= most[2] * 3 && most[0] > 0, "{most:?}");
 }
+
+#[test]
+fn a_post_before_the_watcher_hides_nobody() {
+    let world = genesis::generate(&Params { seed: 1, ..Params::default() });
+    let mut s = setting(&world);
+    let n = world.map.size();
+    let free = |p: Pos| world.map.walkable(p) && world.map.get(p) != Tile::Door;
+    // on the tile north of a post, with nothing else before them
+    let clear = |p: Pos| free(p) && world.map.get(Pos::new(p.x, p.y + 1)) == Tile::Lamp && (2..=4).all(|y| (-1..=1).all(|x| free(Pos::new(p.x + x, p.y + y))));
+    let behind = (8..n - 8).flat_map(|y| (8..n - 8).map(move |x| Pos::new(x, y))).find(|p| clear(*p)).expect("a post in the open");
+    let [differ, body, all] = shown(&mut s, spot(behind));
+    println!("behind a post at {behind:?}: {differ} points drawn, {body} of the body seen, of about {all}");
+    assert!(differ == 0 && body * 3 > all, "{differ} {body} {all}");
+}

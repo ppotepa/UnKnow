@@ -14,8 +14,11 @@ use std::sync::Arc;
 const PALE: V3 = [150.0, 146.0, 158.0];
 /// A picture darker than this, 0 to 255, asks for the pale ink.
 const DARK: f64 = 52.0;
-/// One of whom less is hidden is not lost: a tuft of grass at the feet, the leg of a chair.
-const HIDDEN: f64 = 0.18;
+/// One is lost from sight when so much of the head and the shoulders is hidden: not by a post they pass, nor by a counter
+/// or a tuft of grass before the legs.
+const HIDDEN: f64 = 0.5;
+/// The head and the shoulders: so much of the height of a shape, from the top.
+const TOP: f64 = 0.33;
 
 /// Who shall not be lost from sight.
 #[derive(Clone, Debug, Default)]
@@ -90,21 +93,23 @@ impl View {
     }
     fn show_hidden(&mut self, movers: &World, s: &Shape, apart: bool) {
         let cols = self.live.cols;
-        let (mut all, mut hidden, mut light) = (0, Vec::new(), 0.0);
+        let (mut all, mut lost, mut hidden, mut light) = (0, 0, Vec::new(), 0.0);
+        let top = (s.h as f64 * TOP).ceil() as usize;
         // people hide each other for a moment only, and nothing is seen through them; the leaf of a door is a thing
         let thing = |id: i32| usize::try_from(id - P0).is_ok_and(|t| movers.lumps.get(movers.lumps.partition_point(|l| l.t1 <= t)).is_some_and(|l| l.useful && !l.quiet));
         for y in 0..s.h {
             for x in (0..s.w).filter(|&x| s.on(x as i64, y as i64)) {
-                all += 1;
+                all += u32::from(y < top);
                 let id = self.live.ids[self.middle(s.x + x, s.y + y)];
                 if thing(id) || (0..P0).contains(&id) && !(apart && self.walled(id)) {
                     let [r, g, b, _] = self.shown((s.y + y) * cols + s.x + x);
                     light += f64::from(r) * 0.35 + f64::from(g) * 0.45 + f64::from(b) * 0.2;
+                    lost += u32::from(y < top);
                     hidden.push((x, y));
                 }
             }
         }
-        if (hidden.len() as f64) < f64::max(3.0, f64::from(all) * HIDDEN) {
+        if hidden.len() < 3 || f64::from(lost) < f64::from(all) * HIDDEN {
             return;
         }
         let ink = if light / (hidden.len() as f64) < DARK { PALE } else { LINE };

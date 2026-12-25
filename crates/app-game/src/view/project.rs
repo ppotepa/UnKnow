@@ -114,7 +114,6 @@ pub(crate) fn hidden(g: &Game, who: PersonId) -> bool {
 }
 
 /// True when a person is not lost from sight: they are seen, or their shape is drawn over what hides them.
-#[cfg(test)]
 pub(crate) fn shows(g: &Game, who: PersonId) -> bool {
     !hidden(g, who) || shown(g).is_some_and(|s| s.marked.contains(&who.0))
 }

@@ -1265,11 +1265,11 @@ Branch `life`. The joints between the packets (`On::Counter`, `With::share`, `Re
 
 | Packet | What | Owns | Done when | State |
 |---|---|---|---|---|
-| LA | silhouettes, opened crowns, the board as a solid | `app-game/src/view/{stage,project,pick,flat}.rs`, `beasts.rs`, `setting/src/lib.rs` | the player is seen behind a house, under an oak and behind furniture; the board is picked and read | open |
-| LB | two in talk turned to each other | `faces/src/folk*`, `app-game/src/figures/folk.rs`, `figures/folk/pairs.rs`, library `pair.rs` | feet stay within 2 cm, nothing jumps at the start or the end | open |
+| LA | silhouettes, opened crowns, the board as a solid | `app-game/src/view/{stage,project,pick,flat}.rs`, `beasts.rs`, `setting/src/lib.rs` | the player is seen behind a house, under an oak and behind furniture; the board is picked and read | merged into `life` at `74987fb8` |
+| LB | two in talk turned to each other | `faces/src/folk*`, `app-game/src/figures/folk.rs`, `figures/folk/pairs.rs`, library `pair.rs` | feet stay within 2 cm, nothing jumps at the start or the end | merged into `life` at `fa6fcf40` |
 | LC | clothes of one who sits, arms of one who sleeps | library `drape.rs`, `sit.rs`, `plight.rs`, `build.rs`, `checks/looks.rs` | no fault in 1,728 pictures | open |
 | LD | hands of whoever serves at a counter | library `bodies.rs`, `work.rs`, `motion.rs`, `checks/moving.rs`; `figures/folk/station.rs`, `setting/src/rest.rs` | hands on the counter, not in it nor in the goods | open |
-| LE | signs clear of heads, the door in the dark, the developer's panels | `app-game/src/view/{signs,dark}.rs`, `hover.rs`, `devview.rs`, `minimap.rs`, `hints.rs` | one behind the other: both heads seen; each house shows its own door | open |
+| LE | signs clear of heads, the door in the dark, the developer's panels | `app-game/src/view/{signs,dark}.rs`, `hover.rs`, `devview.rs`, `minimap.rs`, `hints.rs` | one behind the other: both heads seen; each house shows its own door | merged into `life` at `07422afe` |
 
 ## 13. Review of the game on the picture of solids · 2026-12-25
 

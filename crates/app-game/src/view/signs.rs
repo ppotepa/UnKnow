@@ -157,7 +157,7 @@ fn head_box(g: &Game, who: PersonId) -> Option<Box4> {
 }
 
 /// Lays out the signs of who is with the player, from the nearest to the farthest, clear of each other and of everybody
-/// else's head. Who is hidden behind something has none.
+/// else's head. Who is lost from sight has none.
 pub(super) fn laid(g: &Game) -> Vec<Laid> {
     let u = (project::tile_px(g) / 16).max(1);
     let with: Vec<PersonId> = (0..g.sim.bodies().len() as u32).map(PersonId).filter(|&p| g.with_player(p)).collect();
@@ -165,7 +165,7 @@ pub(super) fn laid(g: &Game) -> Vec<Laid> {
         .iter()
         .copied()
         .chain((!with.contains(&g.player)).then_some(g.player))
-        .filter(|&p| p == g.player || (project::may_show(g, p) && !project::hidden(g, p)))
+        .filter(|&p| p == g.player || (project::may_show(g, p) && project::shows(g, p)))
         .filter_map(|p| Some((p, head_box(g, p)?)))
         .collect();
     let mut people: Vec<PersonId> = with.into_iter().filter(|&p| p != g.player).collect();
@@ -176,7 +176,7 @@ pub(super) fn laid(g: &Game) -> Vec<Laid> {
         let heard = g.marks.iter().any(|m| m.0 == who);
         let Some((kind, eighths)) = track(who.0, kind_of(g.sim.tension(who).expression(), heard), g.anim) else { continue };
         let ((Some(rows), ink), Some(head)) = (sign_rows(kind), project::head(g, who)) else { continue };
-        if project::hidden(g, who) {
+        if !project::shows(g, who) {
             continue;
         }
         let others: Vec<Box4> = heads.iter().filter(|h| h.0 != who).map(|h| h.1).collect();
