@@ -49,9 +49,9 @@ impl Sim {
             if let Some((&(due, _), _)) = self.queue.first_key_value() {
                 span = span.min(due.saturating_sub(self.now.0).saturating_sub(1));
             }
-            for (walker, &hurry) in self.walkers.iter().zip(&self.hurry) {
+            for (i, walker) in self.walkers.iter().enumerate() {
                 if let Some(walker) = walker {
-                    let step = if hurry { HURRY_SECONDS } else { STEP_SECONDS };
+                    let step = self.tile_seconds(i);
                     span = span.min(u64::from(walker.path[0].seconds(step).saturating_sub(walker.progress).max(1)));
                 }
             }

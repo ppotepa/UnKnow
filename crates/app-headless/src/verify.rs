@@ -404,7 +404,7 @@ fn verify_options_run(mut reader: BufReader<File>, header: String, said: bool) -
     }
     let (opts, scenario, without) = Options::from_pairs(&kv).map_err(|e| invalid(2, e))?;
     if opts.minds_version()? != *minds { return Err(invalid(1, format!("minds configuration mismatch: the record has {minds}, the options make {}", opts.minds_version()?))); }
-    let params = world::Params { seed, size, people, scenario, tile_cm: world::TILE_CM };
+    let params = world::Params { seed, size, people, scenario, tile_cm: world::TILE_CM, tempo: world::Tempo::DEFAULT };
     let visible = people + opts.visitor as u16;
     let mut count = 0u64;
     let mut script = |_: &[String]| -> io::Result<Vec<Cmd>> { Ok(inputs.clone()) };

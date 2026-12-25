@@ -1,6 +1,6 @@
 //! Tests of people inside buildings: the way to a station, who stands where, who is together, and the time it takes.
 
-use world::built::{Cell, FixtureKind, Task, CELL};
+use world::built::{Cell, FixtureKind, Task, CELL, UNIT};
 
 use super::*;
 use crate::spots::Aim;
@@ -99,7 +99,10 @@ fn check_arrivals(sim: &Sim, due: &mut [Option<(Point, u64)>]) {
         match due[i] {
             Some((to, by)) if to == end => assert!(sim.now().0 <= by, "seed {}, person {i} is still under way to {end:?}", sim.world().params.seed),
             _ => {
-                let left: u32 = w.path.iter().map(|leg| leg.seconds(STEP_SECONDS)).sum();
+                // without hurry: who stops hurrying on the way still has to be in time
+                let params = &sim.world().params;
+                let step = params.tempo.tile_seconds(params.tile_cm, sim.world().people[i].age, false);
+                let left: u32 = w.path.iter().map(|leg| leg.seconds(step)).sum();
                 due[i] = Some((end, sim.now().0 + left as u64 + 60));
             }
         }
@@ -151,7 +154,12 @@ fn everybody_in_ten_towns_has_a_place_of_their_own_for_three_days() {
     }
 }
 
-/// The seconds a way of points takes at a walk: 20 a tile, 5 a cell, 7 a slanted cell, and what a link says.
+/// The seconds the first person takes over a stretch `long` units long: a tile's share of their seconds, rounded.
+fn over(sim: &Sim, long: i32) -> u32 {
+    ((long as u32 * sim.tile_seconds(0) + UNIT as u32 / 2) / UNIT as u32).max(1)
+}
+
+/// The seconds a way of points takes at the first person's walk: by the length of each stretch, a link by its steps.
 fn seconds(sim: &Sim, way: &[(i8, i32, i32)], inside_from: usize) -> u32 {
     let b = &sim.world().built[0];
     let mut sum = 0;
@@ -159,14 +167,13 @@ fn seconds(sim: &Sim, way: &[(i8, i32, i32)], inside_from: usize) -> u32 {
         let (dx, dy) = ((w[1].1 - w[0].1).abs(), (w[1].2 - w[0].2).abs());
         sum += if w[0].0 != w[1].0 {
             let link = b.links.iter().find(|l| [l.low.0, l.high.0].iter().all(|nr| *nr == w[0].0 || *nr == w[1].0)).unwrap();
-            link.steps as u32 * 5
+            over(sim, link.steps as i32 * CELL)
         } else if n + 1 < inside_from {
-            assert_eq!(dx + dy, 256);
-            20
+            assert_eq!(dx + dy, UNIT);
+            over(sim, UNIT)
         } else {
             // in between the length is worked out as the greater part and 27/64 of the smaller
-            let long = dx.max(dy) + dx.min(dy) * 27 / 64;
-            ((long * 20 + 128) / 256) as u32
+            over(sim, dx.max(dy) + dx.min(dy) * 27 / 64)
         };
     }
     sum
@@ -207,11 +214,12 @@ fn a_walk_upstairs_and_one_to_the_cellar_take_the_time_of_their_length() {
 
         let need = seconds(&sim, &way, door);
         let to_stairs = seconds(&sim, &way[..=stairs], door);
-        sim.advance(to_stairs + link.steps as u32 * 5 / 2 - 1);
+        let half = over(&sim, link.steps as i32 * CELL).div_ceil(2);
+        sim.advance(to_stairs + half - 1);
         assert_eq!(sim.bodies[0].floor, Floor::In { place, level: 0 }, "half way of the link the level changes");
         sim.advance(1);
         assert_eq!(sim.bodies[0].floor, Floor::In { place, level });
-        sim.advance(need - to_stairs - link.steps as u32 * 5 / 2 - 1);
+        sim.advance(need - to_stairs - half - 1);
         assert!(sim.walkers[0].is_some(), "one second before the end");
         sim.advance(1);
         assert!(sim.walkers[0].is_none(), "there after {need} seconds");

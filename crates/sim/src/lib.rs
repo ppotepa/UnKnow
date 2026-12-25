@@ -49,8 +49,6 @@ pub const YEAR: u64 = GameTime::DAYS_PER_SEASON * GameTime::SEASONS;
 pub const fn day_before(lived: u32) -> u64 {
     if lived == 0 { START_DAY } else { START_DAY + YEAR - lived as u64 }
 }
-/// Game seconds a person needs to cross one tile.
-const STEP_SECONDS: u32 = 20;
 /// Seconds between contact passes.
 const CONTACT_EVERY: u64 = 5 * GameTime::MINUTE;
 /// Seconds between mood updates.
@@ -63,8 +61,6 @@ const SLOT_JITTER: i64 = 15 * 60;
 const SHOCK_RADIUS: i32 = 12;
 /// How long an incident is remembered, in seconds.
 const MEMORY: u64 = 3 * GameTime::DAY;
-/// Seconds a hurrying person needs per tile.
-const HURRY_SECONDS: u32 = 13;
 /// Share of the way the mood moves toward the people's mean at each mood pass, in 1/1000.
 const PULL: u32 = 1;
 /// Share of an incident's strength that goes straight into the mood, in percent.
@@ -390,6 +386,11 @@ impl Sim {
     /// The bodies of all people, indexed by `PersonId`.
     pub fn bodies(&self) -> &[Body] {
         &self.bodies
+    }
+
+    /// Whether this person hurries on their way.
+    pub fn hurries(&self, who: PersonId) -> bool {
+        self.hurry[who.index()]
     }
 
     /// A person's tension right now.

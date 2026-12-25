@@ -74,7 +74,7 @@ pub struct Setup {
 
 impl Setup {
     fn params(&self) -> Params {
-        Params { seed: self.seed, size: self.size, people: self.people, scenario: world::Scenario::Road, tile_cm: world::TILE_CM }
+        Params { seed: self.seed, size: self.size, people: self.people, scenario: world::Scenario::Road, tile_cm: world::TILE_CM, tempo: world::Tempo::DEFAULT }
     }
 
     /// The run, rebuilt: the road town with the living world, the culture as asked, `days` days on.

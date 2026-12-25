@@ -26,6 +26,8 @@ pub struct Params {
     pub scenario: Scenario,
     /// The width of a tile in centimetres, one of `TILE_CMS`.
     pub tile_cm: u16,
+    /// How fast the clock runs and how fast people go.
+    pub tempo: Tempo,
 }
 
 /// Which world a generation makes.
@@ -42,7 +44,7 @@ pub enum Scenario {
 
 impl Default for Params {
     fn default() -> Self {
-        Params { seed: 1, size: 96, people: 30, scenario: Scenario::Town, tile_cm: TILE_CM }
+        Params { seed: 1, size: 96, people: 30, scenario: Scenario::Town, tile_cm: TILE_CM, tempo: Tempo::DEFAULT }
     }
 }
 
@@ -418,6 +420,8 @@ impl World {
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
         h.u64(self.params.seed).u16(self.params.size).u16(self.params.people).u16(self.params.tile_cm);
+        let t = self.params.tempo;
+        h.u16(t.time_scale).u16(t.walk).u16(t.hurry).u8(t.child).u8(t.old).u16(t.player_walk).u16(t.player_run);
         h.bytes(self.name.as_bytes());
         for tile in &self.map.tiles {
             h.u8(*tile as u8);
@@ -542,9 +546,11 @@ pub mod lamps;
 pub mod roster;
 pub mod sheet;
 pub mod social;
+pub mod tempo;
 pub mod terrain;
 pub mod things;
 pub use character::Character;
+pub use tempo::Tempo;
 pub use sheet::{Attribute, Sheet, Skill};
 pub use social::{beast, kind_code, kind_word, About, Deed, Evidence, Feeling, Relation};
 pub use lingua::mcl::gist::{Gist, Moment, Site, Stance, Stuff, Who};

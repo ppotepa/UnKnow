@@ -3,7 +3,7 @@
 use super::check::{check, check_world, short_of_beds};
 use super::*;
 use crate::{generate, try_generate, Refused};
-use world::{Params, Pos, Scenario, TILE_CMS};
+use world::{Params, Pos, Scenario, Tempo, TILE_CMS};
 
 fn report(faults: Vec<String>) {
     assert!(faults.is_empty(), "{} faults:\n{}", faults.len(), faults[..faults.len().min(40)].join("\n"));
@@ -31,7 +31,7 @@ fn a_tile_of_another_width_gives_sound_buildings() {
         // the rows of the road have to take every home, so it is tried with more seeds
         for (scenario, size, people, seeds) in [(Scenario::Town, 96, 30, 6), (Scenario::Town, 44, 16, 6), (Scenario::Road, 96, 32, 20), (Scenario::Towns, 96, 30, 6)] {
             for seed in 1..=seeds {
-                let w = generate(&Params { seed, size, people, scenario, tile_cm });
+                let w = generate(&Params { seed, size, people, scenario, tile_cm, tempo: Tempo::DEFAULT });
                 faults.extend(check_world(&w).into_iter().map(|f| format!("{tile_cm} cm, {scenario:?} of {size}, seed {seed}: {f}")));
             }
         }
