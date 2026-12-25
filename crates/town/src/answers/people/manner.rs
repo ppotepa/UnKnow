@@ -31,3 +31,17 @@ pub(super) fn manner(a: &Ask, who: PersonId, openly: bool) -> Option<SpeechPlan>
     let both = if is.len() > 1 { tongue.joined_values(&is).and_then(|m| tongue.plan_of(&m, a.reg).filter(|p| tongue.preserves_plan(&m, p))) } else { None };
     both.or_else(|| tongue.plan_of(is.first()?, a.reg))
 }
+
+/// Whether the message says a quality of a named person ("Faric Marlham is honest."). Such a sentence keeps its verb however
+/// short the speaker is: the short form of a clause drops the copula, which of a person reads as a name with a word after it
+/// ("Faric Marlham honest.").
+#[cfg_attr(not(test), allow(dead_code))] // called by the manner of a reply (`speech/realize.rs`)
+pub(crate) fn keeps_verb(m: &Message) -> bool {
+    m.nodes.iter().any(|n| {
+        let lingua::mcl::Node::Ev { concept, roles, .. } = n else { return false };
+        let theme = roles.iter().find(|x| x.0 == Role::Theme).and_then(|x| m.nodes.get(usize::from(x.1.0)));
+        lingua::mcl::legend::name_of(*concept) == "Be"
+            && roles.iter().any(|x| x.0 == Role::Quality)
+            && matches!(theme, Some(lingua::mcl::Node::En(Ent::Name(_) | Ent::Person(_))))
+    })
+}
