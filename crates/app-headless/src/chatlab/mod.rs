@@ -1,6 +1,7 @@
 //! The engine of the chat lab (`talk`, docs/lingua.md section 17): one line of text becomes a command,
 //! and a session is the list of lines that changed the town.
 
+pub mod batch;
 pub mod command;
 pub mod files;
 pub mod inspect;
@@ -12,10 +13,20 @@ use std::io::Write;
 use command::{parse, Class};
 use session::{Event, Scene, Session};
 
-const USAGE: &str = "usage: uknown-headless chat [--scene FILE] [--memdir DIR] --script FILE\n       uknown-headless chat --serve [--scene FILE] [--memdir DIR]";
+const USAGE: &str = "usage: uknown-headless chat [--scene FILE] [--memdir DIR] --script FILE\n       uknown-headless chat --serve [--scene FILE] [--memdir DIR]\n       uknown-headless chat --batch DIR [--jobs N] [--fresh]";
 
 /// `uknown-headless chat [--scene FILE] --script FILE`, or `chat --serve [--scene FILE]` for the screen.
 pub fn main(mut args: Vec<String>) -> std::io::Result<()> {
+    if let Some(dir) = take(&mut args, "--batch") {
+        let jobs = take(&mut args, "--jobs").and_then(|j| j.parse().ok()).unwrap_or(1);
+        let fresh = args.iter().any(|a| a == "--fresh");
+        args.retain(|a| a != "--fresh");
+        if !args.is_empty() {
+            eprintln!("{USAGE}");
+            std::process::exit(2);
+        }
+        return batch::run(std::path::Path::new(&dir), batch::Options { jobs, fresh });
+    }
     let serve = args.iter().any(|a| a == "--serve");
     args.retain(|a| a != "--serve");
     let memdir = take(&mut args, "--memdir");

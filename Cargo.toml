@@ -48,6 +48,20 @@ opt-level = 2
 inherits = "release"
 opt-level = 3
 
+# The laboratory build of the headless tools (the talk suite, the standing town runs, `lingua-bench`; decision 484):
+# the code of `bulk` without link-time optimization, in sixteen units and incremental. After a change it is rebuilt
+# in 25 to 40 s where `release` takes 6 to 20 min (measured 2026-12-25), with the same state hashes and replies.
+# It unwinds, so that one script of a batch that panics stops no other.
+[profile.lab]
+inherits = "release"
+opt-level = 3
+lto = "off"
+codegen-units = 16
+incremental = true
+panic = "unwind"
+strip = "none"
+debug = "line-tables-only"
+
 # Tests run the simulation for days: at opt-level 1 the town and headless tests run about five
 # times faster (36 s to 7 s) for 20 s more of a cold build, with the same results (measured
 # 2026-12-15). Overflow checks and debug assertions stay on.
