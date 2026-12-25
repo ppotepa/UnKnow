@@ -1,7 +1,6 @@
 //! The wording of a plan: social lines, paraphrases, the canonical form and the dressing of a text.
 
 use super::*;
-use super::read_back;
 
 /// The social lines that carry a small content (see `analyze::wellbeing` and its neighbours):
 /// "how are you", "how is it going", "nice to meet you", "you are welcome", "never mind",
@@ -222,9 +221,9 @@ pub(super) fn dress(text: String, plan: &SpeechPlan, cx: &LanguageContext, phras
         Some((i, c @ ('.' | '!' | '?'))) => (&text[..i], c.to_string()),
         _ => (&text[..], String::new()),
     };
-    let back = read_back::Reader::new(cx);
-    let Some(want) = back.read(&text) else { return text };
-    let reads = |t: &str| back.read(t).is_some_and(|r| r == want);
+    let Some(want) = Engine.analyze(&text, cx).readings.into_iter().next() else { return text };
+    let want_c = canon(&want.utt);
+    let reads = |t: &str| Engine.analyze(t, cx).readings.first().is_some_and(|r| canon(&r.utt) == want_c && r.certainty == want.certainty);
     let mut alts: Vec<String> = Vec::new();
     for p in paraphrases(body, plan, cx) {
         let full = if p.ends_with(['.', '?', '!']) { p } else { format!("{}{end}", cap_first(&p)) };
@@ -236,7 +235,9 @@ pub(super) fn dress(text: String, plan: &SpeechPlan, cx: &LanguageContext, phras
     if !marked || matches!(plan.utt.act, Act::Greet | Act::AskIf | Act::AskWh(_)) {
         return match alts.len() {
             0 => text,
-            n if super::choose::is_on() => super::choose::pick(&text, &alts, (phrase - 1) % n, phrase, &reads),
+            // The choice asks its gate of the plain wording and of the variants only, and each of them has been
+            // read in this call: none is read a second time.
+            n if super::choose::is_on() => super::choose::pick(&text, &alts, (phrase - 1) % n, phrase, &|t| t == text || alts.iter().any(|a| a == t) || reads(t)),
             n => alts[(phrase - 1) % n].clone(),
         };
     }
