@@ -11,7 +11,7 @@ use kernel::{PersonId, Unit};
 use know::fx::Belief;
 use world::{Evidence, Gist, Params, Pos, Sheet, Skill};
 
-const DEMO: Params = Params { seed: 1, size: 44, people: 16, scenario: world::Scenario::Town, tile_cm: world::TILE_CM };
+const DEMO: Params = Params { seed: 1, size: 44, people: 16, scenario: world::Scenario::Town, tile_cm: world::TILE_CM, tempo: world::Tempo::DEFAULT };
 
 /// The demo town at noon, with a chronicle kept.
 fn noon() -> Game {

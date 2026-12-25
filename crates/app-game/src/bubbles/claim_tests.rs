@@ -15,7 +15,7 @@ fn loudness(f: &Gist) -> i32 {
 }
 
 pub(super) fn noon(seed: u64) -> Game {
-    let mut g = Game::start(&Params { seed, size: 44, people: 16, scenario: world::Scenario::Town, tile_cm: world::TILE_CM }, Journal::on("test"));
+    let mut g = Game::start(&Params { seed, size: 44, people: 16, scenario: world::Scenario::Town, tile_cm: world::TILE_CM, tempo: world::Tempo::DEFAULT }, Journal::on("test"));
     g.sim.advance(6 * 3600);
     g.prejot();
     g

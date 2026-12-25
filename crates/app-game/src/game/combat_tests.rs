@@ -69,10 +69,9 @@ fn every_beast_the_player_killed_stays_drawn_as_a_corpse() {
 #[test]
 fn roaming_squirrels_never_share_a_tile() {
     let mut g = demo();
-    g.pace = 60;
     for step in 0..200u64 {
         g.sim.advance(600);
-        crate::wild::roam(&mut g);
+        crate::wild::roam(&mut g, 60);
         let live: Vec<_> = g.beasts.iter().filter(|b| b.alive).map(|b| b.at).collect();
         for (k, a) in live.iter().enumerate() {
             assert!(live[k + 1..].iter().all(|b| b != a), "two live beasts on {a:?} after {step} hops");

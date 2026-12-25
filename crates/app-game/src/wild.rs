@@ -398,10 +398,10 @@ fn capital(s: &str) -> String {
 }
 
 /// Moves the squirrels about their clearings: every ten game minutes each live
-/// one hops to a wild tile within two steps of its home, chosen by the seed.
-pub fn roam(g: &mut Game) {
+/// one hops to a wild tile within two steps of its home, chosen by the seed. `seconds` is what the town just lived.
+pub fn roam(g: &mut Game, seconds: u32) {
     let now = g.sim.now();
-    if now.0 % (10 * GameTime::MINUTE) >= g.pace as u64 {
+    if now.0 % (10 * GameTime::MINUTE) >= u64::from(seconds) {
         return;
     }
     let world = g.sim.world();

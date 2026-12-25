@@ -7,7 +7,7 @@ use world::social::{asks_feeling, deed};
 use know::fx::Belief;
 use world::{beast, Evidence, Params, Who, Stuff, Moment, Site};
 
-const DEMO: Params = Params { seed: 2, size: 44, people: 16, scenario: world::Scenario::Town, tile_cm: world::TILE_CM };
+const DEMO: Params = Params { seed: 2, size: 44, people: 16, scenario: world::Scenario::Town, tile_cm: world::TILE_CM, tempo: world::Tempo::DEFAULT };
 
 fn noon() -> Game {
     let mut g = Game::start(&DEMO, Journal::on("test"));
