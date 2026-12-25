@@ -348,8 +348,8 @@ impl Stage {
     /// Draws until the picture of the present camera is whole.
     pub(super) fn finish(&mut self) {
         self.whole();
-        // a picture asked for whole has everybody in their own pose
-        self.folk.complete();
+        // a picture asked for whole has everybody in their own pose, as they are now
+        self.folk.whole();
         self.passing = None;
     }
 

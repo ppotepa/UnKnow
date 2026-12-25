@@ -215,9 +215,10 @@ fn a_talk_takes_one_loop_of_poses_of_each_and_the_same_call_gives_the_same_key()
                 keys.insert(key());
             }
         }
+        // each of two who keep their own time has the beats of their own cycle
         let two = pair(&known, n, gap, 1.0);
-        let looped = usize::from(Spec::new(&two[0], Some(&two[1]), GRAIN).steps().expect("a talk goes round"));
-        assert_eq!(keys.map(|k| k.len()), [looped; 2], "pair {n}");
+        let looped = [0, 1].map(|side| usize::from(Spec::new(&two[side], Some(&two[1 - side]), GRAIN).steps().expect("a talk goes round")));
+        assert_eq!(keys.map(|k| k.len()), looped, "pair {n}");
     }
     let shares: std::collections::HashSet<_> = (0..=32).map(|share| {
         let two = pair(&known, 1, 1.2, f64::from(share) / 32.0);
@@ -247,6 +248,6 @@ fn a_talk_costs_no_more_than_the_poses_of_two_more_loops() {
     println!("two who talk: {together} poses, alone {alone}");
     // of each: one loop, and on each of the two ways of turning the parts of the way and the steps gone by meanwhile
     let two = pair(&known, 1, 1.2, 1.0);
-    let looped = u64::from(Spec::new(&two[0], Some(&two[1]), GRAIN).steps().expect("a talk goes round"));
-    assert!(together <= alone + 2 * (looped + 2 * 12), "{together} against {alone}");
+    let looped: u64 = [0, 1].map(|side| u64::from(Spec::new(&two[side], Some(&two[1 - side]), GRAIN).steps().expect("a talk goes round"))).iter().sum();
+    assert!(together <= alone + looped + 4 * 12, "{together} against {alone}");
 }

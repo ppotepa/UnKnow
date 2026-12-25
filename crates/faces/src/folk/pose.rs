@@ -261,9 +261,9 @@ impl Spec {
     }
 
     /// The same person `by` steps further: steps of the legs of one who walks, beats of one who does something in place.
-    /// Only for one who is alone and passes from nothing.
+    /// Only for one who passes from nothing, and who is alone or stands turned to another at one step with them.
     pub fn ahead(&self, by: u16) -> Option<Spec> {
-        if self.pair.is_some() || self.from.is_some() {
+        if self.from.is_some() {
             return None;
         }
         let step = match self.now.step {
@@ -271,8 +271,15 @@ impl Spec {
             Step::Loop { n, of, rounds } => Step::Loop { n: (n + by) % (of * u16::from(rounds)), of, rounds },
             Step::Once(_) => return None,
         };
+        let pair = match &self.pair {
+            None => None,
+            Some(p) if !self.strides() && p.share == 2 * TURNS && p.doing.step == self.now.step => {
+                Some(Pair { who: Arc::clone(&p.who), mark: p.mark, doing: Doing { step, ..p.doing }, bond: p.bond, back: p.back, first: p.first, gap: p.gap, one_time: p.one_time, share: p.share })
+            }
+            Some(_) => return None,
+        };
         let now = Doing { step, ..self.now };
-        Some(Spec { who: Arc::clone(&self.who), mark: self.mark, now, from: None, pair: None, on: self.on, offset: self.offset, coarse: self.coarse })
+        Some(Spec { who: Arc::clone(&self.who), mark: self.mark, now, from: None, pair, on: self.on, offset: self.offset, coarse: self.coarse })
     }
 
     /// The poses before this one comes again: the steps of a cycle of the legs, or the beats of all the rounds of what is

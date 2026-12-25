@@ -246,6 +246,13 @@ impl Folk {
         self.complete = true;
     }
 
+    /// The same, and everybody is shown as they are now, not as on the last beat of the figures: for a picture that is
+    /// asked for by itself.
+    pub(crate) fn whole(&mut self) {
+        self.complete = true;
+        self.crowd.release();
+    }
+
     /// The solids of everybody `within` tiles of the player across and down, or on the player's level of a building.
     pub(crate) fn solids(&mut self, g: &Game, setting: &Setting, within: (i32, i32)) -> Arc<solid::World> {
         let eye = g.spot();

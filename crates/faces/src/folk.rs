@@ -295,6 +295,12 @@ impl Crowd {
         self.gather(&people, Some(watch), None)
     }
 
+    /// Makes the next call for one who looks take everybody as they are now, whatever the beat: for a picture that is
+    /// asked for by itself.
+    pub fn release(&mut self) {
+        self.held.clear();
+    }
+
     /// The people as they are shown: each as they were on the last beat, so that nothing of anybody changes between two
     /// beats, whatever they do. Who is new, has another look or has jumped is taken as they are.
     fn on_the_beat<'a>(&mut self, people: &[Shown<'a>]) -> Vec<Shown<'a>> {
@@ -350,7 +356,7 @@ impl Crowd {
                 *used = self.tick;
                 posed[i] = Some((Arc::clone(pose), offset));
                 if looks_ahead {
-                    // of who walks a third of a cycle, which a run passes in a beat; of who stands the next beat
+                    // of who walks a third of a cycle, which a run passes in a beat; of who stands, alone or with another, the next beat
                     let reach = if spec.strides() { u16::from(grain.stride / 3).max(1) } else { 1 };
                     ahead.extend((1..=reach).map_while(|by| spec.ahead(by)));
                 }
