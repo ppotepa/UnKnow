@@ -119,6 +119,10 @@ fn covered(turn: &mut Turn, heard: &Heard, me: PersonId, asker: PersonId, g: &Gr
     }
     let at = turn.main;
     let Some(main) = turn.parts.get(at).filter(|p| replaceable(p)) else { return };
+    // "Where do I begin?" names no job: what the offer that is the matter of the talk holds answers it.
+    if main.basis == Basis::World("offers") && crate::answers::offers::work_ask(asked).is_some() {
+        return;
+    }
     let tongue = crate::speech::default_tongue();
     if !matches!(cover(asked, &tongue.said(&main.said.plan).0), Cover::OffEvent | Cover::DropsRole(_)) {
         return;
