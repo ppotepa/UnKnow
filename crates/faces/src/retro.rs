@@ -121,23 +121,30 @@ thread_local! {
 /// Palette indexes of a painted figure (straight RGBA), clear round it. The engine drew its lines already, and a dither
 /// would crawl over a body that moves.
 pub fn figure(rgba: &[u8]) -> Vec<u8> {
-    let step = 256 / FINE;
     NEAR.with(|near| {
         let mut near = near.borrow_mut();
-        let pixel = |p: &[u8]| {
-            if p[3] < 128 {
-                return art::CLEAR;
-            }
-            let cell = [p[0], p[1], p[2]].map(|c| usize::from(c) / step);
-            let at = (cell[0] * FINE + cell[1]) * FINE + cell[2];
-            if near[at] == art::CLEAR {
-                let rgb = cell.map(|c| (c * step + step / 2) as u8);
-                near[at] = SWATCHES.with(|swatches| swatches.plain(rgb));
-            }
-            near[at]
-        };
-        rgba.chunks_exact(4).map(pixel).collect()
+        rgba.chunks_exact(4).map(|p| if p[3] < 128 { art::CLEAR } else { looked_up(&mut near, p) }).collect()
     })
+}
+
+/// Palette indexes of a whole picture (RGBA with every pixel opaque): the nearest colour for each, without a dither.
+pub fn plain(rgba: &[u8]) -> Vec<u8> {
+    NEAR.with(|near| {
+        let mut near = near.borrow_mut();
+        rgba.chunks_exact(4).map(|p| looked_up(&mut near, p)).collect()
+    })
+}
+
+/// The swatch of a pixel, from the table of colours asked for so far.
+fn looked_up(near: &mut [u8], p: &[u8]) -> u8 {
+    let step = 256 / FINE;
+    let cell = [p[0], p[1], p[2]].map(|c| usize::from(c) / step);
+    let at = (cell[0] * FINE + cell[1]) * FINE + cell[2];
+    if near[at] == art::CLEAR {
+        let rgb = cell.map(|c| (c * step + step / 2) as u8);
+        near[at] = SWATCHES.with(|swatches| swatches.plain(rgb));
+    }
+    near[at]
 }
 
 /// Palette indexes of a painted portrait (straight RGBA): hard edges, an ink outline, a dithered backdrop.

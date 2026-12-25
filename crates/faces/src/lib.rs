@@ -9,11 +9,13 @@
 mod figure;
 /// The people of a moment as solids, for the world.
 pub mod folk;
+mod head;
 mod motion;
 mod person;
 mod retro;
 
 pub use figure::{builds, figure, room, After, Drawn, Moment, Pace, Stance};
+pub use head::head_shot;
 pub use motion::{Motion, Mouth, HOLD};
 
 use art::cell::{tier, Cell, Pen};
