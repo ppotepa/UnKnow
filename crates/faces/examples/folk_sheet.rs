@@ -1,7 +1,8 @@
 //! A sheet of the people as solids: `cargo run --release -p faces --example folk_sheet -- OUT.png`.
 //!
 //! Above, twelve people in six stances seen from above at 45 degrees; below, the same people, two in each stance, at
-//! the height of the eyes. Under them people on and at real furniture, from a room's camera and from above: four at a
+//! the height of the eyes. Those who talk are in pairs, each where they stand: friends, strangers, one afraid, one
+//! hostile, one with a grudge, and two who are half turned to each other. Under them people on and at real furniture, from a room's camera and from above: four at a
 //! table on stools, one on a bench, two asleep, one at an anvil and one behind a counter. Prints how long thirty
 //! people take with every pose new and with every pose kept.
 use art::people::{Action, Person};
@@ -26,7 +27,18 @@ fn one(id: u32, who: &Known, row: usize, at: [f64; 3]) -> Shown<'_> {
     let mut stance = Stance::at(0, action);
     stance.now.picture = 6;
     let pair = action == Action::Talk;
-    let bond = Bond { familiarity: 60.0, liking: 45.0, trust: 30.0, ..Bond::default() };
+    let plain = Bond::default();
+    let friend = Bond { familiarity: 80.0, liking: 80.0, trust: 70.0, ..plain };
+    // what the first and the second of each pair hold toward the other
+    let ties = [
+        [friend; 2],
+        [plain; 2],
+        [Bond { fear: 80.0, liking: -20.0, ..plain }, plain],
+        [plain, Bond { hostility: 80.0, liking: -60.0, ..plain }],
+        [Bond { resentment: 80.0, liking: -30.0, familiarity: 60.0, ..plain }, friend],
+        [friend; 2],
+    ];
+    let (n, second) = ((id % PEOPLE / 2) as usize, (id % 2) as usize);
     Shown {
         id,
         who,
@@ -36,7 +48,7 @@ fn one(id: u32, who: &Known, row: usize, at: [f64; 3]) -> Shown<'_> {
         passed: f64::from(id) * 0.37,
         clock: 3.0,
         hauls,
-        with: pair.then_some(With { id: id ^ 1, bond, share: 1.0 }),
+        with: pair.then_some(With { id: id ^ 1, bond: ties[n][second], share: if n == 5 { 0.5 } else { 1.0 } }),
         on: None,
     }
 }
@@ -153,7 +165,7 @@ fn main() {
         .map(|n| {
             let (i, row) = (n % PEOPLE, n / PEOPLE);
             // those who talk stand near each other
-            let near = if STANCES[row as usize].0 == Action::Talk { 0.22 - 0.44 * f64::from(i % 2) } else { 0.0 };
+            let near = if STANCES[row as usize].0 == Action::Talk { 0.1 - 0.2 * f64::from(i % 2) } else { 0.0 };
             let at = [(f64::from(i) - 5.5) * 1.4 + near, 0.0, (f64::from(row) - 2.5) * 1.5];
             one(row * PEOPLE + i, &known[i as usize], row as usize, at)
         })
@@ -165,7 +177,7 @@ fn main() {
     let row: Vec<Shown> = (0..PEOPLE)
         .map(|i| {
             let stance = (i / 2) as usize;
-            let near = if STANCES[stance].0 == Action::Talk { 0.22 - 0.44 * f64::from(i % 2) } else { 0.0 };
+            let near = if STANCES[stance].0 == Action::Talk { 0.1 - 0.2 * f64::from(i % 2) } else { 0.0 };
             one(i, &known[i as usize], stance, [(f64::from(i) - 5.5) * 1.3 + near, 0.0, 0.0])
         })
         .collect();

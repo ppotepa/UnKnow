@@ -10,6 +10,8 @@ mod drawing;
 mod pose;
 mod settle;
 #[cfg(test)]
+mod pair_tests;
+#[cfg(test)]
 mod tests;
 mod worker;
 
@@ -127,8 +129,9 @@ pub struct Shown<'a> {
     pub clock: f64,
     /// They carry a load before the chest: it replaces standing, walking and talking.
     pub hauls: bool,
-    /// The one they stand with. Two who name each other are placed about the middle of their two places
-    /// and, unless they walk, turned to each other whatever `turn` says.
+    /// The one they are with. Two who name each other and stand stay each at their own `at`, and turn from their `turn` to
+    /// each other by `With::share`, with the gestures of what they hold toward one another. Two who walk are placed side
+    /// by side about the middle of their two places and go the way the first of them does.
     pub with: Option<With>,
     /// What they sit or lie on, or work at. It does not count for one who walks.
     pub on: Option<On>,
@@ -415,18 +418,26 @@ impl Place {
     }
 }
 
-/// Where the mesh goes: the person's own place and turn, or for two together the middle of theirs.
+/// Where the mesh goes. Whoever stands has their feet at their own place whatever pose is shown, and turns to the one
+/// they are with as far as the two have come; two who walk together go side by side about the middle of their places.
 fn place(one: &Shown, other: Option<&Shown>, pose: &Pose, offset: f64) -> Place {
-    let (mut at, mut turn) = (one.at, one.turn);
-    if let Some(other) = other {
-        let (first, second) = if pose::leads(one, other) { (one, other) } else { (other, one) };
-        let (dx, dz) = (second.at[0] - first.at[0], second.at[2] - first.at[2]);
-        turn = if pose.spec.strides() { first.turn } else { (-dz).atan2(dx).to_degrees() };
-        at = [(first.at[0] + second.at[0]) / 2.0, one.at[1], (first.at[2] + second.at[2]) / 2.0];
+    let company = other.filter(|_| pose.paired).map(|other| (other, if pose::leads(one, other) { [one, other] } else { [other, one] }));
+    if let Some((_, [first, second])) = company.filter(|_| pose.spec.strides()) {
+        let turn = first.turn;
+        let (s, c) = turn.to_radians().sin_cos();
+        let mid = |a: usize| (first.at[a] + second.at[a]) / 2.0;
+        return Place { at: [mid(0) + s * offset, one.at[1], mid(2) + c * offset], turn: turn + pose.turn };
     }
-    let (s, c) = turn.to_radians().sin_cos();
-    at = [at[0] + s * offset, at[1], at[2] + c * offset];
-    let turn = turn + pose.turn;
+    let (s, c) = one.turn.to_radians().sin_cos();
+    let mut turn = one.turn;
+    if let Some((other, [first, second])) = company {
+        let axis = (first.at[2] - second.at[2]).atan2(second.at[0] - first.at[0]).to_degrees();
+        // the short way round
+        let far = (axis + pose.turn - turn + 180.0).rem_euclid(360.0) - 180.0;
+        turn += far * pose::share_of(one, other);
+    }
+    let [x, _, z] = Pose::turned([pose.at[0], 0.0, pose.at[1]], turn);
+    let mut at = [one.at[0] + s * offset - x, one.at[1], one.at[2] + c * offset - z];
     if let Some(On::Bed { top, .. }) = one.on {
         // the head on the pillow, the whole body on the mattress
         let head = pose.head_on_floor();
