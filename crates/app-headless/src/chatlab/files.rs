@@ -258,6 +258,7 @@ mod tests {
 
     #[test]
     fn a_saved_talk_loads_to_the_same_replies() {
+        crate::kept_tests::on_kept(|| {
         let path = temp("save.talk");
         let mut a = Session::new(Scene::default()).unwrap();
         a.apply("Hello.");
@@ -269,10 +270,12 @@ mod tests {
         assert!(!loaded.iter().any(is_err), "{loaded:?}");
         assert_eq!(a.apply("How are you today?"), b.apply("How are you today?"));
         std::fs::remove_file(&path).ok();
+        })
     }
 
     #[test]
     fn an_export_is_a_suite_the_scenario_format_accepts_with_the_said_lines_in_order() {
+        crate::kept_tests::on_kept(|| {
         let path = temp("export.txt");
         let mut s = Session::new(Scene::default()).unwrap();
         s.apply("Hello.");
@@ -292,10 +295,12 @@ mod tests {
             .collect();
         assert_eq!(said, vec!["Hello.".to_string(), "How are you today?".to_string()]);
         std::fs::remove_file(&path).ok();
+        })
     }
 
     #[test]
     fn a_compare_leaves_the_session_as_it_was_and_says_when_nothing_differs() {
+        crate::kept_tests::on_kept(|| {
         let mut s = Session::new(Scene::default()).unwrap();
         s.apply("Hello.");
         let status = s.status();
@@ -306,10 +311,12 @@ mod tests {
         assert_eq!(s.log.len(), log_len);
         let same = s.apply("/compare /seed 1");
         assert!(same.contains(&Event::Info("no reply differs".into())), "{same:?}");
+        })
     }
 
     #[test]
     fn a_knows_line_gives_a_kept_answer_and_is_replayed_after_a_rebuild() {
+        crate::kept_tests::on_kept(|| {
         let mut s = Session::new(Scene::default()).unwrap();
         let events = s.apply("/knows \"The bread is dear this week.\"");
         assert!(!events.iter().any(is_err), "{events:?}");
@@ -318,6 +325,7 @@ mod tests {
         let rebuilt = s.apply("/trait warmth=50");
         assert!(!rebuilt.iter().any(|e| matches!(e, Event::Info(t) if t.starts_with("replay: "))), "{rebuilt:?}");
         assert!(s.log.iter().any(|e| matches!(e.cmd, Command::Knows { .. })), "the knows line is kept through the rebuild");
+        })
     }
 
     /// The answer of `/knows`: what the listener made of the line, taken right after it was said.
@@ -333,13 +341,16 @@ mod tests {
 
     #[test]
     fn a_knows_line_from_the_visitor_is_stored_not_not_taken_in() {
+        crate::kept_tests::on_kept(|| {
         let mut s = Session::new(Scene::default()).unwrap();
         let events = s.apply("/knows \"Fana is my friend.\"");
         assert_eq!(kept_of(&events), "kept: stored", "{events:?}");
+        })
     }
 
     #[test]
     fn a_knows_line_from_a_resident_is_stored_and_shows_in_memory() {
+        crate::kept_tests::on_kept(|| {
         let mut s = Session::new(Scene::default()).unwrap();
         let events = s.apply("/knows \"Alta gave Fana the bread.\" from smith");
         assert_eq!(kept_of(&events), "kept: stored", "{events:?}");
@@ -348,20 +359,24 @@ mod tests {
             memory.iter().any(|e| matches!(e, Event::Info(t) if t.starts_with("Give: agent Alta, patient Fana"))),
             "{memory:?}"
         );
+        })
     }
 
     #[test]
     fn heard_after_a_resident_tells_the_visitor_names_the_visitor_and_does_not_panic() {
+        crate::kept_tests::on_kept(|| {
         let mut s = Session::new(Scene::default()).unwrap();
         s.apply("/knows \"Alta gave Fana the bread.\" from smith");
         let first = s.apply("/heard");
         assert!(!first.iter().any(is_err), "{first:?}");
         assert!(first.iter().any(|e| matches!(e, Event::Info(t) if t.starts_with("heard you "))), "{first:?}");
         assert_eq!(s.apply("/heard"), first, "a look twice gives the same lines");
+        })
     }
 
     #[test]
     fn heard_with_the_visitor_or_an_unknown_id_in_the_list_is_named_without_indexing_past_the_residents() {
+        crate::kept_tests::on_kept(|| {
         use town::speech::Reach;
         let mut s = Session::new(Scene::default()).unwrap();
         let visitor = s.visitor;
@@ -373,5 +388,6 @@ mod tests {
         );
         s.last_heard = Some(Vec::new());
         assert_eq!(s.apply("/heard"), vec![Event::Info("heard: nobody".into())]);
+        })
     }
 }

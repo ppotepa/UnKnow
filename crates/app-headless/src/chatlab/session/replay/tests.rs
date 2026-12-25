@@ -8,6 +8,7 @@ fn is_err(e: &Event) -> bool {
 
 #[test]
 fn replay_detects_a_changed_counterparty_effect_with_the_same_words() {
+    crate::kept_tests::on_kept(|| {
     let mut session = Session::new(Scene::default()).unwrap();
     session.apply("Hello.");
     let entry = session.log.last_mut().unwrap();
@@ -18,15 +19,19 @@ fn replay_detects_a_changed_counterparty_effect_with_the_same_words() {
         rebuild(session.base.clone(), session.scene.clone(), session.log.clone()).unwrap();
     assert_eq!((changed, total), (1, 1));
     assert_eq!(replayed.log[0].says, old_says);
+    })
 }
 
 #[test]
 fn two_evidences_are_equal_whatever_their_rows() {
+    crate::kept_tests::on_kept(|| {
     assert_eq!(RowText(vec!["a".into()]), RowText(vec!["b".into()]));
+    })
 }
 
 #[test]
 fn replay_compares_sale_arguments_and_both_holdings_even_with_equal_words() {
+    crate::kept_tests::on_kept(|| {
     use town::reply::Deed;
     use world::things::Kind;
 
@@ -58,4 +63,5 @@ fn replay_compares_sale_arguments_and_both_holdings_even_with_equal_words() {
     let (restored, _, changed, _) = replay(different);
     assert_eq!(restored.log.last().unwrap().says, entry.says);
     assert_eq!(changed, 1);
+    })
 }

@@ -399,6 +399,7 @@ mod wait_tests {
 
     #[test]
     fn a_refused_wait_is_an_err_event_and_changes_nothing() {
+        crate::kept_tests::on_kept(|| {
         let mut s = Session::new(Scene::default()).unwrap();
         s.apply("Hello.");
         let (now, logged, hash) = (s.now(), s.log.len(), s.town.hash());
@@ -420,15 +421,31 @@ mod wait_tests {
         assert_eq!((s.now(), s.log.len()), (now + 300, logged + 1));
         s.apply("/undo");
         assert_eq!(s.log.len(), logged);
+        })
     }
 
-    #[test]
-    fn next_day_crosses_midnight_to_the_scene_time_of_day() {
-        let mut s = Session::new(Scene::default()).unwrap();
+    /// The scene's time of day on the next day, past one midnight.
+    fn next_day_in(scene: Scene) {
+        let mut s = Session::new(scene).unwrap();
         let day = GameTime::DAY;
         let expect = (s.now() / day + 1) * day + s.scene.time % day;
         let events = s.apply("/wait next day");
         assert!(errs(&events).is_empty(), "{events:?}");
         assert_eq!(s.now(), expect);
+    }
+
+    /// Leaves out the town of the game's full size: `slow::` runs it.
+    #[test]
+    fn next_day_crosses_midnight_in_a_small_town() {
+        crate::kept_tests::on_kept(|| next_day_in(Scene { small: true, ..Scene::default() }));
+    }
+
+    mod slow {
+        use super::*;
+
+        #[test]
+        fn next_day_crosses_midnight_to_the_scene_time_of_day() {
+            crate::kept_tests::on_kept(|| next_day_in(Scene::default()));
+        }
     }
 }

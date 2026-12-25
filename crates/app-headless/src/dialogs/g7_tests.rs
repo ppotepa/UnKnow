@@ -149,13 +149,12 @@ fn the_line_is_read_under_each_profile_switch_and_the_stage_of_each_loss_is_name
 /// A line said out of the clerk's hearing, from the clerk's own place or to another person in another place, is not
 /// delivered to the clerk and changes nothing the visitor told: no claim of the speaker's telling arrives at the clerk.
 /// The near arm of the same seed is the control that would have shown it.
-#[test]
-fn distant_line_cannot_update_the_clerk() {
-    together(&SEEDS.map(|seed| {
+fn distant_line_cannot_update_the_clerk_over(seeds: &[u64]) {
+    together(&seeds.iter().flat_map(|&seed| {
         let wide = Spec::wide(seed, Line::NoBread);
         [Spec::new(seed, Line::NoBread), wide.clone(), wide.clone().at(Where::Away(30)), wide.at(Where::Elsewhere)]
-    }).concat());
-    for seed in SEEDS {
+    }).collect::<Vec<_>>());
+    for &seed in seeds {
         // The narrow near arm refuses the line itself, so a far arm in it would pass for no reason of distance: the far arms are wide.
         assert_refused_narrow(&arm(Spec::new(seed, Line::NoBread)));
         let near = arm(Spec::wide(seed, Line::NoBread));
@@ -178,53 +177,19 @@ fn distant_line_cannot_update_the_clerk() {
     }
 }
 
-/// With the office off the same prospective clerk may learn the fact (their memory is the same as with the office on) and no
-/// office action exists: no leader, no report, no task, no delivery, and no note the telling added to the board.
+/// Leaves out seed 2: `slow::` runs both.
 #[test]
-fn office_off_keeps_only_personal_knowledge() {
-    together(&SEEDS.map(|seed| {
-        let (narrow, wide) = (Spec::new(seed, Line::NoBread), Spec::wide(seed, Line::NoBread));
-        [narrow.clone(), narrow.office(Office::Off), wide.clone(), wide.office(Office::Off), Spec::wide(seed, Line::Silence).office(Office::Off)]
-    }).concat());
-    for seed in SEEDS {
-        // The narrow pair: the office does not change what the hearing refuses, with the office on or off.
-        let narrow_on = arm(Spec::new(seed, Line::NoBread));
-        let narrow_off = arm(Spec::new(seed, Line::NoBread).office(Office::Off));
-        assert_refused_narrow(&narrow_on);
-        assert_eq!(narrow_off.clerk().kept, narrow_on.clerk().kept, "the office changed what the narrow hearing did with the line");
-        assert_eq!(narrow_off.clerk().kept, Some(trial::KeptObs::Refused("concept")));
-        let on = arm(Spec::wide(seed, Line::NoBread));
-        let off = arm(Spec::wide(seed, Line::NoBread).office(Office::Off));
-        let off_quiet = arm(Spec::wide(seed, Line::Silence).office(Office::Off));
-        assert_built(&on, Some("calm"));
-        assert_built(&off, None);
-        assert_built(&off_quiet, None);
-        assert_eq!(on.clerk, off.clerk, "the same prospective clerk");
-        assert_eq!(off.hash_before, off_quiet.hash_before, "the office-off arms start from one state");
-        // The control that makes the rest mean something: the clerk learned it, with the office on.
-        if let Err(lost) = held_or_lost(&on) {
-            panic!("the control is vacuous: {lost}");
-        }
-        // Personal knowledge does not depend on the office: what the clerk gained in the window is the same.
-        assert_eq!(off.clerk().line_delta.added, on.clerk().line_delta.added, "the clerk's gain depends on the office");
-        assert_eq!(off.clerk().line_delta.revised, on.clerk().line_delta.revised);
-        assert!(held_or_lost(&off).is_ok(), "the clerk may learn the fact with the office off");
-        // No office action exists.
-        assert!(!off.morning.office && off.morning.food_reports.is_empty() && off.morning.tasks.is_empty());
-        assert!(off.later.done.is_empty() && off.later.wages.is_empty());
-        assert!(on.morning.office, "the control has an office to act");
-        assert_eq!(off.board_notes, off_quiet.board_notes, "the telling put a note on the board with no office");
-    }
+fn distant_line_cannot_update_the_clerk_of_seed_1() {
+    distant_line_cannot_update_the_clerk_over(&SEEDS[..1]);
 }
 
 /// A pair is masked when a measure of the town selects the day's Food report in an arm: the telling is counted, kept out of
 /// the isolated effect, and the two arms agree on what was measured (they start from one state). Pure classification is
 /// tested in `oracle`; here the real pairs are classified and none goes uncounted.
-#[test]
-fn independent_food_report_masks_the_telling() {
+fn independent_food_report_masks_the_telling_over(seeds: &[u64]) {
     let (mut eligible, mut masked, mut lost) = (0usize, 0usize, Vec::new());
-    together(&SEEDS.map(|seed| [Spec::new(seed, Line::NoBread), Spec::new(seed, Line::Silence), Spec::wide(seed, Line::NoBread), Spec::wide(seed, Line::Silence)]).concat());
-    for seed in SEEDS {
+    together(&seeds.iter().flat_map(|&seed| [Spec::new(seed, Line::NoBread), Spec::new(seed, Line::Silence), Spec::wide(seed, Line::NoBread), Spec::wide(seed, Line::Silence)]).collect::<Vec<_>>());
+    for &seed in seeds {
         // The narrow pair never has a telling to mask: the clerk lost it at the claim stage, counted as lost with the cause.
         let (narrow_told, narrow_quiet) = (arm(Spec::new(seed, Line::NoBread)), arm(Spec::new(seed, Line::Silence)));
         assert_eq!(narrow_told.hash_before, narrow_quiet.hash_before, "the narrow arms start from one state");
@@ -243,17 +208,22 @@ fn independent_food_report_masks_the_telling() {
         }
     }
     println!("G7PAIRS\tmasked={masked}\teligible={eligible}\tlost={lost:?}");
-    assert_eq!(masked + eligible + lost.len(), SEEDS.len(), "every pair is counted");
+    assert_eq!(masked + eligible + lost.len(), seeds.len(), "every pair is counted");
     assert!(masked + eligible >= 1, "no pair reached the morning with the telling held: {lost:?}");
+}
+
+/// Leaves out seed 2: `slow::` runs both.
+#[test]
+fn independent_food_report_masks_the_telling_of_seed_1() {
+    independent_food_report_masks_the_telling_over(&SEEDS[..1]);
 }
 
 /// Same initial state and calendar, a different cause selected and a different Food decision in the eligible pair: the
 /// telling alone made the leader's task. Fails when no pair is eligible (all masked or lost), naming what each lost.
-#[test]
-fn one_report_changes_one_decision() {
+fn one_report_changes_one_decision_over(seeds: &[u64]) {
     let (mut eligible, mut masked, mut lost) = (0usize, 0usize, Vec::new());
-    together(&SEEDS.map(|seed| [Line::NoBread, Line::Silence, Line::Bread].map(|line| [Spec::new(seed, line), Spec::wide(seed, line)]).concat()).concat());
-    for seed in SEEDS {
+    together(&seeds.iter().flat_map(|&seed| [Line::NoBread, Line::Silence, Line::Bread].map(|line| [Spec::new(seed, line), Spec::wide(seed, line)]).concat()).collect::<Vec<_>>());
+    for &seed in seeds {
         // The narrow pair: the refused telling is no cause, so no pair of it is eligible and none of its arms reports a telling.
         let narrow_told = arm(Spec::new(seed, Line::NoBread));
         assert_refused_narrow(&narrow_told);
@@ -288,62 +258,10 @@ fn one_report_changes_one_decision() {
     assert!(eligible >= 1, "no eligible pair: {masked} masked, lost {lost:?}");
 }
 
-/// A funded run is followed for six mornings: each task is delivered once (no task has two `Done`), the goods the errands
-/// moved are in the ledger as moves between places, and a hand is paid no more wages than it delivered tasks. The same arm
-/// run again gives the same deliveries, wages and debts (stable across replay).
+/// Leaves out seed 2: `slow::` runs both.
 #[test]
-fn delivered_once_even_when_wage_waits() {
-    let followed = |seed: u64| Spec::wide(seed, Line::NoBread).mornings(6);
-    // The narrow and the followed arm of each seed, and beside them a second run of each followed arm for the replay.
-    let replays = golden::par(vec![false, true], |replay| {
-        if replay {
-            return golden::par(SEEDS.to_vec(), |seed| trial::run(&followed(seed)));
-        }
-        together(&SEEDS.map(|seed| [Spec::new(seed, Line::NoBread), followed(seed)]).concat());
-        Vec::new()
-    })
-    .pop()
-    .expect("the replays");
-    for (seed, b) in SEEDS.into_iter().zip(replays) {
-        // The narrow arm of the pair: the line is refused at the claim stage, so there is no telling for the six mornings to act on.
-        assert_refused_narrow(&arm(Spec::new(seed, Line::NoBread)));
-        // The replay is a second run of its own, never the shared one.
-        let a = arm(followed(seed));
-        assert_eq!(a.later, b.later, "seed {seed}: the deliveries, wages and debts differ on replay");
-        assert_eq!(a.morning.tasks, b.morning.tasks, "seed {seed}: the target morning's tasks differ on replay");
-        assert!(!a.morning.tasks.is_empty(), "seed {seed}: no Food task on the target morning; the first absent stage is {:?}", row::first_loss(&a));
-        let done = &a.later.done;
-        assert!(!done.is_empty(), "seed {seed}: a task was made but nothing was delivered in six mornings: {:?} {:?}", a.morning.tasks, row::first_loss(&a));
-        let mut tasks: Vec<u32> = done.iter().map(|d| d.0).collect();
-        tasks.sort_unstable();
-        tasks.dedup();
-        assert_eq!(tasks.len(), done.len(), "a task was delivered twice: {done:?}");
-        let moved: u32 = a.later.moved.iter().map(|q| u32::from(*q)).sum();
-        assert!(a.later.carried > 0 && moved >= a.later.carried, "the goods the errands carried ({}) are not all in the ledger as moves ({moved})", a.later.carried);
-        // The chain's own record of each try (B01D): asked and moved are kept apart, the moved quantity is what the ledger holds for
-        // the try, and a task that was closed moved something exactly once.
-        assert!(!a.later.deliveries.is_empty(), "seed {seed}: no try of an errand was recorded");
-        for (d, ledger) in a.later.deliveries.iter().zip(&a.later.delivery_ledger) {
-            assert!(d.moved <= d.requested, "seed {seed}: moved more than asked: {d:?}");
-            assert_eq!(u32::from(d.moved), *ledger, "seed {seed}: the record and the ledger disagree on a try: {d:?}");
-        }
-        for &(task, _, _) in done {
-            let landed = a.later.deliveries.iter().filter(|d| d.task == task && d.landed()).count();
-            assert_eq!(landed, 1, "seed {seed}: task {task} landed {landed} times: {:?}", a.later.deliveries);
-        }
-        for t in &a.later.awaiting {
-            assert!(a.later.owed.iter().any(|o| o.0 == *t) && a.later.deliveries.iter().any(|d| d.task == *t && d.landed()), "seed {seed}: task {t} awaits a wage it is not owed, or was never delivered");
-        }
-        let recorded: u32 = a.later.deliveries.iter().map(|d| u32::from(d.moved)).sum();
-        assert!(recorded <= a.later.carried, "seed {seed}: the tries since the line moved {recorded}, more than the {} the chain carried", a.later.carried);
-        for &(task, hand, day) in done {
-            let by_hand = done.iter().filter(|d| d.1 == hand).count();
-            let paid = a.later.wages.iter().filter(|w| w.0 == hand).count();
-            let owed = a.later.owed.iter().any(|o| o.0 == task);
-            assert!(paid <= by_hand, "hand {hand} was paid {paid} wages for {by_hand} deliveries (task {task}, day {day})");
-            println!("G7WAGE\t{seed}\ttask={task}\thand={hand}\tday={day}\tpaid={paid}\towed={owed}");
-        }
-    }
+fn one_report_changes_one_decision_of_seed_1() {
+    one_report_changes_one_decision_over(&SEEDS[..1]);
 }
 
 /// The next day the clerk, who took part, holds the stage that is known (the telling) and can be asked about it; one who took
@@ -402,6 +320,118 @@ fn the_lines_through_real_talk_and_the_leaders_morning_differ_first_where_the_cl
 
 mod slow {
     use super::*;
+
+    #[test]
+    fn distant_line_cannot_update_the_clerk() {
+        distant_line_cannot_update_the_clerk_over(&SEEDS);
+    }
+
+    /// With the office off the same prospective clerk may learn the fact (their memory is the same as with the office on) and no
+    /// office action exists: no leader, no report, no task, no delivery, and no note the telling added to the board.
+    #[test]
+    fn office_off_keeps_only_personal_knowledge() {
+        together(&SEEDS.map(|seed| {
+            let (narrow, wide) = (Spec::new(seed, Line::NoBread), Spec::wide(seed, Line::NoBread));
+            [narrow.clone(), narrow.office(Office::Off), wide.clone(), wide.office(Office::Off), Spec::wide(seed, Line::Silence).office(Office::Off)]
+        }).concat());
+        for seed in SEEDS {
+            // The narrow pair: the office does not change what the hearing refuses, with the office on or off.
+            let narrow_on = arm(Spec::new(seed, Line::NoBread));
+            let narrow_off = arm(Spec::new(seed, Line::NoBread).office(Office::Off));
+            assert_refused_narrow(&narrow_on);
+            assert_eq!(narrow_off.clerk().kept, narrow_on.clerk().kept, "the office changed what the narrow hearing did with the line");
+            assert_eq!(narrow_off.clerk().kept, Some(trial::KeptObs::Refused("concept")));
+            let on = arm(Spec::wide(seed, Line::NoBread));
+            let off = arm(Spec::wide(seed, Line::NoBread).office(Office::Off));
+            let off_quiet = arm(Spec::wide(seed, Line::Silence).office(Office::Off));
+            assert_built(&on, Some("calm"));
+            assert_built(&off, None);
+            assert_built(&off_quiet, None);
+            assert_eq!(on.clerk, off.clerk, "the same prospective clerk");
+            assert_eq!(off.hash_before, off_quiet.hash_before, "the office-off arms start from one state");
+            // The control that makes the rest mean something: the clerk learned it, with the office on.
+            if let Err(lost) = held_or_lost(&on) {
+                panic!("the control is vacuous: {lost}");
+            }
+            // Personal knowledge does not depend on the office: what the clerk gained in the window is the same.
+            assert_eq!(off.clerk().line_delta.added, on.clerk().line_delta.added, "the clerk's gain depends on the office");
+            assert_eq!(off.clerk().line_delta.revised, on.clerk().line_delta.revised);
+            assert!(held_or_lost(&off).is_ok(), "the clerk may learn the fact with the office off");
+            // No office action exists.
+            assert!(!off.morning.office && off.morning.food_reports.is_empty() && off.morning.tasks.is_empty());
+            assert!(off.later.done.is_empty() && off.later.wages.is_empty());
+            assert!(on.morning.office, "the control has an office to act");
+            assert_eq!(off.board_notes, off_quiet.board_notes, "the telling put a note on the board with no office");
+        }
+    }
+
+    #[test]
+    fn independent_food_report_masks_the_telling() {
+        independent_food_report_masks_the_telling_over(&SEEDS);
+    }
+
+    #[test]
+    fn one_report_changes_one_decision() {
+        one_report_changes_one_decision_over(&SEEDS);
+    }
+
+    /// A funded run is followed for six mornings: each task is delivered once (no task has two `Done`), the goods the errands
+    /// moved are in the ledger as moves between places, and a hand is paid no more wages than it delivered tasks. The same arm
+    /// run again gives the same deliveries, wages and debts (stable across replay).
+    #[test]
+    fn delivered_once_even_when_wage_waits() {
+        let followed = |seed: u64| Spec::wide(seed, Line::NoBread).mornings(6);
+        // The narrow and the followed arm of each seed, and beside them a second run of each followed arm for the replay.
+        let replays = golden::par(vec![false, true], |replay| {
+            if replay {
+                return golden::par(SEEDS.to_vec(), |seed| trial::run(&followed(seed)));
+            }
+            together(&SEEDS.map(|seed| [Spec::new(seed, Line::NoBread), followed(seed)]).concat());
+            Vec::new()
+        })
+        .pop()
+        .expect("the replays");
+        for (seed, b) in SEEDS.into_iter().zip(replays) {
+            // The narrow arm of the pair: the line is refused at the claim stage, so there is no telling for the six mornings to act on.
+            assert_refused_narrow(&arm(Spec::new(seed, Line::NoBread)));
+            // The replay is a second run of its own, never the shared one.
+            let a = arm(followed(seed));
+            assert_eq!(a.later, b.later, "seed {seed}: the deliveries, wages and debts differ on replay");
+            assert_eq!(a.morning.tasks, b.morning.tasks, "seed {seed}: the target morning's tasks differ on replay");
+            assert!(!a.morning.tasks.is_empty(), "seed {seed}: no Food task on the target morning; the first absent stage is {:?}", row::first_loss(&a));
+            let done = &a.later.done;
+            assert!(!done.is_empty(), "seed {seed}: a task was made but nothing was delivered in six mornings: {:?} {:?}", a.morning.tasks, row::first_loss(&a));
+            let mut tasks: Vec<u32> = done.iter().map(|d| d.0).collect();
+            tasks.sort_unstable();
+            tasks.dedup();
+            assert_eq!(tasks.len(), done.len(), "a task was delivered twice: {done:?}");
+            let moved: u32 = a.later.moved.iter().map(|q| u32::from(*q)).sum();
+            assert!(a.later.carried > 0 && moved >= a.later.carried, "the goods the errands carried ({}) are not all in the ledger as moves ({moved})", a.later.carried);
+            // The chain's own record of each try (B01D): asked and moved are kept apart, the moved quantity is what the ledger holds for
+            // the try, and a task that was closed moved something exactly once.
+            assert!(!a.later.deliveries.is_empty(), "seed {seed}: no try of an errand was recorded");
+            for (d, ledger) in a.later.deliveries.iter().zip(&a.later.delivery_ledger) {
+                assert!(d.moved <= d.requested, "seed {seed}: moved more than asked: {d:?}");
+                assert_eq!(u32::from(d.moved), *ledger, "seed {seed}: the record and the ledger disagree on a try: {d:?}");
+            }
+            for &(task, _, _) in done {
+                let landed = a.later.deliveries.iter().filter(|d| d.task == task && d.landed()).count();
+                assert_eq!(landed, 1, "seed {seed}: task {task} landed {landed} times: {:?}", a.later.deliveries);
+            }
+            for t in &a.later.awaiting {
+                assert!(a.later.owed.iter().any(|o| o.0 == *t) && a.later.deliveries.iter().any(|d| d.task == *t && d.landed()), "seed {seed}: task {t} awaits a wage it is not owed, or was never delivered");
+            }
+            let recorded: u32 = a.later.deliveries.iter().map(|d| u32::from(d.moved)).sum();
+            assert!(recorded <= a.later.carried, "seed {seed}: the tries since the line moved {recorded}, more than the {} the chain carried", a.later.carried);
+            for &(task, hand, day) in done {
+                let by_hand = done.iter().filter(|d| d.1 == hand).count();
+                let paid = a.later.wages.iter().filter(|w| w.0 == hand).count();
+                let owed = a.later.owed.iter().any(|o| o.0 == task);
+                assert!(paid <= by_hand, "hand {hand} was paid {paid} wages for {by_hand} deliveries (task {task}, day {day})");
+                println!("G7WAGE\t{seed}\ttask={task}\thand={hand}\tday={day}\tpaid={paid}\towed={owed}");
+            }
+        }
+    }
 
     /// The shipping profile at normal size, seed 1: the neurotic leader the profile itself builds, the office disabled in its
     /// control before time advances, and memory, organic switches and speech asserted in every arm. The telling must reach the

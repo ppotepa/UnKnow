@@ -56,6 +56,8 @@ mod help;
 mod runner;
 mod talk_report;
 #[cfg(test)] mod lines_pin;
+#[cfg(test)]
+mod kept_tests;
 
 use town::item_words::ThingWords;
 use std::io::{BufWriter, Write};

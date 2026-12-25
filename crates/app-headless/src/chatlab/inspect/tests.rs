@@ -9,6 +9,7 @@ fn has_error(events: &[Event]) -> bool {
 
 #[test]
 fn after_hello_why_shows_the_choice_and_the_other_looks_answer() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     s.apply("Hello.");
     let why = s.apply("/why");
@@ -27,10 +28,12 @@ fn after_hello_why_shows_the_choice_and_the_other_looks_answer() {
         let events = s.apply(line);
         assert!(!has_error(&events), "{line}: {events:?}");
     }
+    })
 }
 
 #[test]
 fn a_sale_changes_the_visitors_purse_and_goods_once() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     s.apply("/cast host");
     for (line, expected, other) in [
@@ -51,16 +54,20 @@ fn a_sale_changes_the_visitors_purse_and_goods_once() {
         assert_eq!(has_sale, expected != "none", "{line}: {why:?}");
         assert_eq!(why, s.apply("/why"));
     }
+    })
 }
 
 #[test]
 fn why_before_any_line_is_an_error() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     assert_eq!(s.apply("/why"), vec![Event::Err("nothing said yet".into())]);
+    })
 }
 
 #[test]
 fn settings_have_every_switch_on_and_a_changed_switch_shows_off() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     let switches = |events: &[Event]| -> Vec<(String, String)> {
         events
@@ -77,10 +84,12 @@ fn settings_have_every_switch_on_and_a_changed_switch_shows_off() {
     s.apply("/switch ladder off");
     let after = switches(&s.apply("/settings"));
     assert!(after.contains(&("switch ladder".to_string(), "off".to_string())), "{after:?}");
+    })
 }
 
 #[test]
 fn the_settings_list_the_peel_switch_after_worldgraph_and_it_is_on() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     let at = |name: &str| Organic::NAMES.iter().position(|n| *n == name).unwrap_or_else(|| panic!("no switch {name}"));
     assert_eq!(at("peel"), at("worldgraph") + 1);
@@ -88,6 +97,7 @@ fn the_settings_list_the_peel_switch_after_worldgraph_and_it_is_on() {
     let off = s.apply("/switch peel off");
     assert!(!has_error(&off), "{off:?}");
     assert!(s.settings().contains(&opt("switch peel", "off".into(), words(&["on", "off"]))));
+    })
 }
 
 /// The columns of the row of the last line said, from `/row`.
@@ -102,6 +112,7 @@ fn row_columns(s: &mut Session) -> Vec<String> {
 
 #[test]
 fn the_row_of_a_line_with_talk_around_it_names_its_core_and_construction() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     s.apply("So, what do you do then?");
     let row = row_columns(&mut s);
@@ -111,10 +122,12 @@ fn the_row_of_a_line_with_talk_around_it_names_its_core_and_construction() {
     let head = s.apply("/row head");
     assert_eq!(head.first(), Some(&Event::Info(ROW_HEAD.join("\t"))));
     assert_eq!(head.len(), 2, "{head:?}");
+    })
 }
 
 #[test]
 fn no_value_of_a_row_holds_a_tab_or_a_line_break_and_an_empty_one_is_a_dash() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     s.apply("Hello\tthere.");
     let row = s.last_row().unwrap().clone();
@@ -127,24 +140,30 @@ fn no_value_of_a_row_holds_a_tab_or_a_line_break_and_an_empty_one_is_a_dash() {
     assert_eq!(cell(""), "-");
     let none = row_of("x\ty", None, None, None, "");
     assert_eq!(none, ["x y", "-", "-", "-", "-", "-", "-", "-", "-"]);
+    })
 }
 
 #[test]
 fn a_row_before_any_line_is_an_error_but_its_head_is_not() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     assert_eq!(s.apply("/row"), vec![Event::Err("nothing said yet".into())]);
     assert_eq!(s.apply("/row head"), vec![Event::Info(ROW_HEAD.join("\t"))]);
+    })
 }
 
 #[test]
 fn the_cast_choices_contain_the_keeper() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     let choices = s.apply("/choices cast");
     assert!(choices.contains(&Event::Choice { value: "keeper".into(), label: "keeper".into() }), "{choices:?}");
+    })
 }
 
 #[test]
 fn no_look_changes_the_status_or_the_log() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     s.apply("Hello.");
     let status = s.status();
@@ -154,10 +173,12 @@ fn no_look_changes_the_status_or_the_log() {
     }
     assert_eq!(s.status(), status);
     assert_eq!(s.log.len(), log_len);
+    })
 }
 
 #[test]
 fn listening_is_a_number_after_a_line_in_the_full_profile() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     s.apply("Hello.");
     let listening = s
@@ -169,10 +190,12 @@ fn listening_is_a_number_after_a_line_in_the_full_profile() {
         })
         .unwrap();
     assert!(listening.parse::<u8>().is_ok(), "listening is {listening:?}");
+    })
 }
 
 #[test]
 fn no_memory_line_of_the_default_scene_names_an_id() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     s.apply("Hello.");
     s.apply("I gave the keeper the bread yesterday.");
@@ -188,26 +211,32 @@ fn no_memory_line_of_the_default_scene_names_an_id() {
         assert!(!t.contains("PersonId(") && !t.contains("PlaceId("), "{t}");
     }
     assert!(!lines.is_empty(), "the resident remembers something after the talk");
+    })
 }
 
 #[test]
 fn parse_says_what_the_chart_makes_of_a_line_cut_short() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     let events = s.apply("/parse Where is");
     assert!(events.iter().any(|e| matches!(e, Event::Info(t) if t.contains("broken: Where is what?"))), "{events:?}");
     assert!(!has_error(&events), "{events:?}");
+    })
 }
 
 #[test]
 fn expect_names_the_classes_that_follow_where() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     let events = s.apply("/expect Where");
     assert!(events.iter().any(|e| matches!(e, Event::Info(t) if t.split_whitespace().any(|w| w == "COP"))), "{events:?}");
     assert!(!has_error(&events), "{events:?}");
+    })
 }
 
 #[test]
 fn the_chart_looks_change_nothing() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     s.apply("Hello.");
     let status = s.status();
@@ -217,16 +246,20 @@ fn the_chart_looks_change_nothing() {
     }
     assert_eq!(s.status(), status);
     assert_eq!(s.log.len(), log_len);
+    })
 }
 
 #[test]
 fn help_lists_every_command_of_the_table() {
+    crate::kept_tests::on_kept(|| {
     let mut s = Session::new(Scene::default()).unwrap();
     let cmds = s.apply("/help").iter().filter(|e| matches!(e, Event::Cmd { .. })).count();
     assert_eq!(cmds, HELP.len());
+    })
 }
 #[test]
 fn digest_reports_domain_state_without_changing_it() {
+    crate::kept_tests::on_kept(|| {
     let mut session = Session::new(Scene::default()).unwrap();
     let before = session.town.hash();
     let first = session.apply("/digest");
@@ -237,4 +270,5 @@ fn digest_reports_domain_state_without_changing_it() {
     assert_eq!(session.apply("/digest"), first);
     session.apply("/wait 1m");
     assert_ne!(session.apply("/digest"), first);
+    })
 }

@@ -38,30 +38,6 @@ fn a_copy_equals_a_town_built_anew_at_the_default_scene_and_in_a_small_town() {
 }
 
 #[test]
-fn a_copy_equals_a_town_built_anew_in_the_morning() {
-    a_copy_is_the_town("/time 08:00\n");
-    a_copy_is_the_town("/time 09:00\n");
-}
-
-#[test]
-fn a_copy_equals_a_town_built_anew_in_the_evening() {
-    a_copy_is_the_town("/time 19:00\n");
-    a_copy_is_the_town("/time 21:15\n");
-}
-
-#[test]
-fn a_copy_equals_a_town_built_anew_at_night() {
-    a_copy_is_the_town("/time 21:30\n");
-    a_copy_is_the_town("/time 23:30\n");
-}
-
-#[test]
-fn a_copy_equals_a_town_built_anew_with_a_trait_edit() {
-    a_copy_is_the_town("/cast host\n/trait gossip=0\n");
-    a_copy_is_the_town("/cast keeper\n/trait suspicion=95\n");
-}
-
-#[test]
 fn a_batch_of_three_scripts_gives_the_bytes_of_three_single_runs() {
     let dir = std::env::temp_dir().join(format!("uknown-batch-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -95,24 +71,30 @@ fn alone(script: String) -> String {
     std::thread::Builder::new().stack_size(16 << 20).spawn(move || run_script_in("", &script, None).0).unwrap().join().unwrap()
 }
 
-#[test]
-fn a_script_that_loads_a_grammar_leaves_the_next_one_as_a_run_of_its_own() {
-    let dir = std::env::temp_dir().join(format!("uknown-batch-lang-{}", std::process::id()));
+/// The script after one that loads a grammar, both behind the scene lines `town`.
+fn a_loaded_grammar_is_left_behind(town: &str) {
+    let dir = std::env::temp_dir().join(format!("uknown-batch-lang-{}-{}", std::process::id(), town.len()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let lang = empty_grammar(&dir);
-    let asked = "Who owns The Ember Plow?\nWhat was your answer?\nLet's trade.\nWhy not?\n";
-    let loaded = format!("/lang {}\n{asked}", lang.display());
+    let asked = format!("{town}Who owns The Ember Plow?\nWhat was your answer?\nLet's trade.\nWhy not?\n");
+    let loaded = format!("{town}/lang {}\n{}", lang.display(), &asked[town.len()..]);
     std::fs::write(dir.join("a.chat"), &loaded).unwrap();
-    std::fs::write(dir.join("b.chat"), asked).unwrap();
+    std::fs::write(dir.join("b.chat"), &asked).unwrap();
     run(&dir, Options { jobs: 1, fresh: false }).unwrap();
     let out = |name: &str| std::fs::read_to_string(dir.join(format!("{name}.out"))).unwrap();
-    let plain = alone(asked.to_string());
+    let plain = alone(asked.clone());
     assert_eq!(out("a"), alone(loaded.clone()), "the script that loads");
     assert_eq!(out("b"), plain, "the script after it");
     // The load is one that shows: without it the script after could not tell.
     assert!(!out("a").ends_with(&plain[plain.find("> Who owns").unwrap()..]), "{}", out("a"));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Leaves out the town of the game's full size: `slow::` runs it.
+#[test]
+fn a_script_that_loads_a_grammar_leaves_the_next_one_as_a_run_of_its_own_in_a_small_town() {
+    a_loaded_grammar_is_left_behind("/town small\n");
 }
 
 #[test]
@@ -134,4 +116,38 @@ fn a_reset_after_a_loaded_grammar_builds_under_it() {
     assert_eq!((again.built, again.copied), (3, 1), "and again: a thread that loaded a grammar keeps no town");
     assert_eq!(again.refused, None);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Long by design (decision 309): each scene is built anew to be compared with its copy.
+mod slow {
+    use super::*;
+
+    #[test]
+    fn a_copy_equals_a_town_built_anew_in_the_morning() {
+        a_copy_is_the_town("/time 08:00\n");
+        a_copy_is_the_town("/time 09:00\n");
+    }
+
+    #[test]
+    fn a_copy_equals_a_town_built_anew_in_the_evening() {
+        a_copy_is_the_town("/time 19:00\n");
+        a_copy_is_the_town("/time 21:15\n");
+    }
+
+    #[test]
+    fn a_copy_equals_a_town_built_anew_at_night() {
+        a_copy_is_the_town("/time 21:30\n");
+        a_copy_is_the_town("/time 23:30\n");
+    }
+
+    #[test]
+    fn a_copy_equals_a_town_built_anew_with_a_trait_edit() {
+        a_copy_is_the_town("/cast host\n/trait gossip=0\n");
+        a_copy_is_the_town("/cast keeper\n/trait suspicion=95\n");
+    }
+
+    #[test]
+    fn a_script_that_loads_a_grammar_leaves_the_next_one_as_a_run_of_its_own() {
+        a_loaded_grammar_is_left_behind("");
+    }
 }

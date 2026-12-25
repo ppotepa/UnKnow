@@ -15,6 +15,7 @@ fn keeper() -> Session {
 
 #[test]
 fn an_offer_is_told_asked_about_and_taken_by_speech() {
+    crate::kept_tests::on_kept(|| {
     let mut s = keeper();
     s.apply("/offer Bread 2 4");
     let told = said(&s.apply("I need work."));
@@ -26,20 +27,24 @@ fn an_offer_is_told_asked_about_and_taken_by_speech() {
     // The one offer is now taken: the engine's own operation (`Life::accept_spoken`) did it, not the talk.
     let ops = s.town.life.opportunities().all();
     assert!(ops.iter().any(|o| matches!(o.status, town::opportunity::OpportunityStatus::Taken(_))), "{ops:?}");
+    })
 }
 
 #[test]
 fn the_visitor_is_told_the_price_of_a_count_across_the_shelf_and_may_name_the_count() {
+    crate::kept_tests::on_kept(|| {
     let mut s = keeper();
     let two = said(&s.apply("How much for two candles?"));
     assert_eq!(two.len(), 1);
     assert!(two[0].contains("candles") && two[0].contains("coins"), "{two:?}");
     let bought = s.apply("I'll take two.");
     assert_eq!(said(&bought), ["Here you are."]);
+    })
 }
 
 #[test]
 fn work_is_asked_for_in_every_form_and_gets_the_answer_of_the_plain_question() {
+    crate::kept_tests::on_kept(|| {
     // With no offer standing each gets what the plain question gets (a need of the keeper is work for a visitor), up to the lead-in ("Well,") the register may put before it.
     let bare = |l: &[String]| l.iter().map(|x| x.strip_prefix("Well, ").unwrap_or(x).to_string()).collect::<Vec<_>>();
     let plain = bare(&said(&keeper().apply("Do you have work for me?")));
@@ -52,27 +57,33 @@ fn work_is_asked_for_in_every_form_and_gets_the_answer_of_the_plain_question() {
     s.apply("/offer Bread 2 4");
     assert_eq!(bare(&said(&s.apply("Can I work for you?"))), ["I need two loaves at Sarner Goods for 4 coins."]);
     assert_eq!(said(&s.apply("How do I get this job?")), ["You should ask me at Sarner Goods."]);
+    })
 }
 
 #[test]
 fn a_bare_count_after_a_price_buys_that_many_and_alone_it_is_asked_about() {
+    crate::kept_tests::on_kept(|| {
     let mut s = keeper();
     s.apply("How much is a candle?");
     let two = said(&s.apply("Two, please."));
     assert_eq!(two, ["Here you are."], "{two:?}");
     assert_eq!(said(&keeper().apply("Two, please.")), ["Which one do you mean?"]);
+    })
 }
 
 #[test]
 fn a_question_of_what_a_ware_is_for_is_no_offer_and_dealing_lines_are_unchanged() {
+    crate::kept_tests::on_kept(|| {
     let said_of = |line: &str| said(&keeper().apply(line));
     assert_ne!(said_of("What is salt used for?"), ["Do you want the salt?"]);
     assert_eq!(said_of("Do you have salt?"), ["I don't have salt."]);
     assert_eq!(said_of("How much is salt?"), ["I don't have salt."]);
+    })
 }
 
 #[test]
 fn coins_promised_after_a_ware_are_an_offer_for_it_and_alone_they_are_a_gift() {
+    crate::kept_tests::on_kept(|| {
     let mut s = keeper();
     s.apply("Do you have bread?");
     s.apply("How much is it?");
@@ -83,39 +94,47 @@ fn coins_promised_after_a_ware_are_an_offer_for_it_and_alone_they_are_a_gift() {
     let told = said(&s.apply("I will give you one coin."));
     assert!(told.len() == 1 && told[0].contains("coins") && !told[0].contains("thanks"), "{told:?}");
     assert_eq!(said(&keeper().apply("I will give you one coin.")), ["Many thanks."]);
+    })
 }
 
 #[test]
 fn the_job_told_is_the_topic_of_the_talk() {
+    crate::kept_tests::on_kept(|| {
     let mut s = keeper();
     s.apply("/offer Bread 2 4");
     assert_eq!(said(&s.apply("I need work.")), ["I need two loaves at Sarner Goods for 4 coins."]);
     assert_eq!(said(&s.apply("How do I get this job?")), ["You should ask me at Sarner Goods."]);
     assert_eq!(said(&s.apply("Where do I begin?")), ["The job is at Sarner Goods."]);
     assert_eq!(said(&s.apply("I want that job.")), ["Yes, of course."]);
+    })
 }
 
 #[test]
 fn a_need_of_a_ware_not_kept_is_denied_as_the_question_of_having_it_is() {
+    crate::kept_tests::on_kept(|| {
     let bare = |l: Vec<String>| l.iter().map(|x| x.strip_prefix("Well, ").unwrap_or(x).to_string()).collect::<Vec<_>>();
     assert_eq!(bare(said(&keeper().apply("I need a rope."))), bare(said(&keeper().apply("Do you have a rope?"))));
     // The steps of work and of a kept ware stay as they were.
     let work = said(&keeper().apply("I need work."));
     assert!(work[0].contains("I need timber."), "{work:?}");
     assert!(said(&keeper().apply("I need a candle."))[0].contains("costs"));
+    })
 }
 
 #[test]
 fn two_please_after_a_countered_price_is_the_sale_of_two() {
+    crate::kept_tests::on_kept(|| {
     let mut s = keeper();
     s.apply("Do you have candles?");
     s.apply("How much is a candle?");
     assert_eq!(said(&s.apply("I will give you one coin.")), ["The candle costs 7 coins."]);
     assert_eq!(said(&s.apply("Two, please.")), ["Here you are."]);
+    })
 }
 
 #[test]
 fn the_job_is_the_matter_of_the_talk_until_another_is_answered() {
+    crate::kept_tests::on_kept(|| {
     let told = || {
         let mut s = keeper();
         s.apply("/offer Bread 2 4");
@@ -127,13 +146,16 @@ fn the_job_is_the_matter_of_the_talk_until_another_is_answered() {
     let after = said(&s.apply("How do I get this job?"));
     assert!(!after[0].contains("You should ask me"), "{after:?}");
     assert_eq!(said(&told().apply("How do I get this job?")), ["You should ask me at Sarner Goods."]);
+    })
 }
 
 #[test]
 fn different_questions_of_the_job_are_never_one_answer() {
+    crate::kept_tests::on_kept(|| {
     let mut s = keeper();
     s.apply("Is there any work for me?");
     let each: Vec<String> = ["Where do I begin?", "When can I start?", "How do I get this job?"].iter().map(|l| said(&s.apply(l)).join(" ")).collect();
     assert!(each.iter().all(|a| !a.contains("already")), "{each:?}");
     assert!(each[0] != each[1] && each[1] != each[2] && each[0] != each[2], "{each:?}");
+    })
 }

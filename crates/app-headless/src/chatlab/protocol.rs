@@ -65,6 +65,7 @@ mod tests {
 
     #[test]
     fn serve_answers_with_known_tags_and_ends_each_answer_with_done() {
+        crate::kept_tests::on_kept(|| {
         let mut session = Session::new(Scene::default()).unwrap();
         let input: &[u8] = b"Hello.\n/why\n/nope\n";
         let mut out = Vec::new();
@@ -78,11 +79,14 @@ mod tests {
         assert_eq!(lines.iter().filter(|l| **l == "done").count(), 4, "hello and three answers");
         assert_eq!(lines.last(), Some(&"done"));
         assert!(lines.contains(&"err\tunknown command /nope; try /help"), "{lines:?}");
+        })
     }
 
     #[test]
     fn a_tab_or_a_line_break_in_a_field_becomes_a_space() {
+        crate::kept_tests::on_kept(|| {
         let e = Event::Info("one\ttwo\nthree\r".into());
         assert_eq!(line(&e), "info\tone two three ");
+        })
     }
 }
