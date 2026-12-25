@@ -32,6 +32,9 @@ pub(super) fn price_after_stock(
 pub(super) fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     let Arg::Thing { concept, .. } = c.thing else { return Some((answers::nonanswer::not_followed(None, reg), None, 2 + slow)) };
     let Some(kind) = ware_meant(concept, me, g) else {
+        if tr.orders && makes(g, me, concept) {
+            return Some((can_make(concept, reg), None, 3 + slow));
+        }
         // A deed or an idea is no ware to be out of ("healing").
         let said = if !answers::fallback::no_ware(concept) { no_have(concept, reg) } else { answers::nonanswer::not_known(None, reg) };
         return Some((said, None, 3 + slow));
@@ -51,9 +54,22 @@ pub(super) fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ct
         ctx.mention(RefKind::Thing(id.0));
         say = say.thing(Np::Det(concept, Det::Bare, Some(id.0))).qty(stock);
     } else {
+        if tr.orders && makes(g, me, concept) {
+            return Some((can_make(concept, reg), None, 3 + slow));
+        }
         say = say.no();
     }
     Some((say.register(direct(reg)).plan(), None, 3 + slow))
+}
+
+/// Whether the thing asked for is a ware of the seller's own trade, made though none is in stock (NT8).
+fn makes(g: &Ground, me: PersonId, concept: Concept) -> bool {
+    answers::selfmodel::wares_made(g, me).contains(&concept.mcl())
+}
+
+/// "I make barrels.": said in place of a bare no when the ware is one the seller can make.
+fn can_make(concept: Concept, reg: Register) -> SpeechPlan {
+    Say::new(Act::Assert, Concept::Make).agent(Np::Speaker).thing(Np::Bare(concept)).register(direct(reg)).plan()
 }
 
 /// The thing a price is asked of: named, or the last thing spoken of.

@@ -40,7 +40,8 @@ pub fn bare_quantity(line: &str) -> Option<BareQuantity> {
             let c = noun(x)?;
             if is_unit(c) { (Some(c), None) } else { (None, Some(c)) }
         }
-        [x, "of", y] => {
+        // "a cup of your ale": whose good it is does not change what is counted
+        [x, "of", y] | [x, "of", "the" | "your", y] => {
             let u = noun(x).filter(|c| is_unit(*c))?;
             (Some(u), Some(noun(y).filter(|c| !is_unit(*c))?))
         }
@@ -81,6 +82,14 @@ mod tests {
         assert_eq!((q.qty, q.unit, q.good), (Some(5), None, Some(Concept::Bread)));
         let q = bare_quantity("Five bags of flour.").unwrap();
         assert_eq!((q.qty, q.unit, q.good), (Some(5), Some(Concept::Bag), Some(Concept::Flour)));
+    }
+
+    #[test]
+    fn a_count_of_the_listeners_good() {
+        for line in ["A bag of your flour.", "A bag of the flour."] {
+            let q = bare_quantity(line).unwrap();
+            assert_eq!((q.qty, q.unit, q.good), (Some(1), Some(Concept::Bag), Some(Concept::Flour)), "{line}");
+        }
     }
 
     #[test]

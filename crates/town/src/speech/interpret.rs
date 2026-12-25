@@ -12,6 +12,7 @@ mod goods;
 mod history;
 mod lift;
 mod one;
+mod order;
 mod outcome;
 mod place;
 mod select;
@@ -538,7 +539,7 @@ impl Source {
 
 impl Chat {
     pub(super) fn interpret(
-        &self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext,
+        &mut self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext,
         graph: &lingua::plan::TurnReadings, base: Analysis, repair: Option<&Clarification>,
         addressed: bool, profile: Profile, g: &Ground, now: GameTime,
         player: bool, visitor: bool, attention: bool, blurred: bool,
@@ -575,6 +576,9 @@ impl Chat {
                 }
                 before.information_only = before.binding.is_none();
             }
+        }
+        if player && !blurred && self.organic.orders {
+            self.order_turn(listener, u.speaker, text, graph, &mut choice, g);
         }
         choice
     }
