@@ -2,8 +2,10 @@
 //!
 //! What is remembered of a person from frame to frame is kept by the drawing alone; the game does not know of it. The
 //! ground they passed moves the legs, so that a foot stays where it stands; they turn by eighths; and from one thing they
-//! do to another they pass over instead of jumping.
+//! do to another they pass over instead of jumping. Two who talk turn to each other in the picture and stay where they
+//! are (`pairs`).
 
+mod pairs;
 mod station;
 
 use super::{action_of, carrying_of, seed_of};
@@ -12,6 +14,7 @@ use art::people::{Action, Person};
 use faces::folk::{Anchors, Crowd, Known, Shown, Watch};
 use faces::{After, Moment, Pace, Stance};
 use kernel::PersonId;
+use pairs::{free, pairs, Company, ALL};
 use setting::{Rest, Setting, Spot};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -76,6 +79,8 @@ struct Track {
     /// The ground passed, in units.
     ground: u64,
     over: Option<Over>,
+    /// The one they are turned to, or turning to or from.
+    pair: Option<Company>,
 }
 
 /// The ground between two spots, in units.
@@ -88,7 +93,7 @@ impl Track {
     fn new(look: Person, seed: u64, now: Sight) -> Track {
         // The place gives the first step, so that a frame does not depend on when the person came into sight.
         let ground = way(Spot { x: 0, y: 0, ..now.spot }, now.spot) + seed * 97;
-        Track { look, who: Known::new(&look, seed), last: now, turned: now.at, since: now.at, pace: faces::pace(&look, seed, now.action), ground, over: None }
+        Track { look, who: Known::new(&look, seed), last: now, turned: now.at, since: now.at, pace: faces::pace(&look, seed, now.action), ground, over: None, pair: None }
     }
 
     fn moment(&self, seed: u64, at: u64) -> Moment {
@@ -102,6 +107,9 @@ impl Track {
 
     /// Goes on to this frame, and tells how the person stands in it.
     fn follow(&mut self, look: Person, seed: u64, now: Sight) -> Stance {
+        // who is turning to somebody, or back, ends that before they go over to other small things
+        let turning = self.pair.is_some_and(|pair| pair.share > 0 && pair.share < ALL) && free(now.action) && free(self.last.action);
+        let now = if turning { Sight { action: self.last.action, ..now } } else { now };
         if look != self.look {
             (self.look, self.who) = (look, Known::new(&look, seed));
         }
@@ -217,19 +225,40 @@ impl Folk {
             }
         }
 
+        let metre = setting.metres(Spot { x: UNIT, y: 0, ..eye })[0] - setting.metres(Spot { x: 0, y: 0, ..eye })[0];
+        // who stands free to talk: not at a station, not on their way, with nothing before them
+        let mut stands: Vec<bool> = now
+            .iter()
+            .zip(&used)
+            .map(|(&(who, sight), used)| {
+                let still = self.tracks.get(&who.0).is_none_or(|track| track.last.spot == sight.spot);
+                used.is_none() && still && free(sight.action) && !clad(g, who, sight.action).carrying
+            })
+            .collect();
+        let met = pairs(g, metre, &now, &stands);
+        // who goes back to work turns back first
+        for (i, (who, sight)) in now.iter_mut().enumerate() {
+            let held = self.tracks.get(&who.0).filter(|_| used[i].is_none()).and_then(|track| track.held(*sight));
+            if let Some(action) = held {
+                sight.action = action;
+                stands[i] = !clad(g, *who, action).carrying;
+            }
+        }
         let mut stances = Vec::with_capacity(now.len());
         for &(who, sight) in &now {
             let (look, seed) = (clad(g, who, sight.action), seed_of(who));
             let track = self.tracks.entry(who.0).or_insert_with(|| Track::new(look, seed, sight));
-            stances.push(track.follow(look, seed, sight));
+            let steps = g.anim.saturating_sub(track.last.at);
+            let stance = track.follow(look, seed, sight);
+            stances.push((stance, steps));
         }
-        let metre = setting.metres(Spot { x: UNIT, y: 0, ..eye })[0] - setting.metres(Spot { x: 0, y: 0, ..eye })[0];
+        let with = self.keep_company(g, &now, &stands, &met, &stances);
         let clock = g.anim as f64 / STEPS;
         let shown: Vec<Shown> = now
             .iter()
             .zip(&stances)
-            .zip(&used)
-            .map(|((&(who, sight), &stance), used)| {
+            .zip(used.iter().zip(with))
+            .map(|((&(who, sight), &(stance, _)), (used, with))| {
                 let mut at = setting.metres(sight.spot);
                 let mut turn = f64::from(stance.turn) * 45.0;
                 let on = used.and_then(|used| {
@@ -252,7 +281,7 @@ impl Folk {
                     passed: track.ground as f64 / f64::from(UNIT) * metre,
                     clock,
                     hauls: track.look.carrying && on.is_none(),
-                    with: None,
+                    with,
                     on,
                 }
             })

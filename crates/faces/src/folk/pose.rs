@@ -5,8 +5,8 @@ use super::{drawing, Anchors, On, Shown, TALL};
 use crate::figure::{self, Moment, STYLE};
 use art::people::{Action, ACTIONS};
 use procedural_characters::figure::actor::{Action as Act, Actor, Body, Passing};
-use procedural_characters::figure::math::rx;
-use procedural_characters::figure::pair::pair_up;
+use procedural_characters::figure::math::{app, rx, ry};
+use procedural_characters::figure::pair::{at_ease, pair_at, pair_up};
 use procedural_characters::figure::person::Bond;
 use procedural_characters::figure::pose::{Skeleton, R};
 use procedural_characters::figure::scene::{Scene, Stuff};
@@ -30,6 +30,12 @@ const FINE: f64 = 0.8;
 const FAR_FINE: f64 = 0.5;
 /// The same when only the drawings are wanted: they are the same at any fineness under 1, and the mesh costs little.
 const DRAWN_FINE: f64 = 0.1;
+
+/// Friends who stand nearer to each other than this, in centimetres, may touch: both are at one moment, so that hands
+/// meet.
+const TOUCH: u16 = 110;
+/// The shares of turning to each other that are told apart: the head goes no farther than some centimetres at once.
+const TURNS: u8 = 6;
 
 /// The style of those who walk: no two steps differ, so that one cycle makes all of a walk.
 static STRIDING: LazyLock<Style> = LazyLock::new(|| {
@@ -59,13 +65,19 @@ struct Doing {
 }
 
 /// Another with whom the person is.
-struct Pair {
+pub(super) struct Pair {
     who: Arc<figure::Known>,
     mark: u64,
     doing: Doing,
     bond: Bond,
     back: Bond,
     first: bool,
+    /// Centimetres between them; nothing for two who walk together.
+    gap: u16,
+    /// They are at one moment, that of the first.
+    pub one_time: bool,
+    /// How far they have turned to each other: the middle of one of `TURNS` parts, in halves of a part, or all of them.
+    pub share: u8,
 }
 
 /// All that says a pose.
@@ -74,7 +86,7 @@ pub(super) struct Spec {
     mark: u64,
     now: Doing,
     from: Option<(Doing, u8)>,
-    pair: Option<Pair>,
+    pub pair: Option<Pair>,
     on: Option<On>,
     /// Metres along the way by which the ground of this pose is ahead of the ground passed.
     pub offset: f64,
@@ -82,8 +94,9 @@ pub(super) struct Spec {
     pub coarse: bool,
 }
 
-/// The other of two by what says them: who, what they do, what each holds toward the other, and which is first.
-type PairKey = (u64, Doing, [i16; 7], [i16; 7], bool);
+/// The other of two by what says them: who, what they do, what each holds toward the other, which is first, the gap
+/// between them and how far they have turned to each other.
+type PairKey = (u64, Doing, [i16; 7], [i16; 7], bool, u16, u8);
 
 /// A pose by what says it.
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -116,11 +129,26 @@ pub(super) struct Pose {
     pub tread: [([f64; 3], bool); 2],
     /// Degrees the person is turned beside the way they are shown.
     pub turn: f64,
+    /// Where in the mesh the person stands, in metres: a pair has them beside its middle.
+    pub at: [f64; 2],
+    /// The pose is one of two who are together.
+    pub paired: bool,
 }
 
 /// Whether `one` of two is the first: the one further west, so that both open toward the south.
 pub(super) fn leads(one: &Shown, other: &Shown) -> bool {
     (one.at[0], one.id) < (other.at[0], other.id)
+}
+
+/// How far two who name each other have turned to each other: the one who is less far says it.
+pub(super) fn share_of(one: &Shown, other: &Shown) -> f64 {
+    let share = |of: &Shown| of.with.map_or(0.0, |w| w.share);
+    share(one).min(share(other)).clamp(0.0, 1.0)
+}
+
+/// The same as a pose has it (`Pair::share`).
+fn turned(share: f64) -> u8 {
+    if share < 1.0 { (share * f64::from(TURNS)) as u8 * 2 + 1 } else { 2 * TURNS }
 }
 
 /// The action of the figure: a load before the chest replaces standing, walking and talking.
@@ -192,27 +220,43 @@ fn rounded(b: Bond) -> [i16; 7] {
 }
 
 impl Spec {
-    /// What says the pose of `one`, who is with `other` if they name each other. Two together keep the time of the first.
+    /// What says the pose of `one`, who is with `other` if they name each other. Two who walk together keep the time of
+    /// the first, and so do two who may touch; others who stand keep their own.
     pub fn new(one: &Shown, other: Option<&Shown>) -> Spec {
-        let lead = other.filter(|o| !leads(one, o)).unwrap_or(one);
+        let own = |of: &Shown| doing(&of.who.of, of, of.stance.now).0;
+        let company = |of: &Shown| {
+            let action = actor(&of.who.of, &STYLE, own(of)).action;
+            (!action.busy() && !action.lies() && of.on.is_none()).then_some(action.moves())
+        };
+        let other = other.filter(|o| share_of(one, o) > 0.0 && company(one).is_some() && company(one) == company(o));
+        let strides = other.is_some() && company(one) == Some(true);
+        let gap = other.map_or(0, |o| ((one.at[0] - o.at[0]).hypot(one.at[2] - o.at[2]) * 100.0).round() as u16);
+        let bonds = other.and_then(|o| Some((one.with?.bond, o.with?.bond)));
+        let one_time = strides || gap < TOUCH && bonds.is_some_and(|(mine, theirs)| at_ease(mine, theirs) > 0.0);
+        let lead = other.filter(|o| one_time && !leads(one, o)).unwrap_or(one);
         let timed = |of: &Shown, moment: Moment| {
             let shown = Shown { id: lead.id, passed: lead.passed, clock: lead.clock, who: of.who, stance: of.stance, at: of.at, turn: of.turn, hauls: of.hauls, with: of.with, on: of.on };
             doing(&of.who.of, &shown, moment)
         };
-        let (now, offset) = timed(one, one.stance.now);
+        let (mut now, offset) = timed(one, one.stance.now);
         // what one sits or lies on holds them: no passing from what they did before
         let on = one.on.filter(|_| !matches!(now.step, Step::Stride(_)));
         let from = one.stance.from.filter(|_| on.is_none_or(|on| matches!(on, On::Work | On::Counter { .. }))).map(|(was, share)| (timed(one, was).0, quartered(share)));
         let pair = other.and_then(|o| {
-            let (mine, theirs) = (one.with?, o.with?);
-            let doing = timed(o, o.stance.now).0;
-            Some(Pair { who: Arc::clone(&o.who.of), mark: o.who.mark, doing, bond: mine.bond, back: theirs.bond, first: leads(one, o) })
+            let (bond, back) = bonds?;
+            let mut doing = timed(o, o.stance.now).0;
+            // the other is at the same step as this one: a step of their own would make a pose of every two steps
+            if matches!((now.step, doing.step), (Step::Loop(_), Step::Loop(_))) {
+                if lead.id == one.id { doing.step = now.step } else { now.step = doing.step }
+            }
+            let (gap, share) = if strides { (0, 2 * TURNS) } else { (gap, turned(share_of(one, o))) };
+            Some(Pair { who: Arc::clone(&o.who.of), mark: o.who.mark, doing, bond, back, first: leads(one, o), gap, one_time, share })
         });
         Spec { who: Arc::clone(&one.who.of), mark: one.who.mark, now, from, pair, on, offset, coarse: false }
     }
 
     pub fn key(&self) -> Key {
-        let pair = self.pair.as_ref().map(|p| (p.mark, p.doing, rounded(p.bond), rounded(p.back), p.first));
+        let pair = self.pair.as_ref().map(|p| (p.mark, p.doing, rounded(p.bond), rounded(p.back), p.first, p.gap, p.share));
         let mm = |x: f64| (x * 1000.0).round() as i32;
         let on = self.on.map(|on| match on {
             On::Seat { top, table, eats } => [1 + i32::from(eats), mm(top), table.map_or(0, mm), 0],
@@ -240,15 +284,35 @@ impl Spec {
     /// Runs `f` on the actor of this pose and the seconds that go with it.
     fn with_actor<R>(&self, f: impl FnOnce(&Actor, f64) -> R) -> R {
         let (usual, striding): (&Style, &Style) = (&STYLE, &STRIDING);
-        let (mut me, clock) = moment(&self.who, usual, striding, self.now);
-        if let Some((was, share)) = self.from {
-            me.from = Some(Passing { was: Box::new(moment(&self.who, usual, striding, was).0), share: f64::from(share) / 16.0 });
-        }
+        let (mut me, mut clock) = moment(&self.who, usual, striding, self.now);
+        let mut was = self.from.map(|(was, share)| (moment(&self.who, usual, striding, was).0, f64::from(share) / 16.0));
         if let Some(pair) = &self.pair {
-            let you = moment(&pair.who, usual, striding, pair.doing).0;
-            let [a, b] = if pair.first { pair_up(&me, &you, pair.bond, pair.back, clock) } else { pair_up(&you, &me, pair.back, pair.bond, clock) };
-            me = if pair.first { a } else { b };
+            let (you, theirs) = moment(&pair.who, usual, striding, pair.doing);
+            let [a, b] = if pair.first { [&me, &you] } else { [&you, &me] };
+            let [bond, back] = if pair.first { [pair.bond, pair.back] } else { [pair.back, pair.bond] };
+            let two = if self.strides() { Some(pair_up(a, b, bond, back, clock)) } else { pair_at(a, b, bond, back, f64::from(pair.gap) / 100.0 / TALL) };
+            if let Some([a, b]) = two {
+                if !self.strides() && pair.one_time && !pair.first {
+                    clock = theirs;
+                }
+                let paired = if pair.first { a } else { b };
+                was = match was {
+                    // from one thing to another in the same company
+                    Some((mut was, share)) => {
+                        (was.at, was.turn) = (paired.at, paired.turn);
+                        if !was.action.moves() && !was.action.busy() {
+                            was.partner.clone_from(&paired.partner);
+                        }
+                        Some((was, share))
+                    }
+                    // from standing alone, in the same place, to standing with the other
+                    None if pair.share < 2 * TURNS => Some((Actor { partner: None, ..paired.clone() }, f64::from(pair.share) / f64::from(2 * TURNS))),
+                    None => None,
+                };
+                me = paired;
+            }
         }
+        me.from = was.map(|(was, share)| Passing { was: Box::new(was), share });
         if let Some(on) = self.on {
             // the furniture is the room's
             me.place = false;
@@ -287,7 +351,9 @@ impl Spec {
             // the marks are placed as the vertices are: what the head was moved by holds for every joint
             let put = |p: [f64; 3]| std::array::from_fn(|i| marks.head[i] + (p[i] - skeleton.j.head[i]) * size);
             let tread = std::array::from_fn(|n| (put(skeleton.tread[n]), skeleton.tread[n][1] < 1e-5));
-            let parts = Parts { head: marks.head, chest: put(skeleton.j.chest), hand: put(skeleton.j.hand[R]), tread, turn: who.turn.to_degrees() };
+            // the mesh is turned as the figure is, and so is its place in it
+            let at = who.at.map_or([0.0; 2], |[x, z]| { let [x, _, z] = app(&ry(-who.turn), [x, 0.0, z]); [x * TALL, z * TALL] });
+            let parts = Parts { at, paired: who.partner.is_some(), head: marks.head, chest: put(skeleton.j.chest), hand: put(skeleton.j.hand[R]), tread, turn: who.turn.to_degrees() };
             (scene, parts)
         })
     }
@@ -319,6 +385,8 @@ pub(super) struct Parts {
     hand: [f64; 3],
     tread: [([f64; 3], bool); 2],
     turn: f64,
+    at: [f64; 2],
+    paired: bool,
 }
 
 fn stuff(of: Stuff) -> solid::Stuff {
@@ -382,7 +450,7 @@ pub(super) fn make(spec: Arc<Spec>) -> (Pose, Scene) {
     }
     mesh.parts = scene.parts.clone();
     mesh.tag_of = scene.parts.clone();
-    let Parts { mut head, mut chest, mut hand, tread, turn } = parts;
+    let Parts { mut head, mut chest, mut hand, tread, turn, at, paired } = parts;
     if let Some(On::Bed { top: bed, pillow }) = spec.on {
         let places = mesh.v.as_chunks::<8>().0.iter().map(|q| [f64::from(q[0]), f64::from(q[1]), f64::from(q[2])]);
         let settle = Settle::new(places, head[2], (pillow - bed).max(0.0) / TALL);
@@ -394,7 +462,7 @@ pub(super) fn make(spec: Arc<Spec>) -> (Pose, Scene) {
         }
         [head, chest, hand] = [head, chest, hand].map(|p| settle.put(p));
     }
-    (Pose { serial, spec, mesh, head, chest, hand, top: f64::from(top), tread, turn }, scene)
+    (Pose { serial, spec, mesh, head, chest, hand, top: f64::from(top), tread, turn, at, paired }, scene)
 }
 
 impl Pose {
@@ -405,9 +473,14 @@ impl Pose {
 
     /// A place of the mesh in the world, when it stands at `at` turned by `turn` degrees.
     pub fn put(p: [f64; 3], at: [f64; 3], turn: f64) -> [f64; 3] {
+        let p = Pose::turned(p.map(|x| x * TALL), turn);
+        std::array::from_fn(|i| p[i] + at[i])
+    }
+
+    /// A place turned by `turn` degrees about the upright line through the middle.
+    pub fn turned(p: [f64; 3], turn: f64) -> [f64; 3] {
         let (s, c) = turn.to_radians().sin_cos();
-        let p = p.map(|x| x * TALL);
-        [p[0] * c + p[2] * s + at[0], p[1] + at[1], p[2] * c - p[0] * s + at[2]]
+        [p[0] * c + p[2] * s, p[1], p[2] * c - p[0] * s]
     }
 
     pub fn anchors(&self, id: u32, at: [f64; 3], turn: f64) -> Anchors {
