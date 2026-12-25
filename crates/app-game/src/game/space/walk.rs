@@ -2,11 +2,19 @@
 
 use super::*;
 
+/// What each axis of a walk keeps when two are held, in 256ths: one over the square root of two.
+const BOTH_AXES: i32 = 181;
+
 impl Game {
-    /// Units the player walks in one frame. Running doubles it, and the player's rate (speeds.rs)
-    /// multiplies it. Fast time (F4, `pace`) does not: it speeds the world, not the walk.
+    /// Units the player walks in one frame: the world's walking or running speed, at least one unit, times the player's
+    /// rate (speeds.rs). Fast time (F4, `pace`) does not change it: it speeds the world, not the walk.
     pub fn walk_speed(&self) -> i32 {
-        UNIT / 16 * if self.running { 2 } else { 1 } * self.speeds.of(crate::speeds::Rate::Player) as i32
+        let params = &self.sim.world().params;
+        // Centimetres a second of the player's time.
+        let cm = i32::from(if self.running { params.tempo.player_run } else { params.tempo.player_walk });
+        // A tile's centimetres, once for each frame of a second: a speed over this is in tiles a frame.
+        let tile_frames = i32::from(params.tile_cm) * crate::game::STEPS_PER_SECOND as i32;
+        ((cm * UNIT + tile_frames / 2) / tile_frames).max(1) * self.speeds.of(crate::speeds::Rate::Player) as i32
     }
 
     /// The player starts or stops running, as the run key goes down or up.
@@ -30,7 +38,10 @@ impl Game {
         // A unit at a time, the axes apart, so the player slides along obstacles.
         let (mut x, mut y, start) = (self.x, self.y, Cell::of(self.x, self.y));
         let mut stopped = Vec::new();
-        for _ in 0..self.walk_speed() {
+        let speed = self.walk_speed();
+        // Two keys held go no faster than one.
+        let units = if dx != 0 && dy != 0 { ((speed * BOTH_AXES + 128) / 256).max(1) } else { speed };
+        for _ in 0..units {
             for (sx, sy) in [(dx, 0), (0, dy)] {
                 if (sx, sy) == (0, 0) || stopped.contains(&(sx, sy)) {
                     continue;

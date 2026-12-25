@@ -19,6 +19,8 @@ use know::fx::Belief;
 #[cfg(test)]
 use world::Gist;
 
+/// The steps the game makes in one second of the player's time.
+pub(crate) const STEPS_PER_SECOND: u32 = 60;
 /// Frames a speech bubble stays up.
 const BUBBLE_FRAMES: u64 = 210;
 /// Frames between remarks made in passing near the player.
@@ -141,8 +143,10 @@ pub struct Game {
     pub look: Look,
     /// Frames since the session began.
     pub age: u64,
-    /// Game seconds per frame.
+    /// How many times the world's clock runs: 1, or 60 in fast time (F4).
     pub pace: u32,
+    /// Sixtieths of a game second owed to the town: what the steps so far did not make whole.
+    pub clock_owed: u32,
     /// The developer's rates (speeds.rs). Each is at today's value unless a developer key moved it.
     pub(crate) speeds: crate::speeds::Speeds,
     /// The counter the animation reads (figures, signs, the walk cycle). It moves with `age` at the
@@ -360,6 +364,7 @@ impl Game {
             look,
             age: 0,
             pace: 1,
+            clock_owed: 0,
             speeds: crate::speeds::Speeds::default(),
             anim: 0,
             dev: false,

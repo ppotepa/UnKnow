@@ -30,12 +30,22 @@ impl Game {
         }
         // The developer's simulation rate: at zero the world stands still; the player and the frame do not.
         let rate = self.speeds.of(crate::speeds::Rate::Simulation);
-        let seconds = (if talking { 1 } else { self.pace }) * rate;
-        match self.step_world(seconds, talking) {
+        let seconds = if talking { rate } else { self.due_seconds(rate) };
+        let world = if rate > 0 && seconds == 0 { self.step_between_seconds() } else { self.step_world(seconds, talking) };
+        match world {
             Stepped::Stood => self.settle_frame(),
             Stepped::Unfinished => {}
             Stepped::Ran => self.serve_after_world(),
         }
+    }
+
+    /// The game seconds this step owes the town: the world's time scale, times fast time and the developer's rate, a
+    /// sixtieth of it a step. What does not make a whole second stays owed.
+    fn due_seconds(&mut self, rate: u32) -> u32 {
+        self.clock_owed += u32::from(self.sim.world().params.tempo.time_scale) * self.pace * rate;
+        let seconds = self.clock_owed / STEPS_PER_SECOND;
+        self.clock_owed %= STEPS_PER_SECOND;
+        seconds
     }
 
     /// The frame's counters and what the interface does before the world moves: places learnt, hints and the open talk.
@@ -57,19 +67,36 @@ impl Game {
         if seconds == 0 {
             return Stepped::Stood;
         }
-        self.keep_group_reach();
-        self.hear_step();
-        self.life.move_focus(self.street_tile());
+        self.before_the_town();
         if !town::advance(self, seconds) { return Stepped::Unfinished; }
         if talking {
             self.watch_talk();
         }
-        crate::wild::roam(self);
+        crate::wild::roam(self, seconds);
+        self.after_the_town();
+        Stepped::Ran
+    }
+
+    /// A step that owes the town no whole second yet: the world is not stopped, only its clock and its beasts wait.
+    fn step_between_seconds(&mut self) -> Stepped {
+        self.before_the_town();
+        self.after_the_town();
+        Stepped::Ran
+    }
+
+    /// What a step does about the player before the town moves: who is in reach, what is heard, where the town looks.
+    fn before_the_town(&mut self) {
+        self.keep_group_reach();
+        self.hear_step();
+        self.life.move_focus(self.street_tile());
+    }
+
+    /// What a step does about the player after the town moved.
+    fn after_the_town(&mut self) {
         self.keep_group_reach();
         self.carry_home();
         self.hear_step();
         self.neighbour_approach();
-        Stepped::Ran
     }
 
     /// What the interface does after the world has moved: the chat's pulse, a passing word, and the frame's end.
@@ -167,7 +194,7 @@ impl Game {
     pub fn hash(&self) -> u64 {
         let mut h = Hash64::new();
         h.bytes(b"session-v3").u64(town::domain_hash(&self.sim, &self.soc, &self.life, &self.board)).i32(self.x).i32(self.y).u64(self.age);
-        h.u32(self.pace).u8(self.facing as u8).u8(self.running as u8).u64(self.faded.0);
+        h.u32(self.pace).u32(self.clock_owed).u8(self.facing as u8).u8(self.running as u8).u64(self.faded.0);
         for key in self.held { h.u8(key as u8); }
         // The word before the board's cursor held the old full-screen book's cursor (shut:
         // u64::MAX) and the last word its scroll (0). Both stay as constants, so that the

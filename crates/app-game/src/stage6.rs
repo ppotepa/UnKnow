@@ -86,15 +86,16 @@ fn the_player_is_never_inside_a_wall_or_a_door_tile_outdoors() {
 }
 
 #[test]
-fn running_doubles_the_walk_and_fast_time_does_not_change_it() {
+fn running_is_faster_than_the_walk_and_fast_time_does_not_change_it() {
     let mut g = at_hour(12);
     let walking = g.walk_speed();
+    assert_eq!(walking, 6, "169 cm a second on a tile of 120 cm");
     g.set_running(true);
-    assert_eq!(g.walk_speed(), walking * 2);
+    assert_eq!(g.walk_speed(), 16, "450 cm a second");
     g.set_running(false);
     g.pace = 60;
     assert_eq!(g.walk_speed(), walking, "fast time (F4) speeds the world, not the walk");
-    // On open ground the run covers twice the distance in the same frames.
+    // On open ground the run covers over twice the distance in the same frames.
     g.pace = 1;
     let start = (g.x, g.y);
     let far = |g: &mut Game, run: bool| {

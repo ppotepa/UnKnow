@@ -97,11 +97,21 @@ pub(super) fn living_on(o: &Options, speech: town::organic::SpeechMode) -> bool 
     o.living.unwrap_or(o.road || speech == town::organic::SpeechMode::Organic)
 }
 
+/// The most `--time-scale` takes, in game seconds to a second of the player's time: an hour.
+const TIME_SCALE_MAX: u64 = 3600;
+
+/// `--time-scale N`: the game seconds that pass in one second of the player's time, 1 to 3600; the world's own when not
+/// given. Read from the arguments here, as `speech_of` reads them: `Options` has no field for it.
+pub(super) fn time_scale_of(args: &[String]) -> u16 {
+    let n = args.iter().position(|a| a == "--time-scale").and_then(|i| args.get(i + 1)).and_then(|v| v.parse::<u64>().ok());
+    n.map_or(world::Tempo::DEFAULT.time_scale, |n| n.clamp(1, TIME_SCALE_MAX) as u16)
+}
+
 /// The options whose value is read here or that a later reader takes as a number: each must have one.
 const VALUED: &[&str] = &[
     "--demo", "--scenario", "--living", "--seed", "--scale", "--frames", "--size", "--people", "--warp", "--mute",
     "--palette", "--shot", "--keys", "--at", "--record", "--log", "--board", "--fine", "--zoom", "--music",
-    "--effects", "--volume", "--bench-frames",
+    "--effects", "--volume", "--bench-frames", "--time-scale",
 ];
 
 /// `try_parse_options`, ending the run on a bad value: for the tests, which give their own arguments.
@@ -185,8 +195,8 @@ pub(super) fn try_parse_options(args: &[String]) -> Result<Options, String> {
             "--fine" => {
                 fine_of(&args[i..i + 2])?;
             }
-            // Read by `zoom_of`, `audible_of` and the bench.
-            "--zoom" | "--music" | "--effects" | "--volume" | "--bench-frames" => {
+            // Read by `zoom_of`, `audible_of`, `time_scale_of` and the bench.
+            "--zoom" | "--music" | "--effects" | "--volume" | "--bench-frames" | "--time-scale" => {
                 number()?;
             }
             _ => {}

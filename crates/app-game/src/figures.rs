@@ -37,7 +37,7 @@ pub(crate) fn mood_of(e: Expression) -> Mood {
 /// What a person does with their body now, from the game's own state (6G1): the walk or run of a
 /// body that moves, a word spoken or heard (the hearing's talks, the open conversation), the swing of
 /// the axe after a felling, the trade's work at the place of work; everything else stands. `moving`
-/// is whether the person walks in this frame.
+/// is whether the person walks in this frame: the player runs with the run key held, a villager when they hurry.
 pub(crate) fn action_of(g: &crate::game::Game, who: PersonId, moving: bool) -> Action {
     // A body with no health lies dead; one nearly spent stands dazed (6G4).
     let health = g.soc.health[who.index()];
@@ -45,7 +45,8 @@ pub(crate) fn action_of(g: &crate::game::Game, who: PersonId, moving: bool) -> A
         return Action::Death;
     }
     if moving {
-        return if who == g.player && g.running { Action::Run } else { Action::Walk };
+        let runs = if who == g.player { g.running } else { g.sim.hurries(who) };
+        return if runs { Action::Run } else { Action::Walk };
     }
     if who == g.player {
         let blow = g.struck.filter(|&(_, _, at)| g.anim >= at).map(|(_, b, at)| (b, g.anim - at));
