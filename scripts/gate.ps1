@@ -10,6 +10,7 @@
    gate.ps1 -Full -Sequential      the same with test executables run one after another
    Test binaries run from the heaviest down (by <target>\gate-times.tsv) with --test-threads whose sum stays within -Budget (default 10; inside a slot,
    the slot's). Test and tool processes run below normal priority. Each step prints wall and processor seconds.
+   -Known FILE     test names, one a line, red before a wave: they are counted and do not fail the gate (`slow` segments are ignored)
    -Packages a,b   -Cases "basic-*"   -Towns 1:1,2:2   limit -Merge and -Full to a small scope; the last line then says "limited", so it is no gate.
    -Fast and -Merge skip the slow tests (unit tests in a module `slow`, integration tests named slow_*) and print how many.
    -Times (with -Fast, -Merge or -Full): the seconds of every test and the processor seconds of every binary in <target>\gate-times.tsv (the next run takes its order
@@ -28,6 +29,7 @@ param(
     [string[]]$Cases = @(),
     [string[]]$Towns = @(),
     [int]$Sample = 20,
+    [string]$Known = '',
     [string]$Base = 'main',
     [switch]$Full,
     [switch]$Measure,
@@ -90,6 +92,7 @@ function Invoke-Step([string]$Name, [string[]]$CargoArgs) {
 . (Join-Path $PSScriptRoot 'gate-plan.ps1')
 . (Join-Path $PSScriptRoot 'gate-times.ps1')
 . (Join-Path $PSScriptRoot 'gate-merge.ps1')
+. (Join-Path $PSScriptRoot 'gate-known.ps1')
 
 # The paths changed on this branch against $Base (main by default), committed or not, both ends of a rename.
 function Get-ChangedPaths {
@@ -315,7 +318,7 @@ function Invoke-PlannedTests([object[]]$Bins, [string]$Label, [int]$Parallelism,
             }
         }
         foreach ($m in [regex]::Matches($r.Text, '(\d+) passed; (\d+) failed')) { $passed += [int]$m.Groups[1].Value; $failed += [int]$m.Groups[2].Value }
-        if (-not $r.Error -and $r.Code -ne 0) {
+        if (-not $r.Error -and $r.Code -ne 0 -and -not (Test-KnownFailure $r)) {
             Say "FAILED: $($artifact.Name)"
             foreach ($line in ($r.Text -split "`n")) { if ($line -match $Keep) { Say $line.TrimEnd() } }
             $script:Failures.Add("test $($artifact.Name)")
@@ -539,6 +542,9 @@ $Packages = @($Packages | ForEach-Object { $_ -split ',' } | Where-Object { $_ }
 $Cases = @($Cases | ForEach-Object { $_ -split '[,\s]+' } | Where-Object { $_ })
 $Towns = @($Towns | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $limited = $Packages.Count -gt 0 -or $Cases.Count -gt 0 -or $Towns.Count -gt 0
+if ($Known -and $Measure) { Stop-BadUse '-Known needs -Fast, -Merge or -Full' }
+if ($Known -and -not (Test-Path -LiteralPath $Known)) { Stop-BadUse "no file '$Known'" }
+if ($Known) { $script:Known = Read-KnownList $Known }
 if ($limited -and -not ($Merge -or $Full)) { Stop-BadUse '-Packages, -Cases and -Towns need -Merge or -Full' }
 foreach ($t in $Towns) { if ($t -notmatch '^\d+:\d+$') { Stop-BadUse "-Towns takes SEED:DAYS, not '$t'" } }
 if (($Save -or $Compare) -and -not $Measure) { Stop-BadUse '-Save and -Compare need -Measure' }
@@ -594,11 +600,13 @@ if ($Times) {
     Save-TimesFile $script:TimesPath $script:TimedBins.ToArray() $script:TimedRows.ToArray()
     Say "   times file: $($script:TimesPath)"
 }
+if ($Known) { Get-KnownReport | ForEach-Object { Say $_ } }
 Say "gate cost: $(Format-Cost $sw.Elapsed.TotalSeconds $cpuStart)"
 try { $me.PriorityClass = $priority } catch { }
 if ($limited) { $mode = "$mode, limited: a trial and no gate" }
+if ($Known) { $mode = "$mode, against a list of known failures" }
 if ($script:Failures.Count -gt 0) {
-    Say "gate: FAILED ($($script:Failures -join '; '))"
+    Say "gate: FAILED ($($script:Failures -join '; '))$(if ($Known) { ', against a list of known failures' })"
     exit 1
 }
 Say "gate: ok ($mode, $secs s)"

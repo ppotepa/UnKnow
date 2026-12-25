@@ -15,11 +15,11 @@ def play_batch(chosen, engine, out, jobs, write_script):
     for case in chosen:
         write_script(case, out)
     ran = subprocess.run([engine, "chat", "--batch", out, "--jobs", str(jobs)], stdout=subprocess.PIPE,
-                         stderr=subprocess.PIPE, timeout=max(3600, 30 * len(chosen)))
+                         stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, timeout=max(3600, 30 * len(chosen)))
     if ran.stderr:
         (out / "batch.stderr").write_bytes(ran.stderr)
     if ran.returncode:
-        raise RuntimeError(f"chat --batch exited {ran.returncode}: {ran.stderr.decode('utf-8', 'replace')[-2000:]}")
+        raise RuntimeError(f"the program does not take `chat --batch DIR --jobs N`, or failed in it: chat --batch exited {ran.returncode}: {ran.stderr.decode('utf-8', 'replace')[-2000:]}")
     codes = {}
     for row in (out / "batch.tsv").read_text(encoding="utf-8").splitlines():
         name, code, _ = row.split("\t")

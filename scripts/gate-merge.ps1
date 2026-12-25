@@ -52,7 +52,7 @@ function Invoke-Towns([string]$Exe, [object[]]$Runs, [bool]$Full) {
     Say "-- town runs ($(@($Runs).Count))"
     $t0 = Get-Date
     $cpu0 = Get-CpuSeconds
-    $folder = Join-Path $dir ('towns\run-{0:yyyyMMdd-HHmmss}-{1}' -f (Get-Date), $PID)
+    $folder = Join-Path $dir ('towns\run-{0:yyyyMMdd-HHmmss-fff}-{1}' -f (Get-Date), $PID)
     New-Item -ItemType Directory -Force -Path $folder | Out-Null
     $goldenPath = Join-Path $Repo $TownGoldenName
     $golden = Read-TownGolden $goldenPath
@@ -86,14 +86,15 @@ function Invoke-Towns([string]$Exe, [object[]]$Runs, [bool]$Full) {
 }
 
 # Every talk of docs/dialogs/all.txt in one process, $Sample of them also in processes of their own. Flagged turns are
-# the suite's findings and do not fail the gate; a talk suite that did not finish, or a talk that differs between the
-# two ways (exit 3), does.
+# the suite's findings and do not fail the gate; a talk suite that did not finish, a talk that was not played (it panics,
+# refuses a line or does not answer: exit 4; no talk of the reference does) or one that differs between the two ways
+# (exit 3) does.
 function Invoke-Talks([string]$Exe, [string[]]$Only, [int]$Sample) {
     $alone = if ($Sample -ge 1000000) { 'every one' } else { "$Sample" }
     Say "-- talk suite, all talks in one process, $alone also in a process of its own"
     $t0 = Get-Date
     $cpu0 = Get-CpuSeconds
-    $folder = Join-Path $dir ('talks\run-{0:yyyyMMdd-HHmmss}-{1}' -f (Get-Date), $PID)
+    $folder = Join-Path $dir ('talks\run-{0:yyyyMMdd-HHmmss-fff}-{1}' -f (Get-Date), $PID)
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $folder) | Out-Null
     $toolArgs = @('-I', '-B', (Join-Path $PSScriptRoot 'check-talk.py'), '--engine', $Exe, '--out', $folder, '--suite', 'all',
         '--jobs', "$($script:Budget)", '--verify-sample', "$Sample")
@@ -102,6 +103,8 @@ function Invoke-Talks([string]$Exe, [string[]]$Only, [int]$Sample) {
     $code = $LASTEXITCODE
     $out | Add-Content -LiteralPath $script:LogPath -Encoding utf8
     @($out | Select-Object -Last 6) | ForEach-Object { Say "   $_" }
+    # 3, 4 and 5 of check-talk.py: a talk differs, a talk was not played, the one process failed. Their names are here.
+    @($out | Where-Object { $_ -match 'not played|differ [a-z]' }) | Select-Object -First 3 | ForEach-Object { Say "FAILED: $_" }
     if ($code -notin 0, 1 -or -not (Test-Path -LiteralPath (Join-Path $folder 'summary.txt'))) {
         $script:Failures.Add("talk suite (exit $code, see $folder)")
     }

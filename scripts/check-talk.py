@@ -491,7 +491,11 @@ def main():
               f"fixture {hashlib.sha256(data).hexdigest()}"]
     engine = args.engine.resolve()
     folder = args.out.resolve()
-    played = None if args.fresh else play_batch(chosen, engine, folder, args.jobs, write_script)
+    try:
+        played = None if args.fresh else play_batch(chosen, engine, folder, args.jobs, write_script)
+    except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+        print(f"talks not played: {error}")
+        return 5
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
         play = attempt if args.suite == "all" else run
         results = list(pool.map(lambda c: play(c, engine, args.out, played), chosen))
@@ -530,6 +534,10 @@ def main():
                f"{time.monotonic() - start:.1f} s")
     (args.out / "summary.txt").write_text("\n".join(detail + [summary, "Contextual review required."]) + "\n", encoding="utf-8")
     print(summary)
+    unplayed = [case["id"] for case, rows in results if any(r["issue"].startswith("not played") for r in rows)]
+    if unplayed:
+        print(f"{len(unplayed)} talks not played (a panic, a refused line or no answer): {' '.join(unplayed)}")
+        return 4
     if different:
         return 3
     return int(bool(issues))

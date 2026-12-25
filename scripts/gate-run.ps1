@@ -58,6 +58,7 @@ function Invoke-Pool([object[]]$Items, [int]$Budget, [int]$MaxAtOnce = 64) {
     foreach ($i in @($Items)) { $pending.Add($i) }
     $running = New-Object System.Collections.Generic.List[object]
     $used = 0
+    try {
     while ($pending.Count -gt 0 -or $running.Count -gt 0) {
         while ($pending.Count -gt 0 -and $running.Count -lt $MaxAtOnce) {
             $at = -1
@@ -72,7 +73,11 @@ function Invoke-Pool([object[]]$Items, [int]$Budget, [int]$MaxAtOnce = 64) {
                 $clock = [Diagnostics.Stopwatch]::StartNew()
                 $p = [Diagnostics.Process]::Start($psi)
                 try { $p.PriorityClass = 'BelowNormal' } catch { }
-                $err = $p.StandardError.ReadToEndAsync()
+                # Listed at once, so that it is stopped whatever happens from here on.
+                $entry = [pscustomobject]@{ Item = $item; Process = $p; Out = $null; Err = $null; Clock = $clock }
+                $running.Add($entry)
+                $used += $item.Threads
+                $entry.Err = $p.StandardError.ReadToEndAsync()
                 if ($item.LiveLog) {
                     # Sequential runs with -Evidence: the rows reach the live file as the binary prints them.
                     $live = [IO.StreamWriter]::new([string]$item.LiveLog, $true)
@@ -82,11 +87,9 @@ function Invoke-Pool([object[]]$Items, [int]$Budget, [int]$MaxAtOnce = 64) {
                         $live.WriteLine("== $($item.Label)")
                         while ($null -ne ($line = $p.StandardOutput.ReadLine())) { [void]$buffer.AppendLine($line); $live.WriteLine($line) }
                     } finally { $live.Dispose() }
-                    $out = [Threading.Tasks.Task]::FromResult($buffer.ToString())
+                    $entry.Out = [Threading.Tasks.Task]::FromResult($buffer.ToString())
                 }
-                else { $out = $p.StandardOutput.ReadToEndAsync() }
-                $running.Add([pscustomobject]@{ Item = $item; Process = $p; Out = $out; Err = $err; Clock = $clock })
-                $used += $item.Threads
+                else { $entry.Out = $p.StandardOutput.ReadToEndAsync() }
             }
             catch {
                 [pscustomobject]@{ Item = $item; Code = -1; Text = ''; Error = "cannot run $($item.Label) ($($item.Exe)): $($_.Exception.Message)"; Wall = 0.0; Cpu = 0.0 }
@@ -102,6 +105,13 @@ function Invoke-Pool([object[]]$Items, [int]$Budget, [int]$MaxAtOnce = 64) {
             [pscustomobject]@{ Item = $r.Item; Code = $r.Process.ExitCode; Text = $text; Error = $null
                 Wall = $r.Clock.Elapsed.TotalSeconds; Cpu = $r.Process.TotalProcessorTime.TotalSeconds }
             $r.Process.Dispose()
+        }
+    }
+    }
+    finally {
+        # An exception (of the gate or of whoever reads the results) leaves no child behind: only those started here.
+        foreach ($r in $running) {
+            if (-not $r.Process.HasExited) { try { $r.Process.Kill($true) } catch { Write-Host "gate: could not stop process $($r.Process.Id): $_" } }
         }
     }
 }
