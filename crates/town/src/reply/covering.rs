@@ -1,7 +1,7 @@
 //! Whether an answer answers its question (switch `basis`). It names only the faults it is sure of; anything it cannot
 //! tell is `Unchecked` and stands, since an answer in other terms (a yes by a want, a place for a place, the age for "old")
-//! is an answer.
-use lingua::mcl::{dict, legend, Act, Attrs, Certainty, Concept, Ent, Message, Modality, Node, NodeId, Role};
+//! is an answer. No event and no concept is named here (decision 454).
+use lingua::mcl::{dict, legend, Act, Certainty, Concept, Ent, Message, Modality, Node, NodeId, Role};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Cover {
@@ -13,86 +13,127 @@ pub(crate) enum Cover {
     Unchecked,
 }
 
-/// The root event of a message.
-struct Root<'a> {
-    concept: Concept,
-    roles: &'a [(Role, NodeId)],
-    attrs: &'a Attrs,
-}
+/// The roles that say what a question is about. When, where, with what and how may be left out of an answer.
+const CORE: [Role; 6] = [Role::Agent, Role::Patient, Role::Theme, Role::Topic, Role::Quality, Role::Recipient];
 
-fn root(m: &Message) -> Option<Root<'_>> {
-    match m.nodes.first()? {
-        Node::Ev { concept, roles, attrs } => Some(Root { concept: *concept, roles, attrs }),
-        _ => None,
-    }
-}
-
-fn at<'a>(m: &'a Message, root: &Root, role: Role) -> Option<&'a Node> {
-    root.roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| m.nodes.get(usize::from(id.0)))
-}
-
-/// Whether any node of the message is of the concept.
-fn speaks_of(m: &Message, c: Concept) -> bool {
-    m.nodes.iter().any(|n| match n {
-        Node::Ev { concept, .. } => *concept == c,
-        Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) => *concept == c,
-        _ => false,
-    })
-}
-
-fn names_one_of_the_two(m: &Message) -> bool {
-    m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Speaker | Ent::Addressee)))
-}
-
-/// Whether `answer` answers `question`: the same root event or a kind of it, keeping what the question gives. When, where,
-/// with what and how may be left out.
+/// Whether `answer` answers `question`, by what the question gives: every core role filled with something that is neither
+/// asked nor unknown is looked for among the nodes of the answer. One that meets none of them is off the question; one of
+/// the same event has to meet them all.
 pub(crate) fn cover(question: &Message, answer: &Message) -> Cover {
     if !matches!(question.act, Act::AskIf | Act::AskWh) || answer.act != Act::Assert || answer.certainty == Certainty::DontKnow {
         return Cover::Unchecked;
     }
-    let (Some(asked), Some(said)) = (root(question), root(answer)) else { return Cover::Unchecked };
-    // advice, offers and abilities are answered in other terms; "Say" is "I can't say."
-    if asked.attrs.modality != Modality::None || said.attrs.modality != Modality::None || legend::name_of(said.concept) == "Say" {
+    let (Some(Node::Ev { concept: asked, roles, attrs }), Some(Node::Ev { concept: said, attrs: said_attrs, .. })) =
+        (question.nodes.first(), answer.nodes.first())
+    else {
+        return Cover::Unchecked;
+    };
+    // advice, offers, abilities and "I can't say." are answered in other terms
+    if attrs.modality != Modality::None || said_attrs.modality != Modality::None {
         return Cover::Unchecked;
     }
-    let same = dict::is_a(said.concept, asked.concept) || dict::is_a(asked.concept, said.concept);
-    if same {
-        // "Do you enjoy sewing?" is not answered by a liking of something else
-        if legend::name_of(asked.concept) == "Like" {
-            for role in [Role::Topic, Role::Theme, Role::Patient] {
-                if matches!(at(question, &asked, role), Some(Node::Ev { concept, .. }) if !speaks_of(answer, *concept)) {
-                    return Cover::DropsRole(role);
-                }
-            }
-        }
-        // "Are those apples fresh?" is not answered with what apples are
-        if legend::name_of(asked.concept) == "Be" && question.act == Act::AskIf && at(question, &asked, Role::Quality).is_some() {
-            if let Some(Node::En(Ent::Desc { concept: thing, given: true, .. })) = at(question, &asked, Role::Theme) {
-                let kind = match at(answer, &said, Role::Theme) {
-                    Some(Node::En(Ent::Kind(c))) => c == thing,
-                    Some(Node::En(Ent::Desc { concept, given: false, of: None, count: None, .. })) => concept == thing,
-                    _ => false,
-                };
-                if kind {
-                    return Cover::DropsRole(Role::Theme);
-                }
-            }
-        }
-        return Cover::Covers;
-    }
-    // "Are you happy here?" answered with a thing of the town: a question of how one is, and an answer that is of neither
-    // of the two who talk and does not say the quality.
-    if question.act == Act::AskIf {
-        let of_hearer = [Role::Agent, Role::Theme].into_iter().any(|r| matches!(at(question, &asked, r), Some(Node::En(Ent::Addressee))));
-        let quality = match at(question, &asked, Role::Quality) {
-            Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))) => Some(*concept),
-            _ => None,
-        };
-        if of_hearer && quality.is_some_and(|q| !speaks_of(answer, q)) && !names_one_of_the_two(answer) {
-            return Cover::OffEvent;
+    let mut given = 0;
+    let mut met = 0;
+    let mut unmet = None;
+    for &(role, id) in roles.iter().filter(|(r, _)| CORE.contains(r)) {
+        let Some(filler) = node(question, id).filter(|n| concrete(n)) else { continue };
+        given += 1;
+        if meets(question, role, filler, answer) {
+            met += 1;
+        } else {
+            unmet = unmet.or(Some(role));
         }
     }
-    Cover::Unchecked
+    if given > 0 && met == 0 {
+        Cover::OffEvent
+    } else if kin_events(*asked, *said) {
+        unmet.map_or(Cover::Covers, Cover::DropsRole)
+    } else {
+        Cover::Unchecked
+    }
+}
+
+fn node(m: &Message, id: NodeId) -> Option<&Node> {
+    m.nodes.get(usize::from(id.0))
+}
+
+fn concrete(n: &Node) -> bool {
+    matches!(
+        n,
+        Node::Ev { .. }
+            | Node::Nu { .. }
+            | Node::En(Ent::Speaker | Ent::Addressee | Ent::Person(_) | Ent::Place(_) | Ent::Thing(_) | Ent::Name(_) | Ent::Desc { .. } | Ent::Kind(_))
+    )
+}
+
+fn kin_events(a: Concept, b: Concept) -> bool {
+    dict::is_a(a, b) || dict::is_a(b, a)
+}
+
+fn class(c: Concept) -> Option<legend::Class> {
+    legend::get(c).map(|e| e.class)
+}
+
+fn of_persons(c: Concept) -> bool {
+    matches!(class(c), Some(legend::Class::Person | legend::Class::Trade))
+}
+
+/// One a kind of the other, of one class of the legend, or a tie and the person it is had with ("a family", "a child").
+fn kin(a: Concept, b: Concept) -> bool {
+    let tie = |x, y| class(x) == Some(legend::Class::Relation) && of_persons(y);
+    kin_events(a, b) || (class(a).is_some() && class(a) == class(b)) || tie(a, b) || tie(b, a)
+}
+
+/// Whether some node of the answer is what the question puts in `role`, the speaker and the addressee swapped.
+fn meets(question: &Message, role: Role, filler: &Node, answer: &Message) -> bool {
+    // a number or a price tells of the thing or the quality asked
+    if matches!(role, Role::Theme | Role::Quality) && answer.nodes.iter().any(|n| matches!(n, Node::Nu { .. })) {
+        return true;
+    }
+    match filler {
+        Node::Ev { concept, .. } => answer.nodes.iter().any(|n| matches!(n, Node::Ev { concept: c, .. } if kin_events(*c, *concept))),
+        Node::Nu { .. } => answer.nodes.contains(filler),
+        Node::En(Ent::Desc { concept, given, of, .. }) => {
+            described(*concept, *given || of.is_some(), answer)
+                // "What is your job?" / "I am a smith.": the answer tells of the one whose it is
+                || of.and_then(|id| node(question, id)).is_some_and(|holder| concrete(holder) && meets(question, role, holder, answer))
+        }
+        Node::En(Ent::Kind(concept)) => described(*concept, false, answer),
+        Node::En(who) => answer.nodes.iter().any(|n| matches!(n, Node::En(e) if same_one(question, who, answer, e))),
+        Node::Op { .. } | Node::Nx { .. } => false,
+    }
+}
+
+/// `held` is a thing the hearer knows or someone's own: the bare kind of it is another thing.
+fn described(concept: Concept, held: bool, answer: &Message) -> bool {
+    answer.nodes.iter().any(|n| match n {
+        Node::En(Ent::Desc { concept: c, given, of, count, .. }) => {
+            let bare = !given && of.is_none() && count.is_none();
+            !(held && bare && *c == concept) && kin(*c, concept)
+        }
+        Node::En(Ent::Kind(c)) => !(held && *c == concept) && kin(*c, concept),
+        // a named one may be the one described: the message does not show that it is not
+        Node::En(Ent::Person(_)) => of_persons(concept),
+        Node::En(Ent::Place(_)) => class(concept) == Some(legend::Class::Place),
+        Node::En(Ent::Thing(_)) => class(concept) == Some(legend::Class::Thing),
+        Node::En(Ent::Name(_)) => of_persons(concept) || class(concept) == Some(legend::Class::Place),
+        _ => false,
+    })
+}
+
+/// Whether the two name one, or nothing in the messages shows that they do not (a name against an id, a description).
+fn same_one(question: &Message, asked: &Ent, answer: &Message, said: &Ent) -> bool {
+    match (asked, said) {
+        (Ent::Speaker, Ent::Addressee) | (Ent::Addressee, Ent::Speaker) => true,
+        (Ent::Speaker | Ent::Addressee, _) => false,
+        (Ent::Person(a), Ent::Person(b)) | (Ent::Place(a), Ent::Place(b)) | (Ent::Thing(a), Ent::Thing(b)) => a == b,
+        (Ent::Name(a), Ent::Name(b)) => question.names.get(usize::from(*a)) == answer.names.get(usize::from(*b)),
+        (Ent::Name(_), Ent::Person(_) | Ent::Place(_) | Ent::Thing(_)) | (Ent::Person(_) | Ent::Place(_) | Ent::Thing(_), Ent::Name(_)) => true,
+        (Ent::Person(_) | Ent::Name(_), Ent::Desc { concept, .. } | Ent::Kind(concept)) => of_persons(*concept),
+        (Ent::Place(_), Ent::Desc { concept, .. } | Ent::Kind(concept)) => class(*concept) == Some(legend::Class::Place),
+        (Ent::Thing(_), Ent::Desc { concept, .. } | Ent::Kind(concept)) => class(*concept) == Some(legend::Class::Thing),
+        _ => false,
+    }
 }
 
 #[cfg(test)]

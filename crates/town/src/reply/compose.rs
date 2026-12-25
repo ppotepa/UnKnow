@@ -172,10 +172,9 @@ pub(in crate::reply) fn on_the_wrong_told(me: PersonId, asker: PersonId, heard: 
     crate::answers::statement::heeds::taken_up(&told)
 }
 
-/// Whether parts are dropped as said already (`Organic.idiolect`). [`Trade`] does not carry the switch yet, so it is off:
-/// the line to change once it does.
-fn says_once(_tr: &Trade) -> bool {
-    false
+/// Whether parts are dropped as said already (`Organic.idiolect`).
+fn says_once(tr: &Trade) -> bool {
+    tr.idiolect
 }
 
 /// The turn as it leaves the decision (switch `idiolect`), with nothing said twice: see [`say_once`]. A line that asks to

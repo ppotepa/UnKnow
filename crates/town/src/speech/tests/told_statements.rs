@@ -434,3 +434,44 @@ fn a_simile_to_a_sack_is_an_insult() {
     assert_ne!(reply, "I see.");
     assert!(f.soc.minds.relation(host, visitor).liking <= before, "{reply}");
 }
+
+#[test]
+fn a_guard_takes_up_a_reported_theft() {
+    let mut f = organic();
+    let host = f.host;
+    f.sim.set_trade(host, "warden");
+    said(&mut f, "Someone stole my purse.");
+    let reply = said(&mut f, "What should I do?").to_lowercase();
+    assert!(reply.contains("help") && !reply.contains("talk to"), "{reply}");
+}
+
+/// The counter with a host of the given temperament and curiosity, a stranger to the visitor.
+fn with_host_of(sociability: u16, warmth: u16, curiosity: u8) -> Fix {
+    let mut f = Fix::seeded_as(1, |p| {
+        p.temperament.sociability = kernel::Unit(sociability);
+        p.temperament.warmth = kernel::Unit(warmth);
+        p.character.curiosity = curiosity;
+        p.character.suspicion = 0;
+    });
+    f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+    f.life.set_organic(crate::features::Organic::all());
+    let at = f.host_stand();
+    f.life.set_visitors(vec![Stand { who: f.visitor, ..at }], 0);
+    f
+}
+
+#[test]
+fn a_curious_resident_asks_the_newcomer_back() {
+    // half as sociable and as warm as can be: plain and even
+    let mut f = with_host_of(32_768, 32_768, 80);
+    let reply = said(&mut f, "What is your name?");
+    assert!(reply.contains("your name?"), "{reply}");
+}
+
+#[test]
+fn a_terse_resident_adds_nothing() {
+    // under 35 in sociability and under 55 in warmth, not cold
+    let mut f = with_host_of(0, 30_000, 80);
+    let reply = said(&mut f, "What is your name?");
+    assert!(!reply.contains("your name?"), "{reply}");
+}

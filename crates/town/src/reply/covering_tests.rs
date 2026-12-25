@@ -21,7 +21,7 @@ fn a_liking_of_something_else_drops_what_was_asked() {
 #[test]
 fn a_thing_of_the_town_is_no_answer_to_how_one_is() {
     let q = msg("if", "n0 Ev Feel agent:n1 quality:n2 t:now | n1 En addressee | n2 En D Happy");
-    let a = msg("say", "n0 Ev Be theme:n1 t:now | n1 En D Village");
+    let a = msg("say", "n0 Ev Be theme:n1 place:n2 t:now | n1 En D Town | n2 En D Square");
     assert_eq!(cover(&q, &a), Cover::OffEvent);
 }
 
@@ -37,8 +37,8 @@ fn advice_and_how_one_knows_are_left_alone() {
     let q = msg("wh", "n0 Ev Do agent:n1 theme:n2 m:should | n1 En speaker | n2 En asked");
     let a = msg("say", "n0 Ev Kill agent:n1 patient:n2 m:should | n1 En unknown | n2 En D Boar");
     assert_eq!(cover(&q, &a), Cover::Unchecked);
-    let q = msg("if", "n0 Ev Know agent:n1 t:now | n1 En addressee");
-    let a = msg("say", "n0 Ev Tell agent:n1 recipient:n2 t:past | n1 En addressee | n2 En speaker");
+    let q = msg("if", "n0 Ev Know agent:n1 topic:n2 t:now | n1 En addressee | n2 En unknown");
+    let a = msg("say", "n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 En unknown");
     assert_eq!(cover(&q, &a), Cover::Unchecked);
 }
 
@@ -48,7 +48,7 @@ fn advice_and_how_one_knows_are_left_alone() {
 fn answers_in_other_terms_stay() {
     let pairs = [
         // "What is your job?" / "I am a smith."
-        ("wh", "n0 Ev Be theme:n1 agent:n2 t:now | n1 En asked | n2 En D Job of:n3 | n3 En addressee", "n0 Ev Be theme:n1 quality:n2 t:now | n1 En speaker | n2 En D Smith"),
+        ("wh", "n0 Ev Be theme:n1 quality:n2 t:now | n1 En D Job of:n3 | n2 En asked | n3 En addressee", "n0 Ev Be theme:n1 quality:n2 t:now | n1 En speaker | n2 En D Smith"),
         // "How old are you?" / "I am 47 years old."
         ("wh", "n0 Ev Have agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Year", "n0 Ev Be theme:n1 quality:n2 t:now | n1 En speaker | n2 En D Old"),
         // "Are you hungry?" / "I want to eat."
@@ -62,11 +62,17 @@ fn answers_in_other_terms_stay() {
         // "What are you doing?" / "I am going to work."
         ("wh", "n0 Ev Do agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked", "n0 Ev Go agent:n1 goal:n2 t:now | n1 En speaker | n2 En D Work"),
         // "What do you think of the smith?" / "The smith is friendly."
-        ("wh", "n0 Ev Think agent:n1 topic:n2 t:now | n1 En addressee | n2 En D Smith", "n0 Ev Be theme:n1 quality:n2 t:now | n1 En D Smith | n2 En D Good"),
+        ("wh", "n0 Ev Believe agent:n1 topic:n2 t:now | n1 En addressee | n2 En D Smith", "n0 Ev Be theme:n1 quality:n2 t:now | n1 En D Smith | n2 En D Good"),
         // "Do you have bread?" / "The bread costs 2 coins."
         ("if", "n0 Ev Have agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Bread", "n0 Ev Cost theme:n1 amount:n2 t:now | n1 En D Bread | n2 Nu 2c"),
         // "Is the bread dear?" / "The bread costs 2 coins."
         ("if", "n0 Ev Be theme:n1 quality:n2 t:now | n1 En D Bread given | n2 En D Good", "n0 Ev Cost theme:n1 amount:n2 t:now | n1 En D Bread given | n2 Nu 2c"),
+        // "Do you like fish?" / "I like bread."
+        ("if", "n0 Ev Like agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Fish", "n0 Ev Like agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Bread"),
+        // "Do you trust him with your tools?" / "He is good."
+        ("if", "n0 Ev Rely agent:n1 patient:n2 topic:n3 t:now | n1 En addressee | n2 En P3 | n3 En D Tool of:n1", "n0 Ev Be theme:n1 quality:n2 t:now | n1 En P3 | n2 En D Good"),
+        // "Is the smith at home?" / "The smith is at the inn."
+        ("if", "n0 Ev Be theme:n1 place:n2 t:now | n1 En D Smith given | n2 En D Home", "n0 Ev Be theme:n1 place:n2 t:now | n1 En D Smith given | n2 En D Inn"),
     ];
     for (act, asked, said) in pairs {
         let got = cover(&msg(act, asked), &msg("say", said));

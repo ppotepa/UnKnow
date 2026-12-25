@@ -6,7 +6,8 @@ use kernel::{draw_below, stream, GameTime, PersonId};
 use know::context::Context;
 use lingua::acts::Act;
 use lingua::marks::Register;
-use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, Role, Tense};
+use lingua::mcl::dict::{self, Rel};
+use lingua::mcl::{legend, Act as MAct, Concept, Ent, Message, Modality, Node, Role, Tense};
 use lingua::speech_plan::SpeechPlan;
 
 use super::compose::Heard;
@@ -31,8 +32,8 @@ const SALT: u64 = 0x0E30_17ED;
 const RELATED_FROM: u8 = 50;
 /// The wariness from which nothing is told unasked.
 const WARY_FROM: i32 = 60;
-/// The events and things of work, goods and help: only on these is a need of one's own to the point.
-const TRADE_TALK: [&str; 8] = ["Work", "Job", "Aid", "Help", "Buy", "Sell", "Need", "Cost"];
+/// What no relation of the legend says is talk of work or dealing: wanting a thing, and its price.
+const DEALING: [&str; 2] = ["Need", "Cost"];
 
 /// Whether the turn leaves room for a move: nothing done, refused, asked again or already asked in it.
 fn open_for_more(turn: &Turn) -> bool {
@@ -174,7 +175,17 @@ fn related(m: &Message, heard: &Heard, me: PersonId, asker: PersonId, g: &Ground
 fn of_work_or_goods(m: &Message) -> bool {
     !matches!(m.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.modality == Modality::Should)
         && m.nodes.iter().any(|n| matches!(n, Node::Ev { concept, .. } | Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))
-            if TRADE_TALK.contains(&legend::name_of(*concept))))
+            if of_trade(*concept)))
+}
+
+/// A trade; work and its kinds; a deed a trade is there for, or a thing used for one; a deed coins are used for.
+fn of_trade(c: Concept) -> bool {
+    let a_trade = |x: Concept| legend::get(x).is_some_and(|e| e.class == legend::Class::Trade);
+    a_trade(c)
+        || legend::concept("Work").is_some_and(|work| dict::is_a(c, work))
+        || std::iter::once(c).chain(dict::related(c, Rel::UsedFor)).any(|deed| dict::inverse(deed, Rel::UsedFor).into_iter().any(a_trade))
+        || legend::concept("Coin").is_some_and(|coin| dict::related(coin, Rel::UsedFor).contains(&c))
+        || DEALING.contains(&legend::name_of(c))
 }
 
 #[cfg(test)]
