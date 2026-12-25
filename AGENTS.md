@@ -11,8 +11,8 @@ These add to the workspace's instructions.
 
 ## Project rules
 
-1. **Read [docs/FOUNDATION.md](docs/FOUNDATION.md) first.** Section 1 for the whole, then the brief your task touches: [docs/overmind.md](docs/overmind.md) for minds and the town, [docs/lingua.md](docs/lingua.md) for language and the notation of meaning, [docs/gameplay.md](docs/gameplay.md) for the world, graphics and interface. A packet of work comes from [docs/masterplan.md](docs/masterplan.md), which also says which crates each of the three lanes owns. The foundation wins over any other document here.
-2. **Documents first, and few.** Describe a mechanism in one of those documents before coding it; do not add a document for a packet or a wave. Record every decision in section 4 of the foundation with its date. When work changes what exists, update the state in the brief it belongs to. Record what you did in [LOG.md](LOG.md).
+1. **Read [docs/FOUNDATION.md](docs/FOUNDATION.md) first.** Section 1 for the whole, then the brief your task touches: [docs/overmind.md](docs/overmind.md) for minds and the town, [docs/lingua.md](docs/lingua.md) for language and the notation of meaning, [docs/gameplay.md](docs/gameplay.md) for the world, graphics and interface. A packet of work comes from an issue ("Work is tracked in issues", below). The foundation wins over any other document here.
+2. **Documents first, and few.** Describe a mechanism in one of those documents before coding it; do not add a document for a packet or a wave. Record every decision in section 4 of the foundation with its date. When work changes what exists, update the state in the brief it belongs to. What was done, measured and left open goes into the comments of its issue, not into `LOG.md` or `docs/masterplan.md`.
 3. **Keep it plain.** The package has no size limit (decision 403); a build may report its size. No external crates in the game binary without a written reason.
 4. **Keep the simulation deterministic.** In the core crates: no floating point, no iteration over hash maps, no wall clock, no threads, no files, no network. Random draws are pure functions of the seed.
 5. **Respect the dependency direction.** Core crates define ports. Adapters implement them. `unsafe` only in the platform adapter.
@@ -21,6 +21,18 @@ These add to the workspace's instructions.
 8. **English** in documents, code and game text.
 9. **Originality.** The look follows a genre's conventions only. Do not copy names, characters, art, music or layouts from any existing game.
 10. **Do not name non-public repositories** in files here. Describe them generically.
+
+## Work is tracked in issues
+
+The owner's rule of 2026-12-25: the issues of `ppotepa/UnKnow` hold what is planned, under way and left. `gh issue list -R ppotepa/UnKnow` is the first thing a session reads about the work, then the epic it is to go on with.
+
+1. **An epic** (label `epic`) says what the owner wants and why, in what order, and what is assumed until they say otherwise. Its parts are its sub-issues.
+2. **An issue** says what is wrong or wished, what to do, **Done when** in terms that can be checked, **Where** in the code, and **After** which issue. It is one packet for one worker.
+3. **Comments keep the context.** The coordinator comments when work begins (branch), when something is decided or turns out otherwise, and when it ends: commit, what was run with its result, what was not checked. A worker reports to the coordinator and writes no comments.
+4. **Closed means in `main` and its "Done when" met.** What is left goes into an issue of its own, named in the closing comment.
+5. **What waits for the owner** has the label `owner-decision`; the answer is written there, and a decision about the program also in section 4 of the foundation.
+6. **New work gets its issue before its code.** No new plans, states, handoffs or logs in Markdown; the repository keeps what is true of the program.
+7. The repository is public: no local paths, no private data, no names of repositories that are not public. The issues before #87 are closed under the label `archive`.
 
 ## How we keep it quick
 
@@ -32,7 +44,7 @@ The owner's rule of 2026-12-25 (decision 479): nobody waits for what does not ne
 4. **At most three workers when their checks need heavy builds** (two run at a time, `scripts/slot.ps1`); up to five when they only write.
 5. **All tests run once, at the end of a wave**, in the background, against the list of what was red before it.
 6. **A test or a build that takes over a minute is a fault to mend**, not something to wait for: find what is slow in it and note it. One that holds the slot longer is stopped and mended first.
-7. **The coordinator watches the process itself.** While something runs, it does other work: reads a finished diff, prepares the next merge, looks for what is slow. After every wave it writes in `LOG.md` the longest waits with their minutes, their cause and what is changed, and corrects this section when a rule proves wrong. A long run is announced with its minutes before it begins.
+7. **The coordinator watches the process itself.** While something runs, it does other work: reads a finished diff, prepares the next merge, looks for what is slow. After every wave it writes in a comment on the epic the longest waits with their minutes, their cause and what is changed, and corrects this section when a rule proves wrong. A long run is announced with its minutes before it begins.
 
 ## How the work is organised
 
