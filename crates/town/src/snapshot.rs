@@ -46,6 +46,7 @@ pub struct Snapshot {
 
 /// The cache of snapshots and the last day's review of state conflicts.
 #[derive(Default)]
+#[derive(Clone)]
 pub struct Snapshots {
     at: Option<GameTime>,
     serial: u32,

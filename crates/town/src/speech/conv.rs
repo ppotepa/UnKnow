@@ -3,6 +3,7 @@
 
 use super::*;
 
+#[derive(Clone)]
 pub(super) struct Member {
     pub(super) who: PersonId,
     pub(super) engagement: u8,
@@ -10,6 +11,7 @@ pub(super) struct Member {
 }
 
 /// A resident's own answer, linked to the move remembered in this conversation.
+#[derive(Clone)]
 pub(super) struct Exchange {
     pub(super) by: PersonId,
     pub(super) to: PersonId,
@@ -24,6 +26,7 @@ pub(super) struct Exchange {
     pub(super) in_focus: bool,
 }
 
+#[derive(Clone)]
 pub(super) struct Conv {
     pub(super) id: u32,
     pub(super) members: Vec<Member>,
@@ -118,6 +121,7 @@ pub(super) struct FormWait {
 
 /// A line of a new form and the known line it may mean (docs/lingua.md 22.16). It is answered only by the one asked, in this
 /// talk, to the question about it that was said and heard whole, in time (`Chat::learn_step`).
+#[derive(Clone)]
 pub(super) struct Guess {
     /// The resident that asked.
     pub(super) me: PersonId,
@@ -182,6 +186,7 @@ impl Conv {
     }
 }
 
+#[derive(Clone)]
 pub(super) struct Clarification {
     pub(super) player: PersonId,
     pub(super) listener: PersonId,
@@ -197,6 +202,7 @@ pub(super) enum Report {
     Answer { question: u64, explicit_report: bool },
 }
 
+#[derive(Clone)]
 pub(super) struct Pending {
     pub(super) work: Option<crate::answers::frames_q::Work>,
     pub(super) before: interpret::Before,
@@ -236,6 +242,7 @@ pub(super) struct Pending {
 }
 
 /// A reply spoken, watched for two minutes: does the one answered go on?
+#[derive(Clone)]
 pub(super) struct Watch {
     pub(super) me: PersonId,
     pub(super) speaker: PersonId,
@@ -249,6 +256,7 @@ pub(super) const HAGGLES: u8 = 3;
 /// How long after a reply the answered speaker's next line counts as going on.
 pub(super) const FOLLOW_UP: u64 = 2 * GameTime::MINUTE;
 
+#[derive(Clone)]
 pub(super) struct Loan {
     pub(super) thing: ThingId,
     pub(super) item: lingua::mcl::Concept,
@@ -259,6 +267,7 @@ pub(super) struct Loan {
     pub(super) decision: Option<u64>,
 }
 
+#[derive(Clone)]
 pub(super) struct Promised {
     pub(super) id: u32,
     pub(super) me: PersonId,

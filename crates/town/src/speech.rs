@@ -94,6 +94,7 @@ use self::conv::*;
 pub use self::records::*;
 use self::helpers::*;
 
+#[derive(Clone)]
 pub struct Chat {
     language: Box<dyn lingua::bridge::Tongue>,
     used: bool,

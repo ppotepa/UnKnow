@@ -193,6 +193,7 @@ pub struct Plan {
 }
 
 /// The social life of one town.
+#[derive(Clone)]
 pub struct Life {
     seed: u64,
     /// The townsfolk: everyone with a body in the simulation.

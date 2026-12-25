@@ -41,13 +41,14 @@ pub(crate) fn everything() -> LanguageContext {
 
 /// A test port with English for everything but the `LanguagePort` calls.
 pub(crate) struct Over<P> {
-    port: P,
+    /// Shared by a copy: a test port counts its calls, and a copy of the tongue is the same port.
+    port: std::rc::Rc<P>,
     english: Box<dyn Tongue>,
 }
 
 /// `port` as a `Tongue`.
 pub(crate) fn over<P: LanguagePort + 'static>(port: P) -> Box<dyn Tongue> {
-    Box::new(Over { port, english: lingua::tongues::english_owned() })
+    Box::new(Over { port: std::rc::Rc::new(port), english: lingua::tongues::english_owned() })
 }
 
 impl<P: LanguagePort> LanguagePort for Over<P> {
@@ -150,6 +151,12 @@ impl<P: LanguagePort> Words for Over<P> {
 }
 
 impl<P: LanguagePort> Tongue for Over<P> {
+    fn boxed(&self) -> Box<dyn Tongue>
+    where
+        Self: 'static,
+    {
+        Box::new(Over { port: std::rc::Rc::clone(&self.port), english: self.english.boxed() })
+    }
     fn apply(&self, s: &Switches) {
         self.english.apply(s)
     }
