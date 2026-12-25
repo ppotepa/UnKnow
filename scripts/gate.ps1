@@ -571,6 +571,13 @@ $env:CARGO_TARGET_DIR = $dir
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $script:LogPath = if ($Log) { [IO.Path]::GetFullPath($Log) } else { Join-Path $dir 'gate-last.log' }
 [IO.File]::WriteAllText($script:LogPath, "gate $mode $(Get-Date -Format s)`n")
+# The tests of saving publish a file by a hard link and an atomic replace: on a file system without them (exFAT) five of
+# them fail whatever the code is (measured 2026-12-25: they pass with TEMP on NTFS and fail with TEMP on exFAT).
+$tempRoot = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath([IO.Path]::GetTempPath()))
+$tempKind = try { ([IO.DriveInfo]::new($tempRoot)).DriveFormat } catch { '' }
+if ($tempKind -and $tempKind -ne 'NTFS' -and $mode -ne 'measure') {
+    Say "   warning: TEMP is on $tempKind ($tempRoot): the tests of saving fail there; set TEMP and TMP to a folder on an NTFS drive"
+}
 $script:TimesPath = Join-Path $dir 'gate-times.tsv'
 if ($Evidence) {
     [IO.File]::WriteAllText($Evidence, "package`tkind`ttarget`ttest`toutcome`tseconds`n")
