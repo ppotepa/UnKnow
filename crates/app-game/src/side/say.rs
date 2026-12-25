@@ -476,16 +476,15 @@ pub(crate) fn input_height(g: &Game, font: &pane::Font, w: i32) -> i32 {
     Input::of(g, font, w).height(font)
 }
 
-/// Draws the box to type in, in `r`: who hears the line, the text with its cursor, wrapped to as
+/// Draws the box to type in, `inp` solved for a row as wide as `r`, in `r`: who hears the line, the text with its cursor, wrapped to as
 /// many rows as it needs, and how many characters are left. It is drawn only while the player
 /// types (Enter says, Esc cancels).
-pub(crate) fn draw(ui: &mut Ui, r: Rect, g: &Game, focused: bool) {
+pub(crate) fn draw(ui: &mut Ui, r: Rect, inp: &Input, focused: bool) {
     let old = ui.p.set_clip(r);
     let t = *ui.theme;
     let font = ui.font;
     ui.p.fill(r, t.paper);
     ui.p.fill(Rect::new(r.x, r.y, r.w, 1), t.accent);
-    let inp = Input::of(g, font, r.w);
     let row = Row { boxr: Rect::new(r.x + inp.row.boxr.x, r.y + 2, inp.row.boxr.w, (r.h - 3).max(0)), keys: inp.row.keys, keys_x: r.x + inp.row.keys_x, count_x: r.x + inp.row.count_x };
     let mid = r.y + 4;
     ui.label(r.x + 6, mid, &inp.head, t.faint);

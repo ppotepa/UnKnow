@@ -10,7 +10,7 @@
 use crate::game::Game;
 use pane::model::Map;
 use pane::{ButtonStyle, Font, FrameSurface, Input, Painter, Pointer, Rect, Theme, Ui};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 
 /// Pixels kept between the panel and the edge of the world area.
 const MARGIN: i32 = 4;
@@ -20,6 +20,8 @@ const BUTTON: (i32, i32) = (22, 11);
 thread_local! {
     /// `None`: shown while a paper is followed; `Some(on)`: the player's choice. View state, in no hash.
     static CHOICE: Cell<Option<bool>> = const { Cell::new(None) };
+    /// The map last built, for its still part. View state, in no hash.
+    static STILL: RefCell<Option<Still>> = const { RefCell::new(None) };
 }
 
 /// Whether the panel is drawn now.
@@ -49,29 +51,70 @@ pub(crate) fn covers(g: &Game) -> Option<(i32, i32, i32, i32)> {
 }
 
 /// The map the panel draws: every street, the learned places, the followed place's ring and the way to it.
+/// The frame reads it in place (`with_model`); tests take it whole.
+#[cfg(test)]
 pub(crate) fn model(g: &Game) -> Map {
+    with_model(g, Map::clone)
+}
+
+/// What the still part of the map, its streets and names, is made from.
+struct Still {
+    seed: u64,
+    /// The number of the map as it is (`mark_of`): a tree felled or a road laid changes it.
+    mark: u64,
+    learned: Vec<kernel::PlaceId>,
+    map: Map,
+}
+
+/// A number for the map as it is, as the stage marks it (`view::stage`).
+fn mark_of(map: &world::Map) -> u64 {
+    let mut h = 0xCBF2_9CE4_8422_2325u64;
+    for y in 0..map.size() {
+        for x in 0..map.size() {
+            h = (h ^ map.get(world::Pos::new(x, y)) as u64).wrapping_mul(0x0000_0100_0000_01B3);
+        }
+    }
+    h
+}
+
+/// Runs `f` on the map of now. The streets and the names are built again only when the world, its
+/// map or what the player has learned changes; where the player is and is going, every time.
+pub(crate) fn with_model<R>(g: &Game, f: impl FnOnce(&Map) -> R) -> R {
     let world = g.sim.world();
     let here = g.room_place();
-    let places = g
-        .learned
-        .iter()
-        .map(|&id| {
-            let p = world.place(id);
-            let kind = format!("{:?}", p.kind);
-            let name = if p.kind == world::PlaceKind::Home { "A house".to_string() } else { p.name.clone() };
-            pane::model::MapPlace { name, kind, x: p.corner.x, y: p.corner.y, w: p.width, h: p.height, here: here == Some(id) }
-        })
-        .collect();
-    let at = match here {
-        Some(id) => world.place(id).entry,
-        None => g.player_tile(),
-    };
-    let n = world.params.size as i32;
-    let streets = (0..n * n).map(|i| world.map.get(world::Pos::new(i % n, i / n)) == world::Tile::Path).collect();
-    let (marks, _) = crate::side::book::followed_mark(g);
-    let to = g.tracked.and_then(|id| g.opportunities().into_iter().find(|o| o.id == id)).and_then(|op| g.author_place(&op));
-    let route = to.map(|to| crate::side::book::route_to(g, at, world.place(to).entry)).unwrap_or_default();
-    Map { size: (n, n), you: (at.x, at.y), places, streets, marks, note: String::new(), route }
+    let (seed, mark, n) = (world.params.seed, mark_of(&world.map), world.params.size as i32);
+    STILL.with(|still| {
+        let mut still = still.borrow_mut();
+        let fresh = still.as_ref().is_some_and(|s| s.seed == seed && s.mark == mark && s.map.size == (n, n) && s.learned == g.learned);
+        if !fresh {
+            let places = g
+                .learned
+                .iter()
+                .map(|&id| {
+                    let p = world.place(id);
+                    let kind = format!("{:?}", p.kind);
+                    let name = if p.kind == world::PlaceKind::Home { "A house".to_string() } else { p.name.clone() };
+                    pane::model::MapPlace { name, kind, x: p.corner.x, y: p.corner.y, w: p.width, h: p.height, here: false }
+                })
+                .collect();
+            let streets = (0..n * n).map(|i| world.map.get(world::Pos::new(i % n, i / n)) == world::Tile::Path).collect();
+            let map = Map { size: (n, n), places, streets, ..Map::default() };
+            *still = Some(Still { seed, mark, learned: g.learned.clone(), map });
+        }
+        let s = still.as_mut().expect("the still part was just made");
+        for (place, &id) in s.map.places.iter_mut().zip(&s.learned) {
+            place.here = here == Some(id);
+        }
+        let at = match here {
+            Some(id) => world.place(id).entry,
+            None => g.player_tile(),
+        };
+        s.map.you = (at.x, at.y);
+        s.map.marks = crate::side::book::followed_mark(g).0;
+        let to = g.tracked.and_then(|id| g.opportunities().into_iter().find(|o| o.id == id)).and_then(|op| g.author_place(&op));
+        s.map.route = to.map(|to| crate::side::book::route_to(g, at, world.place(to).entry)).unwrap_or_default();
+        f(&s.map)
+    })
 }
 
 /// The height of the line under a plan that names its level.
@@ -169,12 +212,11 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     let (panel, button) = rects(world);
     let on = shown(g);
     let plan = if on { plan(g) } else { None };
-    let model = (on && plan.is_none()).then(|| model(g));
     let mut surface = FrameSurface::new(frame);
     let mut p = Painter::new(&mut surface);
     p.set_clip(world);
-    if let Some(m) = &model {
-        pane::widgets::mini_map(&mut p, &theme, panel, m);
+    if on && plan.is_none() {
+        with_model(g, |m| pane::widgets::mini_map(&mut p, &theme, panel, m));
     }
     let input = Input { pointer, nav: Vec::new() };
     let mut ui = Ui::docked(&mut p, &theme, &font, &input, world, false);
@@ -251,6 +293,25 @@ mod tests {
             assert!(m.eye.is_some(), "the camera of level {} is known", l.nr);
             assert!(!m.stairs.is_empty() || b.links_of(l.nr).next().is_none(), "level {} shows its stairs", l.nr);
         }
+    }
+
+    #[test]
+    fn the_still_part_is_kept_until_the_map_or_what_is_learned_changes() {
+        let mut g = game();
+        g.learned.clear();
+        let kept = |g: &Game| with_model(g, |m| (m.streets.as_ptr(), m.streets.clone(), m.places.len()));
+        let first = kept(&g);
+        assert_eq!(kept(&g).0, first.0, "not built again");
+        g.learned.push(g.sim.world().places[0].id);
+        assert_eq!(kept(&g).2, 1);
+        // A road laid: the streets are read again.
+        let map = &g.sim.world().map;
+        let n = map.size();
+        let p = (0..n * n).map(|i| world::Pos::new(i % n, i / n)).find(|&p| map.get(p) == world::Tile::Grass).expect("some grass");
+        let mut terrain = world::terrain::Terrain::new(map.clone());
+        terrain.apply(world::terrain::Edit::Road(p), 1).expect("a road");
+        g.sim.set_terrain(&terrain);
+        assert!(!first.1[(p.y * n + p.x) as usize] && kept(&g).1[(p.y * n + p.x) as usize]);
     }
 
     #[test]

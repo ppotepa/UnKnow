@@ -28,8 +28,6 @@ const TABS: usize = 7;
 const THINGS: usize = 1;
 /// The tab of the gear page.
 const GEAR: usize = 5;
-/// The tab of the map page.
-const MAP: usize = 6;
 
 /// The tab of the side for a section of the old book (Things, Self, Requests, Journal,
 /// People, Gear, Map): 0 self, 1 things, 2 people, 3 requests, 4 journal, 5 gear, 6 map.
@@ -55,32 +53,41 @@ fn joined(e: &crate::book::Entry) -> String {
     e.lines.iter().map(|(l, _)| l.as_str()).collect::<Vec<_>>().join(" ")
 }
 
-/// The book of the player's character, from their own state only. The things page holds
-/// one row for each thing carried, in the order the old book lists them, so a row is an
-/// index into `Game::inventory`; the coins are in the status.
+/// The book of the player's character with the open page built: what a frame shows.
 pub(crate) fn model(g: &Game) -> Book {
-    let held = g.soc.goods[g.player.index()];
-    let on = |item| held.wielded == Some(item) || held.worn == Some(item);
-    let things = g.inventory().into_iter().map(|(item, n)| format!("{n} x {}{}", item.name(), if on(item) { "  (on)" } else { "" })).collect();
-    let people = g
-        .people_entries(UNWRAPPED)
-        .iter()
-        .map(|e| {
-            let mut lines = e.lines.iter().map(|(l, _)| l.clone());
-            let name = lines.next().unwrap_or_default();
-            Person { name, known: lines.collect::<Vec<_>>().join(" ") }
-        })
-        .collect();
-    Book {
-        tab: tab(g),
-        self_lines: g.self_lines(),
-        things,
-        people,
-        requests: g.request_entries(UNWRAPPED).iter().map(joined).collect(),
-        journal: g.journal_entries(UNWRAPPED).iter().map(joined).collect(),
-        gear: g.gear_rows().into_iter().map(|r| GearLine { name: r.name, text: r.text }).collect(),
-        map: map(g),
+    model_of(g, tab(g))
+}
+
+/// The book of the player's character, from their own state only, with the page of `tab` built
+/// and the other pages left empty: a page grows with play, and only one is ever shown. The
+/// things page holds one row for each thing carried, in the order the old book lists them, so a
+/// row is an index into `Game::inventory`; the coins are in the status.
+pub(crate) fn model_of(g: &Game, tab: usize) -> Book {
+    let mut book = Book { tab, ..Book::default() };
+    match tab {
+        0 => book.self_lines = g.self_lines(),
+        THINGS => {
+            let held = g.soc.goods[g.player.index()];
+            let on = |item| held.wielded == Some(item) || held.worn == Some(item);
+            book.things = g.inventory().into_iter().map(|(item, n)| format!("{n} x {}{}", item.name(), if on(item) { "  (on)" } else { "" })).collect();
+        }
+        2 => {
+            book.people = g
+                .people_entries(UNWRAPPED)
+                .iter()
+                .map(|e| {
+                    let mut lines = e.lines.iter().map(|(l, _)| l.clone());
+                    let name = lines.next().unwrap_or_default();
+                    Person { name, known: lines.collect::<Vec<_>>().join(" ") }
+                })
+                .collect();
+        }
+        3 => book.requests = g.request_entries(UNWRAPPED).iter().map(joined).collect(),
+        4 => book.journal = g.journal_entries(UNWRAPPED).iter().map(joined).collect(),
+        GEAR => book.gear = g.gear_rows().into_iter().map(|r| GearLine { name: r.name, text: r.text }).collect(),
+        _ => book.map = map(g),
     }
+    book
 }
 
 /// The map page: the places the player has learned of, with their names, and where the
@@ -104,13 +111,9 @@ fn map(g: &Game) -> Map {
         None => g.player_tile(),
     };
     let n = world.params.size as i32;
-    let streets = if tab(g) == MAP {
-        (0..n * n).map(|i| world.map.get(world::Pos::new(i % n, i / n)) == world::Tile::Path).collect()
-    } else {
-        Vec::new()
-    };
+    let streets = (0..n * n).map(|i| world.map.get(world::Pos::new(i % n, i / n)) == world::Tile::Path).collect();
     let (marks, note) = followed_mark(g);
-    let route = if tab(g) == MAP { followed_place(g).map(|to| route_to(g, at, world.place(to).entry)).unwrap_or_default() } else { Vec::new() };
+    let route = followed_place(g).map(|to| route_to(g, at, world.place(to).entry)).unwrap_or_default();
     Map { size: (n, n), you: (at.x, at.y), places, streets, marks, note, route }
 }
 

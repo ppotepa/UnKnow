@@ -18,6 +18,9 @@ use faces::{Drawn, Mode, Motion, Shot};
 use kernel::PersonId;
 use pane::model::Portrait;
 use std::cell::RefCell;
+use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
+use std::mem::discriminant;
 use world::Expression;
 
 /// The art crate's expression for a face of the game: a content face smiles, a worried one shows
@@ -128,10 +131,32 @@ thread_local! {
     static CACHE: RefCell<Store> = RefCell::new(Store::default());
 }
 
-/// The drawn pictures by their key text, each with the age of its last use, and how many draws made them.
+/// What one portrait is drawn from. Made and compared without allocating: it is asked for every frame.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Key {
+    mode: Mode,
+    shot: Shot,
+    seed: u64,
+    w: i32,
+    h: i32,
+    motion: Motion,
+    who: Person,
+}
+
+/// The fields that most often differ; equal keys agree in them, and `Eq` compares all.
+impl Hash for Key {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        let (who, motion) = (&self.who, &self.motion);
+        (self.seed, self.w, self.h, motion.lids, motion.gaze, motion.nod).hash(state);
+        (discriminant(&motion.mouth), discriminant(&who.mood), discriminant(&who.held)).hash(state);
+        (who.skin, who.hair, who.cloth, who.years).hash(state);
+    }
+}
+
+/// The drawn pictures by their keys, each with the age of its last use, and how many draws made them.
 #[derive(Default)]
 struct Store {
-    cells: std::collections::BTreeMap<String, (u64, Drawn)>,
+    cells: HashMap<Key, (u64, Drawn)>,
     next: u64,
     draws: usize,
 }
@@ -155,22 +180,26 @@ pub(crate) fn evict_half<K: Ord, V>(cells: &mut std::collections::BTreeMap<K, (u
     cells.retain(|_, v| v.0 >= cut);
 }
 
-/// Runs `f` on the picture kept under `text`, drawn with `draw` when it is not there.
-fn kept<R>(text: String, draw: impl FnOnce() -> Drawn, f: impl FnOnce(&Drawn) -> R) -> R {
+/// Runs `f` on the picture kept under `key`, drawn with `draw` when it is not there.
+fn kept<R>(key: Key, draw: impl FnOnce() -> Drawn, f: impl FnOnce(&Drawn) -> R) -> R {
     CACHE.with(|c| {
         let mut c = c.borrow_mut();
         c.next += 1;
         let age = c.next;
-        if !c.cells.contains_key(&text) {
-            if c.cells.len() >= CACHE_LIMIT {
-                evict_half(&mut c.cells);
-            }
-            let cell = draw();
-            c.draws += 1;
-            c.cells.insert(text.clone(), (age, cell));
+        if let Some(found) = c.cells.get_mut(&key) {
+            found.0 = age;
+            return f(&found.1);
         }
-        c.cells.get_mut(&text).expect("the picture was just kept").0 = age;
-        f(&c.cells[&text].1)
+        if c.cells.len() >= CACHE_LIMIT {
+            // Drop the older half by the age of the last use, so that what is in use stays.
+            let mut ages: Vec<u64> = c.cells.values().map(|v| v.0).collect();
+            ages.sort_unstable();
+            let cut = ages[ages.len() / 2];
+            c.cells.retain(|_, v| v.0 >= cut);
+        }
+        let cell = draw();
+        c.draws += 1;
+        f(&c.cells.entry(key).or_insert((age, cell)).1)
     })
 }
 
@@ -187,13 +216,13 @@ pub(crate) const CARD: (i32, i32) = (42, 60);
 /// carried, the feet, the bearing) is left out of its key.
 fn portrait(mode: Mode, who: &Person, seed: u64, shot: Shot, w: i32, h: i32, motion: Motion) -> Portrait {
     let who = Person { carrying: false, barefoot: false, bearing: Bearing::Plain, ..*who };
-    let text = format!("{mode:?} {shot:?} {seed} {w}x{h} {motion:?} {who:?}");
+    let key = Key { mode, shot, seed, w, h, motion, who };
     let draw = || {
         let mut cell = Cell::new(w, h);
         cell.px = faces::portrait(mode, &who, seed, shot, w, h, motion);
         Drawn { cell, foot: (0, 0) }
     };
-    kept(text, draw, |drawn| Portrait { w, px: drawn.cell.px.clone(), clear: art::CLEAR })
+    kept(key, draw, |drawn| Portrait { w, px: drawn.cell.px.clone(), clear: art::CLEAR })
 }
 
 /// What a person's face does in this frame: it blinks and looks aside, the mouth follows the words of the newest line
@@ -223,3 +252,18 @@ pub(crate) fn bust(mode: Mode, who: &Person, seed: u64, size: i32, motion: Motio
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod key_tests {
+    use super::*;
+
+    #[test]
+    fn a_portrait_asked_again_is_not_drawn_again_and_another_look_is() {
+        let who = Person::from_seed(3);
+        let draw = |who: &Person| (chip(Mode::Flat, who, 3, 10), cache_state().1);
+        let (first, one) = draw(&who);
+        assert_eq!(draw(&who), (first, one));
+        // A field the hash leaves out still tells two looks apart.
+        assert_eq!(draw(&Person { nose: (who.nose + 1) % 4, ..who }).1, one + 1);
+    }
+}

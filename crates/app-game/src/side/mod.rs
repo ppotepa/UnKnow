@@ -57,19 +57,25 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
         placed.retain(|p| !matches!(p.id.as_str(), "side" | "status" | "focus" | "book"));
     }
     let input = Input { pointer: pointer(g), nav: Vec::new() };
-    let (status, focus, book, chat, composer) = (status::model(g), focus::model(g), book::model(g), chat::model(g), chat::composer(g));
+    let (status, focus, composer) = (status::model(g), focus::model(g), chat::composer(g));
     let side = g.screen.side;
     let open = chat::open_thread(g);
     g.side.show(open);
     let mut scroll = g.side.scroll.get();
-    g.side.anchor(chat.threads().iter().find(|t| t.id == ThreadId::Here).map_or(0, |t| t.lines.len()), &mut scroll);
+    let stream = chat::Stream::of(g);
+    g.side.anchor(stream.len(g), &mut scroll);
+    // Only the lines that can show: those drawn, back from where the view is scrolled to, and a few
+    // for the wheel of this frame.
+    let chat = stream.tail(g, scroll.max(0) as usize + widgets::LINES_SHOWN + 4);
     let mut surface = FrameSurface::new(frame);
     let mut painter = Painter::new(&mut surface);
     painter.set_clip(side);
     let mut ui = Ui::docked(&mut painter, &theme, &font, &input, side, false);
-    let models = Side { status: &status, focus: &focus, book: &book, chat: &chat, composer: &composer };
     // The book is drawn apart, with its cursor; the dock's widgets in their own clip; everything else as one call.
     let (books, rest): (Vec<_>, Vec<_>) = placed.into_iter().partition(|p| p.id == "book");
+    // The open page alone, and nothing of the book while it is not on show.
+    let book = if books.is_empty() { Default::default() } else { book::model(g) };
+    let models = Side { status: &status, focus: &focus, book: &book, chat: &chat, composer: &composer };
     let status_at = rest.iter().find(|p| p.id == "status").map(|p| p.rect);
     if g.screen.layout == crate::screen::Layout::Full && g.screen.hidden {
         draw_bar(ui.p, g, &status, &theme, &font);
@@ -95,11 +101,14 @@ pub(crate) fn draw(frame: &mut platform::Frame, g: &Game) {
     }
     // The chat: the dock at rest, or the open box over the foot of the world and the side.
     let resting = g.screen.layout == crate::screen::Layout::Overlay && g.screen.hidden && !say::typing(g);
-    if let Some(area) = chat_rect_for(g, &chat).filter(|_| !resting) {
-        draw_chat(&mut ui, area, g, &chat, g.focus.widget() == "lines", &mut scroll);
+    // The input row and the wrapped lines are made once, for the height of the box and its drawing.
+    let inp = say::typing(g).then(|| say::Input::of(g, &font, g.screen.frame.w));
+    if let Some((area, wrapped)) = (!resting).then(|| chat_rect_for(g, &chat, inp.as_ref())).flatten() {
+        draw_chat(&mut ui, area, g, &chat, inp.as_ref(), wrapped.as_ref(), g.focus.widget() == "lines", &mut scroll);
+        // Only lines that were drawn have been seen.
+        g.side.see(g, open);
     }
     g.side.scroll.set(scroll);
-    g.side.see(g, open);
     // The register (the demo) is taller than the world at the smallest frame: it is drawn again,
     // over the dock.
     if g.winter_cursor().is_some() && crate::windows::kind(g).is_none() {
@@ -206,20 +215,23 @@ pub(crate) fn chat_rect(g: &Game) -> Option<Rect> {
     if !say::typing(g) {
         return Some(dock);
     }
-    chat_rect_for(g, &chat::model(g))
+    let inp = say::Input::of(g, &Font::proportional(), g.screen.frame.w);
+    chat_rect_for(g, &chat::Stream::of(g).tail(g, widgets::LINES_SHOWN), Some(&inp)).map(|r| r.0)
 }
 
-/// As `chat_rect`, with the chat's model already built: the open box is as high as the lines of
-/// the stream and the rows of the input need, within the share of the frame it may take.
-fn chat_rect_for(g: &Game, chat: &Chat) -> Option<Rect> {
+/// As `chat_rect`, with the chat's stream and, while the player types, the input row already
+/// built: the open box is as high as the lines of the stream and the rows of the input need,
+/// within the share of the frame it may take. The wrapped lines come back for the drawing.
+fn chat_rect_for(g: &Game, chat: &Chat, inp: Option<&say::Input>) -> Option<(Rect, Option<widgets::Wrapped>)> {
     let dock = g.screen.dock?;
-    if !say::typing(g) {
-        return Some(dock);
-    }
+    let Some(inp) = inp else {
+        return Some((dock, None));
+    };
     let font = Font::proportional();
     let frame = g.screen.frame;
-    let want = widgets::lines_height(&font, chat, frame.w) + say::input_height(g, &font, frame.w) + say::chips_height(g, &font, frame.w);
-    Some(crate::screen::open_chat(frame, dock.h, want))
+    let wrapped = widgets::wrap_lines(&font, chat, frame.w);
+    let want = wrapped.height(&font) + inp.height(&font) + say::chips_height(g, &font, frame.w);
+    Some((crate::screen::open_chat(frame, dock.h, want), Some(wrapped)))
 }
 
 /// True when the key strip is drawn this frame, with the prompt and card that come with it
@@ -238,16 +250,16 @@ fn stream_is_empty(chat: &Chat) -> bool {
 /// Draws the chat in `area` as one stream: the thread `Here`, with no tab row. While the player
 /// types, the input row is at the foot of `area` (`say::draw`) and the box is outlined. An
 /// empty stream shows a faint "Press T to chat." in place of the widget's "Nothing yet.".
-fn draw_chat(ui: &mut Ui, area: Rect, g: &Game, chat: &Chat, focused: bool, scroll: &mut i32) {
+#[allow(clippy::too_many_arguments)]
+fn draw_chat(ui: &mut Ui, area: Rect, g: &Game, chat: &Chat, inp: Option<&say::Input>, wrapped: Option<&widgets::Wrapped>, focused: bool, scroll: &mut i32) {
     let old = ui.p.set_clip(area);
     let t = *ui.theme;
     let font = ui.font;
-    let typing = say::typing(g);
+    let typing = inp.is_some();
     ui.p.fill(area, t.frame);
-    let inp = typing.then(|| say::Input::of(g, font, area.w));
-    let input_h = inp.as_ref().map_or(0, |i| say::box_height_rows(font, i.shown));
+    let input_h = inp.map_or(0, |i| say::box_height_rows(font, i.shown));
     // The full label of a name the head cut sits between the stream and the input row.
-    let note = inp.as_ref().and_then(|i| i.note.clone());
+    let note = inp.and_then(|i| i.note.as_deref());
     let note_h = if note.is_some() { say::note_height(font) } else { 0 };
     let chips_h = if typing { say::chips_height(g, font, area.w) } else { 0 };
     let stream = Rect::new(area.x, area.y, area.w, area.h - input_h - note_h - chips_h);
@@ -257,19 +269,17 @@ fn draw_chat(ui: &mut Ui, area: Rect, g: &Game, chat: &Chat, focused: bool, scro
         let empty = if g.typed_talk() { "Press T to chat." } else { "Nothing yet." };
         ui.label(stream.x + 6, stream.y + (stream.h - font.line) / 2, empty, t.faint);
     } else {
-        let mut here = chat.clone();
-        here.open(ThreadId::Here);
-        let _ = widgets::lines(ui, stream, &here, focused, scroll);
+        let _ = widgets::lines_wrapped(ui, stream, chat, focused, scroll, wrapped);
     }
-    if typing {
+    if let Some(inp) = inp {
         let foot = stream.y + stream.h;
         if chips_h > 0 {
             say::draw_chips(ui, Rect::new(area.x, foot, area.w, chips_h), g);
         }
-        if let Some(text) = &note {
+        if let Some(text) = note {
             say::draw_note(ui, Rect::new(area.x, foot + chips_h, area.w, note_h), text);
         }
-        say::draw(ui, Rect::new(area.x, foot + chips_h + note_h, area.w, input_h), g, true);
+        say::draw(ui, Rect::new(area.x, foot + chips_h + note_h, area.w, input_h), inp, true);
         ui.p.outline(area, t.accent);
     }
     ui.p.set_clip(old);

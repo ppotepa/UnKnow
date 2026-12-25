@@ -414,7 +414,7 @@ fn the_status_says_where_when_and_how_the_player_is() {
     assert_eq!(s.coins, g.soc.goods[g.player.index()].coins);
     let b = book::model(&g);
     assert_eq!(b.tab, 1);
-    assert!(!b.self_lines.is_empty());
+    assert!(!book::model_of(&g, 0).self_lines.is_empty());
 }
 
 /// A game with the target put at its feet, the card read, and the player back.
@@ -500,4 +500,78 @@ fn the_bar_says_the_weekday_and_the_season_of_the_clock() {
     assert_eq!(calendar_words(kernel::GameTime(60 * DAY), true), "Fri 5 autumn");
     assert_eq!(calendar_words(kernel::GameTime(0), false), "Monday 1 spring");
     assert_eq!(calendar_words(kernel::GameTime(112 * DAY), false), "Monday 1 spring");
+}
+
+#[test]
+fn a_resting_chat_that_is_not_drawn_has_seen_nothing() {
+    let mut g = noon();
+    g.screen = g.screen.shaped(crate::screen::Layout::Overlay).viewed(true);
+    let who = Thread::Person(PersonId(1));
+    g.note_line(who, Source::Heard, Some(PersonId(1)), "Good day to you.".to_string(), None);
+    picture(&g);
+    assert_eq!(g.side.seen_of(who), 0, "nothing showed the line");
+    g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
+    picture(&g);
+    assert_eq!(g.side.seen_of(who), 1, "the dock drew it");
+}
+
+#[test]
+fn the_stream_a_frame_draws_is_the_tail_of_the_whole_chat() {
+    let mut g = noon();
+    for i in 0..60u32 {
+        let thread = match i % 4 {
+            0 => Thread::Here,
+            1 => Thread::Person(PersonId(1)),
+            2 => Thread::Board,
+            _ => Thread::Hints,
+        };
+        let source = [Source::Heard, Source::Said, Source::Read, Source::Hint][(i % 5 % 4) as usize];
+        g.note_line(thread, source, Some(PersonId(1)), format!("Remark {}.", i / 2), None);
+    }
+    let whole = chat::model(&g);
+    let whole = &whole.threads()[0].lines;
+    let stream = chat::Stream::of(&g);
+    assert_eq!(stream.len(&g), whole.len());
+    for tail in [1, 7, whole.len(), whole.len() + 5] {
+        let c = stream.tail(&g, tail);
+        assert_eq!(c.opened().id, pane::chat::ThreadId::Here);
+        assert_eq!(c.opened().lines, whole[whole.len().saturating_sub(tail)..], "tail {tail}");
+    }
+}
+
+#[test]
+fn lines_wrapped_for_the_height_draw_as_lines_wrapped_again() {
+    let mut g = noon();
+    fill(&mut g, 60);
+    let chat = chat::model(&g);
+    let font = Font::proportional();
+    let theme = pane::Theme::generate(1, &present::palette::PALETTES[0].colors);
+    let area = Rect::new(0, 0, 400, 150);
+    let wrapped = widgets::wrap_lines(&font, &chat, area.w);
+    assert_eq!(wrapped.height(&font), widgets::lines_height(&font, &chat, area.w));
+    for back in [0, 5, 50] {
+        let draw = |with: Option<&widgets::Wrapped>| {
+            let mut frame = platform::Frame::new(400, 150);
+            let mut surface = FrameSurface::new(&mut frame);
+            let mut painter = Painter::new(&mut surface);
+            let input = Input { pointer: Pointer { x: -1000, y: -1000, ..Default::default() }, nav: Vec::new() };
+            let mut ui = Ui::docked(&mut painter, &theme, &font, &input, area, false);
+            let mut scroll = back;
+            widgets::lines_wrapped(&mut ui, area, &chat, false, &mut scroll, with);
+            frame.pixels
+        };
+        assert_eq!(draw(Some(&wrapped)), draw(None), "scrolled back {back}");
+    }
+}
+
+#[test]
+fn the_book_builds_the_open_page_alone() {
+    let mut g = noon();
+    g.soc.goods[g.player.index()].add(world::items::Item::Spear, 1);
+    for t in 0..7 {
+        let b = book::model_of(&g, t);
+        let built = [!b.self_lines.is_empty(), !b.things.is_empty(), !b.people.is_empty(), !b.requests.is_empty(), !b.journal.is_empty(), !b.gear.is_empty(), b.map.size != (0, 0)];
+        assert!(built.iter().enumerate().all(|(i, &filled)| !filled || i == t), "page {t}: {built:?}");
+    }
+    assert!(!book::model_of(&g, 1).things.is_empty());
 }

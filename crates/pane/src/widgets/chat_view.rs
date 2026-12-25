@@ -138,13 +138,34 @@ pub fn short_speaker(full: &str) -> String {
 /// The height the stream needs for every line of the thread `Here` (up to the most drawn at
 /// once) in a box `w` wide, as `lines` draws them, with its frame. The caller caps it.
 pub fn lines_height(font: &Font, chat: &Chat, w: i32) -> i32 {
+    wrap_lines(font, chat, w).height(font)
+}
+
+/// The last lines of the thread `Here` wrapped for a box, so that the pass that measures them and
+/// the pass that draws them (`lines_wrapped`) wrap them once. Good for the chat it was made from.
+pub struct Wrapped {
+    inner_w: i32,
+    /// The index in the thread of the first of `ents`.
+    from: usize,
+    ents: Vec<Ent>,
+}
+
+impl Wrapped {
+    /// What `lines_height` gives.
+    pub fn height(&self, font: &Font) -> i32 {
+        self.ents.iter().map(|e| e.ls.len() as i32 * font.line + 3).sum::<i32>() + 6
+    }
+}
+
+/// Wraps the last lines of the thread `Here` (the open one if there is none) for a box `w` wide.
+pub fn wrap_lines(font: &Font, chat: &Chat, w: i32) -> Wrapped {
     let inner_w = (w - 4 - 6).max(0);
     let th = chat.threads().iter().find(|t| t.id == crate::chat::ThreadId::Here).unwrap_or_else(|| chat.opened());
     let from = th.lines.len().saturating_sub(LINES_SHOWN);
-    let rows: i32 = th.lines[from..].iter().map(|l| ent(font, l, inner_w).ls.len() as i32 * font.line + 3).sum();
-    rows + 6
+    Wrapped { inner_w, from, ents: th.lines[from..].iter().map(|l| ent(font, l, inner_w)).collect() }
 }
 
+#[derive(Clone)]
 pub(super) struct Ent {
     pub(super) mark: &'static str,
     pub(super) prefix: String,
@@ -169,7 +190,7 @@ pub(super) fn ent(font: &Font, l: &crate::chat::Line, inner_w: i32) -> Ent {
 }
 
 /// The most lines of a thread drawn at once, counted back from the one at the bottom.
-pub(super) const LINES_SHOWN: usize = 40;
+pub const LINES_SHOWN: usize = 40;
 
 /// Moves `scroll` (lines counted from the newest, 0 showing the newest at the bottom) by
 /// what the keys and the wheel say: Up and a wheel turned away from the player go to older
@@ -201,6 +222,12 @@ pub(super) fn scroll_lines(ui: &Ui, r: Rect, scroll: &mut i32, n: usize) {
 /// the pointer is over the widget; it stays between 0 and the first line. The caller keeps it
 /// and sets it to 0 when another thread opens. A sign at the foot says when newer lines lie below.
 pub fn lines(ui: &mut Ui, r: Rect, chat: &Chat, focused: bool, scroll: &mut i32) -> Choice {
+    lines_wrapped(ui, r, chat, focused, scroll, None)
+}
+
+/// `lines` that takes what `wrap_lines` already wrapped for this chat; lines it does not hold (and
+/// all of them, when the widths differ or another thread than `Here` is open) are wrapped here.
+pub fn lines_wrapped(ui: &mut Ui, r: Rect, chat: &Chat, focused: bool, scroll: &mut i32, wrapped: Option<&Wrapped>) -> Choice {
     scope(ui, r, focused, |ui| {
         let t = *ui.theme;
         let font = ui.font;
@@ -216,7 +243,9 @@ pub fn lines(ui: &mut Ui, r: Rect, chat: &Chat, focused: bool, scroll: &mut i32)
         scroll_lines(ui, r, scroll, th.lines.len());
         let end = th.lines.len() - (*scroll as usize).min(th.lines.len());
         let skip = end.saturating_sub(LINES_SHOWN);
-        let mut ents: Vec<Ent> = th.lines[skip..end].iter().map(|l| ent(font, l, inner.w)).collect();
+        let wrapped = wrapped.filter(|w| w.inner_w == inner.w && th.id == crate::chat::ThreadId::Here);
+        let kept = |i: usize| wrapped.and_then(|w| i.checked_sub(w.from).and_then(|k| w.ents.get(k))).cloned();
+        let mut ents: Vec<Ent> = (skip..end).map(|i| kept(i).unwrap_or_else(|| ent(font, &th.lines[i], inner.w))).collect();
         if ents.is_empty() {
             ui.label(inner.x + 1, inner.y + 1, "Nothing yet.", t.frame);
             return Choice::None;

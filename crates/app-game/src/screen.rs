@@ -4,6 +4,8 @@
 //! from frame pixels into world pixels through it.
 
 use pane::Rect;
+use std::cell::RefCell;
+use std::rc::Rc;
 
 /// The game's layout table: the world and the side above, the chat in a dock along the
 /// foot of the window, 15 % of its height and its full width (owner decision 2026-12-14).
@@ -114,8 +116,31 @@ impl Screen {
 /// Every node of a layout table placed in the frame, with no gap between siblings, so
 /// that the world and the side meet and add up to the frame.
 pub(crate) fn solve(table: &str, frame: Rect) -> Result<Vec<pane::layout::Placed>, String> {
-    let root = pane::layout::parse(table)?;
-    Ok(pane::layout::solve(&root, frame, 0))
+    Ok(pane::layout::solve(&*parsed(table)?, frame, 0))
+}
+
+/// How many parsed tables are kept: the game has one, a few layouts and tests have more.
+const TABLES: usize = 8;
+
+thread_local! {
+    /// The tables parsed, by their text: every draw, card, click and wheel solves one again.
+    static PARSED: RefCell<Vec<(String, Rc<pane::layout::Node>)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The tree of a layout table, parsed once for a text. A table that does not parse is not kept.
+fn parsed(table: &str) -> Result<Rc<pane::layout::Node>, String> {
+    PARSED.with(|kept| {
+        let mut kept = kept.borrow_mut();
+        if let Some((_, node)) = kept.iter().find(|k| k.0 == table) {
+            return Ok(node.clone());
+        }
+        let node = Rc::new(pane::layout::parse(table)?);
+        if kept.len() >= TABLES {
+            kept.remove(0);
+        }
+        kept.push((table.to_string(), node.clone()));
+        Ok(node)
+    })
 }
 
 /// The most the chat's box takes while the player types, as a share of the frame's height (owner
@@ -146,6 +171,15 @@ pub(crate) fn test_frame() -> platform::Frame {
 mod tests {
     use super::*;
     use platform::{DEFAULT_H, DEFAULT_W};
+
+    #[test]
+    fn a_table_is_parsed_once_for_its_text() {
+        let text = String::from("root = row world:61 side:39");
+        let first = parsed(&text).unwrap();
+        assert!(Rc::ptr_eq(&first, &parsed("root = row world:61 side:39").unwrap()));
+        assert!(!Rc::ptr_eq(&first, &parsed("root = row world:62 side:38").unwrap()));
+        assert!(parsed("nonsense").is_err() && parsed("nonsense").is_err());
+    }
 
     #[test]
     fn the_default_screen_is_the_split_at_the_default_frame() {

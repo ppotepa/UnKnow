@@ -5,7 +5,8 @@
 //! open, how far the lines are scrolled, the wheel not yet used) lives in `State` on
 //! `Game`, in no hash and read by no rule.
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::HashMap;
 
 use crate::game::Game;
 use crate::lines::{Line, Source, Thread};
@@ -132,7 +133,7 @@ impl State {
         (self.typewriter.get() && !done).then(|| 1 + (frames / FRAMES_PER_LETTER) as usize)
     }
 
-    fn seen_of(&self, t: Thread) -> usize {
+    pub(super) fn seen_of(&self, t: Thread) -> usize {
         self.seen.borrow().iter().find(|s| s.0 == t).map_or(0, |s| s.1)
     }
 
@@ -213,23 +214,25 @@ pub(crate) fn step_thread(g: &Game, by: i32) {
 }
 
 /// The rows of the journal page a claim the character holds stands at: the page lists the
-/// register and a tale first, then beliefs newest first (`book.rs`).
-struct Entries {
-    held: Vec<Claim>,
-    before: usize,
-}
+/// register and a tale first, then beliefs newest first (`book.rs`). Made once a model, and only
+/// when a line with a claim asks.
+#[derive(Default)]
+struct Entries<'a>(OnceCell<HashMap<&'a Claim, u32>>);
 
-impl Entries {
-    fn of(g: &Game) -> Entries {
-        let mut held: Vec<&know::Held> = g.soc.minds.held_of(g.player).iter().collect();
-        held.sort_by(|a, b| (b.acquired, &b.claim).cmp(&(a.acquired, &a.claim)));
-        let before = usize::from(g.winter.is_some()) + usize::from(g.life.tales.heard(g.player).is_some());
-        Entries { held: held.into_iter().map(|h| h.claim.clone()).collect(), before }
-    }
-
+impl<'a> Entries<'a> {
     /// The row of a line's claim: the view is compared with the claims held (`Claim`'s `==` is the view's).
-    fn row(&self, claim: &know::claim::Claim) -> Option<u32> {
-        self.held.iter().position(|c| c == claim).map(|i| (self.before + i) as u32)
+    fn row(&self, g: &'a Game, claim: &Claim) -> Option<u32> {
+        let rows = self.0.get_or_init(|| {
+            let mut held: Vec<&know::Held> = g.soc.minds.held_of(g.player).iter().collect();
+            held.sort_by(|a, b| (b.acquired, &b.claim).cmp(&(a.acquired, &a.claim)));
+            let before = usize::from(g.winter.is_some()) + usize::from(g.life.tales.heard(g.player).is_some());
+            let mut rows = HashMap::with_capacity(held.len());
+            for (i, h) in held.into_iter().enumerate() {
+                rows.entry(&h.claim).or_insert((before + i) as u32);
+            }
+            rows
+        });
+        rows.get(claim).copied()
     }
 }
 
@@ -258,9 +261,9 @@ fn is_call(text: &str) -> bool {
     text.starts_with("call: ") || text.starts_with("call to ")
 }
 
-/// One line of the record as the chat shows it. A talk too far to make out has no words.
-fn line(g: &Game, entries: &Entries, l: &Line) -> (chat::Line, chat::Source) {
-    let source = match (l.source, l.thread) {
+/// How the chat shows a line of the record: who said it and to whom.
+fn source_of(g: &Game, l: &Line) -> chat::Source {
+    match (l.source, l.thread) {
         (Source::Said | Source::Heard, _) if is_call(&l.text) => chat::Source::Called,
         (Source::Said, _) => chat::Source::Said,
         (Source::Read, _) => chat::Source::Read,
@@ -270,7 +273,12 @@ fn line(g: &Game, entries: &Entries, l: &Line) -> (chat::Line, chat::Source) {
         (Source::Heard, Thread::Here) if l.speaker.is_some_and(|p| g.hearing.speech.was_to_me(l.day, l.second, p)) => chat::Source::Told,
         (Source::Heard, Thread::Here) | (Source::TooFar, _) => chat::Source::Overheard,
         (Source::Heard, _) => chat::Source::Told,
-    };
+    }
+}
+
+/// One line of the record as the chat shows it. A talk too far to make out has no words.
+fn line<'a>(g: &'a Game, entries: &Entries<'a>, l: &Line) -> (chat::Line, chat::Source) {
+    let source = source_of(g, l);
     // The mark of the source is two letters; the words say it plainly where the speaker does not.
     // What the font cannot draw shows as its fallback glyph; the record keeps the text as it was typed.
     let words = super::say::shown(&l.text);
@@ -285,10 +293,71 @@ fn line(g: &Game, entries: &Entries, l: &Line) -> (chat::Line, chat::Source) {
         speaker: l.speaker.map_or(String::new(), |p| speaker(g, p)),
         text,
         source,
-        entry: l.claim.as_ref().filter(|_| l.source != Source::TooFar).and_then(|c| entries.row(c)),
+        entry: l.claim.as_ref().filter(|_| l.source != Source::TooFar).and_then(|c| entries.row(g, c)),
         who: l.speaker.filter(|&p| p == g.player || g.known.named(p)).map(|p| p.0),
     };
     (line, source)
+}
+
+/// One run of the record as the chat words it, its speaker's portrait given to `c`. `newest` is the
+/// last run of the day: a villager's comes letter by letter when the effect is on.
+fn worded<'a>(g: &'a Game, c: &mut Chat, entries: &Entries<'a>, l: &Line, repeats: u32, newest: bool) -> (chat::Line, chat::Source) {
+    let (mut shown, source) = line(g, entries, l);
+    if newest && matches!(source, chat::Source::Told | chat::Source::Overheard) {
+        if let Some(k) = g.side.letters() {
+            shown.text = shown.text.chars().take(k).collect();
+        }
+    }
+    if let Some(who) = shown.who.filter(|&w| c.portrait(w).is_none()) {
+        c.set_portrait(who, crate::figures::chip(g.portraits, &crate::figures::of(g, PersonId(who)), crate::figures::seed_of(PersonId(who)), 10));
+    }
+    if repeats > 1 {
+        shown.text = format!("{} x{repeats}", shown.text);
+    }
+    (shown, source)
+}
+
+/// Whether a run is a line of the thread Here: every line but one of the board that was not read.
+fn in_stream(g: &Game, l: &Line) -> bool {
+    !matches!(l.thread, Thread::Board | Thread::Hints) || target(l.thread, source_of(g, l)) == Thread::Here
+}
+
+/// The stream as a frame draws it: the thread Here of `model` alone, found once and worded only
+/// as far back as is shown. The other threads, and so the marks of the unread, are not built.
+pub(crate) struct Stream<'a> {
+    all: Vec<(&'a Line, u32, usize)>,
+    /// The runs of `all` that are lines of Here.
+    here: Vec<usize>,
+}
+
+impl<'a> Stream<'a> {
+    pub(crate) fn of(g: &'a Game) -> Stream<'a> {
+        let all = runs(g.lines.today());
+        let here = (0..all.len()).filter(|&i| in_stream(g, all[i].0)).collect();
+        Stream { all, here }
+    }
+
+    /// How many lines the whole stream has, the line for earlier days among them; none is worded.
+    pub(crate) fn len(&self, g: &Game) -> usize {
+        usize::from(g.lines.earlier().iter().any(|e| e.1 > 0)) + self.here.len()
+    }
+
+    /// The last `tail` lines of the stream, in a chat with Here open.
+    pub(crate) fn tail(&self, g: &'a Game, tail: usize) -> Chat {
+        let mut c = Chat::new();
+        if self.here.len() < tail {
+            if let Some(first) = earlier(g) {
+                c.push(ThreadId::Here, "", first);
+            }
+        }
+        let entries = Entries::default();
+        for &at in &self.here[self.here.len().saturating_sub(tail)..] {
+            let (l, repeats, _) = self.all[at];
+            let (shown, _) = worded(g, &mut c, &entries, l, repeats, at + 1 == self.all.len());
+            c.push_in(ThreadId::Here, "", shown);
+        }
+        c
+    }
 }
 
 /// What stands first in Here when days before today were folded away.
@@ -369,22 +438,10 @@ pub(crate) fn model(g: &Game) -> Chat {
     if let Some(first) = earlier(g) {
         c.push(ThreadId::Here, "", first);
     }
-    let entries = Entries::of(g);
+    let entries = Entries::default();
     let all = runs(g.lines.today());
     for (at, &(l, repeats, n)) in all.iter().enumerate() {
-        let (mut shown, source) = line(g, &entries, l);
-        // The newest line of a villager comes letter by letter when the effect is on.
-        if at + 1 == all.len() && matches!(source, chat::Source::Told | chat::Source::Overheard) {
-            if let Some(k) = g.side.letters() {
-                shown.text = shown.text.chars().take(k).collect();
-            }
-        }
-        if let Some(who) = shown.who.filter(|&w| c.portrait(w).is_none()) {
-            c.set_portrait(who, crate::figures::chip(g.portraits, &crate::figures::of(g, PersonId(who)), crate::figures::seed_of(PersonId(who)), 10));
-        }
-        if repeats > 1 {
-            shown.text = format!("{} x{repeats}", shown.text);
-        }
+        let (shown, source) = worded(g, &mut c, &entries, l, repeats, at + 1 == all.len());
         let (id, title) = thread(g, target(l.thread, source));
         let to = id;
         // The widget counts a line as new in every thread but the open one, so the open one
