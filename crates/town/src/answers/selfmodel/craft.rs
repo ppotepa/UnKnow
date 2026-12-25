@@ -43,6 +43,11 @@ pub(crate) fn made_by_trade(g: &worldgraph::Graph, trade: worldgraph::NodeId, th
 
 pub(crate) fn answer(a: &Ask, m: &Message, graph_on: bool) -> Option<SpeechPlan> {
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    if graph_on && m.act == MAct::AskWh && !attrs.negative {
+        if let Some(said) = taught_by(a, m, legend::name_of(*concept), roles) {
+            return Some(said);
+        }
+    }
     if attrs.negative || attrs.tense.is_some_and(|(t, _)| t != Tense::Now) {
         return None;
     }
@@ -125,4 +130,41 @@ pub(crate) fn answer(a: &Ask, m: &Message, graph_on: bool) -> Option<SpeechPlan>
         }
         _ => None,
     }
+}
+
+/// "Who taught you?", "Who did you learn from?": the question said back with the kin the trade was learnt from
+/// (`world::Bio::learnt_from`). With no kin recorded nothing is said here.
+fn taught_by(a: &Ask, m: &Message, event: &str, roles: &[(Role, lingua::mcl::NodeId)]) -> Option<SpeechPlan> {
+    let node = |id: lingua::mcl::NodeId| m.nodes.get(usize::from(id.0));
+    let is = |role: Role, ent: Ent| roles.iter().any(|(r, id)| *r == role && node(*id) == Some(&Node::En(ent.clone())));
+    let (whom, learner) = match event {
+        "Teach" if is(Role::Agent, Ent::Asked) => (Role::Agent, [Role::Recipient, Role::Patient, Role::Theme].into_iter().any(|r| is(r, Ent::Addressee))),
+        "Learn" if is(Role::Source, Ent::Asked) => (Role::Source, is(Role::Agent, Ent::Addressee)),
+        _ => return None,
+    };
+    if !learner {
+        return None;
+    }
+    let kin = match a.g.sim.world().bio(a.me)?.learnt_from? {
+        world::Kin::Spouse => Concept::Spouse,
+        world::Kin::Child => Concept::Child,
+        world::Kin::Parent => Concept::Parent,
+        world::Kin::Sibling => Concept::Sibling,
+    };
+    let asked = usize::from(roles.iter().find(|(r, _)| *r == whom)?.1.0);
+    let mut said = m.clone();
+    said.act = MAct::Assert;
+    said.certainty = MCertainty::Sure;
+    said.source = MSource::None;
+    for n in &mut said.nodes {
+        if let Node::En(e @ Ent::Addressee) = n {
+            *e = Ent::Speaker;
+        }
+    }
+    let me = lingua::mcl::NodeId(u8::try_from(said.nodes.len()).ok()?);
+    said.nodes.push(Node::En(Ent::Speaker));
+    *said.nodes.get_mut(asked)? = Node::En(Ent::Desc { concept: kin.mcl(), count: None, qualities: Vec::new(), of: Some(me), given: true });
+    let said = said.canonical();
+    said.validate().ok()?;
+    crate::speech::default_tongue().plan_of(&said, a.reg)
 }
