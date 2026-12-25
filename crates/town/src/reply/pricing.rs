@@ -33,7 +33,7 @@ pub(super) fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ct
     let Arg::Thing { concept, .. } = c.thing else { return Some((answers::nonanswer::not_followed(None, reg), None, 2 + slow)) };
     let Some(kind) = ware_meant(concept, me, g) else {
         if tr.orders && makes(g, me, concept, tr.worldgraph) {
-            return Some((none_but_makes(concept, reg, tr.beside), None, 3 + slow));
+            return Some((none_but_makes(concept, reg, tr.beside, ctx), None, 3 + slow));
         }
         // A deed or an idea is no ware to be out of ("healing").
         let said = if !answers::fallback::no_ware(concept) { no_have(concept, reg) } else { answers::nonanswer::not_known(None, reg) };
@@ -55,7 +55,7 @@ pub(super) fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ct
         say = say.thing(Np::Det(concept, Det::Bare, Some(id.0))).qty(stock);
     } else {
         if tr.orders && makes(g, me, concept, tr.worldgraph) {
-            return Some((none_but_makes(concept, reg, tr.beside), None, 3 + slow));
+            return Some((none_but_makes(concept, reg, tr.beside, ctx), None, 3 + slow));
         }
         say = say.no();
     }
@@ -67,9 +67,13 @@ fn makes(g: &Ground, me: PersonId, concept: Concept, worldgraph: bool) -> bool {
     answers::selfmodel::wares(g, me, worldgraph).contains(&concept.mcl())
 }
 
-/// "I don't have barrels. I make barrels.": the no, and beside it that the ware is one the seller makes.
-fn none_but_makes(concept: Concept, reg: Register, beside: Option<&std::cell::RefCell<Option<answers::families::Beside>>>) -> SpeechPlan {
-    if let Some(out) = beside {
+/// "I don't have barrels. I make barrels.": the no, and beside it that the ware is one the seller makes. That is said
+/// with the first no to the ware in a talk; a follow-up is answered by the no alone, worded to what it asks.
+pub(super) fn none_but_makes(concept: Concept, reg: Register, beside: Option<&std::cell::RefCell<Option<answers::families::Beside>>>, ctx: &mut Context) -> SpeechPlan {
+    // the talk's list of matters taken up holds the ware: nouns never meet the verbs asked about
+    let first = !ctx.deed_asked(concept.mcl());
+    ctx.note_deed_asked(concept.mcl());
+    if let Some(out) = beside.filter(|_| first) {
         let make = Say::new(Act::Assert, Concept::Make).agent(Np::Speaker).thing(Np::Bare(concept)).register(direct(reg)).plan();
         out.borrow_mut().get_or_insert_with(Default::default).more.push((make, crate::basis::Basis::SelfModel));
     }
@@ -184,7 +188,7 @@ pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Contex
                 }
                 if g.living.is_some() && own_things(g, me, kind).is_empty() {
                     let made = tr.orders && makes(g, me, concept, tr.worldgraph);
-                    return Some((if made { none_but_makes(concept, reg, tr.beside) } else { no_have(concept, reg) }, None, 3 + slow));
+                    return Some((if made { none_but_makes(concept, reg, tr.beside, ctx) } else { no_have(concept, reg) }, None, 3 + slow));
                 }
             }
         }
@@ -192,7 +196,7 @@ pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Contex
         if let Arg::Thing { concept, referent: None, .. } = c.thing {
             if tr.organic && g.living.is_some() && !answers::fallback::no_ware(concept) && ware_meant(concept, me, g).is_none() && concept != Concept::Thing && !(c.pred == Concept::Buy && c.agent == Arg::Addressee) {
                 let made = tr.orders && makes(g, me, concept, tr.worldgraph);
-                return Some((if made { none_but_makes(concept, reg, tr.beside) } else { no_have(concept, reg) }, None, 3 + slow));
+                return Some((if made { none_but_makes(concept, reg, tr.beside, ctx) } else { no_have(concept, reg) }, None, 3 + slow));
             }
         }
         return dk(reg);

@@ -119,3 +119,15 @@ fn typed_denials_with_another_tense_or_modality_are_not_restated_as_earlier() {
         assert_eq!(text == restated, plain, "{line:?}: time {:?}, frame {frame:?}, said {text:?}", c.time);
     }
 }
+
+#[test]
+fn what_is_made_is_said_beside_the_first_no_of_a_talk_alone() {
+    let beside = std::cell::RefCell::new(None);
+    let mut ctx = Context::new(1);
+    let mut no = || {
+        let plan = pricing::none_but_makes(Concept::Wheat, Register::Plain, Some(&beside), &mut ctx);
+        assert_eq!(said(&plan), "I don't have wheat.");
+        beside.borrow_mut().take().map_or(0, |b| b.more.len())
+    };
+    assert_eq!((no(), no()), (1, 0));
+}
