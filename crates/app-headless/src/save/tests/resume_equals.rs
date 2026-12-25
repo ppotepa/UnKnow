@@ -40,9 +40,13 @@ fn through_a_file(p: &Params, o: &Options, inputs: &[Cmd], when: u64, end: u64, 
     (b.town.hash(), b.events(), text)
 }
 
+/// The straight run and the one through a file are independent, and run at once (decision 309).
 fn same_as_uninterrupted(p: &Params, o: &Options, inputs: &[Cmd], when: u64, end: u64, name: &str) {
-    let (hash, events) = straight(p, o, inputs, end);
-    let (rhash, revents, _) = through_a_file(p, o, inputs, when, end, name);
+    let ((hash, events), (rhash, revents, _)) = std::thread::scope(|scope| {
+        let whole = scope.spawn(|| straight(p, o, inputs, end));
+        let resumed = through_a_file(p, o, inputs, when, end, name);
+        (whole.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)), resumed)
+    });
     assert_eq!(rhash, hash, "{name}: final hash");
     assert_eq!(revents, events, "{name}: ordered printed events");
 }
@@ -213,30 +217,45 @@ mod slow {
                 continue;
             }
             let end = at(4, 6, 0, 0);
-            let mut whole = Session::new(&p, &o, false).unwrap();
-            whole.input(inputs[0].clone());
-            whole.advance_to(end);
-            let c = whole.town.life.chat().counters();
-            let (whole_hash, whole_events) = (whole.town.hash(), whole.events());
-            assert_eq!(c.promises_kept + c.promises_broken, 1, "the promise was settled once");
-            let held = whole.town.life.chat().memory().of(kernel::PersonId(who as u32)).len();
             // Right after the promise, before it is due, a minute before the day turns, and after it was settled.
             let cuts = vec![(at(0, h, m, 30), "promise-open.save"), (at(1, 12, 0, 0), "promise-due.save"),
                 (at(1, 23, 59, 59), "promise-eve.save"), (at(2, 6, 0, 0), "promise-settled.save")];
-            let (p, o, inputs, whole_events, c) = (&p, &o, &inputs, &whole_events, &c);
-            golden::par(cuts, |(cut, name)| {
-                let (hash, events, _) = through_a_file(p, o, inputs, cut, end, name);
-                assert_eq!(hash, whole_hash, "{name}: final hash");
-                assert_eq!(events, *whole_events, "{name}: ordered printed events");
-                let mut a = Session::new(p, o, false).unwrap();
-                a.input(inputs[0].clone());
-                a.advance_to(cut);
-                let mut b = resume(&Save::decode(&a.save().encode()).unwrap(), false).unwrap();
-                b.advance_to(end);
-                assert_eq!(b.town.life.chat().memory().of(kernel::PersonId(who as u32)).len(), held, "{name}: what the one promised holds");
-                let cb = b.town.life.chat().counters();
-                assert_eq!((cb.promises_kept, cb.promises_broken), (c.promises_kept, c.promises_broken), "{name}: counted once");
+            let (p, o, inputs) = (&p, &o, &inputs);
+            // The uninterrupted run, then for each cut a resume through a file and one in memory: nine independent runs, made at
+            // once (decision 309). Every assertion is made below, in the order of the cuts.
+            let held_by = |s: &Session| s.town.life.chat().memory().of(kernel::PersonId(who as u32)).len();
+            let jobs: Vec<Option<(u64, &str, bool)>> = std::iter::once(None).chain(cuts.iter().flat_map(|&(cut, name)| [Some((cut, name, false)), Some((cut, name, true))])).collect();
+            let runs = golden::par(jobs, |job| match job {
+                None => {
+                    let mut whole = Session::new(p, o, false).unwrap();
+                    whole.input(inputs[0].clone());
+                    whole.advance_to(end);
+                    let c = whole.town.life.chat().counters();
+                    (whole.town.hash(), whole.events(), held_by(&whole), (c.promises_kept, c.promises_broken))
+                }
+                Some((cut, name, false)) => {
+                    let (hash, events, _) = through_a_file(p, o, inputs, cut, end, name);
+                    (hash, events, 0, Default::default())
+                }
+                Some((cut, _, true)) => {
+                    let mut a = Session::new(p, o, false).unwrap();
+                    a.input(inputs[0].clone());
+                    a.advance_to(cut);
+                    let mut b = resume(&Save::decode(&a.save().encode()).unwrap(), false).unwrap();
+                    b.advance_to(end);
+                    let cb = b.town.life.chat().counters();
+                    (b.town.hash(), Vec::new(), held_by(&b), (cb.promises_kept, cb.promises_broken))
+                }
             });
+            let (whole_hash, whole_events, held, (kept, broken)) = &runs[0];
+            assert_eq!(kept + broken, 1, "the promise was settled once");
+            for (&(_, name), pair) in cuts.iter().zip(runs[1..].chunks_exact(2)) {
+                let ((hash, events, ..), (_, _, held_after, counted)) = (&pair[0], &pair[1]);
+                assert_eq!(hash, whole_hash, "{name}: final hash");
+                assert_eq!(events, whole_events, "{name}: ordered printed events");
+                assert_eq!(held_after, held, "{name}: what the one promised holds");
+                assert_eq!(*counted, (*kept, *broken), "{name}: counted once");
+            }
             return;
         }
         panic!("no seed with a resident in the inn who took a promise");
