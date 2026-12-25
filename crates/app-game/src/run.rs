@@ -4,7 +4,7 @@ use crate::game::Game;
 #[cfg(feature = "probe")]
 use crate::probe;
 use crate::session::{self, log_path, open_log, session};
-use crate::{args, draw_frame, feed, layout_of, next_setting, paint_palette, portraits_of, print_log, zoom_of, Options, Sound};
+use crate::{args, draw_frame, feed, layout_of, next_setting, paint_palette, print_log, zoom_of, Options, Sound};
 use crate::{input_batch, journal, screen, side, speeds, view};
 use platform::{AudioSink, Clock, Frame, Window};
 
@@ -128,7 +128,6 @@ pub(crate) fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<
     let mut game = session(o, path.is_some());
     game.screen = chosen;
     game.zoom = zoom_of(&args());
-    game.portraits = portraits_of(&args());
     game.side.typewriter.set(args().iter().any(|a| a == "--typewriter"));
     game.fold = chosen.layout != screen::Layout::Side;
     feed(&mut game, &o.keys);

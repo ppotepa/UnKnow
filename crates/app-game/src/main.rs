@@ -121,7 +121,7 @@ use sound::Sound;
 
 #[path = "main_options.rs"]
 mod options;
-use options::{Options, options, layout_of, args, portraits_of, zoom_of, frame_size, layout, play_script};
+use options::{Options, options, layout_of, args, zoom_of, frame_size, layout, play_script};
 #[cfg(test)]
 use options::{speech_of, living_on, parse_options, switch_of, frame_size_of, fine_of, default_profile, launch_args};
 

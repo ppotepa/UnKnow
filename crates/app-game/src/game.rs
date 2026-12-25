@@ -166,8 +166,6 @@ pub struct Game {
     pub(crate) fold: bool,
     /// The world's zoom: 1, 2 or 3, whole steps. Not part of the game's state.
     pub(crate) zoom: i32,
-    /// How the portraits are made (L). Not part of the game's state.
-    pub(crate) portraits: faces::Mode,
     /// The looks tried on (F5 to F8). Not part of the game's state.
     pub(crate) looks_on: crate::looks_on::LooksOn,
     /// The side the street is seen from (Alt and the mouse). Not part of the game's state.
@@ -382,7 +380,6 @@ impl Game {
             hints_on: true,
             fold: false,
             zoom: 1,
-            portraits: faces::Mode::default(),
             looks_on: crate::looks_on::LooksOn::default(),
             turned: crate::turned::Turned::default(),
             stage: None,

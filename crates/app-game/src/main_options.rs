@@ -298,15 +298,6 @@ pub(super) fn zoom_of(args: &[String]) -> i32 {
     n.unwrap_or(1).clamp(1, view::ZOOM_MAX)
 }
 
-/// The way portraits are made, chosen by `--portraits 2d|3d`; a bad choice ends the run.
-pub(super) fn portraits_of(args: &[String]) -> faces::Mode {
-    match args.iter().position(|a| a == "--portraits").map(|i| args.get(i + 1).map_or("", String::as_str)) {
-        Some("2d") => faces::Mode::Flat,
-        None | Some("3d") => faces::Mode::Solid,
-        Some(_) => { eprintln!("Expected --portraits 2d or --portraits 3d"); std::process::exit(2); }
-    }
-}
-
 /// The frame size chosen on the command line; a bad choice ends the run.
 pub(super) fn frame_size() -> (usize, usize) {
     parsed().frame_size

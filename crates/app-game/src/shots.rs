@@ -1,7 +1,7 @@
 //! Runs without a window: scripted play, a picture of its last moment, and the drawing they share with the loop.
 
 use crate::game::Game;
-use crate::{args, feed, frame_size, keep_records, layout, log_path, open_log, paint_palette, portraits_of, print_log, session, zoom_of, Options};
+use crate::{args, feed, frame_size, keep_records, layout, log_path, open_log, paint_palette, print_log, session, zoom_of, Options};
 use crate::{bench, scenario, screen, shot, view};
 use platform::{Clock, Frame};
 #[cfg(test)]
@@ -43,7 +43,6 @@ pub(crate) fn try_play_in(o: &Options, screen: screen::Screen) -> std::io::Resul
     let mut game = session(o, file.is_some());
     game.screen = screen;
     game.fold = screen.layout != screen::Layout::Side;
-    game.portraits = portraits_of(&args());
     for _ in 0..o.frames {
         game.step();
         if let Some(f) = &mut file {

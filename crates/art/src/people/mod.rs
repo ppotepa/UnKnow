@@ -1,7 +1,6 @@
 //! People: the one description that every picture of a person is drawn from, on the street and on the card (the `faces`
 //! crate draws both).
 
-pub mod equip;
 pub mod kinds;
 
 pub use kinds::{Cut, Dirt, Garment, Gear, Healing, Hurt, HurtKind, HurtPart, Marks, Shape};

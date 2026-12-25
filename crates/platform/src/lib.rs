@@ -76,8 +76,6 @@ pub enum Key {
     Fold,
     /// N: show or hide the minimap.
     Minimap,
-    /// L: flat or solid portraits.
-    Portraits,
     Dev1,
     Dev2,
     Dev3,

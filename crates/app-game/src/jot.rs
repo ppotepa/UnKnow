@@ -46,7 +46,6 @@ fn key_word(key: Key) -> &'static str {
         Key::Hints => "H",
         Key::Fold => "V",
         Key::Minimap => "N",
-        Key::Portraits => "L",
         Key::Dev1 => "F1",
         Key::Dev2 => "F2",
         Key::Dev3 => "F3",
