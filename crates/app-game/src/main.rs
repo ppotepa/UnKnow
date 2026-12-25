@@ -101,6 +101,48 @@ use world::Params;
 /// Real microseconds per simulation step (60 steps a second).
 const STEP_MICROS: u64 = 16_667;
 
+/// The most steps the windowed loop runs for one drawn frame; the time beyond them is dropped, so that a slow machine
+/// slows the game down instead of falling ever further behind.
+const MOST_STEPS: u64 = 6;
+
+/// The time the windowed loop has let pass and the world has not stepped yet.
+#[cfg_attr(not(windows), allow(dead_code))]
+struct Pace {
+    at: u64,
+    owed: i64,
+    /// Steps run since a frame was last drawn.
+    undrawn: u64,
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+impl Pace {
+    /// A loop that starts at `now` owes one step.
+    fn new(now: u64) -> Pace {
+        Pace { at: now, owed: STEP_MICROS as i64, undrawn: 0 }
+    }
+
+    /// The steps to run at `now`. A step a quarter early is run: sleeping is not exact.
+    fn due(&mut self, now: u64) -> u64 {
+        let step = STEP_MICROS as i64;
+        self.owed += now.saturating_sub(self.at) as i64;
+        self.at = now;
+        let due = (self.owed + step / 4).div_euclid(step).max(0) as u64;
+        let run = due.min(MOST_STEPS.saturating_sub(self.undrawn));
+        self.owed = if run < due { 0 } else { self.owed - run as i64 * step };
+        self.undrawn += run;
+        run
+    }
+
+    /// The world waits: the time until `now` is not owed.
+    fn hold(&mut self, now: u64) {
+        (self.at, self.owed) = (now, 0);
+    }
+
+    fn drawn(&mut self) {
+        self.undrawn = 0;
+    }
+}
+
 /// The palette setting that follows the hour of the game.
 const AUTO: usize = usize::MAX;
 
@@ -208,13 +250,14 @@ struct Sound {
     breath: music::Breath,
     said: usize,
     last: kernel::GameTime,
+    walked: u32,
 }
 
 #[cfg_attr(not(windows), allow(dead_code))]
 impl Sound {
     fn new(game: &Game) -> Self {
         let seed = game.sim.world().params.seed;
-        Sound { music: Music::new(seed), director: music::Director::new(), breath: music::Breath::new(seed), said: 0, last: game.sim.now() }
+        Sound { music: Music::new(seed), director: music::Director::new(), breath: music::Breath::new(seed), said: 0, last: game.sim.now(), walked: game.walked }
     }
 
     /// Turns what just happened in the game into notes: steps and speech on the effect
@@ -225,9 +268,11 @@ impl Sound {
         self.music.set_volume((u32::from(audio::music::DEFAULT_VOLUME) * u32::from(heard.volume.min(100)) / 100) as u8);
         // A talk changes no theme: the music steps back under it.
         self.music.duck(if game.conv.is_some() { music::TALK_DUCK } else { 100 });
-        if game.walked % 16 == 1 && heard.effects {
+        // One footstep for every sixteen steps walked, however many of them a turn of the loop ran.
+        if (game.walked + 15) / 16 > (self.walked + 15) / 16 && heard.effects {
             self.music.effect(0, audio::footstep(false));
         }
+        self.walked = game.walked;
         // Only a line of the player's own talk blips. Every bubble of the town's chatter did
         // before, which in a living town was a blip every second or two.
         let said = game.conv.as_ref().map_or(0, |c| c.talk.exchanges() as usize);
@@ -422,6 +467,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
     let mut samples = [0i16; 368];
     let mut next = clock.micros();
     let mut shown = 0u64;
+    let mut pace = Pace::new(next);
     // The letter of the press of T that opened the typed line: the character the window sends with it is not typed.
     let mut opening: input_batch::Opening = None;
     loop {
@@ -460,12 +506,34 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
                 return close_log(&mut game, &mut file);
             }
         }
+        // A run of a set number of frames, and one the probe drives, takes one step a turn, so that it plays the same
+        // on every machine. The game as played takes as many as the time that has passed asks for.
+        #[cfg(feature = "probe")]
+        let lockstep = o.frames != 0 || probe.is_some();
+        #[cfg(not(feature = "probe"))]
+        let lockstep = o.frames != 0;
         let stepped_from = clock.micros();
         // In the dark of a passage the game waits for the next picture; what was typed and held stays.
-        if !view::waiting(&game) {
+        let steps = if view::waiting(&game) {
+            pace.hold(stepped_from);
+            0
+        } else if lockstep {
+            1
+        } else {
+            pace.due(stepped_from)
+        };
+        let mut ran = 0;
+        while ran < steps {
+            let floor = game.floor;
             game.step();
+            ran += 1;
+            // A door or stairs were passed: the dark begins with the next picture, and the world waits there.
+            if game.floor != floor {
+                break;
+            }
         }
-        let step_us = clock.micros() - stepped_from;
+        // the time of one step, as the panels show it
+        let step_us = (clock.micros() - stepped_from) / ran.max(1);
         print_log(&mut game, o.dev);
         keep_records(&mut game, &o.record)?;
         if let Some(f) = file.as_mut() {
@@ -478,6 +546,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
         let drawn_from = clock.micros();
         if drawing {
             draw_frame(&mut frame, &mut game);
+            pace.drawn();
         }
         let draw_us = clock.micros() - drawn_from;
         if drawing {
@@ -516,6 +585,39 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
 #[cfg(test)]
 pub(crate) fn session_old(o: &Options, logged: bool) -> Game {
     session_with(o, logged, Some(town::organic::SpeechMode::Old))
+}
+
+#[cfg(test)]
+mod pace_tests {
+    use super::{Pace, MOST_STEPS, STEP_MICROS};
+
+    #[test]
+    fn a_slow_frame_is_caught_up_to_the_cap_and_the_rest_dropped() {
+        let mut p = Pace::new(1000);
+        assert_eq!(p.due(1000), 1);
+        p.drawn();
+        // turns on time, early and late by a little: one step each
+        let mut now = 1000;
+        for late in [0, 900, 0, 900] {
+            now += STEP_MICROS;
+            assert_eq!(p.due(now + late), 1);
+            p.drawn();
+        }
+        // a frame of three steps' time
+        now += 3 * STEP_MICROS;
+        assert_eq!(p.due(now), 3);
+        p.drawn();
+        // a frame of a second: six steps, and nothing left over
+        now += 1_000_000;
+        assert_eq!(p.due(now), MOST_STEPS);
+        assert_eq!(p.due(now + STEP_MICROS), 0, "no more before a frame is drawn");
+        p.drawn();
+        assert_eq!(p.due(now + 2 * STEP_MICROS), 1);
+        // the dark of a passage is not caught up
+        p.drawn();
+        p.hold(now + 1_000_000);
+        assert_eq!(p.due(now + 1_000_000 + STEP_MICROS), 1);
+    }
 }
 
 #[cfg(test)]

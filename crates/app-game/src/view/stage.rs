@@ -18,9 +18,9 @@ use world::PlaceKind;
 const STYLE: &str = include_str!("../world-style.json");
 /// Picture points a tile takes across, as `setting` draws the street.
 pub(crate) const TILE_POINTS: i32 = 64;
-/// Milliseconds of drawing ahead in one frame of play, and in one of a dark scene, when nothing moves.
-const SPARE: f64 = 5.0;
-const DARK: f64 = 12.0;
+/// The budget given to `Setting::work`: none, so that the game's thread only takes what the painter has finished and
+/// says what is wanted next. `Setting::work` waits for a picture only with a budget longer than a frame.
+const NO_WAIT: f64 = 0.0;
 /// How long the dark of a passage lasts at least.
 const PASSAGE: Duration = Duration::from_millis(250);
 /// Frames between two looks at what lies in the world.
@@ -34,11 +34,11 @@ const LEAF: u8 = 12;
 /// How near a door the picture behind it is asked for, in units.
 const AHEAD: i32 = 3 * UNIT;
 
-/// The dark between two pictures: a door or stairs were passed, or there is no picture yet.
+/// The dark between two pictures: a door or stairs were passed, or there was never a picture yet.
 #[derive(Clone, Copy)]
 pub(crate) struct Passing {
     pub since: Instant,
-    /// None at the start and after a change of size.
+    /// None at the start.
     pub through: Option<Passage>,
 }
 
@@ -182,14 +182,18 @@ impl Stage {
         }
     }
 
-    /// The stage of a session, made at its first frame and anew when the map is another one.
+    /// The stage of a session, made at its first frame. A change of the map (a tree felled, a gate swung) is told to
+    /// its picture; only when the picture cannot take it (the houses differ) is the stage made anew.
     pub(super) fn of(g: &mut Game) -> Box<Stage> {
         let map = mark_of(&g.sim.world().map);
-        match g.stage.take() {
-            Some(stage) if stage.map == map => stage,
-            Some(old) => Box::new(Stage { folk: old.folk, ..Stage::new(g) }),
-            None => Box::new(Stage::new(g)),
+        let Some(mut stage) = g.stage.take() else { return Box::new(Stage::new(g)) };
+        if stage.map != map {
+            if !stage.setting.change(g.sim.world()) {
+                return Box::new(Stage { folk: stage.folk, ..Stage::new(g) });
+            }
+            stage.map = map;
         }
+        stage
     }
 
     /// Tells the picture of this frame's world: its size, the watcher, what lies where, the doors and the fires.
@@ -201,7 +205,11 @@ impl Stage {
             // three quarters of the machine at most: the rest is the game's own thread, the sound and the system
             let threads = std::thread::available_parallelism().map_or(4, |n| (n.get() * 3 / 4).clamp(2, 12));
             self.setting.size(size.0, size.1, threads);
-            self.passing = Some(Passing { since: Instant::now(), through: None });
+            // The dark is for the first picture only: after a change of size the pieces show as they arrive, and the
+            // world goes on.
+            if self.rgb.is_empty() {
+                self.passing = Some(Passing { since: Instant::now(), through: None });
+            }
         }
         if self.laid.is_none_or(|(at, floor, n)| g.anim < at || g.anim >= at + LAID_EVERY || floor != g.floor || n != g.ground.len()) {
             self.laid = Some((g.anim, g.floor, g.ground.len()));
@@ -277,14 +285,13 @@ impl Stage {
 
     /// Draws on at the pictures of this place and the next.
     pub(super) fn work(&mut self) {
-        self.setting.work(if self.passing.is_some() { DARK } else { SPARE });
+        self.setting.work(NO_WAIT);
     }
 
     /// Draws until the picture of the present camera is whole.
     pub(super) fn finish(&mut self) {
-        while self.setting.ready() < 1.0 {
-            self.setting.work(1000.0);
-        }
+        // at least once: after a change of the map the picture counts as whole while the old pieces still stand in it
+        while self.setting.work(1000.0) < 1.0 {}
         self.passing = None;
     }
 
@@ -292,11 +299,13 @@ impl Stage {
     pub(super) fn paint(&mut self, g: &Game) {
         let (w, h) = self.size;
         let across = |n: usize, points: i32| n as i32 / points / 2 + 3;
-        let people = self.folk.solids(g, &self.setting, (across(w, TILE_POINTS), across(h, TILE_POINTS * 7 / 10)));
-        let picture = self.setting.draw(Some(people), g.anim as f64 / 60.0);
-        self.rgb.clear();
-        self.rgb.extend(picture.as_chunks::<4>().0.iter().map(|p| u32::from(p[0]) << 16 | u32::from(p[1]) << 8 | u32::from(p[2])));
-        self.rgb.resize(w * h, 0);
+        let people = super::span("folk.solids", || self.folk.solids(g, &self.setting, (across(w, TILE_POINTS), across(h, TILE_POINTS * 7 / 10))));
+        let picture = super::span("setting.draw", || self.setting.draw(Some(people), g.anim as f64 / 60.0));
+        super::span("paint.convert", || {
+            self.rgb.clear();
+            self.rgb.extend(picture.as_chunks::<4>().0.iter().map(|p| u32::from(p[0]) << 16 | u32::from(p[1]) << 8 | u32::from(p[2])));
+            self.rgb.resize(w * h, 0);
+        });
     }
 
     /// Paints the dark instead.
@@ -340,4 +349,91 @@ fn ahead(g: &Game) -> Option<Spot> {
         return Some(spot_on(Floor::In { place, level: to }, x, y));
     }
     (level == 0 && far(b.door.middle()) <= AHEAD).then(|| crate::game::spot_of_tile(b.step))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use world::terrain::Edit;
+
+    fn town() -> Game {
+        let mut g = crate::session(&crate::parse_options(&["--seed".to_string(), "1".to_string()]), false);
+        g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, 960, 540).unwrap();
+        g.sim.advance(6 * 3600);
+        g
+    }
+
+    /// Draws frames, as the loop does, until the picture of the world has stayed the same for a second.
+    fn rest(g: &mut Game) -> Vec<u32> {
+        crate::view::settle(g);
+        let mut frame = platform::Frame::new(960, 540);
+        let from = Instant::now();
+        let (mut last, mut since) = (Vec::new(), Instant::now());
+        while since.elapsed() < Duration::from_secs(1) && from.elapsed() < Duration::from_secs(60) {
+            std::thread::sleep(Duration::from_millis(5));
+            crate::view::frame(&mut frame, g);
+            let now = &g.stage.as_ref().unwrap().rgb;
+            if *now != last {
+                (last, since) = (now.clone(), Instant::now());
+            }
+        }
+        last
+    }
+
+    /// The mature tree nearest to the player with a place to stand beside it, and that place; the player is put there.
+    fn by_a_tree(g: &mut Game) -> world::Pos {
+        let here = g.player_tile();
+        let terrain = g.life.living().expect("a living town").terrain.clone();
+        let size = terrain.map().size();
+        let mut tiles: Vec<world::Pos> = (0..size * size).map(|i| world::Pos::new(i % size, i / size)).collect();
+        tiles.sort_by_key(|p| (p.x - here.x).abs() + (p.y - here.y).abs());
+        let beside = |p: world::Pos| [(0, 1), (-1, 0), (1, 0), (0, -1)].map(|(x, y)| world::Pos::new(p.x + x, p.y + y));
+        let (tree, place) = tiles
+            .into_iter()
+            .filter(|&p| terrain.clone().apply(Edit::Fell(p), 0).is_ok())
+            .find_map(|p| beside(p).into_iter().find(|&q| g.standable(q)).map(|q| (p, q)))
+            .expect("a tree to fell");
+        g.stand_on(place);
+        tree
+    }
+
+    /// Fells a tree and tells the simulation.
+    fn fell(g: &mut Game, tree: world::Pos) {
+        let mut terrain = g.life.living().expect("a living town").terrain.clone();
+        terrain.apply(Edit::Fell(tree), 0).expect("a mature tree");
+        g.sim.set_terrain(&terrain);
+    }
+
+    #[test]
+    fn a_felled_tree_keeps_the_stage_and_shows_as_a_new_stage_would() {
+        let mut g = town();
+        let tree = by_a_tree(&mut g);
+        let before = rest(&mut g);
+        let stage: *const Stage = &**g.stage.as_ref().unwrap();
+        let map = mark_of(&g.sim.world().map);
+        fell(&mut g, tree);
+        assert_ne!(map, mark_of(&g.sim.world().map));
+        let mut frame = platform::Frame::new(960, 540);
+        crate::view::frame(&mut frame, &mut g);
+        assert!(!crate::view::waiting(&g), "a felled tree brings no dark");
+        assert!(std::ptr::eq(stage, &**g.stage.as_ref().unwrap()), "the stage is the same one");
+        let kept = rest(&mut g);
+        assert!(before != kept, "the felling is seen");
+        g.stage = None;
+        let fresh = rest(&mut g);
+        let differ = kept.iter().zip(&fresh).filter(|(a, b)| a != b).count();
+        assert_eq!(differ, 0, "points differ from a new stage, of {}", fresh.len());
+    }
+
+    #[test]
+    fn a_change_of_size_brings_no_dark() {
+        let mut g = town();
+        let mut frame = platform::Frame::new(960, 540);
+        crate::view::frame(&mut frame, &mut g);
+        assert!(crate::view::waiting(&g), "the first picture is made in the dark");
+        crate::view::settle(&mut g);
+        g.zoom_by(1);
+        crate::view::frame(&mut frame, &mut g);
+        assert!(!crate::view::waiting(&g), "a zoom step keeps the picture and the world going");
+    }
 }

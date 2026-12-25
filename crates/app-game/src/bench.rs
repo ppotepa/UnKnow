@@ -1,6 +1,8 @@
 //! The frame bench (decision 347): with `--shot FILE --bench OUT`, before the picture is written the game plays
 //! `--bench-frames` frames (600 by default) as it does at 30 frames a second, two steps and one drawing each, and
 //! writes the median and the 95th percentile of the steps, the drawing and the whole frame, in microseconds, to OUT.
+//! After those come the parts of the drawing (`view::span`), slowest first: `part NAME mean_us N calls_per_frame X`,
+//! the time a part takes in a frame on the mean. A part holds the parts called inside it (`paint`, `over_world`).
 //! A measure only: it reads the wall clock in the game binary, never in the simulation, and changes no state but the
 //! frames played.
 
@@ -22,6 +24,7 @@ pub(crate) fn run(args: &[String], game: &mut Game, frame: &mut Frame) -> bool {
     // it shows, and the time of its drawing and of its two steps, in microseconds.
     let dump = std::env::var_os("UKNOWN_BENCH_FRAMES");
     let mut trace = String::new();
+    crate::view::time_parts(true);
     for i in 0..n {
         let from = Instant::now();
         game.step();
@@ -38,6 +41,7 @@ pub(crate) fn run(args: &[String], game: &mut Game, frame: &mut Frame) -> bool {
             trace.push_str(&format!("{i} {minute} {} {}\n", (drawn - stepped).as_micros(), (stepped - from).as_micros() / 2));
         }
     }
+    crate::view::time_parts(false);
     if let Some(path) = dump {
         let _ = std::fs::write(path, trace);
     }
@@ -45,6 +49,11 @@ pub(crate) fn run(args: &[String], game: &mut Game, frame: &mut Frame) -> bool {
         v.sort_unstable();
         format!("{name} median {} p95 {} max {}\n", v[v.len() / 2], v[(v.len() * 95 / 100).min(v.len() - 1)], v[v.len() - 1])
     };
-    let text = format!("frames {n} at 30 fps (two steps, one drawing)\n{}{}{}", line("step_us", &mut steps), line("draw_us", &mut draws), line("frame_us", &mut whole));
+    let mut text = format!("frames {n} at 30 fps (two steps, one drawing)\n{}{}{}", line("step_us", &mut steps), line("draw_us", &mut draws), line("frame_us", &mut whole));
+    let mut parts = crate::view::parts();
+    parts.sort_by_key(|&(_, us, _)| std::cmp::Reverse(us));
+    for (name, us, calls) in parts {
+        text.push_str(&format!("part {name} mean_us {} calls_per_frame {:.2}\n", us / n as u64, calls as f64 / n as f64));
+    }
     std::fs::write(out, text).is_ok()
 }

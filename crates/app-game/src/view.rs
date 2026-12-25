@@ -8,6 +8,9 @@ use present::canvas::Canvas;
 use present::palette as pal;
 use present::ui;
 use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use world::{Activity, Expression};
 
 mod compose;
@@ -23,6 +26,39 @@ pub(crate) use signs::sign_box;
 use signs::{kind_of, sign_rows, track};
 pub(crate) use stage::{burns, Stage};
 pub(crate) use zoom::ZOOM_MAX;
+
+/// Whether the parts of a frame are timed: only the frame bench switches it on.
+static TIMED: AtomicBool = AtomicBool::new(false);
+/// Microseconds and calls of each timed part since the timing was switched on.
+static PARTS: Mutex<BTreeMap<&'static str, (u64, u64)>> = Mutex::new(BTreeMap::new());
+
+/// Runs `f`, and while the bench times the parts of a frame adds its time and one call under `name`.
+pub(crate) fn span<T>(name: &'static str, f: impl FnOnce() -> T) -> T {
+    if !TIMED.load(Ordering::Relaxed) {
+        return f();
+    }
+    let from = std::time::Instant::now();
+    let out = f();
+    let us = from.elapsed().as_micros() as u64;
+    if let Ok(mut parts) = PARTS.lock() {
+        let part = parts.entry(name).or_default();
+        *part = (part.0 + us, part.1 + 1);
+    }
+    out
+}
+
+/// Switches the timing of the parts on, from nothing, or off.
+pub(crate) fn time_parts(on: bool) {
+    if let Some(mut parts) = PARTS.lock().ok().filter(|_| on) {
+        parts.clear();
+    }
+    TIMED.store(on, Ordering::Relaxed);
+}
+
+/// The parts timed so far: name, microseconds, calls.
+pub(crate) fn parts() -> Vec<(&'static str, u64, u64)> {
+    PARTS.lock().map_or_else(|_| Vec::new(), |p| p.iter().map(|(&name, &(us, calls))| (name, us, calls)).collect())
+}
 
 fn percent(value: kernel::Unit) -> u32 {
     value.0 as u32 * 100 / 65535
@@ -49,10 +85,10 @@ pub(crate) fn mark(expression: Expression) -> Option<&'static [u8; 8]> {
 /// over heads, panels, lists. In the dark of a passage nothing of the world has a place on the frame.
 fn over_world(c: &mut Canvas, g: &Game) {
     let v = g.screen.world;
-    flat::draw(c, g);
+    span("flat::draw", || flat::draw(c, g));
     crate::combat::draw(c, g);
     // The marks of what can be acted on: in reach, chosen, walked to, done or failed (hover.rs).
-    crate::hover::marks(&mut c.part(0, 0, v.x + v.w, v.y + v.h), g);
+    span("hover::marks", || crate::hover::marks(&mut c.part(0, 0, v.x + v.w, v.y + v.h), g));
     crate::combat::words(c, g);
     // The developer's view of the world (devview.rs): clipped to the world, under the panels below.
     if g.developer_view() {
@@ -74,7 +110,7 @@ fn over_world(c: &mut Canvas, g: &Game) {
         }
     }
 
-    crate::bubbles::draw_talks(c, g);
+    span("bubbles::draw_talks", || crate::bubbles::draw_talks(c, g));
     // The side's status says where, when and how the player is; its key strip (hints.rs)
     // says which keys work now.
     if let Some((text, until)) = &g.toast {
@@ -301,22 +337,22 @@ pub(crate) fn waiting(g: &Game) -> bool {
 /// them (`compose::HOLE`). `compose::finish` puts the two together, each at its own whole scale (decision 434).
 pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
     let mut stage = Stage::of(g);
-    stage.tell(g);
-    stage.work();
+    span("stage.tell", || stage.tell(g));
+    span("stage.work", || stage.work());
     if stage.dark() {
-        stage.night();
+        span("night", || stage.night());
     } else {
-        stage.paint(g);
+        span("paint", || stage.paint(g));
     }
     g.stage = Some(stage);
     compose::open(frame, g.screen.world);
-    over_world(&mut Canvas::new(frame), g);
-    crate::minimap::draw(frame, g);
-    crate::side::draw(frame, g);
-    crate::pointer::draw(&mut Canvas::new(frame), g);
+    span("over_world", || over_world(&mut Canvas::new(frame), g));
+    span("minimap::draw", || crate::minimap::draw(frame, g));
+    span("side::draw", || crate::side::draw(frame, g));
+    span("pointer", || crate::pointer::draw(&mut Canvas::new(frame), g));
     crate::devview::top(&mut Canvas::new(frame), g);
     if let Some(stage) = &g.stage {
-        compose::finish(frame, stage.picture(), &g.screen, g.zoom.clamp(1, ZOOM_MAX));
+        span("compose::finish", || compose::finish(frame, stage.picture(), &g.screen, g.zoom.clamp(1, ZOOM_MAX)));
     }
 }
 
