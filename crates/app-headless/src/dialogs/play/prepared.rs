@@ -4,9 +4,7 @@
 //! only what that part reads. A copy and a town built anew are the same to the byte (decision 486).
 
 use std::cell::{Cell, RefCell};
-use std::collections::hash_map::DefaultHasher;
 use std::collections::BTreeMap;
-use std::hash::{Hash, Hasher};
 
 use kernel::GameTime;
 use lingua::bridge::Switches;
@@ -28,8 +26,8 @@ struct Held {
 thread_local! {
     static HELD: RefCell<BTreeMap<String, Held>> = const { RefCell::new(BTreeMap::new()) };
     static FRESH: Cell<bool> = const { Cell::new(false) };
-    /// The identity of the grammar texts this thread has loaded (`/lang`), 0 for those compiled in.
-    static LOADED: Cell<u64> = const { Cell::new(0) };
+    /// Whether this thread has loaded grammar texts over the compiled-in ones (`/lang`).
+    static LOADED: Cell<bool> = const { Cell::new(false) };
     static COUNTS: Cell<Counts> = const { Cell::new(Counts { built: 0, copied: 0, refused: None }) };
 }
 
@@ -55,17 +53,17 @@ fn count(change: impl FnOnce(&mut Counts)) {
     });
 }
 
-/// This thread has loaded these texts over the ones it read with (`/lang`): a town is built under them, so they are part
-/// of the key of every town kept from now on.
-pub(crate) fn note_load(texts: &[(&str, &str)]) {
-    let mut hasher = DefaultHasher::new();
-    (LOADED.with(Cell::get), texts).hash(&mut hasher);
-    LOADED.with(|l| l.set(hasher.finish().max(1)));
+/// This thread has loaded texts over the ones it read with (`/lang`). A town is built under what is loaded, and the
+/// texts are no part of a key: from now on this thread builds every town anew and keeps none (decision 486: a key is
+/// the whole input, and a digest of the texts is not the texts).
+pub(crate) fn note_load() {
+    LOADED.with(|l| l.set(true));
+    HELD.with_borrow_mut(BTreeMap::clear);
 }
 
 /// Whether this thread reads with other texts than the compiled-in ones, so that it is not a new thread's equal.
 pub(crate) fn language_loaded() -> bool {
-    LOADED.with(Cell::get) != 0
+    LOADED.with(Cell::get)
 }
 
 /// From now on this thread builds every town anew (`chat --batch --fresh`), or takes copies again.
@@ -74,17 +72,17 @@ pub(crate) fn set_fresh(on: bool) {
 }
 
 /// The whole input of the town at the hour: what is built (profile, seed, size, days lived, the trait edits and whom
-/// they apply to), how far it is advanced (the time of day), the grammar texts the thread has loaded and the switches
-/// it had that the build does not set itself.
+/// they apply to), how far it is advanced (the time of day) and the switches it had that the build does not set itself.
+/// The grammar texts are the compiled-in ones: a thread that loaded others keeps no town ([`note_load`]).
 fn key(sc: &Scenario, profile: &str) -> String {
     let edited = (!sc.edits.traits.is_empty()).then_some((&sc.sel, &sc.edits.traits));
     let s = lingua::tongues::english().switches();
-    format!("{:?}", (profile, sc.seed, sc.small, sc.lived, sc.time, edited, LOADED.with(Cell::get), (s.frame_only, s.implied)))
+    format!("{:?}", (profile, sc.seed, sc.small, sc.lived, sc.time, edited, (s.frame_only, s.implied)))
 }
 
 /// The scenario's town built and advanced to the hour of the first line.
 pub(super) fn at_hour(sc: &Scenario, profile: &str) -> Result<Town, String> {
-    if FRESH.with(Cell::get) {
+    if FRESH.with(Cell::get) || LOADED.with(Cell::get) {
         return build(sc, profile);
     }
     let key = key(sc, profile);

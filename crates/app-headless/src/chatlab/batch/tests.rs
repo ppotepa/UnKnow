@@ -131,7 +131,7 @@ fn a_reset_after_a_loaded_grammar_builds_under_it() {
     assert_eq!((loaded.built, loaded.copied), (2, 1), "a reset under another grammar builds anew");
     session.apply("/reset");
     let again = play::counts();
-    assert_eq!((again.built, again.copied), (2, 2), "and that town is copied under the same grammar");
+    assert_eq!((again.built, again.copied), (3, 1), "and again: a thread that loaded a grammar keeps no town");
     assert_eq!(again.refused, None);
     let _ = std::fs::remove_dir_all(&dir);
 }
