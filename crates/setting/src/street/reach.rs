@@ -37,12 +37,55 @@ impl Bounds {
     }
 }
 
-/// What a part of the picture has to do with.
+/// The ground that a part of the picture shows.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Ground {
+    /// `[x0, z0, x1, z1]` in metres as the ground lies before the camera: across, and toward it. What stands nearer to the
+    /// camera reaches up into it.
+    pub rect: [f64; 4],
+    /// The way the world is turned to lie so.
+    pub way: M3,
+}
+impl Ground {
+    /// Whether some of a box of the world is seen where the picture shows this ground.
+    pub fn shows(&self, b: &Bounds) -> bool {
+        shown_on(&self.rect, &b.turned(&self.way))
+    }
+    /// The box of the world round a box that lies before the camera.
+    fn back(&self, b: &Bounds) -> Bounds {
+        let w = &self.way;
+        b.turned(&std::array::from_fn(|i| std::array::from_fn(|j| w[j][i])))
+    }
+    /// The span of the map round it, grown by so much: `[x0, z0, x1, z1]`.
+    pub fn span(&self, by: f64) -> [f64; 4] {
+        let [x0, z0, x1, z1] = self.rect;
+        let b = self.back(&Bounds { lo: [x0, 0.0, z0], hi: [x1, 0.0, z1] });
+        [b.lo[0] - by, b.lo[2] - by, b.hi[0] + by, b.hi[2] + by]
+    }
+    /// Whether a square of the map, given in the same way, lies in it or no farther from it than this.
+    pub fn near(&self, [x0, z0, x1, z1]: [f64; 4], by: f64) -> bool {
+        let b = Bounds { lo: [x0, 0.0, z0], hi: [x1, 0.0, z1] }.turned(&self.way);
+        let r = &self.rect;
+        b.lo[0] <= r[2] + by && b.hi[0] >= r[0] - by && b.lo[2] <= r[3] + by && b.hi[2] >= r[1] - by
+    }
+    /// Whether the ground of another part, which may lie turned otherwise, is all in it.
+    pub fn holds(&self, o: &Ground) -> bool {
+        let (r, [x0, z0, x1, z1]) = (&self.rect, o.rect);
+        [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].iter().all(|[x, z]| {
+            let p = o.back(&Bounds { lo: [*x, 0.0, *z], hi: [*x, 0.0, *z] }).turned(&self.way).lo;
+            p[0] >= r[0] && p[0] <= r[2] && p[2] >= r[1] && p[2] <= r[3]
+        })
+    }
+}
+
+/// What a part of the picture has to do with. All boxes in it lie as they do before the camera.
 pub struct Reach {
-    /// The ground it shows, `[x0, z0, x1, z1]` in metres. What stands farther south reaches up into it.
-    pub ground: [f64; 4],
+    /// The ground it shows.
+    pub ground: Ground,
+    /// It serves every turn of the camera, not that of `ground` alone: things reach into it from all sides.
+    pub round: bool,
     /// The box of all places whose light is asked.
-    pub lit: Bounds,
+    lit: Bounds,
     /// The way to the sun at each hour it serves, as turns, with `lit` seen from there.
     suns: Vec<(M3, Bounds)>,
     /// Lamps burn by night at one of these hours.
@@ -52,47 +95,69 @@ pub struct Reach {
 }
 impl Reach {
     /// `suns`: the ways to the sun at the hours it shall serve; `dark`: it is dark enough for lamps at one of them.
-    pub fn of(ground: [f64; 4], suns: &[V3], dark: bool) -> Reach {
-        let r = |d: &V3| mm(&rx(d[1].clamp(-1.0, 1.0).asin()), &ry(-d[0].atan2(d[2])));
+    pub fn of(ground: Ground, round: bool, suns: &[V3], dark: bool) -> Reach {
+        let r = |d: &V3| {
+            let d = app(&ground.way, *d);
+            mm(&rx(d[1].clamp(-1.0, 1.0).asin()), &ry(-d[0].atan2(d[2])))
+        };
         let empty = Bounds { lo: [0.0; 3], hi: [0.0; 3] };
-        let mut out = Reach { ground, lit: empty, suns: suns.iter().map(|d| (r(d), empty)).collect(), dark, lamps: Vec::new() };
+        let mut out = Reach { ground, round, lit: empty, suns: suns.iter().map(|d| (r(d), empty)).collect(), dark, lamps: Vec::new() };
         out.raise(0.0, PEOPLE);
         out
     }
     /// The places between two heights that the part shows.
     fn raise(&mut self, low: f64, high: f64) {
-        let [x0, z0, x1, z1] = self.ground;
-        self.lit = Bounds { lo: [x0, low - 0.1, z0 + low - 0.1], hi: [x1, high, z1 + high] };
+        self.lit = self.box_of(low - 0.1, high);
         for (r, b) in &mut self.suns {
             *b = self.lit.turned(r);
         }
     }
+    /// The box of the places between two heights that are seen where the ground is.
+    fn box_of(&self, low: f64, high: f64) -> Bounds {
+        let [x0, z0, x1, z1] = self.ground.rect;
+        if self.round {
+            let by = high.max(-low);
+            return Bounds { lo: [x0 - by, low, z0 - by], hi: [x1 + by, high, z1 + by] };
+        }
+        Bounds { lo: [x0, low, z0 + low], hi: [x1, high, z1 + high] }
+    }
+    /// The box of the world round all places whose light is asked.
+    pub fn lit(&self) -> Bounds {
+        self.ground.back(&self.lit)
+    }
     /// Whether a thing no wider and no higher than this may have to do with the part, before `learn`.
     pub fn may(&self, at: [f64; 2], wide: f64, tall: f64) -> bool {
-        let b = Bounds { lo: [at[0] - wide, -1.0, at[1] - wide], hi: [at[0] + wide, tall, at[1] + wide] };
-        let [x0, z0, x1, z1] = self.ground;
-        let lit = Bounds { lo: [x0, -1.0, z0 - 1.0], hi: [x1, tall, z1 + tall] };
+        let b = Bounds { lo: [at[0] - wide, -1.0, at[1] - wide], hi: [at[0] + wide, tall, at[1] + wide] }.turned(&self.ground.way);
+        let lit = self.box_of(-1.0, tall);
         b.meets(&lit.wider([2.0 * LAMPS; 3])) || self.suns.iter().any(|(r, _)| shades(&b.turned(r), &lit.turned(r)))
     }
     /// Takes in the boxes of all things that may count, and their lamps.
     pub fn learn(&mut self, all: impl Iterator<Item = Bounds>, lamps: Vec<Lamp>) {
         let (low, high) = all.filter(|b| self.shows(b)).fold((0.0_f64, PEOPLE), |(low, high), b| (low.min(b.lo[1]), high.max(b.hi[1])));
         self.raise(low, high);
-        let round = |l: &Lamp| Bounds { lo: l.p.map(|v| v - l.reach), hi: l.p.map(|v| v + l.reach) };
+        let round = |l: &Lamp| {
+            let p = app(&self.ground.way, l.p);
+            Bounds { lo: p.map(|v| v - l.reach), hi: p.map(|v| v + l.reach) }
+        };
         let burns = |l: &&Lamp| l.when == When::Always || l.when == When::Night && self.dark;
         self.lamps = lamps.iter().filter(burns).map(round).filter(|b| b.meets(&self.lit)).collect();
     }
     /// Whether the part shows some of a box.
     pub fn shows(&self, b: &Bounds) -> bool {
-        shown_on(&self.ground, b)
+        let b = b.turned(&self.ground.way);
+        if self.round {
+            return b.meets(&self.box_of(b.lo[1].min(0.0), b.hi[1].max(0.0)));
+        }
+        shown_on(&self.ground.rect, &b)
     }
     /// Whether something in a box may change a point of the part. Good after `learn`.
     pub fn needs(&self, b: &Bounds) -> bool {
+        let b = &b.turned(&self.ground.way);
         b.meets(&self.lit.wider([SKY, 100.0, SKY])) || self.lamps.iter().any(|l| l.meets(b)) || self.suns.iter().any(|(r, lit)| shades(&b.turned(r), lit))
     }
 }
-/// Whether some of a box is seen where the picture shows this ground.
-pub fn shown_on([x0, z0, x1, z1]: &[f64; 4], b: &Bounds) -> bool {
+/// Whether some of a box is seen where the picture shows this ground, both as they lie before the camera.
+fn shown_on([x0, z0, x1, z1]: &[f64; 4], b: &Bounds) -> bool {
     b.lo[0] <= *x1 && b.hi[0] >= *x0 && b.lo[2] - b.hi[1] <= *z1 && b.hi[2] - b.lo[1] >= *z0
 }
 /// Whether what is in `b` may stand between the sun and a place in `lit`, both as the sun sees them.
@@ -104,13 +169,41 @@ fn shades(b: &Bounds, lit: &Bounds) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use solid::math::RAD;
 
+    fn north(rect: [f64; 4]) -> Ground {
+        Ground { rect, way: ry(0.0) }
+    }
+
+    #[test]
+    fn a_turned_ground_holds_what_lies_in_it_and_shows_what_reaches_into_it() {
+        // the camera looks west: what is east of a place stands nearer to it
+        let west = Ground { rect: [-5.0, 10.0, 0.0, 15.0], way: ry(-90.0 * RAD) };
+        let post = |x: f64, z: f64, tall: f64| Bounds { lo: [x, 0.0, z], hi: [x + 0.1, tall, z + 0.1] };
+        assert!(west.shows(&post(12.0, 2.0, 0.1)) && !west.shows(&post(2.0, 12.0, 0.1)));
+        assert!(west.shows(&post(17.0, 2.0, 3.0)) && !west.shows(&post(17.0, 2.0, 1.0)) && !west.shows(&post(7.0, 2.0, 3.0)));
+        let wide = north([9.0, -1.0, 16.0, 6.0]);
+        assert!(wide.holds(&west) && !west.holds(&wide) && !north([11.0, -1.0, 16.0, 6.0]).holds(&west));
+        assert!(west.near([10.0, 0.0, 11.0, 1.0], 0.0) && !west.near([0.0, 10.0, 1.0, 11.0], 0.0));
+    }
+    #[test]
+    fn a_reach_for_all_turns_takes_in_what_one_turn_does() {
+        let sun = [0.6, 0.5, -0.6245];
+        let mut round = Reach::of(north([-20.0, -20.0, 20.0, 20.0]), true, &[sun], false);
+        let things: Vec<Bounds> = (0..60).flat_map(|i| (0..60).map(move |j| (i, j))).map(|(i, j)| [f64::from(i) - 30.0, f64::from(j) - 30.0]).map(|[x, z]| Bounds { lo: [x, 0.0, z], hi: [x + 0.8, 5.0, z + 0.8] }).collect();
+        round.learn(things.iter().copied(), Vec::new());
+        for turn in [0.0, 30.0, 45.0, 135.0, 270.0] {
+            let mut one = Reach::of(Ground { rect: [-10.0, -10.0, 10.0, 10.0], way: ry(-turn * RAD) }, false, &[sun], false);
+            one.learn(things.iter().copied(), Vec::new());
+            assert!(things.iter().all(|b| round.needs(b) || !one.needs(b)) && things.iter().all(|b| round.shows(b) || !one.shows(b)), "turn {turn}");
+        }
+    }
     #[test]
     fn a_house_far_toward_a_low_sun_counts_and_one_behind_does_not() {
         let e = 10.0_f64.to_radians();
         // the sun in the west
         let sun = [-e.cos(), e.sin(), 0.0];
-        let mut reach = Reach::of([0.0, 0.0, 5.0, 7.0], &[sun], false);
+        let mut reach = Reach::of(north([0.0, 0.0, 5.0, 7.0]), false, &[sun], false);
         reach.learn(std::iter::empty(), Vec::new());
         let house = |x: f64| Bounds { lo: [x, 0.0, 2.0], hi: [x + 6.0, 8.0, 7.0] };
         assert!(reach.needs(&house(-40.0)) && reach.may([-37.0, 4.5], 4.0, 8.0));
@@ -119,7 +212,7 @@ mod tests {
     }
     #[test]
     fn a_lamp_brings_what_stands_in_its_light() {
-        let mut reach = Reach::of([0.0, 0.0, 5.0, 5.0], &[[0.0, 1.0, 0.0]], true);
+        let mut reach = Reach::of(north([0.0, 0.0, 5.0, 5.0]), false, &[[0.0, 1.0, 0.0]], true);
         let lamp = Lamp { p: [-5.0, 2.0, 2.0], reach: 6.0, ..Lamp::default() };
         reach.learn(std::iter::empty(), vec![lamp]);
         assert!(reach.needs(&Bounds { lo: [-9.0, 0.0, 1.0], hi: [-8.0, 2.0, 2.0] }));

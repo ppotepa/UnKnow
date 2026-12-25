@@ -12,13 +12,13 @@ use present::palette as pal;
 use solid::looks::WORLD_LOOKS;
 use present::ui;
 use solid::styles::{Rendering, Set};
-use solid::{Drawing, Renderer, Styling, Val};
+use solid::{Renderer, Styling, Val};
 
 /// The style of the drawing, as the workshop of the pictures wrote it.
 const STYLE: &str = include_str!("world-style.json");
 /// The sizes of the points beside those of the looks: what a control calls them, and the lines of the picture (0: as many
 /// as the screen has).
-const POINTS: [(&str, f64); 2] = [("smaller", 540.0), ("as the screen's", 0.0)];
+const POINTS: [(&str, f64); 4] = [("large", 240.0), ("middling", 360.0), ("small", 540.0), ("as the screen's", 0.0)];
 /// How long the name of what was put on is shown, in steps of the pictures.
 const SAID: u64 = 240;
 
@@ -46,11 +46,13 @@ impl Worn {
     /// The styling of the world in these looks.
     pub fn styling(self) -> Styling {
         let mut s = Val::parse(STYLE).ok().and_then(|v| Styling::read(&v).ok()).unwrap_or_else(solid::looks::start);
-        // the people of the street follow its background in the file: here each goes its own way
-        if let Some(of) = s.of(Renderer::AboveLive).from {
-            let mut live = s.of(of).clone();
-            live.own.extend(s.of(Renderer::AboveLive).own.iter().copied());
-            *s.of_mut(Renderer::AboveLive) = live;
+        // who moves follows the background in the file: here each goes its own way
+        for live in [Renderer::AboveLive, Renderer::RoomLive] {
+            if let Some(of) = s.of(live).from {
+                let mut apart = s.of(of).clone();
+                apart.own.extend(s.of(live).own.iter().copied());
+                *s.of_mut(live) = apart;
+            }
         }
         for (look, layers) in [(self.ground, [Renderer::AboveStill, Renderer::RoomStill]), (self.people, [Renderer::AboveLive, Renderer::RoomLive])] {
             if let Some(look) = look.checked_sub(1).and_then(|n| WORLD_LOOKS.get(n)) {
@@ -67,14 +69,6 @@ impl Worn {
         // in a room, as on the street, who moves is drawn in points as large as those behind them
         let lines = solid::style_for(&s, Renderer::RoomStill).lines;
         s.set(Renderer::RoomLive, "lines", Set::Number(lines));
-        // two things only a still layer has: light that spills, which who moves takes from there, and a picture made fine
-        // and then small
-        for layer in [Renderer::AboveLive, Renderer::RoomLive] {
-            s.set(layer, "bloom", Set::Number(0.0));
-            if solid::style_for(&s, layer).draw == Drawing::Fine {
-                s.set(layer, "draw", Set::Draw(Drawing::Pixels));
-            }
-        }
         s
     }
 }
@@ -125,18 +119,21 @@ pub(crate) fn draw(c: &mut Canvas, g: &Game) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solid::style_for;
+    use solid::styles::ViewKind;
+    use solid::{style_for, Drawing, Styles};
 
     #[test]
     fn people_and_background_change_each_by_themselves() {
         let own = Worn::default().styling();
         let of = |s: &Styling| Renderer::ALL.map(|r| style_for(s, r));
         for n in 1..=WORLD_LOOKS.len() {
-            let people = of(&Worn { people: n, ..Worn::default() }.styling());
+            let mut worn = Worn { people: n, ..Worn::default() }.styling();
+            let people = of(&worn);
             assert_eq!([&people[0], &people[2]], [&of(&own)[0], &of(&own)[2]], "the background stays in look {n} of the people");
             let ground = of(&Worn { ground: n, ..Worn::default() }.styling());
             assert_eq!(ground[1], of(&own)[1], "the people of the street stay in look {n} of the background");
-            assert_eq!([&people[1], &people[3]].map(|live| (live.bloom, live.draw == Drawing::Fine)), [(0.0, false); 2], "what only a still layer has, in look {n}");
+            let live = ViewKind::ALL.map(|view| Styles::of(&mut worn, view).live);
+            assert_eq!(live.map(|s| (s.bloom, s.draw == Drawing::Fine)), [(0.0, false); 2], "what only a still layer has, in look {n}");
             assert_eq!(ground[0], solid::styles::world_look(&WORLD_LOOKS[n - 1], 1.0));
         }
     }

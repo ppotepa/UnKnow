@@ -212,10 +212,7 @@ fn tried_on(mut g: Game) {
             all = people(&mut g);
         }
         let kept = show(g.stage.as_mut().unwrap(), &all);
-        // the first look of the people is the one the game has already
-        if n < 5 {
-            assert_eq!(kept == before, n == 0, "whether key {n}, {key:?}, is seen");
-        }
+        assert!(n >= 5 || kept != before, "key {n}, {key:?}, is seen");
         let mut fresh = Stage::new(&g);
         steady(&mut fresh, &g);
         let fresh = show(&mut fresh, &all);

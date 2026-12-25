@@ -359,10 +359,10 @@ fn a_world_serves_other_quarters_until_a_lamp_is_lit() {
         lab
     };
     let noon = built(48);
-    assert!(noon.serves(&points, &key(49), 0) && !noon.serves(&points, &key(52), 0) && !noon.serves(&points, &key(49), 1));
+    assert!(noon.serves(&m, &points, &key(49), 0) && !noon.serves(&m, &points, &key(52), 0) && !noon.serves(&m, &points, &key(49), 1));
     // the lamps of the posts are lit at seven in the evening
     let dusk = built(75);
-    assert!(dusk.serves(&points, &key(75), 0) && !dusk.serves(&points, &key(76), 0));
+    assert!(dusk.serves(&m, &points, &key(75), 0) && !dusk.serves(&m, &points, &key(76), 0));
 }
 
 #[test]

@@ -163,10 +163,12 @@ impl<'a> Painter<'a> {
         let (side, t) = self.side(id);
         side.tint(usize::from(side.world.tm[t]))
     }
-    /// How far the places asked for a soft shadow are turned at a point, so that no steps show: cosine and sine.
+    /// How far the places asked for a soft shadow are turned at a point, so that no steps show: cosine and sine. The point
+    /// is counted in the whole picture, so that windows of it meet.
     fn spin_at(&self, x: usize, y: usize) -> [f64; 2] {
         if self.blur != 0.0 && self.layer.k > 1 {
-            turned(hash(x as f64 * 1.37 + y as f64 * 311.7) * TAU)
+            let [x, y] = [(x, 0), (y, 1)].map(|(v, n)| (v as i64 + self.layer.first[n] * self.layer.k as i64) as f64);
+            turned(hash(x * 1.37 + y * 311.7) * TAU)
         } else {
             self.turns[bayer(x, y) as usize]
         }

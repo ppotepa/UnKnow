@@ -303,6 +303,12 @@ impl Setting {
         self.inside.size(w, h, threads);
         self.street.size(w, h, threads);
     }
+    /// The watcher looks at the street from another side, so many degrees from the north; at 90 it looks west. `going`:
+    /// they are still turning, and a plainer picture that is soon there is wanted. The street is shown from the side
+    /// before until the new picture is whole.
+    pub fn face(&mut self, turn: f64, going: bool) {
+        self.street.face(street::Facing { turn: turn.rem_euclid(360.0), going });
+    }
     /// Says what lies in the world: all of it, each time.
     pub fn lay(&mut self, things: &[Lying]) {
         self.inside.lay(things);

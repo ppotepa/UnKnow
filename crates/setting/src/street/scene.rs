@@ -1,9 +1,10 @@
 //! The street as a scene of the setting: what the game says of it, its picture, and what a point of the picture shows.
 
-use super::glass::{corner, Glass};
+use super::glass::corner;
 use super::maker::{Answer, Wish};
 use super::stand::What;
-use super::view::{each, holds, meet, wider, Id, Measure};
+use super::turning::Seen;
+use super::view::{each, holds, meet, wider, Id};
 use super::{land, Street, DOOR, OPEN, OURS, SWAY, THING};
 use crate::{Lies, Lying, Moment, Part, Pick, Scene, Spot, Work};
 use solid::{Marks, World, V3};
@@ -31,21 +32,11 @@ pub struct Look {
 impl Scene for Street {
     fn size(&mut self, w: usize, h: usize, threads: usize) {
         self.threads = threads;
-        let measure = (w * h > 0).then(|| Measure::of(land::tile_m(&self.town), &self.styles.still, w, h));
-        if measure == self.measure {
+        if self.ways.as_ref().map_or([0; 2], |s| [s.full.measure.w, s.full.measure.h]) == [w, h] {
             return;
         }
-        (self.measure, self.plan.asked, self.plan.round) = (measure, None, [0; 4]);
-        if let Some(m) = &measure {
-            self.plan.surround(m);
-        }
-        self.plan.pieces.clear();
-        self.plan.bares.clear();
-        self.glass = measure.map(|m| Box::new(Glass::new(&m, &self.styles)));
-        self.drawn = None;
-        (self.kept, self.movers.made) = (None, None);
-        // what was drawn for the size before is not taken
-        self.changes.anew();
+        self.sized(w, h);
+        self.begin();
         self.frame = vec![0; w * h];
     }
     fn lay(&mut self, things: &[Lying]) {
@@ -85,7 +76,7 @@ impl Scene for Street {
     }
     fn leave(&mut self) {
         if std::mem::take(&mut self.plan.present) {
-            (self.plan.key, self.drawn) = (None, None);
+            (self.plan.key, self.drawn, self.next) = (None, None, None);
         }
     }
     fn prepare(&mut self, eye: Spot, moment: &Moment) {
@@ -95,9 +86,12 @@ impl Scene for Street {
     }
     fn ready(&self) -> f64 {
         let (Some(m), Some(key), Some(glass)) = (&self.measure, &self.plan.key, &self.glass) else { return 0.0 };
+        if let Some(done) = self.on_its_way() {
+            return done * 0.9;
+        }
         let view = m.pieces(m.seen(self.plan.now));
         let done = glass.among(view).filter(|p| self.plan.fresh(&self.changes, p)).count() as f64 / each(view).count() as f64;
-        let light = glass.shine.as_ref().is_some_and(|s| s.key == *key && holds(&s.points, &m.points(view)));
+        let light = glass.shine.as_ref().is_some_and(|s| s.key == *key && s.measure == *m && holds(&s.points, &m.points(view)));
         done * 0.95 + if light { 0.05 } else { 0.0 }
     }
     fn mark(&mut self, who: &[u32]) {
@@ -111,14 +105,15 @@ impl Scene for Street {
             plan.got += 1;
             match answer {
                 Answer::Piece(p) => {
-                    // one drawn for another size, or later than a newer one
-                    let side = self.measure.map_or(0, |m| m.side as usize);
-                    if p.cut.cols == side && p.version >= self.changes.oldest {
+                    // one drawn for another size or turn, or later than a newer one
+                    if let Some(next) = self.next.as_mut().filter(|n| n.seen.measure == p.measure) {
+                        next.pieces.insert(p.id, p);
+                    } else if self.measure == Some(p.measure) && p.version >= self.changes.oldest {
                         plan.pieces.insert(p.id, p);
                     }
                 }
                 Answer::Bare(b) => {
-                    if b.version >= self.changes.oldest {
+                    if self.measure == Some(b.measure) && b.version >= self.changes.oldest {
                         plan.bares.insert(b.id, b);
                     }
                 }
@@ -136,6 +131,7 @@ impl Scene for Street {
             let near = wider(plan.open(&m), 1);
             plan.bares.retain(|id, _| meet(&near, &[id[0], id[1], id[0], id[1]]));
         }
+        self.arrive();
         // while nobody watches nothing changes little by little; a watcher who is shown the dark draws nothing, and
         // the pieces are laid here all the same, or the first picture would never be whole
         self.settle(hurry || !self.plan.present, true);
@@ -149,13 +145,18 @@ impl Scene for Street {
     fn wish(&mut self) -> Option<Work> {
         let (m, key) = (self.measure?, self.plan.key?);
         let version = self.changes.version;
-        let jobs = self.plan.jobs(&m, &key, &self.changes, self.glass.as_deref(), !self.movers.marked.is_empty());
-        let asked = Some((key, version, self.plan.got, jobs.clone()));
+        let turning = self.turning();
+        let round = turning.is_some().then_some(self.eye);
+        let (seen, jobs) = turning.unwrap_or_else(|| {
+            let jobs = self.plan.jobs(&m, &key, &self.changes, self.glass.as_deref(), !self.movers.marked.is_empty());
+            (Seen { measure: m, styles: self.worn.clone() }, jobs)
+        });
+        let asked = Some((key, version, self.plan.got, seen.measure, jobs.clone()));
         if self.plan.asked == asked {
             return None;
         }
         self.plan.asked = asked;
-        let wish = Wish { town: self.town.clone(), painted: self.painted.clone(), got: self.plan.got, measure: m, styles: self.styles.clone(), threads: crate::shared(self.threads)[0], key, version, things: self.things.clone(), moved: self.moved.clone(), detail: self.detail, jobs };
+        let wish = Wish { town: self.town.clone(), painted: self.painted.clone(), got: self.plan.got, measure: seen.measure, styles: seen.styles, round, threads: crate::shared(self.threads)[0], key, version, things: self.things.clone(), moved: self.moved.clone(), detail: self.detail, jobs };
         Some(Work::Street(Arc::new(wish)))
     }
     fn draw(&mut self, folk: Option<Arc<World>>, clock: f64, threads: usize) {
