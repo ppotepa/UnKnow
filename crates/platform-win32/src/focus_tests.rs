@@ -172,3 +172,21 @@ fn a_waiting_high_surrogate_is_forgotten_when_the_focus_is_lost() {
     // the low half that comes after the focus returns is alone
     assert_eq!(char_of_unit(&mut st.high_surrogate, 0xDE00), None);
 }
+
+#[test]
+fn alt_and_what_is_pressed_with_it_are_the_games_but_for_the_keys_of_the_system() {
+    let (alt, w, space, f4, f10) = (0x12, 0x57, 0x20, 0x73, 0x79);
+    for m in [WM_SYSKEYDOWN, WM_SYSKEYUP] {
+        assert!(for_game(m, alt) && for_game(m, w), "Alt itself, and walking while it is held");
+        assert!(![space, f4, f10].iter().any(|vk| for_game(m, *vk)), "the window's menu and its closing stay");
+    }
+    // the Alt of AltGr comes with Ctrl, by the ordinary message
+    assert!(!for_game(WM_KEYDOWN, alt) && for_game(WM_KEYDOWN, w));
+    assert_eq!(map_vkey(0x12), Some(Key::Turn));
+    // a window that loses the focus while Alt is down (Alt and Tab) lets it go
+    let mut st = WindowState::new();
+    st.press(Key::Turn);
+    let _ = events(&mut st);
+    mouse_message(&mut st, WM_KILLFOCUS, 0, 0);
+    assert_eq!(events(&mut st), vec![InputEvent::Release(Key::Turn)]);
+}
