@@ -8,7 +8,7 @@ use crate::english::LanguageContext;
 pub(super) fn read(name: &str, line: &str) -> Option<String> {
     let words = classify(line);
     with_grammar(|g| {
-        let out = run(g, line, &words).outcome;
+        let out = run(g, line, &words).outcome.clone();
         out.parses.iter().filter(|p| g.constructions()[p.construction].name == name).find_map(|p| match meaning::of(g, p, &words, line, &LanguageContext::everything()) {
             Ok(meaning::Meaning::Reading(_, m)) => Some(m.spell()),
             _ => None,

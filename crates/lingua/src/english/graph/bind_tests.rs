@@ -10,7 +10,7 @@ use meaning::Meaning;
 /// The message the recipe constructions of the grammar read a line as; the reason when they read none.
 fn lacks(g: &Grammar, line: &str) -> Result<Message, &'static str> {
     let words = classify(line);
-    let out = run(g, line, &words).outcome;
+    let out = run(g, line, &words).outcome.clone();
     let mut seen = false;
     for p in &out.parses {
         if g.constructions()[p.construction].semantics.is_empty() {
@@ -211,7 +211,7 @@ fn a_recipe_for_output_only_is_refused_for_reading() {
     let r = compile(c).unwrap().unwrap();
     assert_eq!(r.direction, Direction::Output);
     let words = classify("There is no bread.");
-    let out = run(&g, "There is no bread.", &words).outcome;
+    let out = run(&g, "There is no bread.", &words).outcome.clone();
     let p = out.parses.iter().find(|p| g.constructions()[p.construction].name == "there-is").expect("it parses");
     assert!(matches!(lower(&r, &p.tree, &words), Lowered::Refused));
 }
@@ -223,7 +223,7 @@ fn a_bind_that_is_not_optional_and_finds_nothing_is_incomplete() {
     let c = g.constructions().iter().find(|c| c.name == "there-is").unwrap();
     let r = compile(c).unwrap().unwrap();
     let words = classify("There is no bread.");
-    let out = run(&g, "There is no bread.", &words).outcome;
+    let out = run(&g, "There is no bread.", &words).outcome.clone();
     let p = out.parses.iter().find(|p| g.constructions()[p.construction].name == "there-is").expect("it parses");
     assert!(matches!(lower(&r, &p.tree, &words), Lowered::Incomplete(roles) if roles == vec![Role::Place]));
 }

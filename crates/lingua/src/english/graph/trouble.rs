@@ -23,7 +23,7 @@ pub fn trouble(text: &str, heard: &Analysis) -> Option<Trouble> {
         }
         let out = &found.outcome;
         if out.parses.is_empty() {
-            return unfinished(&words, &out);
+            return unfinished(&words, out);
         }
         let mut unknown = None;
         let mut needs = None;
