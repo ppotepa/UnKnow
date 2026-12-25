@@ -1,0 +1,101 @@
+n	before	you	reply	grade
+1		Do you have any bread?	I don't have bread.	fits
+2		Is it cold today?	It isn't cold. It is rainy.	fits
+3	YOU: Good morning, my name is Oren and I come from the north. THEM: Nice to meet you, Oren. Nothing much, I'm afraid. | YOU: What is my name? THEM: Your name is Oren. | YOU: Hello. THEM: Hello.	Hi, I'm Kael. I just arrived.	Nice to meet you, Kael.	fits
+4	YOU: What do you charge for bread? THEM: The bread costs 2 coins. / Oh, and I have eight loaves. | YOU: Is that for one loaf? THEM: Yes, that's for one. | YOU: How much for two? THEM: The two loaves cost 3 coins.	I'll take both.	Here you are.	fits
+5	YOU: Do you know where the inn is? THEM: The Ember Plow is west of here.	Could you tell me where the well is?	The well is east of here.	fits
+6		Is there an inn nearby?	The Ember Plow is nearby.	fits
+7		What did you say?	I didn't say a thing.	fits
+8	YOU: My name is Pawel, I am a trader. THEM: Nice to meet you, Pawel. Where do you work? | YOU: What is my name? THEM: Your name is Pawel. | YOU: Hello. THEM: Hello.	I'm Anna and I'm a baker.	Nice to meet you, Anna. I know. You told me earlier.	off
+9	YOU: Where does she work? THEM: Who do you mean? | YOU: What kind of help? THEM: I don't know what the help is. | YOU: Will she pay me? THEM: Who do you mean?	I will help her.	Who do you mean?	fits
+10		Good day. What do you sell?	Hello. I sell supplies.	fits
+11	YOU: Hello. THEM: Good day. | YOU: Let me introduce myself: I'm Mira. THEM: Good day. | YOU: What is my name? THEM: I told you already: your name is Mira.	Hello.	Good day.	fits
+12	YOU: Can I have some? THEM: Er, the bread costs 2 coins. / Oh, and I have eight loaves.	The bread.	I see.	formula
+13	YOU: Hello. THEM: Hello. | YOU: im from varn THEM: What do you mean, varn? / Anyway, where do you work? | YOU: Hello. THEM: Hello.	im new here	Welcome to Dunmere.	fits
+14	YOU: Do you have a name? THEM: I won't say because I don't know you. | YOU: whats ur name THEM: I won't say because I don't know you. | YOU: Can you tell me your name? THEM: I won't say because I don't know you.	Who are you called?	Er, I am a host. I won't say because I don't know you.	fits
+15	YOU: Did you lie to me? THEM: Which part of what I said do you mean? | YOU: I mean... THEM: Go on. I'm listening. | YOU: What is your name? THEM: My name is Wina Drayley. What is your name?	Is that your real name?	My name is Wina Drayley.	fits
+16	YOU: Is the town safe? THEM: I told you already: I believe the town is safe. | YOU: Did anyone attack you? THEM: Nope. | YOU: Who attacked Wiric? THEM: I won't say.	What did you do yesterday?	I worked at Sarner Goods yesterday. What do you do?	fits
+17		Hello! How much is the bread?	Good morning. I can't quote a price. I have no bread.	fits
+18	YOU: Do you have bread? THEM: I don't have bread.	Are you hungry?	I am not hungry.	fits
+19		What do wolves eat?	Wolves hunt deer and sheep.	fits
+20		May I sleep here?	You can sleep at the inn.	fits
+21	YOU: I am Tomas, a carpenter from Varn. THEM: Nice to meet you, Tomas. | YOU: What is my name? THEM: Your name is Tomas. | YOU: Hello. THEM: Hello.	Hello, I'm Mira, I'm new here.	Nice to meet you, Mira. Welcome to Dunmere.	fits
+22	YOU: Hello. THEM: Hello. | YOU: Hello! My name is Tomas. Nice to meet you. THEM: Nice to meet you, Tomas. | YOU: What is my name? THEM: Well, your name is Tomas.	Hello.	Hello.	fits
+23	YOU: How much is the bread? THEM: I can't quote a price. I have no bread. | YOU: Pardon? THEM: I don't have bread.	I do not understand.	I don't have bread.	fits
+24	YOU: Where am I from? THEM: You came to the road. | YOU: Hello. THEM: Hello. | YOU: I'm from the next town. THEM: I did not know that. I will remember it.	Where am I from?	You come from a town.	off
+25		I need work.	I need timber.	off
+26	YOU: Will you come with me? THEM: I can't come because I work at The Ember Plow.	Come with me.	I can't come because I work at The Ember Plow.	fits
+27	YOU: I am angry. THEM: I am very sorry to hear that. | YOU: Hello. THEM: Hello. | YOU: I'm worried. THEM: What frightens you?	Hello.	Hello.	fits
+28	YOU: What did you say? THEM: I didn't say a thing. | YOU: Say that again. THEM: I didn't say a thing. | YOU: Pardon? THEM: I didn't say a thing.	Sorry, what?	I didn't say a thing.	off
+29		How much is the bread?	The bread costs 2 coins. / Oh, and I have eight loaves.	fits
+30	YOU: Why not? THEM: I don't trust you enough to lend it to you. | YOU: I only need it until tomorrow. THEM: I won't lend you the hammer. | YOU: Can I borrow it? THEM: I won't lend you the hammer.	Who sells wood?	Bedre Brantham sells timber.	fits
+31	YOU: Where is THEM: Where is what?	Where is the	The what?	fits
+32	YOU: My name is Ada. THEM: Nice to meet you, Ada. I am Bedre Harlley. | YOU: Do you like it here? THEM: I like the town. | YOU: What would you call me? THEM: Your name is Ada.	What is my name?	I told you already: your name is Ada.	fits
+33	YOU: Good morning. THEM: Hello.	How are you today?	I am well.	fits
+34	YOU: My name is Ada. THEM: Nice to meet you, Ada. I am Bedre Harlley.	Nice day.	Er, it is rainy.	fits
+35	YOU: My first name is Oren. THEM: Nice to meet you, Oren. | YOU: What is my name? THEM: Your name is Oren. | YOU: Hello. THEM: Good day.	My surname is Vale.	Nice to meet you, Vale.	off
+36	YOU: Hello. THEM: Hello. | YOU: What's your name? THEM: My name is Wina Drayley. What is your name? | YOU: Nice to meet you. My name is Alex. THEM: Hello, Alex. Nice to meet you. I am Wina Drayley.	What do you do?	I am a shopkeeper. What do you do?	fits
+37	YOU: Are you old? THEM: I am 47.	Are you young?	I told you already: I am 47.	fits
+38	YOU: Where is the inn? THEM: The Ember Plow is south of here. | YOU: Where is the shrine? THEM: Shrine of Aelur is east of here. / I must get something to eat. I am going to The Ember Plow.	Where is the forge?	Jorl Forge is east of here.	fits
+39	YOU: Where am I from? THEM: You live in the river. | YOU: Hello. THEM: Hello. | YOU: My home is in the hills. THEM: I did not know that. I will remember it.	Where am I from?	You live at the hill.	off
+40	YOU: Do you know what time it is? THEM: It is morning. | YOU: Do you know who the mayor is? THEM: Jod Vennley is the mayor.	Can you tell me what you do?	I am a cook.	fits
+41	YOU: Do you have any jobs? THEM: Bedre Harlley needs help.	Did you post a notice?	I didn't post a notice.	fits
+42	YOU: I'm cold and hungry. THEM: I see. | YOU: Hello. THEM: Hello. | YOU: I'm very tired after the road. THEM: You can sleep at The Ember Plow.	Hello.	Hello.	fits
+43		Thank you very much. Goodbye.	You are very welcome. Goodbye.	fits
+44		Have you ever been in love?	Sorry, what do you mean?	formula
+45	YOU: I do not understand. THEM: I didn't say a thing. | YOU: I don't understand. THEM: I didn't say a thing. | YOU: I don't get it. THEM: I didn't say a thing.	What do you mean?	I didn't say a thing.	off
+46	YOU: Any news? THEM: Yora Harlley attacked Wila Woldham at Woldley Farm earlier. | YOU: Who told you? THEM: I was there. | YOU: When was that? THEM: It is morning.	Where?	I don't know.	off
+47		I don't understand.	I didn't say a thing.	off
+48	YOU: What time is it? THEM: It is morning. | YOU: Where is the inn? THEM: The Ember Plow is west of here. | YOU: Who is the smith? THEM: The smith is Alta Garr.	Do you have bread?	I don't have bread.	fits
+49	YOU: Asdf qwerty. THEM: What do you mean, qwerty? | YOU: blah blah THEM: What do you mean?	The moon is made of cheese.	I see.	formula
+50	YOU: Do you have bread? THEM: I have eight loaves. The bread costs 2 coins.	Can I buy a loaf?	It costs 2 coins.	fits
+51		Do you understand me?	Yes.	fits
+52	YOU: What do I do? THEM: I told you already: you work at the mill. | YOU: Hello. THEM: Hello. | YOU: I don't have a job. THEM: I did not know that. I will remember it.	What do I do?	Well, you don't have jobs.	off
+53	YOU: You are stupid. THEM: No.	You are ugly.	No.	fits
+54		Do you have bread?	I don't have bread.	fits
+55	YOU: Is it Monday? THEM: Which one? | YOU: What day of the week is it? THEM: It is Friday. | YOU: What is the date? THEM: As I said, it is Friday, the 5th day of autumn.	Is it spring?	It is autumn.	fits
+56	YOU: Where should I come? THEM: I do not know. | YOU: Is it far? THEM: Which one? | YOU: I will be there. THEM: I see. / I am busy right now. I am going to Woldley Farm.	Thank you.	No problem.	fits
+57		Today I'm exhausted.	You can sleep at The Ember Plow.	fits
+58	YOU: What do I do? THEM: You are a hunter. / Anyway, where did you kill the wolf? | YOU: Where am I from? THEM: Well, you come from the north. | YOU: What did I kill? THEM: You told me that you killed a wolf yesterday.	Do you believe me?	I don't know.	fits
+59	YOU: The name is Ilka. THEM: Nice to meet you, Ilka. | YOU: What is my name? THEM: Your name is Ilka. | YOU: Hello. THEM: Hello.	Name's Ilka.	Hello.	fits
+60		Where do you work?	I work at Sarner Goods.	fits
+61	YOU: Here you go. THEM: (silence) | YOU: Here are the coins. THEM: Many thanks. | YOU: Keep the change. THEM: Yes.	I will pay now.	All right.	fits
+62	YOU: Nice to meet you. THEM: Hello. | YOU: Hello. THEM: Hello. | YOU: Pleased to meet you. THEM: Hello.	Hello.	Hey.	fits
+63	YOU: Hello. THEM: Hello. | YOU: I'm in a hurry. THEM: I know. You told me earlier. | YOU: Hello. THEM: Hello.	I'm sorry.	That is all right.	fits
+64	YOU: Has anyone seen my friend? THEM: I don't know. | YOU: I am looking for someone. THEM: I don't know where someone is.	I am looking for Bran.	I don't know Bran.	fits
+65	YOU: Any gossip around here? THEM: Mad Venn attacked me at the Venn house earlier.	Tell me more.	I helped Kana Brantham at Woldley Farm earlier.	off
+66	YOU: I have news from Varn. THEM: I see. | YOU: Hello. THEM: Hello. | YOU: I lost my purse. THEM: I am very sorry to hear that.	Hello.	Hello.	fits
+67		Do you have any bread?	I don't have bread.	fits
+68	YOU: I plan to stay. THEM: I see. | YOU: Hello. THEM: Hello. | YOU: I don't know anyone here. THEM: Welcome to Dunmere.	Hello.	Hello.	fits
+69		My name is Alex.	Nice to meet you, Alex. I am Wina Drayley.	fits
+70		What is this place?	The town is Dunmere.	fits
+71	YOU: What do I do? THEM: You sell cloth. | YOU: Hello. THEM: Hello. | YOU: I trade in salt. THEM: I did not know that. I will remember it.	What do I do?	Well, you exchange at salt.	off
+72	YOU: I want to sell my knife. THEM: No, I'm not looking to buy anything right now. | YOU: Will you buy my knife? THEM: No, I'm not looking to buy anything right now. | YOU: Do you buy things? THEM: No, I'm not looking to buy anything right now.	How much will you give me for it?	Which one do you mean?	off
+73	YOU: Tell me about Bran. THEM: I don't know Bran. | YOU: Tell me about the smith. THEM: I do not know. | YOU: Tell me about this town. THEM: Dunmere has 30 people. You can buy something at Sarner Goods. You can eat at The Ember Plow.	What do you know about Bran?	I don't know Bran.	fits
+74	YOU: Sorry. THEM: No harm done. | YOU: I am sorry. THEM: No harm done.	I apologize.	No harm done.	fits
+75		One loaf, how much?	The bread costs 2 coins. / Oh, and I have eight loaves.	fits
+76		Help!	What do you need?	fits
+77		What are you afraid of?	I am not afraid.	fits
+78	YOU: Do you have bread? THEM: I don't have bread. | YOU: Goodbye. THEM: Farewell.	Do you have bread?	You asked me that yesterday. I don't have bread.	fits
+79	YOU: How much is the bread? THEM: The bread costs 2 coins. / Oh, and I have eight loaves.	Deal.	Here you are.	fits
+80	YOU: How are you today? THEM: Well, I am well. | YOU: I am fine, thank you. THEM: I am very glad.	And you?	I told you already: I am well.	fits
+81	YOU: How do I get to the inn? THEM: Head west from here to the inn. | YOU: Who runs the inn? THEM: Bedre Harlley owns The Ember Plow. | YOU: Is the inn open now? THEM: Yes, The Ember Plow is open.	What can I do at the inn?	You can eat at The Ember Plow.	fits
+82	YOU: I do not agree. THEM: I see. | YOU: I don't think so. THEM: I see. | YOU: Maybe. THEM: All right.	Really?	Sorry, what do you mean?	formula
+83	YOU: Hello. THEM: Hello. | YOU: My cart is broken. THEM: I see. | YOU: Hello. THEM: Hello.	I sold my horse.	I see.	formula
+84	YOU: What do you do? THEM: I am a farmer.	What did I just ask?	I think you asked me what I do.	fits
+85	YOU: Who sells books? THEM: Kana Brantham sells books. | YOU: Yes. THEM: Thank you very much. | YOU: Who sells books? THEM: I told you already: Kana Brantham sells books.	No.	I see.	formula
+86		I'm lost in this town.	You are at Venn Joinery.	fits
+87	YOU: Hello. THEM: Hello. | YOU: I am a weaver. THEM: Fad Dray is a weaver. I need wood. | YOU: What do I do? THEM: You are a weaver.	Hello.	Hello.	fits
+88	YOU: Are you tired? THEM: I am not tired.	You look tired.	I am not tired.	fits
+89	YOU: Jola gave Malin the bread yesterday. THEM: I see. | YOU: Did you hear what I said? THEM: I didn't hear anything.	Did Jola give Malin the bread?	I do not know.	formula
+90	YOU: Who is the smith? THEM: The smith is Alta Garr.	Where does he work?	Alta Garr works at Jorl Forge.	fits
+91	YOU: I arrived today. THEM: Welcome to Dunmere. | YOU: Hello. THEM: Hello. | YOU: I arrived this morning. THEM: Welcome to Dunmere.	Hello.	Hello.	fits
+92	YOU: What is my name? THEM: Your name is Brann. | YOU: Hello. THEM: Hello. | YOU: I'm Oren, I'm thirty and I'm a farmer. THEM: Nice to meet you, Oren. Where do you work?	What is my name?	Your name is Oren.	fits
+93	YOU: I work at the mill. THEM: I see. | YOU: What do I do? THEM: You work at the mill. | YOU: Hello. THEM: Hello.	I used to be a soldier.	I see.	formula
+94	YOU: I'd like a room. THEM: I see. | YOU: Hello. THEM: Hello. | YOU: I can pay. THEM: I see.	Hello.	Hello.	fits
+95		How much is the bread?	The bread costs 2 coins. / Oh, and I have eight loaves.	fits
+96	YOU: Who sells bread? THEM: Bedre Harlley sells bread. | YOU: Why the clerk? THEM: What do you mean about the clerk?	What do you know about iron?	Ask the smith.	fits
+97	YOU: Why? THEM: I can't say why. | YOU: Are you sure? THEM: Just so you know, I am not sure. | YOU: Tell me more. THEM: Fana Haskley said that Vad Venner helped them at Venn Joinery earlier.	What else?	That's all I remember.	fits
+98	YOU: What do I do? THEM: You are a hunter. | YOU: Hello. THEM: Hello. | YOU: I'm a fisherman. THEM: I did not know that. I will remember it.	What do I do?	You are a fisher.	fits
+99		When does the shop open?	Sarner Goods opens at 7:00.	fits
+100	YOU: Did I buy anything yesterday? THEM: No, I don't think so.	I'd like one loaf, please.	It costs 2 coins. / Oh, and I have eight loaves.	fits
