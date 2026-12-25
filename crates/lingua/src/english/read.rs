@@ -469,6 +469,10 @@ fn with_names_written(text: &str, cx: &LanguageContext) -> Option<String> {
 /// ([`super::constructions::read`]).
 pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     let _call = call::enter();
+    call::once("line", text, cx, || analyze_anew(text, cx))
+}
+
+fn analyze_anew(text: &str, cx: &LanguageContext) -> Analysis {
     // A line with more content words than the chart reads is not read in part (docs/lingua.md 22.19): no reader runs,
     // and the words past the limit are the unsupported span, so the listener asks for the line in parts.
     if let Some(span) = super::graph::over_limit(text) {
@@ -535,6 +539,10 @@ pub fn implicit_recall(text: &str, cx: &LanguageContext) -> Option<Analysis> {
 /// The line read with no class: the reading of a line as typed.
 pub(crate) fn analyze_plain(text: &str, cx: &LanguageContext) -> Analysis {
     let _call = call::enter();
+    call::once("plain", text, cx, || plain_anew(text, cx))
+}
+
+fn plain_anew(text: &str, cx: &LanguageContext) -> Analysis {
     let mut a = analyze_piece(text, cx);
     super::frame::improve(text, &mut a, cx);
     a.seq = super::sequence::read(text, &a, cx);
