@@ -84,8 +84,8 @@ fn past_of(c: &Claim) -> bool {
 }
 
 /// [`past_of`] of what is held.
-fn past_held(h: &Held) -> bool {
-    !told_as_now(h) && past_of(&h.claim)
+fn past_held(q: &Query, h: &Held) -> bool {
+    !told_as_now(q, h) && past_of(&h.claim)
 }
 
 /// Whether the claim may answer a question of this tense: a dated claim answers a past question only, an undated one a
@@ -95,8 +95,8 @@ fn fits_tense(q: &Query, attrs: &lingua::mcl::Attrs, h: &Held) -> bool {
     let today = q.now.day() as u32;
     match tense(attrs) {
         Tense::Future => false,
-        Tense::Now => !past_held(h),
-        Tense::Past => past_held(h) && c.day().is_none_or(|d| d <= today),
+        Tense::Now => !past_held(q, h),
+        Tense::Past => past_held(q, h) && c.day().is_none_or(|d| d <= today),
     }
 }
 
@@ -190,13 +190,13 @@ pub(super) fn day_counted(m: &mut Message, today: u64) {
 /// telling, its teller.
 pub(crate) fn found_of(q: &Query, h: &Held, concept: MConcept) -> Found {
     let mut message = h.claim.message().clone();
-    if told_as_now(h) {
+    if told_as_now(q, h) {
         if let Some(Node::Ev { roles, .. }) = message.nodes.first_mut() {
             roles.retain(|(r, _)| *r != Role::Time);
         }
         message = message.canonical();
     }
-    let past = past_held(h);
+    let past = past_held(q, h);
     if let Some(Node::Ev { attrs, .. }) = message.nodes.first_mut() {
         attrs.tense = Some((if past { Tense::Past } else { Tense::Now }, None));
         if !past && is_state(concept) {
@@ -237,7 +237,7 @@ fn strict(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
         let Some((concept, _, _)) = event(record) else { continue };
         // The day a question gives is no role of a belief: its time is judged from the claim.
         // The reader gives "What did I kill?" the present: what the asker told of a deed of their own answers it all the same.
-        let own_told = question.act == MAct::AskWh && h.teller == Some(q.asker) && h.claim.is_deed() && past_held(h);
+        let own_told = question.act == MAct::AskWh && h.teller == Some(q.asker) && h.claim.is_deed() && past_held(q, h);
         if (fits_tense(q, qattrs, h) || own_told && tense(qattrs) == Tense::Now) && roles_agree(q, question, record, &|r| r != Role::Time) {
             push(found, HELD, found_of(q, h, concept));
         }
@@ -338,7 +338,7 @@ fn about(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
         let class: u8 = if own_sight { 0 } else if told_sight { 1 } else if !h.claim.is_deed() { 2 } else { 3 };
         // A dated thing is of the past: it answers a present question only as a sight, or when the question asks what is known.
         let sight = lingua::mcl::legend::name_of(concept) == "See";
-        if past_held(h) && !(sight || topical) {
+        if past_held(q, h) && !(sight || topical) {
             continue;
         }
         let f = found_of(q, h, concept);

@@ -10,10 +10,15 @@ const FEELINGS: [&str; 3] = ["Feel", "Like", "Hate"];
 
 /// Whether the day of a belief is only the day it was told in the present: a hearer dates a thing said of now with that
 /// day, and a state or a feeling told so ("Yora is afraid.") still holds, it is no thing of the past.
-pub(super) fn told_as_now(h: &Held) -> bool {
+pub(super) fn told_as_now(q: &Query, h: &Held) -> bool {
     let c = &h.claim;
     let Some((concept, _, attrs)) = event(c.message()) else { return false };
+    // Not what this very line told (the town keeps a told line before it is answered), and not what is said of the one
+    // asked: what it is, it knows of itself.
+    let of_me = c.message().nodes.iter().any(|n| matches!(n, Node::En(Ent::Person(p)) if *p == q.me.0));
     h.teller.is_some()
+        && !(h.teller == Some(q.asker) && h.acquired >= q.tr.heard.unwrap_or(q.now))
+        && !of_me
         && !c.is_deed()
         && c.day() == u32::try_from(h.acquired.day()).ok()
         && !matches!(attrs.tense, Some((Tense::Past, _)))
