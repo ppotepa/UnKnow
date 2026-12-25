@@ -1,4 +1,4 @@
-//! Kept results (decision 486, docs/lingua.md 22.28): a step that depends on nothing but its input is computed once
+//! Kept results (decision 498, docs/lingua.md 22.28): a step that depends on nothing but its input is computed once
 //! for that input on a thread.
 //!
 //! The key of a store is the whole input of the step: its arguments, the grammar it reads with and every switch it

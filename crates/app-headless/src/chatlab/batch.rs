@@ -1,4 +1,4 @@
-//! `chat --batch DIR`: every script of a folder in one process (decision 485).
+//! `chat --batch DIR`: every script of a folder in one process (decision 497).
 //!
 //! The contract, which `scripts/check-talk.py` relies on:
 //! - every file `NAME.chat` directly in `DIR` is a script, and they are taken in the order of their names; a file

@@ -1,4 +1,4 @@
-//! Test bodies run on threads that live as long as the test binary (decision 485). The chat lab keeps the town of a
+//! Test bodies run on threads that live as long as the test binary (decision 497). The chat lab keeps the town of a
 //! scene on the thread that built it, and libtest gives every test a new thread, so every test built its towns again:
 //! 97 to 99 percent of a chat-lab test. [`on_kept`] hands the body to an idle thread of this pool, whose kept towns
 //! serve it by copy. It is for tests that only talk to sessions: one that reads the counts of towns built and copied,

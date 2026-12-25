@@ -1,4 +1,4 @@
-//! `Town::fork`: the copy of a town, for the prepared town of a scenario (decision 485).
+//! `Town::fork`: the copy of a town, for the prepared town of a scenario (decision 497).
 
 use crate::journal::Journal;
 use crate::Town;

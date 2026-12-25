@@ -1,4 +1,4 @@
-# V1c: the reading side outside the chart (decision 486)
+# V1c: the reading side outside the chart (decision 498)
 
 Kept or indexed, what each step reads, and why its key is whole:
 

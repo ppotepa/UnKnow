@@ -1,4 +1,4 @@
-# How gate.ps1 runs its processes (decision 484): a thread budget shared by the test binaries, the heaviest first by the
+# How gate.ps1 runs its processes (decision 496): a thread budget shared by the test binaries, the heaviest first by the
 # times of earlier runs, everything below normal priority, and processor seconds counted for every step. Dot-sourced by
 # gate.ps1; no side effects until a function is called.
 

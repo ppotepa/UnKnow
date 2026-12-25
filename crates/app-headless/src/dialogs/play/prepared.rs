@@ -1,7 +1,7 @@
 //! The town of a scenario as it stands at the hour of its first line, built once on a thread and copied for every
-//! session (decision 485). What is kept is the town after "built, lived unseen, advanced to the hour": nothing a
+//! session (decision 497). What is kept is the town after "built, lived unseen, advanced to the hour": nothing a
 //! session does before its first line (the walk to a place, the lab flag, mood and needs) is in it, so the key is
-//! only what that part reads. A copy and a town built anew are the same to the byte (decision 486).
+//! only what that part reads. A copy and a town built anew are the same to the byte (decision 498).
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
@@ -54,7 +54,7 @@ fn count(change: impl FnOnce(&mut Counts)) {
 }
 
 /// This thread has loaded texts over the ones it read with (`/lang`). A town is built under what is loaded, and the
-/// texts are no part of a key: from now on this thread builds every town anew and keeps none (decision 486: a key is
+/// texts are no part of a key: from now on this thread builds every town anew and keeps none (decision 498: a key is
 /// the whole input, and a digest of the texts is not the texts).
 pub(crate) fn note_load() {
     LOADED.with(|l| l.set(true));

@@ -71,7 +71,7 @@ Use the cheapest model that can do the packet. Small models suit tables, fixture
 
 1. A reviewer (a small model, read-only) reads the branch's diff by the checklist in `.claude/skills/review-branch/SKILL.md`, before the merge.
 2. Read the diff and the review yourself; send real defects back to the worker (SendMessage) or repair small ones.
-3. Merge the branch into `main` (`git merge --no-ff w/<branch>`), run `scripts/gate.ps1 -Merge` (`-Full` at a milestone, when the town's hash moved, and when the owner asks: decision 484), re-record moved hashes once with `UPDATE_GOLDEN=1`, and read the difference of the golden files: every change must be one the packet meant.
+3. Merge the branch into `main` (`git merge --no-ff w/<branch>`), run `scripts/gate.ps1 -Merge` (`-Full` at a milestone, when the town's hash moved, and when the owner asks: decision 496), re-record moved hashes once with `UPDATE_GOLDEN=1`, and read the difference of the golden files: every change must be one the packet meant.
 4. If the packet draws something, look at the pictures.
 5. Update the documents: decisions in section 4 of `docs/FOUNDATION.md` with dates, the state in the brief, the state table of `docs/masterplan.md`, and LOG.md. No cost figures.
 6. Commit, push (`gh auth switch -u ppotepa`, push, `gh auth switch -u clickbytes`), and remove the worktree and branch.

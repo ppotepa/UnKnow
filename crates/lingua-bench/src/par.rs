@@ -1,4 +1,4 @@
-//! A sweep over a corpus on several threads, with the results in the order of the items (decision 484). This crate is a
+//! A sweep over a corpus on several threads, with the results in the order of the items (decision 496). This crate is a
 //! tool, not a core crate: its reports are the same to the byte whatever the number of threads, because each item is
 //! read alone and the results are put back in order.
 

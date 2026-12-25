@@ -1,6 +1,6 @@
 //! `lingua-bench --read-lines FILE`: the whole analysis of every line of a file, as text, under three listeners.
 //!
-//! It is the yardstick of a change to the reader that must change no reading (decision 486): two builds read the
+//! It is the yardstick of a change to the reader that must change no reading (decision 498): two builds read the
 //! same file and their outputs are compared byte for byte, and the run is timed from outside, in processor seconds.
 //! One listener knows every word, one knows every second word and has two names in reach, one knows none.
 

@@ -1,4 +1,4 @@
-# V1b: one reading outside the chart (decision 486)
+# V1b: one reading outside the chart (decision 498)
 
 - `frame::is_name` lowers the word once and looks the word classes up in a sorted list.
 - `english/read/call.rs`: the outermost `analyze` is one call; a nested `analyze` or `analyze_plain` of the same words, listener and reader switches is read once, its graph fallbacks counted again.

@@ -1,4 +1,4 @@
-# The levels -Merge and -Full of gate.ps1 (decision 484): the workspace, the talks in one process and the town runs whose
+# The levels -Merge and -Full of gate.ps1 (decision 496): the workspace, the talks in one process and the town runs whose
 # state hashes are compared with golden/town-organic.txt. Dot-sourced by gate.ps1; no side effects until a function is called.
 
 $TownGoldenName = 'golden/town-organic.txt'
@@ -15,7 +15,7 @@ function Read-TownGolden([string]$Path) {
 
 function Write-TownGolden([string]$Path, $Map) {
     $keys = @($Map.Keys) | Sort-Object { [int]($_ -split ' ')[1] }, { [int]($_ -split ' ')[0] }
-    $lines = @('# The state hash of the standing town runs (decision 484): seed, days, hash.',
+    $lines = @('# The state hash of the standing town runs (decision 496): seed, days, hash.',
         '# uknown-headless --seed SEED --days DAYS --living on --speech organic, profile lab. Re-recorded by the coordinator only:',
         '# UPDATE_GOLDEN=1 pwsh -NoProfile -File scripts/gate.ps1 -Full') + @(foreach ($k in $keys) { "$k $($Map[$k])" })
     [IO.File]::WriteAllText($Path, ($lines -join "`n") + "`n")
