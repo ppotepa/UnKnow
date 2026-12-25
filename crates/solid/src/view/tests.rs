@@ -328,3 +328,96 @@ fn a_pane_moved_while_people_walk_is_alike_on_one_and_on_twelve_threads() {
         assert!(screen(&fresh) == one[4], "walked, few {few:?}");
     }
 }
+
+fn words(bytes: &[u8]) -> Vec<u32> {
+    bytes.as_chunks::<4>().0.iter().map(|c| u32::from_be_bytes([0, c[0], c[1], c[2]])).collect()
+}
+
+/// Rows `stride` apart hold `want`, `w` to a row, and what lies between them is as it was.
+fn rows_hold(got: &[u32], want: &[u32], w: usize, stride: usize) {
+    for (got, want) in got.chunks(stride).zip(want.chunks(w)) {
+        assert_eq!(&got[..w], want);
+        assert!(got[w..].iter().all(|&p| p == 7));
+    }
+}
+
+#[test]
+fn words_are_the_bytes_converted() {
+    let _share = crate::crew::sharing_from(2);
+    for threads in [1, 12] {
+        let mut pane = a_pane(threads, [160, 120], [96, 80], None);
+        pane.draw_live(Some(walkers(&APART, false)), 0.3);
+        // past the right and the lower border too
+        let (from, [w, h]) = ([3, 5], [330, 250]);
+        let mut bytes = vec![0; w * h * 4];
+        pane.compose_part(from, [w, h], &mut bytes);
+        let mut got = vec![7; (w + 9) * h];
+        pane.compose_part_words(from, [w, h], &mut got, w + 9);
+        rows_hold(&got, &words(&bytes), w, w + 9);
+        let mut view = a_view(true);
+        view.threads(threads).draw(None).draw_live(Some(walker(-0.4)), 0.0);
+        // a screen larger than the layers, and one as large
+        for [w, h] in [[80, 50], [100, 60]] {
+            view.resize(w, h);
+            let mut got = vec![7; (w + 9) * h];
+            view.compose_words(&mut got, w + 9);
+            rows_hold(&got, &words(&view.compose()), w, w + 9);
+        }
+    }
+}
+
+/// The places of all leaves of a pane, looked for one by one.
+fn all_leaves(l: &Layer) -> Vec<u32> {
+    let inner = |i: usize| (2..l.cols - 2).contains(&(i % l.cols)) && (2..l.rows - 2).contains(&(i / l.cols));
+    (0..l.cols * l.rows).filter(|&i| inner(i) && l.leafy[i] != 0).map(|i| i as u32).collect()
+}
+
+/// A cutting of the window of the pane tests in which every `every`th point shows leaves.
+fn leafy_cutting(area: [usize; 4], every: usize) -> Arc<Cutting> {
+    let (w, styles) = a_window();
+    let mut whole = a_view(false);
+    whole.draw_window(&w, [160, 120], &styles.still);
+    let (mut cutting, _) = whole.cut_out(area);
+    // the numbers from 2 * 128 * 128 on are those of leaves
+    cutting.slope.iter_mut().step_by(every).for_each(|s| *s = 32_768);
+    Arc::new(cutting)
+}
+
+#[test]
+fn the_leaves_after_a_lay_are_those_of_a_full_search() {
+    let (w, styles) = a_window();
+    let mut v = View::new(0, 0);
+    v.pane(&w, [160, 120], &styles);
+    v.leaves_shown();
+    // within the pane, over its borders, and in the place of one that lay there
+    for (area, at, every) in [([0, 0, 79, 59], [0, 0], 3), ([0, 0, 63, 47], [50, 40], 5), ([0, 0, 63, 47], [-20, 100], 2), ([0, 0, 79, 59], [120, -10], 7), ([0, 0, 63, 47], [50, 40], 11)] {
+        v.lay([w.first[0] + at[0], w.first[1] + at[1]], &leafy_cutting(area, every));
+        let got = v.still.leaves.clone().unwrap();
+        assert!(!got.is_empty() && got == all_leaves(&v.still), "laid at {at:?}");
+    }
+}
+
+#[test]
+fn a_shifted_pane_holds_what_a_pane_drawn_afresh_holds() {
+    let _share = crate::crew::sharing_from(2);
+    let (w, styles) = a_window();
+    let cutting = leafy_cutting([0, 0, 159, 119], 3);
+    for threads in [1, 12] {
+        let pane = |first: [i64; 2]| {
+            let mut v = View::new(0, 0);
+            v.threads(threads).pane(&crate::layer::Window { first, ..w.clone() }, [160, 120], &styles).lay(w.first, &cutting);
+            v.leaves_shown();
+            v
+        };
+        let mut walked = pane(w.first);
+        for [dx, dy] in [[8, 0], [0, -4], [-12, 8], [4, 4]] {
+            let first = [w.first[0] + dx, w.first[1] + dy];
+            walked.aim(first);
+            walked.leaves_shown();
+            let fresh = pane(first);
+            let [a, b] = [&walked.still, &fresh.still];
+            assert!(a.key == b.key && a.ids == b.ids && a.raw == b.raw, "{dx}, {dy}");
+            assert!(a.base == b.base && a.out == b.out && a.leafy == b.leafy && a.leaves == b.leaves, "{dx}, {dy}");
+        }
+    }
+}

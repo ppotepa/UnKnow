@@ -60,7 +60,7 @@ struct End {
 /// paint bands of rows, each from black on, and the points before the first colour of a band are put right afterwards.
 pub fn paint(layer: &Layer, sight: &Sight, [x0, y0, x1, y1]: Area, rows: &mut [f32]) {
     let (gw, wide, high) = (layer.gw, x1 + 1 - x0, y1 + 1 - y0);
-    let threads = crew::worth(layer.threads, wide * high, 1000);
+    let threads = crew::worth(layer.threads, wide * high, 2048);
     let some = crew::rows_of(threads, high);
     let (painter, rows) = (Painter::new(layer, sight, false), &mut rows.as_chunks_mut::<4>().0[..high * gw]);
     let mut ends = vec![End::default(); high.div_ceil(some)];
@@ -104,7 +104,7 @@ pub(crate) fn moved(layer: &mut Layer, sight: &Sight, shaded: &[Area], bodies: &
     let all = || shaded.iter().chain(bodies);
     let (Some(from), Some(to)) = (all().map(|a| a[1]).min(), all().map(|a| a[3]).max()) else { return };
     let points = all().map(|a| (a[2] + 1 - a[0]) * (a[3] + 1 - a[1])).sum();
-    let threads = crew::worth(layer.threads, points, 1500);
+    let threads = crew::worth(layer.threads, points, 2048);
     let (some, w) = (crew::rows_of(threads, to + 1 - from), layer.cols);
     let mut out = std::mem::take(&mut layer.out);
     let mut known = std::mem::take(&mut layer.known);

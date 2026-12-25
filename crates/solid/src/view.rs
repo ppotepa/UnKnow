@@ -52,6 +52,29 @@ pub use sight::Sight;
 pub use steps::{Parts, Work};
 pub use window::Held;
 
+/// A point of a composed picture: four bytes, red green blue and 255, or one word, 0x00RRGGBB.
+trait Point: Copy + Send {
+    fn of(rgb: [u8; 3]) -> Self;
+    fn rgb(self) -> [u8; 3];
+}
+impl Point for [u8; 4] {
+    fn of([r, g, b]: [u8; 3]) -> Self {
+        [r, g, b, 255]
+    }
+    fn rgb(self) -> [u8; 3] {
+        [self[0], self[1], self[2]]
+    }
+}
+impl Point for u32 {
+    fn of([r, g, b]: [u8; 3]) -> Self {
+        u32::from_be_bytes([0, r, g, b])
+    }
+    fn rgb(self) -> [u8; 3] {
+        let [_, r, g, b] = self.to_be_bytes();
+        [r, g, b]
+    }
+}
+
 /// The styles of both layers and what goes with them: the first argument of the mock-up's `View.styled`. The plain one
 /// shows all colours as the light gives them.
 #[derive(Clone, Debug)]
@@ -410,39 +433,61 @@ impl View {
             out.fill(0);
             return;
         }
-        let threads = crew::worth(self.threads, self.bw * self.bh, 100_000);
-        let rows = crew::rows_of(threads, self.bh);
-        let bands = out.as_chunks_mut::<4>().0.chunks_mut((rows * self.bw).max(1));
-        crew::each(threads, bands.enumerate().collect(), || (), |_, (n, band): (usize, &mut [[u8; 4]])| {
+        self.compose_rows(out.as_chunks_mut::<4>().0, self.bw);
+    }
+    /// The same as words, one a point, 0x00RRGGBB, into rows of a caller's buffer: row `y` of the screen begins at
+    /// `out[y * stride]`, `stride` at least `bw`. What lies between the rows is left as it was.
+    pub fn compose_words(&self, out: &mut [u32], stride: usize) {
+        if self.bw == 0 || self.bh == 0 {
+            return;
+        }
+        assert!(stride >= self.bw, "rows of the buffer are narrower than the screen");
+        if self.no_picture() {
+            out[..(self.bh - 1) * stride + self.bw].chunks_mut(stride).for_each(|row| row[..self.bw].fill(0));
+            return;
+        }
+        self.compose_rows(out, stride);
+    }
+    /// The whole screen into rows `stride` points apart.
+    fn compose_rows<P: Point>(&self, out: &mut [P], stride: usize) {
+        let (w, h) = (self.bw, self.bh);
+        if w == 0 || h == 0 {
+            return;
+        }
+        let threads = crew::worth(self.threads, w * h, 100_000);
+        let rows = crew::rows_of(threads, h);
+        let bands = out[..(h - 1) * stride + w].chunks_mut(rows * stride);
+        crew::each(threads, bands.enumerate().collect(), || (), |_, (n, band): (usize, &mut [P])| {
             let mut shown = None;
-            for row in 0..band.len() / self.bw {
+            for row in 0..band.len().div_ceil(stride) {
                 let y = n * rows + row;
-                let (before, now) = band.split_at_mut(row * self.bw);
+                let (before, now) = band.split_at_mut(row * stride);
                 // a point of a layer may be some rows of the screen high
                 let from = [&self.still, &self.live].map(|l| y / l.point);
                 if shown == Some(from) {
-                    now[..self.bw].copy_from_slice(&before[(row - 1) * self.bw..]);
+                    now[..w].copy_from_slice(&before[(row - 1) * stride..][..w]);
                 } else {
-                    self.compose_row(from, &mut now[..self.bw]);
+                    self.compose_row(from, &mut now[..w]);
                 }
                 shown = Some(from);
             }
         });
     }
     /// One row of the screen, from these rows of the layers.
-    fn compose_row(&self, from: [usize; 2], out: &mut [[u8; 4]]) {
-        out.fill([0, 0, 0, 255]);
+    fn compose_row<P: Point>(&self, from: [usize; 2], out: &mut [P]) {
+        out.fill(P::of([0; 3]));
         for (l, y) in [&self.still, &self.live].into_iter().zip(from).filter(|(l, y)| *y < l.rows) {
             let points = &l.out.as_chunks::<4>().0[y * l.cols..(y + 1) * l.cols];
             for (out, &[r, g, b, a]) in out.chunks_mut(l.point).zip(points) {
                 match a {
                     0 => {}
-                    255 => out.fill([r, g, b, 255]),
+                    255 => out.fill(P::of([r, g, b])),
                     _ => {
                         let a = f64::from(a) / 255.0;
                         for o in out {
                             let of = |under: u8, over: u8| crate::layer::byte(mix(f64::from(under), f64::from(over), a));
-                            *o = [of(o[0], r), of(o[1], g), of(o[2], b), 255];
+                            let [u, v, w] = o.rgb();
+                            *o = P::of([of(u, r), of(v, g), of(w, b)]);
                         }
                     }
                 }

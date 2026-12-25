@@ -1,7 +1,7 @@
 //! A view as a pane before a wide picture: the still picture is drawn elsewhere, part by part (`Cutting`), and here only
 //! what moves is drawn over it. The pane is as large as the screen. It is moved by whole points, keeps what stays before
 //! it and takes the rest from the cuttings, which also say how near what stands still is where somebody walks.
-use super::{Cutting, Sight, Styles, View};
+use super::{Cutting, Point, Sight, Styles, View};
 use crate::crew;
 use crate::finish::{Finish, Frame};
 use crate::layer::{Area, Layer, Window};
@@ -47,6 +47,32 @@ fn covered(laid: &[Laid], first: [i64; 2], [x0, y0, x1, y1]: Area) -> bool {
         points += some;
     }
     points == (x1 + 1 - x0) * (y1 + 1 - y0)
+}
+/// The fewest points of a pane to a thread when its buffers are moved.
+const MOVED: usize = 100_000;
+
+/// Adds to `out` the places of the leaves in the columns `x0..end` of row `y`; two points round the border of a pane
+/// hold none.
+fn leaves_in(l: &Layer, y: usize, x0: usize, end: usize, out: &mut Vec<u32>) {
+    if y >= 2 && y < l.rows.saturating_sub(2) {
+        let xs = x0.max(2)..end.min(l.cols.saturating_sub(2));
+        out.extend(xs.map(|x| y * l.cols + x).filter(|&i| l.leafy[i] != 0).map(|i| i as u32));
+    }
+}
+/// Finds the leaves of one area anew in a list of those of a whole pane, which stays in order.
+fn leaves_again(l: &Layer, [x0, y0, x1, y1]: Area, leaves: &mut Vec<u32>) {
+    let at = |y: usize| leaves.partition_point(|&i| (i as usize) < y * l.cols);
+    let (a, b) = (at(y0), at(y1 + 1));
+    let mut new = Vec::with_capacity(b - a);
+    let mut old = leaves[a..b].iter().copied().peekable();
+    for y in y0..=y1 {
+        let [left, right, end] = [x0, x1 + 1, l.cols].map(|x| (y * l.cols + x) as u32);
+        new.extend(std::iter::from_fn(|| old.next_if(|&i| i < left)));
+        leaves_in(l, y, x0, x1 + 1, &mut new);
+        while old.next_if(|&i| i < right).is_some() {}
+        new.extend(std::iter::from_fn(|| old.next_if(|&i| i < end)));
+    }
+    leaves.splice(a..b, new);
 }
 /// Moves the points of a buffer so that the one at `by` becomes the first.
 fn shift<T: Copy>(all: &mut [T], by: i64, each: usize) {
@@ -133,13 +159,21 @@ impl View {
             return self;
         }
         let (l, by) = (&mut self.still, dy * cols + dx);
-        shift(&mut l.key, by, 1);
-        shift(&mut l.ids, by, 1);
-        shift(&mut l.raw, by, 4);
-        shift(&mut l.base, by, 4);
-        shift(&mut l.leafy, by, 1);
-        l.out.copy_from_slice(&l.base);
-        l.known.scroll(by);
+        // each buffer by itself; a large pane has them moved side by side
+        let threads = crew::worth(self.threads, l.cols * l.rows, MOVED);
+        let mut key = || shift(&mut l.key, by, 1);
+        let mut ids = || shift(&mut l.ids, by, 1);
+        let mut raw = || shift(&mut l.raw, by, 4);
+        let mut base = || {
+            shift(&mut l.base, by, 4);
+            l.out.copy_from_slice(&l.base);
+        };
+        let mut leafy = || shift(&mut l.leafy, by, 1);
+        let mut known = || l.known.scroll(by);
+        let jobs: Vec<&mut (dyn FnMut() + Send)> = vec![&mut raw, &mut base, &mut key, &mut ids, &mut known, &mut leafy];
+        crew::each(threads, jobs, || (), |_, job| job());
+        // every place has changed
+        l.leaves = None;
         // what has come into view
         if dx != 0 {
             let (a, b) = if dx > 0 { (cols - dx, cols - 1) } else { (0, -dx - 1) };
@@ -192,9 +226,9 @@ impl View {
     fn renew(&mut self, [x0, y0, x1, y1]: Area) {
         let (Some(pane), l) = (&self.pane, &mut self.still) else { return };
         let (cols, first, live) = (l.cols, pane.window.first, &self.live.t);
-        l.leaves = None;
         for y in y0..=y1 {
             let row = y * cols + x0..y * cols + x1 + 1;
+            l.key[row.clone()].fill(-1e9);
             l.ids[row.clone()].fill(-1);
             l.leafy[row.clone()].fill(0);
             l.known.forget(row.clone());
@@ -222,6 +256,10 @@ impl View {
         for y in y0..=y1 {
             let row = (y * cols + x0) * 4..(y * cols + x1 + 1) * 4;
             l.out[row.clone()].copy_from_slice(&l.base[row]);
+        }
+        if let Some(mut leaves) = l.leaves.take() {
+            leaves_again(l, [x0, y0, x1, y1], &mut leaves);
+            l.leaves = Some(leaves);
         }
     }
     /// Takes the finer points of an area of the live layer from the cuttings: how near what stands still is there.
@@ -258,50 +296,59 @@ impl View {
         let [u, v] = [(at[0] - l.at[0]) as usize * q + x % q, (at[1] - l.at[1]) as usize * q + y % q];
         l.cut.keys(&self.live.t, y as f64 + 0.5, v, u..u + 1).next().filter(|k| *k > -1e8)
     }
-    /// Finds the leaves of a pane anew when it has changed.
+    /// Finds the leaves of the whole pane when they are not known: after it has moved.
     pub(super) fn leaves_shown(&mut self) {
         let l = &mut self.still;
         if self.pane.is_none() || l.leaves.is_some() {
             return;
         }
         let mut leaves = Vec::new();
-        for y in 2..l.rows.saturating_sub(2) {
-            let row = y * l.cols + 2..(y + 1) * l.cols - 2;
-            leaves.extend(row.filter(|&i| l.leafy[i] != 0).map(|i| i as u32));
+        for y in 0..l.rows {
+            leaves_in(l, y, 0, l.cols, &mut leaves);
         }
         l.leaves = Some(leaves);
     }
     /// A part of the picture, `w` by `h` points of the screen from the point `from` on: four bytes a point into `out`.
     /// The live layer lies over the still one; both have points of one size.
     pub fn compose_part(&self, from: [usize; 2], [w, h]: [usize; 2], out: &mut [u8]) {
+        self.compose_points(from, [w, h], &mut out.as_chunks_mut::<4>().0[..w * h], w);
+    }
+    /// The same as words, one a point, 0x00RRGGBB, into rows of a caller's buffer: row `y` of the part begins at
+    /// `out[y * stride]`, `stride` at least `w`. What lies between the rows is left as it was.
+    pub fn compose_part_words(&self, from: [usize; 2], size: [usize; 2], out: &mut [u32], stride: usize) {
+        self.compose_points(from, size, out, stride);
+    }
+    /// `compose_part` for either kind of point.
+    fn compose_points<P: Point>(&self, from: [usize; 2], [w, h]: [usize; 2], out: &mut [P], stride: usize) {
         let (a, b, p) = (&self.still, &self.live, self.live.point.max(1));
         let (under, over) = (a.out.as_chunks::<4>().0, b.out.as_chunks::<4>().0);
-        let out = &mut out.as_chunks_mut::<4>().0[..w * h];
-        if w == 0 {
+        if w == 0 || h == 0 {
             return;
         }
+        assert!(stride >= w, "rows of the buffer are narrower than the part");
+        let out = &mut out[..(h - 1) * stride + w];
         // bands of rows of the screen, each by itself
         let threads = crew::worth(self.threads, w * h, 60_000);
         let some = crew::rows_of(threads, h);
-        crew::each(threads, out.chunks_mut(some * w).enumerate().collect(), || (), |_, (n, band): (usize, &mut [[u8; 4]])| {
+        crew::each(threads, out.chunks_mut(some * stride).enumerate().collect(), || (), |_, (n, band): (usize, &mut [P])| {
             let top = from[1] + n * some;
-            for y in 0..band.len() / w {
+            for y in 0..band.len().div_ceil(stride) {
                 let row = (top + y) / p;
                 if y > 0 && row == (top + y - 1) / p {
-                    band.copy_within((y - 1) * w..y * w, y * w);
+                    band.copy_within((y - 1) * stride..(y - 1) * stride + w, y * stride);
                     continue;
                 }
-                let to = &mut band[y * w..(y + 1) * w];
+                let to = &mut band[y * stride..y * stride + w];
                 if row >= a.rows {
-                    to.fill([0, 0, 0, 255]);
+                    to.fill(P::of([0; 3]));
                     continue;
                 }
                 let mut x = 0;
                 while x < w {
                     let col = (from[0] + x) / p;
                     let end = ((col + 1) * p - from[0]).min(w);
-                    let colour = if col < a.cols { one(under[row * a.cols + col], over[row * a.cols + col]) } else { [0, 0, 0, 255] };
-                    to[x..end].fill(colour);
+                    let colour = if col < a.cols { one(under[row * a.cols + col], over[row * a.cols + col]) } else { [0; 3] };
+                    to[x..end].fill(P::of(colour));
                     x = end;
                 }
             }
@@ -309,12 +356,11 @@ impl View {
     }
 }
 /// One point of the still layer with that of the live one over it.
-fn one([r, g, b, a]: [u8; 4], over: [u8; 4]) -> [u8; 4] {
+fn one([r, g, b, a]: [u8; 4], over: [u8; 4]) -> [u8; 3] {
     let under = if a == 0 { [0; 3] } else { [r, g, b] };
-    let [r, g, b] = match over[3] {
+    match over[3] {
         0 => under,
         255 => [over[0], over[1], over[2]],
         much => std::array::from_fn(|k| crate::layer::byte(mix(f64::from(under[k]), f64::from(over[k]), f64::from(much) / 255.0))),
-    };
-    [r, g, b, 255]
+    }
 }

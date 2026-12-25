@@ -201,18 +201,27 @@ impl World {
     }
     /// Takes in all that another world has, as if each of its things had been taken in here one after another: so the
     /// parts of a large world can be made on several threads.
-    pub fn append(&mut self, o: World) -> &mut World {
+    pub fn append(&mut self, mut o: World) -> &mut World {
+        let (mats, tags, lumps) = (std::mem::take(&mut o.mats), std::mem::take(&mut o.part_tag), std::mem::take(&mut o.lumps));
+        self.join(&o, mats.into_iter(), tags.into_iter(), lumps.into_iter())
+    }
+    /// `append` of a world that stays where it is.
+    pub fn append_ref(&mut self, o: &World) -> &mut World {
+        self.join(o, o.mats.iter().cloned(), o.part_tag.iter().cloned(), o.lumps.iter().cloned())
+    }
+    /// What both do: the materials, tags and lumps of `o` are handed in, taken out of it or copied.
+    fn join(&mut self, o: &World, mats: impl ExactSizeIterator<Item = Material>, tags: impl ExactSizeIterator<Item = String>, lumps: impl Iterator<Item = Lump>) -> &mut World {
         let (n0, t0, m0, p0, k0) = (self.nv(), self.nt(), self.mats.len(), self.part_tag.len(), self.patches.len());
-        room(m0 + o.mats.len(), p0 + o.part_tag.len());
+        room(m0 + mats.len(), p0 + tags.len());
         self.v.extend_from_slice(&o.v);
         self.i.extend(o.i.iter().map(|i| i + n0 as u32));
         self.tm.extend(o.tm.iter().map(|m| m + m0 as u16));
         self.tp.extend(o.tp.iter().map(|p| p + p0 as u16));
-        self.mats.extend(o.mats.into_iter().map(|m| Material { base: m.base + m0, ..m }));
-        self.part_tag.extend(o.part_tag);
-        self.lamps.extend(o.lamps);
-        self.patches.extend(o.patches.into_iter().map(|p| Patch { t0: p.t0 + t0, t1: p.t1 + t0, v0: p.v0 + n0, v1: p.v1 + n0, ..p }));
-        self.lumps.extend(o.lumps.into_iter().map(|l| Lump { t0: l.t0 + t0, t1: l.t1 + t0, v0: l.v0 + n0, v1: l.v1 + n0, p0: l.p0 + k0, p1: l.p1 + k0, ..l }));
+        self.mats.extend(mats.map(|m| Material { base: m.base + m0, ..m }));
+        self.part_tag.extend(tags);
+        self.lamps.extend_from_slice(&o.lamps);
+        self.patches.extend(o.patches.iter().map(|p| Patch { t0: p.t0 + t0, t1: p.t1 + t0, v0: p.v0 + n0, v1: p.v1 + n0, ..p.clone() }));
+        self.lumps.extend(lumps.map(|l| Lump { t0: l.t0 + t0, t1: l.t1 + t0, v0: l.v0 + n0, v1: l.v1 + n0, p0: l.p0 + k0, p1: l.p1 + k0, ..l }));
         if o.use_from < usize::MAX {
             self.use_from = self.use_from.min(o.use_from + t0);
         }
@@ -270,5 +279,21 @@ mod tests {
         a.take(&many(40_000), &Take::default());
         b.take(&many(40_000), &Take::default());
         a.append(b);
+    }
+
+    #[test]
+    fn a_world_appended_from_a_borrow_is_the_same() {
+        let part = crate::yard::world();
+        let (mut moved, mut borrowed) = (crate::yard::world(), crate::yard::world());
+        moved.append(part.clone());
+        borrowed.append_ref(&part);
+        let all = |w: &World| {
+            let mats: Vec<_> = w.mats.iter().map(|m| (m.c, m.kind, m.base, m.weight, m.glow, m.always, m.through, m.tex.is_some())).collect();
+            let patches: Vec<_> = w.patches.iter().map(|p| (p.t0, p.t1, p.v0, p.v1, p.lo, p.hi)).collect();
+            let lumps: Vec<_> = w.lumps.iter().map(|l| (l.t0, l.t1, l.v0, l.v1, l.p0, l.p1, l.lo, l.hi, l.thing, l.part.clone())).collect();
+            format!("{:?}", (&w.v, &w.i, &w.tm, &w.tp, &w.part_tag, mats, patches, lumps, w.lamps.len(), w.use_from, w.lo, w.hi))
+        };
+        assert_eq!(moved.nt(), 2 * part.nt());
+        assert!(all(&moved) == all(&borrowed));
     }
 }

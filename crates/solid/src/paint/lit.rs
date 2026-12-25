@@ -109,17 +109,22 @@ impl KnownLights {
             }
         }
     }
-    /// Moves what is known so that the point at `by` becomes the first; what falls off one end comes in at the other, and
-    /// is to be forgotten.
+    /// Moves what is known so that the point at `by` becomes the first; what falls off one end is forgotten, and nothing
+    /// is known of the points that come in at the other.
     pub(crate) fn scroll(&mut self, by: i64) {
         let off = by.unsigned_abs() as usize;
-        if off >= self.at.len() {
+        let n = self.at.len();
+        if off >= n {
             return;
         }
         if by > 0 {
-            self.at.rotate_left(off);
+            self.forget(0..off);
+            self.at.copy_within(off.., 0);
+            self.at[n - off..].fill(0);
         } else {
-            self.at.rotate_right(off);
+            self.forget(n - off..n);
+            self.at.copy_within(..n - off, off);
+            self.at[..off].fill(0);
         }
     }
     /// About how many bytes it takes.
