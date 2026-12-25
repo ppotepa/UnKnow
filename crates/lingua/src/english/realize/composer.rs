@@ -1,6 +1,7 @@
 //! The composer path: its switch and counters, the composed text and the entry points that choose between it and the old realizer.
 
 use super::*;
+use crate::english::lead::lower_first as after_opener;
 
 pub(super) static COMPOSER_STATS: std::sync::Mutex<Vec<(String, u32)>> = std::sync::Mutex::new(Vec::new());
 
@@ -207,25 +208,6 @@ pub(super) fn with_opener(w: &str, text: &str) -> String {
     format!("{}, {}", cap_first(w), after_opener(text))
 }
 
-/// `text` as it goes on after an opener ("As I said, ...", "Well, ..."): only "I" and a name keep their capital.
-pub(in super::super) fn after_opener(text: &str) -> String {
-    let first = text.split(|c: char| !c.is_alphabetic() && c != '\'').next().unwrap_or("");
-    // A word of the lexicon or a function word is a common word and loses its capital after the filler; "I" and any word the
-    // lexicon does not hold (a name) keep it.
-    let lower = first.to_lowercase();
-    let known = super::super::lexicon::lookup(&lower);
-    // A word the language gives a class in lower case is a common word. A second word with a capital that is not "I" makes the
-    // start a name of several words ("The Ember Plow", "Kana Brantham"), which keeps its capital.
-    let classed = crate::english::graph::classes::classify(&lower).first().is_some_and(|w| !w.text.is_empty() && !w.cls.is_empty());
-    let second = text.split_whitespace().nth(1).unwrap_or("");
-    let named = second.chars().next().is_some_and(char::is_uppercase) && second != "I" && !second.starts_with("I'");
-    let plain = first != "I" && !first.starts_with("I'") && !named && (classed || known.noun.is_some() || known.verb.is_some() || super::super::lexicon::is_function(&lower));
-    let mut chars = text.chars();
-    if !plain {
-        return text.to_string();
-    }
-    chars.next().map(|f| f.to_lowercase().chain(chars).collect()).unwrap_or_default()
-}
 
 /// The text of a turn with the speaker's hesitation before its first sentence: a statement only (not a question,
 /// not a single word), and none for a speaker whose idiom has no filler.
