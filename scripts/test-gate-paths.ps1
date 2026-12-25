@@ -110,6 +110,8 @@ try {
     # Golden-only and ui-baseline-only changes select the compiled tests that read them.
     $p = Plan @('golden/town-pin-lines.txt')
     Assert-True (($p.Crates -join ',') -eq 'town' -and $p.Unmapped.Count -eq 0) 'a golden file with a crate prefix selects that crate'
+    $p = Plan @('golden/town-organic.txt')
+    Assert-True (($p.Crates -join ',') -eq 'town') 'the standing town hashes belong to the town (their runs are of -Merge and -Full)'
     $p = Plan @('golden/profile-full.txt')
     Assert-True (($p.Crates -join ',') -eq 'golden,reader') "a golden file with no crate prefix selects the readers of the golden crate: $($p.Crates -join ',')"
     $p = Plan @('docs/ui-baseline/before/x.png')

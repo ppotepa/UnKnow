@@ -20,7 +20,7 @@
 //! `same:utt=<line>`, `same:content=<line>`, `same:act=<line>` and `same:pred=<line>` give the other line
 //! when the first readings agree. A value of `none` stands for an empty list or no value.
 
-use super::{join, Report};
+use super::{join, par, Report};
 use lingua::english::graph::verdict::{question, Kind, Verdict};
 use lingua::english::graph::{expect, read as chart_read, trouble, view};
 use lingua::english::read::{content_of, gap};
@@ -312,12 +312,13 @@ fn row_line(row: &str, at: &str) -> (String, bool) {
 /// The report lines of the text of a case file (`name` is for rows without an id), and the failures.
 fn file_lines(name: &str, text: &str) -> (Vec<String>, usize) {
     let (mut lines, mut failed) = (Vec::new(), 0);
-    for (i, row) in text.lines().enumerate() {
-        let row = row.trim_end_matches('\r');
-        if row.trim().is_empty() || row.starts_with('#') || row.starts_with("id\t") {
-            continue;
-        }
-        let (line, ok) = row_line(row, &format!("{name}:{}", i + 1));
+    let rows: Vec<(usize, &str)> = text
+        .lines()
+        .enumerate()
+        .map(|(i, row)| (i, row.trim_end_matches('\r')))
+        .filter(|(_, row)| !(row.trim().is_empty() || row.starts_with('#') || row.starts_with("id\t")))
+        .collect();
+    for (line, ok) in par::map(&rows, |(i, row)| row_line(row, &format!("{name}:{}", i + 1))) {
         failed += usize::from(!ok);
         lines.push(line);
     }

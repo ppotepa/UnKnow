@@ -280,3 +280,94 @@ def graph_messages(value, key):
     if key != "delivered_parts":
         return [value.strip()]
     return [m.strip(" ;,") for m in re.findall(r"\d+:\d+ (mcl\d+ .+?)(?=[;,]? ?\d+:\d+ mcl\d+ |$)", value.strip())]
+
+
+# The verdicts on one turn: what a fixture asks of the reply and of its /why trace, and the evidence that is missing.
+EFFECTS = ("change", "counterpart", "obligations")
+TRACE_CHECKS = ("reader", "delivered_parts", "open_question", "deeds")
+
+
+def unobserved(case, index, fields, duplicate_fields=()):
+    """Identify missing evidence independently of the semantic verdict."""
+    required = set()
+    for kind, pattern in case["checks"].get(index, ()):
+        if kind in TRACE_CHECKS or kind in ("projection", "mcl"):
+            required.add("choice_schema")
+        if kind in ("composition", "earlier", "graph"):
+            if fields.get("choice_schema") == "1":
+                required.add("turn_graph" if kind == "graph" else kind)
+            else:
+                required.add("choice")
+        elif kind == "mcl":
+            required.add(pattern.key)
+        elif kind not in ("expect", "reject", "speaker"):
+            required.add({"basis": "stage.source", "decision": "reply", "projection": "chosen"}.get(kind, kind))
+    return sorted(key for key in required
+                  if key in duplicate_fields or fields.get(key, "").strip().casefold() in ("", "unobserved"))
+
+
+def check_directives(case, index, words, fields, duplicate_fields=()):
+    """Return mechanical failures for this turn's reply and /why trace."""
+    failures = []
+    for kind, pattern in case["checks"].get(index, ()):
+        if kind == "expect":
+            if not pattern.search(words):
+                failures.append("meaning")
+        elif kind == "reject":
+            if pattern.search(words):
+                failures.append("rejected reply")
+        elif kind == "projection":
+            if ("chosen" in duplicate_fields or "choice_schema" in duplicate_fields or fields.get("choice_schema") != "1"
+                    or not buying_desire(fields.get("chosen", ""), pattern.pattern)):
+                failures.append("wrong chosen projection")
+        elif kind == "mcl":
+            # Relations and variable identity of a graph; node numbers never matter. See Mcl.
+            messages = graph_messages(fields.get(pattern.key, ""), pattern.key)
+            if (fields.get("choice_schema") != "1" or pattern.key in duplicate_fields or "choice_schema" in duplicate_fields
+                    or not messages or not all(_mcl_trace(m) for m in messages)):
+                failures.append(f"missing {pattern.field} MCL")
+            elif not any(graph_matches(m, pattern) for m in messages):
+                failures.append(f"wrong {pattern.field} relation")
+        elif kind == "basis":
+            # What the reply rests on: the name in stage.source ("basis=held by=arm").
+            found = re.match(r"basis=(\w+)", fields.get("stage.source", ""))
+            if not found or "stage.source" in duplicate_fields or not pattern.fullmatch(found[1]):
+                failures.append("wrong basis")
+        elif kind == "speaker":
+            if not pattern.fullmatch(fields.get("speaker", "")):
+                failures.append("wrong speaker")
+        elif kind in EFFECTS:
+            if kind in duplicate_fields or not pattern.fullmatch(fields.get(kind, "")):
+                failures.append("wrong visitor change" if kind == "change" else f"wrong {kind}")
+        elif kind in TRACE_CHECKS:
+            value = fields.get(kind, "")
+            if fields.get("choice_schema") != "1" or kind in duplicate_fields or "choice_schema" in duplicate_fields or not pattern.search(value):
+                failures.append(f"wrong {kind.replace('_', ' ')}")
+        elif kind == "graph":
+            field = "turn_graph" if fields.get("choice_schema") == "1" else "choice"
+            legacy = re.search(r", graph ([\w-]+), anchor ", fields.get("choice", "")) if field == "choice" else None
+            name = legacy[1] if legacy else fields.get("turn_graph", "")
+            if field in duplicate_fields or "choice_schema" in duplicate_fields or not pattern.fullmatch(name):
+                failures.append("wrong turn graph")
+        elif kind == "composition":
+            field = "composition" if fields.get("choice_schema") == "1" else "choice"
+            name = fields.get(field, "")
+            if field == "choice":
+                name = name.partition(",")[0]
+            if field in duplicate_fields or "choice_schema" in duplicate_fields or not pattern.fullmatch(name):
+                failures.append("wrong composition")
+        elif kind == "earlier":
+            field = "earlier" if fields.get("choice_schema") == "1" else "choice"
+            legacy = re.search(r", earlier (mcl\d+ .+?), final ", fields.get("choice", "")) if field == "choice" else None
+            first = legacy[1] if legacy else fields.get("earlier", "")
+            if field in duplicate_fields or "choice_schema" in duplicate_fields or not _mcl_trace(first) or not pattern.search(first):
+                failures.append("wrong earlier question")
+        else:
+            field = "chosen" if kind == "chosen" else "reply"
+            label = "chosen MCL" if kind == "chosen" else "decision MCL"
+            value = fields.get(field, "").strip()
+            if field in duplicate_fields or not _mcl_trace(value):
+                failures.append(f"missing {label}")
+            elif not pattern.search(value):
+                failures.append(f"wrong {label}")
+    return failures

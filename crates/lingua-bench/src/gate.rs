@@ -16,7 +16,7 @@
 //! [`GATE_READS_BACK_AT_LEAST`]. `--gate-full` prints the larger sets, `--gate-strict` fails unless
 //! every text reads back as the same MCL, and `--probe "line|line"` prints the reading of lines.
 
-use super::{join, Report};
+use super::{join, par, Report};
 use lingua::english::compose::Style;
 use lingua::english::constructions::{construct, nobody, say, Gap, Piece, Who};
 use lingua::english::speech::heard as reading_to_mcl;
@@ -353,8 +353,9 @@ fn run(msgs: Vec<Message>) -> Tally {
     let mut out = 0;
     let groups = group(msgs, &mut out);
     t.out = out;
-    for g in groups {
-        let (fate, back) = gate_of(&g, &cx);
+    // Each text is read on whichever thread is free; the tally is made in the order of the texts.
+    let fates = par::map(&groups, |g| gate_of(g, &cx));
+    for (g, (fate, back)) in groups.iter().zip(fates) {
         match fate {
             Fate::Same => t.same += 1,
             Fate::Class => t.class += 1,

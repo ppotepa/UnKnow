@@ -9,11 +9,11 @@ use super::*;
 pub(crate) fn round_trip_lines(examples: &[Example], cx: &LanguageContext) -> Vec<String> {
     let mut out = Vec::new();
     let (mut same, mut content, mut total) = (0, 0, 0);
-    for ex in examples {
-        let Ok(text) = &ex.composed else { continue };
+    let said: Vec<(&Example, &String)> = examples.iter().filter_map(|ex| ex.composed.as_ref().ok().map(|t| (ex, t))).collect();
+    let analyses = par::map(&said, |(_, text)| Engine.analyze(text, cx));
+    for ((ex, text), analysis) in said.into_iter().zip(analyses) {
         total += 1;
         let original = ex.msg.canonical();
-        let analysis = Engine.analyze(text, cx);
         let back = analysis.readings.first().map(|r| reading_to_mcl(r).0);
         let back_text = back.as_ref().map_or_else(|| "none".to_string(), Message::spell);
         let exact = back.as_ref().is_some_and(|b| original.covers(b) && b.covers(&original));
