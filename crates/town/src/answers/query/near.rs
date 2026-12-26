@@ -30,6 +30,12 @@ pub(crate) fn near(q: &Query, question: &Message, reg: Register, fits: &dyn Fn(&
             return Some(Near { plans, answers: true, partial: false });
         }
     }
+    if let Some(plan) = origin(question, reg) {
+        return Some(Near { plans: vec![(plan, Basis::World("kinds"))], answers: true, partial: false });
+    }
+    if let Some(plan) = of_character(q, question).and_then(|f| said_unasked(q, &f, reg)) {
+        return Some(Near { plans: vec![(plan, Basis::Inferred("people"))], answers: true, partial: false });
+    }
     if let Some(plan) = not_remembered(q, question).and_then(|f| said_unasked(q, &f, reg)) {
         return Some(Near { plans: vec![(plan, Basis::SelfModel)], answers: true, partial: false });
     }
@@ -60,6 +66,95 @@ fn not_remembered(q: &Query, question: &Message) -> Option<Found> {
         attrs.negative = true;
     }
     Some(Found { message, basis: Basis::SelfModel, certainty: Certainty::Think })
+}
+
+/// "Milk comes from the cow.", to "What is milk made from?" and "Where does milk come from?": the origin the world's files give a
+/// kind of thing, its own or that of the kind it is of. What a thing is made of is said before (`kinds`).
+fn origin(question: &Message, reg: Register) -> Option<SpeechPlan> {
+    let (concept, roles, attrs) = event(question)?;
+    let of = match lingua::mcl::legend::name_of(concept) {
+        "Make" => Role::Theme,
+        "Come" => Role::Agent,
+        _ => return None,
+    };
+    if question.act != MAct::AskWh || asked_role(question) != Some(Role::Source) || attrs.negative || tense(attrs) != Tense::Now {
+        return None;
+    }
+    let thing = match node(question, roles.iter().find(|(r, _)| *r == of)?.1)? {
+        Node::En(e) => e,
+        _ => return None,
+    };
+    let (entry, kind) = super::super::restated::kind_of(thing)?;
+    let files = worldgraph::graph();
+    let tongue = crate::speech::default_tongue();
+    files.linked(entry, "comes_from").into_iter().find_map(|from| {
+        let source = files.names_of("legend", from).find_map(lingua::mcl::legend::concept)
+            .map_or(Ent::Entry(files.key_of(from)), |c| Ent::Desc { concept: c, count: None, qualities: Vec::new(), of: None, given: false });
+        let attrs = lingua::mcl::Attrs::NONE;
+        let nodes = vec![
+            Node::Ev { concept: lingua::mcl::legend::concept("Come")?, roles: vec![(Role::Agent, NodeId(1)), (Role::Source, NodeId(2)), (Role::Goal, NodeId(3))], attrs },
+            Node::En(kind.clone()),
+            Node::En(source),
+            Node::En(Ent::Unknown),
+        ];
+        let m = Message { act: MAct::Assert, certainty: MCertainty::Sure, nodes, names: Vec::new(), ..question.clone() }.canonical();
+        m.validate().ok()?;
+        tongue.plan_of(&m, reg).filter(|p| tongue.preserves_plan(&m, p))
+    })
+}
+
+/// From this familiarity on a resident knows what another is like (`people::manner`).
+const KNOWS_WELL: u8 = 15;
+
+/// "I think Yora trusts people.", "I think Kan is honest.": a side of the character, which one knows of oneself and of those one knows
+/// well, asked by its quality or by the trust it shows (whether one trusts is the other side of being suspicious). Of another it is
+/// a thought, and what is a reproach is told only to one it is told openly.
+fn of_character(q: &Query, question: &Message) -> Option<Found> {
+    use super::super::people::{tells, Tells};
+    use super::super::selfmodel::traits;
+    use lingua::mcl::{dict, legend};
+    let (concept, roles, attrs) = event(question)?;
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| match node(question, *id) {
+        Some(Node::En(e)) => Some(e),
+        _ => None,
+    });
+    let people = |e: &Ent| matches!(e, Ent::Unknown | Ent::Speaker)
+        || matches!(e, Ent::Desc { concept, of: None, .. } if matches!(legend::name_of(*concept), "Person" | "Stranger"));
+    let (of, quality) = match legend::name_of(concept) {
+        "Rely" if at(Role::Patient).is_none_or(people) => (at(Role::Agent)?, "Suspicious"),
+        "Be" | "Feel" => match at(Role::Quality)? {
+            Ent::Desc { concept, of: None, .. } | Ent::Kind(concept) => (at(Role::Theme).or_else(|| at(Role::Agent))?, legend::name_of(*concept)),
+            _ => return None,
+        },
+        _ => return None,
+    };
+    if question.act != MAct::AskIf || attrs.negative || tense(attrs) == Tense::Past {
+        return None;
+    }
+    let whom = match who(q, question, of) {
+        Who::Person(p) => PersonId(p),
+        Who::Name(name) => crate::hear::met(&q.g.sim.world().people, &q.g.soc.minds, q.me)(&name)?,
+        _ => return None,
+    };
+    let held = traits::traits_of(traits::whose(q.g, whom)?).into_iter().find(|t| t.quality == quality)?;
+    if whom != q.me {
+        let known = q.g.soc.minds.relation(q.me, whom).familiarity >= KNOWS_WELL;
+        // a bad quality held, and a good one lacking, are reproaches
+        let bad = legend::concept(quality).zip(legend::concept("Bad")).is_some_and(|(a, b)| dict::is_a(a, b)) || quality == "Suspicious";
+        let told = tells(q.g.soc.minds.relation(q.me, q.asker).trust);
+        if whom == q.asker || !known || told == Tells::Not || held.holds == bad && told != Tells::Openly {
+            return None;
+        }
+    }
+    let mut message = crate::memory::bound(question, q.asker, q.me)?;
+    message.act = MAct::Assert;
+    let (certainty, says) = if whom == q.me { (Certainty::Sure, MCertainty::Sure) } else { (Certainty::Think, MCertainty::Think) };
+    message.certainty = says;
+    if let Some(Node::Ev { attrs, .. }) = message.nodes.first_mut() {
+        attrs.negative = held.holds == (legend::name_of(concept) == "Rely");
+        attrs.tense = None;
+    }
+    Some(Found { message, basis: Basis::Inferred("people"), certainty })
 }
 
 /// Whether the record fills a role the question does not name: what the question itself gives is not said back to it.

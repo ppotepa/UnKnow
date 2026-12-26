@@ -196,3 +196,49 @@ fn a_deed_of_ones_own_with_no_record_is_denied_as_far_as_one_remembers() {
         assert!(said.as_ref().is_none_or(|(texts, _)| texts.iter().all(|x| !x.contains("I think I"))), "{nodes}: {said:?}");
     }
 }
+
+#[test]
+fn where_a_kind_of_thing_comes_from_is_said_from_the_files() {
+    let t = town();
+    for nodes in [
+        "n0 Ev Make agent:n1 theme:n2 source:n3 t:now | n1 En unknown | n2 En entry:cheese | n3 En asked",
+        "n0 Ev Come agent:n1 source:n2 goal:n3 t:now | n1 En D Seed given | n2 En asked | n3 En unknown",
+    ] {
+        let (texts, answers) = said(&t, PersonId(0), &format!("{WH} | {nodes}")).unwrap_or_else(|| panic!("{nodes}"));
+        assert!(answers && texts[0].contains("comes from") && !texts[0].contains(" now"), "{texts:?}");
+    }
+    // where a person comes from is not the files' to say
+    assert!(said(&t, PersonId(0), &format!("{WH} | n0 Ev Come agent:n1 source:n2 goal:n3 t:now | n1 En name:0 | n2 En asked | n3 En unknown | names Oda")).is_none());
+}
+
+#[test]
+fn a_side_of_the_character_is_told_of_one_known_well_and_a_reproach_only_openly() {
+    let t = town();
+    let people = t.sim.world().people.len() as u32;
+    let (mut told, mut kept) = (0, 0);
+    for me in (0..people).map(PersonId) {
+        for of in (0..people).map(PersonId).filter(|of| *of != me) {
+            let name = t.sim.world().people[of.index()].name.clone();
+            let known = t.soc.minds.relation(me, of).familiarity >= KNOWS_WELL;
+            let answer = said(&t, me, &format!("{IF} | n0 Ev Rely agent:n1 patient:n2 t:now | n1 En name:0 | n2 En D Stranger q:Plural | names {name}"));
+            let suspicious = traits_of(&t, of, "Suspicious");
+            match answer {
+                Some((texts, true)) => {
+                    assert!(known && !suspicious && texts[0].contains("I think") && !texts[0].contains("n't"), "{texts:?}");
+                    told += 1;
+                }
+                _ => kept += u32::from(known && suspicious),
+            }
+        }
+    }
+    assert!(told > 0 && kept > 0, "{told} {kept}");
+    // of oneself it is known, not thought
+    let (texts, _) = said(&t, PersonId(0), &format!("{IF} | n0 Ev Rely agent:n1 patient:n2 t:now | n1 En addressee | n2 En D Person q:Plural")).expect("a side of oneself");
+    assert!(texts[0].starts_with("I ") && !texts[0].contains("think"), "{texts:?}");
+}
+
+fn traits_of(t: &Town, of: PersonId, quality: &str) -> bool {
+    use super::super::super::selfmodel::traits;
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    traits::traits_of(traits::whose(&g, of).expect("a person")).into_iter().any(|x| x.quality == quality && x.holds)
+}
