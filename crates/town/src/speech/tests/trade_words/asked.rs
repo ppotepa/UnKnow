@@ -98,3 +98,11 @@ fn one_who_needs_a_ware_of_another_trade_hears_who_makes_it() {
         ("host", "I need a basket.", "I don't have baskets.", "What do you mean"),
     ]);
 }
+
+#[test]
+fn a_counted_thing_not_had_is_denied_in_the_plural() {
+    check(&[
+        ("potter", "How much is the jug?", "I don't have jugs.", ""),
+        ("potter", "How much is the big jug?", "I don't have jugs.", ""),
+    ]);
+}

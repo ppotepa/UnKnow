@@ -513,7 +513,7 @@ fn maker(a: &Ask, node: GraphNode) -> Option<SpeechPlan> {
 }
 
 /// The kinds of people who make a thing: who does the activity that results in it, else whom its entry says it is made by.
-fn makers_of(node: GraphNode) -> Vec<GraphNode> {
+pub(crate) fn makers_of(node: GraphNode) -> Vec<GraphNode> {
     let gr = graph();
     let doers: Vec<GraphNode> = gr.makers(node).into_iter().filter(|&x| gr.act_spec(x).is_some_and(|y| y.0 == "make")).filter_map(|x| gr.doer_of(&gr.resolve(x))).filter(|&k| gr.node(k).id != "person").collect();
     if doers.is_empty() {

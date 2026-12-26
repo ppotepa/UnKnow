@@ -81,9 +81,18 @@ fn strange(language: &dyn Tongue, a: &Analysis, by_word: bool) -> Option<(lingua
 /// A line that turns on a thing the resident knows nothing of, denied as that: none for a line that asks no such thing.
 fn thing_denial(language: &dyn Tongue, a: &Analysis, r: &lingua::speech_plan::Repair, surface: &str) -> Option<lingua::plan::ClarificationWords> {
     strange(language, a, true).and_then(|(style, entry)| match entry {
+        // "I need a horseshoe." is not denied as a stranger when somebody makes the thing: the answer names who does.
+        Some(key) if needed(language, a) && worldgraph::graph().by_key(key).is_some_and(|n| !crate::answers::unanswered::makers_of(n).is_empty()) => None,
         Some(key) => entry_denial(language, surface, key, style),
         None => language.clarify(surface, language.clarification(Some(r)), style),
     })
+}
+
+/// Whether the line says its speaker needs something.
+fn needed(language: &dyn Tongue, a: &Analysis) -> bool {
+    use lingua::mcl::{legend, Node};
+    let Some(best) = a.readings.first() else { return false };
+    matches!(language.heard(best).0.nodes.first(), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Need")
 }
 
 /// The denial of an entry of the world's files: its noun, as a count noun said with "a" (so it is told in the plural) or a mass
@@ -98,7 +107,10 @@ fn entry_denial(language: &dyn Tongue, surface: &str, key: u32, style: lingua::p
         let letter = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
         !letter(said[..start].chars().next_back()) && !letter(said[end..].chars().next())
     }));
-    if let Some((start, end)) = at.filter(|_| said.len() == surface.len()) {
+    let counted = !(lemma.mass || lemma.plural_only);
+    // one that is counted and not had is denied in the plural ("I don't have jugs."), whatever article the line gave it
+    let denied = counted && matches!(style, lingua::plan::ClarificationStyle::NoStock);
+    if let Some((start, end)) = at.filter(|_| !denied && said.len() == surface.len()) {
         return language.clarify(surface, lingua::plan::Clarification::Word { start, end, class_only: false }, style);
     }
     let line = if lemma.mass || lemma.plural_only { lemma.lemma.clone() } else { format!("{} {}", language.article(&lemma.lemma), lemma.lemma) };
