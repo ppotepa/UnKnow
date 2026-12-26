@@ -16,7 +16,7 @@ fn a_resident_quotes_and_sells_the_places_stock_only_while_working_there_inside(
     let mut stands = resident_stands(&f.sim);
     stands.push(Stand { who: visitor, ..stands[host.index()] });
     let stock = |f: &mut Fix, stands: &[Stand], who: PersonId| {
-        let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects, stands: stands.to_vec(), quote: None, requests: &[] };
+        let g = Ground { sim: &f.sim, soc: &f.soc, needs: f.life.needs.as_ref(), living: f.life.living.as_ref(), projects: &f.life.projects, stands: stands.to_vec(), quote: None, requests: &[] };
         crate::reply::own_things(&g, who, Kind::Loaf).iter().map(|m| u32::from(m.1)).sum::<u32>()
     };
     // The host works at the inn and stands in it: the stock is quotable.
@@ -71,12 +71,12 @@ fn two_listeners_with_different_words_understand_one_line_differently() {
     chat.set_vocab(b, &without, &without);
     let mut replies = Vec::new();
     for who in [a, b] {
-        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None, requests: &[] };
         let u = Utter { id: chat.fresh_id(), speaker: f.visitor, from: me, text: "Can I borrow your axe until tomorrow?".into(), volume: Volume::Say, to: Some(who) };
         let d = chat.say(u, f.sim.now(), &g);
         let mine = d.iter().find(|d| d.listener == who).unwrap();
         assert_eq!(mine.reach, Reach::Responding);
-        let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), requests: &[], stands: stands.clone(), minds: None };
+        let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(), requests: &[], stands: stands.clone(), minds: None };
         let out = chat.tick(f.sim.now().plus(30), &mut gm);
         replies.push(out.into_iter().next().expect("a reply").0);
     }
@@ -389,7 +389,7 @@ fn answer_owed_to_another_survives_a_new_line() {
         chat.set_mode(mode);
         chat.set_vocab(a, &all, &all);
         chat.set_vocab(b, &all, &all);
-        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None, requests: &[] };
         let qid = chat.fresh_id();
         let ask = Utter { id: qid, speaker: b, from: stands[1], text: "Do you have bread?".into(), volume: Volume::Say, to: Some(a) };
         chat.say(ask, f.sim.now(), &g);
@@ -397,7 +397,7 @@ fn answer_owed_to_another_survives_a_new_line() {
         let hello = Utter { id: chat.fresh_id(), speaker: a, from: stands[0], text: "Hello".into(), volume: Volume::Say, to: Some(b) };
         chat.say(hello, f.sim.now(), &g);
         let kept = chat.pending.iter().any(|p| p.me == a && p.speaker == b && p.because == qid);
-        let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), requests: &[], stands: stands.clone(), minds: None };
+        let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(), requests: &[], stands: stands.clone(), minds: None };
         let out = chat.tick(f.sim.now().plus(30), &mut gm);
         (kept, out.iter().any(|(s, _)| s.utter.speaker == a && s.because == qid))
     };

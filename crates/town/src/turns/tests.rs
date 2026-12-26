@@ -298,6 +298,7 @@ fn low_listening_waits_for_turn_six_and_leaves_bored_or_busy() {
     let g = Ground {
         sim: &sim,
         soc: &soc,
+        needs: None,
         living: Some(&living),
         projects: &projects,
         stands: crate::speech::resident_stands(&sim),

@@ -7,7 +7,6 @@
 //! no number is written here as a threshold. What happened to others without this resident's knowing is not in the
 //! answer: `mishap` lists only what the resident's own beliefs hold, so an empty list means "nothing held", not
 //! "nothing happened".
-// P34 wires these functions into the answers; until then nothing calls them.
 #![allow(dead_code)]
 
 use kernel::{GameTime, PersonId};
@@ -45,7 +44,11 @@ pub(crate) fn hunger(me: PersonId, g: &Ground) -> Level {
     if !l.is_resident(me) {
         return Level::Unknown;
     }
-    let h = l.hunger(me);
+    hunger_level(l.hunger(me))
+}
+
+/// The same thresholds used by daily meals and the hunger report.
+pub(crate) fn hunger_level(h: u8) -> Level {
     if h < living::WANTS_MEAL {
         Level::Fed
     } else if h < living::HUNGRY {
@@ -55,13 +58,12 @@ pub(crate) fn hunger(me: PersonId, g: &Ground) -> Level {
     }
 }
 
-/// The tiredness of a resident, from the level `drive::Needs` keeps for it.
-///
-/// The kept level is `drive::Needs::rest` (drive.rs:223), held by `Life` (lib.rs, field `needs`), and `Ground` does
-/// not carry it. Until it does, the answer is `Level::Unknown`; `rest_level` is the line for that day. The smallest
-/// change: a `needs` reference on `Ground` (speech.rs:136), read with `drive::Needs::rest`.
-pub(crate) fn rest(_me: PersonId, _g: &Ground, _now: GameTime) -> Level {
-    Level::Unknown
+/// Only a resident's own, measured rest level can answer. No clocks or further simulation.
+pub(crate) fn rest(me: PersonId, g: &Ground, _now: GameTime) -> Level {
+    if !g.living.is_some_and(|l| l.is_resident(me)) {
+        return Level::Unknown;
+    }
+    g.needs.and_then(|n| n.rest_sample(me)).map_or(Level::Unknown, rest_level)
 }
 
 /// The level of a kept tiredness (`drive::Needs::rest`, a value of 0 to 100 as `Needs::rest` returns it) against

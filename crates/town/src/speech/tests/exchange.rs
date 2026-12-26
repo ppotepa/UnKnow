@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn a_native_resident_knows_every_concept_and_the_old_one_lacks_the_rare_words() {
     let f = Fix::new();
-    let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] };
+    let g = Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] };
     let n = f.sim.bodies().len() as u32;
     let (mut old, mut native) = (Chat::new(), Chat::new());
     let mut on = crate::features::Organic::default();
@@ -27,7 +27,7 @@ fn variants_spread_only_through_understood_speech_in_town() {
     let mut f = Fix::new();
     let (mut chat, [a, _, far], me, stands) = variant_chat(&mut f);
     let v = (0..4).map(gv).find(|c| chat.variants().weight(a, *c) == 0 && chat.variants().weight(far, *c) == 0).expect("a variant neither holds");
-    let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None, requests: &[] };
     chat.set_next_line_var(LineVar { greeting: Some(v), item: None });
     let u = Utter { id: chat.fresh_id(), speaker: f.visitor, from: me, text: "Hello".into(), volume: Volume::Say, to: Some(a) };
     let d = chat.say(u, f.sim.now(), &g);
@@ -50,7 +50,7 @@ fn successful_greetings_reinforce() {
         let (mut chat, [a, b, _], _, stands) = variant_chat(&mut f);
         let va = (0..4).map(gv).max_by_key(|c| chat.variants().weight(a, *c)).unwrap();
         let vb = (0..4).map(gv).max_by_key(|c| chat.variants().weight(b, *c)).unwrap();
-        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None, requests: &[] };
         let from = |w: PersonId| *stands.iter().find(|s| s.who == w).unwrap();
         let before = chat.variants().weight(a, va);
         let now = f.sim.now();
@@ -131,7 +131,7 @@ fn s2_an_open_question_goes_to_the_last_partner_when_near_else_to_the_nearest_fa
         let sight = Sight::of(f.sim.world(), &about);
         let hearers: Vec<(PersonId, i32, bool)> = about
             .iter()
-            .filter(|s| sight.together(&at, s, 5) && !reply::asleep(&Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] }, s.who))
+            .filter(|s| sight.together(&at, s, 5) && !reply::asleep(&Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] }, s.who))
             .map(|s| (s.who, gap(&at, s), faces_toward(f.sim.bodies()[s.who.index()].facing, s, &at)))
             .collect();
         let nearest = hearers.iter().filter(|h| h.2).map(|h| h.1).min();
@@ -331,7 +331,7 @@ fn a_resentful_person_answers_curtly() {
     // The hour's recovery is not due yet: the anger is still there when the host answers.
     h.life.feel_next = h.sim.now().plus(GameTime::DAY);
     {
-        let g = Ground { sim: &h.sim, soc: &h.soc, living: None, projects: h.life.projects(), stands: resident_stands(&h.sim), quote: None, requests: &[] };
+        let g = Ground { sim: &h.sim, soc: &h.soc, needs: None, living: None, projects: h.life.projects(), stands: resident_stands(&h.sim), quote: None, requests: &[] };
         assert_eq!(reply::stance(h.host, h.visitor, &g, 0), (false, true), "anger 80 is heated");
     }
     let said = only(tell_host(&mut h, ask));
@@ -349,7 +349,7 @@ fn an_unwilling_listener_answers_a_statement_curtly() {
         f.life.set_affect(true, &mut f.soc);
         let (visitor, me) = (f.visitor, PersonId(k));
         let stands = resident_stands(&f.sim);
-        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] };
+        let g = Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] };
         let away = me != f.host && stands[me.index()].place.is_some_and(|pl| pl != f.sim.world().people[me.index()].work) && !reply::asleep(&g, me);
         if !away {
             continue;
@@ -361,7 +361,7 @@ fn an_unwilling_listener_answers_a_statement_curtly() {
         fe.set(overmind::affect::Channel::Shame, Unit::ONE);
         f.soc.set_feelings(me, fe);
         f.life.feel_next = f.sim.now().plus(GameTime::DAY);
-        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: resident_stands(&f.sim), quote: None, requests: &[] };
+        let g = Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(), stands: resident_stands(&f.sim), quote: None, requests: &[] };
         let w = reply::willing_toward(me, visitor, &g);
         assert!((10..25).contains(&w), "unwilling, but not so low as to ignore: {w}");
         let d = f.say("I am a baker.", Volume::Say, Some(me));

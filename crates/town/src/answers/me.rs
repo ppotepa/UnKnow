@@ -8,6 +8,7 @@ use world::character::Character;
 use world::Activity;
 
 use crate::speech::Ground;
+use super::wellbeing::{self, Level};
 
 /// Sadness, anger and fear (percent) from which one is sad, angry or afraid. `own::feel` and the facts of
 /// `selfmodel` read the same bar.
@@ -33,8 +34,9 @@ pub enum Matter {
 /// The facts of one resident at one moment, read once.
 pub struct Me {
     pub hour: u32,
-    /// 0 (fed) to 100 (starving); 0 when the town has no living state.
-    pub hunger: u8,
+    /// Absent readings remain unknown, including in the facts offered to a query.
+    pub food: Level,
+    pub rest: Level,
     pub anxiety: u8,
     pub anger: u8,
     pub sadness: u8,
@@ -73,7 +75,8 @@ impl Me {
         let rel = g.soc.minds.relation(me, asker);
         Some(Me {
             hour: now.hour() as u32,
-            hunger: g.living.map_or(0, |l| l.hunger(me)).min(100),
+            food: wellbeing::hunger(me, g),
+            rest: wellbeing::rest(me, g, now),
             anxiety: mood.anxiety,
             anger: mood.anger,
             sadness: mood.sadness,
@@ -90,15 +93,18 @@ impl Me {
     }
 
     pub fn hungry(&self) -> bool {
-        self.hunger >= 55
+        self.food == Level::Hungry
     }
 
-    /// Worn out by the hour: the world models no tiredness, so it is the hour of the night.
+    pub fn wants_meal(&self) -> bool {
+        matches!(self.food, Level::Wants | Level::Hungry)
+    }
+
     pub fn tired(&self) -> bool {
-        !(6..21).contains(&self.hour)
+        self.rest == Level::Pressing
     }
 
-    /// Past the hour when one is about (the same bar `how_i_am` uses for "I want to sleep").
+    /// Whether to end the day is still a matter of the hour.
     pub fn late(&self) -> bool {
         !(5..22).contains(&self.hour)
     }

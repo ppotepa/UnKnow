@@ -32,7 +32,7 @@ fn town() -> Town {
 
 /// What the town holds of the kind a line asks about, as resident `me` says it; none when nothing is added.
 fn held(t: &Town, me: u32, line: &str) -> Option<String> {
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let tr = Trade::OLD;
     let q = crate::answers::query::Query { me: PersonId(me), asker: PersonId(t.sim.world().people.len() as u32), now: t.sim.now(), g: &g, tr: &tr };
     let cx = LanguageContext::everything();

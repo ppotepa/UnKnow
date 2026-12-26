@@ -13,7 +13,8 @@ use crate::answers::own::Ask;
 use crate::answers::Said as _;
 
 /// The state and whether it holds, in the order they are told.
-pub(super) fn states(me: &Me) -> [(Quality, bool); 6] {
+pub(super) fn states(me: &Me) -> impl Iterator<Item = (Quality, bool)> + '_ {
+    use crate::answers::wellbeing::Level;
     [
         (Quality::Afraid, me.afraid()),
         (Quality::Angry, me.angry()),
@@ -21,7 +22,11 @@ pub(super) fn states(me: &Me) -> [(Quality, bool); 6] {
         (Quality::Happy, me.glad()),
         (Quality::Hungry, me.hungry()),
         (Quality::Tired, me.tired()),
-    ]
+    ].into_iter().filter(move |(state, _)| match state {
+        Quality::Hungry => me.food != Level::Unknown,
+        Quality::Tired => me.rest != Level::Unknown,
+        _ => true,
+    })
 }
 
 /// "What's wrong?": its own trouble now, a state it is in or a good it is short of, else nothing much.
@@ -37,7 +42,7 @@ fn trouble(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     if me.keeps(Matter::Feeling) {
         return Some(crate::answers::own::refuse_kin(a));
     }
-    if let Some((quality, _)) = states(&me).into_iter().find(|&(q, holds)| holds && q != Quality::Happy) {
+    if let Some((quality, _)) = states(&me).find(|&(q, holds)| holds && q != Quality::Happy) {
         return Some(Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(quality).register(a.reg).said());
     }
     Some(match super::wants::needed(a.me, a.g, a.now) {

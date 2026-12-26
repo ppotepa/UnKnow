@@ -36,7 +36,7 @@ fn with_intent_off_nothing_is_written_of_a_posting() {
 }
 
 pub(super) fn ground<'a>(sim: &'a Sim, soc: &'a Society, life: &'a Life, projects: &'a crate::project::Projects) -> crate::speech::Ground<'a> {
-    crate::speech::Ground { sim, soc, living: None, projects, stands: crate::speech::resident_stands(sim), quote: None, requests: life.requests() }
+    crate::speech::Ground { sim, soc, needs: None, living: None, projects, stands: crate::speech::resident_stands(sim), quote: None, requests: life.requests() }
 }
 
 pub(super) fn content(pred: Concept, agent: Arg, thing: Arg) -> lingua::speech_plan::Content {

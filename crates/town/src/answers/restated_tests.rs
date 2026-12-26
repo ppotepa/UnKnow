@@ -35,7 +35,7 @@ fn reply_to(t: &Town, me: PersonId, line: &str) -> (String, String, Vec<String>)
 
 /// The same from one who is as willing as `bias` makes them, and listens as well as `listening` says.
 fn reply_as(t: &Town, me: PersonId, line: &str, bias: i8, listening: Option<u8>) -> (String, String, Vec<String>) {
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &t.requests };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &t.requests };
     let cell = std::cell::RefCell::new(crate::trace::Trace::default());
     let tr = Trade { guard_sales: true, organic: true, basis: true, intent: true, canon: true, ladder: true, worldgraph: true, wide_memory: true, focus_on: true, peel: true, orders: true, listening, trace: Some(&cell), ..Trade::OLD };
     let mut ctx = know::context::Context::new(1);
@@ -346,7 +346,7 @@ fn why_one_stays_at_a_place_is_what_one_does_there() {
     for (at, verb) in [(place, "eat"), (me.work, "work")] {
         let text = format!("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Stay agent:n1 place:n2 cause:n3 t:now a:state | n1 En addressee | n2 En name:0 | n3 En asked | names {}", world.place(at).name);
         let put = super::question(&lingua::mcl::Message::parse(&text).expect("a message")).expect("a plainer question");
-        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &t.requests };
+        let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &t.requests };
         let ask = crate::answers::own::Ask { me: me.id, asker: PersonId(world.people.len() as u32), now: t.sim.now(), reg: lingua::marks::Register::Plain, g: &g };
         let plan = crate::answers::selfmodel::lived(&ask, &put, true).expect("a reason");
         let said = crate::test_tongue::tongue().realize(&plan, &LanguageContext::everything()).text;

@@ -18,7 +18,7 @@ fn says(line: &str) -> Vec<String> {
     let mut stands = crate::speech::resident_stands(&sim);
     stands.push(Stand::outdoors(asker, Pos::new(0, 0)));
     let projects = crate::project::Projects::new();
-    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands, quote: None, requests: &[] };
+    let g = Ground { sim: &sim, soc: &soc, needs: None, living: None, projects: &projects, stands, quote: None, requests: &[] };
     tongue().apply(&lingua::bridge::Switches { peel: Some(true), ..Default::default() });
     let analysis = tongue().analyze(line, &LanguageContext::everything());
     let tr = Trade { organic: true, intent: true, peel: true, ..Trade::OLD };

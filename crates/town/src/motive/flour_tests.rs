@@ -176,7 +176,7 @@ fn a_wrong_report_checked_lowers_trust() {
 fn stranger_names_his_grain() {
     let mut f = fixtures::flour(false);
     let (stands, words) = (crate::speech::resident_stands(&f.sim), |f: &mut fixtures::Flour| {
-        let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects, stands: Vec::new(), quote: None, requests: &[] };
+        let g = Ground { sim: &f.sim, soc: &f.soc, needs: f.life.needs.as_ref(), living: f.life.living.as_ref(), projects: &f.life.projects, stands: Vec::new(), quote: None, requests: &[] };
         f.life.chat.words(fixtures::STRANGER, &g)
     });
     let _ = stands;

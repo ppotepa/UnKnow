@@ -32,7 +32,7 @@ fn town() -> Town {
 
 impl Town {
     fn ground(&self) -> Ground<'_> {
-        Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &self.requests }
+        Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &self.requests }
     }
 
     fn asker(&self) -> PersonId {
@@ -50,7 +50,7 @@ impl Town {
 }
 
 fn calm() -> Me {
-    Me { hour: 12, hunger: 0, anxiety: 0, anger: 0, sadness: 0, fear: 0, health: 100, working: false, at_work: false, next_in: 60, next: Activity::Work, familiarity: 50, character: Character::default(), age: 30 }
+    Me { hour: 12, food: crate::answers::wellbeing::Level::Fed, rest: crate::answers::wellbeing::Level::Rested, anxiety: 0, anger: 0, sadness: 0, fear: 0, health: 100, working: false, at_work: false, next_in: 60, next: Activity::Work, familiarity: 50, character: Character::default(), age: 30 }
 }
 
 /// The facts of one kind read from a module, for a state of the resident.
@@ -83,7 +83,7 @@ fn any(out: &[Message], needle: &str) -> bool {
 fn hunger_wants_food_and_calm_wants_nothing() {
     let t = town();
     let me = t.person(1);
-    let hungry = Me { hunger: 80, ..calm() };
+    let hungry = Me { food: crate::answers::wellbeing::Level::Hungry, ..calm() };
     let out = read(&t, me, t.sim.now(), &hungry, false, wants::add);
     assert!(any(&out, "Ev Want agent:n1 theme:n2") && any(&out, "D Food"), "{:?}", spells(&out));
     assert!(any(&out, "Ev Need "), "{:?}", spells(&out));
@@ -100,6 +100,21 @@ fn a_feeling_is_said_when_over_the_bar_and_denied_when_under() {
     assert!(!negative(by("D Afraid")) && negative(by("D Sad")) && negative(by("D Angry")) && negative(by("D Hungry")));
     let out = read(&t, me, t.sim.now(), &Me { fear: 39, ..calm() }, false, feelings::add);
     assert!(negative(out.iter().find(|m| m.spell().contains("D Afraid")).unwrap()));
+}
+
+#[test]
+fn answers_share_need_state_without_negating_absent_samples() {
+    use crate::answers::wellbeing::Level;
+    let t = town();
+    let me = t.person(1);
+    let missing = Me { food: Level::Unknown, rest: Level::Unknown, ..calm() };
+    let facts = read(&t, me, t.sim.now(), &missing, false, feelings::add);
+    assert!(!any(&facts, "D Tired") && !any(&facts, "D Hungry"));
+    let due = Me { food: Level::Wants, rest: Level::Pressing, ..calm() };
+    let facts = read(&t, me, t.sim.now(), &due, false, wants::add);
+    assert!(any(&facts, "Ev Want ") && !any(&facts, "Ev Need "));
+    let states = read(&t, me, t.sim.now(), &due, false, feelings::add);
+    assert!(!negative(states.iter().find(|m| m.spell().contains("D Tired")).unwrap()));
 }
 
 #[test]

@@ -19,7 +19,7 @@ impl Scene {
             stands[who.index()] = Stand::outdoors(who, Pos::new(10 + tiles, 10));
         }
         stands.push(from);
-        let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands, quote: None, requests: &[] };
+        let g = Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands, quote: None, requests: &[] };
         let id = self.next;
         self.next += 1;
         let u = Utter { id, speaker: self.player, from, text: text.to_string(), volume, to };

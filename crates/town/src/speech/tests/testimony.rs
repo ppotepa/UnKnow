@@ -19,7 +19,7 @@ struct Seen {
 }
 
 fn ground(f: &Fix) -> Ground<'_> {
-    Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] }
+    Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] }
 }
 
 fn seen(f: &Fix, who: PersonId, claim: &Claim) -> Seen {

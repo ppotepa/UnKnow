@@ -55,7 +55,7 @@ pub fn names_in(plan: &SpeechPlan) -> Vec<String> {
 pub fn suggestions(life: &Life, sim: &Sim, soc: &Society, _board: &Board, me: PersonId, to: PersonId, named: &[String], met: &dyn Fn(PersonId) -> bool) -> Vec<Suggestion> {
     let world = sim.world();
     let Some(person) = world.people.get(to.index()) else { return Vec::new() };
-    let g = Ground { sim, soc, living: life.living.as_ref(), projects: &life.projects, stands: life.chat_stands(sim), quote: None, requests: &life.requests };
+    let g = Ground { sim, soc, needs: life.needs.as_ref(), living: life.living.as_ref(), projects: &life.projects, stands: life.chat_stands(sim), quote: None, requests: &life.requests };
     let ask = news::Ask { me: to, asker: me, now: sim.now(), reg: Register::Plain, g: &g, mentioned: &[] };
     let held = soc.minds.held_of(to);
     let talking = life.chat.engaged(to) == Some(me);

@@ -18,7 +18,7 @@ fn said(text: &str, again: Option<&SpeechPlan>) -> Option<(String, Vec<String>)>
     let mut stands = resident_stands(&sim);
     stands.push(Stand::outdoors(visitor, Pos::new(0, 0)));
     let projects = Projects::new();
-    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands, quote: None, requests: &[] };
+    let g = Ground { sim: &sim, soc: &soc, needs: None, living: None, projects: &projects, stands, quote: None, requests: &[] };
     let tr = Trade { ..Trade::OLD };
     let a = Ask { me: PersonId(0), asker: visitor, now: GameTime(40_000), reg: Register::Plain, g: &g, tr: &tr, again };
     let m = Message::parse(text).unwrap_or_else(|e| panic!("{text}: {e:?}"));

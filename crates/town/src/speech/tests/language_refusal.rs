@@ -375,7 +375,7 @@ fn two_listeners(without_bread: Option<usize>, order: [usize; 2]) -> [(Act, Opti
     }
     let mut got = [(Act::Clarify, None), (Act::Clarify, None)];
     for &i in &order {
-        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(), stands: stands.clone(), quote: None, requests: &[] };
         let u = Utter { id: chat.fresh_id(), speaker: f.visitor, from: me, text: LINE.into(), volume: Volume::Say, to: Some(who[i]) };
         let before = tally.primary.get();
         let d = chat.say(u, f.sim.now(), &g);
@@ -383,7 +383,7 @@ fn two_listeners(without_bread: Option<usize>, order: [usize; 2]) -> [(Act, Opti
         assert!(perceived >= 1, "someone heard the line");
         assert_eq!(tally.primary.get() - before, perceived, "one primary read for each perceived delivery");
         assert_eq!(d.iter().find(|d| d.listener == who[i]).unwrap().reach, Reach::Responding);
-        let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), requests: &[], stands: stands.clone(), minds: None };
+        let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(), requests: &[], stands: stands.clone(), minds: None };
         let out = chat.tick(f.sim.now().plus(30), &mut gm);
         let reply = out.into_iter().find(|(s, _)| s.utter.to == Some(f.visitor)).expect("a reply").0;
         got[i] = (reply.plan.utt.act, reply.plan.utt.content.as_ref().map(|c| c.pred));

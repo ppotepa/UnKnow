@@ -448,7 +448,7 @@ mod tests {
     impl Town {
         /// What resident 0 answers to the message, with the sentences after it, and what it rests on.
         fn ask(&self, text: &str, worldgraph: bool) -> Option<(String, Vec<String>, Option<Basis>)> {
-            let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
+            let g = Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
             let tr = Trade { worldgraph, ..Trade::OLD };
             let a = Ask { me: PersonId(0), asker: PersonId(self.sim.world().people.len() as u32), reg: Register::Plain, g: &g, tr: &tr, tongue: crate::test_tongue::tongue() };
             let ans = answer(&a, &msg(text))?;

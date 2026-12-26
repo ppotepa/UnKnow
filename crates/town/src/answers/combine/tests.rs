@@ -58,7 +58,7 @@ fn ask_combine(
     let r = parse_question(line);
     let mut ctx = Context::new(0);
     ctx.owner = Some(asker);
-    let g = Ground { sim, soc, living: None, projects, stands: stands.to_vec(), quote: None, requests: &[] };
+    let g = Ground { sim, soc, needs: None, living: None, projects, stands: stands.to_vec(), quote: None, requests: &[] };
     let plan = reply(me, asker, &r, &ctx, &g, now, Register::Plain)?;
     Some(tongue().realize(&plan, &LanguageContext::everything()).text)
 }

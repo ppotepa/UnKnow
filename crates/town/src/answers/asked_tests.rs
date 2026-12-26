@@ -39,7 +39,7 @@ fn fx() -> Fx {
 
 impl Fx {
     fn ground(&self) -> Ground<'_> {
-        Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] }
+        Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] }
     }
     fn player(&self) -> PersonId {
         PersonId(self.sim.world().people.len() as u32)
@@ -176,11 +176,13 @@ fn family_is_the_household_and_origin_uses_recorded_residence() {
 fn hunger_and_tiredness_are_read_from_the_town() {
     let f = fx();
     let p = f.open_person();
-    // No living state: nobody is hungry. The hour of the night makes one tired.
-    assert!(["I'm not hungry.", "I don't want to eat."].contains(&own_says(&f, p, 12, "Are you hungry?").as_str()));
-    assert_eq!(own_says(&f, p, 12, "Do you need food?"), "I don't need food.");
-    assert_eq!(own_says(&f, p, 12, "Are you tired?"), "I'm not tired.");
-    assert!(["I'm tired.", "I want to sleep."].contains(&own_says(&f, p, 23, "Are you tired?").as_str()));
+    // With no living state neither a noon nor a late hour can answer a question of need.
+    let unknown = say(&super::nonanswer::not_known(None, Register::Plain));
+    for hour in [12, 23] {
+        for line in ["Are you hungry?", "Do you need food?", "Are you tired?"] {
+            assert_eq!(own_says(&f, p, hour, line), unknown, "{hour} {line}");
+        }
+    }
     // the reader now takes "Are you well?" for the class of "How are you?" (`paraphrase/intents-1.ron`, wellbeing), which reply.rs answers
     assert_eq!(own_says(&f, p, 12, "Are you well?"), "(none)");
     assert_eq!(own_says(&f, p, 12, "Are you sick?"), "I'm not ill.");
@@ -189,10 +191,76 @@ fn hunger_and_tiredness_are_read_from_the_town() {
     assert_eq!(own_says(&f, p, 23, "Are you happy?"), "I'm not happy.");
 }
 
+#[test]
+fn answers_share_need_state() {
+    use crate::answers::wellbeing::{self, Level};
+    use crate::drive::Needs;
+    use crate::living::{Living, HUNGRY, WANTS_MEAL};
+    use world::things::{At, Kind, Owner};
+
+    let mut f = fx();
+    let seconds = GameTime::DAY + 12 * GameTime::HOUR - f.sim.now().second_of_day();
+    f.sim.advance(seconds as u32);
+    let noon = f.sim.now();
+    assert_eq!(noon.hour(), 12);
+    let me = f.sim.world().people.iter().find(|p| p.character.suspicion < 65
+        && f.sim.bodies()[p.id.index()].activity != world::Activity::Sleep).unwrap().id;
+    let n = f.sim.world().people.len();
+    let rested = Needs::new(n, noon);
+    // Compare the same resident at noon against a ten-hour awake sample.
+    let mut tired = Needs::new(n, GameTime(noon.0 - 10 * GameTime::HOUR));
+    tired.step(&f.sim);
+    assert_eq!(tired.rest_sample(me), Some(crate::drive::PRESSING));
+    let mut living = Living::seed(f.sim.world(), 1);
+    let state = |food: &Living, needs: Option<&Needs>, line: &str| {
+        let g = Ground { living: Some(food), needs, ..f.ground() };
+        let quoted = g.with_quote(None);
+        let sample = Me::of(me, f.player(), noon, &quoted).unwrap();
+        let a = own::Ask { me, asker: f.player(), now: noon, reg: Register::Plain, g: &quoted };
+        let (act, c) = read(line);
+        let plan = own::reply(&a, act, &c.unwrap()).unwrap();
+        (sample, say(&plan))
+    };
+    let (fresh, no) = state(&living, Some(&rested), "Are you tired?");
+    assert!(!fresh.tired() && fresh.rest == Level::Rested);
+    assert_eq!(no, "I'm not tired.");
+    let (worn, yes) = state(&living, Some(&tired), "Are you tired?");
+    assert!(worn.tired() && worn.rest == Level::Pressing);
+    assert!(["I'm tired.", "I want to sleep."].contains(&yes.as_str()), "{yes}");
+    let missing = Needs::new(0, noon);
+    for unavailable in [None, Some(&missing)] {
+        let (unknown, said) = state(&living, unavailable, "Are you tired?");
+        assert_eq!(unknown.rest, Level::Unknown);
+        assert_eq!(said, say(&super::nonanswer::not_known(None, Register::Plain)));
+    }
+    for (value, level) in [(0, Level::Fed), (WANTS_MEAL, Level::Wants), (HUNGRY - 1, Level::Wants), (HUNGRY, Level::Hungry)] {
+        living.set_hunger(me, value);
+        let (m, text) = state(&living, Some(&rested), "Do you need food?");
+        assert_eq!(m.food, level);
+        assert_eq!(m.wants_meal(), value >= WANTS_MEAL);
+        assert_eq!(m.hungry(), value >= HUNGRY);
+        assert_eq!(text, if value >= HUNGRY { "I need food." } else { "I don't need food." });
+    }
+    // A real meal, with the day's rise in hunger, leaves a due meal. The next one leaves the resident fed.
+    living.ledger.import(&mut living.things, Kind::Loaf, 2, At::Held(me), Owner::Person(me)).unwrap();
+    for (day, expected) in [(1, Level::Wants), (2, Level::Fed)] {
+        let report = living.day(f.sim.world(), day, 1);
+        assert!(report.eaten > 0);
+        let (m, text) = state(&living, Some(&rested), "Are you hungry?");
+        assert_eq!(m.food, expected);
+        assert_eq!(text, "I'm not hungry.");
+    }
+    let g = Ground { living: Some(&living), needs: Some(&tired), ..f.ground() };
+    assert_eq!(wellbeing::hunger(f.player(), &g), Level::Unknown);
+    assert_eq!(wellbeing::rest(f.player(), &g, noon), Level::Unknown);
+    assert_eq!(wellbeing::rest(me, &f.ground(), noon), Level::Unknown);
+}
+
 fn me_at(hour: u32, hunger: u8, working: bool, familiarity: i32) -> Me {
     Me {
         hour,
-        hunger,
+        food: crate::answers::wellbeing::hunger_level(hunger),
+        rest: crate::answers::wellbeing::Level::Rested,
         anxiety: 0,
         anger: 0,
         sadness: 0,

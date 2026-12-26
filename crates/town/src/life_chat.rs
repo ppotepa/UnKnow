@@ -55,7 +55,7 @@ impl Life {
             self.canon_seeded = true;
         }
         let now = cx.sim.now();
-        let g = speech::Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: self.chat_stands(cx.sim), quote: None, requests: &self.requests };
+        let g = speech::Ground { sim: &*cx.sim, soc: &*cx.soc, needs: self.needs.as_ref(), living: self.living.as_ref(), projects: &self.projects, stands: self.chat_stands(cx.sim), quote: None, requests: &self.requests };
         self.chat.set_mode(self.speech_mode);
         let out = self.chat.say_with(u, now, &g, self.minds.as_mut());
         // What the listeners took in from a line of the player is kept by their memory (lingua.md 13.7).
@@ -91,7 +91,7 @@ impl Life {
         self.one_purse(cx.soc);
         let stands = self.chat_stands(cx.sim);
         self.chat.set_mode(self.speech_mode);
-        let mut gm = speech::GroundMut { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_mut(), projects: &self.projects, requests: &self.requests, stands, minds: self.minds.as_mut() };
+        let mut gm = speech::GroundMut { sim: &*cx.sim, soc: &*cx.soc, needs: self.needs.as_ref(), living: self.living.as_mut(), projects: &self.projects, requests: &self.requests, stands, minds: self.minds.as_mut() };
         let settled = self.chat.settle_confirmed(deed, key, &mut gm);
         self.one_purse(cx.soc);
         Confirmed { outcome: settled.outcome, fresh: settled.fresh, sold: settled.sold }
@@ -206,7 +206,7 @@ impl Life {
         let now = cx.sim.now();
         let stands = self.chat_stands(cx.sim);
         let found = {
-            let g = speech::Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands, quote: None, requests: &self.requests };
+            let g = speech::Ground { sim: &*cx.sim, soc: &*cx.soc, needs: self.needs.as_ref(), living: self.living.as_ref(), projects: &self.projects, stands, quote: None, requests: &self.requests };
             deceit::find_out(self.chat.lies_mut(), &g, now)
         };
         for (asker, liar) in found {
@@ -249,7 +249,7 @@ impl Life {
         }
         let stands = self.chat_stands(cx.sim);
         let before = self.chat.counters();
-        let mut gm = speech::GroundMut { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_mut(), projects: &self.projects, requests: &self.requests, stands, minds: self.minds.as_mut() };
+        let mut gm = speech::GroundMut { sim: &*cx.sim, soc: &*cx.soc, needs: self.needs.as_ref(), living: self.living.as_mut(), projects: &self.projects, requests: &self.requests, stands, minds: self.minds.as_mut() };
         let spoken = self.chat.tick(now, &mut gm);
         // Packet OP: a resident who said "I should get back to work." goes there (the talk lets it go).
         for (who, why) in self.chat.take_gone() {

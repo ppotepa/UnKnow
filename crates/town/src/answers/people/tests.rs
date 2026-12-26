@@ -32,7 +32,7 @@ fn town() -> Town {
 impl Town {
     /// What `me` says to `asker`'s line, on day `day`.
     fn ask(&self, me: PersonId, asker: PersonId, line: &str, day: u32) -> String {
-        let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
         let here = self.stands.iter().find(|s| s.who == me).and_then(|s| s.place).map(|p| p.0);
         let analysis = tongue().analyze(line, &LanguageContext { here, ..LanguageContext::everything() });
         let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
@@ -305,7 +305,7 @@ fn a_neighbours_marriage_is_told_as_it_is_held() {
     let (me, asker, tom) = trio(&t);
     seed_residents(&mut t.soc.minds, t.sim.world(), GameTime(0));
     let wed = t.sim.world().bio(tom).is_some_and(|b| b.kin.iter().any(|&(_, k)| k == world::Kin::Spouse));
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let a = Ask { me, asker, now: GameTime(86_400 + 40_000), reg: Register::Plain, g: &g };
     let name = t.first(tom);
     let said = tongue().realize(&held::family(&a, &name, Concept::Spouse), &LanguageContext::everything()).text;
@@ -328,7 +328,7 @@ fn what_is_known_of_a_person_goes_on_with_the_weightiest_recent_deed() {
     c.agent = Arg::Addressee;
     c.patient = Arg::Name(t.first(tom));
     let at = |t: &Town, day: u32| {
-        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let a = Ask { me, asker, now: GameTime(u64::from(day) * 86_400), reg: Register::Plain, g: &g };
         also_held(&a, Act::AskWh(Wh::What), &c).map(|p| tongue().realize(&p, &LanguageContext::everything()).text)
     };
@@ -344,7 +344,7 @@ fn a_killed_beast_is_told_even_to_one_distrusted() {
     let (me, asker, tom) = trio(&t);
     t.set(me, asker, 0, -50, -50);
     t.hold(me, Gist::new("Kill").agent(Who::Person(tom)).patient(Who::Beast(world::beast::BOAR)).on(Moment::Day(2)), 90);
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let q = crate::answers::query::Query { me, asker, now: GameTime(3 * 86_400), g: &g, tr: &crate::reply::Trade::OLD };
     let h = t.soc.minds.held_of(me).iter().find(|h| h.claim.doer() == Some(tom)).expect("held");
     assert!(crate::answers::query::may_tell(&q, h));
@@ -353,7 +353,7 @@ fn a_killed_beast_is_told_even_to_one_distrusted() {
 #[test]
 fn a_swap_for_what_is_not_held_is_answered_by_the_lack_alone() {
     let t = town();
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let analysis = tongue().analyze("If I bring you wood, will you give me bread?", &LanguageContext::everything());
     let m = analysis.readings[0].utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.clone()).expect("a message");
     let holds = |p: &PersonId| t.soc.goods.get(p.index()).is_some_and(|h| h.count(world::items::Item::Bread) > 0);

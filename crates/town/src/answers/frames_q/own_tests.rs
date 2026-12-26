@@ -34,7 +34,7 @@ fn town(trade: &str) -> Town {
 
 /// What the first resident says to a question written as its message.
 fn said(t: &Town, question: &str) -> Option<String> {
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let tr = Trade::OLD;
     let q = Query { me: t.sim.world().people[0].id, asker: PersonId(t.sim.world().people.len() as u32), now: t.sim.now(), g: &g, tr: &tr };
     let m = Message::parse(question).expect("a message");

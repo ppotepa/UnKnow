@@ -152,7 +152,7 @@ mod subject {
         let mut stands = crate::speech::resident_stands(&sim);
         stands.push(Stand::outdoors(asker, Pos::new(0, 0)));
         let projects = crate::project::Projects::new();
-        let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands, quote: None, requests: &[] };
+        let g = Ground { sim: &sim, soc: &soc, needs: None, living: None, projects: &projects, stands, quote: None, requests: &[] };
         let cx = LanguageContext { referents, mentions: mentioned, ..LanguageContext::everything() };
         let analysis = crate::speech::default_tongue().analyze(line, &cx);
         let agent = analysis.readings.first().and_then(|r| r.utt.content.as_ref()).map_or(lingua::say::Arg::None, |c| c.agent.clone());
@@ -176,7 +176,7 @@ mod subject {
         let mut stands = crate::speech::resident_stands(&sim);
         stands.push(Stand::outdoors(asker, Pos::new(0, 0)));
         let projects = crate::project::Projects::new();
-        let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands, quote: None, requests: &[] };
+        let g = Ground { sim: &sim, soc: &soc, needs: None, living: None, projects: &projects, stands, quote: None, requests: &[] };
         let reading = lingua::speech_plan::Reading { utt: lingua::speech_plan::Utterance { act, content: Some(c), cue: None }, confidence: 92, certainty: lingua::marks::Certainty::Sure };
         let analysis = lingua::speech_plan::Analysis { readings: vec![reading], ..Default::default() };
         let tr = Trade { organic: true, intent: true, ladder: true, basis: true, ..Trade::OLD };

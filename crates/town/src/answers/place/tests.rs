@@ -31,7 +31,7 @@ fn town() -> Town {
 }
 
 fn route_for(t: &Town, me: PersonId, asker: PersonId, destination: Concept, from_home: bool) -> Option<Route> {
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let a = Ask { me, asker, now: GameTime(0), reg: Register::Plain, g: &g };
     route(&a, destination, from_home)
 }
@@ -43,7 +43,7 @@ impl Town {
 
     /// What `me` says to a line, on day `day`: the realised text, or "(not a question of the place)".
     fn ask(&self, me: PersonId, line: &str, day: u32) -> String {
-        let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
         let analysis = tongue().analyze(line, &LanguageContext::everything());
         let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
         let a = Ask { me, asker: me, now: GameTime(u64::from(day) * 86_400 + 40_000), reg: Register::Plain, g: &g };
@@ -168,7 +168,7 @@ fn where_am_i_and_what_is_this_place_called() {
     let a = tongue().analyze("What is this place called?", &LanguageContext::everything());
     let c = a.readings[0].utt.content.clone().expect("a clause");
     let said = |t: &Town, who| {
-        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let ask = Ask { me: who, asker: who, now: GameTime(0), reg: Register::Plain, g: &g };
         reply(&ask, a.readings[0].utt.act, &c).map(|p| tongue().realize(&p, &LanguageContext::everything()).text)
     };
@@ -228,7 +228,7 @@ fn ask_from(t: &mut Town, asker: PersonId, tile: Option<Pos>, me: PersonId, line
     if let Some(tile) = tile {
         t.stands.push(Stand::outdoors(asker, tile));
     }
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let analysis = tongue().analyze(line, &LanguageContext::everything());
     let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
     let a = Ask { me, asker, now: GameTime(40_000), reg: Register::Plain, g: &g };

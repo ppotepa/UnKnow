@@ -323,7 +323,7 @@ fn d5_a_resident_that_needs_a_name_makes_one_from_its_own_facts_and_it_is_its_ow
     let (mine, other) = (axe(vec![Attr::Quality(lingua::marks::Quality::Red)]), axe(vec![]));
     let now = f.sim.now();
     let made = {
-        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: &f.life.projects, stands: Vec::new(), quote: None, requests: &[] };
+        let g = Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: &f.life.projects, stands: Vec::new(), quote: None, requests: &[] };
         f.life.chat.coin_name(me, &mine, std::slice::from_ref(&other), 5, &g, now, 77)
     };
     assert_eq!(made, Ok("the red axe".to_string()));
@@ -338,7 +338,7 @@ fn d5_a_resident_that_needs_a_name_makes_one_from_its_own_facts_and_it_is_its_ow
     assert!(f.life.chat.names_of(f.visitor).is_empty());
     // Asked again it collides with itself; with nothing to tell it from, no name is needed; and nothing is kept for either.
     let again = {
-        let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: &f.life.projects, stands: Vec::new(), quote: None, requests: &[] };
+        let g = Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: &f.life.projects, stands: Vec::new(), quote: None, requests: &[] };
         let twin = f.life.chat.coin_name(me, &mine, std::slice::from_ref(&other), 5, &g, now, 78);
         let alone = f.life.chat.coin_name(me, &mine, &[], 5, &g, now, 79);
         (twin, alone)

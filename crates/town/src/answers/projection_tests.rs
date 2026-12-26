@@ -122,7 +122,7 @@ fn fx() -> Fx {
 /// What the issuer selector and the common row say to a question, for a resident that holds no chain of orders.
 fn issuer_of(m: &Message) -> (Option<IssuerQuery>, bool) {
     let f = fx();
-    let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: &f.projects, stands: f.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: &f.projects, stands: f.stands.clone(), quote: None, requests: &[] };
     let tr = crate::reply::Trade::OLD;
     let now = GameTime(f.sim.now().day() as u64 * GameTime::DAY + 12 * GameTime::HOUR);
     let a = Ask { me: PersonId(0), asker: PersonId(f.sim.world().people.len() as u32), now, heard: now, reg: Register::Plain, g: &g,

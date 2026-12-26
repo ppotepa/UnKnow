@@ -2,8 +2,7 @@
 //!
 //! That it could make bread is not that it makes or made bread: what it makes now is `making::now_making` (the engine's
 //! runs), what it made today is `making::made` (its own memory only), what a recipe needs is the recipe. Rows 19
-//! ("Can you make bread?"), 22 ("Are you hungry?") stay with the older path, and tiredness is left to it too
-//! (`wellbeing::rest` is Unknown).
+//! ("Can you make bread?"), 22 ("Are you hungry?") stay with the older path, with hunger and rest read from the same resident view.
 
 use kernel::PersonId;
 use lingua::say::{Np, Say};

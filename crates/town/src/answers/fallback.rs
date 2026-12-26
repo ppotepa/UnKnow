@@ -416,7 +416,7 @@ mod tests {
 
     fn say(t: &Town, me: PersonId, act: Act, c: Option<&Content>, again: Option<&SpeechPlan>) -> String {
         let _ = crate::answer::old_composer();
-        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let a = Lad { me, asker: PersonId(t.sim.world().people.len() as u32), now: GameTime(40_000), reg: Register::Plain, g: &g, again };
         crate::test_tongue::tongue().realize(&ladder(&a, act, c), &LanguageContext::everything()).text
     }
@@ -424,7 +424,7 @@ mod tests {
     #[test]
     fn a_yes_or_no_question_about_an_event_is_not_a_referral() {
         let t = town();
-        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let a = Lad { me: PersonId(0), asker: PersonId(t.sim.world().people.len() as u32), now: GameTime(40_000), reg: Register::Plain, g: &g, again: None };
         let give = Content::new(Concept::Give);
         let said = unknown_event(&a, Act::AskIf, Some(&give)).map(|p| crate::test_tongue::tongue().realize(&p, &LanguageContext::everything()).text);
@@ -437,7 +437,7 @@ mod tests {
     #[test]
     fn an_event_not_known_is_said_back_and_ones_own_doing_is_not_doubted() {
         let t = town();
-        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let a = Lad { me: PersonId(0), asker: PersonId(t.sim.world().people.len() as u32), now: GameTime(40_000), reg: Register::Plain, g: &g, again: None };
         let said = |agent: Arg| {
             let mut c = Content::new(Concept::Sell);

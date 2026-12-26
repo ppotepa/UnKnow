@@ -261,7 +261,7 @@ fn says(town: &Town, me: PersonId, line: &str) -> Option<Said> {
     let (chain, run_world) = (town.chain, town.world);
     let _ = crate::answer::old_composer();
     let sim = Sim::new(run_world.clone());
-    let g = Ground { sim: &sim, soc: town.soc, living: None, projects: town.life.projects(), stands: Vec::new(), quote: None, requests: &[] };
+    let g = Ground { sim: &sim, soc: town.soc, needs: None, living: None, projects: town.life.projects(), stands: Vec::new(), quote: None, requests: &[] };
     let tr = crate::reply::Trade::OLD;
     let now = sim.now();
     let asker = PersonId(run_world.people.len() as u32);

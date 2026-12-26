@@ -139,7 +139,10 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     }
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
     let want = |thing: Concept| Say::new(Act::Assert, Concept::Want).agent(Np::Speaker).thing(Np::Bare(thing));
-    let say = if me.hungry() {
+    if me.food == crate::answers::wellbeing::Level::Unknown {
+        return Some(crate::answers::nonanswer::not_known(None, a.reg));
+    }
+    let say = if me.wants_meal() {
         let food = GOODS.into_iter().filter_map(concept_of).find(|&i| crate::motive::hungry_for(a.me, i, a.g).is_some());
         want(food.unwrap_or(Concept::Food))
     } else {
@@ -155,9 +158,11 @@ pub(super) fn add(out: &mut Vec<lingua::mcl::Message>, cx: &Cx) {
         keep(out, say(Concept::Need, item), me, asker);
         keep(out, say(Concept::Want, item), me, asker);
     }
-    // Hunger (`Me::hungry`) is what "Are you hungry?" answers: it wants food (a want of the act of eating is a nested event the query does not read), and needs it.
-    if cx.state.hungry() {
+    // A meal can be due before hunger becomes pressing.
+    if cx.state.wants_meal() {
         keep(out, say(Concept::Want, Concept::Food), me, asker);
+    }
+    if cx.state.hungry() {
         keep(out, say(Concept::Need, Concept::Food), me, asker);
     }
     // A request of the board it backs (`news::work_request`) is a wish for hands.

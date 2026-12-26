@@ -232,7 +232,7 @@ pub(crate) mod fixture {
 
     impl Fx {
         pub fn ground(&self) -> Ground<'_> {
-            Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] }
+            Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] }
         }
         pub fn player(&self) -> PersonId {
             PersonId(self.sim.world().people.len() as u32)

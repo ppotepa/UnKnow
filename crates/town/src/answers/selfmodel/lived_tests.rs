@@ -44,7 +44,7 @@ impl Town {
 
     /// What `me` answers to the message at the hour, or none when `lived` leaves the line.
     fn ask(&self, me: PersonId, hour: u64, text: &str) -> Option<String> {
-        let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
         let asker = PersonId(self.sim.world().people.len() as u32);
         let now = GameTime(self.sim.now().0 / GameTime::DAY * GameTime::DAY + hour * GameTime::HOUR);
         let a = Ask { me, asker, now, reg: lingua::marks::Register::Plain, g: &g };
@@ -265,7 +265,7 @@ fn the_facts_of_the_traits_are_the_questions_round_trip() {
     let mut t = town();
     let me = t.who("keeper").expect("a keeper");
     set_numbers(&mut t, me, 65535, 10);
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let asker = PersonId(t.sim.world().people.len() as u32);
     let facts = super::facts(me, asker, t.sim.now(), &g);
     let said: Vec<String> = facts.iter().filter(|m| m.spell().contains("D Brave")).map(|m| m.spell()).collect();
@@ -278,7 +278,7 @@ fn a_self_description_names_the_clearest_good_quality_or_the_trade() {
     let mut t = town();
     let me = t.who("keeper").expect("a keeper");
     let describe = |t: &Town| {
-        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let asker = PersonId(t.sim.world().people.len() as u32);
         let a = Ask { me, asker, now: t.sim.now(), reg: lingua::marks::Register::Plain, g: &g };
         super::traits::describe(&a).map(|p| say(&p))

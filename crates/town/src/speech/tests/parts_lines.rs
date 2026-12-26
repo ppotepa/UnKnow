@@ -189,7 +189,7 @@ fn things_joined_by_and_are_answered_one_by_one() {
     let other = second.utt.content.clone().expect("a clause");
     first.utt.content.as_mut().expect("a clause").link = Some(Box::new(lingua::speech_plan::Link { op: lingua::mcl::Op::And, others: vec![other], holder: lingua::say::Arg::None }));
     let heard = Analysis { readings: vec![first.clone()], sentences: vec![first], ..Analysis::default() };
-    let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: f.life.projects(), stands: vec![f.host_stand(), f.visitor_stand()], quote: None, requests: &[] };
+    let g = Ground { sim: &f.sim, soc: &f.soc, needs: f.life.needs.as_ref(), living: f.life.living.as_ref(), projects: f.life.projects(), stands: vec![f.host_stand(), f.visitor_stand()], quote: None, requests: &[] };
     let tr = crate::reply::Trade { organic: true, ..crate::reply::Trade::OLD };
     let mut ctx = know::context::Context::new(1);
     ctx.owner = Some(visitor);

@@ -46,7 +46,7 @@ impl Town {
 
     /// What `me` says when `line` is said to them: the answer of this file, or "(not a question of this file)".
     fn ask(&self, me: PersonId, line: &str) -> String {
-        let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
         let analysis = tongue().analyze(line, &LanguageContext::everything());
         let r = analysis.readings.first().unwrap_or_else(|| panic!("no reading of {line:?}"));
         let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
@@ -59,25 +59,25 @@ impl Town {
     }
 
     fn ask_household(&self, me: PersonId, q: Household) -> Option<String> {
-        let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
         let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
         household(&a, q).as_ref().map(Self::realize)
     }
 
     fn ask_housemates(&self, me: PersonId) -> Option<Vec<String>> {
-        let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
         let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
         housemates(&a)
     }
 
     fn ask_relative_names(&self, me: PersonId, q: Household) -> Option<Vec<String>> {
-        let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
         let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
         relative_names(&a, q)
     }
 
     fn ask_family_homes(&self, me: PersonId, q: Household) -> Option<Vec<String>> {
-        let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
         let a = Ask { me, asker: PersonId(self.sim.world().people.len() as u32), now: self.now, reg: Register::Plain, g: &g };
         Some(family_homes(&a, q)?.into_iter().map(|(name, _)| name).collect())
     }
@@ -409,7 +409,7 @@ fn what_do_you_usually_do_is_the_routine_with_peel_on_and_nothing_new_with_it_of
     tongue().apply(&lingua::bridge::Switches { peel: Some(true), ..Default::default() });
     assert!(asks(act, Some(&habit)));
     assert!(matches!(want(act, &habit), Some(Want::Routine)));
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let a = Ask { me: PersonId(0), asker: PersonId(t.sim.world().people.len() as u32), now: t.now, reg: Register::Plain, g: &g };
     let first = Town::realize(&reply(&a, act, &habit).expect("an answer"));
     let more: Vec<String> = routine_more(&a, act, &habit).iter().map(Town::realize).collect();
@@ -426,7 +426,7 @@ fn a_refusal_says_why_to_a_stranger_and_to_one_known() {
     let me = PersonId(0);
     let asker = PersonId(t.sim.world().people.len() as u32);
     let said = |t: &Town| {
-        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         Town::realize(&refusal(&Ask { me, asker, now: t.now, reg: Register::Polite, g: &g }))
     };
     assert_eq!(said(&t), "I won't say because I don't know you.");
@@ -441,7 +441,7 @@ fn the_asker_is_not_the_known_person_of_a_trade() {
     let smith = world.people.iter().find(|p| p.trade == "smith").expect("a smith").id;
     let me = world.people.iter().find(|p| p.trade != "smith").expect("another").id;
     t.soc.minds.adjust(me, smith, 80, 30, 0);
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let by = |asker: PersonId| Ask { me, asker, now: t.now, reg: Register::Plain, g: &g };
     assert!(trade::opinion_of_trade(&by(PersonId(t.sim.world().people.len() as u32)), Concept::Smith).is_some());
     assert!(trade::opinion_of_trade(&by(smith), Concept::Smith).is_none());
@@ -455,7 +455,7 @@ fn the(name: &str) -> String {
 #[test]
 fn only_feelings_and_people_are_kept_by_the_reserved() {
     let t = town();
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let asker = PersonId(t.sim.world().people.len() as u32);
     let mut me = Me::of(PersonId(0), asker, t.now, &g).expect("a resident");
     me.character.suspicion = 90;
@@ -470,7 +470,7 @@ fn a_hobby_is_answered_with_the_pastime() {
     use lingua::mcl::{legend, Act as MAct, Attrs, Certainty, Ent, Message, Node, NodeId, Role, Source};
     let t = town();
     let me = PersonId(0);
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let a = Ask { me, asker: PersonId(t.sim.world().people.len() as u32), now: t.now, reg: Register::Plain, g: &g };
     let have = Message {
         act: MAct::AskIf,
@@ -532,7 +532,7 @@ fn a_sister_is_no_brother() {
     let ask = |line: &str| {
         let analysis = tongue().analyze(line, &LanguageContext::everything());
         let m = lingua::english::speech::heard(&analysis.readings[0]).0;
-        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let a = Ask { me, asker: PersonId(2), now: t.now, reg: Register::Plain, g: &g };
         crate::answers::selfmodel::kin::answer(&a, &m).map(|p| Town::realize(&p))
     };

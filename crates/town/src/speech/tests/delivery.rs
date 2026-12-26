@@ -93,7 +93,7 @@ fn speech_into_empty_space_gets_no_answer_and_whisper_is_private() {
     stands[b.index()] = Stand::outdoors(b, Pos::new(12, 10));
     let me = Stand::outdoors(f.visitor, Pos::new(10, 10));
     stands.push(me);
-    let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living(), projects: f.life.projects(), stands, quote: None, requests: &[] };
+    let g = Ground { sim: &f.sim, soc: &f.soc, needs: f.life.needs.as_ref(), living: f.life.living(), projects: f.life.projects(), stands, quote: None, requests: &[] };
     let mut chat = Chat::new();
     let line = |chat: &mut Chat, v| Utter { id: chat.fresh_id(), speaker: f.visitor, from: me, text: "Good morning".into(), volume: v, to: Some(a) };
     let u = line(&mut chat, Volume::Say);

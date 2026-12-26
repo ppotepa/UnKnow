@@ -34,7 +34,7 @@ fn a_recent_understood_topic_returns_to_attention_after_an_interruption() {
     assert!(asked(&mut f, "Where is the well?").contains("of here"));
     let level = |f: &Fix, speaker, text: &str, now| {
         let g = Ground {
-            sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects,
+            sim: &f.sim, soc: &f.soc, needs: f.life.needs.as_ref(), living: f.life.living.as_ref(), projects: &f.life.projects,
             stands: vec![f.host_stand(), f.visitor_stand()], quote: None, requests: &[],
         };
         let a = tongue().analyze(text, &LanguageContext::everything());

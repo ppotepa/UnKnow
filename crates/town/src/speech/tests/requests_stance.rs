@@ -84,7 +84,8 @@ fn a_line_about_something_else_has_no_stance() {
 fn resident(hunger: u8, familiarity: i32) -> Me {
     Me {
         hour: 12,
-        hunger,
+        food: crate::answers::wellbeing::hunger_level(hunger),
+        rest: crate::answers::wellbeing::Level::Rested,
         anxiety: 0,
         anger: 0,
         sadness: 0,

@@ -38,7 +38,7 @@ fn heard(s: &mut Scene, house: PlaceId, b: Stand, c: Stand) -> Vec<PersonId> {
     stands[c.who.index()] = c;
     let from = on(s.player, house, 1, 10, 7);
     stands.push(from);
-    let g = Ground { sim: &s.sim, soc: &s.soc, living: None, projects: &s.projects, stands, quote: None, requests: &[] };
+    let g = Ground { sim: &s.sim, soc: &s.soc, needs: None, living: None, projects: &s.projects, stands, quote: None, requests: &[] };
     let id = s.next;
     s.next += 1;
     let u = Utter { id, speaker: s.player, from, text: line(s), volume: Volume::Say, to: Some(s.a) };

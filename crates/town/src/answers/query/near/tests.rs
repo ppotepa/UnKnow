@@ -26,7 +26,7 @@ fn town() -> Town {
 }
 
 fn with<T>(t: &Town, me: PersonId, f: &dyn Fn(&Query) -> T) -> T {
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let tr = Trade { basis: true, intent: true, ..Trade::OLD };
     f(&Query { me, asker: PersonId(t.sim.world().people.len() as u32), now: t.sim.now(), g: &g, tr: &tr })
 }
@@ -134,7 +134,7 @@ fn a_ware_not_needed_is_denied_and_a_liking_not_listed_is_not() {
 
 /// The sentences of the whole reply to a line of the visitor.
 fn reply_to(t: &Town, me: PersonId, line: &str) -> Vec<String> {
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let tr = Trade { organic: true, basis: true, intent: true, canon: true, ladder: true, ..Trade::OLD };
     let mut ctx = know::context::Context::new(1);
     ctx.owner = Some(PersonId(t.sim.world().people.len() as u32));
@@ -244,7 +244,7 @@ fn a_side_of_the_character_is_told_of_one_known_well_and_a_reproach_only_openly(
 
 fn traits_of(t: &Town, of: PersonId, quality: &str) -> bool {
     use super::super::super::selfmodel::traits;
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     traits::traits_of(traits::whose(&g, of).expect("a person")).into_iter().any(|x| x.quality == quality && x.holds)
 }
 

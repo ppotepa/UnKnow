@@ -168,7 +168,7 @@ pub(super) fn at_the_counter(seed: u64) -> Fix {
 
 pub(crate) fn with_counter_ground(run: impl FnOnce(&Chat, PersonId, &Ground<'_>)) {
     let f = at_the_counter(1);
-    let ground = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(),
+    let ground = Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(),
         stands: Vec::new(), quote: None, requests: &[] };
     run(f.life.chat(), f.host, &ground);
 }
@@ -272,7 +272,7 @@ pub(super) fn friendship(f: &mut Fix, times: u32) {
 
 pub(super) fn willing_of(f: &Fix) -> u8 {
     let stands = resident_stands(&f.sim);
-    let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands, quote: None, requests: &[] };
+    let g = Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(), stands, quote: None, requests: &[] };
     reply::willing_toward(f.host, f.visitor, &g)
 }
 
@@ -356,7 +356,7 @@ impl lingua::plan::LanguagePort for DecliningLanguage {
 
 pub(super) fn concern(f: &Fix, other: PersonId, text: &str, now: GameTime) -> (bool, u8, u8) {
     let g = Ground {
-        sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects,
+        sim: &f.sim, soc: &f.soc, needs: f.life.needs.as_ref(), living: f.life.living.as_ref(), projects: &f.life.projects,
         stands: vec![f.host_stand(), f.visitor_stand()], quote: None, requests: &[],
     };
     let a = tongue().analyze(text, &LanguageContext::everything());

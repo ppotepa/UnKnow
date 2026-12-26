@@ -221,7 +221,12 @@ impl Needs {
 
     /// Tiredness of a person, 0 to 100.
     pub fn rest(&self, who: PersonId) -> u8 {
-        self.rest.get(who.index()).map_or(0, |&v| (v / 100) as u8)
+        self.rest_sample(who).unwrap_or(0)
+    }
+
+    /// The respondent must distinguish a missing sample from a measured zero.
+    pub(crate) fn rest_sample(&self, who: PersonId) -> Option<u8> {
+        self.rest.get(who.index()).map(|&v| (v / 100) as u8)
     }
 
     /// Cold of a person, 0 to 100.

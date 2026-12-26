@@ -270,6 +270,7 @@ impl Fix {
             sim: &self.sim,
             soc: &self.soc,
             requests: &[],
+            needs: self.life.needs.as_ref(),
             living: self.life.living.as_mut(),
             projects: &self.life.projects,
             stands: Vec::new(),

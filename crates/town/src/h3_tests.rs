@@ -112,7 +112,7 @@ fn h3_farmer_still_answers_about_work_when_listening_is_low() {
     let f = h3_counter();
     let farmer = f.sim.world().people.iter().find(|p| p.trade == "farmer").unwrap().id;
     let ground = Ground {
-        sim: &f.sim, soc: &f.soc, living: f.life.living(), projects: &f.life.projects,
+        sim: &f.sim, soc: &f.soc, needs: f.life.needs.as_ref(), living: f.life.living(), projects: &f.life.projects,
         stands: resident_stands(&f.sim), quote: None, requests: &[],
     };
     let trade = reply::Trade { organic: true, intent: true, listening: Some(20), ..reply::Trade::OLD };

@@ -69,7 +69,7 @@ impl Scene {
         stands[self.b.index()] = Stand::outdoors(self.b, Pos::new(11, 10));
         let from = Stand::outdoors(self.player, Pos::new(11 + at, 10));
         stands.push(from);
-        let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands, quote: None, requests: &[] };
+        let g = Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands, quote: None, requests: &[] };
         let id = self.next;
         self.next += 1;
         let u = Utter { id, speaker: self.player, from, text: text.to_string(), volume, to };
@@ -98,7 +98,7 @@ impl Scene {
         for (i, n) in near.iter().enumerate() {
             stands[n.index()] = Stand::outdoors(*n, Pos::new(11 + (i as i32 % 3), 10 + (i as i32 / 3)));
         }
-        let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands, quote: None, requests: &[] };
+        let g = Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands, quote: None, requests: &[] };
         let id = self.next;
         self.next += 1;
         let u = Utter { id, speaker: self.a, from, text: text.to_string(), volume: Volume::Say, to };

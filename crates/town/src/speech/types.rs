@@ -141,6 +141,8 @@ pub struct Ground<'a> {
     pub sim: &'a Sim,
     pub soc: &'a Society,
     pub living: Option<&'a Living>,
+    /// A read-only view of the same needs used to choose actions, if this town keeps them.
+    pub needs: Option<&'a crate::drive::Needs>,
     pub projects: &'a Projects,
     /// The requests of the board, read only.
     pub requests: &'a [crate::request::Request],
@@ -155,6 +157,8 @@ pub struct GroundMut<'a> {
     pub sim: &'a Sim,
     pub soc: &'a Society,
     pub living: Option<&'a mut Living>,
+    /// A read-only view of the same needs used to choose actions, if this town keeps them.
+    pub needs: Option<&'a crate::drive::Needs>,
     pub projects: &'a Projects,
     pub requests: &'a [crate::request::Request],
     pub stands: Vec<Stand>,
@@ -171,6 +175,7 @@ impl GroundMut<'_> {
         Ground {
             sim: self.sim,
             soc: self.soc,
+            needs: self.needs,
             living: self.living.as_deref(),
             projects: self.projects,
             stands: self.stands.clone(),
@@ -190,6 +195,7 @@ impl Ground<'_> {
         Ground {
             sim: self.sim,
             soc: self.soc,
+            needs: self.needs,
             living: self.living,
             projects: self.projects,
             stands: self.stands.clone(),

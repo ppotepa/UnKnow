@@ -174,7 +174,7 @@ fn a_private_closed_chest_is_not_a_sale_lot_but_the_inns_own_chest_is() {
     let chest = l.things.spawn(Kind::Chest, spot, 1, Owner::Person(me)).unwrap();
     let loaves = l.things.spawn(Kind::Loaf, At::In(chest), 4, Owner::Person(me)).unwrap();
     let stocked = |f: &Fix| {
-        let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects,
+        let g = Ground { sim: &f.sim, soc: &f.soc, needs: f.life.needs.as_ref(), living: f.life.living.as_ref(), projects: &f.life.projects,
             stands: vec![stand], quote: None, requests: &[] };
         reply::in_stock(&g, me, loaves, 2)
     };
@@ -469,7 +469,7 @@ fn a_reason_given_with_a_need_changes_no_answer() {
 fn a_name_two_known_residents_bear_is_asked_about_and_one_known_is_meant() {
     let mut f = at_the_counter(1);
     f.life.set_organic(conversation_on());
-    let g = crate::speech::Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects, stands: Vec::new(), quote: None, requests: &[] };
+    let g = crate::speech::Ground { sim: &f.sim, soc: &f.soc, needs: f.life.needs.as_ref(), living: f.life.living.as_ref(), projects: &f.life.projects, stands: Vec::new(), quote: None, requests: &[] };
     let known: Vec<_> = g.sim.world().people.iter().filter(|p| p.id != f.host && g.soc.minds.relation(f.host, p.id).familiarity > 0).collect();
     let single = known.iter().find(|p| {
         let first = p.name.split_whitespace().next().unwrap_or("");

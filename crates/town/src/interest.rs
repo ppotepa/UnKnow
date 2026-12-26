@@ -246,6 +246,7 @@ mod tests {
             Ground {
                 sim: &self.sim,
                 soc: &self.soc,
+                needs: None,
                 living: Some(&self.living),
                 projects: &self.projects,
                 stands: self.stands.clone(),

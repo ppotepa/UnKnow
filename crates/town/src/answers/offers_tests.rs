@@ -42,14 +42,14 @@ fn offer(origin: Origin, issuer: u32, place: Option<PlaceId>, wants: Vec<(Item, 
 
 /// The facts the one asked finds for a question, with the offers shown to the talk.
 fn found(t: &Town, offers: &[Opportunity], me: u32, question: &Message) -> Vec<Found> {
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &Projects::new(), stands: resident_stands(&t.sim), quote: None, requests: &t.requests };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &Projects::new(), stands: resident_stands(&t.sim), quote: None, requests: &t.requests };
     let tr = Trade { offers, ..Trade::OLD };
     let q = Query { me: PersonId(me), asker: asker(t), now: GameTime(70 * 86_400 + 40_000), g: &g, tr: &tr };
     ask(&q, question)
 }
 
 fn events(t: &Town, offers: &[Opportunity], me: u32) -> Vec<String> {
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: resident_stands(&t.sim), quote: None, requests: &t.requests };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: resident_stands(&t.sim), quote: None, requests: &t.requests };
     let tr = Trade { offers, ..Trade::OLD };
     let q = Query { me: PersonId(me), asker: asker(t), now: GameTime(70 * 86_400 + 40_000), g: &g, tr: &tr };
     facts(&q).iter().map(|f| f.message.spell()).collect()
@@ -143,7 +143,7 @@ fn who_took_the_job_is_told_and_the_one_who_took_it_is_not_pointed_to_the_issuer
 fn a_resident_asker_gets_nothing() {
     let t = town();
     let bread = offer(Origin::Shift, 3, None, Vec::new(), 4, Channels::BOARD);
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: resident_stands(&t.sim), quote: None, requests: &t.requests };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: resident_stands(&t.sim), quote: None, requests: &t.requests };
     let offers = [bread];
     let tr = Trade { offers: &offers, ..Trade::OLD };
     let q = Query { me: PersonId(5), asker: PersonId(6), now: GameTime(70 * 86_400 + 40_000), g: &g, tr: &tr };
@@ -194,7 +194,7 @@ fn the_questions_of_the_job_are_read_from_the_event_and_its_asked_role() {
 fn what_the_offer_holds_is_said_and_what_it_does_not_is_left_to_its_issuer() {
     let t = town();
     let farm = t.sim.world().places[0].id;
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &Projects::new(), stands: resident_stands(&t.sim), quote: None, requests: &t.requests };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &Projects::new(), stands: resident_stands(&t.sim), quote: None, requests: &t.requests };
     let tr = Trade::OLD;
     let q = Query { me: PersonId(5), asker: asker(&t), now: GameTime(70 * 86_400 + 40_000), g: &g, tr: &tr };
     let paid = offer(Origin::Shift, 3, Some(farm), Vec::new(), 4, Channels::BOARD);

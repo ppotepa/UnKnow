@@ -10,7 +10,7 @@
 //! have you lived here?". What are you doing is the routine's activity now (`world::Person::slot_at`), told
 //! with the progressive ("I am going to work." away from the place of work, "I am working at X." there); likes,
 //! kin and the years in the town come from the bio. "How are you?" is
-//! answered by `reply.rs` (`how_i_am`), from hunger, tension and the hour.
+//! answered by `reply.rs` (`how_i_am`), from hunger, rest and tension.
 use kernel::{GameTime, PersonId};
 use super::me::{draw, Me};
 use super::selfmodel;
@@ -535,15 +535,20 @@ pub(crate) use trade::opinion_of_trade;
 pub use family::*;
 
 /// What is true of the one asked, said as the state asked after; `why` adds the cause of a state they are in.
-/// Hunger, mood and health are the town's own numbers; tiredness is the hour (the world holds no fatigue).
+/// A missing sample licenses neither a positive assertion nor a denial.
 fn feel(a: &Ask, f: Feel, why: bool) -> Option<SpeechPlan> {
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
     let be = |q: Quality, yes: bool| Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(q).negated(!yes);
     let want = |c: Concept, yes: bool| Say::new(Act::Assert, Concept::Want).agent(Np::Speaker).thing(Np::Bare(c)).negated(!yes);
-        let n = draw(a.g, a.me, a.asker, a.now, 2, 2);
+    use super::wellbeing::Level;
+    if matches!(f, Feel::Hungry | Feel::WantsFood | Feel::NeedsFood) && me.food == Level::Unknown
+        || f == Feel::Tired && me.rest == Level::Unknown {
+        return Some(super::nonanswer::not_known(None, a.reg));
+    }
+    let n = draw(a.g, a.me, a.asker, a.now, 2, 2);
     let (yes, say) = match f {
-        Feel::Hungry => (me.hungry(), if n == 1 { want(Concept::Eat, me.hungry()) } else { be(Quality::Hungry, me.hungry()) }),
-        Feel::WantsFood => (me.hungry(), want(Concept::Eat, me.hungry())),
+        Feel::Hungry => (me.hungry(), if n == 1 && me.hungry() { want(Concept::Eat, true) } else { be(Quality::Hungry, me.hungry()) }),
+        Feel::WantsFood => (me.wants_meal(), want(Concept::Eat, me.wants_meal())),
         Feel::NeedsFood => (me.hungry(), Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(Concept::Food)).negated(!me.hungry())),
         Feel::Tired => (me.tired(), if n == 1 && me.tired() { want(Concept::Sleep, true) } else { be(Quality::Tired, me.tired()) }),
         Feel::Sad => (me.sad(), be(Quality::Sad, me.sad())),
@@ -559,10 +564,10 @@ fn feel(a: &Ask, f: Feel, why: bool) -> Option<SpeechPlan> {
     };
     let mut say = say.register(a.reg);
     if why && yes {
-        // The cause the world holds: hunger, the hour, a worry; nothing else is invented.
+        // Reasons drawn from measured conditions only.
         if me.hungry() && f != Feel::Hungry {
             say = say.because(be(Quality::Hungry, true));
-        } else if me.late() && f != Feel::Tired {
+        } else if me.tired() && f != Feel::Tired {
             say = say.because(be(Quality::Tired, true));
         } else if me.anxiety >= super::me::UNEASY_AT && f != Feel::Afraid {
             say = say.because(Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(Concept::Help)));

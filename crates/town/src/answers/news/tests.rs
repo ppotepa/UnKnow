@@ -44,7 +44,7 @@ impl Town {
     }
 
     fn with<R>(&self, me: PersonId, asker: PersonId, f: impl FnOnce(&Ask) -> R) -> R {
-        let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &self.requests };
+        let g = Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &self.requests };
         f(&Ask { me, asker, now: GameTime(u64::from(DAY) * 86_400 + 40_000), reg: Register::Plain, g: &g, mentioned: &[] })
     }
 

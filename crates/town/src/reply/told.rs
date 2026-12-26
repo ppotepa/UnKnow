@@ -132,12 +132,12 @@ pub(in crate::reply) fn given_name_of(r: &Reading) -> Option<String> {
 }
 
 pub(in crate::reply) fn how_i_am(me: PersonId, g: &Ground, now: GameTime, reg: Register) -> SpeechPlan {
-    let hour = (now.0 % GameTime::DAY) / GameTime::HOUR;
+    use crate::answers::wellbeing::{self, Level};
     let reg = direct(reg);
     let want = |c: Concept| Say::new(Act::Assert, Concept::Want).agent(Np::Speaker).thing(Np::Bare(c)).register(reg).plan();
-    if g.living.is_some_and(|l| l.hunger(me) > 70) {
+    if wellbeing::hunger(me, g) == Level::Hungry {
         want(Concept::Eat)
-    } else if !(5..22).contains(&hour) {
+    } else if wellbeing::rest(me, g, now) == Level::Pressing {
         want(Concept::Sleep)
     } else if g.sim.tension(me).anxiety.0 >= 32_768 {
         Say::new(Act::Assert, Concept::Need).agent(Np::Speaker).thing(Np::Bare(Concept::Help)).register(reg).plan()

@@ -103,7 +103,7 @@ fn only_a_concrete_shared_topic_raises_attention() {
     let sim = Sim::new(genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() }));
     let soc = Society::from_world(sim.world(), persona(), sim.now());
     let projects = Projects::new();
-    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: &[] };
+    let g = Ground { sim: &sim, soc: &soc, needs: None, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: &[] };
     let listener = PersonId(0);
     let speaker = PersonId(16);
     let bread = mcl_of("Do you have bread?");
@@ -218,6 +218,7 @@ fn listening_falls_with_fatigue_hunger_and_uninteresting_topics_and_rises_with_t
     let g_fed = Ground {
         sim: &sim,
         soc: &soc,
+        needs: None,
         living: Some(&living),
         projects: &projects,
         stands: stands.clone(),
@@ -275,6 +276,7 @@ fn listening_falls_with_fatigue_hunger_and_uninteresting_topics_and_rises_with_t
     let g_hungry = Ground {
         sim: &sim,
         soc: &soc,
+        needs: None,
         living: Some(&living),
         projects: &projects,
         stands,
@@ -419,6 +421,7 @@ mod slow {
         let g = Ground {
             sim: &sim,
             soc: &soc,
+            needs: life.needs.as_ref(),
             living: life.living(),
             projects: life.projects(),
             stands: resident_stands(&sim),

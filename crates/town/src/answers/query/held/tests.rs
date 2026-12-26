@@ -62,7 +62,7 @@ fn trust(t: &mut Town, me: PersonId, by: i16) {
 }
 
 fn answers(t: &Town, me: PersonId, question: &Message) -> Vec<Found> {
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let tr = Trade { basis: true, ..Trade::OLD };
     ask(&Query { me, asker: asker(t), now: t.sim.now(), g: &g, tr: &tr }, question)
 }
@@ -92,7 +92,7 @@ fn a_held_attack_answers_who_attacked() {
     assert!(matches!(f[0].basis, Basis::Held(_)));
     assert_eq!(f[0].certainty, Certainty::Sure);
     assert!(agent_is(&f[0].message, p(3)));
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let tr = Trade { basis: true, ..Trade::OLD };
     let plan = said_plan(&Query { me, asker: asker(&t), now: t.sim.now(), g: &g, tr: &tr }, &f[0], Register::Plain);
     assert!(plan.is_some(), "{}", f[0].message.spell());
@@ -139,7 +139,7 @@ fn what_is_held_of_a_third_person_is_told_as_news_or_as_far_as_the_trust_allows(
     hold(&mut t, me, attack(3, 4, 56), 20);
     let q = who_attacked(&t, p(4));
     assert!(answers(&t, me, &q).is_empty());
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let tr = Trade { basis: true, ..Trade::OLD };
     let qy = Query { me, asker: asker(&t), now: t.sim.now(), g: &g, tr: &tr };
     let turn = answer(&qy, &q, Register::Plain).expect("a refusal");
@@ -226,7 +226,7 @@ fn an_entry_of_the_world_is_no_open_slot() {
     let me = p(1);
     // "What is <entry 7>?": the one asked is a shopkeeper, and that says nothing of the entry
     let q = Say::new(Act::AskWh(Wh::What), Concept::Be).agent(Np::Asked).message();
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let qy = Query { me, asker: asker(&t), now: t.sim.now(), g: &g, tr: &Trade::OLD };
     assert!(!agrees(&qy, &who(&qy, &q, &Ent::Entry(7)), &Who::Person(me.0)));
     assert!(!agrees(&qy, &who(&qy, &q, &Ent::Entry(7)), &Who::Place(1)));
@@ -329,7 +329,7 @@ fn a_first_name_of_two_known_residents_matches_neither() {
 /// What `me` says to a line of the visitor through the whole reply, as the lab does, the realised text.
 fn reply_to(t: &Town, me: PersonId, line: &str) -> String {
     use lingua::speech_plan::LanguageContext;
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let analysis = crate::test_tongue::tongue().analyze(line, &LanguageContext::everything());
     let tr = Trade { organic: true, basis: true, intent: true, canon: true, ladder: true, ..Trade::OLD };
     let mut ctx = know::context::Context::new(1);
@@ -370,7 +370,7 @@ fn the_early_call_leaves_to_the_older_arms_what_is_not_held_of_the_present() {
 
 /// The early call and the last resort of the query, on the lab's town.
 fn early_and_late(t: &Town, me: PersonId, question: &Message) -> (bool, bool) {
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let tr = Trade { basis: true, ..Trade::OLD };
     let q = Query { me, asker: asker(t), now: t.sim.now(), g: &g, tr: &tr };
     (answer_early(&q, question, Register::Plain).is_some(), answer(&q, question, Register::Plain).is_some())
@@ -398,7 +398,7 @@ fn a_belief_is_told_early_only_of_what_was_done_and_a_refusal_comes_last() {
 
 /// A resident who tells of itself to this asker, with the facts it lists.
 fn open_resident(t: &Town) -> PersonId {
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     t.sim.world().people.iter().map(|x| x.id).find(|&id| !crate::answers::selfmodel::private(id, asker(t), t.sim.now(), &g)).expect("an open resident")
 }
 
@@ -445,7 +445,7 @@ fn a_question_is_answered_the_same_twice_and_kinds_follow_the_files() {
 fn a_name_bound_to_nothing_is_not_left_out() {
     let t = town();
     let me = open_resident(&t);
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let tr = Trade { basis: true, ..Trade::OLD };
     let qy = Query { me, asker: asker(&t), now: t.sim.now(), g: &g, tr: &tr };
     let capital = |name: String| Say::new(Act::AskWh(Wh::Where), Concept::Be).agent(Np::Name(name)).place(Np::Asked).message();
@@ -503,7 +503,7 @@ fn a_record_of_another_agent_stands_against_the_name_asked() {
     let me = p(1);
     hold_told(&mut t, me, p(7), attack(3, 4, 56));
     trust(&mut t, me, 60);
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let tr = Trade { basis: true, ..Trade::OLD };
     let qy = Query { me, asker: asker(&t), now: t.sim.now(), g: &g, tr: &tr };
     let turn = answer(&qy, &did_attack(&t, p(6), p(4)), Register::Plain).expect("an answer");
@@ -516,7 +516,7 @@ fn a_record_of_another_agent_stands_against_the_name_asked() {
 #[test]
 fn the_history_and_the_house_are_among_what_one_holds_of_oneself() {
     let t = town();
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let world = t.sim.world();
     let (mut made, mut housed) = (false, false);
     for person in &world.people {
@@ -576,7 +576,7 @@ fn befell_respects_day() {
 
     let midnight = GameTime(70 * GameTime::DAY);
     let before = GameTime(midnight.0 - 1);
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let run = |m: &Message, heard, told: &[u64]| {
         let cell = RefCell::new(Trace::default());
         let tr = Trade { basis: true, heard: Some(heard), trace: Some(&cell), ..Trade::OLD };
@@ -617,7 +617,7 @@ fn befell_respects_day_in_held_queries_and_corrections() {
     let me = p(1);
     trust(&mut t, me, 60);
     hold(&mut t, me, attack(3, 4, 69), 94);
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let tr = Trade { basis: true, ..Trade::OLD };
     let q = Query { me, asker: asker(&t), now: GameTime(70 * GameTime::DAY), g: &g, tr: &tr };
     let mut direct = who_attacked(&t, p(4));
@@ -684,7 +684,7 @@ fn answer_source_trace() {
     let q = Say::new(Act::AskWh(Wh::Who), Concept::Attack).agent(Np::Asked).patient(Np::Addressee)
         .verb_group(Some(Tense::Past), None, Modality::None).message();
     let run = |t: &Town, trace: Option<&RefCell<Trace>>, told: &[u64]| {
-        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let tr = Trade { basis: true, trace, ..Trade::OLD };
         let question = Query { me, asker: asker(t), now: GameTime(70 * GameTime::DAY), g: &g, tr: &tr };
         telling::befell(&question, &q, Register::Plain, told)
@@ -749,7 +749,7 @@ fn recall_trace_reasons_statement() {
 
     let t = town();
     let (me, who) = (p(1), asker(&t));
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let statement = Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Bread").unwrap();
     let question = Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked").unwrap();
     let mut memory = Memory::new();
@@ -797,7 +797,7 @@ fn recall_trace_reasons_story() {
     let t = town();
     let me = p(1);
     let at = GameTime(70 * GameTime::DAY + 3600);
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     let tongue = crate::test_tongue::tongue();
     let cx = LanguageContext::everything();
     let heard = tongue.analyze("Where was that?", &cx);
@@ -845,7 +845,7 @@ fn expected_kind_survives_ranking() {
         Claim::try_from_message_wide(&m).expect("a held sight")
     };
     let choices = |t: &Town, wh| {
-        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let tr = Trade { basis: true, expected_wh: Some(wh), ..Trade::OLD };
         let query = Query { me, asker: asker(t), now: t.sim.now(), g: &g, tr: &tr };
         let question = Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev See agent:n1 theme:n2 t:past | n1 En addressee | n2 En asked").unwrap();

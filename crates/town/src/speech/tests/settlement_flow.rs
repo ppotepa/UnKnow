@@ -20,7 +20,7 @@ fn three_questions_answered(order: [usize; 3]) -> (crate::reply::Turn, Vec<crate
         tongue().analyze(line, &cx).readings.into_iter().next().unwrap_or_else(|| panic!("the reader gives no reading of {line:?}"))
     }).collect();
     let heard = Analysis { readings: readings.clone(), sentences: readings, ..Analysis::default() };
-    let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: f.life.projects(), stands: vec![f.host_stand(), f.visitor_stand()], quote: None, requests: &[] };
+    let g = Ground { sim: &f.sim, soc: &f.soc, needs: f.life.needs.as_ref(), living: f.life.living.as_ref(), projects: f.life.projects(), stands: vec![f.host_stand(), f.visitor_stand()], quote: None, requests: &[] };
     let tr = crate::reply::Trade { organic: true, intent: true, ladder: true, repair: true, wide_memory: true, focus_on: true, basis: true, canon: true, peel: true, ..crate::reply::Trade::OLD };
     let mut ctx = know::context::Context::new(1);
     ctx.owner = Some(visitor);
@@ -82,7 +82,7 @@ fn a_deal_confirmed_twice_gives_one_receipt_and_moves_the_goods_once() {
     let before = coins(&mut f);
     let sales = f.life.chat.counters.sales;
     let settle = |f: &mut Fix| {
-        let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, living: f.life.living.as_mut(), projects: &f.life.projects, requests: &[], stands: stands.clone(), minds: None };
+        let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, needs: f.life.needs.as_ref(), living: f.life.living.as_mut(), projects: &f.life.projects, requests: &[], stands: stands.clone(), minds: None };
         f.life.chat.settle_confirmed(&deed, key, &mut gm)
     };
     let first = settle(&mut f);
@@ -108,7 +108,7 @@ fn a_taken_offer_is_no_longer_open_and_a_self_sale_is_refused() {
     let deed = Deed::Sell { thing: quote.thing, qty: quote.qty, coins: quote.coins };
     let stands = vec![f.host_stand(), f.visitor_stand()];
     let settle = |f: &mut Fix, deed: &Deed, key: OrderId| {
-        let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, living: f.life.living.as_mut(), projects: &f.life.projects, requests: &[], stands: stands.clone(), minds: None };
+        let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, needs: f.life.needs.as_ref(), living: f.life.living.as_mut(), projects: &f.life.projects, requests: &[], stands: stands.clone(), minds: None };
         f.life.chat.settle_confirmed(deed, key, &mut gm)
     };
     let myself = settle(&mut f, &deed, (9_001, host.0, host.0));

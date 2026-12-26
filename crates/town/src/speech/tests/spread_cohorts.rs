@@ -12,7 +12,7 @@ use crate::variants::{
 };
 
 fn ground<'a>(f: &'a Fix, stands: &[Stand]) -> Ground<'a> {
-    Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.to_vec(), quote: None, requests: &[] }
+    Ground { sim: &f.sim, soc: &f.soc, needs: None, living: None, projects: f.life.projects(), stands: stands.to_vec(), quote: None, requests: &[] }
 }
 
 /// One line said from a stand, with the variants its speaker meant to carry; the id of the line and who it reached.

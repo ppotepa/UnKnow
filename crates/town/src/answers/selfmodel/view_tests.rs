@@ -33,7 +33,7 @@ fn town() -> Town {
     stands.push(Stand::outdoors(asker, Pos::new(0, 0)));
     let me = sim.world().people[0].id;
     // one who is no kin of theirs: the tie of kin is told before that of friends
-    let ground = Ground { sim: &sim, soc: &soc, living: None, projects: &Projects::new(), stands: stands.clone(), quote: None, requests: &[] };
+    let ground = Ground { sim: &sim, soc: &soc, needs: None, living: None, projects: &Projects::new(), stands: stands.clone(), quote: None, requests: &[] };
     let whom = sim.world().people.iter().map(|p| p.id)
         .find(|&p| p != me && crate::answers::opinion::of(me, p, asker, &ground).kin.is_none())
         .expect("one who is not kin");
@@ -50,7 +50,7 @@ impl Town {
     }
 
     fn with<R>(&self, f: impl FnOnce(&Ask) -> R) -> R {
-        let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
+        let g = Ground { sim: &self.sim, soc: &self.soc, needs: None, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
         f(&Ask { me: self.me, asker: self.asker, now: self.sim.now(), reg: lingua::marks::Register::Plain, g: &g })
     }
 

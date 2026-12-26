@@ -540,7 +540,7 @@ mod tests {
     }
 
     fn found(t: &Town, me: PersonId, question: &Message) -> Vec<Found> {
-        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &t.requests };
+        let g = Ground { sim: &t.sim, soc: &t.soc, needs: None, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &t.requests };
         let asker = PersonId(t.sim.world().people.len() as u32);
         ask(&Query { me, asker, now: t.sim.now(), g: &g, tr: &Trade::OLD }, question)
     }

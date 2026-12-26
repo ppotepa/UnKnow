@@ -9,7 +9,7 @@ fn with_empty_ground<T>(f: impl FnOnce(&Ground<'_>) -> T) -> T {
     };
     let soc = overmind::Society::from_world(sim.world(), persona, sim.now());
     let projects = crate::project::Projects::new();
-    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: Vec::new(), quote: None, requests: &[] };
+    let g = Ground { sim: &sim, soc: &soc, needs: None, living: None, projects: &projects, stands: Vec::new(), quote: None, requests: &[] };
     f(&g)
 }
 
@@ -85,7 +85,7 @@ fn a_newcomers_smith_refusal_is_explained_by_unfamiliarity_not_a_false_tool_clai
     };
     let soc = overmind::Society::from_world(sim.world(), persona, sim.now());
     let projects = crate::project::Projects::new();
-    let ground = Ground { sim: &sim, soc: &soc, living: Some(&living), projects: &projects, stands: Vec::new(), quote: None, requests: &[] };
+    let ground = Ground { sim: &sim, soc: &soc, needs: None, living: Some(&living), projects: &projects, stands: Vec::new(), quote: None, requests: &[] };
     let hammer = own_things(&ground, smith, Kind::Hammer);
     assert!(hammer.iter().any(|(id, _)| living.things.get(*id).is_some_and(|t| t.at == world::things::At::Held(smith))));
     assert!(!needs_tool(smith, Kind::Hammer, &ground));

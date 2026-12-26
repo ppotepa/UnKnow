@@ -58,7 +58,7 @@ impl Life {
         let (p, via) = said.wording();
         let p = &p;
         let worded = 'word: {
-            let g = Ground { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_ref(), projects: &self.projects, stands: Vec::new(), quote: None, requests: &[] };
+            let g = Ground { sim: &*cx.sim, soc: &*cx.soc, needs: self.needs.as_ref(), living: self.living.as_ref(), projects: &self.projects, stands: Vec::new(), quote: None, requests: &[] };
             let (knows, says) = self.chat.words(who, &g);
             let chat = &self.chat;
             let name = |p: PersonId| g.sim.world().people.get(p.index()).filter(|_| chat.nameable(p)).map(|x| x.name.clone());

@@ -42,7 +42,7 @@ fn request(by: PersonId, paid: bool) -> Request {
 
 fn report(sim: &Sim, soc: &Society, requests: &[Request], me: PersonId, asker: PersonId, credulous: bool) -> Option<Report> {
     let projects = crate::project::Projects::new();
-    let g = Ground { sim, soc, living: None, projects: &projects, stands: resident_stands(sim), quote: None, requests };
+    let g = Ground { sim, soc, needs: None, living: None, projects: &projects, stands: resident_stands(sim), quote: None, requests };
     let a = Ask { me, asker, now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g, again: None };
     reported_elsewhere(&a, &i_killed_the_boar(), credulous)
 }
@@ -99,7 +99,7 @@ fn one_asked_will_you_pay_me_answers_from_the_paid_request() {
     let (sim, soc) = up();
     let requests = [request(AUTHOR, true)];
     let projects = crate::project::Projects::new();
-    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: &requests };
+    let g = Ground { sim: &sim, soc: &soc, needs: None, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: &requests };
     // the one who did it asks its author
     let a = Ask { me: AUTHOR, asker: AUTHOR, now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g, again: None };
     let plan = pay_reply(&a).expect("a backer answers");
@@ -114,7 +114,7 @@ fn a_closed_job_nobody_of_these_took_is_not_asked_for_pay() {
     closed.terms.clear();
     let requests = [closed];
     let projects = crate::project::Projects::new();
-    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: &requests };
+    let g = Ground { sim: &sim, soc: &soc, needs: None, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: &requests };
     let a = Ask { me: AUTHOR, asker: BACKER, now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g, again: None };
     let mut c = Content::new(Concept::Pay);
     c.agent = Arg::Addressee;
@@ -129,7 +129,7 @@ fn a_board_with_a_job_of_the_askers_own_is_not_called_empty() {
     (open.done, open.by, open.terms) = (None, None, Vec::new());
     let requests = [open];
     let projects = crate::project::Projects::new();
-    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: &requests };
+    let g = Ground { sim: &sim, soc: &soc, needs: None, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: &requests };
     let m = lingua::mcl::Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 topic:n2 t:now | n1 En D NoticeBoard given | n2 En asked").expect("a message");
     let a = crate::answers::own::Ask { me: THIRD, asker: AUTHOR, now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g };
     assert!(crate::answers::posted::answer(&a, &m).is_none());

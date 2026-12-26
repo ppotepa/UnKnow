@@ -433,6 +433,21 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
             let found = requested.filter(|&item| need(item)).or_else(||
                 requested.is_none().then(|| GOODS.into_iter()
                     .filter_map(concept_of).find(|&item| need(item))).flatten());
+            let mut found = found;
+            if found.is_none() && topic != Personal::Help {
+                use crate::answers::wellbeing::{self, Level};
+                let food = wellbeing::hunger(me, g);
+                let rest = wellbeing::rest(me, g, now);
+                let asks_food = requested.is_none_or(|c| matches!(c, Concept::Meal | Concept::Food));
+                let asks_rest = requested.is_none_or(|c| matches!(c, Concept::Sleep | Concept::Rest));
+                if asks_food && food == Level::Hungry {
+                    found = Some(requested.unwrap_or(Concept::Food));
+                } else if asks_rest && rest == Level::Pressing {
+                    found = Some(requested.unwrap_or(Concept::Rest));
+                } else if asks_food && food == Level::Unknown || asks_rest && rest == Level::Unknown {
+                    return Turn::one(answers::nonanswer::not_known(None, reg), None, latency);
+                }
+            }
             if topic == Personal::Help && found.is_none() {
                 if let Some(plan) = answers::news::request_work(&answers::news::Ask { me, asker, now, reg: direct(reg), g, mentioned: &mentioned_kinds(ctx, tr) }) {
                     return Turn::one(plan, None, latency);
