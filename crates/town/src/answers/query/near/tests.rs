@@ -302,3 +302,20 @@ fn a_place_one_has_hours_at_is_judged_and_no_other() {
     let (texts, answers) = said(&t, host, food).expect("a judgement");
     assert!(answers && texts[0].contains("food is good"), "{texts:?}");
 }
+
+#[test]
+fn a_fear_the_gods_and_whom_to_tell_are_answered_of_ones_own_mind() {
+    let t = town();
+    let god = worldgraph::graph().node(worldgraph::graph().by_name("god").expect("an entry")).id.clone();
+    const IF: &str = "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None";
+    for p in [0, 1, 3, 5] {
+        for (line, words) in [
+            (format!("{IF} | n0 Ev Feel agent:n1 quality:n2 topic:n3 t:now a:state | n1 En addressee | n2 En D Afraid | n3 Ev Lose agent:n1 theme:n4 t:now | n4 En D Home of:n1"), "afraid"),
+            (format!("{IF} | n0 Ev Believe agent:n1 topic:n2 t:now | n1 En addressee | n2 Ev Exist agent:n3 t:now a:state | n3 En entry:{god}"), "believe"),
+            ("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:now m:should | n1 En speaker | n2 En asked | n3 En unknown".to_string(), "talk to the"),
+        ] {
+            let got = said(&t, PersonId(p), &line);
+            assert!(got.as_ref().is_some_and(|(texts, answers)| *answers && texts[0].contains(words)), "{p} {line}: {got:?}");
+        }
+    }
+}

@@ -31,7 +31,7 @@ fn dream(a: &Ask, c: &world::Character) -> Option<SpeechPlan> {
     }.or_else(quiet)
 }
 
-/// "I want to build a house.", "I don't want to build a house.": a thing never done draws the curious and the ambitious, and no
+/// "Yes, gladly.", "I don't want to build a house.": a thing never done draws the curious and the ambitious, and no
 /// other. Not of what the one who asks has a part in, nor of a ware: that is an offer.
 fn dreamt(a: &Ask, m: &Message, c: &world::Character, deed: NodeId) -> Option<SpeechPlan> {
     let Node::Ev { concept, roles, attrs } = m.nodes.get(usize::from(deed.0))? else { return None };
@@ -45,6 +45,9 @@ fn dreamt(a: &Ask, m: &Message, c: &world::Character, deed: NodeId) -> Option<Sp
     if !whole || roles.len() < 2 || lingua::mcl::implied::is_state(*concept) || attrs.modality != lingua::mcl::Modality::None {
         return None;
     }
+    if c.curiosity >= LEADS || c.ambition >= LEADS {
+        return Some(Say::bare(lingua::acts::Act::Accept).register(a.reg).said());
+    }
     let mut said = m.clone();
     said.act = MAct::Assert;
     said.certainty = lingua::mcl::Certainty::Sure;
@@ -53,18 +56,16 @@ fn dreamt(a: &Ask, m: &Message, c: &world::Character, deed: NodeId) -> Option<Sp
             *n = Node::En(Ent::Speaker);
         }
     }
-    if c.curiosity < LEADS && c.ambition < LEADS {
-        // the no is of the wish: every node moves up by one
-        let up = |id: &mut NodeId| id.0 += 1;
-        for n in &mut said.nodes {
-            match n {
-                Node::Ev { roles, .. } => roles.iter_mut().for_each(|(_, id)| up(id)),
-                Node::Op { args, .. } => args.iter_mut().for_each(up),
-                _ => {}
-            }
+    // the no is of the wish: every node moves up by one
+    let up = |id: &mut NodeId| id.0 += 1;
+    for n in &mut said.nodes {
+        match n {
+            Node::Ev { roles, .. } => roles.iter_mut().for_each(|(_, id)| up(id)),
+            Node::Op { args, .. } => args.iter_mut().for_each(up),
+            _ => {}
         }
-        said.nodes.insert(0, Node::Op { op: Op::Not, args: vec![NodeId(1)] });
     }
+    said.nodes.insert(0, Node::Op { op: Op::Not, args: vec![NodeId(1)] });
     let said = said.canonical();
     said.validate().ok()?;
     let tongue = crate::speech::default_tongue();

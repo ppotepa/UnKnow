@@ -274,10 +274,46 @@ fn the_one_of_a_trade_is_the_person_known_of_it() {
 #[test]
 fn wishes_tastes_and_people_are_answered_as_one_knows_them() {
     let t = town();
-    holds(&t, "Would you like to build a house one day?", &["want to build"], &["I don't know"]);
+    holds(&t, "Would you like to build a house one day?", &["want to build", "Yes", "Ok"], &["I don't know"]);
     holds(&t, "Do you like keeping the house?", &["like it"], &["I don't know"]);
     holds(&t, "Would you want to know if someone lied to you?", &["Yes"], &["I don't know"]);
     holds(&t, "What's the food like at the tavern?", &["is good", "know"], &[]);
     holds(&t, "What did you say about the old well?", &[], &["I see."]);
     holds(&t, "What do you think of that?", &[], &["I can't say that I like", "I like"]);
+}
+
+#[test]
+fn safety_work_habits_and_what_is_had_from_another_reach_their_plain_question() {
+    let t = town();
+    as_plainly(&t, "Is it safe to walk the roads after dark?", "Is the town safe?");
+    as_plainly(&t, "Is it safe to stay in the town overnight?", "Is the town safe?");
+    as_plainly(&t, "Is it hard work?", "Is your work hard?");
+    as_plainly(&t, "Who brings you the iron?", "Who sells iron?");
+    as_plainly(&t, "Do you know about the boar?", "What do you know about the boar?");
+    for me in [0, 3] {
+        let (read, arm, said) = reply_to(&t, PersonId(me), "Do you walk to the shrine every morning?");
+        assert!(arm == "habit", "{me} [{arm}] {read}: {said:?}");
+    }
+}
+
+#[test]
+fn things_offered_after_an_open_question_ask_for_no_taste() {
+    let t = town();
+    for me in 0..6 {
+        for line in ["What are sheep kept for, wool or meat?", "What do carpenters eat, bread or porridge?"] {
+            let (read, arm, said) = reply_to(&t, PersonId(me), line);
+            assert!(!said.iter().any(|s| s.contains("I like")), "{me} [{arm}] {read}: {said:?}");
+        }
+    }
+}
+
+#[test]
+fn who_mends_a_thing_and_where_a_ware_comes_from_is_the_trade_that_does_it() {
+    let t = town();
+    let away = |trades: &[&str]| t.sim.world().people.iter().find(|p| !trades.contains(&p.trade.as_str())).map(|p| p.id).expect("another trade");
+    for line in ["Who can mend my axe?", "Where does the salt come from?"] {
+        let (read, arm, said) = reply_to(&t, away(&["smith", "shopkeeper", "keeper", "clerk"]), line);
+        println!("TRADE [{arm}] {read}: {said:?}");
+        assert!(said.iter().any(|s| s.contains("Ask the") || s.contains("smith") || s.contains("shop")), "[{arm}] {read}: {said:?}");
+    }
 }

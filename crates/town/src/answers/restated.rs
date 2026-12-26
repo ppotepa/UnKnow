@@ -242,6 +242,13 @@ fn wares_of(m: &Message) -> Option<Message> {
     Put::new(m, Act::AskWh, "Sell", NOW)?.role(Role::Agent, Ent::Addressee)?.role(Role::Theme, Ent::Asked)?.done()
 }
 
+/// Whether the world's files have a trade that sells or makes the kind.
+fn dealt_in(kind: Concept) -> bool {
+    let g = worldgraph::graph();
+    let Some(worldgraph::Named::Concept(ware)) = g.named("legend", legend::name_of(kind)) else { return false };
+    g.rels.iter().any(|r| (r.r == "sells" || r.r == "makes") && r.b == ware)
+}
+
 /// "Who sells X?": the kind alone, whoever has it.
 fn seller_of(m: &Message, kind: Concept) -> Option<Message> {
     let ware = Ent::Desc { concept: kind, count: None, qualities: Vec::new(), of: None, given: false };
@@ -320,8 +327,10 @@ pub(crate) fn as_habit(m: &Message) -> Option<Message> {
     let Node::Ev { concept, roles, attrs } = m.nodes.first()? else { return None };
     let l = Line { m, name: legend::name_of(*concept), roles, attrs };
     let now = matches!(attrs.tense, Some((Tense::Now, _))) && attrs.aspect.is_none() && attrs.modality == Modality::None && !attrs.negative;
+    // "every morning" says when, not another thing
+    let hours = usize::from(l.kind(Role::Time).and_then(crate::answers::plans::part_range).is_some() || matches!(l.kind(Role::Time), Some("Day" | "Week")));
     if m.act != Act::AskIf || !now || !matches!(l.name, "Go" | "Walk" | "Come") || !l.is(Role::Agent, &Ent::Addressee)
-        || !matches!(l.at(Role::Goal)?, Ent::Desc { .. } | Ent::Name(_) | Ent::Place(_)) || crate::answers::extra::core(m, roles) != 2 {
+        || !matches!(l.at(Role::Goal)?, Ent::Desc { .. } | Ent::Name(_) | Ent::Place(_)) || crate::answers::extra::core(m, roles) != 2 + hours {
         return None;
     }
     Put::new(m, Act::AskIf, "Go", Attrs { aspect: Some(Aspect::Habit), ..NOW })?.role(Role::Agent, Ent::Addressee)?.taken(Role::Goal, m, l.id(Role::Goal)?)?.done()
@@ -345,9 +354,13 @@ fn use_of(m: &Message, l: &Line, core: usize) -> Option<Message> {
 
 /// Whether what is called safe or dangerous is a way of the town, or going about on one.
 fn over_the_ways(m: &Message, l: &Line) -> bool {
-    let place = |e: &Ent| matches!(e, Ent::Desc { concept, of: None, .. } | Ent::Kind(concept) if legend::name_of(*concept) == "Road");
+    let place = |e: &Ent| match e {
+        Ent::Place(_) => true,
+        Ent::Desc { concept, .. } | Ent::Kind(concept) => legend::name_of(*concept) == "Road" || legend::get(*concept).is_some_and(|c| c.class == legend::Class::Place),
+        _ => false,
+    };
     let going = |id: NodeId| match m.nodes.get(usize::from(id.0)) {
-        Some(Node::Ev { concept, roles, .. }) => legend::signature(*concept).needs.iter().flatten().chain(&legend::signature(*concept).may).any(|r| *r == Role::Goal)
+        Some(Node::Ev { concept, roles, .. }) => legend::signature(*concept).needs.iter().flatten().chain(&legend::signature(*concept).may).any(|r| matches!(r, Role::Goal | Role::Place))
             && roles.iter().all(|(r, id)| *r == Role::Agent || matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(e)) if place(e) || *e == Ent::Unknown || matches!(e, Ent::Desc { concept, .. } if legend::get(*concept).is_some_and(|x| x.class == legend::Class::Time)))),
         _ => false,
     };
@@ -525,7 +538,7 @@ pub(crate) fn question(m: &Message) -> Option<Message> {
             use_of(m, &l, crate::answers::extra::core(m, roles))
         }
         // "Is it safe to walk the roads after dark?", "Are the roads safe?": the safety of the ways of the town is that of the town
-        (Act::AskIf, "Seem" | "Be") if !l.past() && matches!(l.kind(Role::Quality), Some("Safe" | "Dangerous")) && over_the_ways(m, &l) => {
+        (Act::AskIf, "Seem" | "Be" | "Feel") if !l.past() && matches!(l.kind(Role::Quality), Some("Safe" | "Dangerous")) && over_the_ways(m, &l) => {
             let town = Ent::Desc { concept: legend::concept("Town")?, count: None, qualities: Vec::new(), of: None, given: true };
             Put::new(m, Act::AskIf, "Be", STATE)?.role(Role::Theme, town)?.role(Role::Quality, plain(l.kind(Role::Quality)?)?)?.done()
         }
@@ -605,6 +618,18 @@ pub(crate) fn question(m: &Message) -> Option<Message> {
         },
         // "Where do you get your flour?", "Where do you buy iron?"
         (Act::AskWh, "Take" | "Buy" | "Find") if you && asked(Role::Place) && !l.past() => seller_of(m, ware(Role::Theme)?),
+        // "Who did you get the new barrels from?", "Who brings you the iron?": whoever one has it from sells it
+        (Act::AskWh, "Take" | "Buy") if you && asked(Role::Source) => seller_of(m, ware(Role::Theme).filter(|w| dealt_in(*w))?),
+        (Act::AskWh, "Bring" | "Give" | "Sell") if asked(Role::Agent) && l.is(Role::Recipient, &Ent::Addressee) => seller_of(m, ware(Role::Theme).filter(|w| dealt_in(*w))?),
+        // "Do you know about the boar near the town?"
+        (Act::AskIf, "Know") if you && !l.past() && ware(Role::Topic).and_then(legend::get).is_some_and(|e| e.class == legend::Class::Animal) => known_of(m, l.id(Role::Topic)?),
+        // "Is it hard on the back?", "Is it hard work?": what is hard on the body is the work of the one asked
+        (Act::AskIf, "Be") if l.is(Role::Theme, &Ent::Unknown) && (l.kind(Role::Quality) == Some("Work") || l.kind(Role::Quality) == Some("Hard")
+            && l.at(Role::Place).and_then(kind_of).is_some_and(|(part, _)| worldgraph::graph().under(part, "body_part"))) => {
+            let mut put = Put::new(m, Act::AskIf, "Be", STATE)?;
+            let you = put.node(Node::En(Ent::Addressee))?;
+            put.role(Role::Theme, Ent::Desc { concept: legend::concept("Work")?, count: None, qualities: Vec::new(), of: Some(you), given: true })?.role(Role::Quality, plain("Hard")?)?.done()
+        }
         // "Where does your iron come from?"
         (Act::AskWh, "Come") if asked(Role::Place) && matches!(l.at(Role::Agent), Some(Ent::Desc { of: Some(o), .. }) if m.nodes.get(usize::from(o.0)) == Some(&Node::En(Ent::Addressee))) =>
             seller_of(m, ware(Role::Agent)?),

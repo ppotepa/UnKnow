@@ -87,6 +87,11 @@ pub(super) fn yes_no_held(a: &mut Arm) -> Out {
     if let Some(done) = kinds_answer(a) {
         return Some(done);
     }
+    // "What are the sheep kept for, wool or meat?": things offered as the answer to an open question, or beside words that were not
+    // read, belong to that question and ask for no taste
+    if player && a.beside_open && message.as_ref().is_some_and(answers::query::wants_either) {
+        return None;
+    }
     Some((no_answer(dont_know(reg)), None, 3 + slow))
 }
 

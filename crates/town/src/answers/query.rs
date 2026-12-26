@@ -30,7 +30,7 @@ mod semantic;
 mod names;
 mod complete;
 mod near;
-pub(crate) use near::{near, Near};
+pub(crate) use near::{near, wants_either, Near};
 use beyond::{believed, forebear_of, forebear_of_me};
 pub(crate) use beyond::{canon_asked, canon_found, certainty_of};
 /// The one asked, the asker and the moment, with what the town gives to a reply.

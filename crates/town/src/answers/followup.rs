@@ -62,6 +62,11 @@ pub fn want_message(m: &Message) -> Option<Follow> {
     let name = legend::name_of(*concept);
     // "Do you believe it?": of a thing told to the one asked, whose source is the answer
     if m.act == MAct::AskIf {
+        // "Did you see it yourself?": whether the news was seen is where it comes from
+        if let ("See", [(Role::Agent, who), (Role::Theme, what)]) = (name, roles.as_slice()) {
+            let past = matches!(attrs.tense, Some((Tense::Past, _)));
+            return (past && !attrs.negative && is(m, *who, Ent::Addressee) && is(m, *what, Ent::Unknown)).then_some(Follow::Source);
+        }
         let ("Believe", [(Role::Agent, who), (Role::Topic, what)]) = (name, roles.as_slice()) else { return None };
         let told_to_me = matches!(node(m, *what), Some(Node::Ev { concept, roles, .. }) if legend::name_of(*concept) == "Tell"
             && roles.iter().any(|(r, id)| *r == Role::Recipient && is(m, *id, Ent::Addressee)));

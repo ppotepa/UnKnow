@@ -4,6 +4,7 @@
 use super::*;
 
 mod judged;
+mod minded;
 
 /// The sentences found, each with what it rests on.
 pub(crate) struct Near {
@@ -39,6 +40,9 @@ pub(crate) fn near(q: &Query, question: &Message, reg: Register, fits: &dyn Fn(&
     if !kept.is_empty() {
         return Some(Near { plans: kept.into_iter().map(|plan| (plan, Basis::World("kinds"))).collect(), answers: true, partial: false });
     }
+    if let Some(plan) = minded::answer(q, question, reg) {
+        return Some(Near { plans: vec![(plan, Basis::SelfModel)], answers: true, partial: false });
+    }
     if let Some(plan) = judged::of_a_place(q, question, reg) {
         return Some(Near { plans: vec![(plan, Basis::Inferred("places"))], answers: true, partial: false });
     }
@@ -69,6 +73,13 @@ fn asks_of_the_one_asked(question: &Message) -> bool {
 
 /// Keeps the draw of a taste apart from the other draws of the talk.
 const TASTE: u64 = 0x7a57e;
+
+/// Whether the one asked is to want one of two things, which is also all that "bread or beer?" said alone is read as.
+pub(crate) fn wants_either(m: &Message) -> bool {
+    let Some(Node::Op { op: lingua::mcl::Op::Or, args }) = m.nodes.first() else { return false };
+    args.iter().all(|id| matches!(node(m, *id), Some(Node::Ev { concept, roles, .. }) if lingua::mcl::legend::name_of(*concept) == "Want"
+        && roles.iter().any(|(r, id)| *r == Role::Agent && node(m, *id) == Some(&Node::En(Ent::Addressee)))))
+}
 
 /// "I like beer.", to "Which do you like better, beer or cider?": of two things to like or to want the one a person is known to like,
 /// else the one their taste falls on, which is the same every time they are asked.
