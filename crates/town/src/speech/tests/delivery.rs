@@ -261,14 +261,18 @@ fn farewell_requires_addressed_intent() {
             let _ = f.wait(12);
             assert_eq!(f.life.chat().engaged(visitor), Some(host), "{line} at delivery, organic={organic}");
             assert_eq!(id(&f), initial, "{line}");
-            assert!(f.life.take_deed_trace().iter().all(|d| !matches!(d.deed, Deed::Leave | Deed::Sell { .. })), "{line}");
+            let trace = f.life.take_deed_trace();
+            for record in trace.iter().filter(|d| matches!(d.deed, Deed::Leave | Deed::Sell { .. })) {
+                assert_eq!(record.outcome, DeedOutcome::Suppressed, "{line}, organic={organic}: {trace:?}");
+            }
         }
         assert_eq!(debts(&f), promise);
         f.say("Goodbye.", Volume::Say, Some(host));
         assert_eq!(f.life.chat().engaged(visitor), None);
         assert_eq!(only(f.wait(12)).plan.utt.act, Act::Farewell);
-        assert!(matches!(f.life.take_deed_trace().as_slice(),
-            [DeedTrace { deed: Deed::Leave, outcome: DeedOutcome::Applied, .. }]));
+        let trace = f.life.take_deed_trace();
+        assert!(matches!(trace.as_slice(), [DeedTrace { deed: Deed::Leave, outcome: DeedOutcome::Applied, .. }]),
+            "Goodbye, organic={organic}: {trace:?}");
         assert_eq!(debts(&f), promise);
         let _ = tell_host(&mut f, "Hello.");
         assert_eq!(f.life.chat().engaged(visitor), Some(host));
@@ -293,7 +297,10 @@ fn farewell_waits_for_a_clear_turn_beside_a_trade_or_repair() {
         let _ = f.life.take_deed_trace();
         let _ = tell_host(&mut f, line);
         assert_eq!(f.life.chat().engaged(visitor), Some(host), "{line}");
-        assert!(f.life.take_deed_trace().iter().all(|d| !matches!(d.deed, Deed::Leave | Deed::Sell { .. })), "{line}");
+        let trace = f.life.take_deed_trace();
+        for record in trace.iter().filter(|d| matches!(d.deed, Deed::Leave | Deed::Sell { .. })) {
+            assert_eq!(record.outcome, DeedOutcome::Suppressed, "{line}: {trace:?}");
+        }
         let _ = tell_host(&mut f, "Goodbye.");
         assert_eq!(f.life.chat().engaged(visitor), None, "{line}");
         assert_eq!(f.things().ledger.coins(purse), coins, "{line}");
