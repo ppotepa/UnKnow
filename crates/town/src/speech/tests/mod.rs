@@ -10,6 +10,7 @@ use world::things::{Kind, Owner};
 use world::{Params, PlaceKind, Pos, Sheet, Skill, Temperament};
 
 mod attention;
+mod ladder;
 mod introduction;
 mod opening;
 mod clarification;

@@ -4,7 +4,7 @@ use lingua::concepts::Concept;
 use lingua::mcl::Message;
 use lingua::say::{Np, Say};
 
-use super::{of_work, open_for_more, open_role};
+use super::{ask_unasked, of_work, open_for_more, open_role};
 use crate::reply::Turn;
 
 fn told(nodes: &str) -> Message {
@@ -32,4 +32,17 @@ fn no_own_need_on_an_unrelated_line() {
     assert!(!of_work(&told("n0 Ev Be theme:n1 place:n2 t:now | n1 En D Forge given | n2 En asked")));
     assert!(!of_work(&told("n0 Ev Like agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Fish")));
     assert!(of_work(&told("n0 Ev Need agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Work")));
+}
+
+#[test]
+fn a_question_of_its_own_is_each_kind_once_and_stops_at_one_let_pass() {
+    let mut ctx = Context::new(1);
+    let first = ask_unasked(&mut ctx, &[]).expect("the trade is asked first");
+    assert_eq!(first.act, lingua::mcl::Act::AskWh);
+    // the trade was let pass: nothing more about the visitor, then the need and the news, once each
+    let need = ask_unasked(&mut ctx, &[]).expect("what is needed");
+    let news = ask_unasked(&mut ctx, &[]).expect("whether there is news");
+    assert_ne!(need, news);
+    assert_eq!(news.act, lingua::mcl::Act::AskIf);
+    assert!(ask_unasked(&mut ctx, &[]).is_none());
 }

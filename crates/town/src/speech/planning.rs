@@ -1,6 +1,8 @@
 //! Planning the turn: which answer a line gets, fixed or worded by the reader. Split out of `Chat::speak` (card D06).
 
 use super::*;
+use lingua::response::Response;
+use lingua::say::{Np, Say};
 
 /// What a request to mend the talk goes back to: the request, the parts of the last reply of this resident that arrived whole,
 /// worded as the request asks (`answers::talk::mend`), and which of them is the main one.
@@ -54,6 +56,11 @@ impl Chat {
             let style = lingua::plan::ClarificationStyle::NameGap { variant: seed ^ p.because };
             self.language.clarify(&format!("... {name}"), self.language.clarification(None), style)
         });
+        // The run of lines this resident could not follow, this one included (`read_repair` counts it): from the second on,
+        // the reply is no longer another "what?".
+        let misses = self.convs.iter().find(|c| c.id == p.conv).map_or(0, |c| c.manner.misses(p.me));
+        let free = salvaged.is_none() && taught.is_none() && told_word.is_none() && framed.is_none() && mend.is_none();
+        let climbed = (free && misses >= 2 && self.organic.repair).then(|| ladder(p, misses, ctx, g2, now, tr)).flatten();
         match repair {
             _ if salvaged.is_some() => salvaged,
             // A word taught, or a guess about a new form asked about: a fixed answer, whatever else was unclear.
@@ -79,6 +86,7 @@ impl Chat {
                 let m = mend?;
                 Some(reply::Turn::of(m.plans.clone(), m.main, None, 2).with_basis(crate::basis::Basis::Inferred("last-line")))
             }
+            _ if climbed.is_some() => climbed,
             Some(words) => {
                 let asks = words.asks;
                 *said = Some(words.text);
@@ -121,4 +129,24 @@ impl Chat {
         let heard = reply::compose::Heard { message: message.as_ref(), appraisal: appraisal.as_ref() };
         reply::compose::compose(turn, &heard, p.me, p.speaker, ctx, g, now, tr)
     }
+}
+
+/// The reply to the second and every later line in a row that was not followed, each beginning by saying it does not follow
+/// (decision 495: no own move does a deed, and there is one at most). At an even count the resident then makes a move of its
+/// own, and with none the line is answered as any other; at an odd count it names what it can talk about: work and the news.
+fn ladder(p: &Pending, misses: u8, ctx: &mut Context, g: &Ground<'_>, now: GameTime, tr: &reply::Trade<'_>) -> Option<reply::Turn> {
+    let lost = Response::NoFollow;
+    let mut plans = vec![lost.plan(Register::Plain)];
+    let main = if misses % 2 == 0 {
+        plans.push(crate::reply::own_move::unread(p.me, p.speaker, ctx, g, now, tr)?);
+        1
+    } else {
+        plans.extend([(Concept::Need, Concept::Work), (Concept::Want, Concept::News)].map(|(act, topic)| {
+            Say::new(Act::AskIf, act).agent(Np::Addressee).thing(Np::Bare(topic)).plan()
+        }));
+        0
+    };
+    let mut turn = reply::Turn::of(plans, main, None, 0);
+    turn.parts[0].response = Some(lost.into());
+    Some(turn)
 }

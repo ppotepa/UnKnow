@@ -4,10 +4,11 @@
 //! whose character adds; none from the terse, the cold, the curt or the one who must go.
 use kernel::{draw_below, stream, GameTime, PersonId};
 use know::context::Context;
-use lingua::acts::Act;
+use lingua::acts::{Act, Wh};
 use lingua::marks::Register;
 use lingua::mcl::dict;
 use lingua::mcl::{legend, Act as MAct, Concept, Ent, Message, Modality, Node, Role, Tense};
+use lingua::say::{Np, Say};
 use lingua::speech_plan::SpeechPlan;
 
 use super::compose::Heard;
@@ -32,6 +33,11 @@ const SALT: u64 = 0x0E30_17ED;
 const RELATED_FROM: u8 = 50;
 /// The wariness from which nothing is told unasked.
 const WARY_FROM: i32 = 60;
+/// The draw of a question the line did not call for, apart from every other.
+const ASK_SALT: u64 = 0x0E30_A5C5;
+/// In how many replies of a hundred one who asks puts a question of its own, and one who only adds.
+const ASKS_OF_A_HUNDRED: u32 = 45;
+const ADDER_ASKS_OF_A_HUNDRED: u32 = 25;
 
 /// Whether the turn leaves room for a move: nothing done, refused, asked again or already asked in it.
 fn open_for_more(turn: &Turn) -> bool {
@@ -60,9 +66,13 @@ pub(crate) fn pick(turn: &Turn, heard: &Heard, me: PersonId, asker: PersonId, ct
         if let Some(q) = open_role(m, ctx) {
             return Some(OwnMove::AskOpenRole(q));
         }
-        // asked in the first talk of the two only: whoever kept it to themselves once is not asked at every meeting
-        let met = tr.episodes.is_some_and(|e| e.talked_before(me, asker));
-        if let Some(q) = (!met).then(|| ask_back(m, names_itself(turn, me, g), ctx, tr)).flatten() {
+        if let Some(q) = ask_back(m, names_itself(turn, me, g), ctx, tr) {
+            return Some(OwnMove::AskBack(q));
+        }
+    }
+    let waits = g.quote.is_some_and(|q| q.me == me && q.asker == asker) || heard.appraisal.is_some_and(|a| a.wrong.is_some());
+    if !waits && asks_now(me, asker, g, now, &bearing) {
+        if let Some(q) = ask_unasked(ctx, tr.facts) {
             return Some(OwnMove::AskBack(q));
         }
     }
@@ -92,6 +102,64 @@ pub(crate) fn pick(turn: &Turn, heard: &Heard, me: PersonId, asker: PersonId, ct
     let plan = crate::answers::news::own_need(&ask)?;
     ctx.note_deed_asked(need);
     Some(OwnMove::Need(plan))
+}
+
+/// Whether this reply is one of those that carry a question of the resident's own, by its character.
+fn asks_now(me: PersonId, asker: PersonId, g: &Ground, now: GameTime, bearing: &crate::idiolect::Bearing) -> bool {
+    let rate = if bearing.asks { ASKS_OF_A_HUNDRED } else if bearing.adds > 0 { ADDER_ASKS_OF_A_HUNDRED } else { 0 };
+    let seed = g.sim.world().params.seed;
+    draw_below(seed, stream::TALK, u64::from(me.0), ASK_SALT ^ u64::from(asker.0), now.0, 100) < rate
+}
+
+/// A question the line did not call for: the visitor's trade, origin or name while none is held, then what they need and
+/// whether they have news; each once in a talk. A question about the visitor that was let pass is not followed by another.
+fn ask_unasked(ctx: &mut Context, facts: &[crate::player_facts::Fact]) -> Option<Message> {
+    let held = |k: Kind| facts.iter().any(|f| f.said.kind == k);
+    let marker = |k: Kind| legend::concept(match k { Kind::Name => "Name", Kind::Trade => "Job", _ => "Home" });
+    let about = [Kind::Trade, Kind::Origin, Kind::Name];
+    if !about.into_iter().any(|k| marker(k).is_some_and(|c| ctx.deed_asked(c)) && !held(k)) {
+        if let Some(kind) = about.into_iter().find(|&k| !held(k) && marker(k).is_some_and(|c| !ctx.deed_asked(c))) {
+            let plan = match kind {
+                Kind::Name => super::naming::ask_name(Register::Plain),
+                _ => crate::player_facts::question_plan(kind)?,
+            };
+            ctx.note_deed_asked(marker(kind)?);
+            return Some(crate::speech::default_tongue().said(&plan).0);
+        }
+    }
+    let need = Say::new(Act::AskWh(Wh::What), lingua::concepts::Concept::Need).agent(Np::Addressee).thing(Np::Asked).plan();
+    let news = Say::new(Act::AskIf, lingua::concepts::Concept::Have).agent(Np::Addressee).thing(Np::Bare(lingua::concepts::Concept::News)).plan();
+    for (mark, plan) in [("Want", need), ("Hear", news)] {
+        let mark = legend::concept(mark)?;
+        if !ctx.deed_asked(mark) {
+            ctx.note_deed_asked(mark);
+            return Some(crate::speech::default_tongue().said(&plan).0);
+        }
+    }
+    None
+}
+
+/// The move made after a line of which nothing was read (the second step of the ladder of misses): a question of the
+/// resident's own, else its own need. None from the terse, the cold and one who must go.
+pub(crate) fn unread(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, now: GameTime, tr: &Trade) -> Option<SpeechPlan> {
+    if !tr.initiative || tr.pressed || asker.index() < g.sim.bodies().len() {
+        return None;
+    }
+    let bearing = bearing_toward(me, asker, g);
+    if bearing.talk == Talk::Terse || bearing.warmth == Warmth::Cold {
+        return None;
+    }
+    if let Some(q) = ask_unasked(ctx, tr.facts) {
+        return crate::speech::default_tongue().plan_of(&q, Register::Plain);
+    }
+    let need = legend::concept("Need")?;
+    if ctx.deed_asked(need) {
+        return None;
+    }
+    let ask = crate::answers::news::Ask { me, asker, now, reg: Register::Plain, g, mentioned: &[] };
+    let plan = crate::answers::news::own_need(&ask)?;
+    ctx.note_deed_asked(need);
+    Some(plan)
 }
 
 /// The question of the first part of a told deed that was left open, once in a talk for its verb. Of a wrong every part

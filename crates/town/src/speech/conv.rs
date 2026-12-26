@@ -103,6 +103,24 @@ pub(super) struct Manner {
     pub(super) stammered: Vec<PersonId>,
     /// How many replies ago each opened one with its opener.
     pub(super) opened: Vec<(PersonId, u8)>,
+    /// How many lines in a row each could not follow: what the ladder of `plan_turn` goes by.
+    pub(super) misses: Vec<(PersonId, u8)>,
+}
+
+impl Manner {
+    /// The lines in a row that `who` could not follow, this one included.
+    pub(super) fn misses(&self, who: PersonId) -> u8 {
+        self.misses.iter().find(|row| row.0 == who).map_or(0, |row| row.1)
+    }
+
+    /// A line was heard by `who`: one more in the run when it was not followed, else the run is over.
+    pub(super) fn count_miss(&mut self, who: PersonId, missed: bool) {
+        let before = self.misses(who);
+        self.misses.retain(|row| row.0 != who);
+        if missed {
+            self.misses.push((who, before.saturating_add(1)));
+        }
+    }
 }
 
 /// The most forms waiting to settle in one talk.
@@ -540,5 +558,20 @@ mod tests {
         }
         // The closed talk (newest of all) never wins over an open one; of two open, the newer.
         assert_eq!(chosen, vec![3, 3, 3]);
+    }
+}
+
+#[cfg(test)]
+mod miss_tests {
+    use super::{Manner, PersonId};
+
+    #[test]
+    fn misses_in_a_row_are_counted_for_each_resident_and_end_with_a_followed_line() {
+        let (mut manner, me, other) = (Manner::default(), PersonId(1), PersonId(2));
+        manner.count_miss(me, true);
+        manner.count_miss(me, true);
+        assert_eq!((manner.misses(me), manner.misses(other)), (2, 0));
+        manner.count_miss(me, false);
+        assert_eq!(manner.misses(me), 0);
     }
 }

@@ -329,6 +329,18 @@ impl Chat {
 
     /// Organic: what cannot be acted on is asked about, never guessed at. `g2` is the ground with the quote of the talk.
     pub(super) fn read_repair(&mut self, p: &Pending, now: GameTime, g: &Ground<'_>, g2: &Ground<'_>, open: &[Quote], surface: &str) -> RepairRead {
+        let found = self.find_repair(p, now, g, g2, open, surface);
+        // The run of lines a resident could not follow in a talk with the visitor (`ladder`).
+        if self.mode == SpeechMode::Organic && p.dialogue == reply::Dialogue::Ordinary && !g.resident(p.speaker) && !p.looking {
+            let missed = found.hush || found.gap.is_some() || found.repair.as_ref().is_some_and(|words| words.asks) || p.heard.readings.is_empty();
+            if let Some(conv) = self.convs.iter_mut().find(|c| c.id == p.conv) {
+                conv.manner.count_miss(p.me, missed);
+            }
+        }
+        found
+    }
+
+    fn find_repair(&mut self, p: &Pending, now: GameTime, g: &Ground<'_>, g2: &Ground<'_>, open: &[Quote], surface: &str) -> RepairRead {
         let organic = self.mode == SpeechMode::Organic;
         // A bare count with a price open ("Three, please.") is the count for that price, not a line to ask about.
         if organic && p.dialogue == reply::Dialogue::Ordinary && (!open.is_empty() || g2.quote.is_some()) && p.heard.readings.first().is_some_and(|r| reply::names_a_count(r.utt.act, r.utt.content.as_ref())) {
@@ -551,5 +563,33 @@ mod corrected_tests {
     #[test]
     fn a_correction_with_nothing_to_correct_changes_nothing() {
         assert_eq!(corrected(None, &earlier(), None), Corrected::Nothing);
+    }
+}
+
+#[cfg(test)]
+mod scratch_tests {
+    #[test]
+    fn scratch_words() {
+        let t = crate::speech::default_tongue();
+        let h = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | ";
+        let r = "mcl1 Request sp:speaker ad:addressee c:Sure s:None | ";
+        for s in [
+            format!("{h}n0 Ev Follow agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En addressee"),
+            format!("{h}n0 Ev Follow agent:n1 t:now neg | n1 En speaker"),
+            format!("{h}n0 Ev Know agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Way"),
+            format!("{r}n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D Work of:n2"),
+            format!("{r}n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 Op Or n4 n5 | n4 En D Work | n5 En D News"),
+            format!("{h}n0 Ev Talk agent:n1 topic:n2 m:can | n1 En speaker | n2 Op Or n3 n4 n5 | n3 En D Work | n4 En D News | n5 En D Town given"),
+            format!("{h}n0 Ev Talk agent:n1 topic:n2 m:can | n1 En speaker | n2 En D Work of:n1"),
+            format!("{h}n0 Ev Tell agent:n1 recipient:n2 topic:n3 m:can | n1 En speaker | n2 En addressee | n3 En D News"),
+        ] {
+            match lingua::mcl::Message::parse(&s) {
+                Ok(m) => {
+                    let p = t.plan_of(&m, lingua::marks::Register::Plain);
+                    println!("{s}\n  valid={:?} -> {:?}", m.validate().is_ok(), p.map(|p| t.realize(&p, &lingua::speech_plan::LanguageContext::everything()).text));
+                }
+                Err(e) => println!("{s} ERR {e:?}"),
+            }
+        }
     }
 }
