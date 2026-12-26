@@ -8,7 +8,9 @@ impl Life {
         let now = cx.sim.now();
         let snap = self.snap(who, Reader::Motive, cx);
         self.resolve_predictions(who, now); // L1: settle what the resident perceived since it spoke
+        use initiative::{Skip, Status};
         if snap.asleep || self.living.as_ref().is_some_and(|l| l.is_gone(who)) {
+            self.chat.motives_mut().look(who, now, Some(if snap.asleep { Skip::Sleeping } else { Skip::Gone }));
             return;
         }
         let silent_for = {
@@ -16,12 +18,17 @@ impl Life {
             m.last_said.get(&who.0).map_or(u64::MAX / 2, |&t| now.since(t))
         };
         if self.chat.replying(who) {
+            self.chat.motives_mut().look(who, now, Some(Skip::Replying));
             return;
         }
         if silent_for < RATE || self.chat.motives().sched.waiting_for(who) {
+            self.chat.motives_mut().look(who, now, Some(if silent_for < RATE { Skip::Rate } else { Skip::Pending }));
             return;
         }
-        let Some(me) = stands.get(who.index()).filter(|s| s.who == who).or_else(|| stands.iter().find(|s| s.who == who)).copied() else { return };
+        let Some(me) = stands.get(who.index()).filter(|s| s.who == who).or_else(|| stands.iter().find(|s| s.who == who)).copied() else {
+            self.chat.motives_mut().look(who, now, Some(Skip::NoStand));
+            return;
+        };
         let (busy, working) = (snap.busy, snap.working);
         let work = cx.sim.world().person(who).work;
         if let Some(l) = self.living.as_ref() {
@@ -30,6 +37,7 @@ impl Life {
             }
         }
         let heads_on = self.minds.as_ref().is_some_and(|m| m.heads_on(who));
+        self.chat.motives_mut().look(who, now, None);
         let cands = self.candidates(who, &me, stands, grid, heads_on, working, cx);
         let state = |c: &Candidate| {
             let (repeats, blocked) = self.chat.motives().repeat_state(who, c, now);
@@ -146,6 +154,7 @@ impl Life {
         let order = scores_order(&cands, &acting, &ties);
         // B05B: the reason behind the decision goes to the trace; nothing below reads it back.
         let turn = Turn { who, now, silent_for, cands: &cands, states: &states, acting: &acting, order: &order };
+        self.chat.motives_mut().observe_rank(&turn);
         let looked = cands.iter().any(|c| !c.kind.silent());
         // The first line worth saying that was skipped on the way, and why.
         let mut passed: Option<(usize, Passed)> = None;
@@ -155,26 +164,32 @@ impl Life {
                 if c.kind == CandKind::Wait {
                     self.chat.motives_mut().tally.silent += 1;
                 }
-                if looked {
-                    self.chat.motives_mut().trace.note(turn.silent(i, passed));
+                if looked || self.chat.motives().initiative.is_some() {
+                    self.chat.motives_mut().decided(turn.silent(i, passed), None, looked);
                 }
                 return;
             }
             if s <= Fx::ZERO {
+                self.chat.motives_mut().attempt(who, c.id, Status::NonPositive);
                 continue;
             }
             if busy {
+                self.chat.motives_mut().attempt(who, c.id, Status::Busy);
                 self.chat.motives_mut().tally.deferred += 1;
                 passed.get_or_insert((i, Passed::Busy));
                 continue;
             }
             if schedule {
-                if self.proposable(who, c, cx) && self.chat.motives_mut().sched.propose(who, c.clone(), now, delays[i]).is_some() {
-                    self.chat.motives_mut().trace.note(turn.scheduled(i, passed));
+                if !self.proposable(who, c, cx) {
+                    self.chat.motives_mut().attempt(who, c.id, Status::Refused);
+                } else if let Some(id) = self.chat.motives_mut().sched.propose(who, c.clone(), now, delays[i]) {
+                    self.chat.motives_mut().decided(turn.scheduled(i, passed), Some(id), true);
                     return;
+                } else {
+                    self.chat.motives_mut().attempt(who, c.id, Status::NotQueued);
                 }
             } else if self.say_candidate(who, &me, c, cx) {
-                self.chat.motives_mut().trace.note(turn.said(i, passed));
+                self.chat.motives_mut().decided(turn.said(i, passed), None, true);
                 return;
             }
             passed.get_or_insert((i, Passed::Refused));
@@ -334,12 +349,17 @@ impl Life {
             match self.chat.motives_mut().sched.revalidate(p.id, &facts, now) {
                 Some(Verdict::Emit) => {
                     let sent = match stands.iter().find(|s| s.who == p.speaker).copied() {
-                        Some(me) => self.say_candidate(p.speaker, &me, &p.cand, cx),
+                        Some(me) => self.say_for_proposal(p.speaker, &me, &p.cand, cx, Some(p.id)),
                         None => false,
                     };
                     self.chat.motives_mut().sched.finish(p.id, sent, now);
                 }
-                Some(Verdict::Replanned(_)) | Some(Verdict::Cancelled(_)) => {}
+                Some(Verdict::Replanned(id)) => {
+                    if let Some(t) = self.chat.motives_mut().initiative.as_mut() {
+                        t.replan(p.id, id);
+                    }
+                }
+                Some(Verdict::Cancelled(_)) => {}
                 None => return,
             }
         }

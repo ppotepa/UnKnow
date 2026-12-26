@@ -124,7 +124,7 @@ pub(super) struct Turn<'a> {
 }
 
 impl Turn<'_> {
-    fn pick(&self, i: usize) -> Pick {
+    pub(super) fn pick(&self, i: usize) -> Pick {
         let (c, s) = (&self.cands[i], &self.states[i]);
         let cooldown = cooldown_of(c);
         Pick {

@@ -394,10 +394,13 @@ pub struct Motives {
     /// Why each resident's decisions came out as they did (B05B). Written by the turn, read by nothing
     /// that decides; in no hash.
     trace: trace::Trace,
+    /// A bounded laboratory projection, outside the hash.
+    initiative: Option<Box<initiative::InitiativeTrace>>,
 }
 
 
 pub mod appraisal;
+pub mod initiative;
 mod say;
 mod state;
 mod stock;

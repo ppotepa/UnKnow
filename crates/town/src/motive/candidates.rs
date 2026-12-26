@@ -168,13 +168,28 @@ impl Life {
         near.sort();
         self.chat.motives_mut().passing.remove(&who.0);
         let g = Gather { who, me: *me, near, working, variants };
-        for (_, source) in SOURCES {
+        let observing = self.chat.motives().initiative.is_some();
+        if let Some(l) = self.chat.motives_mut().observing(who) {
+            l.source("wait", 0, out.len());
+        }
+        for (name, source) in SOURCES {
+            let first = out.len();
             source(self, &g, cx, &mut out);
+            if observing {
+                if let Some(l) = self.chat.motives_mut().observing(who) {
+                    l.source(name, first, out.len());
+                }
+            }
         }
         if rules.iter().any(|r| r.enabled) {
             let snapshot = rule_snapshot(&g, &out, cx);
             // A candidate refused at the cap of the list is dropped, deterministically; nothing wraps.
-            let _refused = run_rules(rules, &snapshot.view(), &mut out);
+            let first = out.len();
+            let refused = run_rules(rules, &snapshot.view(), &mut out);
+            if let Some(l) = self.chat.motives_mut().observing(who) {
+                l.source("rules", first, out.len());
+                l.rules_refused = refused;
+            }
         }
         out
     }

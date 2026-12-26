@@ -10,15 +10,27 @@ pub(super) const ON_TERMS: i8 = -20;
 
 impl Life {
     pub(super) fn src_people(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
+        use initiative::People;
         let (who, now) = (g.who, cx.sim.now());
+        let stop = |life: &mut Life, why| {
+            if let Some(l) = life.chat.motives_mut().observing(who) {
+                l.people = Some(why);
+            }
+        };
         // News in hand goes first, and an hour's tellings are bounded.
         if self.speech_mode() != crate::organic::SpeechMode::Organic {
-            return;
+            return stop(self, People::NotOrganic);
         }
         // The cheap things first: nothing is looked up or worded while the sort is cooling.
         let (tells, asks) = (!self.telling_cools(who, now), !self.cooling(who, 0x35, 2 * GameTime::HOUR, now));
-        if (!tells && !asks) || self.news_due(who, &g.near, cx).is_some() || !self.chat.tellings.may_tell(who, now) {
-            return;
+        if !tells && !asks {
+            return stop(self, People::Cooling);
+        }
+        if self.news_due(who, &g.near, cx).is_some() {
+            return stop(self, People::NewsDue);
+        }
+        if !self.chat.tellings.may_tell(who, now) {
+            return stop(self, People::Quota);
         }
         let listeners: Vec<PersonId> = g.near.iter().map(|&(_, o)| o).filter(|o| o.index() < self.folk && cx.soc.minds.relation(who, *o).liking > ON_TERMS).collect();
         for &to in listeners.iter().filter(|_| tells) {
@@ -26,7 +38,7 @@ impl Life {
             if let Some(c) = self.news_line(who, to, &claim, None, cx) {
                 self.chat.motives_mut().passing.insert(who.0, (to, claim, None));
                 append(out, c);
-                return;
+                return stop(self, People::Tell);
             }
         }
         for &to in listeners.iter().filter(|_| asks) {
@@ -38,8 +50,9 @@ impl Life {
             self.news_plans = kept;
             let Some(plan) = plan else { continue };
             append(out, Candidate { id: 0, kind: CandKind::AskMissing, target: SpeechTarget::Person(to), motive: Motive::Greeting, evidence: None, expected_cost: 5, urgency: 45, relevance: 60, plan: Some(plan), intent: Intent::Sincere, alt_of: None });
-            return;
+            return stop(self, People::AskAfter);
         }
+        stop(self, if listeners.is_empty() { People::NoListener } else { People::NoPlan });
     }
 }
 

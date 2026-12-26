@@ -28,11 +28,20 @@ impl Life {
     /// refuses or that cannot be worded must never reach it, or it would keep a place at the head of the queue (for up to
     /// five minutes) for a line that is never said.
     pub(crate) fn say_candidate(&mut self, who: PersonId, me: &Stand, c: &Candidate, cx: &mut Ctx) -> bool {
-        let Some(p) = c.plan.as_ref() else { return false };
+        self.say_for_proposal(who, me, c, cx, None)
+    }
+
+    pub(super) fn say_for_proposal(&mut self, who: PersonId, me: &Stand, c: &Candidate, cx: &mut Ctx, proposal: Option<u32>) -> bool {
+        use initiative::Status;
+        let Some(p) = c.plan.as_ref() else {
+            self.chat.motives_mut().attempt(who, c.id, Status::Refused);
+            return false;
+        };
         let now = cx.sim.now();
         let view = SpeakerView { minds: &cx.soc.minds, who, now };
         let admission = admit::admit(p, c.claim(), &view, &c.intent);
         if let Admission::Refused(_) = admission {
+            self.chat.motives_mut().attempt(who, c.id, Status::Refused);
             self.chat.motives_mut().tally.refused += 1;
             return false;
         }
@@ -80,12 +89,14 @@ impl Life {
             Some((text, lv))
         };
         let Some((text, line_var)) = worded else {
+            self.chat.motives_mut().attempt(who, c.id, Status::NoWords);
             if let (Intent::Held(_), Some(o)) = (&c.intent, to) {
                 self.news_missed(who, o, cx);
             }
             return false;
         };
         if !self.floor_allows(who, me, c, cx) {
+            self.chat.motives_mut().attempt(who, c.id, Status::Floor);
             return false;
         }
         let id = self.chat.fresh_id();
@@ -104,7 +115,11 @@ impl Life {
         self.chat.set_next_line_var(line_var);
         self.chat.count_act(&p.utt.act);
         let sent = c.plan.as_ref().and_then(|p| self.chat.facts_mut().take_pending(who, p));
+        let observation = self.chat.motives().observe_line(&u, now, c, proposal);
         let deliveries = self.say(u, cx);
+        if let (Some(line), Some(t)) = (observation, self.chat.motives_mut().initiative.as_mut()) {
+            t.line(line.delivered(&deliveries));
+        }
         let received = |listener| deliveries.iter().any(|d| d.listener == listener && d.understood);
         if let Some(sent) = sent.filter(|s| match s {
             crate::player_facts::Pending::Gossip { to, .. } => received(*to),

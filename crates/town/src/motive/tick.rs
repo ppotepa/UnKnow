@@ -37,6 +37,7 @@ impl Life {
                 let in_talk = self.wait.as_ref().is_some_and(|t| t.who == who);
                 if !a.attends(who, tile, in_talk, now, w[i]) {
                     // The turn is not taken; what the resident perceived since it last spoke is still settled.
+                    self.chat.motives_mut().look(who, now, Some(initiative::Skip::Attention));
                     self.resolve_predictions(who, now);
                     continue;
                 }
