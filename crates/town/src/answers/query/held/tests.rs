@@ -10,6 +10,8 @@ use sim::Sim;
 use world::things::Stand;
 use world::{Params, Pos, Sheet, Skill, Stuff, Temperament};
 
+mod expected_wh_route;
+
 struct Town {
     sim: Sim,
     soc: Society,
