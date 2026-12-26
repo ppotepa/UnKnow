@@ -208,6 +208,7 @@ impl Response {
             }
             Self::NoFollow => "Then I don't follow.",
             Self::AndYou => "And you?",
+            Self::Neither => "Neither.",
             Self::Doubtful => "I doubt it.",
             Self::NobodySays => "Nobody says much about you.",
             Self::Believed => "I believe you.",

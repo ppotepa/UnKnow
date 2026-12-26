@@ -34,6 +34,7 @@ mod conversing;
 pub(crate) mod naming;
 mod types;
 mod goods;
+mod halves;
 mod mood;
 mod stock;
 mod work_needs;

@@ -228,6 +228,21 @@ fn respond_line(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, n
         _ => Vec::new(),
     };
     let joined = events.len() > 1;
+    // Two things asked in one ("Did you go to the farm or stay home?"), and a who with an answer offered (`reply/halves.rs`).
+    if tr.organic {
+        let turn = crate::reply::halves::answer(heard, |heard, r| {
+            let mut turn = reply_to(me, heard, Some(r), true, ctx, g, now, bias, tr);
+            // the words kept beside the plan are this half's own, not the line's
+            let words = tr.beside.and_then(|out| out.borrow_mut().take()).and_then(|extra| extra.words);
+            if let (Some(t), Some(words)) = (turn.as_mut(), words) {
+                t.parts[t.main].response = Some(words.into());
+            }
+            turn
+        });
+        if turn.is_some() {
+            return turn;
+        }
+    }
     if tr.organic && (heard.sentences.len() >= 2 || lead_only || joined) {
         let mut parts: Vec<(u8, Turn)> = Vec::new();
         // What of the line is not answered is written down, with the reason, and never dropped without a trace.

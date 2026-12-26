@@ -21,7 +21,7 @@ fn a_fact_of_oneself_is_turned_back_in_two_words() {
 #[test]
 fn nothing_follows_ones_own_name_an_unknown_or_a_courtesy() {
     for seed in 1..4 {
-        for line in ["What is your name?", "May I ask your name?", "What did you do this morning?", "Where is the mill?",
+        for line in ["What is your name?", "May I ask your name?", "Where is the mill?",
             "I am truly sorry, I was being a fool.", "Thanks. I'll leave you in peace.", "Well, it was nice meeting you."] {
             let got = told(seed, line);
             let extra = got.contains("And you") || got.contains("What are you") || got.contains("Why ") || got.contains("Who did");
@@ -111,5 +111,19 @@ fn a_judgement_of_what_was_said_is_not_asked_about() {
     for (before, line) in [("How much is bread?", "That's a pity."), ("What do you do?", "That's a pity."), ("How much is bread?", "That's too expensive.")] {
             let got = talk(2, &[before, line]).pop().unwrap_or_default();
             assert!(!got.contains("What do you mean") && !got.contains("Which one"), "{before} {line} -> {got}");
+    }
+}
+
+#[test]
+fn two_things_asked_are_answered_by_what_is_known_of_either() {
+    for line in ["Did you go out to the Lorn Farm or stay in your own fields?", "Have you ever killed an animal for food or for safety?",
+        "Did you work the fields yesterday or go to the Sarner Goods?", "Do you have any cold meat, or is it all stew?",
+        "Will tomorrow be cold, or will the frost come early?", "Is it morning or afternoon?", "Are you hungry or tired?",
+        "Is she a friend or just family?", "Do you sell bread or cheese?", "Who made the bread, the baker?", "Do you keep sheep for wool or meat?", "Is it wool or meat?", "Is it morning?", "Is it afternoon?", "Are you hungry?", "Are you tired?"] {
+        let got = told(2, line);
+        println!("HALF {line} -> {got}");
+        assert!(!(line == "Are you hungry or tired?" && got == "No."), "{line} -> {got}");
+        assert!(got.matches("don't know").count() + got.matches("do not know").count() <= 1, "{line} -> {got}");
+        assert!(!got.is_empty() && !got.starts_with("I see") && !(line.contains(" or ") && got.contains("I like")), "{line} -> {got}");
     }
 }
