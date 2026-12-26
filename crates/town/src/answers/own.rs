@@ -395,11 +395,29 @@ fn age(a: &Ask, asked: Option<Quality>) -> Option<SpeechPlan> {
     })
 }
 
-/// The world records length of residence but no birthplace.
+/// Where one comes from is where one was born, when that is held; else how long one has lived here.
 fn origin(a: &Ask) -> Option<SpeechPlan> {
+    if let Some(born) = born(a) {
+        return Some(born);
+    }
     let world = a.g.sim.world();
     if world.bio(a.me).is_some() { return years(a); }
     Some(at(a, Concept::Live, Np::Name(world.place(world.people.get(a.me.index())?.home).name.clone())))
+}
+
+/// "I was born in Ravmere.": the one asked holds its birth as it holds any other claim.
+fn born(a: &Ask) -> Option<SpeechPlan> {
+    use lingua::mcl::{legend, Ent, Node, Role};
+    let tr = crate::reply::Trade { basis: true, ..crate::reply::Trade::OLD };
+    let q = super::query::Query { me: a.me, asker: a.asker, now: a.now, g: a.g, tr: &tr };
+    let found = super::query::beliefs(&q, false).find_map(|h| {
+        let m = h.claim.message();
+        let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
+        let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+        (legend::name_of(*concept) == "Born" && at(Role::Place).is_some() && at(Role::Agent) == Some(&Node::En(Ent::Person(a.me.0))))
+            .then(|| super::query::found_of(&q, h, *concept))
+    })?;
+    super::query::said_unasked(&q, &found, a.reg)
 }
 
 /// The concept of a liked thing.
@@ -443,10 +461,38 @@ fn likes(a: &Ask, asked: Option<Concept>) -> Option<SpeechPlan> {
         Some(_) if trade_opinion.is_some() => trade_opinion?,
         // A kind the world's files call dangerous is not liked.
         Some(c) if selfmodel::fears::danger_of(c) >= selfmodel::fears::DANGEROUS_AT => like(c).negated(true).said(),
-        // Anything else: not among what the person is fond of.
-        Some(c) => like(c).negated(true).said(),
+        // Anything else is no dislike: the list holds what one is fond of, not all one thinks of. The nearest of it is said.
+        Some(c) => match nearest_liked(c, &mine) {
+            Some(near) => like(near).said(),
+            None => no_strong_liking(a.reg)?,
+        },
         None => like(*mine.get(draw(a.g, a.me, a.asker, a.now, 3, mine.len()))?).said(),
     })
+}
+
+/// The liked thing nearest to the one asked about: of what serves for the same thing in the world's files, the one that shares
+/// the closest kind with it.
+fn nearest_liked(asked: Concept, mine: &[Concept]) -> Option<Concept> {
+    let files = worldgraph::graph();
+    let entry = |c: Concept| match files.named("legend", lingua::mcl::legend::name_of(c.mcl()))? {
+        worldgraph::Named::Concept(n) => Some(n),
+        _ => None,
+    };
+    let of = entry(asked)?;
+    let uses = files.linked(of, "used_for");
+    let above = |n| std::iter::successors(Some(n), |&x| files.node(x).parent);
+    mine.iter().filter_map(|&c| {
+        let n = entry(c)?;
+        let alike = files.linked(n, "used_for").iter().any(|u| uses.contains(u));
+        let shared = above(n).find(|&x| above(of).any(|y| y == x))?;
+        alike.then_some((files.node(shared).depth, c))
+    }).max_by_key(|&(depth, _)| depth).map(|(_, c)| c)
+}
+
+/// "I don't have strong likings.": what one says of a thing its list of likings does not touch.
+fn no_strong_liking(reg: Register) -> Option<SpeechPlan> {
+    let m = lingua::mcl::Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Liking q:Strong").ok()?;
+    crate::speech::default_tongue().plan_of(&m, reg)
 }
 
 /// Whether the concept is the resident's own town, its home or its trade.

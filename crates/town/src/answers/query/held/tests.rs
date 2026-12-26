@@ -343,7 +343,7 @@ fn first(t: &Town, who: u32) -> String {
 }
 
 #[test]
-fn the_early_call_leaves_the_present_state_to_the_older_arms() {
+fn the_early_call_leaves_to_the_older_arms_what_is_not_held_of_the_present() {
     let me = p(1);
     let without = town();
     let mut held = town();
@@ -358,9 +358,14 @@ fn the_early_call_leaves_the_present_state_to_the_older_arms() {
     hold_told(&mut held, me, p(7), Claim::try_from_message_wide(&bound).expect("a home"));
     hold(&mut held, me, deed("Sell", me, world::Who::Unknown, Stuff::Item(1), PlaceId(1), 55), 94);
     let a = first(&held, 3);
-    for line in [format!("Where does {a} live?"), format!("Where is {a}?"), format!("Where does {a} work?"), "What do you sell?".to_string()] {
+    // The record of a sale is not what is sold now, and nothing is held of the work.
+    for line in [format!("Where does {a} work?"), "What do you sell?".to_string()] {
         assert_eq!(reply_to(&held, me, &line), reply_to(&without, me, &line), "{line}");
     }
+    // The home that was told stands before the older arm's "I don't know where ... lives." (#214)
+    let home = reply_to(&held, me, &format!("Where does {a} live?"));
+    assert!(home.contains("told me") && home.contains("lives"), "{home}");
+    assert_ne!(home, reply_to(&without, me, &format!("Where does {a} live?")));
 }
 
 /// The early call and the last resort of the query, on the lab's town.
