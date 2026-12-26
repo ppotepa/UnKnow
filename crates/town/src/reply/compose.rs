@@ -18,9 +18,6 @@ use crate::appraise::{Appraisal, Party};
 use crate::basis::Basis;
 use crate::speech::Ground;
 
-/// The interest from which a line is owed more than "I see.".
-pub(super) const MATTERS: u8 = 30;
-
 /// The line the turn answers, as it was read, and what it means to the one who answers.
 pub(crate) struct Heard<'a> {
     pub message: Option<&'a Message>,
@@ -36,13 +33,50 @@ pub(crate) fn compose(turn: Turn, heard: &Heard, me: PersonId, asker: PersonId, 
     }
     if tr.initiative && !tr.pressed {
         if let Some(own) = own_move::pick(&turn, heard, me, asker, ctx, g, now, tr) {
-            add(&mut turn, own, heard, tr);
+            add(&mut turn, own);
         }
     }
     if tr.appraise {
         met(&mut turn, heard);
     }
+    if tr.idiolect {
+        corrected(&mut turn, heard);
+    }
     turn
+}
+
+/// A sure answer that turns round what the line told ("You are tired." - "No, I'm not tired.") is led as a correction.
+fn corrected(turn: &mut Turn, heard: &Heard) {
+    let Some(told) = heard.message.filter(|m| m.act == MAct::Assert) else { return };
+    let Some(part) = turn.parts.get_mut(turn.main).filter(|p| p.link == Link::First && p.id.sentence == 0) else { return };
+    if part.response.is_none() && contradicts(told, &crate::speech::default_tongue().said(&part.said.plan).0) {
+        part.link = Link::Correction;
+    }
+}
+
+/// Whether `answer` denies what `told` says, or says what `told` denies: the same event, of the same one (the speaker of
+/// the line is the hearer of the answer), of the same quality, under the other sign.
+fn contradicts(told: &Message, answer: &Message) -> bool {
+    let (Some(Node::Ev { concept: a, attrs: x, .. }), Some(Node::Ev { concept: b, attrs: y, .. })) = (told.nodes.first(), answer.nodes.first()) else {
+        return false;
+    };
+    let subject = |m: &Message| [MRole::Agent, MRole::Theme].into_iter().find_map(|r| role_of(m, r));
+    let turned = |e: Ent| match e {
+        Ent::Speaker => Ent::Addressee,
+        Ent::Addressee => Ent::Speaker,
+        other => other,
+    };
+    answer.act == MAct::Assert && a == b && x.negative != y.negative
+        && subject(told).map(turned) == subject(answer) && subject(answer).is_some()
+        && role_of(told, MRole::Quality) == role_of(answer, MRole::Quality)
+}
+
+fn role_of(m: &Message, role: MRole) -> Option<Ent> {
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return None };
+    match m.nodes.get(usize::from(roles.iter().find(|(r, _)| *r == role)?.1 .0))? {
+        Node::En(e) => Some(e.clone()),
+        _ => None,
+    }
 }
 
 /// Whether a part is the bare acknowledgement ("I see.").
@@ -57,9 +91,8 @@ fn said_to(part: &ReplyPart) -> Option<u8> {
     }
 }
 
-/// Puts the resident's own move after the answer. A bare "I see." to a line that matters gives way to it (switch
-/// `appraise`).
-fn add(turn: &mut Turn, own: OwnMove, heard: &Heard, tr: &Trade) {
+/// Puts the resident's own move after the answer. A bare "I see." that stands alone gives way to it.
+fn add(turn: &mut Turn, own: OwnMove) {
     let Some(main) = turn.parts.get(turn.main) else { return };
     let (reg, to) = (super::direct(main.said.plan.register), said_to(main));
     let tongue = crate::speech::default_tongue();
@@ -70,8 +103,7 @@ fn add(turn: &mut Turn, own: OwnMove, heard: &Heard, tr: &Trade) {
         OwnMove::Need(plan) => (Some(plan), Basis::Inferred("need")),
     };
     let Some(plan) = plan.filter(|plan| turn.parts.iter().all(|p| p.said.plan != *plan)) else { return };
-    let matters = tr.appraise && heard.appraisal.is_some_and(|a| a.wrong.is_some() || a.slight.is_some() || a.interest >= MATTERS);
-    if matters && turn.parts.len() == 1 && bare(&turn.parts[0]) {
+    if turn.parts.len() == 1 && bare(&turn.parts[0]) {
         let part = &mut turn.parts[0];
         part.said = Said::of(plan, to);
         part.basis = basis;
@@ -208,12 +240,21 @@ fn binds(part: &ReplyPart) -> bool {
         && roles.iter().any(|(r, id)| *r == MRole::Agent && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Speaker))))
 }
 
+/// Whether two plans say the same: one plan, or one whole meaning, however its register differs.
+fn means(a: &SpeechPlan, b: &SpeechPlan) -> bool {
+    let tongue = crate::speech::default_tongue();
+    a == b || {
+        let ((x, lost_x), (y, lost_y)) = (tongue.said(a), tongue.said(b));
+        lost_x.0.is_empty() && lost_y.0.is_empty() && x == y
+    }
+}
+
 /// Drops a part that says what an earlier part says, and a part that is the resident's last reply (`again`) over again
 /// while another part remains. A part with a deed, a stock or a price is never dropped, and what the resident binds itself
 /// to ("I will pay you 13 coins.") may be said again, and so may the greeting that returns the greeting of this line.
 fn say_once(turn: &mut Turn, again: Option<&SpeechPlan>, greeted: bool) {
     let fixed = |p: &ReplyPart| p.deed.is_some() || matches!(p.role, Role::Stock | Role::Price);
-    let same = |a: &ReplyPart, b: &ReplyPart| a.said.plan == b.said.plan
+    let same = |a: &ReplyPart, b: &ReplyPart| means(&a.said.plan, &b.said.plan)
         && a.response.as_ref().map(|r| &r.text) == b.response.as_ref().map(|r| &r.text);
     let mut keep: Vec<bool> = turn.parts.iter().enumerate()
         .map(|(i, p)| fixed(p) || !turn.parts[..i].iter().any(|q| same(q, p)))
@@ -225,10 +266,10 @@ fn say_once(turn: &mut Turn, again: Option<&SpeechPlan>, greeted: bool) {
             _ => None,
         });
         let added = |p: &ReplyPart| p.role == Role::Extra && thing(&p.said.plan).is_some() && thing(&p.said.plan) == thing(last);
-        let new = turn.parts.iter().zip(&keep).any(|(p, k)| *k && !added(p) && p.said.plan != *last);
+        let new = turn.parts.iter().zip(&keep).any(|(p, k)| *k && !added(p) && !means(&p.said.plan, last));
         if new {
             for (p, k) in turn.parts.iter().zip(&mut keep) {
-                *k &= fixed(p) || binds(p) || (greeted && p.said.plan.utt.act == Act::Greet) || p.said.plan != *last;
+                *k &= fixed(p) || binds(p) || (greeted && p.said.plan.utt.act == Act::Greet) || !means(&p.said.plan, last);
             }
         }
     }

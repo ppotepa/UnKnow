@@ -74,6 +74,8 @@ pub(super) fn realise<'a>(
     let mut reply = Wording { text: String::new(), parts: Vec::new() };
     let context = lingua::mcl::Context::default();
     let parts: Vec<Part> = parts.into_iter().collect();
+    // the words of each part delivered: two parts may come to one sentence, which is said once
+    let mut sentences: Vec<String> = Vec::new();
     let mut said_together = if said_words() { word_together_said(compatible, &parts, &context).unwrap_or_default() } else { Vec::new() }.into_iter();
     let mut together = if said_words() { Vec::new() } else { word_together(compatible, &parts, &context).unwrap_or_default() }.into_iter();
     for Part { id, plan, words, can_quote, native, link } in parts {
@@ -118,10 +120,14 @@ pub(super) fn realise<'a>(
             migrated.led(&text, link, &native.map_or_else(|| migrated.said(plan).0.names, |(message, _)| message.names.clone()))
         };
         if !text.trim().is_empty() {
-            if !reply.text.is_empty() {
-                reply.text.push(' ');
+            // said already: the part is delivered by the sentence before
+            if !sentences.contains(&text) {
+                if !reply.text.is_empty() {
+                    reply.text.push(' ');
+                }
+                reply.text.push_str(&text);
+                sentences.push(text);
             }
-            reply.text.push_str(&text);
             reply.parts.push(WordedPart { id, complete, price, said: joined_said });
         }
     }
@@ -288,6 +294,17 @@ mod tests {
         let reply = realise([part], &*alternate, &*alternate, &cx, Variation::default(), (PersonId(1), PersonId(2)), None);
         assert_eq!(reply.text, "Friend, hail.");
         assert_eq!((reply.parts[0].id, reply.parts[0].complete), (0, true));
+    }
+
+    #[test]
+    fn a_sentence_is_said_once_in_a_reply() {
+        let greeting = Say::bare(Act::Greet).plan();
+        let part = |id| Part { id, plan: &greeting, words: Some(("Hello.", true)), can_quote: false, native: None, link: Link::First };
+        let context = LanguageContext::everything();
+        let language = english_with(&context);
+        let got = realise([part(0), part(1)], &*language, &*language, &context, Variation::default(), (PersonId(1), PersonId(2)), None);
+        assert_eq!(got.text, "Hello.");
+        assert_eq!(got.parts.len(), 2);
     }
 
     #[test]

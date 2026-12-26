@@ -56,3 +56,22 @@ fn what_was_told_answers_whether_it_happened() {
     assert!(!told_whether(&asked("AskWh"), told));
     assert!(!told_whether(&asked("AskIf"), Basis::SelfModel));
 }
+
+#[test]
+fn the_same_meaning_in_another_register_is_said_once() {
+    let mut curt = like(Concept::Bread);
+    curt.register = lingua::marks::Register::Curt;
+    let mut turn = Turn::of(vec![like(Concept::Bread), curt], 0, None, 0);
+    say_once(&mut turn, None, false);
+    assert_eq!(turn.parts.len(), 1);
+}
+
+#[test]
+fn an_answer_that_turns_the_told_line_round_contradicts_it() {
+    use lingua::mcl::Message;
+    let said = |roles: &str| Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 {roles}")).unwrap();
+    let told = said("t:now | n1 En addressee");
+    assert!(super::contradicts(&told, &said("t:now not | n1 En speaker")));
+    assert!(!super::contradicts(&told, &said("t:now | n1 En speaker")));
+    assert!(!super::contradicts(&told, &said("t:now not | n1 En addressee")));
+}
