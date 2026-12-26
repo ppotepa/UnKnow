@@ -210,9 +210,9 @@ pub(super) fn price_asked(a: &mut Arm) -> Out {
         }
     }
     // "What does it cost?" with no ware to hold "it": the ware of the talk, else the prices of the counter.
-    let c = c?;
+    let c = &crate::reply::thing_asked(a.message.as_ref(), c?, ctx);
     let unnamed = !matches!(c.thing, Arg::Thing { concept, .. } if concept != Concept::Thing);
-    if a.player && c.pred == Concept::Cost && unnamed && open_quote(g, me, asker).is_none()
+    if a.player && c.pred == Concept::Cost && unnamed && c.quality.is_none() && open_quote(g, me, asker).is_none()
         && priced(me, c, ctx, g, tr.focus_on).is_none() && !price_list(me, asker, g, reg, tr).is_empty() {
         return unheld_price(a, None);
     }

@@ -4,6 +4,8 @@ use super::*;
 use crate::basis::Basis;
 use crate::speech::helpers::not_twice;
 
+mod asked;
+
 /// Every thing an activity of a resident's trade uses or makes is asked about, to a resident of that trade: no line is met
 /// with a request to say it again. A denial ("I don't have sacks.") is an answer. A word that fails here is data lacking in
 /// `languages/en/lexicon/`.

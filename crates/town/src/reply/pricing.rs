@@ -231,6 +231,35 @@ pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Contex
     Some((cost_plan_with(concept, id, count, coins, reg, in_focus), None, 4 + slow))
 }
 
+/// The line's content with the thing whose price is asked. A noun the content did not keep ("How much is the big jug?")
+/// is taken from the message; a "one" with a quality ("a small one") is the thing last spoken of. A price is then told
+/// of that thing or of none.
+pub(crate) fn thing_asked(m: Option<&lingua::mcl::Message>, c: &Content, ctx: &Context) -> Content {
+    let mut out = c.clone();
+    let theme = m.and_then(|m| {
+        let Some(lingua::mcl::Node::Ev { roles, .. }) = m.nodes.first() else { return None };
+        let id = roles.iter().find(|r| r.0 == lingua::mcl::Role::Theme)?.1;
+        match m.nodes.get(usize::from(id.0))? {
+            lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept, .. }) => lingua::concepts::from_mcl(*concept),
+            _ => None,
+        }
+    });
+    let found = match (&c.thing, theme) {
+        (Arg::Unknown, Some(x)) if x != Concept::Thing => Some(x),
+        (Arg::Thing { concept: Concept::Thing, .. }, _) if c.quality.is_some() => {
+            ctx.focus_concepts().into_iter().filter_map(lingua::concepts::from_mcl).find(|k| *k != Concept::Thing)
+        }
+        _ => None,
+    };
+    if c.pred == Concept::Cost {
+        if let Some(concept) = found {
+            out.thing = Arg::Thing { concept, det: Det::Bare, referent: None };
+            out.quality = None;
+        }
+    }
+    out
+}
+
 /// The price of one of each ware of the counter, in the order they are listed, as statements that open no offer.
 pub(super) fn price_list(me: PersonId, asker: PersonId, g: &Ground, reg: Register, tr: &Trade) -> Vec<SpeechPlan> {
     let answers::exchange::Wares::Goods(goods) = answers::exchange::wares(me, asker, None, g, tr) else { return Vec::new() };
