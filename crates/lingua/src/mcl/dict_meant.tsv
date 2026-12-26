@@ -131,3 +131,4 @@ UsedFor	Help	Aid	both legend names are the one entry help; an activity is not us
 UsedFor	Wall	Build	a wall is built, not used for building
 UsedFor	Work	Labour	both legend names are the one entry work; an activity is not used for itself
 KindOf	Colour	Thing	a colour is a word for what is seen of a thing; the files have it as an entry with no wider kind
+KindOf	Dishonest	Bad	the word "liar" is a quality the files of the world do not hold

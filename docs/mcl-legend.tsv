@@ -752,3 +752,4 @@ Window	thing	[amount holder place]	english Window
 Floor	thing	[amount holder place]	english Floor
 Fence	thing	[amount holder place]	english Fence
 Gate	thing	[amount holder place]	english Gate
+Dishonest	quality	-	new

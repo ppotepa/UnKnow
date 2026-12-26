@@ -46,7 +46,7 @@ Catalogue(rows: [
     (id: "fam.certainty.heard-polite", level: "FAM", area: "certainty", name: "heard/polite", example: "I have been told that {cl}"),
     (id: "fam.certainty.dontknow-plain", level: "FAM", area: "certainty", name: "dontknow/plain", example: "I do not know if {cl}"),
     (id: "fam.certainty.dontknow-warm", level: "FAM", area: "certainty", name: "dontknow/warm", example: "I am not sure if {cl}"),
-    (id: "fam.certainty.dontknow-curt", level: "FAM", area: "certainty", name: "dontknow/curt", example: "No idea if {cl}"),
+    (id: "fam.certainty.dontknow-curt", level: "FAM", area: "certainty", name: "dontknow/curt", example: "I do not know if {cl}"),
     (id: "fam.certainty.dontknow-polite", level: "FAM", area: "certainty", name: "dontknow/polite", example: "I am not certain whether {cl}"),
     (id: "fam.source.saw-all", level: "FAM", area: "source", name: "saw/all", example: "I saw that {cl}"),
     (id: "fam.source.told-all", level: "FAM", area: "source", name: "told/all", example: "{who} told me that {cl}"),

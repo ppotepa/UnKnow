@@ -51,6 +51,10 @@ fn thing(m: &Message, role: Role) -> Option<Concept> {
 
 /// The line said back from the listener's side with its sign turned: "You are dull." is denied as "I am not dull.".
 pub(super) fn denial(t: &Told, m: &Message) -> Option<SpeechPlan> {
+    // one called dishonest denies the lying
+    if matches!(at(m, Role::Quality), Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))) if legend::name_of(*concept) == "Dishonest") {
+        return super::heeds::put(t, "Assert", "n0 Ev Lie agent:n1 recipient:n2 t:now neg | n1 En speaker | n2 En unknown", None);
+    }
     let mut out = m.clone();
     for node in &mut out.nodes {
         if let Node::En(e) = node {

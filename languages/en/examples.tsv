@@ -271,7 +271,7 @@ table	certainty/heard/curt	FAM	They say that {cl}	none
 table	certainty/heard/polite	FAM	I have been told that {cl}	none		
 table	certainty/dontknow/plain	FAM	I do not know if {cl}	none		
 table	certainty/dontknow/warm	FAM	I am not sure if {cl}	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
-table	certainty/dontknow/curt	FAM	No idea if {cl}	weak	Refuse	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+table	certainty/dontknow/curt	FAM	I do not know if {cl}	weak	Refuse	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 table	certainty/dontknow/polite	FAM	I am not certain whether {cl}	none		
 table	source/saw/all	FAM	I saw that {cl}	weak	Assert	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:now | n1 En speaker | n2 En unknown
 table	source/told/all	FAM	{who} told me that {cl}	weak	AskWh(Who)	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En asked | n2 En speaker | n3 En unknown
