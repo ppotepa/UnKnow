@@ -48,7 +48,7 @@ fn requested_kind(q: &Query, record: &Message, answer: Option<&Node>, wh: lingua
         let people = world.people.iter().filter(|person| same(&person.name)).count();
         let places = world.places.iter().filter(|place| same(&place.name)).count();
         match wh {
-            Wh::Who | Wh::Whose => people == 1 && places == 0,
+            Wh::Who => people == 1 && places == 0,
             Wh::Where => places == 1 && people == 0,
             _ => false,
         }
@@ -62,14 +62,14 @@ fn requested_kind(q: &Query, record: &Message, answer: Option<&Node>, wh: lingua
         _ => None,
     };
     match wh {
-        Wh::Who | Wh::Whose => matches!(entity, Some(Ent::Speaker | Ent::Addressee))
+        Wh::Who => matches!(entity, Some(Ent::Speaker | Ent::Addressee))
             || matches!(entity, Some(Ent::Person(id)) if *id == q.me.0 || *id == q.asker.0 || q.g.sim.world().people.get(*id as usize).is_some())
             || matches!(entity, Some(Ent::Name(key)) if known_name(*key))
             || matches!(category, Some(Class::Person | Class::Trade)),
         Wh::Where => matches!(entity, Some(Ent::Place(id)) if q.g.sim.world().places.get(*id as usize).is_some())
             || matches!(entity, Some(Ent::Name(key)) if known_name(*key))
             || category == Some(Class::Place),
-        Wh::When | Wh::HowMuch | Wh::HowMany | Wh::What | Wh::Why => filled(q, record, answer),
+        Wh::Whose | Wh::When | Wh::HowMuch | Wh::HowMany | Wh::What | Wh::Why => filled(q, record, answer),
     }
 }
 

@@ -3493,7 +3493,7 @@ A line is read and said by a construction, and a construction is made of parts t
 
 A short question for other or more news uses the same notice request as “Anything else?” after a report. A request to repeat remains a separate act. The next-item request uses the conversation's delivered news, and an exhausted list gives an honest reply.
 
-A held answer must fill the role requested in the current clause with a referent of the expected kind. A who or whose question accepts a known person or a personal role. A where question accepts a place. A written name can be used when the world identifies a unique referent of that kind. The ranking of evidence happens after the kind check. An unresolved filler remains open.
+A held answer must fill the role requested in the current clause with a referent of the expected kind. A who question accepts a known person or a personal role. A where question accepts a place. A written name can be used when the world identifies a unique referent of that kind. The ranking of evidence happens after the kind check. An unresolved filler remains open.
 
 A binary contrast may keep a canonical conjunction in the message while presenting its clauses in reading order. An explicit “but” and a unique marker of negation can identify which child is denied when exactly one child is negative. The recovered children keep their own roles, source spans and polarity. When the markers leave an ambiguous assignment, the existing joined reading stays available.
 
