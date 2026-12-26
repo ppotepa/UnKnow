@@ -317,7 +317,10 @@ impl Chat {
             None => conv.newest.push((u.speaker, u.id)),
         }
         let reading = analysis.readings.first().map(|r| r.utt.clone());
-        let farewell = reading.as_ref().is_some_and(|r| r.act == Act::Farewell);
+        // End the talk at intake only on the same authority as a delivered Leave.
+        let farewell = reading.as_ref().is_some_and(|r| r.act == Act::Farewell)
+            && (g.resident(u.speaker) || delivery.understood && !before.information_only
+                && matches!(before.binding, Some(interpret::Binding::Farewell)));
         let mut ctx = conv.ctx.clone();
         // The plan made now and the one made when the line is said must see the same open prices.
         if self.organic.episodes && self.mode == SpeechMode::Organic && dialogue == reply::Dialogue::Ordinary {

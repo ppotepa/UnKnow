@@ -231,6 +231,76 @@ fn the_eight_lines_at_the_inn_get_grounded_answers() {
 }
 
 #[test]
+fn farewell_requires_addressed_intent() {
+    // The old reader and the organic one must agree at engagement and again
+    // when the reply is delivered. Keep the identity and terms of the debt.
+    for organic in [false, true] {
+        let mut f = Fix::new();
+        if organic {
+            f.life.set_speech_mode(SpeechMode::Organic);
+            f.life.set_organic(conversation_on());
+        }
+        let (host, visitor) = (f.host, f.visitor);
+        let debts = |f: &Fix| f.life.chat().between(host, visitor, f.sim.now(), f.life.living());
+        let _ = tell_host(&mut f, "Hello.");
+        let _ = tell_host(&mut f, "I can bring wood tomorrow.");
+        let promise = debts(&f);
+        assert_eq!(promise.len(), 1);
+        let id = |f: &Fix| f.life.chat().conv_of(host, visitor).map(|i| f.life.chat().convs[i].id).unwrap();
+        let initial = id(&f);
+        f.life.set_lab(true);
+        for (line, to) in [
+            ("He said, \"Goodbye.\"", Some(host)), ("He said goodbye.", Some(host)),
+            ("\"Goodbye.\"", Some(host)), ("Who said goodbye?", Some(host)),
+            ("Goodbye?", Some(host)), ("Goodbye. I need", Some(host)),
+            ("Goodbye. Flargs", Some(host)), ("Goodbye.", None),
+            ("How much is the bread?", Some(host)), ("No thanks.", Some(host)),
+        ] {
+            f.say(line, Volume::Say, to);
+            assert_eq!(f.life.chat().engaged(visitor), Some(host), "{line} at intake, organic={organic}");
+            let _ = f.wait(12);
+            assert_eq!(f.life.chat().engaged(visitor), Some(host), "{line} at delivery, organic={organic}");
+            assert_eq!(id(&f), initial, "{line}");
+            assert!(f.life.take_deed_trace().iter().all(|d| !matches!(d.deed, Deed::Leave | Deed::Sell { .. })), "{line}");
+        }
+        assert_eq!(debts(&f), promise);
+        f.say("Goodbye.", Volume::Say, Some(host));
+        assert_eq!(f.life.chat().engaged(visitor), None);
+        assert_eq!(only(f.wait(12)).plan.utt.act, Act::Farewell);
+        assert!(matches!(f.life.take_deed_trace().as_slice(),
+            [DeedTrace { deed: Deed::Leave, outcome: DeedOutcome::Applied, .. }]));
+        assert_eq!(debts(&f), promise);
+        let _ = tell_host(&mut f, "Hello.");
+        assert_eq!(f.life.chat().engaged(visitor), Some(host));
+        assert_ne!(id(&f), initial);
+        assert_eq!(debts(&f), promise);
+    }
+}
+
+#[test]
+fn farewell_waits_for_a_clear_turn_beside_a_trade_or_repair() {
+    for line in ["I'll take it. Goodbye.", "Goodbye. I'll take it.", "Goodbye. How much is bread?", "Goodbye. I need"] {
+        let mut f = Fix::new();
+        f.life.set_speech_mode(SpeechMode::Organic);
+        f.life.set_organic(conversation_on());
+        f.life.set_lab(true);
+        let (host, visitor) = (f.host, f.visitor);
+        let purse = crate::ledger::Account::Person(visitor);
+        let _ = tell_host(&mut f, "Do you have bread?");
+        let quote = only(tell_host(&mut f, "How much is the bread?"));
+        assert!(content(&quote).coins.is_some());
+        let coins = f.things().ledger.coins(purse);
+        let _ = f.life.take_deed_trace();
+        let _ = tell_host(&mut f, line);
+        assert_eq!(f.life.chat().engaged(visitor), Some(host), "{line}");
+        assert!(f.life.take_deed_trace().iter().all(|d| !matches!(d.deed, Deed::Leave | Deed::Sell { .. })), "{line}");
+        let _ = tell_host(&mut f, "Goodbye.");
+        assert_eq!(f.life.chat().engaged(visitor), None, "{line}");
+        assert_eq!(f.things().ledger.coins(purse), coins, "{line}");
+    }
+}
+
+#[test]
 fn a_question_that_parses_is_answered_and_only_nonsense_is_not_understood() {
     let mut f = Fix::new();
     let (_, s) = f.ask_host("How goes the road?");
