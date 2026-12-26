@@ -173,7 +173,7 @@ fn a_refused_long_order_with_an_actionable_start_is_no_order_at_all() {
 }
 
 /// What a script of two lines made of it: the words said back and the counters (never a lab record).
-fn script(lab: bool) -> (Vec<String>, records::Counters) {
+fn script(lab: bool) -> (Vec<String>, records::Counters, u64, u64) {
     let mut f = Scene::new(true);
     f.life.set_lab(lab);
     let mut said = Vec::new();
@@ -181,18 +181,20 @@ fn script(lab: bool) -> (Vec<String>, records::Counters) {
         f.say(line);
         said.extend(f.wait(20).into_iter().map(|s| s.utter.text));
     }
-    (said, f.life.chat.counters())
+    (said, f.life.chat.counters(), f.life.hash(), f.sim.now().0)
 }
 
 /// The traces of the lab (`ReadTrace`, `BindTrace`, the stages of a reply) only read: with the lab on or off the same
 /// lines give the same words and the same counts.
 #[test]
-fn the_lab_traces_change_neither_the_words_said_nor_the_counts() {
-    let (off, counts_off) = script(false);
-    let (on, counts_on) = script(true);
+fn interpret_trace_parity() {
+    let (off, counts_off, hash_off, now_off) = script(false);
+    let (on, counts_on, hash_on, now_on) = script(true);
     assert!(!off.is_empty(), "the host says something, so the comparison is not empty");
     assert_eq!(off, on);
     assert_eq!(counts_off, counts_on);
+    assert_eq!(hash_off, hash_on);
+    assert_eq!(now_off, now_on);
 }
 
 /// The verdict of `bind_fragment` is kept for each line, and it agrees with what happened to the open question.

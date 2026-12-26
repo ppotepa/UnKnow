@@ -123,6 +123,11 @@ pub mod speech;
 pub mod verbgroup;
 mod realize;
 mod token;
+
+/// Byte ranges of the English lexer's tokens, for diagnostics on heard text.
+pub fn diagnostic_token_spans(text: &str) -> Vec<(usize, usize)> {
+    token::tokenize(text).into_iter().map(|word| (word.s, word.e)).collect()
+}
 mod vocative;
 mod worldread;
 

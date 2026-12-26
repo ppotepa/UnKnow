@@ -204,7 +204,23 @@ impl Chat {
 
     /// The stages of the last reply made, once; drained. Kept only in the lab, with the family trace on.
     pub(crate) fn take_trace(&mut self) -> Option<crate::trace::Trace> {
-        self.lab.as_mut().and_then(|lab| lab.trace.take())
+        let traces = &mut self.lab.as_mut()?.traces;
+        let last = traces.pop_back().map(|(_, _, _, trace)| trace);
+        traces.clear();
+        last
+    }
+
+    pub(crate) fn take_trace_for(&mut self, line: u64, listener: PersonId, speaker: PersonId) -> Option<crate::trace::Trace> {
+        let traces = &mut self.lab.as_mut()?.traces;
+        let key = (line, listener, speaker);
+        let index = traces.iter().rposition(|(id, to, from, _)| (*id, *to, *from) == key)?;
+        traces.remove(index).map(|(_, _, _, trace)| trace)
+    }
+
+    pub(crate) fn take_binding_for(&mut self, line: u64, listener: PersonId, speaker: PersonId) -> Option<String> {
+        let binds = &mut self.lab.as_mut()?.binds;
+        let index = binds.iter().rposition(|b| (b.line, b.listener, b.speaker) == (line, listener, speaker))?;
+        Some(format!("{:?}", binds.remove(index).why))
     }
 
     /// The thread between two people as it stands: referents, the last reading, the mentions

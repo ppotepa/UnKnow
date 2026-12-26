@@ -335,6 +335,9 @@ impl Chat {
         }
         // A trace only: nothing here reads a draw or a score, and nothing of the chat changes but the lab.
         if let Some(lab) = self.lab.as_mut() {
+            if lab.binds.len() == 64 {
+                lab.binds.remove(0);
+            }
             lab.binds.push(BindTrace { line: p.because, listener: p.me, speaker: p.speaker, why });
         }
     }

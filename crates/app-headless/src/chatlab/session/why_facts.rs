@@ -43,6 +43,15 @@ pub(super) fn limit(trace: Option<&ReadTrace>) -> &'static str {
     }
 }
 
+pub(super) fn read_status(trace: Option<&ReadTrace>) -> &'static str {
+    match trace {
+        None => "unobserved",
+        Some(read) if read.analysis.readings.is_empty() => "empty",
+        Some(read) if read.analysis.unsupported.is_some() => "partial",
+        Some(_) => "read",
+    }
+}
+
 fn joined(moves: &[String]) -> String {
     if moves.is_empty() { NONE.into() } else { moves.join(" || ") }
 }
@@ -87,6 +96,29 @@ mod tests {
             cx: lingua::speech_plan::LanguageContext::everything(),
             analysis: Default::default(),
         }
+    }
+
+    #[test]
+    fn interpret_trace_distinguishes_unobserved_and_empty() {
+        assert_eq!(read_status(None), "unobserved");
+        assert_eq!(read_status(Some(&trace(None))), "empty");
+    }
+
+    #[test]
+    fn interpret_trace_connects_heard_input_and_delivered_reply() {
+        let mut session = Session::new(Scene::default()).unwrap();
+        let reply = session.apply("Hello.");
+        let why = session.apply("/why");
+        assert_eq!(value(&why, "read_status").as_deref(), Some("read"));
+        let spans = value(&why, "heard_token_spans").unwrap();
+        assert!(spans.starts_with("0..5"), "{spans}");
+        let heard = value(&why, "heard_answers").unwrap();
+        assert!(reply.iter().any(|e| matches!(e, Event::Say { text, .. } if text == &heard)), "{reply:?}");
+        let key = value(&why, "trace_key").unwrap();
+        assert_eq!(key.split(':').count(), 3);
+        session.apply("Hello.");
+        let next = session.apply("/why");
+        assert_ne!(value(&next, "trace_key").as_deref(), Some(key.as_str()));
     }
 
     fn observed(moves: &[&str], tied: usize, chosen: bool, limit: Limit, used: Option<&[&str]>) -> Observed {

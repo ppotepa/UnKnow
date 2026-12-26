@@ -147,6 +147,16 @@ impl Life {
         self.chat.take_trace()
     }
 
+    /// The stages observed for one addressed line and its intended respondent.
+    pub fn take_trace_for(&mut self, line: u64, listener: PersonId, speaker: PersonId) -> Option<trace::Trace> {
+        self.chat.take_trace_for(line, listener, speaker)
+    }
+
+    /// The observed result of conversational binding for one line.
+    pub fn take_binding_for(&mut self, line: u64, listener: PersonId, speaker: PersonId) -> Option<String> {
+        self.chat.take_binding_for(line, listener, speaker)
+    }
+
     /// Shows the residents' talk the leader's tasks as they stand; call it when they change.
     pub fn show_tasks(&mut self, chain: &chain::Chain) {
         self.chat.show_chain(chain);

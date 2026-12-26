@@ -76,9 +76,10 @@ impl Session {
         let until = self.now() + PATIENCE;
         let mut noted = None;
         let answered = self.flow_noting(until, true, target, Some(id), out, &mut noted);
-        let (kind, delivered_basis) = noted.map_or((None, None), |(kind, basis)| (Some(kind), Some(basis)));
+        let (kind, delivered_basis, heard_answers) = noted.map_or((None, None, Vec::new()), |(kind, basis, heard)| (Some(kind), Some(basis), heard));
         let family_traces = self.town.life.take_family_trace();
-        let mut stages = self.town.life.take_trace();
+        let mut stages = self.town.life.take_trace_for(id, target, speaker);
+        let binding = self.town.life.take_binding_for(id, target, speaker);
         let (arm, gate) = arm_and_gate(stages.as_mut(), kind.is_some(), delivered_basis, family_traces.iter()
             .find(|r| r.trigger == id && r.listener == target));
         let family_trace = family_traces.iter().find(|r| r.trigger == id && r.listener == target);
@@ -198,6 +199,15 @@ impl Session {
             why.push(("arm".into(), arm));
             why.push(("gate".into(), gate));
             why.push(("unread".into(), unread_spans(trace)));
+            why.push(("trace_key".into(), format!("{id}:{}:{}", target.0, speaker.0)));
+            why.push(("read_status".into(), super::why_facts::read_status(trace).into()));
+            why.push(("binding".into(), binding.unwrap_or_else(|| "unobserved".into())));
+            why.push(("heard_answers".into(), if heard_answers.is_empty() { "none".into() } else { heard_answers.join(" | ") }));
+            why.push(("heard_token_spans".into(), trace.map_or_else(|| "unobserved".into(), |observed| {
+                if observed.text.len() > 4096 { return "over-limit".into(); }
+                lingua::english::diagnostic_token_spans(&observed.text).into_iter()
+                    .map(|(start, end)| format!("{start}..{end}")).collect::<Vec<_>>().join(",")
+            })));
         }
         (answered, kept)
     }
@@ -232,7 +242,7 @@ impl Session {
     }
 
     /// As `flow`; `noted` takes the kind and the ground of the first reply that answers the line.
-    fn flow_noting(&mut self, until: u64, patient: bool, target: PersonId, line: Option<u64>, out: &mut Vec<Event>, noted: &mut Option<(town::trace::ReplyKind, town::basis::Basis)>) -> bool {
+    fn flow_noting(&mut self, until: u64, patient: bool, target: PersonId, line: Option<u64>, out: &mut Vec<Event>, noted: &mut Option<NotedReply>) -> bool {
         let mut tally = Tally::default();
         let mut answered = false;
         let mut quiet_since: Option<u64> = None;
@@ -264,7 +274,10 @@ impl Session {
                 };
                 if answer {
                     answered = true;
-                    noted.get_or_insert((town::trace::reply_kind(&spoken.plan, spoken.basis), spoken.basis));
+                    let (_, _, words) = noted.get_or_insert_with(|| {
+                        (town::trace::reply_kind(&spoken.plan, spoken.basis), spoken.basis, Vec::new())
+                    });
+                    words.push(delivery.heard.clone());
                     self.reply_mcl = Some(lingua::english::speech::said(&spoken.plan).0);
                     self.reply_parts.extend(spoken.delivered_parts.into_iter().map(|(index, meaning)| {
                         (spoken.because, index, meaning)
@@ -281,6 +294,8 @@ impl Session {
 /// Game seconds the clock runs on after the last reply is out: a line that follows a reply at once (a parting)
 /// is heard before the next line, as in the game. The prompts of an unanswered question are due much later.
 const AFTER_REPLY: u64 = 10;
+
+type NotedReply = (town::trace::ReplyKind, town::basis::Basis, Vec<String>);
 
 /// The arm that answered and the gates the line met, for `/why`. A reply made before the decision of the reply module
 /// (salvage, a word taught, a repair, a short line) has no stages of it and is named by what it rests on. The `source`

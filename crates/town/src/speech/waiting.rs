@@ -297,7 +297,10 @@ impl Chat {
             self.realize(&p, gm, &plan, &mut parts, said, main, worded, joined, revises_price, explicit_complete, mend.as_ref().map(|m| m.meta));
         if let (Some(lab), Some(mut done)) = (self.lab.as_mut(), stages.take()) {
             done.push("text", text.clone());
-            lab.trace = Some(done);
+            if lab.traces.len() == 64 {
+                lab.traces.pop_front();
+            }
+            lab.traces.push_back((p.because, p.me, p.speaker, done));
         }
         let direct = plain && recalled.is_none() && p.report == Report::None && deed.is_none();
         let unled = text.clone();
