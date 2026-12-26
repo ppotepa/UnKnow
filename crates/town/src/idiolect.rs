@@ -118,9 +118,14 @@ pub fn profile(seed: u64, who: PersonId, p: &Person) -> Idiom {
     let roll = |k: u64, n: u64| draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ k, 0, n as u32) as u8;
     let chance = |k: u64, per_cent: u32| draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ (k + 0x100), 0, 100) < per_cent;
     let n = |i: usize| u64::from(IDIOM_SIZES[i]);
-    let mut i = Idiom { opener: 1 + roll(10, n(0) - 1), yes: roll(11, n(1)), no: roll(12, n(2)), thanks: roll(13, n(3)), farewell: roll(14, n(4)), hedge: 0 };
+    let mut i = Idiom { opener: 1 + roll(10, n(0) - 1), yes: roll(11, n(1)), no: roll(12, n(2)), thanks: roll(13, n(3)), farewell: roll(14, n(4)), hedge: 0, formal: false };
     let old = p.age >= 55;
     let young = p.age <= 25;
+    // Formality, a mark of its own: rare, likelier in the old, in an office and in the disciplined.
+    let office = matches!(p.trade.as_str(), "clerk" | "warden" | "acolyte");
+    let disciplined = u32::from(p.temperament.discipline.0) * 100 / 65_535 >= 70;
+    let percent: u32 = 3 + if old { 12 } else { 0 } + if office { 25 } else { 0 } + if disciplined { 5 } else { 0 };
+    i.formal = chance(20, if young { percent / 3 } else { percent });
     // The trade lends its turns of phrase.
     match p.trade.as_str() {
         "farmer" => {
@@ -252,6 +257,20 @@ pub fn voice(i: &Idiom) -> (u8, u8, u8) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn about_one_in_ten_is_formal_and_no_register_or_mood_changes_it() {
+        let (mut formal, mut all) = (0usize, 0usize);
+        for seed in 1..=12 {
+            for (k, p) in folk(seed).iter().enumerate() {
+                let i = profile(seed, PersonId(k as u32), p);
+                assert_eq!(toward(i, Register::Curt).formal, i.formal);
+                formal += usize::from(i.formal);
+                all += 1;
+            }
+        }
+        assert!(formal * 100 / all >= 4 && formal * 100 / all <= 18, "{formal} of {all}");
+    }
 
     fn folk(seed: u64) -> Vec<Person> {
         genesis::generate(&world::Params { seed, size: 44, people: 16, ..world::Params::default() }).people

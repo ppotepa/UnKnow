@@ -603,6 +603,6 @@ fn only_the_formal_speaker_says_every_word_whole() {
     use crate::voice::Idiom;
     let words: Vec<String> = ["i", "am", "a", "farmer"].iter().map(|w| w.to_string()).collect();
     assert!(style_of(&Idiom::default()).contract);
-    assert!(!style_of(&Idiom { farewell: 3, ..Idiom::default() }).contract);
+    assert!(!style_of(&Idiom { formal: true, ..Idiom::default() }).contract);
     assert_eq!(contract(&words), ["i'm", "a", "farmer"]);
 }

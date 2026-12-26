@@ -58,6 +58,8 @@ pub struct Idiom {
     pub farewell: u8,
     /// 1: the speaker hedges as "I believe" where the plain wording says "I think".
     pub hedge: u8,
+    /// A formal speaker, who says every word whole. The voice's own: no register and no mood touches it.
+    pub formal: bool,
 }
 
 // The wording a speaker varies, from `languages/en/variation/wording.ron`: `GREETINGS`, `OPENERS`, `ITEM_SYNONYMS`,
