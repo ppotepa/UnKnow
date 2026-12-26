@@ -12,6 +12,7 @@ use sim::ShockKind;
 use world::{beast, Activity, PlaceKind, Pos, Site, Who};
 
 use crate::ledger::Account;
+use crate::motive::appraisal::{AppraisalTrace, Cause, Update};
 use crate::living::Taken;
 use crate::sight::Sight;
 use crate::{nearest_place, Ctx, Life};
@@ -37,6 +38,11 @@ const THERE: u32 = 8;
 
 const TEMPER: u64 = 0x544D_5052;
 
+enum Source {
+    Incident(Option<EventId>),
+    Confession(Option<PersonId>),
+}
+
 /// What the town keeps about its deeds; in the hash once there is any.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Deeds {
@@ -46,6 +52,8 @@ pub(crate) struct Deeds {
     ill: BTreeMap<u32, u32>,
     /// The day of the last good turn, one up.
     good_day: u32,
+    /// A laboratory observer only. Never hashed or saved.
+    pub(crate) appraisals: Option<Box<AppraisalTrace>>,
 }
 
 impl Deeds {
@@ -180,7 +188,7 @@ impl Life {
                 self.weigh(owner, &blind, cx);
             }
         }
-        self.wrong_felt(owner, saw.then_some(thief), Social::Theft, THEFT_FELT, cx);
+        self.wrong_felt(owner, saw.then_some(thief), Social::Theft, THEFT_FELT, Source::Incident(event), cx);
         if !seen.is_empty() && cx.sim.world().person(thief).character.honesty >= AMENDS_HONESTY {
             self.deeds.amends.insert((thief.0, owner.0));
         }
@@ -225,7 +233,7 @@ impl Life {
         if !cx.soc.affect_on() {
             cx.soc.minds.adjust(victim, doer, 0, -8, 0);
         }
-        self.wrong_felt(victim, Some(doer), Social::Insult, INSULT_FELT, cx);
+        self.wrong_felt(victim, Some(doer), Social::Insult, INSULT_FELT, Source::Incident(event), cx);
     }
 
     /// The beast while the trouble lasts, else a fall or a burn at work, else a noise at night.
@@ -253,7 +261,7 @@ impl Life {
         self.tell_deed(&deed, Parties { doer: None, wronged: Some(victim), onlookers: Vec::new(), goods: None }, cx);
         self.household_hears(victim, &claim, cx);
         if let Some(social) = social {
-            self.wrong_felt(victim, None, social, FRIGHT_FELT, cx);
+            self.wrong_felt(victim, None, social, FRIGHT_FELT, Source::Incident(event), cx);
         }
     }
 
@@ -273,17 +281,39 @@ impl Life {
             _ => Social::Insult,
         };
         let percent = if claim.done_to() == Some(hearer) { THEFT_FELT / 2 } else { THEFT_FELT / 4 };
-        self.wrong_felt(hearer, Some(doer), social, percent, cx);
+        self.wrong_felt(hearer, Some(doer), social, percent, Source::Confession(claim.done_to()), cx);
     }
 
-    /// What one feels at a wrong or a loss. No tension is added: the incident's shock already did.
-    fn wrong_felt(&mut self, who: PersonId, by: Option<PersonId>, social: Social, percent: u8, cx: &mut Ctx) {
-        if !self.affect || !cx.soc.affect_on() {
-            return;
+    /// The incident's shock already changed tension. The store receives the current axes,
+    /// but its returned axes are deliberately not applied to the simulation again.
+    fn wrong_felt(&mut self, who: PersonId, by: Option<PersonId>, social: Social, percent: u8, source: Source, cx: &mut Ctx) {
+        let now = cx.sim.now();
+        let update = if !self.affect {
+            Update::Disabled
+        } else if !cx.soc.affect_on() {
+            Update::Missing
+        } else {
+            cx.soc.set_clock(now);
+            let tension = cx.sim.tension(who);
+            let before = self.deeds.appraisals.as_ref().and_then(|_| cx.soc.affect_of(who, tension));
+            let input = overmind::affect::social_appraisal(social, by, Unit::from_percent(percent));
+            cx.soc.feel(who, &input, by, tension);
+            if self.deeds.appraisals.is_none() {
+                return;
+            }
+            match (before, cx.soc.affect_of(who, tension)) {
+                (Some(before), Some(after)) => Update::Applied { input, before, after },
+                _ => Update::Missing,
+            }
+        };
+        if let Some(trace) = self.deeds.appraisals.as_mut() {
+            let (event, target) = match source {
+                Source::Incident(event) => (event, Some(who)),
+                Source::Confession(target) => (None, target),
+            };
+            let hunger = self.living.as_ref().map(|l| l.hunger(who));
+            trace.push(Cause { at: now, event, who, target, by, social, hunger, update });
         }
-        cx.soc.set_clock(cx.sim.now());
-        let before = cx.sim.tension(who);
-        cx.soc.feel_social(who, social, by, Unit::from_percent(percent), before);
     }
 }
 

@@ -198,6 +198,7 @@ fn candidates_beside(f: &mut Fix, who: PersonId, other: PersonId) -> Vec<Candida
     f.life.candidates(who, &at, &stands, &grid, false, true, &mut cx)
 }
 
+mod appraisal;
 mod heads;
 mod murmur;
 mod organic;

@@ -397,6 +397,7 @@ pub struct Motives {
 }
 
 
+pub mod appraisal;
 mod say;
 mod state;
 mod stock;
