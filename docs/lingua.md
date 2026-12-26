@@ -3499,6 +3499,8 @@ A binary contrast may keep a canonical conjunction in the message while presenti
 
 Like, love, dislike and hate keep separate events. The event may name a person, a thing or an activity, and retains the time and sign of the clause. Saying that a person does not hate someone leaves affection undecided. A strong preference does not establish a relationship or how anyone else feels. Love and dislike have appended rows so earlier concept numbers keep their meanings.
 
+A pair of copular clauses can bind the second clause's “there” to the first clause's place when their independently read meanings verify the joined reading. A bare nominal reply can fill one open role of the addressed question, retaining the supplied word and switching speaker perspective. Further clauses and ambiguous replies keep their own reading.
+
 - **Invariant I1: a word the language holds is never asked about.** `clarify.rs::held` is the one test: a form of the lexicon or of the general table, a word of the grammar or of talk, a name by its capital. A question that would name such a word asks for what was not caught, or gives way to a short line; a denial still names the thing ("I don't have saddles."). A word known only by its class is read as its concept and raises no question.
 - **Short lines.** "Sorry?", "I lost you there.", "How do you mean?", "I don't follow.", "What do you mean by that?": none names a word or a part, and none is said twice running by one resident (`Conv.manner.short`).
 - **One rule for the capital after an opener** (`lead.rs::lower_first`): only a common word loses it; "I" and names keep it.
