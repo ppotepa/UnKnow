@@ -33,6 +33,7 @@ mod yields;
 mod edge;
 mod respell;
 mod parts;
+mod clause;
 mod counted;
 mod bound;
 mod off;
@@ -494,6 +495,9 @@ fn analyze_anew(text: &str, cx: &LanguageContext) -> Analysis {
     };
     let mut a = super::constructions::introduced::introduced(text, a, cx);
     super::known::report(text, &mut a);
+    if !clause::whole(&a) {
+        a = clause::by_clause(text, &a.unknown, cx).unwrap_or(a);
+    }
     a
 }
 

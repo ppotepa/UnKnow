@@ -67,6 +67,13 @@ pub(crate) fn arm_or(cell: Cell, name: impl std::fmt::Display) {
     }
 }
 
+/// Adds an arm beside those of the sentences: how the line was taken.
+pub(crate) fn note(cell: Cell, name: impl std::fmt::Display) {
+    if let Some(cell) = cell {
+        cell.borrow_mut().arms.push(name.to_string());
+    }
+}
+
 /// The sentence is answered: its arm joins the reply's.
 pub(crate) fn seal(cell: Cell) {
     if let Some(cell) = cell {

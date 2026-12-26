@@ -46,6 +46,11 @@ impl Chat {
         } else {
             reply::Turn::of(vec![crate::answers::nonanswer::not_followed(None, Register::Plain)], 0, None, 0)
         };
+        // A line taken by one of its clauses says so, with what was left unread.
+        let left: Vec<&str> = p.heard.marks.iter().filter(|m| m.kind == lingua::peel_kinds::Kind::Unread).map(|m| m.text.as_str()).collect();
+        if !left.is_empty() {
+            crate::trace::note(tr.trace, format_args!("clause, left \"{}\"", left.join("\" \"")));
+        }
         // A line with no reading is first answered from what was caught of it (`salvage.rs`).
         let caught = p.partial.as_ref().filter(|_| self.mode == SpeechMode::Organic && self.organic.salvage && (repair.is_some() || hush)
             && taught.is_none() && told_word.is_none() && framed.is_none() && mend.is_none());

@@ -17,6 +17,8 @@ pub enum Kind {
     Tag,
     /// Inside the line: "actually", "the heck".
     Middle,
+    /// The words left unread when a line is answered by one of its clauses.
+    Unread,
     /// How often: "usually", "every day".
     Often,
     /// Courtesy round the line: "could you tell me", "..., thanks".

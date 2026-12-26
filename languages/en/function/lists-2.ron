@@ -127,6 +127,16 @@ Lists(
         (name: "SEQUENCE_SUBORDINATORS", words: [
             "because", "if", "unless", "before", "after", "while", "although", "though",
         ]),
+        (name: "CLAUSE_JOINTS", words: [
+            "and", "but", "or", "so", "yet", "because", "if", "unless", "before", "after", "while", "although",
+            "though", "whether", "when", "since", "until",
+        ]),
+        (name: "CLAUSE_CONDITIONS", words: [
+            "if", "unless", "whether",
+        ]),
+        (name: "CLAUSE_DENIALS", words: [
+            "never", "no", "nothing", "nobody", "nowhere", "neither", "nor", "without", "none",
+        ]),
         (name: "SEQUENCE_PREPS_WITH", words: [
             "with",
         ]),
