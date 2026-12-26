@@ -8,6 +8,8 @@ use solid::{Lamp, When, M3, V3};
 const SKY: f64 = 1.4;
 /// No lamp of a town reaches farther, in metres.
 const LAMPS: f64 = 7.5;
+/// A shadow is taken to be no longer than so many times the height of its thing.
+const LONGEST: f64 = 8.0;
 /// People stand and walk in every part, so high.
 const PEOPLE: f64 = 2.6;
 
@@ -78,6 +80,27 @@ impl Ground {
     }
 }
 
+/// What eyes at a person's height see of a ground: all that lies before them, wider with every metre, and all that is
+/// near them. The ground lies so that they look toward its far side.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Wedge {
+    /// Where the eyes are, as the ground lies: across, and toward the far side.
+    pub at: [f64; 2],
+    /// How far to a side they see for each metre before them.
+    pub wide: f64,
+    /// So far round them everything counts, behind them too.
+    pub near: f64,
+}
+impl Wedge {
+    /// Whether some of a box, as it lies on the ground, is in it or no farther from it than `by`.
+    fn meets(&self, b: &Bounds, by: f64) -> bool {
+        let [x, z] = self.at;
+        let beside = (b.lo[0] - x).max(x - b.hi[0]).max(0.0);
+        let apart = (b.lo[2] - z).max(z - b.hi[2]).max(0.0);
+        beside.hypot(apart) <= self.near + by || b.hi[2] >= z && beside <= (b.hi[2] - z) * self.wide + by
+    }
+}
+
 /// What a part of the picture has to do with. All boxes in it lie as they do before the camera.
 pub struct Reach {
     /// The ground it shows.
@@ -92,6 +115,10 @@ pub struct Reach {
     dark: bool,
     /// What stands round the lamps that reach into `lit`.
     lamps: Vec<Bounds>,
+    /// Only this much of the ground is seen: what stands elsewhere counts only while its shadow can reach there.
+    seen: Option<Wedge>,
+    /// How long the longest shadow of these suns is for each metre of height, 1 at the least and `LONGEST` at the most.
+    long: f64,
 }
 impl Reach {
     /// `suns`: the ways to the sun at the hours it shall serve; `dark`: it is dark enough for lamps at one of them.
@@ -101,9 +128,15 @@ impl Reach {
             mm(&rx(d[1].clamp(-1.0, 1.0).asin()), &ry(-d[0].atan2(d[2])))
         };
         let empty = Bounds { lo: [0.0; 3], hi: [0.0; 3] };
-        let mut out = Reach { ground, round, lit: empty, suns: suns.iter().map(|d| (r(d), empty)).collect(), dark, lamps: Vec::new() };
+        let long = suns.iter().map(|d| d[0].hypot(d[2]) / d[1].max(1e-6)).fold(1.0_f64, f64::max).min(LONGEST);
+        let mut out = Reach { ground, round, lit: empty, suns: suns.iter().map(|d| (r(d), empty)).collect(), dark, lamps: Vec::new(), seen: None, long };
         out.raise(0.0, PEOPLE);
         out
+    }
+    /// The same for eyes that see only this much of the ground.
+    pub fn before(mut self, seen: Wedge) -> Reach {
+        self.seen = Some(seen);
+        self
     }
     /// The places between two heights that the part shows.
     fn raise(&mut self, low: f64, high: f64) {
@@ -153,7 +186,9 @@ impl Reach {
     /// Whether something in a box may change a point of the part. Good after `learn`.
     pub fn needs(&self, b: &Bounds) -> bool {
         let b = &b.turned(&self.ground.way);
-        b.meets(&self.lit.wider([SKY, 100.0, SKY])) || self.lamps.iter().any(|l| l.meets(b)) || self.suns.iter().any(|(r, lit)| shades(&b.turned(r), lit))
+        // a shadow is no longer than its thing is high, times `long`
+        let seen = self.seen.is_none_or(|w| w.meets(b, SKY + b.hi[1].max(0.0) * self.long));
+        seen && (b.meets(&self.lit.wider([SKY, 100.0, SKY])) || self.lamps.iter().any(|l| l.meets(b)) || self.suns.iter().any(|(r, lit)| shades(&b.turned(r), lit)))
     }
 }
 /// Whether some of a box is seen where the picture shows this ground, both as they lie before the camera.
@@ -217,5 +252,25 @@ mod tests {
         reach.learn(std::iter::empty(), vec![lamp]);
         assert!(reach.needs(&Bounds { lo: [-9.0, 0.0, 1.0], hi: [-8.0, 2.0, 2.0] }));
         assert!(!reach.needs(&Bounds { lo: [-19.0, 0.0, 1.0], hi: [-18.0, 2.0, 2.0] }));
+    }
+    #[test]
+    fn eyes_need_what_lies_before_them_or_near_them_or_throws_a_shadow_there() {
+        let post = |x: f64, z: f64, tall: f64| Bounds { lo: [x, 0.0, z], hi: [x + 0.2, tall, z + 0.2] };
+        let ground = north([-30.0, -6.0, 30.0, 30.0]);
+        let seen = Wedge { at: [0.0, 0.0], wide: 1.0, near: 6.0 };
+        let made = |sun: V3| {
+            let (mut all, mut eyes) = (Reach::of(ground, true, &[sun], false), Reach::of(ground, true, &[sun], false).before(seen));
+            all.learn(std::iter::empty(), Vec::new());
+            eyes.learn(std::iter::empty(), Vec::new());
+            (all, eyes)
+        };
+        // a high sun in the south: a shadow is no longer than its thing is high
+        let (all, eyes) = made([0.0, 0.8, -0.6]);
+        assert!(eyes.needs(&post(0.0, 20.0, 2.0)) && eyes.needs(&post(-12.0, 20.0, 2.0)) && eyes.needs(&post(-3.0, -3.0, 2.0)));
+        assert!(all.needs(&post(-25.0, 5.0, 2.0)) && !eyes.needs(&post(-25.0, 5.0, 2.0)) && !eyes.needs(&post(0.0, -12.0, 2.0)));
+        assert!(eyes.needs(&post(-25.0, 5.0, 20.0)) && !eyes.needs(&post(-25.0, 5.0, 5.0)));
+        // a low one: the same post throws its shadow five times as far
+        let (_, eyes) = made([0.0, 0.2, -0.98]);
+        assert!(eyes.needs(&post(-25.0, 5.0, 5.0)) && !eyes.needs(&post(-25.0, 5.0, 2.0)));
     }
 }
