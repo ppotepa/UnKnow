@@ -63,7 +63,7 @@ pub(super) fn read_rejections(trace: Option<&ReadTrace>) -> String {
 }
 
 pub(super) fn read_alternatives(trace: Option<&ReadTrace>) -> String {
-    trace.map_or_else(|| "unobserved".into(), |read| joined(&read.alternatives))
+    trace.filter(|read| read.rejections.is_some()).map_or_else(|| "unobserved".into(), |read| joined(&read.alternatives))
 }
 
 fn joined(moves: &[String]) -> String {

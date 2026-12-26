@@ -186,7 +186,8 @@ impl Chat {
                         reader: reading.reader.unwrap_or("legacy"),
                         analysis: a.clone(), choice: trace, composition: reading.before.composition.clone(),
                         graph: reading.graph.clone(), earlier, child_spans: reading.before.spans.clone(),
-                        observed, rejections, alternatives: observe::alternatives(&graph) });
+                        observed, alternatives: if rejections.is_some() { observe::alternatives(&graph) } else { Vec::new() },
+                        rejections });
                 }
             }
             let clear = reads && a.readings.first().is_some_and(|r| r.confidence >= 50)

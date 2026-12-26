@@ -243,7 +243,8 @@ impl Chat {
     /// is read once for each context there is.
     pub(super) fn read_line(&mut self, text: &str, cx: &LanguageContext) -> (lingua::plan::ListenerReading, Option<lingua::diagnostics::Rejections>) {
         if let Some((_, read, evidence)) = self.line_reads.iter().find(|k| k.0 == *cx) {
-            return (read.clone(), evidence.clone());
+            return (read.clone(), evidence.as_ref().filter(|(source, _)| source == text)
+                .map(|(_, details)| details.clone()));
         }
         let facts = self.language.listener_facts(cx);
         let read = || self.language.read_for_listener(text, &lingua::mcl::Context::default(), &facts.view());
@@ -253,7 +254,8 @@ impl Chat {
         } else {
             (read(), None)
         };
-        self.line_reads.push((cx.clone(), result.clone(), evidence.clone()));
+        self.line_reads.push((cx.clone(), result.clone(), evidence.as_ref()
+            .map(|details| (text.to_owned(), details.clone()))));
         (result, evidence)
     }
 
