@@ -7,7 +7,7 @@ use lingua::response::Response;
 use lingua::say::Say;
 use lingua::speech_plan::{Reading, SpeechPlan};
 
-use super::{weigh, Reaction, Told};
+use super::{stance, weigh, Reaction, Told};
 use crate::answers::Said as _;
 use crate::basis::Basis;
 use crate::slight::{Kind, BOLD_RISK, FEARFUL_NEUROTICISM, SHORT_PATIENCE};
@@ -22,9 +22,10 @@ pub(super) fn react(t: &Told, r: &Reading, msg: &Message, ctx: &Context) -> Opti
         Kind::Threat if character.risk >= BOLD_RISK => fixed(Response::GoAway, Register::Curt, Basis::Inferred("grudge")),
         Kind::Threat if neuroticism >= FEARFUL_NEUROTICISM => said(Say::bare(Act::Farewell).register(t.reg).said()),
         Kind::Threat => fixed(Response::Decline, Register::Curt, Basis::Inferred("grudge")),
-        Kind::Insult | Kind::Accusation if character.patience <= SHORT_PATIENCE => said(Say::bare(Act::Refuse).register(Register::Curt).said()),
-        Kind::Insult => weigh::through_dispatch(t, r, msg, ctx).unwrap_or_else(|| said(Say::bare(Act::Refuse).register(t.reg).said())),
-        Kind::Accusation => own_past(t, r, ctx).unwrap_or_else(|| said(Say::bare(Act::Refuse).register(t.reg).said())),
+        // never a bare "Yes." or "No.": the short of patience send the speaker off, the others say the line back denied
+        Kind::Insult | Kind::Accusation if character.patience <= SHORT_PATIENCE => fixed(Response::GoAway, Register::Curt, Basis::Inferred("grudge")),
+        Kind::Insult => said(stance::denial(t, msg).unwrap_or_else(|| stance::rude(t))),
+        Kind::Accusation => own_past(t, r, ctx).unwrap_or_else(|| said(stance::denial(t, msg).unwrap_or_else(|| stance::rude(t)))),
         Kind::Praise => fixed(Response::Appreciate, t.reg, Basis::Formula),
         Kind::Thanks | Kind::Apology | Kind::LieFound => return None,
     };

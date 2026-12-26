@@ -181,6 +181,12 @@ fn sympathy(t: &Told, msg: &Message) -> Option<Reaction> {
 /// The reaction to a told line, or none: then the bare acknowledgement stands.
 pub(crate) fn react(t: &Told, r: &Reading, ctx: &mut Context) -> Option<Reaction> {
     let (msg, _) = crate::speech::default_tongue().heard(r);
+    // a promise is a promise however its act was read
+    if msg.validate().is_ok() {
+        if let Some(said) = stance::promise(t, &msg) {
+            return Some(said);
+        }
+    }
     if msg.act != MAct::Assert || msg.validate().is_err() {
         return None;
     }
@@ -194,9 +200,11 @@ pub(crate) fn react(t: &Told, r: &Reading, ctx: &mut Context) -> Option<Reaction
         Some(false) => weighed().filter(denies).or_else(|| valued(t, &mine)),
         None => weighed(),
     };
-    concealing(t, &msg).or_else(|| charged(t, &msg)).or(reaction).or_else(|| held::known(t, r, &msg)).or_else(|| short_of(t, &msg)).or_else(|| uptake::tie(t, &msg))
+    concealing(t, &msg).or_else(|| charged(t, &msg)).or(reaction).or_else(|| held::known(t, r, &msg)).or_else(|| stance::lack(t, &msg)).or_else(|| short_of(t, &msg)).or_else(|| stance::disputed(t, &msg))
+        .or_else(|| uptake::tie(t, &msg))
         .or_else(|| uptake::deed_asked(t, r, &msg, ctx)).or_else(|| uptake::asked_back(t, &msg, ctx))
-        .or_else(|| news_heard(t, &msg)).or_else(|| uptake::told_of_self(t, r, &msg)).or_else(|| uptake::remark(t, &msg))
+        .or_else(|| stance::journey(t, &msg, ctx)).or_else(|| news_heard(t, &msg)).or_else(|| uptake::told_of_self(t, r, &msg))
+        .or_else(|| stance::judged(t, &msg)).or_else(|| uptake::remark(t, &msg)).or_else(|| stance::coming(t, &msg))
 }
 
 /// "I think you are hiding something from me.": granted by one who has just refused to say, else denied.
@@ -360,6 +368,7 @@ mod affront;
 mod correct;
 mod held;
 mod mine;
+mod stance;
 pub(crate) mod heeds;
 mod third;
 mod uptake;

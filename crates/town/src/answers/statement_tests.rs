@@ -291,3 +291,51 @@ fn one_accused_of_hiding_something_denies_it() {
     let f = fx();
     assert_eq!(f.says(PersonId(0), "You are hiding something.", &mut Context::new(1), &Trade::OLD), Some(vec!["No.".to_string()]));
 }
+
+/// What the first resident says to each line, in a talk of its own.
+fn met(lines: &[&str]) -> Vec<String> {
+    let f = fx();
+    lines.iter().map(|l| f.says(PersonId(0), l, &mut Context::new(1), &Trade::OLD).map_or_else(String::new, |s| s.join(" "))).collect()
+}
+
+#[test]
+fn an_insult_is_never_met_with_a_bare_yes_or_no() {
+    for said in met(&["You are stupid.", "You are ugly.", "You are a liar.", "You are cruel."]) {
+        assert!(!["", "No.", "Yes."].contains(&said.as_str()), "{said:?}");
+    }
+}
+
+#[test]
+fn what_the_speaker_lacks_is_met_with_sorrow() {
+    for said in met(&["I have no home.", "I do not have a horse.", "I have no friends."]) {
+        assert!(said.contains("sorry"), "{said:?}");
+    }
+}
+
+#[test]
+fn a_promise_is_thanked_or_held_to() {
+    for said in met(&["I promise I will help you.", "I promise to come tonight.", "I promise I will pay you."]) {
+        assert!(said.contains("Thank") || said.contains("promise"), "{said:?}");
+    }
+}
+
+#[test]
+fn a_way_the_speaker_came_is_asked_about() {
+    for said in met(&["I came here from the river.", "I walked here from the mill.", "I came from the north."]) {
+        assert!(said.starts_with("Why"), "{said:?}");
+    }
+}
+
+#[test]
+fn a_doubt_of_what_was_said_is_stood_by() {
+    for said in met(&["That is not true.", "This is not right.", "It is not true."]) {
+        assert!(said.contains("right") || said.contains("true"), "{said:?}");
+    }
+}
+
+#[test]
+fn a_place_judged_and_a_coming_get_a_stance() {
+    for said in met(&["This town is dull.", "The inn is lovely.", "The mill is small.", "Winter is coming.", "A storm is coming.", "Spring is coming."]) {
+        assert!(!said.is_empty() && said != "I see.", "{said:?}");
+    }
+}
