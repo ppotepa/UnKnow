@@ -119,17 +119,48 @@ fn stricter(a: Scope, b: Scope) -> Scope {
     a.max(b)
 }
 
-/// A contrast whose English reading stored the two clauses under its single `And` link.
-/// Split it back into ordered turn moves only when the surface explicitly says "but".
+/// Split a direct contrast only at an explicit "but". Older readings keep
+/// the clauses in source order under a link.
 fn contrast_children(reading: &Reading, words: &str) -> Option<(super::Content, super::Content)> {
     let c = reading.utt.content.as_ref()?;
-    let link = c.link.as_ref()?;
-    if link.op != Op::And || link.others.len() != 1 || !sequence::words_of(words, 0).iter().any(|word| word.0 == "but") {
+    if let Some(link) = &c.link {
+        if link.op != Op::And || link.others.len() != 1 || !sequence::words_of(words, 0).iter().any(|word| word.0 == "but") {
+            return None;
+        }
+        let mut first = c.clone();
+        first.link = None;
+        return Some((first, link.others[0].clone()));
+    }
+    let m = c.frame.as_ref()?.message.as_deref()?;
+    let (a, b) = contrast_events(m, words)?;
+    Some((super::speech::plan_of_heard(&a)?.utt.content?, super::speech::plan_of_heard(&b)?.utt.content?))
+}
+
+/// Canonical And has no source order. Two asserted events with opposite
+/// polarity have one unambiguous alignment when only one clause is negated.
+fn contrast_events(m: &Message, words: &str) -> Option<(Message, Message)> {
+    use graph::classes::{classify, has};
+    let Node::Op { op: Op::And, args } = m.nodes.first()? else { return None };
+    let [a, b] = args.as_slice() else { return None };
+    if m.act != Act::Assert || m.source != Source::None
+        || m.nodes.iter().filter(|n| matches!(n, Node::Ev { .. })).count() != 2
+    {
         return None;
     }
-    let mut first = c.clone();
-    first.link = None;
-    Some((first, link.others[0].clone()))
+    let negative = |id: NodeId| match m.nodes.get(id.0 as usize)? {
+        Node::Ev { attrs, .. } => Some(attrs.negative),
+        _ => None,
+    };
+    let first = negative(*a)?;
+    if first == negative(*b)? { return None; }
+    let tokens = classify(words);
+    let mut joins = tokens.iter().filter(|w| w.text == "but");
+    let at = joins.next()?.span.0;
+    let mut denied = tokens.iter().filter(|w| has(w, "NOT"));
+    let left = denied.next()?.span.0 < at;
+    if joins.next().is_some() || denied.next().is_some() { return None; }
+    let (a, b) = if first == left { (*a, *b) } else { (*b, *a) };
+    Some((crate::mcl::profile::with_root(m, a), crate::mcl::profile::with_root(m, b)))
 }
 
 /// The words that report what somebody said or asked.
@@ -248,6 +279,56 @@ fn contrast_clause_slots_keep_absolute_offsets_after_an_earlier_sentence() {
     actual.sort_by_key(|span| span.start);
     assert_eq!(actual, expected);
     assert!(actual.iter().all(|span| line.get(span.clone()).is_some()));
+}
+
+#[test]
+fn contrast_keeps_the_denial_with_its_own_event_in_either_order() {
+    let cx = LanguageContext::everything();
+    for (line, left, right) in [
+        ("He took it, but he didn't steal it.", ("Take", false), ("Steal", true)),
+        ("He didn't steal it, but he took it.", ("Steal", true), ("Take", false)),
+        ("He stole it, but he didn't take it.", ("Steal", false), ("Take", true)),
+        ("He took it, but he didn't take it.", ("Take", false), ("Take", true)),
+    ] {
+        let (turns, _) = read_turn(line, &cx);
+        let turn = turns.only().expect("a single clear contrast");
+        assert_eq!(turn.moves.len(), 2, "{line}");
+        for (mv, (name, denied)) in turn.moves.iter().zip([left, right]) {
+            assert_eq!(event_name(&mv.meaning), Some(name), "{line}");
+            assert!(matches!(mv.meaning.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.negative == denied), "{line}");
+            assert!(mv.slots.iter().all(|slot| slot.source.start >= mv.source.start && slot.source.end <= mv.source.end), "{line}");
+            assert!(!mv.can_act(), "{line}");
+        }
+    }
+    let a = Engine.analyze("He took it, but he didn't steal it.", &cx);
+    let summary = a.readings[0].utt.content.as_ref().unwrap();
+    assert!(matches!((summary.pred, summary.neg), (EConcept::Steal, true) | (EConcept::Take, false)));
+    for line in ["He took it, and he didn't steal it.", "He took it, but he stole it."] {
+        let (ordinary, _) = read_turn(line, &cx);
+        let turn = ordinary.only().expect("a single joined statement");
+        assert_eq!(turn.moves.len(), 1, "{line}");
+        assert!(!turn.links.iter().any(|l| l.bond == Bond::But), "{line}");
+    }
+}
+
+#[test]
+fn reading_regression_daily() {
+    use crate::mcl::Role;
+    let cx = LanguageContext::everything();
+    for (line, act, verb, daily) in [
+        ("Do I come here every day?", Act::AskIf, "Come", true),
+        ("I give a loaf every day.", Act::Assert, "Give", true),
+        ("I give a loaf.", Act::Assert, "Give", false),
+    ] {
+        let (turns, _) = read_turn(line, &cx);
+        let mv = &turns.turns[0].moves[0];
+        assert_eq!(mv.meaning.act, act, "{line}");
+        assert_eq!(event_name(&mv.meaning), Some(verb), "{line}");
+        let Some(Node::Ev { roles, .. }) = mv.meaning.nodes.first() else { panic!("{line}") };
+        let time = roles.iter().any(|(role, id)| *role == Role::Time
+            && matches!(mv.meaning.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Daily"));
+        assert_eq!(time, daily, "{line}");
+    }
 }
 
 #[test]

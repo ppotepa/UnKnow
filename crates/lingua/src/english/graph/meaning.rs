@@ -199,11 +199,16 @@ fn plain_reading(m: &Message, f: &Frame, words: &[Word]) -> Reading {
         }
         return Reading { utt, confidence: 60, certainty: plan.certainty };
     }
-    let event = m.nodes.iter().find_map(|n| match n {
-        Node::Ev { concept, .. } => adapt::from_legend(*concept),
+    let (pred, negative) = m.nodes.iter().find_map(|n| match n {
+        Node::Ev { concept, attrs, .. } => adapt::from_legend(*concept).map(|p| (p, attrs.negative)),
         _ => None,
-    });
-    let mut content = Content::new(event.unwrap_or(Concept::Do));
+    }).unwrap_or((Concept::Do, false));
+    let mut content = Content::new(pred);
+    // The compatibility plan names only one event of a contrast. It must
+    // keep the polarity of that same event even when And reordered it.
+    if matches!(m.nodes.first(), Some(Node::Op { op: mcl::Op::And, .. })) && words.iter().any(|w| w.text == "but") {
+        content.neg = negative;
+    }
     content.frame = Some(Frame { message: Some(Box::new(m.clone())), ..f.clone() });
     let act = if m.act == mcl::Act::AskWh { Act::AskWh(wh_of(words)) } else { bare_act(m).unwrap_or_else(|| frame::old_act(m.act)) };
     Reading {
