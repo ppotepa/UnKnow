@@ -50,7 +50,7 @@ fn one(id: u32, who: &Known, row: usize, at: [f64; 3]) -> Shown<'_> {
         passed: f64::from(id) * 0.37,
         clock: 3.0,
         hauls,
-        with: pair.then_some(With { id: id ^ 1, bond: ties[n][second], share: if n == 5 { 0.5 } else { 1.0 } }),
+        with: pair.then_some(With { id: id ^ 1, bond: ties[n][second], share: if n == 5 { 0.5 } else { 1.0 }, met: false }),
         on: None,
     }
 }

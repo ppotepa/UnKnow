@@ -215,6 +215,8 @@ pub(crate) struct Folk {
     /// Where the heads and hands of the last frame's people were, by the person.
     anchors: BTreeMap<u32, Anchors>,
     rests: Rests,
+    /// The one the player talks with face to face, while the stage holds the eyes of that talk.
+    met: Option<PersonId>,
     /// The next frame waits for every pose.
     complete: bool,
 }
@@ -262,6 +264,11 @@ impl Folk {
     pub(crate) fn whole(&mut self) {
         self.complete = true;
         self.crowd.release();
+    }
+
+    /// Says whom the player looks at through their own eyes in a talk: that one turns to the player.
+    pub(crate) fn meet(&mut self, who: Option<PersonId>) {
+        self.met = who;
     }
 
     /// The solids of everybody `within` tiles of the player across and down, or on the player's level of a building.

@@ -126,6 +126,8 @@ pub struct With {
     pub bond: Bond,
     /// How far the two have turned to each other: 0 not yet, 1 altogether.
     pub share: f64,
+    /// They look at this person through their own eyes (`Setting::meet`).
+    pub met: bool,
 }
 
 /// What of the room a person is on or at. Heights are metres over the floor under them.

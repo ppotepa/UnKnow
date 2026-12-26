@@ -425,6 +425,7 @@ impl Stage {
         }
         // the player is in the picture of the set camera until the one through their eyes is drawn
         let own_eyes = self.met.is_some() && self.setting.through_eyes();
+        self.folk.meet(self.met.map(|met| met.0));
         let people = super::span("folk.solids", || self.folk.solids(g, &self.setting, within, own_eyes));
         super::span("setting.draw", || {
             self.setting.draw_words(Some(people), g.anim as f64 / 60.0);

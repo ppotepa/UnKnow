@@ -36,7 +36,7 @@ fn pair(known: &[Known], n: usize, gap: f64, share: f64) -> [Shown<'_>; 2] {
             passed: 0.0,
             clock: 1.0 + n as f64 * 0.9,
             hauls: false,
-            with: Some(With { id: id ^ 1, bond: bonds[side], share }),
+            with: Some(With { id: id ^ 1, bond: bonds[side], share, met: false }),
             on: None,
         }
     })
@@ -250,4 +250,19 @@ fn a_talk_costs_no_more_than_the_poses_of_two_more_loops() {
     let two = pair(&known, 1, 1.2, 1.0);
     let looped: u64 = [0, 1].map(|side| u64::from(Spec::new(&two[side], Some(&two[1 - side]), GRAIN).steps().expect("a talk goes round"))).iter().sum();
     assert!(together <= alone + looped + 4 * 12, "{together} against {alone}");
+}
+
+#[test]
+fn a_pose_of_one_who_is_met_is_kept_apart() {
+    let known = folk_of();
+    let plain = pair(&known, 1, 1.2, 1.0);
+    let mut met = pair(&known, 1, 1.2, 1.0);
+    met[1].with = met[1].with.map(|with| With { met: true, ..with });
+    let turned = |crowd: &mut Crowd, two: &[Shown]| crowd.folk(two, usize::MAX).world.v.clone();
+    for [first, then] in [[&plain, &met], [&met, &plain]] {
+        let mut crowd = Crowd::new();
+        let [a, b] = [turned(&mut crowd, first), turned(&mut crowd, then)];
+        assert!(crowd.last[&met[1].id].pose.paired);
+        assert!(a != b, "a kept pose of the other kind is shown");
+    }
 }
