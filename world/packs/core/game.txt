@@ -306,6 +306,7 @@ legend Red = colour:red
 legend Kind = mood:kind
 legend Cruel = mood:cruel
 legend Honest = mood:honest
+legend Dishonest = mood:dishonest
 legend Cautious = mood:cautious
 legend Rude = mood:rude
 

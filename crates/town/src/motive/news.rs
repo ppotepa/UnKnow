@@ -91,7 +91,11 @@ impl Life {
                     Some(n) => (None, Some(n.to_string())),
                     None => (Some(Ent::Desc { concept: legend::concept("Stranger")?, count: None, qualities: Vec::new(), of: None, given: true }), None),
                 },
-                Node::En(Ent::Place(p)) => (None, world.places.iter().find(|x| x.id.0 == p).map(|x| x.name.clone())),
+                Node::En(Ent::Place(p)) => match world.places.iter().find(|x| x.id.0 == p) {
+                    // "the Woldham house" names the Woldhams: to one who knows none of them it is a house
+                    Some(x) if self.named_for_a_stranger(&x.name, world) => (Some(Ent::Desc { concept: crate::concepts::mcl_of_place_kind(x.kind), count: None, qualities: Vec::new(), of: None, given: false }), None),
+                    x => (None, x.map(|x| x.name.clone())),
+                },
                 _ => (None, None),
             };
             if let Some(name) = name {
@@ -116,6 +120,13 @@ impl Life {
             Some(told)
         });
         crate::speech::default_tongue().plan_of(&by.unwrap_or(m), lingua::marks::Register::Plain)
+    }
+
+    /// Whether a place is called after people of the town none of whom the player knows by name.
+    fn named_for_a_stranger(&self, place: &str, world: &world::World) -> bool {
+        let of = |name: &str| place.split_whitespace().any(|w| name.split_whitespace().any(|n| n == w));
+        let mut called = world.people.iter().filter(|p| of(&p.name)).peekable();
+        called.peek().is_some() && !called.any(|p| self.chat.nameable(p.id))
     }
 
     /// What the line of `who` to `to` tells: the claim set aside with the candidate, else the first intent in hand.
