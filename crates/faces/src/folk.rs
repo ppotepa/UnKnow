@@ -89,6 +89,8 @@ const KEPT: usize = 600;
 pub struct Known {
     of: Arc<figure::Known>,
     mark: u64,
+    /// They stand quite still (`Known::still`).
+    still: bool,
 }
 
 impl Known {
@@ -103,7 +105,15 @@ impl Known {
         // The mesh and its drawings are made of these two alone: what of the person does not reach them orphans no pose.
         let mut hasher = DefaultHasher::new();
         (format!("{:?}", (&of.person, &of.feel, build)), seed).hash(&mut hasher);
-        Known { of: Arc::new(of), mark: hasher.finish() }
+        Known { of: Arc::new(of), mark: hasher.finish(), still: false }
+    }
+
+    /// The same as `new`, standing quite still: no glance aside, no shift of weight and no small habit, as a portrait
+    /// wants them.
+    pub(crate) fn still(who: &people::Person, seed: u64) -> Known {
+        let known = Known::new(who, seed);
+        // another mark: the poses of this one are not those of the same person who lives
+        Known { mark: !known.mark, still: true, ..known }
     }
 
     /// How the pictures of what the person does follow each other.
