@@ -80,8 +80,16 @@ fn answers_it(t: &Turn, half: &Reading) -> bool {
         return false;
     }
     let (Some(said), Some(asked)) = (t.plan().utt.content.as_ref(), half.utt.content.as_ref()) else { return true };
+    let past = super::reaction::in_the_past;
+    // advice on what the asker should do, and a deed of the one asked in the half's own time or later, answer the half
+    if asked.agent == Arg::Speaker {
+        return true;
+    }
+    if said.agent == Arg::Speaker {
+        return past(asked) || !past(said);
+    }
     let family = |c: Concept| if matches!(c, Concept::Be | Concept::Have | Concept::Live | Concept::Stay) { Concept::Be } else { c };
-    family(said.pred) == family(asked.pred) && super::reaction::in_the_past(said) == super::reaction::in_the_past(asked)
+    family(said.pred) == family(asked.pred) && past(said) == past(asked)
 }
 
 /// A question of who or what with its answer offered after it: the open question.

@@ -61,6 +61,9 @@ pub struct CaughtThing {
     pub them: bool,
     /// Set for a name: whether it is known is for the one who listens to say.
     pub name: Option<String>,
+    /// It stands after a preposition ("for my pony"), or is a kind of place: the line is less likely about it.
+    pub after: bool,
+    pub place: bool,
 }
 
 impl ListenerHints {

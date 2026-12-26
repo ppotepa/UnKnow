@@ -45,7 +45,7 @@ Lists(
             "moment", "matter", "part", "end", "side", "fact", "case", "point", "sake", "mind", "word", "words", "while", "rest",
             "somebody", "someone", "everyone", "everybody", "everything", "nobody", "anyone",
             "day", "days", "night", "nights", "week", "month", "year", "morning", "afternoon", "evening", "tonight", "today", "tomorrow", "yesterday",
-            "hour", "town", "place", "world", "home", "hope", "blame",
+            "hour", "noon", "midnight", "dawn", "dusk", "sunrise", "sunset", "season", "spring", "summer", "autumn", "winter", "town", "place", "world", "home", "hope", "blame",
         ]),
         (name: "PARTIAL_PLURALS", words: ["people", "children", "men", "women", "folk"]),
         (name: "PARTIAL_PEOPLE", words: [

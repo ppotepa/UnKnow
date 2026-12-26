@@ -140,19 +140,29 @@ impl Chat {
     }
 }
 
-/// The question about what was caught of a line: the last thing named that the resident knows, else, of a deed of their
+/// The question about what was caught of a line: the thing the line is most likely about that the resident knows, else, of a deed of their
 /// own trade said of them, their work.
 fn about_the_caught(caught: &lingua::plan::Caught, me: PersonId, g: &Ground<'_>) -> Option<Response> {
     let world = g.sim.world();
-    let thing = caught.things.iter().rev().find_map(|thing| {
-        let Some(name) = thing.name.as_deref() else { return Some(Response::Caught { asked: thing.asked.clone(), them: thing.them }) };
-        let known = crate::hear::met(&world.people, &g.soc.minds, me);
-        if known(name).is_some_and(|id| id != me) {
-            return Some(Response::Caught { asked: thing.asked.clone(), them: true });
-        }
-        let place = crate::answers::place::Ask { me, asker: me, now: GameTime::default(), reg: Register::Plain, g };
-        (crate::answers::site::named(&place, name) != crate::answers::site::Named::None).then(|| Response::Caught { asked: thing.asked.clone(), them: false })
-    });
+    // first what is neither a place nor after a preposition; else a named place, else another thing, else a place
+    let known = crate::hear::met(&world.people, &g.soc.minds, me);
+    let thing = caught.things.iter().filter_map(|thing| {
+        let (them, named_place, place) = match thing.name.as_deref() {
+            None => (thing.them, false, thing.place),
+            Some(name) if known(name).is_some_and(|id| id != me) => (true, false, false),
+            Some(name) => {
+                let ask = crate::answers::place::Ask { me, asker: me, now: GameTime::default(), reg: Register::Plain, g };
+                (crate::answers::site::named(&ask, name) != crate::answers::site::Named::None).then_some((false, true, true))?
+            }
+        };
+        let rank = match (place, thing.after) {
+            (false, false) => 0,
+            _ if named_place => 1,
+            (false, true) => 2,
+            (true, _) => 3,
+        };
+        Some((rank, Response::Caught { asked: thing.asked.clone(), them }))
+    }).min_by_key(|(rank, _)| *rank).map(|(_, response)| response);
     thing.or_else(|| {
         let trade = &world.people.get(me.index())?.trade;
         let own = caught.about_you && caught.deeds.iter().any(|d| crate::concepts::trades_of_mcl(d.mcl()).contains(&trade.as_str()));

@@ -136,9 +136,11 @@ pub(super) fn caught(text: &str) -> Option<crate::plan::Caught> {
     let called = |span: &std::ops::Range<usize>| span.start == 0 && text[span.end..].starts_with(',')
         || text[..span.start].trim_end().ends_with(',') && !text[span.end..].chars().any(char::is_alphabetic);
     let mut things: Vec<(usize, CaughtThing)> = names.iter().filter(|(_, span)| !called(span))
-        .map(|(name, span)| (span.start, CaughtThing { asked: name.clone(), them: false, name: Some(name.clone()) }))
+        .map(|(name, span)| (span.start, CaughtThing { asked: name.clone(), them: false, name: Some(name.clone()), after: false, place: false }))
         .collect();
     let quality = |w: &str| super::analyze::quality_of(w).is_some() || analyse(w).iter().any(|a| a.cat == Cat::Adj || a.cat == Cat::Adv);
+    // the article or owner and the preposition of a noun that only says what kind of the next one is meant ("iron nails")
+    let mut carried: Option<(Option<usize>, bool)> = None;
     for (at, w) in words.iter().enumerate() {
         let word = bare(&w.text);
         let named = names.iter().any(|(_, span)| span.start <= w.span.0 && w.span.0 < span.end);
@@ -150,12 +152,25 @@ pub(super) fn caught(text: &str) -> Option<crate::plan::Caught> {
         let hit = lexicon::lookup(word);
         let class = hit.noun.and_then(|n| legend::get(n.0.mcl())).map(|e| e.class);
         let noun = match hit.noun {
-            Some(_) => !matches!(class, Some(Class::Event | Class::Quality)),
+            Some(_) => !matches!(class, Some(Class::Event | Class::Quality | Class::Time)),
             None => hit.verb.is_none() && super::general::noun_concept(word).is_some(),
         };
         // the article or the owner before the thing, over one quality ("the old well")
         let before = at.checked_sub(1).map(|i| if i > 0 && quality(&words[i].text) { i - 1 } else { i }).map(|i| &words[i]);
         let owned = before.filter(|b| is_of(b, &["DET", "POSS"]));
+        let lead = owned.map_or(before, |b| words.iter().position(|x| x.span == b.span).and_then(|i| i.checked_sub(1)).map(|i| &words[i]));
+        let (owned, after) = match carried.take() {
+            Some((det, after)) => (det.map(|i| &words[i]), after),
+            None => (owned, lead.is_some_and(|b| is_of(b, &["PREP"]))),
+        };
+        // a word the dictionary only holds is a thing where an article or an owner stands before it ("a horseshoe")
+        let noun = noun || owned.is_some() && hit.noun.is_none() && hit.verb.is_none() && !quality(word) && (super::general::holds(word) || super::known::word(word) && analyse(word).iter().any(|a| a.cat == Cat::Noun));
+        let modifier = noun && words.get(at + 1).is_some_and(|n| lexicon::lookup(bare(&n.text)).noun.is_some() && lexicon::lookup(bare(&n.text)).verb.is_none()
+            && !is_of(n, &GRAMMAR) && !is_function_word(bare(&n.text)) && !VAGUE.contains(&bare(&n.text)));
+        if modifier {
+            carried = Some((owned.and_then(|b| words.iter().position(|x| x.span == b.span)), after));
+            continue;
+        }
         if noun && (owned.is_some() || (hit.verb.is_none() && !quality(word))) {
             let plural = word.ends_with('s') && is_plural(word) || PLURALS.contains(&word);
             let asked = match owned.map(|b| b.text.as_str()) {
@@ -166,7 +181,7 @@ pub(super) fn caught(text: &str) -> Option<crate::plan::Caught> {
                 None => ["The ", word].concat(),
             };
             let them = plural || PEOPLE.contains(&word) || class == Some(Class::Trade);
-            things.push((w.span.0, CaughtThing { asked, them, name: None }));
+            things.push((w.span.0, CaughtThing { asked, them, name: None, after, place: class == Some(Class::Place) }));
         } else if let Some(verb) = hit.verb {
             out.deeds.push(verb.0);
         }
