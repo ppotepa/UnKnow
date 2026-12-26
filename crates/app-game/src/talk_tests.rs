@@ -495,3 +495,73 @@ fn the_nearest_and_the_walked_up_to_share_one_distance() {
         assert!(g.nearest().is_none_or(|n| close.contains(&n)));
     }
 }
+
+/// The player on the street of the demo town at noon, as the game begins.
+fn on_the_street() -> Game {
+    let mut g = session(&options("", 0), false);
+    g.hints_on = false;
+    assert!(!g.indoors());
+    g
+}
+
+/// Esc until the talk face to face is over; how many it took.
+fn escapes(g: &mut Game) -> u32 {
+    let mut n = 0;
+    while g.face_to_face().is_some() && n < 4 {
+        g.key(Key::Cancel, true);
+        g.key(Key::Cancel, false);
+        n += 1;
+    }
+    n
+}
+
+#[test]
+fn e_on_a_person_begins_a_talk_face_to_face_in_a_room_and_on_the_street() {
+    for mut g in [in_the_tavern(), on_the_street()] {
+        let who = someone_in_reach(&mut g);
+        assert_eq!(g.face_to_face(), None);
+        g.key(Key::Act, true);
+        g.key(Key::Act, false);
+        assert_eq!(g.face_to_face(), Some(who), "indoors: {}", g.indoors());
+        assert_eq!(g.life.waiting().map(|w| w.who), Some(who), "they stop and wait as in a talk");
+        assert!(g.sim.held(who));
+        assert_eq!(crate::figures::action_of(&g, who, false), art::people::Action::Talk);
+        frames(&mut g, 40);
+        assert_eq!(g.face_to_face(), Some(who), "it lasts while the player stands and they wait");
+    }
+}
+
+#[test]
+fn esc_ends_the_talk_face_to_face_and_lets_them_go() {
+    let mut g = on_the_street();
+    let who = someone_in_reach(&mut g);
+    g.key(Key::Act, true);
+    g.key(Key::Act, false);
+    assert_eq!(g.face_to_face(), Some(who));
+    let n = escapes(&mut g);
+    assert!(n == 2 && g.face_to_face().is_none(), "one Esc closes the line, the next one ends the talk: {n}");
+    assert!(!g.typing());
+    frames(&mut g, 2);
+    assert!(g.life.waiting().is_none() && !g.sim.held(who), "they are let go");
+}
+
+#[test]
+fn a_step_away_ends_the_talk_face_to_face() {
+    let mut g = on_the_street();
+    let who = someone_in_reach(&mut g);
+    g.key(Key::Act, true);
+    g.key(Key::Act, false);
+    // the line is closed, so that the keys walk
+    g.key(Key::Cancel, true);
+    g.key(Key::Cancel, false);
+    assert_eq!(g.face_to_face(), Some(who));
+    let from = (g.x, g.y);
+    for keys in ["S:12", "A:12", "D:12", "W:12"] {
+        if (g.x, g.y) == from {
+            feed(&mut g, keys);
+        }
+    }
+    assert_ne!((g.x, g.y), from, "the player walked");
+    frames(&mut g, 2);
+    assert!(g.face_to_face().is_none() && g.life.waiting().is_none(), "the talk is over and they are let go");
+}

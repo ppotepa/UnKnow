@@ -303,6 +303,8 @@ dependencies = [
 name = "setting"
 version = "0.0.0"
 dependencies = [
+ "art",
+ "faces",
  "genesis",
  "kernel",
  "scenery",

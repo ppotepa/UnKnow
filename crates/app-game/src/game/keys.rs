@@ -113,6 +113,11 @@ impl Game {
             }
             // Old speech and the winter demo keep the menu talk with the nearest person.
             Key::Talk => return self.talk_to_nearest(),
+            // Esc with nothing open turns away from the one talked with face to face.
+            Key::Cancel if self.say.face.is_some() => {
+                self.say.face = None;
+                return;
+            }
             // In the demo, Tab opens the winter register as it always has.
             Key::Menu if self.winter.is_some() => return self.press(key),
             _ => {}

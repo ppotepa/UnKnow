@@ -25,6 +25,8 @@ pub(crate) struct Name {
     pub place: PlaceId,
     pub nr: i8,
     pub shot: usize,
+    /// The eyes of a talk face to face; `None` for the set camera.
+    pub eye: Option<crate::Eye>,
     pub light: Moment,
     pub still: String,
 }
@@ -34,7 +36,7 @@ pub(crate) fn alike(a: &Moment, b: &Moment) -> bool {
 }
 impl Name {
     pub fn is(&self, o: &Name) -> bool {
-        (self.place, self.nr, self.shot) == (o.place, o.nr, o.shot) && alike(&self.light, &o.light) && self.still == o.still
+        (self.place, self.nr, self.shot, self.eye) == (o.place, o.nr, o.shot, o.eye) && alike(&self.light, &o.light) && self.still == o.still
     }
 }
 
@@ -42,6 +44,8 @@ impl Name {
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Who {
     Shot(usize),
+    /// What these eyes see, in the zone of this camera.
+    Eye(usize, crate::Eye),
     /// That of a watcher in this cell, for a level whose cameras the game does not know yet.
     At(Cell),
 }
@@ -126,12 +130,15 @@ impl Maker {
             if !known {
                 return self.send(Answer::Room(room));
             }
-            let shot = match want.who {
-                Who::Shot(n) => Some(n),
-                Who::At(cell) => shot_at(&room.shots, cell, None),
+            let (shot, eye) = match want.who {
+                Who::Shot(n) => (Some(n), None),
+                Who::Eye(n, eye) => (Some(n), Some(eye)),
+                Who::At(cell) => (shot_at(&room.shots, cell, None), None),
             };
-            let Some(camera) = shot.and_then(|n| room.shots.get(n)).map(|s| &s.camera) else { continue };
-            let name = Name { place: want.place, nr: want.nr, shot: shot.unwrap_or(0), light: want.light, still: room.level.still_key(&wish.states) };
+            let Some(set) = shot.and_then(|n| room.shots.get(n)).map(|s| &s.camera) else { continue };
+            let own = eye.map(|e| e.camera());
+            let camera = own.as_ref().unwrap_or(set);
+            let name = Name { place: want.place, nr: want.nr, shot: shot.unwrap_or(0), eye, light: want.light, still: room.level.still_key(&wish.states) };
             if wish.have.iter().chain(self.sent.iter().map(|s| &s.1)).any(|n| n.is(&name)) {
                 continue;
             }
@@ -153,7 +160,7 @@ impl Maker {
     }
     /// Puts the world of a level and its light into the view.
     fn light(&mut self, level: &Level, name: &Name, wish: &Wish) {
-        let same = |n: &Name| Name { shot: name.shot, ..n.clone() }.is(name);
+        let same = |n: &Name| Name { shot: name.shot, eye: name.eye, ..n.clone() }.is(name);
         let here = |n: &Name| (n.place, n.nr) == (name.place, name.nr);
         self.view.threads(wish.threads).resize(wish.size.0, wish.size.1);
         // the same level in another light keeps what has not changed

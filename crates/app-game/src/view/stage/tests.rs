@@ -176,7 +176,7 @@ fn the_player_then_who_they_talk_with_then_the_nearest_who_speak_are_marked() {
 /// The people as they are now. Asked again they are in their next pose, so pictures are compared with the same ones.
 fn people(g: &mut Game) -> std::sync::Arc<solid::World> {
     let mut stage = g.stage.take().unwrap();
-    let all = stage.folk.solids(g, &stage.setting, (20, 20));
+    let all = stage.folk.solids(g, &stage.setting, (20, 20), false);
     g.stage = Some(stage);
     all
 }

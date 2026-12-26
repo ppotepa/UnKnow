@@ -216,6 +216,28 @@ pub(crate) trait Scene {
     fn looking(&self) -> Option<Looking> {
         None
     }
+    /// Whether the next `draw` shows what the watcher's own eyes see (`Setting::meet`).
+    fn through_eyes(&self) -> bool {
+        false
+    }
+}
+
+/// The eyes of the watcher while they talk with somebody face to face (`Setting::meet`), in metres.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Eye {
+    /// Where the eyes are.
+    pub from: solid::V3,
+    /// What is in the middle of the picture: the other, under the chin.
+    pub at: solid::V3,
+    /// How much is seen from top to bottom, in degrees.
+    pub fov: f64,
+    /// How far beside the middle of the picture the other stands.
+    pub beside: f64,
+}
+impl Eye {
+    pub(crate) fn camera(&self) -> solid::Camera {
+        solid::Camera { at: self.at, eye: Some(self.from), fov: self.fov, shift: self.beside, ..solid::Camera::default() }
+    }
 }
 
 /// The set camera in use.
@@ -490,6 +512,19 @@ impl Setting {
     /// that a single tree always has (`scenery`'s setting `detail`).
     pub fn detail(&mut self, detail: f64) {
         self.street.detail(detail);
+    }
+    /// The watcher talks with somebody face to face: the picture is what these eyes see, with the room or the street
+    /// behind the other, until `None` is said; the picture of the set camera, or the street from above, is shown until
+    /// that one is drawn (`through_eyes`). The same eyes are to be said in every frame of a talk: other eyes are another
+    /// picture. Say it before `watch`.
+    pub fn meet(&mut self, eye: Option<Eye>) {
+        self.inside.meet(eye);
+        self.street.meet(eye);
+    }
+    /// Whether the next `draw` shows what the watcher's own eyes see: the picture of `meet` is there. Until then it is
+    /// the set camera of the room, or the street from above, and the watcher is in the picture.
+    pub fn through_eyes(&self) -> bool {
+        self.now().through_eyes()
     }
     /// Who shall not be lost from sight, by their numbers among the people: first the watcher, then four others at the
     /// most. Where the still picture hides them their shape is drawn over it, and the leaves over the watcher's head

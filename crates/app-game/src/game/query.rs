@@ -159,6 +159,12 @@ impl Game {
         self.room_place().is_some_and(|room| world.place(room).kind == PlaceKind::Store && world.person(who).work == room)
     }
 
+    /// The one the player talks with face to face (epic #199), in a building or on the street: the picture is what the
+    /// player sees of them. Talk on a person begins it; Esc, a step, or their going ends it (`side::say::pulse`).
+    pub(crate) fn face_to_face(&self) -> Option<PersonId> {
+        self.say.face.filter(|&who| self.spot_of(who).floor == self.spot().floor)
+    }
+
     /// How far `who` stands from the player, when they are with the player and within the nearest reach (two tiles).
     pub fn close_by(&self, who: PersonId) -> Option<i32> {
         if !self.with_player(who) {

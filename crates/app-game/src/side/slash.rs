@@ -345,7 +345,8 @@ mod tests {
         assert!(g.say.line && g.say.to == Some(a) && g.typing());
         g.pasted("Good day to you.");
         g.key(Key::Confirm, true);
-        assert!(!g.say.line && g.say.to.is_none());
+        // face to face the line opens again for the same person (epic #199)
+        assert!(g.say.line && g.say.to == Some(a) && g.say.editor.text().is_empty());
         let sent: Vec<_> = g.life.chat().emissions().iter().filter(|e| e.speaker == g.player).collect();
         assert_eq!(sent.len(), greeted + 1, "the line typed is one line sent");
         assert_eq!(sent.last().map(|e| e.target), Some(town::organic::SpeechTarget::Person(a)));

@@ -68,7 +68,20 @@ pub(crate) struct Stage {
     /// The dark, 0x00RRGGBB a point.
     night: Vec<u32>,
     doorway: super::dark::Doorway,
+    /// The eyes of the talk face to face: with whom, where the two stood, and what was told to the picture.
+    met: Option<(PersonId, Spot, Spot, setting::Eye)>,
 }
+
+/// A talk face to face (epic #199): nearer than this no picture is made, so much of the other is seen from top to bottom
+/// (chest up), the middle of the picture lies so far under the middle of their head, and they stand so far beside the
+/// middle of the picture; all in metres. The picture is never wider or narrower than these degrees.
+const FACE_NEAREST: f64 = 0.45;
+const FACE_SEEN: f64 = 0.87;
+const FACE_UNDER: f64 = 0.16;
+const FACE_BESIDE: f64 = 0.1;
+const FACE_FOV: [f64; 2] = [28.0, 52.0];
+/// The eyes and the head of a grown person over the floor, until the figures were drawn once.
+const EYES: f64 = 1.58;
 
 /// The machine's time since it was first asked for.
 fn wall() -> Duration {
@@ -213,6 +226,7 @@ impl Stage {
             lit: None,
             night: Vec::new(),
             doorway: super::dark::Doorway::default(),
+            met: None,
         }
     }
 
@@ -277,6 +291,11 @@ impl Stage {
         self.marked = marked(g);
         self.setting.mark(&self.marked);
         let moment = moment(g);
+        let eye = g.face_to_face().and_then(|who| self.eye(g, who));
+        if eye.is_none() {
+            self.met = None;
+        }
+        self.setting.meet(eye);
         let change = self.setting.watch(g.spot(), &moment);
         if change.passage.is_some() {
             self.passing = Some(Passing { since: self.now(), through: change.passage });
@@ -285,6 +304,27 @@ impl Stage {
             self.setting.prepare(eye, &moment);
         }
         self.doorway.near(&self.setting, door_near(g));
+    }
+
+    /// The eyes of the player for the one they talk with face to face. They stay as they are while the two stand where
+    /// they stood, so that one picture serves the talk.
+    fn eye(&mut self, g: &Game, who: PersonId) -> Option<setting::Eye> {
+        let (mine, theirs) = (g.spot(), g.spot_of(who));
+        if let Some(met) = self.met.filter(|m| (m.0, m.1, m.2) == (who, mine, theirs)) {
+            return Some(met.3);
+        }
+        let (from, feet) = (self.setting.metres(mine), self.setting.metres(theirs));
+        let far = (from[0] - feet[0]).hypot(from[2] - feet[2]);
+        if far < FACE_NEAREST {
+            return None;
+        }
+        // the heads as they were last drawn
+        let head = |p: PersonId, feet: [f64; 3]| self.folk.head(p).map_or(feet[1] + EYES, |h| h[1]);
+        let at = [feet[0], head(who, feet) - FACE_UNDER, feet[2]];
+        let fov = (2.0 * (FACE_SEEN / 2.0 / far).atan().to_degrees()).clamp(FACE_FOV[0], FACE_FOV[1]);
+        let eye = setting::Eye { from: [from[0], head(g.player, from), from[2]], at, fov, beside: FACE_BESIDE };
+        self.met = Some((who, mine, theirs, eye));
+        Some(eye)
     }
 
     /// Doors open to who comes to them, lids as the town and the player left them, fires by the hour.
@@ -383,7 +423,9 @@ impl Stage {
             let far = f64::from(within.0).hypot(f64::from(within.1)).ceil() as i32;
             within = (far, far);
         }
-        let people = super::span("folk.solids", || self.folk.solids(g, &self.setting, within));
+        // the player is in the picture of the set camera until the one through their eyes is drawn
+        let own_eyes = self.met.is_some() && self.setting.through_eyes();
+        let people = super::span("folk.solids", || self.folk.solids(g, &self.setting, within, own_eyes));
         super::span("setting.draw", || {
             self.setting.draw_words(Some(people), g.anim as f64 / 60.0);
         });

@@ -265,7 +265,8 @@ impl Folk {
     }
 
     /// The solids of everybody `within` tiles of the player across and down, or on the player's level of a building.
-    pub(crate) fn solids(&mut self, g: &Game, setting: &Setting, within: (i32, i32)) -> Arc<solid::World> {
+    /// `own_eyes`: the picture is what the player sees, so nothing of the player is in it.
+    pub(crate) fn solids(&mut self, g: &Game, setting: &Setting, within: (i32, i32), own_eyes: bool) -> Arc<solid::World> {
         let eye = g.spot();
         // a set camera looks past who stands right under it, but not past the player
         let camera = setting.looking().map(|l| l.eye);
@@ -284,7 +285,8 @@ impl Folk {
         }
         let mine = Sight { at: g.anim, spot: eye, turn: turn_of(g.facing), action: action_of(g, g.player, g.walked > 0) };
         now.push((g.player, mine));
-        let used: Vec<Option<Use>> = now.iter().map(|&(who, _)| if who == g.player { None } else { use_of(g, who) }).collect();
+        // who talks with the player face to face has left their work for it
+        let used: Vec<Option<Use>> = now.iter().map(|&(who, _)| if who == g.player || g.say.face == Some(who) { None } else { use_of(g, who) }).collect();
         for ((who, sight), used) in now.iter_mut().zip(&used) {
             match used {
                 Some(used) => sight.action = action_at(used, sight.action),
@@ -361,10 +363,15 @@ impl Folk {
                 }
             })
             .collect();
-        let watch = Watch { player: g.player.0, far: FAR * metre, complete: std::mem::take(&mut self.complete) };
+        let watch = Watch { player: g.player.0, far: FAR * metre, complete: std::mem::take(&mut self.complete), own_eyes };
         let folk = self.crowd.folk_for(&shown, &watch);
         self.anchors = folk.anchors.into_iter().map(|a| (a.id, a)).collect();
         folk.world
+    }
+
+    /// The middle of the head of a person of the last frame, in metres.
+    pub(crate) fn head(&self, who: PersonId) -> Option<[f64; 3]> {
+        self.anchors.get(&who.0).map(|a| a.head)
     }
 
     /// The top of the head of a person of the last frame, in metres: not a hand raised over it.

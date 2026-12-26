@@ -78,6 +78,8 @@ pub(crate) struct State {
     pub(crate) line: bool,
     /// Who the open box is addressed to (opened by Talk on a person); a plain line goes to them.
     pub(crate) to: Option<PersonId>,
+    /// Whom the player talks with face to face: from Talk on them until Esc, a step, or their going (`pulse`).
+    pub(crate) face: Option<PersonId>,
     pub(crate) editor: Editor,
     /// Where the chat last placed the player's body.
     stand: Option<Stand>,
@@ -175,6 +177,10 @@ pub(crate) fn pulse(g: &mut Game) {
         return;
     }
     g.sync_stand();
+    // Face to face lasts while the player stands, the other is within the nearest reach and waits for them.
+    if g.say.face.is_some_and(|who| g.walked > 0 || g.held != [false; 4] || g.close_by(who).is_none() || g.life.waiting().is_none_or(|w| w.who != who)) {
+        g.say.face = None;
+    }
     if g.life.chat().waiting() && !g.sim.now().0.is_multiple_of(60) {
         g.town_tick();
     }

@@ -276,7 +276,7 @@ fn only_what_reaches_the_figure_marks_a_person() {
 }
 
 /// One who waits for every pose, and for whom nobody is far.
-const WAITS: Watch = Watch { player: 3, far: 1e9, complete: true };
+const WAITS: Watch = Watch { player: 3, far: 1e9, complete: true, own_eyes: false };
 
 /// Thirty people, two metres apart.
 fn thirty() -> Vec<Known> {

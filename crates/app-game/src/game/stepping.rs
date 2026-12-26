@@ -19,7 +19,8 @@ impl Game {
         self.serve_before_world();
         // The world waits while the player chooses or looks at their things. While a talk
         // is open it goes on at the talk's pace and the player stands (packet LIVE).
-        let talking = self.busy();
+        // A talk face to face goes at the same pace.
+        let talking = self.busy() || self.say.face.is_some();
         if talking {
             if !self.talk_due() {
                 return;

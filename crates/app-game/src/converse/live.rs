@@ -9,9 +9,9 @@ const TALK_FRAMES: u64 = (FRAMES_PER_SECOND / town::wait::DESK_SECOND) as u64;
 
 impl Game {
     /// True while the town's clock runs at the talk's pace: a talk or a group talk is open,
-    /// not a trade, and nothing else has the keys.
+    /// not a trade, or the player talks with somebody face to face, and nothing else has the keys.
     pub(super) fn talk_runs(&self) -> bool {
-        self.conv.as_ref().is_some_and(|c| !c.trade) && self.winter_cursor().is_none() && self.reading.is_none() && self.offer.is_none()
+        (self.conv.as_ref().is_some_and(|c| !c.trade) || self.say.face.is_some()) && self.winter_cursor().is_none() && self.reading.is_none() && self.offer.is_none()
     }
 
     /// True on the frames of a talk on which the town moves a game second.
@@ -23,7 +23,7 @@ impl Game {
     /// the winter register takes the keys at the bell or at dawn.
     pub(crate) fn keep_talk(&mut self) {
         let Some(w) = self.life.waiting().copied() else { return };
-        let open = self.conv.as_ref().is_some_and(|c| c.who == w.who && c.group_id.is_none() && !c.trade && c.stage != Stage::Over);
+        let open = self.conv.as_ref().is_some_and(|c| c.who == w.who && c.group_id.is_none() && !c.trade && c.stage != Stage::Over) || self.say.face == Some(w.who);
         let mut cx = town::Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
         if open && self.winter.as_ref().is_some_and(|s| s.cursor.is_some()) {
             self.life.leave_talk(town::wait::Why::Bell, &mut cx);
@@ -60,5 +60,6 @@ impl Game {
         self.note_line_claim(crate::lines::Thread::Person(who), crate::lines::Source::Saw, Some(who), text.clone(), None);
         self.toast = Some((text, self.age + 180));
         self.conv = None;
+        self.say.face = None;
     }
 }

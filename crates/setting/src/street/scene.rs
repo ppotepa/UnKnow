@@ -5,7 +5,7 @@ use super::maker::{Answer, Wish};
 use super::stand::What;
 use super::turning::Seen;
 use super::view::{each, holds, meet, wider, Id};
-use super::{land, Street, DOOR, OPEN, OURS, SWAY, THING};
+use super::{land, meeting, Street, DOOR, OPEN, OURS, SWAY, THING};
 use crate::{Lies, Lying, Moment, Part, Pick, Scene, Spot, Work};
 use solid::{Marks, World, V3};
 use std::collections::BTreeMap;
@@ -75,6 +75,7 @@ impl Scene for Street {
         false
     }
     fn leave(&mut self) {
+        self.meeting.end();
         if std::mem::take(&mut self.plan.present) {
             (self.plan.key, self.drawn, self.next) = (None, None, None);
         }
@@ -132,6 +133,7 @@ impl Scene for Street {
             plan.bares.retain(|id, _| meet(&near, &[id[0], id[1], id[0], id[1]]));
         }
         self.arrive();
+        self.tend();
         // while nobody watches nothing changes little by little; a watcher who is shown the dark draws nothing, and
         // the pieces are laid here all the same, or the first picture would never be whole
         self.settle(hurry || !self.plan.present, true);
@@ -162,6 +164,10 @@ impl Scene for Street {
     fn draw(&mut self, folk: Option<Arc<World>>, clock: f64, threads: usize) {
         let t = Instant::now();
         self.settle(false, false);
+        if self.draw_met(folk.clone(), clock, threads) {
+            (self.drawn, self.live) = (Some(self.plan.now), [t.elapsed().as_secs_f64() * 1000.0, 0.0]);
+            return;
+        }
         self.drawn = Some(self.plan.now);
         let (Some(m), Some(mut glass)) = (self.measure, self.glass.take()) else {
             self.frame.fill(0);
@@ -202,12 +208,18 @@ impl Scene for Street {
         &self.frame
     }
     fn see(&self, p: V3) -> Option<[f64; 2]> {
+        if let Some(frame) = self.met() {
+            return frame.see(p);
+        }
         let (_, m, corner) = self.last()?;
         let s = m.lens().see(p)?;
         let q = [0, 1].map(|n| s[n] * m.point as f64 - corner[n] as f64);
         (q[0] >= 0.0 && q[1] >= 0.0 && q[0] < m.w as f64 && q[1] < m.h as f64).then_some(q)
     }
     fn pick(&self, x: f64, y: f64) -> Option<Pick> {
+        if let Some(frame) = self.met() {
+            return meeting::pick(&frame, x, y);
+        }
         let (glass, m, corner) = self.last()?;
         if !(x >= 0.0 && y >= 0.0 && x < m.w as f64 && y < m.h as f64) {
             return None;
@@ -229,18 +241,21 @@ impl Scene for Street {
         })
     }
     fn runs(&self, picks: &[Pick]) -> Vec<(u32, u32, u32)> {
-        self.runs_on(picks)
+        self.met().map_or_else(|| self.runs_on(picks), |frame| meeting::runs(&frame, picks))
     }
     fn toward(&self, p: V3) -> Option<[f64; 2]> {
-        self.toward_on(p)
+        self.met().map_or_else(|| self.toward_on(p), |frame| Some(frame.toward(p)))
     }
     fn level_at(&self, at: [f64; 2], up: f64) -> Option<(V3, f64)> {
-        self.level_on(at, up)
+        self.met().map_or_else(|| self.level_on(at, up), |frame| frame.level_at(at[0], at[1], up))
     }
     fn before(&self, at: [f64; 2], board: V3) -> bool {
-        self.before_on(at, board)
+        self.met().map_or_else(|| self.before_on(at, board), |frame| frame.before(at[0], at[1], board))
     }
     fn extent(&self, pick: &Pick) -> Option<[V3; 2]> {
-        self.extent_on(pick)
+        self.met().map_or_else(|| self.extent_on(pick), |frame| meeting::extent(&frame, pick))
+    }
+    fn through_eyes(&self) -> bool {
+        self.meets()
     }
 }

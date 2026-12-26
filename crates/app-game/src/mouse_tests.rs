@@ -359,7 +359,7 @@ fn a_person_offers_a_look_and_a_chat_and_a_click_on_them_walks_up_then_opens_the
         g.step();
     }
     g.step();
-    assert!(g.say.line && g.say.to == Some(who), "the typed line is open, to them");
+    assert!(g.say.line && g.say.to == Some(who), "the typed line is open, to them: line {} to {:?} route left {} ended {:?} toast {:?}", g.say.line, g.say.to, g.pointer.route.is_some(), g.pointer.ended.as_ref().map(|e| e.ok), g.toast);
 }
 
 #[test]

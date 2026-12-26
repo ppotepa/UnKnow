@@ -8,6 +8,7 @@ mod changes;
 mod glass;
 mod land;
 mod maker;
+mod meeting;
 mod movers;
 mod piece;
 mod reach;
@@ -111,9 +112,22 @@ pub(crate) struct Street {
     /// What `frame` was drawn of, and how often it was drawn.
     kept: Option<scene::Look>,
     live_draws: u64,
+    /// The street through the watcher's eyes, in a talk face to face.
+    meeting: meeting::Meeting,
 }
 
 impl crate::Setting {
+    /// What stands on the street so many metres round a spot, with the ground, as a world of solids at an hour of a
+    /// season: for tests and tools.
+    pub fn street_world(&self, at: Spot, by: f64, hour: f64, season: crate::Season) -> solid::World {
+        let [x, _, z] = self.metres(at);
+        let street = &self.street;
+        let ground = reach::Ground { rect: [x - by, z - by, x + by, z + by], way: solid::math::ry(0.0) };
+        let light = solid::Light::of(&solid::Moment { hour, ..solid::Moment::default() });
+        let mut reach = reach::Reach::of(ground, true, &[light.dir], light.night > 0.02);
+        let ask = build::Ask { town: &street.town, things: &street.things, moved: &street.moved, season, detail: street.detail, hour, ground: true, threads: street.threads.max(1) };
+        Arc::unwrap_or_clone(build::build(&ask, &mut build::Cache::default(), &mut reach).world)
+    }
     /// How often the street has drawn what moves anew, rather than given the last picture again: for tests.
     #[doc(hidden)]
     pub fn live_draws(&self) -> u64 {
@@ -177,8 +191,13 @@ impl Street {
             live: [0.0; 2],
             kept: None,
             live_draws: 0,
+            meeting: meeting::Meeting::default(),
         };
         (street, maker)
+    }
+    /// The watcher looks through these eyes from now on (`Setting::meet`), or from above again.
+    pub fn meet(&mut self, eye: Option<crate::Eye>) {
+        self.meeting.eye = eye;
     }
     /// How long the steps of the last pictures took.
     pub fn times(&self) -> Times {

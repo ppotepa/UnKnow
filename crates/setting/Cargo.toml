@@ -14,3 +14,6 @@ scenery = { path = "../scenery" }
 
 [dev-dependencies]
 genesis = { path = "../genesis" }
+# the example `eye` puts somebody into a room
+faces = { path = "../faces" }
+art = { path = "../art" }

@@ -60,13 +60,13 @@ pub(crate) fn action_of(g: &crate::game::Game, who: PersonId, moving: bool) -> A
             Action::Stunned
         } else if g.anim < g.swing_until {
             Action::Chop
-        } else if g.conv.is_some() {
+        } else if g.conv.is_some() || g.say.face.is_some() {
             Action::Listen
         } else {
             Action::Idle
         };
     }
-    if g.conv.as_ref().is_some_and(|c| c.who == who) {
+    if g.conv.as_ref().is_some_and(|c| c.who == who) || g.say.face == Some(who) {
         return Action::Talk;
     }
     let mut action = None;

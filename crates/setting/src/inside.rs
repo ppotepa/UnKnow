@@ -41,6 +41,8 @@ struct Stand {
     cell: Cell,
     /// The camera, once those of the level are known.
     shot: Option<usize>,
+    /// The eyes they look through in a talk face to face.
+    eye: Option<crate::Eye>,
     light: solid::Moment,
 }
 
@@ -68,6 +70,8 @@ pub(crate) struct Inside {
     tools: Arc<Mutex<Tools>>,
     /// Who shall not be lost from sight, the watcher first.
     marked: Vec<u32>,
+    /// The eyes of the watcher in a talk face to face (`Setting::meet`).
+    eye: Option<crate::Eye>,
     frame: Vec<u32>,
 }
 
@@ -114,6 +118,7 @@ impl Inside {
             spares,
             tools,
             marked: Vec::new(),
+            eye: None,
             frame: Vec::new(),
         };
         (inside, maker)
@@ -131,8 +136,12 @@ impl Inside {
         let now = self.now.map(|w| w.light).into_iter().chain(self.ahead.map(|w| w.light));
         now.chain(self.pictures.iter().map(|p| p.name.light)).find(same).unwrap_or(m)
     }
-    /// Where a watcher at a spot stands.
-    fn stand(&self, eye: Spot, moment: &Moment) -> Option<Stand> {
+    /// The watcher looks through these eyes from now on, or through the set camera again.
+    pub fn meet(&mut self, eye: Option<crate::Eye>) {
+        self.eye = eye;
+    }
+    /// Where a watcher at a spot stands; `own`: the eyes they look through.
+    fn stand(&self, eye: Spot, moment: &Moment, own: Option<crate::Eye>) -> Option<Stand> {
         let Floor::In { place, level: nr } = eye.floor else { return None };
         self.rooms.town.level(place, nr)?;
         // under the ground it is always night
@@ -140,12 +149,12 @@ impl Inside {
         let before = self.now.filter(|w| w.place == place && w.nr == nr).and_then(|w| w.shot);
         let cell = Cell::of(eye.x, eye.y);
         let shot = self.rooms.find(place, nr).and_then(|r| shot_at(&r.shots, cell, before));
-        Some(Stand { place, nr, cell, shot, light })
+        Some(Stand { place, nr, cell, shot, eye: own.filter(|_| shot.is_some()), light })
     }
     /// The name of the picture that somebody would see; `None` until what stands on their level is known.
     fn name(&self, s: &Stand) -> Option<Name> {
         let room = self.rooms.find(s.place, s.nr).filter(|r| r.lying == lying_on(&self.lying, s.place, s.nr))?;
-        Some(Name { place: s.place, nr: s.nr, shot: s.shot?, light: s.light, still: room.level.still_key(&self.states) })
+        Some(Name { place: s.place, nr: s.nr, shot: s.shot?, eye: s.eye, light: s.light, still: room.level.still_key(&self.states) })
     }
     fn now_name(&self) -> Option<&Name> {
         self.now_name.get_or_init(|| self.now.as_ref().and_then(|s| self.name(s))).as_ref()
@@ -161,16 +170,25 @@ impl Inside {
         let name = name?;
         self.pictures.iter().position(|p| p.name.is(name))
     }
-    /// The picture to show: the one wanted, else the last one of its camera, else the one that is shown.
+    /// The picture to show: the one wanted, else the last one of its camera (of the same eyes first, then the set one),
+    /// else the one that is shown.
     fn best(&self) -> Option<usize> {
-        let of = |s: &Stand| self.have(self.now_name()).or_else(|| self.pictures.iter().rposition(|p| (p.name.place, p.name.nr, Some(p.name.shot)) == (s.place, s.nr, s.shot)));
+        let last = |s: &Stand, eye| self.pictures.iter().rposition(|p| (p.name.place, p.name.nr, Some(p.name.shot), p.name.eye) == (s.place, s.nr, s.shot, eye));
+        let of = |s: &Stand| self.have(self.now_name()).or_else(|| last(s, s.eye)).or_else(|| last(s, None));
         let shown = || self.shown.as_ref().and_then(|n| self.pictures.iter().position(|p| p.name.is(n)));
         self.now.as_ref().and_then(of).or_else(shown)
     }
     /// What should be drawn, the first thing first.
     fn wants(&self) -> Vec<Want> {
-        let of = |s: &Stand| Want { place: s.place, nr: s.nr, who: s.shot.map_or(Who::At(s.cell), Who::Shot), light: s.light };
+        let who = |s: &Stand| match (s.shot, s.eye) {
+            (Some(n), Some(eye)) => Who::Eye(n, eye),
+            (Some(n), None) => Who::Shot(n),
+            (None, _) => Who::At(s.cell),
+        };
+        let of = |s: &Stand| Want { place: s.place, nr: s.nr, who: who(s), light: s.light };
         let mut out: Vec<Want> = self.now.iter().chain(&self.ahead).map(of).collect();
+        // the set camera of who talks face to face: its picture is shown the moment the talk ends
+        out.extend(self.now.iter().filter(|s| s.eye.is_some()).map(|s| Want { who: Who::Shot(s.shot.unwrap_or(0)), ..of(s) }));
         // then the cameras whose zones are the nearest
         if let Some((s, room)) = self.now.as_ref().and_then(|s| Some((s, self.rooms.find(s.place, s.nr)?))) {
             let far = |n: usize| {
@@ -188,11 +206,13 @@ impl Inside {
     fn forget(&mut self) {
         let (shown, wants) = (self.best(), self.wants());
         let keep = |p: &Name| self.shown.as_ref().is_some_and(|n| n.is(p));
-        let wanted = |p: &Name| wants.iter().any(|w| (w.place, w.nr, w.who) == (p.place, p.nr, Who::Shot(p.shot)));
+        let wanted = |p: &Name| wants.iter().any(|w| (w.place, w.nr, w.who) == (p.place, p.nr, p.eye.map_or(Who::Shot(p.shot), |eye| Who::Eye(p.shot, eye))));
         let mut gone = vec![false; self.pictures.len()];
         for i in 0..self.pictures.len() {
             let name = &self.pictures[i].name;
-            let newer = self.pictures[i + 1..].iter().any(|p| (p.name.place, p.name.nr, p.name.shot) == (name.place, name.nr, name.shot));
+            let newer = self.pictures[i + 1..].iter().any(|p| (p.name.place, p.name.nr, p.name.shot, p.name.eye) == (name.place, name.nr, name.shot, name.eye));
+            // the eyes of a talk that is over are not looked through again
+            let newer = newer || name.eye.is_some() && !wanted(name);
             let much = || taken(self.pictures.iter().zip(&gone).filter(|(_, gone)| !**gone).map(|(p, _)| &p.view)) > ROOM;
             gone[i] = !keep(name) && Some(i) != shown && (newer || !wanted(name) && much());
         }
@@ -244,7 +264,7 @@ impl Inside {
     }
     /// Whether the last picture was that of the present camera, in whatever light.
     pub fn shows(&self) -> bool {
-        self.shown.as_ref().zip(self.now.as_ref()).is_some_and(|(n, s)| (n.place, n.nr, Some(n.shot)) == (s.place, s.nr, s.shot))
+        self.shown.as_ref().zip(self.now.as_ref()).is_some_and(|(n, s)| (n.place, n.nr, Some(n.shot), n.eye) == (s.place, s.nr, s.shot, s.eye))
     }
     /// The last picture and what it is asked with.
     fn last(&self) -> Option<(&Drawn, Frame<'_>)> {
@@ -281,14 +301,14 @@ impl Scene for Inside {
         }
     }
     fn watch(&mut self, eye: Spot, moment: &Moment) -> bool {
-        let stand = self.stand(eye, moment);
+        let stand = self.stand(eye, moment, self.eye);
         let cut = match (self.now, stand) {
             // that the cameras of the level have become known is no cut
             (Some(a), Some(b)) => (a.place, a.nr) != (b.place, b.nr) || a.shot.is_some() && a.shot != b.shot,
             (a, b) => a.is_some() != b.is_some(),
         };
         // a step within the zone of a camera leaves the name of the picture as it is
-        let named = |s: Option<Stand>| s.map(|s| (s.place, s.nr, s.shot, s.light));
+        let named = |s: Option<Stand>| s.map(|s| (s.place, s.nr, s.shot, s.eye, s.light));
         if named(self.now) != named(stand) {
             self.rename();
         }
@@ -311,7 +331,7 @@ impl Scene for Inside {
         }
     }
     fn prepare(&mut self, eye: Spot, moment: &Moment) {
-        self.ahead = self.stand(eye, moment);
+        self.ahead = self.stand(eye, moment, None);
         self.rename();
     }
     fn ready(&self) -> f64 {
@@ -369,7 +389,9 @@ impl Scene for Inside {
         // the people come first: they get the shadows of the lamps
         let mut movers = folk.map_or_else(World::new, Arc::unwrap_or_clone);
         p.level.live(&self.states, clock, &mut movers);
-        p.view.marks.who = self.marked.iter().map(|&who| (who as i32, self.apart(&p.name, &movers, who))).collect();
+        // who looks through their own eyes loses nobody from sight
+        let marked = if p.name.eye.is_some() { &[][..] } else { &self.marked[..] };
+        p.view.marks.who = marked.iter().map(|&who| (who as i32, self.apart(&p.name, &movers, who))).collect();
         p.view.threads(threads).draw_live(Some(Arc::new(movers)), clock);
         p.view.compose_words(&mut self.frame, self.size.0);
         self.pictures.push(p);
@@ -421,8 +443,12 @@ impl Scene for Inside {
         let (Drawn { level, .. }, frame) = self.last()?;
         frame.extent(|thing, part, moving| shows(level, pick, thing, part, moving))
     }
+    fn through_eyes(&self) -> bool {
+        self.best().is_some_and(|i| self.pictures[i].name.eye.is_some())
+    }
     fn looking(&self) -> Option<crate::Looking> {
-        let name = &self.pictures[self.best()?].name;
+        // through the watcher's own eyes no set camera looks
+        let name = Some(&self.pictures[self.best()?].name).filter(|n| n.eye.is_none())?;
         let shots = &self.rooms.find(name.place, name.nr)?.shots;
         let shot = shots.get(name.shot)?;
         Some(crate::Looking { nr: name.shot, of: shots.len(), room: shot.room, eye: shot.camera.eye? })

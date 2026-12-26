@@ -1,0 +1,163 @@
+//! The street through the watcher's own eyes, while they talk with somebody face to face (`Setting::meet`).
+//!
+//! The pieces of the street are drawn from above and serve no eye at a person's height. So what stands `ROUND` metres
+//! round the two is built once more as one world and drawn from the eyes, on a thread of its own; the street from above
+//! is shown until that picture is there. The people are drawn into it frame by frame, as into a room.
+
+use super::piece::Key;
+use super::{build, reach, Street, OURS};
+use crate::frame::Frame;
+use crate::{Eye, Pick};
+use solid::{Show, View, World, V3};
+use std::sync::mpsc::{channel, Receiver, TryRecvError};
+use std::sync::Arc;
+
+/// How far round the one talked with the street is built, in metres.
+const ROUND: f64 = 30.0;
+
+/// The picture that is wanted: through which eyes, in which light, of which size.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) struct Ask {
+    eye: Eye,
+    key: Key,
+    size: [usize; 2],
+}
+
+/// The pictures of a talk on the street.
+#[derive(Default)]
+pub(super) struct Meeting {
+    /// The eyes of the watcher, while they talk.
+    pub eye: Option<Eye>,
+    made: Option<(Ask, View)>,
+    making: Option<(Ask, Receiver<View>)>,
+    /// What could not be made: it is not asked for again.
+    failed: Option<Ask>,
+    /// The last picture was drawn through the eyes.
+    shown: bool,
+}
+
+/// A large view is let go on a thread of its own: to give its room back takes time.
+fn let_go(view: Option<(Ask, View)>) {
+    if let Some(view) = view {
+        drop(std::thread::Builder::new().name("meeting-gone".into()).spawn(move || drop(view)));
+    }
+}
+
+impl Meeting {
+    /// The view to draw through the eyes that are wanted now; in an older light until the newer one is made.
+    fn view(&mut self) -> Option<&mut View> {
+        let eye = self.eye?;
+        self.made.as_mut().filter(|m| m.0.eye == eye).map(|m| &mut m.1)
+    }
+    /// The picture that was drawn last, when it was drawn through the eyes.
+    fn last(&self) -> Option<Frame<'_>> {
+        self.made.as_ref().filter(|_| self.shown).map(|m| Frame::of(&m.1))
+    }
+    /// The talk is over: nothing is kept.
+    pub fn end(&mut self) {
+        let_go(self.made.take());
+        (self.eye, self.making, self.failed, self.shown) = (None, None, None, false);
+    }
+}
+
+fn person(pick: &Pick, thing: i32, moving: bool) -> bool {
+    matches!(pick, Pick::Person(id) if moving && u32::try_from(thing) == Ok(*id))
+}
+
+impl Street {
+    /// Whether the next picture is drawn through the watcher's eyes.
+    pub(super) fn meets(&self) -> bool {
+        self.plan.present && self.meeting.eye.is_some_and(|eye| self.meeting.made.as_ref().is_some_and(|m| m.0.eye == eye))
+    }
+    /// Takes over the picture that was made and has the one made that is wanted now; in a frame, far less than a
+    /// millisecond.
+    pub(super) fn tend(&mut self) {
+        let want = self.meeting.eye.filter(|_| self.plan.present).zip(self.plan.key).zip(self.measure).map(|((eye, key), m)| Ask { eye, key, size: [m.w, m.h] });
+        if let Some((ask, made)) = &self.meeting.making {
+            match made.try_recv() {
+                Ok(view) => {
+                    let new = (*ask, view);
+                    self.meeting.making = None;
+                    // one that nobody wants any more is not shown
+                    if want.is_some_and(|w| w.eye == new.0.eye && w.size == new.0.size) {
+                        let_go(self.meeting.made.replace(new));
+                    } else {
+                        let_go(Some(new));
+                    }
+                }
+                Err(TryRecvError::Disconnected) => (self.meeting.failed, self.meeting.making) = (Some(*ask), None),
+                Err(TryRecvError::Empty) => {}
+            }
+        }
+        let Some(want) = want else {
+            if self.meeting.made.is_some() || self.meeting.shown {
+                let_go(self.meeting.made.take());
+                (self.meeting.shown, self.kept) = (false, None);
+            }
+            return;
+        };
+        if self.meeting.made.as_ref().is_some_and(|m| m.0.eye != want.eye || m.0.size != want.size) {
+            let_go(self.meeting.made.take());
+        }
+        let have = self.meeting.made.as_ref().is_some_and(|m| m.0 == want);
+        if have || self.meeting.making.is_some() || self.meeting.failed == Some(want) {
+            return;
+        }
+        let (town, things, moved, styles) = (self.town.clone(), self.things.clone(), self.moved.clone(), self.styles.clone());
+        let (detail, threads) = (self.detail, crate::shared(self.threads)[0]);
+        let (send, made) = channel();
+        let work = move || {
+            let Ask { eye, key, size: [w, h] } = want;
+            let [x, z] = [eye.at[0], eye.at[2]];
+            let ground = reach::Ground { rect: [x - ROUND, z - ROUND, x + ROUND, z + ROUND], way: solid::math::ry(0.0) };
+            let light = solid::Light::of(&key.light());
+            let mut reach = reach::Reach::of(ground, true, &[light.dir], light.night > 0.02);
+            let ask = build::Ask { town: &town, things: &things, moved: &moved, season: key.season, detail, hour: key.hour(), ground: true, threads };
+            let world = build::build(&ask, &mut build::Cache::default(), &mut reach).world;
+            let mut view = View::new(w, h);
+            view.threads(threads).styled(&styles, false).set_world(world, &key.light(), &Show::default());
+            view.look(&eye.camera()).draw(None);
+            // nobody listens any more when the talk is over
+            let _ = send.send(view);
+        };
+        match std::thread::Builder::new().name("meeting".into()).spawn(work) {
+            Ok(_) => self.meeting.making = Some((want, made)),
+            Err(_) => self.meeting.failed = Some(want),
+        }
+    }
+    /// Draws the picture through the eyes with those who move; false when there is none, and the street from above is
+    /// to be drawn.
+    pub(super) fn draw_met(&mut self, folk: Option<Arc<World>>, clock: f64, threads: usize) -> bool {
+        let (present, width) = (self.plan.present, self.measure.map_or(0, |m| m.w));
+        let Some(view) = self.meeting.view().filter(|_| present && width > 0) else {
+            if std::mem::take(&mut self.meeting.shown) {
+                // the picture from above is composed anew
+                self.kept = None;
+            }
+            return false;
+        };
+        view.marks.who.clear();
+        view.threads(threads).draw_live(folk, clock);
+        view.compose_words(&mut self.frame, width);
+        (self.meeting.shown, self.kept) = (true, None);
+        true
+    }
+    /// The picture through the eyes, when it was the last one drawn: for the questions about it.
+    pub(super) fn met(&self) -> Option<Frame<'_>> {
+        self.meeting.last()
+    }
+}
+
+/// What a point of the picture through the eyes shows: somebody, or nothing that can be chosen.
+pub(super) fn pick(frame: &Frame, x: f64, y: f64) -> Option<Pick> {
+    let hit = frame.at(x, y)?;
+    (hit.moving && hit.thing < OURS).then(|| u32::try_from(hit.thing).ok().map(Pick::Person)).flatten()
+}
+/// The runs of points that show somebody of `picks`.
+pub(super) fn runs(frame: &Frame, picks: &[Pick]) -> Vec<(u32, u32, u32)> {
+    frame.runs(|thing, _, moving| picks.iter().any(|pick| person(pick, thing, moving)))
+}
+/// The box round somebody in the picture.
+pub(super) fn extent(frame: &Frame, pick: &Pick) -> Option<[V3; 2]> {
+    frame.extent(|thing, _, moving| person(pick, thing, moving))
+}

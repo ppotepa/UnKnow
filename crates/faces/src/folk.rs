@@ -216,6 +216,9 @@ pub struct Watch {
     /// The call returns only when everybody is as they are now: for a run that must play the same on every machine.
     /// Otherwise who has no pose yet keeps the pose shown before, or stands in one kept, until theirs is built.
     pub complete: bool,
+    /// The player looks through their own eyes: they are placed and turned to as ever, and nothing of them is in the
+    /// world.
+    pub own_eyes: bool,
 }
 
 /// A person as they were shown last.
@@ -417,7 +420,7 @@ impl Crowd {
                 }
             };
         }
-        let folk = self.put(people, &ids, posed);
+        let folk = self.put(people, &ids, posed, watch.filter(|w| w.own_eyes).map(|w| w.player));
         self.drop_old();
         TALLY_KEPT.store(self.poses.len(), Relaxed);
         TALLY_WAITING.store(wishes.len(), Relaxed);
@@ -447,8 +450,9 @@ impl Crowd {
     }
 
     /// Puts the poses in their places. Who has the pose and the place of the last call keeps their mesh as it was put,
-    /// and when that is so for everybody the world is kept and serves until somebody changes.
-    fn put(&mut self, people: &[Shown], ids: &HashMap<u32, usize>, posed: Vec<Option<(Arc<Pose>, f64)>>) -> Folk {
+    /// and when that is so for everybody the world is kept and serves until somebody changes. `unseen` has their place
+    /// and no mesh in the world.
+    fn put(&mut self, people: &[Shown], ids: &HashMap<u32, usize>, posed: Vec<Option<(Arc<Pose>, f64)>>, unseen: Option<u32>) -> Folk {
         let mut anchors = Vec::with_capacity(people.len());
         let mut shown = HashMap::with_capacity(people.len());
         // for each the kept mesh, or the pose and place to take in
@@ -473,11 +477,13 @@ impl Crowd {
                     Stand { pose, place, world: None }
                 }
             };
-            parts.push((one.id, stand.world.clone(), Arc::clone(&stand.pose), stand.place));
+            if Some(one.id) != unseen {
+                parts.push((one.id, stand.world.clone(), Arc::clone(&stand.pose), stand.place));
+            }
             shown.insert(one.id, stand);
         }
         self.last = shown;
-        let order: Vec<u32> = people.iter().map(|p| p.id).collect();
+        let order: Vec<u32> = people.iter().map(|p| p.id).filter(|id| Some(*id) != unseen).collect();
         let still = same && self.before == order;
         self.before = order;
         if !still {

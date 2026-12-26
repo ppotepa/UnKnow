@@ -6,7 +6,7 @@ use std::collections::HashSet;
 /// Seconds of one frame.
 const FRAME: f64 = 1.0 / 60.0;
 /// One who waits for every pose, and for whom nobody is far.
-const WAITS: Watch = Watch { player: 0, far: 1e9, complete: true };
+const WAITS: Watch = Watch { player: 0, far: 1e9, complete: true, own_eyes: false };
 
 fn folk_of() -> Vec<Known> {
     (0..12).map(|i| Known::new(&Person::from_seed(i * 7 + 1), i)).collect()

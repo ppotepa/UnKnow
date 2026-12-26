@@ -162,7 +162,17 @@ impl Game {
         }
         if self.send(&raw).is_some() {
             self.close_line();
-            self.focus.give(Holder::World);
+            // face to face the next line is typed at once: Esc leaves the box, and Esc again the talk
+            match self.say.face {
+                Some(who) => {
+                    // the one who waits has their line: the wait begins again
+                    self.life.talk_said(self.sim.now());
+                    self.open_line_to(who)
+                }
+                None => {
+                    self.focus.give(Holder::World);
+                }
+            }
         }
     }
 
@@ -226,12 +236,16 @@ impl Game {
     /// the player says "Hello." first, so that the person answers with their own greeting (the town's
     /// greeting answerers) and the box is never met empty.
     ///
-    /// A talk already open with them is only given the keys again (no second greeting). A person
-    /// who sleeps or is out of reach is not greeted: the box opens and a toast says why.
+    /// A talk already open with them, or one the town still holds between the two, is only given the
+    /// keys again (no second greeting). A person who sleeps or is out of reach is not greeted: the box
+    /// opens and a toast says why. Who is greeted is seen face to face from then on (`Game::face_to_face`).
     pub(crate) fn talk_to(&mut self, who: PersonId) {
-        let open = self.say.line && self.say.to == Some(who);
+        let open = self.say.line && self.say.to == Some(who) || self.life.chat().engaged(self.player) == Some(who);
         self.open_line_to(who);
         if open {
+            if slash::in_reach(self, who) {
+                self.face_to(who);
+            }
             return;
         }
         if self.sim.bodies().get(who.index()).is_some_and(|b| b.activity == world::Activity::Sleep) {
@@ -241,7 +255,19 @@ impl Game {
             return self.refuse("They are too far to hear you.".to_string());
         }
         if self.send(GREETING).is_none() {
-            self.refuse("Your greeting did not go out.".to_string());
+            return self.refuse("Your greeting did not go out.".to_string());
+        }
+        self.face_to(who);
+    }
+
+    /// The talk with `who` is face to face from now on: they stop, turn to the player and wait as in a
+    /// talk of the menu (`Life::hold_talk`), and the town goes on at the pace of a talk.
+    fn face_to(&mut self, who: PersonId) {
+        self.say.face = Some(who);
+        if self.life.waiting().is_none_or(|w| w.who != who) {
+            let (player, x, y) = (self.player, self.x, self.y);
+            let mut cx = town::Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
+            self.life.hold_talk(who, player, x, y, &mut cx);
         }
     }
 

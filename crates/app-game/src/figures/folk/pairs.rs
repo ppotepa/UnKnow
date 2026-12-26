@@ -34,7 +34,8 @@ pub(super) fn free(action: Action) -> bool {
 /// The one the player talks with: in the menu, or with typed lines.
 fn partner(g: &Game) -> Option<PersonId> {
     let typed = || g.typed_talk().then(|| g.life.chat().engaged(g.player)).flatten();
-    g.conv.as_ref().map(|c| c.who).or_else(typed)
+    // who is seen face to face is turned to from the first frame, before the town has taken up the talk
+    g.conv.as_ref().map(|c| c.who).or_else(|| g.face_to_face()).or_else(typed)
 }
 
 /// Who of those shown now is with whom, both ways: first the player with the one they talk with, then the talks of the
