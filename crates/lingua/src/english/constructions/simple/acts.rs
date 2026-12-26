@@ -54,7 +54,7 @@ pub(in super::super) fn construct(m: &Message, who: &Who, style: Style, reg: Reg
     }
     let shape = shapes().into_iter().find(|s| s.act == m.act).ok_or(Gap::NoConstruction(m.act))?;
     if m.act == Act::Assert && m.certainty == Certainty::DontKnow && matches!(m.nodes.first(), Some(Node::En(Ent::Unknown))) {
-        let text = if style.contract && reg != Register::Curt { SAY_DONT_KNOW } else { SAY_DONT_KNOW_FULL };
+        let text = if style.contract { SAY_DONT_KNOW } else { SAY_DONT_KNOW_FULL };
         return Ok(vec![Piece::Text(text.to_string())]);
     }
     if let Some(n) = stock_limit(m) {

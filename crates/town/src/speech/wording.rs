@@ -69,15 +69,31 @@ pub(super) fn realise<'a>(
     cx: &LanguageContext,
     variation: Variation,
     parties: (PersonId, PersonId),
+    mannered: Option<(usize, String)>,
+) -> Wording {
+    realise_again(parts, migrated, compatible, cx, variation, parties, mannered, 0)
+}
+
+/// [`realise`] for a reply said over again when `phrase` is not 0: a part with no fixed words is said in another phrasing,
+/// the first from `phrase` on that differs from the plain one.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn realise_again<'a>(
+    parts: impl IntoIterator<Item = Part<'a>>,
+    migrated: &dyn Tongue,
+    compatible: &dyn Tongue,
+    cx: &LanguageContext,
+    variation: Variation,
+    parties: (PersonId, PersonId),
     mut mannered: Option<(usize, String)>,
+    phrase: u32,
 ) -> Wording {
     let mut reply = Wording { text: String::new(), parts: Vec::new() };
     let context = lingua::mcl::Context::default();
     let parts: Vec<Part> = parts.into_iter().collect();
     // the words of each part delivered: two parts may come to one sentence, which is said once
     let mut sentences: Vec<String> = Vec::new();
-    let mut said_together = if said_words() { word_together_said(compatible, &parts, &context).unwrap_or_default() } else { Vec::new() }.into_iter();
-    let mut together = if said_words() { Vec::new() } else { word_together(compatible, &parts, &context).unwrap_or_default() }.into_iter();
+    let mut said_together = if said_words() && phrase == 0 { word_together_said(compatible, &parts, &context).unwrap_or_default() } else { Vec::new() }.into_iter();
+    let mut together = if said_words() || phrase != 0 { Vec::new() } else { word_together(compatible, &parts, &context).unwrap_or_default() }.into_iter();
     for Part { id, plan, words, can_quote, native, link } in parts {
         let explicit = words.is_some();
         let joined_said = said_together.next().filter(|said| !said.wording.text.trim().is_empty());
@@ -89,6 +105,8 @@ pub(super) fn realise<'a>(
             (text, true, false)
         } else if let Some((words, complete)) = words {
             (words.to_owned(), complete, false)
+        } else if let Some(text) = another(compatible, plan, cx, variation, phrase) {
+            (text, true, false)
         } else if let Some(text) = word_age(migrated, compatible, plan, native.map(|(meaning, _)| meaning), &context) {
             (text, true, false)
         } else if let Some(text) = word_in_turn(migrated, plan, native, &context) {
@@ -132,6 +150,17 @@ pub(super) fn realise<'a>(
         }
     }
     reply
+}
+
+/// The plan in a phrasing other than the plain one (`realize_phrased`, which keeps only what reads back the same), looked
+/// for from `phrase` on. None when `phrase` is 0 or the language has no other.
+fn another(language: &dyn Tongue, plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Option<String> {
+    let start = phrase.checked_sub(1)?;
+    let others = lingua::voice::PHRASES - 1;
+    let plain = language.realize_varied(plan, cx, var).text;
+    (0..others).map(|k| language.realize_phrased(plan, cx, var, 1 + (start + k) % others))
+        .find(|said| said.lost.is_empty() && !said.text.is_empty() && said.text != plain)
+        .map(|said| said.text)
 }
 
 /// The texts of all parts worded as one turn, when every part has its whole meaning as a message: a thing named in
@@ -305,6 +334,19 @@ mod tests {
         let got = realise([part(0), part(1)], &*language, &*language, &context, Variation::default(), (PersonId(1), PersonId(2)), None);
         assert_eq!(got.text, "Hello.");
         assert_eq!(got.parts.len(), 2);
+    }
+
+    #[test]
+    fn a_reply_said_again_takes_another_phrasing() {
+        let need = Say::new(Act::Assert, lingua::concepts::Concept::Need).agent(lingua::say::Np::Speaker)
+            .thing(lingua::say::Np::Bare(lingua::concepts::Concept::Bread)).plan();
+        let context = LanguageContext::everything();
+        let language = english_with(&context);
+        let said = |phrase| {
+            let part = Part { id: 0, plan: &need, words: None, can_quote: false, native: None, link: Link::First };
+            realise_again([part], &*language, &*language, &context, Variation::default(), (PersonId(1), PersonId(2)), None, phrase).text
+        };
+        assert_ne!(said(0), said(1));
     }
 
     #[test]

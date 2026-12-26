@@ -133,8 +133,8 @@ impl Chat {
                 var.idiom.no = if var.idiom.no > 1 { 0 } else { var.idiom.no };
             }
         }
-        // One who says little answers a visitor with the asked part alone; a hesitant answer stays whole.
-        let short_now = var.profile.wordiness == 0 && mend.is_none() && parts.len() == 1 && p.report == Report::None
+        // One who is not wordy answers a visitor with the asked part alone, where the question gives the rest; a hesitant answer stays whole.
+        let short_now = var.profile.wordiness <= 1 && mend.is_none() && parts.len() == 1 && p.report == Report::None
             && hesitation.opener == 0 && !gm.ground().resident(p.speaker);
         // How the speaker says it (packet 4S10): a rattled or low speaker says the same message
         // shortly or broken. The message, the plan and the deed are not touched; the whole manner
@@ -243,7 +243,12 @@ impl Chat {
             });
             let mannered = parts.get(at).and_then(|part| part.said.mannered(&crate::answer::sex_of(gm.ground().sim.world()))).map(|text| (at, text));
             let language = self.language.with(PortSettings { cx: &cx, var, told_days: 0 });
-            wording::realise(prepared, &*self.language, &*language, &cx, var, (p.me, p.speaker), mannered)
+            // The reply just said, over again: it is worded another way where the language has one that reads the same.
+            let again = mend.is_none() && self.convs.iter().find(|c| c.id == p.conv).and_then(|c| c.last_parts.as_ref())
+                .is_some_and(|(who, last)| *who == p.me && last.len() == parts.len()
+                    && parts.iter().zip(last).all(|(part, said)| part.said.plan.utt == said.utt && part.said.plan.certainty == said.certainty));
+            let phrase = if again { 1 + (self.next_id % u64::from(lingua::voice::PHRASES - 1)) as u32 } else { 0 };
+            wording::realise_again(prepared, &*self.language, &*language, &cx, var, (p.me, p.speaker), mannered, phrase)
         };
         let wording::Wording { mut text, parts: worded_parts } = output;
         // What was recorded as said is what was delivered whole: a part left out of the text, cut short or worded as opaque

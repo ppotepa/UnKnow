@@ -2,9 +2,9 @@
 //! resident's own is added (switch `initiative`, `own_move.rs`).
 use kernel::{GameTime, PersonId};
 use know::context::Context;
-use lingua::acts::Act;
+use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
-use lingua::marks::Quality;
+use lingua::marks::{Certainty, Quality};
 use lingua::plan::Link;
 use lingua::say::{Np, Say};
 use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, Role as MRole, Tense};
@@ -41,8 +41,34 @@ pub(crate) fn compose(turn: Turn, heard: &Heard, me: PersonId, asker: PersonId, 
     }
     if tr.idiolect {
         corrected(&mut turn, heard);
+        grounded(&mut turn, heard);
     }
     turn
+}
+
+/// What gives a ground is led as one: a sure answer to "why?" that names no cause in its own clause, and a part that says
+/// the cause of the refusal before it.
+fn grounded(turn: &mut Turn, heard: &Heard) {
+    let tongue = crate::speech::default_tongue();
+    let why = heard.message.filter(|m| m.act == MAct::AskWh).and_then(|m| tongue.plan_of(m, lingua::marks::Register::Plain))
+        .is_some_and(|q| q.utt.act == Act::AskWh(Wh::Why));
+    if let Some(part) = turn.parts.get_mut(turn.main).filter(|p| why && p.link == Link::First && p.id.sentence == 0 && p.response.is_none()) {
+        if gives_ground(&part.said.plan) {
+            part.link = Link::Reason;
+        }
+    }
+    for at in 1..turn.parts.len() {
+        let before = &turn.parts[at - 1];
+        if before.said.plan.utt.act == Act::Refuse && before.why.as_ref().is_some_and(|cause| *cause == tongue.said(&turn.parts[at].said.plan).0) {
+            turn.parts[at].link = Link::Reason;
+        }
+    }
+}
+
+/// A sure statement with no cause or link of its own, and no "I don't know".
+fn gives_ground(plan: &SpeechPlan) -> bool {
+    plan.utt.act == Act::Assert && plan.certainty == Certainty::Sure && plan.utt.content.as_ref()
+        .is_some_and(|c| c.reason.is_none() && c.link.is_none() && !(c.neg && c.pred == Concept::Know))
 }
 
 /// A sure answer that turns round what the line told ("You are tired." - "No, I'm not tired.") is led as a correction.

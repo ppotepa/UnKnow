@@ -238,7 +238,7 @@ fn linked(text: &str, link: Link, names: &[String]) -> String {
     let lead = match link {
         Link::First | Link::Next => return text.to_string(),
         Link::Contrast => "But ",
-        Link::Reason => "That's why ",
+        Link::Reason => "Because ",
         Link::Correction => "No, ",
         Link::Resume => "As I was saying, ",
     };
