@@ -2128,6 +2128,10 @@ tools/talk-tui (ratatui)  --lines of text over stdin/stdout-->  uknown-headless 
 
 **Answer evidence.** The laboratory observes eligible records after the resident's knowledge and disclosure filters. Each inspected source has an outcome such as selected, already told, beyond the limit or unavailable to the wordings. Planned answer parts are linked with what arrived, by part identifier. Private content remains behind the disclosure filter.
 
+**Talk quality.** The rubric records naturalness, relevance, specificity, grounding, references, repair and initiative. Each judgment applies to an identified delivered turn. It can pass, fail, be inapplicable or remain unmeasured. Count independent conversations separately from turns, observed speaking opportunities and pairs where fact or wording identity is available. The fifty graded historical talks retain their original labels tied to the frozen archive.
+
+**Unseen talks.** Seal whole scenarios before tuning, keeping families, paraphrase groups, seeds and world-scoped participants together. Publish counts and manifest digests. Keep the prompts with their custodian. The author of the sealed cases stays out of tuning and judging for that wave. Use two readers working independently to score blinded outputs. Reveal a set after one evaluation, archive the first result and move exposed cases into diagnosis. If disclosure or overlap is found before evaluation, retire the affected family and its siblings, check replacements for disjointness and publish a new seal before running.
+
 **Everything is a line.** A live command, a scene file, a script and a saved talk are the same lines. A session is the list of lines that changed it. A line that changes how the town is born (seed, profile, cast, trait, ...) rebuilds the town and plays the other lines again; the engine is deterministic, so `/undo`, `/save` and `/compare` follow from the list.
 
 ### 17.1 Commands

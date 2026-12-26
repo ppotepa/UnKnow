@@ -790,6 +790,10 @@ Of 595 fresh lines 124 got an answer that says nothing (87 questions, 54 of them
 
 The laboratory observes affect changes after a city event. It records the affected resident, the event, whether affect was enabled and the values before and after the appraisal. A later motive is recorded on its own evidence. The sequence alone cannot establish that the appraisal caused that decision.
 
+**Recall evidence.** The laboratory distinguishes weighted recall, the scan of prior speech and story lookup. It records why a candidate entered or left the path and which source was used. For quoted speech, a person mentioned inside a line is distinct from its actual speaker. A hidden or unattributed record leaves only an abstract explanation. Dates remain unknown if the stored record supplies none.
+
+**Initiative evidence.** An observed opportunity can end in silence, a nominated choice that loses, a scheduled line or a line that reaches one or more listeners. Record where a choice entered the ranking, and whether an intended listener actually heard it. A clipped trace leaves some alternatives unknown. Compare repeated wording and repeated facts only when their respective identities were observed.
+
 What a resident does between reading a line and wording its reply. Each part has its switch in `features::Organic`; the reading side is [lingua.md](lingua.md) 22.27.
 
 - **Leaving** (`turns`, decision 488). One who is hungry, late or wanted at work says so once, with where it goes ("I am going to the inn."), and still gives a visitor up to four curt replies (`turns/pressed.rs`, `PRESSED_LINES`), then "Goodbye.". Only a grudge ends a talk in which something is open: a price named, terms, a question that waits, a wrong told today. Nobody takes leave to go where it stands. After it has gone it turns down one line ("Another time, perhaps.") and is then silent, but answers thanks and farewells; an apology or the telling of a wrong calls it back.

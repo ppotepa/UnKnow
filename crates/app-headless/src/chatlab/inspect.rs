@@ -27,6 +27,7 @@ impl Session {
                 Some(keys) => {
                     out.extend(keys.iter().map(|(key, value)| Event::Why { key: key.clone(), value: value.clone() }));
                     self.appraisal_lines(out);
+                    self.initiative_lines(out);
                 }
                 None => out.push(Event::Err("nothing said yet".into())),
             },
@@ -262,7 +263,7 @@ impl Session {
         let Some(trace) = self.town.life.appraisal_observations() else { return };
         out.push(Event::Why { key: "appraisals".into(),
             value: format!("retained={} dropped={}", trace.records.len(), trace.dropped) });
-        for event in trace.records.iter().rev().take(8) {
+        let result: Vec<_> = trace.records.iter().rev().take(8).map(|event| {
             let update = match event.update {
                 Update::Disabled => "disabled".into(),
                 Update::Missing => "missing".into(),
@@ -272,11 +273,53 @@ impl Session {
                     before.control.0, after.control.0
                 ),
             };
-            out.push(Event::Why { key: "appraisal".into(), value: format!(
+            format!(
                 "at={} event={:?} affected={} target={:?} actor={:?} kind={:?} interest={:?} hunger={:?} {update}",
                 event.at.0, event.event, event.who.0, event.target, event.by, event.social, event.interest(), event.hunger
-            ) });
-        }
+            )
+        }).collect();
+        out.push(Event::Why { key: "appraisal_events".into(), value: result.join(" | ") });
+    }
+
+    fn initiative_lines(&self, out: &mut Vec<Event>) {
+        use town::motive::initiative::Fact;
+        let Some(trace) = self.town.life.initiative_observations() else { return };
+        out.push(Event::Why { key: "initiative".into(), value: format!(
+            "looks={} lines={} dropped_looks={} dropped_lines={} dropped_replans={}",
+            trace.looks.len(), trace.lines.len(), trace.dropped_looks, trace.dropped_lines, trace.dropped_replans
+        ) });
+        let result: Vec<_> = trace.looks.iter().rev().take(4).map(|look| {
+            let nomination: Vec<_> = look.sources.iter().map(|source| {
+                format!("{}:{}", source.name, source.count)
+            }).collect();
+            let choices: Vec<_> = look.ranked.iter().take(8).map(|alt| format!(
+                "{}:{:?}:{:?}:{}", alt.pick.id, alt.pick.kind, alt.status, alt.pick.acting.0
+            )).collect();
+            format!(
+                "who={} at={} skip={:?} people={:?} refused={} sources={} winner={:?} proposal={:?} speech={:?} omitted={} ranked={}",
+                look.who.0, look.at.0, look.skip, look.people, look.rules_refused,
+                nomination.join(","), look.decision.map(|d| d.winner.id), look.proposal, look.speech,
+                look.omitted + look.ranked.len().saturating_sub(8), choices.join(",")
+            )
+        }).collect();
+        out.push(Event::Why { key: "initiative_looks".into(), value: result.join(" | ") });
+        let result: Vec<_> = trace.lines.iter().enumerate().rev().take(8).map(|(position, line)| {
+            let previous = trace.lines.iter().take(position).rev().find(|past| past.who == line.who);
+            let same_fact = previous.filter(|past| line.audible > 0 && past.audible > 0)
+                .and_then(|past| line.same_fact(past));
+            let same_wording = previous.map(|past| past.wording == line.wording);
+            let fact = match &line.fact {
+                Some(Fact::Held(id)) if line.audible > 0 => format!("held:{id:016x}"),
+                Some(Fact::State(_)) if line.audible > 0 => "state".into(),
+                _ => "unknown".into(),
+            };
+            format!(
+                "who={} at={} proposal={:?} speech={} target={:?} audible={} target_reach={:?} target_understood={:?} fact={} wording={:016x} same_fact={same_fact:?} same_wording={same_wording:?}",
+                line.who.0, line.at.0, line.proposal, line.speech, line.target,
+                line.audible, line.target_reach, line.target_understood, fact, line.wording
+            )
+        }).collect();
+        out.push(Event::Why { key: "initiative_lines".into(), value: result.join(" | ") });
     }
 
     pub(crate) fn settings(&self) -> Vec<Event> {

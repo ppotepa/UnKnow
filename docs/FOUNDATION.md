@@ -598,6 +598,12 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 521 | Trace answer evidence at the selection and delivery points (2026-12-26, epic #232, #255). Include only evidence the source is allowed to consider. Record the observed disposition of candidates and which planned parts arrived. Keep diagnostic logging out of choices and saved state. |
 | 522 | Trace observed losses in the reader (2026-12-26, epic #232, #254). Keep a count and bounded samples of candidate exclusions with their affected spans. Preserve alternatives and distinguish missing diagnostics from a clean reading. |
 
+| 523 | Recall diagnostics identify the route and the actual source (2026-12-26, epic #232, #257). Keep attribution and relevance distinct. Redact private and uncertain evidence from the diagnostic output. |
+| 524 | Observe initiative from choice through delivery (2026-12-26, epic #232, #258). Distinguish nomination, ranking, scheduling and hearing. Keep silence and an unknown or clipped observation visible. |
+
+| 525 | Measure conversation quality by explicit observation and unit (2026-12-26, epic #232, #259). Attach judgements to the delivered turn, keep unknowns visible, and report conversation, turn, opportunity and repetition denominators separately. |
+| 526 | Seal unseen evaluation before tuning (2026-12-26, epic #232, #260). Keep whole groups and participants in one partition, verify disjoint opaque manifests and preserve the original first evaluation. |
+
 ## 5. Open questions for the owner
 
 | # | Question | Where |

@@ -126,6 +126,9 @@ mod tests {
         let reply = session.apply("Hello.");
         let why = session.apply("/why");
         assert_eq!(value(&why, "read_status").as_deref(), Some("read"));
+        assert!(value(&why, "initiative").is_some());
+        assert!(value(&why, "appraisals").is_some());
+        assert_eq!(why, session.apply("/why"));
         let spans = value(&why, "heard_token_spans").unwrap();
         assert!(spans.starts_with("0..5"), "{spans}");
         let heard = value(&why, "heard_answers").unwrap();
