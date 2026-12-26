@@ -14,6 +14,7 @@ use super::covering::{cover, Cover};
 use super::own_move::{self, OwnMove};
 use super::{PartId, ReplyPart, Role, Trade, Turn};
 use crate::answer::Said;
+use crate::answers::Said as _;
 use crate::appraise::{Appraisal, Party};
 use crate::basis::Basis;
 use crate::speech::Ground;
@@ -43,7 +44,62 @@ pub(crate) fn compose(turn: Turn, heard: &Heard, me: PersonId, asker: PersonId, 
         corrected(&mut turn, heard);
         grounded(&mut turn, heard);
     }
+    filled(&mut turn, heard, tr);
     turn
+}
+
+/// A part that names nobody and nothing where it has to is no reply ("Someone doesn't attack.", "Is something?"): it is
+/// left out, and a reply with no other part says that it does not know, or asks nothing and only takes the line in.
+fn filled(turn: &mut Turn, heard: &Heard, tr: &Trade) {
+    let tongue = crate::speech::default_tongue();
+    let keep: Vec<bool> = turn.parts.iter()
+        .map(|p| p.deed.is_some() || p.response.is_some() || !names_nothing(&tongue.said(&p.said.plan).0))
+        .collect();
+    if keep.iter().all(|k| *k) {
+        return;
+    }
+    crate::trace::gate(tr.trace, "empty-participant");
+    if keep.iter().any(|k| *k) {
+        if !keep[turn.main] {
+            turn.main = keep.iter().position(|k| *k).unwrap_or(0);
+        }
+        retain(turn, &keep);
+        return;
+    }
+    let reg = turn.parts[turn.main].said.plan.register;
+    let asked = heard.message.is_some_and(|m| matches!(m.act, MAct::AskIf | MAct::AskWh));
+    let plan = if asked { Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).no().register(reg).said() } else { super::reaction::understood(reg) };
+    *turn = Turn::one(plan, None, turn.latency);
+}
+
+/// Whether an event of the message has, for who does it or what it is about, nobody and nothing: an unknown, or a bare
+/// "thing" or "person". A deed done to something that is named keeps its unnamed doer ("Someone stole my bag.").
+fn names_nothing(m: &Message) -> bool {
+    let at = |id: &lingua::mcl::NodeId| m.nodes.get(usize::from(id.0));
+    let general = |c: lingua::mcl::Concept| matches!(lingua::mcl::legend::name_of(c), "Thing" | "Person");
+    let plural = |q: &[lingua::mcl::Concept]| q.iter().any(|&c| lingua::mcl::legend::name_of(c) == "Plural");
+    let bare = |n: Option<&Node>| match n {
+        Some(Node::En(Ent::Unknown)) => true,
+        Some(Node::En(Ent::Kind(c))) => general(*c),
+        Some(Node::En(Ent::Desc { concept, of: None, qualities, count: None, .. })) => general(*concept) && qualities.iter().all(|&q| lingua::mcl::legend::name_of(q) == "Plural"),
+        _ => false,
+    };
+    let many = |n: Option<&Node>| matches!(n, Some(Node::En(Ent::Kind(c))) if general(*c))
+        || matches!(n, Some(Node::En(Ent::Desc { concept, qualities, .. })) if general(*concept) && plural(qualities));
+    m.nodes.iter().any(|node| {
+        let Node::Ev { concept, roles, attrs } = node else { return false };
+        let role = |r: MRole| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| at(id));
+        let name = lingua::mcl::legend::name_of(*concept);
+        let open = roles.iter().any(|(_, id)| at(id) == Some(&Node::En(Ent::Asked)));
+        // what was done, asked with nothing to ask it of: "Who did something?"
+        if open {
+            return name == "Do" && bare(role(MRole::Theme));
+        }
+        let subject = role(MRole::Agent).map(|n| (MRole::Agent, n)).or_else(|| role(MRole::Theme).map(|n| (MRole::Theme, n)));
+        let nobody = subject.is_some_and(|(r, n)| bare(Some(n)) && (name == "Be" || attrs.negative
+            || !roles.iter().any(|(x, id)| *x != r && !matches!(x, MRole::Time) && !bare(at(id)) && matches!(at(id), Some(Node::En(_))))));
+        nobody || many(role(MRole::Theme)) || matches!(role(MRole::Quality), Some(Node::En(Ent::Unknown)))
+    })
 }
 
 /// What gives a ground is led as one: a sure answer to "why?" that names no cause in its own clause, and a part that says

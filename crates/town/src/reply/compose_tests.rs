@@ -83,3 +83,15 @@ fn the_answer_to_why_is_led_as_its_ground() {
     super::grounded(&mut turn, &super::Heard { message: Some(&why), appraisal: None });
     assert_eq!(turn.parts[0].link, lingua::plan::Link::Reason);
 }
+
+#[test]
+fn a_part_that_names_nobody_is_no_reply() {
+    use super::names_nothing;
+    use lingua::mcl::Message;
+    let says = |nodes: &str| names_nothing(&Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | {nodes}")).unwrap());
+    assert!(says("n0 Ev Sleep agent:n1 t:now neg | n1 En D Person"));
+    assert!(says("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Thing | n2 En D Good"));
+    assert!(says("n0 Ev Like agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural"));
+    assert!(!says("n0 Ev Say agent:n1 theme:n2 t:past neg | n1 En speaker | n2 En D Thing"));
+    assert!(!says("n0 Ev Steal agent:n1 theme:n2 t:past | n1 En D Person | n2 En D Bread"));
+}
