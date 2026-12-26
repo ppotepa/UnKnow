@@ -105,6 +105,7 @@ pub mod read;
 pub mod moves;
 #[cfg(test)] mod everyday_words_tests;
 #[cfg(test)] mod known_words_tests;
+#[cfg(test)] mod short_lines_tests;
 #[cfg(test)] mod recall_tests;
 #[cfg(test)] mod recall_lines_tests;
 pub mod reference;

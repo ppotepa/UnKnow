@@ -68,3 +68,24 @@ fn a_trade_tells_what_it_works_with() {
         ("carpenter", "Where do you work with wood?", "", "timber"),
     ]);
 }
+
+#[test]
+fn the_everyday_lines_get_a_reply() {
+    let mut failed = Vec::new();
+    for line in [
+        "Who should I stay away from?", "Is there anywhere cheap to sleep?", "Is there anybody you can't stand?", "Where can I get my boots mended?",
+        "What's happened here lately?", "There's a boar about.", "How's life treating you?", "When does it get dark?", "How much for a room?",
+    ] {
+        let mut f = at_the_counter(1);
+        f.life.set_organic(crate::features::Organic::all());
+        let said = asked(&mut f, line);
+        println!("GOT {line} {said:?}");
+        if said.is_empty() || said.contains("mean?") || said.contains("Which one") || said.contains("Pardon") {
+            failed.push(format!("{line} -> {said:?}"));
+        }
+        if line == "When does it get dark?" && !said.contains("21 o'clock") || line == "How much for a room?" && !said.contains("I don't know") {
+            failed.push(format!("{line} -> {said:?}"));
+        }
+    }
+    assert!(failed.is_empty(), "{failed:#?}");
+}

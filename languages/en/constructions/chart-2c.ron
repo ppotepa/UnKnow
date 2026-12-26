@@ -1,0 +1,41 @@
+// Short everyday English (docs/lingua.md 22.25): what a talk asks that the plain clause does not reach.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        Rule(name: "StayOff", alts: ["\"stay\" \"away\" \"from\"", "\"keep\" \"away\" \"from\"", "\"stay\" \"clear\" \"of\"", "\"steer\" \"clear\" \"of\""]),
+        Construction(name: "who-to-stay-off", first: true, seq: "\"who\" MOD:x Np:S StayOff END", means: "none", level: B1,
+            meaning: (head: "AskWh Avoid t=now m=@x", direction: Input, ignore: ["StayOff"], bind: [(role: "agent", from: "S", read: "Anaphor")], fixed: [(role: "patient", value: "asked")]),
+            examples: ["Who should we keep away from?", "Who must I steer clear of?"]),
+        Rule(name: "Anywhere", alts: ["\"anywhere\"", "\"somewhere\"", "\"a\" \"place\""]),
+        Construction(name: "is-there-anywhere-to", first: true, seq: "\"is\" \"there\" Anywhere ADJ? \"to\" V(base):L Rest* END", means: "none", level: B1,
+            meaning: (head: "AskWh graph n0 Ev @L:verb:base agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked", direction: Input, ignore: ["Anywhere", "ADJ"]),
+            examples: ["Is there somewhere quiet to sit?", "Is there a place to drink?"]),
+        Construction(name: "is-there-anyone-you-can-not-stand", first: true, seq: "\"is\" \"there\" AnyPerson Whom? Np:S MOD NOT \"stand\" END", means: "none", level: B1,
+            meaning: (head: "AskWh graph n0 Op Not n1 | n1 Ev Like agent:n2 patient:n3 t:now | n2 ?S:Anaphor | n3 En asked", direction: Input, ignore: ["AnyPerson", "Whom", "MOD", "NOT"]),
+            examples: ["Is there somebody you cannot stand?", "Is there anyone they can't stand?"]),
+        // "Where can I get this sharpened?": where is it done for one.
+        Construction(name: "where-to-get-a-thing-done", first: true, seq: "\"where\" MOD:x Np:S \"get\" Np:o V(part):L END", means: "none", level: B1,
+            meaning: (head: "AskWh @L:verb:any t=now m=@x", direction: Input, ignore: ["S"], bind: [(role: "theme", from: "o", read: "Anaphor")], fixed: [(role: "agent", value: "unknown"), (role: "place", value: "asked")]),
+            examples: ["Where can we get the axe mended?", "Where could I get my coat washed?"]),
+        Rule(name: "HasIs", alts: ["HAVE", "COP"]),
+        Construction(name: "what-has-happened", first: true, seq: "\"what\" HasIs:x \"happened\" Rest* END", means: "none", level: B1,
+            meaning: (head: "AskWh Happen t=now a=done clause", direction: Input, ignore: ["x"], fixed: [(role: "topic", value: "asked")]),
+            examples: ["What has happened at the mill?", "What has happened in town?"]),
+        // "There's a wolf about.": it is somewhere near.
+        Construction(name: "there-is-one-about", first: true, seq: "\"there\" COP:x Np:o \"about\" END", means: "none", level: B1,
+            meaning: (head: "Assert Be t=now a=state", direction: Input, ignore: ["x"], bind: [(role: "theme", from: "o", read: "Anaphor")], fixed: [(role: "quality", value: "desc Near")]),
+            examples: ["There is a wolf about.", "There's a stranger about."]),
+        Construction(name: "is-there-one-about", first: true, seq: "COP:x \"there\" Np:o \"about\" END", means: "none", level: B1,
+            meaning: (head: "AskIf Be t=now a=state", direction: Input, ignore: ["x"], bind: [(role: "theme", from: "o", read: "Anaphor")], fixed: [(role: "quality", value: "desc Near")]),
+            examples: ["Is there a wolf about?", "Are there thieves about?"]),
+        Rule(name: "World", alts: ["\"life\"", "\"the\" \"world\""]),
+        Rule(name: "Treats", alts: ["COP World", "HAVE World \"been\""]),
+        Construction(name: "how-is-life-treating", first: true, seq: "\"how\" Treats \"treating\" Np:o END", means: "none", level: B1,
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 ?o:Anaphor | n2 En asked", direction: Input, ignore: ["Treats"]),
+            examples: ["How is the world treating you?", "How has life been treating you?"]),
+        Construction(name: "when-does-it-get", first: true, seq: "\"when\" DO \"it\" \"get\" ADJ:q END", means: "none", level: B1,
+            meaning: (head: "AskWh graph n0 Ev Become theme:n1 time:n2 quality:n3 t:now | n1 En D Day | n2 En asked | n3 ?q:Word(Quality)", direction: Input, ignore: ["DO"]),
+            examples: ["When does it get cold?", "When does it get light?"]),
+    ],
+)

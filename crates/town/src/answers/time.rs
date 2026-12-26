@@ -295,13 +295,20 @@ fn sun(a: &Ask, m: &lingua::mcl::Message) -> Option<SpeechPlan> {
         Some(Node::En(Ent::Entry(k))) => worldgraph::graph().by_key(*k).is_some_and(|n| worldgraph::graph().node(n).id == "sun"),
         _ => false,
     };
-    let hour = match legend::name_of(*concept) {
-        "Come" | "Rise" => super::when::begins(Part::Morning),
-        "Go" | "Set" => super::when::begins(Part::Night),
-        _ => return None,
+    // "When does it get dark?": the same hours, asked of the sky and not of the sun
+    let turns = match at(Role::Quality) {
+        Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Dark" => Some(Part::Night),
+        Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Light" => Some(Part::Morning),
+        _ => None,
     };
+    let hour = super::when::begins(match legend::name_of(*concept) {
+        "Come" | "Rise" if sun => Part::Morning,
+        "Go" | "Set" if sun => Part::Night,
+        "Become" => turns?,
+        _ => return None,
+    });
     let text = format!("at {hour} o'clock");
-    sun.then(|| Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(text)).certainty(Certainty::Sure).register(a.reg).said())
+    Some(Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(text)).certainty(Certainty::Sure).register(a.reg).said())
 }
 
 /// `reply` for the world of a seed: the weather is that world's (`reply` uses seed 0, for a caller

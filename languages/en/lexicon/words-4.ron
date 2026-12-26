@@ -17,6 +17,7 @@ Lexicon(words: [
     (lemma: "daybreak", cat: Noun, concept: "Morning", level: B1),
     (lemma: "nightfall", cat: Noun, concept: "Night", level: B1),
     (lemma: "dark", cat: Noun, concept: "Night", mass: true, level: B1),
+    (lemma: "treat", cat: Verb, class: Labour, level: B1),
     (lemma: "daytime", cat: Noun, mass: true, level: B1),
     (lemma: "lunchtime", cat: Noun, level: B1),
     (lemma: "suppertime", cat: Noun, level: B1),
