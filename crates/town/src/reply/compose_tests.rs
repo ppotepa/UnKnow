@@ -71,7 +71,7 @@ fn an_answer_that_turns_the_told_line_round_contradicts_it() {
     use lingua::mcl::Message;
     let said = |roles: &str| Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 {roles}")).unwrap();
     let told = said("t:now | n1 En addressee");
-    assert!(super::contradicts(&told, &said("t:now not | n1 En speaker")));
+    assert!(super::contradicts(&told, &said("t:now neg | n1 En speaker")));
     assert!(!super::contradicts(&told, &said("t:now | n1 En speaker")));
-    assert!(!super::contradicts(&told, &said("t:now not | n1 En addressee")));
+    assert!(!super::contradicts(&told, &said("t:now neg | n1 En addressee")));
 }

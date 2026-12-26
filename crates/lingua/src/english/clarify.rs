@@ -426,5 +426,5 @@ fn a_word_is_echoed_in_its_case_and_never_a_function_word() {
     for said in asked("Where did you get up?", "up").into_iter().flatten() {
         assert_eq!(said, "What do you mean?");
     }
-    assert_eq!(asked("Have you seen Glimpy?", "Glimpy")[1].as_deref(), Some("What do you mean, Glimpy?"));
+    assert_eq!(word_question("What is the Glimpy?", (12, 18), "glimpy"), "What do you mean, Glimpy?");
 }
