@@ -1,4 +1,4 @@
-//! A reply that names nobody is left out (`reply/compose.rs`), and nothing else is: checked on the words said.
+//! What is said of nobody, of what a thing is for and to an order to hold one's tongue: checked on the words said (`reply/compose.rs`).
 use super::*;
 
 fn said_to(line: &str) -> String {
@@ -31,5 +31,22 @@ fn a_reply_about_nobody_or_nothing_is_not_said() {
     ] {
         let said = said_to(line);
         assert!(!said.is_empty() && !said.contains(never), "{line} -> {said}");
+    }
+}
+
+#[test]
+fn what_a_thing_is_for_is_said_of_the_thing() {
+    for line in ["What is a sickle used for?", "What is a hammer used for?", "What do you use a sickle for?"] {
+        let said = said_to(line);
+        assert!(said.contains("is used to "), "{line} -> {said}");
+        assert!(!said.contains("for to") && !said.contains("Someone"), "{line} -> {said}");
+    }
+}
+
+#[test]
+fn an_order_to_hold_ones_tongue_is_never_met_with_a_yes() {
+    for line in ["shut up", "be quiet", "Please be quiet."] {
+        let said = said_to(line);
+        assert!(!said.is_empty() && said != "Yes.", "{line} -> {said}");
     }
 }

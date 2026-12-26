@@ -20,6 +20,7 @@
 use kernel::{GameTime, PersonId};
 use lingua::acts::Act;
 use lingua::marks::Register;
+use lingua::response::Response;
 use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, NodeId, Role, Tense};
 use world::PlaceKind;
 use lingua::say::{Np, Say};
@@ -112,7 +113,10 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
         MAct::Request if asked_of_me && name == "Tell" && a.tr.worldgraph && super::kinds::read_reply(m, a.reg).is_some() => None,
         MAct::Request if asked_of_me && name == "Tell" => one(dont_know(a)),
         MAct::Request if name == "Be" && is_listener(role(Role::Theme)) && is_kind(role(Role::Quality), &["Quiet"]) => {
-            one(Say::bare(Act::Accept).register(a.reg).said())
+            // told to hold one's tongue: the short of patience send the speaker off, the others give way; never "Yes."
+            let short = a.g.sim.world().people.get(a.me.index()).is_some_and(|p| p.character.patience <= crate::slight::SHORT_PATIENCE);
+            let (words, reg) = if short { (Response::GoAway, Register::Curt) } else { (Response::Agreed, a.reg) };
+            Some(Answer { plan: words.plan(reg), more: Vec::new(), words: Some(words) })
         }
         MAct::Assert if asked_of_me && attrs.negative && name == "Make" && is_kind(role(Role::Theme), &["Mistake"]) => {
             one(Say::bare(Act::Thank).register(a.reg).said())

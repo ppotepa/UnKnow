@@ -104,7 +104,9 @@ impl<'a> B<'a> {
             && !be_like
             && !intransitive(lemma)
             && get(Role::Agent).is_some_and(|a| matches!(self.node(a), Some(Node::En(Ent::Unknown))))
-            && get(Role::Patient).or(theme_node).is_some_and(|t| matches!(self.node(t), Some(Node::En(Ent::Desc { given: true, .. } | Ent::Name(_) | Ent::Person(_) | Ent::Speaker | Ent::Addressee))));
+            && get(Role::Patient).or(theme_node).is_some_and(|t| matches!(self.node(t), Some(Node::En(Ent::Desc { given: true, .. } | Ent::Name(_) | Ent::Person(_) | Ent::Speaker | Ent::Addressee)))
+                // "A sickle is used to cut corn.": what a thing is for is told of the thing, whoever does it
+                || get(Role::Purpose).is_some() && matches!(self.node(t), Some(Node::En(Ent::Desc { .. } | Ent::Kind(_) | Ent::Entry(_)))));
         let mut args: Vec<(Function, Arg)> = Vec::new();
         let mut adjuncts: Vec<(AdjunctKind, Arg)> = Vec::new();
 
@@ -356,6 +358,7 @@ impl<'a> B<'a> {
                     _ => {}
                 },
                 Role::Cause | Role::Purpose => match got {
+                    Got::Arg(a) if r == Role::Purpose && matches!(self.node(n), Some(Node::En(Ent::Entry(k))) if crate::english::worldread::is_deed(*k)) => args.push((Function::Complement, a)),
                     Got::Arg(a) if r == Role::Purpose => args.push((Function::Prep(Prep::For), a)),
                     Got::Asked => adjuncts.push((AdjunctKind::Reason, placeholder())),
                     Got::Skip => {}

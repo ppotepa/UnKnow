@@ -398,6 +398,12 @@ fn has_word(g: &Graph, n: NodeId) -> bool {
     g.knows_word(n, w.interest, w.old, roll)
 }
 
+/// Whether an entry is a deed with no noun for it: what it is in words is then "to ...", and a purpose says it so.
+pub(super) fn is_deed(key: u32) -> bool {
+    let g = worldgraph::graph();
+    g.by_key(key).is_some_and(|n| g.words.noun(n).is_none() && g.words.verb(n).is_some())
+}
+
 /// The noun group that says an `Ent::Entry`: "a baker", "flour" with the word of the entry, what it is in words ("a small bird that
 /// hunts at night") for a speaker who lacks the word or an entry that has none.
 pub(super) fn entry_group(key: u32) -> Result<NounGroup, Gap> {
