@@ -81,6 +81,45 @@ fn a_focus_taken_off_a_line_is_a_loss_on_the_analysis_and_holds_its_reading_back
 }
 
 #[test]
+fn a_focus_consumed_by_the_chart_is_recorded_once_across_views() {
+    let cx = LanguageContext::everything();
+    peel::set_peel(true);
+    crate::english::read::set_hold_back(true);
+    let readings = ["inn", "mill", "well"].map(|place| {
+        let line = format!("Where is the {place} exactly?");
+        let a = crate::english::read::analyze(&line, &cx);
+        (line, a)
+    });
+    crate::english::read::set_hold_back(false);
+    peel::set_peel(false);
+    for (line, a) in readings {
+        let start = line.find("exactly").unwrap();
+        assert_eq!(a.marks.iter().filter(|m| m.sort == peel::Sort::Focus && m.span == (start, start + 7)).count(), 1, "{line}");
+        assert!(!a.readings.is_empty() && !a.seq.messages.is_empty(), "{line}");
+        assert!(a.readings.iter().chain(&a.sentences).chain(&a.alternatives)
+            .chain(a.seq.messages.iter().filter_map(|m| m.reading.as_ref())).all(|r| r.confidence < 50), "{line}");
+    }
+}
+
+#[test]
+fn an_unread_preference_object_does_not_make_an_order() {
+    use crate::english::{read::analyze, Act, Concept};
+    let cx = LanguageContext::everything();
+    for object in ["cats", "dogs"] {
+        let line = format!("Do you like {object}?");
+        let a = analyze(&line, &cx);
+        let first = &a.readings[0].utt;
+        assert_eq!(first.act, Act::AskIf, "{line}: {a:?}");
+        assert_eq!(first.content.as_ref().map(|c| c.pred), Some(Concept::Like));
+        let span = (line.find(object).unwrap(), line.len() - 1);
+        assert!(a.unsupported == Some(span) || a.unknown.contains(&span), "{line}: {a:?}");
+    }
+    let known = analyze("Do you like bread?", &cx);
+    assert_eq!(known.readings[0].utt.act, Act::AskIf);
+    assert!(known.unsupported.is_none() && known.unknown.is_empty());
+}
+
+#[test]
 fn a_trailing_condition_is_the_condition() {
     let a = crate::english::read::analyze("I would buy it if it was cheaper.", &LanguageContext::everything());
     let r = a.readings.first().expect("a reading");

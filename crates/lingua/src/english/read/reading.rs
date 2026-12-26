@@ -3,6 +3,27 @@
 use super::off::off;
 use super::*;
 
+/// A chart can take a stance adverb without giving its focus a role. Keep
+/// the same loss the peeled reading would have recorded, once per span.
+fn keep_focus(peeled: Option<&Peeled>, a: &mut Analysis) {
+    use crate::english::graph::classes::{classify, marked};
+    let Some(p) = peeled else { return };
+    if off("peel") { return; }
+    let mut lost = false;
+    for m in &p.marks {
+        if m.sort != super::peel::Sort::Focus || !matches!(m.kind, Kind::Middle | Kind::Tail) { continue; }
+        if !classify(&m.text).first().is_some_and(|w| marked(w, "ADV", "stance")) { continue; }
+        if !a.marks.iter().any(|old| old.span == m.span && old.sort == m.sort) {
+            a.marks.push(m.clone());
+        }
+        lost = true;
+    }
+    if lost {
+        a.marks.sort_by_key(|m| m.span);
+        hold_back(a);
+    }
+}
+
 /// The older readers of a line in their order, and which of them read it ([`super::first::read_line`] puts the chart before them
 /// when the graph is first).
 pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'static str) {
@@ -29,11 +50,13 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     // A narrow shape of the package (`first yes`) reads a line it covers whole before the older readers do.
     // a line that opens with a slip read as a name is left to the respelling ("Wher is the forge?")
     let fits = |a: &Analysis| super::yields::within(a, cx) && !super::respell::opens_with_slip(text, a, cx);
-    if let Some(a) = shape(text, cx).filter(&fits) {
+    if let Some(mut a) = shape(text, cx).filter(&fits) {
+        keep_focus(peeled.as_ref(), &mut a);
         return (a, "shape");
     }
-    if let Some(read) = super::first::constructions(text, cx).filter(|(a, _)| fits(a)) {
-        return read;
+    if let Some((mut a, name)) = super::first::constructions(text, cx).filter(|(a, _)| fits(a)) {
+        if name == "graph" { keep_focus(peeled.as_ref(), &mut a); }
+        return (a, name);
     }
     let direct = if off("plain") { super::off::unread(analyze_plain(text, cx), text) } else { analyze_plain(text, cx) };
     // where it says nothing of a thing the line names, it is a part of the line, and a construction that reads the whole goes before it
@@ -138,6 +161,14 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     if !usable {
         let read = super::graph::bind::loose::loosely(|| super::graph::read_with_gaps(text, cx, &[]));
         if let Some(mut a) = read.filter(|a| clean(&Analysis { unsupported: None, ..a.clone() }) && sound(a) && !super::graph::passed_over(text, a)) {
+            // An incomplete "Do you ...?" can still be a question. A looser
+            // parse that drops its predicate cannot turn it into an order.
+            if !super::graph::bind::loose::loose() && a.unsupported.is_some()
+                && a.readings.first().is_some_and(|r| r.utt.act == Act::Request)
+                && direct.readings.first().is_some_and(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_)))
+            {
+                return (direct, "plain");
+            }
             a.readings.iter_mut().for_each(|r| r.confidence = r.confidence.min(60));
             a.seq = super::sequence::read(text, &a, cx);
             return (a, "loose");
