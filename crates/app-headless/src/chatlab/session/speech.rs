@@ -185,6 +185,9 @@ impl Session {
         ]);
         // What each stage of the pipeline made of the line (`town::trace`), as `stage.<name>`.
         if let (Some(why), Some(stages)) = (self.why.as_mut(), stages) {
+            if let Some(answers) = stages.answers.as_deref() {
+                why.push(("answer_sources".into(), answers.lab_text()));
+            }
             why.extend(stages.stages.into_iter().map(|(name, value)| (format!("stage.{name}"), value)));
         }
         // The last keys, after the stage keys: the moves of the chosen turn plan, the limit the reader stopped at, then the observer's moves, the interpretation used and the tie count.
