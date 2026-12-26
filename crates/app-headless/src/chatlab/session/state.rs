@@ -37,6 +37,7 @@ impl Session {
         let profile = profile_text(&scene);
         let play::Ready { mut town, who, visitor, notes } = play::setup(&sc, &profile)?;
         town.life.set_family_modes(scene.families);
+        town.life.watch_appraisals(true);
         match scene.leader {
             Some(Leader::Calm) => town.enable_leader(Kind::Calm, None),
             Some(Leader::Neurotic) => town.enable_leader(Kind::Neurotic, None),

@@ -788,7 +788,7 @@ Of 595 fresh lines 124 got an answer that says nothing (87 questions, 54 of them
 
 ## Natural talk (2026-12-25, decisions 488 to 494, 514 to 517)
 
-Planned for #256. The laboratory will observe affect changes after a city event. It records the affected resident, the event, whether affect was enabled and the values before and after the appraisal. A later motive is recorded on its own evidence. The sequence alone cannot establish that the appraisal caused that decision.
+The laboratory observes affect changes after a city event. It records the affected resident, the event, whether affect was enabled and the values before and after the appraisal. A later motive is recorded on its own evidence. The sequence alone cannot establish that the appraisal caused that decision.
 
 What a resident does between reading a line and wording its reply. Each part has its switch in `features::Organic`; the reading side is [lingua.md](lingua.md) 22.27.
 

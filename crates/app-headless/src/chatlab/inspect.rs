@@ -24,7 +24,10 @@ impl Session {
             }
             Command::Requests => self.request_lines(out),
             Command::Why => match &self.why {
-                Some(keys) => out.extend(keys.iter().map(|(key, value)| Event::Why { key: key.clone(), value: value.clone() })),
+                Some(keys) => {
+                    out.extend(keys.iter().map(|(key, value)| Event::Why { key: key.clone(), value: value.clone() }));
+                    self.appraisal_lines(out);
+                }
                 None => out.push(Event::Err("nothing said yet".into())),
             },
             Command::Heard => match &self.last_heard {
@@ -254,6 +257,28 @@ impl Session {
     }
 
     /// The settings of the scene, as the build will have them: the switches as the town holds them now.
+    fn appraisal_lines(&self, out: &mut Vec<Event>) {
+        use town::motive::appraisal::Update;
+        let Some(trace) = self.town.life.appraisal_observations() else { return };
+        out.push(Event::Why { key: "appraisals".into(),
+            value: format!("retained={} dropped={}", trace.records.len(), trace.dropped) });
+        for event in trace.records.iter().rev().take(8) {
+            let update = match event.update {
+                Update::Disabled => "disabled".into(),
+                Update::Missing => "missing".into(),
+                Update::Applied { before, after, .. } => format!(
+                    "applied valence={}->{} arousal={}->{} control={}->{}",
+                    before.valence.0, after.valence.0, before.arousal.0, after.arousal.0,
+                    before.control.0, after.control.0
+                ),
+            };
+            out.push(Event::Why { key: "appraisal".into(), value: format!(
+                "at={} event={:?} affected={} target={:?} actor={:?} kind={:?} interest={:?} hunger={:?} {update}",
+                event.at.0, event.event, event.who.0, event.target, event.by, event.social, event.interest(), event.hunger
+            ) });
+        }
+    }
+
     pub(crate) fn settings(&self) -> Vec<Event> {
         let s = &self.scene;
         let leader = match s.leader {

@@ -84,6 +84,11 @@ impl Life {
         }
     }
 
+    /// Inspect the bounded history without taking it.
+    pub fn appraisal_observations(&self) -> Option<&AppraisalTrace> {
+        self.deeds.appraisals.as_deref()
+    }
+
     /// None while disabled. Taking the records leaves the observer on.
     pub fn take_appraisals(&mut self) -> Option<AppraisalTrace> {
         self.deeds.appraisals.as_deref_mut().map(std::mem::take)
