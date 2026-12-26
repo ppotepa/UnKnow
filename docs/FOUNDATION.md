@@ -616,6 +616,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 537 | Keep the strength of a stated preference (2026-12-26, epic #232, #268). Give love and dislike distinct appended events. Keep the target, tense and polarity of the assertion, and derive no reciprocal feeling from it. |
 | 538 | Bind short answers and nearby place references in their clause (2026-12-26, epic #232, #275). Use the prior place in a verified copular pair. Fill the one open role of a live question only from a complete nominal reply. |
 | 539 | Preserve focus marks and the strict reading boundary (2026-12-26, epic #232, #275). Keep a supported focus mark through an early parse. A partial strict question keeps its act when only a looser unsupported request competes. |
+| 540 | Keep the person and property in a yes-or-no answer (2026-12-26, epic #232, #265). Match the grounded participant and the named quality when a statement offers a property or a place as evidence. Verify the same constraints after asking a second source. |
 
 ## 5. Open questions for the owner
 

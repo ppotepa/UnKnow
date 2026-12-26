@@ -788,6 +788,7 @@ Of 595 fresh lines 124 got an answer that says nothing (87 questions, 54 of them
 - **Silence** (decision 463). `reply/respond/manner.rs::silence_promised` promises or refuses; `speech/engage.rs::keep_secret` keeps the claim only after the promise; `motive/news.rs` (`news_sayable`, `fact_hushed`) holds it back from news, gossip and what is said of the visitor; `answers/hush.rs` hides it from every answer for one reply (`Trade::hushed`, a scoped switch like the one of `projection.rs`).
 - **A confession** (decision 464, `deeds.rs::owned_up`). Felt once, before the claim is learnt, through `wrong_felt`.
 - **Short moves and corrections** (decision 461). `speech/interpret/taken.rs` gives "Yes.", "No." and "All right." what they take up; `speech/aftermath.rs` lets a corrected request replace the newest quote of the pair; `hear/fill.rs` joins the parts of a wrong told over several lines into the one claim, under the certainty each line gives.
+- **Personal properties** (decision 540). A yes-or-no question about a grounded person and a named quality keeps both through answer selection. A different person, an unrelated quality or a place alone cannot establish that property. Keep the polarity of a supported answer. Check an alternative source against the original question after it is restated.
 - **What the world lacks.** No wage, no years at a trade, no aim in life beyond character, no taste in music, no former home: such questions keep the honest not-known until the world holds them.
 
 ## Natural talk (2026-12-25, decisions 488 to 494, 514 to 517)
