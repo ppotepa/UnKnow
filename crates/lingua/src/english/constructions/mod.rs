@@ -185,6 +185,7 @@ pub fn say_in(m: &Message, who: &Who, style: Style, reg: Register) -> Result<Str
     let m = sure.as_ref().unwrap_or(m);
     let owned = reworded(m);
     let m = owned.as_ref().unwrap_or(m);
+    let reg = if set_lines::miss(m) { Register::Plain } else { reg };
     let mut out: Vec<String> = Vec::new();
     for p in construct_in(m, who, style, reg)? {
         match p {

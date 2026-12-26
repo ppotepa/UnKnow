@@ -123,20 +123,52 @@ fn a_denied_premise_is_not_given_as_a_cause() {
 }
 
 #[test]
-fn a_question_not_known_is_answered_by_what_was_asked() {
+fn every_form_of_a_miss_is_said_in_every_manner() {
+    use lingua::mcl::Message;
+    let which = |thing: &str| format!("n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D {thing}");
+    let forms = [
+        ("n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past neg | n1 En unknown | n2 En speaker | n3 Nx 0+0".to_string(), "Nobody told me why."),
+        (which("Place"), "I do not know where."),
+        (which("Person"), "I do not know who."),
+        (which("Day"), "I do not know when."),
+        (which("Coin"), "I do not know how much."),
+        ("n0 Ev Know agent:n1 topic:n2 t:fut neg | n1 En unknown | n2 Nx 0+0".to_string(), "Nobody knows that yet."),
+        ("n0 Ev See agent:n1 theme:n2 t:fut | n1 En speaker | n2 En unknown".to_string(), "We will see."),
+        ("n0 Ev Say agent:n1 topic:n2 neg m:can | n1 En speaker | n2 Nx 0+0".to_string(), "I could not say."),
+        (which("Thing"), "I have no idea."),
+    ];
     let was = lingua::english::composer_on();
     lingua::english::set_composer(true);
-    let said: Vec<String> = ["Why is the well dry?", "When will the snow come?", "Who broke the fence?", "Would the warden help a beggar?"]
-        .iter()
-        .map(|line| said_to(line))
-        .collect();
+    let tongue = crate::speech::default_tongue();
+    let mut wrong = Vec::new();
+    for (nodes, text) in &forms {
+        let m = Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | {nodes}")).expect("a message");
+        for reg in [Register::Plain, Register::Curt, Register::Polite, Register::Warm] {
+            let mut plan = tongue.plan_of(&m, reg).expect("a plan");
+            plan.certainty = lingua::marks::Certainty::DontKnow;
+            let said = tongue.realize(&plan, &LanguageContext::everything()).text;
+            if said != *text {
+                wrong.push(format!("{reg:?} {text} -> {said}"));
+            }
+        }
+    }
+    lingua::english::set_composer(was);
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn no_miss_sends_the_asker_to_a_person() {
+    let was = lingua::english::composer_on();
+    lingua::english::set_composer(true);
+    let said: Vec<String> = [
+        "Do you need a helper?", "Is that man over there your neighbour?", "Are you afraid of Wila Woldham?",
+        "Do you make them all by hand?", "Why do you look at me like that?", "Who broke the fence?",
+        "Would the warden help a beggar?", "What do you think of a man who lies like that?",
+        "Who did you get the new barrels from?", "When will the snow come?",
+    ].iter().map(|line| said_to(line)).collect();
     lingua::english::set_composer(was);
     println!("MISS {said:?}");
-    assert_eq!(said[0], "Nobody told me why.");
-    // a speaker without the words of a form says the plain not-known, never a broken sentence
-    for (got, form) in said[1..].iter().zip([&["We will see.", "Nobody knows that yet."][..], &["I don't know who.", "I do not know who."], &["You would have to ask them."]]) {
-        assert!(form.contains(&got.as_str()) || got.ends_with("know."), "{got}");
-    }
+    assert!(said.iter().all(|s| !s.contains("a person") && !s.contains("Nobody told me why")), "{said:?}");
 }
 
 #[test]

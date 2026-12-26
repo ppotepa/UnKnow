@@ -4,6 +4,27 @@
 use crate::english::Register;
 use crate::mcl::{legend, Act, Aspect, Ent, Message, Node, NodeId, Op, Role, Tense};
 
+/// The meanings of the set ways to say one does not know (the rows `miss-*` of `sentences-mend.ron`).
+const MISSES: [&str; 9] = [
+    "n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past neg | n1 En unknown | n2 En speaker | n3 Nx 0+0",
+    "n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Place",
+    "n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Person",
+    "n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Day",
+    "n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Coin",
+    "n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Thing",
+    "n0 Ev Know agent:n1 topic:n2 t:fut neg | n1 En unknown | n2 Nx 0+0",
+    "n0 Ev See agent:n1 theme:n2 t:fut | n1 En speaker | n2 En unknown",
+    "n0 Ev Say agent:n1 topic:n2 neg m:can | n1 En speaker | n2 Nx 0+0",
+];
+
+/// Whether the message is one of the set misses: its row's words are said in every register, since no other wording of
+/// that meaning is English ("I don't know of any person.").
+pub(in crate::english) fn miss(m: &Message) -> bool {
+    static SET: std::sync::OnceLock<Vec<Message>> = std::sync::OnceLock::new();
+    let set = SET.get_or_init(|| MISSES.iter().filter_map(|n| Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | {n}")).ok()).collect());
+    set.iter().any(|x| x.act == m.act && x.nodes == m.nodes)
+}
+
 /// The wording of `m` when it is one of these lines.
 pub(in crate::english) fn wording(m: &Message, reg: Register) -> Option<String> {
     which_of_names(m).or_else(|| at_odds(m)).or_else(|| greeted(m)).or_else(|| still_alive(m)).or_else(|| better(m, reg))

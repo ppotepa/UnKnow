@@ -48,6 +48,7 @@ pub(crate) fn compose(turn: Turn, heard: &Heard, me: PersonId, asker: PersonId, 
     shown(&mut turn);
     agreed(&mut turn, heard);
     filled(&mut turn, heard, tr);
+    named_once(&mut turn);
     missed(&mut turn, heard, me, ctx);
     turn
 }
@@ -143,36 +144,48 @@ fn nobody_in(m: &Message) -> bool {
 /// The meaning of the line said for a question not known; none for the plain "I don't know.".
 fn miss(asked: &Message, pick: usize) -> Option<String> {
     const WHY: &str = "n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past neg | n1 En unknown | n2 En speaker | n3 Nx 0+0";
-    const ASK: &str = "n0 Ev Ask agent:n1 recipient:n2 topic:n3 m:must | n1 En addressee | n2 En D Person | n3 Nx 0+0";
     const NOT_YET: &str = "n0 Ev Know agent:n1 topic:n2 t:fut neg | n1 En unknown | n2 Nx 0+0";
     const WE_SEE: &str = "n0 Ev See agent:n1 theme:n2 t:fut | n1 En speaker | n2 En unknown";
     const NOT_SAY: &str = "n0 Ev Say agent:n1 topic:n2 neg m:can | n1 En speaker | n2 Nx 0+0";
     let which = |thing: &str| format!("n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D {thing}");
     let Some(Node::Ev { roles, attrs, .. }) = asked.nodes.first() else { return None };
     let node = |id: u16| asked.nodes.get(usize::from(id));
+    // now and then "I could not say.", never more than one in three
+    let now_and_then = || (pick % 3 == 1).then(|| NOT_SAY.to_string());
+    // an opinion, or what happens, is no person and no place to name
+    if asked.nodes.iter().any(|n| matches!(n, Node::Ev { concept, .. } if matches!(legend::name_of(*concept), "Think" | "Believe" | "Like" | "Mean" | "Happen"))) {
+        return now_and_then();
+    }
     let open = roles.iter().find(|(_, id)| matches!(node(id.0.into()), Some(Node::En(Ent::Asked)))).map(|(r, _)| *r);
     let future = matches!(attrs.tense, Some((Tense::Future, _)));
-    // somebody who is neither of the two who talk
-    let other = roles.iter().any(|(r, id)| matches!(r, MRole::Agent | MRole::Theme) && match node(id.0.into()) {
-        Some(Node::En(Ent::Name(_) | Ent::Person(_))) => true,
-        Some(Node::En(Ent::Desc { concept, .. })) => !crate::concepts::trades_of_mcl(*concept).is_empty()
-            || legend::concept("Person").is_some_and(|p| lingua::mcl::dict::is_a(*concept, p)),
-        _ => false,
-    });
+    // of one's own deed or state nobody has to be asked for the cause
+    let own = roles.iter().any(|(r, id)| matches!(r, MRole::Agent | MRole::Theme | MRole::Patient) && matches!(node(id.0.into()), Some(Node::En(Ent::Addressee))));
     Some(match open {
+        Some(MRole::Cause) if own => return now_and_then(),
         Some(MRole::Cause) => WHY.to_string(),
         _ if future => if pick % 2 == 0 { NOT_YET } else { WE_SEE }.to_string(),
-        Some(MRole::Place | MRole::Goal | MRole::Source) => which("Place"),
+        Some(MRole::Place) => which("Place"),
         Some(MRole::Time | MRole::Until) => which("Day"),
         Some(MRole::Amount) => which("Coin"),
         Some(MRole::Agent) => which("Person"),
-        _ if other => ASK.to_string(),
+        // "from whom" and "where from" are one message: neither is named
+        Some(MRole::Goal | MRole::Source) => return now_and_then(),
         _ => match pick % 3 {
-            0 => return None,
             1 => NOT_SAY.to_string(),
-            _ => which("Thing"),
+            2 => which("Thing"),
+            _ => return None,
         },
     })
+}
+
+/// Of two parts that do not know, the one that names what is not known says it for both.
+fn named_once(turn: &mut Turn) {
+    let unknown = |p: &ReplyPart| p.said.plan.utt.act == Act::Assert && p.said.plan.certainty == Certainty::DontKnow;
+    if !turn.parts.iter().any(|p| unknown(p) && p.said.plan.utt.content.is_some()) {
+        return;
+    }
+    let keep: Vec<bool> = turn.parts.iter().map(|p| !(unknown(p) && p.said.plan.utt.content.is_none() && p.response.is_none())).collect();
+    retain(turn, &keep);
 }
 
 /// Whether the plan says its words as a name (the calendar's day, an hour): its message holds only unknowns there.

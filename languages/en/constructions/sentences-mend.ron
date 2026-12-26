@@ -234,16 +234,6 @@ GrammarFile(
             examples: ["I don't know how much."],
         ),
         Construction(
-            name: "miss-ask-them",
-            seq: "\"you\" \"would\" \"have\" \"to\" \"ask\" \"them\" END",
-            means: "none",
-            meaning: (head: "Assert graph n0 Ev Ask agent:n1 recipient:n2 topic:n3 m:must | n1 En addressee | n2 En D Person | n3 Nx 0+0", direction: Both),
-            first: true,
-            level: A2,
-            formula: "a set way to say one does not know",
-            examples: ["You would have to ask them."],
-        ),
-        Construction(
             name: "miss-not-yet",
             seq: "\"nobody\" \"knows\" \"that\" \"yet\" END",
             means: "none",
