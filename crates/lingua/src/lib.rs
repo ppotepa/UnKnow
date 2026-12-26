@@ -11,6 +11,7 @@ pub mod asked;
 pub mod bridge;
 pub mod tongues;
 pub mod concepts;
+pub mod diagnostics;
 pub mod english;
 pub mod kept;
 pub mod learn_kinds;

@@ -380,7 +380,12 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
     }
     with_grammar(|g| {
         let found = run_parses(g, text, &words);
-        for p in found.outcome.parses.iter().filter(|p| !shape::spoken_to(p, &words, cx)) {
+        for (index, p) in found.outcome.parses.iter().enumerate() {
+            let reject = |reason, lost| crate::diagnostics::reject(text, "chart", index, span_of(p, &words, text), reason, lost);
+            if shape::spoken_to(p, &words, cx) {
+                reject("addressed-name", span_of(p, &words, text));
+                continue;
+            }
             let own = written(p, &words);
             let bound = by_recipe::bound(g, p, &words, cx);
             let gaps: Vec<_> = unknown.iter().filter(|span| !bound && !own.contains(span)).collect();
@@ -388,9 +393,15 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
                 [] => None,
                 [&(start, end)] => match text.get(start..end).and_then(|w| classes::relation_noun(&w.to_ascii_lowercase())) {
                     Some(rel) => Some(rel),
-                    None => continue,
+                    None => {
+                        reject("unknown-token", (start, end));
+                        continue;
+                    }
                 },
-                _ => continue,
+                _ => {
+                    reject("unknown-token", *gaps[0]);
+                    continue;
+                }
             };
             if let (None, Some(a)) = (&required, shape::one_clause(g, p, &words, text, cx)) {
                 return Some(a);
@@ -401,12 +412,23 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
                     // The chart reads prepositions with no table: a phrase the table gives a role the deed's view cannot
                     // carry is not read as a place here, as the older parser does not read it (docs/lingua.md section 21). A clause
                     // the valency bound has every phrase in its role.
-                    if !bound && super::attach::declared_unsaid(&m, text, 0).is_some() { continue; }
+                    if !bound {
+                        if let Some(span) = super::attach::declared_unsaid(&m, text, 0) {
+                            reject("unattached-phrase", span);
+                            continue;
+                        }
+                    }
                     if let Some(rel) = required {
-                        let Some(crate::mcl::Node::Ev { concept, roles, .. }) = m.nodes.first() else { continue };
+                        let Some(crate::mcl::Node::Ev { concept, roles, .. }) = m.nodes.first() else {
+                            reject("relation-event", *gaps[0]);
+                            continue;
+                        };
                         if !crate::mcl::legend::name_of(*concept).eq_ignore_ascii_case(rel.event)
                             || !roles.iter().any(|r| r.0 == rel.head_role)
-                            || !roles.iter().any(|r| r.0 == rel.complement_role) { continue; }
+                            || !roles.iter().any(|r| r.0 == rel.complement_role) {
+                            reject("relation-roles", *gaps[0]);
+                            continue;
+                        }
                     } else {
                         // The reading taken is the first the chart gives; the others at its cost are noted, not erased.
                         if watched() {
@@ -421,11 +443,19 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
                     return Some(a);
                 }
                 Ok(meaning::Meaning::Line(line)) => {
-                    if required.is_some() { continue; }
+                    if required.is_some() {
+                        reject("relation-event", *gaps[0]);
+                        continue;
+                    }
                     if let Some(a) = super::read::analyze_canonical(text, &line, cx) {
                         return Some(a);
                     }
                 }
+                Err(meaning::Fail::Unknown { token, .. }) => {
+                    if let Some(word) = words.get(token) { reject("unknown-token", word.span); }
+                }
+                Err(meaning::Fail::Needs { .. }) => reject("missing-role", span_of(p, &words, text)),
+                // A conflict has multiple readings. An opaque failure gives no constraint to blame.
                 Ok(meaning::Meaning::Nothing) | Err(_) => {}
             }
         }

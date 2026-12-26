@@ -94,10 +94,17 @@ fn pieces(text: &str, unknown: &[(usize, usize)]) -> Vec<Piece> {
     out
 }
 
-/// Whether the words deny or set a condition.
-fn turns(text: &str) -> bool {
-    classify(text).iter().any(|w| w.cls.iter().any(|c| c.class == "NOT")
-        || CONDITIONS.contains(&w.text.as_str()) || DENIALS.contains(&w.text.as_str()))
+/// The first word that denies or sets a condition in the omitted part.
+fn turns(text: &str) -> Option<(&'static str, (usize, usize))> {
+    classify(text).iter().find_map(|w| {
+        if w.cls.iter().any(|c| c.class == "NOT") || DENIALS.contains(&w.text.as_str()) {
+            Some(("negation", w.span))
+        } else if CONDITIONS.contains(&w.text.as_str()) {
+            Some(("condition", w.span))
+        } else {
+            None
+        }
+    })
 }
 
 /// Whether the reading is of an act a part of a line may stand for: to tell of oneself or of how things are, or to ask.
@@ -114,7 +121,7 @@ fn harmless(r: &Reading) -> bool {
 }
 
 /// A piece read by itself, asked when it opens as a question does or ends the asking line.
-fn read(text: &str, piece: &Piece, asks: bool, cx: &LanguageContext) -> Option<Analysis> {
+fn read(text: &str, at: usize, piece: &Piece, asks: bool, cx: &LanguageContext) -> Option<Analysis> {
     let words = &text[piece.from..piece.to];
     if !verbal(words) {
         return None;
@@ -129,6 +136,11 @@ fn read(text: &str, piece: &Piece, asks: bool, cx: &LanguageContext) -> Option<A
     let line = format!("{words}{}", if opens || asks && !dependent { "?" } else { "." });
     let a = again(text, &line, cx)?;
     if !whole(&a) || !a.class_only.is_empty() || a.sentences.len() > 1 || !harmless(&a.readings[0]) {
+        // The extra end mark was supplied by this reader. It has no span in the original line.
+        if let Some(&(start, end)) = a.unknown.first().filter(|s| s.1 <= words.len()) {
+            crate::diagnostics::reject(text, "clause", at, (piece.from, piece.to),
+                "unknown-token", (piece.from + start, piece.from + end));
+        }
         return None;
     }
     let r = &a.readings[0];
@@ -182,7 +194,7 @@ fn best(text: &str, pieces: &[Piece], cx: &LanguageContext) -> Option<(usize, An
         if p.joint.iter().any(|j| CONDITIONS.contains(&j.as_str())) {
             return None;
         }
-        let a = read(text, p, asks && (at + 1 == pieces.len() || choice == Some(at + 1)), cx)?;
+        let a = read(text, at, p, asks && (at + 1 == pieces.len() || choice == Some(at + 1)), cx)?;
         let r = &a.readings[0];
         let question = matches!(r.utt.act, Act::AskIf | Act::AskWh(_));
         // another choice may be dropped from a yes-or-no question alone
@@ -198,14 +210,19 @@ fn best(text: &str, pieces: &[Piece], cx: &LanguageContext) -> Option<(usize, An
     let timed = |p: &Piece| p.joint.iter().any(|j| TIMES.contains(&j.as_str())) && verbal(&text[p.from..p.to]);
     // of a deed in the past the clause after it only narrows the time, and the question is answered without it
     let narrowed = past_deed(&text[pieces[at].from..pieces[at].to], &a.readings[0]);
-    if question && pieces.iter().enumerate().any(|(i, p)| i != at && timed(p) && !(narrowed && i > at)) {
-        return None;
+    let span = (pieces[at].from, pieces[at].to);
+    if question {
+        if let Some((_, p)) = pieces.iter().enumerate().find(|&(i, p)| i != at && timed(p) && !(narrowed && i > at)) {
+            crate::diagnostics::reject(text, "clause", at, span, "time", (p.from, p.to));
+            return None;
+        }
     }
     let dropped_choice = choice.map(|or| pieces[or].from);
     for (start, end) in [(0, pieces[at].from), (pieces[at].to, text.len())] {
         // the other choice that was dropped is no part of what must not deny
         let checked = dropped_choice.filter(|&c| c >= start && c < end).unwrap_or(end);
-        if turns(&text[start..checked]) {
+        if let Some((reason, (lo, hi))) = turns(&text[start..checked]) {
+            crate::diagnostics::reject(text, "clause", at, span, reason, (start + lo, start + hi));
             return None;
         }
     }

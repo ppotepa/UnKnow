@@ -100,7 +100,7 @@ pub fn meant(text: &str) -> Vec<(Candidate, Option<Message>)> {
     let Some((words, unfinished)) = prepared(text) else { return Vec::new() };
     let g = grammar();
     let parses = graph::parse_noted(g, &words, &graph::tokens(g, &words)).outcome.parses;
-    meant_from_parses(g, &words, parses, unfinished)
+    meant_from_parses(g, &words, parses, unfinished, Some(text))
 }
 
 /// The words of a whole addressed turn, and whether it trails off; none for a line that is not one turn or is too long.
@@ -128,13 +128,21 @@ pub(super) fn child_candidates(words: &[Word]) -> Option<Vec<Candidate>> {
 }
 
 fn candidates_from_parses(g: &Grammar, words: &[Word], parses: Vec<Parse>, unfinished: bool) -> Vec<Candidate> {
-    meant_from_parses(g, words, parses, unfinished).into_iter().map(|(candidate, _)| candidate).collect()
+    meant_from_parses(g, words, parses, unfinished, None).into_iter().map(|(candidate, _)| candidate).collect()
 }
 
-fn meant_from_parses(g: &Grammar, words: &[Word], parses: Vec<Parse>, unfinished: bool) -> Vec<(Candidate, Option<Message>)> {
-    parses.into_iter().filter_map(|parse| {
+fn meant_from_parses(g: &Grammar, words: &[Word], parses: Vec<Parse>, unfinished: bool, source: Option<&str>) -> Vec<(Candidate, Option<Message>)> {
+    parses.into_iter().enumerate().filter_map(|(index, parse)| {
         let spec = &g.constructions()[parse.construction].means;
-        if unfinished && spec != "rephrase" { return None; }
+        if unfinished && spec != "rephrase" {
+            if let Some(text) = source {
+                let end = text.trim_end().len();
+                let start = text.len() - text.trim_start().len();
+                // Both spellings recognized by prepared occupy three bytes.
+                crate::diagnostics::reject(text, "dialogue", index, (start, end), "unfinished", (end - 3, end));
+            }
+            return None;
+        }
         let (form, message) = meaning(spec, &parse, words)?;
         Some((Candidate { form, parse }, message))
     }).collect()
