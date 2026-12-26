@@ -340,12 +340,11 @@ impl Clause<'_> {
                     push(Shape::Quality, vec![Node::En(degree::predicate(said)?.0)], items, ents)?;
                 }
                 "Np" | "Pred" if group::whose(said).is_some() => push(Shape::Whose, vec![Node::En(group::whose(said)?)], items, ents)?,
-                // "every morning": a time it is so at each time; "every day" is a habit, which the plain tense says
+                // "every morning": a time it is so at each time; "every day" is a time of its own
                 "Np" if first == "every" && said.len() == 2 => {
                     let (concept, _) = group::noun(&said[1].text).filter(|(c, _)| legend::get(*c).is_some_and(|e| e.class == Class::Time))?;
-                    if legend::name_of(concept) != "Day" {
-                        push(Shape::When, vec![plain(concept)], items, ents)?;
-                    }
+                    let concept = if legend::name_of(concept) == "Day" { legend::concept("Daily")? } else { concept };
+                    push(Shape::When, vec![plain(concept)], items, ents)?;
                 }
                 // "I'll come next month.": the tense says that it is to come, and no word of time says when
                 "Np" if first == "next" && said.len() == 2 && group::noun(&said[1].text).and_then(|(c, _)| legend::get(c)).is_some_and(|e| e.class == Class::Time) => {}

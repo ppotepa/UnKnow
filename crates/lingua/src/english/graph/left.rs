@@ -7,7 +7,7 @@ use super::classes::{classify, has, marked, Word};
 use crate::english::Analysis;
 use crate::mcl::legend::{self, Class};
 use crate::mcl::dict::is_a;
-use crate::mcl::{Act, Concept, Ent, Message, Node};
+use crate::mcl::{Act, Concept, Ent, Message, Node, Role};
 
 /// The concepts a message holds, and how many of its nodes are things the legend has no concept for.
 fn held(messages: &[Message]) -> (Vec<Concept>, usize) {
@@ -20,6 +20,8 @@ fn held(messages: &[Message]) -> (Vec<Concept>, usize) {
             }
             Node::En(Ent::Kind(concept)) => concepts.push(*concept),
             Node::Ev { concept, .. } => concepts.push(*concept),
+            // "The two measures of flour cost 6 coins.": the sum is said by its number
+            Node::Nu { coins: true, .. } => concepts.extend(legend::concept("Coin")),
             Node::En(Ent::Entry(_) | Ent::Canon(_) | Ent::Person(_) | Ent::Place(_) | Ent::Thing(_) | Ent::Record(_)) => beyond += 1,
             _ => {}
         }
@@ -44,7 +46,10 @@ pub(in crate::english) fn left_out(text: &str, a: &Analysis) -> Option<(usize, u
         return None;
     }
     let (concepts, mut beyond) = held(&messages);
-    for w in words.iter().filter(|w| a_thing(w)) {
+    // "Are you happy with your life?": what one is so about has no place beside the state
+    let state = messages.iter().any(|m| matches!(m.nodes.first(), Some(Node::Ev { concept, roles, .. }) if legend::name_of(*concept) == "Be" && roles.iter().any(|(r, _)| *r == Role::Quality)));
+    let about = |span: (usize, usize)| state && text[..span.0].split_whitespace().rev().take(2).any(|w| w.eq_ignore_ascii_case("with"));
+    for w in words.iter().filter(|w| !about(w.span)).filter(|w| a_thing(w)) {
         let said = match group::noun(&w.text) {
             Some((c, _)) if legend::get(c).is_none_or(|e| !matches!(e.class, Class::Thing | Class::Place | Class::Animal | Class::Material | Class::Trade)) => true,
             Some((c, _)) => concepts.iter().any(|&h| is_a(h, c) || is_a(c, h)),

@@ -59,7 +59,7 @@ pub(super) fn states_rather_than_is_done(construction: &str, tree: &Tree, words:
 fn priced(m: Message) -> Message {
     let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return m };
     let coins = |id: &mcl::NodeId| matches!(m.nodes.get(usize::from(id.0)), Some(Node::Nu { coins: true, .. }));
-    let astray = roles.iter().position(|(r, id)| matches!(r, Role::Goal | Role::Source | Role::Instrument | Role::Beneficiary) && coins(id));
+    let astray = roles.iter().position(|(r, id)| matches!(r, Role::Goal | Role::Source | Role::Instrument | Role::Beneficiary | Role::Purpose) && coins(id));
     let (Some(at), false) = (astray, roles.iter().any(|(r, _)| *r == Role::Amount)) else { return m };
     let mut out = m.clone();
     // "I can make the axe for 3 coins.": what one can do for a price is offered

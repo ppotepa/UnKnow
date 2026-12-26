@@ -442,6 +442,12 @@ fn finish(r: &Recipe, act: Act, concept: Concept, mut roles: Vec<(Role, NodeId)>
         roles.push((Role::Beneficiary, NodeId(ents.len() as u8)));
         roles.sort_by_key(|(role, _)| *role);
     }
+    // "Are you happy with your life?": a feeling is toward one the talk can name again, and of a thing the legend has no concept
+    // for only the state is said, which the copula's own row does
+    let nameless = |(r, id): &(Role, NodeId)| *r == Role::Patient && matches!(ents.get(usize::from(id.0).wrapping_sub(1)), Some(Node::En(Ent::Entry(_))));
+    if legend::name_of(concept) == "Feel" && roles.iter().any(nameless) {
+        return None;
+    }
     let mut nodes = vec![Node::Ev { concept, roles, attrs }];
     nodes.extend(ents);
     let certainty = if matches!(act, Act::AskIf | Act::AskWh) { Certainty::DontKnow } else if r.heard { Certainty::Heard } else { Certainty::Sure };

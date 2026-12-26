@@ -534,3 +534,27 @@ fn a_lone_thing_of_ones_own_leaves_nothing_out() {
     crate::english::read::set_graph_first(was);
     assert!(left.iter().all(|(_, left)| left.is_none()), "{left:?}");
 }
+
+#[test]
+fn a_sum_said_by_its_number_is_not_left_out() {
+    let cx = LanguageContext::everything();
+    let was = crate::english::read::graph_first();
+    crate::english::read::set_graph_first(true);
+    let lines = ["The two measures of flour cost 6 coins.", "Two measures of flour cost 6 coins.", "The two loaves of bread cost 3 coins.", "I will kill the boar for 15 coins."];
+    let left: Vec<(&str, Option<(usize, usize)>)> = lines.into_iter().map(|line| (line, crate::english::read::analyze(line, &cx).unsupported)).collect();
+    crate::english::read::set_graph_first(was);
+    assert!(left.iter().all(|(_, left)| left.is_none()), "{left:?}");
+}
+
+#[test]
+fn every_day_is_a_time_and_a_house_has_an_owner() {
+    for (line, right) in [
+        ("I give you a loaf every day.", "D Daily"),
+        ("I will kill the boar for 15 coins.", "amount:n3"),
+        ("Are you the owner of Jorl Forge?", "Ev Own agent:n1 theme:n2"),
+        ("Are you happy with your life here?", "D Happy"),
+    ] {
+        let read = heard("Bran", line);
+        assert!(read.contains(right), "{line}: {read}");
+    }
+}

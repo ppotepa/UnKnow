@@ -410,7 +410,7 @@ fn the_expect_list_follows_the_grammar() {
     for class in ["COP", "DO", "MOD", "HAVE"] {
         assert!(after_where.iter().any(|e| e == class), "after Where: {after_where:?} lacks {class}");
     }
-    assert_eq!(expect("Where is the"), ["\"more\"", "\"most\"", "ADJ", "N", "NAME", "NUM", "SITESTART", "V"].map(String::from).to_vec());
+    assert_eq!(expect("Where is the"), ["\"beginning\"", "\"end\"", "\"middle\"", "\"more\"", "\"most\"", "\"one\"", "\"others\"", "\"over\"", "\"path\"", "\"road\"", "\"start\"", "\"way\"", "ADJ", "MEASURE", "N", "NAME", "NUM", "SITESTART", "V"].map(String::from).to_vec());
     assert!(expect("Where did you").iter().any(|e| e == "V(base)"), "after Where did you: {:?}", expect("Where did you"));
 }
 

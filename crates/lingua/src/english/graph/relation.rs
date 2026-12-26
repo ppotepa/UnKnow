@@ -45,14 +45,19 @@ pub(super) struct CopulaShape<'a> {
 
 /// The sole `of` complement in a relation clause. Requiring one parsed PP and no other root-level tail keeps
 /// this relation from swallowing a second complement or an unrelated continuation.
-fn relation_complement(tree: &Tree, words: &[Word], prep: &str) -> Option<Vec<String>> {
+fn relation_complement(tree: &Tree, words: &[Word], np: usize, prep: &str) -> Option<Vec<String>> {
     if tree.kid(0, "strand").is_some() { return None; }
+    // "the owner of Jorl Forge": the group itself holds whose or what it is
+    let within = tree.kid(np, "o").map(|o| (tree.nodes[o].from, tree.nodes[np].to)).filter(|(from, _)| from.checked_sub(1).and_then(|k| words.get(k)).is_some_and(|w| w.text == prep));
     let tails: Vec<usize> = tree.nodes[0]
         .kids
         .iter()
         .copied()
         .filter(|&k| tree.nodes[k].label.is_none() && tree.nodes[k].sym != "END" && tree.nodes[k].sym != "PLEASE")
         .collect();
+    if let (Some((from, to)), []) = (within, tails.as_slice()) {
+        return Some((from..to).map(|t| word_text(words, t)).collect());
+    }
     let [tail] = tails.as_slice() else { return None };
     if tree.nodes[*tail].sym != "Rest" {
         return None;
@@ -102,7 +107,9 @@ pub(super) fn relational_copula(
             (relation, before)
         }
     };
-    let after = relation_complement(tree, words, relation.preposition).ok_or(())?;
+    let group_of = |n: usize| if tree.nodes[n].sym == "Pred" { tree.nodes[n].kids.iter().copied().find(|&k| tree.nodes[k].sym == "Np") } else { Some(n) };
+    let holder = if subject_relation.is_some() { shape.subject } else { shape.pred }.and_then(group_of).ok_or(())?;
+    let after = relation_complement(tree, words, holder, relation.preposition).ok_or(())?;
     let mut event = group.clone();
     event.lemma = relation.event;
     event.perfect = false;

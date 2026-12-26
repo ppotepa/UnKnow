@@ -111,7 +111,7 @@ fn another_construction_with_the_same_recipe_reads_the_same_message_whatever_its
     let line = "There is no bread at the inn.";
     let renamed = GRAMMAR.replacen("construction there-is\n", "construction stock-is-lacking\n", 1).replacen("construction there-is\r\n", "construction stock-is-lacking\r\n", 1);
     assert!(renamed.contains("construction stock-is-lacking"), "the fixture renames the construction");
-    assert!(!renamed.contains("construction there-is"));
+    assert!(!renamed.lines().any(|l| l.trim_end() == "construction there-is"));
     let g = Grammar::compile(&renamed).expect("the renamed grammar compiles");
     check(&g).expect("its recipe is sound");
     let there = lacks_here(line).expect("the shortage is read");

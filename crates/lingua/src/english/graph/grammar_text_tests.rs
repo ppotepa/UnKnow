@@ -17,8 +17,9 @@ fn the_english_file_compiles() {
 fn the_templates_of_the_english_file_carry_the_clauses_the_family_bindings_key_on() {
     let g = Grammar::compile(include_str!(concat!(env!("OUT_DIR"), "/en/grammar.txt")))
         .unwrap_or_else(|e| panic!("{e}"));
+    // a row with a clause head of its own says what it means there, and its `means` is none
     for (template, means) in [("statement", "clause tell"), ("aux-question", "clause ask")] {
-        let made: Vec<_> = g.constructions().iter().filter(|c| c.template.as_deref() == Some(template)).collect();
+        let made: Vec<_> = g.constructions().iter().filter(|c| c.template.as_deref() == Some(template) && c.means != "none").collect();
         assert!(made.len() >= 4, "{template} makes only {} constructions", made.len());
         for c in made {
             assert_eq!(c.means, means, "{}", c.name);
