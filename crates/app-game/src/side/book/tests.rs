@@ -6,9 +6,18 @@ use talk::Tone;
 use world::items::Item;
 use world::Params;
 
+/// The player without the jerkin a game begins in (decision 506): these tests are about what the player picks up, puts
+/// on and takes off, and give the armour themselves.
+fn bare(mut g: Game) -> Game {
+    let mine = &mut g.soc.goods[g.player.index()];
+    mine.worn = None;
+    while mine.take(Item::Jerkin, 1) {}
+    g
+}
+
 /// A new game with the side shown, cut by the default table.
 fn split() -> Game {
-    let mut g = Game::new(&Params::default());
+    let mut g = bare(Game::new(&Params::default()));
     g.screen = Screen::from_table(crate::screen::TABLE).unwrap();
     g
 }
@@ -147,7 +156,7 @@ fn gear_row(g: &Game, item: Item) -> usize {
 
 /// The demo town at noon, and its stall keeper (as the shop's tests have it).
 fn noon() -> (Game, PersonId) {
-    let mut g = Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
+    let mut g = bare(Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }));
     g.sim.advance(6 * 3600);
     let keeper = (0..16).map(PersonId).find(|&p| g.soc.trades[p.index()] == genesis::STALL_KEEPER).expect("a stall keeper");
     (g, keeper)
