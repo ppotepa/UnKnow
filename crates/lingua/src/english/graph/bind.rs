@@ -352,7 +352,11 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
             let (ways, front) = clause.bind(r.event, r.view.as_ref().map(|v| v.verbs(tree, words)).as_deref(), &mut ents, &mut names)?;
             // a question word in front asks for its role
             let act = if front && r.act == Act::AskIf { Act::AskWh } else { r.act };
-            ways.into_iter().find_map(|way| {
+            ways.into_iter().find_map(|mut way| {
+                let mut attrs = attrs;
+                if r.supposes(tree, words) {
+                    clause::wished(&mut way, &mut attrs);
+                }
                 let nodes = ents.iter().cloned().chain(way.nodes).collect();
                 let inner = tree.nodes[0].kids.iter().any(|&k| matches!(tree.nodes[k].sym.as_str(), "Told" | "Bare"));
                 let m = finish(r, act, way.concept, way.roles, attrs, nodes, names.clone(), Over { purpose: way.purpose, which: way.which })?;

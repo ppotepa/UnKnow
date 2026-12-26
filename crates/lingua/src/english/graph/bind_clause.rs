@@ -476,9 +476,22 @@ impl Recipe {
             _ => None,
         }
     }
+
+    /// Whether the modal of the clause says what would be ("would"), and not what is to be.
+    pub(in crate::english::graph) fn supposes(&self, tree: &Tree, words: &[Word]) -> bool {
+        self.attrs.modal.as_ref().is_some_and(|path| matches!(ent::words_at(path, tree, words), Found::Words([modal]) if marked(modal, "MOD", "unreal")))
+    }
 }
 
-/// The tense and the modality the modal of a clause says; none for one that says neither ("would").
+/// "I would love a bowl of soup.", "Would you like to come?": to like a thing that is only supposed is to want it now.
+pub(super) fn wished(way: &mut Bound, attrs: &mut Attrs) {
+    let Some(want) = legend::concept("Want").filter(|_| legend::name_of(way.concept) == "Like") else { return };
+    way.concept = want;
+    way.roles.iter_mut().filter(|(r, _)| *r == Role::Patient).for_each(|(r, _)| *r = Role::Theme);
+    attrs.tense = Some((Tense::Now, None));
+}
+
+/// The tense and the modality the modal of a clause says; none for one that says neither ("shall"). What would be is to come.
 fn modal(word: &Word) -> Option<(Tense, Modality)> {
     let said = [
         ("can", Tense::Now, Modality::Can),
@@ -486,6 +499,7 @@ fn modal(word: &Word) -> Option<(Tense, Modality)> {
         ("must", Tense::Now, Modality::Must),
         ("should", Tense::Now, Modality::Should),
         ("fut", Tense::Future, Modality::None),
+        ("unreal", Tense::Future, Modality::None),
     ];
     said.into_iter().find(|(feature, ..)| marked(word, "MOD", feature)).map(|(_, tense, modality)| (tense, modality))
 }

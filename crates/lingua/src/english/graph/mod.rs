@@ -63,6 +63,8 @@ use search::{budget, spend, watched};
 use ties::note_ties;
 
 #[cfg(test)]
+mod compose_tests;
+#[cfg(test)]
 mod grammar_text_tests;
 #[cfg(test)]
 mod inventory;

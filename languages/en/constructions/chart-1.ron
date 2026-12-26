@@ -23,6 +23,12 @@ GrammarFile(
         Rule(name: "Rest", alts: ["Np", "Pp", "ADJ", "ADV", "TIME", "Ago", "THERE", "\"right\" THERE", "\"over\" THERE", "\"in\" THERE", "Than", "Extent"]),
         Rule(name: "Pred", alts: ["ADJ", "Np", "Pp", "ADV", "THERE", "Deg:g ADJ"]),
         Rule(name: "Aux", alts: ["COP", "DO", "MOD", "HAVE"]),
+        // What stands between the first auxiliary and the verb in a clause read by its own row: "might have seen", "has been working".
+        Rule(name: "Have", alts: ["\"have\""]),
+        Rule(name: "Be", alts: ["\"be\""]),
+        Rule(name: "Been", alts: ["\"been\""]),
+        Rule(name: "HaveBeen", alts: ["\"have\" \"been\""]),
+        Rule(name: "Chain", alts: ["\"have\"", "\"be\"", "\"been\"", "\"have\" \"been\""]),
         // A word that opens a statement and says nothing of it: "Yes, I will kill the boar." (docs/lingua.md 22.14)
         Rule(name: "Opener", alts: ["\"yes\"", "\"ok\"", "\"okay\"", "\"well\"", "\"fine\""]),
         // "afraid of it", "tired of bread", "happy with the axe": what one feels so about. Before the copula rows, which share its words.
@@ -33,22 +39,38 @@ GrammarFile(
         Construction(name: "feels-toward-question", seq: "COP:x NOT:neg? Np:S ADJ:q Toward Np:o END", means: "none", level: B1,
             meaning: (head: "AskIf Feel t=@x a=state neg=@neg", direction: Input, ignore: ["Toward"], bind: [(role: "agent", from: "S", read: "Anaphor"), (role: "quality", from: "q", read: "Word(Quality)"), (role: "patient", from: "o", read: "Anaphor")]),
             examples: ["Is he happy with the axe?"]),
-        // Statements. A statement may also be typed with "?" at its end.
+        // The verb group: the auxiliary that agrees (AUX), what stands between it and the verb (MORE: `Have`, `Be`, `Been`, `HaveBeen`, or none) and
+        // the form of the verb (VF). A statement, a question and a question of the subject take any group; the rows of chart-2 name the
+        // groups of more than one auxiliary. Statements. A statement may also be typed with "?" at its end.
         Template(
             name: "statement",
-            params: ["AUX", "VF"],
-            seq: "Opener:o? Np:S AUX:x NOT:neg? ADV? V(VF):L Rest* END",
+            params: ["AUX", "MORE", "VF"],
+            seq: "Opener:o? Np:S AUX:x NOT:neg? ADV? MORE V(VF):L Rest* END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "clause tell",
             level: A2,
         ),
         Template(
             name: "aux-question",
-            params: ["AUX", "VF"],
-            seq: "WH:w? AUX:x NOT:neg? Np:S THERE? ADV? \"ever\"? V(VF):L Rest* PREP:strand? END",
+            params: ["AUX", "MORE", "VF"],
+            seq: "WH:w? AUX:x NOT:neg? Np:S THERE? ADV? \"ever\"? MORE V(VF):L Rest* PREP:strand? END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "clause ask",
             level: A1,
+        ),
+        // Who or what does it, with any verb group: "Who is working here?", "Who might have taken it?".
+        Template(
+            name: "subject-group",
+            params: ["AUX", "MORE", "VF"],
+            seq: "WH:S \"else\"? AUX:x NOT:neg? ADV? MORE V(VF):L Rest* END",
+            means: "none",
+        ),
+        // How long, with any verb group: the amount of the time it takes.
+        Template(
+            name: "how-long",
+            params: ["AUX", "MORE", "VF"],
+            seq: "\"how\" \"long\" AUX:x NOT:neg? Np:S ADV? MORE V(VF):L Rest* END",
+            means: "none",
         ),
         Construction(
             name: "i-see",
@@ -215,7 +237,7 @@ GrammarFile(
         ),
         Construction(
             name: "do-statement",
-            template: (name: "statement", args: ["DO", "base"]),
+            template: (name: "statement", args: ["DO", "none", "base"]),
             meaning: (
                 // Input: the speaking check has no example of it.
                 head: "Assert @L:verb:base t=@x? neg=@neg clause",
@@ -247,7 +269,7 @@ GrammarFile(
         ),
         Construction(
             name: "modal-statement",
-            template: (name: "statement", args: ["MOD", "base"]),
+            template: (name: "statement", args: ["MOD", "none", "base"]),
             // The modal says the tense and the modality; the speaker's own deed is then a promise, an offer or a refusal. "Would" and
             // "shall" are left to the clause reader.
             meaning: (
@@ -277,7 +299,7 @@ GrammarFile(
                     (role: "agent", from: "S", read: "Anaphor"),
                 ],
             ),
-            template: (name: "statement", args: ["HAVE", "part"]),
+            template: (name: "statement", args: ["HAVE", "none", "part"]),
             level: B1,
             covers: ["b1.tense.present-perfect"],
             examples: ["I have lost my axe."],
@@ -294,12 +316,12 @@ GrammarFile(
                 ],
             ),
             covers: ["a2.verb.present-continuous", "b1.tense.past-continuous"],
-            template: (name: "statement", args: ["COP", "ing"]),
+            template: (name: "statement", args: ["COP", "none", "ing"]),
             examples: ["I was walking home.", "She is baking bread."],
         ),
         Construction(
             name: "passive-statement",
-            template: (name: "statement", args: ["COP", "part"]),
+            template: (name: "statement", args: ["COP", "none", "part"]),
             // What is done to the subject by a doer nobody names.
             meaning: (
                 // Input: the speaking check has no example of it.
@@ -361,7 +383,7 @@ GrammarFile(
         // the words of the inner clause; the binder reads them alone as a line.
         Rule(name: "Sub", alts: [
             "Np:S ADV? V(fin):L Tail*",
-            "Np:S Aux:x NOT:neg? ADV? V:L Tail*",
+            "Np:S Aux:x NOT:neg? ADV? Chain? V:L Tail*",
             "Np:S COP:x NOT:neg? Pred:P Tail*",
             "Np:S COP:x NOT:neg? Topmost Tail*",
             "THERE COP:x NOT:neg? Tail*",
@@ -369,11 +391,11 @@ GrammarFile(
         Rule(name: "Tail", alts: ["Rest", "\"and\" Np", "\"and\" V(base)", "Told"]),
         Rule(name: "Told", alts: ["\"that\"? Sub:c", "\"to\":to V(base):v Tail*", "V(ing):v Tail*", "Asked:c"]),
         // A question within the clause: "who you are", "where the axe is", "what to do".
-        Rule(name: "Asked", alts: ["WH:w Np:S COP:x Tail*", "WH:w Np:S Aux:x NOT:neg? V:L Tail*", "WH:w Np:S V(fin):L Tail*", "WH:S V(fin):L Tail*", "WH:w \"to\":to V(base):v Tail*"]),
+        Rule(name: "Asked", alts: ["WH:w Np:S COP:x Tail*", "WH:w Np:S Aux:x NOT:neg? Chain? V:L Tail*", "WH:S Aux:x NOT:neg? Chain? V:L Tail*", "WH:w Np:S V(fin):L Tail*", "WH:S V(fin):L Tail*", "WH:w \"to\":to V(base):v Tail*"]),
         // Two clauses, each read alone: a condition before or after what it is put on, and a second deed of the same one.
         Rule(name: "Order", alts: ["V(base):L Tail*"]),
-        Rule(name: "Asking", alts: ["WH:w? Aux:x NOT:neg? Np:S V:L Tail*", "WH:w? COP:x NOT:neg? Np:S Pred:P Tail*", "WH:S V(fin):L Tail*"]),
-        Rule(name: "Vp", alts: ["V(fin):L Tail Tail*", "Aux:x NOT:neg? V:L Tail*", "COP:x NOT:neg? Pred:P Tail*"]),
+        Rule(name: "Asking", alts: ["WH:w? Aux:x NOT:neg? Np:S ADV? Chain? V:L Tail*", "WH:w? COP:x NOT:neg? Np:S Pred:P Tail*", "WH:S V(fin):L Tail*"]),
+        Rule(name: "Vp", alts: ["V(fin):L Tail Tail*", "Aux:x NOT:neg? ADV? Chain? V:L Tail*", "COP:x NOT:neg? Pred:P Tail*"]),
         Construction(name: "condition-first", first: true, penalty: 1, seq: "\"if\" Sub:b Sub:a END", means: "none", level: B1, meaning: (head: "Assert halves op=if", direction: Input),
             examples: ["If you ask the smith, he will help you."]),
         Construction(name: "condition-order", first: true, penalty: 1, seq: "\"if\" Sub:b Order:a END", means: "none", level: B1, meaning: (head: "Assert halves op=if", direction: Input),

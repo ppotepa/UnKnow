@@ -85,23 +85,39 @@ fn asked(tree: &Tree, root: usize, words: &[Word], doer: Option<NodeId>, ents: &
             inner(now(past(form))).read(None, Some(&verbs(verb, |f| f != VForm::Ing)), roles, ents, names)
         }
         (Some(aid), Some(verb)) => {
-            let is = |class: &str| aid.cls.iter().any(|c| c.class == class);
-            let tense = now(if has_past(aid) { Tense::Past } else { Tense::Now });
-            let (attrs, verbs) = if is("MOD") {
-                (under(aid, PLAIN)?, verbs(verb, |f| f == VForm::Base))
-            } else if is("DO") {
-                (tense, verbs(verb, |f| f == VForm::Base))
-            } else if is("HAVE") {
-                (Attrs { aspect: Some(Aspect::Done), ..tense }, verbs(verb, |f| f == VForm::Participle))
-            } else {
-                (Attrs { aspect: Some(Aspect::Ongoing), ..tense }, verbs(verb, |f| f == VForm::Ing))
-            };
+            let (attrs, form) = group(aid, chain(tree, root, words))?;
+            let verbs = verbs(verb, |f| f == form);
             inner(Attrs { negative: part("neg").is_some(), ..attrs }).read(None, Some(&verbs), roles, ents, names)
         }
         (None, None) => None,
     }?;
     // the subject stands where the clause holds it; one that is not held any more would hang on nothing
     (usize::from(id.0) > from).then_some(id)
+}
+
+/// What stands between the first auxiliary of the clause and its verb: "have", "be", "been", "have been", or nothing.
+fn chain<'a>(tree: &Tree, root: usize, words: &'a [Word]) -> &'a [Word] {
+    tree.nodes[root].kids.iter().map(|&k| &tree.nodes[k]).find(|n| n.sym == "Chain").and_then(|n| words.get(n.from..n.to)).unwrap_or(&[])
+}
+
+/// What a verb group says of the deed, from its first auxiliary and what stands behind it, and the form its verb has then: "might have
+/// taken", "has been working", "will be sleeping".
+fn group(aid: &Word, chain: &[Word]) -> Option<(Attrs, VForm)> {
+    let is = |class: &str| aid.cls.iter().any(|c| c.class == class);
+    let tense = Attrs { tense: Some((if has_past(aid) { Tense::Past } else { Tense::Now }, None)), ..PLAIN };
+    let (has, goes) = (is("HAVE") || chain.first().is_some_and(|w| w.text == "have"), chain.last().is_some_and(|w| w.text != "have"));
+    let said = if is("MOD") { under(aid, PLAIN)? } else { tense };
+    Some(match (is("MOD"), has, goes) {
+        // what a modal says of a deed gone by; what would have been has no word in the legend
+        (true, true, false) if said.modality != Modality::None => (Attrs { tense: Some((Tense::Past, None)), ..said }, VForm::Participle),
+        (true, true, _) => return None,
+        (false, true, false) => (Attrs { aspect: Some(Aspect::Done), ..said }, VForm::Participle),
+        (false, true, true) => (Attrs { aspect: Some(Aspect::DoneOngoing), ..said }, VForm::Ing),
+        (_, false, true) => (Attrs { aspect: Some(Aspect::Ongoing), ..said }, VForm::Ing),
+        (true, false, false) => (said, VForm::Base),
+        (false, false, false) if is("DO") => (said, VForm::Base),
+        (false, false, false) => (Attrs { aspect: Some(Aspect::Ongoing), ..said }, VForm::Ing),
+    })
 }
 
 fn has_past(word: &Word) -> bool {

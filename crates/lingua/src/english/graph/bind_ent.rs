@@ -423,6 +423,11 @@ impl AttrSpec {
         let attrs = Attrs { tense, aspect: self.aspect, negative, modality: self.modality.unwrap_or(Modality::None) };
         match self.modal.as_ref().map(|path| words_at(path, tree, words)) {
             None => Some(attrs),
+            // "He might have taken it.": the row says the deed is gone by, and the modal how sure or how right it was
+            Some(Found::Words([modal])) if attrs.tense.is_some() => {
+                let said = super::clause::under(modal, attrs)?;
+                (said.modality != Modality::None).then_some(Attrs { tense: attrs.tense, ..said })
+            }
             Some(Found::Words([modal])) => super::clause::under(modal, attrs),
             Some(_) => None,
         }

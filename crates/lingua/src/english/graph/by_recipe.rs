@@ -18,6 +18,8 @@ pub(super) fn message(recipe: &Recipe, tree: &Tree, words: &[Word], cx: &Languag
     };
     // under a modal the clause of the speaker's own deed promises, offers or refuses it
     let m = match (recipe.modal(tree, words), fill_line("{S}", tree, words)) {
+        // "I would not blame you.": what would be is told, and binds nobody
+        _ if m.act == mcl::Act::Assert && recipe.supposes(tree, words) => m,
         (Some(modal), Some(who)) if m.act == mcl::Act::Assert => taken_up(&m, modal, &[who]).unwrap_or(m),
         (Some(_), _) if m.act == mcl::Act::AskIf => favour(m),
         _ => m,
