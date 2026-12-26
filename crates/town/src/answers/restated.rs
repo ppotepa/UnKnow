@@ -408,12 +408,12 @@ mod tests {
     fn here_narrows_a_doing_and_not_a_living_or_a_being() {
         let far = |text: &str| without_here(&Message::parse(text).expect("a message"), Some(4)).map(|m| m.spell());
         let plain = Message::parse(&format!("{IF} | n0 Ev Sell agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Bread")).expect("a message").canonical().spell();
-        for place in ["unknown", "place:4", "D Town given"] {
+        for place in ["unknown", "L4", "D Town given"] {
             assert_eq!(far(&format!("{IF} | n0 Ev Sell agent:n1 theme:n2 place:n3 t:now | n1 En addressee | n2 En D Bread | n3 En {place}")).as_deref(), Some(plain.as_str()), "{place}");
         }
-        assert_eq!(far(&format!("{IF} | n0 Ev Sell agent:n1 theme:n2 place:n3 t:now | n1 En addressee | n2 En D Bread | n3 En place:5")), None, "another place");
-        assert_eq!(far(&format!("{IF} | n0 Ev Live agent:n1 place:n2 t:now | n1 En addressee | n2 En place:4")), None);
-        assert_eq!(far(&format!("{IF} | n0 Ev Sleep agent:n1 place:n2 t:now | n1 En addressee | n2 En place:4")), None, "the place is what is asked");
+        assert_eq!(far(&format!("{IF} | n0 Ev Sell agent:n1 theme:n2 place:n3 t:now | n1 En addressee | n2 En D Bread | n3 En L5")), None, "another place");
+        assert_eq!(far(&format!("{IF} | n0 Ev Live agent:n1 place:n2 t:now | n1 En addressee | n2 En L4")), None);
+        assert_eq!(far(&format!("{IF} | n0 Ev Sleep agent:n1 place:n2 t:now | n1 En addressee | n2 En L4")), None, "the place is what is asked");
     }
 
     #[test]

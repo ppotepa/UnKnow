@@ -12,9 +12,11 @@ mod facts;
 mod dealing;
 mod confirm;
 mod rest;
+mod rungs;
 mod work_need;
 
 pub use entry::*;
+pub(in crate::reply) use rungs::ladder_or;
 use work_need::respond_one;
 
 use super::*;
@@ -576,25 +578,4 @@ fn asks_of_life(m: &lingua::mcl::Message) -> bool {
     let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return false };
     let is = |role: Role, ent: Ent| roles.iter().any(|(r, id)| *r == role && m.nodes.get(usize::from(id.0)) == Some(&Node::En(ent.clone())));
     m.act == MAct::AskWh && legend::name_of(*concept) == "Be" && is(Role::Theme, Ent::Asked) && is(Role::Quality, Ent::Addressee)
-}
-
-/// A question with no ready answer climbs the ladder (answers/fallback.rs) when it is on; off, it is `old`.
-#[allow(clippy::too_many_arguments)]
-pub(in crate::reply) fn ladder_or(me: PersonId, asker: PersonId, now: GameTime, reg: Register, g: &Ground, tr: &Trade, utt: &Utterance, c: Option<&Content>, old: SpeechPlan) -> SpeechPlan {
-    if tr.ladder {
-        let lad = answers::fallback::Lad { me, asker, now, reg, g, again: tr.again };
-        // What is the listener's own (a favourite food) nobody else is asked about.
-        if c.is_some_and(|c| c.owner == Arg::Addressee) {
-            resting_on(tr, crate::basis::Basis::Formula);
-            return answers::fallback::dont_know(&lad);
-        }
-        // Packet O6: a yes-or-no question about an event is "I don't know.", not a referral to a trade.
-        match tr.intent.then(|| answers::fallback::unknown_event(&lad, utt.act, c)).flatten() {
-            Some(p) => { resting_on(tr, crate::basis::Basis::Formula); p }
-            None => match tr.canon.then(|| c.and_then(|c| answers::fallback::far_referral(&lad, c))).flatten() {
-                Some(p) => { resting_on(tr, crate::basis::Basis::Inferred("referral")); p }
-                None => { resting_on(tr, crate::basis::Basis::Formula); answers::fallback::ladder(&lad, utt.act, c) }
-            },
-        }
-    } else { old }
 }

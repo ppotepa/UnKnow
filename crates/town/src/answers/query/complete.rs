@@ -1,5 +1,5 @@
 //! The no of a model that is whole (packet Q rule 6): a yes-or-no question about the one who answers, of an event whose every
-//! true fact the self model lists (`selfmodel::complete`), that no record agrees with. The nearest record of the same event
+//! true fact the self model lists (`selfmodel::listed`), that no record agrees with. The nearest record of the same event
 //! answers it ("I need flour." to "Do you need bread?"); with none, the question's own content is denied ("I do not need
 //! anything."). Never for an incomplete family, never about another person, never of one who keeps itself to itself.
 use super::*;
@@ -27,7 +27,7 @@ pub(super) fn no(q: &Query, question: &Message, found: &mut Vec<Cand>) {
     let Some((concept, _, qattrs)) = event(question) else { return };
     // "What are you afraid of?" with no fear held is denied, not left unknown
     let wh = question.act == MAct::AskWh && lingua::mcl::legend::name_of(concept) == "Frighten" && asked_role(question) == Some(Role::Agent);
-    if !(question.act == MAct::AskIf || wh) || qattrs.negative || !super::selfmodel_complete(concept) || !about_me(question) {
+    if !(question.act == MAct::AskIf || wh) || qattrs.negative || super::super::selfmodel::listed(concept) != super::super::selfmodel::Listed::Whole || !about_me(question) {
         return;
     }
     // where it lives and works is told to anyone; needs, wants and fears are not
@@ -56,6 +56,37 @@ pub(super) fn no(q: &Query, question: &Message, found: &mut Vec<Cand>) {
         }
     };
     push(found, SELF, Found { message, basis: Basis::SelfModel, certainty: Certainty::Sure });
+}
+
+/// "I do not need a worker. I need flour.": a thing of some kind asked of a set the one who answers holds whole, that is not in it,
+/// is denied, with the nearest of the set after it. Only of a ware: what else one may be short of (money, company) the set does not
+/// list. Asked at the last resort only: the arms of the work and the stock know more of
+/// some things than the set does. None of a thing known to both or named.
+pub(super) fn object_denied(q: &Query, question: &Message) -> Option<Vec<Found>> {
+    use super::super::selfmodel::{self, Listed};
+    let (concept, roles, attrs) = event(question)?;
+    let me = roles.iter().any(|(r, id)| *r == Role::Agent && node(question, *id) == Some(&Node::En(Ent::Addressee)));
+    let thing = roles.iter().find(|(r, _)| *r == Role::Theme).and_then(|(_, id)| match node(question, *id)? {
+        Node::En(Ent::Desc { concept, of: None, given: false, .. } | Ent::Kind(concept)) => Some(*concept),
+        _ => None,
+    })?;
+    if question.act != MAct::AskIf || attrs.negative || attrs.modality != Modality::None || tense(attrs) != Tense::Now || !me || roles.len() != 2
+        || crate::concepts::item_of_mcl(thing).is_none() || selfmodel::listed(concept) != Listed::Whole || selfmodel::private(q.me, q.asker, q.now, q.g) {
+        return None;
+    }
+    let own = |message: Message| Found { message, basis: Basis::SelfModel, certainty: Certainty::Sure };
+    let mut said = crate::memory::bound(question, q.asker, q.me)?;
+    // the facts name the first need only: another good its work is short of is needed as well
+    let needed = lingua::concepts::from_mcl(thing).is_some_and(|item| selfmodel::wants::needs(q.me, item, q.g, q.now));
+    if needed && concept != lingua::concepts::Concept::Need.mcl() {
+        return None;
+    }
+    if let Some(Node::Ev { attrs, .. }) = said.nodes.first_mut() {
+        attrs.negative = !needed;
+    }
+    let nearest = selfmodel::facts(q.me, q.asker, q.now, q.g).into_iter()
+        .find(|m| !needed && event(m).is_some_and(|(c, _, a)| c == concept && !a.negative && tense(a) == Tense::Now));
+    Some(std::iter::once(own(said)).chain(nearest.map(own)).collect())
 }
 
 /// Turns "what frightens me" into "I am not afraid.": the one frightened is, and is not, afraid.

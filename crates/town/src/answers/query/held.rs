@@ -509,7 +509,7 @@ fn third_state(me: u32, asker: u32, asked: Option<MConcept>, f: &Found) -> bool 
 /// the town, the board, what the asker told and a state held of others: the arms of the present state (the stock, the
 /// ladder) say what the world is now, and a record of a past day is not that. A yes-or-no question about the one
 /// asked is answered early from the self model only, and at the last resort from every source.
-fn keeps(q: &Query, question: &Message, early: bool) -> impl Fn(&Found) -> bool {
+pub(super) fn keeps(q: &Query, question: &Message, early: bool) -> impl Fn(&Found) -> bool {
     let past = event(question).is_some_and(|(_, _, a)| tense(a) == Tense::Past);
     let (asker, yes_no) = (q.asker, question.act == MAct::AskIf);
     let (me, asked) = (q.me.0, event(question).map(|(c, _, _)| c));

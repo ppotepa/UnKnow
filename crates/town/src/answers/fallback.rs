@@ -142,7 +142,14 @@ pub fn unknown_event(a: &Lad, act: Act, c: Option<&Content>) -> Option<SpeechPla
     let event = act == Act::AskIf
         && c.pred.is_verb()
         && !matches!(c.pred, Concept::Be | Concept::Have | Concept::Know | Concept::Want | Concept::Need | Concept::Cost | Concept::Own);
-    event.then(|| dont_know(a))
+    // Of what it does itself a resident does not doubt aloud ("I don't know if I ..."): the bare words stand.
+    let mine = [&c.agent, &c.patient, &c.thing, &c.owner].into_iter().any(|x| *x == Arg::Addressee);
+    event.then(|| if mine { dont_know(a) } else { not_known_asked(a, act, Some(c)) })
+}
+
+/// "I don't know who buys pots.": the question itself under a not-knowing, the bare words where it cannot be said back.
+pub(crate) fn not_known_asked(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
+    c.and_then(|c| not_known(a, act, c)).unwrap_or_else(|| dont_know(a))
 }
 
 /// Packet Z2b: a question about what lies far (the king, the capital, the sea, the mountains, dragons) that nobody here
@@ -391,6 +398,23 @@ mod tests {
         assert!(unknown_event(&a, Act::AskWh(Wh::Where), Some(&give)).is_none());
         assert!(unknown_event(&a, Act::AskIf, Some(&Content::new(Concept::Be))).is_none());
         assert!(unknown_event(&a, Act::AskIf, None).is_none());
+    }
+
+    #[test]
+    fn an_event_not_known_is_said_back_and_ones_own_doing_is_not_doubted() {
+        let t = town();
+        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let a = Lad { me: PersonId(0), asker: PersonId(t.sim.world().people.len() as u32), now: GameTime(40_000), reg: Register::Plain, g: &g, again: None };
+        let said = |agent: Arg| {
+            let mut c = Content::new(Concept::Sell);
+            c.agent = agent;
+            c.thing = Arg::Thing { concept: Concept::Bread, det: lingua::marks::Det::Bare, referent: None };
+            unknown_event(&a, Act::AskIf, Some(&c)).map(|p| crate::test_tongue::tongue().realize(&p, &LanguageContext::everything()).text)
+        };
+        let other = said(Arg::Name("Bes".into())).expect("an event");
+        assert!(other.contains("Bes") && other.contains("bread"), "{other}");
+        let mine = said(Arg::Addressee).expect("an event");
+        assert!(mine.contains("know") && !mine.contains("bread"), "{mine}");
     }
 
     fn about(k: Concept) -> Content {

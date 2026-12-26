@@ -29,6 +29,8 @@ mod beyond;
 mod semantic;
 mod names;
 mod complete;
+mod near;
+pub(crate) use near::{near, Near};
 use beyond::{believed, forebear_of, forebear_of_me};
 pub(crate) use beyond::{canon_asked, canon_found, certainty_of};
 /// The one asked, the asker and the moment, with what the town gives to a reply.
@@ -183,7 +185,6 @@ fn covers(q: &Query, question: &Message, record: &Message) -> Option<Coverage> {
 use semantic::{agrees, coverage, roles_agree, Coverage};
 pub(crate) use semantic::general;
 pub(crate) use names::unknown_name;
-use super::selfmodel::complete as selfmodel_complete;
 
 fn push(found: &mut Vec<Cand>, source: u8, f: Found) {
     push_covering(found, source, f, Coverage::whole());

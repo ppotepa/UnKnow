@@ -1,0 +1,175 @@
+use super::*;
+use crate::project::Projects;
+use crate::speech::resident_stands;
+use kernel::Unit;
+use lingua::speech_plan::LanguageContext;
+use overmind::{Persona, Society};
+use sim::Sim;
+use world::things::Stand;
+use world::{Params, Pos, Sheet, Skill, Temperament};
+
+struct Town {
+    sim: Sim,
+    soc: Society,
+    projects: Projects,
+    stands: Vec<Stand>,
+}
+
+fn town() -> Town {
+    let sim = Sim::new(genesis::generate(&Params { seed: 1, ..Params::default() }));
+    let h = Unit::HALF;
+    let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
+    let soc = Society::from_world(sim.world(), persona, sim.now());
+    let mut stands = resident_stands(&sim);
+    stands.push(Stand::outdoors(PersonId(sim.world().people.len() as u32), Pos::new(0, 0)));
+    Town { sim, soc, projects: Projects::new(), stands }
+}
+
+fn with<T>(t: &Town, me: PersonId, f: &dyn Fn(&Query) -> T) -> T {
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let tr = Trade { basis: true, intent: true, ..Trade::OLD };
+    f(&Query { me, asker: PersonId(t.sim.world().people.len() as u32), now: t.sim.now(), g: &g, tr: &tr })
+}
+
+fn asked(text: &str) -> Message {
+    Message::parse(text).expect("a message")
+}
+
+/// The sentences of the nearest, and whether they answer.
+fn said(t: &Town, me: PersonId, text: &str) -> Option<(Vec<String>, bool)> {
+    let near = with(t, me, &|q| near(q, &asked(text), Register::Plain, &|_| true))?;
+    let texts = near.plans.iter().map(|(p, _)| crate::test_tongue::tongue().realize(p, &LanguageContext::everything()).text).collect();
+    Some((texts, near.answers))
+}
+
+fn spelled(t: &Town, me: PersonId, text: &str) -> Vec<(Coverage, String)> {
+    with(t, me, &|q| candidates(q, &asked(text)).into_iter().map(|c| (c.cover, c.found.message.spell())).collect())
+}
+
+/// Somebody whose own facts say what they make, and the name of the ware.
+fn maker(t: &Town) -> (PersonId, String) {
+    (0..t.sim.world().people.len() as u32).map(PersonId).find_map(|me| {
+        let made = with(t, me, &|q| super::super::super::selfmodel::facts(me, q.asker, q.now, q.g)).into_iter().find_map(|m| {
+            let (c, roles, _) = event(&m)?;
+            let ware = node(&m, roles.iter().find(|(r, _)| *r == Role::Theme)?.1)?;
+            match ware {
+                Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) if lingua::mcl::legend::name_of(c) == "Make" => Some(lingua::mcl::legend::name_of(*concept).to_string()),
+                _ => None,
+            }
+        })?;
+        Some((me, made))
+    }).expect("somebody makes something")
+}
+
+const IF: &str = "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None";
+const WH: &str = "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None";
+
+fn make(ware: &str, more: &str, nodes: &str) -> String {
+    format!("{IF} | n0 Ev Make agent:n1 theme:n2 {more}t:now | n1 En addressee | n2 En D {ware}{nodes}")
+}
+
+#[test]
+fn a_restriction_nothing_is_held_of_is_left_out_and_owned_up_to() {
+    let t = town();
+    let (me, ware) = maker(&t);
+    let (plain, answers) = said(&t, me, &make(&ware, "", "")).expect("it makes it");
+    assert!(answers && plain.len() == 1, "{plain:?}");
+    let (narrowed, answers) = said(&t, me, &make(&ware, "beneficiary:n3 ", " | n3 En D Farmer q:Plural")).expect("the same");
+    assert!(answers);
+    assert_eq!(narrowed, [plain[0].clone(), "I can't say about farmers.".to_string()]);
+    // what is done now is done today: there is nothing to own up to
+    assert_eq!(said(&t, me, &make(&ware, "time:n3 ", " | n3 En D Today")), Some((plain, true)));
+}
+
+#[test]
+fn a_part_left_out_is_no_answer_to_the_callers_of_the_query() {
+    let t = town();
+    let (me, ware) = maker(&t);
+    let narrowed = make(&ware, "beneficiary:n3 ", " | n3 En D Farmer q:Plural");
+    let covers: Vec<Coverage> = spelled(&t, me, &narrowed).into_iter().map(|(c, _)| c).collect();
+    assert_eq!(covers, [Coverage { met: 2, asked: true, dropped: vec![Role::Beneficiary] }]);
+    assert!(with(&t, me, &|q| ask(q, &asked(&narrowed)).is_empty()));
+    assert!(!with(&t, me, &|q| ask(q, &asked(&make(&ware, "", ""))).is_empty()));
+}
+
+#[test]
+fn what_contradicts_the_question_is_no_candidate() {
+    let t = town();
+    let (me, _) = maker(&t);
+    assert_eq!(spelled(&t, me, &make("Iron", "beneficiary:n3 ", " | n3 En D Farmer q:Plural")), []);
+}
+
+#[test]
+fn the_role_asked_for_that_nothing_fills_leaves_the_fact_beside() {
+    let t = town();
+    let (me, ware) = maker(&t);
+    let buyer = format!("{WH} | n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:now | n1 En addressee | n2 En D {ware} | n3 En asked");
+    let (texts, answers) = said(&t, me, &buyer).expect("what it sells is near");
+    assert!(!answers && texts.len() == 1 && texts[0].starts_with("I sell"), "{texts:?}");
+    // a fact that says only what the question gave is not said back to it
+    let whom_for = format!("{WH} | n0 Ev Make agent:n1 theme:n2 beneficiary:n3 t:now | n1 En addressee | n2 En D {ware} | n3 En asked");
+    assert_eq!(said(&t, me, &whom_for), None);
+}
+
+#[test]
+fn what_kind_of_a_thing_takes_only_what_is_of_the_kind() {
+    let t = town();
+    let (me, _) = maker(&t);
+    let kind = |noun: &str| format!("{WH} | n0 Op Rel n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D {noun} | n3 En asked | n4 Ev Make agent:n5 theme:n2 t:now | n5 En addressee");
+    let food = said(&t, me, &kind("Food")).expect("a food it makes");
+    assert!(food.1 && food.0[0].starts_with("I make"), "{food:?}");
+    assert_eq!(said(&t, me, &kind("Stone")), None);
+}
+
+#[test]
+fn a_ware_not_needed_is_denied_and_a_liking_not_listed_is_not() {
+    let t = town();
+    let (me, _) = maker(&t);
+    let state = |event: &str, noun: &str| format!("{IF} | n0 Ev {event} agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D {noun}");
+    let knife = said(&t, me, &state("Need", "Knife")).expect("the needs are whole");
+    assert!(knife.1 && knife.0[0].starts_with("I don't need"), "{knife:?}");
+    assert_eq!(said(&t, me, &state("Like", "Fish")), None, "the likings are the strong ones only");
+    assert_eq!(said(&t, me, &state("Need", "Coin")), None, "money is on no list");
+}
+
+/// The sentences of the whole reply to a line of the visitor.
+fn reply_to(t: &Town, me: PersonId, line: &str) -> Vec<String> {
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let tr = Trade { organic: true, basis: true, intent: true, canon: true, ladder: true, ..Trade::OLD };
+    let mut ctx = know::context::Context::new(1);
+    ctx.owner = Some(PersonId(t.sim.world().people.len() as u32));
+    let heard = crate::test_tongue::tongue().analyze(line, &LanguageContext::everything());
+    let turn = crate::reply::respond(me, &heard, &mut ctx, &g, t.sim.now(), 0, &tr).expect("a reply");
+    turn.parts.iter().map(|p| crate::test_tongue::tongue().realize(&p.said.plan, &LanguageContext::everything()).text).collect()
+}
+
+#[test]
+fn a_question_in_other_words_is_answered_the_same() {
+    let t = town();
+    let (me, _) = maker(&t);
+    for (plain, other) in [
+        ("What do you do?", "What kind of work do you do here?"),
+        ("Do you need help?", "Do you need a helper?"),
+        ("Do you need help?", "Are you looking for a helper?"),
+    ] {
+        assert_eq!(reply_to(&t, me, plain), reply_to(&t, me, other), "{other}");
+    }
+}
+
+#[test]
+fn tools_for_farmers_are_tools_and_farmers_are_owned_up_to() {
+    let t = town();
+    let smith = t.sim.world().people.iter().find(|p| p.trade == "smith").expect("a smith").id;
+    let plain = reply_to(&t, smith, "Do you make tools?");
+    let narrowed = reply_to(&t, smith, "Do you make tools for farmers?");
+    assert!(plain[0].starts_with("I make"), "{plain:?}");
+    assert_eq!(narrowed, [plain[0].clone(), "I can't say about farmers.".to_string()]);
+}
+
+#[test]
+fn a_buyer_not_known_is_said_so_beside_what_is_sold() {
+    let t = town();
+    let (me, ware) = maker(&t);
+    let said = reply_to(&t, me, &format!("Who do you sell {} to?", ware.to_lowercase()));
+    assert!(said.len() == 2 && said[0].contains("know") && said[1].starts_with("I sell"), "{said:?}");
+}

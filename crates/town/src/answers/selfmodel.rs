@@ -75,11 +75,25 @@ fn keep(out: &mut Vec<Message>, say: Say, me: PersonId, asker: PersonId) {
     out.extend(crate::memory::bound(&message, me, asker));
 }
 
-/// Whether the model lists every true fact of an event about the one who answers (needs, wants, fears, the
-/// home and the work; the habits of a day are listed for yesterday only, so they are not whole), and not only the strong cases (likings, trust): a yes-or-no about itself that no
-/// fact agrees with is then a no.
-pub(crate) fn complete(event: lingua::mcl::Concept) -> bool {
-    [Concept::Need, Concept::Want, Concept::Frighten, Concept::Live, Concept::WorkV].iter().any(|c| c.mcl() == event)
+/// How the model lists the facts of an event about the one who answers.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Listed {
+    /// Every true one (needs, wants, fears, the home and the work): what is not in the list is not so, and a yes-or-no question
+    /// that no fact agrees with is a no.
+    Whole,
+    /// Some: only the strong cases (likings, trust), or the doings of one day. That a thing is not listed says nothing of it, so
+    /// it is not known, never denied.
+    Sparse,
+}
+
+/// The declaration of the model as a source: which of its sets are held whole. The stock is another source and says its own no
+/// (`reply/respond/dealing.rs`).
+pub(crate) fn listed(event: lingua::mcl::Concept) -> Listed {
+    if [Concept::Need, Concept::Want, Concept::Frighten, Concept::Live, Concept::WorkV].iter().any(|c| c.mcl() == event) {
+        Listed::Whole
+    } else {
+        Listed::Sparse
+    }
 }
 
 /// Whether the one who answers keeps itself to itself with this asker: feelings, fears and people are then not listed,
