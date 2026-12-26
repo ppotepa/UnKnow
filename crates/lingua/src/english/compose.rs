@@ -102,7 +102,16 @@ pub fn compose_in(c: &Clause, style: Style, manner: Manner) -> Result<String, &'
 /// The words as speech writes them: contracted where the style asks, and "I" a capital. The one place
 /// where a word list becomes spoken words; every form of a line goes through it.
 fn speak(words: &[String], style: Style) -> Vec<String> {
-    let words = if style.contract { contract(words) } else { words.to_vec() };
+    let mut words = if style.contract { contract(words) } else { words.to_vec() };
+    // uncontracted, "can't" is the one word "cannot"
+    let mut i = 0;
+    while i + 1 < words.len() {
+        if words[i].eq_ignore_ascii_case("can") && words[i + 1] == "not" {
+            words[i] = format!("{}not", words[i]);
+            words.remove(i + 1);
+        }
+        i += 1;
+    }
     words.into_iter().map(capital_i).collect()
 }
 
