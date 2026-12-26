@@ -274,7 +274,8 @@ impl Chat {
                             reply::Dialogue::DayMore(day) => Some((day, false, None)),
                             reply::Dialogue::ToldMore => c.story.as_ref().and_then(|s| s.topic.clone()).map(|topic| (0, false, Some(topic))),
                             reply::Dialogue::Ordinary => p.heard.readings.first().map(|r| self.language.heard(r).0)
-                                .filter(|m| crate::answers::telling::open(m)).map(|topic| (0, true, Some(topic))),
+                                .filter(crate::answers::telling::open)
+                                .map(|topic| (0, true, Some(crate::answers::telling::anchor_topic(topic, p.heard_at)))),
                             _ => None,
                         };
                         let complete = worded_parts.iter().filter(|part| fresh && part.complete);

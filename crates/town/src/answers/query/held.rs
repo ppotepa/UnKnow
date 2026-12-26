@@ -13,6 +13,7 @@ use world::Evidence;
 
 use super::*;
 use crate::answers::people::{tells, Tells};
+use crate::answers::when::RequestedDay;
 use crate::answers::Said as _;
 use crate::player_facts::{Fact, Kind as FactKind};
 
@@ -232,10 +233,14 @@ fn untimed(m: &mut Message) {
 /// The beliefs that answer role for role.
 fn strict(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
     let Some((_, _, qattrs)) = event(question) else { return };
+    let requested = RequestedDay::of(question, q.tr.heard.unwrap_or(q.now));
     for h in beliefs(q, open) {
         let record = h.claim.message();
         let Some((concept, _, _)) = event(record) else { continue };
-        // The day a question gives is no role of a belief: its time is judged from the claim.
+        // Role comparison below deliberately omits Time. Check it against the event day here.
+        if h.claim.is_deed() && requested.rejection(h.claim.day()).is_some() {
+            continue;
+        }
         // The reader gives "What did I kill?" the present: what the asker told of a deed of their own answers it all the same.
         let own_told = question.act == MAct::AskWh && h.teller == Some(q.asker) && h.claim.is_deed() && past_held(q, h);
         if !(fits_tense(q, qattrs, h) || own_told && tense(qattrs) == Tense::Now) {
@@ -258,6 +263,7 @@ fn role_node<'a>(m: &'a Message, role: Role) -> Option<&'a Node> {
 /// is held instead, as a record and with its certainty; it never says no.
 fn instead(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
     let Some((_, _, qattrs)) = event(question) else { return };
+    let requested = RequestedDay::of(question, q.tr.heard.unwrap_or(q.now));
     let object = role_node(question, Role::Patient).or_else(|| role_node(question, Role::Theme)).is_some();
     for (differs, needs_object) in [(Role::Agent, true), (Role::Place, false)] {
         let Some(Node::En(given)) = role_node(question, differs) else { continue };
@@ -268,6 +274,10 @@ fn instead(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
         }
         let used = |r: Role| r != differs && r != Role::Time;
         for h in beliefs(q, open) {
+            // A correction may supply another agent or place, not another day.
+            if h.claim.is_deed() && requested.rejection(h.claim.day()).is_some() {
+                continue;
+            }
             let record = h.claim.message();
             let Some((concept, _, _)) = event(record) else { continue };
             let Some(Node::En(other)) = role_node(record, differs) else { continue };

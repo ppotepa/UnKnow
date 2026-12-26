@@ -555,6 +555,125 @@ fn a_feeling_told_in_the_present_still_holds_the_days_after() {
 }
 
 #[test]
+fn befell_respects_day() {
+    use crate::answers::{nonanswer, telling};
+    use crate::trace::Trace;
+    use std::cell::RefCell;
+
+    let mut t = town();
+    let me = p(1);
+    // Three events on the delivery day would otherwise fill the cap before the one requested.
+    for by in 3..=5 {
+        hold(&mut t, me, attack(by, 1, 70), 94);
+    }
+    hold(&mut t, me, attack(6, 1, 69), 94);
+    hold(&mut t, me, attack(7, 1, 68), 94);
+    let mut undated = *attack(8, 1, 67).gist();
+    undated.time = world::Moment::Unknown;
+    let unknown = Claim::from_gist(&undated);
+    assert_eq!(unknown.day(), None);
+    hold(&mut t, me, unknown, 94);
+
+    let midnight = GameTime(70 * GameTime::DAY);
+    let before = GameTime(midnight.0 - 1);
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let run = |m: &Message, heard, told: &[u64]| {
+        let cell = RefCell::new(Trace::default());
+        let tr = Trade { basis: true, heard: Some(heard), trace: Some(&cell), ..Trade::OLD };
+        let q = Query { me, asker: asker(&t), now: midnight, g: &g, tr: &tr };
+        let answer = telling::befell(&q, m, Register::Plain, told);
+        (answer, cell.into_inner().answers.unwrap())
+    };
+    let ask = |time: &str| Message::parse(&format!("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen patient:n1 time:n2 topic:n3 t:past | n1 En addressee | n2 {time} | n3 En asked")).unwrap();
+    let selected = |a: &crate::trace::AnswerTrace| a.choices.iter().filter(|c| c.outcome == "selected")
+        .map(|c| c.evidence.unwrap().day).collect::<Vec<_>>();
+    let today = ask("En D Today");
+    let (answer, trace) = run(&today, before, &[]);
+    assert_eq!(selected(&trace), [Some(69)]);
+    assert!(trace.choices.iter().any(|c| c.outcome == "undated-event"));
+    assert_eq!(trace.choices.iter().filter(|c| c.outcome == "outside-day").count(), 4);
+    assert!(trace.lab_text().contains("time=checked"));
+    let parts = answer.unwrap().parts;
+    assert_eq!(parts.len(), 1);
+    let key = telling::key_of(&parts[0].said.plan).unwrap();
+    assert!(run(&today, before, &[key]).0.is_none(), "no spill into other days on a continuation");
+    assert_eq!(selected(&run(&today, midnight, &[]).1), [Some(70); 3]);
+    assert_eq!(selected(&run(&ask("En D Yesterday"), midnight, &[]).1), [Some(69)]);
+    assert_eq!(selected(&run(&ask("En D Earlier x2 given"), midnight, &[]).1), [Some(68)]);
+    assert_eq!(selected(&run(&ask("Nu 68"), midnight, &[]).1), [Some(68)]);
+    for time in ["Nu 67", "En D Earlier", "En D Tomorrow"] {
+        let (empty, trace) = run(&ask(time), midnight, &[]);
+        assert!(selected(&trace).is_empty());
+        assert_eq!(empty.unwrap().parts[0].said.plan, nonanswer::not_known(None, Register::Plain));
+    }
+}
+
+#[test]
+fn befell_respects_day_in_held_queries_and_corrections() {
+    use crate::answers::day;
+    use lingua::marks::Time;
+
+    let mut t = town();
+    let me = p(1);
+    trust(&mut t, me, 60);
+    hold(&mut t, me, attack(3, 4, 69), 94);
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let tr = Trade { basis: true, ..Trade::OLD };
+    let q = Query { me, asker: asker(&t), now: GameTime(70 * GameTime::DAY), g: &g, tr: &tr };
+    let mut direct = who_attacked(&t, p(4));
+    let mut other = did_attack(&t, p(6), p(4));
+    for (time, expected) in [(Time::Today, 0), (Time::Yesterday, 1)] {
+        day::set_time(&mut direct, &time).unwrap();
+        day::set_time(&mut other, &time).unwrap();
+        let mut strict_rows = Vec::new();
+        strict(&q, &direct, &mut strict_rows, false);
+        assert_eq!(strict_rows.len(), expected);
+        let mut corrections = Vec::new();
+        instead(&q, &other, &mut corrections, false);
+        assert_eq!(corrections.len(), expected);
+        if expected == 1 {
+            let turn = answer(&q, &other, Register::Plain).expect("same-day correction");
+            assert_eq!(turn.parts.len(), 2);
+            assert_eq!(turn.parts[1].link, lingua::plan::Link::Contrast);
+        }
+    }
+}
+
+
+#[test]
+fn befell_respects_day_at_the_start_of_the_world_and_rejects_ambiguous_time() {
+    let now = GameTime(0);
+    let mut m = Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen patient:n1 time:n2 topic:n3 t:past | n1 En addressee | n2 En D Today | n3 En asked").unwrap();
+    let today = RequestedDay::of(&m, now);
+    assert_eq!(today.rejection(Some(0)), None);
+    assert_eq!(today.rejection(None), Some("undated-event"));
+    crate::answers::day::set_time(&mut m, &lingua::marks::Time::Yesterday).unwrap();
+    assert_eq!(RequestedDay::of(&m, now), RequestedDay::Unsupported);
+    m.nodes[2] = Node::Nu { n: 1, coins: false };
+    assert_eq!(RequestedDay::of(&m, now), RequestedDay::Unsupported, "future");
+    m.nodes[2] = Node::Nu { n: 0, coins: true };
+    assert_eq!(RequestedDay::of(&m, now), RequestedDay::Unsupported, "money");
+    m.nodes[2] = Node::En(Ent::Asked);
+    assert_eq!(RequestedDay::of(&m, now), RequestedDay::AskedWhen);
+    assert_eq!(RequestedDay::of(&m, now).rejection(None), Some("undated-event"));
+    m.nodes[2] = Node::Nu { n: 0, coins: false };
+    assert_eq!(RequestedDay::of(&m, now), today);
+    let Node::Ev { roles, .. } = &mut m.nodes[0] else { panic!("event") };
+    roles.push((Role::Time, lingua::mcl::NodeId(2)));
+    assert_eq!(RequestedDay::of(&m, now), RequestedDay::Unsupported);
+}
+#[test]
+fn befell_respects_day_on_more_after_midnight() {
+    use crate::answers::{telling, when::RequestedDay};
+    let now = GameTime(70 * GameTime::DAY);
+    let heard = GameTime(now.0 - 1);
+    let today = Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen patient:n1 time:n2 topic:n3 t:past | n1 En addressee | n2 En D Today | n3 En asked").unwrap();
+    let saved = telling::anchor_topic(today.clone(), heard);
+    assert_eq!(RequestedDay::of(&saved, now), RequestedDay::of(&today, heard));
+    assert_ne!(RequestedDay::of(&today, now), RequestedDay::of(&saved, now));
+}
+
+#[test]
 fn answer_source_trace() {
     use crate::answers::telling;
     use crate::trace::Trace;
