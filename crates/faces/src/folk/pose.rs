@@ -72,6 +72,8 @@ pub(super) struct Pair {
 pub(super) struct Spec {
     who: Arc<figure::Known>,
     mark: u64,
+    /// The figure takes no freedom of its own (`Known::still`). The `mark` says so in the key.
+    still: bool,
     now: Doing,
     from: Option<(Doing, u8)>,
     pub pair: Option<Pair>,
@@ -238,7 +240,7 @@ impl Spec {
             let met = [one, o].map(|of| !strides && of.with.is_some_and(|w| w.met));
             Some(Pair { who: Arc::clone(&o.who.of), mark: o.who.mark, doing, bond, back, first: leads(one, o), gap, one_time, share, met })
         });
-        Spec { who: Arc::clone(&one.who.of), mark: one.who.mark, now, from, pair, on, offset, coarse: false }
+        Spec { who: Arc::clone(&one.who.of), mark: one.who.mark, still: one.who.still, now, from, pair, on, offset, coarse: false }
     }
 
     pub fn key(&self) -> Key {
@@ -276,7 +278,7 @@ impl Spec {
             Some(_) => return None,
         };
         let now = Doing { step, ..self.now };
-        Some(Spec { who: Arc::clone(&self.who), mark: self.mark, now, from: None, pair, on: self.on, offset: self.offset, coarse: self.coarse })
+        Some(Spec { who: Arc::clone(&self.who), mark: self.mark, still: self.still, now, from: None, pair, on: self.on, offset: self.offset, coarse: self.coarse })
     }
 
     /// The poses before this one comes again: the steps of a cycle of the legs, or the beats of all the rounds of what is
@@ -302,10 +304,10 @@ impl Spec {
 
     /// Runs `f` on the actor of this pose and the seconds that go with it.
     fn with_actor<R>(&self, f: impl FnOnce(&Actor, f64) -> R) -> R {
-        let (mut me, mut clock) = moment(&self.who, self.now);
-        let mut was = self.from.map(|(was, share)| (moment(&self.who, was).0, f64::from(share) / 16.0));
+        let (mut me, mut clock) = moment(&self.who, self.now, self.still);
+        let mut was = self.from.map(|(was, share)| (moment(&self.who, was, self.still).0, f64::from(share) / 16.0));
         if let Some(pair) = &self.pair {
-            let (you, theirs) = moment(&pair.who, pair.doing);
+            let (you, theirs) = moment(&pair.who, pair.doing, false);
             let [a, b] = if pair.first { [&me, &you] } else { [&you, &me] };
             let [bond, back] = if pair.first { [pair.bond, pair.back] } else { [pair.back, pair.bond] };
             let [mine, theirs_met] = pair.met;
@@ -380,7 +382,7 @@ impl Spec {
 }
 
 /// The person at a step, and the seconds that go with it.
-fn moment(who: &figure::Known, doing: Doing) -> (Actor<'_>, f64) {
+fn moment(who: &figure::Known, doing: Doing, still: bool) -> (Actor<'_>, f64) {
     let time = match doing.step {
         Step::Once(picture) => {
             let (mut one, clock) = who.at(&who.build.usual, Moment { action: ACTIONS[usize::from(doing.action)], picture });
@@ -391,7 +393,8 @@ fn moment(who: &figure::Known, doing: Doing) -> (Actor<'_>, f64) {
         }
         Step::Stride { n, of } | Step::Loop { n, of, .. } => f64::from(n) / f64::from(of),
     };
-    let style = if matches!(doing.step, Step::Stride { .. }) { &who.build.striding } else { &who.build.usual };
+    // the style of the stride is the usual one without its freedoms, which one who stands still has none of either
+    let style = if still || matches!(doing.step, Step::Stride { .. }) { &who.build.striding } else { &who.build.usual };
     let mut one = actor(who, style, doing);
     (one.cycle, one.phase) = (time.floor(), time - time.floor());
     let clock = time * period(&one);

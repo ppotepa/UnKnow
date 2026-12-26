@@ -107,8 +107,28 @@ fn closest(l: &Known, colours: &[Known]) -> usize {
     at
 }
 
-/// Skin in light and shade: `n` tones (2 or more) out of what the skins show, evenly from dark to pale.
-fn skin_tones(skins: &[[f64; 3]], n: usize) -> Vec<Lab> {
+/// Skin in light and shade: `n` tones (2 or more) out of what the skins show, evenly from dark to pale. `lit`: the
+/// skins are those of who will be seen, each in light and shade already; then at most `n` of them are kept as they
+/// are, those that lie farthest apart, so that lips, the white of an eye and a dark shade each keep a place.
+fn skin_tones(skins: &[[f64; 3]], n: usize, lit: bool) -> Vec<Lab> {
+    if lit && !skins.is_empty() {
+        let all: Vec<Lab> = skins.iter().map(|c| lab_of(c.map(|v| (whole(v) & 255) as u8))).collect();
+        // how strong a colour is counts four times what its lightness does: a lip is not a shade of the cheek
+        let far = |a: &Lab, b: &Lab| (a[0] - b[0]).powi(2) + 4.0 * ((a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2));
+        let mut at = (0..all.len()).fold(0, |best, i| if all[i][0] < all[best][0] { i } else { best });
+        let mut out = vec![all[at]];
+        let mut least: Vec<f64> = all.iter().map(|l| far(l, &all[at])).collect();
+        while out.len() < n.min(all.len()) {
+            // the first of those that are as far
+            at = (0..all.len()).fold(0, |best, i| if least[i] > least[best] { i } else { best });
+            out.push(all[at]);
+            for (l, d) in all.iter().zip(&mut least) {
+                *d = d.min(far(l, &all[at]));
+            }
+        }
+        out.sort_by(|a, b| a[0].total_cmp(&b[0]));
+        return out;
+    }
     let mut labs: Vec<Lab> = if skins.is_empty() {
         Ready::named("town32").map_or(Vec::new(), |r| r.skin_colours().into_iter().map(lab_of).collect())
     } else {
@@ -167,7 +187,9 @@ pub(super) fn from_scene(threads: usize, seen: &Seen, count: usize) -> (Vec<[u8;
     } else {
         0
     };
-    let mut fixed: Vec<Known> = if tones > 0 { skin_tones(&seen.skins, tones).into_iter().map(Known::of).collect() } else { Vec::new() };
+    let mut fixed: Vec<Known> = if tones > 0 { skin_tones(&seen.skins, tones, seen.lit).into_iter().map(Known::of).collect() } else { Vec::new() };
+    // skins given in light and shade may be fewer than the places kept for them
+    let tones = fixed.len();
     // the blackest and the brightest of the picture stay
     let mut by_light = tints.clone();
     by_light.sort_by(|a, b| a.l.lab[0].total_cmp(&b.l.lab[0]));

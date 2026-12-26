@@ -66,6 +66,9 @@ pub(crate) struct Wish {
     pub threads: usize,
     pub lying: Arc<Vec<Lying>>,
     pub states: Arc<States>,
+    /// The colours of the people who were in the room last (`World::colours`): the palette of a picture through
+    /// somebody's eyes is made with them. They do not make a wish another wish.
+    pub folk: Option<Arc<World>>,
     /// The pictures there are.
     pub have: Vec<Name>,
     pub wants: Vec<Want>,
@@ -143,7 +146,9 @@ impl Maker {
                 continue;
             }
             self.light(&room.level, &name, wish);
-            self.view.styled(&wish.styles, false).look(camera).draw(None);
+            // through somebody's eyes the people are near: their colours go into the palette and the light is soft on them
+            self.view.sight.close = if eye.is_some() { crate::MET_INSIDE } else { solid::Close::default() };
+            self.view.styled(&wish.styles, false).look(camera).draw(eye.and(wish.folk.clone()));
             let mut view = self.view.hand();
             view.marks.walls = room.level.walls(&view.sight.world);
             let mut maps = self.view.maps();

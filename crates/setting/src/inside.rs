@@ -76,6 +76,8 @@ pub(crate) struct Inside {
     frame: Vec<u32>,
     /// What `frame` was drawn from: while all of it is the same, the frame is not drawn again.
     from: Option<From>,
+    /// The colours of the people drawn last, for the palette of a talk's picture (`InsideWish::folk`).
+    folk: Option<Arc<World>>,
 }
 
 /// What a frame of a room is made of, besides the styles and the size: the picture and the answers there were when it
@@ -136,6 +138,7 @@ impl Inside {
             eye: None,
             frame: Vec::new(),
             from: None,
+            folk: None,
         };
         (inside, maker)
     }
@@ -389,7 +392,7 @@ impl Scene for Inside {
             return None;
         }
         let have = self.pictures.iter().map(|p| p.name.clone()).collect();
-        let wish = Arc::new(InsideWish { got: self.got, size: self.size, styles: self.styles.clone(), threads: crate::shared(self.threads)[0], lying: self.lying.clone(), states: self.states.clone(), have, wants });
+        let wish = Arc::new(InsideWish { got: self.got, size: self.size, styles: self.styles.clone(), threads: crate::shared(self.threads)[0], lying: self.lying.clone(), states: self.states.clone(), folk: self.folk.clone(), have, wants });
         self.asked = Some(wish.clone());
         Some(Work::Inside(wish))
     }
@@ -416,6 +419,8 @@ impl Scene for Inside {
         // the one shown last is the last to go
         let mut p = self.pictures.remove(i);
         self.shown = Some(p.name.clone());
+        // their colours are kept for the palette of a talk that may begin
+        self.folk = folk.as_ref().map(|folk| Arc::new(folk.colours(|l| l.thing >= 0)));
         // the people come first: they get the shadows of the lamps
         let mut movers = folk.map_or_else(World::new, Arc::unwrap_or_clone);
         p.level.live(&self.states, clock, &mut movers);

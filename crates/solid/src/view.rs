@@ -48,7 +48,7 @@ pub use marks::Marks;
 use pane::Pane;
 pub use pictures::Aside;
 pub use seen::seen_in;
-pub use sight::Sight;
+pub use sight::{Close, Fore, Sight};
 pub use steps::{Parts, Work};
 pub use window::Held;
 
@@ -216,6 +216,7 @@ impl View {
                 near_used: false,
                 inside: false,
                 stand_out: 0.0,
+                close: Close::default(),
             },
             still: Layer::new(false),
             live: Layer::new(true),

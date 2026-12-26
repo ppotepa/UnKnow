@@ -13,7 +13,7 @@ use crate::math::{add, app, clamp, hash, mix, mul, step, unit, TAU, V3};
 use crate::mesh::{Hit, Stuff};
 use crate::shade::Shade;
 use crate::style::{Drawing, Edges, Style};
-use crate::view::Sight;
+use crate::view::{Close, Sight};
 use crate::world::Lump;
 
 /// The colour of ink.
@@ -285,7 +285,7 @@ impl<'a> Painter<'a> {
             false => n2,
             true if q > 1 && self.tint_of(desk.ids[0]).m.tex.is_some() => {
                 // of people in a crowd as little is asked as of what stands still
-                if l.live && self.sight.crowd.is_none() {
+                if l.live && (self.sight.crowd.is_none() || self.sight.close.whole) {
                     n2
                 } else {
                     2
@@ -347,10 +347,17 @@ impl<'a> Painter<'a> {
         let (s, light, m) = (self.style, &self.sight.light, tint.m);
         let mpp = self.breadth(p.depth);
         let body = self.sight.crowd.as_ref().filter(|_| p.moving).and_then(|c| c.who((p.id - P0) as usize));
-        let lit = match body {
-            Some(body) => self.light_on(body, p.at, p.slope, tint.leafy(), self.spin_at(x, y)),
-            None => self.light_at(p.at, p.slope, tint.leafy(), self.spin_at(x, y)),
+        // a person seen from near: what moves and is no thing of the world
+        let person = p.moving && self.sight.movers.as_ref().is_some_and(|w| ((p.id - P0) as usize) < w.use_from);
+        let close = if person { self.sight.close } else { Close::default() };
+        let mut lit = match body {
+            Some(body) => self.light_on(body, p.at, p.slope, tint.leafy(), self.spin_at(x, y), close.wrap),
+            None => self.light_at(p.at, p.slope, tint.leafy(), self.spin_at(x, y), close.wrap),
         };
+        if let Some(fore) = close.fore.filter(|_| !self.layer.t.flat) {
+            let more = fore.strength * fore.falls(self.layer.t.eye, p.at, p.slope);
+            lit.now = lit.now.map(|v| v * fore.keep + more);
+        }
         let corner = self.corner(desk, x, y, p, mpp);
         let line = self.line(x, y, p, mpp);
         // light of the place: how strong it is goes over the colour, its hue with it; or it chooses the tone and only
@@ -369,7 +376,7 @@ impl<'a> Painter<'a> {
         let shaped = shape * (1.0 - 0.15 * s.corners * corner);
         let in_tone = |v: f64| (0.62 + (v - 0.62) * s.contrast) * by;
         let at = p.at;
-        *c = if self.smooth && !same && desk.picks.len() > 1 {
+        *c = if (self.smooth && !same || close.blend) && desk.picks.len() > 1 {
             let mut sum = [0.0; 3];
             for (tint, v) in &desk.picks {
                 let one = tint.tones.at(banded(s, tint.m.kind, in_tone(f64::from(*v)), x, y) * (1.0 - line));

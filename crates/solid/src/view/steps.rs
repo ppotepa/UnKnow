@@ -217,7 +217,7 @@ impl View {
         a.finish = Some(finish);
         self.watch.inspect(|w| w("finish"));
         let made = |choice: &PaletteChoice, layers: &[&Layer]| {
-            let seen = if choice.from == PaletteUse::Scene { seen_by(layers, who) } else { Seen::default() };
+            let seen = if choice.from == PaletteUse::Scene { seen_by(layers, who, self.sight.close.skins) } else { Seen::default() };
             Palette::made(self.threads, choice, &seen)
         };
         let [first, second] = &self.palettes;

@@ -39,6 +39,11 @@ use world::Pos;
 const PATIENT: f64 = 16.0;
 /// The watcher and four others.
 const MARKS: usize = 5;
+/// How people are drawn in a talk face to face (`Setting::meet`), where they are seen from near: the sun reaches round
+/// them, their finer points are averaged, and the palette of the picture holds their skin in light and shade.
+pub(crate) const MET: solid::Close = solid::Close { wrap: 0.45, blend: true, whole: true, fore: None, skins: true };
+/// The same in a room, with a weak light from beside the eye: a face against a window is not all shade.
+pub(crate) const MET_INSIDE: solid::Close = solid::Close { fore: Some(solid::Fore { strength: 0.35, keep: 0.85, side: 0.7, up: 0.5 }), ..MET };
 
 /// Where something is: on the street, or on a level of a building.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
