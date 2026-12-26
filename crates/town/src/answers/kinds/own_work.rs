@@ -54,10 +54,13 @@ fn said(g: &Graph, m: &Message, mine: GraphNode) -> Option<Vec<Message>> {
     if m.act != MAct::AskWh {
         return None;
     }
-    let asked = m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Asked)));
+    // what is asked is the thing used: a question for a time, a place, a person or a how goes past
+    let roles_asked: Vec<Role> = events().flat_map(|(_, roles)| roles.iter().filter(|x| node(m, x.1) == Some(&Node::En(Ent::Asked))).map(|x| x.0)).collect();
+    let asked = !roles_asked.is_empty() && roles_asked.iter().all(|r| matches!(r, Role::Theme | Role::Instrument | Role::Quality));
     for (name, roles) in events() {
         // "What kind of wood do you work with?", "What tools do you use?"
-        if matches!(name, "Use" | "Labour") && yours(roles) && asked {
+        // working with somebody ("Who do you work with?") asks for no thing: of work only the tool or the kind is
+        if yours(roles) && asked && (name == "Use" || name == "Labour" && !roles_asked.contains(&Role::Theme)) {
             let kind = thing(roles, Role::Theme).or_else(|| thing(roles, Role::Instrument));
             let mut have: Vec<GraphNode> = used(g, &own).into_iter().filter(|&n| kind.is_none_or(|k| under(n, k))).collect();
             // "What kind of wood?": the narrower kinds say more than the word of the question
@@ -69,8 +72,9 @@ fn said(g: &Graph, m: &Message, mine: GraphNode) -> Option<Vec<Message>> {
             said.truncate(VALUES);
             return Some(said);
         }
-        // "What do you cook your bread with?"
-        if at(roles, Role::Instrument) == Some(&Node::En(Ent::Asked)) {
+        // "What do you cook your bread with?", "How do you bake bread?"
+        let how = at(roles, Role::Instrument);
+        if how == Some(&Node::En(Ent::Asked)) {
             let product = thing(roles, Role::Theme)?;
             let makers: Vec<GraphNode> = g.makers(product);
             let ours: Vec<GraphNode> = makers.iter().copied().filter(|a| own.contains(a)).collect();

@@ -62,5 +62,9 @@ fn a_trade_tells_what_it_works_with() {
         ("carpenter", "Do you use a saw or an axe mostly?", "I use a saw", ""),
         ("carpenter", "What tools do you use?", "hammer", ""),
         ("host", "What do you cook your bread with?", "flour", ""),
+        ("baker", "How do you bake bread?", "I use flour and an oven", ""),
+        ("carpenter", "How long have you been working with wood?", "", "timber"),
+        ("carpenter", "Who do you work with?", "", "timber"),
+        ("carpenter", "Where do you work with wood?", "", "timber"),
     ]);
 }

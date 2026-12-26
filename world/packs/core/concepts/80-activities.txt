@@ -142,6 +142,7 @@ bake
   frame: make
     agent: baker
     material: flour
+    instrument: oven
     place: bakery
     result: bread
 
