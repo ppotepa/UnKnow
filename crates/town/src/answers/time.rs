@@ -252,6 +252,9 @@ pub(crate) fn ranks_a_day(m: &lingua::mcl::Message) -> bool {
 /// "How many days until winter?", "How long until evening?": counted from the clock and the calendar.
 pub(crate) fn until(a: &Ask, m: &lingua::mcl::Message) -> Option<SpeechPlan> {
     use lingua::mcl::{legend, Act as MAct, Ent, Modality, Node, Role, Tense};
+    if let Some(said) = sun(a, m) {
+        return Some(said);
+    }
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
     let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
     let name = |r: Role| match at(r) { Some(Node::En(Ent::Desc { concept, .. })) => Some(legend::name_of(*concept)), _ => None };
@@ -274,6 +277,29 @@ pub(crate) fn until(a: &Ask, m: &lingua::mcl::Message) -> Option<SpeechPlan> {
         format!("{hours} hour{}", if hours == 1 { "" } else { "s" })
     };
     Some(Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(text)).certainty(Certainty::Sure).register(a.reg).said())
+}
+
+/// "What time does the sun come up?", "When does the sun go down?": the sun is up while the clock is not in the night,
+/// from the hour the morning begins to the hour the night does (`when::part`).
+fn sun(a: &Ask, m: &lingua::mcl::Message) -> Option<SpeechPlan> {
+    use lingua::mcl::{legend, Act as MAct, Ent, Node, Role};
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    if m.act != MAct::AskWh || attrs.negative || at(Role::Time) != Some(&Node::En(Ent::Asked)) {
+        return None;
+    }
+    let sun = match at(Role::Agent) {
+        Some(Node::En(Ent::Desc { concept, .. })) => legend::name_of(*concept) == "Sun",
+        Some(Node::En(Ent::Entry(k))) => worldgraph::graph().by_key(*k).is_some_and(|n| worldgraph::graph().node(n).id == "sun"),
+        _ => false,
+    };
+    let hour = match legend::name_of(*concept) {
+        "Come" | "Rise" => 5,
+        "Go" | "Set" => 21,
+        _ => return None,
+    };
+    let text = format!("at {hour} o'clock");
+    sun.then(|| Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(text)).certainty(Certainty::Sure).register(a.reg).said())
 }
 
 /// `reply` for the world of a seed: the weather is that world's (`reply` uses seed 0, for a caller

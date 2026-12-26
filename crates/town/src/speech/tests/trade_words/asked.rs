@@ -1,6 +1,8 @@
-//! What any resident would know, asked in the town: a price of the thing asked and of no other.
+//! What any resident would know, asked in the town: a price of the thing asked and of no other, the hours of the day,
+//! and what a trade works with.
 
 use super::*;
+use super::super::support::{asked, at_the_counter};
 
 /// The reply of a resident of `trade` to one line.
 fn said_by(trade: &str, line: &str) -> String {
@@ -31,4 +33,24 @@ fn a_price_is_told_of_the_thing_asked_or_of_none() {
         ("cooper", "How much does a small one cost?", "", "Bread"),
         ("potter", "How much is the bread?", "bread costs", ""),
     ]);
+}
+
+#[test]
+fn the_hours_of_the_day_are_told_from_the_clock() {
+    let mut failed = Vec::new();
+    for (line, holds) in [
+        ("How long until dark?", "hour"),
+        ("How long till nightfall?", "hour"),
+        ("How long until evening?", "hour"),
+        ("What time does the sun come up in the morning?", "5 o'clock"),
+        ("When does the sun go down?", "21 o'clock"),
+    ] {
+        let mut f = at_the_counter(1);
+        f.life.set_organic(crate::features::Organic::all());
+        let said = asked(&mut f, line);
+        if !said.contains(holds) {
+            failed.push(format!("{line} -> {said:?}"));
+        }
+    }
+    assert!(failed.is_empty(), "{failed:#?}");
 }
