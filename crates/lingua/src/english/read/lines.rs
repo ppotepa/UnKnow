@@ -66,7 +66,45 @@ fn as_typed(text: &str, cx: &LanguageContext) -> Option<Analysis> {
         return None;
     }
     finish(text, &mut a, cx);
+    if let Some(answer) = answered_topic(text, &a, cx) {
+        a.readings[0] = answer.clone();
+        a.sentences[0] = answer.clone();
+        a.seq.messages[0].reading = Some(answer);
+    }
     Some(a)
+}
+
+/// A bare noun is a topic on its own. After a direct "what" question it may
+/// instead supply the single missing participant of the other speaker's turn.
+fn answered_topic(text: &str, a: &Analysis, cx: &LanguageContext) -> Option<Reading> {
+    let last = cx.last.as_ref()?;
+    if last.act != Act::AskWh(Wh::What) || text.trim_end().ends_with('?') { return None; }
+    let asked = last.content.as_ref()?;
+    if asked.link.is_some() || asked.reason.is_some() || asked.source != Arg::None
+        || asked.owner == Arg::Asked || asked.place == Arg::Asked || asked.inner_agent == Arg::Asked { return None; }
+    let [topic] = a.readings.as_slice() else { return None };
+    let c = topic.utt.content.as_ref()?;
+    if topic.utt.act != Act::Assert || c.pred != Concept::Talk || c.agent != Arg::Speaker
+        || c.patient != Arg::None || c.neg || c.source != Arg::None || c.link.is_some()
+        || !matches!(c.thing, Arg::Thing { .. }) { return None; }
+    if a.ambiguous_ref || !a.unknown.is_empty() || !a.class_only.is_empty() || a.unsupported.is_some()
+        || !a.alternatives.is_empty() || !a.seq.choices.is_empty() || a.sentences.len() != 1 || a.seq.messages.len() != 1 { return None; }
+    let tokens = graph::classes::classify(text);
+    let [_, noun, end] = tokens.as_slice() else { return None };
+    if !graph::classes::has(noun, "N") || !graph::classes::has(end, "END") { return None; }
+    let mut filled = asked.turned();
+    if let Some(frame) = filled.frame.as_mut() { frame.message = None; }
+    {
+        let mut open = [&mut filled.agent, &mut filled.patient, &mut filled.thing].into_iter().filter(|v| **v == Arg::Asked);
+        *open.next()? = c.thing.clone();
+        if open.next().is_some() { return None; }
+    }
+    let mut answer = topic.clone();
+    answer.utt.content = Some(filled);
+    let (m, lost) = adapt::reading_to_mcl(&answer);
+    if !lost.0.is_empty() || m.validate().is_err() || m.act != crate::mcl::Act::Assert
+        || m.nodes.iter().any(|n| matches!(n, MNode::En(Ent::Asked))) { return None; }
+    Some(answer)
 }
 
 /// The last face of a line.

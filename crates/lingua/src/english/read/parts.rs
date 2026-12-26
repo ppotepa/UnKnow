@@ -116,6 +116,29 @@ pub fn trouble_by_sentences(text: &str) -> Option<Option<crate::verdict::Trouble
     Some(None)
 }
 
+/// Keep both independent statements when they account for the whole joined
+/// message and the place of the second can be filled from the first.
+fn place_pair(tail: &str, whole: &Analysis, lead: &Analysis, rest: &Analysis) -> Option<Analysis> {
+    fn statement(a: &Analysis) -> Option<&crate::mcl::Message> {
+        let [reading] = a.sentences.as_slice() else { return None };
+        if reading.utt.act != Act::Assert || a.ambiguous_ref || !a.unknown.is_empty()
+            || !a.class_only.is_empty() || a.unsupported.is_some() || a.seq.tie().is_some() { return None; }
+        let m = reading.utt.content.as_ref()?.frame.as_ref()?.message.as_deref()?;
+        (m.source == crate::mcl::Source::None).then_some(m)
+    }
+    if tail.trim_end().ends_with('?') { return None; }
+    let (joined, left, right) = (statement(whole)?, statement(lead)?, statement(rest)?);
+    let at = |m: &crate::mcl::Message| matches!(m.nodes.first(), Some(MNode::Ev { concept, .. }) if legend::name_of(*concept) == "Be");
+    if !at(left) || !at(right) || !matches!(joined.nodes.first(), Some(MNode::Op { op: crate::mcl::Op::And, .. })) { return None; }
+    let mut resolved = rest.clone();
+    super::bound::there(tail, &lead.sentences, &mut resolved);
+    if statement(&resolved)? == right || &super::frame::conjoin(vec![left.clone(), right.clone()])? != joined { return None; }
+    // Turn planning reads the sequence, not the compatibility list of sentences.
+    let ([message], [reading]) = (resolved.seq.messages.as_mut_slice(), resolved.sentences.as_slice()) else { return None };
+    message.reading = Some(reading.clone());
+    Some(resolved)
+}
+
 /// A line whose pieces around a comma are each a clause that reads alone, when the line does not read whole: "I need a room, how
 /// much is it?" is a statement and a question. The first piece is answered; a second piece that reads nothing is let go. A comma
 /// inside one clause (a list, a name called, "If you can, help me.") leaves a piece that does not read alone, and the line stays whole.
@@ -143,6 +166,11 @@ fn clause_pair(text: &str, comma: usize, from: usize, whole: Analysis, lead: Ana
     // the whole line's reading left the head out, or gave nothing
     let lost = whole.unsupported.is_some() || whole.sentences.is_empty()
         || matches!((whole.sentences.as_slice(), rest.sentences.as_slice()), ([w], [r]) if w.utt.content == r.utt.content);
+    if reads && clause && !bound && from > comma + 1 {
+        if let Some(resolved) = place_pair(&text[from..], &whole, &lead, &rest) {
+            return assemble(text, from, whole, lead, resolved);
+        }
+    }
     if acts && !tag && !bound && said && lost {
         return assemble(text, from, whole, lead, rest);
     }

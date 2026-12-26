@@ -145,6 +145,57 @@ fn there_in_a_second_clause_is_the_place_of_the_first() {
 }
 
 #[test]
+fn the_joined_place_reaches_both_the_sentence_and_the_turn() {
+    use crate::english::{adapt::reading_to_mcl, read::analyze};
+    let cx = LanguageContext::everything();
+    for place in ["inn", "mill", "well", "forge"] {
+        let line = format!("I was at the {place}, but nobody was there.");
+        let joined = analyze(&line, &cx);
+        let separate = analyze(&format!("I was at the {place}. Nobody was there."), &cx);
+        assert_eq!(joined.sentences.len(), 2, "{line}");
+        let expected = reading_to_mcl(&separate.sentences[1]).0;
+        assert_eq!(reading_to_mcl(&joined.sentences[1]).0, expected);
+        let later = &joined.seq.messages[1];
+        assert_eq!(later.span.0, line.find("nobody").unwrap());
+        assert_eq!(reading_to_mcl(later.reading.as_ref().unwrap()).0, expected);
+        assert!(expected.spell().contains(" neg"));
+    }
+    let different = analyze("I was at the inn, but nobody was at the mill.", &cx);
+    let said = different.sentences.iter().map(|r| reading_to_mcl(r).0.spell()).collect::<Vec<_>>().join(" ");
+    assert!(said.contains("D Inn") && said.contains("D Mill"), "{said}");
+    let alone = analyze("Nobody was there.", &cx);
+    assert!(!reading_to_mcl(&alone.sentences[0]).0.spell().contains("D Inn"));
+}
+
+#[test]
+fn a_named_topic_fills_one_open_role_without_replaying_the_question() {
+    use crate::english::{adapt::reading_to_mcl, read::analyze, Act, Arg, Concept};
+    let mut cx = LanguageContext::everything();
+    let bare = analyze("The dark.", &cx);
+    assert_eq!(bare.readings[0].utt.content.as_ref().unwrap().pred, Concept::Talk);
+    for (ask, line, pred, name) in [
+        ("What frightens you?", "The dark.", Concept::Frighten, "D Night"),
+        ("What do you like?", "The forest.", Concept::Like, "D Forest"),
+    ] {
+        cx.last = Some(analyze(ask, &LanguageContext::everything()).readings[0].utt.clone());
+        let reply = analyze(line, &cx);
+        let first = &reply.readings[0];
+        let content = first.utt.content.as_ref().unwrap();
+        assert_eq!((first.utt.act, content.pred), (Act::Assert, pred));
+        assert!(content.patient == Arg::Speaker || content.agent == Arg::Speaker);
+        let (meaning, lost) = reading_to_mcl(first);
+        assert!(lost.0.is_empty() && meaning.validate().is_ok());
+        assert!(meaning.spell().contains(name) && !meaning.spell().contains("En asked"));
+        assert_eq!(reading_to_mcl(&reply.sentences[0]).0, meaning);
+        assert_eq!(reading_to_mcl(reply.seq.messages[0].reading.as_ref().unwrap()).0, meaning);
+        for other in ["I talk about the dark.", "The dark?"] {
+            let got = analyze(other, &cx);
+            assert!(got.readings.iter().all(|r| r.utt.content.as_ref().is_none_or(|c| c.pred != pred)), "{other}");
+        }
+    }
+}
+
+#[test]
 fn a_day_a_few_days_back_is_said_and_read() {
     let a = crate::english::read::analyze("I was at the inn three days ago.", &LanguageContext::everything());
     let r = a.sentences.first().or_else(|| a.readings.first()).expect("read");
