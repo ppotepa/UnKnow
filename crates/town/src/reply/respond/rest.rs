@@ -88,8 +88,9 @@ pub(super) fn yes_no_held(a: &mut Arm) -> Out {
         return Some(done);
     }
     // "What are the sheep kept for, wool or meat?": things offered as the answer to an open question, or beside words that were not
-    // read, belong to that question and ask for no taste
-    if player && a.beside_open && message.as_ref().is_some_and(answers::query::wants_either) {
+    // read, belong to that question and ask for no taste; only of two things to eat or drink is it clear by themselves
+    let belongs = |m: &Message| answers::query::wants_either(m) && (a.beside_open || a.beside_unread && !answers::query::eaten_or_drunk(m));
+    if player && message.as_ref().is_some_and(belongs) {
         return None;
     }
     Some((no_answer(dont_know(reg)), None, 3 + slow))

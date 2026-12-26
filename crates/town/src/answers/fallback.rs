@@ -301,6 +301,11 @@ fn referable(act: Act, c: &Content) -> bool {
     if line.nodes.contains(&Node::En(Ent::Addressee)) || !line.nodes.iter().any(|n| matches!(n, Node::En(e) if names(e))) {
         return false;
     }
+    // who was seen to do a thing once ("Who saw the cart?", "Who took it?") is for a witness to tell, but who made it is known by the trade
+    let once = |n: &Node| matches!(n, Node::Ev { concept, attrs, .. } if matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _))) && lingua::mcl::legend::name_of(*concept) != "Make");
+    if act == Act::AskWh(Wh::Who) && line.nodes.first().is_some_and(once) {
+        return false;
+    }
     // a thing here that is pointed at ("the key on your belt") is known by those about it, not by a trade; but who does something to it,
     // and where it comes from ("Who can fix my axe?", "Where does the salt come from?"), is what the trade itself answers
     let this = |n: &Node| matches!(n, Node::En(Ent::Desc { concept, given: true, .. }) if lingua::mcl::legend::get(*concept).is_some_and(|e| e.class == lingua::mcl::legend::Class::Thing));

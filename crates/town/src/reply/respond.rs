@@ -39,8 +39,10 @@ pub(super) struct Arm<'a, 'g, 't> {
     w: u8,
     player: bool,
     grudge: bool,
-    /// What is asked stands beside an open question of the line, or beside words that were not read.
+    /// What is asked stands beside an open question of the line.
     beside_open: bool,
+    /// It stands beside words that were not read.
+    beside_unread: bool,
 }
 
 /// What an arm decides: `None` is no answer, `Some` is the plan, the deed and the latency (a chosen refusal is a plan).
@@ -452,8 +454,9 @@ fn answer_one(
             mark(tr.trace, "exchange"); return answer;
         }
     }
-    let beside_open = left_unread(heard) || heard.sentences.len() > 1 && heard.sentences.iter().any(|r| matches!(r.utt.act, Act::AskWh(_)));
-    let mut arm = Arm { me, asker, ctx, g, now, tr, reading, message: &message, utt, c, reg, slow, w, player, grudge, beside_open };
+    let beside_unread = left_unread(heard);
+    let beside_open = heard.sentences.len() > 1 && heard.sentences.iter().any(|r| matches!(r.utt.act, Act::AskWh(_)));
+    let mut arm = Arm { me, asker, ctx, g, now, tr, reading, message: &message, utt, c, reg, slow, w, player, grudge, beside_open, beside_unread };
     if let Some(done) = dealing::work_group(&mut arm) {
         mark(tr.trace, format_args!("work/{:?}", utt.act)); return done;
     }

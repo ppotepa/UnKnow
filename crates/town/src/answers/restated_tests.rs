@@ -317,3 +317,53 @@ fn who_mends_a_thing_and_where_a_ware_comes_from_is_the_trade_that_does_it() {
         assert!(said.iter().any(|s| s.contains("Ask the") || s.contains("smith") || s.contains("shop")), "[{arm}] {read}: {said:?}");
     }
 }
+
+#[test]
+fn what_is_new_and_what_one_likes_at_leisure_reach_their_plain_question() {
+    const WH: &str = "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None";
+    const IF: &str = "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None";
+    let plain = |text: &str| super::question(&lingua::mcl::Message::parse(text).expect("a message")).map(|m| m.spell());
+    let news = plain(&format!("{IF} | n0 Ev Hear agent:n1 theme:n2 t:past | n1 En addressee | n2 En D News"));
+    assert!(news.is_some());
+    for text in [
+        format!("{WH} | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En asked | n2 En D Market given | n3 En D New"),
+        format!("{IF} | n0 Ev Go agent:n1 goal:n2 t:now a:ong | n1 En unknown | n2 En unknown"),
+    ] {
+        assert_eq!(plain(&text), news, "{text}");
+    }
+    // one who goes somewhere, and what was new once, are no news
+    assert_ne!(plain(&format!("{IF} | n0 Ev Go agent:n1 goal:n2 t:now a:ong | n1 En addressee | n2 En D Market given")), news);
+    let leisure = plain(&format!("{WH} | n0 Op After n1 n5 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En asked | n3 En D Pastime of:n4 | n4 En addressee | n5 Ev Stop agent:n6 t:now | n6 En D Work"));
+    assert!(leisure.as_ref().is_some_and(|m| m.contains("Pastime") && !m.contains("After")), "{leisure:?}");
+}
+
+#[test]
+fn why_one_stays_at_a_place_is_what_one_does_there() {
+    let t = town();
+    let world = t.sim.world();
+    let meal = |p: &world::Person| p.routine.iter().find(|s| s.activity == world::Activity::Meal && s.place != p.home && s.place != p.work).map(|s| s.place);
+    let (me, place) = world.people.iter().filter(|p| p.work != p.home).find_map(|p| Some((p, meal(p)?))).expect("one who eats out");
+    for (at, verb) in [(place, "eat"), (me.work, "work")] {
+        let text = format!("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Stay agent:n1 place:n2 cause:n3 t:now a:state | n1 En addressee | n2 En name:0 | n3 En asked | names {}", world.place(at).name);
+        let put = super::question(&lingua::mcl::Message::parse(&text).expect("a message")).expect("a plainer question");
+        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &t.requests };
+        let ask = crate::answers::own::Ask { me: me.id, asker: PersonId(world.people.len() as u32), now: t.sim.now(), reg: lingua::marks::Register::Plain, g: &g };
+        let plan = crate::answers::selfmodel::lived(&ask, &put, true).expect("a reason");
+        let said = crate::test_tongue::tongue().realize(&plan, &LanguageContext::everything()).text;
+        assert!(said.contains(verb), "{said}");
+    }
+}
+
+#[test]
+fn a_witness_is_no_trade_and_work_of_the_body_is_hard() {
+    let t = town();
+    for me in 0..8 {
+        let (read, arm, said) = reply_to(&t, PersonId(me), "Who saw the cart?");
+        assert!(!said.iter().any(|s| s.contains("Ask the")), "{me} [{arm}] {read}: {said:?}");
+    }
+    for (trade, hard) in [("smith", true), ("farmer", true)] {
+        let Some(p) = t.sim.world().people.iter().find(|p| p.trade == trade) else { continue };
+        let (read, arm, said) = reply_to(&t, p.id, "Is your work hard?");
+        assert!(said.iter().any(|s| s.contains("hard") && hard != s.contains("n't")), "{trade} [{arm}] {read}: {said:?}");
+    }
+}

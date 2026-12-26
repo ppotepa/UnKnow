@@ -99,6 +99,16 @@ fn at_home(a: &Ask, part: &str) -> SpeechPlan {
 }
 
 
+/// Whether a trade is work of the body: the world's files have it make things, or work the land, the ground or the woods. None for a
+/// trade of which they tell no doing.
+fn by_the_body(trade: &str) -> Option<bool> {
+    let g = worldgraph::graph();
+    let mine = crate::graph_view::trade_entry(trade)?;
+    let mut acts = g.activities().into_iter().filter(|&x| g.doer_of(&g.resolve(x)) == Some(mine)).peekable();
+    acts.peek()?;
+    Some(acts.any(|x| ["craft_act", "land_act", "ground_act", "wild_act"].iter().any(|k| g.under(x, k))))
+}
+
 /// "How's business?", "How is work?", "Long day?": how its own work goes. The strongest signal the simulation holds of
 /// its working day: it is at work now (busy), or the day has worn it (tired); else the neutral "It is work.".
 fn business(a: &Ask, m: &Message) -> Option<SpeechPlan> {
@@ -122,6 +132,11 @@ fn business(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     }
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
     let be = |q: Quality| Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(q).register(a.reg).said();
+    // "Is your work hard?": by what is done in it, not by how it goes today
+    if own_work && name(at(Role::Quality)) == Some("Hard") {
+        let hard = me.tired() || by_the_body(&a.g.sim.world().people.get(a.me.index())?.trade)?;
+        return Some(Say::new(Act::Assert, Concept::Be).agent(Np::Det(Concept::Work, lingua::marks::Det::My, None)).quality(Quality::Hard).negated(!hard).register(a.reg).said());
+    }
     Some(if me.working {
         be(Quality::Busy)
     } else if me.tired() {

@@ -49,7 +49,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
         (MAct::AskWh, "Go") if me && asked(Role::Time) && attrs.aspect == Some(Aspect::Habit) => goes(a, desc(Role::Goal)?),
         (MAct::AskWh, "Have") if me && asked(Role::Amount) && desc(Role::Theme) == Some(Concept::Coin.mcl()) => purse(a),
         (MAct::AskWh, "Be") if !past && !attrs.negative && roles.iter().all(|(r, _)| matches!(r, Role::Theme | Role::Place | Role::Cause)) && matches!(at(Role::Theme), Some(Node::En(Ent::Addressee))) && asked(Role::Cause) =>
-            why_here(a, at(Role::Place)),
+            why_here(a, m, at(Role::Place)),
         // "What do you know?", "What can I ask you?": what it can tell is its news
         (MAct::AskWh, "Know") if me && !attrs.negative && asked(Role::Topic) && crate::answers::extra::core(m, roles) == 2 && m.names.is_empty() => Some(tidings(a)),
         (MAct::AskWh, "Ask") if !attrs.negative && !past && crate::answers::extra::core(m, roles) == 3 && asked(Role::Topic) && matches!(at(Role::Agent), Some(Node::En(Ent::Speaker)))
@@ -118,12 +118,14 @@ fn tie_to_trade(a: &Ask, trade: Concept) -> Option<SpeechPlan> {
     Some(say.register(a.reg).said())
 }
 
-/// "Why are you here?": its work, its home, else what the round has it do at this hour.
-fn why_here(a: &Ask, place: Option<&Node>) -> Option<SpeechPlan> {
+/// "Why are you here?": its work, its home, else what the round has it do at this hour; of a place named, what the round has it do there.
+fn why_here(a: &Ask, m: &Message, place: Option<&Node>) -> Option<SpeechPlan> {
     let world = a.g.sim.world();
     let person = world.people.get(a.me.index())?;
     let here = match place {
         Some(Node::En(Ent::Place(p))) => kernel::PlaceId(*p),
+        Some(Node::En(Ent::Name(n))) => crate::answers::place::meant(&crate::answers::place::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g },
+            &lingua::say::Arg::Name(m.names.get(usize::from(*n))?.clone()))?,
         _ => a.g.stands.iter().find(|s| s.who == a.me).and_then(|s| s.place)?,
     };
     let own = |pred: Concept| Say::new(Act::Assert, pred).agent(Np::Speaker).place(Np::Name(world.place(here).name.clone()));
@@ -133,6 +135,10 @@ fn why_here(a: &Ask, place: Option<&Node>) -> Option<SpeechPlan> {
         own(Concept::Live)
     } else if person.routine.is_empty() {
         return None;
+    } else if matches!(place, Some(Node::En(Ent::Name(_)))) {
+        // being there is no reason of its own
+        let slot = person.routine.iter().find(|s| s.place == here && matches!(s.activity, world::Activity::Work | world::Activity::Sleep | world::Activity::Meal))?;
+        crate::answers::plans::at_slot(slot.activity, world.place(here), true)
     } else {
         let slot = person.slot_at((a.now.hour() * 60 + a.now.minute()) as u16);
         crate::answers::plans::at_slot(slot.activity, world.place(slot.place), true)

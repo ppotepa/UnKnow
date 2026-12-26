@@ -81,6 +81,15 @@ pub(crate) fn wants_either(m: &Message) -> bool {
         && roles.iter().any(|(r, id)| *r == Role::Agent && node(m, *id) == Some(&Node::En(Ent::Addressee)))))
 }
 
+/// Whether every kind of thing the line names is one to eat or drink.
+pub(crate) fn eaten_or_drunk(m: &Message) -> bool {
+    let g = worldgraph::graph();
+    m.nodes.iter().filter_map(|n| match n {
+        Node::En(e @ (Ent::Entry(_) | Ent::Kind(_) | Ent::Desc { .. })) => Some(super::super::restated::kind_of(e)),
+        _ => None,
+    }).all(|k| k.is_some_and(|(n, _)| g.under(n, "food")))
+}
+
 /// "I like beer.", to "Which do you like better, beer or cider?": of two things to like or to want the one a person is known to like,
 /// else the one their taste falls on, which is the same every time they are asked.
 fn preferred(q: &Query, question: &Message, reg: Register) -> Option<SpeechPlan> {
@@ -104,9 +113,9 @@ fn preferred(q: &Query, question: &Message, reg: Register) -> Option<SpeechPlan>
     stated(question, "Like", vec![(Role::Agent, Ent::Speaker), (Role::Theme, things[liked.unwrap_or(taste)].clone())], reg)
 }
 
-/// "I didn't go to the mill yesterday.", "I don't believe that I danced at the inn.": a deed of one's own that no record and no belief
+/// "I didn't go to the mill yesterday.", "I don't remember that I danced at the inn.": a deed of one's own that no record and no belief
 /// gives, whole or in part, was not done. Of a day of this week one knows it, and it is said back denied; of any time before, or of
-/// "ever", one only does not believe it, and the no is of the believing; but a wrong one never did is never forgotten. Never of a deed
+/// "ever", one only does not remember it, and the no is of the remembering; but a wrong one never did is never forgotten. Never of a deed
 /// held or kept back (`held::answer` refuses it), and never of a state.
 fn not_done(q: &Query, question: &Message) -> Option<Found> {
     let (concept, roles, attrs) = event(question)?;
@@ -129,10 +138,10 @@ fn not_done(q: &Query, question: &Message) -> Option<Found> {
     if of_late || world::About::wrong(&deed) {
         return Some(denied);
     }
-    // the deed becomes the clause of the believing: every node moves up by two
+    // the deed becomes the clause of the remembering: every node moves up by two
     let up = |id: NodeId| NodeId(id.0 + 2);
     let mut nodes = vec![
-        Node::Ev { concept: lingua::mcl::legend::concept("Believe")?, roles: vec![(Role::Agent, NodeId(1)), (Role::Topic, NodeId(2))],
+        Node::Ev { concept: lingua::mcl::legend::concept("Remember")?, roles: vec![(Role::Agent, NodeId(1)), (Role::Topic, NodeId(2))],
             attrs: lingua::mcl::Attrs { negative: true, ..lingua::mcl::Attrs::NONE } },
         Node::En(Ent::Person(q.me.0)),
     ];

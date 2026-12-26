@@ -249,6 +249,23 @@ fn dealt_in(kind: Concept) -> bool {
     g.rels.iter().any(|r| (r.r == "sells" || r.r == "makes") && r.b == ware)
 }
 
+/// "What's the news?"
+fn news_of(m: &Message) -> Option<Message> {
+    let news = Ent::Desc { concept: legend::concept("News")?, count: None, qualities: Vec::new(), of: None, given: true };
+    Put::new(m, Act::AskWh, "Be", STATE)?.role(Role::Theme, news)?.role(Role::Quality, Ent::Asked)?.done()
+}
+
+/// "What do you like doing when work is done?": a pastime is what one does when nothing has to be done, so the hour adds nothing.
+fn at_leisure(m: &Message) -> Option<Message> {
+    let Node::Op { op: Op::After, args } = m.nodes.first()? else { return None };
+    let Node::Ev { concept, roles, attrs } = m.nodes.get(usize::from(args.first()?.0))? else { return None };
+    let l = Line { m, name: legend::name_of(*concept), roles, attrs };
+    if l.name != "Be" || l.past() || l.kind(Role::Quality) != Some("Pastime") || !l.is(Role::Theme, &Ent::Asked) {
+        return None;
+    }
+    Put::clause_of(m, *args.first()?, true)
+}
+
 /// "Who sells X?": the kind alone, whoever has it.
 fn seller_of(m: &Message, kind: Concept) -> Option<Message> {
     let ware = Ent::Desc { concept: kind, count: None, qualities: Vec::new(), of: None, given: false };
@@ -482,7 +499,7 @@ pub(crate) fn question(m: &Message) -> Option<Message> {
     if let Some(put) = thought(m) {
         return Some(question(&put).unwrap_or(put));
     }
-    if let Some(put) = wished(m) {
+    if let Some(put) = wished(m).or_else(|| at_leisure(m)) {
         return Some(put);
     }
     let Node::Ev { concept, roles, attrs } = m.nodes.first()? else { return None };
@@ -589,10 +606,18 @@ pub(crate) fn question(m: &Message) -> Option<Message> {
             Put::new(m, Act::AskWh, "Labour", Attrs { aspect: Some(Aspect::Done), ..NOW })?.role(Role::Agent, Ent::Addressee)?.role(Role::Place, Ent::Unknown)?
                 .role(Role::Time, plain("Duration")?)?.role(Role::Amount, Ent::Asked)?.done()
         }
+        // "Why do you stay at the inn so late?", "Why do you go to the mill?": why one is there
+        (Act::AskWh, "Stay" | "Go" | "Come") if you && !l.past() && attrs.modality == Modality::None && asked(Role::Cause) => {
+            let there = [Role::Place, Role::Goal].into_iter().find(|r| matches!(l.at(*r), Some(Ent::Name(_) | Ent::Place(_))))?;
+            Put::new(m, Act::AskWh, "Be", STATE)?.role(Role::Theme, Ent::Addressee)?.taken(Role::Place, m, l.id(there)?)?.role(Role::Cause, Ent::Asked)?.done()
+        }
+        // "What's new around the square?", "Is anything else going on?": what is new, or goes on, is the news
+        (Act::AskWh, "Be") if asked(Role::Theme) && !l.past() && l.kind(Role::Quality) == Some("New") => news_of(m),
+        (Act::AskIf, "Go") if !l.past() && attrs.aspect == Some(Aspect::Ongoing) && l.is(Role::Agent, &Ent::Unknown) && l.at(Role::Goal).is_none_or(|e| *e == Ent::Unknown)
+            && roles.iter().all(|(r, _)| matches!(r, Role::Agent | Role::Goal | Role::Place | Role::Time)) => news_of(m),
         // "Did you hear any gossip lately?"
         (Act::AskIf, "Hear" | "Know" | "Have") if you && [Role::Theme, Role::Topic].into_iter().any(|r| l.kind(r) == Some("News")) => {
-            let news = Ent::Desc { concept: legend::concept("News")?, count: None, qualities: Vec::new(), of: None, given: true };
-            Put::new(m, Act::AskWh, "Be", STATE)?.role(Role::Theme, news)?.role(Role::Quality, Ent::Asked)?.done()
+            news_of(m)
         }
         // "Did you hear about the boar?", "Have you heard anything about my sister?"
         (Act::AskIf, "Hear") if you => match m.nodes.get(usize::from(l.id(Role::Topic)?.0))? {
