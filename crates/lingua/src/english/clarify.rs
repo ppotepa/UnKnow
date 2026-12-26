@@ -34,8 +34,7 @@ fn echo(line: &str, span: (usize, usize)) -> String {
 pub(super) fn held(line: &str, span: (usize, usize)) -> bool {
     let written = line.get(span.0..span.1).unwrap_or("").trim();
     let low = written.to_lowercase();
-    !super::morph::analyse(&low).is_empty() || super::lexicon::is_function(&low) || super::peel::holds_word(&low)
-        || super::general::holds(&low) || super::frame::is_name(written)
+    super::known::word(&low) || super::general::holds(&low) || super::frame::is_name(written)
 }
 
 /// Whether a typed noun is already a plural, by the morphology: the lexicon and the world's nouns say so of the forms they hold; of

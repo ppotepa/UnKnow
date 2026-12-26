@@ -484,14 +484,17 @@ fn analyze_anew(text: &str, cx: &LanguageContext) -> Analysis {
         return Analysis { unsupported: Some(span), ..Analysis::default() };
     }
     // A self-repair inside the line ("I want two loaves, sorry, three.") is read as the clause with its one slot mended.
-    if let Some(repaired) = super::composition::repaired_line(text, cx) {
+    if let Some(mut repaired) = super::composition::repaired_line(text, cx) {
+        super::known::report(text, &mut repaired);
         return repaired;
     }
     let a = match parts::by_sentences(text, cx) {
         Some(a) => a,
         None => parts::lead_in(text, analyze_line(text, cx), cx),
     };
-    super::constructions::introduced::introduced(text, a, cx)
+    let mut a = super::constructions::introduced::introduced(text, a, cx);
+    super::known::report(text, &mut a);
+    a
 }
 
 fn analyze_line(text: &str, cx: &LanguageContext) -> Analysis {
