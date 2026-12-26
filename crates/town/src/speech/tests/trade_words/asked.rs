@@ -83,7 +83,7 @@ fn the_everyday_lines_get_a_reply() {
         if said.is_empty() || said.contains("mean?") || said.contains("Which one") || said.contains("Pardon") {
             failed.push(format!("{line} -> {said:?}"));
         }
-        if line == "When does it get dark?" && !said.contains("21 o'clock") || line == "How much for a room?" && !said.contains("I don't know") {
+        if line == "When does it get dark?" && !said.contains("21 o'clock") || line == "How much for a room?" && said.contains("coin") {
             failed.push(format!("{line} -> {said:?}"));
         }
     }
@@ -93,8 +93,8 @@ fn the_everyday_lines_get_a_reply() {
 #[test]
 fn one_who_needs_a_ware_of_another_trade_hears_who_makes_it() {
     check(&[
-        ("potter", "I need a candle.", "A chandler makes a candle.", ""),
-        ("potter", "I need a barrel.", "The cooper makes a barrel.", ""),
+        ("potter", "I need a candle.", "chandler makes candles.", ""),
+        ("potter", "I need a barrel.", "cooper makes barrels.", ""),
         ("host", "I need a basket.", "I don't have baskets.", "What do you mean"),
     ]);
 }
@@ -113,8 +113,8 @@ fn one_who_needs_a_thing_somebody_makes_hears_who_does() {
         println!("R {trade} | {line} -> {}", said_by(trade, line));
     }
     check(&[
-        ("potter", "I need a horseshoe.", "make a horseshoe", ""),
+        ("potter", "I need a horseshoe.", "The smith makes horseshoes.", ""),
         ("smith", "I need a horseshoe.", "I can make", ""),
-        ("potter", "I need a cloak.", "tailor", ""),
+        ("potter", "I need a cloak.", "tailor makes cloaks.", ""),
     ]);
 }

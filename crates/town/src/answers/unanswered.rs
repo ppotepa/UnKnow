@@ -509,7 +509,7 @@ fn maker(a: &Ask, node: GraphNode) -> Option<SpeechPlan> {
         return None;
     }
     let ask = habit::Ask { me: a.me, asker: a.asker, reg: a.reg, g: a.g, tr: a.tr, tongue: crate::speech::default_tongue() };
-    habit::who_makes(&ask, gr, kind, node)
+    habit::trade_makes(&ask, gr, kind, node)
 }
 
 /// The kinds of people who make a thing: who does the activity that results in it, else whom its entry says it is made by.

@@ -318,12 +318,34 @@ pub(crate) fn who_makes(a: &Ask, g: &Graph, kind: GraphNode, thing: GraphNode) -
     worded(a.tongue.plan_of(&said, a.reg)?, said)
 }
 
+/// "The smith makes horseshoes.": the trade that makes a ware, named as a trade whoever holds it, and the ware as a
+/// habit makes it, so one that is counted is said in the plural. The line is worded from its message.
+pub(crate) fn trade_makes(a: &Ask, g: &Graph, kind: GraphNode, thing: GraphNode) -> Option<SpeechPlan> {
+    let attrs = Attrs { tense: Some((lingua::mcl::Tense::Now, None)), aspect: Some(lingua::mcl::Aspect::Habit), ..Attrs::NONE };
+    let nodes = vec![
+        Node::Ev { concept: legend::concept("Make")?, roles: vec![(Role::Agent, NodeId(1)), (Role::Theme, NodeId(2))], attrs },
+        Node::En(ent(g, kind, true)?),
+        Node::En(ent(g, thing, false)?),
+    ];
+    let said = Message { act: MAct::Assert, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: MCertainty::Sure, source: MSource::None, nodes, names: Vec::new() }.canonical();
+    said.validate().ok()?;
+    let mut plan = a.tongue.plan_of(&said, a.reg)?;
+    carry(&mut plan, said)?;
+    Some(plan)
+}
+
+/// Sets the message a plan is worded from.
+fn carry(plan: &mut SpeechPlan, said: Message) -> Option<()> {
+    let c = plan.utt.content.as_mut()?;
+    c.frame = Some(lingua::speech_plan::Frame { tense: None, aspect: None, modality: lingua::mcl::Modality::None, act: None, message: Some(Box::new(said)) });
+    Some(())
+}
+
 /// A plan whose thing the older content cannot hold (a noun only an entry of the files has) carries its message,
 /// from which the line is worded.
 pub(crate) fn worded(mut plan: SpeechPlan, said: Message) -> Option<SpeechPlan> {
-    let c = plan.utt.content.as_mut()?;
-    if c.thing == lingua::say::Arg::Unknown {
-        c.frame = Some(lingua::speech_plan::Frame { tense: None, aspect: None, modality: lingua::mcl::Modality::None, act: None, message: Some(Box::new(said)) });
+    if plan.utt.content.as_ref()?.thing == lingua::say::Arg::Unknown {
+        carry(&mut plan, said)?;
     }
     Some(plan)
 }

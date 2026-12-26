@@ -460,7 +460,11 @@ impl<'a> B<'a> {
         let kin_whole = describes(theme_node, &["Family", "Spouse"]);
         // A deed that was not done ("I did not post a notice.") is no lack: only what is lacked now is said in the plural.
         let was = matches!(attrs.tense, Some((MTense::Past, _)));
-        if negative && super::super::voice::current().is_some() && !kin_whole && !was {
+        // What a trade makes by habit is many, as what is lacked is.
+        let lacked = negative && super::super::voice::current().is_some() && !kin_whole && !was;
+        let trade = |n| matches!(self.node(n), Some(Node::En(Ent::Desc { concept, .. })) if legend::get(*concept).is_some_and(|e| e.class == legend::Class::Trade)) || matches!(self.node(n), Some(Node::En(Ent::Entry(_))));
+        let made_by_habit = !negative && concept_name == "Make" && matches!(attrs.aspect, Some(crate::mcl::Aspect::Habit)) && get(Role::Agent).is_some_and(trade);
+        if lacked || made_by_habit {
             for (f, a) in args.iter_mut() {
                 if let (Function::Object, Arg::Noun(g)) = (f, a) {
                     if g.det == Det::A && g.quantity.is_none() && matches!(g.head, NounHead::Noun(_)) && g.of.is_none() {
