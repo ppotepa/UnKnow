@@ -234,7 +234,7 @@ fn a_hungry_resident_says_so_once_and_answers_four_more_lines() {
     let (host, player) = (t.host, t.player);
     let said = until_leave(&mut t);
     assert_eq!(said.iter().filter(|x| x.1.starts_with(GOING)).count(), 1, "{said:?}");
-    assert!(said.iter().any(|x| x.1.starts_with(GOING) && x.1.contains("I am going to ")), "it says where: {said:?}");
+    assert!(said.iter().any(|x| x.1.starts_with(GOING) && x.1.contains("I'm going to ")), "it says where: {said:?}");
     assert!(t.life.chat().turns().pressed(host, player));
     for q in ["Where is the well?", "Where is the forge?", "Where is the inn?"] {
         let a = t.say(q, 10);
