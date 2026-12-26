@@ -410,6 +410,15 @@ impl Chat {
         } else {
             Vec::new()
         };
+        if let Some(lab) = self.lab.as_mut() {
+            if let Some((because, me, speaker, trace)) = lab.traces.back_mut() {
+                if (*because, *me, *speaker) == (p.because, p.me, p.speaker) {
+                    if let Some(answers) = trace.answers.as_deref_mut() {
+                        answers.delivered(&parts, main, &arrival, &delivered_parts);
+                    }
+                }
+            }
+        }
         Some((Spoken { utter: line, plan, because: p.because, delivered_parts, basis }, deliveries))
     }
 

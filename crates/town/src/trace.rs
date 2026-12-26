@@ -18,6 +18,8 @@ const MAX: usize = 16;
 /// The stages of the last line, each with what it came to.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Trace {
+    /// Laboratory evidence selected for this input. Absent for unobserved answer branches.
+    pub answers: Option<Box<AnswerTrace>>,
     pub stages: Vec<(&'static str, String)>,
     /// The arm of the answer now being decided, not yet joined to the reply.
     pending: String,
@@ -202,5 +204,114 @@ pub fn reading_of(read: &ReadTrace) -> Reading {
         root: first.and_then(|r| r.utt.content.as_ref()).map_or_else(none, |c| format!("{:?}", c.pred)),
         unknown: if unknown.is_empty() { none() } else { unknown },
         asks: first.is_some_and(|r| asks(r.utt.act)),
+    }
+}
+
+/// A laboratory projection of admissible answer evidence. No claim, message or name is retained.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AnswerTrace {
+    pub choices: Vec<AnswerChoice>,
+    pub parts: Vec<AnswerPart>,
+    pub omitted: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AnswerChoice {
+    pub branch: &'static str,
+    pub matched: &'static str,
+    pub time_unchecked: bool,
+    pub asked: Option<lingua::mcl::Role>,
+    pub supplied: bool,
+    pub evidence: Option<EvidenceRef>,
+    pub outcome: &'static str,
+    pub(crate) plan_key: Option<u64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EvidenceRef {
+    pub id: u64,
+    pub day: Option<u32>,
+    pub learned: u64,
+    pub age_days: Option<u64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AnswerPart {
+    pub sentence: u8,
+    pub index: u8,
+    pub position: usize,
+    pub primary: bool,
+    pub basis: &'static str,
+    pub evidence: Option<u64>,
+    pub wording: &'static str,
+    pub delivered: bool,
+}
+
+impl AnswerTrace {
+    /// Discard excess diagnostics, never actual answers. Keep room for late winners.
+    pub(crate) fn observe(&mut self, choice: AnswerChoice) {
+        if self.choices.len() >= 64 && choice.outcome != "selected" {
+            self.omitted = self.omitted.saturating_add(1);
+        } else {
+            self.choices.push(choice);
+        }
+    }
+
+    /// Reconcile with the final part after composition. Never guess on ambiguous keys.
+    fn source(&self, held: Option<u64>, plan_key: Option<u64>) -> Option<u64> {
+        let mut ids = self.choices.iter().filter(|c| c.outcome == "selected").filter_map(|c| {
+            let id = c.evidence?.id;
+            if held.is_some() { (held == Some(id)).then_some(id) }
+            else { (plan_key.is_some() && c.plan_key == plan_key).then_some(id) }
+        });
+        let id = ids.next()?;
+        ids.all(|other| other == id).then_some(id)
+    }
+
+    /// An explicit allowlist for the private /why adapter. Never include a raw plan or a claim.
+    pub fn lab_text(&self) -> String {
+        let number = |x: Option<u64>| x.map_or_else(|| "-".to_string(), |v| v.to_string());
+        let mut out = vec![format!("v1 omitted={}", self.omitted)];
+        for c in &self.choices {
+            let e = c.evidence;
+            let asked = c.asked.map_or_else(|| "-".to_string(), |role| format!("{role:?}"));
+            out.push(format!("{} matched={} asked={asked} supplied={} time={} {} id={} day={} learned={} age_days={}",
+                c.branch, c.matched, c.supplied, if c.time_unchecked { "unchecked" } else { "absent" }, c.outcome,
+                number(e.map(|x| x.id)), number(e.and_then(|x| x.day).map(u64::from)),
+                number(e.map(|x| x.learned)), number(e.and_then(|x| x.age_days))));
+        }
+        for p in &self.parts {
+            out.push(format!("part={}.{} position={} primary={} basis={} id={} wording={} delivered={}",
+                p.sentence, p.index, p.position, p.primary, p.basis, number(p.evidence), p.wording, p.delivered));
+        }
+        out.join(" | ")
+    }
+
+    pub(crate) fn delivered(
+        &mut self, parts: &[crate::reply::ReplyPart], main: usize, arrival: &crate::reply::Arrival,
+        delivered: &[(usize, lingua::mcl::Message)],
+    ) {
+        for (position, p) in parts.iter().enumerate() {
+            let evidence = match p.basis {
+                Basis::Held(id) => self.source(Some(id), None),
+                Basis::Told(_) => self.source(None, crate::answers::telling::key_of(&p.said.plan)),
+                _ => None,
+            };
+            let wording = if arrival.whole.contains(&p.id) { "whole" }
+                else if arrival.partial.contains(&p.id) { "partial" }
+                else if arrival.unsaid.contains(&p.id) { "unsaid" }
+                else { "unobserved" };
+            self.parts.push(AnswerPart {
+                sentence: p.id.sentence, index: p.id.index, position, primary: position == main,
+                basis: p.basis.name(), evidence, wording, delivered: delivered.iter().any(|(i, _)| *i == position),
+            });
+        }
+    }
+}
+
+pub(crate) fn observe_answer(cell: Cell<'_>, f: impl FnOnce(&mut AnswerTrace)) {
+    if let Some(cell) = cell {
+        let mut trace = cell.borrow_mut();
+        f(trace.answers.get_or_insert_with(Default::default));
     }
 }

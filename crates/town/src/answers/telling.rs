@@ -245,14 +245,65 @@ pub(crate) fn befell(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Opt
             && named.is_none_or(|who| who.is_some() && c.doer() == who)
     }).collect();
     hits.sort_by(|x, y| y.claim.day().cmp(&x.claim.day()).then_with(|| x.claim.message().spell().cmp(&y.claim.message().spell())));
-    let parts: Vec<(SpeechPlan, Basis)> = hits.into_iter().filter_map(|h| {
-        let Some(Node::Ev { concept, .. }) = h.claim.message().nodes.first() else { return None };
+    // Only the already admissible, role-matched rows above may enter lab diagnostics.
+    let record = |h: Option<&know::Held>, outcome, plan_key| {
+        crate::trace::observe_answer(q.tr.trace, |trace| {
+            let evidence = h.map(|h| {
+                let mut hash = kernel::Hash64::new();
+                h.claim.hash_into(&mut hash);
+                let day = h.claim.day();
+                crate::trace::EvidenceRef { id: hash.finish(), day, learned: h.acquired.0,
+                    age_days: day.and_then(|d| q.now.day().checked_sub(u64::from(d))) }
+            });
+            let matched = match (asked.any, named.is_some()) {
+                _ if h.is_none() => "none",
+                (true, false) => "patient",
+                (true, true) => "patient+agent",
+                (false, false) => "patient+verb",
+                (false, true) => "patient+verb+agent",
+            };
+            let asked = query::asked_role(m);
+            let supplied = h.is_some_and(|h| {
+                let claim = h.claim.message();
+                let Some(Node::Ev { roles, .. }) = claim.nodes.first() else { return false };
+                roles.iter().any(|(role, id)| Some(*role) == asked && !matches!(
+                    claim.nodes.get(usize::from(id.0)), None | Some(Node::En(Ent::Unknown | Ent::Asked))))
+            });
+            trace.observe(crate::trace::AnswerChoice {
+                branch: "befell", matched, time_unchecked: roles.iter().any(|(r, _)| *r == Role::Time),
+                asked, supplied, evidence, outcome, plan_key,
+            });
+        });
+    };
+    if hits.is_empty() { record(None, "no-admissible-evidence", None); }
+    let mut parts = Vec::new();
+    for (i, &h) in hits.iter().enumerate() {
+        if parts.len() == crate::reply::PARTS {
+            if q.tr.trace.is_some() {
+                for &rest in &hits[i..] { record(Some(rest), "beyond-cap", None); }
+            }
+            break;
+        }
+        let Some(Node::Ev { concept, .. }) = h.claim.message().nodes.first() else {
+            record(Some(h), "no-event", None);
+            continue;
+        };
         let mut f = query::found_of(q, h, *concept);
         if let Some(t) = h.claim.day().and_then(|d| when::day_word(u64::from(d), q.now)) {
             let _ = day::set_time(&mut f.message, &t);
         }
-        query::said_plan(q, &f, reg).map(|plan| (plan, f.basis))
-    }).filter(|(plan, _)| key_of(plan).is_none_or(|k| !told.contains(&k))).take(crate::reply::PARTS).collect();
+        let Some(plan) = query::said_plan(q, &f, reg) else {
+            record(Some(h), "plan-unavailable", None);
+            continue;
+        };
+        let key = key_of(&plan);
+        if key.is_some_and(|k| told.contains(&k)) {
+            record(Some(h), "already-told", key);
+            continue;
+        }
+        record(Some(h), "selected", key);
+        parts.push((plan, f.basis));
+    }
     if parts.is_empty() && m.act == MAct::AskWh && asked.any && told.is_empty() {
         return nothing_happened(reg).map(|plan| super::canon::turn(vec![(plan, Basis::Inferred("own-past"))]));
     }

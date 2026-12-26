@@ -553,3 +553,70 @@ fn a_feeling_told_in_the_present_still_holds_the_days_after() {
     hold_told(&mut t, me, a, claim);
     assert_eq!(answers(&t, me, &say(Act::AskIf)).len(), 1);
 }
+
+#[test]
+fn answer_source_trace() {
+    use crate::answers::telling;
+    use crate::trace::Trace;
+    use std::cell::RefCell;
+
+    let mut t = town();
+    let me = p(1);
+    let q = Say::new(Act::AskWh(Wh::Who), Concept::Attack).agent(Np::Asked).patient(Np::Addressee)
+        .verb_group(Some(Tense::Past), None, Modality::None).message();
+    let run = |t: &Town, trace: Option<&RefCell<Trace>>, told: &[u64]| {
+        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let tr = Trade { basis: true, trace, ..Trade::OLD };
+        let question = Query { me, asker: asker(t), now: GameTime(70 * GameTime::DAY), g: &g, tr: &tr };
+        telling::befell(&question, &q, Register::Plain, told)
+    };
+    let empty = RefCell::new(Trace::default());
+    assert!(run(&t, Some(&empty), &[]).is_none());
+    assert_eq!(empty.into_inner().answers.unwrap().choices[0].outcome, "no-admissible-evidence");
+
+    let id = |c: &Claim| {
+        let mut h = kernel::Hash64::new();
+        c.hash_into(&mut h);
+        h.finish()
+    };
+    for day in 66..=69 {
+        hold(&mut t, me, attack(day - 63, 1, day), 94);
+    }
+    let hidden = attack(10, 1, 70);
+    hold(&mut t, me, hidden.clone(), 94);
+    let _quiet = crate::answers::hush::quiet(me, Some(asker(&t)), std::slice::from_ref(&hidden));
+    let before = run(&t, None, &[]).unwrap();
+    let cell = RefCell::new(Trace::default());
+    let after = run(&t, Some(&cell), &[]).unwrap();
+    assert_eq!(before.parts.len(), crate::reply::PARTS);
+    assert_eq!(before.parts.len(), after.parts.len());
+    for (x, y) in before.parts.iter().zip(&after.parts) {
+        assert_eq!(x.basis, y.basis);
+        assert_eq!(x.said.plan, y.said.plan);
+    }
+    let mut observed = cell.into_inner().answers.unwrap();
+    assert_eq!(observed.choices.len(), 4);
+    for (i, c) in observed.choices.iter().enumerate() {
+        let day = 69 - i as u32;
+        assert_eq!(c.asked, Some(lingua::mcl::Role::Agent));
+        assert!(c.supplied);
+        let e = c.evidence.unwrap();
+        assert_eq!(e.id, id(&attack(day - 63, 1, day)));
+        assert_eq!((e.day, e.age_days, e.learned), (Some(day), Some(70 - u64::from(day)), 0));
+        assert_eq!(c.outcome, if i < 3 { "selected" } else { "beyond-cap" });
+    }
+    // A worded extra cannot substitute for an unworded main answer.
+    let arrival = crate::reply::arrival(&after.parts, [(1, true)]);
+    observed.delivered(&after.parts, after.main, &arrival, &[(1, q.clone())]);
+    assert!(observed.parts[0].primary);
+    assert_eq!(observed.parts[0].evidence, Some(id(&attack(6, 1, 69))));
+    assert_eq!(observed.parts[0].wording, "unsaid");
+    assert!(!observed.parts[0].delivered);
+    assert!(observed.parts[1].delivered && !observed.parts[1].primary);
+    assert!(!observed.lab_text().contains(&id(&hidden).to_string()));
+    assert!(!observed.lab_text().contains("mcl1"));
+    let key = telling::key_of(&after.parts[0].said.plan).unwrap();
+    let next = RefCell::new(Trace::default());
+    let _ = run(&t, Some(&next), &[key]);
+    assert_eq!(next.into_inner().answers.unwrap().choices[0].outcome, "already-told");
+}
