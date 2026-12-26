@@ -123,11 +123,35 @@ fn reading(act: Act, content: Option<Content>, confidence: u8) -> Analysis {
     }
 }
 
-/// The question last asked, with its content, from the last line.
+/// The question last asked, with its content: the last line when it asks, else the question of the one who speaks that the
+/// talk keeps ("What is your name?" / "I am Ada." / "And you?").
 fn last_question(cx: &LanguageContext) -> Option<(Act, Content)> {
-    let u = cx.last.as_ref()?;
-    matches!(u.act, Act::AskIf | Act::AskWh(_)).then_some(())?;
+    let asks = |u: &&Utterance| matches!(u.act, Act::AskIf | Act::AskWh(_));
+    let kept = || cx.mentions.iter().find(|m| m.kind == Kind::Asked).and_then(|m| m.said.as_deref()).filter(asks);
+    let u = cx.last.as_ref().filter(asks).or_else(kept)?;
     Some((u.act, borrowed(u.content.clone()?)))
+}
+
+/// A bare "Why?" asks the reason of the last claim heard: of a refusal why it was refused, of anything else told why that is
+/// so. The line is bare when it is read as a question of grounds with nothing else said; None with nothing told last.
+fn bare_why(text: &str, cx: &LanguageContext) -> Option<Analysis> {
+    let last = cx.last.as_ref()?;
+    let content = last.content.clone().filter(|_| matches!(last.act, Act::Assert | Act::Promise | Act::Refuse))?;
+    let asked = super::read::base(text, &LanguageContext::everything());
+    asked.readings.first().filter(|r| r.utt.act == Act::AskWh(Wh::Why))?;
+    if last.act == Act::Refuse || content.neg {
+        return Some(super::moves::why_said(content));
+    }
+    // the first person of the claim is the one who is now asked
+    let swap = |a: &mut Arg| match a {
+        Arg::Speaker => *a = Arg::Addressee,
+        Arg::Addressee => *a = Arg::Speaker,
+        _ => {}
+    };
+    let mut claim = borrowed(content);
+    resolve::each_arg(&mut claim, &mut { swap });
+    claim.coins = None;
+    Some(reading(Act::AskWh(Wh::Why), Some(claim), 85))
 }
 
 /// The last refusal: the line before, or the newest one recorded.
@@ -385,3 +409,5 @@ fn qud_noun_arg(span: &[String], cx: &LanguageContext) -> Option<Arg> {
 
 #[cfg(test)]
 mod focus_qud_tests;
+#[cfg(test)]
+mod followup_tests;

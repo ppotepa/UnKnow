@@ -179,6 +179,10 @@ pub fn resolve(text: &str, cx: &LanguageContext) -> Option<Analysis> {
         }
         _ => {}
     }
+    // "Why?", "How come?": the reason of what was told last
+    if let Some(a) = (w.len() <= 2).then(|| bare_why(text, cx)).flatten() {
+        return Some(a);
+    }
     if let Some((from, to, pick)) = comparison(&w) {
         return Some(compare(&w, from, to, pick, cx));
     }
@@ -355,6 +359,11 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
     // a room asked about after the last goods is what a price or a purchase is of
     let room = lodging.filter(|r| !nearer(ago(&thing), Some(r.ago)));
 
+    // the last line told a deed: news, not the state or the price of a thing
+    let told_of_a_deed = cx.last.as_ref().filter(|u| u.act == Act::Assert).and_then(|u| u.content.as_ref()).is_some_and(|c| {
+        !matches!(c.pred, Concept::Be | Concept::Have | Concept::Cost | Concept::Sell | Concept::Buy | Concept::Know | Concept::Like | Concept::Want | Concept::Need | Concept::Name | Concept::Live)
+    });
+
     let mut used_thing = false;
     let mut used_place = false;
     let mut used_person = false;
@@ -397,6 +406,8 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
         let of_claim = c.pred == Concept::Be && c.quality == Some(Quality::Right) || matches!(c.pred, Concept::Tell | Concept::Say) && c.thing == Arg::Third(2)
             // "Who did it?", "Where did it happen?": what one does or what happens is a deed, never a place or a thing
             || matches!(c.pred, Concept::Do | Concept::Happen) && c.thing == Arg::Third(2)
+            // "Did you see it?" after news: "it" is what was just told, which is no thing of the list
+            || c.pred == Concept::See && c.thing == Arg::Third(2) && told_of_a_deed
             // "Is it quiet here?": "it" with a quality of a place said is the place around, never the last thing named
             || c.pred == Concept::Be && c.quality.is_some() && c.frame.as_ref().is_some_and(|f| f.message.as_deref().is_some_and(said_of_a_place));
         each_arg(c, &mut |x| match x {
