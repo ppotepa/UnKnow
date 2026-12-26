@@ -7,7 +7,7 @@
 use crate::crew;
 use crate::layer::{byte, SKIN};
 use crate::math::{clamp, round, step};
-use crate::palette::Palette;
+use crate::palette::{Palette, Point};
 use crate::style::{Drawing, Style};
 
 mod spill;
@@ -257,11 +257,15 @@ impl Finish {
 /// The colour of one point as light gives it -> as the finish and the palette show it (`Layer.show`). `raw` is the
 /// layer's `col`; `skin`: this point is skin.
 pub fn show(finish: Option<&Finish>, palette: Option<&Palette>, raw: &[f32], c: &mut [f64; 3], x: usize, y: usize, skin: bool) {
+    show_of(finish, palette, raw, c, x, y, if skin { Point::Skin } else { Point::Still });
+}
+/// The same for a point of whom it may be: of what stands still, of skin, or of one who moves.
+pub fn show_of(finish: Option<&Finish>, palette: Option<&Palette>, raw: &[f32], c: &mut [f64; 3], x: usize, y: usize, point: Point) {
     if let Some(f) = finish {
         f.at(raw, c, x, y);
     }
     if let Some(p) = palette {
-        p.map(c, x, y, skin);
+        p.put(c, x, y, point);
     }
 }
 

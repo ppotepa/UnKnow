@@ -2,6 +2,7 @@
 //! mix it with point by point. What a cell holds follows from the palette and the cell alone, so several threads may
 //! look up in one table: whoever fills a cell fills it alike.
 use super::lab::{chroma, far, hue, lab_of, lab_of_linear, linear, Known, Lab};
+use super::Point;
 use crate::math::{clamp, mix, round};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
@@ -21,7 +22,8 @@ struct Mate {
     /// Both mixed, 1 to 8 sixteenths of this one.
     blend: [Known; 8],
 }
-/// One of the two choices of colours, all or those for skin, and what was looked up in it.
+/// One of the choices of colours (those for what stands still, those for skin, and all of them where the first
+/// leaves some out), and what was looked up in it.
 #[derive(Debug)]
 struct Table {
     from: Vec<usize>,
@@ -43,7 +45,8 @@ pub struct Mapper {
     dead: f64,
     /// A palette of one hue: the range of its lightness and its middle colour.
     mono: Option<(f64, f64, Lab)>,
-    tables: [Table; 2],
+    /// For what stands still, for skin, and, where the first leaves the colours of skin out, for those who move.
+    tables: Vec<Table>,
 }
 
 fn cell(c: [usize; 3]) -> usize {
@@ -51,8 +54,10 @@ fn cell(c: [usize; 3]) -> usize {
 }
 
 impl Mapper {
-    /// `skin`: which of the colours are kept for skin; fewer than two mean none. `mixing`: 0 to 1.
-    pub(super) fn new(colours: &[[u8; 3]], skin: &[usize], mixing: f64) -> Mapper {
+    /// `skin`: which of the colours are kept for skin; fewer than two mean none. `mixing`: 0 to 1. `alone`: those
+    /// colours are for people alone (`Seen::lit`): what stands still gets one of the others, and of those who move
+    /// what is no skin may have any (`Point`).
+    pub(super) fn new(colours: &[[u8; 3]], skin: &[usize], mixing: f64, alone: bool) -> Mapper {
         let labs: Vec<Lab> = colours.iter().map(|&c| lab_of(c)).collect();
         let n = labs.len();
         let middle = labs[n >> 1];
@@ -68,6 +73,8 @@ impl Mapper {
         };
         let all: Vec<usize> = (0..n).collect();
         let skins = if skin.len() > 1 { skin.to_vec() } else { all.clone() };
+        let rest: Vec<usize> = all.iter().copied().filter(|k| !skin.contains(k)).collect();
+        let tables = if alone && skin.len() > 1 && rest.len() > 1 { vec![table(rest), table(skins), table(all)] } else { vec![table(all), table(skins)] };
         Mapper {
             rgb: colours.to_vec(),
             labs: labs.into_iter().map(Known::of).collect(),
@@ -75,7 +82,7 @@ impl Mapper {
             rich: (40.0 / n as f64).sqrt().max(1.0),
             dead: 0.34 * (1.0 - mixing) + 0.06,
             mono: one_hue.then_some((lo, hi, middle)),
-            tables: [table(all), table(skins)],
+            tables,
         }
     }
 
@@ -148,8 +155,12 @@ impl Mapper {
     }
 
     /// Changes a colour into one of the palette's.
-    pub(super) fn map(&self, c: &mut [f64; 3], x: usize, y: usize, skin: bool) {
-        let table = &self.tables[usize::from(skin)];
+    pub(super) fn map(&self, c: &mut [f64; 3], x: usize, y: usize, point: Point) {
+        let table = match point {
+            Point::Skin => &self.tables[1],
+            Point::Body if self.tables.len() > 2 => &self.tables[2],
+            _ => &self.tables[0],
+        };
         let parts = c.map(|v| (clamp(v, 0.0, 255.0) as usize) >> 3);
         let i = cell(parts);
         let mut e = table.cells[i].load(Relaxed);

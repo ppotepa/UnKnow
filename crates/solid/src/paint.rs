@@ -240,7 +240,7 @@ fn body_point<'a>(painter: &Painter<'a>, desk: &mut Desk<'a>, x: usize, y: usize
         return;
     }
     let skin = a == f64::from(SKIN);
-    layer.show(&mut c, x, y, skin);
+    layer.show_body(&mut c, x, y, skin);
     let [r, g, b] = c.map(byte);
     *out = [r, g, b, if skin { 255 } else { byte(a) }];
 }
