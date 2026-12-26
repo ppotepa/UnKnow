@@ -19,6 +19,12 @@ const MAX: usize = 16;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Trace {
     pub stages: Vec<(&'static str, String)>,
+    /// The arm of the answer now being decided, not yet joined to the reply.
+    pending: String,
+    /// The arms of the sentences kept, of a line answered by parts.
+    arms: Vec<String>,
+    /// What stopped the line or a source of answers, each once, in the order met.
+    gates: Vec<&'static str>,
 }
 
 impl Trace {
@@ -28,6 +34,64 @@ impl Trace {
         if self.stages.len() < MAX {
             self.stages.push((stage, text));
         }
+    }
+
+    /// The arm or source that answered: those of the sentences of a line joined by "+"; empty when none was named.
+    pub fn arm(&self) -> String {
+        if self.arms.is_empty() { self.pending.clone() } else { self.arms.join("+") }
+    }
+
+    /// The gates the line met, joined by commas; "none" when it met none.
+    pub fn gate(&self) -> String {
+        if self.gates.is_empty() { "none".to_string() } else { self.gates.join(",") }
+    }
+}
+
+/// Where the stages go: a cell the lab hands in. Nothing is kept or worded when it is `None`.
+type Cell<'a> = Option<&'a std::cell::RefCell<Trace>>;
+
+/// Names the arm that answers; the last name given for a sentence stands.
+pub(crate) fn arm(cell: Cell, name: impl std::fmt::Display) {
+    if let Some(cell) = cell {
+        cell.borrow_mut().pending = name.to_string();
+    }
+}
+
+/// Names the arm only when none below named a finer one.
+pub(crate) fn arm_or(cell: Cell, name: impl std::fmt::Display) {
+    if let Some(cell) = cell {
+        let mut t = cell.borrow_mut();
+        if t.pending.is_empty() && t.arms.is_empty() {
+            t.pending = name.to_string();
+        }
+    }
+}
+
+/// The sentence is answered: its arm joins the reply's.
+pub(crate) fn seal(cell: Cell) {
+    if let Some(cell) = cell {
+        let mut t = cell.borrow_mut();
+        let name = std::mem::take(&mut t.pending);
+        if !name.is_empty() {
+            t.arms.push(name);
+        }
+    }
+}
+
+/// Writes down a gate that held, once.
+pub(crate) fn gate(cell: Cell, name: &'static str) {
+    if let Some(cell) = cell {
+        let mut t = cell.borrow_mut();
+        if !t.gates.contains(&name) {
+            t.gates.push(name);
+        }
+    }
+}
+
+/// Writes down every gate of `held` whose condition holds.
+pub(crate) fn gates(cell: Cell, held: &[(bool, &'static str)]) {
+    for &(_, name) in held.iter().filter(|(on, _)| *on) {
+        gate(cell, name);
     }
 }
 

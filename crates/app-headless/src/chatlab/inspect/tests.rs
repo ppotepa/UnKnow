@@ -22,7 +22,7 @@ fn after_hello_why_shows_the_choice_and_the_other_looks_answer() {
         "turns", "families", "earlier", "unknown", "verdict", "kept", "reply", "kind", "decision_meaning", "worded_text", "input_fingerprint", "deeds", "open_question",
         "delivered_parts", "change", "counterpart", "obligations", "thread", "listening", "focus",
         "stage.read", "stage.construction", "stage.message", "stage.intention", "stage.dialogue", "stage.source", "stage.plan", "stage.text",
-        "chosen_moves", "limit", "observer_moves", "used_moves", "tied",
+        "chosen_moves", "limit", "observer_moves", "used_moves", "tied", "arm", "gate", "unread",
     ]);
     for line in ["/focus", "/memory", "/who"] {
         let events = s.apply(line);
@@ -270,5 +270,25 @@ fn digest_reports_domain_state_without_changing_it() {
     assert_eq!(session.apply("/digest"), first);
     session.apply("/wait 1m");
     assert_ne!(session.apply("/digest"), first);
+    })
+}
+
+#[test]
+fn why_names_the_arm_of_every_answer_and_the_gates_of_a_line() {
+    crate::kept_tests::on_kept(|| {
+    let mut s = Session::new(Scene::default()).unwrap();
+    s.apply("/cast host");
+    for line in ["Hello.", "What do you do?", "How much for two loaves?", "Where is the well, and quux blah?"] {
+        s.apply(line);
+        let why = s.apply("/why");
+        let value = |wanted: &str| why.iter().find_map(|e| match e {
+            Event::Why { key, value } if key == wanted => Some(value.clone()),
+            _ => None,
+        }).unwrap_or_else(|| panic!("{line}: no {wanted} in {why:?}"));
+        if value("kind") == "answer" {
+            assert!(!["", "none", "unnamed", "unobserved"].contains(&value("arm").as_str()), "{line}: {why:?}");
+        }
+        assert!(!value("gate").is_empty() && !value("unread").is_empty(), "{line}: {why:?}");
+    }
     })
 }

@@ -74,10 +74,13 @@ impl Session {
         self.worded.clear();
         self.reply_parts.clear();
         let until = self.now() + PATIENCE;
-        let mut kind = None;
-        let answered = self.flow_noting(until, true, target, Some(id), out, &mut kind);
+        let mut noted = None;
+        let answered = self.flow_noting(until, true, target, Some(id), out, &mut noted);
+        let (kind, delivered_basis) = noted.map_or((None, None), |(kind, basis)| (Some(kind), Some(basis)));
         let family_traces = self.town.life.take_family_trace();
-        let stages = self.town.life.take_trace();
+        let mut stages = self.town.life.take_trace();
+        let (arm, gate) = arm_and_gate(stages.as_mut(), kind.is_some(), delivered_basis, family_traces.iter()
+            .find(|r| r.trigger == id && r.listener == target));
         let family_trace = family_traces.iter().find(|r| r.trigger == id && r.listener == target);
         let visitor = before.zip(Possessions::of(self)).map(|(before, after)| before.change(after));
         let counterparty = seller.zip(Counterparty::of(self, target)).map(|(before, after)| before.change(after));
@@ -149,7 +152,8 @@ impl Session {
                 || "none".into(), |o| format!("{}: {}", o.verdict.name(), o.moves.join(" // ")))),
             ("families".into(), match family_trace {
                 None => "unobserved".into(),
-                Some(r) if r.outcomes.is_empty() => "not-asked".into(),
+                Some(r) if r.outcomes.is_empty() => gate.split(',').find_map(|g| g.strip_prefix("families:"))
+                    .map_or_else(|| "not-asked".into(), |why| format!("not-asked:{why}")),
                 Some(r) => r.outcomes.iter().map(|outcome| {
                     let (family, state) = outcome.fields();
                     format!("{family}={state}")
@@ -191,6 +195,9 @@ impl Session {
             why.push(("observer_moves".into(), super::why_facts::observer_moves(trace)));
             why.push(("used_moves".into(), super::why_facts::used_moves(trace)));
             why.push(("tied".into(), super::why_facts::tied(trace)));
+            why.push(("arm".into(), arm));
+            why.push(("gate".into(), gate));
+            why.push(("unread".into(), unread_spans(trace)));
         }
         (answered, kept)
     }
@@ -224,8 +231,8 @@ impl Session {
         self.flow_noting(until, patient, target, line, out, &mut None)
     }
 
-    /// As `flow`; `kind` takes the kind of the first reply that answers the line.
-    fn flow_noting(&mut self, until: u64, patient: bool, target: PersonId, line: Option<u64>, out: &mut Vec<Event>, kind: &mut Option<town::trace::ReplyKind>) -> bool {
+    /// As `flow`; `noted` takes the kind and the ground of the first reply that answers the line.
+    fn flow_noting(&mut self, until: u64, patient: bool, target: PersonId, line: Option<u64>, out: &mut Vec<Event>, noted: &mut Option<(town::trace::ReplyKind, town::basis::Basis)>) -> bool {
         let mut tally = Tally::default();
         let mut answered = false;
         let mut quiet_since: Option<u64> = None;
@@ -257,7 +264,7 @@ impl Session {
                 };
                 if answer {
                     answered = true;
-                    kind.get_or_insert(town::trace::reply_kind(&spoken.plan, spoken.basis));
+                    noted.get_or_insert((town::trace::reply_kind(&spoken.plan, spoken.basis), spoken.basis));
                     self.reply_mcl = Some(lingua::english::speech::said(&spoken.plan).0);
                     self.reply_parts.extend(spoken.delivered_parts.into_iter().map(|(index, meaning)| {
                         (spoken.because, index, meaning)
@@ -274,6 +281,54 @@ impl Session {
 /// Game seconds the clock runs on after the last reply is out: a line that follows a reply at once (a parting)
 /// is heard before the next line, as in the game. The prompts of an unanswered question are due much later.
 const AFTER_REPLY: u64 = 10;
+
+/// The arm that answered and the gates the line met, for `/why`. A reply made before the decision of the reply module
+/// (salvage, a word taught, a repair, a short line) has no stages of it and is named by what it rests on. The `source`
+/// stage is written by the decision; an answer taken back after it (`reply/compose.rs`) is added here.
+fn arm_and_gate(stages: Option<&mut town::trace::Trace>, replied: bool, basis: Option<town::basis::Basis>,
+    families: Option<&town::speech::FamilyTrace>) -> (String, String) {
+    use town::basis::Basis;
+    let Some(stages) = stages else {
+        return ("unobserved".into(), "unobserved".into());
+    };
+    let gate = stages.gate();
+    if !replied {
+        return ("none".into(), gate);
+    }
+    let mut arm = stages.arm();
+    if let Some((_, source)) = stages.stages.iter_mut().find(|(name, _)| *name == "source") {
+        if basis == Some(Basis::Inferred("uncovered")) {
+            arm = format!("uncovered:{arm}");
+            source.push_str(" then=uncovered");
+        }
+    } else {
+        arm = match basis {
+            Some(Basis::Inferred("partial")) => "salvage",
+            Some(Basis::Inferred("last-line")) => "mend",
+            _ => "before-respond",
+        }.into();
+    }
+    if let Some(name) = families.and_then(|r| r.outcomes.iter().find_map(|o| {
+        let (name, state) = o.fields();
+        (state == "answered").then_some(name)
+    })) {
+        arm = arm.replace("family", &format!("family:{name}"));
+    }
+    (if arm.is_empty() { "unnamed".into() } else { arm }, gate)
+}
+
+/// The parts of the line the reader did not take in: the syntax it does not support and the words it does not know or
+/// knows only by their class, each as `from..to "text"`.
+fn unread_spans(trace: Option<&town::speech::ReadTrace>) -> String {
+    let Some(r) = trace else { return "unobserved".into() };
+    let a = &r.analysis;
+    let spans: Vec<String> = a.unsupported.iter().map(|s| ("unsupported", *s))
+        .chain(a.unknown.iter().map(|s| ("unknown", *s)))
+        .chain(a.class_only.iter().map(|s| ("class-only", *s)))
+        .map(|(why, (from, to))| format!("{why} {from}..{to} \"{}\"", r.text.get(from..to).unwrap_or("")))
+        .collect();
+    if spans.is_empty() { "none".into() } else { spans.join(", ") }
+}
 
 fn describe_deed(deed: &town::reply::Deed) -> String {
     use town::reply::Deed;

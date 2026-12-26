@@ -56,7 +56,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
             let claim = crate::hear::proposition(heard.readings.first()?, &hearing, tr.wide_memory)?;
             answers::sources::is_it_true(&ask, &claim)
         });
-        let latency = 2 + slowness(me, g);
+        let latency = 2 + slowness(me, g); mark(tr.trace, "truth");
         Some(match answer {
             Some(answer) => {
                 let mut turn = Turn::one(answer.plan, None, latency);
@@ -67,6 +67,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
             None => Turn::one(answers::nonanswer::not_known(None, reg), None, latency),
         })
     } else if family.is_some() && (!heard.unknown.is_empty() || !heard.class_only.is_empty() || heard.unsupported.is_some()) {
+        crate::trace::gate(tr.trace, "family-form-unknown-word"); mark(tr.trace, "family-form/word");
         Some(Turn::one(answers::nonanswer::word_unknown(), None, 2 + slowness(me, g)).with_basis(crate::basis::Basis::Inferred("word")))
     } else if family.is_some_and(|family| tr.modes.get(family) != Mode::Selected) {
         let asker = ctx.owner.filter(|&a| a != me)?;
@@ -84,13 +85,13 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
             if let Some(Deed::Sell { thing, .. }) = t.deed() {
                 if selected.is_none_or(|q| q.thing != *thing) {
                     // This covers ordinary readings and multi-clause turns too.
-                    *t = conversation(Dialogue::WhichItem, me, ctx.owner?, ctx, g, now, bias, &wrapped);
+                    mark(tr.trace, "sale-guard"); *t = conversation(Dialogue::WhichItem, me, ctx.owner?, ctx, g, now, bias, &wrapped);
                 }
             }
         }
         // What is said on a condition binds nobody: no sale, loan, debt or pledge comes of it.
         if supposed(heard) && t.deed().is_some_and(|d| !matches!(d, Deed::Leave)) {
-            let response = lingua::response::Response::WhenItComes;
+            mark(tr.trace, "supposed-binds-nobody"); let response = lingua::response::Response::WhenItComes;
             let reg = t.plan().register;
             let mut open = Turn::one(response.plan(reg), None, t.latency);
             open.parts[open.main].response = Some(response.into());
@@ -166,6 +167,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
         #[cfg(test)]
         TURNS.with(|c| c.borrow_mut().push((t.clone(), to.is_some())));
     }
+    crate::trace::arm_or(tr.trace, format_args!("conversation/{dialogue:?}"));
     if let (Some(cell), Some(t)) = (tr.trace, turn.as_ref()) {
         let by = if t.recalled.is_some() { "recalled" } else if by_family { "family" } else { "arm" };
         write_stages(&mut cell.borrow_mut(), dialogue, me, heard, ctx.owner, g, t, by, tr);
@@ -241,7 +243,7 @@ pub(in crate::reply) fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut 
                 left.push((sentence, Omitted::SecondDeed));
                 continue;
             }
-            parts.push((sentence, part));
+            parts.push((sentence, part)); crate::trace::seal(tr.trace);
         }
         let parts = settle_parts(parts, &mut left);
         // A request is never met with silence: with no part of it answered, the line is answered as a whole.
@@ -377,6 +379,7 @@ pub(crate) fn dry_answer(me: PersonId, heard: &Analysis, reading: &Reading, whol
 pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bool, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
     // What is meant, by a rule over what was said (intention.rs, docs/lingua.md 20.7): the answer is to the intention.
     // For the player's lines only; what residents say to one another is answered as said.
+    mark(tr.trace, "");
     // A role the reader reports missing while it stands in another slot of the content (the kin of "I have a brother." is
     // the patient, the thing is left empty) is no gap.
     let covered;
@@ -405,7 +408,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
     // "What should I do?" after a wrong told is about that wrong (reply/compose.rs).
     if let (Some(r), Some(asker)) = (reading, ctx.owner.filter(|&a| a != me)) {
         if let Some(plan) = crate::reply::compose::on_the_wrong_told(me, asker, heard, r, whole, g, now, bias, tr) {
-            return Some(Turn::one(plan, None, 2 + slowness(me, g)).with_basis(crate::basis::Basis::Told(asker)));
+            mark(tr.trace, "wrong-told"); return Some(Turn::one(plan, None, 2 + slowness(me, g)).with_basis(crate::basis::Basis::Told(asker)));
         }
     }
     let said = respond_one(me, heard, reading, whole, known_words, ctx, g, now, bias, tr);
@@ -448,6 +451,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
             msg = crate::wrongdoing::normalise(&msg, asker, me, g);
         }
         if let Some(said) = answers::statement::heeds::react(&told, &msg) {
+            mark(tr.trace, "statement/heeded");
             match (tr.beside, said.words.clone()) {
                 (Some(out), Some(words)) => *out.borrow_mut() = Some(answers::families::Beside { words: Some(words), basis: said.basis, ..Default::default() }),
                 _ => resting_on(tr, said.basis),
@@ -456,7 +460,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
         }
     }
     if !clear || unknown {
-        return None;
+        crate::trace::gates(tr.trace, &[(!clear, "statement-unclear"), (unknown, "statement-unknown-part")]); return None;
     }
     let low_listening = tr.listening.is_some_and(|l| l < 30);
     let reg = if low_listening { Register::Curt } else { cooler(register_for(me, asker, g), tr.suspicion) };
@@ -470,13 +474,14 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
             let report = answers::takeup::reported(&ask, c, tr.norms).or_else(|| answers::takeup_done::reported_elsewhere(&ask, c, tr.suspicion < 50));
             match report {
                 Some(answers::takeup::Report::Said(plans)) => {
+                    mark(tr.trace, "takeup-report");
                     let main = plans.len() - 1;
                     resting_on(tr, crate::basis::Basis::World("requests"));
                     return Some(Turn::of(plans, main, None, 2 + slowness(me, g)));
                 }
                 Some(answers::takeup::Report::Doubt) => {
                     if let Some(p) = crate::listening::doubt_reply(me, asker, r, 100, tr.wide_memory, g, now, reg) {
-                        resting_on(tr, crate::basis::Basis::Inferred("doubt"));
+                        resting_on(tr, crate::basis::Basis::Inferred("doubt")); mark(tr.trace, "takeup-doubt");
                         return Some(Turn::one(p, None, 2 + slowness(me, g)));
                     }
                 }
@@ -486,7 +491,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
     }
     if r.utt.act == Act::Assert && tr.listening.is_some_and(|l| l >= 60) {
         if let Some(doubt_plan) = crate::listening::doubt_reply(me, asker, r, tr.listening.unwrap_or(100), tr.wide_memory, g, now, reg) {
-            resting_on(tr, crate::basis::Basis::Inferred("doubt"));
+            resting_on(tr, crate::basis::Basis::Inferred("doubt")); mark(tr.trace, "doubt");
             return Some(Turn::one(doubt_plan, None, 2 + slowness(me, g)));
         }
     }
@@ -496,6 +501,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
     }
     let told_now = answers::statement::Told { me, asker, now, reg, g, tr, heard, whole, bias };
     if let Some(said) = answers::statement::told(&told_now, r, ctx) {
+        mark(tr.trace, "statement/told");
         if let Some(out) = tr.beside {
             *out.borrow_mut() = Some(answers::families::Beside { words: said.words.clone(), basis: said.basis, ..Default::default() });
         } else {
@@ -520,7 +526,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
                 if let Some(out) = tr.beside {
                     *out.borrow_mut() = Some(answers::families::Beside { words, basis: crate::basis::Basis::Inferred(rule), ..Default::default() });
                 }
-                return Some(Turn::one(doubt, None, latency));
+                mark(tr.trace, "doubt-implausible"); return Some(Turn::one(doubt, None, latency));
             }
         }
     }
@@ -529,7 +535,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
         let asks_tool = msg.nodes.iter().any(|n| matches!(n, lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Tool"));
         if asks_tool {
             if let Some(p) = answers::combine::reply(me, asker, r, ctx, g, now, direct(reg)) {
-                resting_on(tr, crate::basis::Basis::Inferred("combined"));
+                resting_on(tr, crate::basis::Basis::Inferred("combined")); mark(tr.trace, "combined");
                 return Some(Turn::one(p, None, 3 + slowness(me, g)));
             }
         }
@@ -543,6 +549,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
     if (w < 25 && !keeper) || grudge || heated {
         let work = tr.intent && r.utt.content.as_ref().is_some_and(seeks_work);
         let said = if work { work_step(me, asker, g, tr, Register::Curt) } else { None };
+        mark(tr.trace, "cold-ack"); crate::trace::gate(tr.trace, "unwilling");
         return Some(Turn::one(said.unwrap_or_else(|| acknowledgement(r.utt.content.as_ref(), Register::Curt)), None, 2 + slowness(me, g)));
     }
     // The older answers come first (decision 307): the reaction to a fact of the visitor's own (`answers/visitor.rs`)
@@ -562,7 +569,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
         let told: Vec<crate::player_facts::Said> = if tr.infer { told } else { told.into_iter().filter(|s| !matches!(s.kind, crate::player_facts::Kind::State | crate::player_facts::Kind::Arrival)).collect() };
         let ask = answers::own::Ask { me, asker, now, reg, g };
         if let Some(plan) = answers::visitor::react(&ask, &told, tr.facts) {
-            told_ground(tr, &plan, asker);
+            told_ground(tr, &plan, asker); mark(tr.trace, "visitor-fact");
             return Some(Turn::one(plan, None, 2 + slowness(me, g)));
         }
     }
@@ -572,6 +579,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
     if tr.organic && r.utt.act == Act::Assert && bare && plain {
         let told = answers::statement::Told { me, asker, now, reg, g, tr, heard, whole, bias };
         if let Some(said) = answers::statement::react(&told, r, ctx) {
+            mark(tr.trace, "statement/react");
             match (tr.beside, said.words.clone()) {
                 (Some(out), Some(words)) => *out.borrow_mut() = Some(answers::families::Beside { words: Some(words), basis: said.basis, ..Default::default() }),
                 _ => resting_on(tr, said.basis),
@@ -579,7 +587,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
             return Some(Turn::of(said.plans, 0, None, 2 + slowness(me, g)).with_basis(said.basis));
         }
     }
-    Some(older)
+    mark(tr.trace, "react"); Some(older)
 }
 
 /// Whether the answer stands alone for its wording: nothing beside it but that the ware denied is one the speaker makes,
