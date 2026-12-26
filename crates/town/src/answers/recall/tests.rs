@@ -183,3 +183,37 @@ fn a_question_in_the_perfect_asks_of_the_past() {
         assert!(want(pair, &m).is_some(), "{text}");
     }
 }
+
+#[test]
+fn quoted_name_keeps_speaker() {
+    let (me, asker, stranger) = (PersonId(1), PersonId(2), PersonId(3));
+    let who = Pair { me, asker, resolve: &|_| None };
+    let q = Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Earlier x1 | n4 Ev Be theme:n5 quality:n6 t:past a:state | n5 En D Name of:n1 given | n6 En asked").unwrap();
+    q.validate().unwrap();
+    let w = want(who, &q).unwrap();
+    assert!(w.first && w.shape == Shape::QuotedName && w.mentions == [legend::concept("Name").unwrap()]);
+    for wrong in [q.spell().replace("of:n1", "of:n2"), q.spell().replace("n1 En speaker", "n1 En P3"),
+                  q.spell().replace("n2 En addressee", "n2 En P3")] {
+        assert!(want(who, &Message::parse(&wrong).unwrap()).is_none(), "{wrong}");
+    }
+    let heard = |listener, speaker, name, minute| {
+        let m = Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names {name}")).unwrap();
+        memory::heard(listener, speaker, &m, 100, When { day: 1, minute }, &Profile::plain()).unwrap()
+    };
+    let old = heard(me, asker, "Ruth", 20);
+    let corrected = heard(me, asker, "Benny", 21);
+    let other = heard(me, stranger, "Sam", 19);
+    let elsewhere = heard(stranger, asker, "Lee", 18);
+    let mut wrong = heard(me, asker, "May", 17);
+    wrong.msg.nodes[2] = Node::En(Ent::Addressee);
+    let mut unrelated = old.clone();
+    unrelated.msg = Message::parse("mcl1 Assert sp:P2 ad:P1 c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Happy").unwrap();
+    let records = [&wrong, &other, &corrected, &unrelated, &elsewhere, &old];
+    assert_eq!(spoken_name(me, asker, true, &records).map(|(r, v)| (r.fp, v)), Some((old.fp, "Ruth")));
+    assert_eq!(spoken_name(me, asker, false, &records).map(|(r, v)| (r.fp, v)), Some((corrected.fp, "Benny")));
+    assert!(spoken_name(me, asker, false, &[&wrong, &other, &elsewhere, &unrelated]).is_none());
+    assert!(spoken_name(me, asker, true, &[]).is_none());
+    let tie = heard(me, asker, "Pat", 20);
+    assert!(spoken_name(me, asker, true, &[&old, &tie, &corrected]).is_none());
+    assert!(spoken_name(me, asker, false, &[&tie, &old]).is_none());
+}

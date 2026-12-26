@@ -67,6 +67,21 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
         }
         _ => {}
     }
+    if event == "Say" && matches!(role_node(m, Role::Topic), Some(Node::Ev { .. })) {
+        let first = matches!(time_node, Some(Node::En(Ent::Desc { concept, count: Some(1), .. }))
+            if legend::name_of(*concept) == "Earlier");
+        if m.act != MAct::AskWh || attrs.tense != Some((lingua::mcl::Tense::Past, None))
+            || attrs.modality != lingua::mcl::Modality::None || (time_node.is_some() && !first)
+            || p(Role::Agent)? != who.asker || p(Role::Recipient)? != who.me
+            || person_entity(who, m, &m.speaker)? != who.asker || person_entity(who, m, &m.addressee)? != who.me
+            || name_quality(m, role_node(m, Role::Topic)?, who.asker, lingua::mcl::Tense::Past)? != &Ent::Asked {
+            return None;
+        }
+        let mut w = plain(Shape::QuotedName, "Say", Wants::What);
+        w.mentions.push(legend::concept("Name")?);
+        w.first = first;
+        return Some(w);
+    }
     // "What did I ask you first?": the time says which of them, not a day.
     let first = matches!(event, "Ask" | "Tell")
         && matches!(time_node, Some(Node::En(Ent::Desc { concept, count: Some(1), .. })) if legend::name_of(*concept) == "Earlier");
@@ -304,4 +319,25 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
         _ => return None,
     };
     Some(Want { shape, event: static_name(*concept), wants, time, mentions, place, at, by_me, assert, stated, stated_coins, first })
+}
+
+/// A name belongs to the speaker of this statement. A name elsewhere in the graph is not enough.
+pub(super) fn name_quality<'a>(m: &'a Message, event: &'a Node, speaker: PersonId, tense: lingua::mcl::Tense) -> Option<&'a Ent> {
+    let Node::Ev { concept, roles, attrs } = event else { return None };
+    if legend::name_of(*concept) != "Be" || roles.len() != 2 || attrs.negative
+        || attrs.tense != Some((tense, None)) || attrs.modality != lingua::mcl::Modality::None {
+        return None;
+    }
+    let at = |r| roles.iter().find(|(role, _)| *role == r).and_then(|(_, id)| node(m, *id));
+    let Node::En(Ent::Desc { concept, of: Some(owner), count: None, qualities, .. }) = at(Role::Theme)? else { return None };
+    if legend::name_of(*concept) != "Name" || !qualities.is_empty() {
+        return None;
+    }
+    match node(m, *owner)? {
+        Node::En(Ent::Speaker) => {}
+        Node::En(Ent::Person(id)) if *id == speaker.0 => {}
+        _ => return None,
+    }
+    let Node::En(value) = at(Role::Quality)? else { return None };
+    Some(value)
 }

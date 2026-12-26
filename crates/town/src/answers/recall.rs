@@ -70,6 +70,8 @@ enum Shape {
     Encounter(PersonId),
     /// "Did I ask you about apples?", "What did I tell you?".
     Line,
+    /// A nested question about the name this visitor supplied.
+    QuotedName,
     /// "Did you sell me bread?", "When did I buy bread?", "How much did I pay?".
     Trade,
     /// "Do you remember me?".

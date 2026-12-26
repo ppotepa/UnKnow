@@ -148,6 +148,13 @@ GrammarFile(
         Construction(name: "what-did-i-say-i-would", first: true, seq: "\"what\" \"did\" \"i\" \"say\" \"i\" WouldWill \"do\" END", means: "none", level: B1,
             meaning: (head: "AskWh graph n0 Ev Promise agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked", direction: Input, ignore: ["WouldWill"]),
             examples: ["What did I say I would do?"]),
+        // Keep the embedded property with the assertion's owner. Only the visitor's own quoted name is asked for.
+        Construction(name: "mem-said-name", first: true, formula: "the set question of the name one gave", seq: "\"what\" \"did\" \"i\" \"say\" \"my\" \"name\" \"was\" END", means: "none", level: B1,
+            meaning: (head: "AskWh graph n0 Ev Say agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 Ev Be theme:n4 quality:n5 t:past a:state | n4 En D Name of:n1 given | n5 En asked", direction: Input),
+            examples: ["What did I say my name was?"]),
+        Construction(name: "mem-first-said-name", first: true, formula: "the set question of the name one gave", seq: "\"what\" \"did\" \"i\" \"first\" \"say\" \"my\" \"name\" \"was\" END", means: "none", level: B1,
+            meaning: (head: "AskWh graph n0 Ev Say agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Earlier x1 | n4 Ev Be theme:n5 quality:n6 t:past a:state | n5 En D Name of:n1 given | n6 En asked", direction: Input),
+            examples: ["What did I first say my name was?"]),
         Construction(name: "who-did-i-say", first: true, formula: "the set question of the name one gave", seq: "\"who\" \"did\" \"i\" \"say\" \"i\" \"was\" END", means: "none", level: B1,
             meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En asked", direction: Input),
             examples: ["Who did I say I was?"]),

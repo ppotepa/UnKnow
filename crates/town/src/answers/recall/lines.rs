@@ -198,6 +198,30 @@ pub(super) fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>, source: &
     Some((f.word, text, question))
 }
 
+/// Statements at one minute have no stable turn order. Never break a tie between distinct names by fingerprint.
+pub(super) fn spoken_name<'a>(me: PersonId, asker: PersonId, first: bool, recs: &[&'a memory::Mem]) -> Option<(&'a memory::Mem, &'a str)> {
+    let claims = recs.iter().copied().filter_map(|r| {
+        let m = &r.msg;
+        if r.kind != Kind::Move || r.ev != memory::Ev::Heard || m.act != MAct::Assert
+            || m.speaker != Ent::Person(asker.0) || m.addressee != Ent::Person(me.0)
+            || m.source != lingua::mcl::Source::None || m.certainty != lingua::mcl::Certainty::Sure {
+            return None;
+        }
+        let Ent::Name(i) = name_quality(m, m.nodes.first()?, asker, lingua::mcl::Tense::Now)? else { return None };
+        let name = m.names.get(usize::from(*i))?.trim();
+        (!name.is_empty()).then_some(((r.day, if first { r.first } else { r.last }), r, name))
+    });
+    let (at, record, name) = if first {
+        claims.clone().min_by_key(|c| c.0)?
+    } else {
+        claims.clone().max_by_key(|c| c.0)?
+    };
+    if claims.into_iter().any(|(t, _, other)| t == at && !other.eq_ignore_ascii_case(name)) {
+        return None;
+    }
+    Some((record, name))
+}
+
 /// Which of the asker's lines are said back.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kept {
@@ -228,6 +252,19 @@ fn lines_back(a: &Ask, w: &Want, kept: Kept, limit: usize, source: &mut Option<u
             });
         })
     };
+    if w.shape == Shape::QuotedName {
+        if let Some((r, name)) = spoken_name(a.me, a.asker, w.first, &recs) {
+            let word = memory::recall_word(r.clarity, 1);
+            if matches!(word, Recall::Sure | Recall::Think) {
+                *source = Some(r.fp);
+                record(trace, || Selected { route: "quoted-name", fp: r.fp });
+                let lead = if word == Recall::Think { "I think you" } else { "You" };
+                return Some((word, format!("{lead} said your name was {name}."), None));
+            }
+        }
+        record(trace, || Reason("no-clear-quoted-name"));
+        return Some((Recall::Nothing, crate::speech::default_tongue().recalled(Recall::Nothing, "", None), None));
+    }
     if limit == 1 {
         let first = if kept == Kept::Talk { a.last_heard } else { a.last_told };
         if let Some(i) = first.and_then(|fp| recs.iter().position(|r| r.fp == fp)) {
@@ -367,6 +404,7 @@ pub(crate) fn answer_observed(a: &Ask, m: &Message, trace: crate::trace::Cell<'_
             let (word, text) = crowd(a, &w, kind);
             (word, text, None)
         }
+        Shape::QuotedName => lines_back(a, &w, Kept::Told, 1, &mut source, trace)?,
         Shape::SeenBy => (Recall::Nothing, crate::speech::default_tongue().confirmed(Recall::Nothing).to_string(), None),
         _ => single(a, &w, &mut fact, &mut source, trace)?,
     };

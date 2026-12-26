@@ -129,7 +129,7 @@ pub(super) fn cue_of(a: &Ask, w: &Want) -> Cue {
                 }
             }
         }
-        Shape::Line => {
+        Shape::Line | Shape::QuotedName => {
             cue.kinds = vec![Kind::Move];
             // What the asker said, not what this resident said in return (`memory::said`).
             cue.ev = Some(memory::Ev::Heard);
