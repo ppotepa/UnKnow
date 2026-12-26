@@ -83,8 +83,9 @@ fn pieces(text: &str, unknown: &[(usize, usize)]) -> Vec<Piece> {
             }
             continue;
         }
-        // to the end of the typed word: "hadn't" is two tokens
-        let end = text[t.s..].find(|c: char| c.is_whitespace() || ",.;:!?".contains(c)).map_or(text.len(), |n| t.s + n);
+        // to the end of the typed word: "hadn't" is two tokens; and never past a mark inside it ("well—yes")
+        let mark = toks[i + 1..].iter().find(|t| matches!(t.k, TK::Punct(_))).map_or(text.len(), |t| t.s);
+        let end = text[t.s..].find(|c: char| c.is_whitespace() || ",.;:!?".contains(c)).map_or(text.len(), |n| t.s + n).min(mark);
         open = Some((open.map_or(t.s, |(from, _)| from), end));
     }
     if let Some((from, to)) = open {
@@ -126,7 +127,7 @@ fn read(text: &str, piece: &Piece, asks: bool, cx: &LanguageContext) -> Option<A
         return None;
     }
     let line = format!("{words}{}", if opens || asks && !dependent { "?" } else { "." });
-    let a = super::analyze(&line, cx);
+    let a = again(text, &line, cx)?;
     if !whole(&a) || !a.class_only.is_empty() || a.sentences.len() > 1 || !harmless(&a.readings[0]) {
         return None;
     }
@@ -150,9 +151,15 @@ fn dependent(p: &Piece) -> bool {
     !p.joint.iter().all(|j| matches!(j.as_str(), "and" | "but" | "or" | "so" | "yet"))
 }
 
+/// A piece read again as a line of its own. Only one shorter than the line it is of: the reader takes lines apart here, so a
+/// piece as long as its line would be read without end.
+fn again(text: &str, line: &str, cx: &LanguageContext) -> Option<Analysis> {
+    (line.len() < text.len()).then(|| super::analyze(line, cx))
+}
+
 /// A piece that is thanks, sorry, a greeting or a farewell, read by itself.
 fn courtesy(text: &str, piece: &Piece, cx: &LanguageContext) -> Option<Analysis> {
-    let a = super::analyze(&format!("{}.", &text[piece.from..piece.to]), cx);
+    let a = again(text, &format!("{}.", &text[piece.from..piece.to]), cx)?;
     (whole(&a) && a.sentences.len() <= 1 && social_part(a.readings[0].utt.act)).then_some(a)
 }
 

@@ -100,3 +100,11 @@ fn a_clause_of_time_after_a_past_deed_is_left_out() {
         assert!(taken(line).is_some() || acts(line).iter().any(|a| matches!(a, Act::AskWh(_))), "{line}");
     }
 }
+
+/// A mark inside a word: the piece before it once ran over it, was as long as its line and was read without end.
+#[test]
+fn a_mark_inside_a_word_ends_the_piece_and_the_reading() {
+    for line in ["Bread\u{2014}bread\u{2026}, or bread", "well\u{2014}yes\u{2026}or", "a, b\u{2014}c", "\u{2026}or\u{2014}"] {
+        acts(line);
+    }
+}
