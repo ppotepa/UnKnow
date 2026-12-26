@@ -81,5 +81,5 @@ pub(super) fn voiced(way: &Bound, items: &[Item], ents: &[Node]) -> Option<Bound
     nodes.push(Node::En(Ent::Unknown));
     let mut roles = way.roles.clone();
     roles[topic].1 = tell;
-    Some(Bound { concept: way.concept, roles, nodes, class: way.class, purpose: None, small: false, which: way.which })
+    Some(Bound { concept: way.concept, roles, nodes, class: way.class, purpose: None, small: false, which: way.which, at: way.at })
 }

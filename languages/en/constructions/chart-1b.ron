@@ -15,7 +15,7 @@ GrammarFile(
                 ],
             ),
             covers: ["a1.question.yes-no-question-with-do", "a2.question.when", "b1.question.negative-yes-no-question", "b1.question.wh-question-with-a-preposition"],
-            template: (name: "aux-question", args: ["DO", "none", "base"]),
+            template: (name: "aux-question", args: ["Np", "DO", "none", "base", "none"]),
             examples: ["When do you open?", "Where did you see me?", "Who do I talk to?", "Don't you have bread?"],
         ),
         // "What would I have to do?": "have to" says the need in two words, as "must" says it in one.
@@ -37,7 +37,7 @@ GrammarFile(
         Construction(
             name: "modal-question",
             covers: ["a2.modal.can-i-as-a-request", "a2.modal.may-i-for-permission", "b1.modal.shall-i-as-an-offer"],
-            template: (name: "aux-question", args: ["MOD", "none", "base"]),
+            template: (name: "aux-question", args: ["Np", "MOD", "none", "base", "none"]),
             // A deed the addressee may do for the speaker, or the speaker for themself, is asked for ("Can I ...?"); any other is asked
             // about, with a question word who, what, where, when or why. "Shall" and "would" are left to the `means`.
             meaning: (
@@ -55,7 +55,7 @@ GrammarFile(
         // How long a thing is done: the amount of the time it takes.
         Construction(
             name: "how-long-did-question",
-            template: (name: "how-long", args: ["DO", "none", "base"]),
+            template: (name: "how-long", args: ["Np", "DO", "none", "base", "none"]),
             meaning: (
                 // Input: the speaking check has no example of it.
                 head: "AskWh @L:verb:base t=@x? neg=@neg clause",
@@ -68,7 +68,7 @@ GrammarFile(
         ),
         Construction(
             name: "how-long-will-question",
-            template: (name: "how-long", args: ["MOD", "none", "base"]),
+            template: (name: "how-long", args: ["Np", "MOD", "none", "base", "none"]),
             meaning: (
                 // Input: the speaking check has no example of it.
                 head: "AskWh @L:verb:base m=@x neg=@neg clause",
@@ -81,7 +81,7 @@ GrammarFile(
         ),
         Construction(
             name: "how-long-have-question",
-            template: (name: "how-long", args: ["HAVE", "none", "part"]),
+            template: (name: "how-long", args: ["Np", "HAVE", "none", "part", "none"]),
             meaning: (
                 // Input: the speaking check has no example of it.
                 head: "AskWh @L:verb:any t=now a=done neg=@neg clause",
@@ -118,7 +118,7 @@ GrammarFile(
                     (role: "agent", from: "S", read: "Anaphor"),
                 ],
             ),
-            template: (name: "aux-question", args: ["HAVE", "none", "part"]),
+            template: (name: "aux-question", args: ["Np", "HAVE", "none", "part", "none"]),
             level: B1,
             examples: ["Has he seen the mill?", "Have you ever met the mayor?", "Have you ever seen the sea?", "Have you ever insulted anyone?"],
         ),
@@ -136,7 +136,7 @@ GrammarFile(
                     (role: "agent", from: "S", read: "Anaphor"),
                 ],
             ),
-            template: (name: "aux-question", args: ["COP", "none", "ing"]),
+            template: (name: "aux-question", args: ["Np", "COP", "none", "ing", "none"]),
             level: A2,
             examples: ["Are you looking for work?", "Where are you going?"],
         ),
@@ -177,17 +177,17 @@ GrammarFile(
             covers: ["a2.question.yes-no-question-with-be-and-an-adjective"],
             examples: ["Is your house old?", "Are you hungry?", "Was I here yesterday?"],
         ),
-        Construction(name: "passive-question", template: (name: "aux-question", args: ["COP", "none", "part"]), means: "none", level: B1,
+        Construction(name: "passive-question", template: (name: "aux-question", args: ["Np", "COP", "none", "part", "none"]), means: "none", level: B1,
             meaning: (head: "AskIf @L:verb:any t=@x? neg=@neg clause", direction: Input, bind: [(role: "theme", from: "S", read: "Anaphor")], fixed: [(role: "agent", value: "unknown")]),
             examples: ["Were you attacked?", "Were you ever attacked?", "Was the wall built yesterday?"]),
-        Construction(name: "passive-perfect-question", template: (name: "aux-question", args: ["HAVE", "Been", "part"]), means: "none", level: B1,
+        Construction(name: "passive-perfect-question", template: (name: "aux-question", args: ["Np", "HAVE", "Been", "part", "none"]), means: "none", level: B1,
             meaning: (head: "AskIf @L:verb:any t=past neg=@neg clause", direction: Input, ignore: ["x", "Been"], bind: [(role: "theme", from: "S", read: "Anaphor")], fixed: [(role: "agent", value: "unknown")]),
             examples: ["Have you ever been attacked?", "Have you been attacked?"]),
         // What may or must be done to one, by anybody: "Can the mayor be trusted?", "Who was killed?", "What must be done?".
-        Construction(name: "passive-modal-question", template: (name: "aux-question", args: ["MOD", "Be", "part"]), means: "none", level: B1,
+        Construction(name: "passive-modal-question", template: (name: "aux-question", args: ["Np", "MOD", "Be", "part", "none"]), means: "none", level: B1,
             meaning: (head: "AskIf @L:verb:any m=@x neg=@neg clause", direction: Input, ignore: ["Be"], bind: [(role: "theme", from: "S", read: "Anaphor")], fixed: [(role: "agent", value: "unknown")]),
             examples: ["Can the axe be repaired?", "When can the axe be repaired?"]),
-        Construction(name: "passive-modal-statement", template: (name: "statement", args: ["MOD", "Be", "part"]), means: "none", level: B1,
+        Construction(name: "passive-modal-statement", template: (name: "statement", args: ["Np", "MOD", "Be", "part", "none"]), means: "none", level: B1,
             meaning: (head: "Assert @L:verb:any m=@x neg=@neg clause", direction: Input, ignore: ["Be", "o"], bind: [(role: "theme", from: "S", read: "Anaphor")], fixed: [(role: "agent", value: "unknown")], require: [(at: "END", words: [".", "!", ""])]),
             examples: ["The axe must be repaired.", "Bread will be sold here tomorrow."]),
         Construction(name: "passive-subject-question", template: (name: "subject-group", args: ["COP", "none", "part"]), level: B1,

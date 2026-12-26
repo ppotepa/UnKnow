@@ -125,10 +125,27 @@ fn fill(frame: &Frame, at: usize, items: &[Item], done: &mut Vec<Option<Role>>, 
     }
 }
 
+/// The phrases with "out of" as the verb has it: two words of its own ("run out of bread"), or the preposition that says from where.
+fn parted(items: &[Item], patterns: &[Frame]) -> Vec<Item> {
+    let own = |item: &Item| item.class() != Some(Class::Place) && patterns.iter().any(|(comps, ..)| comps.windows(2).any(|two| matches!(two, [Comp::Particle("out"), Comp::PpOf])));
+    let mut out = Vec::with_capacity(items.len() + 1);
+    for item in items {
+        let mut item = item.clone();
+        if item.shape == Shape::Prep(super::things::OUT_OF.to_string()) {
+            if own(&item) {
+                out.push(Item { shape: Shape::Adverb("out".to_string()), ..item.clone() });
+            }
+            item.shape = Shape::Prep(if own(&item) { "of" } else { "from" }.to_string());
+        }
+        out.push(item);
+    }
+    out
+}
+
 /// The ways to bind the phrases under an event, the likeliest first: a phrase of time is one before it is a thing, then the pattern
 /// that takes the most phrases, then the order of the patterns in the file.
 pub(super) fn ways(patterns: &[Frame], items: &[Item], family: Option<families::ViewId>, concept: Concept, out: &mut Vec<Bound>) {
-    let mut items = items.to_vec();
+    let mut items = parted(items, patterns);
     items.iter_mut().for_each(|item| item.barred = barred(item, family));
     let items = &items[..];
     let mut found: Vec<((usize, usize, usize), Concept, Vec<(Role, NodeId)>)> = Vec::new();
@@ -180,7 +197,7 @@ pub(super) fn ways(patterns: &[Frame], items: &[Item], family: Option<families::
         }
     }
     found.sort_by_key(|(score, ..)| *score);
-    out.extend(found.into_iter().map(|(_, concept, roles)| Bound { concept, roles, nodes: Vec::new(), class: None, purpose: None, small: false, which: None }));
+    out.extend(found.into_iter().map(|(_, concept, roles)| Bound { concept, roles, nodes: Vec::new(), class: None, purpose: None, small: false, which: None, at: None }));
 }
 
 /// The kind of what the phrase stands for, as the table of families names it.
@@ -220,10 +237,19 @@ fn lone(item: &Item, prep: &str, patterns: &[Frame]) -> Option<Role> {
 /// Whether a phrase the clause has no role for leaves what is claimed as it is: an adverb that no pattern of the verb takes
 /// as its particle and that neither limits nor denies ("I work hard", "Do you sing often enough?").
 fn unsaid(item: &Item, patterns: &[Frame]) -> bool {
+    // "stay like this": how, by what one points at
+    if item.shape == Shape::Prep("like".to_string()) && item.held == Node::En(Ent::Unknown) {
+        return true;
+    }
     let Shape::Adverb(a) = &item.shape else { return false };
     let particle = patterns.iter().any(|(comps, ..)| comps.iter().any(|c| matches!(c, Comp::Particle(p) if p == a)));
     let turns = |r: &classes::Row| r.word == a.as_str() && (r.class == "PREP" || r.feats.iter().any(|f| matches!(*f, "limits" | "none")));
     !particle && !frames::is_particle(a) && !classes::rows().iter().any(turns)
+}
+
+/// Whether the group names one of a kind with a quality ("a dry week"), and not one that is known.
+fn of_a_kind(held: &Node) -> bool {
+    matches!(held, Node::En(Ent::Desc { count: None, qualities, given: false, .. }) if !qualities.is_empty())
 }
 
 /// The roles a phrase beside the pattern may fill: what the verb gives a phrase with its preposition alone ("talk to him" and "talk
@@ -231,13 +257,20 @@ fn unsaid(item: &Item, patterns: &[Frame]) -> bool {
 /// which any event has. None for any other phrase.
 fn aside(item: &Item, patterns: &[Frame], family: Option<families::ViewId>, concept: Concept) -> Vec<Role> {
     let goal = legend::signature(concept).needs.iter().any(|n| n.contains(&Role::Goal));
+    let sig = legend::signature(concept);
+    // a motion that may leave its goal unsaid ("I walk a lot.") has a place for one, and none for a thing done to
+    let moves = goal || sig.may.contains(&Role::Goal) && !sig.needs.iter().chain([&sig.may]).any(|n| n.contains(&Role::Theme) || n.contains(&Role::Patient));
     let time = item.class() == Some(Class::Time);
     match &item.shape {
         // "Where are you going?" asks the goal of a motion, "Where did you come?" and "Where do you sleep?" the place
         Shape::Asked([Role::Goal, rest @ ..]) if !rest.is_empty() && (!goal || legend::name_of(concept) == "Come") => vec![Role::Place, Role::Goal],
         Shape::Asked(roles) => roles.to_vec(),
         Shape::When => vec![Role::Time],
+        // "Is it going to be a dry week?": a time of some kind is what it is, no time at which it is
+        Shape::Group if time && legend::name_of(concept) == "Be" && of_a_kind(&item.held) => vec![Role::Quality],
         Shape::Group if time && item.asks.is_none() => vec![Role::Time],
+        // "Go home.", "Do you walk the square?": the place a motion is through or to
+        Shape::Group if moves && item.asks.is_none() && class_of(&item.held) == Some(Class::Place) => vec![Role::Goal],
         Shape::There if goal => vec![Role::Goal],
         Shape::There => vec![Role::Place],
         // "He stole bread from the shop.": where it was done, for the one it was taken from is a person
@@ -245,6 +278,8 @@ fn aside(item: &Item, patterns: &[Frame], family: Option<families::ViewId>, conc
             let place = item.class() == Some(Class::Place) && (p == "from" || PLACING.contains(&p.as_str()));
             if place { vec![Role::Place] } else { Vec::new() }
         }
+        // "walk from here to the mill": a motion begins where it is from
+        Shape::Prep(p) if moves && p == "from" && !time && legend::signature(concept).may.contains(&Role::Source) => vec![Role::Source],
         Shape::Prep(p) if lone(item, p, patterns).is_some() => lone(item, p, patterns).into_iter().collect(),
         Shape::Prep(p) if time => match p.as_str() {
             "at" | "in" | "on" | "for" | "since" => vec![Role::Time],
@@ -268,7 +303,7 @@ fn aside(item: &Item, patterns: &[Frame], family: Option<families::ViewId>, conc
             if FOR.contains(&p.as_str()) && !matches!(item.held, Node::Nu { .. }) {
                 return vec![if person { Role::Beneficiary } else { Role::Purpose }];
             }
-            if super::things::CAUSE.contains(&p.as_str()) {
+            if p == "because of" {
                 return vec![Role::Cause];
             }
             let kind = kind(item);
@@ -281,7 +316,6 @@ fn aside(item: &Item, patterns: &[Frame], family: Option<families::ViewId>, conc
                 Generic::Place => {}
             }
             // "What are you working on?" asks for no place, as "where" does, but for what the deed is done to
-            let sig = legend::signature(concept);
             if item.asks == Some(Asks::Thing) && PLACING.contains(&p.as_str()) && (sig.may.contains(&Role::Theme) || sig.needs.iter().any(|n| n.contains(&Role::Theme))) {
                 return vec![Role::Theme];
             }

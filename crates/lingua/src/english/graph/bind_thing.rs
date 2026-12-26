@@ -2,17 +2,19 @@
 
 use super::{ent, group, money};
 use crate::english::entry;
-use crate::english::graph::classes::{has, marked, named_with_article, Word};
+use crate::english::graph::classes::{has, marked, Word};
 use crate::english::morph::Cat;
 use crate::mcl::legend::{self, Class};
-use crate::mcl::{Ent, Node, NodeId};
+use crate::mcl::{Ent, Node};
 
 const AMOUNTS: [&str; 3] = word_list!(GROUP_AMOUNTS);
 const CLOSERS: [&str; 1] = word_list!(GROUP_CLOSERS);
 const ONE_OF: [&str; 1] = word_list!(GROUP_ONE_OF);
 const RECIPROCAL: [&str; 1] = word_list!(GROUP_RECIPROCAL);
 pub(super) const OTHERS: [&str; 1] = word_list!(GROUP_OTHERS);
-pub(super) const CAUSE: [&str; 1] = word_list!(ADJUNCT_CAUSE);
+const CAUSE_OF: [&str; 1] = word_list!(ADJUNCT_CAUSE);
+const FROM: [&str; 1] = word_list!(ADJUNCT_FROM);
+const NEAR: [&str; 3] = word_list!(ADJUNCT_NEAR);
 pub(super) const COMPANY: [&str; 1] = word_list!(ADJUNCT_COMPANY);
 const MANNER: [&str; 2] = word_list!(ADJUNCT_MANNER);
 
@@ -35,6 +37,10 @@ pub(super) fn thing(said: &[Word], names: &mut Vec<String>, at: usize) -> Option
     if said.first().is_some_and(|w| matches!(w.text.as_str(), "no" | "every" | "each")) {
         return None;
     }
+    // "from here": a place the talk knows
+    if matches!(said, [w] if has(w, "THERE")) {
+        return Some(vec![Node::En(Ent::Unknown)]);
+    }
     if let Some(sum) = money::coins(said) {
         return Some(vec![sum]);
     }
@@ -45,12 +51,6 @@ pub(super) fn thing(said: &[Word], names: &mut Vec<String>, at: usize) -> Option
     // "we" are the speaker and those with them, as the older clause reader has it
     if matches!(said, [w] if marked(w, "PRON", "speaker") && !marked(w, "PRON", "own")) {
         return Some(vec![Node::En(Ent::Speaker)]);
-    }
-    // "the Brantham house": the house of the family
-    if named_with_article(said) && !said[2].cap {
-        let owner = money::name(&said[1..2], names)?;
-        let of = Some(NodeId(u8::try_from(at).ok()?));
-        return Some(vec![Node::En(owner), Node::En(Ent::Desc { concept: group::noun(&said[2].text)?.0, count: None, qualities: Vec::new(), of, given: true })]);
     }
     if let Some((mut held, _)) = ent::entity(said, names) {
         // "this morning" is the one of today
@@ -79,6 +79,15 @@ pub(super) fn amount_dropped(said: &[Word]) -> &[Word] {
         [head @ .., last] if CLOSERS.contains(&last.text.as_str()) && !head.is_empty() => head,
         _ => said,
     }
+}
+
+/// The preposition of "out of the inn": from within, or the two words of a verb of its own ("run out of bread", valency::ways).
+pub(super) const OUT_OF: &str = "out of";
+
+/// The preposition a phrase opens with, and how many words it takes: one of more than one word is the one it says ("next to" is "near").
+pub(super) fn preposition(said: &[Word]) -> Option<(&str, usize)> {
+    let whole = [(&CAUSE_OF[..], "because of"), (&FROM[..], OUT_OF), (&NEAR[..], "near")];
+    whole.into_iter().find_map(|(list, says)| Some((says, opens(said, list)?))).or_else(|| Some((said.first()?.text.as_str(), 1)))
 }
 
 /// How many words of the group the first wording of the list that opens it takes.

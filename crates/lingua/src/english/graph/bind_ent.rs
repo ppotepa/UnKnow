@@ -159,7 +159,9 @@ pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Op
     }
     // "from Bedre Harlley": a name of two words, both written with a capital
     if words.len() == 2 && words.iter().all(|w| w.cap && !w.cls.iter().any(|c| matches!(c.class, "PRON" | "DET" | "POSS" | "PREP"))) {
-        return Some((money::name(words, names)?, Some(Class::Person)));
+        // "to Cordham Farm": a place has a name of two words too
+        let class = if crate::english::graph::classes::is_site(words) { Class::Place } else { Class::Person };
+        return Some((money::name(words, names)?, Some(class)));
     }
     None
 }

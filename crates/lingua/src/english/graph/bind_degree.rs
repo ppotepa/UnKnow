@@ -58,6 +58,12 @@ pub(super) fn predicate(words: &[Word]) -> Option<(Ent, AForm)> {
         (the, rest) if the.text == "the" => (true, rest),
         _ => (false, words),
     };
+    // "this cold", "warm enough": how far it goes has no place in the message
+    let said = match said {
+        [far, rest @ ..] if matches!(far.text.as_str(), "this" | "that") && !rest.is_empty() => rest,
+        [rest @ .., far] if far.text == "enough" && !rest.is_empty() => rest,
+        _ => said,
+    };
     let (quality, degree, taken) = graded_quality(said)?;
     if taken != said.len() || article && degree == AForm::Plain {
         return None;

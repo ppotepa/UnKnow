@@ -11,14 +11,15 @@
 
 use super::cover::light_word;
 use super::ent;
-use super::things::{days_ago, days_named, how_done, opens, thing, CAUSE, COMPANY};
-use super::valency::{class_of, patterns, someone, ways};
+use super::things::{days_ago, days_named, how_done, preposition, thing, COMPANY};
+use super::lemma::{relate, relation, weather};
+use super::valency::{class_of, patterns, someone, ways, PLACING};
 use super::open::{opined, small, undergone, voiced};
 use super::{degree, group, told, Found, Recipe};
 use crate::english::frames;
 use crate::english::graph::classes::{has, is_site, marked, Word};
 use crate::english::morph::AForm;
-use crate::english::{attach, entry, morph};
+use crate::english::attach;
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{Attrs, Concept, Ent, Modality, Node, NodeId, Role, Tense};
 use grammar::Tree;
@@ -118,6 +119,8 @@ pub(super) struct Bound {
     pub small: bool,
     /// The one of a kind that is asked: "What trade do you know?".
     pub which: Option<NodeId>,
+    /// The place that a second one sets apart, and that second one (parts::one_place).
+    pub at: Option<(NodeId, NodeId)>,
 }
 
 /// What the row has already bound, and what is read into.
@@ -198,8 +201,9 @@ impl Clause<'_> {
                         continue;
                     }
                     ways(&patterns(known, concept), &items, family, concept, &mut out);
-                    // "time to talk": an infinitive the verb has no place for is what the deed or the thing is for
-                    if let (true, Some(at)) = (out.len() == from, items.iter().position(|i| i.shape == Shape::Told(frames::Comp::ToInf))) {
+                    // "time to talk": an infinitive the verb has no place for is what the deed or the thing is
+                    // for; "Is he going to tell them?" is about what is to come, which its own rows say
+                    if let (true, Some(at)) = (out.len() == from && !self.about_to(), items.iter().position(|i| i.shape == Shape::Told(frames::Comp::ToInf))) {
                         let mut main = items.clone();
                         let purpose = main.remove(at).node;
                         ways(&patterns(known, concept), &main, family, concept, &mut out);
@@ -216,6 +220,7 @@ impl Clause<'_> {
             let subject = |(r, id): &(Role, NodeId)| (if *r == Role::Agent && undergone(way.concept) { Role::Theme } else { *r }, *id);
             let held: Vec<_> = held.iter().map(subject).collect();
             way.roles.extend(held);
+            super::parts::one_place(&mut way, ents);
             small(&mut way, &items, ents.len());
             let voice = voiced(&way, &items, ents);
             bound.push(way);
@@ -229,6 +234,12 @@ impl Clause<'_> {
         bound.extend(opined);
         bound.iter_mut().for_each(|way| way.roles.sort_by_key(|(r, _)| *r));
         Some((bound, front))
+    }
+
+    /// Whether the verb of the clause is the "going" of "going to".
+    fn about_to(&self) -> bool {
+        let kids = &self.tree.nodes[self.root].kids;
+        kids.iter().map(|&k| &self.tree.nodes[k]).any(|n| matches!(n.label.as_deref(), Some("L" | "v")) && self.words.get(n.from).is_some_and(|w| w.text == "going"))
     }
 
     /// The number of the described thing whose words end where a phrase begins, when nobody has it yet: the phrase read last, else the
@@ -298,6 +309,13 @@ impl Clause<'_> {
                 "Np" if (front.is_some() || self.object || items.iter().any(|i| i.shape == Shape::Group)) && matches!(said, [w] if marked(w, "PRON", "self")) => {}
                 "Np" if how && !predicate => items.push(Item::new(Shape::Adverb(first.to_string()), NodeId(0), Node::En(Ent::Unknown))),
                 "Np" | "Pred" if group::whose(said).is_some() => push(Shape::Whose, vec![Node::En(group::whose(said)?)], items, ents)?,
+                // "every morning": a time it is so at each time; "every day" is a habit, which the plain tense says
+                "Np" if first == "every" && said.len() == 2 => {
+                    let (concept, _) = group::noun(&said[1].text).filter(|(c, _)| legend::get(*c).is_some_and(|e| e.class == Class::Time))?;
+                    if legend::name_of(concept) != "Day" {
+                        push(Shape::When, vec![plain(concept)], items, ents)?;
+                    }
+                }
                 // "He died last week."
                 "Np" if days_named(said).is_some() => push(Shape::When, vec![Node::En(days_named(said)?)], items, ents)?,
                 "Np" => {
@@ -329,11 +347,10 @@ impl Clause<'_> {
                 "Pp" if COMPANY.contains(&first) && said.get(1..).is_some_and(how_done) => {}
                 "Pp" => {
                     // "because of the boar": two words that are one preposition
-                    let n = opens(said, &CAUSE).unwrap_or(1);
+                    let (prep, n) = preposition(said)?;
                     let nodes = thing(said.get(n..)?, names, ents.len() + 1)?;
-                    let prep = said.get(..n)?.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" ");
-                    push(Shape::Prep(prep), nodes, items, ents)?;
-                    items.last_mut()?.site = is_site(said.get(n..)?);
+                    push(Shape::Prep(prep.to_string()), nodes, items, ents)?;
+                    items.last_mut()?.site = is_site(said.get(n..)?) || said.get(n..).is_some_and(|rest| matches!(rest, [w] if has(w, "THERE")));
                 }
                 // "Do you think so?": a word of degree with nothing to grade is what was just said
                 "ADV" if said.first().is_some_and(grades) && self.asks && node.to >= self.words.len() - 1 => {}
@@ -365,7 +382,14 @@ impl Clause<'_> {
                 // after the predicate "later" is no quality ("You are at the inn later.")
                 "ADJ" if predicate && self.tree.nodes[at].sym != "Pred" => return None,
                 "ADJ" if how && !predicate => items.push(Item::new(Shape::Adverb(first.to_string()), NodeId(0), Node::En(Ent::Unknown))),
-                "ADJ" | "Pred" | "Topmost" => {
+                // "as cold as today": the quality, measured by the other's
+                "Equal" => {
+                    let split = said.iter().rposition(|w| w.text == "as")?;
+                    push(Shape::Quality, vec![Node::En(degree::predicate(said.get(1..split)?)?.0)], items, ents)?;
+                    let nodes = thing(said.get(split + 1..)?, names, ents.len() + 1)?;
+                    measured(ents.len(), nodes, ents)?;
+                }
+                "ADJ" | "Pred" | "Topmost" | "Grade" => {
                     let (quality, form) = degree::predicate(said)?;
                     push(Shape::Quality, vec![Node::En(quality)], items, ents)?;
                     compared = Some((ents.len(), form));
@@ -536,6 +560,15 @@ fn be(items: &mut Vec<Item>, held: &mut Vec<(Role, NodeId)>, ents: &[Node], with
     let owned = within || held.iter().any(|(r, id)| *r == Role::Theme && matches!(ents.get(usize::from(id.0).wrapping_sub(1)), Some(Node::En(Ent::Desc { of: Some(_), .. }))));
     if let (true, Some(asked)) = (owned, items.iter_mut().find(|i| i.shape == Shape::Group && matches!(i.asks, Some(Asks::Thing | Asks::Person)))) {
         asked.shape = Shape::Quality;
+    } else if let (Some(who), Some(subject)) = (items.iter().position(|i| i.shape == Shape::Group && i.asks == Some(Asks::Person)), held.iter().position(|(r, id)| *r == Role::Theme && matches!(ents.get(usize::from(id.0).wrapping_sub(1)), Some(Node::En(Ent::Desc { count: None, .. }))))) {
+        // "Who is that man over there?": which one it is that is so
+        held[subject].0 = Role::Quality;
+        held.push((Role::Theme, items.remove(who).node));
+    }
+    // "in the room next to the kitchen": beside another place, nearness says which one that is (parts::one_place)
+    let placed = |i: &Item| matches!(&i.shape, Shape::Prep(p) if p != "near" && PLACING.contains(&p.as_str())) && i.asks.is_none();
+    if let Some(at) = items.iter().position(placed) {
+        items[at + 1..].iter_mut().filter(|i| i.shape == Shape::Prep("near".to_string())).for_each(|i| i.shape = Shape::Prep("beside".to_string()));
     }
     // "This axe is mine.": it belongs to the speaker
     let whose = items.iter().position(|i| i.shape == Shape::Whose);
@@ -560,37 +593,6 @@ fn done_by(items: &mut Vec<Item>, held: &mut [(Role, NodeId)], ents: &[Node]) {
     if let Some(at) = items.iter().position(doer) {
         agent.1 = items.remove(at).node;
     }
-}
-
-/// The noun of the lexicon that a verb with no event of its own is the having of, when it names how one stands to another: "I
-/// trust him." is the trust one has of him.
-fn relation(lemma: &str) -> Option<Concept> {
-    let of = |cat: morph::Cat| entry::entries_for(lemma).filter(move |e| e.cat == cat).find_map(|e| e.concept);
-    of(morph::Cat::Noun).filter(|c| of(morph::Cat::Verb).is_none() && legend::get(*c).is_some_and(|e| e.class == Class::Relation))
-}
-
-/// The weather a verb with no event of its own names of an "it" that is nothing ("It will rain."): the thing its noun stands for.
-fn weather(lemma: &str, held: &[(Role, NodeId)], ents: &[Node]) -> Option<Node> {
-    let [(Role::Agent, it)] = held else { return None };
-    if ents.get(usize::from(it.0).checked_sub(1)?) != Some(&Node::En(Ent::Unknown)) || entry::entries_for(lemma).any(|e| e.cat == morph::Cat::Verb && e.concept.is_some()) {
-        return None;
-    }
-    let concept = entry::entries_for(lemma).filter(|e| e.cat == morph::Cat::Noun).find_map(|e| e.concept)?;
-    let thing = legend::get(concept).is_some_and(|e| e.class == Class::Thing);
-    thing.then(|| Node::En(Ent::Desc { concept, count: None, qualities: Vec::new(), of: None, given: true }))
-}
-
-/// Makes the one a relation is to the holder of its noun, in every way that has one; how many ways are left.
-fn relate(ways: &mut [Bound], noun: Concept, next: usize) -> usize {
-    let mut kept = 0;
-    for at in 0..ways.len() {
-        let Some(role) = ways[at].roles.iter_mut().find(|(r, _)| !matches!(r, Role::Time | Role::Place | Role::Until)) else { continue };
-        let of = std::mem::replace(role, (Role::Theme, NodeId(u8::try_from(next + 1).unwrap_or(u8::MAX)))).1;
-        ways[at].nodes = vec![Node::En(Ent::Desc { concept: noun, count: None, qualities: Vec::new(), of: Some(of), given: false })];
-        ways.swap(kept, at);
-        kept += 1;
-    }
-    kept
 }
 
 #[cfg(test)]

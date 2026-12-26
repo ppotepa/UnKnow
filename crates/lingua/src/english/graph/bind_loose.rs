@@ -12,6 +12,8 @@ use grammar::Tree;
 /// How deep the inner clause being read stands (bind_told.rs), for what keeps a reading.
 pub(in crate::english) use super::told::depth as clause_depth;
 
+const TIMING: [&str; 6] = word_list!(EDGE_PREPS_TIME);
+
 thread_local! {
     static LOOSE: Cell<bool> = const { Cell::new(false) };
 }
@@ -55,7 +57,7 @@ fn beside(at: usize, tree: &Tree, words: &[Word], asks: bool) -> bool {
     match node.sym.as_str() {
         "ADV" | "TIME" | "Ago" | "THERE" | "Extent" => true,
         "ADJ" | "Pp" if !asks => true,
-        "Pp" => said.first().is_some_and(|w| PLACING.contains(&w.text.as_str())),
+        "Pp" => said.first().is_some_and(|w| PLACING.contains(&w.text.as_str()) || TIMING.contains(&w.text.as_str())),
         // "Did you see it yourself?"
         "Np" => matches!(said, [w] if w.cls.iter().any(|c| c.feats.contains(&"self"))),
         _ => false,

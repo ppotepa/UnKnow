@@ -121,6 +121,9 @@ pub(super) fn owned(words: &[Word], names: &mut Vec<String>, at: usize) -> Optio
     if let Some(all) = everyone_of(words, at) {
         return Some((all, Class::Person));
     }
+    if let Some(two) = super::parts::parted(words, names, at) {
+        return Some(two);
+    }
     let split = words.iter().rposition(|w| w.text == "'s").or_else(|| words.iter().position(|w| has(w, "POSS")))? + 1;
     let (owner, rest) = words.split_at(split);
     if rest.first().is_some_and(|w| has(w, "DET")) {
@@ -187,7 +190,7 @@ fn pointed(word: &Word) -> Option<Ent> {
 }
 
 /// The nodes of a possessor that is no name and no one of the talk ("the mayor", "my brother"), the last the possessor.
-fn holder(words: &[Word], names: &mut Vec<String>, at: usize) -> Option<Vec<Node>> {
+pub(super) fn holder(words: &[Word], names: &mut Vec<String>, at: usize) -> Option<Vec<Node>> {
     match described(words) {
         Some((ent, _)) => Some(vec![Node::En(ent)]),
         None => owned(words, names, at).map(|(nodes, _)| nodes),

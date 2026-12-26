@@ -4,7 +4,7 @@
 
 GrammarFile(
     header: (
-        classes: ["WH", "COP", "DO", "MOD", "HAVE", "PRON", "NAME", "DET", "POSS", "NUM", "ADJ", "N", "V", "PREP", "ADV", "TIME", "QUANT", "THERE", "NOT", "PLEASE", "YES", "END", "SITESTART", "SITEMIDDLE", "SITEHEAD"],
+        classes: ["WH", "COP", "DO", "MOD", "HAVE", "PRON", "NAME", "DET", "POSS", "NUM", "ADJ", "N", "V", "PREP", "ADV", "TIME", "QUANT", "MEASURE", "THERE", "NOT", "PLEASE", "YES", "END", "SITESTART", "SITEMIDDLE", "SITEHEAD"],
         features: ["base", "third", "past", "part", "ing", "fin", "obj", "pres", "q", "stop", "bang", "1s", "2s", "3s", "1p", "2p", "3p", "indef", "all", "none", "person", "thing", "speaker", "addressee", "own", "can", "may", "must", "should", "fut", "unreal", "stance", "degree"],
         open: ["N", "V", "ADJ"],
     ),

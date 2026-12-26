@@ -6,7 +6,16 @@
 GrammarFile(
     items: [
         Rule(name: "SiteName", alts: ["SITESTART SITEMIDDLE SITEHEAD"]),
-        Rule(name: "Np", alts: ["PRON:h", "NAME:h NAME?", "DET:d? NUM:n? ADJ:q* N:m? N:h", "POSS:d ADJ:q* N:h", "NUM:h", "DET:d? SiteName:h", "DET:d Deg:g ADJ:q N:h", "POSS:d Deg:g ADJ:q N:h", "Owner:w ADJ:q* N:h", "Owner:w Deg:g ADJ:q N:h", "NUM:n \"more\" ADJ:q* N:h", "\"more\" ADJ:q* N:h", "QUANT:d ADJ:q* N:h", "\"a\" \"lot\" \"of\" ADJ:q* N:h", "\"lots\" \"of\" ADJ:q* N:h", "\"one\" \"of\" DET:d ADJ:q* N:h", "PRON:h \"else\"", "\"each\" \"other\"", "\"the\" \"others\"", "PRON:h \"all\"", "\"all\" \"of\" PRON:h"]),
+        Rule(name: "Np", alts: ["PRON:h", "NAME:h NAME?", "DET:d? NUM:n? ADJ:q* N:m? N:h", "POSS:d ADJ:q* N:h", "NUM:h", "DET:d? SiteName:h", "DET:d Deg:g ADJ:q N:h", "POSS:d Deg:g ADJ:q N:h", "Owner:w ADJ:q* N:h", "Owner:w Deg:g ADJ:q N:h", "NUM:n \"more\" ADJ:q* N:h", "\"more\" ADJ:q* N:h", "QUANT:d ADJ:q* N:h", "\"a\" \"lot\" \"of\" ADJ:q* N:h", "\"lots\" \"of\" ADJ:q* N:h", "\"one\" \"of\" DET:d ADJ:q* N:h", "PRON:h \"else\"", "\"each\" \"other\"", "\"the\" \"others\"", "PRON:h \"all\"", "\"all\" \"of\" PRON:h",
+            "DET:d ADJ:q* N:h \"of\" Theirs", "DET:d MEASURE \"of\" ADJ:q* N:h", "NUM:n MEASURE \"of\" ADJ:q* N:h", "DET:d ADJ:q* \"one\":h", "DET:d ADJ:q* Road \"to\" Spot:o", "DET:d ADJ:q* N:h \"of\" NAME:o NAME?"]),
+        // Whose a thing is, said after it: "a friend of yours", "an axe of my brother's". The binder is group::parted.
+        Rule(name: "Theirs", alts: ["PRON(own)", "Owner"]),
+        // A group with what sets it apart from others of its kind, where it stands before the verb: "the folk at the Mossy Kettle",
+        // "the water from this well", "that man over there". Behind the verb such a phrase is one of the clause.
+        Rule(name: "NpAt", alts: ["DET:d ADJ:q* N:h At Spot:o", "PRON:h \"else\"? At Spot:o", "DET:d ADJ:q* N:h \"over\"? THERE", "DET:d \"over\" THERE"]),
+        Rule(name: "Road", alts: ["\"way\"", "\"road\"", "\"path\""]),
+        Rule(name: "Spot", alts: ["DET:d ADJ:q* N:h", "POSS:d ADJ:q* N:h", "NAME:h NAME?", "DET:d? SiteName:h", "Owner:w N:h", "N:h"]),
+        Rule(name: "At", alts: ["\"of\"", "\"at\"", "\"from\"", "\"on\"", "\"in\"", "\"near\"", "\"around\""]),
         // Whose a thing is, said by a noun or a name: "the mayor's name", "my brother's axe", "Bran's father's name".
         Rule(name: "Owner", alts: ["DET:d ADJ:q* N:h \"'s\"", "POSS:d ADJ:q* N:h \"'s\"", "NAME:h NAME? \"'s\"", "Owner:w N:h \"'s\""]),
         // The degree of a quality, where the adjective has no form of its own for it: "more expensive".
@@ -14,14 +23,18 @@ GrammarFile(
         // The one of all in that degree, with no noun: "the oldest", "the most expensive".
         Rule(name: "Topmost", alts: ["\"the\" Deg:g? ADJ"]),
         Rule(name: "Than", alts: ["\"than\" Np:o"]),
-        Rule(name: "Pp", alts: ["PREP:p Np:o", "\"because\" \"of\" Np:o", "\"like\" Np:o"]),
+        Rule(name: "Pp", alts: ["PREP:p Np:o", "\"because\" \"of\" Np:o", "\"like\" Np:o", "\"out\" \"of\" Np:o", "\"next\" \"to\" Np:o", "\"close\" \"to\" Np:o",
+            "\"in\" \"front\" \"of\" Np:o", "PREP:p THERE:o"]),
+        // How far a quality goes: "this cold", "warm enough"; and as far as that of another: "as cold as today".
+        Rule(name: "Grade", alts: ["\"this\" ADJ", "\"that\" ADJ", "ADJ \"enough\""]),
+        Rule(name: "Equal", alts: ["\"as\" ADJ \"as\" Np:o"]),
         // How long ago: "two days ago", "a week ago".
         Rule(name: "Ago", alts: ["NUM:n N:h \"ago\"", "\"a\" N:h \"ago\""]),
         // How much or how far, beside the deed: "They work a lot.", "I miss them very much." The binder reads the clause without it.
         Rule(name: "Extent", alts: ["\"a\" \"lot\"", "\"a\" \"little\"", "\"a\" \"bit\"", "\"very\" \"much\"", "\"so\" \"much\"", "\"most\"", "\"best\"", "\"as\" \"well\"", "\"at\" \"all\"",
-            "\"all\" \"day\"", "\"all\" \"the\" \"time\"", "\"right\" \"now\"", "\"together\"", "\"first\"", "\"anymore\""]),
-        Rule(name: "Rest", alts: ["Np", "Pp", "ADJ", "ADV", "TIME", "Ago", "THERE", "\"right\" THERE", "\"over\" THERE", "\"in\" THERE", "Than", "Extent"]),
-        Rule(name: "Pred", alts: ["ADJ", "Np", "Pp", "ADV", "THERE", "Deg:g ADJ"]),
+            "\"all\" \"day\"", "\"all\" \"the\" \"time\"", "\"right\" \"now\"", "\"together\"", "\"first\"", "\"anymore\"", "\"at\" \"this\" N", "\"this\" \"late\"", "\"this\" \"early\"", "\"all\" \"night\""]),
+        Rule(name: "Rest", alts: ["Grade", "Equal", "Np", "Pp", "ADJ", "ADV", "TIME", "Ago", "THERE", "\"right\" THERE", "\"over\" THERE", "\"in\" THERE", "Than", "Extent"]),
+        Rule(name: "Pred", alts: ["Grade", "Equal", "ADJ", "Np", "Pp", "ADV", "THERE", "Deg:g ADJ"]),
         Rule(name: "Aux", alts: ["COP", "DO", "MOD", "HAVE"]),
         // What stands between the first auxiliary and the verb in a clause read by its own row: "might have seen", "has been working".
         Rule(name: "Have", alts: ["\"have\""]),
@@ -39,21 +52,23 @@ GrammarFile(
         Construction(name: "feels-toward-question", seq: "COP:x NOT:neg? Np:S ADJ:q Toward Np:o END", means: "none", level: B1,
             meaning: (head: "AskIf Feel t=@x a=state neg=@neg", direction: Input, ignore: ["Toward"], bind: [(role: "agent", from: "S", read: "Anaphor"), (role: "quality", from: "q", read: "Word(Quality)"), (role: "patient", from: "o", read: "Anaphor")]),
             examples: ["Is he happy with the axe?"]),
+        // Every clause is made of parts that are exchanged: the group it is about (SUBJ: `Np`, or `NpAt` with the place it stands at), the verb
+        // group, and what stands last (TAIL: a clause within it, `Told`, or none).
         // The verb group: the auxiliary that agrees (AUX), what stands between it and the verb (MORE: `Have`, `Be`, `Been`, `HaveBeen`, or none) and
         // the form of the verb (VF). A statement, a question and a question of the subject take any group; the rows of chart-2 name the
         // groups of more than one auxiliary. Statements. A statement may also be typed with "?" at its end.
         Template(
             name: "statement",
-            params: ["AUX", "MORE", "VF"],
-            seq: "Opener:o? Np:S AUX:x NOT:neg? ADV? MORE V(VF):L Rest* END",
+            params: ["SUBJ", "AUX", "MORE", "VF", "TAIL"],
+            seq: "Opener:o? SUBJ:S AUX:x NOT:neg? ADV? MORE V(VF):L Rest* TAIL END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "clause tell",
             level: A2,
         ),
         Template(
             name: "aux-question",
-            params: ["AUX", "MORE", "VF"],
-            seq: "WH:w? AUX:x NOT:neg? Np:S THERE? ADV? \"ever\"? MORE V(VF):L Rest* PREP:strand? END",
+            params: ["SUBJ", "AUX", "MORE", "VF", "TAIL"],
+            seq: "WH:w? AUX:x NOT:neg? SUBJ:S THERE? ADV? \"ever\"? MORE V(VF):L Rest* TAIL PREP:strand? END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "clause ask",
             level: A1,
@@ -68,8 +83,8 @@ GrammarFile(
         // How long, with any verb group: the amount of the time it takes.
         Template(
             name: "how-long",
-            params: ["AUX", "MORE", "VF"],
-            seq: "\"how\" \"long\" AUX:x NOT:neg? Np:S ADV? MORE V(VF):L Rest* END",
+            params: ["SUBJ", "AUX", "MORE", "VF", "TAIL"],
+            seq: "\"how\" \"long\" AUX:x NOT:neg? SUBJ:S ADV? MORE V(VF):L Rest* TAIL END",
             means: "none",
         ),
         Construction(
@@ -237,7 +252,7 @@ GrammarFile(
         ),
         Construction(
             name: "do-statement",
-            template: (name: "statement", args: ["DO", "none", "base"]),
+            template: (name: "statement", args: ["Np", "DO", "none", "base", "none"]),
             meaning: (
                 // Input: the speaking check has no example of it.
                 head: "Assert @L:verb:base t=@x? neg=@neg clause",
@@ -269,7 +284,7 @@ GrammarFile(
         ),
         Construction(
             name: "modal-statement",
-            template: (name: "statement", args: ["MOD", "none", "base"]),
+            template: (name: "statement", args: ["Np", "MOD", "none", "base", "none"]),
             // The modal says the tense and the modality; the speaker's own deed is then a promise, an offer or a refusal. "Would" and
             // "shall" are left to the clause reader.
             meaning: (
@@ -299,7 +314,7 @@ GrammarFile(
                     (role: "agent", from: "S", read: "Anaphor"),
                 ],
             ),
-            template: (name: "statement", args: ["HAVE", "none", "part"]),
+            template: (name: "statement", args: ["Np", "HAVE", "none", "part", "none"]),
             level: B1,
             covers: ["b1.tense.present-perfect"],
             examples: ["I have lost my axe."],
@@ -316,12 +331,12 @@ GrammarFile(
                 ],
             ),
             covers: ["a2.verb.present-continuous", "b1.tense.past-continuous"],
-            template: (name: "statement", args: ["COP", "none", "ing"]),
+            template: (name: "statement", args: ["Np", "COP", "none", "ing", "none"]),
             examples: ["I was walking home.", "She is baking bread."],
         ),
         Construction(
             name: "passive-statement",
-            template: (name: "statement", args: ["COP", "none", "part"]),
+            template: (name: "statement", args: ["Np", "COP", "none", "part", "none"]),
             // What is done to the subject by a doer nobody names.
             meaning: (
                 // Input: the speaking check has no example of it.

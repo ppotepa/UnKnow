@@ -192,7 +192,7 @@ fn site(span: &mut [Word]) {
 }
 
 /// Whether the words are the name of a place.
-pub(super) fn is_site(words: &[Word]) -> bool {
+pub(in crate::english::graph) fn is_site(words: &[Word]) -> bool {
     match words {
         [a, b, c] => has(a, "SITESTART") && has(b, "SITEMIDDLE") && has(c, "SITEHEAD"),
         [a, b] => super::super::frame::place_name(&[a.orig.clone(), b.orig.clone()]),
@@ -204,7 +204,9 @@ pub(super) fn is_site(words: &[Word]) -> bool {
 /// family and the kind of place ("the Brantham house").
 pub(in crate::english) fn named_with_article(words: &[Word]) -> bool {
     let [the, first, last] = words else { return false };
-    let named = super::super::frame::is_name(&first.orig) && super::super::frame::is_place(&last.orig);
+    // a capital within the line is a name's, of a family the listener need not have heard of
+    let called = super::super::frame::is_name(&first.orig) || morph::analyse(&first.text).is_empty();
+    let named = called && super::super::frame::is_place(&last.orig);
     the.text == "the" && first.cap && !has(first, "TOLD") && (last.cap || named)
 }
 
@@ -302,7 +304,8 @@ fn word_classes(t: &Tok) -> Vec<Cls> {
     let mut out: Vec<Cls> = Vec::new();
     // The table's words: every row but the verbs that take an object (those mark a verb below).
     let table: Vec<&Row> = rows().iter().filter(|r| r.word == t.t).collect();
-    let function = table.iter().any(|r| r.class != "VOBJ");
+    // a measure ("a bowl of broth") is a noun like any other
+    let function = table.iter().any(|r| !matches!(r.class, "VOBJ" | "MEASURE"));
     for r in table.iter().filter(|r| r.class != "VOBJ") {
         let lemma = match r.class {
             "COP" if !r.gives.is_empty() => Some(r.gives),
@@ -340,6 +343,9 @@ fn word_classes(t: &Tok) -> Vec<Cls> {
                 }
             }
         }
+    }
+    if out.iter().any(|c| c.class == "MEASURE") && !out.iter().any(|c| c.class == "N") {
+        add(&mut out, cls("N", &[], None, 0));
     }
     if is_name(&t.orig) {
         add(&mut out, cls("NAME", &["3s"], None, 0));

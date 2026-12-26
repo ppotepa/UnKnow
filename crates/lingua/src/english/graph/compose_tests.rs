@@ -18,10 +18,11 @@ fn read(name: &str, line: &str) -> Option<String> {
 
 /// Each line is read by the row, and its message has the part.
 fn each(name: &str, lines: &[(&str, &str)]) {
-    for (line, part) in lines {
-        let message = read(name, line).unwrap_or_else(|| panic!("{name} does not read {line}"));
-        assert!(message.contains(part), "{line}: no `{part}` in {message}");
-    }
+    let wrong: Vec<String> = lines.iter().filter_map(|(line, part)| match read(name, line) {
+        None => Some(format!("{name} does not read {line}")),
+        Some(message) => (!message.contains(part)).then(|| format!("{line}: no `{part}` in {message}")),
+    }).collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 #[test]
@@ -107,11 +108,84 @@ fn a_question_within_the_clause_takes_any_verb_group() {
     ]);
 }
 
+#[test]
+fn a_thing_is_someones_or_a_measure_of_something() {
+    each("simple-statement", &[
+        ("I met a friend of yours.", "of:n"),
+        ("She sold an axe of mine.", "of:n"),
+        ("He found a horse of my brother's.", "of:n"),
+        ("I bought a bag of flour.", "Ev Buy"),
+        ("She sold two sacks of flour.", "x2"),
+        ("He ate a piece of bread.", "D Bread"),
+    ]);
+    // "a small one" is a thing of a kind the talk says
+    each("simple-statement", &[("I bought a small one.", "D Thing q:Small"), ("She sold the old one.", "D Thing q:Old given"), ("He took that one.", "D Thing given")]);
+}
+
+#[test]
+fn a_house_is_called_by_its_family_and_a_place_by_its_name() {
+    each("do-question", &[("Does the Brantham house sell bread?", "D Home of:n"), ("Do you know the Rusk house?", "names Rusk"), ("Did he see the Kellham forge?", "names Kellham")]);
+    each("how-get-to", &[("How do I get to the Shrine of Aelur?", "names Aelur"), ("How do I get to Cordham Farm?", "names Cordham Farm"), ("How do I get to the mill?", "D Mill")]);
+}
+
+#[test]
+fn what_stands_before_the_verb_is_set_apart_by_its_place() {
+    each("do-question-of-one", &[("Do the people at the mill sell bread?", "of:n"), ("Does the man from the inn buy wood?", "of:n"), ("Do the guards near the well help you?", "of:n")]);
+    each("copula-question-of-one", &[("Is the bread from the inn good?", "D Bread of:n"), ("Is that man over there your brother?", "D Man given"), ("Is the water in this well cold?", "D Water of:n")]);
+}
+
+#[test]
+fn a_preposition_may_be_more_than_one_word() {
+    each("simple-statement", &[
+        ("She ran out of bread.", "Ev Lack"),
+        ("He came out of the inn.", "source:n"),
+        ("I walked from the inn to the mill.", "source:n2 goal:n3"),
+        ("She slept next to the well.", "place:n"),
+        ("He worked in front of the inn.", "place:n"),
+    ]);
+    // of two places the second says which one the first is
+    each("simple-statement", &[("She slept in the house next to the well.", "of:n"), ("He worked at the mill near the inn.", "of:n"), ("I live on the farm beside the well.", "of:n")]);
+}
+
+#[test]
+fn a_quality_has_a_grade_and_an_equal() {
+    each("copula-question", &[("Is it always this cold?", "D Cold"), ("Is it warm enough?", "D Warm"), ("Is she as old as the mayor?", "D Old of:n")]);
+    each("copula-statement", &[("It was that bad.", "D Bad"), ("The bread is good enough.", "D Good"), ("He is as tall as my brother.", "of:n")]);
+}
+
+#[test]
+fn a_time_comes_back_and_a_time_is_of_a_kind() {
+    each("do-question", &[("Do you sleep here every night?", "D Night"), ("Do you work every morning?", "D Morning"), ("Do you walk the square every evening?", "D Evening")]);
+    each("going-to-question", &[("Is it going to be a dry week?", "D Week q:Dry"), ("Is it going to be a cold night?", "D Night q:Cold"), ("Is it going to be a long day?", "D Day q:Long")]);
+}
+
+#[test]
+fn a_clause_closes_with_one_within_it() {
+    each("do-question-told", &[("What do you need to make bread?", "Op SoThat"), ("What do you do to help people?", "Op SoThat"), ("Why did you come to see me?", "Op SoThat")]);
+    each("going-to-question-told", &[("Are you going to teach me to hunt?", "t:fut"), ("Are you going to ask him to come?", "t:fut"), ("Is she going to tell him to wait?", "t:fut")]);
+    // what is to come is no going for a purpose
+    assert_eq!(read("progressive-question-told", "Are you going to help me?"), None);
+}
+
+#[test]
+fn how_long_and_how_far_are_asked_of_the_deed_and_the_way() {
+    each("how-long-it-takes-to", &[("How long does it take to walk from here to the mill?", "source:n"), ("How long would it take you to bake bread?", "Ev Make"), ("How long will it take to repair the axe?", "Ev Repair")]);
+    each("how-long-a-thing-takes-to", &[("How long does an axe take you to make?", "theme:n2"), ("How long does the bread take to bake?", "D Bread"), ("How long will the axe take to repair?", "D Axe")]);
+    each("how-long-it-lasts", &[("How long does the night last?", "D Night"), ("How long do the days last in summer?", "D Summer"), ("How long does the winter last here?", "D Winter")]);
+    each("is-it-far-to", &[("Is it far from here to the mill?", "D Mill"), ("Is it a long walk to Cordham Farm?", "names Cordham Farm"), ("Is it a long way from the inn to the well?", "D Well")]);
+    each("what-does-one-think-of", &[("What does she think of the shrine?", "Ev Like"), ("What do they think about the mayor?", "D Mayor"), ("What did he think of my bread?", "t:past")]);
+}
+
 /// The rows made of parts, each with the examples of its file.
 const ROWS: &[&str] = &[
     "modal-perfect-statement", "modal-perfect-question", "modal-perfect-subject-question", "modal-progressive-statement", "modal-progressive-question",
     "modal-progressive-subject-question", "perfect-progressive-statement", "perfect-progressive-question", "perfect-progressive-subject-question",
     "modal-subject-question", "perfect-subject-question", "passive-perfect-statement", "passive-modal-perfect-statement", "how-long-have-been-question",
+    "do-question-told", "modal-question-told", "perfect-question-told", "progressive-question-told", "going-to-question-told", "perfect-statement-told",
+    "progressive-statement-told", "going-to-statement-told", "do-question-of-one", "modal-question-of-one", "perfect-question-of-one", "progressive-question-of-one",
+    "passive-question-of-one", "do-statement-of-one", "modal-statement-of-one", "perfect-statement-of-one", "progressive-statement-of-one", "passive-statement-of-one",
+    "simple-statement-of-one", "copula-question-of-one", "copula-statement-of-one", "wh-copula-question-of-one", "is-there-any", "how-long-it-takes-to",
+    "how-long-a-thing-takes-to", "how-long-it-lasts", "is-it-far-to", "what-does-one-think-of",
 ];
 
 #[test]

@@ -71,6 +71,10 @@ mod source;
 mod valency;
 #[path = "bind_group.rs"]
 pub(in crate::english::graph) mod group;
+#[path = "bind_parts.rs"]
+mod parts;
+#[path = "bind_lemma.rs"]
+mod lemma;
 #[path = "bind_degree.rs"]
 mod degree;
 #[path = "bind_told.rs"]
@@ -281,6 +285,11 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
             _ => return Lowered::NoMatch,
         }
     }
+    // "Sara, are you still up?": a comma parts the one spoken to from the line; no subject stands so before its verb
+    let parted = |k: &usize| tree.nodes[*k].label.as_deref() == Some("S") && words.get(tree.nodes[*k].to).zip(words.get(tree.nodes[*k].to.wrapping_sub(1))).is_some_and(|(next, last)| next.span.0 > last.span.1 + 1);
+    if r.clause && r.act == Act::Assert && tree.nodes[0].kids.iter().any(|k| parted(k)) {
+        return Lowered::NoMatch;
+    }
     if let Some(g) = &r.graph {
         return g.fill(tree, words, &r.parts);
     }
@@ -357,7 +366,12 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
                 if r.supposes(tree, words) {
                     clause::wished(&mut way, &mut attrs);
                 }
-                let nodes = ents.iter().cloned().chain(way.nodes).collect();
+                let mut nodes: Vec<Node> = ents.iter().cloned().chain(way.nodes).collect();
+                if let Some((place, by)) = way.at {
+                    if let Some(Node::En(Ent::Desc { of, .. })) = nodes.get_mut(usize::from(place.0) - 1) {
+                        *of = Some(by);
+                    }
+                }
                 let inner = tree.nodes[0].kids.iter().any(|&k| matches!(tree.nodes[k].sym.as_str(), "Told" | "Bare"));
                 let m = finish(r, act, way.concept, way.roles, attrs, nodes, names.clone(), Over { purpose: way.purpose, which: way.which })?;
                 Some(if inner || way.small { told::attitude(m, told::act_within(tree, words)).canonical() } else { m })
