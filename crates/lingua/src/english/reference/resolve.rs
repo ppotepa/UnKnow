@@ -192,6 +192,9 @@ pub fn resolve(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     if let Some(a) = super::fragment::resolve_fragment(text, cx) {
         return Some(a);
     }
+    if let Some(a) = super::nominal::resolve_nominal(text, cx) {
+        return Some(a);
+    }
     if let Some(a) = resolve_or_choice(text, cx) {
         return Some(a);
     }

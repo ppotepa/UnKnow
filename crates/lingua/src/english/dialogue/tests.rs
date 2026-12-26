@@ -32,6 +32,13 @@ fn a_name_fragment_asks_the_listener_only_as_a_complete_question() {
 fn each_turn_example_has_its_declared_graph_and_no_empty_semantics() {
     for row in grammar().constructions() {
         assert!(!row.examples.is_empty(), "{}", row.name);
+        // a row that supplies words to a phrase asked alone declares no form: it gives the whole question (`supply.rs`)
+        if row.means.starts_with("supply ") {
+            for text in &row.examples {
+                assert!(!super::supplied(text).is_empty(), "{}: {text}", row.name);
+            }
+            continue;
+        }
         for text in &row.examples {
             assert!(candidates(text).iter().any(|c| c.name() == row.name), "{}: {text}", row.name);
         }

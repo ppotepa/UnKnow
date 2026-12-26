@@ -26,6 +26,7 @@ mod chart;
 mod repair;
 pub use self::repair::{repair_request, RepairRequest};
 mod fragment;
+mod nominal;
 mod record;
 pub use self::record::{mentions_of, note, note_people, note_sentence};
 use self::record::{by_name, known, same};
@@ -411,3 +412,6 @@ fn qud_noun_arg(span: &[String], cx: &LanguageContext) -> Option<Arg> {
 mod focus_qud_tests;
 #[cfg(test)]
 mod followup_tests;
+
+#[cfg(test)]
+mod nominal_tests;

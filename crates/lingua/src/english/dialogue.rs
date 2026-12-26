@@ -11,6 +11,8 @@ use std::sync::OnceLock;
 mod loaded;
 mod meaning;
 mod recipes;
+mod supply;
+pub(in crate::english) use supply::supplied;
 use self::meaning::meaning;
 pub(super) use self::loaded::{install, is_loaded, prepare};
 pub(super) use self::recipes::turns_with_recipes;
