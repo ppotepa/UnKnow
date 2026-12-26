@@ -4,7 +4,7 @@ use lingua::concepts::Concept;
 use lingua::mcl::Message;
 use lingua::say::{Np, Say};
 
-use super::{bare_unknown, of_work, open_for_more, open_role, reason_of, returned};
+use super::{about_the_resident, bare_unknown, moves, of_work, open_for_more, open_role, own_event, reason_of, threshold, Move};
 use crate::reply::Turn;
 
 fn told(nodes: &str) -> Message {
@@ -39,12 +39,53 @@ fn asked(nodes: &str) -> Message {
 }
 
 #[test]
-fn a_question_of_how_one_is_is_returned_once_and_no_question_of_wares() {
-    let mut ctx = Context::new(1);
-    let sad = asked("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Sad");
-    assert_eq!(returned(&sad, &mut ctx), Some(sad.clone()));
-    assert!(returned(&sad, &mut ctx).is_none(), "the same question once in a talk");
-    assert!(returned(&asked("n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Bread x1"), &mut ctx).is_none());
+fn a_question_about_the_residents_self_is_turned_and_no_question_of_wares() {
+    assert!(about_the_resident(&asked("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Sad")));
+    assert!(about_the_resident(&asked("n0 Ev Like agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Fish")));
+    assert!(!about_the_resident(&asked("n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Bread x1")));
+    assert!(!about_the_resident(&asked("n0 Ev Like agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En speaker")));
+}
+
+#[test]
+fn the_talk_picks_the_move() {
+    use Move::{Need, Offer, Open, Related, Tie, Turned};
+    let first = |m: Message, lack: bool| moves(&m, lack).first().copied();
+    let table = [
+        (told("n0 Ev Lose agent:n1 theme:n2 t:past | n1 En speaker | n2 En D Purse of:n1"), false, Some(Open)),
+        (told("n0 Ev Go agent:n1 goal:n2 t:now | n1 En speaker | n2 En D Shrine given"), false, Some(Open)),
+        (told("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Sad"), false, Some(Open)),
+        (told("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Happy"), false, Some(Tie)),
+        (asked("n0 Ev Like agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Fish"), false, Some(Turned)),
+        (asked("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Sad"), false, Some(Turned)),
+        (asked("n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Bread x1"), true, Some(Offer)),
+        (asked("n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Bread x1"), false, Some(Related)),
+        (asked("n0 Ev Be theme:n1 place:n2 t:now | n1 En D Forge given | n2 En asked"), false, Some(Related)),
+        (asked("n0 Ev Be theme:n1 quality:n2 t:now | n1 En name:0 | n2 En D Kind | names Mara"), false, Some(Related)),
+        (told("n0 Ev Need agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Work"), false, Some(Related)),
+        (asked("n0 Ev Be theme:n1 quality:n2 t:now | n1 En D Road given | n2 En D Safe"), false, Some(Related)),
+    ];
+    for (at, (m, lack, want)) in table.into_iter().enumerate() {
+        assert_eq!(first(m, lack), want, "row {at}");
+    }
+    assert!(moves(&told("n0 Ev Need agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Work"), false).contains(&Need));
+}
+
+#[test]
+fn the_sociable_and_the_curious_move_more() {
+    assert!(threshold(100, 100, 40) < threshold(50, 50, 0));
+    assert!(threshold(50, 50, 0) <= Move::Need.worth(), "a middling person makes every move");
+    assert!(threshold(0, 0, -20) > Move::Turned.worth(), "a shy one asks only of what was told");
+}
+
+#[test]
+fn what_the_visitor_did_is_asked_where_and_what_they_are_about_why() {
+    use lingua::mcl::Role;
+    let asks = |line: &str| own_event(&told(line), &mut Context::new(1)).map(|q| match q.nodes.first() {
+        Some(lingua::mcl::Node::Ev { roles, .. }) => roles.iter().any(|(r, _)| *r == Role::Cause),
+        _ => false,
+    });
+    assert_eq!(asks("n0 Ev Lose agent:n1 theme:n2 t:past | n1 En speaker | n2 En D Purse of:n1"), Some(false));
+    assert_eq!(asks("n0 Ev Go agent:n1 goal:n2 t:now | n1 En speaker | n2 En D Shrine given"), Some(true));
 }
 
 #[test]

@@ -1,21 +1,26 @@
-//! One move of the resident's own at the end of a reply (switch `initiative`): a question about the part of a told deed
-//! that was left open, the visitor's question asked back, a tie to the one spoken of, something known about the matter,
-//! or a need of its own. At most one, the first that gives; a question only from one who asks, anything else from one
-//! whose character adds; none from the terse, the cold, the curt or the one who must go.
-use kernel::{draw_below, stream, GameTime, PersonId};
+//! One move of the resident's own at the end of a reply (switch `initiative`). The talk gives the candidates, ranked: a
+//! question about the open part of what was told, the visitor's question turned back, who has what is lacking, one more
+//! thing held on the same subject, a need of its own. The best one above the threshold of the resident's sociability,
+//! curiosity and liking is made, at most one a reply; none from the terse or the cold, after a miss, a refusal, a
+//! farewell or a bare "I don't know.".
+use kernel::{GameTime, PersonId};
 use know::context::Context;
 use lingua::acts::Act;
+use lingua::concepts::{from_mcl, Concept as Word};
 use lingua::marks::{Certainty, Register};
 use lingua::mcl::{dict, implied};
 use lingua::mcl::{legend, Act as MAct, Concept, Ent, Message, Modality, Node, Role, Tense};
+use lingua::say::{Np, Say};
 use lingua::speech_plan::SpeechPlan;
 
 use super::compose::Heard;
 use super::{Trade, Turn};
 use crate::answers::statement::{listener_side, speaker_side};
+use crate::answers::Said as _;
 use crate::idiolect::{bearing_toward, Talk, Warmth};
 use crate::player_facts::Kind;
 use crate::speech::Ground;
+use crate::trace::{reply_kind, ReplyKind};
 
 pub(crate) enum OwnMove {
     /// A part of a told event that was left open.
@@ -27,12 +32,70 @@ pub(crate) enum OwnMove {
     Need(SpeechPlan),
 }
 
-/// The draw of an addition, apart from every other.
-const SALT: u64 = 0x0E30_17ED;
-/// The interest from which a thing held on the matter is told unasked.
-const RELATED_FROM: u8 = 50;
 /// The wariness from which nothing is told unasked.
 const WARY_FROM: i32 = 60;
+
+/// A kind of move the talk gives room for.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Move {
+    /// The open part of an event or a state the visitor told.
+    Open,
+    /// The visitor's question about the resident, turned back.
+    Turned,
+    /// After a lack: who has it.
+    Offer,
+    /// One more thing held on the same subject, said as an addition.
+    Related,
+    /// A tie of one's own to the one spoken of.
+    Tie,
+    /// A need of its own.
+    Need,
+}
+
+impl Move {
+    /// How much the move is worth, against the threshold of the one who would make it.
+    fn worth(self) -> i32 {
+        match self {
+            Move::Open => 90,
+            Move::Turned => 80,
+            Move::Offer => 75,
+            Move::Related => 72,
+            Move::Tie => 70,
+            Move::Need => 66,
+        }
+    }
+}
+
+/// What a move has to be worth: less for the sociable, the curious and those who like the one they talk to.
+fn threshold(sociability: u8, curiosity: u8, liking: i8) -> i32 {
+    (85 - (i32::from(sociability) + i32::from(curiosity)) / 5 - i32::from(liking) / 4).clamp(40, 90)
+}
+
+/// The moves a line gives room for, the best first. `lack`: the answer says no to what was asked or wanted.
+fn moves(m: &Message, lack: bool) -> Vec<Move> {
+    let told = matches!(m.act, MAct::Assert | MAct::Report);
+    let mut out = Vec::new();
+    if told && (opens(m) || states_trouble(m)) {
+        out.push(Move::Open);
+    }
+    if about_the_resident(m) {
+        out.push(Move::Turned);
+    }
+    if lack && ware(m).is_some() {
+        out.push(Move::Offer);
+    }
+    if names_a_subject(m) {
+        out.push(Move::Related);
+    }
+    if told {
+        out.push(Move::Tie);
+    }
+    if of_work(m) {
+        out.push(Move::Need);
+    }
+    out
+}
+
 /// Whether the turn leaves room for a move: nothing done, refused, asked again or already asked in it.
 fn open_for_more(turn: &Turn) -> bool {
     turn.recalled.is_none() && turn.lies.is_empty() && !turn.parts.is_empty() && turn.parts.len() < super::PLAN_CAP
@@ -46,9 +109,11 @@ fn open_for_more(turn: &Turn) -> bool {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn pick(turn: &Turn, heard: &Heard, me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, now: GameTime, tr: &Trade) -> Option<OwnMove> {
     let m = heard.message?;
-    // for the visitor's lines only, and never after an affront
+    // for the visitor's lines only, never after an affront, a miss or a bare "I don't know."
     if asker.index() < g.sim.bodies().len() || !open_for_more(turn) || !matches!(m.act, MAct::Assert | MAct::Report | MAct::AskIf | MAct::AskWh)
         || heard.appraisal.and_then(|a| a.slight).is_some_and(crate::slight::Kind::affront)
+        || bare_unknown(turn)
+        || turn.parts.iter().any(|p| matches!(reply_kind(&p.said.plan, p.basis), ReplyKind::NotFollowed | ReplyKind::WordNotUnderstood))
     {
         return None;
     }
@@ -56,50 +121,48 @@ pub(crate) fn pick(turn: &Turn, heard: &Heard, me: PersonId, asker: PersonId, ct
     if bearing.talk == Talk::Terse || bearing.warmth == Warmth::Cold {
         return None;
     }
-    // A question comes from the talk alone: what was left open in it, or what the visitor asked or told of themselves. None
-    // follows a bare "I don't know.", which gave it no subject.
+    let person = g.sim.world().people.get(me.index())?;
+    let sociability = (u32::from(person.temperament.sociability.0) * 100 / 65_535) as u8;
+    let least = threshold(sociability, person.character.curiosity, g.soc.minds.relation(me, asker).liking);
+    // a price or a wrong that waits for its answer is not left for a matter of the resident's own
     let waits = g.quote.is_some_and(|q| q.me == me && q.asker == asker) || heard.appraisal.is_some_and(|a| a.wrong.is_some());
-    if !bare_unknown(turn) {
-        if bearing.asks {
-            if let Some(q) = open_role(m, ctx) {
-                return Some(OwnMove::AskOpenRole(q));
+    let plan = turn.plan();
+    let lack = plan.utt.content.as_ref().is_some_and(|c| c.neg);
+    let reg = super::direct(plan.register);
+    for kind in moves(m, lack).into_iter().filter(|k| k.worth() >= least) {
+        let made = match kind {
+            Move::Open => open_role(m, ctx).map(OwnMove::AskOpenRole)
+                .or_else(|| (!waits).then(|| reason_of(m, ctx).or_else(|| own_event(m, ctx))).flatten().map(OwnMove::AskBack)),
+            Move::Turned if plan.certainty == Certainty::DontKnow || waits => None,
+            Move::Turned => {
+                let named = names_itself(turn, me, g);
+                // a question whose answer is held as a fact of the visitor's has its own way of being asked
+                if asked_kind(m, named).is_some() { ask_back(m, named, ctx, tr) } else { returned(m, ctx, tr) }.map(OwnMove::AskBack)
             }
-            if let Some(q) = ask_back(m, names_itself(turn, me, g), ctx, tr) {
-                return Some(OwnMove::AskBack(q));
-            }
-        }
-        if (bearing.asks || bearing.adds > 0) && !waits {
-            if let Some(q) = returned(m, ctx).or_else(|| reason_of(m, ctx)) {
-                return Some(OwnMove::AskBack(q));
-            }
-        }
-    }
-    let seed = g.sim.world().params.seed;
-    if draw_below(seed, stream::TALK, u64::from(me.0), SALT ^ u64::from(asker.0), now.0, 100) >= u32::from(bearing.adds) {
-        return None;
-    }
-    let reg = super::direct(turn.plan().register);
-    let told = matches!(m.act, MAct::Assert | MAct::Report);
-    if told {
-        if let Some(plan) = crate::answers::statement::tie_plan(me, asker, now, reg, g, m) {
-            return Some(OwnMove::Tie(plan));
+            Move::Offer => ware(m).and_then(|item| seller(item, me, asker, reg, g, tr)).map(OwnMove::Related),
+            Move::Related => related(m, heard, turn, me, asker, g, now, reg, tr).map(OwnMove::Related),
+            Move::Tie => crate::answers::statement::tie_plan(me, asker, now, reg, g, m).map(OwnMove::Tie),
+            Move::Need if waits => None,
+            Move::Need => need(turn, me, asker, ctx, g, now, reg).map(OwnMove::Need),
+        };
+        if made.is_some() {
+            return made;
         }
     }
-    if let Some(plan) = related(m, heard, me, asker, g, now, reg, tr) {
-        return Some(OwnMove::Related(plan));
-    }
-    // its own need is said once in a talk, of work alone, and is no part of another matter: a denial, a need or a job just
-    // told, or a price that waits for its answer
-    let need = legend::concept("Need")?;
-    let other_matter = g.quote.is_some_and(|q| q.me == me && q.asker == asker)
-        || turn.parts.iter().any(|p| p.said.plan.utt.content.as_ref().is_some_and(|c| c.neg || c.pred == lingua::concepts::Concept::Need || c.coins.is_some()));
-    if !of_work(m) || other_matter || ctx.deed_asked(need) {
+    None
+}
+
+/// Its own need, once in a talk, and no part of another matter: a denial, a need or a job just told, or a price.
+fn need(turn: &Turn, me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, now: GameTime, reg: Register) -> Option<SpeechPlan> {
+    let marker = legend::concept("Need")?;
+    let other = turn.parts.iter().any(|p| p.said.plan.utt.content.as_ref().is_some_and(|c| c.neg || c.pred == Word::Need || c.coins.is_some()));
+    if other || ctx.deed_asked(marker) {
         return None;
     }
     let ask = crate::answers::news::Ask { me, asker, now, reg, g, mentioned: &[] };
     let plan = crate::answers::news::own_need(&ask)?;
-    ctx.note_deed_asked(need);
-    Some(OwnMove::Need(plan))
+    ctx.note_deed_asked(marker);
+    Some(plan)
 }
 
 /// Whether the answer says only that it is not known, with nothing it is about.
@@ -129,34 +192,86 @@ fn of_one(m: &Message, roles: &[(Role, lingua::mcl::NodeId)], who: Ent) -> bool 
     roles.iter().any(|(r, id)| matches!(r, Role::Agent | Role::Theme) && m.nodes.get(usize::from(id.0)) == Some(&Node::En(who.clone())))
 }
 
-/// The visitor asked how the resident is: the same is asked of the visitor, once in a talk. A question that
-/// names the visitor ("Do you like me?") is not turned round.
-fn returned(m: &Message, ctx: &mut Context) -> Option<Message> {
-    if !matches!(m.act, MAct::AskIf | MAct::AskWh) || m.nodes.iter().any(|n| *n == Node::En(Ent::Speaker)) {
+/// Whether the line asks about the resident's own self: every one it speaks of is the one addressed, what is asked, a
+/// feeling, a quality, kin, or a thing of theirs. What one likes may be anything.
+fn about_the_resident(m: &Message) -> bool {
+    if !matches!(m.act, MAct::AskIf | MAct::AskWh) {
+        return false;
+    }
+    let Some(Node::Ev { concept, attrs, .. }) = m.nodes.first() else { return false };
+    let name = legend::name_of(*concept);
+    if attrs.negative || !matches!(attrs.modality, Modality::None | Modality::Intend) || matches!(attrs.tense, Some((Tense::Past, _))) || name == "Sell" {
+        return false;
+    }
+    let own = |of: &Option<lingua::mcl::NodeId>| of.is_some_and(|id| m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Addressee)));
+    let of_the_self = |c: Concept| legend::get(c).is_some_and(|e| matches!(e.class, legend::Class::Feeling | legend::Class::Quality | legend::Class::Person));
+    let mut addressed = false;
+    let others = m.nodes.iter().skip(1).all(|n| match n {
+        Node::En(Ent::Addressee) => {
+            addressed = true;
+            true
+        }
+        Node::En(Ent::Asked) => true,
+        Node::En(Ent::Desc { concept, of, .. }) => own(of) || of_the_self(*concept) || name == "Like",
+        Node::En(Ent::Kind(c)) => of_the_self(*c) || name == "Like",
+        _ => false,
+    });
+    others && addressed
+}
+
+/// The visitor's question about the resident turned back, once in a talk for its verb. Not where the answer of the
+/// visitor is held already.
+fn returned(m: &Message, ctx: &mut Context, tr: &Trade) -> Option<Message> {
+    if !about_the_resident(m) {
         return None;
     }
-    let (concept, roles) = state(m)?;
-    // "How do you feel?" asks for the feeling; any other state has to name one, or give a bad side.
-    let how = legend::name_of(concept) == "Feel" || names_a_feeling(m) || listener_side(m) == Some(false);
-    if !how || !of_one(m, roles, Ent::Addressee) || ctx.deed_asked(concept) {
+    let Some(Node::Ev { concept, .. }) = m.nodes.first() else { return None };
+    let held = |kind: Kind| tr.facts.iter().any(|f| f.said.kind == kind);
+    let kin = m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))
+        if legend::get(*concept).is_some_and(|e| e.class == legend::Class::Person)));
+    if (names_a_feeling(m) && held(Kind::State)) || (kin && held(Kind::Kin)) || ctx.deed_asked(*concept) {
         return None;
     }
-    ctx.note_deed_asked(concept);
+    ctx.note_deed_asked(*concept);
     Some(m.clone())
 }
 
-/// The visitor told of a bad state or feeling of their own: why that is so is asked, once in a talk.
-fn reason_of(m: &Message, ctx: &mut Context) -> Option<Message> {
-    if m.act != MAct::Assert {
-        return None;
-    }
-    let (concept, roles) = state(m)?;
-    // A bad side of the dictionary, or a feeling it gives no good side to.
+/// Whether the visitor told of a bad state or feeling of their own.
+fn states_trouble(m: &Message) -> bool {
+    let Some((_, roles)) = state(m) else { return false };
+    // a bad side of the dictionary, or a feeling it gives no good side to
     let side = speaker_side(m);
     let bad = side == Some(false) || (side.is_none() && names_a_feeling(m));
-    if !bad || !of_one(m, roles, Ent::Speaker) || roles.iter().any(|(r, _)| *r == Role::Cause) || ctx.deed_asked(concept) {
+    bad && of_one(m, roles, Ent::Speaker) && !roles.iter().any(|(r, _)| *r == Role::Cause)
+}
+
+/// The part left open of an event of the visitor's own, when the line tells one: where, for what is gone by; why, for
+/// what is under way to somewhere, meant or to come.
+fn open_part_of_own(m: &Message) -> Option<Role> {
+    let Node::Ev { concept, roles, attrs } = m.nodes.first()? else { return None };
+    if m.act != MAct::Assert || attrs.negative || !matches!(attrs.modality, Modality::None | Modality::Intend)
+        || implied::is_state(*concept) || matches!(legend::name_of(*concept), "Feel" | "Like") || !of_one(m, roles, Ent::Speaker)
+    {
         return None;
     }
+    let has = |r: Role| roles.iter().any(|(x, _)| *x == r);
+    let past = matches!(attrs.tense, Some((Tense::Past, _)));
+    let ahead = has(Role::Goal) || attrs.modality == Modality::Intend || matches!(attrs.tense, Some((Tense::Future, _)));
+    if past && !has(Role::Place) && !has(Role::Goal) && !has(Role::Source) {
+        Some(Role::Place)
+    } else {
+        ((past || ahead) && !has(Role::Cause)).then_some(Role::Cause)
+    }
+}
+
+/// Whether the visitor told something of their own with a part to ask about.
+fn opens(m: &Message) -> bool {
+    open_part_of_own(m).is_some() || (m.act == MAct::Assert && matches!(m.nodes.first(), Some(Node::Ev { attrs, roles, .. })
+        if matches!(attrs.tense, Some((Tense::Past, _))) && !of_one(m, roles, Ent::Speaker)))
+}
+
+/// The line said back as a question of one of its roles, with the two who talk changed about.
+fn asked_back(m: &Message, role: Role) -> Option<Message> {
     let mut q = m.clone();
     for n in &mut q.nodes {
         match n {
@@ -167,11 +282,33 @@ fn reason_of(m: &Message, ctx: &mut Context) -> Option<Message> {
     }
     let asked = lingua::mcl::NodeId(u8::try_from(q.nodes.len()).ok()?);
     let Some(Node::Ev { roles, .. }) = q.nodes.first_mut() else { return None };
-    roles.push((Role::Cause, asked));
+    roles.push((role, asked));
     q.nodes.push(Node::En(Ent::Asked));
     q.act = MAct::AskWh;
     let q = q.canonical();
     q.validate().ok()?;
+    Some(q)
+}
+
+/// "I lost my purse.": where, or why, once in a talk for its verb.
+fn own_event(m: &Message, ctx: &mut Context) -> Option<Message> {
+    let role = open_part_of_own(m)?;
+    let Some(Node::Ev { concept, .. }) = m.nodes.first() else { return None };
+    if ctx.deed_asked(*concept) {
+        return None;
+    }
+    let q = asked_back(m, role)?;
+    ctx.note_deed_asked(*concept);
+    Some(q)
+}
+
+/// The visitor told of a bad state or feeling of their own: why that is so is asked, once in a talk.
+fn reason_of(m: &Message, ctx: &mut Context) -> Option<Message> {
+    let (concept, _) = state(m)?;
+    if m.act != MAct::Assert || !states_trouble(m) || ctx.deed_asked(concept) {
+        return None;
+    }
+    let q = asked_back(m, Role::Cause)?;
     ctx.note_deed_asked(concept);
     Some(q)
 }
@@ -210,8 +347,8 @@ fn names_itself(turn: &Turn, me: PersonId, g: &Ground) -> bool {
     matches!(said.names.as_slice(), [name] if Some(name.as_str()) == own) && said.nodes.contains(&Node::En(Ent::Speaker))
 }
 
-/// The visitor asked the resident's name, work or home: the same is asked back of one of whom it is not held.
-fn ask_back(m: &Message, named_itself: bool, ctx: &mut Context, tr: &Trade) -> Option<Message> {
+/// Which fact of a person a question after the resident's asks for: its name, its trade or where it is from.
+fn asked_kind(m: &Message, named_itself: bool) -> Option<Kind> {
     if !matches!(m.act, MAct::AskWh) || !m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Addressee))) {
         return None;
     }
@@ -219,18 +356,27 @@ fn ask_back(m: &Message, named_itself: bool, ctx: &mut Context, tr: &Trade) -> O
     if attrs.modality != Modality::None {
         return None;
     }
+    let root = legend::name_of(*concept);
     let asks_after_the_hearer = roles.iter().any(|(r, id)| *r == Role::Agent && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Addressee)));
     let asked_thing = roles.iter().any(|(_, id)| m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Asked)));
     let named = |name: &str| m.nodes.iter().any(|n| matches!(n, Node::Ev { concept, .. } | Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == name));
-    let kind = if named("Name") || named_itself {
-        Kind::Name
-    } else if named("Job") || (legend::name_of(*concept) == "Do" && asks_after_the_hearer && asked_thing) {
-        Kind::Trade
-    } else if matches!(legend::name_of(*concept), "Live" | "Come") && asks_after_the_hearer && asked_thing {
-        Kind::Origin
+    // "What kind of work do you do?" asks the work, though no role of it is the asked one
+    let of_work_done = root == "Do" && m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) if of_trade(*concept)));
+    if named("Name") || named_itself {
+        Some(Kind::Name)
+    } else if named("Job") || (asks_after_the_hearer && (of_work_done || (asked_thing && matches!(root, "Do" | "Work")))) {
+        Some(Kind::Trade)
+    } else if matches!(root, "Live" | "Come") && asks_after_the_hearer && asked_thing {
+        Some(Kind::Origin)
     } else {
-        return None;
-    };
+        None
+    }
+}
+
+/// The visitor asked the resident's name, work or home: the same is asked back of one of whom it is not held.
+fn ask_back(m: &Message, named_itself: bool, ctx: &mut Context, tr: &Trade) -> Option<Message> {
+    let kind = asked_kind(m, named_itself)?;
+    let Node::Ev { concept, .. } = m.nodes.first()? else { return None };
     if tr.facts.iter().any(|f| f.said.kind == kind) || ctx.deed_asked(*concept) {
         return None;
     }
@@ -262,26 +408,84 @@ fn on_the_matter(line: &Message, claim: &Message, g: &Ground) -> bool {
     })
 }
 
-/// A belief on the matter of the line that interests the resident and that this listener has not been told.
-#[allow(clippy::too_many_arguments)]
-fn related(m: &Message, heard: &Heard, me: PersonId, asker: PersonId, g: &Ground, now: GameTime, reg: Register, tr: &Trade) -> Option<SpeechPlan> {
-    let interest = heard.appraisal.map_or_else(|| crate::interest::interest_in_message(me, m, g), |a| a.interest);
-    if interest < RELATED_FROM || tr.suspicion >= WARY_FROM {
-        return None;
-    }
-    let ask = crate::answers::news::Ask { me, asker, now, reg, g, mentioned: &[] };
-    crate::answers::hush::held_of(&g.soc.minds, me)
-        .filter(|h| h.teller != Some(asker) && on_the_matter(m, h.claim.message(), g))
-        .find_map(|h| crate::answers::news::belief_line(&ask, h).filter(|plan| !tr.reports.contains(&crate::answers::news::report_id(plan))))
+/// The kind of a good the line names.
+fn ware(m: &Message) -> Option<Word> {
+    m.nodes.iter().find_map(|n| match n {
+        Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) => from_mcl(*concept).filter(|&c| super::kind_of(c).is_some()),
+        _ => None,
+    })
 }
 
-/// Whether the line is about work, and asks neither what one should do nor where something is.
+/// Whether the line names something one more thing may be held on: a person, a place, a thing or an event of the town.
+fn names_a_subject(m: &Message) -> bool {
+    m.nodes.iter().any(|n| match n {
+        Node::En(Ent::Name(_) | Ent::Person(_) | Ent::Place(_)) => true,
+        Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) => legend::get(*concept).is_some_and(|e| matches!(e.class,
+            legend::Class::Thing | legend::Class::Trade | legend::Class::Place | legend::Class::Animal | legend::Class::Material | legend::Class::Event)),
+        _ => false,
+    })
+}
+
+/// The people of the town a line names, but the two who talk.
+fn named_people<'g>(m: &Message, me: PersonId, asker: PersonId, g: &'g Ground) -> Vec<&'g world::Person> {
+    let people = &g.sim.world().people;
+    m.nodes.iter().filter_map(|n| match n {
+        Node::En(Ent::Name(k)) => m.names.get(usize::from(*k)).and_then(|name| people.iter().find(|p| p.name == *name)),
+        Node::En(Ent::Person(p)) => people.get(*p as usize),
+        _ => None,
+    }).filter(|p| p.id != me && p.id != asker).collect()
+}
+
+/// "Mara sells bread.": another who trades in the thing, when the resident does not.
+fn seller(item: Word, me: PersonId, asker: PersonId, reg: Register, g: &Ground, tr: &Trade) -> Option<SpeechPlan> {
+    let trades_in = dict::related(item.mcl(), dict::Rel::SoldBy);
+    let sells = |p: &world::Person| crate::concepts::mcl_of_trade(&p.trade).is_some_and(|t| trades_in.contains(&t));
+    let people = &g.sim.world().people;
+    if people.get(me.index()).is_none_or(sells) {
+        return None;
+    }
+    let who = people.iter().find(|p| p.id != asker && sells(p))?;
+    let plan = Say::new(Act::Assert, Word::Sell).agent(Np::Name(who.name.clone())).thing(Np::Bare(item)).register(reg).said();
+    (!tr.reports.contains(&crate::answers::news::report_id(&plan))).then_some(plan)
+}
+
+/// One more thing on the subject of the line or of the answer that this listener has not been told: a belief held on it,
+/// the trade of the person named, or who sells the thing.
+#[allow(clippy::too_many_arguments)]
+fn related(m: &Message, heard: &Heard, turn: &Turn, me: PersonId, asker: PersonId, g: &Ground, now: GameTime, reg: Register, tr: &Trade) -> Option<SpeechPlan> {
+    if tr.suspicion >= WARY_FROM || heard.appraisal.is_some_and(|a| a.wrong.is_some()) {
+        return None;
+    }
+    let answer = crate::speech::default_tongue().said(turn.plan()).0;
+    let said = crate::answers::news::report_id(turn.plan());
+    let unheard = |plan: &SpeechPlan| {
+        let id = crate::answers::news::report_id(plan);
+        id != said && !tr.reports.contains(&id)
+    };
+    let ask = crate::answers::news::Ask { me, asker, now, reg, g, mentioned: &[] };
+    let held = crate::answers::hush::held_of(&g.soc.minds, me)
+        .filter(|h| h.teller != Some(asker) && (on_the_matter(m, h.claim.message(), g) || on_the_matter(&answer, h.claim.message(), g)))
+        .find_map(|h| crate::answers::news::belief_line(&ask, h).filter(&unheard));
+    if held.is_some() {
+        return held;
+    }
+    let trade = named_people(m, me, asker, g).into_iter().chain(named_people(&answer, me, asker, g)).find_map(|p| {
+        let concept = crate::concepts::mcl_of_trade(&p.trade)?;
+        // the answer that gave the trade has nothing to add
+        let told = answer.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { concept: c, .. } | Ent::Kind(c)) if *c == concept));
+        let word = from_mcl(concept).filter(|_| !told)?;
+        Some(Say::new(Act::Assert, Word::Be).agent(Np::Name(p.name.clone())).thing(Np::A(word)).register(reg).said())
+    }).filter(|plan| unheard(plan));
+    trade.or_else(|| ware(m).and_then(|item| seller(item, me, asker, reg, g, tr)).filter(|plan| unheard(plan)))
+}
+
+/// Whether the line is about work or the town, and asks neither what one should do nor where something is.
 fn of_work(m: &Message) -> bool {
     let Some(Node::Ev { roles, attrs, .. }) = m.nodes.first() else { return false };
     let where_is = roles.iter().any(|(r, id)| *r == Role::Place && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Asked)));
     attrs.modality != Modality::Should && !where_is
         && m.nodes.iter().any(|n| matches!(n, Node::Ev { concept, .. } | Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))
-            if of_trade(*concept)))
+            if of_trade(*concept) || legend::name_of(*concept) == "Town"))
 }
 
 /// A trade, or work and its kinds.
