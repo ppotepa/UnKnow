@@ -3166,6 +3166,8 @@ A stock belief can suggest whom to ask. It gives no sale terms. For affordabilit
 
 ### 22.9 Questions answered from evidence
 
+A question about the name a speaker previously gave keeps the owner inside the Name relation and keeps the original speaker and listener on the outer speech event. Choose from matching utterances the resident heard. Respect a request for the first answer and a later correction when their order is known. A same-time tie without further evidence stays open. (Decision 545.)
+
 `answers::families` reads the message of a question: the act, the root event, who fills which role, the tense. It never reads words. Each row has one function that gives the plan, the memory it rests on, and fixed words where the composer has none for the meaning. `None` means the question is not one of these and the older answers go on; a question that is one of these gets an honest answer even when nothing is known.
 
 | Module | Answers | Rests on |
@@ -3323,6 +3325,8 @@ Since 22.22 every row of `peel.txt` has a sort (`filler | focus | time | place |
 The first workspace check on 2026-12-19 found that a complete reading could swallow a greeting or treat a trailing address as part of the question. A recognized wrapper on a question should preserve its core and its greeting. The thresholds and measurements are in `docs/measures/peel-2026-12-19.md`.
 
 ### Immediate transaction projection
+
+A total, unit or quantity question about an open offer responds from its fixed lot. When the terms are still valid for those speakers, give the exact total and quantity or an exact integer unit share. A fractional share is worded as the full price of the lot. Preserve the existing offer for later explicit assent. Changing the quantity reuses the quoted unit price only when the old total divides exactly. (Decisions 544 and 546.)
 
 A bare quantity keeps the amount as an information-only move. An outstanding question about a named ware can bind that ware. A unique open quote of the addressed pair can bind its lot. Recheck the quote and stock when delivering a price. Repeating the quoted quantity keeps its exact total, while a changed quantity uses the seller's price for that lot. Ask which item when the reference is missing and bound repeated repair. A separate affirmative acceptance of the live offer can settle.
 
@@ -3525,6 +3529,8 @@ A marked focus modifier keeps its original span even when the main construction 
 - **Open, for the owner.** The cache `READ` of `graph/bind_told.rs` outlives a reading with a key that lacks the loose pass and three depths, so a reading can depend on what was read before it. With a whole key one reading of the corpus of 3,846 moves (line 3646, "Hed Cordham told me that Heta Venn give Bedre Harlley meat ...", gains the reading of the telling), so by decision 498 the repair is proposed, not made; with it, lowering a parse would be a function of its input. `constructions::introduced::by_clauses` is 12 percent of a reading and could be skipped for lines without a name word, but that is not proved exact for every line.
 
 ### 22.29 Parts, edges and clauses (2026-12-26, decisions 514 and 515, epic #210)
+
+A preference with *would rather* puts the bare deed under Wants in a statement or a question. Any reporting or condition keeps its scope. The compatibility adapter keeps a determined or counted duration noun in the theme when the event accepts one. A bare duration measuring an action stays in the time role. (Decisions 542 and 543.)
 
 - **Groups are made of parts.** The verb group is one part of every clause and question: a modal, a deed gone by, one under way, one that goes on till now. The noun group carries whose a thing is ("a friend of yours"), a measure, "a small one", a house by its family, and prepositions of more than one word. The rows are in `constructions/chart-*.ron`; a new sentence shape is a new part, not a new sentence.
 - **The edge of a line.** A lead, an opening, a tag ("do you think?"), an answer offered, one named again and a topic named first are rows of the chart (`chart-2b.ron`), set apart by the pause. What such a piece leaves out is a mark of the analysis (`graph/bind_edge.rs`). An empty "it" (weather, hour, a deed) is bound to nothing.

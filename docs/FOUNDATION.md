@@ -618,6 +618,11 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 539 | Preserve focus marks and the strict reading boundary (2026-12-26, epic #232, #275). Keep a supported focus mark through an early parse. A partial strict question keeps its act when only a looser unsupported request competes. |
 | 540 | Keep the person and property in a yes-or-no answer (2026-12-26, epic #232, #265). Match the grounded participant and the named quality when a statement offers a property or a place as evidence. Verify the same constraints after asking a second source. |
 | 541 | Keep an amount separate from assent (2026-12-26, epic #232, #274). An isolated count selects how much. Give it a price only from a named good in the live question or a unique open quote of the pair. Keep the agreed sum for the same lot and ask for the good when unresolved. Require explicit acceptance before settlement. |
+| 542 | Read modal preference as a wish (2026-12-26, epic #232, #275). Bind the bare deed under the preference in a statement or question, with the original subject and enclosing scope. |
+| 543 | Keep a duration held as a thing in its theme (2026-12-26, epic #232, #275). The adapter keeps a determined or counted duration object where the event takes a theme. An elapsed interval that measures the deed stays in time. |
+| 544 | Answer about the terms of a standing quote (2026-12-26, epic #232, #266). Bind total, unit or quantity to the unique current quote between the speakers. Verify the same terms and stock at delivery. An indivisible share is answered with the whole lot. Keep the standing offer for a later explicit acceptance. |
+| 545 | Preserve the named constraint on a remembered utterance (2026-12-26, epic #232, #271). Keep the Name relation, its owner and both speakers. Select a matching utterance the resident heard, and leave indistinguishable records unresolved. |
+| 546 | Change a quoted quantity at a supported unit price (2026-12-26, epic #232, #274). Preserve the whole price of a repeated lot. When the old total has no exact unit price, take a fresh price for a different lot. |
 
 ## 5. Open questions for the owner
 
