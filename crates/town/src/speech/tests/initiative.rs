@@ -54,3 +54,12 @@ fn a_name_asked_alone_asks_who_and_a_place_where() {
         println!("{} -> {got}", person.name);
     }
 }
+
+#[test]
+fn a_need_or_a_price_is_not_turned_back() {
+    for line in ["What do you need?", "Do you need anything?", "Is there something you need?"] {
+        let got = told(2, line);
+        assert!(!got.contains("And you?"), "{line} -> {got}");
+        println!("{line} -> {got}");
+    }
+}

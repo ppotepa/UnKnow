@@ -138,7 +138,8 @@ pub(crate) fn pick(turn: &Turn, heard: &Heard, me: PersonId, asker: PersonId, ct
             Move::Open => open_role(m, ctx).map(OwnMove::AskOpenRole)
                 .or_else(|| (!waits).then(|| reason_of(m, ctx).or_else(|| own_event(m, ctx))).flatten().map(OwnMove::AskBack)),
             // a question is not turned after a denial: it would take the contrary for granted
-            Move::Turned if waits || lack => None,
+            // "And you?" answers to a fact of oneself, not to a need or an offer
+            Move::Turned if waits || lack || trading(turn) => None,
             Move::Turned => {
                 // a question whose answer is held as a fact of the visitor's has its own way of being asked
                 match asked_kind(m, named) {
@@ -181,6 +182,12 @@ fn not_known(turn: &Turn) -> bool {
         plan.certainty == Certainty::DontKnow
             || plan.utt.content.as_ref().is_some_and(|c| c.pred == Word::Know && c.neg && c.agent == lingua::say::Arg::Speaker)
     })
+}
+
+/// Whether the answer tells a need or names a price: no fact of oneself to be matched.
+fn trading(turn: &Turn) -> bool {
+    turn.parts.iter().any(|p| p.said.plan.utt.act == Act::Offer
+        || p.said.plan.utt.content.as_ref().is_some_and(|c| c.pred == Word::Need || c.coins.is_some()))
 }
 
 /// Whether the reply is a courtesy: thanks, sorrow, pardon or assent, after which nothing of one's own is put.
