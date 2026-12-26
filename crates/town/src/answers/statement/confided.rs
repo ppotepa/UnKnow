@@ -76,16 +76,18 @@ fn liked(t: &Told) -> bool {
     t.g.soc.minds.relation(t.me, t.asker).liking >= LIKED_AT
 }
 
-/// "I feel lost since the rain ruined the crop.": a state of the speaker's that is not a good one, said as felt or with
-/// another clause, is met with sorrow; with no cause told, one who feels for the troubled asks what happened. One who says
-/// they were rude is making amends, and is told it is all right. A state somebody can help with ("Today I'm exhausted.") is
-/// left to the help offered (`infer::meet`).
-fn feeling(t: &Told, m: &Message) -> Option<Reaction> {
+/// A clear disclosure can be acknowledged. Helpable states go to `infer::meet`.
+pub(super) fn feeling(t: &Told, m: &Message) -> Option<Reaction> {
     if t.tr.infer && crate::infer::offer_in(m).is_some_and(|o| o != crate::infer::Offer::Help) {
         return None;
     }
-    let joined = matches!(m.nodes.first(), Some(Node::Op { op: Op::After | Op::Because | Op::And | Op::Before, .. }));
-    let states: Vec<_> = m.nodes.iter().filter_map(|n| {
+    let (joined, clauses) = match m.nodes.first()? {
+        Node::Op { op: Op::After | Op::Because | Op::And | Op::Before, args } => (true, args.as_slice()),
+        Node::Ev { .. } => (false, &[NodeId(0)][..]),
+        _ => return None,
+    };
+    let visible = || clauses.iter().filter_map(|id| m.nodes.get(usize::from(id.0)));
+    let states: Vec<_> = visible().filter_map(|n| {
         let Node::Ev { concept, roles, attrs } = n else { return None };
         let subject = match legend::name_of(*concept) {
             "Feel" => Role::Agent,
@@ -93,15 +95,33 @@ fn feeling(t: &Told, m: &Message) -> Option<Reaction> {
             _ => return None,
         };
         let quality = concept_of(at(m, roles, Role::Quality))?;
-        (!attrs.negative && is_speaker(at(m, roles, subject)) && side(quality) != Some(true)).then_some((legend::name_of(quality), roles, attrs))
+        (!attrs.negative && is_speaker(at(m, roles, subject))).then_some((quality, roles, attrs))
     }).collect();
     let (first, roles, attrs) = *states.first()?;
-    if states.iter().any(|s| s.0 == "Rude") {
+    if states.len() == 1 && legend::name_of(first) == "Rude" {
         return Some(plain(vec![acknowledge(Quality::Fine, t.reg)]));
     }
+    let direction = |quality| match legend::name_of(quality) {
+        "Happy" | "Relieved" => Some(true),
+        "Sad" | "Afraid" | "Angry" | "Lost" | "Hurt" => Some(false),
+        _ => side(quality),
+    };
+    let positive = direction(first)?;
+    if states.iter().any(|s| direction(s.0) != Some(positive)) {
+        return None;
+    }
+    if positive {
+        let harmful_cause = visible().any(|node| {
+            let Node::Ev { concept, roles, attrs } = node else { return false };
+            let mut deed = Gist::new(legend::name_of(*concept));
+            deed.patient = world::Who::Someone;
+            !attrs.negative && is_speaker(at(m, roles, Role::Agent)) && deed.gravity() > 0
+        });
+        return (!harmful_cause).then(|| plain(vec![acknowledge(Quality::Good, t.reg)]));
+    }
     let mut plans = vec![acknowledge(Quality::Bad, Register::Plain)];
-    // nothing to ask where a cause or anything else is told, or where the fear is of what is to come
-    let alone = !joined && m.nodes.first().is_some_and(|n| matches!(n, Node::Ev { .. })) && roles.len() == 2 && first != "Afraid"
+    // Nothing to ask where a cause was told or the fear is of what is to come.
+    let alone = !joined && roles.len() == 2 && legend::name_of(first) != "Afraid"
         && !matches!(attrs.tense, Some((Tense::Future, _)));
     if alone && character(t).empathy >= FEELS_FOR {
         plans.extend(asks(t, "n0 Ev Happen topic:n1 t:past | n1 En asked"));

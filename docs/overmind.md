@@ -12,6 +12,8 @@ News about a witnessed deed is selected from the listener's held claims. The eve
 
 A quotation can deliver a Report of that answer while preserving the original occurrence and witness counts. The listener may receive the report as speech. The original deed remains the source of firsthand evidence. The witnessed-news fixture checks both delivery and the absence of another applied deed.
 
+With conversation memory enabled, the next news item uses the permitted held row's occurrence, claim and supported witnesses. The local comparison ignores whether a descriptor was already given. Roles, date, polarity and nested content remain significant. A second occurrence, changed evidence or a new independent witness can make a further report eligible. Keep at most eight admitted identities per conversation. Record an identity when its part is delivered in full, including a secondary part, and use the exact report key for attribution.
+
 A pending request can survive an unrelated turn. In the paired wood-request fixture the same bread statement leaves engagement equal with and without a pending request. The subsequent answer about wood raises engagement when the request is pending and closes that request as NoStock. This checks attention across turns without altering the physical stock or treating every intervening line as relevant.
 
 The Overmind is the distributed social intelligence of a town. GoLingua and MCL are its inner language, its picture of reality and its means of communication.
@@ -598,6 +600,8 @@ A first capture hook can use a resident's own arrival. The simulation event supp
 
 The first daily answer selects arrivals made by the respondent on the requested day. Resolve the day when the request is heard, so midnight does not move the lookup. It reveals public destinations only. Exclude synthetic placements and future plans. Order the selected events by their recorded time and say that evidence is unavailable when no eligible recollection remains. Interruptible delivery and returning to an earlier story event require their own tests.
 
+A question about a recorded deed can likewise constrain its day. Bind a supported date in the question's own event at listening time. Read the day of the occurrence even if the listener learned about it later. Reuse the bound day when a story continues. An unsupported date needs clarification or an explicit unknown. Absence of an eligible claim supplies neither a report nor a denial that the event happened.
+
 A delivered, truthful statement about going to work can give a subsequent location question a destination. Bind this evidence to the speaker and addressee, retain it for the next turn of that pair, and check that the destination still matches the respondent's workplace before answering. A different listener's line cannot supply this binding.
 
 Verified controls cover an arrival with the journal off, duplicate observations, the retention bound, an unrelated speaker, private places and the midnight boundary. In a release replay the requested resident named two actual destinations from yesterday. The daily account uses only self-arrivals. Wider actions, witnessed stories and suspended narratives still need implementation.
@@ -791,6 +795,8 @@ Of 595 fresh lines 124 got an answer that says nothing (87 questions, 54 of them
 The laboratory observes affect changes after a city event. It records the affected resident, the event, whether affect was enabled and the values before and after the appraisal. A later motive is recorded on its own evidence. The sequence alone cannot establish that the appraisal caused that decision.
 
 **Recall evidence.** The laboratory distinguishes weighted recall, the scan of prior speech and story lookup. It records why a candidate entered or left the path and which source was used. For quoted speech, a person mentioned inside a line is distinct from its actual speaker. A hidden or unattributed record leaves only an abstract explanation. Dates remain unknown if the stored record supplies none.
+
+A response to a disclosed feeling checks the person who has it and the scope where it was asserted. A clear negative state can receive sympathy. A clear positive state can receive a glad response if the cause is compatible. Mixed or unknown states leave the direction open. A reported or imagined feeling belongs to the event or person in its own scope. Sympathy for someone's experience gives no approval to a separate harmful deed.
 
 **Initiative evidence.** An observed opportunity can end in silence, a nominated choice that loses, a scheduled line or a line that reaches one or more listeners. Record where a choice entered the ranking, and whether an intended listener actually heard it. A clipped trace leaves some alternatives unknown. Compare repeated wording and repeated facts only when their respective identities were observed.
 

@@ -179,6 +179,32 @@ fn what_is_good_of_the_listener_is_thanked_and_what_is_bad_is_met_curtly() {
 }
 
 #[test]
+fn appraise_target_and_sign() {
+    use lingua::marks::Quality;
+    let f = fx();
+    let g = f.ground();
+    let heard = tongue().analyze("", &LanguageContext::everything());
+    let told = Told { me: PersonId(0), asker: f.visitor(), now: now(), reg: Register::Plain, g: &g, tr: &Trade::OLD, heard: &heard, whole: true, bias: 0 };
+    let check = |body: &str, quality: Option<Quality>| {
+        let line = format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | {body}");
+        let message = Message::parse(&line).unwrap_or_else(|err| panic!("{body}: {err:?}"));
+        let reaction = confided::feeling(&told, &message);
+        let actual = reaction.as_ref().and_then(|r| r.plans.first()).map(|p| &p.utt);
+        let expected = quality.map(|quality| crate::reply::reaction::acknowledge(quality, Register::Plain));
+        assert_eq!(actual, expected.as_ref().map(|p| &p.utt), "{body}");
+    };
+    check("n0 Ev Feel agent:n1 quality:n2 | n1 En speaker | n2 En D Happy", Some(Quality::Good));
+    check("n0 Ev Feel agent:n1 quality:n2 | n1 En speaker | n2 En D Sad", Some(Quality::Bad));
+    check("n0 Ev Feel agent:n1 quality:n2 | n1 En speaker | n2 En D Near", None);
+    check("n0 Ev Feel agent:n1 quality:n2 | n1 En addressee | n2 En D Sad", None);
+    check("n0 Ev Feel agent:n1 quality:n2 neg | n1 En speaker | n2 En D Happy", None);
+    check("n0 Op And n1 n4 | n1 Ev Feel agent:n2 quality:n3 | n2 En speaker | n3 En D Happy | n4 Ev Feel agent:n2 quality:n5 | n5 En D Sad", None);
+    check("n0 Op Says n1 n2 | n1 En addressee | n2 Ev Feel agent:n3 quality:n4 | n3 En speaker | n4 En D Sad", None);
+    check("n0 Op Because n1 n4 | n1 Ev Feel agent:n2 quality:n3 | n2 En speaker | n3 En D Happy | n4 Ev Kill agent:n2 patient:n5 | n5 En D Person", None);
+    check("n0 Op Because n1 n4 | n1 Ev Feel agent:n2 quality:n3 | n2 En speaker | n3 En D Sad | n4 Ev Kill agent:n2 patient:n5 | n5 En D Person", Some(Quality::Bad));
+}
+
+#[test]
 fn only_the_ladder_to_good_and_bad_gives_a_side() {
     let c = |n: &str| lingua::mcl::legend::concept(n).expect(n);
     assert_eq!(side(c("Good")), Some(true));
