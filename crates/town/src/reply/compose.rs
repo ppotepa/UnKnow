@@ -45,6 +45,7 @@ pub(crate) fn compose(turn: Turn, heard: &Heard, me: PersonId, asker: PersonId, 
         corrected(&mut turn, heard);
         grounded(&mut turn, heard);
     }
+    shown(&mut turn);
     filled(&mut turn, heard, tr);
     turn
 }
@@ -71,6 +72,22 @@ fn filled(turn: &mut Turn, heard: &Heard, tr: &Trade) {
     let asked = heard.message.is_some_and(|m| matches!(m.act, MAct::AskIf | MAct::AskWh));
     let plan = if asked { Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).no().register(reg).said() } else { super::reaction::understood(reg) };
     *turn = Turn::one(plan, None, turn.latency);
+}
+
+/// "I'm lost, can you help me?": telling where the one lost is, is the help; no refusal of help follows it.
+fn shown(turn: &mut Turn) {
+    use lingua::say::Arg;
+    let content = |p: &ReplyPart| p.said.plan.utt.content.clone();
+    let told_where = turn.parts.iter().any(|p| p.said.plan.utt.act == Act::Assert
+        && content(p).is_some_and(|c| c.pred == Concept::Be && !c.neg && c.agent == Arg::Addressee && c.place != Arg::None));
+    if told_where {
+        let keep: Vec<bool> = turn.parts.iter()
+            .map(|p| p.said.plan.utt.act != Act::Refuse || !content(p).is_some_and(|c| c.pred == Concept::HelpV))
+            .collect();
+        if keep.iter().any(|k| *k) {
+            retain(turn, &keep);
+        }
+    }
 }
 
 /// Whether the plan says its words as a name (the calendar's day, an hour): its message holds only unknowns there.

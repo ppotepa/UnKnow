@@ -29,6 +29,21 @@ pub(super) fn react(t: &Told, m: &Message) -> Option<Reaction> {
         .or_else(|| regret(t, m))
         .or_else(|| feeling(t, m))
         .or_else(|| held_out(t, m))
+        .or_else(|| left_out(t, m))
+        // a good word on the talk is returned even with a part of it open
+        .or_else(|| super::kind_word(t, m))
+}
+
+/// "Nobody here talks to me.": what nobody does for the speaker is a trouble of theirs, met with sorrow.
+fn left_out(t: &Told, m: &Message) -> Option<Reaction> {
+    let Some(Node::Ev { roles, attrs, .. }) = m.nodes.first() else { return None };
+    let nobody = match at(m, roles, Role::Agent) {
+        Some(Node::En(Ent::Desc { concept, of: None, .. })) => legend::name_of(*concept) == "Person",
+        _ => false,
+    };
+    let me = [Role::Recipient, Role::Patient, Role::Theme].into_iter().any(|r| is_speaker(at(m, roles, r)));
+    (attrs.negative && nobody && me && !matches!(attrs.tense, Some((Tense::Past, _))))
+        .then(|| plain(vec![acknowledge(Quality::Bad, t.reg)]))
 }
 
 fn plain(plans: Vec<SpeechPlan>) -> Reaction {
@@ -59,10 +74,11 @@ fn liked(t: &Told) -> bool {
 }
 
 /// "I feel lost since the rain ruined the crop.": a state of the speaker's that is not a good one, said as felt or with
-/// another clause, is met with sorrow; with no cause told, one who feels for the troubled asks what happened.
+/// another clause, is met with sorrow; with no cause told, one who feels for the troubled asks what happened. One who says
+/// they were rude is making amends, and is told it is all right.
 fn feeling(t: &Told, m: &Message) -> Option<Reaction> {
     let joined = matches!(m.nodes.first(), Some(Node::Op { op: Op::After | Op::Because | Op::And | Op::Before, .. }));
-    let felt = m.nodes.iter().find_map(|n| {
+    let states: Vec<_> = m.nodes.iter().filter_map(|n| {
         let Node::Ev { concept, roles, attrs } = n else { return None };
         let subject = match legend::name_of(*concept) {
             "Feel" => Role::Agent,
@@ -70,16 +86,19 @@ fn feeling(t: &Told, m: &Message) -> Option<Reaction> {
             _ => return None,
         };
         let quality = concept_of(at(m, roles, Role::Quality))?;
-        (!attrs.negative && is_speaker(at(m, roles, subject)) && side(quality) != Some(true)).then_some(quality)
-    });
-    felt?;
-    let own = character(t);
-    if own.empathy < COLD {
-        return Some(plain(vec![Say::new(Act::Assert, Concept::Be).agent(Np::Dummy).quality(Quality::Bad).register(t.reg).said()]));
+        (!attrs.negative && is_speaker(at(m, roles, subject)) && side(quality) != Some(true)).then_some((legend::name_of(quality), roles, attrs))
+    }).collect();
+    let (first, roles, attrs) = *states.first()?;
+    if states.iter().any(|s| s.0 == "Rude") {
+        return Some(plain(vec![acknowledge(Quality::Fine, t.reg)]));
     }
-    let mut plans = vec![acknowledge(Quality::Bad, t.reg)];
-    if !joined && own.empathy >= FEELS_FOR {
-        plans.push(Say::new(Act::AskWh(Wh::What), Concept::Happen).agent(Np::Dummy).verb_group(Some(Tense::Past), None, Modality::None).register(crate::reply::direct(t.reg)).said());
+    let mut plans = vec![acknowledge(Quality::Bad, Register::Plain)];
+    // nothing to ask where a cause or anything else is told, or where the fear is of what is to come
+    let alone = !joined && m.nodes.first().is_some_and(|n| matches!(n, Node::Ev { .. })) && roles.len() == 2 && first != "Afraid"
+        && !matches!(attrs.tense, Some((Tense::Future, _)));
+    if alone && character(t).empathy >= FEELS_FOR {
+        plans.push(Say::new(Act::AskWh(Wh::What), Concept::Happen).thing(Np::Dummy).verb_group(Some(Tense::Past), None, Modality::None)
+            .register(crate::reply::direct(t.reg)).plan());
     }
     Some(plain(plans))
 }
@@ -113,10 +132,12 @@ fn regret(t: &Told, m: &Message) -> Option<Reaction> {
 
 /// "Keep this to yourself.", "I have a secret.": promised by one who likes the speaker or holds to its own, else refused.
 fn secret(t: &Told, m: &Message) -> Option<Reaction> {
+    // a thing kept aside is no secret: the keeping is asked bare, with nothing else in the line
+    let bare = matches!(m.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.modality == Modality::None);
     let asked = m.nodes.iter().any(|n| {
         let Node::Ev { concept, roles, attrs } = n else { return false };
         match legend::name_of(*concept) {
-            "Keep" => !attrs.negative && matches!(at(m, roles, Role::Agent), Some(Node::En(Ent::Addressee)))
+            "Keep" => bare && !attrs.negative && matches!(at(m, roles, Role::Agent), Some(Node::En(Ent::Addressee)))
                 && matches!(at(m, roles, Role::Theme), Some(Node::En(Ent::Unknown)) | None),
             "Have" => is_speaker(at(m, roles, Role::Agent)) && matches!(at(m, roles, Role::Theme), Some(Node::En(Ent::Entry(k))) if is_secret(*k)),
             _ => false,
@@ -128,7 +149,9 @@ fn secret(t: &Told, m: &Message) -> Option<Reaction> {
     let line = if liked(t) || character(t).loyalty >= UPRIGHT {
         Say::new(Act::Assert, Concept::Tell).agent(Np::Speaker).thing(Np::Dummy).verb_group(Some(Tense::Future), None, Modality::None)
     } else {
-        Say::new(Act::Assert, Concept::Promise).agent(Np::Speaker).thing(Np::Dummy).verb_group(None, None, Modality::Can)
+        let line = Say::new(Act::Assert, Concept::Promise).agent(Np::Speaker).thing(Np::Third(2)).verb_group(None, None, Modality::Can);
+        // why: it is somebody not known well enough
+        line.because(Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Addressee).negated(true))
     };
     Some(plain(vec![line.negated(true).register(t.reg).said()]))
 }
@@ -158,7 +181,11 @@ fn held_out(t: &Told, m: &Message) -> Option<Reaction> {
 }
 
 fn offer(t: &Told, m: &Message, n: &Node) -> Option<Reaction> {
-    let Node::Ev { roles, attrs, .. } = n else { return None };
+    let Node::Ev { concept, roles, attrs } = n else { return None };
+    // a hand offered against a danger is no offer of work: it is warned of
+    if matches!(legend::name_of(*concept), "Try" | "Kill" | "Hunt" | "Fight") && is_speaker(at(m, roles, Role::Agent)) {
+        return Some(plain(vec![Say::new(Act::Assert, Concept::Be).agent(Np::Dummy).quality(Quality::Dangerous).register(t.reg).said()]));
+    }
     (!attrs.negative && attrs.modality == Modality::Can && is_speaker(at(m, roles, Role::Agent)))
         .then(|| offered(t, concept_of(at(m, roles, Role::Theme))))
 }

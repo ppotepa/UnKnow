@@ -13,7 +13,8 @@ pub(super) fn lower_first(text: &str) -> String {
     let first = text.split(|c: char| !c.is_alphabetic() && c != '\'').next().unwrap_or("");
     // A word of the lexicon or a function word is a common word and loses its capital after the filler; "I" and any word the
     // lexicon does not hold (a name) keep it.
-    let lower = first.to_lowercase();
+    // a contraction goes by the word it begins with ("It's")
+    let lower = first.split('\'').next().unwrap_or("").to_lowercase();
     let known = super::lexicon::lookup(&lower);
     // A word the language gives a class in lower case is a common word. A second word with a capital that is not "I" makes the
     // start a name of several words ("The Ember Plow", "Kana Brantham"), which keeps its capital.

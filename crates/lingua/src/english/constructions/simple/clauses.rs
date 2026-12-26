@@ -106,7 +106,8 @@ impl<'a> B<'a> {
             && get(Role::Agent).is_some_and(|a| matches!(self.node(a), Some(Node::En(Ent::Unknown))))
             && get(Role::Patient).or(theme_node).is_some_and(|t| matches!(self.node(t), Some(Node::En(Ent::Desc { given: true, .. } | Ent::Name(_) | Ent::Person(_) | Ent::Speaker | Ent::Addressee)))
                 // "A sickle is used to cut corn.": what a thing is for is told of the thing, whoever does it
-                || get(Role::Purpose).is_some() && matches!(self.node(t), Some(Node::En(Ent::Desc { .. } | Ent::Kind(_) | Ent::Entry(_)))));
+                // and so is what a thing is made of: "A pitchfork is made from iron."
+                || (get(Role::Purpose).is_some() || lemma == "make" && get(Role::Source).is_some()) && matches!(self.node(t), Some(Node::En(Ent::Desc { .. } | Ent::Kind(_) | Ent::Entry(_)))));
         let mut args: Vec<(Function, Arg)> = Vec::new();
         let mut adjuncts: Vec<(AdjunctKind, Arg)> = Vec::new();
 

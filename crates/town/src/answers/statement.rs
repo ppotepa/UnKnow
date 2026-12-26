@@ -175,7 +175,9 @@ fn sympathy(t: &Told, msg: &Message) -> Option<Reaction> {
         }
     }
     let quality = if speaker_side(msg)? { Quality::Good } else { Quality::Bad };
-    Some(Reaction { plans: vec![crate::reply::reaction::acknowledge(quality, t.reg)], basis: Basis::Formula, words: None })
+    // sorrow is never curt: "Too bad." is no comfort
+    let reg = if quality == Quality::Bad { Register::Plain } else { t.reg };
+    Some(Reaction { plans: vec![crate::reply::reaction::acknowledge(quality, reg)], basis: Basis::Formula, words: None })
 }
 
 /// The reaction to a told line, or none: then the bare acknowledgement stands.
