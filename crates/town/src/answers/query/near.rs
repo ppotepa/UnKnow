@@ -36,17 +36,21 @@ pub(crate) fn near(q: &Query, question: &Message, reg: Register, fits: &dyn Fn(&
     if let Some(plan) = of_character(q, question).and_then(|f| said_unasked(q, &f, reg)) {
         return Some(Near { plans: vec![(plan, Basis::Inferred("people"))], answers: true, partial: false });
     }
-    if let Some(plan) = not_remembered(q, question).and_then(|f| said_unasked(q, &f, reg)) {
+    if let Some(plan) = no_hand_needed(q, question).and_then(|f| said_unasked(q, &f, reg)) {
+        return Some(Near { plans: vec![(plan, Basis::SelfModel)], answers: true, partial: false });
+    }
+    if let Some(plan) = not_done(q, question).and_then(|f| said_unasked(q, &f, reg)) {
         return Some(Near { plans: vec![(plan, Basis::SelfModel)], answers: true, partial: false });
     }
     let beside = found.iter().filter(|c| !c.cover.asked && says_more(question, &c.found.message)).find_map(said)?;
     Some(Near { plans: vec![beside], answers: false, partial: false })
 }
 
-/// "I think I didn't fight at the inn.": one remembers what one did, so a deed of one's own that no record and no belief gives, whole
-/// or in part, was not done as far as one remembers. Never of a wrong, held or kept back (`held::answer` denies or refuses it), and
-/// never of a state.
-fn not_remembered(q: &Query, question: &Message) -> Option<Found> {
+/// "I didn't go to the mill yesterday.", "I don't believe that I danced at the inn.": a deed of one's own that no record and no belief
+/// gives, whole or in part, was not done. Of a day of this week one knows it, and it is said back denied; of any time before, or of
+/// "ever", one only does not believe it, and the no is of the believing. Never of a wrong, held or kept back (`held::answer` denies or
+/// refuses it), and never of a state.
+fn not_done(q: &Query, question: &Message) -> Option<Found> {
     let (concept, roles, attrs) = event(question)?;
     let mine = roles.iter().any(|(r, id)| *r == Role::Agent && node(question, *id) == Some(&Node::En(Ent::Addressee)));
     let mut deed = world::Gist::new(lingua::mcl::legend::name_of(concept));
@@ -59,13 +63,61 @@ fn not_remembered(q: &Query, question: &Message) -> Option<Found> {
     if candidates(q, question).iter().any(|c| same(&c.found.message)) || held::kept_back(q, question) {
         return None;
     }
+    let of_late = roles.iter().find(|(r, _)| *r == Role::Time).and_then(|(_, id)| node(question, *id)).is_some_and(|n| {
+        let Node::En(Ent::Desc { concept, count: None, .. }) = n else { return false };
+        matches!(lingua::mcl::legend::name_of(*concept), "Today" | "Yesterday" | "Week" | "Morning" | "Afternoon" | "Evening" | "Night")
+    });
+    let denied = denied(q, question)?;
+    if of_late {
+        return Some(denied);
+    }
+    // the deed becomes the clause of the believing: every node moves up by two
+    let up = |id: NodeId| NodeId(id.0 + 2);
+    let mut nodes = vec![
+        Node::Ev { concept: lingua::mcl::legend::concept("Believe")?, roles: vec![(Role::Agent, NodeId(1)), (Role::Topic, NodeId(2))],
+            attrs: lingua::mcl::Attrs { negative: true, ..lingua::mcl::Attrs::NONE } },
+        Node::En(Ent::Person(q.me.0)),
+    ];
+    for node in &denied.message.nodes {
+        let mut node = node.clone();
+        match &mut node {
+            Node::Ev { roles, attrs, .. } => {
+                attrs.negative = false;
+                attrs.tense = Some((Tense::Past, None));
+                attrs.aspect = None;
+                roles.iter_mut().for_each(|(_, id)| *id = up(*id));
+            }
+            Node::En(Ent::Desc { of: Some(of), .. }) => *of = up(*of),
+            Node::En(_) | Node::Nu { .. } => {}
+            _ => return None,
+        }
+        nodes.push(node);
+    }
+    let message = Message { nodes, ..denied.message }.canonical();
+    message.validate().ok()?;
+    Some(Found { message, ..denied })
+}
+
+/// "I don't need help.": whom one needs for a work of one's own, one knows.
+fn no_hand_needed(q: &Query, question: &Message) -> Option<Found> {
+    use super::super::selfmodel;
+    let need = super::super::restated::hand_needed(question)?;
+    let short = selfmodel::facts(q.me, q.asker, q.now, q.g).iter().any(|m| event(m).is_some_and(|(c, roles, a)| {
+        !a.negative && c == Concept::Need.mcl() && roles.iter().any(|(r, id)| *r == Role::Theme
+            && matches!(node(m, *id), Some(Node::En(Ent::Desc { concept, .. })) if *concept == Concept::Help.mcl()))
+    }));
+    (!short && !selfmodel::private(q.me, q.asker, q.now, q.g)).then(|| denied(q, &need)).flatten()
+}
+
+/// The question said back by the one asked, denied.
+fn denied(q: &Query, question: &Message) -> Option<Found> {
     let mut message = crate::memory::bound(question, q.asker, q.me)?;
     message.act = MAct::Assert;
-    message.certainty = MCertainty::Think;
+    message.certainty = MCertainty::Sure;
     if let Some(Node::Ev { attrs, .. }) = message.nodes.first_mut() {
         attrs.negative = true;
     }
-    Some(Found { message, basis: Basis::SelfModel, certainty: Certainty::Think })
+    Some(Found { message, basis: Basis::SelfModel, certainty: Certainty::Sure })
 }
 
 /// "Milk comes from the cow.", to "What is milk made from?" and "Where does milk come from?": the origin the world's files give a

@@ -178,12 +178,17 @@ fn a_buyer_not_known_is_said_so_beside_what_is_sold() {
 fn a_deed_of_ones_own_with_no_record_is_denied_as_far_as_one_remembers() {
     let t = town();
     let me = PersonId(0);
-    for (line, nodes) in [
-        ("Did you swim in the river yesterday?", "n0 Ev Swim agent:n1 place:n2 time:n3 t:past | n1 En addressee | n2 En D River given | n3 En D Yesterday"),
-        ("Have you ever danced at the inn?", "n0 Ev Dance agent:n1 place:n2 t:now a:done | n1 En addressee | n2 En D Inn given"),
+    for (line, nodes, late) in [
+        ("Did you swim in the river yesterday?", "n0 Ev Swim agent:n1 place:n2 time:n3 t:past | n1 En addressee | n2 En D River given | n3 En D Yesterday", true),
+        ("Did you dance this morning?", "n0 Ev Dance agent:n1 time:n2 t:past | n1 En addressee | n2 En D Morning", true),
+        ("Have you ever danced at the inn?", "n0 Ev Dance agent:n1 place:n2 t:now a:done | n1 En addressee | n2 En D Inn given", false),
+        ("Did you swim in the river last winter?", "n0 Ev Swim agent:n1 place:n2 time:n3 t:past | n1 En addressee | n2 En D River given | n3 En D Earlier", false),
+        ("Did you dance last week?", "n0 Ev Dance agent:n1 time:n2 t:past | n1 En addressee | n2 En D Earlier", false),
     ] {
         let (texts, answers) = said(&t, me, &format!("{IF} | {nodes}")).unwrap_or_else(|| panic!("{line}"));
-        assert!(answers && texts.len() == 1 && texts[0].contains("I think I didn't"), "{line}: {texts:?}");
+        // what one did of late one knows; of the rest it is what comes to mind, and the no is of the thinking
+        assert!(answers && texts.len() == 1 && !texts[0].contains("think I didn't") && !texts[0].contains("believe I didn't"), "{line}: {texts:?}");
+        assert_eq!(texts[0].contains("I didn't"), late, "{line}: {texts:?}");
     }
     // Another's deed, a state, a wrong, and what is asked of the present: none of them is denied so.
     for nodes in [

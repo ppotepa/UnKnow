@@ -390,8 +390,9 @@ fn thought(m: &Message) -> Option<Message> {
     yours.then(|| Put::clause(m, *what)).flatten()
 }
 
-/// "Do you need anyone to carry the grain?": whoever is needed for a work of the one asked is help.
-fn hand_needed(m: &Message) -> Option<Message> {
+/// "Do you need anyone to carry the grain?": whoever is needed for a work of the one asked is help. Not put as the plain question,
+/// whose answer tells of any work there is: this asks of that work alone.
+pub(crate) fn hand_needed(m: &Message) -> Option<Message> {
     let Node::Op { op: Op::SoThat, args } = m.nodes.first()? else { return None };
     let Node::Ev { concept, roles, attrs } = m.nodes.get(usize::from(args.first()?.0))? else { return None };
     let l = Line { m, name: legend::name_of(*concept), roles, attrs };
@@ -462,7 +463,7 @@ pub(crate) fn question(m: &Message) -> Option<Message> {
     if let Some(put) = thought(m) {
         return Some(question(&put).unwrap_or(put));
     }
-    if let Some(put) = wished(m).or_else(|| hand_needed(m)) {
+    if let Some(put) = wished(m) {
         return Some(put);
     }
     let Node::Ev { concept, roles, attrs } = m.nodes.first()? else { return None };
