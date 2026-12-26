@@ -106,3 +106,15 @@ fn a_counted_thing_not_had_is_denied_in_the_plural() {
         ("potter", "How much is the big jug?", "I don't have jugs.", ""),
     ]);
 }
+
+#[test]
+fn one_who_needs_a_thing_somebody_makes_hears_who_does() {
+    for (trade, line) in [("potter", "I need a horseshoe."), ("smith", "I need a horseshoe."), ("potter", "I need a cloak."), ("potter", "I need a saddle.")] {
+        println!("R {trade} | {line} -> {}", said_by(trade, line));
+    }
+    check(&[
+        ("potter", "I need a horseshoe.", "make a horseshoe", ""),
+        ("smith", "I need a horseshoe.", "I can make", ""),
+        ("potter", "I need a cloak.", "tailor", ""),
+    ]);
+}

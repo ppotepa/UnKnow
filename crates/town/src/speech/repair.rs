@@ -81,18 +81,18 @@ fn strange(language: &dyn Tongue, a: &Analysis, by_word: bool) -> Option<(lingua
 /// A line that turns on a thing the resident knows nothing of, denied as that: none for a line that asks no such thing.
 fn thing_denial(language: &dyn Tongue, a: &Analysis, r: &lingua::speech_plan::Repair, surface: &str) -> Option<lingua::plan::ClarificationWords> {
     strange(language, a, true).and_then(|(style, entry)| match entry {
-        // "I need a horseshoe." is not denied as a stranger when somebody makes the thing: the answer names who does.
-        Some(key) if needed(language, a) && worldgraph::graph().by_key(key).is_some_and(|n| !crate::answers::unanswered::makers_of(n).is_empty()) => None,
         Some(key) => entry_denial(language, surface, key, style),
         None => language.clarify(surface, language.clarification(Some(r)), style),
     })
 }
 
-/// Whether the line says its speaker needs something.
-fn needed(language: &dyn Tongue, a: &Analysis) -> bool {
+/// Whether the line needs a thing of the world's files that somebody makes ("I need a horseshoe."): no stranger, so
+/// nothing of it is repaired, and the answer names who makes it.
+fn can_be_met(language: &dyn Tongue, a: &Analysis) -> bool {
     use lingua::mcl::{legend, Node};
-    let Some(best) = a.readings.first() else { return false };
-    matches!(language.heard(best).0.nodes.first(), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Need")
+    let needs = a.readings.first().is_some_and(|best| matches!(language.heard(best).0.nodes.first(), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Need"));
+    let graph = worldgraph::graph();
+    needs && strange(language, a, true).and_then(|(_, key)| graph.by_key(key?)).is_some_and(|n| !crate::answers::unanswered::makers_of(n).is_empty())
 }
 
 /// The denial of an entry of the world's files: its noun, as a count noun said with "a" (so it is told in the plural) or a mass
@@ -392,6 +392,9 @@ impl Chat {
         let repairing = if organic && p.dialogue == reply::Dialogue::Ordinary && !denies_nothing && !remark { language.repair(&p.heard, &reply::open_offers(&open, &g2)) } else { None };
         // A line read whole is answered by what it asks. The question about its lacking word waits as the reply of last resort.
         let mut word = None;
+        if organic && can_be_met(language, &p.heard) {
+            return RepairRead { repair: None, hush: false, gap: None, vague: None, word: None };
+        }
         // A thing of the world's files that no ware stands behind has no word the reader lacks, and is answered the same way.
         if repairing.is_none() && organic && p.dialogue == reply::Dialogue::Ordinary && answerable(language, &p.heard) {
             // a role someone of the town answers to ("the priest") is answered by who that is, not denied

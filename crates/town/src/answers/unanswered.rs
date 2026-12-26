@@ -515,12 +515,14 @@ fn maker(a: &Ask, node: GraphNode) -> Option<SpeechPlan> {
 /// The kinds of people who make a thing: who does the activity that results in it, else whom its entry says it is made by.
 pub(crate) fn makers_of(node: GraphNode) -> Vec<GraphNode> {
     let gr = graph();
-    let doers: Vec<GraphNode> = gr.makers(node).into_iter().filter(|&x| gr.act_spec(x).is_some_and(|y| y.0 == "make")).filter_map(|x| gr.doer_of(&gr.resolve(x))).filter(|&k| gr.node(k).id != "person").collect();
-    if doers.is_empty() {
-        gr.dim_val(&gr.node(node).eff, "made_by").and_then(|v| gr.by_name(v)).into_iter().collect()
-    } else {
-        doers
+    // a thing "a person makes" names no maker
+    let named = |k: &GraphNode| gr.node(*k).id != "person";
+    let doers: Vec<GraphNode> = gr.makers(node).into_iter().filter(|&x| gr.act_spec(x).is_some_and(|y| y.0 == "make")).filter_map(|x| gr.doer_of(&gr.resolve(x))).filter(named).collect();
+    if !doers.is_empty() {
+        return doers;
     }
+    let said = gr.node(node).eff.iter().map(|(f, _)| &gr.feats[*f as usize]).filter(|f| f.dim == "made_by");
+    said.filter_map(|f| gr.by_name(&f.val)).filter(named).collect()
 }
 
 #[cfg(test)]
