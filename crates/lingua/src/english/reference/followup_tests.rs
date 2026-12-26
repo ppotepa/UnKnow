@@ -38,4 +38,6 @@ fn it_after_news_is_what_was_told_and_no_thing_of_the_list() {
     cx.last = Some(news);
     let a = Engine.analyze("Did you see it?", &cx);
     assert!(!a.ambiguous_ref, "{a:?}");
+    let c = a.readings[0].utt.content.as_ref().expect("a content");
+    assert_eq!(c.thing, Arg::Third(2), "no thing of the list is put for it: {a:?}");
 }

@@ -318,6 +318,19 @@ fn wants_work(c: &Content) -> bool {
     c.pred == Concept::Like || c.pred == Concept::Be && c.quality == Some(Quality::Hard)
 }
 
+/// Whether a claim tells news: its event is a happening, not a state of the one who has it, and it is told of the past.
+/// The tense and aspect are read from the clause, else from the message it carries.
+fn told_as_news(c: &Content) -> bool {
+    use crate::mcl::{implied, Aspect, Node, Tense};
+    let attrs = c.frame.as_ref().and_then(|f| f.message.as_deref()).and_then(|m| match m.nodes.first() {
+        Some(Node::Ev { attrs, .. }) => Some(*attrs),
+        _ => None,
+    });
+    let past = c.frame.as_ref().is_some_and(|f| f.tense == Some(Tense::Past))
+        || attrs.is_some_and(|a| a.tense.is_some_and(|(t, _)| t == Tense::Past));
+    past && !implied::is_state(c.pred.mcl()) && attrs.is_none_or(|a| a.aspect != Some(Aspect::State))
+}
+
 /// How many lines back a person is still the one "he" or "she" means.
 const PERSON_REACH: u8 = 2;
 
@@ -359,10 +372,8 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
     // a room asked about after the last goods is what a price or a purchase is of
     let room = lodging.filter(|r| !nearer(ago(&thing), Some(r.ago)));
 
-    // the last line told a deed: news, not the state or the price of a thing
-    let told_of_a_deed = cx.last.as_ref().filter(|u| u.act == Act::Assert).and_then(|u| u.content.as_ref()).is_some_and(|c| {
-        !matches!(c.pred, Concept::Be | Concept::Have | Concept::Cost | Concept::Sell | Concept::Buy | Concept::Know | Concept::Like | Concept::Want | Concept::Need | Concept::Name | Concept::Live)
-    });
+    // the last line told what happened: a claim of the past whose event is no state (`mcl::implied`)
+    let told_of_a_deed = cx.last.as_ref().filter(|u| u.act == Act::Assert).and_then(|u| u.content.as_ref()).is_some_and(told_as_news);
 
     let mut used_thing = false;
     let mut used_place = false;
