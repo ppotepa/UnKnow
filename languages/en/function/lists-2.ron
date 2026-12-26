@@ -40,6 +40,18 @@ Lists(
         (name: "PARTIAL_PLACE_ENDS", words: [
             "farm", "forge", "joinery", "goods", "house",
         ]),
+        (name: "PARTIAL_VAGUE", words: [
+            "thing", "things", "something", "anything", "nothing", "one", "ones", "way", "bit", "lot", "kind", "sort", "time", "times",
+            "moment", "matter", "part", "end", "side", "fact", "case", "point", "sake", "mind", "word", "words", "while", "rest",
+            "somebody", "someone", "everyone", "everybody", "everything", "nobody", "anyone",
+            "day", "days", "night", "nights", "week", "month", "year", "morning", "afternoon", "evening", "tonight", "today", "tomorrow", "yesterday",
+            "hour", "town", "place", "world", "home", "hope", "blame",
+        ]),
+        (name: "PARTIAL_PLURALS", words: ["people", "children", "men", "women", "folk"]),
+        (name: "PARTIAL_PEOPLE", words: [
+            "man", "woman", "boy", "girl", "child", "baby", "traveller", "stranger", "friend", "neighbour", "sister", "brother", "mother",
+            "father", "wife", "husband", "son", "daughter", "builder",
+        ]),
         (name: "FUNCTION", words: [
             "yours", "mine", "yourself", "myself", "itself", "himself", "herself", "themselves",
             "ourselves", "both", "same", "ones", "somewhere", "another", "often", "sometimes",

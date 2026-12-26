@@ -15,7 +15,7 @@ fn word(line: &str, span: (usize, usize)) -> String {
 const CLOSED: [&str; 15] = ["DET", "PRON", "POSS", "PREP", "CONJ", "MOD", "COP", "DO", "HAVE", "NOT", "PLEASE", "YES", "WH", "QUANT", "THERE"];
 
 /// Whether a word is one no question can be about by saying it: a word of the grammar or a particle ("up", "off").
-fn is_function_word(w: &str) -> bool {
+pub(super) fn is_function_word(w: &str) -> bool {
     super::lexicon::is_function(w) || crate::english::graph::classes::classify(w).first()
         .is_some_and(|x| !x.cls.is_empty() && x.cls.iter().all(|c| CLOSED.contains(&c.class) || c.feats.contains(&"particle")))
 }
@@ -39,7 +39,7 @@ pub(super) fn held(line: &str, span: (usize, usize)) -> bool {
 
 /// Whether a typed noun is already a plural, by the morphology: the lexicon and the world's nouns say so of the forms they hold; of
 /// any other word, it is one when some stem has it for its regular plural and no entry holds it as a singular.
-fn is_plural(w: &str) -> bool {
+pub(super) fn is_plural(w: &str) -> bool {
     use super::morph::{analyse, noun_form, Features, NForm};
     let readings = analyse(w);
     if !readings.is_empty() {

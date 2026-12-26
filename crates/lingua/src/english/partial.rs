@@ -114,6 +114,68 @@ pub(super) fn of(text: &str, listener: &LanguageContext) -> Option<Partial> {
     (!out.concepts.is_empty() || !out.qualities.is_empty() || !out.names.is_empty()).then_some(out)
 }
 
+/// Nouns too vague to ask about ("The thing? What about it?").
+const VAGUE: &[&str] = &word_list!(PARTIAL_VAGUE);
+/// Plurals without the ending, and the words for people, who are "them".
+const PLURALS: &[&str] = &word_list!(PARTIAL_PLURALS);
+const PEOPLE: &[&str] = &word_list!(PARTIAL_PEOPLE);
+
+/// The things, names and deeds of a line, for the question of one who did not follow it. A word that is also a verb or a
+/// quality is taken for a thing only after an article or an owner ("this well", never "doing well").
+pub(super) fn caught(text: &str) -> Option<crate::plan::Caught> {
+    use super::clarify::{is_function_word, is_plural};
+    use super::morph::{analyse, Cat};
+    use crate::mcl::legend::{self, Class};
+    use crate::plan::{Caught, CaughtThing};
+    let mut words = classify(text);
+    words.pop();
+    let held = of(text, &LanguageContext::everything());
+    let names = held.as_ref().map_or(&[][..], |p| &p.names[..]);
+    let mut out = Caught { about_you: words.iter().any(|w| speaks_of(w, "addressee")), ..Caught::default() };
+    // a name called at the start or the end of the line is who is spoken to, not what is asked about
+    let called = |span: &std::ops::Range<usize>| span.start == 0 && text[span.end..].starts_with(',')
+        || text[..span.start].trim_end().ends_with(',') && !text[span.end..].chars().any(char::is_alphabetic);
+    let mut things: Vec<(usize, CaughtThing)> = names.iter().filter(|(_, span)| !called(span))
+        .map(|(name, span)| (span.start, CaughtThing { asked: name.clone(), them: false, name: Some(name.clone()) }))
+        .collect();
+    let quality = |w: &str| super::analyze::quality_of(w).is_some() || analyse(w).iter().any(|a| a.cat == Cat::Adj || a.cat == Cat::Adv);
+    for (at, w) in words.iter().enumerate() {
+        let word = bare(&w.text);
+        let named = names.iter().any(|(_, span)| span.start <= w.span.0 && w.span.0 < span.end);
+        // a capital the lexicon holds no noun for is a name it does not know, or part of one
+        let capital = w.cap && (at > 0 || lexicon::lookup(word).noun.is_none());
+        if named || capital || word.len() < 3 || !word.chars().all(char::is_alphabetic) || is_of(w, &GRAMMAR) || is_function_word(word) || VAGUE.contains(&word) {
+            continue;
+        }
+        let hit = lexicon::lookup(word);
+        let class = hit.noun.and_then(|n| legend::get(n.0.mcl())).map(|e| e.class);
+        let noun = match hit.noun {
+            Some(_) => !matches!(class, Some(Class::Event | Class::Quality)),
+            None => hit.verb.is_none() && super::general::noun_concept(word).is_some(),
+        };
+        // the article or the owner before the thing, over one quality ("the old well")
+        let before = at.checked_sub(1).map(|i| if i > 0 && quality(&words[i].text) { i - 1 } else { i }).map(|i| &words[i]);
+        let owned = before.filter(|b| is_of(b, &["DET", "POSS"]));
+        if noun && (owned.is_some() || (hit.verb.is_none() && !quality(word))) {
+            let plural = word.ends_with('s') && is_plural(word) || PLURALS.contains(&word);
+            let asked = match owned.map(|b| b.text.as_str()) {
+                Some("my") => ["Your ", word].concat(),
+                Some("your") => ["My ", word].concat(),
+                Some(_) => ["The ", word].concat(),
+                None if plural => word.chars().next().map(|c| c.to_uppercase().chain(word.chars().skip(1)).collect()).unwrap_or_default(),
+                None => ["The ", word].concat(),
+            };
+            let them = plural || PEOPLE.contains(&word) || class == Some(Class::Trade);
+            things.push((w.span.0, CaughtThing { asked, them, name: None }));
+        } else if let Some(verb) = hit.verb {
+            out.deeds.push(verb.0);
+        }
+    }
+    things.sort_by_key(|t| t.0);
+    out.things = things.into_iter().map(|t| t.1).collect();
+    (!out.things.is_empty() || !out.deeds.is_empty()).then_some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

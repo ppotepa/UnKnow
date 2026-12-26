@@ -209,6 +209,8 @@ impl Response {
             Self::NoFollow => "Then I don't follow.",
             Self::AndYou => "And you?",
             Self::Neither => "Neither.",
+            Self::Caught { asked, them } => return [asked.as_str(), "? What about ", if them { "them" } else { "it" }, "?"].concat(),
+            Self::AboutWork => "What do you want to know about my work?",
             Self::Doubtful => "I doubt it.",
             Self::NobodySays => "Nobody says much about you.",
             Self::Believed => "I believe you.",

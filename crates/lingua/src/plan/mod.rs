@@ -20,7 +20,7 @@ mod standing_tests;
 mod validate_tests;
 
 pub use listener::{
-    Attachment, ListenerFacts, ListenerHints, ListenerReading, ListenerView, MentionKind, PartOfDay, Partial, Standing, ViewMention,
+    Attachment, ListenerFacts, ListenerHints, ListenerReading, ListenerView, MentionKind, Caught, CaughtThing, PartOfDay, Partial, Standing, ViewMention,
     ViewReferent,
 };
 pub use turn::TurnReadings;
@@ -235,6 +235,11 @@ pub trait LanguagePort {
     }
 
     fn clarify(&self, _line: &str, _request: Clarification<'_>, _style: ClarificationStyle) -> Option<ClarificationWords> {
+        None
+    }
+
+    /// What can be asked about of a line that was not followed. None where nothing was caught.
+    fn caught(&self, _line: &str) -> Option<Caught> {
         None
     }
 

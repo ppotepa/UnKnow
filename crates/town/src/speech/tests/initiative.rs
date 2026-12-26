@@ -88,6 +88,31 @@ fn talk(seed: u64, lines: &[&str]) -> Vec<String> {
     }).collect()
 }
 
+#[test]
+fn the_first_line_not_followed_asks_about_the_thing_caught_and_the_next_does_not() {
+    for (line, asked) in [
+        ("Frobnicate the bakery quickly wibble.", "The bakery? What about it?"),
+        ("Is the water from this well good to drink?", "The water? What about it?"),
+        ("Wibble your bread zorp.", "My bread? What about it?"),
+    ] {
+        assert_eq!(talk(5, &[line]).concat(), asked, "{line}");
+    }
+    let got = talk(5, &["Frobnicate the bakery quickly wibble.", "Zorp the well grumf."]);
+    assert!(!got[1].contains("What about"), "{got:?}");
+}
+
+#[test]
+fn a_doubt_asked_to_be_heard_again_is_said_again() {
+    let got = talk(5, &["Where is my brother?", "Say that again, please."]);
+    assert_eq!(got[1], format!("I said, \"{}\"", got[0]), "{got:?}");
+}
+
+#[test]
+fn a_half_that_lost_what_it_asked_is_not_denied() {
+    let got = talk(5, &["Is tomorrow a market day, or just an ordinary day?"]).concat();
+    assert_eq!(got, "I don't know.");
+}
+
 const MENDS: [&str; 6] = ["What did you just say?", "Say that again, please.", "I don't understand.", "What do you mean by that?", "Really?", "Why not?"];
 
 #[test]

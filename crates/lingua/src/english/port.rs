@@ -401,6 +401,10 @@ impl LanguagePort for English<'_> {
         super::clarify::wording(line, request, style)
     }
 
+    fn caught(&self, line: &str) -> Option<crate::plan::Caught> {
+        super::partial::caught(line)
+    }
+
     fn unmodelled_goods(&self, line: &str, request: Clarification<'_>) -> bool {
         super::clarify::unmodelled_goods(line, request)
     }

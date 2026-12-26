@@ -15,7 +15,7 @@ pub(super) struct Mended {
 impl Chat {
     /// The parts to say again for a line that asks to hear the last reply again or plainer, read from the typed reading of the line
     /// (`talk::want`) and never from its words. None for any other line, when this resident said nothing delivered whole here, and
-    /// when the last line stated a doubt (the ladder of `talk::reply_with` words that another way).
+    /// when a doubt is asked to be put plainer (the ladder of `talk::reply_with` words that another way).
     pub(super) fn mend_of(&self, p: &Pending, ci: usize) -> Option<Mended> {
         if self.mode != SpeechMode::Organic || p.dialogue != reply::Dialogue::Ordinary {
             return None;
@@ -25,7 +25,8 @@ impl Chat {
         let conv = &self.convs[ci];
         let (by, parts) = conv.last_parts.as_ref()?;
         let (_, last) = conv.last_said.as_ref().filter(|l| l.0 == p.me)?;
-        if *by != p.me || crate::answers::talk::unsure(last) {
+        // a doubt asked to be heard again is said again; asked to be put plainer it is the ladder's
+        if *by != p.me || meta != crate::answers::talk::Meta::Repeat && crate::answers::talk::unsure(last) {
             return None;
         }
         let plans = crate::answers::talk::mend(meta, parts)?;
@@ -55,19 +56,12 @@ impl Chat {
         let caught = p.partial.as_ref().filter(|_| self.mode == SpeechMode::Organic && self.organic.salvage && (repair.is_some() || hush)
             && taught.is_none() && told_word.is_none() && framed.is_none() && mend.is_none());
         let salvaged = caught.and_then(|partial| crate::salvage::answer(partial, &p.line, p.me, p.speaker, ctx, g2, now, tr));
-        // Nothing to answer with, and something was named: it is asked back ("Venner Farm, you said?"). The line given to
-        // the language is the name with the rest of it lost, which is all that was caught.
-        // A repair of an unknown word stands; any other gives way to the narrow question after the name.
-        let asked_back = caught.filter(|_| salvaged.is_none() && repair.as_ref().is_none_or(|w| !w.clause)).and_then(|partial| partial.names.first()).and_then(|(name, _)| {
-            let style = lingua::plan::ClarificationStyle::NameGap { variant: seed ^ p.because };
-            self.language.clarify(&format!("... {name}"), self.language.clarification(None), style)
-        });
         // The run of lines this resident could not follow, this one included (`read_repair` counts it): from the second on,
         // the third says so plainly (`ladder`); before it the narrow question about the unread part stands.
         let misses = self.convs.iter().find(|c| c.id == p.conv).map_or(0, |c| c.manner.misses(p.me));
         let free = salvaged.is_none() && taught.is_none() && told_word.is_none() && framed.is_none() && mend.is_none();
         let climbed = (free && self.organic.repair).then(|| ladder(misses)).flatten();
-        match repair {
+        let turn = match repair {
             _ if salvaged.is_some() => salvaged,
             // A word taught, or a guess about a new form asked about: a fixed answer, whatever else was unclear.
             _ if taught.is_some() => {
@@ -93,10 +87,6 @@ impl Chat {
                 Some(reply::Turn::of(m.plans.clone(), m.main, None, 2).with_basis(crate::basis::Basis::Inferred("last-line")))
             }
             _ if climbed.is_some() => climbed,
-            _ if asked_back.is_some() => {
-                *said = asked_back.map(|words| words.text);
-                Some(clarify(false).with_basis(crate::basis::Basis::Inferred("missed")))
-            }
             Some(words) => {
                 let asks = words.asks;
                 *said = Some(words.text);
@@ -125,7 +115,20 @@ impl Chat {
                 }
                 turn
             }
+        };
+        // The first line not followed says what was caught of it; from the second on the reply stands as it is.
+        let mut turn = turn?;
+        let bare_miss = turn.parts.len() == 1 && crate::trace::reply_kind(&turn.parts[0].said.plan, turn.parts[0].basis) == crate::trace::ReplyKind::NotFollowed;
+        if bare_miss && free && misses <= 1 && self.organic.repair && self.mode == SpeechMode::Organic && !g2.resident(p.speaker) && !crate::delivery::words_lost(&p.line) {
+            if let Some(response) = self.language.caught(&p.line).and_then(|caught| about_the_caught(&caught, p.me, g2)) {
+                let plan = response.plan(Register::Plain);
+                turn = reply::Turn::of(vec![plan], 0, None, turn.latency);
+                turn.parts[0].response = Some(reply::ExplicitResponse { text: response.words(), complete: true, revises_price: false, short: None });
+                turn.parts[0].basis = crate::basis::Basis::Inferred("missed");
+                *said = None;
+            }
         }
+        Some(turn)
     }
 
     /// The turn as it leaves the decision: checked against what was asked, with at most one move of the resident's own (`reply/compose.rs`).
@@ -135,6 +138,26 @@ impl Chat {
         let heard = reply::compose::Heard { message: message.as_ref(), appraisal: appraisal.as_ref() };
         reply::compose::compose(turn, &heard, p.me, p.speaker, ctx, g, now, tr)
     }
+}
+
+/// The question about what was caught of a line: the last thing named that the resident knows, else, of a deed of their
+/// own trade said of them, their work.
+fn about_the_caught(caught: &lingua::plan::Caught, me: PersonId, g: &Ground<'_>) -> Option<Response> {
+    let world = g.sim.world();
+    let thing = caught.things.iter().rev().find_map(|thing| {
+        let Some(name) = thing.name.as_deref() else { return Some(Response::Caught { asked: thing.asked.clone(), them: thing.them }) };
+        let known = crate::hear::met(&world.people, &g.soc.minds, me);
+        if known(name).is_some_and(|id| id != me) {
+            return Some(Response::Caught { asked: thing.asked.clone(), them: true });
+        }
+        let place = crate::answers::place::Ask { me, asker: me, now: GameTime::default(), reg: Register::Plain, g };
+        (crate::answers::site::named(&place, name) != crate::answers::site::Named::None).then(|| Response::Caught { asked: thing.asked.clone(), them: false })
+    });
+    thing.or_else(|| {
+        let trade = &world.people.get(me.index())?.trade;
+        let own = caught.about_you && caught.deeds.iter().any(|d| crate::concepts::trades_of_mcl(d.mcl()).contains(&trade.as_str()));
+        own.then_some(Response::AboutWork)
+    })
 }
 
 /// The count of lines in a row not followed at which the resident says so plainly, once in the run.

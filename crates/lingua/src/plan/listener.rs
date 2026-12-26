@@ -44,6 +44,25 @@ pub struct Partial {
     pub qualities: Vec<(crate::marks::Quality, Range<usize>)>,
 }
 
+/// What a line that was not followed still holds that can be asked about: its things and names in the order said, and the
+/// deeds named, with whether the one asked is spoken of. Words of the lexicon and the dictionary only.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Caught {
+    pub things: Vec<CaughtThing>,
+    pub deeds: Vec<crate::concepts::Concept>,
+    pub about_you: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CaughtThing {
+    /// As it is asked back: "The well", "My work", "Horses", "Venner Farm".
+    pub asked: String,
+    /// "What about them?" rather than "it".
+    pub them: bool,
+    /// Set for a name: whether it is known is for the one who listens to say.
+    pub name: Option<String>,
+}
+
 impl ListenerHints {
     pub fn is_empty(&self) -> bool {
         self.unknown.is_empty() && self.class_only.is_empty() && self.missing.is_empty() && self.partial.is_none()

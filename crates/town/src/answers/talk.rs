@@ -204,7 +204,7 @@ pub fn reply_with(a: &Ask, act: Act, c: Option<&Content>, ladder: bool) -> Optio
                 // a statement stood by
                 return Some(Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(Quality::Sure).register(a.reg).said());
             }
-            (Meta::Reword | Meta::Repeat, Some(last)) if unsure(last) => {
+            (Meta::Reword, Some(last)) if unsure(last) => {
                 // the doubt put another way: "I am not sure." becomes "I don't know.", and the other way round
                 let said_not_sure = crate::line::negated(last);
                 return Some(if said_not_sure {

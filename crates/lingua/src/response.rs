@@ -191,6 +191,10 @@ pub enum Response {
     AndYou,
     /// "Neither.": both of two things asked are denied.
     Neither,
+    /// "The well? What about it?": the thing caught of a line that was not followed is asked about.
+    Caught { asked: String, them: bool },
+    /// "What do you want to know about my work?": only a deed of the trade was caught.
+    AboutWork,
 }
 
 /// How sure a recall of an event is, as its wording takes it (docs/lingua.md 18.3 and 19).
@@ -244,6 +248,8 @@ impl Response {
             Self::Means(_) => Act::Clarify,
             Self::AndYou => Act::AskWh(Wh::What),
             Self::Neither => Act::Refuse,
+            Self::Caught { .. } => Act::Clarify,
+            Self::AboutWork => Act::AskWh(Wh::What),
         }
     }
 }
