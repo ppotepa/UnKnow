@@ -381,6 +381,6 @@ fn asks_for_work(u: &Utterance) -> bool {
 /// A line that asks to go on, or for the reason of what was said, is never reproached as a question asked twice.
 fn goes_on(dialogue: crate::reply::Dialogue) -> bool {
     use crate::reply::Dialogue as D;
-    matches!(dialogue, D::Notice(lingua::asked::Notice::More) | D::DayMore(_) | D::ToldMore | D::Whole | D::StockReason(_) | D::WaresReason
+    matches!(dialogue, D::Notice(lingua::asked::Notice::More) | D::DayMore(_) | D::ToldMore | D::Legend { .. } | D::Whole | D::StockReason(_) | D::WaresReason
         | D::RefusalReason(_) | D::Story(lingua::asked::Story::Why))
 }

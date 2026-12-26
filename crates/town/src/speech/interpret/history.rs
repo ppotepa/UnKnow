@@ -5,6 +5,19 @@ use super::*;
 impl OneTurn<'_> {
     pub(super) fn history_form(&self, form: Form, analysis: Analysis, source: &mut Source) -> (Analysis, Dialogue) {
         let OneTurn { chat, current, preceding, story, listener, u, g, now, .. } = *self;
+        let tale = story.filter(|s| s.alive(now)).and_then(|s| s.tale)
+            .filter(|cursor| cursor.shared(listener, u.speaker));
+        if let Some(cursor) = tale {
+            let another = matches!(form, Form::Story(dialogue::Story::Another));
+            let more = matches!(form, Form::Continue | Form::Story(dialogue::Story::Next))
+                && !matches!(preceding, Anchor::News | Anchor::Offering);
+            if another || more {
+                *source = Source::PrecedingTopic;
+                return (analysis, Dialogue::Legend { cursor, another });
+            }
+        }
+        // A legend has no day-account memory fingerprints.
+        let story = story.filter(|s| s.tale.is_none());
         let recall = |a: &Analysis| self.recall(a);
         match form {
             Form::Acquaintance { name, when } => {
@@ -56,7 +69,7 @@ impl OneTurn<'_> {
                 *source = Source::PrecedingTopic;
                 (self.chat.tongue().move_story(dialogue::Story::Again), Dialogue::DayAccount(story.map(|s| s.day)))
             }
-            Form::Story(dialogue::Story::Stop) if story.is_some_and(|s| s.alive(now)) =>
+            Form::Story(dialogue::Story::Stop) if tale.is_some() || story.is_some_and(|s| s.alive(now)) =>
                 (self.chat.tongue().move_story(dialogue::Story::Stop), Dialogue::Story(dialogue::Story::Stop)),
             // A reference to a story can use only a part this visitor heard.
             Form::Story(dialogue::Story::About(thing)) => {

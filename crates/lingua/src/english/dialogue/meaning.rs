@@ -161,6 +161,7 @@ fn form(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
             let (good, Class::Thing | Class::Material | Class::Animal) = noun("item")? else { return None };
             Form::TaskOutcome { good }
         }
+        "story-another" => Form::Story(Story::Another),
         "story-next" => Form::Story(Story::Next),
         "story-first" => Form::Story(Story::First),
         "story-last" => Form::Story(Story::Last),

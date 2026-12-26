@@ -114,7 +114,7 @@ pub fn story(question: super::super::dialogue::Story) -> Analysis {
         Story::Why => Wh::Why,
         Story::When => Wh::When,
         Story::Where => Wh::Where,
-        Story::Next | Story::First | Story::Last | Story::Again | Story::Stop | Story::About(_) => Wh::What,
+        Story::Next | Story::Another | Story::First | Story::Last | Story::Again | Story::Stop | Story::About(_) => Wh::What,
     };
     let mut c = Content::new(Concept::Happen);
     c.thing = Arg::Thing { concept: Concept::Thing, det: Det::The, referent: None };

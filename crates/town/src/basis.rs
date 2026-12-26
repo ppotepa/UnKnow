@@ -20,6 +20,8 @@ pub enum Basis {
     Mem(u64),
     /// A belief about an entry of the world's canon.
     Canon(u32),
+    /// A held part of a legend. None records the speaker's admission that the ending is unknown.
+    Tale { legend: u32, episode: Option<u8> },
     /// Reported with the one who told it.
     Told(PersonId),
     /// Concluded; by the name of the rule.
@@ -48,6 +50,7 @@ impl Basis {
     /// (`resting_on`); a ground that names none of them is taken as common knowledge.
     pub fn origin(self) -> Origin {
         match self {
+            Basis::Tale { episode: None, .. } => Origin::Own,
             Basis::Told(p) => Origin::Teller(p),
             Basis::SelfModel | Basis::Held(_) | Basis::Mem(_) => Origin::Own,
             Basis::World("town") | Basis::Inferred("people" | "place" | "known") => Origin::Acquaintance,
@@ -78,7 +81,8 @@ impl Basis {
             Basis::World(_) => "world",
             Basis::Held(_) => "held",
             Basis::Mem(_) => "mem",
-            Basis::Canon(_) => "canon",
+            Basis::Canon(_) | Basis::Tale { episode: Some(_), .. } => "canon",
+            Basis::Tale { episode: None, .. } => "inferred",
             Basis::Told(_) => "told",
             Basis::Inferred(_) => "inferred",
             Basis::Lie(_) => "lie",

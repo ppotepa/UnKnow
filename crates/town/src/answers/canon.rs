@@ -97,26 +97,33 @@ fn never_heard(m: &Message, reg: Register) -> Option<SpeechPlan> {
     Some(plan)
 }
 
-/// The parts of the first legend held, in the order of the tale; one who holds only a beginning says so.
-fn tale(q: &Query, reg: Register, told: &[u64]) -> Option<Turn> {
+/// Start at the first known beginning, resume the selected legend, or ask for another.
+/// The cursor records delivery only. The narrator still has to hold each fact now.
+pub(crate) fn tale(q: &Query, reg: Register, at: Option<(crate::reply::TaleCursor, bool)>) -> Option<Turn> {
+    if !q.tr.canon || at.is_some_and(|(cursor, _)| !cursor.shared(q.me, q.asker)) { return None; }
     let canon = &q.g.sim.world().canon;
     let mut held: Vec<(u32, usize, &know::Held)> = crate::answers::hush::held_of(&q.g.soc.minds, q.me).filter(|h| h.claim.beyond() && h.claim.asserts())
         .filter_map(|h| crate::canon_claims::tale_part(canon, h.claim.message()).map(|(legend, at)| (legend.0, at, h))).collect();
     held.sort_by_key(|(legend, at, _)| (*legend, *at));
-    let legend = held.first()?.0;
-    held.retain(|(l, _, _)| *l == legend);
-    let whole = canon.tale_of(world::canon::CanonId(legend)).is_some_and(|t| held.len() >= t.facts.len());
-    let unsaid = |p: &SpeechPlan| super::telling::key_of(p).is_none_or(|k| !told.contains(&k));
-    let mut parts: Vec<(SpeechPlan, Basis)> = held.iter().filter_map(|(_, _, h)| query::canon_found(q, h))
-        .filter_map(|f| query::said_unasked(q, &f, reg).map(|p| (p, f.basis)))
-        .filter(|(p, _)| unsaid(p)).collect();
-    let ends = parts.len() < crate::reply::PARTS;
-    parts.truncate(crate::reply::PARTS);
-    if ends && !whole {
-        let end = end_not_known(reg);
-        if unsaid(&end) {
-            parts.push((end, Basis::Inferred("nothing-held")));
-        }
+    let resume = at.filter(|(_, another)| !another).map(|(cursor, _)| cursor);
+    let legend = match resume {
+        Some(cursor) => cursor.legend,
+        None => held.iter().find(|(id, slot, _)| *slot == 0 && at.is_none_or(|(cursor, _)| *id > cursor.legend))?.0,
+    };
+    let story = canon.tale_of(world::canon::CanonId(legend))?;
+    if story.facts.len() > u64::BITS as usize { return None; }
+    let mut parts = Vec::new();
+    for slot in 0..story.facts.len() {
+        if parts.len() == crate::reply::PARTS { break; }
+        if resume.is_some_and(|cursor| cursor.heard & (1_u64 << slot) != 0) { continue; }
+        let Some((_, _, h)) = held.iter().find(|(id, i, _)| *id == legend && *i == slot) else {
+            if !resume.is_some_and(|cursor| cursor.unknown_end) {
+                parts.push((end_not_known(reg), Basis::Tale { legend, episode: None }));
+            }
+            break;
+        };
+        let Some(plan) = query::canon_found(q, h).and_then(|f| query::said_unasked(q, &f, reg)) else { break };
+        parts.push((plan, Basis::Tale { legend, episode: Some(slot as u8) }));
     }
     (!parts.is_empty()).then(|| turn(parts))
 }
@@ -153,7 +160,7 @@ pub(crate) fn reply(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Opti
     if m.act == MAct::AskIf && root_name(m) == Some("Be") && !matches!(m.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.negative)
         && matches!(role_node(m, Role::Theme), Some(Node::En(Ent::Desc { concept, .. })) if lingua::mcl::legend::name_of(*concept) == "Legend") {
         let none = || Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::A(Concept::Legend)).no().register(reg).said();
-        return tale(q, reg, told).or_else(|| Some(turn(vec![(none(), Basis::Inferred("nothing-held"))])));
+        return tale(q, reg, None).or_else(|| Some(turn(vec![(none(), Basis::Inferred("nothing-held"))])));
     }
     // "Have you ever seen a dragon?": what one saw is said; else that one has not, and the tale when it is held.
     if root_name(m) == Some("See") && matches!(role_node(m, Role::Agent), Some(Node::En(Ent::Addressee))) {
@@ -169,7 +176,7 @@ pub(crate) fn reply(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Opti
     // "Tell me about the king.", "What do you know about dragons?", "Tell me a legend.": as much as is held, the surest first.
     if matches!(root_name(m), Some("Tell" | "Know")) {
         if kind_of(m) == Some(Concept::Legend) {
-            return tale(q, reg, told);
+            return tale(q, reg, None);
         }
         let parts: Vec<(SpeechPlan, Basis)> = found.iter().filter_map(|f| said(f).map(|p| (p, f.basis)))
             .filter(|(p, _)| super::telling::key_of(p).is_none_or(|k| !told.contains(&k))).take(crate::reply::PARTS).collect();

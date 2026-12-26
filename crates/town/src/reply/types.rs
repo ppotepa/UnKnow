@@ -69,6 +69,23 @@ pub enum Known {
     Heard,
 }
 
+/// Progress of one legend shared between two people. A bit is set only for a complete
+/// delivery of that episode. Generated tales currently have two or three episodes.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct TaleCursor {
+    pub(crate) narrator: kernel::PersonId,
+    pub(crate) audience: kernel::PersonId,
+    pub(crate) legend: u32,
+    pub(crate) heard: u64,
+    pub(crate) unknown_end: bool,
+}
+
+impl TaleCursor {
+    pub(crate) fn shared(self, narrator: kernel::PersonId, audience: kernel::PersonId) -> bool {
+        self.narrator == narrator && self.audience == audience
+    }
+}
+
 /// What a construction refers to, fixed at hearing. Only the decision at
 /// delivery can use the current stock, mood or willingness.
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
@@ -107,6 +124,8 @@ pub enum Dialogue {
     DayMore(u64),
     /// "Go on." after something other than a day was told.
     ToldMore,
+    /// Stay with a legend, or ask its narrator for a different one.
+    Legend { cursor: TaleCursor, another: bool },
     /// A question about one thing of the account.
     Story(lingua::asked::Story),
     /// One thing of the account, by the memory it rests on.

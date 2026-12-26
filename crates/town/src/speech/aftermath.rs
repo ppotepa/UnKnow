@@ -256,6 +256,16 @@ impl Chat {
                         c.claim.take().filter(|last| last.shared(p.me, p.speaker))
                             .and_then(|last| last.after(p.dialogue, recalled_question, c.anchor == interpret::Anchor::Dispute))
                     };
+                    let legend = matches!(p.dialogue, reply::Dialogue::Legend { .. }) ||
+                        parts.iter().any(|part| matches!(part.basis, crate::basis::Basis::Tale { .. }));
+                    if legend {
+                        let resume = match p.dialogue {
+                            reply::Dialogue::Legend { cursor, another: false } => Some(cursor),
+                            _ => None,
+                        };
+                        let heard = told.complete_parts().map(|(worded, _)| parts[worded.id].basis);
+                        story::Story::hear_tale(&mut c.story, p.me, p.speaker, resume, heard, now);
+                    }
                     let repeated_place = matches!(p.report, Report::Answer { explicit_report: false, .. }) &&
                         matches!(c.anchor, interpret::Anchor::Place { .. });
                     if !repeated_place && visible_main {
@@ -270,6 +280,7 @@ impl Chat {
                             || p.understood && p.heard.readings.first().is_some_and(|r| matches!(r.utt.act, Act::Refuse | Act::Farewell));
                         // A day is told by its memories; anything else asked to be told, by the meaning of each part.
                         let telling = match p.dialogue {
+                            _ if legend => None,
                             reply::Dialogue::DayAccount(Some(day)) => Some((day, true, None)),
                             reply::Dialogue::DayMore(day) => Some((day, false, None)),
                             reply::Dialogue::ToldMore => c.story.as_ref().and_then(|s| s.topic.clone()).map(|topic| (0, false, Some(topic))),
@@ -286,7 +297,7 @@ impl Chat {
                                 None => heard.collect(),
                             };
                             c.story = story::Story::after(c.story.take(), day, told.into_iter(), anew, topic, now);
-                        } else if let Some(story) = c.story.as_mut() {
+                        } else if let Some(story) = c.story.as_mut().filter(|_| !legend) {
                             if matches!(p.dialogue, reply::Dialogue::Story(lingua::asked::Story::Stop)) { c.story = None; }
                             else if matches!(p.dialogue, reply::Dialogue::Story(_) | reply::Dialogue::StoryOf(_)) { story.asked(heard.next(), now); }
                             else { story.aside = true; }
@@ -300,7 +311,7 @@ impl Chat {
                     }
                     let sharing = matches!(p.dialogue, reply::Dialogue::Notice(_)) ||
                         p.heard.readings.first().is_some_and(|r| crate::answers::news::asks(r.utt.act, r.utt.content.as_ref()));
-                    let shared = (sharing && plan.utt.act == Act::Assert && plan.utt.content.is_some())
+                    let shared = (!legend && sharing && plan.utt.act == Act::Assert && plan.utt.content.is_some())
                         .then(|| crate::answers::news::report_id(&plan));
                     // Every piece of news said counts as told, the main part and the ones beside it.
                     let beside = worded_parts.iter().filter(|w| w.complete).map(|w| &parts[w.id])

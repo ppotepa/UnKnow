@@ -68,6 +68,9 @@ impl Chat {
             if let Some(s) = &c.story {
                 h.u8(0x6B).u64(s.day).u64(s.at.0).u8(s.aside as u8).u64(s.told.len() as u64);
                 for source in s.told.iter().chain(&s.recent) { h.u64(*source); }
+                if let Some(tale) = s.tale {
+                    h.u8(0x74).u32(tale.narrator.0).u32(tale.audience.0).u32(tale.legend).u64(tale.heard).u8(tale.unknown_end as u8);
+                }
                 if let Some(topic) = &s.topic { h.bytes(&topic.to_bytes()); }
             }
             if let Some((by, to, asked)) = &c.which {

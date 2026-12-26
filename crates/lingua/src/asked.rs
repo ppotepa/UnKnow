@@ -128,6 +128,8 @@ pub enum Held {
 pub enum Story {
     /// "And then?", "What happened next?", "Go on.", "What else?": the next part.
     Next,
+    /// A different legend from the one already being told.
+    Another,
     /// "What was the first thing?"
     First,
     /// "What was the last thing?"
