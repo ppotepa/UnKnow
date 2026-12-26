@@ -12,7 +12,7 @@ mod expect;
 mod first;
 mod meter;
 
-pub(crate) use first::Firsts;
+pub(crate) use first::{Firsts, Needs};
 
 /// Maximum chart states followed while collecting expectation paths.
 const MAX_EXPECTATION_VISITS: usize = 65_536;
@@ -83,6 +83,9 @@ struct Chart<'g> {
     b: Buffers,
     /// How many sets, from the first, are finished and have their waiting items listed.
     listed: usize,
+    /// Whether the chart is kept whole, for a caller that asks what may come next. Else a production the rest of the line
+    /// cannot complete is not opened: the parses are the same, and the work is less.
+    whole: bool,
     /// The work counters and budgets of this search: the chart stops, with a cause, when one runs out.
     meter: Meter,
 }
@@ -105,15 +108,16 @@ impl Grammar {
     /// [`Grammar::parse`] under the budget given, with the work it did and, when the chart was cut short,
     /// the cause. A cut chart gives no parses, so a partial chart never names a winner.
     pub fn parse_searched(&self, tokens: &[Token], budget: &SearchBudget) -> Searched {
-        let mut chart = Chart::new(self, tokens, *budget);
+        let mut chart = Chart::new(self, tokens, *budget, true);
         chart.run();
         chart.outcome(true)
     }
 
-    /// [`Grammar::parse_searched`] for a caller that reads only the parses: the same parses, work and cause, and an
-    /// outcome that says nothing of what was expected or left open (both lists are empty), which costs much to list.
+    /// [`Grammar::parse_searched`] for a caller that reads only the parses: the same parses with less work, as what the
+    /// rest of the line cannot complete is not looked at, and an outcome that says nothing of what was expected or left
+    /// open (both lists are empty); `furthest` is only that of the chart searched.
     pub fn parse_searched_bare(&self, tokens: &[Token], budget: &SearchBudget) -> Searched {
-        let mut chart = Chart::new(self, tokens, *budget);
+        let mut chart = Chart::new(self, tokens, *budget, false);
         chart.run();
         chart.outcome(false)
     }
@@ -127,21 +131,21 @@ impl Grammar {
     /// chart or the enumeration was cut short; a cut chart gives no parses, a cut enumeration gives the
     /// minimum-cost derivations found so far.
     pub fn parse_alternatives_within(&self, tokens: &[Token], budget: &SearchBudget) -> ParseAlternatives {
-        let mut chart = Chart::new(self, tokens, *budget);
+        let mut chart = Chart::new(self, tokens, *budget, false);
         chart.run();
-        chart.listed_alternatives()
+        chart.listed_alternatives(|_| true)
     }
 
-    /// [`Grammar::parse_alternatives_within`] for a caller that reads only the constructions `wanted` names: when the
-    /// finished chart has no complete parse of any of them the derivations are not listed, the result has no parses and
-    /// its `work` is the chart's alone. Else the result is that of `parse_alternatives_within`.
+    /// [`Grammar::parse_alternatives_within`] for a caller that reads only the constructions `wanted` names: the
+    /// derivations of the others are not listed, and count neither as work nor towards the number that is kept. Where the
+    /// finished chart has no complete parse of a wanted one, the `work` is the chart's alone.
     pub fn parse_alternatives_where(&self, tokens: &[Token], budget: &SearchBudget, wanted: impl Fn(usize) -> bool) -> ParseAlternatives {
-        let mut chart = Chart::new(self, tokens, *budget);
+        let mut chart = Chart::new(self, tokens, *budget, false);
         chart.run();
         if !chart.meter.halted() && !chart.roots().any(|(_, ci)| wanted(ci)) {
             return ParseAlternatives { work: chart.meter.work(), ..ParseAlternatives::default() };
         }
-        chart.listed_alternatives()
+        chart.listed_alternatives(wanted)
     }
 
     /// Lists terminals reachable after every supplied token was consumed.
@@ -168,21 +172,28 @@ impl Grammar {
     /// when a budget cuts the chart short, `paths` is only what the cut chart allowed, and `exhausted` says so.
     /// The caps on the walk over the chart (visits, depth, results) are unchanged and are named in `limits`.
     pub fn expectation_search_within(&self, tokens: &[Token], budget: &SearchBudget) -> ExpectationSearch {
-        let mut chart = Chart::new(self, tokens, *budget);
+        let mut chart = Chart::new(self, tokens, *budget, true);
         chart.run();
         chart.expectations()
     }
 }
 
 impl<'g> Chart<'g> {
-    fn new(g: &'g Grammar, tokens: &'g [Token], budget: SearchBudget) -> Self {
-        Chart { g, tokens, b: Buffers::take(tokens.len() + 1), listed: 0, meter: Meter::new(budget) }
+    fn new(g: &'g Grammar, tokens: &'g [Token], budget: SearchBudget, whole: bool) -> Self {
+        Chart { g, tokens, whole, b: Buffers::take(tokens.len() + 1), listed: 0, meter: Meter::new(budget) }
     }
 
-    /// Whether the production is opened at set `k`: the token there can start it, or there is no token.
+    /// Whether the production is opened at set `k`: the token there can start it and the rest of the line can hold it. Where
+    /// there is no token a whole chart opens it, as no production is empty.
     fn opens(&self, k: usize, p: usize) -> bool {
+        let n = self.tokens.len();
+        if k >= n {
+            return self.whole;
+        }
         let words = self.g.firsts.words();
-        k >= self.tokens.len() || self.g.firsts.can_start(p, &self.b.starts[k * words..(k + 1) * words])
+        let held = self.g.needs.words();
+        self.g.firsts.can_start(p, &self.b.starts[k * words..(k + 1) * words])
+            && (self.whole || self.g.needs.met(p, &self.b.held[k * held..(k + 1) * held], n - k))
     }
 
     /// Builds the sets: the productions of `Line` start at set 0; each set is walked while it grows. Only productions the
@@ -197,6 +208,17 @@ impl<'g> Chart<'g> {
         for (k, t) in tokens.iter().enumerate() {
             let unread = t.lex.is_empty() && is_word(&t.text);
             g.firsts.of_token(t, |class| unread && g.open.contains(&class), &mut self.b.starts[k * words..(k + 1) * words]);
+        }
+        if !self.whole {
+            let words = g.needs.words();
+            self.b.held.resize(n * words, 0);
+            for (k, t) in tokens.iter().enumerate().rev() {
+                if k + 1 < n {
+                    self.b.held.copy_within((k + 1) * words..(k + 2) * words, k * words);
+                }
+                let unread = t.lex.is_empty() && is_word(&t.text);
+                g.needs.of_token(t, |class| unread && g.open.contains(&class), &mut self.b.held[k * words..(k + 1) * words]);
+            }
         }
         for &p in &g.rules[0].prods {
             if self.opens(0, p) {
@@ -239,6 +261,9 @@ impl<'g> Chart<'g> {
                 i += 1;
             }
             self.list_waiting(k);
+        }
+        if !self.whole {
+            return;
         }
         self.open_whole((0..=n).rev().find(|&k| !self.b.sets[k].is_empty()).unwrap_or(0));
     }
@@ -495,12 +520,12 @@ impl<'g> Chart<'g> {
     }
 
     /// The derivations of the finished chart; a chart cut short by a budget gives none.
-    fn listed_alternatives(&mut self) -> ParseAlternatives {
+    fn listed_alternatives(&mut self, wanted: impl Fn(usize) -> bool) -> ParseAlternatives {
         if self.meter.halted() {
             return ParseAlternatives { parses: Vec::new(), incomplete: true, cause: self.meter.cause(), work: self.meter.work() };
         }
         self.prepare_memo();
-        self.alternatives()
+        self.alternatives(wanted)
     }
 
     /// The complete `Line` items over the whole line, each as `(item, construction)`, in the order of the last set.

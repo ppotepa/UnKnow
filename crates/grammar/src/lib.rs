@@ -68,6 +68,7 @@ pub struct Grammar {
     gives: Vec<Given>,
     /// What each production can begin with, for the chart.
     firsts: chart::Firsts,
+    needs: chart::Needs,
     /// The fingerprint of the text ([`Grammar::print`]).
     print: u64,
 }

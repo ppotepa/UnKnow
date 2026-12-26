@@ -36,6 +36,19 @@ pub(super) fn one_clause(g: &Grammar, p: &grammar::Parse, words: &[super::classe
     Some(a)
 }
 
+/// Whether a construction reads one clause beside a piece that only a pause sets apart (the `part` recipes of bind_edge.rs, but
+/// for a word that leads on). Without a pause in the line its binder refuses it, so the line is not searched for it.
+fn needs_pause(g: &Grammar, construction: usize) -> bool {
+    let c = &g.constructions()[construction];
+    c.semantics.iter().any(|l| l.starts_with("meaning ") && l.split_whitespace().any(|w| w == "part"))
+        && !c.seq.split_whitespace().any(|s| s.starts_with("Lead") || s.starts_with("Whether"))
+}
+
+/// Whether the line pauses at a word: more than a space stands before it.
+fn paused(words: &[super::classes::Word]) -> bool {
+    words.windows(2).any(|w| w[1].span.0 > w[0].span.1 + 1)
+}
+
 /// The reading of a line by a construction that is read first, or none: the line is no such shape, or the chart is off.
 pub fn read_first(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     if !enabled() || !super::super::frame::enabled() {
@@ -49,8 +62,9 @@ pub fn read_first(text: &str, cx: &LanguageContext) -> Option<Analysis> {
         if !(0..g.constructions().len()).any(|c| is_first(g, c)) {
             return None;
         }
+        let paused = paused(&words);
         // a look at the shapes, not a reading of the turn: it spends none of the turn's account
-        let found = super::search::diagnostic(|| super::noted::look_noted(g, &words, |c| is_first(g, c)));
+        let found = super::search::diagnostic(|| super::noted::look_noted(g, &words, paused, |c| is_first(g, c) && (paused || !needs_pause(g, c))));
         for p in found.parses.iter().filter(|p| !spoken_to(p, &words, cx)) {
             if let Some(a) = one_clause(g, p, &words, text, cx) {
                 return Some(a);

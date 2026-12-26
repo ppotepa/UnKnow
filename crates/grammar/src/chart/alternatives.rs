@@ -68,11 +68,13 @@ impl<'g> Chart<'g> {
             .collect()
     }
 
-    pub(super) fn alternatives(&mut self) -> ParseAlternatives {
+    /// The tied derivations of the constructions `wanted` names; those of the others are not listed.
+    pub(super) fn alternatives(&mut self, wanted: impl Fn(usize) -> bool) -> ParseAlternatives {
         let n = self.tokens.len();
         let mut result = ParseAlternatives::default();
         let mut search = Derivations { active: BTreeSet::new(), visits: 0, meter: self.meter };
         let mut roots = self.best_roots();
+        roots.retain(|(ci, ..)| wanted(*ci));
         roots.sort_by_key(|(ci, penalty, _)| (*penalty, *ci));
         for (ci, penalty, items) in roots {
             for idx in items {

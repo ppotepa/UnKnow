@@ -51,6 +51,8 @@ thread_local! {
     static ALL: Memory<ParseAlternatives> = const { RefCell::new(BTreeMap::new()) };
     /// The looks at the shapes read first ([`look_noted`]).
     static SHAPES: Memory<ParseAlternatives> = const { RefCell::new(BTreeMap::new()) };
+    /// The same for the lines without a pause, which the tokens do not tell.
+    static UNPAUSED: Memory<ParseAlternatives> = const { RefCell::new(BTreeMap::new()) };
 }
 
 /// The search of these tokens, from memory where the same was asked before. The same grammar and tokens always give the
@@ -93,18 +95,10 @@ pub(super) fn run(g: &Grammar, text: &str, words: &[Word]) -> Rc<Searched> {
     found
 }
 
-/// [`run`] for a caller that reads the parses alone: what is expected and open is not listed. A whole search of the
-/// same words that is kept answers too.
+/// [`run`] for a caller that reads the parses alone: what is expected and open is not listed, and what the rest of the line
+/// cannot complete is not searched. A kept search of [`run`] does not stand for it: its work is another.
 pub(super) fn run_parses(g: &Grammar, text: &str, words: &[Word]) -> Rc<Searched> {
-    let asked = tokens(g, words);
-    let budget = budget();
-    let key = (g.print(), asked);
-    // the checked setting searches again in `once`, so the whole search answers only where nothing is compared
-    let whole = match keeping() {
-        Keeping::On => FIRST.with_borrow(|kept| kept.get(&key).filter(|k| covers(&budget, &k.work)).cloned()),
-        _ => None,
-    };
-    let found = whole.unwrap_or_else(|| once(&BARE, g, key.1, |tokens, budget| g.parse_searched_bare(tokens, budget)));
+    let found = once(&BARE, g, tokens(g, words), |tokens, budget| g.parse_searched_bare(tokens, budget));
     spend(found.work, found.cause);
     if let Some(cause) = found.cause {
         note(Note::Incomplete { line: text.to_string(), cause, work: found.work });
@@ -124,12 +118,11 @@ pub(super) fn run_alternatives(g: &Grammar, text: &str, words: &[Word]) -> Rc<Pa
 
 /// Every minimum-cost derivation of the constructions `wanted` names, for a look that spends and notes nothing: none
 /// when no such construction reads the line whole, and then the derivations are not listed. `wanted` must depend on the
-/// grammar alone, and be the same at every call: what is kept is kept by the grammar and the words.
-pub(super) fn look_noted(g: &Grammar, words: &[Word], wanted: impl Fn(usize) -> bool) -> Rc<ParseAlternatives> {
-    once(&SHAPES, g, tokens(g, words), |tokens, budget| {
-        let mut found = g.parse_alternatives_where(tokens, budget, &wanted);
-        found.parses.retain(|p| wanted(p.construction));
-        found
+/// grammar and on `paused` (whether the line pauses) alone, and be the same at every call: what is kept is kept by the
+/// grammar, the words and the pause.
+pub(super) fn look_noted(g: &Grammar, words: &[Word], paused: bool, wanted: impl Fn(usize) -> bool) -> Rc<ParseAlternatives> {
+    once(if paused { &SHAPES } else { &UNPAUSED }, g, tokens(g, words), |tokens, budget| {
+        g.parse_alternatives_where(tokens, budget, &wanted)
     })
 }
 

@@ -50,6 +50,8 @@ pub(super) struct Buffers {
     pub(super) bases: Vec<usize>,
     /// The terminals each token can be read as, one row of bits per token.
     pub(super) starts: Vec<u64>,
+    /// The terminals the rest of the line from each token on can be read as, one row of bits per token.
+    pub(super) held: Vec<u64>,
     /// The `(set, rule, whole)` predicted, with how many productions were tried.
     pub(super) predicted: HashMap<(usize, usize, bool), usize, Fixed>,
     /// The `(set, rule)` pairs whose parents the walk for the open slots has followed.
@@ -84,6 +86,7 @@ impl Buffers {
         b.memo.clear();
         b.bases.clear();
         b.starts.clear();
+        b.held.clear();
         b.followed.clear();
         b.predicted.clear();
         b

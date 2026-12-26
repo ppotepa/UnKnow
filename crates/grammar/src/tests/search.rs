@@ -1,7 +1,7 @@
 //! Tests of the parse: penalties, ties, trees, open slots and determinism.
 
 use super::*;
-use crate::Parse;
+use crate::{Parse, SearchBudget};
 
 #[test]
 fn nested_parse_keeps_the_cheapest_of_nine_lexical_readings() {
@@ -399,4 +399,42 @@ fn the_exact_sum_u32_max_is_kept_and_two_of_equal_shown_cost_are_ranked_by_the_t
     let token = [Token { text: "x".into(), lex: vec![lex(&tie, "N", &[], 3)] }];
     let order: Vec<_> = tie.parse(&token).parses.iter().map(|p| (p.construction, p.penalty)).collect();
     assert_eq!(order, [(0, 3), (1, 3)]);
+}
+
+/// A production the rest of the line cannot complete is not opened by a search that reads the parses alone: it finds the
+/// same parses with less work, and a mark, a word or a length that is there again opens it.
+#[test]
+fn what_the_rest_of_the_line_cannot_complete_is_not_searched() {
+    let g = compile(&text(&[
+        "classes N V P",
+        "rule Thing := N | N \"and\" Thing",
+        "rule Lead := N P",
+        "construction plain",
+        "  seq Thing V",
+        "  means none",
+        "construction led",
+        "  seq Lead Thing V",
+        "  means none",
+        "  penalty 1",
+        "construction named",
+        "  seq Thing V \"so\"",
+        "  means none",
+    ]));
+    let word = |t: &str| {
+        let class = match t {
+            "," => "P",
+            "goes" => "V",
+            "and" | "so" => return Token { text: t.into(), lex: Vec::new() },
+            _ => "N",
+        };
+        Token { text: t.into(), lex: vec![lex(&g, class, &[], 0)] }
+    };
+    for (line, name) in [("ann goes", "plain"), ("ann and bob goes", "plain"), ("well , ann goes", "led"), ("ann goes so", "named"), ("ann and", ""), ("goes ann", "")] {
+        let tokens: Vec<Token> = line.split(' ').map(word).collect();
+        let whole = g.parse_searched(&tokens, &SearchBudget::DEFAULT);
+        let bare = g.parse_searched_bare(&tokens, &SearchBudget::DEFAULT);
+        assert_eq!(whole.outcome.parses, bare.outcome.parses, "{line}");
+        assert_eq!(whole.outcome.parses.first().map_or("", |p| g.constructions()[p.construction].name.as_str()), name, "{line}");
+        assert!(bare.work.insertions < whole.work.insertions, "{line}: {:?} {:?}", bare.work, whole.work);
+    }
 }
