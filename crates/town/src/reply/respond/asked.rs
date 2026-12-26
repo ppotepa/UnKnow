@@ -183,8 +183,23 @@ pub(super) fn news_asked(a: &mut Arm) -> Out {
     let Arm { me, asker, g, now, reg, slow, tr, c, utt, player, .. } = *a;
     let ctx = &mut *a.ctx;
     let content = c?;
+    // "Is there work on the farm?": a job that is not of that place is told beside the answer, and is not the answer.
+    let elsewhere = |said: &SpeechPlan| player && answers::news::want(utt.act, content) == Some(answers::news::Want::Work)
+        && a.message.as_ref().is_some_and(|m| !crate::reply::covering::of_the_place(m, &crate::speech::default_tongue().said(said).0));
+    let beside = |said: SpeechPlan, basis: crate::basis::Basis| {
+        let ask = answers::news::Ask { me, asker, now, reg: direct(reg), g, mentioned: &[] };
+        let pay = answers::news::job_pay(&ask, &said).map(|pay| (pay, basis));
+        if let Some(out) = tr.beside {
+            out.borrow_mut().get_or_insert_with(Default::default).more = std::iter::once((said, basis)).chain(pay).collect();
+        }
+        resting_on(tr, crate::basis::Basis::Formula); mark(tr.trace, "work-elsewhere");
+        Some((lingua::response::Response::NoJobs.plan(direct(reg)), None, 3 + slow))
+    };
     if player && matches!(answers::news::want(utt.act, content), Some(answers::news::Want::Help | answers::news::Want::Work)) {
         if let Some(said) = posted_hands(me, asker, g, tr, reg) {
+            if elsewhere(&said) {
+                return beside(said, crate::basis::Basis::World("board"));
+            }
             resting_on(tr, crate::basis::Basis::World("board"));
             return Some((said, None, 3 + slow));
         }
@@ -209,6 +224,9 @@ pub(super) fn news_asked(a: &mut Arm) -> Out {
         said = answers::news::own_need(&ask).unwrap_or_else(|| answers::fallback::nobody_needs(reg));
     }
     said.register = direct(reg);
+    if said.certainty != Certainty::DontKnow && said.utt.act == Act::Assert && elsewhere(&said) {
+        return beside(said, crate::basis::Basis::Inferred("news"));
+    }
     resting_on(tr, if said.certainty == Certainty::DontKnow { crate::basis::Basis::Formula } else { crate::basis::Basis::Inferred("news") });
     // With `memory`: a word of what the teller thinks of those in a wrong it has told, in place of a second piece.
     if let (true, true, Some(out)) = (weighed && player, answers::news::want(utt.act, content) == Some(answers::news::Want::News), tr.beside) {

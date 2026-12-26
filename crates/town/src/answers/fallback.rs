@@ -295,7 +295,29 @@ pub(crate) fn unknown_slot(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan
 /// taken in.
 fn referable(act: Act, c: &Content) -> bool {
     use lingua::mcl::{Ent, Node};
+    // what is asked of the one asked themselves they know best, and what names nothing at all is no topic of a trade
+    let line = crate::speech::default_tongue().heard(&lingua::speech_plan::Reading { utt: lingua::speech_plan::Utterance { act, content: Some(c.clone()), cue: None }, confidence: 100, certainty: Certainty::Sure }).0;
+    let names = |e: &Ent| matches!(e, Ent::Desc { .. } | Ent::Kind(_) | Ent::Name(_) | Ent::Person(_) | Ent::Place(_) | Ent::Thing(_) | Ent::Entry(_));
+    if line.nodes.contains(&Node::En(Ent::Addressee)) || !line.nodes.iter().any(|n| matches!(n, Node::En(e) if names(e))) {
+        return false;
+    }
     let unread = c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(|m| m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Unknown))));
+    // How a time is ("Is it going to be a dry week?") and how long a thing stays as it is no trade knows.
+    let untold = c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(|m| {
+        use lingua::mcl::{implied, legend, Role};
+        let of = |id: &lingua::mcl::NodeId| match m.nodes.get(usize::from(id.0)) {
+            Some(Node::En(Ent::Desc { concept, .. })) => legend::get(*concept),
+            _ => None,
+        };
+        matches!(m.nodes.first(), Some(Node::Ev { concept, roles, .. }) if implied::is_state(*concept) && roles.iter().any(|(r, id)| match r {
+            Role::Theme | Role::Quality => of(id).is_some_and(|e| e.class == legend::Class::Time),
+            Role::Time => of(id).is_some_and(|e| e.name == "Duration"),
+            _ => false,
+        }))
+    });
+    if untold {
+        return false;
+    }
     match act {
         Act::AskWh(Wh::Why | Wh::When) => false,
         // who or what is at a place is seen there, not known by a trade

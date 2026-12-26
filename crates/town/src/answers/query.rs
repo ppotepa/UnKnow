@@ -365,14 +365,21 @@ fn gathered(q: &Query, question: &Message) -> Vec<Cand> {
             complete::neighbour(q, question, &mut found);
         }
     }
+    // "Why did you become a potter?": what gives no cause is no answer to it
+    found.retain(|c| crate::reply::covering::gives_a_cause(question, &c.found.message));
     found.sort_by(Cand::order);
     found
 }
 
 /// "What is it that keeps you up?", read as "what is something": a question of being that gives neither who nor what it is about.
-/// Everything held would answer it, so nothing does.
+/// Everything held would answer it, so nothing does. So it is of a state that is had toward a thing not named.
 fn of_nothing(m: &Message) -> bool {
     let Some((c, roles, _)) = event(m) else { return false };
+    // "Do you like that?", of a thing the reader has no name for: whatever one likes would answer it
+    let held = |r: Role| roles.iter().any(|(x, id)| *x == r && node(m, *id) == Some(&Node::En(Ent::Unknown)));
+    if m.act == MAct::AskIf && lingua::mcl::legend::name_of(c) != "Be" && (lingua::mcl::legend::name_of(c) == "Like" || lingua::mcl::implied::is_state(c)) && (held(Role::Theme) || held(Role::Patient)) {
+        return true;
+    }
     let mut open = false;
     lingua::mcl::legend::name_of(c) == "Be" && roles.iter().filter(|(r, _)| *r != Role::Time).all(|(_, id)| match node(m, *id) {
         Some(Node::En(Ent::Unknown)) => { open = true; true }

@@ -30,8 +30,12 @@ pub(crate) fn near(q: &Query, question: &Message, reg: Register, fits: &dyn Fn(&
             return Some(Near { plans, answers: true, partial: false });
         }
     }
-    if let Some(plan) = origin(question, reg) {
+    if let Some(plan) = origin(question, reg).or_else(|| done_by_all(question, reg)) {
         return Some(Near { plans: vec![(plan, Basis::World("kinds"))], answers: true, partial: false });
+    }
+    let kept = kept_for(question, reg);
+    if !kept.is_empty() {
+        return Some(Near { plans: kept.into_iter().map(|plan| (plan, Basis::World("kinds"))).collect(), answers: true, partial: false });
     }
     if let Some(plan) = of_character(q, question).and_then(|f| said_unasked(q, &f, reg)) {
         return Some(Near { plans: vec![(plan, Basis::Inferred("people"))], answers: true, partial: false });
@@ -153,6 +157,75 @@ fn origin(question: &Message, reg: Register) -> Option<SpeechPlan> {
         m.validate().ok()?;
         tongue.plan_of(&m, reg).filter(|p| tongue.preserves_plan(&m, p))
     })
+}
+
+/// A statement of the world's files said beside the question, or none where the language has no words for it.
+fn stated(question: &Message, event: &str, roles: Vec<(Role, Ent)>, reg: Register) -> Option<SpeechPlan> {
+    let mut nodes = vec![Node::Ev { concept: lingua::mcl::legend::concept(event)?, roles: Vec::new(), attrs: lingua::mcl::Attrs::NONE }];
+    let mut placed = Vec::new();
+    for (role, e) in roles {
+        placed.push((role, NodeId(u8::try_from(nodes.len()).ok()?)));
+        nodes.push(Node::En(e));
+    }
+    if let Some(Node::Ev { roles, .. }) = nodes.first_mut() {
+        *roles = placed;
+    }
+    let m = Message { act: MAct::Assert, certainty: MCertainty::Sure, nodes, names: Vec::new(), ..question.clone() }.canonical();
+    m.validate().ok()?;
+    let tongue = crate::speech::default_tongue();
+    tongue.plan_of(&m, reg).filter(|p| tongue.preserves_plan(&m, p))
+}
+
+/// How an entry of the world's files is said: by the legend's name of it, else as the entry.
+fn entry_said(files: &worldgraph::Graph, n: worldgraph::NodeId) -> Ent {
+    files.names_of("legend", n).find_map(lingua::mcl::legend::concept).filter(|&c| lingua::mcl::legend::get(c).is_some_and(|e| e.class != lingua::mcl::legend::Class::Event))
+        .map_or(Ent::Entry(files.key_of(n)), |c| Ent::Desc { concept: c, count: None, qualities: Vec::new(), of: None, given: false })
+}
+
+/// "Wool comes from sheep.", to "What are sheep kept for?": a kind of which the files give no use of its own is there for what comes
+/// from it, the other side of `comes_from`: the two the files hold strongest.
+fn kept_for(question: &Message, reg: Register) -> Vec<SpeechPlan> {
+    kept_kind(question).map_or(Vec::new(), |(entry, kind)| {
+        let files = worldgraph::graph();
+        let mut from: Vec<_> = files.rels.iter().filter(|r| r.b == entry && r.r == "comes_from" && files.words.noun(r.a).is_some()).collect();
+        from.sort_by_key(|r| std::cmp::Reverse(r.w));
+        from.into_iter().filter_map(|r| stated(question, "Come", vec![(Role::Agent, entry_said(files, r.a)), (Role::Source, kind.clone()), (Role::Goal, Ent::Unknown)], reg)).take(2).collect()
+    })
+}
+
+/// The kind of thing whose keeping or use is asked the purpose of.
+fn kept_kind(question: &Message) -> Option<(worldgraph::NodeId, Ent)> {
+    let (concept, roles, attrs) = event(question)?;
+    if question.act != MAct::AskWh || !matches!(asked_role(question), Some(Role::Purpose | Role::Cause)) || attrs.negative || tense(attrs) != Tense::Now
+        || !matches!(lingua::mcl::legend::name_of(concept), "Use" | "Keep" | "Have" | "Own") {
+        return None;
+    }
+    let Node::En(thing) = node(question, roles.iter().find(|(r, _)| matches!(r, Role::Theme | Role::Patient))?.1)? else { return None };
+    super::super::restated::kind_of(thing)
+}
+
+/// "Carpenters eat bread.", to "What do carpenters eat?": what people of a trade do as everyone does, by what the entry of the
+/// doing puts in the role asked.
+fn done_by_all(question: &Message, reg: Register) -> Option<SpeechPlan> {
+    let (concept, roles, attrs) = event(question)?;
+    let asked = asked_role(question).filter(|r| matches!(r, Role::Theme | Role::Patient))?;
+    if question.act != MAct::AskWh || attrs.negative || attrs.modality != Modality::None || tense(attrs) != Tense::Now {
+        return None;
+    }
+    let Node::En(who) = node(question, roles.iter().find(|(r, _)| *r == Role::Agent)?.1)? else { return None };
+    let (entry, _) = super::super::restated::kind_of(who)?;
+    let files = worldgraph::graph();
+    if files.node(entry).dom != "person" || matches!(who, Ent::Desc { given: true, .. }) {
+        return None;
+    }
+    let name = lingua::mcl::legend::name_of(concept);
+    let doing = files.by_name(&name.to_lowercase()).filter(|&n| files.node(n).dom == "activity")?;
+    let what = files.fixed(doing, "theme").or_else(|| files.fixed(doing, "target"))?;
+    let them = match who {
+        Ent::Desc { concept, .. } => Ent::Desc { concept: *concept, count: None, qualities: vec![lingua::mcl::legend::concept("Plural")?], of: None, given: false },
+        other => other.clone(),
+    };
+    stated(question, name, vec![(Role::Agent, them), (asked, entry_said(files, what))], reg)
 }
 
 /// From this familiarity on a resident knows what another is like (`people::manner`).

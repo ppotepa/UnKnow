@@ -13,6 +13,7 @@ struct Town {
     soc: Society,
     projects: crate::project::Projects,
     stands: Vec<Stand>,
+    requests: Vec<crate::request::Request>,
 }
 
 fn town() -> Town {
@@ -22,7 +23,7 @@ fn town() -> Town {
     let soc = Society::from_world(sim.world(), persona, sim.now());
     let mut stands = resident_stands(&sim);
     stands.push(Stand::outdoors(PersonId(sim.world().people.len() as u32), Pos::new(0, 0)));
-    Town { sim, soc, projects: crate::project::Projects::new(), stands }
+    Town { sim, soc, projects: crate::project::Projects::new(), stands, requests: Vec::new() }
 }
 
 /// The message a line is read as, the arm that answered it and the sentences of the reply.
@@ -32,7 +33,7 @@ fn reply_to(t: &Town, me: PersonId, line: &str) -> (String, String, Vec<String>)
 
 /// The same from one who is as willing as `bias` makes them, and listens as well as `listening` says.
 fn reply_as(t: &Town, me: PersonId, line: &str, bias: i8, listening: Option<u8>) -> (String, String, Vec<String>) {
-    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &t.requests };
     let cell = std::cell::RefCell::new(crate::trace::Trace::default());
     let tr = Trade { guard_sales: true, organic: true, basis: true, intent: true, canon: true, ladder: true, worldgraph: true, wide_memory: true, focus_on: true, peel: true, orders: true, listening, trace: Some(&cell), ..Trade::OLD };
     let mut ctx = know::context::Context::new(1);
@@ -142,10 +143,83 @@ fn no_line_of_a_visitor_goes_without_a_reply() {
 #[test]
 fn a_question_that_names_nothing_is_none_about_the_one_asked() {
     let t = town();
-    for line in ["What is it that keeps you up?", "What is a hayloft, and what is it for?", "What is a splice, and what is it for?", "What is it?"] {
+    for line in ["Back to the worry, what is it that keeps you up?", "What is it that keeps you up?", "What is a hayloft, and what is it for?", "What is a splice, and what is it for?", "What is it?"] {
         for me in 0..8 {
             let (read, arm, said) = reply_to(&t, PersonId(me), line);
-            assert!(!said.is_empty() && !said.iter().any(|x| x.starts_with("I'm ") || x.starts_with("I am ")), "{me} {line} [{arm}] {read}: {said:?}");
+            assert!(!said.is_empty() && !said.iter().any(|x| x.contains("sk the ") || x.starts_with("I'm ") || x.starts_with("I am ")), "{me} {line} [{arm}] {read}: {said:?}");
         }
+    }
+}
+
+#[test]
+fn a_thing_asked_by_itself_is_answered_of_itself() {
+    let t = town();
+    for me in 0..8 {
+        for (line, of) in [("Do you like fish?", "fish"), ("Do you like candles?", "candle")] {
+            let (read, arm, said) = reply_to(&t, PersonId(me), line);
+            assert!(said.join(" ").contains(of) && !said.join(" ").contains("don't like"), "{me} {line} [{arm}] {read}: {said:?}");
+        }
+        for line in ["What do you think of that?", "Do you like it?"] {
+            let (read, arm, said) = reply_to(&t, PersonId(me), line);
+            let said = said.join(" ");
+            assert!(!said.is_empty() && !said.starts_with("I like") && !said.contains("likings"), "{me} {line} [{arm}] {read}: {said}");
+        }
+    }
+}
+
+#[test]
+fn nobody_is_sent_to_a_trade_for_the_weather_or_a_span_of_time() {
+    let t = town();
+    for line in ["Is it going to be a dry week?", "Will the summer be long?", "How long does a candle last?", "How long will the bread keep?"] {
+        for me in [0, 3, 5] {
+            let (read, arm, said) = reply_to(&t, PersonId(me), line);
+            assert!(!said.is_empty() && !said.iter().any(|x| x.starts_with("Ask the")), "{me} {line} [{arm}] {read}: {said:?}");
+        }
+    }
+}
+
+#[test]
+fn why_is_answered_by_a_cause_only() {
+    let t = town();
+    for line in ["Why did you choose to be a potter in a town like this?", "Why is there a village?", "Why is there a king?"] {
+        for me in [0, 3, 5] {
+            let (read, arm, said) = reply_to(&t, PersonId(me), line);
+            assert!(!said.is_empty() && !said.iter().any(|x| x.contains("There is a ")), "{me} {line} [{arm}] {read}: {said:?}");
+        }
+    }
+}
+
+#[test]
+fn a_job_of_no_place_is_not_the_work_of_the_place_asked() {
+    let mut t = town();
+    let me = PersonId(0);
+    let want = know::claim::Claim::from_gist(&world::Gist::new("Mend").patient(world::Who::Town));
+    t.requests.push(crate::request::Request { id: 1, want, author: me, backers: vec![(me, 8)], day: 0, mark: 0, terms: Vec::new(), done: None, by: None, lapsed: false, false_claim: false, gone: None });
+    let farm = t.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Farm).expect("a farm").name.clone();
+    for line in [format!("Is there work at {farm}?"), "Is there any work on the farm?".to_string(), "Is there any work at the mill?".to_string()] {
+        let (read, arm, said) = reply_to(&t, me, &line);
+        assert!(said[0].contains("don't know of any jobs"), "{line} [{arm}] {read}: {said:?}");
+    }
+    let (read, arm, said) = reply_to(&t, me, "Is there any work?");
+    assert!(said[0].contains("help"), "[{arm}] {read}: {said:?}");
+}
+
+#[test]
+fn what_people_of_a_trade_eat_is_told_from_the_files() {
+    let t = town();
+    for (line, words) in [("What do carpenters eat?", "eat bread"), ("What do farmers eat around here?", "eat bread")] {
+        for me in [0, 3] {
+            let (read, arm, said) = reply_to(&t, PersonId(me), line);
+            assert!(said.join(" ").to_lowercase().contains(words), "{me} {line} [{arm}] {read}: {said:?}");
+        }
+    }
+}
+
+#[test]
+fn a_hand_nobody_needs_is_denied() {
+    let t = town();
+    for me in [0, 3, 5] {
+        let (read, arm, said) = reply_to(&t, PersonId(me), "Do you need anyone to carry the grain to the mill?");
+        assert!(said.join(" ").contains("need") && !said.join(" ").contains("job"), "{me} [{arm}] {read}: {said:?}");
     }
 }

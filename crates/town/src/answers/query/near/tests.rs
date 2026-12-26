@@ -247,3 +247,15 @@ fn traits_of(t: &Town, of: PersonId, quality: &str) -> bool {
     let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
     traits::traits_of(traits::whose(&g, of).expect("a person")).into_iter().any(|x| x.quality == quality && x.holds)
 }
+
+#[test]
+fn a_kind_with_no_use_of_its_own_is_kept_for_what_comes_from_it() {
+    let t = town();
+    let files = worldgraph::graph();
+    for (kind, comes) in [("sheep", "wool"), ("cow", "beef")] {
+        let key = files.key_of(files.by_name(kind).expect("an animal"));
+        let asked = |event: &str| format!("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev {event} agent:n1 theme:n2 purpose:n3 | n1 En unknown | n2 En entry:{} | n3 En asked", files.node(files.by_key(key).expect("the entry")).id);
+        let (texts, answers) = said(&t, PersonId(0), &asked("Use")).unwrap_or_else(|| panic!("{kind}"));
+        assert!(answers && texts.join(" ").to_lowercase().contains(comes) && texts[0].contains(kind), "{texts:?}");
+    }
+}

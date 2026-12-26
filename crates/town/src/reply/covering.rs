@@ -78,6 +78,29 @@ pub(crate) fn cover(question: &Message, answer: &Message) -> Cover {
     }
 }
 
+/// Whether an answer to "why" gives a cause: a role of cause that is filled, or a clause joined by a reason. True of any other question.
+pub(crate) fn gives_a_cause(question: &Message, answer: &Message) -> bool {
+    let causes = |m: &Message| m.nodes.iter().filter_map(|n| match n {
+        Node::Ev { roles, .. } => roles.iter().find(|(r, _)| *r == Role::Cause).and_then(|(_, id)| node(m, *id)).cloned(),
+        _ => None,
+    }).collect::<Vec<_>>();
+    let asked = Node::En(Ent::Asked);
+    !(question.act == Act::AskWh && causes(question).contains(&asked)) || causes(answer).iter().any(|n| *n != asked)
+        || matches!(answer.nodes.first(), Some(Node::Op { op: lingua::mcl::Op::Because, .. }))
+}
+
+/// Whether the answer is of the place the question names. True of a question that names none.
+pub(crate) fn of_the_place(question: &Message, answer: &Message) -> bool {
+    let Some(Node::Ev { roles, .. }) = question.nodes.first() else { return true };
+    roles.iter().filter(|(r, _)| *r == Role::Place).filter_map(|&(r, id)| node(question, id).map(|n| (r, n)))
+        .filter(|(_, n)| concrete(n) && concept_of(n).is_none_or(|c| !matches!(legend::name_of(c), "Town" | "Here" | "Near")))
+        // another kind of place is another place, though both are places
+        .all(|(r, n)| match concept_of(n) {
+            Some(c) => answer.nodes.iter().any(|x| matches!(x, Node::En(Ent::Place(_) | Ent::Name(_))) || concept_of(x).is_some_and(|k| kin_events(k, c))),
+            None => meets(question, r, n, answer),
+        })
+}
+
 fn node(m: &Message, id: NodeId) -> Option<&Node> {
     m.nodes.get(usize::from(id.0))
 }

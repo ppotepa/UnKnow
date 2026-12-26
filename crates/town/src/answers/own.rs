@@ -196,6 +196,12 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         // "Do you enjoy sewing?" asks of a doing, which the flat content does not hold: no liking of a thing answers it.
         (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && likes_a_doing(c) => None,
         (Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && trade::one_of_trade(c).is_some() => Some(Want::LikesOne(trade::one_of_trade(c)?)),
+        // Of a thing the reader could not name ("What do you think of that?") it is no question of what is liked in general.
+        (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee
+            && ![&c.patient, &c.thing].into_iter().any(|x| match x {
+                Arg::Thing { concept, .. } => *concept != Concept::Thing,
+                x => act != Act::AskIf && *x == Arg::Asked,
+            }) => None,
         // "Have you ever been in love?" asks of the past: nothing held answers it, and a liking of now is no answer.
         (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_)) && c.patient != Arg::Speaker && c.thing != Arg::Speaker
             && !c.frame.as_ref().and_then(|frame| frame.tense).is_some_and(|tense| tense == lingua::mcl::Tense::Past) => {
@@ -461,38 +467,31 @@ fn likes(a: &Ask, asked: Option<Concept>) -> Option<SpeechPlan> {
         Some(_) if trade_opinion.is_some() => trade_opinion?,
         // A kind the world's files call dangerous is not liked.
         Some(c) if selfmodel::fears::danger_of(c) >= selfmodel::fears::DANGEROUS_AT => like(c).negated(true).said(),
-        // Anything else is no dislike: the list holds what one is fond of, not all one thinks of. The nearest of it is said.
-        Some(c) => match nearest_liked(c, &mine) {
-            Some(near) => like(near).said(),
-            None => no_strong_liking(a.reg)?,
-        },
+        // Anything else is no dislike: the list holds what one is fond of, not all one thinks of.
+        Some(c) => no_liking_held(a, c)?,
         None => like(*mine.get(draw(a.g, a.me, a.asker, a.now, 3, mine.len()))?).said(),
     })
 }
 
-/// The liked thing nearest to the one asked about: of what serves for the same thing in the world's files, the one that shares
-/// the closest kind with it.
-fn nearest_liked(asked: Concept, mine: &[Concept]) -> Option<Concept> {
-    let files = worldgraph::graph();
-    let entry = |c: Concept| match files.named("legend", lingua::mcl::legend::name_of(c.mcl()))? {
-        worldgraph::Named::Concept(n) => Some(n),
-        _ => None,
-    };
-    let of = entry(asked)?;
-    let uses = files.linked(of, "used_for");
-    let above = |n| std::iter::successors(Some(n), |&x| files.node(x).parent);
-    mine.iter().filter_map(|&c| {
-        let n = entry(c)?;
-        let alike = files.linked(n, "used_for").iter().any(|u| uses.contains(u));
-        let shared = above(n).find(|&x| above(of).any(|y| y == x))?;
-        alike.then_some((files.node(shared).depth, c))
-    }).max_by_key(|&(depth, _)| depth).map(|(_, c)| c)
-}
-
-/// "I don't have strong likings.": what one says of a thing its list of likings does not touch.
-fn no_strong_liking(reg: Register) -> Option<SpeechPlan> {
-    let m = lingua::mcl::Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Liking q:Strong").ok()?;
-    crate::speech::default_tongue().plan_of(&m, reg)
+/// "I can't say that I like fish.": what one says of a thing its list of likings does not touch.
+fn no_liking_held(a: &Ask, c: Concept) -> Option<SpeechPlan> {
+    use lingua::mcl::{legend, Act as MAct, Attrs, Certainty, Ent, Message, Modality, Node, NodeId, Role, Source};
+    let m = Message {
+        act: MAct::Assert,
+        speaker: Ent::Speaker,
+        addressee: Ent::Addressee,
+        certainty: Certainty::Sure,
+        source: Source::None,
+        nodes: vec![
+            Node::Ev { concept: legend::concept("Say")?, roles: vec![(Role::Agent, NodeId(1)), (Role::Topic, NodeId(2))], attrs: Attrs { modality: Modality::Can, negative: true, ..Attrs::NONE } },
+            Node::En(Ent::Speaker),
+            Node::Ev { concept: legend::concept("Like")?, roles: vec![(Role::Agent, NodeId(1)), (Role::Theme, NodeId(3))], attrs: Attrs::NONE },
+            Node::En(Ent::Desc { concept: c.mcl(), count: None, qualities: Vec::new(), of: None, given: false }),
+        ],
+        names: Vec::new(),
+    }.canonical();
+    m.validate().ok()?;
+    crate::speech::default_tongue().plan_of(&m, a.reg)
 }
 
 /// Whether the concept is the resident's own town, its home or its trade.
