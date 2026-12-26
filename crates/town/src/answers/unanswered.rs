@@ -26,7 +26,7 @@ use world::PlaceKind;
 use lingua::say::{Np, Say};
 use lingua::speech_plan::SpeechPlan;
 use lingua::concepts::Concept;
-use worldgraph::{graph, Named};
+use worldgraph::{graph, Named, NodeId as GraphNode};
 
 use super::habit;
 use super::me::Me;
@@ -155,6 +155,8 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
             let words = lingua::response::Response::Agreed;
             Some(Answer { plan: words.plan(a.reg), more: Vec::new(), words: Some(words) })
         }
+        // "I need a horseshoe.": who makes it says whether they have one; anybody else says who does.
+        MAct::Assert if by_speaker && !attrs.negative && name == "Need" && needs(a, m).is_some() => needs(a, m),
         MAct::Request | MAct::Order if asked_of_me && !attrs.negative && name == "Make" && matches!(role(Role::Theme), Some(Node::En(Ent::Entry(_)))) => ordered(a, role(Role::Theme)?),
         MAct::Request | MAct::Order if asked_of_me && MAKING.contains(&name) => match thing_of(role(Role::Theme)) {
             Some(thing) => made(a, *concept, thing),
@@ -412,6 +414,48 @@ fn thing_of(node: Option<&Node>) -> Option<lingua::mcl::Concept> {
     }
 }
 
+/// The answer to one who needs a thing, from what the asked one holds and makes and who of the town makes it.
+fn needs(a: &Ask, m: &Message) -> Option<Answer> {
+    let theme = crate::reply::theme_named(m)?;
+    let gr = graph();
+    let node = match theme {
+        Ent::Entry(key) => gr.by_key(*key)?,
+        Ent::Desc { concept, of: None, .. } | Ent::Kind(concept) => match gr.named("legend", legend::name_of(*concept))? {
+            Named::Concept(node) => node,
+            _ => return None,
+        },
+        _ => return None,
+    };
+    let mine = a.g.sim.world().people.get(a.me.index()).and_then(|p| crate::graph_view::trade_entry(&p.trade));
+    let made_here = mine.is_some_and(|k| makers_of(node).into_iter().any(|x| gr.under(k, &gr.node(x).id)));
+    let item = crate::graph_view::item_of_entry(gr, node);
+    let held = item.is_some() && crate::reply::GOODS.iter().filter(|k| crate::reply::item_of(**k) == item).any(|k| !crate::reply::own_things(a.g, a.me, *k).is_empty());
+    // a thing nobody is known to make or hold is not spoken for
+    let other = maker(a, node);
+    if !held && !made_here && other.is_none() {
+        return None;
+    }
+    let made = made_here && !held;
+    let said = Message {
+        act: MAct::Assert,
+        speaker: Ent::Speaker,
+        addressee: Ent::Addressee,
+        certainty: lingua::mcl::Certainty::Sure,
+        source: lingua::mcl::Source::None,
+        nodes: vec![
+            Node::Ev { concept: legend::concept(if made { "Make" } else { "Have" })?, roles: vec![(Role::Agent, NodeId(1)), (Role::Theme, NodeId(2))],
+                attrs: lingua::mcl::Attrs { tense: Some((Tense::Now, None)), negative: !held && !made, modality: if made { Modality::Can } else { Modality::None }, ..lingua::mcl::Attrs::NONE } },
+            Node::En(Ent::Speaker),
+            Node::En(theme.clone()),
+        ],
+        names: Vec::new(),
+    }
+    .canonical();
+    said.validate().ok()?;
+    let plan = habit::worded(crate::speech::default_tongue().plan_of(&said, a.reg)?, said)?;
+    Some(Answer { plan, more: if held || made { Vec::new() } else { other.into_iter().collect() }, words: None })
+}
+
 /// "Can you make me a sword?": a thing the legend has no name for. The trade that makes it has none ready; any other cannot.
 fn ordered(a: &Ask, theme: &Node) -> Option<Answer> {
     let Node::En(Ent::Entry(key)) = theme else { return None };
@@ -449,21 +493,34 @@ fn made(a: &Ask, deed: lingua::mcl::Concept, thing: lingua::mcl::Concept) -> Opt
     }
     let cannot = Say::new(Act::Assert, lingua::concepts::from_mcl(deed)?).agent(Np::Speaker).thing(Np::A(kind))
         .verb_group(None, None, lingua::mcl::Modality::Can).no().register(a.reg).said();
-    Some(Answer { plan: cannot, more: maker(a, thing).into_iter().collect(), words: None })
+    let more = match graph().named("legend", legend::name_of(thing)) {
+        Some(Named::Concept(node)) => maker(a, node),
+        _ => None,
+    };
+    Some(Answer { plan: cannot, more: more.into_iter().collect(), words: None })
 }
 
 /// "The smith makes knives.": who of the town, or what trade, makes a thing, when the graph names one other than the asked.
-fn maker(a: &Ask, thing: lingua::mcl::Concept) -> Option<SpeechPlan> {
+fn maker(a: &Ask, node: GraphNode) -> Option<SpeechPlan> {
     let gr = graph();
-    let Some(Named::Concept(node)) = gr.named("legend", legend::name_of(thing)) else { return None };
-    let act = gr.makers(node).into_iter().find(|&x| gr.act_spec(x).is_some_and(|y| y.0 == "make") && gr.doer_of(&gr.resolve(x)).is_some())?;
-    let kind = gr.doer_of(&gr.resolve(act))?;
+    let kind = *makers_of(node).first()?;
     let mine = a.g.sim.world().people.get(a.me.index()).and_then(|p| crate::graph_view::trade_entry(&p.trade));
     if mine.is_some_and(|k| gr.under(k, &gr.node(kind).id)) {
         return None;
     }
     let ask = habit::Ask { me: a.me, asker: a.asker, reg: a.reg, g: a.g, tr: a.tr, tongue: crate::speech::default_tongue() };
     habit::who_makes(&ask, gr, kind, node)
+}
+
+/// The kinds of people who make a thing: who does the activity that results in it, else whom its entry says it is made by.
+fn makers_of(node: GraphNode) -> Vec<GraphNode> {
+    let gr = graph();
+    let doers: Vec<GraphNode> = gr.makers(node).into_iter().filter(|&x| gr.act_spec(x).is_some_and(|y| y.0 == "make")).filter_map(|x| gr.doer_of(&gr.resolve(x))).filter(|&k| gr.node(k).id != "person").collect();
+    if doers.is_empty() {
+        gr.dim_val(&gr.node(node).eff, "made_by").and_then(|v| gr.by_name(v)).into_iter().collect()
+    } else {
+        doers
+    }
 }
 
 #[cfg(test)]

@@ -224,19 +224,26 @@ pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Contex
     Some((cost_plan_with(concept, id, count, coins, reg, in_focus), None, 4 + slow))
 }
 
+/// The thing a message speaks of as the theme of its first event, whether or not the older content can hold it: a noun
+/// that only an entry of the world's files has ("jug", "oak") comes as `Ent::Entry`.
+pub(crate) fn theme_named(m: &lingua::mcl::Message) -> Option<&lingua::mcl::Ent> {
+    let Some(lingua::mcl::Node::Ev { roles, .. }) = m.nodes.first() else { return None };
+    let id = roles.iter().find(|r| r.0 == lingua::mcl::Role::Theme)?.1;
+    match m.nodes.get(usize::from(id.0))? {
+        lingua::mcl::Node::En(ent @ (lingua::mcl::Ent::Desc { .. } | lingua::mcl::Ent::Kind(_) | lingua::mcl::Ent::Entry(_))) => Some(ent),
+        _ => None,
+    }
+}
+
 /// The line's content with the thing whose price is asked. A noun the content did not keep ("How much is the big jug?")
 /// is taken from the message; a "one" with a quality ("a small one") is the thing last spoken of. A price is then told
 /// of that thing or of none.
 pub(crate) fn thing_asked(m: Option<&lingua::mcl::Message>, c: &Content, ctx: &Context) -> Content {
     let mut out = c.clone();
-    let theme = m.and_then(|m| {
-        let Some(lingua::mcl::Node::Ev { roles, .. }) = m.nodes.first() else { return None };
-        let id = roles.iter().find(|r| r.0 == lingua::mcl::Role::Theme)?.1;
-        match m.nodes.get(usize::from(id.0))? {
-            lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept, .. }) => lingua::concepts::from_mcl(*concept),
-            _ => None,
-        }
-    });
+    let theme = match m.and_then(theme_named) {
+        Some(lingua::mcl::Ent::Desc { concept, .. }) => lingua::concepts::from_mcl(*concept),
+        _ => None,
+    };
     let found = match (&c.thing, theme) {
         (Arg::Unknown, Some(x)) if x != Concept::Thing => Some(x),
         (Arg::Thing { concept: Concept::Thing, .. }, _) if c.quality.is_some() => {

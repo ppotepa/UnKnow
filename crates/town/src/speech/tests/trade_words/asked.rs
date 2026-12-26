@@ -89,3 +89,12 @@ fn the_everyday_lines_get_a_reply() {
     }
     assert!(failed.is_empty(), "{failed:#?}");
 }
+
+#[test]
+fn one_who_needs_a_ware_of_another_trade_hears_who_makes_it() {
+    check(&[
+        ("potter", "I need a candle.", "A chandler makes a candle.", ""),
+        ("potter", "I need a barrel.", "The cooper makes a barrel.", ""),
+        ("host", "I need a basket.", "I don't have baskets.", "What do you mean"),
+    ]);
+}

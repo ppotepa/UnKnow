@@ -315,7 +315,17 @@ pub(crate) fn who_makes(a: &Ask, g: &Graph, kind: GraphNode, thing: GraphNode) -
     }
     let said = Message { act: MAct::Assert, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: MCertainty::Sure, source: MSource::None, nodes, names: Vec::new() }.canonical();
     said.validate().ok()?;
-    a.tongue.plan_of(&said, a.reg)
+    worded(a.tongue.plan_of(&said, a.reg)?, said)
+}
+
+/// A plan whose thing the older content cannot hold (a noun only an entry of the files has) carries its message,
+/// from which the line is worded.
+pub(crate) fn worded(mut plan: SpeechPlan, said: Message) -> Option<SpeechPlan> {
+    let c = plan.utt.content.as_mut()?;
+    if c.thing == lingua::say::Arg::Unknown {
+        c.frame = Some(lingua::speech_plan::Frame { tense: None, aspect: None, modality: lingua::mcl::Modality::None, act: None, message: Some(Box::new(said)) });
+    }
+    Some(plan)
 }
 
 /// 2. The trade: the answer to a question about making or selling a thing.
