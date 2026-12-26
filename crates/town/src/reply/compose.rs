@@ -54,7 +54,7 @@ pub(crate) fn compose(turn: Turn, heard: &Heard, me: PersonId, asker: PersonId, 
 fn filled(turn: &mut Turn, heard: &Heard, tr: &Trade) {
     let tongue = crate::speech::default_tongue();
     let keep: Vec<bool> = turn.parts.iter()
-        .map(|p| p.deed.is_some() || p.response.is_some() || !names_nothing(&tongue.said(&p.said.plan).0))
+        .map(|p| p.deed.is_some() || p.response.is_some() || carries_words(&p.said.plan) || !names_nothing(&tongue.said(&p.said.plan).0))
         .collect();
     if keep.iter().all(|k| *k) {
         return;
@@ -71,6 +71,12 @@ fn filled(turn: &mut Turn, heard: &Heard, tr: &Trade) {
     let asked = heard.message.is_some_and(|m| matches!(m.act, MAct::AskIf | MAct::AskWh));
     let plan = if asked { Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).no().register(reg).said() } else { super::reaction::understood(reg) };
     *turn = Turn::one(plan, None, turn.latency);
+}
+
+/// Whether the plan says its words as a name (the calendar's day, an hour): its message holds only unknowns there.
+fn carries_words(plan: &SpeechPlan) -> bool {
+    use lingua::say::Arg;
+    plan.utt.content.as_ref().is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.place].iter().any(|a| matches!(a, Arg::Name(_))))
 }
 
 /// Whether a statement or a question has nobody and nothing where it has to name one. Only those: a courtesy, a feeling,

@@ -50,3 +50,12 @@ fn an_order_to_hold_ones_tongue_is_never_met_with_a_yes() {
         assert!(!said.is_empty() && said != "Yes.", "{line} -> {said}");
     }
 }
+
+#[test]
+fn words_said_as_a_name_are_a_reply() {
+    for (line, words) in [("What day is it today?", "day of"), ("What day is it?", "day of"), ("What time is it?", "")] {
+        let said = said_to(line);
+        println!("NAME {line} => {said}");
+        assert!(said.contains(words) && !said.is_empty() && !said.ends_with("I see.") && said != "I don't know.", "{line} -> {said}");
+    }
+}
