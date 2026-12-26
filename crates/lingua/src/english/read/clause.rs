@@ -4,7 +4,10 @@
 //! before a dependent one, what the speaker says of themself before the rest, the last before the first.
 //!
 //! Nothing is taken out of a part that would do something (a request, an offer, a promise, a deal, a tale of somebody
-//! else's deed), nor where what is left unread denies, sets a condition, or offers another choice that changes it.
+//! else's deed), nor where what is left unread denies, sets a condition, or offers another choice that changes it. Nor is a
+//! question taken without the clause that says of what time it asks, or answered as if it were a statement.
+//!
+//! Thanks, sorry, a greeting and a farewell are parts of their own: they are answered beside the clause, or alone.
 
 use super::*;
 use crate::english::graph::classes::{classify, Word};
@@ -15,6 +18,8 @@ use crate::mcl::Certainty;
 const JOINTS: [&str; 17] = word_list!(CLAUSE_JOINTS);
 const CONDITIONS: [&str; 3] = word_list!(CLAUSE_CONDITIONS);
 const DENIALS: [&str; 9] = word_list!(CLAUSE_DENIALS);
+const TIMES: [&str; 6] = word_list!(CLAUSE_TIMES);
+const SAID: [&str; 1] = word_list!(CLAUSE_SAID);
 
 /// Whether a reader took the whole line.
 pub(super) fn whole(a: &Analysis) -> bool {
@@ -116,6 +121,10 @@ fn read(text: &str, piece: &Piece, asks: bool, cx: &LanguageContext) -> Option<A
     let dependent = dependent(piece);
     let w = classify(words);
     let opens = w.first().is_some_and(|w| is(w, &["WH", "COP", "DO", "HAVE", "MOD"]));
+    // "is it true": what "it" is stands before this line, not among what a clause alone can name
+    if w.iter().any(|w| SAID.contains(&w.text.as_str())) && w.iter().any(|w| is(w, &["PRON"])) {
+        return None;
+    }
     let line = format!("{words}{}", if opens || asks && !dependent { "?" } else { "." });
     let a = super::analyze(&line, cx);
     if !whole(&a) || !a.class_only.is_empty() || a.sentences.len() > 1 || !harmless(&a.readings[0]) {
@@ -131,7 +140,9 @@ fn read(text: &str, piece: &Piece, asks: bool, cx: &LanguageContext) -> Option<A
     let leans = stated && w.last().is_some_and(|w| is(w, &["COP", "DO", "HAVE", "MOD", "NOT"]));
     // a dependent clause by itself says something only of the speaker
     let own = c.agent == Arg::Speaker || c.patient == Arg::Speaker;
-    (!hedge && !leans && (!dependent || stated && own)).then_some(a)
+    // a question is never met as a statement
+    let turned = stated && (opens || asks && !dependent);
+    (!hedge && !leans && !turned && (!dependent || stated && own)).then_some(a)
 }
 
 /// Whether the piece hangs on another: what joins it subordinates.
@@ -139,12 +150,18 @@ fn dependent(p: &Piece) -> bool {
     !p.joint.iter().all(|j| matches!(j.as_str(), "and" | "but" | "or" | "so" | "yet"))
 }
 
-/// The line taken by the best of its clauses; none where it has one clause, or none may be taken.
-pub(super) fn by_clause(text: &str, unknown: &[(usize, usize)], cx: &LanguageContext) -> Option<Analysis> {
-    let pieces = pieces(text, unknown);
-    if pieces.len() < 2 {
-        return None;
-    }
+/// A piece that is thanks, sorry, a greeting or a farewell, read by itself.
+fn courtesy(text: &str, piece: &Piece, cx: &LanguageContext) -> Option<Analysis> {
+    let a = super::analyze(&format!("{}.", &text[piece.from..piece.to]), cx);
+    (whole(&a) && a.sentences.len() <= 1 && social_part(a.readings[0].utt.act)).then_some(a)
+}
+
+fn social_part(act: Act) -> bool {
+    matches!(act, Act::Greet | Act::Farewell | Act::Thank | Act::Apologize)
+}
+
+/// The best of the clauses that may stand for the line, and which piece it is.
+fn best(text: &str, pieces: &[Piece], cx: &LanguageContext) -> Option<(usize, Analysis)> {
     let asks = text.trim_end().ends_with('?');
     let choice = pieces.iter().position(|p| p.joint.iter().any(|j| j == "or"));
     let found = pieces.iter().enumerate().filter(|&(at, _)| choice.is_none_or(|or| at < or)).filter_map(|(at, p)| {
@@ -161,31 +178,85 @@ pub(super) fn by_clause(text: &str, unknown: &[(usize, usize)], cx: &LanguageCon
         }
         let main = !dependent(p);
         let own = r.utt.content.as_ref().is_some_and(|c| c.agent == Arg::Speaker || c.patient == Arg::Speaker);
-        Some(((question, main, own, at), a, (p.from, p.to)))
-    }).max_by_key(|(rank, ..)| *rank)?;
-    let (_, mut a, (from, to)) = found;
+        Some(((question, main, own, at), a))
+    }).max_by_key(|(rank, _)| *rank)?;
+    let ((question, _, _, at), a) = found;
+    // "where did you live before you came": without the clause of time the question asks of another time
+    let timed = |p: &Piece| p.joint.iter().any(|j| TIMES.contains(&j.as_str())) && verbal(&text[p.from..p.to]);
+    if question && pieces.iter().enumerate().any(|(i, p)| i != at && timed(p)) {
+        return None;
+    }
     let dropped_choice = choice.map(|or| pieces[or].from);
-    let left = [(0, from), (to, text.len())];
-    for (start, end) in left {
+    for (start, end) in [(0, pieces[at].from), (pieces[at].to, text.len())] {
         // the other choice that was dropped is no part of what must not deny
-        let checked = dropped_choice.filter(|&at| at >= start && at < end).map_or(end, |at| at);
+        let checked = dropped_choice.filter(|&c| c >= start && c < end).unwrap_or(end);
         if turns(&text[start..checked]) {
             return None;
         }
     }
-    super::lines::stand_for(text, &mut a);
-    for r in a.readings.iter_mut().chain(a.sentences.iter_mut()) {
-        r.certainty = r.certainty.max(Certainty::Guess);
+    Some((at, a))
+}
+
+/// The line taken by the best of its clauses and its words of courtesy; none where it has one part, or none may be taken.
+pub(super) fn by_clause(text: &str, unknown: &[(usize, usize)], cx: &LanguageContext) -> Option<Analysis> {
+    let pieces = pieces(text, unknown);
+    if pieces.len() < 2 {
+        return None;
     }
-    for (start, end) in left {
-        let words = text[start..end].trim_matches(|c: char| !c.is_alphanumeric());
+    // "if so, goodbye" is no farewell: nothing after a condition is taken for one
+    let free = pieces.iter().take_while(|p| !p.joint.iter().any(|j| CONDITIONS.contains(&j.as_str())));
+    let mut taken: Vec<(usize, Analysis)> = free.enumerate().filter_map(|(i, p)| Some((i, courtesy(text, p, cx)?))).collect();
+    if let Some((at, mut a)) = best(text, &pieces, cx) {
+        for r in a.readings.iter_mut().chain(a.sentences.iter_mut()) {
+            r.certainty = r.certainty.max(Certainty::Guess);
+        }
+        taken.retain(|t| t.0 != at);
+        taken.push((at, a));
+        taken.sort_by_key(|t| t.0);
+    }
+    let used: Vec<(usize, usize)> = taken.iter().map(|(i, _)| (pieces[*i].from, pieces[*i].to)).collect();
+    let mut a = join(text, &pieces, taken)?;
+    let mut from = 0;
+    for &(start, end) in used.iter().chain([&(text.len(), text.len())]) {
+        let words = text[from..start].trim_matches(|c: char| !c.is_alphanumeric());
         if !words.is_empty() {
-            let at = start + text[start..end].find(words).unwrap_or(0);
+            let at = from + text[from..start].find(words).unwrap_or(0);
             a.marks.push(Mark { kind: Kind::Unread, text: words.to_string(), span: (at, at + words.len()), grade: None, sort: Sort::Filler });
         }
+        from = end;
     }
     a.marks.sort_by_key(|m| m.span);
     a.marks.iter().any(|m| m.kind == Kind::Unread).then_some(a)
+}
+
+/// The parts taken, as one line's analysis in the order said.
+fn join(text: &str, pieces: &[Piece], taken: Vec<(usize, Analysis)>) -> Option<Analysis> {
+    let mut taken = taken.into_iter();
+    let (first, mut out) = taken.next()?;
+    let rest: Vec<(usize, Analysis)> = taken.collect();
+    if rest.is_empty() {
+        super::lines::stand_for(text, &mut out);
+        return Some(out);
+    }
+    let mut seq = crate::english::sequence::Sequence::default();
+    super::parts::append(&mut seq, &out.seq, pieces[first].from);
+    for (i, part) in rest {
+        super::parts::append(&mut seq, &part.seq, pieces[i].from);
+        out.sentences.extend(part.sentences);
+        out.readings.extend(part.readings);
+        out.missing.extend(part.missing);
+        out.ambiguous_ref |= part.ambiguous_ref;
+    }
+    // what is said of substance stands before the courtesies
+    out.readings.sort_by_key(|r| social_part(r.utt.act));
+    for m in &mut seq.messages {
+        m.span = (m.span.0.min(text.len()), m.span.1.min(text.len()));
+    }
+    out.seq = seq;
+    out.marks.clear();
+    out.unknown.clear();
+    out.unsupported = None;
+    Some(out)
 }
 
 #[cfg(test)]

@@ -331,7 +331,7 @@ pub(super) fn assemble(text: &str, from: usize, whole: Analysis, lead: Analysis,
 
 
 /// The messages and choices of `more`, read from a piece of the line that starts at byte `from`, added after those of `seq`.
-fn append(seq: &mut super::super::sequence::Sequence, more: &super::super::sequence::Sequence, from: usize) {
+pub(super) fn append(seq: &mut super::super::sequence::Sequence, more: &super::super::sequence::Sequence, from: usize) {
     use super::super::sequence::Feature;
     let shift = |s: &(usize, usize)| (s.0 + from, s.1 + from);
     let before = seq.messages.len();

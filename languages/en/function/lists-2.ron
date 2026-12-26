@@ -134,6 +134,12 @@ Lists(
         (name: "CLAUSE_CONDITIONS", words: [
             "if", "unless", "whether",
         ]),
+        (name: "CLAUSE_TIMES", words: [
+            "when", "before", "after", "while", "until", "since",
+        ]),
+        (name: "CLAUSE_SAID", words: [
+            "true",
+        ]),
         (name: "CLAUSE_DENIALS", words: [
             "never", "no", "nothing", "nobody", "nowhere", "neither", "nor", "without", "none",
         ]),

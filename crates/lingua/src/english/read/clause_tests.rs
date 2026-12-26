@@ -1,4 +1,5 @@
 use crate::english::read::analyze;
+use crate::acts::Act;
 use crate::peel_kinds::Kind;
 use crate::speech_plan::LanguageContext;
 
@@ -59,6 +60,34 @@ fn what_may_not_stand_for_the_line_stays_a_miss() {
         "I wonder whether I zzq the vvk.",
         "I am hungry or the zzq vvk.",
         "Zzq the vvk wrrm, do you think?",
+    ] {
+        assert_eq!(taken(line), None, "{line}");
+    }
+}
+
+/// The acts of the messages of a line, in the order said.
+fn acts(line: &str) -> Vec<Act> {
+    analyze(line, &LanguageContext::everything()).sentences.iter().map(|r| r.utt.act).collect()
+}
+
+#[test]
+fn a_courtesy_is_a_part_of_its_own() {
+    for (line, first) in [("Thank you, Win. I'll try the lane first.", Act::Thank), ("Sorry, Jomon, I should have kept that to myself.", Act::Apologize)] {
+        let got = acts(line);
+        assert!(got.len() == 2 && got[0] == first, "{line} -> {got:?}");
+    }
+    assert_eq!(acts("I didn't say anything at the time, I'm sorry.").last(), Some(&Act::Apologize));
+    assert_eq!(acts("Thanks, the zzq vvk wrrm."), [Act::Thank]);
+}
+
+#[test]
+fn a_question_of_another_time_or_of_what_was_said_is_no_clause() {
+    for line in [
+        "How old were you when you first came to this town?",
+        "Where did you live before you came here?",
+        "What should a newcomer do when the money runs thin?",
+        "So is it true or just talk?",
+        "where did it last show itself, near Brantley Farm?",
     ] {
         assert_eq!(taken(line), None, "{line}");
     }
