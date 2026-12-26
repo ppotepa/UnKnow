@@ -286,9 +286,15 @@ fn connector_metadata_drives_prediction_and_both_question_forms() {
     ] {
         let question = |word| format!("{prefix} {word} {tail}");
         let result = expectations_with(&changed, prefix);
-        assert!(result.paths.iter().any(|path| path.starts_with(construction) && path.ends_with("=\"plus\"")),
-            "{prefix}: {result:?}");
-        assert!(!result.terminals.iter().any(|t| t == "\"and\""), "{prefix}: {result:?}");
+        // Sentence charts have their own Conj rule. The changed grammar
+        // controls the join of this composition, including its labelled form.
+        let predicts = |word: &str| {
+            let direct = format!("{construction}.join.Connector=\"{word}\"");
+            let embedded = format!("{construction}.join=\"{word}\"");
+            result.paths.iter().any(|path| path == &direct || path == &embedded)
+        };
+        assert!(predicts("plus") && !predicts("and"), "{prefix}: {result:?}");
+        assert!(result.terminals.iter().any(|t| t == "\"plus\""), "{prefix}: {result:?}");
         assert!(!parses_with(&changed, &question("and")).iter().any(|t| t.questions.len() == 2));
         let turn = parses_with(&changed, &question("plus")).into_iter()
             .find(|t| t.name() == construction).unwrap();
