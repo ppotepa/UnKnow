@@ -334,6 +334,13 @@ impl Chat {
         }
         let delivered_greeting = self.prefix_greeting(&p, &plan, &cx, var, repaired, &mut text, parts.len());
         if text.trim().is_empty() {
+            if let Some((because, me, speaker, trace)) = self.lab.as_mut().and_then(|lab| lab.traces.back_mut()) {
+                if (*because, *me, *speaker) == (p.because, p.me, p.speaker) {
+                    if let Some(answers) = trace.answers.as_deref_mut() {
+                        answers.delivered(&parts, main, &reply::arrival(&parts, []), &[]);
+                    }
+                }
+            }
             self.counters.cancelled += 1;
             return None;
         }
