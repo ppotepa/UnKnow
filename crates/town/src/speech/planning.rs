@@ -147,6 +147,7 @@ fn ladder(misses: u8) -> Option<reply::Turn> {
     ], 0, None, 0);
     // The words of the short lines: the response's own begins with "Then", which answers a refused guess alone.
     turn.parts[0].response = Some(reply::ExplicitResponse { text: super::helpers::SHORT_LINES[4].to_string(), complete: true, revises_price: false, short: None });
+    turn.parts[0].basis = crate::basis::Basis::Inferred("missed");
     Some(turn)
 }
 

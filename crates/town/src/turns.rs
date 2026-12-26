@@ -571,6 +571,7 @@ pub use pressed::PRESSED_LINES;
 use pressed::Pressed;
 
 mod heard;
+pub(crate) use heard::return_fits;
 #[allow(unused_imports)]
 use heard::*;
 

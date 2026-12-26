@@ -1,6 +1,10 @@
 //! Questions asked and lines heard, kept as items of the turns.
 
 use super::*;
+use crate::basis::Basis;
+use crate::trace::{reply_kind, ReplyKind};
+use lingua::marks::Certainty;
+use lingua::speech_plan::SpeechPlan;
 
 impl Turns {
     /// A resident asked a question of someone who is not a resident: it will prompt and close it.
@@ -170,5 +174,24 @@ impl Turns {
         if let Some(item) = back {
             self.push(item);
         }
+    }
+}
+
+/// Whether the return to an open matter ("Anyway, ...") may follow a reply: it is the reply's own move. Never with a
+/// question or another move of the resident's own in the same reply, never after a miss, and never after a question of
+/// the visitor's that was answered with "I don't know".
+pub(crate) fn return_fits(said: &[(&SpeechPlan, Basis)], missed: bool, line_asked: bool) -> bool {
+    !missed && said.iter().all(|&(plan, basis)| {
+        !matches!(plan.utt.act, Act::AskIf | Act::AskWh(_) | Act::Clarify)
+            && !matches!(basis, Basis::Inferred("bond" | "need"))
+            && !matches!(reply_kind(plan, basis), ReplyKind::NotFollowed | ReplyKind::WordNotUnderstood)
+            && !(line_asked && plan.certainty == Certainty::DontKnow)
+    })
+}
+
+impl Turns {
+    /// The return `me` owed `to` is not said.
+    pub(crate) fn drop_return(&mut self, me: PersonId, to: PersonId) {
+        self.items.retain(|i| !(i.me == me && i.to == to && i.kind == Kind::Return));
     }
 }

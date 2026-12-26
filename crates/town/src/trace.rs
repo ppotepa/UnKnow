@@ -139,6 +139,10 @@ pub fn reply_kind(plan: &SpeechPlan, basis: Basis) -> ReplyKind {
     if matches!(basis, Basis::Inferred("telling" | "grudge")) || declines {
         return ReplyKind::Refusal;
     }
+    // the ladder of misses (`speech/planning.rs`) says it did not follow and goes on to what it can tell
+    if basis == Basis::Inferred("missed") {
+        return ReplyKind::NotFollowed;
+    }
     let asks_word = act == Act::Clarify && content.is_some_and(|c| c.pred == Concept::Be && c.thing == Arg::Asked);
     if basis == Basis::Inferred("word") || asks_word {
         return ReplyKind::WordNotUnderstood;

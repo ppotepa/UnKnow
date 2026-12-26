@@ -41,19 +41,22 @@ fn asked(nodes: &str) -> Message {
 #[test]
 fn a_question_of_how_one_is_is_returned_once_and_no_question_of_wares() {
     let mut ctx = Context::new(1);
-    let likes = asked("n0 Ev Like agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Fish");
-    assert_eq!(returned(&likes, &mut ctx), Some(likes.clone()));
-    assert!(returned(&likes, &mut ctx).is_none(), "the same question once in a talk");
+    let sad = asked("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Sad");
+    assert_eq!(returned(&sad, &mut ctx), Some(sad.clone()));
+    assert!(returned(&sad, &mut ctx).is_none(), "the same question once in a talk");
     assert!(returned(&asked("n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Bread x1"), &mut ctx).is_none());
 }
 
 #[test]
-fn a_reason_is_asked_of_what_the_visitor_told_of_themselves() {
+fn a_reason_is_asked_of_a_bad_state_or_feeling_the_visitor_told_of() {
     let mut ctx = Context::new(1);
-    let q = reason_of(&told("n0 Ev Like agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Fish"), &mut ctx).expect("asked why");
+    let q = reason_of(&told("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Sad"), &mut ctx).expect("asked why");
     assert_eq!(q.act, lingua::mcl::Act::AskWh);
     assert!(q.nodes.contains(&lingua::mcl::Node::En(lingua::mcl::Ent::Addressee)), "of the visitor");
-    assert!(reason_of(&told("n0 Ev Like agent:n1 theme:n2 t:now a:state | n1 En P7 | n2 En D Fish"), &mut Context::new(1)).is_none());
+    for other in ["n1 En P7 | n2 En D Sad", "n1 En speaker | n2 En D Happy"] {
+        let m = told(&format!("n0 Ev Be theme:n1 quality:n2 t:now a:state | {other}"));
+        assert!(reason_of(&m, &mut Context::new(1)).is_none(), "{other}");
+    }
 }
 
 #[test]

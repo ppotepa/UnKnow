@@ -365,6 +365,12 @@ impl Chat {
                     }
                 }
             }
+            let said: Vec<_> = complete_parts().map(|(w, answer)| (&answer.plan, told.parts[w.id].basis)).collect();
+            let missed = self.convs.iter().find(|c| c.id == p.conv).is_some_and(|c| c.manner.misses(p.me) > 0);
+            let asked = p.heard.sentences.iter().any(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_)));
+            if !crate::turns::return_fits(&said, missed, asked) {
+                self.turns.drop_return(p.me, p.speaker);
+            }
             self.turns_replied(&p, &line, &plan, now, &g);
         }
     }

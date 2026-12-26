@@ -451,3 +451,19 @@ fn hunger_is_not_announced_while_a_question_is_open() {
     y.plan_leave(ME, YOU, t(5), 4, Leaving::Hunger);
     assert_eq!(y.items().len(), 1);
 }
+
+#[test]
+fn a_return_is_not_said_beside_a_question_a_miss_or_a_not_known_answer() {
+    use crate::basis::Basis;
+    use lingua::marks::Certainty;
+    use lingua::say::Say;
+    let tells = Say::bare(lingua::acts::Act::Assert).plan();
+    let asks = Say::bare(lingua::acts::Act::AskIf).plan();
+    let unknown = Say::bare(lingua::acts::Act::Assert).certainty(Certainty::DontKnow).plan();
+    assert!(return_fits(&[(&tells, Basis::Formula)], false, true));
+    assert!(!return_fits(&[(&tells, Basis::Formula), (&asks, Basis::Formula)], false, false));
+    assert!(!return_fits(&[(&tells, Basis::Inferred("missed"))], false, false));
+    assert!(!return_fits(&[(&tells, Basis::Formula)], true, false));
+    assert!(!return_fits(&[(&unknown, Basis::Formula)], false, true));
+    assert!(return_fits(&[(&unknown, Basis::Formula)], false, false));
+}

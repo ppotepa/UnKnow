@@ -6,12 +6,13 @@ use kernel::{draw_below, stream, GameTime, PersonId};
 use know::context::Context;
 use lingua::acts::Act;
 use lingua::marks::{Certainty, Register};
-use lingua::mcl::dict;
+use lingua::mcl::{dict, implied};
 use lingua::mcl::{legend, Act as MAct, Concept, Ent, Message, Modality, Node, Role, Tense};
 use lingua::speech_plan::SpeechPlan;
 
 use super::compose::Heard;
 use super::{Trade, Turn};
+use crate::answers::statement::{listener_side, speaker_side};
 use crate::idiolect::{bearing_toward, Talk, Warmth};
 use crate::player_facts::Kind;
 use crate::speech::Ground;
@@ -32,9 +33,6 @@ const SALT: u64 = 0x0E30_17ED;
 const RELATED_FROM: u8 = 50;
 /// The wariness from which nothing is told unasked.
 const WARY_FROM: i32 = 60;
-/// The states of a person that are asked back of the visitor, or whose reason is asked: what one likes and how one feels.
-const PERSONAL: [&str; 4] = ["Like", "Feel", "Live", "Come"];
-
 /// Whether the turn leaves room for a move: nothing done, refused, asked again or already asked in it.
 fn open_for_more(turn: &Turn) -> bool {
     turn.recalled.is_none() && turn.lies.is_empty() && !turn.parts.is_empty() && turn.parts.len() < super::PLAN_CAP
@@ -109,13 +107,21 @@ fn bare_unknown(turn: &Turn) -> bool {
     turn.parts.iter().all(|p| p.said.plan.certainty == Certainty::DontKnow && p.said.plan.utt.content.is_none())
 }
 
-/// The root event of a line when it is one of the [`PERSONAL`] states, said plainly (no "can", no "should").
-fn personal(m: &Message) -> Option<(Concept, &[(Role, lingua::mcl::NodeId)])> {
+/// An event of a line, with its roles.
+type Held<'a> = (Concept, &'a [(Role, lingua::mcl::NodeId)]);
+
+/// The root event of a line when it says how one is (feeling, or a state of the legend), said plainly (no "can", no
+/// "should").
+fn state(m: &Message) -> Option<Held<'_>> {
     let Node::Ev { concept, roles, attrs } = m.nodes.first()? else { return None };
-    let name = legend::name_of(*concept);
-    let feels = name == "Be" && m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { concept, .. })
-        if legend::get(*concept).is_some_and(|e| e.class == legend::Class::Feeling)));
-    (attrs.modality == Modality::None && !attrs.negative && (feels || PERSONAL.contains(&name))).then_some((*concept, roles.as_slice()))
+    let how = implied::is_state(*concept) || legend::name_of(*concept) == "Feel";
+    (attrs.modality == Modality::None && !attrs.negative && how).then_some((*concept, roles.as_slice()))
+}
+
+/// Whether a feeling of the legend is named in the line.
+fn names_a_feeling(m: &Message) -> bool {
+    m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))
+        if legend::get(*concept).is_some_and(|e| e.class == legend::Class::Feeling)))
 }
 
 /// Whether the doer of the event, or what is said to be so, is `who`.
@@ -123,27 +129,32 @@ fn of_one(m: &Message, roles: &[(Role, lingua::mcl::NodeId)], who: Ent) -> bool 
     roles.iter().any(|(r, id)| matches!(r, Role::Agent | Role::Theme) && m.nodes.get(usize::from(id.0)) == Some(&Node::En(who.clone())))
 }
 
-/// The visitor asked how the resident is or what it likes: the same is asked of the visitor, once in a talk. A question that
+/// The visitor asked how the resident is: the same is asked of the visitor, once in a talk. A question that
 /// names the visitor ("Do you like me?") is not turned round.
 fn returned(m: &Message, ctx: &mut Context) -> Option<Message> {
     if !matches!(m.act, MAct::AskIf | MAct::AskWh) || m.nodes.iter().any(|n| *n == Node::En(Ent::Speaker)) {
         return None;
     }
-    let (concept, roles) = personal(m)?;
-    if !of_one(m, roles, Ent::Addressee) || ctx.deed_asked(concept) {
+    let (concept, roles) = state(m)?;
+    // "How do you feel?" asks for the feeling; any other state has to name one, or give a bad side.
+    let how = legend::name_of(concept) == "Feel" || names_a_feeling(m) || listener_side(m) == Some(false);
+    if !how || !of_one(m, roles, Ent::Addressee) || ctx.deed_asked(concept) {
         return None;
     }
     ctx.note_deed_asked(concept);
     Some(m.clone())
 }
 
-/// The visitor told how they are or what they like: why that is so is asked, once in a talk.
+/// The visitor told of a bad state or feeling of their own: why that is so is asked, once in a talk.
 fn reason_of(m: &Message, ctx: &mut Context) -> Option<Message> {
     if m.act != MAct::Assert {
         return None;
     }
-    let (concept, roles) = personal(m)?;
-    if !of_one(m, roles, Ent::Speaker) || roles.iter().any(|(r, _)| *r == Role::Cause) || ctx.deed_asked(concept) {
+    let (concept, roles) = state(m)?;
+    // A bad side of the dictionary, or a feeling it gives no good side to.
+    let side = speaker_side(m);
+    let bad = side == Some(false) || (side.is_none() && names_a_feeling(m));
+    if !bad || !of_one(m, roles, Ent::Speaker) || roles.iter().any(|(r, _)| *r == Role::Cause) || ctx.deed_asked(concept) {
         return None;
     }
     let mut q = m.clone();
