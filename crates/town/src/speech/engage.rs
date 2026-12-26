@@ -199,7 +199,7 @@ impl Chat {
     /// set its deadline. False when they choose silence.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn engage(&mut self, me: PersonId, u: &Utter, now: GameTime, g: &Ground, analysis: Analysis, delivery: &Delivery, resolved: interpret::Reading, read: LineRead, partial: Option<lingua::plan::Partial>, minds: Option<&mut Minds>) -> bool {
-        let interpret::Reading { level, gap, dialogue, completed, mut before, graph, reader, .. } = resolved;
+        let interpret::Reading { level, gap, mut dialogue, completed, mut before, graph, reader, relative, .. } = resolved;
         let staged = self.lab.as_ref().filter(|lab| lab.trace_stages).map(|_| {
             let mut t = crate::trace::Trace::default();
             t.push("read", format!("reader={} readings={} unknown={} class_only={} unsupported={}", reader.unwrap_or("legacy"),
@@ -233,6 +233,7 @@ impl Chat {
                     refs: Vec::new(),
                     last: None,
                     mentions: Vec::new(),
+                    relatives: Vec::new(),
                     last_at: now,
                     closed: false,
                     newest: Vec::new(),
@@ -316,6 +317,23 @@ impl Chat {
             Some(n) => n.1 = u.id,
             None => conv.newest.push((u.speaker, u.id)),
         }
+        // A local description is for answering only. Intake and the speaker's
+        // facts have already seen the original reading.
+        let mut reconstructed = false;
+        if self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent
+            && !g.resident(u.speaker) && u.to == Some(me) && delivery.understood && !filled {
+            let action = relatives::accept(&mut conv.relatives, (u.speaker, me), u.id, now,
+                relative, &conv.mentions, &mut analysis, &*self.language);
+            match action {
+                relatives::Outcome::Bound => {
+                    reconstructed = true;
+                    dialogue = reply::Dialogue::Ordinary;
+                    before.information_only = true;
+                }
+                relatives::Outcome::Which(kind) => dialogue = reply::Dialogue::WhichRelative(kind),
+                relatives::Outcome::Unchanged => {}
+            }
+        }
         let reading = analysis.readings.first().map(|r| r.utt.clone());
         // End the talk at intake only on the same authority as a delivered Leave.
         let farewell = reading.as_ref().is_some_and(|r| r.act == Act::Farewell)
@@ -380,6 +398,12 @@ impl Chat {
         };
         self.keep_heard(at, me, u.speaker, line, &analysis, reading.as_ref(), g);
         let conv = &mut self.convs[at];
+        // An anonymous mention keyed only by kind would merge two sisters.
+        // Leave named people and their resident identities in the ordinary reader.
+        if relative.is_some() {
+            conv.mentions.retain(|m| m.kind != lingua::mentions::Kind::Person || m.id.is_some()
+                || m.name.is_some() || !conv.relatives.iter().any(|r| r.pair == (u.speaker, me) && r.kind == m.concept));
+        }
         conv.last = reading;
         let cid = conv.id;
         // A newer line of the same speaker replaces any reply still waiting.
@@ -424,7 +448,7 @@ impl Chat {
                     volume: u.volume,
                     heard: analysis,
                     understood: delivery.understood,
-                    reconstructed: false,
+                    reconstructed,
                     filled,
                     report: Report::None,
                     line: line.clone(),

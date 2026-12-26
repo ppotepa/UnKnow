@@ -41,6 +41,10 @@ impl Chat {
                     if let Some(q) = o.quote { h.u32(q.thing.0).u16(q.qty).u32(q.coins); }
                 }
             }
+            for r in &c.relatives {
+                h.u8(0x72).u32(r.pair.0.0).u32(r.pair.1.0).u64(r.line).u32(u32::from(r.node.0))
+                    .u16(r.kind as u16).u8(r.many as u8).u64(r.at.0);
+            }
             for &(by, to, topic) in &c.locations {
                 h.u8(0x6C).u32(by.0).u32(to.0).u32(topic.place().0);
             }

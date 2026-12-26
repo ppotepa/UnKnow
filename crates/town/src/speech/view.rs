@@ -184,6 +184,7 @@ mod tests {
             refs: Vec::new(),
             last: None,
             mentions: Vec::new(),
+            relatives: Vec::new(),
             last_at: at,
             closed: false,
             newest: Vec::new(),

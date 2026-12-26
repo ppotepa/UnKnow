@@ -253,6 +253,7 @@ pub(super) struct Reading {
     pub before: Before,
     pub graph: Option<String>,
     pub reader: Option<&'static str>,
+    pub relative: Option<super::relatives::Input>,
     pub dialogue: Dialogue,
     /// A complete question can be deferred even after the speaker has
     /// left. Do not recover a fragment from the last conversation.
@@ -615,6 +616,15 @@ impl Chat {
             };
             Choice { analysis, reading, trace: None }
         };
+        if player && self.organic.grammar && self.organic.intent && attention && addressed && !blurred
+            && repair.is_none() && choice.reading.completed.is_none() && choice.reading.gap.is_none()
+        {
+            let input = super::relatives::input(graph, &choice.analysis, self.tongue());
+            if matches!(choice.reading.dialogue, Dialogue::Ordinary | Dialogue::WhichPeople)
+                || matches!(input, Some(super::relatives::Input::Unrelated)) {
+                choice.reading.relative = input;
+            }
+        }
         choice.reading.before.replaces = replaces;
         let completed = choice.reading.completed.clone();
         let before = &mut choice.reading.before;

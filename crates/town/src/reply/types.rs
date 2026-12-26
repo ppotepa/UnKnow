@@ -108,6 +108,7 @@ pub enum Dialogue {
     /// A price asked with several wares and none meant: the prices of the counter.
     Prices,
     WhichPeople,
+    WhichRelative(Concept),
     CheckWord(lingua::asked::Detail),
     DropWord,
     StockReason(Concept),

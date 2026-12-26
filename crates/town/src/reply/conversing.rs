@@ -80,7 +80,7 @@ pub(super) fn dialogue_ground(dialogue: Dialogue) -> crate::basis::Basis {
         Dialogue::Challenge { topic: Some(topic), .. } => B::Held(topic),
         // A set phrase, a question back or a repair states nothing of the world; the day account and the story name the
         // memory they come from in their own arms.
-        Dialogue::WhichPeople | Dialogue::CheckWord(_) | Dialogue::DropWord | Dialogue::WhichReason | Dialogue::Rephrase
+        Dialogue::WhichPeople | Dialogue::WhichRelative(_) | Dialogue::CheckWord(_) | Dialogue::DropWord | Dialogue::WhichReason | Dialogue::Rephrase
         | Dialogue::UnresolvedRecall | Dialogue::WhichQuestion | Dialogue::Lapsed | Dialogue::NotAName | Dialogue::Unclear | Dialogue::Whole | Dialogue::All { .. }
         | Dialogue::Challenge { .. } => B::Formula,
         Dialogue::DayAccount(_) | Dialogue::DayMore(_) | Dialogue::ToldMore | Dialogue::Legend { .. } | Dialogue::Story(_) | Dialogue::StoryOf(_) => B::Unset,
@@ -138,6 +138,7 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         }
         _ if grudge => R::Decline,
         Dialogue::WhichPeople => R::WhichPeople,
+        Dialogue::WhichRelative(kind) => return Turn::one(lingua::say::which_of(kind, reg), None, latency),
         Dialogue::CheckWord(d) => R::CheckWord(d),
         Dialogue::DropWord => R::Continue,
         Dialogue::WhichReason => R::WhichReason,

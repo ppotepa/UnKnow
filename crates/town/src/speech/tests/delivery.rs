@@ -564,3 +564,41 @@ fn residents_name_only_the_people_the_player_knows() {
         }
     }
 }
+
+#[test]
+fn relative_reference_is_local_after_condolences_without_a_new_resident() {
+    use lingua::mcl::{Ent, Node};
+    for (line, follow, kind) in [
+        ("My father died yesterday.", "I miss him.", Concept::Father),
+        ("My sister died yesterday.", "She was kind.", Concept::Sister),
+    ] {
+        let mut f = at_the_counter(1);
+        f.life.set_organic(conversation_on());
+        let people = f.sim.world().people.len();
+        let kin = f.sim.world().bio(f.host).map(|bio| bio.kin.clone());
+        assert!(!tell_host(&mut f, line).is_empty());
+        f.say(follow, Volume::Say, Some(f.host));
+        let p = f.life.chat.pending.iter().find(|p| p.me == f.host && p.speaker == f.visitor).expect("answer");
+        assert_eq!(p.dialogue, reply::Dialogue::Ordinary);
+        assert!(p.reconstructed, "the inference must not become a heard witness");
+        let meaning = interpret::message(&p.heard).unwrap();
+        assert!(meaning.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { concept, of: Some(owner), .. })
+            if *concept == kind.mcl() && meaning.nodes[usize::from(owner.0)] == Node::En(Ent::Speaker))), "{meaning:?}");
+        assert!(!meaning.nodes.iter().any(|n| matches!(n, Node::En(Ent::Person(_) | Ent::Unknown))));
+        f.wait(14);
+        assert_eq!(f.sim.world().people.len(), people);
+        assert_eq!(f.sim.world().bio(f.host).map(|bio| bio.kin.clone()), kin);
+    }
+}
+
+#[test]
+fn relative_reference_is_local_asks_which_sister_after_two_mentions() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    tell_host(&mut f, "My sister died.");
+    tell_host(&mut f, "My sister is ill.");
+    f.say("I miss her.", Volume::Say, Some(f.host));
+    let p = f.life.chat.pending.iter().find(|p| p.me == f.host && p.speaker == f.visitor).expect("clarification");
+    assert_eq!(p.dialogue, reply::Dialogue::WhichRelative(Concept::Sister));
+    assert!(!p.reconstructed);
+}

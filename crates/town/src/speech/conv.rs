@@ -35,6 +35,8 @@ pub(super) struct Conv {
     pub(super) last: Option<Utterance>,
     /// What was spoken of in this exchange, newest first (packet 5L5).
     pub(super) mentions: Vec<lingua::mentions::Mention>,
+    /// A bounded, directed, conversation-only list of unnamed relatives.
+    pub(super) relatives: Vec<super::relatives::Relative>,
     pub(super) last_at: GameTime,
     pub(super) closed: bool,
     /// The newest line of each speaker here.
@@ -507,6 +509,7 @@ mod tests {
             refs: Vec::new(),
             last: None,
             mentions: Vec::new(),
+            relatives: Vec::new(),
             last_at: GameTime(at),
             closed,
             newest: Vec::new(),
