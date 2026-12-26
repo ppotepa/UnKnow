@@ -121,7 +121,7 @@ pub(super) fn settle(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         }
         // "Who told you that?": what was told is a matter and no thing
         let matter = matches!(c.pred, Concept::Tell | Concept::Say) && c.thing == Arg::Third(2);
-        if !super::expletive_it(*act, c) && !matter && holds(c, 2) {
+        if !super::expletive_it(*act, c) && !super::super::reference::impersonal(c) && !matter && holds(c, 2) {
             let found = place_asked(c, cx, &mut ambiguous);
             if let Some(found) = found {
                 replace_third(&mut r.utt, 2, &found);

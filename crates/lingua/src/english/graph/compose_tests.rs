@@ -176,6 +176,108 @@ fn how_long_and_how_far_are_asked_of_the_deed_and_the_way() {
     each("what-does-one-think-of", &[("What does she think of the shrine?", "Ev Like"), ("What do they think about the mayor?", "D Mayor"), ("What did he think of my bread?", "t:past")]);
 }
 
+#[test]
+fn a_piece_at_the_edge_leaves_the_clause_as_it_is() {
+    let alone = |line: &str| crate::english::graph::view(line, &LanguageContext::everything()).message;
+    let same = |name: &str, lines: &[(&str, &str)]| {
+        for (line, clause) in lines {
+            assert!(read(name, line).is_some(), "{name} does not read {line}");
+            assert_eq!(alone(line), alone(clause), "{name}: {line}");
+        }
+    };
+    same("line-before-a-closing", &[
+        ("Where is the smith, do you know?", "Where is the smith?"),
+        ("What did he buy, do you remember?", "What did he buy?"),
+        ("Why are you sad, if I may ask?", "Why are you sad?"),
+        ("I have no bread, to be honest.", "I have no bread."),
+    ]);
+    same("line-after-an-opening", &[
+        ("One more thing, where is the inn?", "Where is the inn?"),
+        ("To be honest, I have no bread.", "I have no bread."),
+        ("By the way, do you sell wood?", "Do you sell wood?"),
+    ]);
+    same("line-after-a-lead", &[("And what did he buy?", "What did he buy?"), ("So do you sell wood?", "Do you sell wood?"), ("But I have no bread.", "I have no bread.")]);
+    // an open question stays open, whatever answer is offered with it
+    same("question-with-an-answer-offered", &[
+        ("Who took the axe, the smith?", "Who took the axe?"),
+        ("What did he buy, bread or wood?", "What did he buy?"),
+        ("Where did you see him, near the inn?", "Where did you see him?"),
+    ]);
+    same("line-with-one-named-again", &[
+        ("Do you know Ada, the smith?", "Do you know Ada?"),
+        ("I want an axe, a small one.", "I want an axe."),
+        ("I saw Bran, your brother.", "I saw Bran."),
+    ]);
+    // without the pause the words are a part of the clause, and a list stays a list
+    assert_eq!(read("line-before-a-closing", "Where is the smith do you know?"), None);
+    assert_eq!(read("question-with-an-answer-offered", "Do you sell bread, wood?"), None);
+}
+
+#[test]
+fn a_statement_is_put_to_be_confirmed() {
+    each("statement-to-be-confirmed", &[("You sell bread, is that right?", "AskIf"), ("The smith lives here, is that true?", "Ev Live"), ("He killed the wolf, is it so?", "Ev Kill")]);
+}
+
+#[test]
+fn what_a_line_is_to_speak_of_stands_where_its_pronoun_is() {
+    each("line-about-a-thing", &[("As for the bread, is it fresh?", "D Bread given"), ("Back to the axe, do you sell it?", "theme:n2"), ("About the smith, where does he live?", "D Smith")]);
+    each("line-about-a-thing-named-first", &[("The smith, where does he live?", "D Smith"), ("The axe, do you sell it?", "D Axe given"), ("Your brother, is he at home?", "D Brother of:n")]);
+    // a name before a line is the one spoken to, whom "it" does not mean
+    assert_eq!(read("line-about-a-thing-named-first", "Ada, is it far?"), None);
+}
+
+#[test]
+fn clauses_are_joined_by_the_word_between_them() {
+    each("question-of-two-deeds", &[("Should I sell it or keep it?", "Op Or"), ("Can you bake bread and sell it?", "Op And"), ("Will you stay here or go home?", "Op Or")]);
+    each("statement-of-two-deeds", &[("I can bake bread and carry wood.", "Op And"), ("You could wait here or go home.", "Op Or"), ("They sell bread and buy wood.", "Op And")]);
+    each("two-commands", &[("Come here or go home.", "Op Or"), ("Take the axe and then go home.", "Op And"), ("Sit down and eat.", "Op And")]);
+    each("statement-against", &[("He sells bread, but he has no flour.", "Op And"), ("I looked for him, but he was not at home.", "Op And"), ("She is old, but she works.", "Op And")]);
+    each("question-until", &[("Where did you live before you came here?", "Op Before"), ("Can I see it before I pay?", "Op Before"), ("Will you wait until I come back?", "Op Before")]);
+    each("order-so-that", &[("Hide the axe so he does not find it.", "Op SoThat"), ("Speak so that I can hear you.", "Op SoThat"), ("Open the door so she can work.", "Op SoThat")]);
+}
+
+#[test]
+fn a_line_is_read_with_each_of_the_parts_joined_in_it() {
+    each("simple-statement", &[("I bought a bag of flour and an old axe.", "Op And"), ("She sold wood or bread.", "Op Or"), ("He slept at the inn and at the mill.", "Op And")]);
+    each("copula-question", &[("Is it near the well or the inn?", "Op Or"), ("Is he old or young?", "Op Or"), ("Is she a smith or a baker?", "Op Or")]);
+    // what is denied of the one or the other is denied of both
+    each("negative-command", &[("Do not tell the smith or the mayor.", "Op And")]);
+}
+
+/// The message of a line said when an axe and a bowl were spoken of.
+fn after_things(line: &str) -> String {
+    use crate::{english::Concept, mentions};
+    let mut cx = LanguageContext::everything();
+    let thing = |concept| mentions::Mention { kind: mentions::Kind::Thing, concept, name: None, id: None, coins: None, plural: false, said: None, quality: None, ago: 0 };
+    cx.mentions = vec![thing(Concept::Bowl)];
+    let was = crate::english::read::graph_first();
+    crate::english::read::set_graph_first(true);
+    let a = crate::english::read::analyze(line, &cx);
+    crate::english::read::set_graph_first(was);
+    a.readings.iter().map(|r| crate::english::speech::heard(r).0.spell()).collect::<Vec<_>>().join(" || ")
+}
+
+#[test]
+fn an_it_that_is_nobodys_means_nothing_of_the_talk() {
+    for line in ["Is it going to be a dry week?", "How long does it take on foot?", "How long does it take to walk to the mill?", "Is it safe to go there?", "Is it a cold day?"] {
+        let m = after_things(line);
+        assert!(!m.is_empty() && !m.contains("D Bowl"), "{line}: {m}");
+    }
+    // what is asked of a thing stays the thing's
+    for line in ["Is it heavy?", "Do you sell it?", "How much is it?"] {
+        let m = after_things(line);
+        assert!(m.contains("D Bowl"), "{line}: {m}");
+    }
+}
+
+#[test]
+fn one_is_the_noun_of_its_clause() {
+    for (line, noun) in [("Is your house the one with the red door?", "D Home"), ("Is this axe the one you made?", "D Axe"), ("Is the door the one with the small key?", "D Door")] {
+        let m = after_things(line);
+        assert!(m.matches(noun).count() == 2 && !m.contains("D Bowl"), "{line}: {m}");
+    }
+}
+
 /// The rows made of parts, each with the examples of its file.
 const ROWS: &[&str] = &[
     "modal-perfect-statement", "modal-perfect-question", "modal-perfect-subject-question", "modal-progressive-statement", "modal-progressive-question",
@@ -186,6 +288,11 @@ const ROWS: &[&str] = &[
     "passive-question-of-one", "do-statement-of-one", "modal-statement-of-one", "perfect-statement-of-one", "progressive-statement-of-one", "passive-statement-of-one",
     "simple-statement-of-one", "copula-question-of-one", "copula-statement-of-one", "wh-copula-question-of-one", "is-there-any", "how-long-it-takes-to",
     "how-long-a-thing-takes-to", "how-long-it-lasts", "is-it-far-to", "what-does-one-think-of",
+    "line-after-a-lead", "line-after-an-opening", "line-before-a-closing", "statement-to-be-confirmed", "question-with-an-answer-offered",
+    "line-with-one-named-again", "line-about-a-thing", "line-about-a-thing-named-first", "line-about-a-thing-at-a-place-named-first", "two-questions",
+    "question-of-two-deeds", "statement-of-two-deeds", "two-statements", "two-deeds-of-one", "two-commands",
+    "statement-against", "though-statement", "statement-though", "question-until", "question-after",
+    "question-once", "order-so-that", "question-so-that",
 ];
 
 #[test]

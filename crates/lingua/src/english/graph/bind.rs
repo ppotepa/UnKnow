@@ -79,6 +79,9 @@ mod lemma;
 mod degree;
 #[path = "bind_told.rs"]
 mod told;
+#[path = "bind_edge.rs"]
+mod edge;
+pub(super) use self::edge::left_out;
 #[path = "bind_inner.rs"]
 mod inner;
 #[path = "bind_open.rs"]
@@ -213,8 +216,8 @@ pub(crate) struct Recipe {
     saw: bool,   // `saw`: the speaker saw it
     /// `clause`: what the row does not name after the verb is bound by the valency of the verb and as adjuncts (bind_clause.rs).
     clause: bool,
-    /// `halves op=OP` in place of the event: two clauses read each alone and joined by the operator (bind_told.rs).
-    halves: Option<Op>,
+    /// `halves op=OP` or `part` in place of the event: clauses read each alone and joined (bind_told.rs, bind_edge.rs).
+    halves: Option<edge::Joint>,
     beneficiary: bool, // `beneficiary`: done for the one addressed, where the event takes one
     fixed: Vec<(Role, Fixed)>,
     binds: Vec<Bind>,
@@ -267,8 +270,16 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
     if r.direction == Direction::Output {
         return Lowered::Refused;
     }
-    if let Some(op) = r.halves {
-        return told::halves(op, tree, words).map_or(Lowered::NoMatch, Lowered::Meaning);
+    if let Some(joint) = r.halves {
+        let message = match joint {
+            edge::Joint::By(op) => told::halves(op, tree, words),
+            edge::Joint::Said => edge::said(tree, words),
+            edge::Joint::Part => edge::part(r.act, tree, words),
+        };
+        return message.map_or(Lowered::NoMatch, Lowered::Meaning);
+    }
+    if let Some(message) = edge::spread(tree, words) {
+        return message.map_or(Lowered::NoMatch, Lowered::Meaning);
     }
     let left = unnamed(r, tree, words);
     // a clause binds the phrases under the root itself; anything else a recipe does not name is no shape of its own

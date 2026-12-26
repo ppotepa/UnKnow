@@ -290,9 +290,11 @@ impl Clause<'_> {
             };
             let node = &self.tree.nodes[k];
             let said = self.words.get(node.from..node.to)?;
-            // "I'm fine, thanks.": a noun group does not go over a pause, and "Say, I have work." tells nobody to say so
+            // "I'm fine, thanks.": a noun group does not go over a pause, "Who took it, the smith?" has none after one, and "Say, I
+            // have work." tells nobody to say so
             let pause = |k: usize| k > 0 && self.words[k].span.0 > self.words[k - 1].span.1 + 1;
             if match node.sym.as_str() {
+                "Np" if at != self.phrases[0] && pause(node.from) => true,
                 "Np" | "Pp" => (node.from + 1..node.to).any(pause),
                 "Told" | "Bare" => pause(node.from),
                 _ => false,
@@ -319,7 +321,8 @@ impl Clause<'_> {
                 // "He died last week."
                 "Np" if days_named(said).is_some() => push(Shape::When, vec![Node::En(days_named(said)?)], items, ents)?,
                 "Np" => {
-                    let nodes = thing(said, names, ents.len() + 1)?;
+                    let mut nodes = thing(said, names, ents.len() + 1)?;
+                    super::parts::stand_for(said, &mut nodes, items.iter().rev().map(|i| i.node).chain(held.iter().map(|(_, id)| *id)), ents);
                     push(Shape::Group, nodes, items, ents)?;
                     items.last_mut()?.site = is_site(said);
                     items.last_mut()?.thing = matches!(said, [w] if matches!(w.text.as_str(), "it" | "this" | "that" | "these" | "those"));
@@ -474,10 +477,12 @@ impl Clause<'_> {
     }
 
     /// What the event needs and the line leaves to the hearer is unknown: from whom, to whom, where; in a question also what was
-    /// told. What is done, given or said is no such role: without it the clause is cut short, and stays without its message.
+    /// told, and of a telling whom it is told to is enough ("Do not tell the smith."). What is done, given or said is no such role:
+    /// without it the clause is cut short, and stays without its message.
     fn complete(&self, way: &mut Bound, from: usize) {
         for need in legend::signature(way.concept).needs {
-            let open = |r: &Role| matches!(r, Role::Recipient | Role::Source | Role::Goal | Role::Place) || (self.asks && need == [Role::Topic]) || (way.class == Some(frames::VerbClass::Consumption) && *r == Role::Theme) || (self.asks && *r == Role::Patient);
+            let told = way.class == Some(frames::VerbClass::Communication) && way.roles.iter().any(|(r, _)| *r == Role::Recipient);
+            let open = |r: &Role| matches!(r, Role::Recipient | Role::Source | Role::Goal | Role::Place) || ((self.asks || told) && need == [Role::Topic]) || (way.class == Some(frames::VerbClass::Consumption) && *r == Role::Theme) || (self.asks && *r == Role::Patient);
             if need.iter().any(|r| way.roles.iter().any(|(k, _)| k == r)) || !need.iter().all(open) {
                 continue;
             }

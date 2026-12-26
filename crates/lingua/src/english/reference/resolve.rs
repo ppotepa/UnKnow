@@ -128,6 +128,26 @@ pub(super) fn resolve_or_choice(text: &str, cx: &LanguageContext) -> Option<Anal
     })
 }
 
+/// Whether the "it" of a clause is nobody's: it is said to be a time or the weather ("Is it going to be a dry week?"), a deed takes
+/// so long ("How long does it take on foot?"), or what is so of it is a deed said after it ("Is it safe to go there?"). Such an "it"
+/// means nothing of the talk, however near a thing was named.
+pub(in crate::english) fn impersonal(c: &Content) -> bool {
+    use crate::mcl::{legend, Ent, Node, Role};
+    let Some(m) = c.frame.as_ref().and_then(|f| f.message.as_deref()) else { return false };
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return false };
+    let is = legend::name_of(*concept) == "Be";
+    let node = |id: &crate::mcl::NodeId| m.nodes.get(usize::from(id.0));
+    let open = roles.iter().any(|(r, id)| matches!(r, Role::Agent | Role::Theme) && matches!(node(id), Some(Node::En(Ent::Unknown))));
+    open && roles.iter().any(|(role, id)| match node(id) {
+        Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))) => {
+            let name = legend::name_of(*concept);
+            name == "Duration" || is && *role == Role::Quality && (crate::concepts::from_mcl(*concept).is_some_and(super::is_time_concept) || matches!(name, "Weather" | "Rain"))
+        }
+        Some(Node::Ev { .. } | Node::Op { .. }) => is || legend::name_of(*concept) == "Feel",
+        _ => false,
+    })
+}
+
 /// The reading of a follow-up the parser would misread or not read, against the records: None when
 /// the line is none of those. [`super::read::analyze`] asks first.
 pub fn resolve(text: &str, cx: &LanguageContext) -> Option<Analysis> {
@@ -402,7 +422,7 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
                 }
             }
         }
-        let expletive = super::read::expletive_it(act, c);
+        let expletive = super::read::expletive_it(act, c) || impersonal(c);
         let to_place = wants_place(c);
         // a price, a purchase and a sale are of goods, however near a place was named
         let trades = matches!(c.pred, Concept::Cost | Concept::Buy | Concept::Sell | Concept::Pay | Concept::Give | Concept::Take | Concept::Have);

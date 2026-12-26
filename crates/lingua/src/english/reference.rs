@@ -36,6 +36,7 @@ mod resolve;
 pub use self::resolve::resolve;
 pub use self::resolve::fill;
 pub use self::resolve::needs_mentions;
+pub(in crate::english) use self::resolve::impersonal;
 pub(super) use self::resolve::{replace_third, wants_place};
 
 pub use crate::mentions::{Kind, Mention, KEEP};

@@ -24,7 +24,10 @@ GrammarFile(
         Rule(name: "Topmost", alts: ["\"the\" Deg:g? ADJ"]),
         Rule(name: "Than", alts: ["\"than\" Np:o"]),
         Rule(name: "Pp", alts: ["PREP:p Np:o", "\"because\" \"of\" Np:o", "\"like\" Np:o", "\"out\" \"of\" Np:o", "\"next\" \"to\" Np:o", "\"close\" \"to\" Np:o",
-            "\"in\" \"front\" \"of\" Np:o", "PREP:p THERE:o"]),
+            "\"in\" \"front\" \"of\" Np:o", "PREP:p THERE:o", "PREP:p Pair:o"]),
+        // Parts joined by "and" or "or", or a list of three: the line is read with each part alone (bind_edge.rs).
+        Rule(name: "Conj", alts: ["\"and\"", "\"or\"", "\"and\" \"then\"", "\"or\" \"just\"", "\"or\" \"maybe\"", "\"and\" \"also\""]),
+        Rule(name: "Pair", alts: ["Np:a Conj:c Np:b", "Np:a Np:m Conj:c Np:b"]),
         // How far a quality goes: "this cold", "warm enough"; and as far as that of another: "as cold as today".
         Rule(name: "Grade", alts: ["\"this\" ADJ", "\"that\" ADJ", "ADJ \"enough\""]),
         Rule(name: "Equal", alts: ["\"as\" ADJ \"as\" Np:o"]),
@@ -33,8 +36,9 @@ GrammarFile(
         // How much or how far, beside the deed: "They work a lot.", "I miss them very much." The binder reads the clause without it.
         Rule(name: "Extent", alts: ["\"a\" \"lot\"", "\"a\" \"little\"", "\"a\" \"bit\"", "\"very\" \"much\"", "\"so\" \"much\"", "\"most\"", "\"best\"", "\"as\" \"well\"", "\"at\" \"all\"",
             "\"all\" \"day\"", "\"all\" \"the\" \"time\"", "\"right\" \"now\"", "\"together\"", "\"first\"", "\"anymore\"", "\"at\" \"this\" N", "\"this\" \"late\"", "\"this\" \"early\"", "\"all\" \"night\""]),
-        Rule(name: "Rest", alts: ["Grade", "Equal", "Np", "Pp", "ADJ", "ADV", "TIME", "Ago", "THERE", "\"right\" THERE", "\"over\" THERE", "\"in\" THERE", "Than", "Extent"]),
-        Rule(name: "Pred", alts: ["Grade", "Equal", "ADJ", "Np", "Pp", "ADV", "THERE", "Deg:g ADJ"]),
+        Rule(name: "Rest", alts: ["Grade", "Equal", "Np", "Pp", "ADJ", "ADV", "TIME", "Ago", "THERE", "\"right\" THERE", "\"over\" THERE", "\"in\" THERE", "Than", "Extent", "Pair", "Joined"]),
+        Rule(name: "Pred", alts: ["Grade", "Equal", "ADJ", "Np", "Pp", "ADV", "THERE", "Deg:g ADJ", "Pair", "Joined"]),
+        Rule(name: "Joined", alts: ["Pp:a Conj:c Pp:b", "ADJ:a Conj:c ADJ:b", "ADJ:a Conj:c Np:b", "Pp:a Conj:c TIME:b"]),
         Rule(name: "Aux", alts: ["COP", "DO", "MOD", "HAVE"]),
         // What stands between the first auxiliary and the verb in a clause read by its own row: "might have seen", "has been working".
         Rule(name: "Have", alts: ["\"have\""]),
@@ -409,7 +413,9 @@ GrammarFile(
         Rule(name: "Asked", alts: ["WH:w Np:S COP:x Tail*", "WH:w Np:S Aux:x NOT:neg? Chain? V:L Tail*", "WH:S Aux:x NOT:neg? Chain? V:L Tail*", "WH:w Np:S V(fin):L Tail*", "WH:S V(fin):L Tail*", "WH:w \"to\":to V(base):v Tail*"]),
         // Two clauses, each read alone: a condition before or after what it is put on, and a second deed of the same one.
         Rule(name: "Order", alts: ["V(base):L Tail*"]),
-        Rule(name: "Asking", alts: ["WH:w? Aux:x NOT:neg? Np:S ADV? Chain? V:L Tail*", "WH:w? COP:x NOT:neg? Np:S Pred:P Tail*", "WH:S V(fin):L Tail*"]),
+        Rule(name: "Asking", alts: ["WH:w? Aux:x NOT:neg? Np:S ADV? Chain? V:L Tail*", "WH:w? COP:x NOT:neg? Np:S Pred:P Tail*", "WH:S V(fin):L Tail*",
+            "WH:w COP:x NOT:neg? Np:S PREP?", "WH:S COP:x NOT:neg? Pred:P Tail*", "WH:S Aux:x NOT:neg? Chain? V:L Tail*", "WH:w Np:K Aux:x NOT:neg? Np:S ADV? Chain? V:L Tail*",
+            "COP:x NOT:neg? THERE Tail*", "\"how\" ADJ:q COP:x NOT:neg? Np:S Tail*", "\"how\" ADJ:q Aux:x NOT:neg? Np:S ADV? Chain? V:L Tail*"]),
         Rule(name: "Vp", alts: ["V(fin):L Tail Tail*", "Aux:x NOT:neg? ADV? Chain? V:L Tail*", "COP:x NOT:neg? Pred:P Tail*"]),
         Construction(name: "condition-first", first: true, penalty: 1, seq: "\"if\" Sub:b Sub:a END", means: "none", level: B1, meaning: (head: "Assert halves op=if", direction: Input),
             examples: ["If you ask the smith, he will help you."]),

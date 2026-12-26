@@ -39,7 +39,7 @@ pub(in crate::english) fn depth() -> usize {
 }
 
 /// The messages of the words read as a line of their own: by the rows, else by the readers of a whole line. None past the depth.
-fn alone(line: &str) -> Vec<Message> {
+pub(super) fn alone(line: &str) -> Vec<Message> {
     let now = (generation(), LEVEL.with(Cell::get), graph_first(), super::native());
     let kept = READ.with(|r| r.borrow().iter().find(|(g, l, _)| *g == now && l == line).map(|(_, _, m)| m.clone()));
     if let Some(known) = kept {

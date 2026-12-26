@@ -99,6 +99,18 @@ fn pointed_at(said: &[Word]) -> Option<&[Word]> {
     (!head.is_empty()).then_some(head)
 }
 
+/// "Is the house the one with the red door?": "one" stands for the noun said before it in the clause, the nearest first.
+pub(super) fn stand_for(said: &[Word], nodes: &mut [Node], mut before: impl Iterator<Item = NodeId>, ents: &[Node]) {
+    let (Some(_), Some(Node::En(Ent::Desc { concept, .. }))) = (one_of_a_kind(said), nodes.last_mut()) else { return };
+    let noun = |id: NodeId| match ents.get(usize::from(id.0).checked_sub(1)?)? {
+        Node::En(Ent::Desc { concept, .. }) => legend::get(*concept).filter(|e| matches!(e.class, Class::Thing | Class::Place | Class::Animal)).map(|_| *concept),
+        _ => None,
+    };
+    if let Some(same) = before.find_map(noun) {
+        *concept = same;
+    }
+}
+
 /// "a small one", "that one": a thing of a kind the talk says, with the qualities the line gives it.
 fn one_of_a_kind(said: &[Word]) -> Option<Ent> {
     let (one, before) = said.split_last()?;

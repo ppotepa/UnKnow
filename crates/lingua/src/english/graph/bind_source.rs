@@ -1,6 +1,7 @@
 //! The lines of a recipe as they are written (docs/lingua.md 22.22), parsed and checked into a [`Recipe`]; what a compiled one reads of
 //! a tree is in bind.rs.
 
+use super::edge::Joint;
 use super::*;
 
 const CLASSES: [Class; 13] = [
@@ -151,15 +152,19 @@ pub(crate) fn compile(c: &Construction) -> Result<Option<Recipe>, String> {
         r.graph = Some(graph);
         tail.clear();
     } else if name == "halves" {
-        let op = match tail.iter().find_map(|w| w.strip_prefix("op=")) {
-            Some("if") => Op::If(crate::mcl::IfKind::Open),
-            Some("and") => Op::And,
-            Some("before") => Op::Before,
-            Some("after") => Op::After,
-            Some("because") => Op::Because,
-            other => return Err(fault(head, format!("halves needs op=if|and|before|after|because, not {other:?}"))),
-        };
-        r.halves = Some(op);
+        r.halves = Some(match tail.iter().find_map(|w| w.strip_prefix("op=")) {
+            Some("said") => Joint::Said,
+            Some("if") => Joint::By(Op::If(crate::mcl::IfKind::Open)),
+            Some("and") => Joint::By(Op::And),
+            Some("before") => Joint::By(Op::Before),
+            Some("after") => Joint::By(Op::After),
+            Some("because") => Joint::By(Op::Because),
+            Some("sothat") => Joint::By(Op::SoThat),
+            other => return Err(fault(head, format!("halves needs op=said|if|and|before|after|because|sothat, not {other:?}"))),
+        });
+        tail.clear();
+    } else if name == "part" {
+        r.halves = Some(Joint::Part);
         tail.clear();
     } else if let Some(view) = name.strip_prefix('@') {
         r.view = Some(View::parse(view).map_err(|why| fault(head, why))?);

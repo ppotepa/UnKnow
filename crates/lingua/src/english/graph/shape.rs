@@ -47,6 +47,7 @@ pub fn read_first(text: &str, cx: &LanguageContext) -> Option<Analysis> {
                     let mut a = Analysis::from_reading(r);
                     // A word of the lexicon the hearer has no concept for is reported as a word known by its class only: the act stays, the word is asked about.
                     a.class_only.extend(reported(g, p, &words));
+                    a.unsupported = super::bind::left_out(&p.tree, &words);
                     return Some(a);
                 }
                 Ok(meaning::Meaning::Line(line)) => {

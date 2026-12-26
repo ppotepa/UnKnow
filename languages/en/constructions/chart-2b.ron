@@ -1,0 +1,75 @@
+// Constructions made of clauses (docs/lingua.md 22.25): the pieces at the edge of a line, and clauses joined to one another.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        // ---- What stands at the edge of a line (bind_edge.rs): the clause `a` is read alone, set apart by a pause from what adds nothing to it.
+        Rule(name: "EdgeLine", alts: ["Asking", "Sub", "Order"]),
+        // A word that leads on from what was said, with or without a pause.
+        Rule(name: "Lead", alts: ["\"and\"", "\"but\"", "\"so\"", "\"now\"", "\"well\"", "\"then\"", "\"anyway\"", "\"also\""]),
+        // What a speaker says of the saying itself, before the clause or after it.
+        Rule(name: "Beside", alts: ["\"to\" \"be\" \"honest\"", "\"honestly\"", "\"to\" \"tell\" \"you\" \"the\" \"truth\"", "\"by\" \"the\" \"way\"", "\"in\" \"that\" \"case\"", "\"if\" \"you\" \"ask\" \"me\"", "\"sorry\"", "\"you\" \"know\"", "\"you\" \"see\"", "ADJ? \"friend\"", "ADJ \"man\"", "ADJ \"woman\""]),
+        Rule(name: "EdgeOpening", alts: ["Beside", "\"one\" \"more\" Matter", "\"another\" Matter", "\"one\" Matter", "\"listen\"", "\"please\" \"listen\"", "PLEASE \"listen\"", "\"look\"", "\"wait\"", "\"here\"", "\"actually\""]),
+        Rule(name: "Matter", alts: ["\"thing\"", "\"question\"", "\"matter\""]),
+        Rule(name: "Closing", alts: ["Beside", "\"do\" \"you\" Mind", "\"if\" \"i\" \"may\" \"ask\"", "\"if\" \"i\" \"may\"", "\"if\" \"you\" Mind", "\"i\" \"mean\"", "\"or\" \"not\"", "\"for\" \"sure\""]),
+        Rule(name: "Mind", alts: ["\"know\"", "\"remember\"", "\"think\""]),
+        Construction(name: "line-after-a-lead", penalty: 2, seq: "Lead:o EdgeLine:a END", means: "none", level: A2, meaning: (head: "Assert part", direction: Input),
+            examples: ["And what did you do yesterday?", "So where is the smith?", "But I have no bread."]),
+        Construction(name: "line-after-an-opening", first: true, penalty: 2, seq: "EdgeOpening:o EdgeLine:a END", means: "none", level: A2, meaning: (head: "Assert part", direction: Input),
+            examples: ["One more thing, where is the inn?", "To be honest, I have no bread.", "Listen, the smith is at the inn."]),
+        Construction(name: "line-before-a-closing", first: true, penalty: 0, seq: "EdgeLine:a Closing:e END", means: "none", level: A2, meaning: (head: "Assert part", direction: Input),
+            examples: ["Where is the smith, do you know?", "Why are you sad, if I may ask?", "I have no bread, to be honest."]),
+        Construction(name: "statement-to-be-confirmed", first: true, penalty: 2, seq: "Sub:a Confirm:e END", means: "none", level: A2, meaning: (head: "AskIf part", direction: Input),
+            examples: ["You sell bread, is that right?", "The smith lives here, is that true?"]),
+        Rule(name: "Confirm", alts: ["\"is\" \"that\" Right", "\"is\" \"it\" Right", "\"am\" \"i\" Right"]),
+        Rule(name: "Right", alts: ["\"right\"", "\"true\"", "\"so\"", "\"correct\""]),
+        // An answer offered to an open question ("Who took it, the guards?"): what is asked stays asked, and the answer says whether it was so.
+        Rule(name: "EdgeAnswer", alts: ["Rest", "Rest Rest", "Np Rest Rest"]),
+        Construction(name: "question-with-an-answer-offered", first: true, penalty: 4, seq: "Asking:a EdgeAnswer:e END", means: "none", level: B1, meaning: (head: "Assert part", direction: Input),
+            examples: ["Who took the axe, the smith?", "Where did you see him, near the inn?", "What did you do today, anything good?"]),
+        // The same one named again by what it is: "Do you know Vaela, the goddess here?", "I want an axe, a small one.".
+        Rule(name: "NamedAgain", alts: ["\"the\" ADJ* N Rest*", "POSS ADJ* N", "DET ADJ* \"one\" Rest*", "\"the\" \"one\" Rest*", "Np \"i\" \"mean\""]),
+        Construction(name: "line-with-one-named-again", first: true, penalty: 4, seq: "EdgeLine:a NamedAgain:e END", means: "none", level: B1, meaning: (head: "Assert part", direction: Input),
+            examples: ["Do you know Ada, the smith?", "I want an axe, a small one.", "I saw Bran, your brother."]),
+        // What the line is to speak of, before it: it stands where its pronoun is said.
+        Rule(name: "AsFor", alts: ["\"as\" \"for\"", "\"back\" \"to\"", "\"about\"", "\"speaking\" \"of\""]),
+        Construction(name: "line-about-a-thing", first: true, penalty: 2, seq: "AsFor:o Np:t EdgeLine:a END", means: "none", level: B1, meaning: (head: "Assert part", direction: Input),
+            examples: ["As for the bread, is it fresh?", "Back to the axe, do you sell it?", "As for the inn, is the bread good?"]),
+        Construction(name: "line-about-a-thing-named-first", first: true, penalty: 3, seq: "Np:t EdgeLine:a END", means: "none", level: B1, meaning: (head: "Assert part", direction: Input),
+            examples: ["The smith, where does he live?", "The axe, do you sell it?", "Your brother, is he at home?"]),
+        Construction(name: "line-about-a-thing-at-a-place-named-first", first: true, penalty: 3, seq: "NpAt:t EdgeLine:a END", means: "none", level: B1, meaning: (head: "Assert part", direction: Input),
+            examples: ["The boar near the well, is it dangerous?", "The man at the mill, does he sell grain?"]),
+        // ---- Two clauses joined by the word between them; the second may have its beginning from the first.
+        Construction(name: "two-questions", penalty: 2, seq: "Asking:a Conj:c Asking:b END", means: "none", level: B1, meaning: (head: "Assert halves op=said", direction: Input),
+            examples: ["Did you see it, or did you hear it?", "Do you sell bread, or does she sell it?"]),
+        Construction(name: "question-of-two-deeds", penalty: 2, seq: "Asking:a Conj:c Order:b END", means: "none", level: B1, meaning: (head: "Assert halves op=said", direction: Input),
+            examples: ["Should I leave it, or go after it?", "Can you bake bread and sell it?"]),
+        Construction(name: "statement-of-two-deeds", penalty: 2, seq: "Sub:a Conj:c Order:b END", means: "none", level: B1, meaning: (head: "Assert halves op=said", direction: Input),
+            examples: ["I can bake bread and carry wood.", "They sell bread and buy wood."]),
+        Construction(name: "two-statements", penalty: 3, seq: "Sub:a Conj:c Sub:b END", means: "none", level: B1, meaning: (head: "Assert halves op=said", direction: Input),
+            examples: ["He sells bread and she buys it.", "I am tired and I want to sleep."]),
+        Construction(name: "two-deeds-of-one", penalty: 2, seq: "Np:S Vp:a Conj:c Vp:b END", means: "none", level: B1, meaning: (head: "Assert halves op=said", direction: Input),
+            examples: ["He went to the inn or stayed at home.", "She was hungry and had no bread."]),
+        Construction(name: "two-commands", penalty: 2, seq: "Order:a Conj:c Order:b END", means: "none", level: B1, meaning: (head: "Assert halves op=said", direction: Input),
+            examples: ["Come here or go home.", "Take the axe and then go home."]),
+        Construction(name: "statement-against", penalty: 2, seq: "Sub:a \"but\" Sub:b END", means: "none", level: B1, meaning: (head: "Assert halves op=and", direction: Input),
+            examples: ["He sells bread, but he has no flour.", "I like the town, but it is cold."]),
+        Rule(name: "Though", alts: ["\"although\"", "\"though\"", "\"even\" \"though\""]),
+        Construction(name: "though-statement", penalty: 2, seq: "Though Sub:b Sub:a END", means: "none", level: B1, meaning: (head: "Assert halves op=and", direction: Input),
+            examples: ["Although he is old, he works.", "Though it is cold, I like the town."]),
+        Construction(name: "statement-though", penalty: 2, seq: "Sub:a Though Sub:b END", means: "none", level: B1, meaning: (head: "Assert halves op=and", direction: Input),
+            examples: ["He works, although he is old.", "I like the town, though it is cold."]),
+        // The times of a question.
+        Construction(name: "question-until", penalty: 2, seq: "Asking:a Until Sub:b END", means: "none", level: B1, meaning: (head: "Assert halves op=before", direction: Input),
+            examples: ["Where did you live before you came here?", "Can I see it before I pay?"]),
+        Construction(name: "question-after", penalty: 2, seq: "Asking:a \"after\" Sub:b END", means: "none", level: B1, meaning: (head: "Assert halves op=after", direction: Input),
+            examples: ["What did you do after he left?", "Will you come after you eat?"]),
+        Construction(name: "question-once", penalty: 3, seq: "Asking:a Once Sub:b END", means: "none", level: B1, meaning: (head: "Assert halves op=after", direction: Input),
+            examples: ["What do you do when it is cold?", "Can you help me when you come back?"]),
+        Rule(name: "SoThat", alts: ["\"so\"", "\"so\" \"that\""]),
+        Construction(name: "order-so-that", penalty: 2, seq: "Order:a SoThat Sub:b END", means: "none", level: B1, meaning: (head: "Assert halves op=sothat", direction: Input),
+            examples: ["Hide the axe so he does not find it.", "Speak so that I can hear you."]),
+        Construction(name: "question-so-that", penalty: 2, seq: "Asking:a SoThat Sub:b END", means: "none", level: B1, meaning: (head: "Assert halves op=sothat", direction: Input),
+            examples: ["Can you hide it so he does not find it?", "Will you wait so I can see him?"]),
+    ],
+)
