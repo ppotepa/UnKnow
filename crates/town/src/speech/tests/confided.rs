@@ -138,8 +138,7 @@ fn every_form_of_a_miss_is_said_in_every_manner() {
         ("n0 Ev Say agent:n1 topic:n2 neg m:can | n1 En speaker | n2 Nx 0+0".to_string(), "I could not say."),
         (which("Thing"), "I have no idea."),
     ];
-    let was = lingua::english::composer_on();
-    lingua::english::set_composer(true);
+    let was = composed(Some(true));
     let tongue = crate::speech::default_tongue();
     let mut wrong = Vec::new();
     for (nodes, text) in &forms {
@@ -153,21 +152,20 @@ fn every_form_of_a_miss_is_said_in_every_manner() {
             }
         }
     }
-    lingua::english::set_composer(was);
+    composed(was);
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 #[test]
 fn no_miss_sends_the_asker_to_a_person() {
-    let was = lingua::english::composer_on();
-    lingua::english::set_composer(true);
+    let was = composed(Some(true));
     let said: Vec<String> = [
         "Do you need a helper?", "Is that man over there your neighbour?", "Are you afraid of Wila Woldham?",
         "Do you make them all by hand?", "Why do you look at me like that?", "Who broke the fence?",
         "Would the warden help a beggar?", "What do you think of a man who lies like that?",
         "Who did you get the new barrels from?", "When will the snow come?",
     ].iter().map(|line| said_to(line)).collect();
-    lingua::english::set_composer(was);
+    composed(was);
     println!("MISS {said:?}");
     assert!(said.iter().all(|s| !s.contains("a person") && !s.contains("Nobody told me why")), "{said:?}");
 }
@@ -192,8 +190,7 @@ fn a_complement_that_names_nobody_is_not_repeated() {
 
 #[test]
 fn misses_running_are_not_worded_alike() {
-    let was = lingua::english::composer_on();
-    lingua::english::set_composer(true);
+    let was = composed(Some(true));
     let talks = [
         ["Who broke the fence?", "Who broke the gate?", "Who broke the cart?", "Who broke the wheel?"],
         ["Why is the well dry?", "Why is the moon pale?", "Would the warden help a beggar?", "Why do you look at me like that?"],
@@ -210,14 +207,13 @@ fn misses_running_are_not_worded_alike() {
             wrong.push(said);
         }
     }
-    lingua::english::set_composer(was);
+    composed(was);
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 #[test]
 fn a_miss_is_worded_as_english_in_a_whole_reply() {
-    let was = lingua::english::composer_on();
-    lingua::english::set_composer(true);
+    let was = composed(Some(true));
     let lines = [
         "How long does a chair take you to make?", "How long does one basket take you?", "How long do the days last in summer here?",
         "Is it going to be sunny for the harvest tomorrow?", "How long does the bread take to bake in the morning?",
@@ -229,7 +225,7 @@ fn a_miss_is_worded_as_english_in_a_whole_reply() {
         f.life.set_organic(crate::features::Organic::all());
         said.extend(lines.iter().map(|line| format!("{line} => {}", asked(&mut f, line))));
     }
-    lingua::english::set_composer(was);
+    composed(was);
     println!("MISS {said:#?}");
     let bad = ["of any", "Someone will", "how much", "will be a wind"];
     let wrong: Vec<&String> = said.iter().filter(|s| bad.iter().any(|b| s.split("=> ").nth(1).is_some_and(|r| r.contains(b)))).collect();
@@ -243,4 +239,12 @@ fn a_line_of_several_things_not_followed_is_asked_about_as_them() {
         println!("THEM {line} => {said}");
         assert!(!said.contains("about it"), "{line} -> {said}");
     }
+}
+
+/// Turns the composer of the thread on or off, and gives how it was.
+fn composed(on: Option<bool>) -> Option<bool> {
+    let tongue = crate::speech::default_tongue();
+    let was = tongue.switches().composer;
+    tongue.apply(&lingua::bridge::Switches { composer: on, ..Default::default() });
+    was
 }

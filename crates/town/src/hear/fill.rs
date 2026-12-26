@@ -22,7 +22,7 @@ pub(crate) fn filled(last: &Claim, r: &Reading, h: &Hearing, wide: bool, listeni
     let (event, thought) = said_event(&new)?;
     let mut told = last.message().clone();
     let mut any = false;
-    for (role, node) in parts(&new, event, &told, h) {
+    for (role, node) in parts(&new, event, h) {
         any |= fill(&mut told, &new, role, node);
     }
     if !any {
@@ -83,7 +83,7 @@ fn said_event(new: &Message) -> Option<(&Node, bool)> {
 
 /// The roles a line can give to a deed told before: "It was Win." and "Win did it." the doer, "It happened yesterday at the
 /// market." the time and the place.
-fn parts<'a>(new: &'a Message, event: &'a Node, told: &Message, h: &Hearing) -> Vec<(Role, &'a Node)> {
+fn parts<'a>(new: &'a Message, event: &'a Node, h: &Hearing) -> Vec<(Role, &'a Node)> {
     let Node::Ev { concept, roles, attrs } = event else { return Vec::new() };
     if attrs.negative {
         return Vec::new();
