@@ -91,15 +91,15 @@ fn talk(seed: u64, lines: &[&str]) -> Vec<String> {
 #[test]
 fn the_first_line_not_followed_asks_about_the_thing_caught_and_the_next_does_not() {
     for (line, asked) in [
-        ("Frobnicate the bakery quickly wibble.", "The bakery? What about it?"),
-        ("Is the water from this well good to drink?", "The water? What about it?"),
-        ("Wibble your bread zorp.", "My bread? What about it?"),
-        ("Zorp your bread so I could knock a door down with it.", "My bread? What about it?"),
-        ("I glorp a horseshoe for my pony quix.", "The horseshoe? What about it?"),
+        ("The bakery under was of quickly.", "The bakery? What about it?"),
+        ("Of this water from under was so.", "The water? What about it?"),
+        ("Of your bread under so was.", "My bread? What about it?"),
+        ("Your bread so of under a door was.", "My bread? What about it?"),
+        ("Of for my pony a horseshoe so was.", "The horseshoe? What about it?"),
     ] {
         assert_eq!(talk(5, &[line]).concat(), asked, "{line}");
     }
-    let got = talk(5, &["Frobnicate the bakery quickly wibble.", "Zorp the well grumf."]);
+    let got = talk(5, &["The bakery under was of quickly.", "Of so under was the from."]);
     assert!(!got[1].contains("What about"), "{got:?}");
 }
 
@@ -115,6 +115,15 @@ fn advice_and_ones_own_deeds_answer_their_half() {
         let got = talk(5, &[line]).concat();
         assert_ne!(got, "I don't know.", "{line}");
         eprintln!("PROBE {line} -> {got}");
+    }
+}
+
+#[test]
+fn a_half_about_the_hour_or_the_weather_is_answered_as_the_question_alone_is() {
+    for line in ["Is it morning or afternoon?", "Is it day or night?", "Is it warm or cold today?"] {
+        let got = talk(5, &[line]).concat();
+        eprintln!("PROBE {line} -> {got}");
+        assert_ne!(got, "I don't know.", "{line}");
     }
 }
 

@@ -113,11 +113,36 @@ fn split(heard: &Analysis) -> Vec<(Reading, Message)> {
         let [first, second] = args.as_slice() else { return None };
         [(*first, None), (*second, Some(*first))].into_iter().map(|(id, from)| {
             let half = half(&m, id, from)?;
-            let plan = tongue.plan_of(&half, Register::Plain)?;
+            let mut plan = tongue.plan_of(&half, Register::Plain)?;
+            // "Is it morning?" typed alone asks what "it" is, a time named as the thing: so is each half of the hour
+            if let (Some(c), Some(hour)) = (plan.utt.content.as_mut(), hour_of(&half)) {
+                (c.agent, c.thing, c.time) = (Arg::Third(2), Arg::Thing { concept: hour, det: lingua::marks::Det::Bare, referent: None }, lingua::marks::Time::None);
+            }
+            // the clock and the sky are asked by the message, as a line typed alone keeps it
+            if let Some(c) = plan.utt.content.as_mut().filter(|c| c.frame.is_none()) {
+                c.frame = Some(lingua::speech_plan::Frame { tense: None, aspect: None, modality: lingua::mcl::Modality::None, act: None, message: Some(Box::new(half.clone())) });
+            }
             Some((Reading { utt: plan.utt, confidence: r.confidence, certainty: r.certainty }, half))
         }).collect()
     };
     read().unwrap_or_default()
+}
+
+/// The time of day a half says "it" is.
+fn hour_of(half: &Message) -> Option<Concept> {
+    let Some(Node::Ev { concept, roles, .. }) = half.nodes.first() else { return None };
+    if lingua::mcl::legend::name_of(*concept) != "Be" {
+        return None;
+    }
+    // of "it" only: what tomorrow is, is no question for the clock
+    let it = roles.iter().find(|(r, _)| *r == Role::Theme).and_then(|(_, id)| half.nodes.get(usize::from(id.0)));
+    if !matches!(it, Some(Node::En(Ent::Unknown))) && !matches!(it, Some(Node::En(Ent::Desc { concept, .. })) if lingua::mcl::legend::name_of(*concept) == "Day") {
+        return None;
+    }
+    let said = roles.iter().find(|(r, _)| *r == Role::Quality)?.1;
+    let Some(Node::En(Ent::Desc { concept, .. })) = half.nodes.get(usize::from(said.0)) else { return None };
+    let time = lingua::mcl::legend::get(*concept).is_some_and(|e| e.class == lingua::mcl::legend::Class::Time);
+    lingua::concepts::from_mcl(*concept).filter(|_| time)
 }
 
 /// The event `id` of the message as a message of its own.

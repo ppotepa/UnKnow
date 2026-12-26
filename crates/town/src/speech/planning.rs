@@ -61,6 +61,8 @@ impl Chat {
         let misses = self.convs.iter().find(|c| c.id == p.conv).map_or(0, |c| c.manner.misses(p.me));
         let free = salvaged.is_none() && taught.is_none() && told_word.is_none() && framed.is_none() && mend.is_none();
         let climbed = (free && self.organic.repair).then(|| ladder(misses)).flatten();
+        // a word nobody knows, asked about by itself, stands: it says more than the thing beside it
+        let names_a_word = repair.as_ref().is_some_and(|w| w.asks && !w.clause) && !p.heard.unknown.is_empty();
         let turn = match repair {
             _ if salvaged.is_some() => salvaged,
             // A word taught, or a guess about a new form asked about: a fixed answer, whatever else was unclear.
@@ -119,7 +121,7 @@ impl Chat {
         // The first line not followed says what was caught of it; from the second on the reply stands as it is.
         let mut turn = turn?;
         let bare_miss = turn.parts.len() == 1 && crate::trace::reply_kind(&turn.parts[0].said.plan, turn.parts[0].basis) == crate::trace::ReplyKind::NotFollowed;
-        if bare_miss && free && misses <= 1 && self.organic.repair && self.mode == SpeechMode::Organic && !g2.resident(p.speaker) && !crate::delivery::words_lost(&p.line) {
+        if bare_miss && free && !names_a_word && p.dialogue == reply::Dialogue::Ordinary && turn.parts[0].response.is_none() && misses <= 1 && self.organic.repair && self.mode == SpeechMode::Organic && !g2.resident(p.speaker) && !crate::delivery::words_lost(&p.line) {
             if let Some(response) = self.language.caught(&p.line).and_then(|caught| about_the_caught(&caught, p.me, g2)) {
                 let plan = response.plan(Register::Plain);
                 turn = reply::Turn::of(vec![plan], 0, None, turn.latency);
