@@ -27,7 +27,11 @@ pub(super) fn answer(heard: &Analysis, mut reply: impl FnMut(&Analysis, &Reading
     if reply(heard, whole).is_some_and(|t| !weak(&t) && !denies(&t) && !astray(&t) && t.plan().utt.content.is_some()) {
         return None;
     }
-    let answers: Vec<(Turn, Message)> = halves.into_iter().filter_map(|(r, m)| Some((reply(&alone(&r), &r)?, m))).filter(|(t, _)| t.deed().is_none() && !astray(t)).collect();
+    // a half is answered only by what speaks of its own event and time, from something held; else it is not known
+    let answers: Vec<(Turn, Message)> = halves.into_iter().filter_map(|(r, m)| {
+        let turn = reply(&alone(&r), &r).filter(|t| t.deed().is_none() && !astray(t))?;
+        (weak(&turn) || answers_it(&turn, &r)).then_some((turn, m))
+    }).collect();
     if let Some((turn, m)) = answers.iter().find(|(t, _)| !weak(t) && !denies(t)) {
         return Some(spelled(turn, m, false));
     }
@@ -65,6 +69,19 @@ fn weak(t: &Turn) -> bool {
 fn denies(t: &Turn) -> bool {
     let p = t.plan();
     !weak(t) && (p.utt.act == Act::Refuse || p.utt.content.as_ref().is_some_and(|c| c.neg))
+}
+
+/// Whether the answer is about the half's own event and roles, of the past when the half is and only then: a denial of a
+/// half that lost what it asked is no answer. A bare "Yes." or "No." of a fact is of the half as asked.
+fn answers_it(t: &Turn, half: &Reading) -> bool {
+    // "Is X a Y?" read back without its Y: no "no" to that is about what was asked
+    if denies(t) && half.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Be && c.quality.is_none() && c.thing == Arg::None
+        && c.patient == Arg::None && c.place == Arg::None && c.owner == Arg::None) {
+        return false;
+    }
+    let (Some(said), Some(asked)) = (t.plan().utt.content.as_ref(), half.utt.content.as_ref()) else { return true };
+    let family = |c: Concept| if matches!(c, Concept::Be | Concept::Have | Concept::Live | Concept::Stay) { Concept::Be } else { c };
+    family(said.pred) == family(asked.pred) && super::reaction::in_the_past(said) == super::reaction::in_the_past(asked)
 }
 
 /// A question of who or what with its answer offered after it: the open question.
