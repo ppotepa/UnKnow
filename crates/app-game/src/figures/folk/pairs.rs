@@ -145,7 +145,9 @@ impl Folk {
         now.iter()
             .map(|&(who, _)| {
                 let pair = on[&who.0]?;
-                Some(With { id: pair.other, bond: bond(g, who, PersonId(pair.other)), share: f64::from(pair.share) / f64::from(ALL) })
+                // only toward the player: one still turning away from another is not met yet
+                let met = self.met == Some(who) && pair.other == g.player.0;
+                Some(With { id: pair.other, bond: bond(g, who, PersonId(pair.other)), share: f64::from(pair.share) / f64::from(ALL), met })
             })
             .collect()
     }

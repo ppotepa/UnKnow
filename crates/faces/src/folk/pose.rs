@@ -7,7 +7,7 @@ use crate::figure::{self, Moment};
 use art::people::{Action, ACTIONS};
 use procedural_characters::figure::actor::{Action as Act, Actor, Body, Passing};
 use procedural_characters::figure::math::{app, rx, ry};
-use procedural_characters::figure::pair::{at_ease, pair_at, pair_up};
+use procedural_characters::figure::pair::{at_ease, pair_at_met, pair_up};
 use procedural_characters::figure::person::Bond;
 use procedural_characters::figure::pose::{Skeleton, R};
 use procedural_characters::figure::scene::{Scene, Stuff};
@@ -64,6 +64,8 @@ pub(super) struct Pair {
     pub one_time: bool,
     /// How far they have turned to each other: the middle of one of `TURNS` parts, in halves of a part, or all of them.
     pub share: u8,
+    /// `With::met` of this person and of the other; neither for two who walk.
+    met: [bool; 2],
 }
 
 /// All that says a pose.
@@ -81,8 +83,8 @@ pub(super) struct Spec {
 }
 
 /// The other of two by what says them: who, what they do, what each holds toward the other, which is first, the gap
-/// between them and how far they have turned to each other.
-type PairKey = (u64, Doing, [i16; 7], [i16; 7], bool, u16, u8);
+/// between them, how far they have turned to each other and who of the two is met.
+type PairKey = (u64, Doing, [i16; 7], [i16; 7], bool, u16, u8, [bool; 2]);
 
 /// A pose by what says it.
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -232,13 +234,15 @@ impl Spec {
                 if lead.id == one.id { doing.step = now.step } else { now.step = doing.step }
             }
             let (gap, share) = if strides { (0, 2 * TURNS) } else { (gap, turned(share_of(one, o))) };
-            Some(Pair { who: Arc::clone(&o.who.of), mark: o.who.mark, doing, bond, back, first: leads(one, o), gap, one_time, share })
+            // two who walk go one way whoever looks
+            let met = [one, o].map(|of| !strides && of.with.is_some_and(|w| w.met));
+            Some(Pair { who: Arc::clone(&o.who.of), mark: o.who.mark, doing, bond, back, first: leads(one, o), gap, one_time, share, met })
         });
         Spec { who: Arc::clone(&one.who.of), mark: one.who.mark, now, from, pair, on, offset, coarse: false }
     }
 
     pub fn key(&self) -> Key {
-        let pair = self.pair.as_ref().map(|p| (p.mark, p.doing, rounded(p.bond), rounded(p.back), p.first, p.gap, p.share));
+        let pair = self.pair.as_ref().map(|p| (p.mark, p.doing, rounded(p.bond), rounded(p.back), p.first, p.gap, p.share, p.met));
         let mm = |x: f64| (x * 1000.0).round() as i32;
         let on = self.on.map(|on| match on {
             On::Seat { top, table, eats } => [1 + i32::from(eats), mm(top), table.map_or(0, mm), 0],
@@ -267,7 +271,7 @@ impl Spec {
         let pair = match &self.pair {
             None => None,
             Some(p) if !self.strides() && p.share == 2 * TURNS && p.doing.step == self.now.step => {
-                Some(Pair { who: Arc::clone(&p.who), mark: p.mark, doing: Doing { step, ..p.doing }, bond: p.bond, back: p.back, first: p.first, gap: p.gap, one_time: p.one_time, share: p.share })
+                Some(Pair { who: Arc::clone(&p.who), mark: p.mark, doing: Doing { step, ..p.doing }, bond: p.bond, back: p.back, first: p.first, gap: p.gap, one_time: p.one_time, share: p.share, met: p.met })
             }
             Some(_) => return None,
         };
@@ -304,7 +308,9 @@ impl Spec {
             let (you, theirs) = moment(&pair.who, pair.doing);
             let [a, b] = if pair.first { [&me, &you] } else { [&you, &me] };
             let [bond, back] = if pair.first { [pair.bond, pair.back] } else { [pair.back, pair.bond] };
-            let two = if self.strides() { Some(pair_up(a, b, bond, back, clock)) } else { pair_at(a, b, bond, back, f64::from(pair.gap) / 100.0 / TALL) };
+            let [mine, theirs_met] = pair.met;
+            let met = if pair.first { [mine, theirs_met] } else { [theirs_met, mine] };
+            let two = if self.strides() { Some(pair_up(a, b, bond, back, clock)) } else { pair_at_met(a, b, bond, back, f64::from(pair.gap) / 100.0 / TALL, met) };
             if let Some([a, b]) = two {
                 if !self.strides() && pair.one_time && !pair.first {
                     clock = theirs;

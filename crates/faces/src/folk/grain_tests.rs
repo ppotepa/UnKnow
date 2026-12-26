@@ -133,7 +133,7 @@ fn who_is_alone_has_the_poses_ahead_wished_for_and_who_is_in_company_has_not() {
     assert!(wished(std::slice::from_ref(&walks)) == ahead(&walks, u16::from(GRAIN.stride / 3)));
     let stands = shown(0, &known[0], Action::Idle);
     assert!(wished(std::slice::from_ref(&stands)) == ahead(&stands, 1));
-    let company = [0, 1].map(|id| Shown { with: Some(With { id: id ^ 1, bond: Bond::default(), share: 1.0 }), ..shown(id, &known[id as usize], Action::Walk) });
+    let company = [0, 1].map(|id| Shown { with: Some(With { id: id ^ 1, bond: Bond::default(), share: 1.0, met: false }), ..shown(id, &known[id as usize], Action::Walk) });
     assert!(Spec::new(&company[0], Some(&company[1]), GRAIN).ahead(1).is_none());
     assert!(wished(&company).is_empty());
 }
@@ -141,7 +141,7 @@ fn who_is_alone_has_the_poses_ahead_wished_for_and_who_is_in_company_has_not() {
 #[test]
 fn two_who_stand_turned_to_each_other_have_the_pose_of_the_next_beat_ahead() {
     let known = folk_of();
-    let talk = |clock: f64| [0, 1].map(|id| Shown { clock, with: Some(With { id: id ^ 1, bond: Bond::default(), share: 1.0 }), ..shown(id, &known[id as usize], Action::Talk) });
+    let talk = |clock: f64| [0, 1].map(|id| Shown { clock, with: Some(With { id: id ^ 1, bond: Bond::default(), share: 1.0, met: false }), ..shown(id, &known[id as usize], Action::Talk) });
     let (now, next) = (talk(0.0), talk(1.0 / f64::from(GRAIN.fps)));
     for side in 0..2 {
         let ahead = Spec::new(&now[side], Some(&now[1 - side]), GRAIN).ahead(1).expect("two who stand together");
@@ -149,6 +149,6 @@ fn two_who_stand_turned_to_each_other_have_the_pose_of_the_next_beat_ahead() {
         assert!(ahead.key() == Spec::new(&next[side], Some(&next[1 - side]), GRAIN).key(), "side {side}");
     }
     // while they still turn to each other the next pose is not known
-    let turning = [0, 1].map(|id| Shown { with: Some(With { id: id ^ 1, bond: Bond::default(), share: 0.5 }), ..shown(id, &known[id as usize], Action::Talk) });
+    let turning = [0, 1].map(|id| Shown { with: Some(With { id: id ^ 1, bond: Bond::default(), share: 0.5, met: false }), ..shown(id, &known[id as usize], Action::Talk) });
     assert!(Spec::new(&turning[0], Some(&turning[1]), GRAIN).ahead(1).is_none());
 }
