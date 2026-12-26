@@ -208,3 +208,40 @@ fn another_news_skips_delivered_readings() {
         assert_ne!(construction(line), Some(Form::Notice(Notice::More)), "{line}");
     }
 }
+
+#[test]
+fn graded_attitude_reading() {
+    use crate::english::port::English;
+    use crate::mcl::{legend, Context, Ent, Node, Role, Tense};
+    use crate::plan::LanguagePort;
+    let reader = English::without_settings();
+    for (line, event, person, negative, past) in [
+        ("I like you.", "Like", true, false, false),
+        ("I love you.", "Love", true, false, false),
+        ("I dislike you.", "Dislike", true, false, false),
+        ("I hate you.", "Hate", true, false, false),
+        ("I do not hate you.", "Hate", true, true, false),
+        ("I like bread.", "Like", false, false, false),
+        ("I love bread.", "Love", false, false, false),
+        ("I dislike bread.", "Dislike", false, false, false),
+        ("I hate bread.", "Hate", false, false, false),
+        ("I loved you.", "Love", true, false, true),
+    ] {
+        let read = reader.read_turn(line, &Context::default());
+        let message = &read.turns.first().expect(line).moves.first().expect(line).meaning;
+        let Some(Node::Ev { concept, roles, attrs }) = message.nodes.first() else {
+            panic!("{line}: {}", message.spell());
+        };
+        assert_eq!(legend::name_of(*concept), event, "{line}");
+        assert_eq!(attrs.negative, negative, "{line}");
+        assert_eq!(matches!(attrs.tense, Some((Tense::Past, _))), past, "{line}");
+        let at = |role| roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| message.nodes.get(usize::from(id.0)));
+        assert_eq!(at(Role::Agent), Some(&Node::En(Ent::Speaker)), "{line}");
+        let target = at(Role::Patient).or_else(|| at(Role::Theme));
+        if person {
+            assert_eq!(target, Some(&Node::En(Ent::Addressee)), "{line}");
+        } else {
+            assert!(matches!(target, Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Bread"), "{line}");
+        }
+    }
+}

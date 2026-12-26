@@ -343,7 +343,7 @@ Lexicon(words: [
     (lemma: "feed", cat: Verb, concept: "Feed", past: "fed", part: "fed", class: Consumption, level: B1),
     (lemma: "swallow", cat: Verb, concept: "Eat", class: Consumption, level: B2),
     (lemma: "rest", cat: Verb, concept: "Stay", class: Stative, level: B1),
-    (lemma: "like", cat: Verb, concept: "Like", class: Emotion, game: (order: 2080, alt: ["prefer", "prefers", "preferred", "preferring", "love", "loves", "loved", "loving"], gen: "Want"), level: A1),
+    (lemma: "like", cat: Verb, concept: "Like", class: Emotion, game: (order: 2080, alt: ["prefer", "prefers", "preferred", "preferring"], gen: "Want"), level: A1),
     (lemma: "hate", cat: Verb, concept: "Hate", class: Emotion, level: A2),
     (lemma: "enjoy", cat: Verb, concept: "Like", class: Emotion, level: A2),
     (lemma: "fear", cat: Verb, concept: "Dread", class: Emotion, level: B1),

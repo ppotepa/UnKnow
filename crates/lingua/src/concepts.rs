@@ -339,6 +339,8 @@ pub enum Concept {
     Father,
     Mother,
     Sister,
+    Love,
+    Dislike,
 }
 
 use Concept::*;

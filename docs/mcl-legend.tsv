@@ -753,3 +753,5 @@ Floor	thing	[amount holder place]	english Floor
 Fence	thing	[amount holder place]	english Fence
 Gate	thing	[amount holder place]	english Gate
 Dishonest	quality	-	new
+Love	event	agent patient|theme|topic	english Love; decision 537
+Dislike	event	agent patient|theme|topic	english Dislike; decision 537

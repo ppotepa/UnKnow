@@ -457,6 +457,10 @@ Valency(verbs: [
     (comps: [Np], roles: [Patient], example: "I hate the cold."),
     (comps: [Ing], roles: [Topic], example: "I hate waiting."),
 ]),
+(lemma: "dislike", class: Emotion, patterns: [
+    (comps: [Np], roles: [Patient], example: "I dislike the noise."),
+    (comps: [Ing], roles: [Topic], example: "I dislike waiting."),
+]),
 (lemma: "enjoy", class: Emotion, patterns: [
     (comps: [Np], roles: [Theme], example: "I enjoy the feast."),
     (comps: [Ing], roles: [Topic], example: "I enjoy working."),

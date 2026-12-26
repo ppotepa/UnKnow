@@ -342,9 +342,8 @@ GrammarFile(
             seq: "DO:x \"you\" LikeVerb:v Np:o END",
             means: "none",
             meaning: (
-                head: "AskIf Like t=@x",
+                head: "AskIf @v:verb:base t=@x",
                 direction: Both,
-                ignore: ["v"],
                 bind: [(role: "patient", from: "o", read: "Ref(Person)")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
@@ -357,9 +356,8 @@ GrammarFile(
             seq: "DO:x \"you\" LikeVerb:v Np:o END",
             means: "none",
             meaning: (
-                head: "AskIf Like t=@x",
+                head: "AskIf @v:verb:base t=@x",
                 direction: Both,
-                ignore: ["v"],
                 bind: [(role: "patient", from: "o", read: "Ref(Trade)")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
@@ -372,9 +370,8 @@ GrammarFile(
             seq: "DO:x \"you\" LikeVerb:v Np:o END",
             means: "none",
             meaning: (
-                head: "AskIf Like t=@x",
+                head: "AskIf @v:verb:base t=@x",
                 direction: Both,
-                ignore: ["v"],
                 bind: [(role: "theme", from: "o", read: "Anaphor")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
@@ -387,10 +384,9 @@ GrammarFile(
             seq: "\"i\" LikeVerb:v Np:o END",
             means: "none",
             meaning: (
-                head: "Assert Like t=now",
+                head: "Assert @v:verb:base t=now",
                 direction: Input,
                 // Input: what a player says of their own taste
-                ignore: ["v"],
                 bind: [(role: "patient", from: "o", read: "Ref(Person)")],
                 fixed: [(role: "agent", value: "speaker")],
             ),
@@ -403,10 +399,9 @@ GrammarFile(
             seq: "\"i\" LikeVerb:v Np:o END",
             means: "none",
             meaning: (
-                head: "Assert Like t=now",
+                head: "Assert @v:verb:base t=now",
                 direction: Input,
                 // Input: what a player says of their own taste
-                ignore: ["v"],
                 bind: [(role: "patient", from: "o", read: "Ref(Trade)")],
                 fixed: [(role: "agent", value: "speaker")],
             ),
@@ -419,10 +414,9 @@ GrammarFile(
             seq: "\"i\" LikeVerb:v Np:o END",
             means: "none",
             meaning: (
-                head: "Assert Like t=now",
+                head: "Assert @v:verb:base t=now",
                 direction: Input,
                 // Input: what a player says of their own taste
-                ignore: ["v"],
                 bind: [(role: "theme", from: "o", read: "Anaphor")],
                 fixed: [(role: "agent", value: "speaker")],
             ),
