@@ -474,6 +474,13 @@ fn own_deed_asked(q: &Query, question: &Message, reg: Register) -> Option<Turn> 
     Some(Turn::of(vec![plan], 0, None, 0).with_basis(Basis::SelfModel))
 }
 
+/// Whether something is held that answers the question whole or in part, told to this asker or not.
+pub(super) fn kept_back(q: &Query, question: &Message) -> bool {
+    let mut found = Vec::new();
+    strict(q, question, &mut found, true);
+    !found.is_empty()
+}
+
 /// The refusal that says a belief answers the question but the resident does not tell it to this asker (never "I don't know.").
 pub(super) fn refusal(q: &Query, question: &Message) -> Option<Turn> {
     // the doer of a deed nothing names is only not known: nothing of it is kept back

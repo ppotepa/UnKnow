@@ -173,3 +173,26 @@ fn a_buyer_not_known_is_said_so_beside_what_is_sold() {
     let said = reply_to(&t, me, &format!("Who do you sell {} to?", ware.to_lowercase()));
     assert!(said.len() == 2 && said[0].contains("know") && said[1].starts_with("I sell"), "{said:?}");
 }
+
+#[test]
+fn a_deed_of_ones_own_with_no_record_is_denied_as_far_as_one_remembers() {
+    let t = town();
+    let me = PersonId(0);
+    for (line, nodes) in [
+        ("Did you swim in the river yesterday?", "n0 Ev Swim agent:n1 place:n2 time:n3 t:past | n1 En addressee | n2 En D River given | n3 En D Yesterday"),
+        ("Have you ever danced at the inn?", "n0 Ev Dance agent:n1 place:n2 t:now a:done | n1 En addressee | n2 En D Inn given"),
+    ] {
+        let (texts, answers) = said(&t, me, &format!("{IF} | {nodes}")).unwrap_or_else(|| panic!("{line}"));
+        assert!(answers && texts.len() == 1 && texts[0].contains("I think I didn't"), "{line}: {texts:?}");
+    }
+    // Another's deed, a state, a wrong, and what is asked of the present: none of them is denied so.
+    for nodes in [
+        "n0 Ev Swim agent:n1 place:n2 t:past | n1 En D Smith given | n2 En D River given",
+        "n0 Ev Own agent:n1 theme:n2 t:past a:state | n1 En addressee | n2 En D Horse",
+        "n0 Ev Steal agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Cart given",
+        "n0 Ev Swim agent:n1 place:n2 t:now | n1 En addressee | n2 En D River given",
+    ] {
+        let said = said(&t, me, &format!("{IF} | {nodes}"));
+        assert!(said.as_ref().is_none_or(|(texts, _)| texts.iter().all(|x| !x.contains("I think I"))), "{nodes}: {said:?}");
+    }
+}

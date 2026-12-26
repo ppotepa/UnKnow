@@ -30,8 +30,36 @@ pub(crate) fn near(q: &Query, question: &Message, reg: Register, fits: &dyn Fn(&
             return Some(Near { plans, answers: true, partial: false });
         }
     }
+    if let Some(plan) = not_remembered(q, question).and_then(|f| said_unasked(q, &f, reg)) {
+        return Some(Near { plans: vec![(plan, Basis::SelfModel)], answers: true, partial: false });
+    }
     let beside = found.iter().filter(|c| !c.cover.asked && says_more(question, &c.found.message)).find_map(said)?;
     Some(Near { plans: vec![beside], answers: false, partial: false })
+}
+
+/// "I think I didn't fight at the inn.": one remembers what one did, so a deed of one's own that no record and no belief gives, whole
+/// or in part, was not done as far as one remembers. Never of a wrong, held or kept back (`held::answer` denies or refuses it), and
+/// never of a state.
+fn not_remembered(q: &Query, question: &Message) -> Option<Found> {
+    let (concept, roles, attrs) = event(question)?;
+    let mine = roles.iter().any(|(r, id)| *r == Role::Agent && node(question, *id) == Some(&Node::En(Ent::Addressee)));
+    let mut deed = world::Gist::new(lingua::mcl::legend::name_of(concept));
+    deed.patient = world::Who::Someone;
+    if question.act != MAct::AskIf || !mine || attrs.negative || attrs.modality != Modality::None || tense(attrs) != Tense::Past
+        || lingua::mcl::implied::is_state(concept) || world::About::wrong(&deed) {
+        return None;
+    }
+    let same = |m: &Message| event(m).is_some_and(|(c, _, _)| semantic::event_agrees(concept, c));
+    if candidates(q, question).iter().any(|c| same(&c.found.message)) || held::kept_back(q, question) {
+        return None;
+    }
+    let mut message = crate::memory::bound(question, q.asker, q.me)?;
+    message.act = MAct::Assert;
+    message.certainty = MCertainty::Think;
+    if let Some(Node::Ev { attrs, .. }) = message.nodes.first_mut() {
+        attrs.negative = true;
+    }
+    Some(Found { message, basis: Basis::SelfModel, certainty: Certainty::Think })
 }
 
 /// Whether the record fills a role the question does not name: what the question itself gives is not said back to it.
