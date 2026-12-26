@@ -6,6 +6,7 @@
 mod figure;
 /// The people of a moment as solids, for the world.
 pub mod folk;
+mod hair;
 mod head;
 mod person;
 mod retro;

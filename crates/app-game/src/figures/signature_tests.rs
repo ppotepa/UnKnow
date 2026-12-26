@@ -62,11 +62,11 @@ fn the_cut_is_of_the_kind_the_words_name() {
                 assert_eq!(who.woman, woman);
                 match (woman, hair_style) {
                     (false, 0) => assert!(matches!(who.cut, Buzz | Crop | SidePart | Tousled | CloseCurls | Curls | Bowl | ShavedSides)),
-                    (false, 1) => assert!(matches!(who.cut, Long | Waves | Bob | Bowl | SidePart)),
+                    (false, 1) => assert!(matches!(who.cut, Long | Waves | Ringlets | CentrePart | Bob | Ponytail | Braid)),
                     (false, 2) => assert!(matches!(who.cut, Receding | Tonsure | Forelock | Shaved) && who.gear == Gear::None),
                     (false, _) => assert_ne!(who.gear, Gear::None),
-                    (true, 0) => assert!(matches!(who.cut, Bob | Crown | LowBun | Bun | Braid)),
-                    (true, _) => assert!(matches!(who.cut, Long | Waves | CentrePart | HalfUp | Ponytail | Braid | TwinBraids | Crown | LowBun | Bun)),
+                    (true, 0) => assert!(matches!(who.cut, Bob | Crown | LowBun | Bun | Braid | Tousled | Curls | CloseCurls)),
+                    (true, _) => assert!(matches!(who.cut, Long | Waves | Ringlets | CentrePart | HalfUp | Ponytail | HighTail | Braid | TwinBraids | Crown | LowBun | Bun)),
                 }
                 if woman {
                     assert_eq!(who.facial, FacialHair::None);

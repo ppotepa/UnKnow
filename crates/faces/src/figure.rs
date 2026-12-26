@@ -4,6 +4,7 @@
 //! on it, and for the rest by the clock. The game keeps each picture it has shown. The figure has a style of its own,
 //! apart from the portrait's, over the engine's shared profiles.
 
+use crate::hair;
 use crate::person::{color, gear, hat, outfit, pick, wear, IRIS};
 use crate::retro;
 use art::cell::Cell;
@@ -399,7 +400,7 @@ fn person_of(who: &people::Person, seed: u64) -> fp::Person {
         age: f64::from(who.years.clamp(3, 85)),
         // how far the engine greys the hair; the colour it is given is the one before
         grey: Some([0.0, 0.25, 0.7, 1.0][usize::from(who.grey.min(3))]),
-        balding: 0.0,
+        balding: hair::balding_of(who, seed, line),
         gait: pick(seed, 20, &[0.0, 100.0, 200.0, 300.0, 400.0, 500.0, 600.0, 700.0, 800.0, 900.0]) + (seed % 97) as f64,
         bearing: match who.bearing {
             people::Bearing::Plain => fp::Bearing::Plain,
@@ -411,14 +412,14 @@ fn person_of(who: &people::Person, seed: u64) -> fp::Person {
         },
         // a hand is learnt by the years
         skill: (35.0 + 2.0 * (f64::from(who.years) - 16.0)).clamp(20.0, 90.0),
-        brows: [1.0, 0.8, 1.35][usize::from(who.brow % 3)],
+        brows: hair::brows_of(who, seed, line),
         // a family has one jaw and one build of cheek
         jawline: if who.woman { pick(line, 24, &[0.82, 0.88, 0.94, 0.98]) } else { pick(line, 24, &[0.98, 1.04, 1.1, 1.16]) },
         chin: 1.0 + 0.2 * f64::from(who.shape.chin.clamp(-2, 2)),
         cheeks: pick(line, 25, &[0.6, 0.9, 1.2, 1.5]),
-        cut: cut_of(who.cut),
+        hair: hair::hair_of(who, seed, line),
         hat: hat_of(gear(who)),
-        beard: beard_of(who.facial),
+        whiskers: hair::whiskers_of(who, seed),
         outfit: outfit_of(who),
         over: match wear.over {
             None => fp::Over::None,
@@ -488,38 +489,9 @@ fn colors_of(who: &people::Person, seed: u64, line: u64, wear: &pc::Wear) -> fp:
         wool: head,
         felt: head,
         straw: color(pal::THATCH + 2).0,
+        // what ties the hair is a strip of whatever cloth or leather the person had
+        ribbon: pick(seed, 26, &[plain.ribbon, [0x3d, 0x5a, 0x8c], [0x4f, 0x7a, 0x45], [0xc9, 0xb8, 0x8f], [0x6a, 0x4a, 0x2c], [0x8c, 0x2f, 0x39]]),
         ..plain
-    }
-}
-
-fn cut_of(of: people::Cut) -> fp::Cut {
-    use {fp::Cut as F, people::Cut as C};
-    match of {
-        C::Buzz => F::Buzz,
-        C::Crop => F::Crop,
-        C::SidePart => F::SidePart,
-        C::Tousled => F::Pixie,
-        C::CloseCurls => F::CloseCurls,
-        C::Curls => F::Curls,
-        C::Bowl => F::Bowl,
-        C::ShavedSides => F::Undercut,
-        C::Long => F::Long,
-        C::Waves => F::Waves,
-        C::Ringlets => F::Ringlets,
-        C::CentrePart => F::CentrePart,
-        C::HalfUp => F::HalfUp,
-        C::Bob => F::Bob,
-        C::Ponytail => F::Ponytail,
-        C::HighTail => F::HighTail,
-        C::Braid => F::Braid,
-        C::TwinBraids => F::TwinBraids,
-        C::Crown => F::Crown,
-        C::LowBun => F::LowBun,
-        C::Bun => F::Bun,
-        C::Receding => F::Receding,
-        C::Tonsure => F::Tonsure,
-        C::Forelock => F::Forelock,
-        C::Shaved => F::Shaved,
     }
 }
 
@@ -535,22 +507,6 @@ fn hat_of(of: Gear) -> fp::Hat {
         Gear::Brimmed => fp::Hat::Brimmed,
         Gear::Straw => fp::Hat::Straw,
         Gear::Helmet => fp::Hat::Helmet,
-    }
-}
-
-fn beard_of(of: people::FacialHair) -> fp::Beard {
-    use people::FacialHair as F;
-    match of {
-        F::None => fp::Beard::None,
-        F::Stubble => fp::Beard::Stubble,
-        F::Beard => fp::Beard::Full,
-        F::Moustache => fp::Beard::Moustache,
-        F::LongMoustache => fp::Beard::LongMoustache,
-        F::Sideburns => fp::Beard::Sideburns,
-        F::Goatee => fp::Beard::Goatee,
-        F::Trimmed => fp::Beard::Trimmed,
-        F::LongBeard => fp::Beard::Long,
-        F::BraidedBeard => fp::Beard::Braided,
     }
 }
 

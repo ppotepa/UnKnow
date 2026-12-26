@@ -129,11 +129,11 @@ fn bearing_of(trade: &str, means: Means) -> Bearing {
 /// The cut and the headgear, within the kind the look names; a wife mostly covers her head.
 fn head_of(id: PersonId, look: Look, woman: bool, wed: bool, means: Means, trade: &str, wear: &TradeWear) -> (Cut, Gear) {
     use Cut::*;
-    let short: &[Cut] = if woman { &[Bob, Crown, LowBun, Bun, Braid] } else { &[Buzz, Crop, SidePart, Tousled, CloseCurls, Curls, Bowl, ShavedSides] };
+    let short: &[Cut] = if woman { &[Bob, Crown, LowBun, Bun, Braid, Tousled, Curls, CloseCurls] } else { &[Buzz, Crop, SidePart, Tousled, CloseCurls, Curls, Bowl, ShavedSides] };
     let long: &[Cut] = if woman {
-        &[Long, Waves, CentrePart, HalfUp, Ponytail, Braid, TwinBraids, Crown, LowBun, Bun]
+        &[Long, Waves, Ringlets, CentrePart, HalfUp, Ponytail, HighTail, Braid, TwinBraids, Crown, LowBun, Bun]
     } else {
-        &[Long, Waves, Bob, Bowl, SidePart]
+        &[Long, Waves, Ringlets, CentrePart, Bob, Ponytail, Braid]
     };
     let (cut, gear) = match look.hair_style % 4 {
         0 | 1 => {
