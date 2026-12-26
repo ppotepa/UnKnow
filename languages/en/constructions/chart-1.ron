@@ -484,6 +484,14 @@ GrammarFile(
         Construction(name: "bare-command", penalty: 1, seq: "PLEASE? V(base):L Rest* Bare PLEASE? END", means: "none", level: B1,
             meaning: (head: "Request @L:verb:base clause", direction: Input, fixed: [(role: "agent", value: "addressee")]),
             examples: ["Help me find the mill."]),
+        // A modal preference takes a bare deed as its topic, with the subject carried into it.
+        Construction(name: "would-rather-do", penalty: 1, seq: "Np:S \"would\" \"rather\" Bare END", means: "none", level: B2,
+            meaning: (head: "Assert Want t=now clause", direction: Input, bind: [(role: "agent", from: "S", read: "Anaphor")], require: [(at: "END", words: [".", "!", ""])]),
+            examples: ["I would rather gather grain.", "I'd rather stay at the inn."]),
+        Construction(name: "would-rather-question", penalty: 1, seq: "\"would\" Np:S \"rather\" Bare END", means: "none", level: B2,
+            meaning: (head: "AskIf Want t=now clause", direction: Input, bind: [(role: "agent", from: "S", read: "Anaphor")], require: [(at: "END", words: ["?"])]),
+            examples: ["Would you rather gather grain?"]),
+
         // "I would like to buy a candle.": "would like" is a wish, which the modal alone does not say.
         Construction(name: "would-like-to", penalty: 1, seq: "Np:S \"would\" ADV? V(base):L Rest* Told END", means: "none", level: B1,
             meaning: (head: "Assert Want t=now clause", direction: Input, ignore: ["L"], bind: [(role: "agent", from: "S", read: "Anaphor")], require: [(at: "L", words: ["like", "love", "prefer"])]),

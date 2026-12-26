@@ -235,7 +235,8 @@ impl Bld {
             };
             self.put(&mut roles, cands, &ok, id, "role");
         }
-        let long = !be && matches!(c.thing, Arg::Thing { concept: EConcept::Duration, .. });
+        let long = !be && matches!(&c.thing, Arg::Thing { concept: EConcept::Duration, det, .. }
+            if !ok(Role::Theme) || (*det == Det::Bare && c.qty.is_none()));
         let thing_is_desc = matches!(c.thing, Arg::Thing { .. });
         if long {
             // "How long have you lived here?": the duration is the time, and its amount is asked

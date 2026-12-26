@@ -210,3 +210,32 @@ fn np_it_is_lossless_and_composes_it_costs_while_keeping_referent() {
     let cx = LanguageContext::everything();
     assert_eq!(crate::english::realize::realize_by(&plan, &cx, Variation::default(), 0, true).text, "It costs 2 coins.");
 }
+
+#[test]
+fn a_duration_held_as_a_thing_keeps_its_role() {
+    use crate::english::{Engine, LanguageContext, LanguageEngine};
+    use crate::mcl::{Node, Role};
+
+    let cx = LanguageContext::everything();
+    let read = |text| {
+        let mut reading = Engine.analyze(text, &cx).readings.into_iter().next().unwrap();
+        if let Some(frame) = reading.utt.content.as_mut().and_then(|content| content.frame.as_mut()) {
+            frame.message = None;
+        }
+        let (message, lost) = reading_to_mcl(&reading);
+        assert!(lost.0.is_empty(), "{text}: {:?}", lost.0);
+        message
+    };
+    let has_role = |message: &crate::mcl::Message, role| {
+        matches!(message.nodes.first(), Some(Node::Ev { roles, .. }) if roles.iter().any(|(held, _)| *held == role))
+    };
+    for text in ["Do you have a minute?", "I have two hours.", "I need a minute.", "Could you give me a minute?"] {
+        let message = read(text);
+        assert!(has_role(&message, Role::Theme), "{text}: {message:?}");
+        assert!(!has_role(&message, Role::Time), "{text}: {message:?}");
+    }
+    for text in ["I waited a minute.", "How long have you had that axe?"] {
+        let message = read(text);
+        assert!(has_role(&message, Role::Time), "{text}: {message:?}");
+    }
+}

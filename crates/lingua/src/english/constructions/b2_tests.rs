@@ -230,3 +230,27 @@ fn probe_line() {
         println!("{l}\n  {:?}", read_back(l).map(|r| r.spell()));
     }
 }
+
+#[test]
+fn would_rather_keeps_preference_inside_its_act() {
+    use crate::mcl::{Act as MAct, Node, Op};
+
+    let read = |text| read_back(text).unwrap_or_else(|| panic!("unread preference: {text}"));
+    let plain = read("I want to sell bread.");
+    for text in ["I'd rather sell bread.", "I would rather sell bread."] {
+        assert_eq!(read(text), plain, "{text}");
+    }
+
+    let question = read("Would you rather gather grain?");
+    assert_eq!(question.act, MAct::AskIf);
+    assert!(matches!(question.nodes.first(), Some(Node::Op { op: Op::Wants, .. })));
+
+    let reported = read("I said I'd rather sell bread.");
+    assert_eq!(reported.act, MAct::Report);
+    assert!(matches!(reported.nodes.first(), Some(Node::Op { op: Op::Says, .. })));
+    assert!(reported.nodes.iter().any(|node| matches!(node, Node::Op { op: Op::Wants, .. })));
+
+    assert_eq!(read("I'd rather not.").act, MAct::Refuse);
+    assert!(matches!(read("I would sell bread.").nodes.first(), Some(Node::Ev { .. })));
+    assert!(read_back("I'd rather mend a splodgewomp.").is_none());
+}
