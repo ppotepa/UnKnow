@@ -614,6 +614,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 536 | Close a conversation on an addressed departure (2026-12-26, epic #232, #273). Quoted farewells, unresolved turns and cancellations inside an exchange preserve the conversation and its obligations. |
 | 537 | Keep the strength of a stated preference (2026-12-26, epic #232, #268). Give love and dislike distinct appended events. Keep the target, tense and polarity of the assertion, and derive no reciprocal feeling from it. |
 | 538 | Bind short answers and nearby place references in their clause (2026-12-26, epic #232, #275). Use the prior place in a verified copular pair. Fill the one open role of a live question only from a complete nominal reply. |
+| 539 | Preserve focus marks and the strict reading boundary (2026-12-26, epic #232, #275). Keep a supported focus mark through an early parse. A partial strict question keeps its act when only a looser unsupported request competes. |
 
 ## 5. Open questions for the owner
 

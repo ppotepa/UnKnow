@@ -3501,6 +3501,8 @@ Like, love, dislike and hate keep separate events. The event may name a person, 
 
 A pair of copular clauses can bind the second clause's “there” to the first clause's place when their independently read meanings verify the joined reading. A bare nominal reply can fill one open role of the addressed question, retaining the supplied word and switching speaker perspective. Further clauses and ambiguous replies keep their own reading.
 
+A marked focus modifier keeps its original span even when the main construction reads without a slower pass. Under strict reading, an understood question with a missing filler keeps its question act and failure information. The explicitly loose pass retains its independent result.
+
 - **Invariant I1: a word the language holds is never asked about.** `clarify.rs::held` is the one test: a form of the lexicon or of the general table, a word of the grammar or of talk, a name by its capital. A question that would name such a word asks for what was not caught, or gives way to a short line; a denial still names the thing ("I don't have saddles."). A word known only by its class is read as its concept and raises no question.
 - **Short lines.** "Sorry?", "I lost you there.", "How do you mean?", "I don't follow.", "What do you mean by that?": none names a word or a part, and none is said twice running by one resident (`Conv.manner.short`).
 - **One rule for the capital after an opener** (`lead.rs::lower_first`): only a common word loses it; "I" and names keep it.
