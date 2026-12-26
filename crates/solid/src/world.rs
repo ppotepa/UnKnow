@@ -199,6 +199,22 @@ impl World {
         }
         self
     }
+    /// A world of materials alone: those of the things `keep` says yes to, each thing's once and in their order. It
+    /// tells a palette whose colours will be seen (`View::draw`) and holds nothing to draw.
+    pub fn colours(&self, keep: impl Fn(&Lump) -> bool) -> World {
+        let mut out = World::new();
+        let mut taken: Vec<usize> = Vec::new();
+        for l in self.lumps.iter().filter(|l| l.t1 > l.t0 && keep(l)) {
+            let base = self.mats[usize::from(self.tm[l.t0])].base;
+            if taken.contains(&base) {
+                continue;
+            }
+            taken.push(base);
+            let first = out.mats.len();
+            out.mats.extend(self.mats[base..].iter().take_while(|m| m.base == base).map(|m| Material { base: first, ..m.clone() }));
+        }
+        out
+    }
     /// Takes in all that another world has, as if each of its things had been taken in here one after another: so the
     /// parts of a large world can be made on several threads.
     pub fn append(&mut self, mut o: World) -> &mut World {
@@ -252,6 +268,32 @@ impl World {
 mod tests {
     use super::*;
     use crate::mesh::Stuff;
+
+    #[test]
+    fn the_colours_of_a_world_are_those_of_the_things_kept() {
+        let thing = |colours: &[&str]| {
+            let mut k = crate::Kit::new();
+            for (i, c) in colours.iter().enumerate() {
+                let m = k.mat(*c, Stuff::Cloth, None);
+                k.block("part", m, [i as f64, 0.0, 0.0], [0.5, 0.5, 0.5], Default::default());
+            }
+            k.mesh
+        };
+        let (a, b) = (thing(&["#102030", "#405060"]), thing(&["#708090"]));
+        let mut w = World::new();
+        w.take(&a, &Take { thing: 1, ..Take::default() });
+        w.take(&b, &Take { at: [5.0, 0.0, 0.0], thing: 2, ..Take::default() });
+        // of one thing: its materials in their order, counted from its first, and nothing to draw
+        let one = w.colours(|l| l.thing == 2);
+        assert_eq!((one.mats.len(), one.nt(), one.nv(), one.lumps.len()), (b.mats.len(), 0, 0, 0));
+        assert!(one.mats.iter().zip(&b.mats).all(|(x, y)| x.c == y.c && x.kind == y.kind && x.base == 0));
+        assert!(one.mats.iter().any(|m| m.c == [112.0, 128.0, 144.0]) && one.mats.iter().all(|m| m.c != [16.0, 32.0, 48.0]));
+        // of both: one after the other; of none: nothing
+        let both = w.colours(|_| true);
+        assert_eq!(both.mats.len(), a.mats.len() + b.mats.len());
+        assert!(both.mats[..a.mats.len()].iter().all(|m| m.base == 0) && both.mats[a.mats.len()..].iter().all(|m| m.base == a.mats.len()));
+        assert!(w.colours(|_| false).mats.is_empty());
+    }
 
     fn many(n: usize) -> Mesh {
         let one = Material { c: [1.0; 3], kind: Stuff::Wood, tex: None, weight: 1.0, glow: 0.0, always: false, through: false, base: 0 };

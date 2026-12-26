@@ -39,6 +39,39 @@ fn a_picture_in_parts_is_the_same_picture() {
 }
 
 #[test]
+fn nothing_of_a_close_look_changes_what_stands_still() {
+    // somebody in the yard in the afternoon, seen from two and a half metres
+    let shot = |close: Close, few: Option<usize>| {
+        let mut v = View::new(80, 50);
+        v.styled(&Styles { stand_out: 0.5, ..Styles::default() }, false);
+        v.set_world(Arc::new(yard::world()), &Moment { hour: 15.0, ..Moment::default() }, &Show::default());
+        v.look(&Camera { eye: Some([2.6, 1.4, 4.4]), at: [2.0, 0.9, 2.0], fov: 50.0, ..Camera::default() });
+        (v.sight.close, v.few) = (close, few);
+        let mut k = crate::Kit::new();
+        yard::walker(&mut k);
+        let mut w = World::new();
+        w.take(&k.mesh, &crate::Take { at: [2.0, 0.0, 2.0], thing: 5, ..crate::Take::default() });
+        let w = Arc::new(w);
+        v.draw(Some(w.clone())).draw_live(Some(w), 0.0);
+        v
+    };
+    let other = |a: &View, b: &View| a.live.out.as_chunks::<4>().0.iter().zip(b.live.out.as_chunks::<4>().0).filter(|(x, y)| x != y).count();
+    let fore = Some(Fore { strength: 0.35, keep: 0.85, side: 0.7, up: 0.5 });
+    let plain = shot(Close::default(), None);
+    for (name, close) in [("wrap", Close { wrap: 0.45, ..Close::default() }), ("fore", Close { fore, ..Close::default() }), ("blend", Close { blend: true, ..Close::default() })] {
+        let near = shot(close, None);
+        assert!(plain.still.raw == near.still.raw && plain.still.out == near.still.out, "{name}: the still picture is another one");
+        assert!(other(&plain, &near) > 50, "{name}: who moves is drawn as from afar");
+    }
+    // where people are lit as a crowd, little is asked of them unless all is wanted
+    let (crowd, whole) = (shot(Close::default(), Some(3)), shot(Close { whole: true, ..Close::default() }, Some(3)));
+    assert!(crowd.still.out == whole.still.out && other(&crowd, &whole) > 0);
+    // a picture handed on keeps how its people are to be drawn
+    let near = Close { wrap: 0.45, blend: true, whole: true, fore, skins: true };
+    assert_eq!(shot(near, None).hand().sight.close, near);
+}
+
+#[test]
 fn what_moved_is_taken_away_again() {
     let mut v = a_view(true);
     let empty = v.draw(None).compose();

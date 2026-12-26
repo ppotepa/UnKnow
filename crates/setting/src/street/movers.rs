@@ -36,6 +36,10 @@ pub struct Made {
     world: Arc<World>,
 }
 impl Movers {
+    /// The people of the last picture from above, as the game gave them.
+    pub fn folk(&self) -> Option<Arc<World>> {
+        self.made.as_ref().and_then(|m| m.folk.clone())
+    }
     /// The people with what moves in the street among the pieces of `view`: the world of the last call when the people,
     /// the pieces, the flames' steps and the doors' angles are the same.
     pub fn gather(&mut self, glass: &Glass, view: Ids, folk: Option<Arc<World>>, clock: f64) -> Arc<World> {

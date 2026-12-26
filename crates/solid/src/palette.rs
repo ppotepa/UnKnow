@@ -73,6 +73,9 @@ pub struct Seen {
     pub pictures: Vec<Vec<u8>>,
     /// `skins`: the colours of the skins of those who are seen, 0 to 255, each once.
     pub skins: Vec<[f64; 3]>,
+    /// The skins are given in light and shade (`Close::skins`): the palette keeps of them what lies farthest apart,
+    /// and makes no tones of its own between them.
+    pub lit: bool,
 }
 
 /// A palette at work. A copy shares what was looked up.
@@ -150,6 +153,34 @@ fn like_skin(colours: &[[u8; 3]]) -> Vec<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_palette_holds_the_skin_of_those_seen_in_light_and_shade() {
+        // a wall of two greys, and one skin from deep shade to more than full light
+        let picture: Vec<u8> = (0..4000).flat_map(|i| if i % 2 == 0 { [90, 96, 110, 255] } else { [150, 140, 120, 255] }).collect();
+        let skin = [214.0_f64, 160.0, 128.0];
+        let lights = [0.1, 0.22, 0.34, 0.46, 0.58, 0.7, 0.84, 1.0, 1.16];
+        let skins: Vec<[f64; 3]> = lights.iter().map(|l| skin.map(|c| (c * l).min(255.0).round())).collect();
+        let choice = PaletteChoice { from: PaletteUse::Scene, count: 64.0, ..PaletteChoice::default() };
+        let kept = |p: &Palette| -> Vec<[u8; 3]> { p.skin.iter().map(|&i| p.colours[i]).collect() };
+        let lit = Palette::new(&choice, &Seen { pictures: vec![picture.clone()], skins: skins.clone(), lit: true }).unwrap();
+        // each of the nine has its place, from dark to pale, as it was given (a colour may come back one step off)
+        let got = kept(&lit);
+        assert_eq!(got.len(), 9, "{got:?}");
+        for (c, s) in got.iter().zip(&skins) {
+            assert!((0..3).all(|k| (f64::from(c[k]) - s[k]).abs() <= 1.0), "{c:?} for {s:?}");
+        }
+        let light = |c: [u8; 3]| lab::lab_of(c)[0];
+        assert!(light(got[0]) < 0.45 && light(got[8]) > 0.8, "{} {}", light(got[0]), light(got[8]));
+        // more of them than places: those that lie farthest apart stay, the darkest and the palest among them
+        let few = Palette::new(&PaletteChoice { count: 24.0, ..choice.clone() }, &Seen { pictures: vec![picture.clone()], skins: skins.clone(), lit: true }).unwrap();
+        let got = kept(&few);
+        assert_eq!(got.len(), 4, "{got:?}");
+        assert!(light(got[0]) < 0.25 && light(got[3]) > 0.8);
+        // the plain colour of a skin gives the tones it gave: as many as the places, made between dark and pale
+        let plain = Palette::new(&choice, &Seen { pictures: vec![picture], skins: vec![skin], lit: false }).unwrap();
+        assert_eq!(kept(&plain).len(), 11);
+    }
 
     #[test]
     fn every_ready_palette_gives_only_its_colours() {

@@ -11,13 +11,17 @@ use crate::world::World;
 
 /// The most points taken from one layer.
 const MOST: usize = 60000;
+/// The lights a skin is taken in for a palette of those seen from near (`Close::skins`): from deep shade to more than
+/// full light, so that a face keeps its lips, its eyes and its shadows.
+const LIGHTS: [f64; 9] = [0.1, 0.22, 0.34, 0.46, 0.58, 0.7, 0.84, 1.0, 1.16];
 
 /// Gathers the colours of the layers as their finish shows them, and those of `who` in four lights.
 pub fn seen_in(layers: &mut [&mut Layer], who: Option<&World>) -> Seen {
     let layers: Vec<&Layer> = layers.iter().map(|l| &**l).collect();
-    seen_by(&layers, who)
+    seen_by(&layers, who, false)
 }
-pub(super) fn seen_by(layers: &[&Layer], who: Option<&World>) -> Seen {
+/// `lit`: the skins of `who` are taken in light and shade (`Close::skins`), not as their plain colours.
+pub(super) fn seen_by(layers: &[&Layer], who: Option<&World>, lit: bool) -> Seen {
     let mut out = Seen::default();
     for l in layers {
         let m = l.colours().as_chunks::<4>().0.iter().filter(|p| p[3] != 0.0).count();
@@ -54,7 +58,13 @@ pub(super) fn seen_by(layers: &[&Layer], who: Option<&World>) -> Seen {
     if let Some(who) = who {
         let mut some: Vec<u8> = Vec::new();
         for m in &who.mats {
-            if m.kind == Stuff::Skin && !out.skins.contains(&m.c) {
+            if m.kind == Stuff::Skin && lit {
+                for c in LIGHTS.map(|l| ramp(m, l, 1.0)) {
+                    if !out.skins.contains(&c) {
+                        out.skins.push(c);
+                    }
+                }
+            } else if m.kind == Stuff::Skin && !out.skins.contains(&m.c) {
                 out.skins.push(m.c);
             }
             for l in [0.25, 0.45, 0.62, 0.85] {
@@ -65,6 +75,7 @@ pub(super) fn seen_by(layers: &[&Layer], who: Option<&World>) -> Seen {
         }
         let times = if some.is_empty() { 0 } else { f64::max(1.0, round(9000.0 / (some.len() / 4) as f64)) as usize };
         out.pictures.push(some.repeat(times));
+        out.lit = lit && !out.skins.is_empty();
     }
     out
 }

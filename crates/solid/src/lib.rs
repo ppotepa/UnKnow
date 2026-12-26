@@ -46,5 +46,5 @@ pub use palette::{Palette, PaletteChoice, PaletteUse, Seen};
 pub use shade::Shade;
 pub use style::{Drawing, Edges, Style};
 pub use styles::{palette_for, style_for, wrong_styling, LayerKind, Renderer, Styling, ViewKind};
-pub use view::{Aside, Cutting, Held, Marks, Show, Sight, Spot, Styles, View};
+pub use view::{Aside, Close, Cutting, Fore, Held, Marks, Show, Sight, Spot, Styles, View};
 pub use world::{Lump, Patch, Take, World};

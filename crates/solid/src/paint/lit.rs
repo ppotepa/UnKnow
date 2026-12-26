@@ -151,31 +151,42 @@ fn before(p: V3, n: V3) -> V3 {
     [p[0] + n[0] * o, p[1] + n[1] * o, p[2] + n[2] * o]
 }
 
+/// How much of the sun a surface takes that is turned to it by the cosine `d`. The still world has an edge of light a
+/// little past where the surface turns away; with `wrap` above 0 the sun fades evenly instead, down to nothing where the
+/// surface is turned `wrap` away from it (`Close::wrap`).
+fn sunned(d: f64, wrap: f64) -> f64 {
+    if wrap > 0.0 {
+        ((d + wrap) / (1.0 + wrap)).clamp(0.0, 1.0)
+    } else {
+        step(-0.06, 0.3, d) * (0.72 + 0.28 * f64::max(0.0, d))
+    }
+}
+
 impl Painter<'_> {
     /// The light at `p` on a surface of slope `n`; `leaf`: it lets some light through. `spin` turns the places asked
-    /// for a soft shadow: cosine and sine.
-    pub(super) fn light_at(&self, p: V3, n: V3, leaf: bool, spin: [f64; 2]) -> Lit {
+    /// for a soft shadow: cosine and sine. `wrap`: how far the sun reaches round (`Close::wrap`).
+    pub(super) fn light_at(&self, p: V3, n: V3, leaf: bool, spin: [f64; 2], wrap: f64) -> Lit {
         let off = before(p, n);
-        self.summed(off, n, leaf, self.sun_at(p, off, n, leaf, spin), |_, l| self.lamp_at(l, p, off, n, leaf, spin))
+        self.summed(off, n, leaf, self.sun_at(p, off, n, leaf, spin, wrap), wrap, |_, l| self.lamp_at(l, p, off, n, leaf, spin))
     }
     /// What of the light at a place does not hang on those who move; the strength of each lamp is added to `lamps`.
     pub(super) fn known(&self, p: V3, slope: V3, leaf: bool, spin: [f64; 2], lamps: &mut Vec<f64>) -> Known {
         let off = before(p, slope);
-        let [sun, sky] = self.sun_at(p, off, slope, leaf, spin);
+        let [sun, sky] = self.sun_at(p, off, slope, leaf, spin, 0.0);
         lamps.extend(self.sight.lamps.iter().map(|l| self.lamp_at(l, p, off, slope, leaf, spin)));
         Known { slope, leaf, sun, sky }
     }
     /// `light_at` where it is known what comes there without those who move.
     pub(super) fn light_with(&self, p: V3, k: &Known, lamps: &[f64]) -> Lit {
-        self.summed(before(p, k.slope), k.slope, k.leaf, [k.sun, k.sky], |i, _| lamps[i])
+        self.summed(before(p, k.slope), k.slope, k.leaf, [k.sun, k.sky], 0.0, |i, _| lamps[i])
     }
 
     /// How much of the sun and of the light of the sky comes to a place, 0 to 1.
-    fn sun_at(&self, p: V3, [x, y, z]: V3, n: V3, leaf: bool, spin: [f64; 2]) -> [f64; 2] {
+    fn sun_at(&self, p: V3, [x, y, z]: V3, n: V3, leaf: bool, spin: [f64; 2], wrap: f64) -> [f64; 2] {
         let (sight, light) = (self.sight, &self.sight.light);
         let open_sky = sight.sky_map.wide(p[0], p[1] + 0.05, p[2], 0.12);
         let d = n[0] * light.dir[0] + n[1] * light.dir[1] + n[2] * light.dir[2];
-        if d <= -0.1 && !leaf {
+        if d <= -0.1 - wrap && !leaf {
             return [0.0, open_sky];
         }
         let (map, bias) = match self.near {
@@ -188,8 +199,8 @@ impl Painter<'_> {
 
     /// The light of the sun, the sky and all lamps together, `lamp` telling how strong each is; here those who move
     /// take of it. `off`: a hand's breadth before the surface.
-    fn summed(&self, off: V3, n: V3, leaf: bool, sun: [f64; 2], lamp: impl Fn(usize, &LitLamp) -> f64) -> Lit {
-        let mut lit = self.daylight(off, n, leaf, sun);
+    fn summed(&self, off: V3, n: V3, leaf: bool, sun: [f64; 2], wrap: f64, lamp: impl Fn(usize, &LitLamp) -> f64) -> Lit {
+        let mut lit = self.daylight(off, n, leaf, sun, wrap);
         for (i, l) in self.sight.lamps.iter().enumerate() {
             add_lamp(&mut lit, off, l, lamp(i, l));
         }
@@ -197,11 +208,11 @@ impl Painter<'_> {
     }
     /// The light at `p` on one of those who move, as `crowd` has it for the whole of them: the lamps that count most are
     /// asked here, the rest is one sum.
-    pub(super) fn light_on(&self, body: &Body, p: V3, n: V3, leaf: bool, spin: [f64; 2]) -> Lit {
+    pub(super) fn light_on(&self, body: &Body, p: V3, n: V3, leaf: bool, spin: [f64; 2], wrap: f64) -> Lit {
         let off = before(p, n);
         let (open_sky, others) = body.at(p[1], n);
-        let still = if body.sunny { self.sun_at(p, off, n, leaf, spin)[0] } else { 0.0 };
-        let mut lit = self.daylight(off, n, leaf, [still, open_sky]);
+        let still = if body.sunny { self.sun_at(p, off, n, leaf, spin, wrap)[0] } else { 0.0 };
+        let mut lit = self.daylight(off, n, leaf, [still, open_sky], wrap);
         for &i in &body.strong {
             let l = &self.sight.lamps[i];
             add_lamp(&mut lit, off, l, self.lamp_at(l, p, off, n, leaf, spin));
@@ -209,13 +220,14 @@ impl Painter<'_> {
         lit.now = add(lit.now, others);
         self.lifted(lit)
     }
-    /// The light of the sun and the sky.
-    fn daylight(&self, off: V3, n: V3, leaf: bool, [still, open_sky]: [f64; 2]) -> Lit {
+    /// The light of the sun and the sky. With `wrap` the sun does not end at an edge: it fades evenly to where the
+    /// surface is turned so far away from it.
+    fn daylight(&self, off: V3, n: V3, leaf: bool, [still, open_sky]: [f64; 2], wrap: f64) -> Lit {
         let (sight, light, [x, y, z]) = (self.sight, &self.sight.light, off);
         let d = n[0] * light.dir[0] + n[1] * light.dir[1] + n[2] * light.dir[2];
         let seen = if still > 0.0 && sight.own_used { still * sight.own.open(x, y, z, 0.03, 1.0) } else { still };
         let (a, g) = (mix(0.5, 1.0, open_sky) * (0.85 + 0.15 * n[1]), 0.6 + 0.4 * open_sky);
-        let shaped = if leaf { mix(0.75, 1.0, step(-0.4, 0.6, d)) } else { step(-0.06, 0.3, d) * (0.72 + 0.28 * f64::max(0.0, d)) };
+        let shaped = if leaf { mix(0.75, 1.0, step(-0.4, 0.6, d)) } else { sunned(d, wrap) };
         let from_sun = |vis: f64| -> V3 {
             let s = vis * shaped;
             let k = mix(1.12, 1.0 - 0.12 * (1.0 - s), self.deep / 1.05) * self.style.fill;
@@ -269,6 +281,20 @@ impl Painter<'_> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_sun_reaches_round_one_seen_from_near() {
+        use super::sunned;
+        // without it the edge of light is where it was: dark a little past the turn, full only squarely to the sun
+        assert_eq!((sunned(-0.06, 0.0), sunned(-0.2, 0.0), sunned(1.0, 0.0)), (0.0, 0.0, 1.0));
+        assert!((sunned(0.3, 0.0) - 0.804).abs() < 1e-9 && sunned(0.0, 0.0) < 0.07);
+        // with it the far side keeps some sun, nothing jumps, and squarely to the sun it is as bright as before
+        let w = 0.45;
+        assert_eq!((sunned(-0.45, w), sunned(-0.9, w), sunned(1.0, w)), (0.0, 0.0, 1.0));
+        assert!(sunned(-0.2, w) > 0.15 && (sunned(0.0, w) - 0.45 / 1.45).abs() < 1e-12);
+        let steps: Vec<f64> = (0..=200).map(|i| sunned(-1.0 + f64::from(i) / 100.0, w)).collect();
+        assert!(steps.windows(2).all(|s| s[1] >= s[0] && s[1] - s[0] < 0.01), "it rises evenly");
+    }
+
     use super::*;
 
     #[test]
