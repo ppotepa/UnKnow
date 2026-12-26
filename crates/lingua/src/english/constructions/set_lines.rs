@@ -5,12 +5,13 @@ use crate::english::Register;
 use crate::mcl::{legend, Act, Aspect, Ent, Message, Node, NodeId, Op, Role, Tense};
 
 /// The meanings of the set ways to say one does not know (the rows `miss-*` of `sentences-mend.ron`).
-const MISSES: [&str; 9] = [
+const MISSES: [&str; 10] = [
     "n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past neg | n1 En unknown | n2 En speaker | n3 Nx 0+0",
     "n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Place",
     "n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Person",
     "n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Day",
     "n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Coin",
+    "n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Duration",
     "n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Thing",
     "n0 Ev Know agent:n1 topic:n2 t:fut neg | n1 En unknown | n2 Nx 0+0",
     "n0 Ev See agent:n1 theme:n2 t:fut | n1 En speaker | n2 En unknown",

@@ -172,7 +172,8 @@ pub(super) fn caught(text: &str) -> Option<crate::plan::Caught> {
             continue;
         }
         if noun && (owned.is_some() || (hit.verb.is_none() && !quality(word))) {
-            let plural = word.ends_with('s') && is_plural(word) || PLURALS.contains(&word);
+            let plural = word.ends_with('s') && !word.ends_with("ss") && (is_plural(word) || word.strip_suffix('s').is_some_and(|stem| lexicon::lookup(stem).noun.is_some() || super::general::holds(stem)))
+                || PLURALS.contains(&word);
             let asked = match owned.map(|b| b.text.as_str()) {
                 Some("my") => ["Your ", word].concat(),
                 Some("your") => ["My ", word].concat(),

@@ -132,6 +132,7 @@ fn every_form_of_a_miss_is_said_in_every_manner() {
         (which("Person"), "I do not know who."),
         (which("Day"), "I do not know when."),
         (which("Coin"), "I do not know how much."),
+        (which("Duration"), "I do not know how long."),
         ("n0 Ev Know agent:n1 topic:n2 t:fut neg | n1 En unknown | n2 Nx 0+0".to_string(), "Nobody knows that yet."),
         ("n0 Ev See agent:n1 theme:n2 t:fut | n1 En speaker | n2 En unknown".to_string(), "We will see."),
         ("n0 Ev Say agent:n1 topic:n2 neg m:can | n1 En speaker | n2 Nx 0+0".to_string(), "I could not say."),
@@ -211,4 +212,35 @@ fn misses_running_are_not_worded_alike() {
     }
     lingua::english::set_composer(was);
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn a_miss_is_worded_as_english_in_a_whole_reply() {
+    let was = lingua::english::composer_on();
+    lingua::english::set_composer(true);
+    let lines = [
+        "How long does a chair take you to make?", "How long does one basket take you?", "How long do the days last in summer here?",
+        "Is it going to be sunny for the harvest tomorrow?", "How long does the bread take to bake in the morning?",
+        "What do you carry on your belt for trouble?", "Is it going to be too windy for the market tomorrow?",
+    ];
+    let mut said = Vec::new();
+    for who in 1..5 {
+        let mut f = at_the_counter(who);
+        f.life.set_organic(crate::features::Organic::all());
+        said.extend(lines.iter().map(|line| format!("{line} => {}", asked(&mut f, line))));
+    }
+    lingua::english::set_composer(was);
+    println!("MISS {said:#?}");
+    let bad = ["of any", "Someone will", "how much", "will be a wind"];
+    let wrong: Vec<&String> = said.iter().filter(|s| bad.iter().any(|b| s.split("=> ").nth(1).is_some_and(|r| r.contains(b)))).collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn a_line_of_several_things_not_followed_is_asked_about_as_them() {
+    for line in ["Of your tongs under so was.", "Of the jokes from under was so."] {
+        let said = said_to(line);
+        println!("THEM {line} => {said}");
+        assert!(!said.contains("about it"), "{line} -> {said}");
+    }
 }

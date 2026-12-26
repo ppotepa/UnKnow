@@ -119,7 +119,7 @@ fn missed(turn: &mut Turn, heard: &Heard, me: PersonId, ctx: &Context) {
         return;
     }
     // "I don't know if someone saw that someone goes." repeats nothing: it is the plain not-known
-    let empty = matches!(&part.said.op, lingua::mcl::Operation::Say { message, .. } if nobody_in(message));
+    let empty = matches!(&part.said.op, lingua::mcl::Operation::Say { message, .. } if nobody_in(message) || garbled(message));
     if plan.utt.content.is_some() && !empty {
         return;
     }
@@ -141,19 +141,25 @@ fn nobody_in(m: &Message) -> bool {
     m.nodes.iter().filter(|n| matches!(n, Node::Ev { .. })).count() > 1 && m.nodes.iter().all(|n| !matches!(n, Node::En(e) if *e != Ent::Unknown))
 }
 
+/// Whether a clause said back makes something of a thing ("the rain will be a wind"): such a line does not read as what
+/// was asked.
+fn garbled(m: &Message) -> bool {
+    m.nodes.iter().any(|n| matches!(n, Node::Ev { concept, roles, .. } if legend::name_of(*concept) == "Be"
+        && roles.iter().any(|(r, id)| *r == MRole::Quality && matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Entry(_)))))))
+}
+
 /// The meaning of the line said for a question not known; none for the plain "I don't know.".
 fn miss(asked: &Message, pick: usize) -> Option<String> {
     const WHY: &str = "n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past neg | n1 En unknown | n2 En speaker | n3 Nx 0+0";
-    const NOT_YET: &str = "n0 Ev Know agent:n1 topic:n2 t:fut neg | n1 En unknown | n2 Nx 0+0";
     const WE_SEE: &str = "n0 Ev See agent:n1 theme:n2 t:fut | n1 En speaker | n2 En unknown";
     const NOT_SAY: &str = "n0 Ev Say agent:n1 topic:n2 neg m:can | n1 En speaker | n2 Nx 0+0";
     let which = |thing: &str| format!("n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D {thing}");
     let Some(Node::Ev { roles, attrs, .. }) = asked.nodes.first() else { return None };
     let node = |id: u16| asked.nodes.get(usize::from(id));
     // the forms that name nothing take turns, so two misses running are never worded alike
-    let in_turn = || match pick % 3 {
+    let turn = pick / 2;
+    let in_turn = || match turn % 2 {
         1 => Some(NOT_SAY.to_string()),
-        2 => Some(which("Thing")),
         _ => None,
     };
     // an opinion, or what happens, is no person and no place to name
@@ -165,7 +171,9 @@ fn miss(asked: &Message, pick: usize) -> Option<String> {
     // of one's own deed or state nobody has to be asked for the cause
     let own = roles.iter().any(|(r, id)| matches!(r, MRole::Agent | MRole::Theme | MRole::Patient) && matches!(node(id.0.into()), Some(Node::En(Ent::Addressee))));
     let named = match open {
-        _ if future => return Some(if pick % 2 == 0 { NOT_YET } else { WE_SEE }.to_string()),
+        _ if future => return (turn % 2 == 0).then(|| WE_SEE.to_string()),
+        // a length of time asked is "how long", whatever role the reader gave it
+        _ if asked.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Duration")) => which("Duration"),
         Some(MRole::Cause) if !own => WHY.to_string(),
         Some(MRole::Place) => which("Place"),
         Some(MRole::Time | MRole::Until) => which("Day"),
@@ -175,7 +183,7 @@ fn miss(asked: &Message, pick: usize) -> Option<String> {
         _ => return in_turn(),
     };
     // what is asked is named at every other line only: the same question twice is not answered the same
-    if pick % 2 == 0 { Some(named) } else { in_turn() }
+    if turn % 2 == 0 { Some(named) } else { in_turn() }
 }
 
 /// Of two parts that do not know, the one that names what is not known says it for both.
