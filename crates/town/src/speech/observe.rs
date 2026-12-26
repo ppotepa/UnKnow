@@ -70,6 +70,18 @@ pub struct Observed {
     pub used: Option<Vec<String>>,
 }
 
+/// Best alternatives from the listener read, with actual move spans.
+pub(super) fn alternatives(read: &TurnReadings) -> Vec<String> {
+    let Some(best) = read.turns.first() else { return Vec::new() };
+    read.turns.iter().take_while(|turn| turn.confidence == best.confidence).take(16).enumerate()
+        .map(|(index, turn)| {
+            let moves: Vec<_> = turn.moves.iter().map(|m| {
+                format!("{}..{} {}", m.source.start, m.source.end, m.meaning.spell())
+            }).collect();
+            format!("{index} confidence={} {}", turn.confidence, moves.join(" || "))
+        }).collect()
+}
+
 pub(super) fn observe(tongue: &dyn Tongue, read: &TurnReadings, used: &Analysis) -> Observed {
     let moves = read.turns.first().map(|t| t.moves.iter().map(|m| m.meaning.spell()).collect()).unwrap_or_default();
     let sentences = if used.sentences.is_empty() {

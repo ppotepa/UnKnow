@@ -169,6 +169,8 @@ pub struct ReadTrace {
     pub child_spans: Vec<(usize, usize)>,
     /// What the reader of turns made of the same words (the visitor's lines only).
     pub observed: Option<observe::Observed>,
+    pub rejections: Option<lingua::diagnostics::Rejections>,
+    pub alternatives: Vec<String>,
     pub line: u64,
     pub listener: PersonId,
     pub text: String,

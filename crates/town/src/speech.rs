@@ -157,7 +157,7 @@ pub struct Chat {
     /// name a person in their speech only when this lets them; in no hash.
     known_names: Option<Vec<u32>>,
     /// The line being heard, as read in each context: caches of one line, not state.
-    line_reads: Vec<(lingua::speech_plan::LanguageContext, lingua::plan::ListenerReading)>,
+    line_reads: Vec<(lingua::speech_plan::LanguageContext, lingua::plan::ListenerReading, Option<lingua::diagnostics::Rejections>)>,
     line_analyses: Vec<(String, lingua::speech_plan::LanguageContext, lingua::speech_plan::Analysis)>,
     /// What residents hold of the player's claims about themself.
     facts: crate::player_facts::PlayerFacts,

@@ -161,7 +161,7 @@ impl Chat {
             // One read of the adapter, handed the neutral view of this listener alone (contract C2), made from the same
             // `cx`: what it knows and says, whom it heard of, who speaks, when and where. No English type crosses the
             // port. `cx` itself stays for the English readers further down (interpret, overhearing, the lab's trace).
-            let read = self.read_line(&text, &cx);
+            let (read, rejections) = self.read_line(&text, &cx);
             // Compatibility only: what English adds is its own analysis when the adapter is English, one made now when
             // the adapter passed the line on, and none when the adapter refused it (`compat::analysis_for`). It asks the
             // adapter nothing.
@@ -185,7 +185,8 @@ impl Chat {
                     l.reads.push(ReadTrace { line: u.id, listener: s.who, text: text.clone(), conv, cx: cx.clone(),
                         reader: reading.reader.unwrap_or("legacy"),
                         analysis: a.clone(), choice: trace, composition: reading.before.composition.clone(),
-                        graph: reading.graph.clone(), earlier, child_spans: reading.before.spans.clone(), observed });
+                        graph: reading.graph.clone(), earlier, child_spans: reading.before.spans.clone(),
+                        observed, rejections, alternatives: observe::alternatives(&graph) });
                 }
             }
             let clear = reads && a.readings.first().is_some_and(|r| r.confidence >= 50)

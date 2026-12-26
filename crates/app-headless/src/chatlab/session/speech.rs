@@ -201,6 +201,8 @@ impl Session {
             why.push(("unread".into(), unread_spans(trace)));
             why.push(("trace_key".into(), format!("{id}:{}:{}", target.0, speaker.0)));
             why.push(("read_status".into(), super::why_facts::read_status(trace).into()));
+            why.push(("reading_rejections".into(), super::why_facts::read_rejections(trace)));
+            why.push(("reading_alternatives".into(), super::why_facts::read_alternatives(trace)));
             why.push(("binding".into(), binding.unwrap_or_else(|| "unobserved".into())));
             why.push(("heard_answers".into(), if heard_answers.is_empty() { "none".into() } else { heard_answers.join(" | ") }));
             why.push(("heard_token_spans".into(), trace.map_or_else(|| "unobserved".into(), |observed| {

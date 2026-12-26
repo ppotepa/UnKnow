@@ -241,14 +241,20 @@ impl Chat {
 
     /// The line as the adapter reads it for a listener. The listeners of a line mostly share the context, and it
     /// is read once for each context there is.
-    pub(super) fn read_line(&mut self, text: &str, cx: &LanguageContext) -> lingua::plan::ListenerReading {
-        if let Some((_, read)) = self.line_reads.iter().find(|k| k.0 == *cx) {
-            return read.clone();
+    pub(super) fn read_line(&mut self, text: &str, cx: &LanguageContext) -> (lingua::plan::ListenerReading, Option<lingua::diagnostics::Rejections>) {
+        if let Some((_, read, evidence)) = self.line_reads.iter().find(|k| k.0 == *cx) {
+            return (read.clone(), evidence.clone());
         }
         let facts = self.language.listener_facts(cx);
-        let read = self.language.read_for_listener(text, &lingua::mcl::Context::default(), &facts.view());
-        self.line_reads.push((cx.clone(), read.clone()));
-        read
+        let read = || self.language.read_for_listener(text, &lingua::mcl::Context::default(), &facts.view());
+        let (result, evidence) = if self.lab.is_some() {
+            let (result, evidence) = lingua::diagnostics::capture(text, read);
+            (result, Some(evidence))
+        } else {
+            (read(), None)
+        };
+        self.line_reads.push((cx.clone(), result.clone(), evidence.clone()));
+        (result, evidence)
     }
 
     /// The words of a line as one who attends reads them.

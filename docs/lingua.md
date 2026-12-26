@@ -2124,6 +2124,10 @@ tools/talk-tui (ratatui)  --lines of text over stdin/stdout-->  uknown-headless 
 
 **Following a reply.** The laboratory associates a read and a reply with the line number and the pair of speakers. Its trace distinguishes a missing observation from a reading that found nothing, and records the binding result, heard token spans, selected meaning, planned wording and delivered parts. The recent reply buffer is bounded and stays outside saved state.
 
+**Candidate evidence.** The laboratory can record the first observed reason a reading was excluded, the affected span, and how many entries it retained. A damaged reading that drops a denial is distinct from an unknown word or a tie. Record only what the selected reader observed, and report when a cached result has no rejection detail. The selection runs in the same order with diagnostics enabled.
+
+**Answer evidence.** The laboratory observes eligible records after the resident's knowledge and disclosure filters. Each inspected source has an outcome such as selected, already told, beyond the limit or unavailable to the wordings. Planned answer parts are linked with what arrived, by part identifier. Private content remains behind the disclosure filter.
+
 **Everything is a line.** A live command, a scene file, a script and a saved talk are the same lines. A session is the list of lines that changed it. A line that changes how the town is born (seed, profile, cast, trait, ...) rebuilds the town and plays the other lines again; the engine is deterministic, so `/undo`, `/save` and `/compare` follow from the list.
 
 ### 17.1 Commands

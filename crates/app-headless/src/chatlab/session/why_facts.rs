@@ -52,6 +52,20 @@ pub(super) fn read_status(trace: Option<&ReadTrace>) -> &'static str {
     }
 }
 
+pub(super) fn read_rejections(trace: Option<&ReadTrace>) -> String {
+    let Some(list) = trace.and_then(|trace| trace.rejections.as_ref()) else {
+        return "unobserved".into();
+    };
+    let samples: Vec<_> = list.samples.iter().map(|item| format!("{}:{} {}..{} {} {}..{}",
+        item.stage, item.candidate, item.span.0, item.span.1, item.reason, item.lost.0, item.lost.1)).collect();
+    format!("observed={}{}", list.total,
+        if samples.is_empty() { String::new() } else { format!(" | {}", samples.join(" | ")) })
+}
+
+pub(super) fn read_alternatives(trace: Option<&ReadTrace>) -> String {
+    trace.map_or_else(|| "unobserved".into(), |read| joined(&read.alternatives))
+}
+
 fn joined(moves: &[String]) -> String {
     if moves.is_empty() { NONE.into() } else { moves.join(" || ") }
 }
@@ -89,6 +103,8 @@ mod tests {
             earlier: None,
             child_spans: Vec::new(),
             observed,
+            rejections: None,
+            alternatives: Vec::new(),
             line: 1,
             listener: kernel::PersonId(0),
             text: String::new(),
@@ -119,6 +135,20 @@ mod tests {
         session.apply("Hello.");
         let next = session.apply("/why");
         assert_ne!(value(&next, "trace_key").as_deref(), Some(key.as_str()));
+    }
+
+    #[test]
+    fn lost_constraint_trace_keeps_both_tied_alternatives() {
+        let mut session = Session::new(Scene::default()).unwrap();
+        for line in ["I do not zzq the vvk and I am hungry.", "I do zzq the vvk and I am hungry.",
+            "I am hungry.", "What is a zzq?", "I fought with John."] {
+            session.apply(line);
+        }
+        let why = session.apply("/why");
+        assert_eq!(value(&why, "tied").as_deref(), Some("2"));
+        let alternatives = value(&why, "reading_alternatives").unwrap();
+        assert!(alternatives.contains("0 confidence=") && alternatives.contains("1 confidence="), "{alternatives}");
+        assert_eq!(value(&why, "chosen_moves").as_deref(), Some("none"));
     }
 
     fn observed(moves: &[&str], tied: usize, chosen: bool, limit: Limit, used: Option<&[&str]>) -> Observed {

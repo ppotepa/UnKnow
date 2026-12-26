@@ -595,6 +595,9 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 519 | Inspect a talk by its line and speakers (2026-12-26, epic #232, #253). Keep a bounded diagnostic buffer. Reading, binding, planning and delivery can differ and the laboratory reports each as observed. The trace stays out of the save and simulation hash. |
 | 520 | Observe affect at the event that changes it (2026-12-26, epic #232, #256). Record whether the update was enabled, who was affected, its cause and the before and after values. A later action keeps its own decision evidence. |
 
+| 521 | Trace answer evidence at the selection and delivery points (2026-12-26, epic #232, #255). Include only evidence the source is allowed to consider. Record the observed disposition of candidates and which planned parts arrived. Keep diagnostic logging out of choices and saved state. |
+| 522 | Trace observed losses in the reader (2026-12-26, epic #232, #254). Keep a count and bounded samples of candidate exclusions with their affected spans. Preserve alternatives and distinguish missing diagnostics from a clean reading. |
+
 ## 5. Open questions for the owner
 
 | # | Question | Where |
