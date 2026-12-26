@@ -81,15 +81,6 @@ pub(crate) fn wants_either(m: &Message) -> bool {
         && roles.iter().any(|(r, id)| *r == Role::Agent && node(m, *id) == Some(&Node::En(Ent::Addressee)))))
 }
 
-/// Whether every kind of thing the line names is one to eat or drink.
-pub(crate) fn eaten_or_drunk(m: &Message) -> bool {
-    let g = worldgraph::graph();
-    m.nodes.iter().filter_map(|n| match n {
-        Node::En(e @ (Ent::Entry(_) | Ent::Kind(_) | Ent::Desc { .. })) => Some(super::super::restated::kind_of(e)),
-        _ => None,
-    }).all(|k| k.is_some_and(|(n, _)| g.under(n, "food")))
-}
-
 /// "I like beer.", to "Which do you like better, beer or cider?": of two things to like or to want the one a person is known to like,
 /// else the one their taste falls on, which is the same every time they are asked.
 fn preferred(q: &Query, question: &Message, reg: Register) -> Option<SpeechPlan> {

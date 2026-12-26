@@ -92,10 +92,10 @@ fn a_remark_about_the_listener_is_taken_in() {
 
 #[test]
 fn forgiveness_and_a_promise_to_refrain_are_met() {
-    for line in [
-        "mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Forgive agent:n1 patient:n2 | n1 En addressee | n2 En speaker",
-        "mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 | n1 En speaker",
-    ] {
-        assert_eq!(said(line, None).expect(line).0, "No harm done.", "{line}");
-    }
+    let line = "mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 | n1 En speaker";
+    assert_eq!(said(line, None).expect(line).0, "No harm done.", "{line}");
+    // to ask for forgiveness is an apology (`slight::classify`), which is met before this mechanism (reply/respond/manner.rs)
+    let pardon = "mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Forgive agent:n1 patient:n2 | n1 En addressee | n2 En speaker";
+    let m = Message::parse(pardon).expect("a message");
+    assert_eq!(crate::slight::classify(&m, PersonId(1), PersonId(0)), Some(crate::slight::Kind::Apology));
 }

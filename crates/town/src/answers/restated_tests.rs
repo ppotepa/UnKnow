@@ -367,3 +367,16 @@ fn a_witness_is_no_trade_and_work_of_the_body_is_hard() {
         assert!(said.iter().any(|s| s.contains("hard") && hard != s.contains("n't")), "{trade} [{arm}] {read}: {said:?}");
     }
 }
+
+#[test]
+fn one_who_asks_to_be_forgiven_is_answered_as_one_who_is_sorry() {
+    let t = town();
+    for me in [0, 3, 5] {
+        let sorry = reply_to(&t, PersonId(me), "I am sorry.").2;
+        assert!(!sorry.is_empty());
+        for line in ["Please forgive me.", "Forgive me.", "Can you forgive me?"] {
+            let (read, arm, said) = reply_to(&t, PersonId(me), line);
+            assert_eq!(said, sorry, "{me} {line} [{arm}] {read}");
+        }
+    }
+}

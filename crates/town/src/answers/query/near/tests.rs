@@ -319,11 +319,3 @@ fn a_fear_the_gods_and_whom_to_tell_are_answered_of_ones_own_mind() {
         }
     }
 }
-
-#[test]
-fn beside_unread_words_only_food_and_drink_are_a_matter_of_taste() {
-    let or = |a: &str, b: &str| asked(&format!("mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Or n1 n4 | n1 Ev Want agent:n2 theme:n3 t:now a:state | n2 En addressee | n3 En entry:{a} | n4 Ev Want agent:n2 theme:n5 t:now a:state | n5 En entry:{b}"));
-    let (drinks, tools) = (or("beer", "cider"), or("hand", "wheel"));
-    assert!(super::wants_either(&drinks) && super::eaten_or_drunk(&drinks));
-    assert!(super::wants_either(&tools) && !super::eaten_or_drunk(&tools));
-}
