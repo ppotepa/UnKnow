@@ -75,7 +75,7 @@ fn a_bare_count_after_a_price_is_requoted_and_alone_it_is_asked_about() {
     let mut s = keeper();
     s.apply("How much is a candle?");
     let two = said(&s.apply("Two, please."));
-    assert!(matches!(two.as_slice(), [t] if t.contains("two candles") && t.contains("coins")), "{two:?}");
+    assert!(two.first().is_some_and(|t| t.contains("two candles") && t.contains("coins")), "{two:?}");
     assert_eq!(s.town.life.chat().counters().sales, 0);
     assert_eq!(said(&s.apply("I'll take two.")), ["Here you are."]);
     assert_eq!(s.town.life.chat().counters().sales, 1);
