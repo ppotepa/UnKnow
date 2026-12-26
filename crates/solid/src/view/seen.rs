@@ -2,7 +2,7 @@
 //! `spikes/world-2d5/draw.js`).
 use crate::crew;
 use crate::finish;
-use crate::layer::{byte, Layer};
+use crate::layer::{byte, Layer, SKIN};
 use crate::math::round;
 use crate::mesh::Stuff;
 use crate::paint::ramp;
@@ -20,16 +20,19 @@ pub fn seen_in(layers: &mut [&mut Layer], who: Option<&World>) -> Seen {
     let layers: Vec<&Layer> = layers.iter().map(|l| &**l).collect();
     seen_by(&layers, who, false)
 }
-/// `lit`: the skins of `who` are taken in light and shade (`Close::skins`), not as their plain colours.
+/// `lit`: the skins of `who` are taken in light and shade (`Close::skins`), not as their plain colours. They are then
+/// the palette's own for skin, and the pictures hold no skin: the other colours are made of what may use them.
 pub(super) fn seen_by(layers: &[&Layer], who: Option<&World>, lit: bool) -> Seen {
     let mut out = Seen::default();
+    let lit = lit && who.is_some_and(|w| w.mats.iter().any(|m| m.kind == Stuff::Skin));
+    let taken = |p: &[f32; 4]| p[3] != 0.0 && !(lit && p[3] == SKIN);
     for l in layers {
-        let m = l.colours().as_chunks::<4>().0.iter().filter(|p| p[3] != 0.0).count();
+        let m = l.colours().as_chunks::<4>().0.iter().filter(|p| taken(p)).count();
         let mut some: Vec<u32> = Vec::with_capacity(m.clamp(1, MOST));
         let step = f64::max(1.0, m as f64 / MOST as f64);
         let (mut next, mut s) = (0.0, 0.0);
         let colours = l.colours().as_chunks::<4>().0;
-        for (p, _) in colours.iter().enumerate().filter(|(_, col)| col[3] != 0.0) {
+        for (p, _) in colours.iter().enumerate().filter(|(_, col)| taken(col)) {
             if some.len() >= m.clamp(1, MOST) {
                 break;
             }
@@ -64,7 +67,9 @@ pub(super) fn seen_by(layers: &[&Layer], who: Option<&World>, lit: bool) -> Seen
                         out.skins.push(c);
                     }
                 }
-            } else if m.kind == Stuff::Skin && !out.skins.contains(&m.c) {
+                continue;
+            }
+            if m.kind == Stuff::Skin && !out.skins.contains(&m.c) {
                 out.skins.push(m.c);
             }
             for l in [0.25, 0.45, 0.62, 0.85] {
@@ -75,7 +80,7 @@ pub(super) fn seen_by(layers: &[&Layer], who: Option<&World>, lit: bool) -> Seen
         }
         let times = if some.is_empty() { 0 } else { f64::max(1.0, round(9000.0 / (some.len() / 4) as f64)) as usize };
         out.pictures.push(some.repeat(times));
-        out.lit = lit && !out.skins.is_empty();
+        out.lit = lit;
     }
     out
 }

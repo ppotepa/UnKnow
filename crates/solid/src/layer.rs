@@ -8,7 +8,7 @@ use crate::finish::{self, Finish};
 use crate::lens::Lens;
 use crate::math::V3;
 use crate::paint::{KnownLights, Tones};
-use crate::palette::Palette;
+use crate::palette::{Palette, Point};
 use crate::style::Style;
 
 mod kept;
@@ -182,6 +182,12 @@ impl Layer {
     /// Colours as the light gives them -> as the finish and the palette show them. `skin`: this point is skin.
     pub fn show(&self, c: &mut V3, x: usize, y: usize, skin: bool) {
         finish::show(self.finish.as_ref(), self.palette.as_ref(), self.colours(), c, x, y, skin);
+    }
+    /// The same for a point of one who moves: what is no skin of them may have the colours kept for skin as well
+    /// (`Point::Body`).
+    pub fn show_body(&self, c: &mut V3, x: usize, y: usize, skin: bool) {
+        let point = if skin { Point::Skin } else { Point::Body };
+        finish::show_of(self.finish.as_ref(), self.palette.as_ref(), self.colours(), c, x, y, point);
     }
 }
 /// A number stored into a byte as the mock-up's clamped arrays store it: a half goes to the even one, 0 to 255.

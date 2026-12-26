@@ -190,6 +190,9 @@ pub(super) fn from_scene(threads: usize, seen: &Seen, count: usize) -> (Vec<[u8;
     let mut fixed: Vec<Known> = if tones > 0 { skin_tones(&seen.skins, tones, seen.lit).into_iter().map(Known::of).collect() } else { Vec::new() };
     // skins given in light and shade may be fewer than the places kept for them
     let tones = fixed.len();
+    // and they are for people alone (`Mapper`): the other colours are spread as if they were not there, or a wall of
+    // their hue would be left to them and take their red
+    let (own, count) = if seen.lit { (std::mem::take(&mut fixed), count - tones) } else { (Vec::new(), count) };
     // the blackest and the brightest of the picture stay
     let mut by_light = tints.clone();
     by_light.sort_by(|a, b| a.l.lab[0].total_cmp(&b.l.lab[0]));
@@ -237,5 +240,6 @@ pub(super) fn from_scene(threads: usize, seen: &Seen, count: usize) -> (Vec<[u8;
     if out.len() < count {
         out = means(threads, &tints, count - out.len(), &out);
     }
-    (out.into_iter().map(|c| rgb_of(c.lab)).collect(), (0..tones.min(count)).collect())
+    let all = own.len() + count;
+    (own.into_iter().chain(out).map(|c| rgb_of(c.lab)).collect(), (0..tones.min(all)).collect())
 }

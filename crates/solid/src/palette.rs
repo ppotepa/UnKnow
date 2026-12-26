@@ -74,8 +74,22 @@ pub struct Seen {
     /// `skins`: the colours of the skins of those who are seen, 0 to 255, each once.
     pub skins: Vec<[f64; 3]>,
     /// The skins are given in light and shade (`Close::skins`): the palette keeps of them what lies farthest apart,
-    /// and makes no tones of its own between them.
+    /// and makes no tones of its own between them. They are for people alone: the other colours are spread as if they
+    /// were not there, and what stands still takes none of them (`Point`), or a wall of their hue would be speckled
+    /// with them.
     pub lit: bool,
+}
+
+/// Whose point a colour is, for a palette that keeps colours for skin.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Point {
+    /// What stands still: where the skins are those of who is seen from near (`Seen::lit`) it gets none of their
+    /// colours.
+    Still,
+    /// Skin: one of the colours kept for it.
+    Skin,
+    /// Of one who moves and no skin: any colour, those of skin too, as thin hair shows the skin under it.
+    Body,
 }
 
 /// A palette at work. A copy shares what was looked up.
@@ -114,14 +128,19 @@ impl Palette {
                 (colours, skin)
             }
         };
-        let mapper = Arc::new(Mapper::new(&colours, &skin, clamp(choice.mixing, 0.0, 1.0)));
+        let alone = choice.from == PaletteUse::Scene && seen.lit;
+        let mapper = Arc::new(Mapper::new(&colours, &skin, clamp(choice.mixing, 0.0, 1.0), alone));
         Some(Palette { colours, skin, mapper })
     }
 
     /// Changes the colour `c` (0 to 255 a part) of the point (`x`, `y`) into one of the palette's; `skin`: the point is
     /// skin and gets one of the colours kept for it. What was looked up is remembered.
     pub fn map(&self, c: &mut [f64; 3], x: usize, y: usize, skin: bool) {
-        self.mapper.map(c, x, y, skin);
+        self.put(c, x, y, if skin { Point::Skin } else { Point::Still });
+    }
+    /// The same for a point of whom it may be.
+    pub fn put(&self, c: &mut [f64; 3], x: usize, y: usize, point: Point) {
+        self.mapper.map(c, x, y, point);
     }
 
     /// The colours as `#rrggbb` in a pleasant order: greys first, then round the wheel of hues from red, each group
@@ -180,6 +199,55 @@ mod tests {
         // the plain colour of a skin gives the tones it gave: as many as the places, made between dark and pale
         let plain = Palette::new(&choice, &Seen { pictures: vec![picture], skins: vec![skin], lit: false }).unwrap();
         assert_eq!(kept(&plain).len(), 11);
+    }
+
+    #[test]
+    fn skins_in_light_and_shade_are_kept_from_what_stands_still() {
+        // walls from the hue of the skin to a cool grey and a green one, each from dim to bright, and the skin from deep
+        // shade to more than full light
+        let wall = |i: usize| {
+            let (l, k) = (0.25 + 0.7 * (i % 50) as f64 / 50.0, i / 50 % 16);
+            let (cool, green) = ((k % 4) as f64 / 3.0, (k / 4) as f64 / 3.0);
+            [(210.0 - 110.0 * cool) * l, (150.0 + 60.0 * green) * l, (120.0 + 110.0 * cool) * l]
+        };
+        let picture: Vec<u8> = (0..4000).flat_map(|i| { let [r, g, b] = wall(i).map(|v| v as u8); [r, g, b, 255] }).collect();
+        let skin = [214.0_f64, 160.0, 128.0];
+        let lights = [0.1, 0.22, 0.34, 0.46, 0.58, 0.7, 0.84, 1.0, 1.16];
+        let skins: Vec<[f64; 3]> = lights.iter().map(|l| skin.map(|c| (c * l).min(255.0).round())).collect();
+        let choice = PaletteChoice { from: PaletteUse::Scene, count: 64.0, ..PaletteChoice::default() };
+        let made = |lit: bool| Palette::new(&choice, &Seen { pictures: vec![picture.clone()], skins: if lit { skins.clone() } else { vec![skin] }, lit }).unwrap();
+        let kept = |p: &Palette| -> Vec<[u8; 3]> { p.skin.iter().map(|&i| p.colours[i]).collect() };
+        let shown = |p: &Palette, c: [f64; 3], at: usize, skin: bool| {
+            let mut c = c;
+            p.map(&mut c, at % 4, at / 4 % 4, skin);
+            c.map(|v| v as u8)
+        };
+        let lit = made(true);
+        let own = kept(&lit);
+        assert_eq!(own.len(), 9);
+        // what is no skin takes none of them, be it the wall or a point of the very colour of the skin; skin takes
+        // nothing else
+        for at in 0..200 {
+            assert!(!own.contains(&shown(&lit, wall(at), at, false)), "the wall at {at}");
+            assert!(own.contains(&shown(&lit, wall(at), at, true)), "skin of the wall's colour at {at}");
+        }
+        for (at, s) in skins.iter().enumerate() {
+            assert!(!own.contains(&shown(&lit, *s, at, false)), "{s:?}");
+            assert!(own.contains(&shown(&lit, *s, at, true)), "{s:?}");
+            // who moves has them all: thin hair shows the skin under it in the skin's own colours
+            let mut c = *s;
+            lit.put(&mut c, at % 4, at / 4 % 4, Point::Body);
+            assert!(own.contains(&c.map(|v| v as u8)), "{s:?} under hair");
+        }
+        // the walls have the places that are left, and are followed about as closely as with a palette whose tones of
+        // skin are for all (the three parts of a colour added up, 0 to 255 each)
+        assert_eq!(lit.colours.len(), 64);
+        let off = |p: &Palette| (0..800).map(|at| { let (c, got) = (wall(at), shown(p, wall(at), at, false)); (0..3).map(|k| (c[k] - f64::from(got[k])).abs()).sum::<f64>() }).sum::<f64>() / 800.0;
+        let plain = made(false);
+        assert!(off(&lit) < off(&plain) * 1.15 + 1.0, "{} {}", off(&lit), off(&plain));
+        // a plain skin is as it was: its tones are among the colours of all
+        let tones = kept(&plain);
+        assert!(tones.iter().any(|c| shown(&plain, c.map(f64::from), 0, false) == *c), "{tones:?}");
     }
 
     #[test]

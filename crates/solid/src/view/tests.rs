@@ -39,6 +39,31 @@ fn a_picture_in_parts_is_the_same_picture() {
 }
 
 #[test]
+fn a_palette_for_the_near_is_made_of_what_is_no_skin() {
+    use crate::mesh::Stuff;
+    let who = walker(0.0);
+    let shades = |kind: Stuff| -> Vec<[u8; 3]> {
+        let of = who.mats.iter().filter(|m| m.kind == kind);
+        of.flat_map(|m| [0.25, 0.45, 0.62, 0.85].map(|l| crate::paint::ramp(m, l, 1.0).map(crate::layer::byte))).collect()
+    };
+    let (skin, coat) = (shades(Stuff::Skin), shades(Stuff::Cloth));
+    assert!(!skin.is_empty() && !coat.is_empty());
+    let holds = |seen: &crate::palette::Seen, c: &[u8; 3]| seen.pictures.iter().any(|p| p.as_chunks::<4>().0.iter().any(|q| q[..3] == c[..]));
+    // seen from afar the skin is among the samples, and the palette makes its tones of the plain colour
+    let plain = seen::seen_by(&[], Some(&who), false);
+    assert!(!plain.lit && plain.skins.len() == 1);
+    assert!(skin.iter().chain(&coat).all(|c| holds(&plain, c)));
+    // seen from near it is given in nine lights, which the palette keeps for skin alone: no sample is left of it, or
+    // colours would be made that nothing may use
+    let lit = seen::seen_by(&[], Some(&who), true);
+    assert!(lit.lit && lit.skins.len() == 9, "{:?}", lit.skins);
+    assert!(coat.iter().all(|c| holds(&lit, c)));
+    assert!(skin.iter().all(|c| !holds(&lit, c)));
+    // and nobody to be seen leaves it as it was, whatever is asked
+    assert!(!seen::seen_by(&[], None, true).lit);
+}
+
+#[test]
 fn nothing_of_a_close_look_changes_what_stands_still() {
     // somebody in the yard in the afternoon, seen from two and a half metres
     let shot = |close: Close, few: Option<usize>| {
