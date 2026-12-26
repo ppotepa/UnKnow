@@ -168,7 +168,9 @@ pub(super) fn ways(patterns: &[Frame], items: &[Item], family: Option<families::
             }
             // "Give me": the one spoken to or of here is never the thing given
             let talker = |(item, role): (&Item, &Option<Role>)| *role == Some(Role::Theme) && matches!(item.held, Node::En(Ent::Speaker | Ent::Addressee));
-            if frame.0.len() == 1 && all[patterns.len()..].iter().any(|(_, r, _)| r.contains(&Role::Recipient)) && items.iter().zip(&way).any(talker) {
+            // "What brings you here?": but where a goal is said, one may be brought there
+            let brought = items.iter().any(|i| i.shape == Shape::There || i.shape == Shape::Prep("to".to_string()) && !i.someone());
+            if frame.0.len() == 1 && !brought && all[patterns.len()..].iter().any(|(_, r, _)| r.contains(&Role::Recipient)) && items.iter().zip(&way).any(talker) {
                 continue;
             }
             // "Don't forget me.": where the event may have either, a person alone is one it is done to

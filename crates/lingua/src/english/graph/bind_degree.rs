@@ -4,7 +4,7 @@
 //! ("best", "nearest") is that concept.
 
 use super::ent;
-use crate::english::graph::classes::Word;
+use crate::english::graph::classes::{has, Word};
 use crate::english::morph::{self, AForm};
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{Concept, Ent};
@@ -77,7 +77,20 @@ pub(super) fn predicate(words: &[Word]) -> Option<(Ent, AForm)> {
 pub(super) fn before_noun(mut words: &[Word]) -> Option<Vec<Concept>> {
     let (mut out, mut marks) = (Vec::new(), 0);
     while !words.is_empty() {
-        let (quality, degree, taken) = graded_quality(words)?;
+        // "with your own eyes": whose they are is said already
+        if words[0].text == "own" {
+            words = &words[1..];
+            continue;
+        }
+        let Some((quality, degree, taken)) = graded_quality(words) else {
+            // "your first meal": a quality with no name in the message, which a loose reading leaves out
+            if !super::loose::loose() || !out.is_empty() || !has(&words[0], "ADJ") {
+                return None;
+            }
+            super::loose::leave(&words[..1]);
+            words = &words[1..];
+            continue;
+        };
         let (concept, mark) = marked(quality, degree)?;
         out.push(concept);
         marks += mark.iter().count();

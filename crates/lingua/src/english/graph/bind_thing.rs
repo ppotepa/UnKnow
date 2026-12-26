@@ -2,10 +2,10 @@
 
 use super::{ent, group, money};
 use crate::english::entry;
-use crate::english::graph::classes::{has, marked, Word};
+use crate::english::graph::classes::{has, is_site, marked, Word};
 use crate::english::morph::Cat;
 use crate::mcl::legend::{self, Class};
-use crate::mcl::{Ent, Node};
+use crate::mcl::{Ent, Node, NodeId};
 
 const AMOUNTS: [&str; 3] = word_list!(GROUP_AMOUNTS);
 const CLOSERS: [&str; 1] = word_list!(GROUP_CLOSERS);
@@ -36,6 +36,18 @@ pub(super) fn thing(said: &[Word], names: &mut Vec<String>, at: usize) -> Option
     // "every day" is a habit, no day
     if said.first().is_some_and(|w| matches!(w.text.as_str(), "no" | "every" | "each")) {
         return None;
+    }
+    // "the Drayley house garden": a thing of the place called so
+    if let Some((last, site)) = said.split_last().filter(|(last, site)| has(last, "N") && !has(last, "SITEHEAD") && is_site(site)) {
+        let mut nodes = thing(site, names, at)?;
+        let of = NodeId(u8::try_from(at + nodes.len() - 1).ok()?);
+        return match group::described(std::slice::from_ref(last))?.0 {
+            Ent::Desc { concept, qualities, .. } => {
+                nodes.push(Node::En(Ent::Desc { concept, count: None, qualities, of: Some(of), given: true }));
+                Some(nodes)
+            }
+            held => Some(vec![Node::En(held)]),
+        };
     }
     // "from here": a place the talk knows
     if matches!(said, [w] if has(w, "THERE")) {
@@ -103,6 +115,12 @@ pub(super) fn how_done(said: &[Word]) -> bool {
     let [w] = said else { return false };
     let felt = |c| legend::get(c).is_some_and(|e| e.class == Class::Feeling);
     MANNER.contains(&w.text.as_str()) || entry::entries_for(&w.text).filter(|e| e.cat == Cat::Noun).filter_map(|e| e.concept).any(felt)
+}
+
+/// "by hand", "by boat": a bare noun after "by" says the way a deed is done; a person, a time or a place is none.
+pub(super) fn way_done(said: &[Word]) -> bool {
+    let [by, way] = said else { return false };
+    by.text == "by" && has(way, "N") && !way.cap && group::noun(&way.text).and_then(|(c, _)| legend::get(c)).is_none_or(|e| !matches!(e.class, Class::Person | Class::Trade | Class::Animal | Class::Time | Class::Place))
 }
 
 /// "last week", "last night": a time gone by that a noun of time and "last" name together.

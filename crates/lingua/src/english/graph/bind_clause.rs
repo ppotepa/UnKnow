@@ -11,8 +11,8 @@
 
 use super::cover::light_word;
 use super::ent;
-use super::things::{days_ago, days_named, how_done, preposition, thing, COMPANY};
-use super::lemma::{relate, relation, weather};
+use super::things::{days_ago, days_named, how_done, preposition, thing, way_done, COMPANY};
+use super::lemma::{given, relate, relation, sky, weather};
 use super::valency::{class_of, patterns, someone, ways, PLACING};
 use super::open::{opined, small, undergone, voiced};
 use super::{degree, group, told, Found, Recipe};
@@ -136,6 +136,8 @@ pub(super) struct Clause<'a> {
     pub object: bool,
     /// Whether the clause asks: what is told and by whom may then be left to the talk.
     pub asks: bool,
+    /// What a preposition at the end of the clause is said of, where the line names it before ("someone to talk to").
+    pub gap: Option<NodeId>,
 }
 
 impl Clause<'_> {
@@ -143,8 +145,14 @@ impl Clause<'_> {
     /// are added; and whether a question word was bound. None when a phrase is not one the clause can hold.
     pub(super) fn bind(&self, event: Option<Concept>, verbs: Option<&[&'static str]>, ents: &mut Vec<Node>, names: &mut Vec<String>) -> Option<(Vec<Bound>, bool)> {
         let (mut items, mut held) = (Vec::new(), self.roles.clone());
+        // "Is the bread good to eat?": a thing is so and feels nothing
+        let felt = event.is_some_and(|e| legend::name_of(e) == "Feel") && held.iter().any(|(r, id)| *r == Role::Agent && matches!(usize::from(id.0).checked_sub(1).and_then(|k| ents.get(k)).and_then(class_of), Some(Class::Thing | Class::Material)));
+        if felt {
+            return None;
+        }
         // "Were you born here?": where nothing is done to anything, the subject of the passive is the doer
-        let doer = self.object && verbs.is_some_and(|v| !v.is_empty() && v.iter().all(|&l| ent::event_of(l, None).is_some_and(lone_doer)));
+        let alone: Vec<&'static str> = verbs.unwrap_or(&[]).iter().copied().filter(|&l| self.object && ent::event_of(l, None).is_some_and(lone_doer)).collect();
+        let (doer, verbs) = (!alone.is_empty(), if alone.is_empty() { verbs } else { Some(&alone[..]) });
         if doer && held.iter().any(|(r, _)| *r == Role::Theme) {
             held.retain(|(r, _)| *r != Role::Agent);
             held.iter_mut().filter(|(r, _)| *r == Role::Theme).for_each(|(r, _)| *r = Role::Agent);
@@ -228,6 +236,10 @@ impl Clause<'_> {
         }
         for way in &mut bound {
             self.complete(way, ents.len());
+        }
+        let named_it = self.tree.nodes[self.root].kids.iter().map(|&k| &self.tree.nodes[k]).any(|n| n.label.as_deref() == Some("S") && self.words.get(n.from).is_some_and(|w| w.text == "it"));
+        if let Some(it) = bound.iter().filter(|_| named_it).find_map(|way| sky(way, ents)) {
+            ents[it] = given(legend::concept("Weather")?);
         }
         // tried after the others: a deed of the mind that takes a thing as it is ("What do you know?") has its message already
         let opined: Vec<Bound> = bound.iter().filter_map(|way| opined(way, &items, ents)).collect();
@@ -318,9 +330,18 @@ impl Clause<'_> {
                         push(Shape::When, vec![plain(concept)], items, ents)?;
                     }
                 }
+                // "I'll come next month.": the tense says that it is to come, and no word of time says when
+                "Np" if first == "next" && said.len() == 2 && group::noun(&said[1].text).and_then(|(c, _)| legend::get(c)).is_some_and(|e| e.class == Class::Time) => {}
                 // "He died last week."
                 "Np" if days_named(said).is_some() => push(Shape::When, vec![Node::En(days_named(said)?)], items, ents)?,
+                // "Would you teach me to weave one?": one of what was spoken of
+                "Np" if self.root != 0 && matches!(said, [w] if w.text == "one") => {
+                    push(Shape::Group, vec![Node::En(Ent::Unknown)], items, ents)?;
+                    items.last_mut()?.thing = true;
+                }
                 "Np" => {
+                    // "Do you bake them all by hand?": that it is all of them has no place in the message
+                    let said = if matches!(said, [w, all] if has(w, "PRON") && matches!(all.text.as_str(), "all" | "both")) { &said[..1] } else { said };
                     let mut nodes = thing(said, names, ents.len() + 1)?;
                     super::parts::stand_for(said, &mut nodes, items.iter().rev().map(|i| i.node).chain(held.iter().map(|(_, id)| *id)), ents);
                     push(Shape::Group, nodes, items, ents)?;
@@ -346,6 +367,8 @@ impl Clause<'_> {
                     }
                     measured(at, nodes, ents)?;
                 }
+                // "by hand", "by boat": how, which the message has no place for (edge::left_out tells it)
+                "Pp" if !self.object && way_done(said) => {}
                 // "with care": how, which claims nothing
                 "Pp" if COMPANY.contains(&first) && said.get(1..).is_some_and(how_done) => {}
                 "Pp" => {
@@ -355,6 +378,8 @@ impl Clause<'_> {
                     push(Shape::Prep(prep.to_string()), nodes, items, ents)?;
                     items.last_mut()?.site = is_site(said.get(n..)?) || said.get(n..).is_some_and(|rest| matches!(rest, [w] if has(w, "THERE")));
                 }
+                // "What brings you out here?", "He is back there.": which way it is, beside the place
+                "ADV" if frames::is_particle(first) && self.words.get(node.to).is_some_and(|w| has(w, "THERE")) => {}
                 // "Do you think so?": a word of degree with nothing to grade is what was just said
                 "ADV" if said.first().is_some_and(grades) && self.asks && node.to >= self.words.len() - 1 => {}
                 // "Have you lived here long?" asks how long; "I have lived here long." says so
@@ -411,15 +436,25 @@ impl Clause<'_> {
                 // it stands for no node: a particle is a part of its verb
                 "ADV" => items.push(Item::new(Shape::Adverb(first.to_string()), NodeId(0), Node::En(Ent::Unknown))),
                 "Told" | "Bare" => {
-                    let agent = self.roles.iter().find(|(r, _)| *r == Role::Agent).map(|(_, id)| *id);
+                    let subject = |role: Role| self.roles.iter().find(|(r, _)| *r == role).map(|(_, id)| *id);
+                    let held = |id: NodeId| usize::from(id.0).checked_sub(1).and_then(|k| ents.get(k));
+                    // "I am here to buy bread.": who is so does it; "Is the water good to drink?": it is done to what is so
+                    let (doer, so) = (subject(Role::Agent), subject(Role::Theme).filter(|_| !self.object));
+                    let agent = doer.or(so.filter(|&id| held(id).is_some_and(|n| *n != Node::En(Ent::Unknown) && super::valency::someone(n))));
+                    let so = so.filter(|&id| held(id).is_some_and(|n| *n != Node::En(Ent::Unknown) && !super::valency::someone(n)));
                     let groups = || items.iter().filter(|i| i.shape == Shape::Group && i.asks.is_none());
-                    let (mut doer, thing) = (groups().rfind(|i| i.someone()).map(|i| i.node).or(agent), groups().rfind(|i| !i.someone()).map(|i| i.node));
+                    let (mut doer, thing) = (groups().rfind(|i| i.someone()).map(|i| i.node).or(agent), groups().rfind(|i| !i.someone()).map(|i| i.node).or(so));
                     // "It was nice talking to you.": with nobody named it is the speaker who did it, and in a question anyone
                     if doer.is_none() {
                         ents.push(Node::En(if self.asks { Ent::Unknown } else { Ent::Speaker }));
                         doer = Some(NodeId(u8::try_from(ents.len()).ok()?));
                     }
-                    let outer = told::Outer { doer, thing };
+                    // "someone to talk to": the one named is whom the preposition is said of, and the subject does it
+                    let gap = node.kids.last().filter(|&&k| self.tree.nodes[k].sym == "PREP").and_then(|_| groups().last()).map(|i| i.node);
+                    if gap.is_some() {
+                        doer = agent.or(doer);
+                    }
+                    let outer = told::Outer { doer, thing, gap };
                     let (comp, id) = told::read(self.tree, k, self.words, &outer, ents, names)?;
                     // "Do you know who stole it?" asks who did, which the reader of such openings gives
                     if comp == frames::Comp::Wh && self.asks {
@@ -439,6 +474,11 @@ impl Clause<'_> {
         }
         let shape = match (front, strand) {
             (None, None) => return Some(spans),
+            (None, Some(p)) => {
+                let gap = self.gap?;
+                items.push(Item::new(Shape::Prep(p.to_string()), gap, ents.get(usize::from(gap.0).checked_sub(1)?)?.clone()));
+                return Some(spans);
+            }
             (Some(Asks::Person | Asks::Thing), None) => Shape::Group,
             (Some(Asks::Person | Asks::Thing), Some(p)) => Shape::Prep(p.to_string()),
             (Some(Asks::Place), None) => Shape::Asked(&[Role::Goal, Role::Place, Role::Source]),
@@ -482,7 +522,9 @@ impl Clause<'_> {
     fn complete(&self, way: &mut Bound, from: usize) {
         for need in legend::signature(way.concept).needs {
             let told = way.class == Some(frames::VerbClass::Communication) && way.roles.iter().any(|(r, _)| *r == Role::Recipient);
-            let open = |r: &Role| matches!(r, Role::Recipient | Role::Source | Role::Goal | Role::Place) || ((self.asks || told) && need == [Role::Topic]) || (way.class == Some(frames::VerbClass::Consumption) && *r == Role::Theme) || (self.asks && *r == Role::Patient);
+            // "Have you ever stolen from the inn?": anything at all
+            let placed = way.roles.iter().any(|(k, _)| matches!(k, Role::Source | Role::Place));
+            let open = |r: &Role| matches!(r, Role::Recipient | Role::Source | Role::Goal | Role::Place) || ((self.asks || told) && need == [Role::Topic]) || (way.class == Some(frames::VerbClass::Consumption) && *r == Role::Theme) || (self.asks && *r == Role::Patient) || (self.asks && *r == Role::Theme && placed);
             if need.iter().any(|r| way.roles.iter().any(|(k, _)| k == r)) || !need.iter().all(open) {
                 continue;
             }
@@ -580,8 +622,37 @@ fn be(items: &mut Vec<Item>, held: &mut Vec<(Role, NodeId)>, ents: &[Node], with
     if let Some(at) = whose {
         held.push((Role::Recipient, items.remove(at).node));
     }
+    // "The bread is for the smith.": it is to be that one's
+    let meant = |i: &Item| i.shape == Shape::Prep("for".to_string()) && if i.asks.is_some() { i.asks == Some(Asks::Person) } else { i.someone() };
+    if let (true, [only]) = (back.is_none() && whose.is_none(), items.as_mut_slice()) {
+        if meant(only) {
+            held.push((Role::Recipient, only.node));
+            items.clear();
+            out.extend(legend::concept("Belong").map(|concept| Bound { concept, roles: Vec::new(), nodes: Vec::new(), class: None, purpose: None, small: false, which: None, at: None }));
+            return;
+        }
+    }
     if let Some(concept) = legend::concept(if back.is_some() { "Come" } else if whose.is_some() { "Belong" } else { "Be" }) {
+        let from = out.len();
         ways(&[], items, None, concept, out);
+        // "I am here to work.", "Is the water good to drink?": what one is there or a thing is good for
+        // "Is it safe to walk there?": the walking is what is safe, and nothing the talk has named
+        let nothing = items.iter().any(|i| i.shape == Shape::Quality) && held.iter().any(|(r, id)| *r == Role::Theme && matches!(ents.get(usize::from(id.0).wrapping_sub(1)), Some(Node::En(Ent::Unknown))));
+        if let (true, Some(at)) = (out.len() == from && items.len() > 1, items.iter().position(|i| i.shape == Shape::Told(frames::Comp::ToInf))) {
+            let mut main = items.clone();
+            let purpose = main.remove(at).node;
+            ways(&[], &main, None, concept, out);
+            let seem = legend::concept("Seem").filter(|_| nothing);
+            for way in &mut out[from..] {
+                match seem {
+                    Some(seem) => {
+                        way.concept = seem;
+                        way.roles.push((Role::Topic, purpose));
+                    }
+                    None => way.purpose = Some(purpose),
+                }
+            }
+        }
     }
 }
 

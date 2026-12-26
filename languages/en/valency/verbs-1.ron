@@ -74,6 +74,7 @@ Valency(verbs: [
     (comps: [Np], roles: [Theme], example: "They send a letter."),
     (comps: [Np, PpTo], roles: [Theme, Recipient], example: "They send a letter to the mayor."),
     (comps: [Np, Np2], roles: [Recipient, Theme], example: "They send him a letter."),
+    (comps: [Np, Particle("away")], roles: [Theme, Theme], example: "They send him away."),
 ]),
 (lemma: "hand", class: Transfer, patterns: [
     (comps: [Np, Np2], roles: [Recipient, Theme], example: "She hands him the key."),
@@ -121,6 +122,7 @@ Valency(verbs: [
     (comps: [Np], roles: [Theme], example: "I take the bread."),
     (comps: [Np, PpFrom], roles: [Theme, Source], example: "I take bread from the shelf."),
     (comps: [Particle("up"), Np], roles: [Theme, Theme], example: "I take up the axe."),
+    (comps: [Particle("on"), Np], roles: [Patient, Patient], example: "I take on a helper.", concept: "Hire"),
     (comps: [Particle("away"), Np], roles: [Theme, Theme], example: "I take away the bowl."),
 ]),
 (lemma: "get", class: Possession, patterns: [
@@ -128,6 +130,7 @@ Valency(verbs: [
     (comps: [Np, PpFrom], roles: [Theme, Source], example: "I get bread from her."),
     (comps: [Adj], roles: [Quality], example: "I get angry.", concept: "Become"),
     (comps: [PpOver], roles: [Theme], example: "I get over it.", concept: "Recover"),
+    (comps: [Particle("up")], roles: [Theme], example: "I get up early.", concept: "Wake"),
 ]),
 (lemma: "borrow", class: Transfer, patterns: [
     (comps: [Np], roles: [Theme], example: "I borrow an axe."),
@@ -152,7 +155,7 @@ Valency(verbs: [
     (comps: [Np, PpWith], roles: [Theme, Recipient], example: "He exchanges news with her."),
 ]),
 (lemma: "share", class: Transfer, patterns: [
-    (comps: [Np], roles: [Theme], example: "We share the bread."),
+    (comps: [Np], roles: [Theme], example: "We share the bread.", concept: "Have"),
     (comps: [Np, PpWith], roles: [Theme, Recipient], example: "We share the bread with them."),
 ]),
 (lemma: "collect", class: Possession, patterns: [
@@ -249,6 +252,7 @@ Valency(verbs: [
 ]),
 (lemma: "run", class: Motion, patterns: [
     (comps: [PpTo], roles: [Goal], example: "She runs to the river."),
+    (comps: [Np], roles: [Theme], example: "She runs the inn.", concept: "Own"),
     (comps: [PpFrom], roles: [Source], example: "She runs from the wolf."),
     (example: "She runs."),
     (comps: [Particle("out"), PpOf], roles: [Theme, Theme], example: "We run out of bread.", concept: "Lack"),

@@ -223,7 +223,7 @@ fn what_a_line_is_to_speak_of_stands_where_its_pronoun_is() {
     each("line-about-a-thing", &[("As for the bread, is it fresh?", "D Bread given"), ("Back to the axe, do you sell it?", "theme:n2"), ("About the smith, where does he live?", "D Smith")]);
     each("line-about-a-thing-named-first", &[("The smith, where does he live?", "D Smith"), ("The axe, do you sell it?", "D Axe given"), ("Your brother, is he at home?", "D Brother of:n")]);
     // a name before a line is the one spoken to, whom "it" does not mean
-    assert_eq!(read("line-about-a-thing-named-first", "Ada, is it far?"), None);
+    each("line-about-a-thing-named-first", &[("Ada, is it far?", "D Far"), ("Bran, is the bread fresh?", "D Bread given"), ("Ada, I have no wood.", "D Wood")]);
 }
 
 #[test]
@@ -278,6 +278,171 @@ fn one_is_the_noun_of_its_clause() {
     }
 }
 
+/// The messages of a line by the readers of any line, spoken to one called `who`.
+fn heard(who: &str, line: &str) -> String {
+    let mut cx = LanguageContext::everything();
+    cx.addressee_name = Some(who.to_string());
+    let was = crate::english::read::graph_first();
+    crate::english::read::set_graph_first(true);
+    let a = crate::english::read::analyze(line, &cx);
+    crate::english::read::set_graph_first(was);
+    a.sentences.iter().map(|r| crate::english::speech::heard(r).0.spell()).collect::<Vec<_>>().join(" || ")
+}
+
+/// Each line has every part of the row in its messages.
+fn says(lines: &[(&str, &[&str])]) {
+    let wrong: Vec<String> = lines.iter().filter_map(|(line, parts)| {
+        let m = heard("Leric", line);
+        parts.iter().find(|p| !m.contains(**p)).map(|p| format!("{line}: no `{p}` in {m}"))
+    }).collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn one_is_told_a_thing_and_the_place_after_says_whom() {
+    says(&[
+        ("Please do not tell anyone in the town.", &["Ev Tell", "D Person of:n3", "D Town given"]),
+        ("Did you tell anyone at the inn?", &["D Person of:n3", "D Inn given"]),
+        ("Do not tell anyone at the mill.", &["D Person of:n3", "D Mill given"]),
+    ]);
+}
+
+#[test]
+fn the_weather_is_asked_of_no_thing() {
+    says(&[
+        ("Leric, is it going to rain today, do you think?", &["Ev Be", "D Rain", "D Today"]),
+        ("Is it going to rain tomorrow, do you think?", &["Ev Be", "D Tomorrow"]),
+        ("Is it going to be hot tomorrow?", &["theme:n1", "D Weather given", "D Hot"]),
+        ("Will it be foggy tomorrow?", &["D Weather given", "D Foggy"]),
+        ("Is it going to be cold in the winter?", &["D Weather given", "D Cold"]),
+    ]);
+    // with no time said it may be a thing
+    assert!(!heard("Leric", "Will it be dry?").contains("D Weather"));
+}
+
+#[test]
+fn how_long_the_way_takes_is_how_far_it_is() {
+    says(&[
+        ("How long does it take on foot?", &["D Distance given", "quality:n3"]),
+        ("How long would it take me from here?", &["D Distance given"]),
+        ("How long does it take to walk from here to the inn?", &["D Distance given", "D Inn given"]),
+        ("How long will it take to ride from here to the mill?", &["D Distance given", "D Mill given"]),
+        ("How long does it take to get from here to Cordham Farm?", &["D Distance given", "names Cordham Farm"]),
+    ]);
+}
+
+#[test]
+fn a_line_keeps_what_it_says_beside_what_is_called_before_and_after_it() {
+    says(&[
+        ("And where is the Brantham Forge?", &["Ev Be", "place:n2", "names Brantham Forge"]),
+        ("So where is Cordham Farm?", &["place:n2", "names Cordham Farm"]),
+        ("When do you usually get up, Leric?", &["Ev Wake", "time:n2", "n2 En asked"]),
+        ("When does the smith get up?", &["Ev Wake", "D Smith"]),
+        ("What time did she get up?", &["Ev Wake"]),
+        ("Thanks, Leric, I could eat a horse, honestly.", &["Thank", "D Hungry"]),
+        ("Thanks, I have bread, to be honest.", &["Thank", "Ev Have"]),
+    ]);
+}
+
+#[test]
+fn parts_joined_are_said_as_they_are_alone() {
+    for (line, alone) in [("I'll take the axe and the bread.", ["I'll take the axe.", "I'll take the bread."]), ("I'll take the flour and the wood.", ["I'll take the flour.", "I'll take the wood."]), ("I sold the axe or the bread.", ["I sold the axe.", "I sold the bread."])] {
+        let (m, clauses) = (heard("Leric", line), alone.map(|a| heard("Leric", a)));
+        for c in &clauses {
+            let thing = c.split("En D ").nth(1).unwrap_or_else(|| panic!("no thing in {c}"));
+            assert!(m.contains(&format!("D {thing}")), "{line}: no `{thing}` in {m}");
+        }
+    }
+}
+
+#[test]
+fn a_preposition_at_the_end_is_said_of_what_the_line_names() {
+    says(&[
+        ("I just need someone to talk to.", &["Op SoThat", "Ev Need", "Ev Talk", "recipient:n3"]),
+        ("I want someone to talk to.", &["Ev Want", "Ev Talk", "recipient:"]),
+        ("She needs someone to work with.", &["Ev Need", "Ev Labour"]),
+        ("I need a house to live in.", &["Ev Need", "Ev Live", "place:"]),
+    ]);
+}
+
+#[test]
+fn whom_a_thing_is_for_is_whose_it_is_to_be() {
+    says(&[
+        ("Who is the bread for?", &["Ev Belong", "D Bread given", "En asked"]),
+        ("Who are the axes for?", &["Ev Belong", "D Axe"]),
+        ("The bread is for the smith.", &["Ev Belong", "D Smith given"]),
+        ("Is it for you?", &["Ev Belong", "En addressee"]),
+        ("The wood is for my brother.", &["Ev Belong", "D Brother of:"]),
+    ]);
+}
+
+#[test]
+fn the_kind_that_is_liked_is_kept() {
+    says(&[
+        ("What is your favourite food?", &["Op Rel", "D Food", "Ev Like"]),
+        ("Which is your favourite season?", &["Op Rel", "Ev Like"]),
+        ("What animal do you like best?", &["Op Rel", "Ev Like"]),
+        ("What bread do you like most?", &["Op Rel", "D Bread", "Ev Like"]),
+    ]);
+}
+
+#[test]
+fn a_verb_has_the_deed_its_object_gives_it() {
+    says(&[
+        ("Who runs the mill?", &["Ev Own", "D Mill given"]),
+        ("Do the smith and the baker share a house?", &["Ev Have", "D Home"]),
+        ("Did you share a room?", &["Ev Have", "D Room"]),
+        ("I share my bread with her.", &["Ev Give", "recipient:"]),
+        ("They would send me away.", &["Ev Bring", "En speaker"]),
+        ("What is it made of?", &["Ev Make", "source:"]),
+        ("What is this axe made of?", &["Ev Make", "D Axe", "source:"]),
+        ("Is the door made of wood?", &["Ev Make", "D Door", "D Wood"]),
+    ]);
+}
+
+#[test]
+fn one_is_born_as_one_does_a_deed() {
+    says(&[
+        ("I was born here.", &["Ev Born agent:n1", "n1 En speaker"]),
+        ("They were born here.", &["Ev Born agent:n1", "D Person"]),
+        ("She was born in winter.", &["Ev Born", "D Winter"]),
+    ]);
+}
+
+#[test]
+fn what_one_is_there_for_and_what_a_thing_is_good_for() {
+    says(&[
+        ("I am not here to steal bread.", &["Op SoThat", "Ev Be", "Ev Steal agent:n2"]),
+        ("I am here to help the smith.", &["Ev Aid"]),
+        ("Is the water good to drink?", &["Ev Be", "D Good", "Ev Drink"]),
+        ("Is this bread safe to eat?", &["Ev Be", "D Bread", "Ev Eat"]),
+    ]);
+}
+
+#[test]
+fn a_pronoun_is_what_it_is_however_many_of_it() {
+    for (line, alone) in [("Do you make them all?", "Do you make them?"), ("Did you sell it all?", "Did you sell it?")] {
+        assert_eq!(heard("Leric", line), heard("Leric", alone), "{line}");
+    }
+    says(&[("Would you teach me to weave one?", &["Ev Teach"]), ("Can you teach me to make one?", &["Ev Teach", "Ev Make"]), ("I want to buy one.", &["Ev Buy"])]);
+}
+
+#[test]
+fn whether_it_is_true_asks_what_is_said() {
+    each("is-it-true-that", &[("Is it true that the smith sells bread?", "Ev Sell"), ("Is it true you killed the wolf?", "Ev Kill"), ("Are you sure that he lives here?", "Ev Live")]);
+}
+
+#[test]
+fn a_thing_the_message_does_not_hold_is_told_as_left_out() {
+    use crate::english::graph::left_out;
+    let read = |line: &str| crate::english::read::analyze(line, &LanguageContext::everything());
+    // the message of another line, which holds nothing of this one's thing
+    for (line, other, lost) in [("Is the axe old?", "Is it old?", "axe"), ("Do you sell the axe?", "Do you sell it?", "axe"), ("Where is the inn?", "Where is he?", "inn")] {
+        assert_eq!(left_out(line, &read(other)).and_then(|(a, b)| line.get(a..b)), Some(lost), "{line}");
+        assert_eq!(left_out(line, &read(line)), None, "{line}");
+    }
+}
+
 /// The rows made of parts, each with the examples of its file.
 const ROWS: &[&str] = &[
     "modal-perfect-statement", "modal-perfect-question", "modal-perfect-subject-question", "modal-progressive-statement", "modal-progressive-question",
@@ -287,10 +452,10 @@ const ROWS: &[&str] = &[
     "progressive-statement-told", "going-to-statement-told", "do-question-of-one", "modal-question-of-one", "perfect-question-of-one", "progressive-question-of-one",
     "passive-question-of-one", "do-statement-of-one", "modal-statement-of-one", "perfect-statement-of-one", "progressive-statement-of-one", "passive-statement-of-one",
     "simple-statement-of-one", "copula-question-of-one", "copula-statement-of-one", "wh-copula-question-of-one", "is-there-any", "how-long-it-takes-to",
-    "how-long-a-thing-takes-to", "how-long-it-lasts", "is-it-far-to", "what-does-one-think-of",
+    "how-long-a-thing-takes-to", "how-long-it-lasts", "how-long-the-way-takes", "how-long-on-foot", "is-it-far-to", "who-is-it-for", "what-is-it-made-of", "is-it-true-that", "what-does-one-think-of",
     "line-after-a-lead", "line-after-an-opening", "line-before-a-closing", "statement-to-be-confirmed", "question-with-an-answer-offered",
     "line-with-one-named-again", "line-about-a-thing", "line-about-a-thing-named-first", "line-about-a-thing-at-a-place-named-first", "two-questions",
-    "question-of-two-deeds", "statement-of-two-deeds", "two-statements", "two-deeds-of-one", "two-commands",
+    "question-of-two-deeds", "statement-of-two-deeds", "two-statements", "two-deeds-of-one", "two-commands", "copula-question-told", "copula-question-of-one-told", "copula-statement-told", "which-is-liked-better",
     "statement-against", "though-statement", "statement-though", "question-until", "question-after",
     "question-once", "order-so-that", "question-so-that",
 ];

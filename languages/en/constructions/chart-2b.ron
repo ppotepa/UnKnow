@@ -21,6 +21,10 @@ GrammarFile(
             examples: ["Where is the smith, do you know?", "Why are you sad, if I may ask?", "I have no bread, to be honest."]),
         Construction(name: "statement-to-be-confirmed", first: true, penalty: 2, seq: "Sub:a Confirm:e END", means: "none", level: A2, meaning: (head: "AskIf part", direction: Input),
             examples: ["You sell bread, is that right?", "The smith lives here, is that true?"]),
+        // "Is it true that the smith sells bread?" asks what the clause says.
+        Rule(name: "Whether", alts: ["\"is\" \"it\" \"true\" \"that\"?", "\"is\" \"it\" \"so\" \"that\"", "\"are\" \"you\" \"sure\" \"that\"?"]),
+        Construction(name: "is-it-true-that", first: true, penalty: 2, seq: "Whether:o Sub:a END", means: "none", level: A2, meaning: (head: "AskIf part", direction: Input),
+            examples: ["Is it true that the smith sells bread?", "Is it true you killed the wolf?", "Are you sure that he lives here?"]),
         Rule(name: "Confirm", alts: ["\"is\" \"that\" Right", "\"is\" \"it\" Right", "\"am\" \"i\" Right"]),
         Rule(name: "Right", alts: ["\"right\"", "\"true\"", "\"so\"", "\"correct\""]),
         // An answer offered to an open question ("Who took it, the guards?"): what is asked stays asked, and the answer says whether it was so.

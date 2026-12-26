@@ -89,7 +89,7 @@ pub(super) fn described(words: &[Word]) -> Option<(Ent, Class)> {
 
 /// A noun with no sense of the lexicon that a noun of an entry of the world's files has ("ale", "healer"), as the clause
 /// builder reads it (`worldread::read_noun`): the thing of its legend concept, else the entry itself. An entry has no place
-/// for a number or a quality, so a group that says one is not read.
+/// for a number or a quality: the thing is what the clause is about, and it is kept without them.
 pub(super) fn entry_group(word: &str, before: &[Word]) -> Option<(Ent, Class)> {
     let ent = entry_ent(word)?;
     let (det, middle) = match before.split_first() {
@@ -102,8 +102,7 @@ pub(super) fn entry_group(word: &str, before: &[Word]) -> Option<(Ent, Class)> {
             let given = det.is_some_and(|d| ent::definite(&d.text));
             Some((Ent::Desc { concept, count, qualities, of: None, given }, legend::get(concept)?.class))
         }
-        _ if count.is_none() && qualities.is_empty() || super::loose::loose() => Some((ent, Class::Thing)),
-        _ => None,
+        _ => Some((ent, Class::Thing)),
     }
 }
 
@@ -139,8 +138,8 @@ pub(super) fn owned(words: &[Word], names: &mut Vec<String>, at: usize) -> Optio
         },
     };
     let (thing, class) = described(rest)?;
-    // "our plan": an entry has no place for an owner, so only a reading that may leave something out keeps it alone
-    if matches!(thing, Ent::Entry(_)) && super::loose::loose() {
+    // "your oak": an entry has no place for an owner, and is kept without one
+    if matches!(thing, Ent::Entry(_)) {
         return Some((vec![Node::En(thing)], class));
     }
     let Ent::Desc { concept, count, mut qualities, .. } = thing else { return None };

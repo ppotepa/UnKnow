@@ -339,7 +339,7 @@ GrammarFile(
         ),
         // "Who leads the town?", "Who is in charge here?": who holds the lead of the place, as "Who is the mayor?" asks it.
         Rule(name: "Leads", alts: ["\"leads\"", "\"runs\"", "\"rules\""]),
-        Rule(name: "TownHere", alts: ["\"the\" \"town\"", "\"this\" \"town\"", "\"here\"", "\"the\" \"place\"", "\"this\" \"place\""]),
+        Rule(name: "TownHere", alts: ["\"the\" \"town\"", "\"this\" \"town\"", "\"here\""]),
         Construction(
             name: "who-leads-the-town",
             // Input: not tried as a speaker; the engine keeps its own wording of this message.
@@ -353,7 +353,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
-            examples: ["Who leads the town?", "Who runs this place?", "Who rules here?"],
+            examples: ["Who leads the town?", "Who runs this town?", "Who rules here?"],
         ),
         // "What places are there?", "What is there to see?": as "Tell me about the town.".
         // "What places are there?", "What is there to see?", "What is there in town?": as "Tell me about the town.".

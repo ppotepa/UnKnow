@@ -78,6 +78,15 @@ fn fallback(name: &'static str) -> Option<(&'static str, &'static str)> {
     })
 }
 
+/// The analysis of an older reader, with the first thing of the line it says nothing of marked as left out: its message is then a part
+/// of the line, and no reading of it.
+pub(super) fn told_whole(text: &str, mut a: Analysis) -> Analysis {
+    if graph_first() && a.unsupported.is_none() {
+        a.unsupported = super::super::graph::left_out(text, &a);
+    }
+    a
+}
+
 /// The readers of a line in their order, and which of them read it: with the graph first, the constructions read a line that no
 /// record and no first row takes ([`constructions`], called from the older order), and a reader after them is a counted
 /// fallback.
@@ -86,6 +95,7 @@ pub(super) fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static
     if !graph_first() {
         return (a, name);
     }
+    let a = if fallback(name).is_some() { told_whole(text, a) } else { a };
     // a reading that is no older reader's (the chart's own, a fallback counted deeper) keeps its name; a line no reader
     // read ("plain" with no reading) is no use of one
     match fallback(name) {

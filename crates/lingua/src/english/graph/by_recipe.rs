@@ -21,7 +21,8 @@ pub(super) fn message(recipe: &Recipe, tree: &Tree, words: &[Word], cx: &Languag
         // "I would not blame you.": what would be is told, and binds nobody
         _ if m.act == mcl::Act::Assert && recipe.supposes(tree, words) => m,
         (Some(modal), Some(who)) if m.act == mcl::Act::Assert => taken_up(&m, modal, &[who]).unwrap_or(m),
-        (Some(_), _) if m.act == mcl::Act::AskIf => favour(m),
+        // "Would you ever leave the town?": whether it would be so at any time is asked, and no favour
+        (Some(_), _) if m.act == mcl::Act::AskIf && !words.iter().any(|w| w.text == "ever") => favour(m),
         _ => m,
     };
     let m = super::tables::tidied(m, words);

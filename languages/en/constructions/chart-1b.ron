@@ -337,6 +337,7 @@ GrammarFile(
             ),
             seq: "PLEASE? DO:x NOT:neg V(base):L Rest* PLEASE? END",
             means: "clause order",
+            first: true,
             level: A2,
             examples: ["Don't go there."],
         ),

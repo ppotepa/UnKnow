@@ -53,7 +53,7 @@ pub fn repair(a: &Analysis, offers: &[OpenOffer]) -> Option<Repair> {
     }
     if let Some(c) = c {
         // The empty "it" of an exclamation ("Never mind.", "No harm done.") refers to nothing: it is no referent to ask about.
-        if names_arg(c, |x| matches!(x, Arg::Third(2))) && !read::expletive_it(best.utt.act, c) && best.utt.act != Act::Exclaim && !says_again(best.utt.act, c) && !a_verdict(best.utt.act, c) && !asks_grounds(c) {
+        if names_arg(c, |x| matches!(x, Arg::Third(2))) && !read::expletive_it(best.utt.act, c) && !super::reference::impersonal(c) && best.utt.act != Act::Exclaim && !says_again(best.utt.act, c) && !a_verdict(best.utt.act, c) && !asks_grounds(c) {
             return Some(Repair::UnresolvedReferent);
         }
     }

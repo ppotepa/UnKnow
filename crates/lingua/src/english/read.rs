@@ -428,6 +428,11 @@ fn names_in_reach(cx: &LanguageContext) -> Vec<&str> {
     [&cx.speaker_name, &cx.addressee_name].into_iter().flatten().flat_map(|n| n.split_whitespace()).collect()
 }
 
+/// Whether the name is the speaker's or the listener's.
+pub(in crate::english) fn talks(name: &str, cx: &LanguageContext) -> bool {
+    names_in_reach(cx).iter().any(|n| n.eq_ignore_ascii_case(name))
+}
+
 /// Whether the lexicon knows the word.
 fn lexical(word: &str) -> bool {
     let hit = lex::lookup(word);

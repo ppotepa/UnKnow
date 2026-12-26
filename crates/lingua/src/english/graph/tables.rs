@@ -49,7 +49,10 @@ pub(super) fn attached(m: Message, words: &[Word]) -> Message {
 pub(super) fn states_rather_than_is_done(construction: &str, tree: &Tree, words: &[Word]) -> bool {
     construction.starts_with("passive")
         && !words.iter().any(|w| w.text == "by")
-        && tree.kid(0, "L").and_then(|n| super::meaning::token_of(tree, n)).is_some_and(|t| words[t].cls.iter().any(|c| c.class == "ADJ"))
+        && tree.kid(0, "L").and_then(|n| super::meaning::token_of(tree, n)).is_some_and(|t| {
+            // "Were you born here?": an adjective that is what one did says no state
+            words[t].cls.iter().any(|c| c.class == "ADJ") && crate::english::entry::entries_for(&words[t].text).any(|e| e.cat == crate::english::morph::Cat::Adj && e.concept.and_then(mcl::legend::get).is_some_and(|e| e.class != mcl::legend::Class::Event))
+        })
 }
 
 /// "I can bring bread for 8 coins.": a sum of coins is what the deed is done for, never where it goes or what it is made of.

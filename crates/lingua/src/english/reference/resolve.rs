@@ -138,10 +138,12 @@ pub(in crate::english) fn impersonal(c: &Content) -> bool {
     let is = legend::name_of(*concept) == "Be";
     let node = |id: &crate::mcl::NodeId| m.nodes.get(usize::from(id.0));
     let open = roles.iter().any(|(r, id)| matches!(r, Role::Agent | Role::Theme) && matches!(node(id), Some(Node::En(Ent::Unknown))));
+    // "Is it going to be hot tomorrow?": at some time it is what a day is like
+    let timed = is && roles.iter().any(|(r, _)| *r == Role::Time);
     open && roles.iter().any(|(role, id)| match node(id) {
         Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))) => {
             let name = legend::name_of(*concept);
-            name == "Duration" || is && *role == Role::Quality && (crate::concepts::from_mcl(*concept).is_some_and(super::is_time_concept) || matches!(name, "Weather" | "Rain"))
+            name == "Duration" || is && *role == Role::Quality && (crate::concepts::from_mcl(*concept).is_some_and(super::is_time_concept) || matches!(name, "Weather" | "Rain") || timed && crate::english::graph::SKY.contains(&name))
         }
         Some(Node::Ev { .. } | Node::Op { .. }) => is || legend::name_of(*concept) == "Feel",
         _ => false,

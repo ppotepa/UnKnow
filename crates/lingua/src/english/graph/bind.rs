@@ -75,13 +75,14 @@ pub(in crate::english::graph) mod group;
 mod parts;
 #[path = "bind_lemma.rs"]
 mod lemma;
+pub(in crate::english) use lemma::SKY;
 #[path = "bind_degree.rs"]
 mod degree;
 #[path = "bind_told.rs"]
 mod told;
 #[path = "bind_edge.rs"]
 mod edge;
-pub(super) use self::edge::left_out;
+pub(super) use self::edge::{left_out, named_first};
 #[path = "bind_inner.rs"]
 mod inner;
 #[path = "bind_open.rs"]
@@ -266,6 +267,15 @@ pub(super) fn steps(path: &[String]) -> Vec<&str> {
 
 /// The message of a parse by the recipe: the roles filled by captures of the tree and the fixed ones, checked and
 /// canonical; or why there is none.
+/// The line that stands for the parse where its construction says no more than that the pieces beside the one clause add nothing to it
+/// ("And where is the mill?"): it is read as any line, by the talk so far.
+pub(in crate::english::graph) fn one_clause(c: &Construction, tree: &Tree, words: &[Word]) -> Option<String> {
+    match &*recipe(c) {
+        Ok(Some(r)) if matches!(r.halves, Some(edge::Joint::Part)) && r.act != Act::AskIf => edge::part_line(tree, words),
+        _ => None,
+    }
+}
+
 pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
     if r.direction == Direction::Output {
         return Lowered::Refused;
@@ -368,7 +378,7 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
         let Some(attrs) = r.attrs.resolve(r.negative, tree, words) else { return Lowered::NoMatch };
         let read = |phrases: Vec<usize>| {
             let (mut ents, mut names) = (ents.clone(), names.clone());
-            let clause = clause::Clause { tree, words, root: 0, phrases, roles: roles.clone(), object: (!placeholder || asked) && r.view.is_some(), asks };
+            let clause = clause::Clause { tree, words, root: 0, phrases, roles: roles.clone(), object: (!placeholder || asked) && r.view.is_some(), asks, gap: None };
             let (ways, front) = clause.bind(r.event, r.view.as_ref().map(|v| v.verbs(tree, words)).as_deref(), &mut ents, &mut names)?;
             // a question word in front asks for its role
             let act = if front && r.act == Act::AskIf { Act::AskWh } else { r.act };
@@ -389,7 +399,13 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
             })
         };
         let left: Vec<usize> = left.into_iter().map(|(_, k)| k).collect();
-        let read = read(left.clone()).or_else(|| loose::fewer(&left, tree, words, asks).into_iter().find_map(read));
+        let without = |some: Vec<usize>| {
+            let m = read(some.clone())?;
+            let out = left.iter().find(|k| !some.contains(k)).map(|&k| &tree.nodes[k])?;
+            loose::leave(words.get(out.from..out.to)?);
+            Some(m)
+        };
+        let read = read(left.clone()).or_else(|| loose::fewer(&left, tree, words).into_iter().find_map(without));
         return read.map_or(Lowered::NoMatch, Lowered::Meaning);
     }
     roles.sort_by_key(|(role, _)| *role);

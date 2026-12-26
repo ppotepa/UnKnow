@@ -118,6 +118,14 @@ fn classified(text: &str) -> Vec<Word> {
             TK::Punct('.') => close(&mut out, end_mark(&t, "stop")),
             TK::Punct('!') => close(&mut out, end_mark(&t, "bang")),
             TK::Punct(_) | TK::Cue(_) => {}
+            // "No one came.": two words that are one, "nobody"
+            TK::Word if t.t == "one" && out.last().is_some_and(|no| no.text == "no") => {
+                if let Some(no) = out.pop() {
+                    let whole = Tok { t: "nobody".into(), orig: if no.cap { "Nobody".into() } else { "nobody".into() }, s: no.span.0, cap: no.cap, ..t.clone() };
+                    let key = (whole.t.clone(), whole.orig.clone(), worldgraph_enabled());
+                    out.push(word(&whole, kept(&WORDS, &key, || word_classes(&whole))));
+                }
+            }
             TK::Num(_) => out.push(word(&t, vec![cls("NUM", &[], None, 0)])),
             TK::Word => {
                 let key = (t.t.clone(), t.orig.clone(), worldgraph_enabled());

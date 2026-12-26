@@ -36,6 +36,8 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         return read;
     }
     let direct = if off("plain") { super::off::unread(analyze_plain(text, cx), text) } else { analyze_plain(text, cx) };
+    // where it says nothing of a thing the line names, it is a part of the line, and a construction that reads the whole goes before it
+    let direct = super::first::told_whole(text, direct);
     // The same with its casual spellings written out ("wat do u do"): the shape has the words in full, once. A line that reads
     // whole as typed keeps its reading here ("Wher is the forge?": the slip is found and noted below).
     if !clean(&direct) {
@@ -135,7 +137,7 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     // The last: what is understood of a clause when a phrase beside the deed is left out (graph/bind_loose.rs).
     if !usable {
         let read = super::graph::bind::loose::loosely(|| super::graph::read_with_gaps(text, cx, &[]));
-        if let Some(mut a) = read.filter(|a| clean(a) && sound(a)) {
+        if let Some(mut a) = read.filter(|a| clean(&Analysis { unsupported: None, ..a.clone() }) && sound(a)) {
             a.readings.iter_mut().for_each(|r| r.confidence = r.confidence.min(60));
             a.seq = super::sequence::read(text, &a, cx);
             return (a, "loose");

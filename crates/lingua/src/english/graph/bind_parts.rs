@@ -4,6 +4,7 @@
 
 use super::clause::Bound;
 use super::{ent, group, things};
+use crate::english::frames::VerbClass;
 use crate::english::graph::classes::{has, marked, named_with_article, Word};
 use crate::mcl::legend::{self, Class};
 use crate::mcl::{Ent, Node, NodeId, Role};
@@ -73,6 +74,7 @@ pub(super) fn parted(said: &[Word], names: &mut Vec<String>, at: usize) -> Optio
 /// The way with one place: of two said one after the other ("in the room next to the kitchen") the second says which one the first is,
 /// as "of" does. None for a way with no such two.
 pub(super) fn one_place(way: &mut Bound, ents: &[Node]) -> Option<()> {
+    of_whom(way, ents);
     let places: Vec<usize> = (0..way.roles.len()).filter(|&i| way.roles[i].0 == Role::Place).collect();
     let [first, second] = places[..] else { return None };
     let (whole, by) = (way.roles[first].1, way.roles[second].1);
@@ -81,6 +83,23 @@ pub(super) fn one_place(way: &mut Bound, ents: &[Node]) -> Option<()> {
     }
     way.at = Some((whole, by));
     way.roles.remove(second);
+    Some(())
+}
+
+/// "Do not tell anyone in the town.": where one is who hears a thing said says which one it is, not where the thing is said.
+fn of_whom(way: &mut Bound, ents: &[Node]) -> Option<()> {
+    if way.class != Some(VerbClass::Communication) {
+        return None;
+    }
+    let node = |id: NodeId| ents.get(usize::from(id.0).checked_sub(1)?);
+    let who = way.roles.iter().find(|(r, _)| *r == Role::Recipient)?.1;
+    let at = way.roles.iter().position(|(r, _)| *r == Role::Place)?;
+    let place = way.roles[at].1;
+    if !matches!(node(who)?, Node::En(Ent::Desc { of: None, .. })) || !matches!(node(place)?, Node::En(Ent::Desc { .. } | Ent::Name(_))) || place < who {
+        return None;
+    }
+    way.at = Some((who, place));
+    way.roles.remove(at);
     Some(())
 }
 

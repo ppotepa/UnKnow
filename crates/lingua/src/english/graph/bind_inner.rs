@@ -19,6 +19,7 @@ struct Inner<'a> {
     root: usize,
     asks: bool,
     attrs: Attrs,
+    gap: Option<NodeId>,
 }
 
 const PLAIN: Attrs = Attrs { tense: None, aspect: None, negative: false, modality: Modality::None };
@@ -32,9 +33,9 @@ fn labelled<'a>(tree: &'a Tree, root: usize, label: &str) -> Option<&'a TNode> {
     tree.nodes[root].kids.iter().map(|&k| &tree.nodes[k]).find(|n| n.label.as_deref() == Some(label))
 }
 
-/// The infinitive, the gerund or the bare verb phrase at the node `root` as what `doer` does, its nodes put behind `ents`: which
-/// complement it is, and the node it is. `lone` is the thing the clause may lack ("something to eat").
-pub(super) fn deed(tree: &Tree, root: usize, words: &[Word], doer: NodeId, lone: Option<NodeId>, ents: &mut Vec<Node>, names: &mut Vec<String>) -> Option<(Comp, NodeId)> {
+/// The infinitive, the gerund or the bare verb phrase at the node `root` as what the doer the outer clause gives does, its nodes put behind `ents`: which
+/// complement it is, and the node it is.
+pub(super) fn deed(tree: &Tree, root: usize, words: &[Word], outer: &told::Outer, ents: &mut Vec<Node>, names: &mut Vec<String>) -> Option<(Comp, NodeId)> {
     let word = &words[labelled(tree, root, "v")?.from];
     let (comp, verbs) = if labelled(tree, root, "to").is_some() {
         (Comp::ToInf, verbs(word, |f| f == VForm::Base))
@@ -43,7 +44,8 @@ pub(super) fn deed(tree: &Tree, root: usize, words: &[Word], doer: NodeId, lone:
     } else {
         (Comp::Ing, verbs(word, |f| f == VForm::Ing))
     };
-    let inner = Inner { tree, words, root, asks: false, attrs: PLAIN };
+    let (doer, lone) = (outer.doer?, outer.thing.filter(|_| outer.gap.is_none()));
+    let inner = Inner { tree, words, root, asks: false, attrs: PLAIN, gap: outer.gap };
     let id = inner.read(None, Some(&verbs), vec![(Role::Agent, doer)], ents, names).or_else(|| {
         // what is eaten is the thing the clause already names
         inner.read(None, Some(&verbs), vec![(Role::Agent, doer), (Role::Theme, lone?)], ents, names)
@@ -67,7 +69,7 @@ fn asked(tree: &Tree, root: usize, words: &[Word], doer: Option<NodeId>, ents: &
     let part = |label: &str| labelled(tree, root, label);
     let past = |f: VForm| if f == VForm::Past { Tense::Past } else { Tense::Now };
     let now = |tense: Tense| Attrs { tense: Some((tense, None)), ..PLAIN };
-    let inner = |attrs: Attrs| Inner { tree, words, root, asks: true, attrs };
+    let inner = |attrs: Attrs| Inner { tree, words, root, asks: true, attrs, gap: None };
     if part("to").is_some() {
         let verbs = verbs(&words[part("v")?.from], |f| f == VForm::Base);
         return inner(Attrs { modality: Modality::Should, ..now(Tense::Now) }).read(None, Some(&verbs), vec![(Role::Agent, doer?)], ents, names);
@@ -134,6 +136,7 @@ impl Inner<'_> {
                 ("Tail", [only]) => out.push(*only),
                 ("Tail", _) => return None,
                 ("WH", _) if node.label.as_deref() == Some("w") => out.push(k),
+                ("PREP", _) if node.label.as_deref() == Some("strand") => out.push(k),
                 _ => {}
             }
         }
@@ -143,7 +146,7 @@ impl Inner<'_> {
     /// The first way to bind the clause that is a meaning, put behind `ents`; its node.
     fn read(&self, event: Option<Concept>, verbs: Option<&[&'static str]>, roles: Vec<(Role, NodeId)>, ents: &mut Vec<Node>, names: &mut Vec<String>) -> Option<NodeId> {
         let object = roles.iter().any(|(r, _)| *r == Role::Theme);
-        let clause = Clause { tree: self.tree, words: self.words, root: self.root, phrases: self.phrases()?, roles, object, asks: self.asks };
+        let clause = Clause { tree: self.tree, words: self.words, root: self.root, phrases: self.phrases()?, roles, object, asks: self.asks, gap: self.gap };
         let (mut held, mut called) = (ents.clone(), names.clone());
         let (ways, _) = clause.bind(event, verbs, &mut held, &mut called)?;
         let at = ents.len() + 1;

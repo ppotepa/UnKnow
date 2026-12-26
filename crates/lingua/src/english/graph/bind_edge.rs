@@ -3,7 +3,7 @@
 //! speak of ("As for the bread, is it fresh?") stands where its pronoun is said. Two parts joined by "and" or "or" are read each
 //! with the rest of the line, and the messages are joined by the operator the word is for.
 
-use super::told::alone;
+use super::told::in_full;
 use crate::english::frame::joined_by;
 use crate::english::graph::classes::{has, marked, Word};
 use crate::mcl::{Act, Certainty, Message, Op, Source};
@@ -76,8 +76,29 @@ fn about<'a>(topic: &'a [Word], said: &'a [Word]) -> Option<[&'a [Word]; 3]> {
     Some([&said[..at], topic, &said[at + 1..]])
 }
 
+/// A name and nothing with it, which says nothing by itself ("Oops").
+fn called(topic: &[Word]) -> bool {
+    matches!(topic, [w] if has(w, "NAME") && !has(w, "DET") && in_full(&format!("{}.", w.orig)).is_empty())
+}
+
+/// The name set before the clause of the line, where that is all that stands there.
+pub(in crate::english::graph) fn named_first<'a>(tree: &Tree, words: &'a [Word]) -> Option<&'a str> {
+    let topic = labelled(tree, "t").map(|k| &tree.nodes[k])?;
+    let [name] = words.get(topic.from..topic.to)? else { return None };
+    (topic.from == 0 && has(name, "NAME")).then_some(name.orig.as_str())
+}
+
 /// The message of the one clause of the line, whose act the row may turn into a question ("You built it, is that right?").
 pub(super) fn part(act: Act, tree: &Tree, words: &[Word]) -> Option<Message> {
+    let mut m = in_full(&part_line(tree, words)?).into_iter().next()?;
+    if act == Act::AskIf && matches!(m.act, Act::Assert | Act::Report) {
+        m = Message { act, certainty: Certainty::DontKnow, source: Source::None, ..m };
+    }
+    m.validate().is_ok().then(|| m.canonical())
+}
+
+/// The words of the one clause of the line, as a line of its own.
+pub(super) fn part_line(tree: &Tree, words: &[Word]) -> Option<String> {
     let a = labelled(tree, "a")?;
     let node = &tree.nodes[a];
     let mut to = node.to;
@@ -87,9 +108,20 @@ pub(super) fn part(act: Act, tree: &Tree, words: &[Word]) -> Option<Message> {
     // where the clause and an answer could part at more than one word ("Who took the axe, the smith?"), they part at the pause
     if after.iter().any(|&k| matches!(tree.nodes[k].sym.as_str(), "EdgeAnswer" | "NamedAgain")) && !pause(words, to) {
         to = (node.from + 2..words.len()).rev().find(|&k| pause(words, k))?;
+        // what is said after the pause is an answer or a name, and no clause ("Wait a moment, I will bring it.")
+        let talks = |w: &Word| marked(w, "PRON", "speaker") && !marked(w, "PRON", "own") || marked(w, "PRON", "addressee");
+        if words[to..].first().is_some_and(talks) || words[to..].iter().any(|w| ["MOD", "COP", "DO", "HAVE"].iter().any(|c| has(w, c))) {
+            return None;
+        }
     }
     // a word that leads on ("And what did you do?") needs no pause behind it; any other piece is set apart by one
-    if before.iter().any(|&k| tree.nodes[k].sym != "Lead") && !pause(words, node.from) || !after.is_empty() && !pause(words, to) {
+    let leads = |k: usize| matches!(tree.nodes[k].sym.as_str(), "Lead" | "Whether");
+    if before.iter().any(|&k| !leads(k)) && !pause(words, node.from) || !after.is_empty() && !pause(words, to) {
+        return None;
+    }
+    // "Bran, is it going to rain, do you think?": the one called before a question is not who the clause is about
+    let inner = &tree.nodes[clause(tree, a)];
+    if inner.sym == "Sub" && inner.kids.iter().any(|&k| tree.nodes[k].label.as_deref() == Some("S") && pause(words, tree.nodes[k].to)) {
         return None;
     }
     let said = words.get(node.from..to)?;
@@ -97,20 +129,16 @@ pub(super) fn part(act: Act, tree: &Tree, words: &[Word]) -> Option<Message> {
     if after.iter().any(|&k| tree.nodes[k].sym == "EdgeAnswer") && !said.first().is_some_and(|w| has(w, "WH")) {
         return None;
     }
-    let end = words.last().map(|w| w.text.as_str()).filter(|t| after.is_empty() && !t.is_empty()).unwrap_or(mark(tree, a));
+    let whether = before.iter().any(|&k| tree.nodes[k].sym == "Whether");
+    let end = words.last().map(|w| w.text.as_str()).filter(|t| after.is_empty() && !whether && !t.is_empty()).unwrap_or(mark(tree, a));
     let topic = labelled(tree, "t").and_then(|k| words.get(tree.nodes[k].from..tree.nodes[k].to));
-    let text = match topic.map(|t| about(t, said)) {
-        Some(Some(pieces)) => line(&pieces, end),
-        // "As for the inn, is the ale good?": what is said of it names it no more
-        Some(None) if tree.nodes[0].kids.iter().any(|&k| tree.nodes[k].sym == "AsFor") => line(&[said], end),
-        Some(None) => return None,
-        None => line(&[said], end),
-    };
-    let mut m = alone(&text).into_iter().next()?;
-    if act == Act::AskIf && matches!(m.act, Act::Assert | Act::Report) {
-        m = Message { act, certainty: Certainty::DontKnow, source: Source::None, ..m };
+    match topic.map(|t| about(t, said)) {
+        Some(Some(pieces)) => Some(line(&pieces, end)),
+        // "As for the inn, is the ale good?": what is said of it names it no more; "Ada, is it far?": one called before it is spoken to
+        Some(None) if tree.nodes[0].kids.iter().any(|&k| tree.nodes[k].sym == "AsFor") || topic.is_some_and(called) => Some(line(&[said], end)),
+        Some(None) => None,
+        None => Some(line(&[said], end)),
     }
-    m.validate().is_ok().then(|| m.canonical())
 }
 
 /// The words of a line that its clause leaves out: an answer offered with the question, and what one named is called again. The hearer
@@ -130,7 +158,7 @@ fn operator(joint: &[Word], shared: &[Word]) -> Op {
 fn both(op: Op, lines: Vec<String>) -> Option<Message> {
     let mut parts: Vec<Message> = Vec::new();
     for text in lines {
-        let found = alone(&text);
+        let found = in_full(&text);
         let m = match parts.first() {
             Some(first) => found.into_iter().find(|m| m.act == first.act)?,
             None => found.into_iter().next()?,

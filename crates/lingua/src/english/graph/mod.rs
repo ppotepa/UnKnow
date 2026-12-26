@@ -23,6 +23,8 @@ mod acts;
 mod by_recipe;
 mod complete;
 pub(in crate::english) mod defaults;
+mod left;
+pub(super) use left::left_out;
 mod meaning;
 mod named;
 pub use named::named_things;
@@ -43,6 +45,7 @@ pub mod why;
 pub(in crate::english) mod bind;
 pub use bind::{native, set_native};
 pub(crate) use bind::generic;
+pub(in crate::english) use bind::SKY;
 
 pub use complete::complete;
 pub use trouble::trouble;
@@ -377,7 +380,7 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
     }
     with_grammar(|g| {
         let found = run_parses(g, text, &words);
-        for p in &found.outcome.parses {
+        for p in found.outcome.parses.iter().filter(|p| !shape::spoken_to(p, &words, cx)) {
             let own = written(p, &words);
             let bound = by_recipe::bound(g, p, &words, cx);
             let gaps: Vec<_> = unknown.iter().filter(|span| !bound && !own.contains(span)).collect();
@@ -389,7 +392,11 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
                 },
                 _ => continue,
             };
-            match meaning::of(g, p, &words, text, cx) {
+            if let (None, Some(a)) = (&required, shape::one_clause(g, p, &words, text, cx)) {
+                return Some(a);
+            }
+            let (read, left) = bind::loose::noted(|| meaning::of(g, p, &words, text, cx));
+            match read {
                 Ok(meaning::Meaning::Reading(r, m)) => {
                     // The chart reads prepositions with no table: a phrase the table gives a role the deed's view cannot
                     // carry is not read as a place here, as the older parser does not read it (docs/lingua.md section 21). A clause
@@ -410,6 +417,7 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
                     priced::fill(&mut r, cx);
                     let mut a = Analysis::from_reading(r);
                     a.marks.extend(bind::degree_marks(&words));
+                    a.unsupported = bind::loose::place(text, left);
                     return Some(a);
                 }
                 Ok(meaning::Meaning::Line(line)) => {

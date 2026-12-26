@@ -6,6 +6,7 @@
 
 use std::cell::{Cell, RefCell};
 
+use super::loose;
 use crate::english::frame::{joined_by, over};
 use crate::english::frames::Comp;
 use crate::english::graph::classes::{marked, Word};
@@ -23,10 +24,10 @@ const DEPTH: usize = 3;
 const KEPT: usize = 16;
 
 /// What a reading of a line hangs on besides its words: the number of the grammar, how deep the clause stands, and the order of the
-/// readers. A clause read under another state is read again, so that no reading hangs on the lines before it.
-type State = (u64, usize, bool, bool);
-/// An inner clause and what it was read as.
-type Known = (State, String, Vec<Message>);
+/// readers, and which of them come first. A clause read under another state is read again, so that no reading hangs on the lines before it.
+type State = (u64, usize, bool, bool, bool, bool);
+/// An inner clause, what it was read as, and what that leaves out.
+type Known = (State, String, Vec<Message>, loose::Left);
 
 thread_local! {
     static LEVEL: Cell<usize> = const { Cell::new(0) };
@@ -40,9 +41,19 @@ pub(in crate::english) fn depth() -> usize {
 
 /// The messages of the words read as a line of their own: by the rows, else by the readers of a whole line. None past the depth.
 pub(super) fn alone(line: &str) -> Vec<Message> {
-    let now = (generation(), LEVEL.with(Cell::get), graph_first(), super::native());
-    let kept = READ.with(|r| r.borrow().iter().find(|(g, l, _)| *g == now && l == line).map(|(_, _, m)| m.clone()));
-    if let Some(known) = kept {
+    kept(line, false)
+}
+
+/// The same, read as it is where nothing is joined to it: by the readers of a whole line in their order, else by the rows.
+pub(super) fn in_full(line: &str) -> Vec<Message> {
+    kept(line, true)
+}
+
+fn kept(line: &str, in_order: bool) -> Vec<Message> {
+    let now = (generation(), LEVEL.with(Cell::get), graph_first(), super::native(), loose::loose(), in_order);
+    let kept = READ.with(|r| r.borrow().iter().find(|(g, l, ..)| *g == now && l == line).map(|(_, _, m, left)| (m.clone(), left.clone())));
+    if let Some((known, left)) = kept {
+        loose::note(left);
         return known;
     }
     if LEVEL.with(Cell::get) >= DEPTH {
@@ -50,29 +61,44 @@ pub(super) fn alone(line: &str) -> Vec<Message> {
     }
     LEVEL.with(|l| l.set(l.get() + 1));
     let cx = LanguageContext::everything();
-    let found = search::diagnostic(|| {
-        let mut found: Vec<Message> = child_search(line, &cx).readings.into_iter().map(|alt| alt.message).collect();
-        if found.is_empty() {
-            found.extend(whole(line, &cx));
+    let rows = || child_search(line, &cx).readings.into_iter().map(|alt| alt.message).collect::<Vec<Message>>();
+    // a part that is read as it stands leaves nothing out, whatever the rest of the line does
+    let open = loose::loose();
+    let strict = || -> Vec<Message> {
+        let first: Vec<Message> = if in_order { whole(line, &cx, open).into_iter().collect() } else { rows() };
+        match (first.is_empty(), in_order) {
+            (false, _) => first,
+            (true, true) => rows(),
+            (true, false) => whole(line, &cx, open).into_iter().collect(),
         }
-        found
-    });
+    };
+    let (found, left) = loose::noted(|| search::diagnostic(|| {
+        let found = loose::under(false, strict);
+        if found.is_empty() && open { rows() } else { found }
+    }));
     LEVEL.with(|l| l.set(l.get() - 1));
     READ.with(|r| {
         let mut r = r.borrow_mut();
         if r.len() >= KEPT {
             r.remove(0);
         }
-        r.push((now, line.to_string(), found.clone()));
+        r.push((now, line.to_string(), found.clone(), left.clone()));
     });
+    loose::note(left);
     found
 }
 
 /// The message of a line by the readers of a whole one, when every word of it is read as it is written. What it leaves to the hearer
 /// ("if I asked") is unknown.
-fn whole(line: &str, cx: &LanguageContext) -> Option<Message> {
+fn whole(line: &str, cx: &LanguageContext, open: bool) -> Option<Message> {
     let a = analyze(line, cx);
-    let clean = a.unknown.is_empty() && a.class_only.is_empty() && a.unsupported.is_none() && !a.marks.iter().any(|m| m.kind == Kind::Slip);
+    // a part that leaves something out is one of a line read so
+    let left = a.unsupported.and_then(|(from, to)| line.get(from..to)).map(|said| {
+        let mut said = said.split_whitespace().map(str::to_string);
+        let first = said.next().unwrap_or_default();
+        (first.clone(), said.last().unwrap_or(first))
+    });
+    let clean = a.unknown.is_empty() && a.class_only.is_empty() && (left.is_none() || open) && !a.marks.iter().any(|m| m.kind == Kind::Slip);
     let [reading] = a.readings.as_slice() else { return None };
     let (mut m, lost) = speech::heard(reading);
     // "her bowl" of someone the message has no node for loses whose it is
@@ -85,7 +111,10 @@ fn whole(line: &str, cx: &LanguageContext) -> Option<Message> {
             *n = Node::En(Ent::Unknown);
         }
     }
-    (clean && m.validate().is_ok()).then(|| m.canonical())
+    (clean && m.validate().is_ok()).then(|| {
+        loose::note(left);
+        m.canonical()
+    })
 }
 
 /// The words as a line, the first letter a capital.
@@ -168,6 +197,8 @@ pub(super) struct Outer {
     pub doer: Option<NodeId>,
     /// The thing the inner clause may lack ("something to eat").
     pub thing: Option<NodeId>,
+    /// What the preposition at its end is said of ("someone to talk to").
+    pub gap: Option<NodeId>,
 }
 
 /// The inner clause of a `Told` phrase, its nodes put behind `ents`: which complement it is, and the node it is.
@@ -186,7 +217,7 @@ pub(super) fn read(tree: &Tree, root: usize, words: &[Word], outer: &Outer, ents
     if inner.sym == "Asked" {
         return Some((Comp::Wh, super::inner::question(tree, last, words, outer.doer, ents, names)?));
     }
-    if let Some(done) = super::inner::deed(tree, root, words, outer.doer?, outer.thing, ents, names) {
+    if let Some(done) = super::inner::deed(tree, root, words, outer, ents, names) {
         return Some(done);
     }
     // what a row of its own says ("to give me two loaves for three coins"): its words read as the command they are

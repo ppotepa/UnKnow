@@ -192,6 +192,7 @@ Valency(verbs: [
 (lemma: "make", class: Creation, patterns: [
     (comps: [Np], roles: [Theme], example: "I make bread."),
     (comps: [Np, PpFrom], roles: [Theme, Source], example: "I make a bowl from clay."),
+    (comps: [Np, PpOf], roles: [Theme, Source], example: "I make a bowl of clay."),
     (comps: [Np, PpWith], roles: [Theme, Instrument], example: "I make a bowl with my hands."),
     (comps: [Particle("up"), PpWith], roles: [Side, Side], example: "I make up with her.", concept: "Reconcile"),
     (comps: [Particle("up")], roles: [Side], example: "We make up.", concept: "Reconcile"),

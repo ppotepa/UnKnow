@@ -22,6 +22,20 @@ fn reported(g: &Grammar, p: &grammar::Parse, words: &[super::classes::Word]) -> 
     Some((words.get(node.from)?.span.0, words.get(node.to.checked_sub(1)?)?.span.1))
 }
 
+/// Whether the name before the clause is of one who talks here: that one is spoken to, and the readers of any line know it.
+pub(super) fn spoken_to(p: &grammar::Parse, words: &[super::classes::Word], cx: &LanguageContext) -> bool {
+    super::bind::named_first(&p.tree, words).is_some_and(|name| super::super::read::talks(name, cx))
+}
+
+/// The reading of a line whose one clause stands for it, by the readers of any line and with what the talk so far says; the words
+/// beside the clause that say something of their own are left out.
+pub(super) fn one_clause(g: &Grammar, p: &grammar::Parse, words: &[super::classes::Word], text: &str, cx: &LanguageContext) -> Option<Analysis> {
+    let line = super::bind::one_clause(&g.constructions()[p.construction], &p.tree, words)?;
+    let mut a = super::super::read::analyze_canonical(text, &line, cx)?;
+    a.unsupported = super::bind::left_out(&p.tree, words);
+    Some(a)
+}
+
 /// The reading of a line by a construction that is read first, or none: the line is no such shape, or the chart is off.
 pub fn read_first(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     if !enabled() || !super::super::frame::enabled() {
@@ -37,7 +51,10 @@ pub fn read_first(text: &str, cx: &LanguageContext) -> Option<Analysis> {
         }
         // a look at the shapes, not a reading of the turn: it spends none of the turn's account
         let found = super::search::diagnostic(|| super::noted::look_noted(g, &words, |c| is_first(g, c)));
-        for p in &found.parses {
+        for p in found.parses.iter().filter(|p| !spoken_to(p, &words, cx)) {
+            if let Some(a) = one_clause(g, p, &words, text, cx) {
+                return Some(a);
+            }
             match meaning::of(g, p, &words, text, cx) {
                 Ok(meaning::Meaning::Reading(mut r, m)) => {
                     super::priced::fill(&mut r, cx);
