@@ -26,6 +26,12 @@ pub(super) fn quote_stands(anchor: &Anchor, open: &[Quote], q: Quote, listener: 
     }
 }
 
+/// A short question may refer only to this one live offer, both when heard and when answered.
+pub(in crate::speech) fn current_quote(c: &Conv, q: Quote, listener: PersonId, speaker: PersonId, now: GameTime) -> bool {
+    !c.closed && now.since(c.last_at) <= STALE && q.qty > 0 && c.quote == Some(q) && c.open == [q]
+        && quote_stands(&c.anchor, &c.open, q, listener, speaker)
+}
+
 impl ExchangeView<'_> {
     fn offer(&self) -> Option<(Quote, Concept)> {
         let c = self.current?;

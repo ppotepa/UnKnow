@@ -149,6 +149,8 @@ impl Chat {
         if self.convs[i].closed {
             return;
         }
+        // A per-item question names one unit without resizing the order.
+        if matches!(choice.reading.dialogue, Dialogue::QuoteDetail { .. }) { return; }
         follow(&mut self.convs[i], me, asker, g);
         let anchor = self.convs[i].anchor;
         let held = self.convs[i].order.filter(|o| o.me == me && o.asker == asker);

@@ -25,6 +25,7 @@ use one::OneTurn;
 #[allow(unused_imports)] // the switch of the message route: read by tests and the lead's wiring
 pub(crate) use lift::{message_route, set_message_route};
 use exchange::ExchangeView;
+pub(super) use exchange::current_quote;
 
 /// A location that the completed reply licenses a follow-up to ask about.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -136,6 +137,14 @@ impl Anchor {
     pub(super) fn delivered(previous: Self, dialogue: Dialogue, plan: &SpeechPlan, lied: bool, loan: Option<reply::LoanGround>) -> Self {
         match dialogue {
             Dialogue::CheckWord(d) if plan.utt.act == Act::Clarify => return Self::Correction(d),
+            // The terms still in focus are those of the whole lot, even after a question about a single unit.
+            Dialogue::QuoteDetail { offer, scope } if plan.utt.act == Act::Assert => {
+                let price = Self::Price { stack: offer.thing.0, qty: u32::from(offer.qty), coins: offer.coins };
+                let matches = offer.detail(scope).is_some_and(|(_, qty, coins)| {
+                    plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Cost && !c.neg && c.qty == Some(qty) && c.coins == Some(coins))
+                });
+                return if matches && (previous == price || previous == Self::Words) { previous } else { Self::None };
+            }
             // Confirming the size of an existing lot does not issue a price.
             // The speaker and recipient were checked again in reply::conversation.
             Dialogue::QuoteSize { offer, .. } if plan.utt.act == Act::Assert => {

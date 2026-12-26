@@ -150,6 +150,14 @@ impl Chat {
                 self.counters.cancelled += 1;
                 return None;
             }
+            let earlier = p.before.question.as_deref_mut().into_iter().chain(&mut p.before.extra_questions);
+            for d in std::iter::once(&mut p.dialogue).chain(earlier.map(|(_, d)| d)) {
+                if let reply::Dialogue::QuoteDetail { offer, .. } = *d {
+                    if !interpret::current_quote(&self.convs[ci], offer, p.me, p.speaker, now) {
+                        *d = reply::Dialogue::WhichItem;
+                    }
+                }
+            }
             if self.organic.episodes && self.mode == SpeechMode::Organic && p.dialogue == reply::Dialogue::Ordinary {
                 self.restore_quotes(ci, p.me, p.speaker, now, &g);
             }

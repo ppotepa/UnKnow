@@ -683,3 +683,146 @@ fn acknowledge_requires_coverage_for_the_addressed_buyer() {
     assert_eq!(f.life.chat.convs[ci].open, original);
     assert_eq!(count_balances(&mut f), before);
 }
+
+#[test]
+fn quote_total_is_read_only() {
+    use lingua::asked::QuoteAsk;
+    use lingua::mcl::{legend, Ent, Message, Node, Role};
+    // The local counter asks three for two. Use controlled stored totals to check that
+    // neither the current asking price nor a rounded unit replaces the quoted total.
+    for total in [4, 5, 3] {
+        let mut f = count_counter();
+        assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
+        let ci = f.life.chat.conv_of(f.host, f.visitor).unwrap();
+        let c = &mut f.life.chat.convs[ci];
+        let q = Quote { coins: total, ..c.quote.unwrap() };
+        c.quote = Some(q);
+        c.open = vec![q];
+        c.anchor = interpret::Anchor::Price { stack: q.thing.0, qty: 2, coins: total };
+        let (anchor, order) = (c.anchor, c.order);
+        f.life.chat.set_keep_said(true);
+        let before = count_balances(&mut f);
+        let lot = format!("{total} coins for 2");
+        let quantity = format!("for 2, at {total} coins in all");
+        for (line, scope) in [
+            ("How much is that altogether?", QuoteAsk::Total),
+            ("What's the total now?", QuoteAsk::Total),
+            ("How much each?", QuoteAsk::Unit),
+            ("How many is that for?", QuoteAsk::Quantity),
+        ] {
+            let (words, qty, coins) = match scope {
+                QuoteAsk::Unit if total == 4 => ("2 coins each for these 2", 1, 2),
+                QuoteAsk::Quantity => (quantity.as_str(), 2, total),
+                _ => (lot.as_str(), 2, total),
+            };
+            f.say(line, Volume::Say, Some(f.host));
+            let p = f.life.chat.pending.iter().find(|p| p.me == f.host && p.speaker == f.visitor).expect(line);
+            assert!(p.before.information_only && p.before.binding.is_none() && p.before.sale.is_none(), "{line}");
+            assert_eq!(p.dialogue, reply::Dialogue::QuoteDetail { offer: q, scope }, "{line}");
+            let (visitor, because) = (f.visitor, p.because);
+            let answers: Vec<_> = f.wait(14).into_iter().filter(|s| s.utter.to == Some(visitor) && s.because == because).collect();
+            let [reply] = answers.as_slice() else { panic!("{line}: {:?}", texts(answers)) };
+            assert!(reply.utter.text.contains(words), "{line}: {}", reply.utter.text);
+            assert_eq!(reply.plan.utt.act, Act::Assert);
+            let content = reply.plan.utt.content.as_ref().unwrap();
+            assert_eq!((content.pred, content.qty, content.coins), (Concept::Cost, Some(qty), Some(coins)));
+            assert_eq!(quote_of(&reply.plan, f.host, visitor), None);
+            let row = f.life.chat.take_said_rows().iter().filter_map(|r| crate::said_record::SaidRecord::decode(r))
+                .find(|r| r.who == f.host && r.to == Some(visitor) && r.text == crate::said_record::text_print(&reply.utter.text)).expect(line);
+            let [part] = row.parts.as_slice() else { panic!("{line}: {row:?}") };
+            let message = Message::from_bytes(&part.message).unwrap();
+            assert!(part.lost.is_empty() && message.validate().is_ok(), "{line}: {part:?}");
+            let Node::Ev { concept, roles, .. } = &message.nodes[0] else { panic!("{line}") };
+            assert_eq!(legend::name_of(*concept), "Cost");
+            let role = |r| roles.iter().find(|(actual, _)| *actual == r).map(|(_, id)| &message.nodes[usize::from(id.0)]);
+            assert!(matches!(role(Role::Theme), Some(Node::En(Ent::Desc { concept, count: Some(n), .. }))
+                if legend::name_of(*concept) == "Bread" && u32::from(*n) == qty));
+            assert_eq!(role(Role::Amount), Some(&Node::Nu { n: coins, coins: true }));
+            let c = &f.life.chat.convs[ci];
+            assert_eq!(c.last_said.as_ref().unwrap().1.utt, reply.plan.utt);
+            let remembered = &c.last_parts.as_ref().unwrap().1;
+            if qty == 1 {
+                assert!(reply.delivered_parts.is_empty() && remembered.is_empty());
+            } else {
+                assert!(matches!(reply.delivered_parts.as_slice(), [(_, m)] if m == &message), "{line}");
+                assert!(matches!(remembered.as_slice(), [plan] if plan.utt == reply.plan.utt), "{line}");
+            }
+            assert_eq!(c.quote, Some(q));
+            assert_eq!(c.open, [q]);
+            assert_eq!((c.anchor, c.order), (anchor, order), "{line}");
+            assert_eq!(count_balances(&mut f), before);
+            assert!(f.life.take_deed_trace().is_empty(), "{line}");
+        }
+        // Only the real price is eligible for settlement at this counter.
+        if total == 3 {
+            let (sales, buyer, seller, owned, shelf) = before;
+            let _ = asked(&mut f, "Yes.");
+            assert_eq!(count_balances(&mut f), (sales + 1, buyer - total, seller + total, owned + 2, shelf - 2));
+            assert_eq!(f.life.take_deed_trace().iter().filter(|t| matches!(t.deed, Deed::Sell { qty: 2, coins: 3, .. })
+                && t.outcome == DeedOutcome::Applied).count(), 1);
+        }
+    }
+}
+
+#[test]
+fn quote_total_is_read_only_and_rejects_lost_ground() {
+    for case in ["expired", "closed", "changed", "different lot", "another buyer", "another seller", "empty", "several", "lost focus", "zero"] {
+        let mut f = count_counter();
+        assert!(asked(&mut f, "How much for two loaves?").contains("coins"));
+        let ci = f.life.chat.conv_of(f.host, f.visitor).unwrap();
+        let q = f.life.chat.convs[ci].quote.unwrap();
+        match case {
+            "expired" => {
+                f.sim.advance(STALE as u32 + 1);
+                let at = f.host_stand();
+                f.life.set_visitors(vec![Stand { who: f.visitor, ..at }], 0);
+            }
+            "several" => f.life.chat.convs[ci].open.insert(0, Quote { qty: 1, ..q }),
+            "zero" => {
+                let c = &mut f.life.chat.convs[ci];
+                let empty = Quote { qty: 0, ..q };
+                c.quote = Some(empty);
+                c.open = vec![empty];
+                c.anchor = interpret::Anchor::Price { stack: q.thing.0, qty: 0, coins: q.coins };
+            }
+            _ => {}
+        }
+        f.say("How much each?", Volume::Say, Some(f.host));
+        if !matches!(case, "expired" | "several" | "zero") {
+            let p = f.life.chat.pending.iter().find(|p| p.me == f.host && p.speaker == f.visitor).expect(case);
+            assert!(matches!(p.dialogue, reply::Dialogue::QuoteDetail { offer, .. } if offer == q), "{case}");
+            // Between hearing and delivery the question must lose its licence to use the old price.
+            match case {
+                "empty" => {
+                    let things = &mut f.things().things;
+                    let qty = things.get(q.thing).unwrap().qty;
+                    things.consume(q.thing, qty).unwrap();
+                }
+                "closed" => f.life.chat.convs[ci].closed = true,
+                "lost focus" => f.life.chat.convs[ci].anchor = interpret::Anchor::News,
+                _ => {
+                    let revised = match case {
+                        "changed" => Quote { coins: q.coins + 1, ..q },
+                        "different lot" => Quote { qty: 1, ..q },
+                        "another buyer" => Quote { asker: PersonId(f.visitor.0 + 1), ..q },
+                        "another seller" => Quote { me: PersonId(f.host.0 + 1), ..q },
+                        _ => unreachable!(),
+                    };
+                    let c = &mut f.life.chat.convs[ci];
+                    c.quote = Some(revised);
+                    c.open = vec![revised];
+                    c.anchor = interpret::Anchor::Price { stack: revised.thing.0, qty: u32::from(revised.qty), coins: revised.coins };
+                }
+            }
+        }
+        let before = count_balances(&mut f);
+        let visitor = f.visitor;
+        let reply: Vec<_> = f.wait(14).into_iter().filter(|s| s.utter.to == Some(visitor)).collect();
+        assert!(reply.iter().all(|s| s.plan.utt.act != Act::Accept && cost_of(s).is_none()), "{case}");
+        if case != "closed" {
+            assert!(reply.iter().any(|s| s.plan.utt.act == Act::Clarify), "{case}: {:?}", texts(reply));
+        }
+        assert_eq!(count_balances(&mut f), before, "{case}");
+        assert!(f.life.take_deed_trace().is_empty(), "{case}");
+    }
+}

@@ -98,6 +98,8 @@ pub enum Dialogue {
     QuoteSize { offer: Quote, requested: u32 },
     /// A bare count requests a new price on this lot, with no agreement to buy it.
     Requote { offer: Quote, requested: u32 },
+    /// A question about terms already given, never a request to price a new lot.
+    QuoteDetail { offer: Quote, scope: lingua::asked::QuoteAsk },
     CheckPrice { offer: Quote, proposed: u32 },
     Payment(lingua::asked::Payment),
     DeclineItem(Concept),

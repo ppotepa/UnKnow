@@ -199,7 +199,9 @@ impl Chat {
         });
         let output = if let Some(text) = said {
             let native = parts.get(at).filter(|part| {
-                part.response.as_ref().is_some_and(|response| response.complete) && part.said.lost.is_empty()
+                // A price and a count have the same complete meaning. Keep the requested emphasis.
+                !matches!(p.dialogue, reply::Dialogue::QuoteDetail { .. })
+                    && part.response.as_ref().is_some_and(|response| response.complete) && part.said.lost.is_empty()
             }).and_then(|part| match &part.said.op {
                 lingua::mcl::Operation::Say { message, manner, .. } => Some((message, *manner)),
                 _ => None,

@@ -61,6 +61,30 @@ impl OneTurn<'_> {
                 *source = Source::Direct;
                 (analysis, Dialogue::Ordinary)
             }
+            Form::QuoteAsk(scope) => {
+                use lingua::acts::Wh;
+                use lingua::asked::QuoteAsk;
+                reading.before.information_only = true;
+                let Some((offer, item)) = exchange.focused().filter(|(offer, _)| {
+                    current.is_some_and(|c| current_quote(c, *offer, self.listener, self.u.speaker, self.now))
+                        && reply::sale_stands(self.g, self.listener, offer.thing, offer.qty)
+                }) else { return (lingua::voice::fragment(), Dialogue::WhichItem) };
+                let mut c = Content::new(Concept::Cost);
+                c.thing = Arg::Thing { concept: item, det: lingua::marks::Det::The, referent: Some(offer.thing.0) };
+                c.qty = match scope {
+                    QuoteAsk::Total => Some(u32::from(offer.qty)),
+                    QuoteAsk::Unit => Some(1),
+                    QuoteAsk::Quantity => None,
+                };
+                let wh = if scope == QuoteAsk::Quantity { Wh::HowMany } else { Wh::HowMuch };
+                let ask = Analysis::from_reading(lingua::speech_plan::Reading {
+                    utt: Utterance { act: Act::AskWh(wh), content: Some(c), cue: None },
+                    certainty: lingua::marks::Certainty::Sure,
+                    confidence: 90,
+                });
+                if attention(&ask) >= TRACK_REFERENCE { (ask, Dialogue::QuoteDetail { offer, scope }) }
+                else { (lingua::voice::fragment(), Dialogue::WhichItem) }
+            }
             Form::CheckPrice(proposed) => match exchange.focused() {
                 Some((offer, item)) if attention(&analysis) >= TRACK_REFERENCE =>
                     (self.chat.tongue().move_check_lot(item, u32::from(offer.qty), proposed), Dialogue::CheckPrice { offer, proposed }),

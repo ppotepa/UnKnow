@@ -66,7 +66,7 @@ pub(super) fn dialogue_ground(dialogue: Dialogue) -> crate::basis::Basis {
     use crate::basis::Basis as B;
     match dialogue {
         Dialogue::Ordinary => B::Unset,
-        Dialogue::Take(_) | Dialogue::Select(_) | Dialogue::Unquoted | Dialogue::Requote { .. } | Dialogue::QuoteSize { .. } | Dialogue::CheckPrice { .. }
+        Dialogue::Take(_) | Dialogue::Select(_) | Dialogue::Unquoted | Dialogue::Requote { .. } | Dialogue::QuoteDetail { .. } | Dialogue::QuoteSize { .. } | Dialogue::CheckPrice { .. }
         | Dialogue::Payment(_) | Dialogue::DeclineItem(_) | Dialogue::DeliveryOffer { .. } | Dialogue::WhichItem | Dialogue::Prices
         | Dialogue::Withdraw | Dialogue::AskedToBuy | Dialogue::Referral { .. } => B::World("trade"),
         Dialogue::StockReason(_) | Dialogue::WaresReason | Dialogue::Invite { .. } => B::World("stock"),
@@ -97,6 +97,20 @@ pub fn lapsed_plan(reg: Register) -> SpeechPlan {
 #[allow(clippy::too_many_arguments)]
 pub(super) fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, ctx: &Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Turn {
     conversation_turn(dialogue, me, asker, ctx, g, now, bias, tr).with_basis(dialogue_ground(dialogue))
+}
+
+impl Quote {
+    /// The scope and the numbers the resident can actually state. Never round a unit price.
+    pub(crate) fn detail(self, scope: lingua::asked::QuoteAsk) -> Option<(lingua::asked::QuoteAsk, u32, u32)> {
+        use lingua::asked::QuoteAsk;
+        let qty = u32::from(self.qty);
+        if qty == 0 { return None; }
+        Some(match scope {
+            QuoteAsk::Unit if self.coins.is_multiple_of(qty) => (scope, 1, self.coins / qty),
+            QuoteAsk::Unit => (QuoteAsk::Total, qty, self.coins),
+            QuoteAsk::Total | QuoteAsk::Quantity => (scope, qty, self.coins),
+        })
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -216,6 +230,25 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
                 return turn;
             }
             R::Decline
+        }
+        Dialogue::QuoteDetail { offer, scope } => {
+            if tr.open == [offer] && open_quote(g, me, asker) == Some(offer) {
+                let item = g.living.and_then(|l| l.things.get(offer.thing)).and_then(|t| concept_of(t.kind));
+                if let (Some(item), Some((scope, qty, coins))) = (item, offer.detail(scope)) {
+                    // A plain noun carries no stack reference and cannot issue a price.
+                    let plan = Say::new(Act::Assert, Concept::Cost).thing(Np::The(item)).qty(qty).coins(coins).register(reg).plan();
+                    let mut turn = Turn::one(plan, None, latency);
+                    let part = &mut turn.parts[turn.main];
+                    let mut response: ExplicitResponse = R::QuoteDetail { scope, qty: u32::from(offer.qty), coins }.into();
+                    // A unit share loses the lot it belongs to in an isolated Cost message.
+                    // Only the complete lot may be recalled as an independent assertion.
+                    response.complete = scope != lingua::asked::QuoteAsk::Unit && part.said.lost.is_empty()
+                        && matches!(&part.said.op, lingua::mcl::Operation::Say { message, .. } if message.validate().is_ok());
+                    part.response = Some(response);
+                    return turn;
+                }
+            }
+            R::WhichItem
         }
         // A later quote, a different customer or lost stock cannot supply the missing item.
         Dialogue::Requote { offer, requested } => {
