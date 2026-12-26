@@ -36,3 +36,4 @@ Run from the repository root. Build output goes to `<drive of the checkout>\Buil
 - `wait minutes=1440` advances a full game day in one command; a long wait may need `-TimeoutSec 300`.
 - Do not start the game by hand in the shell (a GUI exe does not wait); use the script.
 - Never build on C:; use the script's target, or `-Target` on the build drive.
+- A headless game paints a frame only at `shot`; `step` moves the game alone. A talk on the street takes the colours of the people from the last frame painted: take a `shot` on the street before `key E`, or the first picture of the talk shows them in the colours of walls and ground and only the second in their own. A `shot` waits until the picture is whole, the picture through the eyes of a talk included.
