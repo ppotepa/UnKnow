@@ -71,6 +71,11 @@ fn answer_one(
     // for that question of the place, the missing thing is no gap.
     let player = tr.organic && tr.intent && asker.index() >= g.sim.bodies().len();
     let restated = reading.filter(|_| player).and_then(|r| answers::restated::reading(r, g, me));
+    let typed = Trade { expected_wh: reading.and_then(|r| match r.utt.act {
+        Act::AskWh(wh) => Some(wh),
+        _ => None,
+    }), ..*tr };
+    let tr = &typed;
     let reading = restated.as_ref().or(reading);
     let finds = tr.organic && reading.is_some_and(|r| {
         let c = r.utt.content.as_ref();

@@ -38,6 +38,41 @@ pub(super) fn open_slot(n: &Node) -> bool {
     matches!(n, Node::En(Ent::Unknown)) || matches!(n, Node::En(e) if open_kind(e))
 }
 
+fn requested_kind(q: &Query, record: &Message, answer: Option<&Node>, wh: lingua::acts::Wh) -> bool {
+    use lingua::acts::Wh;
+    use lingua::mcl::legend::{self, Class};
+    let class = |concept| legend::get(concept).filter(|entry| entry.name != "Person").map(|entry| entry.class);
+    let known_name = |key| record.names.get(usize::from(key)).is_some_and(|name| {
+        let world = q.g.sim.world();
+        let same = |other: &str| other.eq_ignore_ascii_case(name);
+        let people = world.people.iter().filter(|person| same(&person.name)).count();
+        let places = world.places.iter().filter(|place| same(&place.name)).count();
+        match wh {
+            Wh::Who | Wh::Whose => people == 1 && places == 0,
+            Wh::Where => places == 1 && people == 0,
+            _ => false,
+        }
+    });
+    let entity = match answer {
+        Some(Node::En(e)) => Some(e),
+        _ => None,
+    };
+    let category = match entity {
+        Some(Ent::Desc { concept, .. } | Ent::Kind(concept)) => class(*concept),
+        _ => None,
+    };
+    match wh {
+        Wh::Who | Wh::Whose => matches!(entity, Some(Ent::Speaker | Ent::Addressee))
+            || matches!(entity, Some(Ent::Person(id)) if *id == q.me.0 || *id == q.asker.0 || q.g.sim.world().people.get(*id as usize).is_some())
+            || matches!(entity, Some(Ent::Name(key)) if known_name(*key))
+            || matches!(category, Some(Class::Person | Class::Trade)),
+        Wh::Where => matches!(entity, Some(Ent::Place(id)) if q.g.sim.world().places.get(*id as usize).is_some())
+            || matches!(entity, Some(Ent::Name(key)) if known_name(*key))
+            || category == Some(Class::Place),
+        Wh::When | Wh::HowMuch | Wh::HowMany | Wh::What | Wh::Why => filled(q, record, answer),
+    }
+}
+
 fn filled(q: &Query, record: &Message, r: Option<&Node>) -> bool {
     match r {
         Some(Node::En(e)) => who(q, record, e) != Who::Open,
@@ -190,6 +225,9 @@ pub(super) fn coverage(q: &Query, question: &Message, record: &Message, used: &d
             // ... but only when the record has no object of its own that the asked role would stand for ("I like milk" is no deed asked by "What do you want?")
             (Node::En(Ent::Asked), None) if general => !rroles.iter().any(|(r, _)| core(*r) && !taken.contains(r) && !qroles.iter().any(|(x, _)| x == r) && *r != Role::Agent),
             // An open slot of a yes-or-no question must be filled by the record; in a question word it only leaves the role unsaid.
+            (Node::En(Ent::Asked), held) if question.act == MAct::AskWh && q.tr.expected_wh.is_some() => {
+                q.tr.expected_wh.is_some_and(|wh| requested_kind(q, record, held, wh))
+            }
             (asked, held) if (open_slot(asked) && question.act == MAct::AskIf) || matches!(asked, Node::En(Ent::Asked)) => filled(q, record, held),
             (Node::En(Ent::Unknown), _) => true,
             (_, None) => false,

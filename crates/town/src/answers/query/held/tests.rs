@@ -832,3 +832,34 @@ fn recall_trace_reasons_story() {
         }
     }
 }
+
+#[test]
+fn expected_kind_survives_ranking() {
+    let mut t = town();
+    let me = p(1);
+    let known = p(3);
+    let site = PlaceId(1);
+    let claim = |value: &str| {
+        let wire = format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past | n1 En P{} | n2 En {value}", me.0);
+        let m = Message::parse(&wire).unwrap();
+        Claim::try_from_message_wide(&m).expect("a held sight")
+    };
+    let choices = |t: &Town, wh| {
+        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let tr = Trade { basis: true, expected_wh: Some(wh), ..Trade::OLD };
+        let query = Query { me, asker: asker(t), now: t.sim.now(), g: &g, tr: &tr };
+        let question = Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev See agent:n1 theme:n2 t:past | n1 En addressee | n2 En asked").unwrap();
+        ask(&query, &question)
+    };
+    hold(&mut t, me, claim(&format!("L{}", site.0)), 100);
+    assert!(choices(&t, Wh::Who).is_empty());
+    assert_eq!(choices(&t, Wh::Where).len(), 1);
+    hold(&mut t, me, claim(&format!("P{}", known.0)), 65);
+    let people = choices(&t, Wh::Who);
+    let places = choices(&t, Wh::Where);
+    assert_eq!(people.len(), 1, "{people:?}");
+    assert_eq!(places.len(), 1, "{places:?}");
+    assert!(people[0].message.nodes.contains(&Node::En(Ent::Person(known.0))));
+    assert!(places[0].message.nodes.contains(&Node::En(Ent::Place(site.0))));
+    assert_eq!(choices(&t, Wh::What).len(), 2);
+}

@@ -64,6 +64,8 @@ pub use respond::*;
 /// What the chat adds to a reply: whether speech is organic, and every offer still open.
 #[derive(Clone, Copy, Debug)]
 pub struct Trade<'a> {
+    /// The resolved question word for the current addressed clause.
+    pub(crate) expected_wh: Option<lingua::acts::Wh>,
     /// Player turns read by the conversational chart need a selected
     /// offer even if an older sentence reader can already resolve a stack.
     pub guard_sales: bool,
@@ -209,7 +211,7 @@ impl<'a> Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], prev_name: None, again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], hushed: &[], filled: false, since: None, telling: None, claimed: false, last_question: None, last_told: None, last_heard: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], delivered_news: &[], said_on: None, news: None, recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, appraise: false, idiolect: false, initiative: false, orders: false, pressed: false, offers: &[], trace: None };
+    pub const OLD: Trade<'static> = Trade { expected_wh: None, guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], prev_name: None, again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], hushed: &[], filled: false, since: None, telling: None, claimed: false, last_question: None, last_told: None, last_heard: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], delivered_news: &[], said_on: None, news: None, recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, appraise: false, idiolect: false, initiative: false, orders: false, pressed: false, offers: &[], trace: None };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
