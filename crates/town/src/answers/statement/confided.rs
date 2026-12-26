@@ -1,0 +1,180 @@
+//! What the visitor confides or tells of themself, met as a person would (docs/lingua.md 22.23): a feeling said with its
+//! cause, a wrong regretted, a secret, and a wish or an offer held out on a condition. Each is a rule
+//! over the shape of the message.
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::marks::{Quality, Register};
+use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, NodeId, Op, Role, Tense};
+use lingua::say::{Np, Say};
+use lingua::speech_plan::SpeechPlan;
+
+use super::heeds::{offered, put, sells};
+use super::{side, Reaction, Told};
+use crate::answers::people::LIKED_AT;
+use crate::answers::Said as _;
+use crate::basis::Basis;
+use crate::reply::reaction::acknowledge;
+
+/// Character from which one feels for the troubled and asks what happened, and under which one only calls it bad.
+const FEELS_FOR: u8 = 50;
+const COLD: u8 = 30;
+/// Honesty from which one tells the other to make good a wrong done to somebody else.
+const UPRIGHT: u8 = 60;
+
+pub(super) fn react(t: &Told, m: &Message) -> Option<Reaction> {
+    if !matches!(m.act, MAct::Assert | MAct::Request | MAct::Offer) {
+        return None;
+    }
+    secret(t, m)
+        .or_else(|| regret(t, m))
+        .or_else(|| feeling(t, m))
+        .or_else(|| held_out(t, m))
+}
+
+fn plain(plans: Vec<SpeechPlan>) -> Reaction {
+    Reaction { plans, basis: Basis::Formula, words: None }
+}
+
+fn at<'a>(m: &'a Message, roles: &[(Role, NodeId)], role: Role) -> Option<&'a Node> {
+    roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| m.nodes.get(usize::from(id.0)))
+}
+
+fn is_speaker(n: Option<&Node>) -> bool {
+    matches!(n, Some(Node::En(Ent::Speaker)))
+}
+
+fn concept_of(n: Option<&Node>) -> Option<lingua::mcl::Concept> {
+    match n? {
+        Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) => Some(*concept),
+        _ => None,
+    }
+}
+
+fn character(t: &Told) -> world::Character {
+    t.g.sim.world().people.get(t.me.index()).map_or_else(world::Character::default, |p| p.character)
+}
+
+fn liked(t: &Told) -> bool {
+    t.g.soc.minds.relation(t.me, t.asker).liking >= LIKED_AT
+}
+
+/// "I feel lost since the rain ruined the crop.": a state of the speaker's that is not a good one, said as felt or with
+/// another clause, is met with sorrow; with no cause told, one who feels for the troubled asks what happened.
+fn feeling(t: &Told, m: &Message) -> Option<Reaction> {
+    let joined = matches!(m.nodes.first(), Some(Node::Op { op: Op::After | Op::Because | Op::And | Op::Before, .. }));
+    let felt = m.nodes.iter().find_map(|n| {
+        let Node::Ev { concept, roles, attrs } = n else { return None };
+        let subject = match legend::name_of(*concept) {
+            "Feel" => Role::Agent,
+            "Be" if joined => Role::Theme,
+            _ => return None,
+        };
+        let quality = concept_of(at(m, roles, Role::Quality))?;
+        (!attrs.negative && is_speaker(at(m, roles, subject)) && side(quality) != Some(true)).then_some(quality)
+    });
+    felt?;
+    let own = character(t);
+    if own.empathy < COLD {
+        return Some(plain(vec![Say::new(Act::Assert, Concept::Be).agent(Np::Dummy).quality(Quality::Bad).register(t.reg).said()]));
+    }
+    let mut plans = vec![acknowledge(Quality::Bad, t.reg)];
+    if !joined && own.empathy >= FEELS_FOR {
+        plans.push(Say::new(Act::AskWh(Wh::What), Concept::Happen).agent(Np::Dummy).verb_group(Some(Tense::Past), None, Modality::None).register(crate::reply::direct(t.reg)).said());
+    }
+    Some(plain(plans))
+}
+
+/// "I should not have said that.", "I am not proud of it.": what the speaker did and wishes undone. A wrong to the one told
+/// is forgiven or held against by how the speaker is liked; of a wrong to another the upright say to make it good.
+fn regret(t: &Told, m: &Message) -> Option<Reaction> {
+    let regretted = m.nodes.iter().any(|n| {
+        let Node::Ev { concept, roles, attrs } = n else { return false };
+        let undone = attrs.negative && attrs.modality == Modality::Should && matches!(attrs.tense, Some((Tense::Past, _)))
+            && is_speaker(at(m, roles, Role::Agent));
+        let ashamed = concept_of(at(m, roles, Role::Quality)).is_some_and(|q| {
+            matches!((legend::name_of(q), attrs.negative), ("Proud", true) | ("Ashamed", false))
+        }) && (is_speaker(at(m, roles, Role::Agent)) || is_speaker(at(m, roles, Role::Theme))) && legend::name_of(*concept) != "Have";
+        undone || ashamed
+    });
+    if !regretted {
+        return None;
+    }
+    let to_me = m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Addressee)));
+    let own = character(t);
+    let plan = if to_me && (!liked(t) || own.empathy < COLD) {
+        Say::new(Act::Assert, Concept::Be).agent(Np::Dummy).quality(Quality::Bad).register(t.reg).said()
+    } else if !to_me && own.honesty >= UPRIGHT {
+        put(t, "Assert", "n0 Ev Apologize agent:n1 t:now m:should | n1 En addressee", None).unwrap_or_else(|| acknowledge(Quality::Fine, t.reg))
+    } else {
+        acknowledge(Quality::Fine, t.reg)
+    };
+    Some(plain(vec![plan]))
+}
+
+/// "Keep this to yourself.", "I have a secret.": promised by one who likes the speaker or holds to its own, else refused.
+fn secret(t: &Told, m: &Message) -> Option<Reaction> {
+    let asked = m.nodes.iter().any(|n| {
+        let Node::Ev { concept, roles, attrs } = n else { return false };
+        match legend::name_of(*concept) {
+            "Keep" => !attrs.negative && matches!(at(m, roles, Role::Agent), Some(Node::En(Ent::Addressee)))
+                && matches!(at(m, roles, Role::Theme), Some(Node::En(Ent::Unknown)) | None),
+            "Have" => is_speaker(at(m, roles, Role::Agent)) && matches!(at(m, roles, Role::Theme), Some(Node::En(Ent::Entry(k))) if is_secret(*k)),
+            _ => false,
+        }
+    });
+    if !asked {
+        return None;
+    }
+    let line = if liked(t) || character(t).loyalty >= UPRIGHT {
+        Say::new(Act::Assert, Concept::Tell).agent(Np::Speaker).thing(Np::Dummy).verb_group(Some(Tense::Future), None, Modality::None)
+    } else {
+        Say::new(Act::Assert, Concept::Promise).agent(Np::Speaker).thing(Np::Dummy).verb_group(None, None, Modality::Can)
+    };
+    Some(plain(vec![line.negated(true).register(t.reg).said()]))
+}
+
+fn is_secret(key: u32) -> bool {
+    let g = worldgraph::graph();
+    g.by_key(key).is_some_and(|n| g.node(n).id.ends_with("secret"))
+}
+
+/// "I'd like a pot if you have one.", "I can mend fences if you need it.": the wish or the offer held out is answered,
+/// whatever it hangs on.
+fn held_out(t: &Told, m: &Message) -> Option<Reaction> {
+    let Some(Node::Op { op: Op::If(_), args }) = m.nodes.first() else { return None };
+    let node = |id: &NodeId| m.nodes.get(usize::from(id.0));
+    match node(args.get(1)?)? {
+        Node::Op { op: Op::Wants, args } if is_speaker(node(args.first()?)) => {
+            let Node::Ev { roles, .. } = node(args.get(1)?)? else { return None };
+            Some(wished(t, at(m, roles, Role::Theme), t.reg))
+        }
+        Node::Ev { concept, roles, .. } if legend::name_of(*concept) == "Want" && is_speaker(at(m, roles, Role::Agent)) => {
+            Some(wished(t, at(m, roles, Role::Theme), t.reg))
+        }
+        // an offer of work: each thing the speaker can do
+        Node::Op { op: Op::And, args } => args.first().and_then(node).and_then(|n| offer(t, m, n)),
+        other => offer(t, m, other),
+    }
+}
+
+fn offer(t: &Told, m: &Message, n: &Node) -> Option<Reaction> {
+    let Node::Ev { roles, attrs, .. } = n else { return None };
+    (!attrs.negative && attrs.modality == Modality::Can && is_speaker(at(m, roles, Role::Agent)))
+        .then(|| offered(t, concept_of(at(m, roles, Role::Theme))))
+}
+
+/// A wish to have a thing: whether the one told has it to sell, or which is meant.
+fn wished(t: &Told, theme: Option<&Node>, reg: Register) -> Reaction {
+    let ware = concept_of(theme).filter(|c| sells(t, *c)).and_then(lingua::concepts::from_mcl);
+    match ware.and_then(|w| crate::reply::kind_for(w, t.me, t.g, true).map(|stock| (w, stock))) {
+        Some((ware, stock)) => {
+            let line = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(ware)).register(reg);
+            let line = if crate::reply::own_things(t.g, t.me, stock).is_empty() { line.no() } else { line };
+            Reaction { plans: vec![line.said()], basis: Basis::World("stock"), words: None }
+        }
+        None => {
+            let words = lingua::response::Response::Agreed;
+            Reaction { plans: vec![words.plan(reg)], basis: Basis::Formula, words: Some(words) }
+        }
+    }
+}

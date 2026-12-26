@@ -365,6 +365,7 @@ fn is_trade(c: lingua::mcl::Concept) -> bool {
 }
 
 mod affront;
+mod confided;
 mod correct;
 mod held;
 mod mine;

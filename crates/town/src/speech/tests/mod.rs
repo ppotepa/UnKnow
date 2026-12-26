@@ -17,6 +17,7 @@ mod clarification;
 mod delivery;
 mod exchange;
 mod followups;
+mod confided;
 mod empty_participant;
 mod hearing_listener;
 mod inn_stock;

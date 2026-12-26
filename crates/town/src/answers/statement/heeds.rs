@@ -84,7 +84,7 @@ pub(super) fn sells(t: &Told, thing: Concept) -> bool {
 }
 
 /// Help held out: taken by one who wants it (no coins for coins, a want for the thing), else turned down.
-fn offered(t: &Told, thing: Option<Concept>) -> Reaction {
+pub(super) fn offered(t: &Told, thing: Option<Concept>) -> Reaction {
     let wanted = match thing {
         Some(c) if legend::name_of(c) == "Coin" => !crate::answers::exchange::can_pay(t.me, t.g),
         Some(c) => lingua::concepts::from_mcl(c)
@@ -99,7 +99,7 @@ fn offered(t: &Told, thing: Option<Concept>) -> Reaction {
 }
 
 pub(crate) fn react(t: &Told, m: &Message) -> Option<Reaction> {
-    if let Some(said) = super::mine::react(t, m) {
+    if let Some(said) = super::mine::react(t, m).or_else(|| super::confided::react(t, m)) {
         return Some(said);
     }
     let node = |id: NodeId| m.nodes.get(usize::from(id.0));
