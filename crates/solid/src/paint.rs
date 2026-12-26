@@ -60,6 +60,10 @@ struct End {
 /// paint bands of rows, each from black on, and the points before the first colour of a band are put right afterwards.
 pub fn paint(layer: &Layer, sight: &Sight, [x0, y0, x1, y1]: Area, rows: &mut [f32]) {
     let (gw, wide, high) = (layer.gw, x1 + 1 - x0, y1 + 1 - y0);
+    let k = layer.k;
+    if k > 1 && layer.q == 1 && !layer.live && layer.style.fine_edges != 0.0 && [x0, y0, wide, high].iter().all(|v| v % k == 0) {
+        return paint_edges(layer, sight, [x0, y0, x1, y1], rows);
+    }
     let threads = crew::worth(layer.threads, wide * high, 2048);
     let some = crew::rows_of(threads, high);
     let (painter, rows) = (Painter::new(layer, sight, false), &mut rows.as_chunks_mut::<4>().0[..high * gw]);
@@ -87,6 +91,68 @@ pub fn paint(layer: &Layer, sight: &Sight, [x0, y0, x1, y1]: Area, rows: &mut [f
         }
         c = end.last.unwrap_or(c);
     }
+}
+
+/// Colours of two neighbouring points that are further apart than this, in any of the four numbers, make an edge.
+const EDGE: f32 = 12.0;
+
+/// `paint` for a picture that is made small afterwards, where the style asks for it (`fine_edges`). Of the `k` by `k`
+/// finer points of a point only the middle one is painted and stands for all of them, unless the point lies on an edge:
+/// its finer points show more than one part or material, or its middle and that of a neighbour differ by more than
+/// `EDGE`. There all are painted, as `paint` does it. The area holds whole points.
+///
+/// The middles of one more point on every side are worked out too and not written: so a picture painted in parts is the
+/// picture painted at once. Nothing goes from point to point here: what stands still covers every point.
+fn paint_edges(layer: &Layer, sight: &Sight, [x0, y0, x1, y1]: Area, rows: &mut [f32]) {
+    let (k, gw, high) = (layer.k, layer.gw, y1 + 1 - y0);
+    let [bx0, by0, bx1, by1] = [x0, y0, x1, y1].map(|v| v / k);
+    let (mx0, my0) = (bx0.saturating_sub(1), by0.saturating_sub(1));
+    let (mx1, my1) = ((bx1 + 1).min(layer.cols - 1), (by1 + 1).min(layer.rows - 1));
+    let (mw, mh) = (mx1 + 1 - mx0, my1 + 1 - my0);
+    let painter = Painter::new(layer, sight, false);
+    let threads = crew::worth(layer.threads, mw * mh, 2048);
+    let some = crew::rows_of(threads, mh);
+    let mut mid = vec![[0.0_f32; 4]; mw * mh];
+    crew::each(threads, mid.chunks_mut(some * mw).enumerate().collect(), Desk::default, |desk, (n, part): (usize, &mut [[f32; 4]])| {
+        let mut c = [0.0; 3];
+        for (row, points) in part.chunks_mut(mw).enumerate() {
+            let y = (my0 + n * some + row) * k + k / 2;
+            for (i, to) in points.iter_mut().enumerate() {
+                let a = painter.point(desk, (mx0 + i) * k + k / 2, y, &mut c);
+                *to = [c[0] as f32, c[1] as f32, c[2] as f32, a as f32];
+            }
+        }
+    });
+    let at = |bx: usize, by: usize| mid[(by - my0) * mw + bx - mx0];
+    let apart = |a: [f32; 4], b: [f32; 4]| (0..4).any(|n| (a[n] - b[n]).abs() > EDGE);
+    let edge = |bx: usize, by: usize| {
+        let m = at(bx, by);
+        bx > mx0 && apart(m, at(bx - 1, by)) || bx < mx1 && apart(m, at(bx + 1, by)) || by > my0 && apart(m, at(bx, by - 1)) || by < my1 && apart(m, at(bx, by + 1)) || !painter.alike(bx * k, by * k, k)
+    };
+    let rows = &mut rows.as_chunks_mut::<4>().0[..high * gw];
+    let bands = by1 + 1 - by0;
+    let threads = crew::worth(layer.threads, bands * (bx1 + 1 - bx0), 2048);
+    let some = crew::rows_of(threads, bands);
+    crew::each(threads, rows.chunks_mut(some * k * gw).enumerate().collect(), Desk::default, |desk, (n, part): (usize, &mut [[f32; 4]])| {
+        let mut c = [0.0; 3];
+        for (band, points) in part.chunks_mut(k * gw).enumerate() {
+            let by = by0 + n * some + band;
+            for bx in bx0..=bx1 {
+                let (m, whole) = (at(bx, by), edge(bx, by));
+                for b in 0..k {
+                    for a in 0..k {
+                        let (x, y) = (bx * k + a, by * k + b);
+                        points[b * gw + x] = if whole && (a, b) != (k / 2, k / 2) {
+                            let cover = painter.point(desk, x, y, &mut c);
+                            [c[0] as f32, c[1] as f32, c[2] as f32, cover as f32]
+                        } else {
+                            m
+                        };
+                    }
+                }
+            }
+        }
+    });
 }
 
 /// The shadows of those who move, over what stands still (`Layer.shade`): from `colours()` into `out`, where `mask` has

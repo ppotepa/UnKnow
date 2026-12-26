@@ -158,6 +158,19 @@ impl<'a> Painter<'a> {
         let (side, t) = self.side(id);
         i32::from(side.world.tp[t]) + if id >= P0 { MOVING_PART } else { 0 }
     }
+    /// Whether the `k` by `k` finer points from `x`, `y` on all show one part in one material, or all nothing.
+    pub(super) fn alike(&self, x: usize, y: usize, k: usize) -> bool {
+        let l = self.layer;
+        let what = |id: i32| {
+            (id >= self.from).then(|| {
+                let (side, t) = self.side(id);
+                (side.world.tp[t], side.world.tm[t], id >= P0)
+            })
+        };
+        let first = l.ids[y * l.w + x];
+        let one = what(first);
+        (0..k).all(|b| l.ids[(y + b) * l.w + x..][..k].iter().all(|&id| id == first || what(id) == one))
+    }
     /// The material of a triangle, before a texture names another.
     pub(super) fn tint_of(&self, id: i32) -> Tint<'a> {
         let (side, t) = self.side(id);

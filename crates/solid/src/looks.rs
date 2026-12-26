@@ -50,7 +50,7 @@ pub static WORLD_LOOKS: [Look; 10] = [
         key: "old",
         name: "Old prerender",
         about: "a room modelled finely, then made small: soft shadows, spilling light, deep but readable corners",
-        numbers: &[("draw", Set::Draw(Drawing::Fine)), ("lines", n(240.0)), ("samples", n(3.0)), ("edges", Set::Edges(Edges::None)), ("tones", n(0.0)), ("contrast", n(1.25)), ("texture", n(1.0)), ("cast", n(1.4)), ("blur", n(1.2)), ("corners", n(1.1)), ("shine", n(1.5)), ("fill", n(1.2)), ("saturation", n(0.9)), ("bloom", n(0.8)), ("vignette", n(0.35)), ("deep", n(0.4)), ("warmth", n(0.5)), ("noise", n(0.15))],
+        numbers: &[("draw", Set::Draw(Drawing::Fine)), ("lines", n(240.0)), ("samples", n(3.0)), ("fineEdges", n(1.0)), ("edges", Set::Edges(Edges::None)), ("tones", n(0.0)), ("contrast", n(1.25)), ("texture", n(1.0)), ("cast", n(1.4)), ("blur", n(1.2)), ("corners", n(1.1)), ("shine", n(1.5)), ("fill", n(1.2)), ("saturation", n(0.9)), ("bloom", n(0.8)), ("vignette", n(0.35)), ("deep", n(0.4)), ("warmth", n(0.5)), ("noise", n(0.15))],
     },
     Look {
         key: "facets",

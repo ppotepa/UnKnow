@@ -66,9 +66,10 @@ const fn knob(group: &'static str, key: &'static str, name: &'static str, [plain
 }
 
 /// All numbers, group by group. 0 lines: as many as the screen has.
-pub const NUMBERS: [Knob; 37] = [
+pub const NUMBERS: [Knob; 38] = [
     knob("picture", "lines", "Lines of the picture", [0.0, 0.0, 1080.0, 20.0], None),
     knob("picture", "samples", "Finer points in each", [2.0, 1.0, 4.0, 1.0], None),
+    knob("picture", "fineEdges", "Fine only at edges", [0.0, 0.0, 1.0, 1.0], STILL),
     knob("picture", "facets", "Flat facets", [0.0, 0.0, 1.0, 0.05], LIVE),
     knob("picture", "wobble", "Corners jump from point to point", [0.0, 0.0, 1.0, 0.05], LIVE),
     knob("light", "contrast", "Contrast", [1.1, 0.3, 2.0, 0.05], None),

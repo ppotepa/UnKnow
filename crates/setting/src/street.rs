@@ -128,6 +128,15 @@ impl crate::Setting {
         let ask = build::Ask { town: &street.town, things: &street.things, moved: &street.moved, season, detail: street.detail, hour, ground: true, threads: street.threads.max(1) };
         Arc::unwrap_or_clone(build::build(&ask, &mut build::Cache::default(), &mut reach).world)
     }
+    /// The street as a talk through these eyes builds it for a picture of this size: for tests and tools.
+    pub fn street_seen(&self, eye: &crate::Eye, size: [usize; 2], hour: f64, season: crate::Season) -> solid::World {
+        let street = &self.street;
+        let (ground, seen) = meeting::before(eye, size);
+        let light = solid::Light::of(&solid::Moment { hour, ..solid::Moment::default() });
+        let mut reach = reach::Reach::of(ground, true, &[light.dir], light.night > 0.02).before(seen);
+        let ask = build::Ask { town: &street.town, things: &street.things, moved: &street.moved, season, detail: street.detail, hour, ground: true, threads: street.threads.max(1) };
+        Arc::unwrap_or_clone(build::build(&ask, &mut build::Cache::default(), &mut reach).world)
+    }
     /// How often the street has drawn what moves anew, rather than given the last picture again: for tests.
     #[doc(hidden)]
     pub fn live_draws(&self) -> u64 {

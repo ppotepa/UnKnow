@@ -1,7 +1,7 @@
 //! The street through the watcher's own eyes, while they talk with somebody face to face (`Setting::meet`).
 //!
-//! The pieces of the street are drawn from above and serve no eye at a person's height. So what stands `ROUND` metres
-//! round the two is built once more as one world and drawn from the eyes, on a thread of its own; the street from above
+//! The pieces of the street are drawn from above and serve no eye at a person's height. So what lies before the eyes, `AHEAD` metres
+//! far, is built once more as one world and drawn from the eyes, on a thread of its own; the street from above
 //! is shown until that picture is there. The people are drawn into it frame by frame, as into a room.
 
 use super::piece::Key;
@@ -12,8 +12,22 @@ use solid::{Show, View, World, V3};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::Arc;
 
-/// How far round the one talked with the street is built, in metres.
-const ROUND: f64 = 30.0;
+/// How far before the eyes the street is built and how far round them, in metres; and how much wider than the picture,
+/// in degrees to each side.
+const AHEAD: f64 = 30.0;
+const NEAR: f64 = 6.0;
+const WIDER: f64 = 15.0;
+
+/// The ground a talk is seen on, turned so that the eyes look toward its far side, and what of it they see in a picture
+/// of this size.
+pub(crate) fn before(eye: &Eye, [w, h]: [usize; 2]) -> (reach::Ground, reach::Wedge) {
+    let way = solid::math::ry(-(eye.at[0] - eye.from[0]).atan2(eye.at[2] - eye.from[2]));
+    let [x, _, z] = solid::math::app(&way, eye.from);
+    let half = ((eye.fov / 2.0).to_radians().tan() * w as f64 / h.max(1) as f64).atan() + WIDER.to_radians();
+    let wide = half.min(1.4).tan();
+    let side = (AHEAD * wide).max(NEAR);
+    (reach::Ground { rect: [x - side, z - NEAR, x + side, z + AHEAD], way }, reach::Wedge { at: [x, z], wide, near: NEAR })
+}
 
 /// The picture that is wanted: through which eyes, in which light, of which size.
 #[derive(Clone, Copy, PartialEq)]
@@ -108,10 +122,9 @@ impl Street {
         let (send, made) = channel();
         let work = move || {
             let Ask { eye, key, size: [w, h] } = want;
-            let [x, z] = [eye.at[0], eye.at[2]];
-            let ground = reach::Ground { rect: [x - ROUND, z - ROUND, x + ROUND, z + ROUND], way: solid::math::ry(0.0) };
+            let (ground, seen) = before(&eye, [w, h]);
             let light = solid::Light::of(&key.light());
-            let mut reach = reach::Reach::of(ground, true, &[light.dir], light.night > 0.02);
+            let mut reach = reach::Reach::of(ground, true, &[light.dir], light.night > 0.02).before(seen);
             let ask = build::Ask { town: &town, things: &things, moved: &moved, season: key.season, detail, hour: key.hour(), ground: true, threads };
             let world = build::build(&ask, &mut build::Cache::default(), &mut reach).world;
             let mut view = View::new(w, h);
@@ -160,4 +173,26 @@ pub(super) fn runs(frame: &Frame, picks: &[Pick]) -> Vec<(u32, u32, u32)> {
 /// The box round somebody in the picture.
 pub(super) fn extent(frame: &Frame, pick: &Pick) -> Option<[V3; 2]> {
     frame.extent(|thing, _, moving| person(pick, thing, moving))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use solid::math::app;
+
+    #[test]
+    fn the_ground_of_a_talk_lies_before_the_eyes_whichever_way_they_look() {
+        for (dx, dz) in [(3.0, 4.0), (-4.0, 3.0), (0.0, -5.0), (5.0, 0.0)] {
+            let eye = Eye { from: [10.0, 1.6, 5.0], at: [10.0 + dx, 1.5, 5.0 + dz], fov: 40.0, beside: 0.1 };
+            let (ground, seen) = before(&eye, [1152, 885]);
+            let (from, at) = (app(&ground.way, eye.from), app(&ground.way, eye.at));
+            // the other stands five metres toward the far side, and not beside
+            assert!((at[0] - from[0]).abs() < 1e-9 && (at[2] - from[2] - 5.0).abs() < 1e-9, "{dx} {dz}: {from:?} {at:?}");
+            assert_eq!(seen.at, [from[0], from[2]]);
+            let [x0, z0, x1, z1] = ground.rect;
+            assert!((z0 - (from[2] - NEAR)).abs() < 1e-9 && (z1 - (from[2] + AHEAD)).abs() < 1e-9 && (x1 - x0 - 2.0 * AHEAD * seen.wide).abs() < 1e-9);
+            // 40 degrees up and down are 50.6 across on such a picture; 15 more on each side
+            assert!((seen.wide.atan().to_degrees() - 40.3).abs() < 0.1, "{}", seen.wide.atan().to_degrees());
+        }
+    }
 }

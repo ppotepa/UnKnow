@@ -20,10 +20,11 @@ use level::{Level, States, What, BASE};
 use maker::{Answer, Drawn, Name, Tools, Want, Who};
 pub(crate) use maker::{Maker, Wish as InsideWish};
 use rooms::{lying_on, Room, Rooms};
+use scenery::scene::FLICKER;
 use solid::{Styles, Styling, View, ViewKind, World, V3};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc::{channel, Receiver};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 use world::built::Cell;
 
 /// Finished pictures, their worlds and their maps of the light take no more bytes than this, unless those wanted now do;
@@ -73,6 +74,20 @@ pub(crate) struct Inside {
     /// The eyes of the watcher in a talk face to face (`Setting::meet`).
     eye: Option<crate::Eye>,
     frame: Vec<u32>,
+    /// What `frame` was drawn from: while all of it is the same, the frame is not drawn again.
+    from: Option<From>,
+}
+
+/// What a frame of a room is made of, besides the styles and the size: the picture and the answers there were when it
+/// was taken, the people, who is marked, the parts that move and the beat of the flames.
+struct From {
+    name: Name,
+    got: u64,
+    /// Not held: a world that is nobody else's is taken as it is, not copied.
+    folk: Option<Weak<World>>,
+    marked: Vec<u32>,
+    states: Arc<States>,
+    beat: i64,
 }
 
 /// Whether two hours are nearer than a quarter to each other.
@@ -120,6 +135,7 @@ impl Inside {
             marked: Vec::new(),
             eye: None,
             frame: Vec::new(),
+            from: None,
         };
         (inside, maker)
     }
@@ -285,6 +301,7 @@ impl Scene for Inside {
             (self.shown, self.asked) = (None, None);
             self.pictures.clear();
             self.frame = vec![0; w * h];
+            self.from = None;
         }
     }
     fn lay(&mut self, things: &[Lying]) {
@@ -380,9 +397,22 @@ impl Scene for Inside {
         let Some(i) = self.best() else {
             // nothing is drawn yet
             self.frame.fill(0);
-            self.shown = None;
+            (self.shown, self.from) = (None, None);
             return;
         };
+        // people are other people eight times a second, and a flame another flame: between two beats of both, with the
+        // same picture under them, the frame is the frame there is
+        let beat = (clock * FLICKER).floor() as i64;
+        let people = |a: &Option<Weak<World>>, b: &Option<Arc<World>>| match (a, b) {
+            (Some(a), Some(b)) => std::ptr::eq(a.as_ptr(), Arc::as_ptr(b)),
+            (None, None) => true,
+            _ => false,
+        };
+        let same = |f: &From| f.name == self.pictures[i].name && f.got == self.got && people(&f.folk, &folk) && f.marked == self.marked && Arc::ptr_eq(&f.states, &self.states) && f.beat == beat;
+        if self.from.as_ref().is_some_and(same) {
+            return;
+        }
+        self.from = Some(From { name: self.pictures[i].name.clone(), got: self.got, folk: folk.as_ref().map(Arc::downgrade), marked: self.marked.clone(), states: self.states.clone(), beat });
         // the one shown last is the last to go
         let mut p = self.pictures.remove(i);
         self.shown = Some(p.name.clone());

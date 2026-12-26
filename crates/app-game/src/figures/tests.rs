@@ -230,17 +230,20 @@ fn equipment_worn_and_held_maps_to_its_layers() {
     assert_ne!(pixels(&dress(bare), 64), pixels(&dress(Person { held: Held::Knife, ..bare }), 64));
 }
 
+/// The card is a picture of head and shoulders (decision 508): what is worn shows on it at once. What is held hangs in
+/// the hand under its lower edge, so the picture stays; the description behind the card has it all the same.
 #[test]
-fn the_card_follows_what_the_player_holds_at_once() {
+fn the_card_follows_what_the_player_wears_at_once() {
     let mut g = game();
+    let me = g.player.index();
     let before = crate::side::focus::model(&g).portrait.unwrap();
     assert_eq!(before, crate::side::focus::model(&g).portrait.unwrap());
-    g.soc.goods[g.player.index()].wielded = Some(Item::Knife);
-    let after = crate::side::focus::model(&g).portrait.unwrap();
-    assert_ne!(before, after, "a knife in the hand shows on the card");
+    g.soc.goods[me].worn = None;
+    assert_ne!(before, crate::side::focus::model(&g).portrait.unwrap(), "the jerkin taken off shows on the card");
+    g.soc.goods[me].worn = Some(Item::Jerkin);
+    assert_eq!(before, crate::side::focus::model(&g).portrait.unwrap(), "put on again, the card is as it was");
+    g.soc.goods[me].wielded = Some(Item::Knife);
     assert_eq!(of(&g, g.player).held, Held::Knife);
-    g.soc.goods[g.player.index()].wielded = None;
-    assert_eq!(before, crate::side::focus::model(&g).portrait.unwrap(), "put away, the card is as it was");
 }
 
 #[test]

@@ -1,8 +1,9 @@
 //! The picture of a room is the same however often its world is looked up, and a picture of a moment already drawn
-//! makes no solid anew.
+//! makes no solid anew. A frame of a room stays while what it is drawn from does.
 use scenery::scene::misses;
 use setting::{Floor, Moment, Season, Setting, Spot};
-use solid::{Styling, Val, Weather};
+use solid::{yard, Kit, Styling, Take, Val, Weather, World as Solids};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 mod common;
@@ -31,6 +32,23 @@ fn pictures() -> Vec<Vec<u8>> {
         std::thread::sleep(Duration::from_millis(4));
     }
     assert!(done >= 1.0, "the room is drawn: {done}");
+    // a frame is kept while its people and the beat of the flames are the same, and drawn anew when one goes on
+    let mut one = Kit::new();
+    yard::walker(&mut one);
+    let [mx, my, mz] = s.metres(eye);
+    let people = |beside: f64| {
+        let mut w = Solids::new();
+        w.take(&one.mesh, &Take { at: [mx + beside, my, mz], thing: 0, ..Take::default() });
+        Arc::new(w)
+    };
+    let (here, there) = (people(0.0), people(0.5));
+    let empty = s.draw(None, 9.0).to_vec();
+    let first = s.draw(Some(here.clone()), 9.0).to_vec();
+    assert!(first != empty, "nobody is seen in the room");
+    assert!(s.draw(Some(here.clone()), 9.01) == first, "the same people on the same beat are another frame");
+    assert!(s.draw(Some(there), 9.01) != first, "other people are the frame there was");
+    assert!(s.draw(Some(here), 9.02) == first, "the people who were there before are not shown again");
+    assert!(s.draw(None, 9.02) == empty, "nobody is left in the frame");
     [0.0, 0.3, 5.0]
         .into_iter()
         .map(|clock| {

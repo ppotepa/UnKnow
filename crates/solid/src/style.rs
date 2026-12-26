@@ -77,6 +77,7 @@ macro_rules! style {
 style! {
     lines "lines" 0.0 "Lines of the picture; 0: as many as the screen has.";
     samples "samples" 2.0 "Finer points in each point of the picture.";
+    fine_edges "fineEdges" 0.0 "A picture made fine paints all finer points only at edges (still layer).";
     facets "facets" 0.0 "Flat facets (live layer).";
     wobble "wobble" 0.0 "Corners jump from point to point (live layer).";
     contrast "contrast" 1.1 "Contrast of the light.";
@@ -152,7 +153,7 @@ mod tests {
         s.edges = Edges::Outer;
         s.draw = Drawing::Fine;
         assert_eq!(Style::read(&s.write()), s);
-        assert_eq!(Style::KEYS.len(), 37);
+        assert_eq!(Style::KEYS.len(), 38);
         assert_eq!(Style::plain().get("outerDark"), Some(0.86));
     }
 }

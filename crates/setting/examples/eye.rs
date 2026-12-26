@@ -126,6 +126,21 @@ fn main() -> Result<(), String> {
             let from = Instant::now();
             view.draw_live(Some(Arc::clone(&folk.world)), 0.0);
             let live = ms(from);
+            // the same through a world of what lies before these eyes only
+            let eye = setting::Eye { from: [a[0], a[1] + EYES, a[2]], at: camera.at, fov: FOV, beside: BESIDE };
+            let from = Instant::now();
+            let seen = setting.street_seen(&eye, [SIZE.0, SIZE.1], hour, setting::Season::Summer);
+            let (built, triangles) = (ms(from), seen.nt());
+            let mut near = View::new(SIZE.0, SIZE.1);
+            let from = Instant::now();
+            near.threads(std::thread::available_parallelism().map_or(4, usize::from) * 3 / 4).styled(&above, false).set_world(Arc::new(seen), &Moment { hour, ..Moment::default() }, &Show::default());
+            near.look(&camera).draw(None);
+            let drawn = ms(from);
+            near.draw_live(Some(Arc::clone(&folk.world)), 0.0);
+            let (one, other) = (view.compose(), near.compose());
+            let apart = one.iter().zip(&other).filter(|(a, b)| a != b).count();
+            println!("  before the eyes: {triangles} triangles, built in {built:.0} ms, light and picture in {drawn:.0} ms; {apart} of {} bytes differ", one.len());
+            std::fs::write(std::path::Path::new(out).join(format!("street_{kind}_{side}_seen.png")), png::png(&other, SIZE.0, SIZE.1)).map_err(|e| e.to_string())?;
             let name = format!("street_{kind}_{side}.png");
             std::fs::write(std::path::Path::new(out).join(&name), png::png(&view.compose(), SIZE.0, SIZE.1)).map_err(|e| e.to_string())?;
             println!("  {name}: still {still:.0} ms, live {live:.1} ms");
