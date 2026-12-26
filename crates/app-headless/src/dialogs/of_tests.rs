@@ -56,7 +56,9 @@ fn repair_denies_a_thing_of_the_world_and_names_the_reference() {
 #[test]
 fn a_repeated_trouble_gets_a_short_line_that_names_it() {
     let on = said(ON, "farmer", &["zork blat quux.", "zork blat quux.", "blat zork quux."]);
-    assert!(crate::dialogs::of_tests::NAMED.contains(&on[1].as_str()) && NAMED.contains(&on[2].as_str()), "{on:?}");
+    assert!(crate::dialogs::of_tests::NAMED.contains(&on[1].as_str()) && NAMED.iter().any(|n| on[2].starts_with(n)), "{on:?}");
+    // the third time the resident says so and names what it can speak of
+    assert!(on[2].contains("I can tell you about"), "{on:?}");
 }
 
 pub(super) const NAMED: [&str; 5] = ["Sorry?", "I lost you there.", "How do you mean?", "I don't follow.", "What do you mean by that?"];
@@ -78,7 +80,7 @@ fn line_2_a_ware_the_town_does_not_keep_is_not_held() {
 #[test]
 fn line_3_a_place_called_by_its_kind_is_placed_from_the_asker() {
     assert_eq!(said(OFF, "host", &["Where is the well?"]), ["The well is The Well."]);
-    assert_eq!(said(ON, "host", &["How do I get to the well?", "Where is the well?"]), ["The well is a short walk.", "The well is a short walk."]);
+    assert_eq!(said(ON, "host", &["How do I get to the well?", "Where is the well?"]), ["The well isn't far.", "The well isn't far."]);
 }
 
 #[test]

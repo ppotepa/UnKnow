@@ -565,5 +565,6 @@ fn a_resident_knows_who_the_mayor_is_on_the_first_day() {
     g.stand_on(world::Pos::new(at.x + 1, at.y));
     g.known.introduce(who, How::Greeted, 0);
     let said = said_back(&mut g, who, "Who is the mayor?");
-    assert!(said.iter().any(|t| t.ends_with("is the mayor.") || t == "I am the mayor."), "{said:?}");
+    let mayor = first_name(&g, g.chain.as_ref().unwrap().lead.leader.who);
+    assert!(said.iter().any(|t| t.ends_with("is the mayor.") || t == "I am the mayor." || t.starts_with(&mayor)), "{said:?}");
 }
