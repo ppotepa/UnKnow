@@ -141,39 +141,39 @@ pub fn place_of(m: &Message) -> Option<u32> {
 }
 
 impl Cue {
-    /// Whether a record passes the hard cues.
-    pub(super) fn admits(&self, m: &Mem) -> bool {
+    /// The first failed hard cue, in the same order used for weighted and exact recall.
+    pub(super) fn exclusion(&self, m: &Mem) -> Option<&'static str> {
         if !self.kinds.is_empty() && !self.kinds.contains(&m.kind) {
-            return false;
+            return Some("kind");
         }
         if self.ev.is_some_and(|e| e != m.ev) {
-            return false;
+            return Some("source-kind");
         }
         if self.quantity.is_some() || self.coins.is_some() {
             let (quantity, coins) = amounts(&m.msg);
             if m.kind != Kind::Trade || self.quantity.is_some_and(|n| n != quantity)
                 || self.coins.is_some_and(|n| n != coins) {
-                return false;
+                return Some("amount");
             }
         }
         if self.days.is_some_and(|(lo, hi)| m.day < lo || m.day > hi) {
-            return false;
+            return Some("day");
         }
         if self.before.is_some_and(|b| (m.day, m.first) >= (b.day, b.minute)) {
-            return false;
+            return Some("before");
         }
         if let Some(who) = self.other {
             if !names_person(&m.msg, who.0) {
-                return false;
+                return Some("other");
             }
         }
         if let Some((holder, other)) = self.talk_pair {
-            let Some((verb, roles)) = root(&m.msg) else { return false };
+            let Some((verb, roles)) = root(&m.msg) else { return Some("talk-root") };
             let has = |role, who: PersonId| roles.iter().any(|(r, id)| *r == role &&
                 matches!(m.msg.nodes.get(id.0 as usize), Some(Node::En(Ent::Person(p))) if *p == who.0));
             if m.kind != Kind::Talk || lingua::mcl::legend::name_of(verb) != "Talk"
                 || !has(Role::Agent, holder) || !has(Role::Recipient, other) {
-                return false;
+                return Some("talk-pair");
             }
         }
         if let Some(verb) = self.verb {
@@ -190,10 +190,10 @@ impl Cue {
                 root(&m.msg).is_some_and(|(c, _)| lingua::mcl::legend::name_of(c) == verb)
             };
             if !ok {
-                return false;
+                return Some("verb");
             }
         }
-        true
+        None
     }
 
     /// How many soft cues a record misses.
@@ -214,22 +214,45 @@ impl Cue {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RecallScore {
+    pub age: u64,
+    pub decay_q8: u64,
+    pub eff: u64,
+    pub miss: u8,
+    pub weight_q8: u64,
+    pub w: u64,
+}
+
 impl Memory {
     /// What `who` recalls of a cue at `now`: every record that passes the hard cues weighs its strength (from the
     /// holder's vividness, decayed by age at the holder's `keep`) by how far it is from the soft cues, against a fixed
     /// weight for "nothing comes to mind". Ties favour a specified exchange, then the lower fingerprint.
     pub fn recall(&self, who: PersonId, cue: &Cue, now: When, p: &Profile) -> Recalled {
+        self.recall_observed(who, cue, now, p, |_, _| {})
+    }
+
+    pub(crate) fn recall_observed(
+        &self, who: PersonId, cue: &Cue, now: When, p: &Profile,
+        mut observe: impl FnMut(&Mem, Result<RecallScore, &'static str>),
+    ) -> Recalled {
         let none = Recalled { mem: None, confidence: 0, found: 0, miss: 0 };
         let Some(mine) = self.by.get(&who.0) else { return none };
         let at = |day: u32, minute: u16| u64::from(day) * 1440 + u64::from(minute);
         let (mut sum, mut found) = (0u64, 0u16);
         let mut best: Option<(u64, u8, &Mem)> = None;
-        for m in mine.values().filter(|m| cue.admits(m)) {
+        for m in mine.values() {
+            if let Some(why) = cue.exclusion(m) {
+                observe(m, Err(why));
+                continue;
+            }
             found = found.saturating_add(1);
             let miss = cue.misses(m);
             let age = at(now.day, now.minute).saturating_sub(at(m.day, m.last));
-            let eff = u64::from(m.strength) * decay(age, u64::from(p.keep[m.kind as usize])) >> 8;
+            let decay_q8 = decay(age, u64::from(p.keep[m.kind as usize]));
+            let eff = u64::from(m.strength) * decay_q8 >> 8;
             let w = eff * WEIGHT[usize::from(miss) * 4] >> 8;
+            observe(m, Ok(RecallScore { age, decay_q8, eff, miss, weight_q8: WEIGHT[usize::from(miss) * 4], w }));
             sum += w;
             if best.is_none_or(|b| w > b.0 || (w == b.0 && cue.preferred == Some(m.fp))) {
                 best = Some((w, miss, m));
@@ -251,5 +274,32 @@ pub fn recall_word(confidence: u8, found: u16) -> lingua::response::Recall {
         30..=59 => Recall::Think,
         10..=29 => Recall::Unsure,
         _ => Recall::Nothing,
+    }
+}
+
+#[cfg(test)]
+mod trace_checks {
+    use super::*;
+    #[test]
+    fn recall_trace_reasons() {
+        let (holder, speaker, other) = (PersonId(2), PersonId(7), PersonId(8));
+        let p = Profile::plain();
+        let m = Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Bread").unwrap();
+        let mut memory = Memory::new();
+        let older = heard(holder, speaker, &m, 100, When { day: 1, minute: 470 }, &p).unwrap();
+        let correct = older.fp;
+        memory.note(holder, older);
+        memory.note(holder, heard(holder, other, &m, 100, When { day: 1, minute: 570 }, &p).unwrap());
+        let cue = Cue { kinds: vec![Kind::Move], verb: Some("Tell"), other: Some(speaker), ev: Some(Ev::Heard), ..Default::default() };
+        let now = When { day: 1, minute: 600 };
+        let before = memory.recall(holder, &cue, now, &p);
+        let mut reasons = Vec::new();
+        let after = memory.recall_observed(holder, &cue, now, &p, |_, outcome| reasons.push(outcome));
+        assert_eq!(before.mem, after.mem);
+        assert_eq!(before.confidence, after.confidence);
+        assert_eq!(after.mem.unwrap().fp, correct);
+        assert_eq!((after.found, after.confidence), (1, 79));
+        assert!(reasons.contains(&Err("other")));
+        assert!(reasons.contains(&Ok(RecallScore { age: 130, decay_q8: 249, eff: 124, miss: 0, weight_q8: 1892, w: 916 })));
     }
 }

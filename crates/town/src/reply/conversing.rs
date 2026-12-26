@@ -306,10 +306,23 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
                     _ => None,
                 };
                 let these: Vec<u64> = one.map_or_else(|| tr.recent.iter().rev().copied().collect(), |source| vec![source]);
+                use crate::trace::{observe_recall as record, RecallEvent::*};
                 these.into_iter().find_map(|source| match about(&ask, memory, source, point) {
-                    Answer::Told(plan) => Some((source, plan)),
-                    Answer::NotTold(_) => { kept_back = true; None }
-                    Answer::NotKept | Answer::Gone => None,
+                    Answer::Told(plan) => {
+                        record(tr.trace, || Selected { route: "story", fp: source });
+                        Some((source, plan))
+                    }
+                    Answer::NotTold(why) => {
+                        record(tr.trace, || Reason(match why {
+                            answers::day::Withheld::Private => "story-private",
+                            answers::day::Withheld::Unnamed => "story-unnamed",
+                            answers::day::Withheld::Rule => "story-rule",
+                        }));
+                        kept_back = true;
+                        None
+                    }
+                    Answer::NotKept => { record(tr.trace, || Reason("story-not-kept")); None }
+                    Answer::Gone => { record(tr.trace, || Reason("story-gone")); None }
                 })
             });
             if let Some((source, plan)) = found {

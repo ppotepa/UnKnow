@@ -127,7 +127,10 @@ fn answer_one(
     let recalled = match (tr.organic, tr.memory, message.as_ref().filter(|_| followed.is_none())) {
         (true, Some(memory), Some(message)) => {
             let ask = answers::recall::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg, g, memory, since: tr.since, last_question: tr.last_question, basis: tr.basis, said: tr.again.is_some(), last_told: tr.last_told, last_heard: tr.last_heard };
-            answers::recall::answer(&ask, message)
+            match tr.trace {
+                Some(cell) => answers::recall::answer_observed(&ask, message, Some(cell)),
+                None => answers::recall::answer(&ask, message),
+            }
         }
         _ => None,
     };

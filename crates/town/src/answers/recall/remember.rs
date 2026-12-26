@@ -6,7 +6,54 @@ pub(super) fn profile_of(a: &Ask) -> Profile {
     a.g.sim.world().people.get(a.me.index()).map_or_else(Profile::plain, Profile::of)
 }
 
-pub(super) fn recall(a: &Ask, w: &Want) -> Found {
+pub(super) fn attributed(a: &Ask, m: &memory::Mem) -> bool {
+    m.kind == memory::Kind::Move && m.ev == memory::Ev::Heard
+        && m.msg.speaker == Ent::Person(a.asker.0) && m.msg.addressee == Ent::Person(a.me.0)
+}
+
+pub(super) fn cue_event(cue: &Cue, route: &'static str) -> crate::trace::RecallEvent {
+    crate::trace::RecallEvent::Cue { route, verb: cue.verb, source: cue.ev,
+        other: cue.other.map(|p| p.0), preferred: cue.preferred.is_some(), days: cue.days,
+        minutes: cue.minutes, mentions: cue.mentions.len(), places: cue.places.len() }
+}
+
+pub(super) fn candidate(a: &Ask, m: &memory::Mem, score: Option<memory::RecallScore>) -> crate::trace::RecallEvent {
+    use crate::trace::RecallEvent::*;
+    if !attributed(a, m) { return Reason("speaker-mismatch-admitted") }
+    Candidate { fp: m.fp, day: m.day, first: m.first, last: m.last, source: m.ev,
+        speaker: a.asker.0, learned: None, score }
+}
+
+fn weighted(a: &Ask, w: &Want, trace: crate::trace::Cell<'_>) -> memory::Recalled {
+    use crate::trace::{observe_recall as record, RecallEvent::*};
+    let cue = cue_of(a, w);
+    let time = when_of(a.now);
+    let profile = profile_of(a);
+    if trace.is_none() || w.shape != Shape::Line {
+        return a.memory.recall(a.me, &cue, time, &profile);
+    }
+    record(trace, || cue_event(&cue, "weighted"));
+    let mut visited = false;
+    let result = a.memory.recall_observed(a.me, &cue, time, &profile, |m, score| {
+        visited = true;
+        record(trace, || match score {
+            Err(why) => Reason(why),
+            Ok(score) => candidate(a, m, Some(score)),
+        });
+    });
+    record(trace, || match result.mem.as_ref() {
+        Some(m) if attributed(a, m) => Ranked { fp: m.fp, confidence: result.confidence, found: result.found, miss: result.miss },
+        Some(_) => Reason("ranked-speaker-mismatch"),
+        None if !visited => Reason("empty-holder"),
+        None => Reason("no-admissible"),
+    });
+    if result.mem.is_some() && result.miss == 0 && result.confidence < 10 {
+        record(trace, || Reason("weighted-low-confidence"));
+    }
+    result
+}
+
+pub(super) fn recall(a: &Ask, w: &Want, trace: crate::trace::Cell<'_>) -> Found {
     // "Do you remember me?" is the last talk before any sight.
     if let Shape::Remember(who) = w.shape {
         if who == a.asker {
@@ -18,7 +65,7 @@ pub(super) fn recall(a: &Ask, w: &Want) -> Found {
             }
         }
     }
-    let r = a.memory.recall(a.me, &cue_of(a, w), when_of(a.now), &profile_of(a));
+    let r = weighted(a, w, trace);
     // A record that misses what was asked (the thing, the place, the part of the day) is not the one asked about.
     let mut word = match (&r.mem, r.miss) {
         (Some(_), 0) => memory::recall_word(r.confidence, r.found),

@@ -18,7 +18,7 @@ use world::Attribute;
 mod notes;
 mod recall;
 use recall::{other_of, habit_of, root};
-pub use recall::{Cue, Recalled, decay, place_of, recall_word};
+pub use recall::{Cue, Recalled, RecallScore, decay, place_of, recall_word};
 pub(crate) use recall::{own_work, work_of};
 mod records;
 use records::{record, parsed, has_topic, trade_sum};
@@ -300,7 +300,17 @@ impl Memory {
     /// The records a cue admits that no soft cue misses, newest first (the day, then the last minute; the lower
     /// fingerprint breaks ties). What a question about "who" is answered from.
     pub fn matching(&self, who: PersonId, cue: &Cue) -> Vec<&Mem> {
-        let mut found: Vec<&Mem> = self.by.get(&who.0).map_or(Vec::new(), |m| m.values().filter(|m| cue.admits(m) && cue.misses(m) == 0).collect());
+        self.matching_observed(who, cue, |_, _| {})
+    }
+
+    pub(crate) fn matching_observed(
+        &self, who: PersonId, cue: &Cue, mut observe: impl FnMut(&Mem, Option<&'static str>),
+    ) -> Vec<&Mem> {
+        let mut found: Vec<&Mem> = self.by.get(&who.0).map_or(Vec::new(), |m| m.values().filter(|m| {
+            let why = cue.exclusion(m).or_else(|| (cue.misses(m) != 0).then_some("soft-miss"));
+            observe(m, why);
+            why.is_none()
+        }).collect());
         found.sort_by(|a, b| (b.day, b.last, a.fp).cmp(&(a.day, a.last, b.fp)));
         found
     }

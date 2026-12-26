@@ -50,7 +50,7 @@ impl Trace {
 }
 
 /// Where the stages go: a cell the lab hands in. Nothing is kept or worded when it is `None`.
-type Cell<'a> = Option<&'a std::cell::RefCell<Trace>>;
+pub(crate) type Cell<'a> = Option<&'a std::cell::RefCell<Trace>>;
 
 /// Names the arm that answers; the last name given for a sentence stands.
 pub(crate) fn arm(cell: Cell, name: impl std::fmt::Display) {
@@ -210,6 +210,8 @@ pub fn reading_of(read: &ReadTrace) -> Reading {
 /// A laboratory projection of admissible answer evidence. No claim, message or name is retained.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AnswerTrace {
+    /// Lab-only projection. Never appended to the game's source, text or journal.
+    pub recall: Option<Box<RecallTrace>>,
     pub choices: Vec<AnswerChoice>,
     pub parts: Vec<AnswerPart>,
     pub omitted: u32,
@@ -280,6 +282,7 @@ impl AnswerTrace {
                 number(e.map(|x| x.id)), number(e.and_then(|x| x.day).map(u64::from)),
                 number(e.map(|x| x.learned)), number(e.and_then(|x| x.age_days))));
         }
+        if let Some(recall) = self.recall.as_deref() { recall.extend_lab(&mut out); }
         for p in &self.parts {
             out.push(format!("part={}.{} position={} primary={} basis={} id={} wording={} delivered={}",
                 p.sentence, p.index, p.position, p.primary, p.basis, number(p.evidence), p.wording, p.delivered));
@@ -294,6 +297,7 @@ impl AnswerTrace {
         for (position, p) in parts.iter().enumerate() {
             let evidence = match p.basis {
                 Basis::Held(id) => self.source(Some(id), None),
+                Basis::Mem(id) if self.recall.as_deref().is_some_and(|r| r.chosen(id)) => Some(id),
                 Basis::Told(_) => self.source(None, crate::answers::telling::key_of(&p.said.plan)),
                 _ => None,
             };
@@ -314,4 +318,86 @@ pub(crate) fn observe_answer(cell: Cell<'_>, f: impl FnOnce(&mut AnswerTrace)) {
         let mut trace = cell.borrow_mut();
         f(trace.answers.get_or_insert_with(Default::default));
     }
+}
+
+/// Rejected or withheld records supply a counter only. Never copy a message into this channel.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RecallTrace {
+    pub events: Vec<RecallEvent>,
+    pub reasons: std::collections::BTreeMap<&'static str, u32>,
+    pub omitted: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RecallEvent {
+    Cue { route: &'static str, verb: Option<&'static str>, source: Option<crate::memory::Ev>,
+        other: Option<u32>, preferred: bool, days: Option<(u32, u32)>, minutes: Option<(u16, u16)>, mentions: usize, places: usize },
+    Candidate { fp: u64, day: u32, first: u16, last: u16, source: crate::memory::Ev,
+        speaker: u32, learned: Option<(u32, u16)>, score: Option<crate::memory::RecallScore> },
+    Ranked { fp: u64, confidence: u8, found: u16, miss: u8 },
+    Selected { route: &'static str, fp: u64 },
+    Reason(&'static str),
+}
+
+pub(crate) fn observe_recall(cell: Cell<'_>, make: impl FnOnce() -> RecallEvent) {
+    observe_answer(cell, |answers| {
+        let report = answers.recall.get_or_insert_with(Default::default);
+        let event = make();
+        if let RecallEvent::Reason(reason) = event {
+            let count = report.reasons.entry(reason).or_default();
+            *count = count.saturating_add(1);
+        } else if report.events.len() < 64 || !matches!(event, RecallEvent::Candidate { .. }) {
+            report.events.push(event);
+        } else {
+            report.omitted = report.omitted.saturating_add(1);
+        }
+    });
+}
+
+impl RecallTrace {
+    fn chosen(&self, id: u64) -> bool {
+        self.events.iter().any(|e| matches!(e, RecallEvent::Selected { fp, .. } if *fp == id))
+    }
+
+    fn extend_lab(&self, out: &mut Vec<String>) {
+        use RecallEvent::*;
+        out.push(format!("recall omitted={}", self.omitted));
+        for (why, count) in &self.reasons {
+            out.push(format!("rejected={why} visits={count}"));
+        }
+        for event in &self.events {
+            out.push(match event {
+                Cue { route, verb, source, other, preferred, days, minutes, mentions, places } => format!(
+                    "cue={route} verb={verb:?} source={source:?} other={other:?} preferred={preferred} days={days:?} minutes={minutes:?} mentions={mentions} places={places}"),
+                Candidate { fp, day, first, last, source, speaker, learned, score } => {
+                    let mut line = format!("candidate={fp} day={day} first={first} last={last} source={source:?} speaker={speaker} learned={learned:?}");
+                    if let Some(s) = score {
+                        line.push_str(&format!(" age={} decay_q8={} strength_after_decay={} misses={} relevance_q8={} weight={}",
+                            s.age, s.decay_q8, s.eff, s.miss, s.weight_q8, s.w));
+                    }
+                    line
+                }
+                Ranked { fp, confidence, found, miss } => format!("ranked={fp} confidence={confidence} found={found} misses={miss}"),
+                Selected { route, fp } => format!("selected={fp} route={route}"),
+                Reason(_) => continue,
+            });
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn recall_trace_reasons_keeps_late_winner() {
+    use RecallEvent::*;
+    let cell = std::cell::RefCell::new(Trace::default());
+    for fp in 1..=80 {
+        observe_recall(Some(&cell), || Candidate { fp, day: 1, first: 5, last: 5,
+            source: crate::memory::Ev::Heard, speaker: 7, learned: None, score: None });
+    }
+    observe_recall(Some(&cell), || Selected { route: "lines-back", fp: 80 });
+    let answers = cell.into_inner().answers.unwrap();
+    let recall = answers.recall.as_deref().unwrap();
+    assert_eq!((recall.events.len(), recall.omitted), (65, 16));
+    assert!(recall.chosen(80));
+    assert!(answers.lab_text().contains("selected=80 route=lines-back"));
 }

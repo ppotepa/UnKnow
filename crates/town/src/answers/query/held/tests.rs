@@ -620,3 +620,96 @@ fn answer_source_trace() {
     let _ = run(&t, Some(&next), &[key]);
     assert_eq!(next.into_inner().answers.unwrap().choices[0].outcome, "already-told");
 }
+
+#[test]
+fn recall_trace_reasons_statement() {
+    use crate::answers::recall::{answer, answer_observed, Ask};
+    use crate::memory::{self, Memory, Profile, When};
+    use crate::trace::Trace;
+    use std::cell::RefCell;
+
+    let t = town();
+    let (me, who) = (p(1), asker(&t));
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let statement = Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Bread").unwrap();
+    let question = Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked").unwrap();
+    let mut memory = Memory::new();
+    let profile = Profile::plain();
+    let old = memory::heard(me, who, &statement, 100, When { day: 1, minute: 470 }, &profile).unwrap();
+    let newer = memory::heard(me, p(2), &statement, 100, When { day: 1, minute: 570 }, &profile).unwrap();
+    let (allowed, foreign) = (old.fp, newer.fp);
+    memory.note(me, old);
+    memory.note(me, newer);
+    let now = GameTime(GameTime::DAY + 600 * GameTime::MINUTE);
+    let a = Ask { me, asker: who, now, heard: now, reg: Register::Plain, g: &g, memory: &memory, since: None, basis: true,
+        last_question: None, last_heard: None, last_told: None, said: false };
+    let (plan, before) = answer(&a, &question).unwrap();
+    let cell = RefCell::new(Trace::default());
+    let (observed, after) = answer_observed(&a, &question, Some(&cell)).unwrap();
+    assert_eq!((plan, before.text, before.basis), (observed, after.text, after.basis));
+    assert_eq!(after.basis, Basis::Mem(allowed));
+    let lab = cell.into_inner().answers.unwrap().lab_text();
+    assert!(lab.contains(&format!("ranked={allowed}")) && lab.contains(&format!("selected={allowed} route=lines-back")));
+    assert!(lab.contains("rejected=other") && lab.contains("learned=None"));
+    assert!(!lab.contains(&foreign.to_string()) && !lab.contains("Bread"));
+
+    // The broad person cue also admits the asker's name in a third party's line.
+    // Do not attribute this record to the asker or expose its identity in diagnostics.
+    let mut mention = statement.clone();
+    mention.nodes[1] = lingua::mcl::Node::En(lingua::mcl::Ent::Person(who.0));
+    let mut other = Memory::new();
+    let r = memory::heard(me, p(2), &mention, 100, When { day: 1, minute: 580 }, &profile).unwrap();
+    let fp = r.fp;
+    other.note(me, r);
+    let cell = RefCell::new(Trace::default());
+    let _ = answer_observed(&Ask { memory: &other, ..a }, &question, Some(&cell));
+    let lab = cell.into_inner().answers.unwrap().lab_text();
+    assert!(lab.contains("speaker-mismatch-admitted"));
+    assert!(!lab.contains(&fp.to_string()) && !lab.contains("Bread"));
+}
+
+#[test]
+fn recall_trace_reasons_story() {
+    use crate::memory::{Memory, Profile};
+    use crate::reply::{respond_to, Dialogue};
+    use crate::trace::Trace;
+    use lingua::speech_plan::LanguageContext;
+    use std::cell::RefCell;
+    let t = town();
+    let me = p(1);
+    let at = GameTime(70 * GameTime::DAY + 3600);
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let tongue = crate::test_tongue::tongue();
+    let cx = LanguageContext::everything();
+    let heard = tongue.analyze("Where was that?", &cx);
+    let places = &t.sim.world().places;
+    for private in [false, true] {
+        let place = places.iter().find(|l| matches!(l.kind, world::PlaceKind::Home | world::PlaceKind::Farm) == private).unwrap();
+        let mut memory = Memory::new();
+        memory.note_arrival(me, place.id, at, &Profile::plain());
+        let source = memory.of(me)[0].fp;
+        let run = |trace: Option<&RefCell<Trace>>| {
+            let mut ctx = know::context::Context::new(1);
+            ctx.owner = Some(asker(&t));
+            let tr = Trade { basis: true, memory: Some(&memory), trace, recent: &[source], ..Trade::OLD };
+            let turn = respond_to(Dialogue::Story(lingua::asked::Story::Where), me, &heard, &mut ctx, &g, at, 0, &tr).unwrap();
+            let part = &turn.parts[turn.main];
+            (part.basis, tongue.realize(&part.said.plan, &cx).text)
+        };
+        let before = run(None);
+        let cell = RefCell::new(Trace::default());
+        let after = run(Some(&cell));
+        assert_eq!(before, after);
+        let answers = cell.into_inner().answers.unwrap();
+        let lab = answers.lab_text();
+        if private {
+            assert!(lab.contains("story-private"));
+            assert!(!lab.contains(&source.to_string()) && !lab.contains(&place.name));
+            assert_ne!(after.0, Basis::Mem(source));
+            assert!(!after.1.contains(&place.name));
+        } else {
+            assert!(lab.contains(&format!("selected={source} route=story")));
+            assert_eq!(after.0, Basis::Mem(source));
+        }
+    }
+}
