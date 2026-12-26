@@ -24,14 +24,20 @@ pub(in crate::english) fn supplied(text: &str) -> Vec<Supplied> {
         let (class, frame) = g.constructions()[p.construction].means.strip_prefix("supply ")?.split_once('|')?;
         let node = &p.tree.nodes[p.tree.find("x")?];
         let phrase = words.get(node.from..node.to)?;
-        if !matches!(class, "any" | "unread") {
-            let (concept, _) = super::super::lexicon::lookup(&phrase.last()?.text).noun?;
+        // a name that ends in the word of a place is the place's ("Venner Farm"), and no person's
+        let of_a_place = || phrase.last().and_then(|w| super::super::lexicon::lookup(&w.text.to_lowercase()).noun)
+            .and_then(|(c, _)| crate::mcl::legend::get(c.mcl())).is_some_and(|e| e.class == crate::mcl::legend::Class::Place);
+        if class == "name" && of_a_place() {
+            return None;
+        }
+        if !matches!(class, "any" | "unread" | "name") {
+            let (concept, _) = super::super::lexicon::lookup(&phrase.last()?.text.to_lowercase()).noun?;
             let of = format!("{:?}", crate::mcl::legend::get(concept.mcl())?.class);
             if !class.split(',').any(|c| c == of) {
                 return None;
             }
         }
         let asked = said.get(phrase.first()?.span.0..phrase.last()?.span.1)?;
-        Some(Supplied { line: format!("{frame} {asked}?"), only_unread: class == "unread" })
+        Some(Supplied { line: format!("{frame} {asked}?"), only_unread: matches!(class, "unread" | "name") })
     }).collect()
 }

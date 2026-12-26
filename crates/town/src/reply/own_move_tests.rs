@@ -4,7 +4,7 @@ use lingua::concepts::Concept;
 use lingua::mcl::Message;
 use lingua::say::{Np, Say};
 
-use super::{about_the_resident, bare_unknown, moves, of_work, open_for_more, open_role, own_event, reason_of, threshold, Move};
+use super::{about_the_resident, moves, not_known, subject, of_work, open_for_more, open_role, own_event, reason_of, threshold, Move};
 use crate::reply::Turn;
 
 fn told(nodes: &str) -> Message {
@@ -101,9 +101,20 @@ fn a_reason_is_asked_of_a_bad_state_or_feeling_the_visitor_told_of() {
 }
 
 #[test]
-fn no_question_follows_a_bare_not_known() {
+fn no_move_follows_an_answer_that_is_not_known() {
     let unknown = Say::bare(Act::Assert).certainty(lingua::marks::Certainty::DontKnow).plan();
-    assert!(bare_unknown(&Turn::one(unknown, None, 0)));
+    assert!(not_known(&Turn::one(unknown.clone(), None, 0)));
     let tells = Say::new(Act::Assert, Concept::Like).agent(Np::Speaker).patient(Np::Bare(Concept::Bread)).plan();
-    assert!(!bare_unknown(&Turn::one(tells, None, 0)));
+    assert!(not_known(&Turn::of(vec![tells.clone(), unknown], 0, None, 0)), "also as a second part");
+    assert!(!not_known(&Turn::one(tells, None, 0)));
 }
+
+#[test]
+fn work_after_a_relative_clause_and_the_days_deed_are_the_residents_self_and_certainty_is_not() {
+    let wh = |nodes: &str| Message::parse(&format!("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | {nodes}")).unwrap_or_else(|e| panic!("{nodes}: {e:?}"));
+    assert!(about_the_resident(&wh("n0 Op Rel n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Work | n3 En asked | n4 Ev Do agent:n5 theme:n2 place:n6 t:now | n5 En addressee | n6 En unknown")));
+    assert!(about_the_resident(&wh("n0 Ev Do agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Morning x1 given")));
+    assert!(!about_the_resident(&asked("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Sure")));
+    assert!(subject(&asked("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Sad")).is_none());
+}
+

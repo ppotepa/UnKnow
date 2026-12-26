@@ -187,6 +187,8 @@ pub enum Response {
     NobodySays,
     /// A claim the speaker says they saw: "I believe you.".
     Believed,
+    /// The visitor's question turned back: "And you?".
+    AndYou,
 }
 
 /// How sure a recall of an event is, as its wording takes it (docs/lingua.md 18.3 and 19).
@@ -238,6 +240,7 @@ impl Response {
             Self::Suggestion(_) | Self::Deny { .. } | Self::NoRecord | Self::NoBarter | Self::NoStock => Act::Assert,
             Self::Learnt | Self::NoFollow | Self::Doubtful | Self::NobodySays | Self::Believed => Act::Assert,
             Self::Means(_) => Act::Clarify,
+            Self::AndYou => Act::AskWh(Wh::What),
         }
     }
 }

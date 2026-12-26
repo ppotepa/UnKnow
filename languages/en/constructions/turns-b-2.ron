@@ -426,6 +426,21 @@ GrammarFile(
             means: "supply any|were you",
             examples: ["Born here?"],
         ),
+        // A name asked alone: who it is; a place's name ends in the word of a place and is asked where.
+        Rule(name: "EllName", alts: ["NAME", "NAME NAME"]),
+        Rule(name: "EllSite", alts: ["NAME N", "NAME NAME", "\"the\" NAME N"]),
+        Construction(
+            name: "supply-name",
+            seq: "EllName:x END",
+            means: "supply name|who is",
+            examples: ["Bran?"],
+        ),
+        Construction(
+            name: "supply-site",
+            seq: "EllSite:x END",
+            means: "supply Place|where is",
+            examples: ["Venner Farm?"],
+        ),
         Rule(name: "EllSome", alts: ["\"somewhere\" \"to\" V", "\"something\" \"to\" V", "\"anywhere\" \"to\" V", "\"anything\" \"to\" V"]),
         Construction(
             name: "supply-some",

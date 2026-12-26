@@ -12,6 +12,7 @@ use lingua::speech_plan::{Analysis, Reading, SpeechPlan};
 
 use super::covering::{cover, Cover};
 use super::own_move::{self, OwnMove};
+use lingua::response::Response;
 use super::{PartId, ReplyPart, Role, Trade, Turn};
 use crate::answer::Said;
 use crate::answers::Said as _;
@@ -187,16 +188,23 @@ fn add(turn: &mut Turn, own: OwnMove) {
     let Some(main) = turn.parts.get(turn.main) else { return };
     let (reg, to) = (super::direct(main.said.plan.register), said_to(main));
     let tongue = crate::speech::default_tongue();
+    let mut short = None;
     let (plan, basis) = match own {
         OwnMove::AskOpenRole(m) | OwnMove::AskBack(m) => (tongue.plan_of(&m, reg), Basis::Formula),
         OwnMove::Tie(plan) => (Some(plan), Basis::Inferred("bond")),
+        OwnMove::AndYou(m) => {
+            short = Some(Response::AndYou.words());
+            (tongue.plan_of(&m, reg), Basis::Formula)
+        }
         OwnMove::Related(plan) => (Some(plan), Basis::Inferred("news")),
         OwnMove::Need(plan) => (Some(plan), Basis::Inferred("need")),
     };
     let Some(plan) = plan.filter(|plan| turn.parts.iter().all(|p| p.said.plan != *plan)) else { return };
+    let response = short.map(|text| super::ExplicitResponse { text, complete: true, revises_price: false, short: None });
     if turn.parts.len() == 1 && bare(&turn.parts[0]) {
         let part = &mut turn.parts[0];
         part.said = Said::of(plan, to);
+        part.response = response;
         part.basis = basis;
         return;
     }
@@ -205,6 +213,7 @@ fn add(turn: &mut Turn, own: OwnMove) {
     part.role = Role::Extra;
     part.link = Link::Next;
     part.basis = basis;
+    part.response = response;
     part.id = PartId::of(sentence, turn.parts.len());
     turn.parts.push(part);
 }

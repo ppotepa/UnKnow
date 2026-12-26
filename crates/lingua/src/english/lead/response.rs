@@ -207,6 +207,7 @@ impl Response {
                 return format!("Do you mean, {}?", rest.trim_end_matches(['.', '!', '?']));
             }
             Self::NoFollow => "Then I don't follow.",
+            Self::AndYou => "And you?",
             Self::Doubtful => "I doubt it.",
             Self::NobodySays => "Nobody says much about you.",
             Self::Believed => "I believe you.",
