@@ -48,6 +48,7 @@ pub(crate) fn compose(turn: Turn, heard: &Heard, me: PersonId, asker: PersonId, 
     shown(&mut turn);
     agreed(&mut turn, heard);
     filled(&mut turn, heard, tr);
+    missed(&mut turn, heard, me, ctx);
     turn
 }
 
@@ -104,6 +105,74 @@ fn agreed(turn: &mut Turn, heard: &Heard) {
         let reg = part.said.plan.register;
         part.said = Said::of(super::reaction::cancelled(reg), said_to(part));
     }
+}
+
+/// A bare "I don't know." to a question is worded by what was asked, read from its message and never its words: the
+/// role left open, a cause, what is to come, the affairs of another. It stays a line not known and
+/// claims nothing. For the rest the forms take turns with the plain one, by the resident and the place in the talk.
+fn missed(turn: &mut Turn, heard: &Heard, me: PersonId, ctx: &Context) {
+    let Some(asked) = heard.message.filter(|m| matches!(m.act, MAct::AskIf | MAct::AskWh)) else { return };
+    let Some(part) = turn.parts.get_mut(turn.main).filter(|p| p.response.is_none()) else { return };
+    let plan = &part.said.plan;
+    if plan.utt.act != Act::Assert || plan.certainty != Certainty::DontKnow {
+        return;
+    }
+    // "I don't know if someone saw that someone goes." repeats nothing: it is the plain not-known
+    let empty = matches!(&part.said.op, lingua::mcl::Operation::Say { message, .. } if nobody_in(message));
+    if plan.utt.content.is_some() && !empty {
+        return;
+    }
+    let reg = plan.register;
+    if empty {
+        part.said = Said::of(crate::answers::nonanswer::not_known(None, reg), said_to(part));
+    }
+    let pick = me.0 as usize + ctx.turn as usize;
+    let Some(meaning) = miss(asked, pick) else { return };
+    let Ok(m) = Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | {meaning}")) else { return };
+    let Some(mut line) = crate::speech::default_tongue().plan_of(&m, reg) else { return };
+    // still not known: the reply is counted so, and a speaker who has not the words says the plain "I don't know."
+    line.certainty = Certainty::DontKnow;
+    part.said = Said::of(line, said_to(part));
+}
+
+/// Whether a line holds a complement and names nobody and nothing anywhere.
+fn nobody_in(m: &Message) -> bool {
+    m.nodes.iter().filter(|n| matches!(n, Node::Ev { .. })).count() > 1 && m.nodes.iter().all(|n| !matches!(n, Node::En(e) if *e != Ent::Unknown))
+}
+
+/// The meaning of the line said for a question not known; none for the plain "I don't know.".
+fn miss(asked: &Message, pick: usize) -> Option<String> {
+    const WHY: &str = "n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past neg | n1 En unknown | n2 En speaker | n3 Nx 0+0";
+    const ASK: &str = "n0 Ev Ask agent:n1 recipient:n2 topic:n3 m:must | n1 En addressee | n2 En D Person | n3 Nx 0+0";
+    const NOT_YET: &str = "n0 Ev Know agent:n1 topic:n2 t:fut neg | n1 En unknown | n2 Nx 0+0";
+    const WE_SEE: &str = "n0 Ev See agent:n1 theme:n2 t:fut | n1 En speaker | n2 En unknown";
+    const NOT_SAY: &str = "n0 Ev Say agent:n1 topic:n2 neg m:can | n1 En speaker | n2 Nx 0+0";
+    let which = |thing: &str| format!("n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D {thing}");
+    let Some(Node::Ev { roles, attrs, .. }) = asked.nodes.first() else { return None };
+    let node = |id: u16| asked.nodes.get(usize::from(id));
+    let open = roles.iter().find(|(_, id)| matches!(node(id.0.into()), Some(Node::En(Ent::Asked)))).map(|(r, _)| *r);
+    let future = matches!(attrs.tense, Some((Tense::Future, _)));
+    // somebody who is neither of the two who talk
+    let other = roles.iter().any(|(r, id)| matches!(r, MRole::Agent | MRole::Theme) && match node(id.0.into()) {
+        Some(Node::En(Ent::Name(_) | Ent::Person(_))) => true,
+        Some(Node::En(Ent::Desc { concept, .. })) => !crate::concepts::trades_of_mcl(*concept).is_empty()
+            || legend::concept("Person").is_some_and(|p| lingua::mcl::dict::is_a(*concept, p)),
+        _ => false,
+    });
+    Some(match open {
+        Some(MRole::Cause) => WHY.to_string(),
+        _ if future => if pick % 2 == 0 { NOT_YET } else { WE_SEE }.to_string(),
+        Some(MRole::Place | MRole::Goal | MRole::Source) => which("Place"),
+        Some(MRole::Time | MRole::Until) => which("Day"),
+        Some(MRole::Amount) => which("Coin"),
+        Some(MRole::Agent) => which("Person"),
+        _ if other => ASK.to_string(),
+        _ => match pick % 3 {
+            0 => return None,
+            1 => NOT_SAY.to_string(),
+            _ => which("Thing"),
+        },
+    })
 }
 
 /// Whether the plan says its words as a name (the calendar's day, an hour): its message holds only unknowns there.

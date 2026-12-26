@@ -29,7 +29,7 @@ pub(super) fn react(t: &Told, m: &Message) -> Option<Reaction> {
     }
     secret(t, m)
         .or_else(|| regret(t, m))
-        .or_else(|| suffered(t, m))
+        .or_else(|| suffered(t, m)).or_else(|| fallen_out(m))
         .or_else(|| feeling(t, m))
         .or_else(|| held_out(t, m))
         .or_else(|| left_out(t, m))
@@ -141,7 +141,7 @@ fn secret(t: &Told, m: &Message) -> Option<Reaction> {
         match legend::name_of(*concept) {
             "Keep" => bare && !attrs.negative && matches!(at(m, roles, Role::Agent), Some(Node::En(Ent::Addressee)))
                 && matches!(at(m, roles, Role::Theme), Some(Node::En(Ent::Unknown)) | None),
-            "Have" => is_speaker(at(m, roles, Role::Agent)) && matches!(at(m, roles, Role::Theme), Some(Node::En(Ent::Entry(k))) if is_secret(*k)),
+            "Have" => is_speaker(at(m, roles, Role::Agent)) && matches!(at(m, roles, Role::Theme), Some(Node::En(Ent::Entry(k))) if is_entry(*k, "secret")),
             _ => false,
         }
     });
@@ -158,9 +158,27 @@ fn secret(t: &Told, m: &Message) -> Option<Reaction> {
     Some(plain(plans))
 }
 
-fn is_secret(key: u32) -> bool {
+/// Whether the entry of the world's files is the one of this word.
+fn is_entry(key: u32, word: &str) -> bool {
     let g = worldgraph::graph();
-    g.by_key(key).is_some_and(|n| g.node(n).id.ends_with("secret"))
+    g.by_key(key).is_some_and(|n| g.node(n).id.ends_with(word))
+}
+
+/// "I had a quarrel with my neighbour.": a quarrel or a loss of the speaker's own is met with sorrow.
+fn fallen_out(m: &Message) -> Option<Reaction> {
+    let fell = m.nodes.iter().any(|n| {
+        let Node::Ev { concept, roles, attrs } = n else { return false };
+        let what = match legend::name_of(*concept) {
+            "Have" => match at(m, roles, Role::Theme) {
+                Some(Node::En(Ent::Entry(k))) if is_entry(*k, "quarrel") => Some("Quarrel"),
+                other => concept_of(other).map(legend::name_of),
+            },
+            other => Some(other),
+        };
+        !attrs.negative && matches!(attrs.tense, Some((Tense::Past, _))) && matches!(what, Some("Quarrel" | "Lose"))
+            && is_speaker(at(m, roles, Role::Agent))
+    });
+    fell.then(|| plain(vec![acknowledge(Quality::Bad, Register::Plain)]))
 }
 
 /// "My purse was taken last night.": a wrong done to the speaker is met with sorrow and a question of the matter.

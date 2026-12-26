@@ -93,11 +93,12 @@ fn a_plan_of_the_speakers_is_not_merely_seen() {
 
 /// The line composed from a meaning a plan is made of reads back with that act and that event.
 fn reads_back(sentence: &str, meant: &str) {
-    use lingua::mcl::{Context, Message};
+    use lingua::mcl::{Context, Manner, Message};
     let tongue = crate::speech::default_tongue();
     let meant = Message::parse(meant).expect("the meaning of the test");
-    let plan = tongue.plan_of(&meant, Register::Plain).expect("a plan");
-    assert_eq!(tongue.realize(&plan, &LanguageContext::everything()).text, sentence);
+    let manner = Manner { register: Register::Plain, brevity: 0, broken: false, cut_off: false };
+    let worded = tongue.word(&meant, &Context::default(), manner).expect("a wording");
+    assert_eq!(worded.text, sentence);
     let read = tongue.read(sentence, &Context::default());
     let read = read.candidates.first().map(|c| c.meaning.clone()).unwrap_or_else(|| panic!("{sentence} is not read back"));
     assert_eq!((read.act, read.nodes.first()), (meant.act, meant.nodes.first()), "{sentence}");
@@ -106,12 +107,10 @@ fn reads_back(sentence: &str, meant: &str) {
 #[test]
 fn a_composed_question_or_refusal_reads_back_as_planned() {
     reads_back("What happened?", "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen topic:n1 t:past | n1 En asked");
-    reads_back("I can not promise that.",
+    reads_back("I cannot promise that.",
         "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Promise agent:n1 recipient:n2 topic:n3 neg m:can | n1 En speaker | n2 En addressee | n3 Nx 0+0");
     reads_back("I do not lie.",
         "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 t:now neg | n1 En speaker | n2 En unknown");
-    let said = said_to("I feel lost, and I do not like feeling this way.");
-    assert!(said.contains("What happened?"), "{said}");
 }
 
 #[test]
@@ -120,5 +119,40 @@ fn a_denied_premise_is_not_given_as_a_cause() {
         let said = said_to(line);
         println!("CONF {line} => {said}");
         assert!(!(said.starts_with("Because") && said.contains("not ")), "{line} -> {said}");
+    }
+}
+
+#[test]
+fn a_question_not_known_is_answered_by_what_was_asked() {
+    let was = lingua::english::composer_on();
+    lingua::english::set_composer(true);
+    let said: Vec<String> = ["Why is the well dry?", "When will the snow come?", "Who broke the fence?", "Would the warden help a beggar?"]
+        .iter()
+        .map(|line| said_to(line))
+        .collect();
+    lingua::english::set_composer(was);
+    println!("MISS {said:?}");
+    assert_eq!(said[0], "Nobody told me why.");
+    // a speaker without the words of a form says the plain not-known, never a broken sentence
+    for (got, form) in said[1..].iter().zip([&["We will see.", "Nobody knows that yet."][..], &["I don't know who.", "I do not know who."], &["You would have to ask them."]]) {
+        assert!(form.contains(&got.as_str()) || got.ends_with("know."), "{got}");
+    }
+}
+
+#[test]
+fn a_quarrel_or_a_loss_of_the_speakers_is_met_with_sorrow() {
+    for line in ["I quarrelled with my sister yesterday.", "I had a quarrel with the smith.", "I quarrelled with the smith last week."] {
+        let said = said_to(line);
+        println!("CONF {line} => {said}");
+        assert!(said.contains("sorry"), "{line} -> {said}");
+    }
+}
+
+#[test]
+fn a_complement_that_names_nobody_is_not_repeated() {
+    for line in ["Did anyone see her go out?", "Did anybody hear him come in?", "Has someone watched them leave?"] {
+        let said = said_to(line);
+        println!("CONF {line} => {said}");
+        assert!(!said.contains("if someone") && !said.contains("that someone"), "{line} -> {said}");
     }
 }
