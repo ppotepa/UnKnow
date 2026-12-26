@@ -46,6 +46,7 @@ pub(crate) fn compose(turn: Turn, heard: &Heard, me: PersonId, asker: PersonId, 
         grounded(&mut turn, heard);
     }
     shown(&mut turn);
+    agreed(&mut turn, heard);
     filled(&mut turn, heard, tr);
     turn
 }
@@ -87,6 +88,21 @@ fn shown(turn: &mut Turn) {
         if keep.iter().any(|k| *k) {
             retain(turn, &keep);
         }
+    }
+}
+
+/// A plan of the speaker's own that nothing took ("I will try the lane first.") is agreed to, not merely seen.
+fn agreed(turn: &mut Turn, heard: &Heard) {
+    let [part] = turn.parts.as_mut_slice() else { return };
+    let seen = part.said.plan.utt.act == Act::Exclaim && part.said.plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::See);
+    let meant = heard.message.is_some_and(|m| matches!(m.act, MAct::Assert | MAct::Offer | MAct::Promise) && m.nodes.iter().any(|n| {
+        let Node::Ev { roles, attrs, .. } = n else { return false };
+        !attrs.negative && (matches!(attrs.tense, Some((Tense::Future, _))) || matches!(attrs.modality, Modality::Can | Modality::Intend))
+            && roles.iter().any(|(r, id)| *r == MRole::Agent && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Speaker)))
+    }));
+    if seen && meant {
+        let reg = part.said.plan.register;
+        part.said = Said::of(super::reaction::cancelled(reg), said_to(part));
     }
 }
 
@@ -142,7 +158,8 @@ fn grounded(turn: &mut Turn, heard: &Heard) {
     // "why?" asks for the cause of its event
     let why = heard.message.is_some_and(|m| m.act == MAct::AskWh && role_of(m, MRole::Cause) == Some(Ent::Asked));
     if let Some(part) = turn.parts.get_mut(turn.main).filter(|p| why && p.link == Link::First && p.id.sentence == 0 && p.response.is_none()) {
-        if gives_ground(&part.said.plan) {
+        // what denies the premise of the question ("I'm not angry.") is no cause of it
+        if gives_ground(&part.said.plan) && !heard.message.is_some_and(|m| contradicts(m, &tongue.said(&part.said.plan).0)) {
             part.link = Link::Reason;
         }
     }
