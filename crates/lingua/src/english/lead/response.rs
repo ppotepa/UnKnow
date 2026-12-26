@@ -58,6 +58,16 @@ impl Response {
             }
             Self::NoPrice(item) => return format!("I can't quote a price. I have no {}.", noun(item)),
             Self::SoldOut(item) => return format!("I've no {} for sale.", noun(item)),
+            Self::QuoteDetail { scope, qty, coins } => {
+                use crate::asked::QuoteAsk;
+                let unit = if coins == 1 { "coin" } else { "coins" };
+                return match scope {
+                    QuoteAsk::Total => format!("That's {coins} {unit} for {qty}."),
+                    QuoteAsk::Unit if qty == 1 => format!("That's {coins} {unit} for one."),
+                    QuoteAsk::Unit => format!("That's {coins} {unit} each for these {qty}."),
+                    QuoteAsk::Quantity => format!("That's for {qty}, at {coins} {unit} in all."),
+                };
+            }
             Self::LastPrice { coins, counter } => {
                 let unit = if coins == 1 { "coin" } else { "coins" };
                 return if counter { format!("No, I need {coins} {unit}.") } else { format!("{coins} {unit} is the lowest I can go.") };

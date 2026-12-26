@@ -61,6 +61,33 @@ fn a_repair_must_follow_the_actual_prefix_and_end_at_the_gap() {
 }
 
 #[test]
+fn quote_questions_keep_scope_without_consent() {
+    use crate::asked::QuoteAsk;
+    for (line, scope) in [
+        ("How much altogether?", QuoteAsk::Total),
+        ("How much is that in total?", QuoteAsk::Total),
+        ("What is the total?", QuoteAsk::Total),
+        ("How much each?", QuoteAsk::Unit),
+        ("How much is that per item?", QuoteAsk::Unit),
+        ("How many is that for?", QuoteAsk::Quantity),
+    ] {
+        let form = construction(line).expect(line);
+        assert_eq!(form, Form::QuoteAsk(scope), "{line}");
+        assert!(form.needs_context());
+        let alternatives = meant(line);
+        assert_eq!(alternatives.len(), 1, "{line}");
+        assert!(alternatives[0].1.is_none(), "no lot is known yet: {line}");
+    }
+    assert_eq!(construction("How much for two loaves?"),
+        Some(Form::Goods { action: Goods::Price, item: Some(Concept::Bread), count: Some(2) }));
+    assert_eq!(construction("How much is the second one?"), Some(Form::PriceSelected));
+    for line in ["How much?", "How much for two?", "How many?", "How much each...",
+        "How much each? Yes!", "How much altogether if I buy two?", "I will take two."] {
+        assert!(!candidates(line).iter().any(|c| matches!(c.form, Form::QuoteAsk(_))), "{line}");
+    }
+}
+
+#[test]
 fn scoped_amounts_and_goods_are_not_defaulted() {
     assert_eq!(construction("How much for six?"), Some(Form::Goods { action: Goods::Price, item: None, count: Some(6) }));
     assert_eq!(construction("How many hammers have you got?"), Some(Form::Goods {

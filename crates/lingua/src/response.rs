@@ -72,6 +72,8 @@ pub enum Response {
     NoPrice(Concept),
     SoldOut(Concept),
     LastPrice { coins: u32, counter: bool },
+    /// For Unit the town supplies exact coins per item. Otherwise the price covers the entire lot.
+    QuoteDetail { scope: crate::asked::QuoteAsk, qty: u32, coins: u32 },
     CheckWord(Detail),
     WhichPeople,
     AbsentKin(Concept),
@@ -222,7 +224,7 @@ impl Response {
             Self::Well { .. } => Act::Assert,
             Self::Bid { .. } => Act::Offer,
             Self::NoPrice(_) | Self::SoldOut(_) | Self::NoBid { .. } => Act::Assert,
-            Self::Wares { .. } | Self::LastPrice { .. } | Self::StockReason(_) => Act::Assert,
+            Self::Wares { .. } | Self::QuoteDetail { .. } | Self::LastPrice { .. } | Self::StockReason(_) => Act::Assert,
             Self::UnknownPlace(_) | Self::Housemates(_) | Self::Fellows(_) | Self::Regulars(_) | Self::YourChoice | Self::Consider | Self::Route { .. } => Act::Assert,
             Self::Relatives { .. } | Self::FamilyNear(_) | Self::Spouse(_) | Self::Crop { .. } | Self::Workplace { .. } |
             Self::WorkHere { .. } | Self::KeepShop(_) | Self::UnknownManager { .. } | Self::OtherWorker(_) |

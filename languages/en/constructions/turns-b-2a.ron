@@ -109,6 +109,30 @@ GrammarFile(
             ),
             examples: ["I'll take the second one.", "Give me the other one.", "Can I have the last one, please?"],
         ),
+        // A question about the current quote. Only the listener can supply the lot.
+        Rule(name: "QuoteSubject", alts: ["\"is\" \"that\"", "\"is\" \"it\""]),
+        Rule(name: "QuoteSum", alts: ["\"altogether\"", "\"in\" \"total\""]),
+        Rule(name: "QuoteTotal", alts: ["\"how\" \"much\" QuoteSubject? QuoteSum", "\"what\" \"is\" \"the\" \"total\""]),
+        Rule(name: "QuoteUnit", alts: ["\"each\"", "\"per\" \"item\""]),
+        Rule(name: "QuoteCount", alts: ["\"is\" \"that\" \"for\"", "\"does\" \"that\" \"cover\""]),
+        Construction(
+            name: "quote-total",
+            seq: "QuoteTotal \"now\"? END",
+            means: "quote-total",
+            examples: ["How much altogether?", "How much is it in total?", "What is the total?"],
+        ),
+        Construction(
+            name: "quote-unit",
+            seq: "\"how\" \"much\" QuoteSubject? QuoteUnit END",
+            means: "quote-unit",
+            examples: ["How much each?", "How much is that per item?"],
+        ),
+        Construction(
+            name: "quote-quantity",
+            seq: "\"how\" \"many\" QuoteCount END",
+            means: "quote-quantity",
+            examples: ["How many is that for?", "How many does that cover?"],
+        ),
         Construction(
             name: "price-cheaper",
             seq: "\"and\"? \"how\" \"much\" \"is\" \"the\" CheaperWord:selection \"one\" END",

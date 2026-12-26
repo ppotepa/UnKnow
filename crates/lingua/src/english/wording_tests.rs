@@ -80,6 +80,23 @@ fn a_span_of_two_words_is_not_said_back_and_one_word_is() {
 }
 
 #[test]
+fn quote_detail_words_distinguish_the_lot_from_each_item() {
+    use crate::{acts::Act, asked::QuoteAsk, response::Response};
+    for (scope, qty, coins, words) in [
+        (QuoteAsk::Total, 2, 4, "That's 4 coins for 2."),
+        (QuoteAsk::Unit, 2, 2, "That's 2 coins each for these 2."),
+        (QuoteAsk::Unit, 1, 1, "That's 1 coin for one."),
+        (QuoteAsk::Unit, 2, 1, "That's 1 coin each for these 2."),
+        (QuoteAsk::Quantity, 2, 4, "That's for 2, at 4 coins in all."),
+        (QuoteAsk::Total, 2, 5, "That's 5 coins for 2."),
+    ] {
+        let detail = Response::QuoteDetail { scope, qty, coins };
+        assert_eq!(detail.act(), Act::Assert);
+        assert_eq!(detail.words(), words);
+    }
+}
+
+#[test]
 fn a_ware_bid_on_is_plural_when_it_can_be_counted() {
     let no_bid = |item| crate::response::Response::NoBid { item, question: Act::Offer, lot: false }.words();
     assert_eq!(no_bid(Concept::Bread), "Thanks, but I'm not looking to buy bread.");

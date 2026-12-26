@@ -39,6 +39,8 @@ pub enum Form {
     TakeSelected,
     /// "How much is the second one?": the price of one of the things spoken of, picked by its place or its price.
     PriceSelected,
+    /// Read one field of a live quote. No offer or consent follows from the question.
+    QuoteAsk(QuoteAsk),
     HighPrice,
     Trade { barter: bool },
     Challenge { why: bool, past: bool, aspect: Option<Aspect> },
@@ -95,7 +97,7 @@ impl Form {
     /// for the missing argument. Do not start a new conversation with it.
     pub fn needs_context(&self) -> bool {
         matches!(self,
-            Self::Topic(_) | Self::Nominal(_) | Self::Continue | Self::ReportAnswer |
+            Self::QuoteAsk(_) | Self::Topic(_) | Self::Nominal(_) | Self::Continue | Self::ReportAnswer |
             Self::Repeat | Self::Why | Self::Where | Self::WhyTrade(_) | Self::All | Self::Rephrase |
             Self::TakeSelected | Self::PriceSelected | Self::TakeSingle | Self::TakeCount(_) | Self::QuantityOnly(_) | Self::HighPrice | Self::CheckPrice(_) |
             Self::Route { destination: None, .. } | Self::Route { query: Route::Continue, .. } |
@@ -104,6 +106,14 @@ impl Form {
             Self::Notice(Notice::More | Notice::OtherHelp) | Self::LotBid { .. } |
             Self::Challenge { .. } | Self::Kin(Kin::Residence) | Self::Confirmation(_) | Self::Roles { .. } | Self::Story(_) | Self::Withdraw | Self::Held(_))
     }
+}
+
+/// The measure asked about the lot the other party quoted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum QuoteAsk {
+    Total,
+    Unit,
+    Quantity,
 }
 
 /// What a question about a claim just talked of asks for.
