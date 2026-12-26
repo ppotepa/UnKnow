@@ -275,9 +275,11 @@ fn fix_question(b: &mut Bld, wh: Wh) -> bool {
         Wh::Where => Role::Place,
         Wh::Who => Role::Agent,
         Wh::What => [Role::Theme, Role::Patient, Role::Topic].into_iter().find(|r| ok(*r)).unwrap_or(Role::Theme),
-        Wh::Whose | Wh::Why => return false,
+        Wh::Why => Role::Cause,
+        Wh::Whose => return false,
     };
-    if !ok(role) {
+    // a reason may be asked of any event
+    if role != Role::Cause && !ok(role) {
         return false;
     }
     let id = b.push(Node::En(Ent::Asked));

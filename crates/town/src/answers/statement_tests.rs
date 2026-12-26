@@ -322,7 +322,7 @@ fn a_promise_is_thanked_or_held_to() {
 #[test]
 fn a_way_the_speaker_came_is_asked_about() {
     for said in met(&["I came here from the river.", "I walked here from the mill.", "I came from the north."]) {
-        assert!(said.starts_with("Why"), "{said:?}");
+        assert!(said.starts_with("Why did you "), "{said:?}");
     }
 }
 

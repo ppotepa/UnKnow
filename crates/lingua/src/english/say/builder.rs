@@ -159,9 +159,11 @@ impl B {
             Wh::Where => Role::Place,
             Wh::Who => Role::Agent,
             Wh::What => Role::Theme,
-            Wh::Whose | Wh::Why => return false,
+            Wh::Why => Role::Cause,
+            Wh::Whose => return false,
         };
-        if !ok(role) {
+        // a reason may be asked of any event
+        if role != Role::Cause && !ok(role) {
             return false;
         }
         let id = self.push(Node::En(Ent::Asked));
