@@ -57,10 +57,10 @@ impl Chat {
             self.language.clarify(&format!("... {name}"), self.language.clarification(None), style)
         });
         // The run of lines this resident could not follow, this one included (`read_repair` counts it): from the second on,
-        // the reply is no longer another "what?".
+        // the third says so plainly (`ladder`); before it the narrow question about the unread part stands.
         let misses = self.convs.iter().find(|c| c.id == p.conv).map_or(0, |c| c.manner.misses(p.me));
         let free = salvaged.is_none() && taught.is_none() && told_word.is_none() && framed.is_none() && mend.is_none();
-        let climbed = (free && misses >= 2 && self.organic.repair).then(|| ladder(p, misses, ctx, g2, now, tr)).flatten();
+        let climbed = (free && self.organic.repair).then(|| ladder(misses)).flatten();
         match repair {
             _ if salvaged.is_some() => salvaged,
             // A word taught, or a guess about a new form asked about: a fixed answer, whatever else was unclear.
@@ -131,22 +131,35 @@ impl Chat {
     }
 }
 
-/// The reply to the second and every later line in a row that was not followed, each beginning by saying it does not follow
-/// (decision 495: no own move does a deed, and there is one at most). At an even count the resident then makes a move of its
-/// own, and with none the line is answered as any other; at an odd count it names what it can talk about: work and the news.
-fn ladder(p: &Pending, misses: u8, ctx: &mut Context, g: &Ground<'_>, now: GameTime, tr: &reply::Trade<'_>) -> Option<reply::Turn> {
-    let lost = Response::NoFollow;
-    let mut plans = vec![lost.plan(Register::Plain)];
-    let main = if misses % 2 == 0 {
-        plans.push(crate::reply::own_move::unread(p.me, p.speaker, ctx, g, now, tr)?);
-        1
-    } else {
-        plans.extend([(Concept::Need, Concept::Work), (Concept::Want, Concept::News)].map(|(act, topic)| {
-            Say::new(Act::AskIf, act).agent(Np::Addressee).thing(Np::Bare(topic)).plan()
-        }));
-        0
-    };
-    let mut turn = reply::Turn::of(plans, main, None, 0);
-    turn.parts[0].response = Some(lost.into());
+/// The count of lines in a row not followed at which the resident says so plainly, once in the run.
+const SAYS_SO_AT: u8 = 3;
+
+/// The reply to the third line in a row that was not followed: one statement that it does not follow, and what it can talk
+/// about, its work and the news. It asks nothing, so nothing of it is returned to later, and makes no move of its own.
+fn ladder(misses: u8) -> Option<reply::Turn> {
+    if misses != SAYS_SO_AT {
+        return None;
+    }
+    let mut turn = reply::Turn::of(vec![
+        Response::NoFollow.plan(Register::Plain),
+        Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::The(Concept::Work)).owner(Np::Speaker).plan(),
+        Say::new(Act::Offer, Concept::Tell).agent(Np::Speaker).patient(Np::Addressee).thing(Np::The(Concept::News)).plan(),
+    ], 0, None, 0);
+    // The words of the short lines: the response's own begins with "Then", which answers a refused guess alone.
+    turn.parts[0].response = Some(reply::ExplicitResponse { text: super::helpers::SHORT_LINES[4].to_string(), complete: true, revises_price: false, short: None });
     Some(turn)
+}
+
+#[cfg(test)]
+mod ladder_tests {
+    use super::*;
+
+    #[test]
+    fn only_the_third_miss_in_a_row_is_answered_by_the_ladder_and_it_asks_nothing() {
+        assert!(ladder(1).is_none() && ladder(2).is_none() && ladder(4).is_none());
+        let turn = ladder(3).expect("the third");
+        assert_eq!(turn.parts.len(), 3);
+        assert!(turn.parts.iter().all(|p| !matches!(p.said.plan.utt.act, Act::AskIf | Act::AskWh(_) | Act::Clarify)));
+        assert_eq!(turn.parts[0].response.as_ref().map(|r| r.text.as_str()), Some("I don't follow."));
+    }
 }

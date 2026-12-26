@@ -4,7 +4,7 @@ use lingua::concepts::Concept;
 use lingua::mcl::Message;
 use lingua::say::{Np, Say};
 
-use super::{ask_unasked, of_work, open_for_more, open_role};
+use super::{bare_unknown, of_work, open_for_more, open_role, reason_of, returned};
 use crate::reply::Turn;
 
 fn told(nodes: &str) -> Message {
@@ -34,15 +34,32 @@ fn no_own_need_on_an_unrelated_line() {
     assert!(of_work(&told("n0 Ev Need agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Work")));
 }
 
+fn asked(nodes: &str) -> Message {
+    Message::parse(&format!("mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | {nodes}")).unwrap_or_else(|e| panic!("{nodes}: {e:?}"))
+}
+
 #[test]
-fn a_question_of_its_own_is_each_kind_once_and_stops_at_one_let_pass() {
+fn a_question_of_how_one_is_is_returned_once_and_no_question_of_wares() {
     let mut ctx = Context::new(1);
-    let first = ask_unasked(&mut ctx, &[]).expect("the trade is asked first");
-    assert_eq!(first.act, lingua::mcl::Act::AskWh);
-    // the trade was let pass: nothing more about the visitor, then the need and the news, once each
-    let need = ask_unasked(&mut ctx, &[]).expect("what is needed");
-    let news = ask_unasked(&mut ctx, &[]).expect("whether there is news");
-    assert_ne!(need, news);
-    assert_eq!(news.act, lingua::mcl::Act::AskIf);
-    assert!(ask_unasked(&mut ctx, &[]).is_none());
+    let likes = asked("n0 Ev Like agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Fish");
+    assert_eq!(returned(&likes, &mut ctx), Some(likes.clone()));
+    assert!(returned(&likes, &mut ctx).is_none(), "the same question once in a talk");
+    assert!(returned(&asked("n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Bread x1"), &mut ctx).is_none());
+}
+
+#[test]
+fn a_reason_is_asked_of_what_the_visitor_told_of_themselves() {
+    let mut ctx = Context::new(1);
+    let q = reason_of(&told("n0 Ev Like agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Fish"), &mut ctx).expect("asked why");
+    assert_eq!(q.act, lingua::mcl::Act::AskWh);
+    assert!(q.nodes.contains(&lingua::mcl::Node::En(lingua::mcl::Ent::Addressee)), "of the visitor");
+    assert!(reason_of(&told("n0 Ev Like agent:n1 theme:n2 t:now a:state | n1 En P7 | n2 En D Fish"), &mut Context::new(1)).is_none());
+}
+
+#[test]
+fn no_question_follows_a_bare_not_known() {
+    let unknown = Say::bare(Act::Assert).certainty(lingua::marks::Certainty::DontKnow).plan();
+    assert!(bare_unknown(&Turn::one(unknown, None, 0)));
+    let tells = Say::new(Act::Assert, Concept::Like).agent(Np::Speaker).patient(Np::Bare(Concept::Bread)).plan();
+    assert!(!bare_unknown(&Turn::one(tells, None, 0)));
 }
