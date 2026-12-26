@@ -301,6 +301,11 @@ fn referable(act: Act, c: &Content) -> bool {
     if line.nodes.contains(&Node::En(Ent::Addressee)) || !line.nodes.iter().any(|n| matches!(n, Node::En(e) if names(e))) {
         return false;
     }
+    // a thing here that is pointed at ("the key on your belt") is known by those about it, not by a trade
+    let this = |n: &Node| matches!(n, Node::En(Ent::Desc { concept, given: true, .. }) if lingua::mcl::legend::get(*concept).is_some_and(|e| e.class == lingua::mcl::legend::Class::Thing));
+    if matches!(act, Act::AskWh(_)) && line.nodes.iter().any(this) {
+        return false;
+    }
     let unread = c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(|m| m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Unknown))));
     // How a time is ("Is it going to be a dry week?") and how long a thing stays as it is no trade knows.
     let untold = c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(|m| {

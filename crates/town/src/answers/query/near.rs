@@ -3,6 +3,8 @@
 //! to), the no of a set that is held whole, and a true thing of the same subject that lacks the very part asked for.
 use super::*;
 
+mod judged;
+
 /// The sentences found, each with what it rests on.
 pub(crate) struct Near {
     pub plans: Vec<(SpeechPlan, Basis)>,
@@ -37,30 +39,69 @@ pub(crate) fn near(q: &Query, question: &Message, reg: Register, fits: &dyn Fn(&
     if !kept.is_empty() {
         return Some(Near { plans: kept.into_iter().map(|plan| (plan, Basis::World("kinds"))).collect(), answers: true, partial: false });
     }
+    if let Some(plan) = judged::of_a_place(q, question, reg) {
+        return Some(Near { plans: vec![(plan, Basis::Inferred("places"))], answers: true, partial: false });
+    }
     if let Some(plan) = of_character(q, question).and_then(|f| said_unasked(q, &f, reg)) {
         return Some(Near { plans: vec![(plan, Basis::Inferred("people"))], answers: true, partial: false });
     }
     if let Some(plan) = no_hand_needed(q, question).and_then(|f| said_unasked(q, &f, reg)) {
         return Some(Near { plans: vec![(plan, Basis::SelfModel)], answers: true, partial: false });
     }
+    if let Some(plan) = nobody_of_a_kind(q, question).and_then(|f| said_unasked(q, &f, reg)) {
+        return Some(Near { plans: vec![(plan, Basis::SelfModel)], answers: true, partial: false });
+    }
     if let Some(plan) = not_done(q, question).and_then(|f| said_unasked(q, &f, reg)) {
         return Some(Near { plans: vec![(plan, Basis::SelfModel)], answers: true, partial: false });
     }
-    let beside = found.iter().filter(|c| !c.cover.asked && says_more(question, &c.found.message)).find_map(said)?;
+    if let Some(plan) = preferred(q, question, reg) {
+        return Some(Near { plans: vec![(plan, Basis::SelfModel)], answers: true, partial: false });
+    }
+    // what another did lies beside no question of a deed of the one asked
+    let of_oneself = |c: &&Cand| !asks_of_the_one_asked(question) || c.found.message.nodes.iter().any(|n| matches!(n, Node::En(Ent::Person(p)) if *p == q.me.0) || *n == Node::En(Ent::Speaker));
+    let beside = found.iter().filter(|c| !c.cover.asked && says_more(question, &c.found.message)).filter(of_oneself).find_map(said)?;
     Some(Near { plans: vec![beside], answers: false, partial: false })
+}
+
+fn asks_of_the_one_asked(question: &Message) -> bool {
+    event(question).is_some_and(|(_, roles, _)| roles.iter().any(|(r, id)| *r == Role::Agent && node(question, *id) == Some(&Node::En(Ent::Addressee))))
+}
+
+/// Keeps the draw of a taste apart from the other draws of the talk.
+const TASTE: u64 = 0x7a57e;
+
+/// "I like beer.", to "Which do you like better, beer or cider?": of two things to like or to want the one a person is known to like,
+/// else the one their taste falls on, which is the same every time they are asked.
+fn preferred(q: &Query, question: &Message, reg: Register) -> Option<SpeechPlan> {
+    let Some(Node::Op { op: lingua::mcl::Op::Or, args }) = question.nodes.first() else { return None };
+    let things: Vec<&Ent> = args.iter().map(|id| match node(question, *id)? {
+        Node::Ev { concept, roles, attrs } if !attrs.negative && matches!(lingua::mcl::legend::name_of(*concept), "Like" | "Want")
+            && roles.iter().any(|(r, id)| *r == Role::Agent && node(question, *id) == Some(&Node::En(Ent::Addressee))) =>
+            roles.iter().find(|(r, _)| matches!(r, Role::Theme | Role::Patient)).and_then(|(_, id)| match node(question, *id)? {
+                Node::En(e @ (Ent::Entry(_) | Ent::Kind(_) | Ent::Desc { of: None, .. })) => Some(e),
+                _ => None,
+            }),
+        _ => None,
+    }).collect::<Option<_>>()?;
+    if things.len() < 2 || !matches!(question.act, MAct::AskIf | MAct::AskWh) {
+        return None;
+    }
+    let world = q.g.sim.world();
+    let held: Vec<_> = world.bio(q.me)?.likes.iter().flatten().map(|&l| super::super::own::liking_concept(l).mcl()).collect();
+    let liked = things.iter().position(|e| matches!(e, Ent::Desc { concept, .. } | Ent::Kind(concept) if held.contains(concept)));
+    let taste = kernel::rng::draw_below(world.params.seed, kernel::rng::stream::TALK, u64::from(q.me.0), TASTE, 0, things.len() as u32) as usize;
+    stated(question, "Like", vec![(Role::Agent, Ent::Speaker), (Role::Theme, things[liked.unwrap_or(taste)].clone())], reg)
 }
 
 /// "I didn't go to the mill yesterday.", "I don't believe that I danced at the inn.": a deed of one's own that no record and no belief
 /// gives, whole or in part, was not done. Of a day of this week one knows it, and it is said back denied; of any time before, or of
-/// "ever", one only does not believe it, and the no is of the believing. Never of a wrong, held or kept back (`held::answer` denies or
-/// refuses it), and never of a state.
+/// "ever", one only does not believe it, and the no is of the believing; but a wrong one never did is never forgotten. Never of a deed
+/// held or kept back (`held::answer` refuses it), and never of a state.
 fn not_done(q: &Query, question: &Message) -> Option<Found> {
     let (concept, roles, attrs) = event(question)?;
     let mine = roles.iter().any(|(r, id)| *r == Role::Agent && node(question, *id) == Some(&Node::En(Ent::Addressee)));
-    let mut deed = world::Gist::new(lingua::mcl::legend::name_of(concept));
-    deed.patient = world::Who::Someone;
     if question.act != MAct::AskIf || !mine || attrs.negative || attrs.modality != Modality::None || tense(attrs) != Tense::Past
-        || lingua::mcl::implied::is_state(concept) || world::About::wrong(&deed) {
+        || lingua::mcl::implied::is_state(concept) {
         return None;
     }
     let same = |m: &Message| event(m).is_some_and(|(c, _, _)| semantic::event_agrees(concept, c));
@@ -72,7 +113,9 @@ fn not_done(q: &Query, question: &Message) -> Option<Found> {
         matches!(lingua::mcl::legend::name_of(*concept), "Today" | "Yesterday" | "Week" | "Morning" | "Afternoon" | "Evening" | "Night")
     });
     let denied = denied(q, question)?;
-    if of_late {
+    let mut deed = world::Gist::new(lingua::mcl::legend::name_of(concept));
+    deed.patient = world::Who::Someone;
+    if of_late || world::About::wrong(&deed) {
         return Some(denied);
     }
     // the deed becomes the clause of the believing: every node moves up by two
@@ -100,6 +143,23 @@ fn not_done(q: &Query, question: &Message) -> Option<Found> {
     let message = Message { nodes, ..denied.message }.canonical();
     message.validate().ok()?;
     Some(Found { message, ..denied })
+}
+
+/// "I don't know a healer.", to "Do you know a good healer?": of people of a kind one knows those one has met, by their trade.
+fn nobody_of_a_kind(q: &Query, question: &Message) -> Option<Found> {
+    let (concept, roles, attrs) = event(question)?;
+    if question.act != MAct::AskIf || attrs.negative || tense(attrs) == Tense::Past || lingua::mcl::legend::name_of(concept) != "Know" || !asks_of_the_one_asked(question) {
+        return None;
+    }
+    let Node::En(who) = node(question, roles.iter().find(|(r, _)| matches!(r, Role::Topic | Role::Patient | Role::Theme))?.1)? else { return None };
+    if matches!(who, Ent::Desc { given: true, .. }) {
+        return None;
+    }
+    let (kind, _) = super::super::restated::kind_of(who)?;
+    let files = worldgraph::graph();
+    let met = |p: &world::Person| p.id != q.me && q.g.soc.minds.relation(q.me, p.id).familiarity > 0;
+    let one = q.g.sim.world().people.iter().filter(|p| met(p)).any(|p| crate::graph_view::trade_entry(&p.trade).is_some_and(|t| files.under(t, &files.node(kind).id)));
+    (files.node(kind).dom == "person" && files.node(kind).parent.is_some() && !one).then(|| denied(q, question)).flatten()
 }
 
 /// "I don't need help.": whom one needs for a work of one's own, one knows.

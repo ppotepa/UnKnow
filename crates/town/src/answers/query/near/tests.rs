@@ -259,3 +259,46 @@ fn a_kind_with_no_use_of_its_own_is_kept_for_what_comes_from_it() {
         assert!(answers && texts.join(" ").to_lowercase().contains(comes) && texts[0].contains(kind), "{texts:?}");
     }
 }
+
+#[test]
+fn of_two_things_to_like_one_is_named_and_always_the_same() {
+    let t = town();
+    let key = |k: &str| worldgraph::graph().node(worldgraph::graph().by_name(k).expect("a drink")).id.clone();
+    let line = format!("mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Or n1 n4 | n1 Ev Want agent:n2 theme:n3 t:now a:state | n2 En addressee | n3 En entry:{} | n4 Ev Want agent:n2 theme:n5 t:now a:state | n5 En entry:{}", key("beer"), key("cider"));
+    let all: Vec<String> = (0..12).map(|p| {
+        let (texts, answers) = said(&t, PersonId(p), &line).expect("a taste");
+        assert!(answers && texts[0].starts_with("I like ") && said(&t, PersonId(p), &line).map(|x| x.0) == Some(texts.clone()), "{texts:?}");
+        texts[0].clone()
+    }).collect();
+    assert!(all.iter().any(|x| x.contains("beer")) && all.iter().any(|x| x.contains("cider")), "{all:?}");
+}
+
+#[test]
+fn nobody_known_of_a_trade_is_said_so() {
+    let t = town();
+    let healer = worldgraph::graph().node(worldgraph::graph().by_name("healer").expect("a trade")).id.clone();
+    let (texts, answers) = said(&t, PersonId(0), &format!("mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 En entry:{healer}")).expect("a no");
+    assert!(answers && texts[0].starts_with("I don't know") && texts[0].contains("healer"), "{texts:?}");
+}
+
+#[test]
+fn a_wrong_never_done_is_denied_and_nobody_elses_is_told_for_it() {
+    let t = town();
+    for p in 0..6 {
+        let (texts, answers) = said(&t, PersonId(p), "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Egg q:Plural | n3 En D Farm").expect("a no");
+        assert!(answers && texts[0].starts_with("I didn't steal"), "{texts:?}");
+    }
+}
+
+#[test]
+fn a_place_one_has_hours_at_is_judged_and_no_other() {
+    let t = town();
+    let inn = t.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).expect("an inn");
+    let host = t.sim.world().people.iter().find(|p| p.work == inn.id).expect("a host").id;
+    let quiet = format!("mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:now a:state | n1 En name:0 | n2 En D Evening given | n3 En D Quiet | names {}", inn.name);
+    let (texts, answers) = said(&t, host, &quiet).expect("a judgement");
+    assert!(answers && texts[0].contains("quiet"), "{texts:?}");
+    let food = "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Food given | n2 En D Inn given | n3 En asked";
+    let (texts, answers) = said(&t, host, food).expect("a judgement");
+    assert!(answers && texts[0].contains("food is good"), "{texts:?}");
+}

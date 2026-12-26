@@ -14,6 +14,8 @@ struct Town {
     projects: crate::project::Projects,
     stands: Vec<Stand>,
     requests: Vec<crate::request::Request>,
+    /// Seconds the talk is held after the town's clock.
+    later: u64,
 }
 
 fn town() -> Town {
@@ -23,7 +25,7 @@ fn town() -> Town {
     let soc = Society::from_world(sim.world(), persona, sim.now());
     let mut stands = resident_stands(&sim);
     stands.push(Stand::outdoors(PersonId(sim.world().people.len() as u32), Pos::new(0, 0)));
-    Town { sim, soc, projects: crate::project::Projects::new(), stands, requests: Vec::new() }
+    Town { sim, soc, projects: crate::project::Projects::new(), stands, requests: Vec::new(), later: 0 }
 }
 
 /// The message a line is read as, the arm that answered it and the sentences of the reply.
@@ -39,7 +41,7 @@ fn reply_as(t: &Town, me: PersonId, line: &str, bias: i8, listening: Option<u8>)
     let mut ctx = know::context::Context::new(1);
     ctx.owner = Some(PersonId(t.sim.world().people.len() as u32));
     let heard = crate::test_tongue::tongue().analyze(line, &LanguageContext::everything());
-    let turn = crate::reply::respond(me, &heard, &mut ctx, &g, t.sim.now(), bias, &tr);
+    let turn = crate::reply::respond(me, &heard, &mut ctx, &g, kernel::GameTime(t.sim.now().0 + t.later), bias, &tr);
     let read = heard.readings.first().map_or("none".into(), |r| crate::speech::default_tongue().heard(r).0.spell());
     let said = turn.map_or(Vec::new(), |turn| turn.parts.iter().map(|p| crate::test_tongue::tongue().realize(&p.said.plan, &LanguageContext::everything()).text).collect());
     let arm = cell.borrow().arm();
@@ -222,4 +224,60 @@ fn a_hand_nobody_needs_is_denied() {
         let (read, arm, said) = reply_to(&t, PersonId(me), "Do you need anyone to carry the grain to the mill?");
         assert!(said.join(" ").contains("need") && !said.join(" ").contains("job"), "{me} [{arm}] {read}: {said:?}");
     }
+}
+
+/// What stands in the reply of the one asked, or in what way it fails.
+fn holds(t: &Town, line: &str, any: &[&str], none: &[&str]) {
+    for me in [0, 3, 5] {
+        let (read, arm, said) = reply_to(t, PersonId(me), line);
+        let said = said.join(" ");
+        assert!((any.is_empty() || any.iter().any(|x| said.contains(x))) && !none.iter().any(|x| said.contains(x)) && !said.is_empty(), "{me} {line} [{arm}] {read}: {said}");
+    }
+}
+
+#[test]
+fn a_day_a_night_and_a_beast_are_answered_of_oneself() {
+    let t = town();
+    let t = Town { later: (kernel::GameTime::DAY * 2 + kernel::GameTime::HOUR * 19) - t.sim.now().second_of_day(), ..t };
+    holds(&t, "Where have you been all day?", &["was at "], &["the place"]);
+    holds(&t, "What did you do today?", &["worked"], &["remember"]);
+    holds(&t, "Did you sleep well?", &["Yes", "at home", "in my home"], &["there"]);
+    holds(&t, "What would you do about the boar?", &["kill"], &["I'm a "]);
+    holds(&t, "Would you walk with me to the inn after breakfast?", &["can't", "can go", "Yes"], &["don't know"]);
+}
+
+#[test]
+fn what_one_thinks_of_a_thing_said_of_somebody_unnamed_is_not_who_it_is() {
+    let t = town();
+    holds(&t, "Do you think she trusts me, a newcomer?", &[], &["who trusts"]);
+    holds(&t, "Do you think it's safe to go out after dark?", &["safe", "dangerous"], &["I don't know."]);
+}
+
+#[test]
+fn the_one_of_a_trade_is_the_person_known_of_it() {
+    let t = town();
+    let trades: Vec<_> = t.sim.world().people.iter().map(|p| p.trade.clone()).collect();
+    let one = |k: &str| trades.iter().filter(|x| *x == k).count() == 1;
+    let trade = ["smith", "baker", "miller", "potter", "carpenter", "keeper", "acolyte", "cook", "cooper", "tailor", "warden"].into_iter().find(|k| one(k)).unwrap_or_else(|| panic!("{trades:?}"));
+    let who = &t.sim.world().people.iter().find(|p| p.trade == trade).expect("the person").name;
+    for me in 0..12 {
+        let (read, arm, said) = reply_to(&t, PersonId(me), &format!("What's the {trade} like?"));
+        let plain = reply_to(&t, PersonId(me), &format!("Tell me about {who}.")).2;
+        let id = t.sim.world().people.iter().find(|p| p.trade == trade).expect("the person").id;
+        if me != id.0 && t.soc.minds.relation(PersonId(me), id).familiarity > 0 {
+            assert!(said == plain, "{me} [{arm}] {read}: {said:?} {plain:?}");
+            assert_eq!(reply_to(&t, PersonId(me), &format!("Is the {trade} a good man?")).2, plain, "{me}");
+        }
+    }
+}
+
+#[test]
+fn wishes_tastes_and_people_are_answered_as_one_knows_them() {
+    let t = town();
+    holds(&t, "Would you like to build a house one day?", &["want to build"], &["I don't know"]);
+    holds(&t, "Do you like keeping the house?", &["like it"], &["I don't know"]);
+    holds(&t, "Would you want to know if someone lied to you?", &["Yes"], &["I don't know"]);
+    holds(&t, "What's the food like at the tavern?", &["is good", "know"], &[]);
+    holds(&t, "What did you say about the old well?", &[], &["I see."]);
+    holds(&t, "What do you think of that?", &[], &["I can't say that I like", "I like"]);
 }

@@ -99,6 +99,12 @@ impl Put {
 
     /// The clause `id` of a line as a question of its own: an open one when it asks for a role, else whether it is so.
     fn clause(from: &Message, id: NodeId) -> Option<Message> {
+        Put::clause_of(from, id, true)
+    }
+
+    /// The same, where a participant nobody named is the word asked only when `opens`: after "what you ..." it is, after "do you
+    /// think that she ..." it is one spoken of and not known.
+    fn clause_of(from: &Message, id: NodeId, opens: bool) -> Option<Message> {
         let certainty = lingua::mcl::Certainty::DontKnow;
         // the root comes first: what the copy lays down after it is moved behind it
         let mut put = Put { m: Message { act: Act::AskIf, certainty, nodes: Vec::new(), ..from.clone() } };
@@ -117,7 +123,7 @@ impl Put {
             }
         }
         put.m.nodes.rotate_right(1);
-        put.m.open_the_slot_left();
+        put.m.open_the_slot_left(opens);
         if put.m.nodes.contains(&Node::En(Ent::Asked)) {
             put.m.act = Act::AskWh;
         }
@@ -133,13 +139,13 @@ impl Put {
 
 /// A clause that stands as a question of its own.
 trait Clause {
-    fn open_the_slot_left(&mut self);
+    fn open_the_slot_left(&mut self, opens: bool);
 }
 
 impl Clause for Message {
     /// "... what you sell": the word asked of the clause stands in it as the one participant left open; and the future of a wish is
     /// the wish's, not the clause's, unless the clause names its time.
-    fn open_the_slot_left(&mut self) {
+    fn open_the_slot_left(&mut self, opens: bool) {
         let open: Vec<usize> = match self.nodes.first_mut() {
             Some(Node::Ev { roles, attrs, .. }) => {
                 if matches!(attrs.tense, Some((Tense::Future, _))) && !roles.iter().any(|(r, _)| *r == Role::Time) {
@@ -149,7 +155,7 @@ impl Clause for Message {
             }
             _ => return,
         };
-        let left: Vec<usize> = open.into_iter().filter(|i| self.nodes.get(*i) == Some(&Node::En(Ent::Unknown))).collect();
+        let left: Vec<usize> = open.into_iter().filter(|i| opens && self.nodes.get(*i) == Some(&Node::En(Ent::Unknown))).collect();
         if let ([one], false) = (left.as_slice(), self.nodes.contains(&Node::En(Ent::Asked))) {
             self.nodes[*one] = Node::En(Ent::Asked);
         }
@@ -387,7 +393,7 @@ fn thought(m: &Message) -> Option<Message> {
     let Node::Op { op: Op::Believes, args } = m.nodes.first()? else { return None };
     let [who, what] = args.as_slice() else { return None };
     let yours = m.act == Act::AskIf && m.nodes.get(usize::from(who.0)) == Some(&Node::En(Ent::Addressee));
-    yours.then(|| Put::clause(m, *what)).flatten()
+    yours.then(|| Put::clause_of(m, *what, false)).flatten()
 }
 
 /// "Do you need anyone to carry the grain?": whoever is needed for a work of the one asked is help. Not put as the plain question,
@@ -489,6 +495,26 @@ pub(crate) fn question(m: &Message) -> Option<Message> {
             }
             Put::new(m, Act::AskWh, "Be", STATE)?.taken(Role::Theme, m, theme)?.role(Role::Place, Ent::Asked)?.done()
         }
+        // "Where have you been all day?": where one was in the day that is still going on
+        (Act::AskWh, "Be") if l.is(Role::Theme, &Ent::Addressee) && asked(Role::Place) && attrs.aspect == Some(Aspect::Done) => {
+            Put::new(m, Act::AskWh, "Be", Attrs { tense: Some((Tense::Past, None)), ..STATE })?.role(Role::Theme, Ent::Addressee)?.role(Role::Place, Ent::Asked)?
+                .role(Role::Time, plain("Today")?)?.done()
+        }
+        // "What would you do about the boar?": what is to be done about a beast is whether one dares to kill it
+        (Act::AskWh, "Do") if you && !l.past() && asked(Role::Theme) && ware(Role::Patient).zip(legend::concept("Animal")).is_some_and(|(a, b)| dict::is_a(a, b)) => {
+            Put::new(m, Act::AskIf, "Kill", Attrs { modality: Modality::Can, ..Attrs::NONE })?.role(Role::Agent, Ent::Addressee)?.taken(Role::Patient, m, l.id(Role::Patient)?)?.done()
+        }
+        // "Would you walk with me to the forge?": to go beside the one who asks is to come along
+        (Act::Request | Act::AskIf, "Walk" | "Go" | "Run") if you && !l.past() && l.is(Role::Side, &Ent::Speaker) => {
+            Put::new(m, Act::Propose, "Go", Attrs::NONE)?.role(Role::Agent, Ent::Addressee)?.role(Role::Goal, Ent::Unknown)?.role(Role::Side, Ent::Speaker)?.done()
+        }
+        // "What's the food like at the tavern?": what is to be told of a thing at a place is how it is there
+        (Act::Request, "Tell") if you && l.is(Role::Recipient, &Ent::Speaker) && l.at(Role::Place).is_some() && matches!(l.at(Role::Topic), Some(Ent::Desc { of: None, .. } | Ent::Kind(_) | Ent::Entry(_))) => {
+            Put::new(m, Act::AskWh, "Be", STATE)?.taken(Role::Theme, m, l.id(Role::Topic)?)?.taken(Role::Place, m, l.id(Role::Place)?)?.role(Role::Quality, Ent::Asked)?.done()
+        }
+        // "What did you say about the well?": what one has to say of it is what one knows of it
+        (Act::AskWh, "Say" | "Tell") if you && asked(Role::Topic) && matches!(l.at(Role::Recipient), Some(Ent::Desc { concept, .. })
+            if legend::get(*concept).is_some_and(|e| matches!(e.class, legend::Class::Place | legend::Class::Thing | legend::Class::Material))) => known_of(m, l.id(Role::Recipient)?),
         // "Which town do you come from?"
         (Act::AskWh, "Come") if you && !l.past() && asked(Role::Source) => {
             Put::new(m, Act::AskWh, "Come", NOW)?.role(Role::Agent, Ent::Addressee)?.role(Role::Goal, Ent::Unknown)?.role(Role::Place, Ent::Asked)?.done()
@@ -679,22 +705,93 @@ fn named_asked(m: &Message) -> Option<&str> {
     }
 }
 
+/// The person one asks to be told of.
+fn told_of(m: &Message) -> Option<&str> {
+    let Node::Ev { concept, roles, .. } = m.nodes.first()? else { return None };
+    let l = Line { m, name: legend::name_of(*concept), roles, attrs: &NOW };
+    match l.at(Role::Topic)? {
+        Ent::Name(n) if m.act == Act::Request && l.name == "Tell" && l.is(Role::Agent, &Ent::Addressee) && l.is(Role::Recipient, &Ent::Speaker) => m.names.get(usize::from(*n)).map(String::as_str),
+        _ => None,
+    }
+}
+
+/// Whether the name in the line is of a person of the town, not of a place.
+fn of_a_person(m: &Message, g: &Ground) -> bool {
+    m.names.iter().any(|n| g.sim.world().people.iter().any(|p| p.name == *n || p.name.split_whitespace().next() == Some(n.as_str())))
+}
+
+/// "Is Kan a good man?": whether a person is good or bad is what one thinks of them.
+fn good_or_bad(m: &Message) -> Option<Message> {
+    let Node::Ev { concept, roles, attrs } = m.nodes.first()? else { return None };
+    let l = Line { m, name: legend::name_of(*concept), roles, attrs };
+    if m.act != Act::AskIf || l.name != "Be" || l.past() || attrs.negative || !matches!(l.kind(Role::Quality), Some("Good" | "Bad"))
+        || !matches!(l.at(Role::Theme), Some(Ent::Name(_))) || crate::answers::extra::core(m, roles) != 2 {
+        return None;
+    }
+    Put::new(m, Act::Request, "Tell", Attrs::NONE)?.role(Role::Agent, Ent::Addressee)?.role(Role::Recipient, Ent::Speaker)?.taken(Role::Topic, m, l.id(Role::Theme)?)?.done()
+}
+
+/// "What's the smith like?", "Is the baker a good man?": the one of a trade, where the one asked knows just one of it, is that person.
+fn of_one_known(m: &Message, g: &Ground, me: PersonId) -> Option<Message> {
+    let Node::Ev { concept, roles, attrs } = m.nodes.first()? else { return None };
+    let l = Line { m, name: legend::name_of(*concept), roles, attrs };
+    let role = match (m.act, l.name) {
+        (Act::Request, "Tell") => Role::Topic,
+        (Act::AskIf, "Be") if l.at(Role::Quality).is_some() => Role::Theme,
+        (Act::AskIf, "Feel") if l.at(Role::Quality).is_some() => Role::Agent,
+        (Act::AskIf, "Rely" | "Like") => Role::Patient,
+        _ => return None,
+    };
+    let id = l.id(role)?;
+    let Ent::Desc { concept: trade, of: None, given: true, count: None, .. } = l.at(role)? else { return None };
+    let mut of_it = g.sim.world().people.iter()
+        .filter(|p| crate::concepts::mcl_of_trade(&p.trade) == Some(*trade) && (p.id == me || g.soc.minds.relation(me, p.id).familiarity > 0));
+    let (one, None) = (of_it.next()?, of_it.next()) else { return None };
+    let mut put = m.clone();
+    let who = if one.id == me {
+        Ent::Addressee
+    } else {
+        put.names.push(one.name.clone());
+        Ent::Name(u8::try_from(put.names.len() - 1).ok()?)
+    };
+    put.nodes[usize::from(id.0)] = Node::En(who);
+    let put = put.canonical();
+    put.validate().ok()?;
+    Some(put)
+}
+
 /// The reading put as its plainer question.
 pub(crate) fn reading(r: &Reading, g: &Ground, me: PersonId) -> Option<Reading> {
     let tongue = crate::speech::default_tongue();
     let heard = tongue.heard(r).0;
     let here = g.stands.iter().find(|s| s.who == me).and_then(|s| s.place).map(|p| p.0);
     let put = kin_of_any(r).or_else(|| order(&heard, g, me)).or_else(|| of_ones_trade(&heard, g, me)).or_else(|| question(&heard));
+    let put = of_one_known(put.as_ref().unwrap_or(&heard), g, me).or(put);
+    let put = put.as_ref().or(Some(&heard)).filter(|m| of_a_person(m, g)).and_then(good_or_bad).or(put);
     let put = without_here(put.as_ref().unwrap_or(&heard), here).or(put)?;
-    let utt = match named_asked(&put) {
+    let utt = match told_of(&put) {
+        // of a person one asks to be told, as of a thing talked of
+        Some(name) => {
+            use lingua::say::{Np, Say};
+            Say::new(lingua::acts::Act::Request, lingua::concepts::Concept::Tell).agent(Np::Addressee).patient(Np::Speaker).thing(Np::Name(name.to_string())).plan().utt
+        }
+        None => match named_asked(&put) {
         // of a person one asks who it is, never what
         Some(name) => {
             use lingua::say::{Np, Say};
             Say::new(lingua::acts::Act::AskWh(lingua::acts::Wh::Who), lingua::concepts::Concept::Be).agent(Np::Name(name.to_string())).thing(Np::Asked).plan().utt
         }
         None => tongue.plan_of(&put, Register::Plain)?.utt,
+        },
     };
-    Some(Reading { utt, ..r.clone() })
+    let mut plainer = Reading { utt, ..r.clone() };
+    // the flat clause of a "be" with a place has no tense: the question goes along as it is meant
+    let past = |m: &Message| matches!(m.nodes.first(), Some(Node::Ev { attrs, .. }) if matches!(attrs.tense, Some((Tense::Past, _))));
+    if past(&put) && !past(&tongue.heard(&plainer).0) {
+        let c = plainer.utt.content.as_mut()?;
+        c.frame = Some(lingua::speech_plan::Frame { tense: Some(Tense::Past), aspect: None, modality: Modality::None, act: None, message: Some(Box::new(put)) });
+    }
+    Some(plainer)
 }
 
 #[cfg(test)]

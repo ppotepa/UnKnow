@@ -100,7 +100,9 @@ pub(crate) fn day_named(m: &Message) -> Option<Time> {
 /// doing, being somewhere or working, and the one it asks of is the addressee.
 pub(crate) fn asks(m: &Message) -> bool {
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
-    if !matches!(m.act, MAct::AskWh | MAct::AskIf) || attrs.negative || day_named(m).is_none() {
+    // what was is no plan
+    let past = matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _)));
+    if !matches!(m.act, MAct::AskWh | MAct::AskIf) || attrs.negative || past || day_named(m).is_none() {
         return false;
     }
     let who = |r: Role| {

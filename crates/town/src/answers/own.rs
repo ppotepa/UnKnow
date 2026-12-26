@@ -127,6 +127,13 @@ fn thing_is(a: &Arg, concepts: &[Concept]) -> bool {
 }
 
 /// Whether the message of the reading puts an event where the thing liked would be.
+/// Whether the line is of a thing it does not name ("What do you think of that?"), whatever was put for it since.
+fn of_no_thing(m: &lingua::mcl::Message) -> bool {
+    use lingua::mcl::{Ent, Node, Role};
+    matches!(m.nodes.first(), Some(Node::Ev { roles, .. }) if roles.iter()
+        .any(|(r, id)| matches!(r, Role::Theme | Role::Patient) && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Unknown))))
+}
+
 fn likes_a_doing(c: &Content) -> bool {
     use lingua::mcl::{Node, Role};
     c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(|m| match m.nodes.first() {
@@ -198,10 +205,10 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         (Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && trade::one_of_trade(c).is_some() => Some(Want::LikesOne(trade::one_of_trade(c)?)),
         // Of a thing the reader could not name ("What do you think of that?") it is no question of what is liked in general.
         (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee
-            && ![&c.patient, &c.thing].into_iter().any(|x| match x {
+            && (c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(of_no_thing) || ![&c.patient, &c.thing].into_iter().any(|x| match x {
                 Arg::Thing { concept, .. } => *concept != Concept::Thing,
                 x => act != Act::AskIf && *x == Arg::Asked,
-            }) => None,
+            })) => None,
         // "Have you ever been in love?" asks of the past: nothing held answers it, and a liking of now is no answer.
         (Act::AskWh(Wh::What) | Act::AskIf, Concept::Like) if c.agent == Arg::Addressee && !matches!(c.patient, Arg::Name(_)) && c.patient != Arg::Speaker && c.thing != Arg::Speaker
             && !c.frame.as_ref().and_then(|frame| frame.tense).is_some_and(|tense| tense == lingua::mcl::Tense::Past) => {

@@ -263,10 +263,10 @@ impl Chat {
                 reading.dialogue = Dialogue::DayAccount(day.resolve(now));
             }
         }
-        // A yesterday the listener holds nothing of is no failed recall: its own day answers, by the routine it keeps.
+        // A today or a yesterday the listener holds nothing of is no failed recall: its own day answers, by the routine it keeps.
         if let Dialogue::DayAccount(Some(day)) = reading.dialogue {
             let ask = crate::answers::own::Ask { me: listener, asker: u.speaker, now, reg: Register::Plain, g };
-            if self.organic.memory && day + 1 == now.day() && crate::answers::day::account_with_sources(&ask, &self.memory, day).is_empty() {
+            if self.organic.memory && day + 1 >= now.day() && crate::answers::day::account_with_sources(&ask, &self.memory, day).is_empty() {
                 reading.dialogue = Dialogue::Ordinary;
             }
         }

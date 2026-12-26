@@ -80,6 +80,9 @@ pub fn want_message(m: &Message) -> Option<Follow> {
         ("Tell", [(Role::Agent, who), (Role::Recipient, whom)]) if is(m, *who, Ent::Asked) && is(m, *whom, Ent::Addressee) => Some(Follow::Source),
         ("Tell", [(Role::Agent, who), (Role::Recipient, whom), (Role::Topic, what)]) if is(m, *who, Ent::Asked) && is(m, *whom, Ent::Addressee) && is(m, *what, Ent::Unknown) => Some(Follow::Source),
         ("Know", [(Role::Agent, who), (Role::Source, from)]) if is(m, *who, Ent::Addressee) && is(m, *from, Ent::Asked) => Some(Follow::Source),
+        // "How do you know?", with what is known left open
+        ("Know", [(Role::Agent, who), (Role::Cause | Role::Source | Role::Instrument, from), (Role::Topic, what)] | [(Role::Agent, who), (Role::Topic, what), (Role::Cause | Role::Source | Role::Instrument, from)])
+            if is(m, *who, Ent::Addressee) && is(m, *from, Ent::Asked) && is(m, *what, Ent::Unknown) => Some(Follow::Source),
         _ => None,
     }
 }
@@ -305,10 +308,14 @@ pub fn answer(a: &Ask, act: Option<Act>, c: Option<&Content>, m: Option<&Message
     let follow = m.and_then(want_message).or_else(|| want_content(act?, c))?;
     // "Who did it?" after news: the deed is in the news when the last line carries no event of its own
     let plan = a.again.filter(|p| said_message(p).is_some()).or(a.news.filter(|_| follow == Follow::Role(Role::Agent))).or(a.again)?;
+    if follow == Follow::Source {
+        // of the line said last, or, where that is no news ("I didn't lie to you."), of the news told before it
+        return [Some(plan), a.news].into_iter().flatten().find_map(|p| source_of(a, p, &told(said_message(p)?)?));
+    }
     let msg = said_message(plan)?;
     let t = told(msg)?;
     match follow {
-        Follow::Source => source_of(a, plan, &t),
+        Follow::Source => None,
         Follow::Role(role) => {
             let Some(Node::Ev { concept, .. }) = t.m.nodes.get(t.event) else { return None };
             let verb = lingua::concepts::Concept::ALL.iter().copied().find(|k| k.mcl() == *concept)?;
