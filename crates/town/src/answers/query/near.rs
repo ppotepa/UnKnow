@@ -126,7 +126,13 @@ fn not_done(q: &Query, question: &Message) -> Option<Found> {
     let denied = denied(q, question)?;
     let mut deed = world::Gist::new(lingua::mcl::legend::name_of(concept));
     deed.patient = world::Who::Someone;
-    if of_late || world::About::wrong(&deed) {
+    let wrong = world::About::wrong(&deed);
+    // "Have you ever insulted anyone?": a wrong done to nobody at all is denied with the plain no of `deeds::denied`
+    if wrong && !of_late && roles.iter().any(|(r, id)| matches!(r, Role::Patient | Role::Theme) && matches!(node(question, *id),
+        Some(Node::En(Ent::Desc { concept, count: None, qualities, of: None, given: false })) if qualities.is_empty() && matches!(lingua::mcl::legend::name_of(*concept), "Person" | "Thing"))) {
+        return None;
+    }
+    if of_late || wrong {
         return Some(denied);
     }
     // the deed becomes the clause of the remembering: every node moves up by two

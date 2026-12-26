@@ -78,8 +78,12 @@ fn liked(t: &Told) -> bool {
 
 /// "I feel lost since the rain ruined the crop.": a state of the speaker's that is not a good one, said as felt or with
 /// another clause, is met with sorrow; with no cause told, one who feels for the troubled asks what happened. One who says
-/// they were rude is making amends, and is told it is all right.
+/// they were rude is making amends, and is told it is all right. A state somebody can help with ("Today I'm exhausted.") is
+/// left to the help offered (`infer::meet`).
 fn feeling(t: &Told, m: &Message) -> Option<Reaction> {
+    if t.tr.infer && crate::infer::offer_in(m).is_some_and(|o| o != crate::infer::Offer::Help) {
+        return None;
+    }
     let joined = matches!(m.nodes.first(), Some(Node::Op { op: Op::After | Op::Because | Op::And | Op::Before, .. }));
     let states: Vec<_> = m.nodes.iter().filter_map(|n| {
         let Node::Ev { concept, roles, attrs } = n else { return None };
@@ -164,7 +168,8 @@ fn is_entry(key: u32, word: &str) -> bool {
     g.by_key(key).is_some_and(|n| g.node(n).id.ends_with(word))
 }
 
-/// "I had a quarrel with my neighbour.": a quarrel or a loss of the speaker's own is met with sorrow.
+/// "I had a quarrel with my neighbour.": a quarrel or a loss of the speaker's own is met with sorrow; of a thing lost it is
+/// also asked where, which the reaction to what is told does (`statement::sympathy`).
 fn fallen_out(m: &Message) -> Option<Reaction> {
     let fell = m.nodes.iter().any(|n| {
         let Node::Ev { concept, roles, attrs } = n else { return false };
@@ -175,7 +180,7 @@ fn fallen_out(m: &Message) -> Option<Reaction> {
             },
             other => Some(other),
         };
-        !attrs.negative && matches!(attrs.tense, Some((Tense::Past, _))) && matches!(what, Some("Quarrel" | "Lose"))
+        !attrs.negative && matches!(attrs.tense, Some((Tense::Past, _))) && (what == Some("Quarrel") || what == Some("Lose") && super::lost_someone(m))
             && is_speaker(at(m, roles, Role::Agent))
     });
     fell.then(|| plain(vec![acknowledge(Quality::Bad, Register::Plain)]))

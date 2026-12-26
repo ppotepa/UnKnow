@@ -62,6 +62,21 @@ fn event_of(c: &Content) -> Option<&'static str> {
     })
 }
 
+/// What a line asks the name of by what it is called ("What is the inn called?"), from its message: the flat content has no word for it.
+fn called(c: &Content) -> Option<Concept> {
+    use lingua::mcl::{legend, Ent, Node, Role};
+    let m = c.frame.as_ref()?.message.as_deref()?;
+    let Node::Ev { concept, roles, attrs } = m.nodes.first()? else { return None };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    if legend::name_of(*concept) != "Call" || attrs.negative || at(Role::Quality) != Some(&Node::En(Ent::Asked)) {
+        return None;
+    }
+    match at(Role::Patient).or_else(|| at(Role::Theme))? {
+        Node::En(Ent::Desc { concept, of: None, .. }) => lingua::concepts::from_mcl(*concept),
+        _ => None,
+    }
+}
+
 /// What the question wants, when it is one of this file's.
 pub(super) fn target(act: Act, c: &Content) -> Option<Target> {
     match act {
@@ -92,6 +107,11 @@ pub(super) fn target(act: Act, c: &Content) -> Option<Target> {
             Arg::Thing { concept: Concept::Town, .. } => Some(Target::TownCalled),
             Arg::Thing { concept, .. } => kinds_of(*concept).map(|k| Target::Kind(k, *concept)),
             _ => None,
+        },
+        Act::AskWh(Wh::What) if called(c).is_some() => match called(c)? {
+            Concept::Place => Some(Target::Called),
+            Concept::Town => Some(Target::TownCalled),
+            concept => kinds_of(concept).map(|k| Target::Kind(k, concept)),
         },
         Act::AskWh(Wh::What)
             if c.pred == Concept::Be && c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Place, .. }) =>

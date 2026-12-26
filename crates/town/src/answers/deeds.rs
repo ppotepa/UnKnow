@@ -59,12 +59,20 @@ pub(crate) fn denied(q: &Query, m: &Message, reg: Register) -> Option<Turn> {
         return None;
     }
     let plan = match (m.act, asked) {
-        (MAct::AskIf, _) if side == Side::Doer => negated(m, None, reg),
+        // "Have you ever insulted anyone?" names nobody: the no is bare
+        (MAct::AskIf, _) if side == Side::Doer && !of_any(m, roles) => negated(m, None, reg),
         (MAct::AskWh, Some(Role::Agent)) => negated(m, Some(Role::Agent), reg),
         _ => None,
     };
     let plan = plan.unwrap_or_else(|| Say::bare(Act::Refuse).register(reg).said());
     Some(super::canon::turn(vec![(plan, Basis::Inferred("own-past"))]))
+}
+
+/// Whether a deed is asked of with no more than anyone or anything it was done to.
+fn of_any(m: &Message, roles: &[(Role, NodeId)]) -> bool {
+    let mut whom = roles.iter().filter(|(r, _)| matches!(r, Role::Patient | Role::Theme | Role::Recipient)).filter_map(|(_, id)| m.nodes.get(usize::from(id.0))).peekable();
+    whom.peek().is_some() && whom.all(|n| matches!(n, Node::En(Ent::Unknown))
+        || matches!(n, Node::En(Ent::Desc { concept, count: None, qualities, of: None, given: false }) if qualities.is_empty() && matches!(legend::name_of(*concept), "Person" | "Thing")))
 }
 
 /// The question as a denied statement from the resident's side; with `nobody`, that role is filled by no person.

@@ -152,15 +152,22 @@ pub(super) fn realise_again<'a>(
     reply
 }
 
-/// The plan in a phrasing other than the plain one (`realize_phrased`, which keeps only what reads back the same), looked
-/// for from `phrase` on. None when `phrase` is 0 or the language has no other.
+/// Whether a text is another with nothing but words put before or after it ("Well, I'm well.", "I'm well, really."): it is said no
+/// other way.
+fn only_adds(text: &str, plain: &str) -> bool {
+    let bare = |s: &str| s.trim_end_matches(['.', '!', '?']).to_lowercase();
+    bare(text).contains(&bare(plain))
+}
+
+/// The plan in a phrasing other than the plain one (`realize_phrased`, which keeps only what reads back the same), looked for from
+/// `phrase` on. None when `phrase` is 0 or the language has no other.
 fn another(language: &dyn Tongue, plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Option<String> {
     let start = phrase.checked_sub(1)?;
     // the last form opens with "Say,", which starts a talk and leads no answer
     let others = lingua::voice::PHRASES - 2;
     let plain = language.realize_varied(plan, cx, var).text;
     (0..others).map(|k| language.realize_phrased(plan, cx, var, 1 + (start + k) % others))
-        .find(|said| said.lost.is_empty() && !said.text.is_empty() && said.text != plain)
+        .find(|said| said.lost.is_empty() && !said.text.is_empty() && !only_adds(&said.text, &plain))
         .map(|said| said.text)
 }
 

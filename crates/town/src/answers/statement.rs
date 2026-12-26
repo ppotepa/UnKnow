@@ -162,6 +162,10 @@ fn sympathy(t: &Told, msg: &Message) -> Option<Reaction> {
     if msg.act != MAct::Assert || negative(msg) {
         return None;
     }
+    // "Today I'm exhausted.": what somebody can help with is met with that help (`infer::meet`)
+    if t.tr.infer && crate::infer::offer_in(msg).is_some_and(|o| o != crate::infer::Offer::Help) {
+        return None;
+    }
     // A thing lost is left to the older reaction, which is as sorry and asks where; a person lost is only mourned.
     let lost = matches!(msg.nodes.first(), Some(Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Lose");
     if lost && !lost_someone(msg) {

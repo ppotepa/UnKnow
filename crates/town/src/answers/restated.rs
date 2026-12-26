@@ -369,7 +369,8 @@ fn use_of(m: &Message, l: &Line, core: usize) -> Option<Message> {
     Put::new(m, Act::AskWh, "Use", NOW)?.role(Role::Agent, Ent::Unknown)?.role(Role::Theme, kind)?.role(Role::Purpose, Ent::Asked)?.done()
 }
 
-/// Whether what is called safe or dangerous is a way of the town, or going about on one.
+/// Whether what is called safe or dangerous is going about in the town. A road, a forest or another place asked about by
+/// itself is answered of that place.
 fn over_the_ways(m: &Message, l: &Line) -> bool {
     let place = |e: &Ent| match e {
         Ent::Place(_) => true,
@@ -381,7 +382,7 @@ fn over_the_ways(m: &Message, l: &Line) -> bool {
             && roles.iter().all(|(r, id)| *r == Role::Agent || matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(e)) if place(e) || *e == Ent::Unknown || matches!(e, Ent::Desc { concept, .. } if legend::get(*concept).is_some_and(|x| x.class == legend::Class::Time)))),
         _ => false,
     };
-    l.at(Role::Theme).is_some_and(place) || l.id(Role::Topic).is_some_and(going)
+    l.id(Role::Topic).is_some_and(going)
 }
 
 /// People of no kind in particular and none that were spoken of.
@@ -554,7 +555,7 @@ pub(crate) fn question(m: &Message) -> Option<Message> {
         (Act::AskWh, _) if asked(Role::Purpose) && !l.past() && l.at(Role::Agent).is_none_or(|a| *a == Ent::Unknown || l.kind(Role::Agent) == Some("Person") && at_large(a)) => {
             use_of(m, &l, crate::answers::extra::core(m, roles))
         }
-        // "Is it safe to walk the roads after dark?", "Are the roads safe?": the safety of the ways of the town is that of the town
+        // "Is it safe to walk the roads after dark?": the safety of going about in the town is that of the town
         (Act::AskIf, "Seem" | "Be" | "Feel") if !l.past() && matches!(l.kind(Role::Quality), Some("Safe" | "Dangerous")) && over_the_ways(m, &l) => {
             let town = Ent::Desc { concept: legend::concept("Town")?, count: None, qualities: Vec::new(), of: None, given: true };
             Put::new(m, Act::AskIf, "Be", STATE)?.role(Role::Theme, town)?.role(Role::Quality, plain(l.kind(Role::Quality)?)?)?.done()

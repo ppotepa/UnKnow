@@ -75,7 +75,7 @@ pub(in crate::reply) fn is_thing(a: &Arg, concept: Concept) -> bool {
 /// A need of rest or sleep, alone ("I need to rest") or joined to a feeling ("I am tired and I need to rest").
 pub(in crate::reply) fn needs_rest(c: &Content) -> bool {
     let own = |k: &Content| k.agent == Arg::Speaker && !k.neg && k.pred == Concept::Need && (is_thing(&k.place, Concept::Rest) || is_thing(&k.thing, Concept::Rest) || is_thing(&k.thing, Concept::Sleep));
-    own(c) || c.link.as_ref().is_some_and(|l| l.others.iter().any(own))
+    own(c) || c.link.as_ref().is_some_and(|l| l.others.iter().any(own)) || c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(crate::infer::needs_rest)
 }
 
 /// What ten coins buy of what the seller keeps for sale: the most that the coins reach (one, with its price, when

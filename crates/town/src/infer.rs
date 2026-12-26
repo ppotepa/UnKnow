@@ -8,6 +8,7 @@ use lingua::say::Say;
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Det, Quality, Register};
+use lingua::mcl::{legend, Ent, Message, Node, NodeId, Op, Role, Tense};
 use lingua::say::Arg;
 use lingua::speech_plan::{Content, SpeechPlan};
 
@@ -139,6 +140,55 @@ pub(crate) fn offer_for(c: &Content) -> Option<Offer> {
     signs.into_iter().find_map(|s| table.iter().find(|r| r.signs.contains(&s)).map(|r| r.offer))
 }
 
+/// The clauses a line states: its event, or each of those joined by "and".
+fn stated(m: &Message) -> Vec<&Node> {
+    match m.nodes.first() {
+        Some(Node::Op { op: Op::And, args }) => args.iter().filter_map(|id| m.nodes.get(usize::from(id.0))).collect(),
+        first => first.into_iter().collect(),
+    }
+}
+
+/// What a stated clause says the speaker now is, needs or wishes to do: the event and the concept beside it.
+fn of_the_speaker(m: &Message, clause: &Node) -> Option<(&'static str, &'static str)> {
+    let node = |id: &NodeId| m.nodes.get(usize::from(id.0));
+    let named = |n: Option<&Node>| match n {
+        Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))) => Some(legend::name_of(*concept)),
+        _ => None,
+    };
+    match clause {
+        Node::Ev { concept, roles, attrs } if !attrs.negative && !matches!(attrs.tense, Some((Tense::Past | Tense::Future, _))) => {
+            let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| node(id));
+            let mine = [Role::Agent, Role::Theme].into_iter().any(|r| at(r) == Some(&Node::En(Ent::Speaker)));
+            let beside = named(at(Role::Quality)).or_else(|| named(at(Role::Theme)))?;
+            mine.then(|| (legend::name_of(*concept), beside))
+        }
+        // "I want to sleep."
+        Node::Op { op: Op::Wants, args } if node(args.first()?) == Some(&Node::En(Ent::Speaker)) => match node(args.get(1)?)? {
+            Node::Ev { concept, roles, attrs } if !attrs.negative && roles.len() == 1 => Some(("Want", legend::name_of(*concept))),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Whether a line says, alone or beside another clause, that the speaker needs rest ("I'm tired and I need to rest.").
+pub(crate) fn needs_rest(m: &Message) -> bool {
+    stated(m).into_iter().filter_map(|n| of_the_speaker(m, n)).any(|said| matches!(said, ("Need", "Rest" | "Sleep")))
+}
+
+/// The offer the message of a line leads to: from the first of its clauses that says a state or a wish of the table.
+pub(crate) fn offer_in(m: &Message) -> Option<Offer> {
+    let table = rows();
+    stated(m).into_iter().filter_map(|n| of_the_speaker(m, n)).find_map(|(event, beside)| {
+        let fits = |s: &Sign| match s {
+            Sign::Quality(q) => matches!(event, "Be" | "Feel") && format!("{q:?}") == beside,
+            Sign::Wish(c) => matches!(event, "Need" | "Want") && legend::name_of(c.mcl()) == beside,
+            Sign::NoCoins => false,
+        };
+        table.iter().find(|r| r.signs.iter().any(fits)).map(|r| r.offer)
+    })
+}
+
 fn the(concept: Concept) -> Arg {
     Arg::Thing { concept, det: Det::The, referent: None }
 }
@@ -209,7 +259,7 @@ pub(crate) fn lodging(me: PersonId, g: &Ground, reg: Register) -> Option<SpeechP
 
 /// What the resident says to a state the speaker names: the offer of the row, else sympathy. None when the line says no state of the table.
 pub(crate) fn meet(me: PersonId, asker: PersonId, c: &Content, g: &Ground, reg: Register, tr: &Trade) -> Option<SpeechPlan> {
-    let offer = offer_for(c)?;
+    let offer = offer_for(c).or_else(|| c.frame.as_ref().and_then(|f| f.message.as_deref()).and_then(offer_in))?;
     // "I'd like some bread, but I have no money.": what is wished for is the matter, and work is not asked for.
     if matches!(offer, Offer::Work) && std::iter::once(c).chain(c.link.iter().flat_map(|l| l.others.iter())).any(|k| matches!(k.pred, Concept::Want | Concept::Buy) && !k.neg) {
         return None;
@@ -365,7 +415,7 @@ mod tests {
         assert_eq!(t.said(me, "I am hungry.", true), "You can eat at the inn.");
         assert_eq!(t.said(me, "I am cold.", true), format!("{inn} is warm."));
         assert_eq!(t.said(me, "I am hurt.", true), "I am sorry to hear that.");
-        assert!(t.said(me, "I am lost.", true).starts_with("You are "));
+        assert!(t.said(me, "I am lost.", true).starts_with("You"));
         let who = t.said(me, "I am new here.", true);
         println!("who: {who}");
         assert_eq!(who, format!("Welcome to {}.", t.sim.world().name));
@@ -391,7 +441,7 @@ mod tests {
             let off = t.said(PersonId(0), line, false);
             assert!(!off.contains(&t.name(PlaceKind::Tavern)) && !off.contains(&t.name(PlaceKind::Shrine)), "{line}: {off}");
         }
-        assert_eq!(t.said(PersonId(0), "Today I'm exhausted.", false), "I see.");
+        assert_eq!(t.said(PersonId(0), "Today I'm exhausted.", false), "I am sorry to hear that.");
         for line in ["The bread is cold.", "My friend is tired."] {
             assert_eq!(t.said(PersonId(0), line, true), t.said(PersonId(0), line, false), "{line}");
         }

@@ -25,7 +25,8 @@ pub(super) fn react(t: &Told, r: &Reading, msg: &Message, ctx: &Context) -> Opti
         // never a bare "Yes." or "No.": the short of patience send the speaker off, the others say the line back denied
         Kind::Insult | Kind::Accusation if character.patience <= SHORT_PATIENCE => fixed(Response::GoAway, Register::Curt, Basis::Inferred("grudge")),
         Kind::Insult => said(stance::denial(t, msg).unwrap_or_else(|| stance::rude(t))),
-        Kind::Accusation => own_past(t, r, ctx).unwrap_or_else(|| said(stance::denial(t, msg).unwrap_or_else(|| stance::rude(t)))),
+        // a hiding is granted by one who has just refused to say, and denied by the others
+        Kind::Accusation => super::concealing(t, msg).or_else(|| own_past(t, r, ctx)).unwrap_or_else(|| said(stance::denial(t, msg).unwrap_or_else(|| stance::rude(t)))),
         Kind::Praise => fixed(Response::Appreciate, t.reg, Basis::Formula),
         Kind::Thanks | Kind::Apology | Kind::LieFound => return None,
     };

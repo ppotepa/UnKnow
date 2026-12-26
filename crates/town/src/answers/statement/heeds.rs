@@ -156,17 +156,18 @@ pub(crate) fn react(t: &Told, m: &Message) -> Option<Reaction> {
             };
             Some(plain(std::iter::once(sorry()).chain(next).collect()))
         }
-        // "I need a good knife.", said to one who sells knives.
+        // "I need a good knife.", said to one who sells knives; what the town keeps by the piece is answered from the stock, with its price
         "Need" if i && !past => {
-            let wanted = thing(Role::Theme).filter(|c| sells(t, *c))?;
+            let counted = |c: Concept| lingua::concepts::from_mcl(c).and_then(|w| crate::reply::kind_for(w, t.me, t.g, true)).is_some() && t.g.living.is_some();
+            let wanted = thing(Role::Theme).filter(|c| sells(t, *c) && !counted(*c))?;
             let offer = put(t, "Offer", &format!("n0 Ev Sell agent:n1 recipient:n2 theme:n3 t:now m:can | n1 En speaker | n2 En addressee | n3 En D {}", legend::name_of(wanted)), None)?;
             Some(plain(vec![offer]))
         }
         // "I can lend you five coins."
         "Lend" | "Give" if i && !past && proposed && at(Role::Recipient) == Some(&Ent::Addressee) => Some(offered(t, thing(Role::Theme))),
-        // "My father died.", "I lost my ring."
+        // "My father died.", "I lost my brother."
         "Die" if [Role::Agent, Role::Theme, Role::Patient].into_iter().any(mine) && !i => Some(plain(vec![sorry()])),
-        "Lose" if i && mine(Role::Theme) => Some(plain(vec![sorry()])),
+        "Lose" if i && mine(Role::Theme) && super::lost_someone(m) => Some(plain(vec![sorry()])),
         // "I have a problem with my neighbour."
         "Have" if i && kind(Role::Theme) == Some("Trouble") => Some(plain(vec![asks(t, "n0 Ev Happen topic:n1 t:past | n1 En asked")?])),
         // "I have a letter for you."
