@@ -110,7 +110,8 @@ fn form(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
             Form::Decline { item, today: has("time") }
         }
         "take-single" => Form::TakeSingle,
-        "take-count" => Form::TakeCount(count()?),
+        "take-count" if has("purchase") => Form::TakeCount(count()?),
+        "take-count" => Form::QuantityOnly(count()?),
         "take-selected" => Form::TakeSelected,
         "price" if has("selection") => Form::PriceSelected,
         "take-named" => {

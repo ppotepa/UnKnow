@@ -70,12 +70,15 @@ fn work_is_asked_for_in_every_form_and_gets_the_answer_of_the_plain_question() {
 }
 
 #[test]
-fn a_bare_count_after_a_price_buys_that_many_and_alone_it_is_asked_about() {
+fn a_bare_count_after_a_price_is_requoted_and_alone_it_is_asked_about() {
     crate::kept_tests::on_kept(|| {
     let mut s = keeper();
     s.apply("How much is a candle?");
     let two = said(&s.apply("Two, please."));
-    assert_eq!(two, ["Here you are."], "{two:?}");
+    assert!(matches!(two.as_slice(), [t] if t.contains("two candles") && t.contains("coins")), "{two:?}");
+    assert_eq!(s.town.life.chat().counters().sales, 0);
+    assert_eq!(said(&s.apply("I'll take two.")), ["Here you are."]);
+    assert_eq!(s.town.life.chat().counters().sales, 1);
     assert_eq!(said(&keeper().apply("Two, please.")), ["Which one do you mean?"]);
     })
 }
@@ -132,13 +135,17 @@ fn a_need_of_a_ware_not_kept_is_denied_as_the_question_of_having_it_is() {
 }
 
 #[test]
-fn two_please_after_a_countered_price_is_the_sale_of_two() {
+fn two_please_after_a_countered_price_waits_for_assent() {
     crate::kept_tests::on_kept(|| {
     let mut s = keeper();
     s.apply("Do you have candles?");
     s.apply("How much is a candle?");
     assert_eq!(said(&s.apply("I will give you one coin.")), ["The candle costs 7 coins."]);
-    assert_eq!(said(&s.apply("Two, please.")), ["Here you are."]);
+    let two = said(&s.apply("Two, please."));
+    assert!(matches!(two.as_slice(), [t] if t.contains("two candles") && t.contains("14 coins")), "{two:?}");
+    assert_eq!(s.town.life.chat().counters().sales, 0);
+    assert_eq!(said(&s.apply("I'll take two.")), ["Here you are."]);
+    assert_eq!(s.town.life.chat().counters().sales, 1);
     })
 }
 

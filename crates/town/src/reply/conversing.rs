@@ -66,7 +66,7 @@ pub(super) fn dialogue_ground(dialogue: Dialogue) -> crate::basis::Basis {
     use crate::basis::Basis as B;
     match dialogue {
         Dialogue::Ordinary => B::Unset,
-        Dialogue::Take(_) | Dialogue::Select(_) | Dialogue::Unquoted | Dialogue::QuoteSize { .. } | Dialogue::CheckPrice { .. }
+        Dialogue::Take(_) | Dialogue::Select(_) | Dialogue::Unquoted | Dialogue::Requote { .. } | Dialogue::QuoteSize { .. } | Dialogue::CheckPrice { .. }
         | Dialogue::Payment(_) | Dialogue::DeclineItem(_) | Dialogue::DeliveryOffer { .. } | Dialogue::WhichItem | Dialogue::Prices
         | Dialogue::Withdraw | Dialogue::AskedToBuy | Dialogue::Referral { .. } => B::World("trade"),
         Dialogue::StockReason(_) | Dialogue::WaresReason | Dialogue::Invite { .. } => B::World("stock"),
@@ -216,6 +216,15 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
                 return turn;
             }
             R::Decline
+        }
+        // A later quote, a different customer or lost stock cannot supply the missing item.
+        Dialogue::Requote { offer, requested } => {
+            if tr.open == [offer] && open_quote(g, me, asker) == Some(offer) {
+                if let Some((plan, delay)) = priced_count(offer, requested, g, reg, slowness(me, g), tr.stock()) {
+                    return Turn::one(plan, None, delay);
+                }
+            }
+            R::WhichItem
         }
         Dialogue::QuoteSize { offer, requested } if Some(offer) == open_quote(g, me, asker) && tr.open.contains(&offer) => {
             let item = g.living.and_then(|l| l.things.get(offer.thing)).and_then(|t| concept_of(t.kind));

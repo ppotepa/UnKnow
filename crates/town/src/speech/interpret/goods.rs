@@ -66,6 +66,21 @@ impl OneTurn<'_> {
                     (self.chat.tongue().move_check_lot(item, u32::from(offer.qty), proposed), Dialogue::CheckPrice { offer, proposed }),
                 _ => self.price_of_salient(Dialogue::WhichItem),
             },
+            // The speaker supplied a quantity. Only a separate act can accept the price.
+            Form::QuantityOnly(n) => {
+                reading.before.information_only = true;
+                let count = order::bare_count(n);
+                let focused = exchange.focused().filter(|(offer, _)| {
+                    current.is_some_and(|c| c.open == [*offer]) && attention(&analysis) >= TRACK_REFERENCE
+                        && reply::sale_stands(self.g, self.listener, offer.thing, offer.qty)
+                });
+                match focused {
+                    Some((offer, _)) => (count, Dialogue::Requote { offer, requested: n }),
+                    None if matches!(trading, Anchor::Buyer { interested: true, .. }) =>
+                        self.counted(n).unwrap_or((count, Dialogue::WhichItem)),
+                    None => (count, Dialogue::WhichItem),
+                }
+            }
             Form::HighPrice | Form::TakeSingle | Form::GiveCoins(_) | Form::Counter(_) | Form::TakeCount(_) => {
                 match exchange.focused() {
                     Some((offer, item)) if attention(&analysis) >= TRACK_REFERENCE => match form {

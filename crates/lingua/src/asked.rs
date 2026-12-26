@@ -34,6 +34,8 @@ pub enum Form {
     TakeSingle,
     TakeNamed { item: Concept, count: Option<u32> },
     TakeCount(u32),
+    /// A count without an instruction to take the goods.
+    QuantityOnly(u32),
     TakeSelected,
     /// "How much is the second one?": the price of one of the things spoken of, picked by its place or its price.
     PriceSelected,
@@ -95,7 +97,7 @@ impl Form {
         matches!(self,
             Self::Topic(_) | Self::Nominal(_) | Self::Continue | Self::ReportAnswer |
             Self::Repeat | Self::Why | Self::Where | Self::WhyTrade(_) | Self::All | Self::Rephrase |
-            Self::TakeSelected | Self::PriceSelected | Self::TakeSingle | Self::TakeCount(_) | Self::HighPrice | Self::CheckPrice(_) |
+            Self::TakeSelected | Self::PriceSelected | Self::TakeSingle | Self::TakeCount(_) | Self::QuantityOnly(_) | Self::HighPrice | Self::CheckPrice(_) |
             Self::Route { destination: None, .. } | Self::Route { query: Route::Continue, .. } |
             Self::SiteHours(_) | Self::SiteOwner | Self::Residence(Residence::There) | Self::Goods { item: None, .. } |
             Self::Goods { action: Goods::CheckQuantity, .. } |

@@ -109,7 +109,7 @@ fn count_meant(utt: &Utterance, form: Option<Form>, asked: bool, price: u32, ord
 }
 
 /// A count asked with no thing, which prices that count of the open quote (`reply::names_a_count`).
-fn bare_count(n: u32) -> Analysis {
+pub(super) fn bare_count(n: u32) -> Analysis {
     let mut c = Content::new(Concept::Have);
     c.agent = Arg::Speaker;
     c.qty = Some(n);

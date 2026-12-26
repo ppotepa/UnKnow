@@ -363,23 +363,34 @@ pub(super) fn come_down(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Gr
 #[allow(clippy::too_many_arguments)]
 pub(super) fn requote(me: PersonId, asker: PersonId, count: u32, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: StockView) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     let q = open_quote(g, me, asker)?;
-    let (kind, concept, _) = standing(me, asker, &q, g, tr)?;
+    let (plan, delay) = priced_count(q, count, g, reg, slow, tr)?;
     ctx.mention(RefKind::Thing(q.thing.0));
+    Some((plan, None, delay))
+}
+
+/// Price only. Both callers have checked the same live offer against the speaker and listener.
+pub(super) fn priced_count(q: Quote, count: u32, g: &Ground, reg: Register, slow: u32, tr: StockView) -> Option<(SpeechPlan, u32)> {
+    let (me, asker) = (q.me, q.asker);
+    let (kind, concept, _) = standing(me, asker, &q, g, tr)?;
+    // A repeat keeps the exact agreed total, even if a unit price would round down.
+    if (1..=99).contains(&count) && count == u32::from(q.qty) {
+        return Some((cost_plan(concept, q.thing, q.qty, q.coins, reg), 4 + slow));
+    }
     if count == 0 || count > 99 {
-        return Some((answers::nonanswer::not_followed(None, reg), None, 2 + slow));
+        return Some((answers::nonanswer::not_followed(None, reg), 2 + slow));
     }
     let stock = sale_stock(g, me, kind);
     if stock < count {
-        return Some((Say::new(Act::Refuse, Concept::Have).agent(Np::Speaker).qty(stock).register(reg).plan(), None, 3 + slow));
+        return Some((Say::new(Act::Refuse, Concept::Have).agent(Np::Speaker).qty(stock).register(reg).plan(), 3 + slow));
     }
     // A price the seller came down to stands: the count is priced at that unit price (the sale waits for "yes": a bare count
     // carries no binding for the deed, `speech/interpret.rs::Binding`).
     if ask_for(kind, q.qty, stock, me, asker, g, tr).is_some_and(|ask| q.coins < ask) {
         let unit = q.coins / u32::from(q.qty.max(1));
-        return Some((cost_plan(concept, q.thing, count as u16, unit * count, reg), None, 4 + slow));
+        return Some((cost_plan(concept, q.thing, count as u16, unit * count, reg), 4 + slow));
     }
     let coins = ask_for(kind, count as u16, stock, me, asker, g, tr)?;
-    Some((cost_plan(concept, q.thing, count as u16, coins, reg), None, 4 + slow))
+    Some((cost_plan(concept, q.thing, count as u16, coins, reg), 4 + slow))
 }
 
 /// A line that names a count and no thing, asking to have it: "Three, please." The one rule of a bare count; with a price open

@@ -544,3 +544,142 @@ fn two_conflicting_reports_are_told_as_two_reports_with_the_resident_apart_and_n
     assert_eq!((link.others.len(), link.others[0].pred, link.others[0].neg), (1, lingua::concepts::Concept::Tell, true), "the second denies it");
     assert!(crate::reply::Turn::of(vec![plan], 0, None, 0).parts.iter().all(|part| crate::reply::breach(part, Some(world::Evidence::Told)).is_none()));
 }
+
+fn count_counter() -> Fix {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(crate::features::Organic { orders: true, turns: true, ..conversation_on() });
+    f.life.set_lab(true);
+    f
+}
+
+/// The keeper owns the counter's loaves. The grain helper counts the inn's coins instead.
+fn count_balances(f: &mut Fix) -> (u32, u32, u32, u32, u32) {
+    use crate::ledger::Account;
+    let (visitor, host) = (f.visitor, f.host);
+    let seller = f.things().ledger.coins(Account::Person(host));
+    (f.life.chat.counters.sales, coins_of(f, visitor), seller, f.stock_of(visitor, Kind::Loaf), f.stock_of(host, Kind::Loaf))
+}
+
+#[test]
+fn acknowledge_requires_coverage() {
+    // The amount is not a purchase, whether or not it happens to match the standing offer.
+    for (price, amount, assent) in [
+        ("How much for two loaves?", "Two.", "Yes."),
+        ("How much for one loaf?", "Two, please.", "I'll take two."),
+        ("How much for two loaves?", "2.", "Two loaves, please."),
+    ] {
+        let mut f = count_counter();
+        assert!(asked(&mut f, price).contains("coins"));
+        let before = count_balances(&mut f);
+        let (sales, buyer, seller, owned, shelf) = before;
+        f.say(amount, Volume::Say, Some(f.host));
+        let p = f.life.chat.pending.iter().find(|p| p.me == f.host && p.speaker == f.visitor).expect("a reply");
+        assert!(p.before.information_only && p.before.binding.is_none(), "{amount}");
+        assert!(matches!(p.dialogue, reply::Dialogue::Requote { requested: 2, .. }), "{:?}", p.dialogue);
+        assert!(f.wait(14).iter().any(|s| cost_of(s) == Some(3)), "{price} / {amount}");
+        assert_eq!(count_balances(&mut f), before);
+        assert!(!f.life.take_deed_trace().iter().any(|t| matches!(t.deed, Deed::Sell { .. })));
+        let index = f.life.chat.conv_of(f.host, f.visitor).unwrap();
+        let offers = &f.life.chat.convs[index].open;
+        assert!(matches!(offers.as_slice(), [q] if q.qty == 2 && q.coins == 3), "{offers:?}");
+        let _ = asked(&mut f, assent);
+        let paid = (sales + 1, buyer - 3, seller + 3, owned + 2, shelf - 2);
+        assert_eq!(count_balances(&mut f), paid, "{assent}");
+        let _ = asked(&mut f, "Yes.");
+        assert_eq!(count_balances(&mut f), paid, "a second yes cannot pay again");
+        assert_eq!(f.life.take_deed_trace().iter().filter(|t| matches!(t.deed, Deed::Sell { qty: 2, coins: 3, .. })
+            && t.outcome == DeedOutcome::Applied).count(), 1);
+    }
+}
+
+#[test]
+fn acknowledge_requires_coverage_of_one_current_offer() {
+    for case in ["changed", "empty", "another buyer", "conflict", "expired", "zero"] {
+        let mut f = count_counter();
+        assert!(asked(&mut f, "How much for two loaves?").contains("coins"));
+        let ci = f.life.chat.conv_of(f.host, f.visitor).unwrap();
+        let quote = f.life.chat.convs[ci].quote.unwrap();
+        if case == "conflict" {
+            f.life.chat.convs[ci].open.insert(0, Quote { qty: 1, ..quote });
+        }
+        if case == "expired" {
+            f.sim.advance(STALE as u32 + 1);
+            let at = f.host_stand();
+            f.life.set_visitors(vec![Stand { who: f.visitor, ..at }], 0);
+        }
+        f.say(if case == "zero" { "0." } else { "Two." }, Volume::Say, Some(f.host));
+        // Change the offer between hearing and the reply, when terms have to be checked again.
+        if case == "empty" {
+            let things = &mut f.things().things;
+            let qty = things.get(quote.thing).unwrap().qty;
+            things.consume(quote.thing, qty).unwrap();
+        } else if matches!(case, "changed" | "another buyer") {
+            let revised = if case == "changed" { Quote { coins: quote.coins + 1, ..quote } }
+                else { Quote { asker: PersonId(f.visitor.0 + 1), ..quote } };
+            f.life.chat.convs[ci].quote = Some(revised);
+            f.life.chat.convs[ci].open = vec![revised];
+        }
+        let before = count_balances(&mut f);
+        let visitor = f.visitor;
+        let reply: Vec<_> = f.wait(14).into_iter().filter(|s| s.utter.to == Some(visitor)).collect();
+        assert!(reply.iter().all(|s| s.plan.utt.act != Act::Accept && cost_of(s).is_none()), "{case}");
+        if case != "zero" {
+            assert!(reply.iter().any(|s| s.plan.utt.act == Act::Clarify), "{case}: {:?}", texts(reply));
+        }
+        assert_eq!(count_balances(&mut f), before, "{case}");
+        assert!(!f.life.take_deed_trace().iter().any(|t| matches!(t.deed, Deed::Sell { .. })), "{case}");
+    }
+}
+
+#[test]
+fn acknowledge_requires_coverage_of_the_goods_and_stops_asking() {
+    let mut f = count_counter();
+    let before = count_balances(&mut f);
+    let _ = asked(&mut f, "Hello.");
+    let statement = asked(&mut f, "I was at the inn yesterday.");
+    assert!(statement.contains("I see."), "{statement}");
+    for line in ["Two.", "Two, please."] {
+        let question = asked(&mut f, line);
+        assert!(question.contains("Which one"), "{line} => {question}");
+    }
+    let end = asked(&mut f, "Two.");
+    assert!(!end.contains('?') && end.to_lowercase().contains("news"), "{end}");
+    assert_eq!(count_balances(&mut f), before);
+    let mut f = count_counter();
+    let (me, buyer) = (f.host, f.visitor);
+    f.life.chat.turns.asked_quantity(me, buyer, f.sim.now(), 1, "How many loaves?", Some(Concept::Bread), (20, 40));
+    let before = count_balances(&mut f);
+    let price = asked(&mut f, "Two, please.");
+    assert!(price.contains("3 coins"), "{price}");
+    assert!(f.life.chat.turns.bound().iter().any(|q| q.topic == Some(Concept::Bread) && q.qty == 2 && q.unit.is_none()));
+    assert_eq!(count_balances(&mut f), before);
+    let mut f = count_counter();
+    let (me, buyer) = (f.host, f.visitor);
+    f.life.chat.turns.asked_quantity(me, buyer, f.sim.now(), 1, "How many bags of flour?", Some(Concept::Flour), (20, 40));
+    let before = count_balances(&mut f);
+    let _ = asked(&mut f, "Two bags.");
+    assert!(f.life.chat.turns.bound().iter().any(|q| q.topic == Some(Concept::Flour) && q.qty == 2 && q.unit == Some(Concept::Bag)));
+    assert_eq!(count_balances(&mut f), before);
+}
+
+#[test]
+fn acknowledge_requires_coverage_for_the_addressed_buyer() {
+    let mut f = count_counter();
+    let (me, buyer) = (f.host, f.visitor);
+    let other = PersonId(buyer.0 + 1);
+    let at = f.host_stand();
+    let near = |who| Stand { who, ..at };
+    f.life.set_visitors(vec![near(buyer), near(other)], 0);
+    assert!(asked(&mut f, "How much for two loaves?").contains("coins"));
+    let ci = f.life.chat.conv_of(me, buyer).unwrap();
+    let original = f.life.chat.convs[ci].open.clone();
+    let before = count_balances(&mut f);
+    let id = f.life.chat.fresh_id();
+    let u = Utter { id, speaker: other, from: near(other), text: "Two.".to_string(), volume: Volume::Say, to: Some(me) };
+    let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
+    f.life.say(u, &mut cx);
+    let answers = f.wait(14);
+    assert!(answers.iter().any(|s| s.utter.to == Some(other) && s.plan.utt.act == Act::Clarify));
+    assert_eq!(f.life.chat.convs[ci].open, original);
+    assert_eq!(count_balances(&mut f), before);
+}

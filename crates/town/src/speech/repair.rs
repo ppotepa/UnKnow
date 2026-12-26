@@ -346,9 +346,13 @@ impl Chat {
     pub(super) fn read_repair(&mut self, p: &Pending, now: GameTime, g: &Ground<'_>, g2: &Ground<'_>, open: &[Quote], surface: &str) -> RepairRead {
         let found = self.find_repair(p, now, g, g2, open, surface);
         // The run of lines a resident could not follow in a talk with the visitor (`ladder`).
-        if self.mode == SpeechMode::Organic && p.dialogue == reply::Dialogue::Ordinary && !g.resident(p.speaker) && !p.looking {
-            let missed = found.hush || found.gap.is_some() || found.repair.as_ref().is_some_and(|words| words.asks) || p.heard.readings.is_empty()
-                || found.word.is_none() && !reply::side_words_only(&p.heard, p.heard.readings.first());
+        if self.mode == SpeechMode::Organic && !g.resident(p.speaker) && !p.looking {
+            let missing_item = p.dialogue == reply::Dialogue::WhichItem
+                && p.heard.readings.first().is_some_and(|r| reply::names_a_count(r.utt.act, r.utt.content.as_ref()));
+            // The third miss offers a way out. A successful turn breaks the run, including a named purchase.
+            let missed = missing_item || p.dialogue == reply::Dialogue::Ordinary
+                && (found.hush || found.gap.is_some() || found.repair.as_ref().is_some_and(|words| words.asks) || p.heard.readings.is_empty()
+                    || found.word.is_none() && !reply::side_words_only(&p.heard, p.heard.readings.first()));
             if let Some(conv) = self.convs.iter_mut().find(|c| c.id == p.conv) {
                 conv.manner.count_miss(p.me, missed);
             }

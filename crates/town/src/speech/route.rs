@@ -382,7 +382,8 @@ impl Chat {
         };
         for (turn, (i, looking)) in chosen.into_iter().enumerate() {
             let me = heard_by[i].0;
-            let Some(analysis) = heard_by[i].2.clone() else { continue };
+            let Some(mut analysis) = heard_by[i].2.clone() else { continue };
+            let mut reading = readings.iter_mut().find(|(who, _)| *who == me).map(|(_, r)| std::mem::take(r)).unwrap_or_default();
             // Audible words stop silence prompts. Only an understood move can change the topic.
             if organic && self.organic.turns && !g.resident(u.speaker) {
                 let understood = heard_by[i].1.understood;
@@ -398,20 +399,44 @@ impl Chat {
                 // A bare count fills the one open quantity role (no purchase, no unit conversion); with two goods
                 // waiting and none named the resident asks which and nothing is bound.
                 // What this listener caught decides, not what was said: a count or good lost on the way binds nothing.
-                let quantity = Self::heard_quantity(self.tongue(), &u.text, &heard_by[i].1.heard);
+                let amount = reading.before.information_only && matches!(reading.dialogue, reply::Dialogue::WhichItem | reply::Dialogue::Requote { .. })
+                    && analysis.readings.first().is_some_and(|r| reply::names_a_count(r.utt.act, r.utt.content.as_ref()));
+                // A polite count is still a count. Only the complete heard form may supply it.
+                let quantity = Self::heard_quantity(self.tongue(), &u.text, &heard_by[i].1.heard)
+                    .or_else(|| {
+                        if !amount || !understood || u.text != heard_by[i].1.heard { return None; }
+                        Some((analysis.readings.first()?.utt.content.as_ref()?.qty?, None, None))
+                    })
+                    .filter(|(qty, _, _)| *qty > 0);
                 let counted = quantity.is_some() && topic.is_none() && analysis.readings.first().is_some_and(|r| matches!(r.utt.act, Act::Request | Act::Clarify));
                 let asks = asks && !counted;
                 if !asks {
                     if let Some((qty, unit, named)) = quantity {
-                        if let crate::turns::QuantityBinding::Tie(_) = self.turns.bind_quantity(me, u.speaker, qty, unit, named) {
-                            self.turns.ask_which(me, u.speaker, now, u.id);
+                        use crate::turns::QuantityBinding;
+                        match self.turns.bind_quantity(me, u.speaker, qty, unit, named) {
+                            QuantityBinding::Tie(_) => {
+                                self.turns.ask_which(me, u.speaker, now, u.id);
+                                if amount { reading.dialogue = reply::Dialogue::WhichItem; }
+                            }
+                            QuantityBinding::Bound { topic: Some(item), .. } if amount && understood => {
+                                // A seller's outstanding quantity question identifies the goods.
+                                // A price already in focus must be for that same good.
+                                if let reply::Dialogue::Requote { offer, .. } = reading.dialogue {
+                                    if g.living.and_then(|l| l.things.get(offer.thing)).and_then(|t| reply::concept_of(t.kind)) != Some(item) {
+                                        reading.dialogue = reply::Dialogue::WhichItem;
+                                    }
+                                } else {
+                                    analysis = self.tongue().move_goods(lingua::asked::Goods::Price, item, Some(qty), None);
+                                    reading.dialogue = reply::Dialogue::Ordinary;
+                                }
+                            }
+                            _ => {}
                         }
                     }
                 }
                 self.turns.heard_line(me, u.speaker, crate::turns::Heard { understood, asks, replies, topic: topic.filter(|_| understood) }, now);
             }
             self.follow_up(me, &u, now, minds.as_deref_mut());
-            let reading = readings.iter_mut().find(|(who, _)| *who == me).map(|(_, r)| std::mem::take(r)).unwrap_or_default();
             let read = line_reads.iter().find(|(who, _)| *who == me).map_or(engage::LineRead::Read, |(_, r)| *r);
             let partial = partials.iter_mut().find(|(who, _)| *who == me).and_then(|(_, p)| p.take());
             if self.engage(me, &u, now, g, analysis, &heard_by[i].1, reading, read, partial, minds.as_deref_mut()) {

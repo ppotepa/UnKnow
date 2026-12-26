@@ -245,3 +245,16 @@ fn graded_attitude_reading() {
         }
     }
 }
+
+#[test]
+fn acknowledge_requires_coverage_of_the_purchase_lead() {
+    for line in ["Two.", "Two, please.", "2", "Two bags.", "Okay, two."] {
+        let form = construction(line).expect(line);
+        assert_eq!(form, Form::QuantityOnly(2), "{line}");
+        assert!(form.needs_context());
+    }
+    for line in ["I'll take two.", "Fine, give me two."] {
+        assert_eq!(construction(line), Some(Form::TakeCount(2)), "{line}");
+    }
+    assert!(!matches!(construction("0."), Some(Form::TakeCount(_) | Form::QuantityOnly(_))));
+}
