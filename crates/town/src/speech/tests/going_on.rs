@@ -102,3 +102,37 @@ fn news_event_identity_after_delivery() {
     assert!(!second.delivered_parts.iter().any(|(_, m)| m.spell().contains("Ev Kill")));
     assert!(second.utter.text.contains("any more news"), "{}", second.utter.text);
 }
+
+#[test]
+fn another_news_skips_delivered() {
+    fn hold(f: &mut Fix, verb: &'static str) {
+        let now = f.sim.now();
+        let actor = f.sim.world().people.iter().find(|p| p.id != f.host && p.id != f.visitor).unwrap().id;
+        let gist = world::Gist::new(verb).agent(world::Who::Person(actor)).patient(world::Who::Beast(world::social::beast::BOAR))
+            .at(world::Site::At(f.inn)).on(world::Moment::Day(now.day() as u32));
+        let fact = know::claim::Claim::from_gist(&gist);
+        f.soc.minds.learn_held(f.host, know::Held::own(fact, world::Evidence::Witnessed, Unit::ONE, now));
+    }
+    let contains = |line: &Spoken, meaning: &str| line.delivered_parts.iter().any(|(_, m)| m.spell().contains(meaning));
+    for next in ["Anything else?", "Any other news?", "Repeat that."] {
+        let mut f = talk();
+        f.life.set_lab(true);
+        let _ = only(tell_host(&mut f, "Hi."));
+        f.soc.minds.cap_held(0);
+        hold(&mut f, "Attack");
+        let first = only(tell_host(&mut f, "What's the news?"));
+        assert!(contains(&first, "Ev Attack"), "{}", first.utter.text);
+        // Learn this only now so a speaker who volunteers an extra could not tell it in the first turn.
+        hold(&mut f, "Kill");
+        let reply = only(tell_host(&mut f, next));
+        if next == "Repeat that." {
+            assert_eq!(reply.utter.text, crate::test_tongue::tongue().reported_answer(&first.utter.text));
+            assert!(contains(&only(tell_host(&mut f, "Any other news?")), "Ev Kill"));
+        } else {
+            assert!(contains(&reply, "Ev Kill") && !contains(&reply, "Ev Attack"), "{next} {}", reply.utter.text);
+        }
+        let exhausted = only(tell_host(&mut f, "Any other news?"));
+        assert!(exhausted.utter.text.contains("any more news"), "{}", exhausted.utter.text);
+        assert!(!contains(&exhausted, "Ev Attack") && !contains(&exhausted, "Ev Kill"));
+    }
+}

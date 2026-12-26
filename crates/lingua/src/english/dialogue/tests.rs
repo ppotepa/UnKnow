@@ -195,3 +195,16 @@ fn where_is_the_mill_and_who_runs_it_keeps_the_first_request_and_names_the_secon
 fn an_agreement_opens_a_count() {
     assert_eq!(construction("Fine, give me one."), Some(Form::TakeCount(1)));
 }
+
+#[test]
+fn another_news_skips_delivered_readings() {
+    for line in ["Any other news?", "Any more news?", "Any other gossip?", "Any more rumours?"] {
+        assert_eq!(construction(line), Some(Form::Notice(Notice::More)), "{line}");
+    }
+    assert_eq!(construction("Anything else?"), Some(Form::Story(Story::Next)));
+    assert_eq!(construction("Repeat that."), Some(Form::Repeat));
+    assert_eq!(construction("Any news?"), Some(Form::Notice(Notice::News)));
+    for line in ["Any other jobs?", "Any other bread?", "Any other news from the farm?"] {
+        assert_ne!(construction(line), Some(Form::Notice(Notice::More)), "{line}");
+    }
+}
