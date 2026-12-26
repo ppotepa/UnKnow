@@ -120,6 +120,9 @@ impl<'a> B<'a> {
             if get(Role::Patient).is_some() { Role::Patient } else { Role::Theme }
         } else if matches!(concept_name, "Be" | "Cost") || concept_name == "Break" && get(Role::Agent).is_none() {
             Role::Theme
+        } else if concept_name == "Happen" && get(Role::Agent).is_none() && get(Role::Topic).is_some() {
+            // "What happened?": what happens is the event's topic, and it is the subject
+            Role::Topic
         } else {
             Role::Agent
         };
@@ -172,7 +175,7 @@ impl<'a> B<'a> {
                 _ => match self.got(sn, Case::Subject, 0)? {
                     Got::Arg(a) => a,
                     Got::Asked => placeholder(),
-                    Got::Skip => bare_noun(if subject_role == Role::Theme { "something" } else { "someone" }),
+                    Got::Skip => bare_noun(if subject_role == Role::Agent { "someone" } else { "something" }),
                 },
             };
             match subject {

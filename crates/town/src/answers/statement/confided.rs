@@ -1,14 +1,16 @@
 //! What the visitor confides or tells of themself, met as a person would (docs/lingua.md 22.23): a feeling said with its
 //! cause, a wrong regretted, a secret, and a wish or an offer held out on a condition. Each is a rule
 //! over the shape of the message.
-use lingua::acts::{Act, Wh};
+use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Quality, Register};
+use lingua::mcl::gist::Gist;
 use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, NodeId, Op, Role, Tense};
 use lingua::say::{Np, Say};
 use lingua::speech_plan::SpeechPlan;
 
-use super::heeds::{offered, put, sells};
+use super::heeds::{asks, offered, put, sells};
+use world::About;
 use super::{side, Reaction, Told};
 use crate::answers::people::LIKED_AT;
 use crate::answers::Said as _;
@@ -27,6 +29,7 @@ pub(super) fn react(t: &Told, m: &Message) -> Option<Reaction> {
     }
     secret(t, m)
         .or_else(|| regret(t, m))
+        .or_else(|| suffered(t, m))
         .or_else(|| feeling(t, m))
         .or_else(|| held_out(t, m))
         .or_else(|| left_out(t, m))
@@ -97,8 +100,7 @@ fn feeling(t: &Told, m: &Message) -> Option<Reaction> {
     let alone = !joined && m.nodes.first().is_some_and(|n| matches!(n, Node::Ev { .. })) && roles.len() == 2 && first != "Afraid"
         && !matches!(attrs.tense, Some((Tense::Future, _)));
     if alone && character(t).empathy >= FEELS_FOR {
-        plans.push(Say::new(Act::AskWh(Wh::What), Concept::Happen).thing(Np::Dummy).verb_group(Some(Tense::Past), None, Modality::None)
-            .register(crate::reply::direct(t.reg)).plan());
+        plans.extend(asks(t, "n0 Ev Happen topic:n1 t:past | n1 En asked"));
     }
     Some(plain(plans))
 }
@@ -146,19 +148,41 @@ fn secret(t: &Told, m: &Message) -> Option<Reaction> {
     if !asked {
         return None;
     }
-    let line = if liked(t) || character(t).loyalty >= UPRIGHT {
-        Say::new(Act::Assert, Concept::Tell).agent(Np::Speaker).thing(Np::Dummy).verb_group(Some(Tense::Future), None, Modality::None)
-    } else {
-        let line = Say::new(Act::Assert, Concept::Promise).agent(Np::Speaker).thing(Np::Third(2)).verb_group(None, None, Modality::Can);
-        // why: it is somebody not known well enough
-        line.because(Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Addressee).negated(true))
-    };
-    Some(plain(vec![line.negated(true).register(t.reg).said()]))
+    if liked(t) || character(t).loyalty >= UPRIGHT {
+        let line = Say::new(Act::Assert, Concept::Tell).agent(Np::Speaker).thing(Np::Dummy).verb_group(Some(Tense::Future), None, Modality::None);
+        return Some(plain(vec![line.negated(true).register(t.reg).said()]));
+    }
+    // the refusal, then why: it is somebody not known
+    let mut plans = vec![put(t, "Assert", "n0 Ev Promise agent:n1 recipient:n2 topic:n3 neg m:can | n1 En speaker | n2 En addressee | n3 Nx 0+0", None)?];
+    plans.push(Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Addressee).negated(true).register(t.reg).said());
+    Some(plain(plans))
 }
 
 fn is_secret(key: u32) -> bool {
     let g = worldgraph::graph();
     g.by_key(key).is_some_and(|n| g.node(n).id.ends_with("secret"))
+}
+
+/// "My purse was taken last night.": a wrong done to the speaker is met with sorrow and a question of the matter.
+fn suffered(t: &Told, m: &Message) -> Option<Reaction> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    if attrs.negative || !matches!(attrs.tense, Some((Tense::Past, _))) {
+        return None;
+    }
+    let mut harm = Gist::new(legend::name_of(*concept));
+    harm.patient = world::Who::Someone;
+    let mine = |n: Option<&Node>| match n {
+        Some(Node::En(Ent::Desc { of: Some(h), .. })) => is_speaker(m.nodes.get(usize::from(h.0))),
+        other => is_speaker(other),
+    };
+    let victim = !is_speaker(at(m, roles, Role::Agent))
+        && [Role::Theme, Role::Patient, Role::Source].into_iter().any(|r| mine(at(m, roles, r)));
+    if !(harm.wrong() && victim) {
+        return None;
+    }
+    let mut plans = vec![acknowledge(Quality::Bad, Register::Plain)];
+    plans.extend(asks(t, "n0 Ev Be theme:n1 place:n2 t:past | n1 En addressee | n2 En asked"));
+    Some(plain(plans))
 }
 
 /// "I'd like a pot if you have one.", "I can mend fences if you need it.": the wish or the offer held out is answered,

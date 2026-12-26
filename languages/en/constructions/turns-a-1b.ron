@@ -222,7 +222,8 @@ GrammarFile(
             formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "AskWh graph n0 Ev Happen topic:n1 t:past | n1 En asked",
-                direction: Both,
+                // Input: the message has no "next", and a speaker who asks of the news says it without
+                direction: Input,
             ),
             examples: ["What happened next?"],
         ),
