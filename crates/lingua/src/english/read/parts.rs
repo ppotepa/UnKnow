@@ -512,9 +512,17 @@ fn joined_parts(text: &str, starts: &[usize], cx: &LanguageContext) -> Option<An
     out.readings = found;
     let mut gaps = gaps.into_iter();
     out.unsupported = gaps.next();
-    out.unknown.extend(gaps);
+    out.unknown.extend(gaps.filter(|&(a, b)| text.get(a..b).is_some_and(word_sized)));
     out.unknown.sort_unstable();
     Some(out)
+}
+
+/// Whether an unread part is small enough to be asked about as a word: one word, or two of which neither is a verb. A
+/// longer part is a clause that was not followed, and a question never says it back.
+fn word_sized(part: &str) -> bool {
+    let words: Vec<&str> = part.split(|c: char| !(c.is_alphanumeric() || c == '\'')).filter(|w| !w.is_empty()).collect();
+    let verb = |w: &&str| super::super::morph::analyse(&w.to_lowercase()).iter().any(|a| a.cat == super::super::morph::Cat::Verb);
+    words.len() <= 1 || words.len() == 2 && !words.iter().any(verb)
 }
 
 /// "... or ale?": a thing said as the other choice stands in the place of the thing of the question before it.

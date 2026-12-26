@@ -1,0 +1,312 @@
+// The valency of English verbs, part 4: the everyday verbs of lexicon/words-4.ron and those of the lexicon that had none.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+Valency(verbs: [
+(lemma: "mop", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They mop it."),
+]),
+(lemma: "scrub", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They scrub it."),
+]),
+(lemma: "dust", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They dust it."),
+]),
+(lemma: "polish", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They polish it."),
+]),
+(lemma: "rinse", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They rinse it."),
+]),
+(lemma: "launder", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They launder it."),
+]),
+(lemma: "darn", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They darn it."),
+]),
+(lemma: "stitch", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They stitch it."),
+]),
+(lemma: "hem", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They hem it."),
+]),
+(lemma: "knit", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "They knit it."),
+    (example: "They knit."),
+]),
+(lemma: "churn", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They churn it."),
+]),
+(lemma: "knead", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They knead it."),
+]),
+(lemma: "peel", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They peel it."),
+]),
+(lemma: "dice", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They dice it."),
+]),
+(lemma: "grate", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They grate it."),
+]),
+(lemma: "stir", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They stir it."),
+]),
+(lemma: "boil", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "They boil it."),
+    (example: "They boil."),
+]),
+(lemma: "simmer", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "They simmer it."),
+    (example: "They simmer."),
+]),
+(lemma: "fry", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "They fry it."),
+]),
+(lemma: "roast", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "They roast it."),
+]),
+(lemma: "toast", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "They toast it."),
+]),
+(lemma: "pickle", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They pickle it."),
+]),
+(lemma: "strain", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They strain it."),
+]),
+(lemma: "ladle", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They ladle it."),
+]),
+(lemma: "pour", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "They pour it."),
+    (example: "They pour."),
+]),
+(lemma: "spill", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "They spill it."),
+    (example: "They spill."),
+]),
+(lemma: "soak", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "They soak it."),
+    (example: "They soak."),
+]),
+(lemma: "drain", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "They drain it."),
+    (example: "They drain."),
+]),
+(lemma: "tidy", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They tidy it."),
+]),
+(lemma: "replace", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "They replace it."),
+]),
+(lemma: "fold", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They fold it."),
+]),
+(lemma: "latch", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "They latch it."),
+]),
+(lemma: "unlatch", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "They unlatch it."),
+]),
+(lemma: "plough", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They plough it."),
+    (example: "They plough."),
+]),
+(lemma: "reap", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They reap it."),
+    (example: "They reap."),
+]),
+(lemma: "mow", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They mow it."),
+    (example: "They mow."),
+]),
+(lemma: "thresh", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They thresh it."),
+    (example: "They thresh."),
+]),
+(lemma: "winnow", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They winnow it."),
+]),
+(lemma: "weed", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They weed it."),
+    (example: "They weed."),
+]),
+(lemma: "hoe", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They hoe it."),
+]),
+(lemma: "rake", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They rake it."),
+]),
+(lemma: "graze", class: Consumption, patterns: [
+    (comps: [Np], roles: [Theme], example: "They graze it."),
+    (example: "They graze."),
+]),
+(lemma: "shear", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They shear it."),
+]),
+(lemma: "milk", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They milk it."),
+]),
+(lemma: "herd", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They herd it."),
+]),
+(lemma: "hatch", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "They hatch it."),
+    (example: "They hatch."),
+]),
+(lemma: "harness", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They harness it."),
+]),
+(lemma: "saddle", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They saddle it."),
+]),
+(lemma: "forge", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "They forge it."),
+]),
+(lemma: "weld", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They weld it."),
+]),
+(lemma: "varnish", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They varnish it."),
+]),
+(lemma: "thatch", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They thatch it."),
+]),
+(lemma: "dye", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "They dye it."),
+]),
+(lemma: "spin", class: Creation, patterns: [
+    (comps: [Np], roles: [Theme], example: "They spin it."),
+    (example: "They spin."),
+]),
+(lemma: "unload", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They unload it."),
+]),
+(lemma: "stack", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They stack it."),
+]),
+(lemma: "haul", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They haul it."),
+]),
+(lemma: "shovel", class: Labour, patterns: [
+    (comps: [Np], roles: [Theme], example: "They shovel it."),
+]),
+(lemma: "leak", class: Change, patterns: [
+    (example: "They leak."),
+]),
+(lemma: "flood", class: Change, patterns: [
+    (comps: [Np], roles: [Theme], example: "They flood it."),
+    (example: "They flood."),
+]),
+(lemma: "coil", class: Contact, patterns: [
+    (comps: [Np], roles: [Theme], example: "They coil it."),
+    (example: "They coil."),
+]),
+(lemma: "count", class: Cognition, patterns: [
+    (comps: [Np], roles: [Theme], example: "They count it."),
+    (example: "They count."),
+]),
+(lemma: "shift", class: Motion, patterns: [
+    (comps: [Np], roles: [Theme], example: "They shift it."),
+    (example: "They shift."),
+]),
+(lemma: "grumble", class: Communication, patterns: [
+    (example: "They grumble."),
+]),
+(lemma: "sulk", class: Emotion, patterns: [
+    (example: "They sulk."),
+]),
+(lemma: "fret", class: Emotion, patterns: [
+    (example: "They fret."),
+]),
+(lemma: "pout", class: Emotion, patterns: [
+    (example: "They pout."),
+]),
+(lemma: "chuckle", class: Communication, patterns: [
+    (example: "They chuckle."),
+]),
+(lemma: "giggle", class: Communication, patterns: [
+    (example: "They giggle."),
+]),
+(lemma: "sigh", class: Communication, patterns: [
+    (example: "They sigh."),
+]),
+(lemma: "yawn", class: Stative, patterns: [
+    (example: "They yawn."),
+]),
+(lemma: "sneeze", class: Stative, patterns: [
+    (example: "They sneeze."),
+]),
+(lemma: "cough", class: Stative, patterns: [
+    (example: "They cough."),
+]),
+(lemma: "itch", class: Stative, patterns: [
+    (example: "They itch."),
+]),
+(lemma: "ache", class: Stative, patterns: [
+    (example: "They ache."),
+]),
+(lemma: "blush", class: Stative, patterns: [
+    (example: "They blush."),
+]),
+(lemma: "doze", class: Stative, patterns: [
+    (example: "They doze."),
+]),
+(lemma: "nap", class: Stative, patterns: [
+    (example: "They nap."),
+]),
+(lemma: "gossip", class: Communication, patterns: [
+    (example: "They gossip."),
+]),
+(lemma: "brag", class: Communication, patterns: [
+    (example: "They brag."),
+]),
+(lemma: "boast", class: Communication, patterns: [
+    (example: "They boast."),
+]),
+(lemma: "nag", class: Social, patterns: [
+    (comps: [Np], roles: [Theme], example: "They nag it."),
+]),
+(lemma: "tease", class: Social, patterns: [
+    (comps: [Np], roles: [Theme], example: "They tease it."),
+]),
+(lemma: "scold", class: Social, patterns: [
+    (comps: [Np], roles: [Theme], example: "They scold it."),
+]),
+(lemma: "pester", class: Social, patterns: [
+    (comps: [Np], roles: [Theme], example: "They pester it."),
+]),
+(lemma: "cheer", class: Social, patterns: [
+    (comps: [Np], roles: [Theme], example: "They cheer it."),
+]),
+(lemma: "comfort", class: Social, patterns: [
+    (comps: [Np], roles: [Theme], example: "They comfort it."),
+]),
+(lemma: "soothe", class: Social, patterns: [
+    (comps: [Np], roles: [Theme], example: "They soothe it."),
+]),
+(lemma: "startle", class: Emotion, patterns: [
+    (comps: [Np], roles: [Theme], example: "They startle it."),
+]),
+(lemma: "amuse", class: Emotion, patterns: [
+    (comps: [Np], roles: [Theme], example: "They amuse it."),
+]),
+(lemma: "annoy", class: Emotion, patterns: [
+    (comps: [Np], roles: [Theme], example: "They annoy it."),
+]),
+(lemma: "upset", class: Emotion, patterns: [
+    (comps: [Np], roles: [Theme], example: "They upset it."),
+]),
+(lemma: "dread", class: Emotion, patterns: [
+    (comps: [Np], roles: [Theme], example: "They dread it."),
+]),
+(lemma: "pity", class: Emotion, patterns: [
+    (comps: [Np], roles: [Theme], example: "They pity it."),
+]),
+(lemma: "bargain", class: Communication, patterns: [
+    (example: "They bargain."),
+]),
+(lemma: "haggle", class: Communication, patterns: [
+    (example: "They haggle."),
+]),
+])
