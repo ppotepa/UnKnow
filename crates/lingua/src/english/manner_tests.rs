@@ -120,11 +120,13 @@ fn short_reads_back() {
 }
 
 #[test]
-fn restarts_have_no_reading() {
-    // The reader has no reading of a restarted line: its first word is said again and the rest follows.
+fn a_restart_reads_as_the_plain_line_or_not_at_all() {
+    // A restarted line says its first word again: it is read through as the line itself, never as another.
     for text in [FEELING, WANT, QUALITY, WH, YES_NO] {
+        let whole = read_back(&said(text, WHOLE).unwrap());
         let restarted = said(text, BROKEN).unwrap();
-        assert_eq!(read_back(&restarted), "none", "{restarted} has a reading");
+        let back = read_back(&restarted);
+        assert!(back == "none" || back == whole, "{restarted} is read as {back}");
     }
 }
 

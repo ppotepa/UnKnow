@@ -30,9 +30,9 @@ fn be(subject: &str, q: &str, neg: bool) -> Message {
 fn a_quality_with_no_variant_is_said_in_four_shapes_positive_and_negated() {
     for q in THIRTEEN {
         let w = q.to_lowercase();
-        assert_eq!(said(&be("speaker", q, false)).as_deref(), Some(format!("I am {w}.").as_str()));
-        assert_eq!(said(&be("speaker", q, true)).as_deref(), Some(format!("I am not {w}.").as_str()));
-        assert_eq!(said(&be("addressee", q, false)).as_deref(), Some(format!("You are {w}.").as_str()));
+        assert_eq!(said(&be("speaker", q, false)).as_deref(), Some(format!("I'm {w}.").as_str()));
+        assert_eq!(said(&be("speaker", q, true)).as_deref(), Some(format!("I'm not {w}.").as_str()));
+        assert_eq!(said(&be("addressee", q, false)).as_deref(), Some(format!("You're {w}.").as_str()));
         assert_eq!(said(&be("addressee", q, true)).as_deref(), Some(format!("You aren't {w}.").as_str()));
         let named = message(HEAD, &format!("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En name:0 | n2 En D {q} | names Fana"));
         assert_eq!(said(&named).as_deref(), Some(format!("Fana is {w}.").as_str()));

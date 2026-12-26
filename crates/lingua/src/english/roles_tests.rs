@@ -359,7 +359,7 @@ fn the_composer_and_the_old_realizer_say_the_new_concepts_alike() {
         let old = realize_by(&p, &say, Variation::default(), 0, false).text;
         let new = realize_by(&p, &say, Variation::default(), 0, true).text;
         // the composer says "nearby" of what is near nothing named; the older realizer keeps "near"
-        assert_eq!(old.replace("It is near.", "It is nearby."), new, "{l}");
+        assert_eq!(old.replace("It is near.", "It is nearby.").replace("I am ", "I'm ").replace("It is ", "It's "), new, "{l}");
         // a speaker who has the verbs of the answers says them whatever else they lack
         if !matches!(l.as_str(), "What do you like?" | "Do you have a family?") {
             assert_eq!(realize_by(&p, &cx, Variation::default(), 0, true).text, new, "{l}");
