@@ -793,6 +793,8 @@ Of 595 fresh lines 124 got an answer that says nothing (87 questions, 54 of them
 
 ## Natural talk (2026-12-25, decisions 488 to 494, 514 to 517)
 
+A recent unnamed relative belongs to the directed pair that heard the description. An unambiguous pronoun in a direct assertion may use it for the answer. Keep the cue through brief asides, clear it at a clear topic change or after five minutes, and ask which relative when several fit. A reconstructed mention contributes conversation context without creating a named resident or a new witness. (Decision 547.)
+
 The laboratory observes affect changes after a city event. It records the affected resident, the event, whether affect was enabled and the values before and after the appraisal. A later motive is recorded on its own evidence. The sequence alone cannot establish that the appraisal caused that decision.
 
 **Recall evidence.** The laboratory distinguishes weighted recall, the scan of prior speech and story lookup. It records why a candidate entered or left the path and which source was used. For quoted speech, a person mentioned inside a line is distinct from its actual speaker. A hidden or unattributed record leaves only an abstract explanation. Dates remain unknown if the stored record supplies none.

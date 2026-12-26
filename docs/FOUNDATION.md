@@ -623,6 +623,7 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 544 | Answer about the terms of a standing quote (2026-12-26, epic #232, #266). Bind total, unit or quantity to the unique current quote between the speakers. Verify the same terms and stock at delivery. An indivisible share is answered with the whole lot. Keep the standing offer for a later explicit acceptance. |
 | 545 | Preserve the named constraint on a remembered utterance (2026-12-26, epic #232, #271). Keep the Name relation, its owner and both speakers. Select a matching utterance the resident heard, and leave indistinguishable records unresolved. |
 | 546 | Change a quoted quantity at a supported unit price (2026-12-26, epic #232, #274). Preserve the whole price of a repeated lot. When the old total has no exact unit price, take a fresh price for a different lot. |
+| 547 | Keep recent unnamed relatives within the conversation (2026-12-26, epic #232, #270). A clear owned description can bind one later direct pronoun between the same speakers. Keep it through brief asides. Clear it on a clear topic change or expiry and ask when several relatives fit. |
 
 ## 5. Open questions for the owner
 
