@@ -319,6 +319,13 @@ impl<'a> Rd<'a> {
                     c.thing = self.thing_arg(*rid, &mut of);
                     continue;
                 }
+                // "I will kill the boar for 40 coins.": a sum a deed is done for is its price
+                Role::Purpose if self.heard && matches!(self.node(*rid), Some(Node::Nu { coins: true, .. })) => {
+                    if let Some(Node::Nu { n, .. }) = self.node(*rid) {
+                        c.coins = Some(*n);
+                    }
+                    continue;
+                }
                 Role::Topic if self.heard && name == "Tell" => {}
                 Role::Topic if self.heard && matches!(name, "Know" | "Say" | "Hear" | "Ask") => {
                     self.about(*rid, &mut c);
