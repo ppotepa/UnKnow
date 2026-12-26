@@ -3491,6 +3491,10 @@ A line is read and said by a construction, and a construction is made of parts t
 
 ### 22.27 What a listener holds, and what it catches (2026-12-25, decisions 489 and 495)
 
+A short question for other or more news uses the same notice request as “Anything else?” after a report. A request to repeat remains a separate act. The next-item request uses the conversation's delivered news, and an exhausted list gives an honest reply.
+
+A held answer must fill the role requested in the current clause with a referent of the expected kind. A who or whose question accepts a known person or a personal role. A where question accepts a place. A written name can be used when the world identifies a unique referent of that kind. The ranking of evidence happens after the kind check. An unresolved filler remains open.
+
 - **Invariant I1: a word the language holds is never asked about.** `clarify.rs::held` is the one test: a form of the lexicon or of the general table, a word of the grammar or of talk, a name by its capital. A question that would name such a word asks for what was not caught, or gives way to a short line; a denial still names the thing ("I don't have saddles."). A word known only by its class is read as its concept and raises no question.
 - **Short lines.** "Sorry?", "I lost you there.", "How do you mean?", "I don't follow.", "What do you mean by that?": none names a word or a part, and none is said twice running by one resident (`Conv.manner.short`).
 - **One rule for the capital after an opener** (`lead.rs::lower_first`): only a common word loses it; "I" and names keep it.

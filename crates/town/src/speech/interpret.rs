@@ -281,14 +281,50 @@ fn bids(turn: &lingua::plan::turn::Turn, sum: u32) -> bool {
         && m.meaning.nodes.iter().all(|n| !matches!(n, Node::Nu { n, coins } if !coins || *n != sum))
 }
 
-/// Whether any sentence of the line is a goodbye.
-pub(super) fn says_goodbye(a: &Analysis) -> bool {
-    a.readings.iter().chain(&a.sentences).any(|r| r.utt.act == Act::Farewell)
+/// A departure is a complete direct move. A courtesy or a local refusal may accompany
+/// it, but a question, a proposed transaction or another reading cannot authorize it.
+fn says_goodbye(graph: &lingua::plan::TurnReadings, a: &Analysis, text: &str) -> bool {
+    use lingua::mcl::Act as M;
+    use lingua::plan::turn::Scope;
+    if !a.readings.first().into_iter().chain(&a.sentences).any(|r| r.utt.act == Act::Farewell && r.confidence >= 50) {
+        return false;
+    }
+    let turn = match graph.only() {
+        Some(turn) => turn,
+        // A courtesy ("Thanks. I'll see you around.") can leave a gap from a
+        // discarded parse on precisely the farewell both readers did recover.
+        None => {
+            let [turn] = graph.turns.as_slice() else { return false };
+            let [thanks, bye] = turn.moves.as_slice() else { return false };
+            if graph.truncated || thanks.meaning.act != M::Thank || bye.meaning.act != M::Farewell
+                || !matches!(graph.gaps.as_slice(), [lingua::plan::Gap::Unsupported(span)] if *span == bye.source)
+                || !matches!(a.sentences.as_slice(), [t, b] if t.utt.act == Act::Thank && b.utt.act == Act::Farewell
+                    && t.confidence >= 50 && b.confidence >= 50)
+            {
+                return false;
+            }
+            turn
+        }
+    };
+    let line = text.trim();
+    // The compatibility reader can silently skip a sentence and still give
+    // the whole line to a social formula. Do not treat that as a complete turn.
+    let clauses = line.split(['.', '!']).filter(|s| s.chars().any(char::is_alphanumeric)).count();
+    if clauses > turn.moves.len() || line.contains(['?', '…', ':']) || line.contains("...")
+        || line.trim_end_matches(['.', '!']).ends_with(['\'', '’', '"', '”'])
+        || a.unsupported.is_some() || a.ambiguous_ref || a.seq.tie().is_some()
+        || !a.unknown.is_empty() || !a.class_only.is_empty() || !a.missing.is_empty()
+    {
+        return false;
+    }
+    turn.moves.iter().any(|m| m.meaning.act == M::Farewell)
+        && turn.moves.iter().all(|m| m.scope == Scope::Direct && m.meaning.validate().is_ok()
+            && matches!(m.meaning.act, M::Thank | M::Refuse | M::Deny | M::Farewell))
 }
 
-/// What the line binds: what its one move that acts binds, else the goodbye said in any sentence of it.
 pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue: &Dialogue, text: &str) -> Option<Binding> {
-    bound_move(graph, a, dialogue, text).or_else(|| says_goodbye(a).then_some(Binding::Farewell))
+    if says_goodbye(graph, a, text) { return Some(Binding::Farewell); }
+    bound_move(graph, a, dialogue, text)
 }
 
 fn bound_move(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue: &Dialogue, text: &str) -> Option<Binding> {
@@ -296,7 +332,6 @@ fn bound_move(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue: &Dialo
     use lingua::plan::turn::{Open, Scope};
     use lingua::plan::Gap;
     let utt = &a.readings.first()?.utt;
-    if utt.act == Act::Farewell { return Some(Binding::Farewell); }
     if graph.truncated || a.ambiguous_ref || a.unsupported.is_some() { return None; }
     // The full dialogue construction has resolved a count, plural or counteroffer
     // against one delivered quote. The isolated sentence reader lacks that lot.
@@ -335,8 +370,6 @@ fn bound_move(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue: &Dialo
         }
     }
     let turn = graph.only()?;
-    if turn.moves.iter().all(|m| m.scope == Scope::Direct && matches!(m.meaning.act, M::Thank | M::Farewell))
-        && turn.moves.iter().any(|m| m.meaning.act == M::Farewell) { return Some(Binding::Farewell); }
     // A courtesy or a question beside the one move that acts ("Nice to meet you. My name is Anna.", "I am Anna. Who are you?") binds
     // nothing and takes nothing away: the line binds what its one other move binds.
     // A line of one move keeps it, whatever it is: only a move beside another is set aside.
@@ -590,6 +623,16 @@ impl Chat {
         }
         if player && !blurred && self.organic.orders {
             self.order_turn(listener, u.speaker, text, graph, &mut choice, g);
+        }
+        // A departure cannot come from an overheard line, an earlier question
+        // or the words supplied by the pending repair. A fresh direct one can.
+        let before = &mut choice.reading.before;
+        if visitor && matches!(before.binding, Some(Binding::Farewell)) && (!addressed
+            || choice.reading.gap.is_some() || completed.is_some()
+            || before.question.is_some() || !before.extra_questions.is_empty())
+        {
+            before.binding = None;
+            before.information_only = true;
         }
         choice
     }

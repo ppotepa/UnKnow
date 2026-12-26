@@ -197,6 +197,22 @@ pub(crate) fn open(m: &Message) -> bool {
     (you && asks) || done_asked(m).is_some()
 }
 
+/// Anchor a relative day to the original question for "Tell me more".
+/// Only the topic's own time node changes. Preserve tense, aspect and other clauses.
+pub(crate) fn anchor_topic(mut topic: Message, heard: GameTime) -> Message {
+    if done_asked(&topic).is_some() {
+        if let when::RequestedDay::Exact(s) = when::RequestedDay::of(&topic, heard) {
+            let Some(Node::Ev { roles, .. }) = topic.nodes.first() else { return topic };
+            if let Some((_, id)) = roles.iter().find(|(role, _)| *role == Role::Time) {
+                let at = usize::from(id.0);
+                if let Some(n) = s.day().and_then(|d| u32::try_from(d).ok()) {
+                    topic.nodes[at] = Node::Nu { n, coins: false };
+                }
+            }
+        }
+    }
+    topic
+}
 /// The next parts of a telling begun with `m`, those in `told` left out.
 pub(crate) fn more(q: &Query, m: &Message, told: &[u64], reg: Register) -> Option<Turn> {
     super::canon::reply(q, m, reg, told).or_else(|| befell(q, m, reg, told))
@@ -227,6 +243,7 @@ pub(crate) fn unseen(q: &Query, m: &Message, reg: Register) -> Option<Turn> {
 /// What was done to the one asked: its beliefs of deeds done to it, newest first, at most three.
 pub(crate) fn befell(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Option<Turn> {
     let asked = done_asked(m)?;
+    let requested = when::RequestedDay::of(m, q.tr.heard.unwrap_or(q.now));
     let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return None };
     let world = q.g.sim.world();
     // The doer the question names: a person, a name nobody has (Some(None)), or left open (None).
@@ -244,7 +261,6 @@ pub(crate) fn befell(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Opt
             && (asked.any || matches!(c.message().nodes.first(), Some(Node::Ev { concept, .. }) if *concept == asked.concept))
             && named.is_none_or(|who| who.is_some() && c.doer() == who)
     }).collect();
-    hits.sort_by(|x, y| y.claim.day().cmp(&x.claim.day()).then_with(|| x.claim.message().spell().cmp(&y.claim.message().spell())));
     // Only the already admissible, role-matched rows above may enter lab diagnostics.
     let record = |h: Option<&know::Held>, outcome, plan_key| {
         crate::trace::observe_answer(q.tr.trace, |trace| {
@@ -270,12 +286,22 @@ pub(crate) fn befell(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Opt
                     claim.nodes.get(usize::from(id.0)), None | Some(Node::En(Ent::Unknown | Ent::Asked))))
             });
             trace.observe(crate::trace::AnswerChoice {
-                branch: "befell", matched, time_unchecked: roles.iter().any(|(r, _)| *r == Role::Time),
+                branch: "befell", matched, time: requested.status(),
                 asked, supplied, evidence, outcome, plan_key,
             });
         });
     };
     if hits.is_empty() { record(None, "no-admissible-evidence", None); }
+    // A time constraint applies to the event, never the day it was learned. Only the
+    // role-matched, tellable rows above are visible to the laboratory.
+    hits.retain(|&h| {
+        if let Some(reason) = requested.rejection(h.claim.day()) {
+            record(Some(h), reason, None);
+            return false;
+        }
+        true
+    });
+    hits.sort_by(|x, y| y.claim.day().cmp(&x.claim.day()).then_with(|| x.claim.message().spell().cmp(&y.claim.message().spell())));
     let mut parts = Vec::new();
     for (i, &h) in hits.iter().enumerate() {
         if parts.len() == crate::reply::PARTS {
@@ -303,6 +329,13 @@ pub(crate) fn befell(q: &Query, m: &Message, reg: Register, told: &[u64]) -> Opt
         }
         record(Some(h), "selected", key);
         parts.push((plan, f.basis));
+    }
+    if parts.is_empty() && requested != when::RequestedDay::Unrestricted {
+        // No matching record does not establish that nothing happened. A continuation
+        // with no further parts still ends through ToldMore.
+        return told.is_empty().then(|| super::canon::turn(vec![
+            (super::nonanswer::not_known(None, reg), Basis::Inferred("nothing-held")),
+        ]));
     }
     if parts.is_empty() && m.act == MAct::AskWh && asked.any && told.is_empty() {
         return nothing_happened(reg).map(|plan| super::canon::turn(vec![(plan, Basis::Inferred("own-past"))]));

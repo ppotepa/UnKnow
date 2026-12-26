@@ -253,6 +253,75 @@ pub(crate) fn day_word(day: u64, now: GameTime) -> Option<Time> {
     Some(label(day_span(day).ok()?, now))
 }
 
+/// Which event days can answer a past question. The absence of a time role is distinct
+/// from a time that the retained evidence cannot resolve.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum RequestedDay {
+    Unrestricted,
+    AskedWhen,
+    Exact(Span),
+    Unsupported,
+}
+
+impl RequestedDay {
+    /// Resolve only the time on this clause, at receipt. Keep the existing rules for states
+    /// and for other tenses. The reader already converted English day numbers to indices.
+    pub(crate) fn of(question: &lingua::mcl::Message, heard: GameTime) -> Self {
+        use lingua::mcl::{legend, Ent, Node, Role, Tense};
+        let Some(Node::Ev { roles, attrs, .. }) = question.nodes.first() else { return Self::Unrestricted };
+        if !matches!(attrs.tense, Some((Tense::Past, _))) {
+            return Self::Unrestricted;
+        }
+        // An event day cannot establish an hour. The reader can put "at noon" in Place.
+        if roles.iter().any(|(role, id)| *role == Role::Until || *role == Role::Place
+            && matches!(question.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Desc { concept, .. }))
+                if matches!(legend::name_of(*concept), "Noon" | "Morning" | "Evening" | "Night"))) {
+            return Self::Unsupported;
+        }
+        let mut times = roles.iter().filter(|(r, _)| *r == Role::Time);
+        let Some((_, id)) = times.next() else { return Self::Unrestricted };
+        if times.next().is_some() {
+            return Self::Unsupported;
+        }
+        let time = match question.nodes.get(usize::from(id.0)) {
+            Some(Node::En(Ent::Asked)) => return Self::AskedWhen,
+            Some(Node::Nu { n, coins: false }) => Time::Day(*n),
+            Some(Node::En(Ent::Desc { concept, count, qualities, of: None, .. })) if qualities.is_empty() => {
+                match (legend::name_of(*concept), *count) {
+                    ("Today", None) => Time::Today,
+                    ("Yesterday", None) => Time::Yesterday,
+                    ("Earlier", Some(n @ 2..=7)) => Time::Ago(n as u8),
+                    _ => return Self::Unsupported,
+                }
+            }
+            _ => return Self::Unsupported,
+        };
+        match span(&time, heard) {
+            Ok(s) if s.day().is_some_and(|day| day <= heard.day() && u32::try_from(day).is_ok()) => Self::Exact(s),
+            _ => Self::Unsupported,
+        }
+    }
+
+    pub(crate) fn rejection(self, event_day: Option<u32>) -> Option<&'static str> {
+        match (self, event_day) {
+            (Self::Unrestricted, _) => None,
+            (Self::Unsupported, _) => Some("unsupported-time"),
+            (_, None) => Some("undated-event"),
+            (Self::Exact(s), Some(d)) if s.day() != Some(u64::from(d)) => Some("outside-day"),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn status(self) -> &'static str {
+        match self {
+            Self::Unrestricted => "absent",
+            Self::AskedWhen => "asked",
+            Self::Exact(_) => "checked",
+            Self::Unsupported => "unsupported",
+        }
+    }
+}
+
 #[cfg(test)]
 mod weekday_tests {
     use super::*;

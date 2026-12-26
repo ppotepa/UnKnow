@@ -221,7 +221,7 @@ pub struct AnswerTrace {
 pub struct AnswerChoice {
     pub branch: &'static str,
     pub matched: &'static str,
-    pub time_unchecked: bool,
+    pub time: &'static str,
     pub asked: Option<lingua::mcl::Role>,
     pub supplied: bool,
     pub evidence: Option<EvidenceRef>,
@@ -278,7 +278,7 @@ impl AnswerTrace {
             let e = c.evidence;
             let asked = c.asked.map_or_else(|| "-".to_string(), |role| format!("{role:?}"));
             out.push(format!("{} matched={} asked={asked} supplied={} time={} {} id={} day={} learned={} age_days={}",
-                c.branch, c.matched, c.supplied, if c.time_unchecked { "unchecked" } else { "absent" }, c.outcome,
+                c.branch, c.matched, c.supplied, c.time, c.outcome,
                 number(e.map(|x| x.id)), number(e.and_then(|x| x.day).map(u64::from)),
                 number(e.map(|x| x.learned)), number(e.and_then(|x| x.age_days))));
         }

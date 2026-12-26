@@ -798,6 +798,8 @@ The laboratory observes affect changes after a city event. It records the affect
 
 A response to a disclosed feeling checks the person who has it and the scope where it was asserted. A clear negative state can receive sympathy. A clear positive state can receive a glad response if the cause is compatible. Mixed or unknown states leave the direction open. A reported or imagined feeling belongs to the event or person in its own scope. Sympathy for someone's experience gives no approval to a separate harmful deed.
 
+A farewell closes the exchange when a complete reading addresses the listener with a departure. A farewell cited in a report, offered as a quotation or combined with a still unresolved request supplies no close. Declining a trade and saying goodbye are separate acts. A departure can end the conversation while a promise or other existing obligation remains in force.
+
 **Initiative evidence.** An observed opportunity can end in silence, a nominated choice that loses, a scheduled line or a line that reaches one or more listeners. Record where a choice entered the ranking, and whether an intended listener actually heard it. A clipped trace leaves some alternatives unknown. Compare repeated wording and repeated facts only when their respective identities were observed.
 
 What a resident does between reading a line and wording its reply. Each part has its switch in `features::Organic`; the reading side is [lingua.md](lingua.md) 22.27.
