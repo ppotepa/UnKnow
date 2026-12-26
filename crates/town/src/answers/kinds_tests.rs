@@ -142,3 +142,29 @@ fn what_a_thing_is_made_of_or_used_for_comes_from_the_links_of_the_files() {
     // no other question of the same events is taken
     assert!(answer("Who sells candles?").is_none());
 }
+
+#[test]
+fn every_village_noun_has_a_kind_above_it() {
+    let lexicon = include_str!("../../../../languages/en/lexicon/words-4.ron");
+    let g = graph();
+    for row in lexicon.lines().filter(|l| l.contains("cat: Noun") && !l.contains("concept:")) {
+        let word = row.split('"').nth(1).expect("a lemma");
+        let found = g.words.find(word).iter().any(|h| h.whole && g.node(g.words.lexeme(h.lexeme).concept).parent.is_some());
+        assert!(found, "{word} has no kind");
+    }
+}
+
+#[test]
+fn a_village_thing_is_told_of_from_the_files() {
+    for line in ["What is a mallet?", "What is a pitchfork?", "What is a brick?", "What is a jar?"] {
+        assert!(said(line).is_some(), "{line}");
+    }
+    for line in ["What is a harrow used for?", "What is a tray used for?", "What is rye used for?"] {
+        let m = read_line(line).expect(line);
+        assert!(linked_reply(&m, Register::Plain).is_some() || said_of(&m).is_some(), "{line}");
+    }
+    for line in ["Do you have cabbages?", "Do you have a pitchfork?", "Do you have dumplings?"] {
+        let m = read_line(line).expect(line);
+        assert!(m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Entry(_) | Ent::Kind(_) | Ent::Desc { .. }))), "{line}: {m:?}");
+    }
+}

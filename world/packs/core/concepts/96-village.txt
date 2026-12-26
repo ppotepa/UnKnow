@@ -1,0 +1,692 @@
+# Everyday things of a village that the lexicon names (languages/en/lexicon/words-4.ron). The format: world/FORMAT.md
+
+purple
+  is: colour
+
+brown
+  is: colour
+
+pink
+  is: colour
+
+violet
+  is: colour
+
+shade
+  is: colour
+
+midday
+  is: part_of_day
+
+sunrise
+  is: part_of_day
+
+sunset
+  is: part_of_day
+
+daybreak
+  is: part_of_day
+
+nightfall
+  is: part_of_day
+
+daytime
+  is: part_of_day
+
+lunchtime
+  is: part_of_day
+  used_for: eat
+
+suppertime
+  is: part_of_day
+  used_for: eat
+
+bedtime
+  is: part_of_day
+  used_for: sleep
+
+span.weekday
+  is: span
+
+weekend
+  is: span
+
+fortnight
+  is: span
+
+tray
+  is: household
+  made_of: wood
+  used_for: carry, food
+
+fork
+  is: household
+  made_of: iron
+  used_for: eat
+
+whisk
+  is: household
+  made_of: willow
+  used_for: egg, cook
+
+churn
+  is: household
+  made_of: wood
+  used_for: butter
+
+tub
+  is: household
+  made_of: wood
+  used_for: wash, water
+
+basin
+  is: household
+  made_of: clay
+  used_for: wash, water
+
+jar
+  is: household
+  made_of: clay
+  used_for: honey, jam
+
+carpet
+  is: household
+  made_of: wool
+
+rug
+  is: household
+  made_of: wool
+
+curtain
+  is: household
+  made_of: linen
+
+shutter
+  is: household
+  made_of: wood
+
+mop
+  is: household
+  made_of: cloth
+  used_for: wash
+
+duster
+  is: household
+  made_of: cloth
+
+rag
+  is: household
+  made_of: cloth
+  used_for: wash
+
+sponge
+  is: household
+  used_for: wash
+
+brush
+  is: household
+  made_of: wood
+  used_for: comb
+
+wick
+  is: household
+  made_of: flax
+  used_for: candle, lamp
+
+cot
+  is: household
+  made_of: wood
+  used_for: sleep
+
+mattress
+  is: household
+  made_of: straw, wool
+  used_for: sleep
+
+quilt
+  is: household
+  made_of: cloth, wool
+  used_for: sleep
+
+sheet
+  is: household
+  made_of: linen
+  used_for: bed
+
+cabinet
+  is: household
+  made_of: wood
+  used_for: plate
+
+drawer
+  is: household
+  made_of: wood
+
+trunk
+  is: household
+  made_of: wood
+  used_for: carry, clothing
+
+flue
+  is: household
+
+grate
+  is: household
+  made_of: iron
+  used_for: coal
+
+cupboard
+  is: place
+  used_for: plate
+
+pantry
+  is: place
+  used_for: food
+
+larder
+  is: place
+  used_for: meat
+
+coop
+  is: place
+  used_for: meat.chicken
+
+hayloft
+  is: place
+
+paddock
+  is: place
+  used_for: horse
+
+porch
+  is: place
+
+attic
+  is: place
+
+cellar
+  is: place
+  used_for: wine
+
+loft
+  is: place
+
+neighbourhood
+  is: place
+
+brook
+  is: stream
+
+creek
+  is: stream
+
+cork
+  is: object
+
+sill
+  is: object
+
+doorstep
+  is: object
+
+threshold
+  is: object
+
+stair
+  is: object
+
+banister
+  is: object
+
+furrow
+  is: object
+
+hedge
+  is: object
+
+ditch
+  is: object
+
+fodder
+  is: other_stuff
+
+manure
+  is: other_stuff
+  found_at: farmstead
+
+compost
+  is: other_stuff
+  found_at: garden
+
+stubble
+  is: other_stuff
+  found_at: fields
+
+shavings
+  is: other_stuff
+  comes_from: wood
+
+sawdust
+  is: other_stuff
+  comes_from: wood
+
+mud
+  is: other_stuff
+  found_at: road
+
+slush
+  is: other_stuff
+  found_at: road
+
+puddle
+  is: other_stuff
+  found_at: road
+
+dough
+  is: baked
+  made_of: flour, water
+  used_for: bread
+
+crumb
+  is: baked
+  comes_from: bread
+
+crust
+  is: baked
+  comes_from: bread
+
+dumpling
+  is: baked
+  made_of: flour
+  used_for: stew
+
+pasty
+  is: baked
+  made_of: flour, meat
+  made_by: baker
+
+gravy
+  is: dish
+  made_of: broth
+  used_for: meat
+
+pudding
+  is: dish
+  made_of: milk, flour
+  made_by: cook
+
+syrup
+  is: dish
+  made_of: sugar
+
+yeast
+  is: dish
+  used_for: bread, ale
+
+vinegar
+  is: spice
+  used_for: salted_fish, wash
+
+mustard
+  is: spice
+  used_for: meat
+
+parsnip
+  is: produce
+  grows_in: garden
+
+parsley
+  is: produce
+  grows_in: garden
+
+malt
+  is: grain
+  made_of: barley
+  used_for: ale, beer
+
+harrow
+  is: tool
+  made_of: iron, wood
+  used_for: plough_field
+
+pitchfork
+  is: tool
+  made_of: iron, wood
+  used_for: harvest
+
+mallet
+  is: tool
+  made_of: wood
+  used_for: build
+
+plane
+  is: tool
+  made_of: iron, wood
+  used_for: wood
+
+clamp
+  is: tool
+  made_of: iron
+  used_for: wood
+
+poker
+  is: tool
+  made_of: iron
+  used_for: coal
+
+trough
+  is: item
+  made_of: wood
+  used_for: water
+
+pail
+  is: item
+  made_of: wood
+  used_for: water, milk_cow
+
+harness
+  is: item
+  made_of: leather
+  used_for: cart
+
+rein
+  is: item
+  made_of: leather
+  used_for: horse
+
+peg
+  is: item
+  made_of: wood
+
+hinge
+  is: item
+  made_of: iron
+  used_for: door, chest
+
+latch
+  is: item
+  made_of: iron
+  used_for: door
+
+horseshoe
+  is: item
+  made_of: iron
+  made_by: blacksmith
+  used_for: horse
+
+twine
+  is: item
+  made_of: hemp
+  used_for: sack
+
+cord
+  is: item
+  made_of: hemp
+
+coil
+  is: item
+  made_of: rope
+
+parcel
+  is: item
+
+bundle
+  is: item
+
+seedling
+  is: plant
+  grows_in: garden
+
+sapling
+  is: plant
+  grows_in: forest
+
+beech
+  is: plant
+  grows_in: forest
+
+chick
+  is: bird
+
+drake
+  is: bird
+
+fleece
+  is: body_part
+  used_for: wool
+
+beak
+  is: body_part
+
+ankle
+  is: body_part
+
+heel
+  is: body_part
+
+shin
+  is: body_part
+
+knuckle
+  is: body_part
+
+palm
+  is: body_part
+
+cheek
+  is: body_part
+
+chin
+  is: body_part
+
+brow
+  is: body_part
+
+eyelid
+  is: body_part
+
+rib
+  is: body_part
+
+hip
+  is: body_part
+
+shingle
+  is: material
+  made_of: wood
+  used_for: roof
+
+material.thatch
+  is: material
+  made_of: straw, reed
+  used_for: roof
+
+brick
+  is: material
+  made_of: clay
+  used_for: build
+
+tar
+  is: material
+  used_for: boat, roof
+
+varnish
+  is: material
+  used_for: table, wood
+
+joinery
+  is: craft_skill
+  used_for: table
+
+smithing
+  is: craft_skill
+
+weaving
+  is: craft_skill
+
+baking
+  is: craft_skill
+
+brewing
+  is: craft_skill
+
+tanning
+  is: craft_skill
+
+carpentry
+  is: craft_skill
+
+sale
+  is: idea
+
+bargain
+  is: idea
+
+receipt
+  is: idea
+
+patience
+  is: idea
+
+temper
+  is: idea
+
+sorrow
+  is: idea
+
+delight
+  is: idea
+
+dread
+  is: idea
+
+fright
+  is: idea
+
+envy
+  is: idea
+
+pity
+  is: idea
+
+mercy
+  is: idea
+
+despair
+  is: idea
+
+worry
+  is: idea
+
+loneliness
+  is: idea
+
+kindness
+  is: idea
+
+honesty
+  is: idea
+
+greed
+  is: idea
+
+cunning
+  is: idea
+
+sense
+  is: idea
+
+cause
+  is: idea
+
+mood
+  is: idea
+
+spite
+  is: idea
+
+malice
+  is: idea
+
+grumpiness
+  is: idea
+
+drizzle
+  is: nature_event
+
+downpour
+  is: nature_event
+
+sleet
+  is: nature_event
+
+hail
+  is: nature_event
+
+thaw
+  is: nature_event
+
+gale
+  is: nature_event
+
+breeze
+  is: nature_event
+
+gust
+  is: nature_event
+
+thunder
+  is: nature_event
+
+lightning
+  is: nature_event
+
+bank
+  is: region
+  found_at: river
+
+ridge
+  is: region
+
+slope
+  is: region
+
+hollow
+  is: region
+
+carcass
+  is: animal_stuff
+  comes_from: beast
+
+lodger
+  is: other_role
+
+blister
+  is: body_state
+
+bruise
+  is: body_state
+
+scratch
+  is: body_state
+
+splinter
+  is: body_state
+
+cough
+  is: body_state
+
+sneeze
+  is: body_state
+
+fever
+  is: body_state
+
+chill
+  is: body_state
+
+ache
+  is: body_state
+
+rash
+  is: body_state
