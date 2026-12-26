@@ -214,7 +214,18 @@ pub(super) fn news_asked(a: &mut Arm) -> Out {
     // With `memory` the news is told by weight and not twice in one talk (answers/news/weight.rs).
     let weighed = tr.memory.is_some();
     let persons = answers::news::spoken_of(ctx, me, asker);
-    let mut said = if weighed { answers::news::reply_weighed(&ask, utt.act, content, tr.reports, &persons)? } else { answers::news::reply(&ask, utt.act, content)? };
+    let weights = weighed.then_some(persons.as_slice());
+    let (mut said, event) = if weighed && answers::news::want(utt.act, content) == Some(answers::news::Want::News) {
+        match answers::news::next_event(&ask, false, tr.delivered_news, None, weights) {
+            Some((plan, stamp)) => (plan, Some(stamp)),
+            None => (answers::news::nothing_much(ask.reg), None),
+        }
+    } else {
+        (answers::news::reply(&ask, utt.act, content)?, None)
+    };
+    if let (Some(stamp), Some(out)) = (&event, tr.beside) {
+        out.borrow_mut().get_or_insert_with(Default::default).event = Some(stamp.clone());
+    }
     // Work asked of one who knows of none is said so, not left a bare "I don't know.".
     if said.certainty == Certainty::DontKnow && answers::news::want(utt.act, content) == Some(answers::news::Want::Work) {
         said = lingua::response::Response::NoJobs.plan(reg);
@@ -243,12 +254,18 @@ pub(super) fn news_asked(a: &mut Arm) -> Out {
         && kernel::draw_below(g.sim.world().params.seed, kernel::stream::TALK, u64::from(me.0), answers::news::report_id(&said), 0, 100)
             < u32::from(crate::idiolect::bearing_toward(me, asker, g).adds)
     {
-        let told_ids: Vec<u64> = tr.reports.iter().copied().chain([answers::news::report_id(&said)]).collect();
-        let more = lingua::asked::Notice::More;
-        let next = if weighed { answers::news::another_weighed(&ask, more, &told_ids, &persons) } else { answers::news::another(&ask, more, &told_ids) };
-        if let (Some(mut next), Some(out)) = (next, tr.beside) {
+        let next = if weighed {
+            answers::news::next_event(&ask, false, tr.delivered_news, event.as_ref(), weights).map(|(plan, stamp)| (plan, Some(stamp)))
+        } else {
+            let told_ids: Vec<u64> = tr.reports.iter().copied().chain([answers::news::report_id(&said)]).collect();
+            answers::news::another(&ask, lingua::asked::Notice::More, &told_ids).map(|plan| (plan, None))
+        };
+        if let (Some((mut next, stamp)), Some(out)) = (next, tr.beside) {
             next.register = direct(reg);
-            out.borrow_mut().get_or_insert_with(Default::default).more.push((next, crate::basis::Basis::Inferred("news")));
+            let mut slot = out.borrow_mut();
+            let extra = slot.get_or_insert_with(Default::default);
+            extra.extra_event = stamp.map(|stamp| (extra.more.len(), stamp));
+            extra.more.push((next, crate::basis::Basis::Inferred("news")));
         }
     }
     Some((said, None, 3 + slow))

@@ -396,10 +396,11 @@ fn no_news_line_is_silent() {
 include!("../news_amount_tests.rs");
 
 /// What `me` answers "What happened?" with the order by weight, after the reports told already.
-fn weighed(t: &Town, me: PersonId, asker: PersonId, told: &[u64]) -> (String, u64) {
-    let p = t.with(me, asker, |a| another_weighed(a, lingua::asked::Notice::More, told, &[]));
-    let id = p.as_ref().map_or(0, report_id);
-    (p.map_or_else(|| NOTHING.to_string(), |p| t.said(Some(p))), id)
+fn weighed(t: &Town, me: PersonId, asker: PersonId, told: &[Event]) -> (String, Option<Event>) {
+    match t.with(me, asker, |a| next_event(a, false, told, None, Some(&[]))) {
+        Some((plan, stamp)) => (t.said(Some(plan)), Some(stamp)),
+        None => (NOTHING.to_string(), None),
+    }
 }
 
 #[test]
@@ -420,8 +421,9 @@ fn the_same_report_is_not_told_twice_in_a_talk() {
     let (me, asker, bran, mara) = t.ids();
     t.hold(me, theft(bran, mara, DAY - 1), 95, Evidence::Witnessed, None, 0);
     let (_, id) = weighed(&t, me, asker, &[]);
-    assert_ne!(id, 0);
-    assert_eq!(weighed(&t, me, asker, &[id]), (NOTHING.to_string(), 0));
+    let (words, next) = weighed(&t, me, asker, &[id.expect("one report")]);
+    assert_eq!(words, NOTHING);
+    assert!(next.is_none());
 }
 
 #[test]
@@ -431,8 +433,9 @@ fn anything_else_gives_the_next_report() {
     t.hold(me, theft(bran, mara, DAY - 1), 95, Evidence::Witnessed, None, 0);
     t.hold(me, Gist::new("Quarrel").agent(Who::Person(bran)).patient(Who::Person(mara)).on(Moment::Day(DAY - 2)), 95, Evidence::Witnessed, None, 0);
     let (first, a) = weighed(&t, me, asker, &[]);
-    let (second, b) = weighed(&t, me, asker, &[a]);
-    assert!(b != 0 && a != b && first != second, "{first} / {second}");
+    let a = a.expect("first report");
+    let (second, b) = weighed(&t, me, asker, std::slice::from_ref(&a));
+    assert!(!b.expect("next report").same(&a) && first != second, "{first} / {second}");
 }
 
 #[test]
@@ -443,7 +446,64 @@ fn a_news_line_says_how_it_is_known() {
         let (me, asker, bran, mara) = t.ids();
         let teller = from_someone.then_some(mara);
         t.hold(me, theft(bran, asker, DAY - 1), confidence, evidence, teller, u8::from(evidence != seen));
-        let certainty = t.with(me, asker, |a| another_weighed(a, lingua::asked::Notice::News, &[], &[])).expect("news").certainty;
+        let certainty = t.with(me, asker, |a| next_event(a, false, &[], None, Some(&[]))).expect("news").0.certainty;
         assert_ne!(certainty, Certainty::DontKnow);
     }
+}
+
+#[test]
+fn news_event_identity() {
+    use kernel::{AccountId, SourceId};
+    use know::claim::Claim;
+    let mut t = town();
+    let (me, asker, actor, other) = t.ids();
+    let place = t.place_name().0;
+    let deed = Gist::new("Kill").agent(Who::Person(actor)).patient(Who::Beast(world::social::beast::BOAR))
+        .at(Site::At(place)).on(Moment::Day(DAY - 3));
+    let claim = Claim::from_gist(&deed);
+    let hold = |t: &mut Town, c: &Claim, account, root| {
+        let held = know::Held::own(c.clone(), Evidence::Witnessed, Unit::ONE, GameTime(0));
+        t.soc.minds.absorb_account_held(me, held, AccountId(account), SourceId(root));
+    };
+    hold(&mut t, &claim, 17, 100);
+    let (plain, stamp) = t.with(me, asker, |a| next_event(a, false, &[], None, Some(&[]))).unwrap();
+    let mut delivered = Vec::new();
+    t.with(me, asker, |a| {
+        assert_eq!(claim_reported(a, report_id(&plain)), Some(claim.clone()));
+        let mut more = Ask { me, asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[Concept::Boar.mcl()] };
+        let (definite, same) = next_event(&more, false, &[], None, None).unwrap();
+        assert_ne!(report_id(&plain), report_id(&definite), "article is still part of the wording");
+        let said = |plan: &SpeechPlan| crate::speech::default_tongue().said(plan).0;
+        assert_eq!(content_of(&said(&plain)), content_of(&said(&definite)));
+        assert_eq!(claim_reported(&more, report_id(&definite)), Some(claim.clone()));
+        assert!(same.covered(&stamp));
+        assert!(next_event(&more, false, &[], Some(&stamp), None).is_none());
+        assert!(next_event(&more, false, &[], None, None).is_some(), "selection alone consumes nothing");
+        stamp.remember(&mut delivered);
+        assert!(next_event(&more, false, &delivered, None, Some(&[])).is_none());
+        let elsewhere = Ask { me, asker: other, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
+        assert!(next_event(&elsewhere, false, &[], None, Some(&[])).is_some());
+        more.mentioned = &[];
+        assert!(next_event(&more, true, &[], None, None).is_none());
+    });
+    hold(&mut t, &claim, 18, 100);
+    let (twin, second) = t.with(me, asker, |a| next_event(a, false, &delivered, None, Some(&[]))).unwrap();
+    assert_eq!(report_id(&plain), report_id(&twin));
+    assert!(!stamp.same(&second));
+    second.remember(&mut delivered);
+    hold(&mut t, &claim, 17, 100);
+    assert!(t.with(me, asker, |a| next_event(a, false, &delivered, None, None)).is_none());
+    hold(&mut t, &claim, 17, 101);
+    let (_, backed) = t.with(me, asker, |a| next_event(a, false, &delivered, None, None)).unwrap();
+    assert!(backed.same(&stamp) && !backed.covered(&stamp));
+    backed.remember(&mut delivered);
+    assert_eq!(delivered.len(), 2);
+    assert!(t.with(me, asker, |a| next_event(a, false, &delivered, None, None)).is_none());
+    t.soc.minds.close_held(me, &claim);
+    let corrected = claim.edited(|g| g.agent(Who::Person(other)));
+    hold(&mut t, &corrected, 17, 101);
+    let (_, revision) = t.with(me, asker, |a| next_event(a, false, &delivered, None, None)).unwrap();
+    assert!(!revision.same(&stamp));
+    let _quiet = crate::answers::hush::quiet(me, Some(asker), &[corrected]);
+    assert!(t.with(me, asker, |a| next_event(a, false, &delivered, None, None)).is_none());
 }

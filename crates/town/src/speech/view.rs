@@ -206,6 +206,7 @@ mod tests {
             suspended: None,
             claim: None,
             reports: Vec::new(),
+            delivered_news: Vec::new(),
             follow_topic: None,
             asked: None,
             clarification: None,

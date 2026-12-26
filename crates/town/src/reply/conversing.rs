@@ -375,12 +375,14 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
             let ask = answers::news::Ask { me, asker, now, reg: direct(reg), g, mentioned: &seen };
             let listed = topic == Notice::NeedWork && offered_work(me, asker, g, tr, reg).is_some();
             // With `memory` the news is told by weight (answers/news/weight.rs).
-            let next = if tr.memory.is_some() {
-                answers::news::another_weighed(&ask, topic, tr.reports, &answers::news::spoken_of(ctx, me, asker))
-            } else {
-                answers::news::another(&ask, topic, tr.reports)
-            };
-            if let Some(plan) = next.filter(|_| !listed) {
+            if tr.memory.is_some() && matches!(topic, Notice::News | Notice::More | Notice::Today) {
+                let persons = tr.memory.map(|_| answers::news::spoken_of(ctx, me, asker));
+                if let Some((plan, event)) = answers::news::next_event(&ask, topic == Notice::Today, tr.delivered_news, None, persons.as_deref()) {
+                    let mut turn = Turn::one(plan, None, latency);
+                    turn.parts[0].event = Some(event);
+                    return turn;
+                }
+            } else if let Some(plan) = answers::news::another(&ask, topic, tr.reports).filter(|_| !listed) {
                 return Turn::one(plan, None, latency);
             }
             // "I need work." is answered as news_asked answers it: the posted work, else the one who needs a hand.

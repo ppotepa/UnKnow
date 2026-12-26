@@ -82,3 +82,23 @@ fn where_one_lives_is_a_home_the_resident_knows_or_does_not() {
     let said = asked(&mut f, "Where does Zed live?");
     assert!(said.contains("know") && !said.contains("day "), "{said}");
 }
+
+#[test]
+fn news_event_identity_after_delivery() {
+    let mut f = talk();
+    f.life.set_lab(true);
+    let _ = only(tell_host(&mut f, "Hi."));
+    let actor = f.sim.world().people.iter().find(|p| p.id != f.host && p.id != f.visitor).unwrap().id;
+    let now = f.sim.now();
+    f.soc.minds.cap_held(0);
+    let gist = world::Gist::new("Kill").agent(world::Who::Person(actor)).patient(world::Who::Beast(world::social::beast::BOAR))
+        .at(world::Site::At(f.inn)).on(world::Moment::Day(now.day() as u32));
+    let claim = know::claim::Claim::from_gist(&gist);
+    let held = know::Held::own(claim, world::Evidence::Witnessed, Unit::ONE, now);
+    f.soc.minds.learn_held(f.host, held);
+    let first = only(tell_host(&mut f, "What's the news?"));
+    assert!(first.delivered_parts.iter().any(|(_, m)| m.spell().contains("Ev Kill")), "{:?}", first.delivered_parts);
+    let second = only(tell_host(&mut f, "Anything else?"));
+    assert!(!second.delivered_parts.iter().any(|(_, m)| m.spell().contains("Ev Kill")));
+    assert!(second.utter.text.contains("any more news"), "{}", second.utter.text);
+}

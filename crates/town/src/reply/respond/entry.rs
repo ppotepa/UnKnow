@@ -117,6 +117,9 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
                 let after = t.parts.len();
                 for (at, (part, basis)) in tail.parts.iter_mut().zip(bases).enumerate() {
                     part.basis = basis;
+                    if let Some((_, event)) = extra.extra_event.as_ref().filter(|(index, _)| *index == at) {
+                        part.event = Some(event.clone());
+                    }
                     part.link = Link::Next;
                     // The parts after the main one are numbered after it, in the same sentence.
                     part.id = PartId::of(t.parts[0].id.sentence, after + at);
@@ -469,7 +472,12 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
         }
     }
     if said.is_some() || !tr.organic {
-        return said.map(|(p, d, l)| Turn::one(p, d, l));
+        return said.map(|(p, d, l)| {
+            let mut turn = Turn::one(p, d, l);
+            // Take the event with this sentence, before the next sentence is answered.
+            turn.parts[0].event = tr.beside.and_then(|out| out.borrow_mut().as_mut()?.event.take());
+            turn
+        });
     }
     let asker = ctx.owner.filter(|&a| a != me)?;
     let threat = reading.is_some_and(|r| crate::slight::classify(&crate::speech::default_tongue().heard(r).0, asker, me) == Some(crate::slight::Kind::Threat));

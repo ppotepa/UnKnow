@@ -89,6 +89,9 @@ pub(crate) struct Reply {
 /// What an answer leaves beside its plan, for the part of the reply that says it.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Beside {
+    /// An admitted news event and the optional second event after the main part.
+    pub event: Option<super::news::Event>,
+    pub extra_event: Option<(usize, super::news::Event)>,
     pub source: Option<u64>,
     pub words: Option<Response>,
     /// What the part rests on, when the answer says (docs/lingua.md 22.16).

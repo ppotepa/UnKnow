@@ -12,7 +12,51 @@ struct ToldSource {
 }
 
 
+/// Evidence for one row of held_of. Its roots are private to the belief store.
+#[derive(Clone)]
+pub struct HeldSupport {
+    account: Option<AccountId>,
+    origins: Origins,
+}
+
+impl std::fmt::Debug for HeldSupport {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("HeldSupport")
+    }
+}
+
+impl HeldSupport {
+    pub fn same_occurrence(&self, other: &Self) -> bool {
+        self.account == other.account
+    }
+
+    pub fn adds_witness(&self, known: &Self) -> bool {
+        Facet::ALL.into_iter().any(|role| self.origins.adds_independent(&known.origins, role))
+    }
+
+    pub fn include(&mut self, other: &Self) {
+        if self.same_occurrence(other) {
+            self.origins.join(&other.origins);
+        }
+    }
+
+    pub fn hash_into(&self, h: &mut Hash64) {
+        match self.account {
+            Some(id) => { h.u8(1).u32(id.0); }
+            None => { h.u8(0); }
+        }
+        self.origins.hash_into(h);
+    }
+}
+
 impl Minds {
+    /// The index is from held_of(who) before filtering, never a search by claim.
+    pub fn held_support(&self, who: PersonId, index: usize) -> Option<HeldSupport> {
+        let memory = self.memories.get(who.index())?.get(index)?;
+        let origins = self.origins_for(who, index, &memory.view.claim);
+        Some(HeldSupport { account: memory.account, origins })
+    }
+
     /// Each role uses only the roots of sources that support that role in
     /// the wording being passed on, even if the memory was combined.
     fn origins_for(&self, who: PersonId, i: usize, claim: &Claim) -> Origins {

@@ -292,6 +292,11 @@ impl Chat {
                         }
                         c.suspended = expect::Suspended::after(c.suspended, before, c.anchor, settled, now);
                     }
+                    for (worded, _) in told.complete_parts() {
+                        if let Some(event) = &parts[worded.id].event {
+                            event.remember(&mut c.delivered_news);
+                        }
+                    }
                     let sharing = matches!(p.dialogue, reply::Dialogue::Notice(_)) ||
                         p.heard.readings.first().is_some_and(|r| crate::answers::news::asks(r.utt.act, r.utt.content.as_ref()));
                     let shared = (sharing && plan.utt.act == Act::Assert && plan.utt.content.is_some())

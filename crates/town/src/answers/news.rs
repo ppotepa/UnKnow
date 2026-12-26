@@ -11,7 +11,7 @@
 //! not told. No news held is "Nothing much."; nothing held of the board, of help or of work is
 //! "I don't know.".
 //!
-//! With the switch `memory` on a caller asks through `reply_weighed` and `another_weighed`: the heaviest news is told
+//! With the switch `memory` on a caller asks through `next_event`: the heaviest news is told
 //! first (`news/weight.rs`) and none of them twice in one talk.
 //!
 //! An event of today is told in the present perfect's place as "today", one of yesterday as
@@ -434,22 +434,62 @@ fn best(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>]) ->
     select(a, board_only, makers, false, &[], None)
 }
 
-/// As [`reply`] with the switch `memory` on: news is told the heaviest first and not twice in one talk; when all has
-/// been told, "Nothing much.". `told` are the reports of this talk, `persons` those spoken of in it.
-pub(crate) fn reply_weighed(a: &Ask, act: Act, c: &Content, told: &[u64], persons: &[kernel::PersonId]) -> Option<SpeechPlan> {
-    Some(match want(act, c)? {
-        Want::News => select(a, false, &[event], false, told, Some(persons)).unwrap_or_else(|| nothing_much(a.reg)),
-        w => tell(a, w),
-    })
+/// One admitted event as held, before wording. The occurrence and the roots of support
+/// travel with the selected part. Only the exact report id is used for attribution.
+#[derive(Clone, Debug)]
+pub(crate) struct Event {
+    content: u64,
+    support: know::HeldSupport,
 }
 
-/// As [`another`] with the switch `memory` on: the next news by weight.
-pub(crate) fn another_weighed(a: &Ask, topic: lingua::asked::Notice, seen: &[u64], persons: &[kernel::PersonId]) -> Option<SpeechPlan> {
-    use lingua::asked::Notice;
-    match topic {
-        Notice::News | Notice::More | Notice::Today => select(a, false, &[event], topic == Notice::Today, seen, Some(persons)),
-        _ => another(a, topic, seen),
+impl Event {
+    fn same(&self, prior: &Self) -> bool {
+        self.content == prior.content && self.support.same_occurrence(&prior.support)
     }
+
+    fn covered(&self, prior: &Self) -> bool {
+        self.same(prior) && !self.support.adds_witness(&prior.support)
+    }
+
+    pub(crate) fn remember(&self, delivered: &mut Vec<Self>) {
+        if let Some(prior) = delivered.iter_mut().find(|e| self.same(e)) {
+            prior.support.include(&self.support);
+        } else {
+            if delivered.len() == 8 { delivered.remove(0); }
+            delivered.push(self.clone());
+        }
+    }
+
+    pub(crate) fn hash_into(&self, h: &mut kernel::Hash64) {
+        h.u64(self.content);
+        self.support.hash_into(h);
+    }
+}
+
+/// Only a discourse mark is irrelevant here. Keep ids, dates, roles, polarity and
+/// nested scopes even when several different claims can be worded identically.
+fn content_of(message: &lingua::mcl::Message) -> u64 {
+    use lingua::mcl::{Ent, Node};
+    if !message.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { given: true, .. }))) {
+        return message.fingerprint();
+    }
+    let mut local = message.clone();
+    for node in &mut local.nodes {
+        if let Node::En(Ent::Desc { given, .. }) = node {
+            *given = false;
+        }
+    }
+    local.fingerprint()
+}
+
+/// A change of register or article cannot turn a previous report into the next event.
+/// No current or previous choice is recorded here. Only the delivery step can do that.
+pub(crate) fn next_event(a: &Ask, today: bool, delivered: &[Event], beside: Option<&Event>, persons: Option<&[PersonId]>) -> Option<(SpeechPlan, Event)> {
+    choose(a, false, &[event], today, persons, |index, h, plan| {
+        let support = a.g.soc.minds.held_support(a.me, index)?;
+        let stamp = Event { content: content_of(h.claim.message()), support };
+        (!delivered.iter().chain(beside).any(|e| stamp.covered(e))).then_some((plan, stamp))
+    })
 }
 
 /// Two differently supported claims can still yield the same story. Compare
@@ -514,21 +554,28 @@ pub(crate) fn claim_told(a: &Ask, said: &lingua::mcl::Message) -> Option<know::c
 }
 
 fn select(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>], today: bool, seen: &[u64], weighed: Option<&[kernel::PersonId]>) -> Option<SpeechPlan> {
-    let mut held: Vec<&know::Held> = crate::answers::hush::held_of(&a.g.soc.minds, a.me).filter(|h| u32::from(h.confidence.0) * 100 / 65_535 >= HELD_AT && (!board_only || from_board(h))).collect();
+    choose(a, board_only, makers, today, weighed, |_, _, plan| {
+        (seen.is_empty() || !seen.contains(&report_id(&plan))).then_some(plan)
+    })
+}
+
+fn choose<R>(a: &Ask, board_only: bool, makers: &[fn(&Ask, &Gist) -> Option<Say>], today: bool, weighed: Option<&[PersonId]>,
+    mut accept: impl FnMut(usize, &know::Held, SpeechPlan) -> Option<R>) -> Option<R> {
+    let mut held: Vec<_> = crate::answers::hush::indexed(&a.g.soc.minds, a.me).filter(|(_, h)| u32::from(h.confidence.0) * 100 / 65_535 >= HELD_AT && (!board_only || from_board(h))).collect();
     // Without `weighed` every weight is 0 and the order is day, confidence, evidence.
-    held.sort_by_cached_key(|h| {
+    held.sort_by_cached_key(|(_, h)| {
         let weight = weighed.map_or(0, |persons| weight::weight(a, h, persons));
         std::cmp::Reverse((weight, day_of(h.claim.gist().time), h.confidence.0, h.evidence, h.claim.clone()))
     });
-    for h in held {
+    for (index, h) in held {
         if today && !matches!(h.claim.gist().time, Moment::Day(d) if d == a.now.day() as u32) {
             continue;
         }
         for make in makers {
             if let Some(k) = made(a, h, *make) {
                 let plan = told_line(a, h, k);
-                if seen.is_empty() || !seen.contains(&report_id(&plan)) {
-                    return Some(plan);
+                if let Some(choice) = accept(index, h, plan) {
+                    return Some(choice);
                 }
             }
         }

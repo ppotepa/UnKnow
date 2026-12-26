@@ -75,6 +75,7 @@ pub(super) struct Conv {
     pub(super) suspended: Option<expect::Suspended>,
     pub(super) claim: Option<interpret::Claim>,
     pub(super) reports: Vec<u64>,
+    pub(super) delivered_news: Vec<crate::answers::news::Event>,
     /// Last answered question that allows a new topic. Pending turns may
     /// change the live context before the player hears their answer.
     pub(super) follow_topic: Option<(Concept, lingua::mcl::Message)>,
@@ -528,6 +529,7 @@ mod tests {
             suspended: None,
             claim: None,
             reports: Vec::new(),
+            delivered_news: Vec::new(),
             follow_topic: None,
             asked: None,
             clarification: None,

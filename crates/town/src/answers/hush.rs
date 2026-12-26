@@ -43,6 +43,11 @@ fn silent(who: PersonId, held: &Held) -> bool {
     })
 }
 
+/// Retain the position of each permitted view for indexed evidence lookup.
+pub(crate) fn indexed(minds: &Minds, who: PersonId) -> impl Iterator<Item = (usize, &Held)> {
+    minds.held_of(who).iter().enumerate().filter(move |(_, h)| !silent(who, h))
+}
+
 /// `Minds::held_of` without what is under silence.
 pub(crate) fn held_of(minds: &Minds, who: PersonId) -> impl DoubleEndedIterator<Item = &Held> {
     minds.held_of(who).iter().filter(move |h| !silent(who, h))

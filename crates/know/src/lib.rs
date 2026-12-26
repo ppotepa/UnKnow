@@ -35,6 +35,7 @@ mod telling;
 mod withdraw;
 
 pub use held::Held;
+pub use telling::HeldSupport;
 pub use withdraw::{Retraction, SourceView};
 use withdraw::Withdrawn;
 

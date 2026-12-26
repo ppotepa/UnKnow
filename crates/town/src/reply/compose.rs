@@ -405,6 +405,7 @@ fn covered(turn: &mut Turn, heard: &Heard, me: PersonId, asker: PersonId, g: &Gr
     };
     let part = &mut turn.parts[at];
     part.said = Said::of(new, to);
+    part.event = None;
     part.basis = Basis::Inferred("uncovered");
     part.why = None;
     let keep: Vec<bool> = turn.parts.iter().enumerate()

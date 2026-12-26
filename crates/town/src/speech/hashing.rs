@@ -85,6 +85,7 @@ impl Chat {
                 if let Some(fp) = q.question { h.u8(0x66).u64(fp); }
             }
             for id in &c.reports { h.u8(0x64).u64(*id); }
+            for event in &c.delivered_news { h.u8(0x73); event.hash_into(h); }
             if let Some(q) = &c.clarification {
                 h.u8(0x54).u32(q.player.0).u32(q.listener.0).bytes(q.original.as_bytes());
                 match &q.trouble.kind {

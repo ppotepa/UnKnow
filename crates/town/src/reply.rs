@@ -122,6 +122,7 @@ pub struct Trade<'a> {
     pub assertion: Option<&'a lingua::mcl::Message>,
     /// Fingerprints of reports heard in this conversation.
     pub reports: &'a [u64],
+    pub(crate) delivered_news: &'a [crate::answers::news::Event],
     /// What the last part the resident said in this talk rests on, with the memory it was told from.
     pub said_on: Option<(crate::basis::Basis, Option<u64>)>,
     /// The news this resident told last in this talk, as the plan that was worded.
@@ -208,7 +209,7 @@ impl<'a> Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], prev_name: None, again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], hushed: &[], filled: false, since: None, telling: None, claimed: false, last_question: None, last_told: None, last_heard: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], said_on: None, news: None, recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, appraise: false, idiolect: false, initiative: false, orders: false, pressed: false, offers: &[], trace: None };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], prev_name: None, again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], hushed: &[], filled: false, since: None, telling: None, claimed: false, last_question: None, last_told: None, last_heard: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], delivered_news: &[], said_on: None, news: None, recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, appraise: false, idiolect: false, initiative: false, orders: false, pressed: false, offers: &[], trace: None };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -221,6 +222,7 @@ enum Role {
 
 #[derive(Clone, Debug)]
 pub struct ReplyPart {
+    pub(crate) event: Option<crate::answers::news::Event>,
     pub said: Said,
     pub(crate) response: Option<ExplicitResponse>,
     pub(crate) deed: Option<Deed>,
@@ -260,7 +262,7 @@ impl From<lingua::response::Response> for ExplicitResponse {
 
 impl ReplyPart {
     pub(crate) fn main(said: Said) -> Self {
-        Self { said, response: None, deed: None, source: None, link: Link::First, role: Role::Main, basis: Default::default(), why: None, id: PartId::default() }
+        Self { said, response: None, deed: None, source: None, event: None, link: Link::First, role: Role::Main, basis: Default::default(), why: None, id: PartId::default() }
     }
 
     fn required(&self) -> bool {
@@ -295,6 +297,7 @@ impl Turn {
             response: None,
             deed: if index == main { deed.take() } else { None },
             source: None,
+            event: None,
             link: if index == 0 { Link::First } else { Link::Next },
             role: if index == main { Role::Main } else { Role::Extra },
             basis: Default::default(),
