@@ -4,7 +4,7 @@ use kernel::{GameTime, PersonId};
 use know::context::Context;
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
-use lingua::marks::{Certainty, Det, Register};
+use lingua::marks::{Certainty, Det, Quality, Register};
 use lingua::mcl::legend::{self, Class};
 use lingua::plan::Partial;
 use lingua::say::Arg;
@@ -59,11 +59,15 @@ fn about_the_one_asked(partial: &Partial, line: &str, me: PersonId, asker: Perso
     asked.or_else(trade).map(one)
 }
 
-/// A place or a person asked after: a question of where or who, or a line with one name and nothing else to it.
+/// A place or a person asked after. A fact is said of a caught name only when the fragment carries the question the fact
+/// answers: the role of a place (or how far) for where it is, the role of a person for who it is. A line that only
+/// names one is no question, and is left a miss that asks after the name (`speech/planning.rs`).
 fn about_one_named(partial: &Partial, me: PersonId, asker: PersonId, g: &Ground, now: GameTime) -> Option<Turn> {
-    let lone = partial.names.len() == 1 && partial.qualities.is_empty() && !partial.concepts.iter().any(|(c, _)| is_noun(*c))
-        && (partial.asks || partial.concepts.is_empty());
-    if !(partial.asks && partial.asks_where_or_who || lone) {
+    let far = partial.qualities.iter().any(|(q, _)| matches!(q, Quality::Far | Quality::Near));
+    let (wants_where, wants_who) = (partial.asks && (partial.asks_where || far), partial.asks && partial.asks_who);
+    // "How do I get to X?": the manner asked of the speaker's own going is the way to a place
+    let way = partial.asks && partial.asks_how && partial.about_speaker;
+    if !(wants_where || wants_who || way) {
         return None;
     }
     let place = answers::place::Ask { me, asker, now, reg: Register::Plain, g };
@@ -81,15 +85,16 @@ fn about_one_named(partial: &Partial, me: PersonId, asker: PersonId, g: &Ground,
         answers::people::reply(&people, Act::AskWh(Wh::Who), &c).filter(known)
     };
     let named = partial.names.iter().find_map(|(name, _)| {
-        if answers::site::named(&place, name) == answers::site::Named::None {
-            who_is(name)
-        } else {
+        let site = answers::site::named(&place, name) != answers::site::Named::None;
+        if wants_where || (way && site) {
             where_is(Arg::Name(name.clone()))
+        } else {
+            (!site).then(|| who_is(name)).flatten()
         }
     });
     // a kind of place is asked after only when nothing else was caught
     let kind = || {
-        if !partial.names.is_empty() || !partial.qualities.is_empty() || !partial.concepts.iter().all(|(c, _)| answers::place::is_place_kind(*c)) {
+        if !wants_where || !partial.names.is_empty() || !partial.concepts.iter().all(|(c, _)| answers::place::is_place_kind(*c)) {
             return None;
         }
         partial.concepts.iter().find_map(|(c, _)| where_is(Arg::Thing { concept: *c, det: Det::The, referent: None }))

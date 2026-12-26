@@ -52,7 +52,8 @@ impl Chat {
         let salvaged = caught.and_then(|partial| crate::salvage::answer(partial, &p.line, p.me, p.speaker, ctx, g2, now, tr));
         // Nothing to answer with, and something was named: it is asked back ("Venner Farm, you said?"). The line given to
         // the language is the name with the rest of it lost, which is all that was caught.
-        let asked_back = caught.filter(|_| salvaged.is_none() && repair.is_none()).and_then(|partial| partial.names.first()).and_then(|(name, _)| {
+        // A repair of an unknown word stands; any other gives way to the narrow question after the name.
+        let asked_back = caught.filter(|_| salvaged.is_none() && repair.as_ref().is_none_or(|w| !w.clause)).and_then(|partial| partial.names.first()).and_then(|(name, _)| {
             let style = lingua::plan::ClarificationStyle::NameGap { variant: seed ^ p.because };
             self.language.clarify(&format!("... {name}"), self.language.clarification(None), style)
         });
@@ -87,15 +88,15 @@ impl Chat {
                 Some(reply::Turn::of(m.plans.clone(), m.main, None, 2).with_basis(crate::basis::Basis::Inferred("last-line")))
             }
             _ if climbed.is_some() => climbed,
+            _ if asked_back.is_some() => {
+                *said = asked_back.map(|words| words.text);
+                Some(clarify(false).with_basis(crate::basis::Basis::Inferred("missed")))
+            }
             Some(words) => {
                 let asks = words.asks;
                 *said = Some(words.text);
                 // Words that ask nothing ("I don't have quuxes.") say that nothing is held.
                 Some(if asks { clarify(words.clause) } else { clarify(false).with_basis(crate::basis::Basis::Inferred("nothing-held")) })
-            }
-            None if asked_back.is_some() => {
-                *said = asked_back.map(|words| words.text);
-                Some(clarify(false))
             }
             // The word was asked about already today: never silence, a short line that asks again.
             None if hush => {

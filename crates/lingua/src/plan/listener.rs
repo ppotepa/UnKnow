@@ -29,8 +29,12 @@ pub struct ListenerHints {
 pub struct Partial {
     /// The line asks something.
     pub asks: bool,
-    /// The question asks for a place or for a person ("where", "who").
-    pub asks_where_or_who: bool,
+    /// The question word of the fragment carries the role of a place.
+    pub asks_where: bool,
+    /// The question word of the fragment carries the role of a person (who does, or to whom).
+    pub asks_who: bool,
+    /// The question word asks the manner ("how"): of a place, with the speaker in it, that is the way there.
+    pub asks_how: bool,
     pub about_addressee: bool,
     pub about_speaker: bool,
     /// The concepts of the words the lexicon holds, with their spans, in the order of the line.

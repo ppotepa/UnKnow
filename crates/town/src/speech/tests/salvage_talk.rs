@@ -77,3 +77,38 @@ fn bread_near_the_square_is_not_answered_with_the_square() {
     let text = words(&got);
     assert!(!text.contains("square is") && !text.contains("Square is"), "{text}");
 }
+
+/// Whether the host answered a fact from what was caught, and whether it owned the miss.
+fn met(got: &[Spoken]) -> (bool, bool) {
+    let fact = got.iter().any(|s| s.basis == Basis::Inferred("partial"));
+    let missed = got.iter().any(|s| crate::trace::reply_kind(&s.plan, s.basis) == crate::trace::ReplyKind::NotFollowed);
+    (fact, missed)
+}
+
+#[test]
+fn a_named_place_with_no_question_of_it_is_a_miss_and_not_its_distance() {
+    for at in 0..3 {
+        for line in ["Zzzq vvvk back from the {} wrrrm?", "Zzzq you ever vvvk from the {} wrrrm?", "Who zzzq vvvk near the {} wrrrm?"] {
+            let (_, got) = said(|f| line.replace("{}", &f.sim.world().places[at].name));
+            assert!(!met(&got).0, "{line} {at}: {}", words(&got));
+        }
+    }
+}
+
+#[test]
+fn a_named_person_with_no_question_of_them_is_a_miss_and_not_their_trade() {
+    for at in 0..3 {
+        let (_, got) = said(|f| {
+            let other = f.sim.world().people.iter().filter(|p| p.id != f.host).nth(at).expect("three others");
+            format!("Zzzq vvvk {} wrrrm.", other.name)
+        });
+        assert!(!met(&got).0, "{at}: {}", words(&got));
+    }
+}
+
+#[test]
+fn a_where_fragment_is_told_where_the_place_is() {
+    let shrine = |f: &Fix| f.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Shrine).expect("a shrine").name.clone();
+    let (f, got) = said(|f| format!("Where zzzq vvvk the {} wrrrm?", shrine(f)));
+    assert!(met(&got).0 && words(&got).contains(&shrine(&f)), "{}", words(&got));
+}

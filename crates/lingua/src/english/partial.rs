@@ -43,7 +43,9 @@ pub(super) fn of(text: &str, listener: &LanguageContext) -> Option<Partial> {
         about_speaker: words.iter().any(|w| speaks_of(w, "speaker")),
         ..Partial::default()
     };
-    out.asks_where_or_who = out.asks && words.iter().any(|w| w.cls.iter().any(|c| c.class == "WH" && c.feats.iter().any(|f| *f == "place" || *f == "agent")));
+    let wh = |roles: &[&str]| words.iter().any(|w| w.cls.iter().any(|c| c.class == "WH" && c.feats.iter().any(|f| roles.contains(f))));
+    (out.asks_where, out.asks_who) = (out.asks && wh(&["place"]), out.asks && wh(&["agent", "patient"]));
+    out.asks_how = out.asks && wh(&["manner"]);
     let own: Vec<_> = [own_name(&listener.speaker_name), own_name(&listener.addressee_name)].into_iter().flatten().collect();
     // whether the word before was a name, so that a name of two words is kept whole
     let mut in_name = false;
@@ -153,8 +155,13 @@ mod tests {
 
     #[test]
     fn a_question_of_where_or_who_is_told_apart() {
-        assert!(between("Where the bread of Rusk?", "Mara", "Bevin").asks_where_or_who);
-        assert!(!between("How the bread of Rusk?", "Mara", "Bevin").asks_where_or_who);
+        let asked = |line: &str| {
+            let part = between(line, "Mara", "Bevin");
+            (part.asks_where, part.asks_who)
+        };
+        assert_eq!(asked("Where the bread of Rusk?"), (true, false));
+        assert_eq!(asked("Who the bread of Rusk?"), (false, true));
+        assert_eq!(asked("How the bread of Rusk?"), (false, false));
     }
 
     #[test]
