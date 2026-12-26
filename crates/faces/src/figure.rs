@@ -399,6 +399,7 @@ fn person_of(who: &people::Person, seed: u64) -> fp::Person {
         age: f64::from(who.years.clamp(3, 85)),
         // how far the engine greys the hair; the colour it is given is the one before
         grey: Some([0.0, 0.25, 0.7, 1.0][usize::from(who.grey.min(3))]),
+        balding: 0.0,
         gait: pick(seed, 20, &[0.0, 100.0, 200.0, 300.0, 400.0, 500.0, 600.0, 700.0, 800.0, 900.0]) + (seed % 97) as f64,
         bearing: match who.bearing {
             people::Bearing::Plain => fp::Bearing::Plain,
