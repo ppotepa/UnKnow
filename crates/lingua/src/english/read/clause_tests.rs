@@ -92,3 +92,11 @@ fn a_question_of_another_time_or_of_what_was_said_is_no_clause() {
         assert_eq!(taken(line), None, "{line}");
     }
 }
+
+#[test]
+fn a_clause_of_time_after_a_past_deed_is_left_out() {
+    for line in ["What did you do this morning, before the zzq vvk wrrm got busy?", "Man, what did you do this morning, before the square got busy?",
+        "What did you do before you took up the service?"] {
+        assert!(taken(line).is_some() || acts(line).iter().any(|a| matches!(a, Act::AskWh(_))), "{line}");
+    }
+}

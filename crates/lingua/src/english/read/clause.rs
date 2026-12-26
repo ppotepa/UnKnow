@@ -160,6 +160,12 @@ fn social_part(act: Act) -> bool {
     matches!(act, Act::Greet | Act::Farewell | Act::Thank | Act::Apologize)
 }
 
+/// "What did you do this morning?": a question of what was done, not of how one was or where one lived.
+fn past_deed(words: &str, r: &Reading) -> bool {
+    let state = r.utt.content.as_ref().is_none_or(|c| matches!(c.pred, Concept::Be | Concept::Have | Concept::Live | Concept::Stay));
+    !state && classify(words).iter().any(|w| w.cls.iter().any(|c| c.class == "DO" && c.feats.iter().any(|f| *f == "past")))
+}
+
 /// The best of the clauses that may stand for the line, and which piece it is.
 fn best(text: &str, pieces: &[Piece], cx: &LanguageContext) -> Option<(usize, Analysis)> {
     let asks = text.trim_end().ends_with('?');
@@ -183,7 +189,9 @@ fn best(text: &str, pieces: &[Piece], cx: &LanguageContext) -> Option<(usize, An
     let ((question, _, _, at), a) = found;
     // "where did you live before you came": without the clause of time the question asks of another time
     let timed = |p: &Piece| p.joint.iter().any(|j| TIMES.contains(&j.as_str())) && verbal(&text[p.from..p.to]);
-    if question && pieces.iter().enumerate().any(|(i, p)| i != at && timed(p)) {
+    // of a deed in the past the clause after it only narrows the time, and the question is answered without it
+    let narrowed = past_deed(&text[pieces[at].from..pieces[at].to], &a.readings[0]);
+    if question && pieces.iter().enumerate().any(|(i, p)| i != at && timed(p) && !(narrowed && i > at)) {
         return None;
     }
     let dropped_choice = choice.map(|or| pieces[or].from);
