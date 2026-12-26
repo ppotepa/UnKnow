@@ -114,3 +114,45 @@ fn a_named_one_a_day_and_a_quarrel_are_answers() {
     let a = msg("say", "n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Angry");
     assert_eq!(cover(&q, &a), Cover::Unchecked);
 }
+
+#[test]
+fn answer_covers_property() {
+    let asked = msg("if", "n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En D Alone");
+    let location = msg("say", "n0 Ev Live agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names The Old Inn");
+    let elsewhere = msg("say", "n0 Ev Go agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names The Old Inn");
+    let neighbor = msg("say", "n0 Ev Be theme:n1 quality:n2 | n1 En P2 | n2 En D Alone");
+    let busy = msg("say", "n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Busy");
+    let alone = msg("say", "n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Alone");
+    let answered = msg("say", "n0 Ev Be theme:n1 quality:n2 neg | n1 En speaker | n2 En D Alone");
+    let with_kin = msg("say", "n0 Ev Live agent:n1 place:n2 side:n3 | n1 En speaker | n2 En unknown | n3 En D Spouse of:n4 given | n4 En speaker");
+    assert_eq!(cover(&asked, &location), Cover::DropsRole(Role::Quality));
+    assert_eq!(cover(&asked, &elsewhere), Cover::DropsRole(Role::Quality));
+    assert_eq!(cover(&asked, &neighbor), Cover::OffEvent);
+    assert_eq!(cover(&asked, &busy), Cover::DropsRole(Role::Quality));
+    assert_eq!(cover(&asked, &alone), Cover::Covers);
+    assert_eq!(cover(&asked, &answered), Cover::Covers);
+    // A stated companion is not a place-only answer. Other coverage rules still apply.
+    assert_eq!(super::property_gap(&asked, &with_kin), None);
+    let other = msg("if", "n0 Ev Be theme:n1 quality:n2 | n1 En P2 | n2 En D Alone");
+    assert_eq!(cover(&other, &neighbor), Cover::Covers);
+    assert_eq!(cover(&other, &answered), Cover::OffEvent);
+    let other_quality = msg("if", "n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En D Busy");
+    assert_eq!(cover(&other_quality, &busy), Cover::Covers);
+    assert_eq!(cover(&other_quality, &answered), Cover::DropsRole(Role::Quality));
+}
+
+#[test]
+fn answer_covers_property_requires_a_subject_and_leaves_other_evidence_alone() {
+    let asked = msg("if", "n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En D Alone");
+    let unknown = msg("say", "n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Alone");
+    let ability = msg("say", "n0 Ev Be theme:n1 quality:n2 m:can | n1 En speaker | n2 En D Alone");
+    let felt = msg("say", "n0 Ev Feel agent:n1 quality:n2 | n1 En speaker | n2 En D Alone");
+    assert_eq!(cover(&asked, &unknown), Cover::DropsRole(Role::Theme));
+    assert_eq!(cover(&asked, &ability), Cover::Unchecked);
+    assert_eq!(cover(&asked, &felt), Cover::Covers);
+    let ill = msg("if", "n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En D Ill");
+    let rest = msg("say", "n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Rest");
+    let reason = msg("say", "n0 Op Because n1 n2 | n1 Ev Be theme:n3 quality:n4 | n2 Ev Be theme:n3 quality:n5 | n3 En speaker | n4 En D Ill | n5 En D Tired");
+    assert_eq!(cover(&ill, &rest), Cover::Unchecked);
+    assert_eq!(cover(&ill, &reason), Cover::Unchecked);
+}

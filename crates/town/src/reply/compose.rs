@@ -386,11 +386,14 @@ fn covered(turn: &mut Turn, heard: &Heard, me: PersonId, asker: PersonId, g: &Gr
         return;
     }
     // "Did Jola give Malin the bread?": what was told of it answers whether it happened, by whatever names it is held.
-    if told_whether(asked, main.basis) {
-        return;
-    }
     let tongue = crate::speech::default_tongue();
-    if !matches!(cover(asked, &tongue.said(&main.said.plan).0), Cover::OffEvent | Cover::DropsRole(_)) {
+    let meant = tongue.said(&main.said.plan).0;
+    let coverage = if told_whether(asked, main.basis) {
+        super::covering::property_gap(asked, &meant).unwrap_or(Cover::Unchecked)
+    } else {
+        cover(asked, &meant)
+    };
+    if !matches!(coverage, Cover::OffEvent | Cover::DropsRole(_)) {
         return;
     }
     let reg = main.said.plan.register;
@@ -402,6 +405,12 @@ fn covered(turn: &mut Turn, heard: &Heard, me: PersonId, asker: PersonId, g: &Gr
     let new = match tongue.plan_of(asked, reg) {
         Some(q) => super::respond::ladder_or(me, asker, now, reg, g, tr, &q.utt, q.utt.content.as_ref(), old),
         None => old,
+    };
+    // Restating the question for the ladder cannot relax its original property.
+    let new = if super::covering::property_gap(asked, &tongue.said(&new).0).is_some() {
+        crate::answers::nonanswer::not_known(None, reg)
+    } else {
+        new
     };
     let part = &mut turn.parts[at];
     part.said = Said::of(new, to);

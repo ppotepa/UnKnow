@@ -110,3 +110,59 @@ fn a_part_that_names_nobody_is_no_reply() {
     let blank = "n0 Ev Be theme:n1 | n1 En unknown";
     assert!(says("AskIf", "DontKnow", "n0 En unknown") == false && says("AskIf", "Sure", blank) && !says("Clarify", "Sure", blank) && !says("Exclaim", "Sure", blank));
 }
+
+#[test]
+fn answer_covers_property_through_composition() {
+    use kernel::{PersonId, Unit};
+    use lingua::marks::{Certainty, Register};
+    use lingua::mcl::Message;
+    use super::{compose, Ground, Heard, Trade};
+
+    let world = genesis::generate(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() });
+    let asker = PersonId(world.people.len() as u32);
+    let sim = sim::Sim::new(world);
+    let h = Unit::HALF;
+    let persona = overmind::Persona {
+        sheet: world::Sheet::new([5; 7], [world::Skill::Speak, world::Skill::Read, world::Skill::Charm]),
+        temperament: world::Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h },
+    };
+    let soc = overmind::Society::from_world(sim.world(), persona, sim.now());
+    let projects = crate::project::Projects::new();
+    let g = Ground { sim: &sim, soc: &soc, needs: None, living: None, projects: &projects, stands: Vec::new(), quote: None, requests: &[] };
+    let tr = Trade { basis: true, ladder: true, ..Trade::OLD };
+    let ask = Message::parse("mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En D Alone").unwrap();
+    let heard = Heard { message: Some(&ask), appraisal: None };
+    let tongue = crate::speech::default_tongue();
+    let answer = |nodes: &str, basis: Basis, tr: &Trade| {
+        let m = Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | {nodes}")).unwrap();
+        let plan = tongue.plan_of(&m, Register::Plain).unwrap();
+        assert_eq!(tongue.said(&plan).0, m);
+        let turn = Turn::one(plan, None, 0).with_basis(basis);
+        let mut ctx = know::context::Context::new(1);
+        compose(turn, &heard, PersonId(0), asker, &mut ctx, &g, sim.now(), tr)
+    };
+    let house = "n0 Ev Live agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names The Old Inn";
+    let elsewhere = "n0 Ev Go agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names The Old Inn";
+    let busy = "n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Busy";
+    let unknown = "n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Alone";
+    let neighbor = "n0 Ev Be theme:n1 quality:n2 | n1 En P2 | n2 En D Alone";
+    let alone = "n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Alone";
+    let status = "n0 Ev Be theme:n1 quality:n2 neg | n1 En speaker | n2 En D Alone";
+    for basis in [Basis::SelfModel, Basis::Told(PersonId(2))] {
+        for wrong in [house, elsewhere, busy, neighbor, unknown] {
+            let replaced = answer(wrong, basis, &tr);
+            assert_eq!(replaced.parts[replaced.main].basis, Basis::Inferred("uncovered"), "{wrong}");
+            assert_eq!(replaced.plan().certainty, Certainty::DontKnow, "{wrong}");
+        }
+        for right in [alone, status] {
+            let kept = answer(right, basis, &tr);
+            assert_eq!(kept.parts[kept.main].basis, basis);
+            assert_eq!(kept.plan().certainty, Certainty::Sure);
+            assert_eq!(tongue.said(kept.plan()).0.spell(), format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | {right}"));
+        }
+    }
+    let with_kin = "n0 Ev Live agent:n1 place:n2 side:n3 | n1 En speaker | n2 En unknown | n3 En D Spouse of:n4 given | n4 En speaker";
+    let report = Basis::Told(PersonId(2));
+    assert_eq!(answer(with_kin, report, &tr).parts[0].basis, report);
+    assert_eq!(answer(elsewhere, Basis::SelfModel, &Trade::OLD).parts[0].basis, Basis::SelfModel);
+}

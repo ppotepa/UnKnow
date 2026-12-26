@@ -32,6 +32,9 @@ pub(crate) fn cover(question: &Message, answer: &Message) -> Cover {
     if attrs.modality != Modality::None || said_attrs.modality != Modality::None {
         return Cover::Unchecked;
     }
+    if let Some(mismatch) = property_gap(question, answer) {
+        return mismatch;
+    }
     // what the composer words by itself (a name of the world, "it", "tomorrow") is a hole in the message: not to be judged
     if said_roles.iter().any(|&(r, id)| CORE.contains(&r) && node(answer, id).is_none_or(|n| matches!(n, Node::Nx { .. } | Node::En(Ent::Unknown)))) {
         return Cover::Unchecked;
@@ -76,6 +79,55 @@ pub(crate) fn cover(question: &Message, answer: &Message) -> Cover {
     } else {
         Cover::Unchecked
     }
+}
+
+/// A yes/no question about a person's state needs that person's property.
+/// Leave actions with their own object and answers in other terms alone.
+pub(super) fn property_gap(question: &Message, answer: &Message) -> Option<Cover> {
+    fn at(m: &Message, wanted: Role) -> Option<&Node> {
+        let Node::Ev { roles, .. } = m.nodes.first()? else { return None };
+        node(m, roles.iter().find(|(r, _)| *r == wanted)?.1)
+    }
+    fn subject(m: &Message) -> Option<&Ent> {
+        let Node::Ev { attrs, .. } = m.nodes.first()? else { return None };
+        if attrs.modality != Modality::None {
+            return None;
+        }
+        match (at(m, Role::Agent), at(m, Role::Theme)) {
+            (Some(Node::En(who)), None) | (None, Some(Node::En(who))) => Some(who),
+            _ => None,
+        }
+    }
+
+    if question.act != Act::AskIf || answer.act != Act::Assert || answer.certainty == Certainty::DontKnow {
+        return None;
+    }
+    let who = subject(question)?;
+    if !matches!(who, Ent::Speaker | Ent::Addressee | Ent::Person(_) | Ent::Name(_)) {
+        return None;
+    }
+    let asked = concept_of(at(question, Role::Quality)?)?;
+    if !matches!(class(asked), Some(legend::Class::Quality | legend::Class::Feeling)) {
+        return None;
+    }
+    let said = subject(answer)?;
+    let quality = at(answer, Role::Quality).and_then(concept_of);
+    // A companion may answer a question about living alone. A place by itself cannot.
+    let place_only = at(answer, Role::Place).is_some_and(concrete) && !at(answer, Role::Side).is_some_and(concrete);
+    if quality.is_none() && !place_only {
+        return None;
+    }
+    if matches!(said, Ent::Unknown) {
+        let missing = if at(answer, Role::Agent).is_some() { Role::Agent } else { Role::Theme };
+        return Some(Cover::DropsRole(missing));
+    }
+    if !same_one(question, who, answer, said) {
+        return Some(Cover::OffEvent);
+    }
+    if quality.is_some_and(|q| kin_events(asked, q) || dict::related(asked, dict::Rel::Opposite).contains(&q)) {
+        return None;
+    }
+    Some(Cover::DropsRole(Role::Quality))
 }
 
 /// Whether an answer to "why" gives a cause: a role of cause that is filled, or a clause joined by a reason. True of any other question.
