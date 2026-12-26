@@ -88,10 +88,25 @@ fn the_answer_to_why_is_led_as_its_ground() {
 fn a_part_that_names_nobody_is_no_reply() {
     use super::names_nothing;
     use lingua::mcl::Message;
-    let says = |nodes: &str| names_nothing(&Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | {nodes}")).unwrap());
-    assert!(says("n0 Ev Sleep agent:n1 t:now neg | n1 En D Person"));
-    assert!(says("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Thing | n2 En D Good"));
-    assert!(says("n0 Ev Like agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural"));
-    assert!(!says("n0 Ev Say agent:n1 theme:n2 t:past neg | n1 En speaker | n2 En D Thing"));
-    assert!(!says("n0 Ev Steal agent:n1 theme:n2 t:past | n1 En D Person | n2 En D Bread"));
+    let says = |act: &str, sure: &str, nodes: &str| names_nothing(&Message::parse(&format!("mcl1 {act} sp:speaker ad:addressee c:{sure} s:None | {nodes}")).unwrap());
+    for empty in [
+        "n0 Ev Attack agent:n1 patient:n2 neg | n1 En unknown | n2 En unknown",
+        "n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Thing | n2 En D Fine",
+        "n0 Ev Teach agent:n1 recipient:n2 topic:n3 t:past neg | n1 En D Person | n2 En speaker | n3 Ev Use agent:n2 theme:n4 t:now | n4 En D Bow",
+        "n0 Ev Learn agent:n1 topic:n2 t:past neg | n1 En speaker | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En unknown | n4 En unknown",
+        "n0 Ev Like agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural",
+    ] {
+        assert!(says("Assert", "Sure", empty), "{empty}");
+    }
+    for said in [
+        "n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past neg | n1 En D Person | n2 En speaker | n3 En unknown",
+        "n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Dangerous",
+        "n0 Ev Aid agent:n1 recipient:n2 t:past | n1 En unknown | n2 En unknown",
+        "n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Person q:Plural",
+        "n0 Ev Say agent:n1 theme:n2 t:past neg | n1 En speaker | n2 En D Thing",
+    ] {
+        assert!(!says("Assert", "Sure", said), "{said}");
+    }
+    let blank = "n0 Ev Be theme:n1 | n1 En unknown";
+    assert!(says("AskIf", "DontKnow", "n0 En unknown") == false && says("AskIf", "Sure", blank) && !says("Clarify", "Sure", blank) && !says("Exclaim", "Sure", blank));
 }

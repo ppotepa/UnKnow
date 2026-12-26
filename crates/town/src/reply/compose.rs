@@ -72,33 +72,42 @@ fn filled(turn: &mut Turn, heard: &Heard, tr: &Trade) {
     *turn = Turn::one(plan, None, turn.latency);
 }
 
-/// Whether an event of the message has, for who does it or what it is about, nobody and nothing: an unknown, or a bare
-/// "thing" or "person". A deed done to something that is named keeps its unnamed doer ("Someone stole my bag.").
+/// Whether a statement or a question has nobody and nothing where it has to name one. Only those: a courtesy, a feeling,
+/// a clarification and "I don't know ..." are never judged, "it" and "that" point at what was said, and a nobody of whom
+/// something is denied is a quantity ("Nobody told me.").
 fn names_nothing(m: &Message) -> bool {
+    if m.certainty == lingua::mcl::Certainty::DontKnow || !matches!(m.act, MAct::Assert | MAct::AskIf | MAct::AskWh) {
+        return false;
+    }
     let at = |id: &lingua::mcl::NodeId| m.nodes.get(usize::from(id.0));
-    let general = |c: lingua::mcl::Concept| matches!(lingua::mcl::legend::name_of(c), "Thing" | "Person");
-    let plural = |q: &[lingua::mcl::Concept]| q.iter().any(|&c| lingua::mcl::legend::name_of(c) == "Plural");
-    let bare = |n: Option<&Node>| match n {
-        Some(Node::En(Ent::Unknown)) => true,
-        Some(Node::En(Ent::Kind(c))) => general(*c),
-        Some(Node::En(Ent::Desc { concept, of: None, qualities, count: None, .. })) => general(*concept) && qualities.iter().all(|&q| lingua::mcl::legend::name_of(q) == "Plural"),
+    let named = |c: lingua::mcl::Concept, name: &str| lingua::mcl::legend::name_of(c) == name;
+    // a general noun with nothing said of it, however many: "a thing", "things", "a person"
+    let general = |n: Option<&Node>, name: &str| match n {
+        Some(Node::En(Ent::Kind(c))) => named(*c, name),
+        Some(Node::En(Ent::Desc { concept, of: None, qualities, count: None, .. })) => named(*concept, name) && qualities.iter().all(|&q| named(q, "Plural")),
         _ => false,
     };
-    let many = |n: Option<&Node>| matches!(n, Some(Node::En(Ent::Kind(c))) if general(*c))
-        || matches!(n, Some(Node::En(Ent::Desc { concept, qualities, .. })) if general(*concept) && plural(qualities));
+    let empty = |n: Option<&Node>| matches!(n, None | Some(Node::En(Ent::Unknown))) || general(n, "Thing");
     m.nodes.iter().any(|node| {
         let Node::Ev { concept, roles, attrs } = node else { return false };
         let role = |r: MRole| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| at(id));
-        let name = lingua::mcl::legend::name_of(*concept);
-        let open = roles.iter().any(|(_, id)| at(id) == Some(&Node::En(Ent::Asked)));
-        // what was done, asked with nothing to ask it of: "Who did something?"
-        if open {
-            return name == "Do" && bare(role(MRole::Theme));
+        // "Is something?", "... that something is": nothing is said to be anything, anywhere
+        let blank = named(*concept, "Be") && empty(role(MRole::Theme)) && empty(role(MRole::Quality)) && role(MRole::Place).is_none();
+        match m.act {
+            MAct::AskIf => blank,
+            // "Who did something?"
+            MAct::AskWh => named(*concept, "Do") && role(MRole::Agent) == Some(&Node::En(Ent::Asked)) && empty(role(MRole::Theme)),
+            _ => {
+                let doer = role(MRole::Agent);
+                let nobody = matches!(doer, Some(Node::En(Ent::Unknown))) || general(doer, "Person");
+                // denied of nobody in particular: with no one else in it, or over a deed the words cannot hold
+                let lost_doer = attrs.negative && nobody && !named(*concept, "Be") && (roles.iter().any(|(_, id)| matches!(at(id), Some(Node::Ev { .. })))
+                    || roles.iter().all(|(r, id)| *r == MRole::Agent || matches!(at(id), Some(Node::En(Ent::Unknown))) || general(at(id), "Person")));
+                let thing_is = named(*concept, "Be") && general(role(MRole::Theme), "Thing");
+                let things = general(role(MRole::Theme), "Thing") && matches!(role(MRole::Theme), Some(Node::En(Ent::Desc { qualities, .. })) if !qualities.is_empty());
+                blank || lost_doer || thing_is || things
+            }
         }
-        let subject = role(MRole::Agent).map(|n| (MRole::Agent, n)).or_else(|| role(MRole::Theme).map(|n| (MRole::Theme, n)));
-        let nobody = subject.is_some_and(|(r, n)| bare(Some(n)) && (name == "Be" || attrs.negative
-            || !roles.iter().any(|(x, id)| *x != r && !matches!(x, MRole::Time) && !bare(at(id)) && matches!(at(id), Some(Node::En(_))))));
-        nobody || many(role(MRole::Theme)) || matches!(role(MRole::Quality), Some(Node::En(Ent::Unknown)))
     })
 }
 
