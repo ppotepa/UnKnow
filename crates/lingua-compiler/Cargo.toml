@@ -11,3 +11,7 @@ publish.workspace = true
 grammar = { path = "../grammar" }
 ron = "0.12"
 serde = { version = "1", features = ["derive"] }
+
+# The check of the chart's examples reads them with the engine the package is built into (tests/chart_messages.rs).
+[dev-dependencies]
+lingua = { path = "../lingua" }

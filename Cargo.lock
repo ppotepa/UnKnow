@@ -164,6 +164,7 @@ name = "lingua-compiler"
 version = "0.0.0"
 dependencies = [
  "grammar",
+ "lingua",
  "ron",
  "serde",
 ]
