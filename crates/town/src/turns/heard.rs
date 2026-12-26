@@ -123,11 +123,17 @@ impl Turns {
     /// left with a role still open goes on as before (prompt, closing, one return); one with none left is done.
     pub(crate) fn heard_line(&mut self, me: PersonId, speaker: PersonId, heard: Heard, now: GameTime) {
         let mut back = None;
+        self.asking.retain(|&pair| pair != (me, speaker));
+        if heard.asks {
+            self.asking.push((me, speaker));
+        }
         self.items.retain_mut(|i| {
             if i.to != speaker || i.me != me {
                 return true;
             }
-            let Some(expectation) = i.expectation else { return i.kind != Kind::After };
+            let Some(expectation) = i.expectation else {
+                return i.kind != Kind::After && !(heard.asks && i.kind == Kind::Leave(Leaving::Hunger));
+            };
             if i.open.is_empty() {
                 i.open.push(OpenRole { topic: i.topic, slot: Slot::Answer, expectation });
             }

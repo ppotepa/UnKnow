@@ -435,3 +435,19 @@ fn an_apology_ends_a_talk_left_for_a_grudge() {
     turns.forgive(ME, YOU);
     assert!(!turns.walking(ME, YOU, t(1)));
 }
+
+#[test]
+fn hunger_is_not_announced_while_a_question_is_open() {
+    let mut x = Turns::default();
+    x.plan_leave(ME, YOU, t(0), 1, Leaving::Hunger);
+    x.heard_by(ME, YOU, true, t(1));
+    assert!(x.items().is_empty(), "the leave planned is put off by a question");
+    x.plan_leave(ME, YOU, t(2), 2, Leaving::Hunger);
+    assert!(x.items().is_empty(), "and none is planned while it is open");
+    x.plan_leave(ME, YOU, t(3), 3, Leaving::Grudge);
+    assert_eq!(x.items().len(), 1, "a grudge does not wait");
+    let mut y = Turns::default();
+    y.heard_by(ME, YOU, false, t(4));
+    y.plan_leave(ME, YOU, t(5), 4, Leaving::Hunger);
+    assert_eq!(y.items().len(), 1);
+}

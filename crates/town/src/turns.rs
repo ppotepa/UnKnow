@@ -257,6 +257,8 @@ pub struct Turns {
     walked: Vec<Departure>,
     /// Those who said they must go and still answer a few lines.
     pressed: Vec<Pressed>,
+    /// Who was asked something by whom in the last line heard: a question that is open holds back the leave for food.
+    asking: Vec<(PersonId, PersonId)>,
     /// Who was told of a wrong by whom, and on which day.
     wronged: Vec<(PersonId, PersonId, u64)>,
     woken: Vec<(PersonId, GameTime)>,
@@ -432,6 +434,10 @@ impl Turns {
         if self.items.iter().any(|i| i.me == me && matches!(i.kind, Kind::Leave(_))) {
             return;
         }
+        // Hunger waits while a question of the one spoken to is open; a grudge, work and the hour do not.
+        if why == Leaving::Hunger && self.asking.contains(&(me, to)) {
+            return;
+        }
         self.items.retain(|i| !(i.me == me && i.to == to && i.kind == Kind::After));
         self.push(Item { me, to, kind: Kind::Leave(why), due: now.plus(WOKEN_AFTER), because, text: String::new(), topic: None, qty: None, expectation: None, open: Vec::new() });
     }
@@ -455,6 +461,7 @@ impl Turns {
         self.items.retain(|i| (i.me, i.to) != (me, to) || i.kind == Kind::Woken);
         self.runs.retain(|r| (r.me, r.to) != (me, to));
         self.pressed.retain(|p| (p.me, p.to) != (me, to));
+        self.asking.retain(|&pair| pair != (me, to));
         self.bound.retain(|b| (b.me, b.to) != (me, to));
     }
 
