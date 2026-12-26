@@ -160,7 +160,7 @@ fn worded(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, question: Opt
     // The message is first simplified to the profile (a message that fits comes back whole); each result is
     // said and the texts are joined by one space.
     let mut out: Result<String, super::constructions::Gap> = Ok(String::new());
-    let style = super::compose::style_of(plan.register);
+    let style = super::compose::style_of(&var.idiom);
     if let Some(q) = question {
         return short_set(&message, q, &who, &set).ok_or(super::constructions::Gap::Unsupported("no short answer"));
     }

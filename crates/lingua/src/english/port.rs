@@ -83,7 +83,7 @@ impl<'a> English<'a> {
             use super::constructions::{nobody, Who};
             let sex = |_: &mcl::Ent| None;
             let who = Who { speaker: &mcl::Ent::Speaker, addressee: &mcl::Ent::Addressee, sex: &sex, name: &nobody };
-            let style = super::compose::style_of(register);
+            let style = super::compose::style_of(&self.variation.idiom);
             let text = super::manner::say_manner(message, &who, style, manner).ok()?;
             return (!text.trim().is_empty()).then_some(Wording { text, lost: Vec::new() });
         }
@@ -116,7 +116,7 @@ impl<'a> English<'a> {
                 sex: &sex,
                 name: &nobody,
             };
-            let style = super::compose::style_of(register);
+            let style = super::compose::style_of(&self.variation.idiom);
             if let Ok(worded) = super::manner::say_manner(message, &who, style, manner) {
                 if !worded.trim().is_empty() {
                     text = worded;

@@ -600,11 +600,9 @@ fn the_port_words_a_negation_and_a_passive_with_an_unknown_doer() {
 
 #[test]
 fn only_the_formal_speaker_says_every_word_whole() {
-    use crate::marks::Register;
+    use crate::voice::Idiom;
     let words: Vec<String> = ["i", "am", "a", "farmer"].iter().map(|w| w.to_string()).collect();
-    for register in [Register::Curt, Register::Plain, Register::Warm] {
-        assert!(style_of(register).contract);
-    }
-    assert!(!style_of(Register::Polite).contract);
+    assert!(style_of(&Idiom::default()).contract);
+    assert!(!style_of(&Idiom { farewell: 3, ..Idiom::default() }).contract);
     assert_eq!(contract(&words), ["i'm", "a", "farmer"]);
 }

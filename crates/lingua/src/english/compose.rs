@@ -37,10 +37,13 @@ use crate::mcl::Manner;
 
 pub use crate::voice::{Style};
 
-/// How a speaker of the register writes a word list: everyone contracts, the curt as much as the warm; only one who
-/// speaks politely, the formal register, says every word whole.
-pub(crate) fn style_of(register: crate::marks::Register) -> Style {
-    Style { contract: register != crate::marks::Register::Polite }
+/// The leave-taking of a formal person ("farewell", `Idiom::farewell`): the one mark of formality a voice carries.
+const FORMAL_FAREWELL: u8 = 3;
+
+/// How a speaker writes a word list: people contract, whatever the register of the moment (a stranger is spoken to
+/// politely and still hears "I don't"); only a formal person says every word whole.
+pub(crate) fn style_of(idiom: &crate::voice::Idiom) -> Style {
+    Style { contract: idiom.farewell != FORMAL_FAREWELL }
 }
 
 /// A clause plan as finished text: "Does she know the smith?", "I don't know.", "Give me the bread.",

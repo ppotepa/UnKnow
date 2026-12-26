@@ -156,7 +156,8 @@ pub(super) fn realise_again<'a>(
 /// for from `phrase` on. None when `phrase` is 0 or the language has no other.
 fn another(language: &dyn Tongue, plan: &SpeechPlan, cx: &LanguageContext, var: Variation, phrase: u32) -> Option<String> {
     let start = phrase.checked_sub(1)?;
-    let others = lingua::voice::PHRASES - 1;
+    // the last form opens with "Say,", which starts a talk and leads no answer
+    let others = lingua::voice::PHRASES - 2;
     let plain = language.realize_varied(plan, cx, var).text;
     (0..others).map(|k| language.realize_phrased(plan, cx, var, 1 + (start + k) % others))
         .find(|said| said.lost.is_empty() && !said.text.is_empty() && said.text != plain)
@@ -347,6 +348,19 @@ mod tests {
             realise_again([part], &*language, &*language, &context, Variation::default(), (PersonId(1), PersonId(2)), None, phrase).text
         };
         assert_ne!(said(0), said(1));
+    }
+
+    #[test]
+    fn an_answer_said_again_is_never_led_with_say() {
+        let unknown = Say::new(Act::Assert, lingua::concepts::Concept::Know).agent(lingua::say::Np::Speaker).no()
+            .certainty(lingua::marks::Certainty::DontKnow).plan();
+        let context = LanguageContext::everything();
+        let language = english_with(&context);
+        for phrase in 1..lingua::voice::PHRASES {
+            let part = Part { id: 0, plan: &unknown, words: None, can_quote: false, native: None, link: Link::First };
+            let said = realise_again([part], &*language, &*language, &context, Variation::default(), (PersonId(1), PersonId(2)), None, phrase).text;
+            assert!(!said.starts_with("Say, "), "{said}");
+        }
     }
 
     #[test]
