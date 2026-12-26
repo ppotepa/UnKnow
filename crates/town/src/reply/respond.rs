@@ -141,7 +141,8 @@ fn answer_one(
     });
     // A habit of the one asked ("Do you work at the farm every day?", answers/habit.rs), with `peel` on: from its routine and
     // its trade, before the families too.
-    let habit = message.as_ref().filter(|_| player && tr.intent && tr.peel && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none()).filter(|m| answers::habit::asks(m)).and_then(|m| {
+    let going = message.as_ref().and_then(answers::restated::as_habit);
+    let habit = going.as_ref().or(message.as_ref()).filter(|_| player && tr.intent && tr.peel && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none()).filter(|m| answers::habit::asks(m)).and_then(|m| {
         answers::habit::answer(&answers::habit::Ask { me, asker, reg: direct(reg), g, tr, tongue: crate::speech::default_tongue() }, m)
     });
     // The resident's own life asked in a yes-or-no question or of the day (answers/selfmodel: its doings, its day, its friends
@@ -237,9 +238,10 @@ fn answer_one(
         return Some((said, None, 2 + slow));
     }
     // "When do you close?": the hours of the place the one asked works at.
-    let hours = message.as_ref().filter(|_| player && !grudge && known_words && message.as_ref().is_some_and(answers::work::asks_closing))
-        .and_then(|_| answers::work::answer(&answers::own::Ask { me, asker, now, reg: direct(reg), g },
-            lingua::asked::Work::Hours { place: Some(Concept::Work), when: lingua::asked::Hours::Closing }, None));
+    let asked_hours = message.as_ref().filter(|_| player && !grudge && known_words).and_then(|m| answers::restated::hours_asked(m)
+        .or_else(|| answers::work::asks_closing(m).then_some((Concept::Work, lingua::asked::Hours::Closing))));
+    let hours = asked_hours.and_then(|(place, when)| answers::work::answer(&answers::own::Ask { me, asker, now, reg: direct(reg), g },
+        lingua::asked::Work::Hours { place: Some(place), when }, None));
     if let Some(words) = hours {
         let said = words.plan(reg);
         if let Some(out) = tr.beside {
@@ -265,7 +267,7 @@ fn answer_one(
         return Some((p, None, 2 + slow));
     }
     // An invitation, a proposal, company wished for (answers/company.rs): before the line is doubted or refused as unread.
-    if let Some(m) = message.as_ref().filter(|_| player && tr.intent && !grudge && known_words && reading.is_some_and(|r| r.confidence >= 50)) {
+    if let Some(m) = message.as_ref().filter(|_| player && tr.intent && !grudge && known_words && going.is_none() && reading.is_some_and(|r| r.confidence >= 50)) {
         let ask = answers::requests::Ask { me, asker, now, reg: direct(reg), g, willing: w };
         let owed = open_quote(g, me, asker).is_some()
             || tr.debts.iter().any(|d| d.by == asker && d.to == me && d.state != answers::families::DebtState::Kept);

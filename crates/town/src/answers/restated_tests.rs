@@ -94,3 +94,28 @@ fn a_liking_that_is_not_listed_is_no_dislike() {
     }
     assert!(reply_to(&t, PersonId(0), "Do you like wolves?").2.join(" ").contains("like wolves"));
 }
+
+#[test]
+fn going_somewhere_asked_of_no_day_is_a_habit_and_no_invitation() {
+    let t = town();
+    for (me, line) in [(0, "Do you go to the inn?"), (0, "Do you walk to the shrine?"), (3, "Do you go to the shrine?")] {
+        let (read, arm, said) = reply_to(&t, PersonId(me), line);
+        assert!(arm == "habit" && !said.join(" ").contains("can't come"), "{line} [{arm}] {read}: {said:?}");
+    }
+    assert_eq!(reply_to(&t, PersonId(0), "Will you come to the inn tonight?").1, "company");
+}
+
+#[test]
+fn the_ones_who_share_ones_house_are_those_one_lives_with() {
+    let t = town();
+    as_plainly(&t, "Who lives with you?", "Who do you live with?");
+    as_plainly(&t, "Who do you share this house with?", "Who do you live with?");
+}
+
+#[test]
+fn the_hours_of_a_place_answer_when_it_opens() {
+    let t = town();
+    for line in ["When does the inn open?", "What time does the shop open in the morning?", "When do you open?", "When does the inn close?"] {
+        assert_eq!(reply_to(&t, PersonId(0), line).1, "closing-hours", "{line}");
+    }
+}
