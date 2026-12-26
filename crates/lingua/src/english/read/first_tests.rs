@@ -104,6 +104,17 @@ fn a_formula_before_a_comma_is_a_part_of_its_own() {
 }
 
 #[test]
+fn please_before_a_line_is_no_agreement() {
+    let cx = LanguageContext::everything();
+    let acts = |line: &str| crate::english::read::analyze(line, &cx).readings.iter().map(|r| r.utt.act).collect::<Vec<_>>();
+    for line in ["Please, tell me your name.", "Please, give me a loaf."] {
+        let said = acts(line);
+        assert!(!said.is_empty() && !said.contains(&crate::acts::Act::Accept), "{line}: {said:?}");
+    }
+    assert_eq!(acts("Please."), [crate::acts::Act::Accept]);
+}
+
+#[test]
 fn what_one_did_is_never_the_place_spoken_of() {
     let mut cx = LanguageContext::everything();
     let said = crate::english::read::analyze("I went to the mill.", &cx);

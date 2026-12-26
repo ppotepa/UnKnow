@@ -166,6 +166,13 @@ fn grammar_only(text: &str) -> bool {
     crate::english::graph::classes::classify(text).iter().all(|w| w.cls.iter().any(|c| matches!(c.class, "COP" | "DO" | "HAVE" | "MOD" | "NOT" | "PRON" | "END")))
 }
 
+/// Whether the words are "please" and no other.
+fn only_please(text: &str) -> bool {
+    let words = crate::english::graph::classes::classify(text);
+    let mut said = words.iter().filter(|w| !w.cls.iter().any(|c| c.class == "END")).peekable();
+    said.peek().is_some() && said.all(|w| w.cls.iter().any(|c| c.class == "PLEASE"))
+}
+
 /// The first comma of a sentence that is not inside words in quotation marks.
 fn first_comma(text: &str) -> Option<usize> {
     let mut quoted = false;
@@ -273,6 +280,11 @@ fn lead_cut(text: &str, whole: Analysis, cx: &LanguageContext) -> Analysis {
     let rest = analyze(&text[from..], cx);
     if !alone {
         return clause_pair(text, comma, from, whole, lead, rest);
+    }
+    // "Please, tell me your name.": the courtesy is of what is asked, and agrees to nothing
+    if only_please(head) && !rest.sentences.is_empty() {
+        let read = whole.unsupported.is_none() && !whole.sentences.is_empty();
+        return if read { whole } else { assemble(text, from, whole, Analysis { seq: lead.seq, ..Analysis::default() }, rest) };
     }
     let agrees = matches!(lead.sentences[0].utt.act, Act::Accept | Act::Refuse);
     // "Yes, exactly.", "Sure, why not.": a tail that only strengthens the answer adds nothing to it

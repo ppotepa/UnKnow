@@ -77,10 +77,10 @@ pub fn greeting_known(how: Known, name: Option<&str>, v: u8) -> String {
     }
 }
 
-/// A promise recalled from the line the composer words for it ("I will bring bread."): "You said you would bring
+/// A promise recalled from the line the composer words for it ("I will bring bread.", "I'll bring bread."): "You said you would bring
 /// bread." when the other made it, "I said I would bring bread." when this speaker did.
 pub fn promise_recalled(by_other: bool, promise: &str) -> Option<String> {
-    let rest = promise.strip_prefix("I will ")?;
+    let rest = promise.strip_prefix("I will ").or_else(|| promise.strip_prefix("I'll "))?;
     Some(if by_other { format!("You said you would {rest}") } else { format!("I said I would {rest}") })
 }
 

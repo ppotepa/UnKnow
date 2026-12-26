@@ -68,6 +68,8 @@ fn a_promise_is_recalled_from_the_line_the_composer_words_for_it_and_read_back()
     assert_eq!(you, "You said you would bring bread.");
     assert_eq!(read(&you).first().copied(), Some((Act::Assert, Some(Concept::Bring))));
     assert_eq!(promise_recalled(false, &said).unwrap(), "I said I would bring bread.");
+    // the contracted promise is the same promise
+    assert_eq!(promise_recalled(true, "I'll bring bread.").unwrap(), "You said you would bring bread.");
     assert_eq!(promise_recalled(true, "Thanks."), None);
 }
 
