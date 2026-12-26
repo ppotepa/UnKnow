@@ -1,7 +1,7 @@
-//! A sheet to judge how much the heads of a town differ: `cargo run --release -p faces --example town_heads -- OUT.png [COUNT] [FIRST] [men|women]`.
+//! A sheet to judge how much the heads of a town differ: `cargo run --release -p faces --example town_heads -- OUT.png [COUNT] [FIRST] [men|women|all] [hats]`.
 //!
 //! COUNT people made from the seeds FIRST and on, bareheaded, each as a bust of 84 by 120 enlarged twice, twelve in a
-//! row. `men` or `women` keeps only those, grown up. A cut and a beard are among those the town gives a man or a woman
+//! row. `men` or `women` keeps only those, grown up; `hats` puts on each head one of the things the town wears on it. A cut and a beard are among those the town gives a man or a woman
 //! (`head_of` and `facial_of` in `app-game/src/figures/signature.rs`).
 mod png;
 
@@ -28,7 +28,11 @@ const WOMEN: [Cut; 16] = [
 const BEARDED: [FacialHair; 5] = [FacialHair::Beard, FacialHair::Trimmed, FacialHair::Goatee, FacialHair::LongBeard, FacialHair::BraidedBeard];
 const LESS: [FacialHair; 4] = [FacialHair::Stubble, FacialHair::Moustache, FacialHair::LongMoustache, FacialHair::Sideburns];
 
-fn townsman(seed: u64) -> Person {
+/// What the town's men and its women wear on the head.
+const ON_MEN: [Gear; 7] = [Gear::Coif, Gear::Hood, Gear::FeltCap, Gear::Beret, Gear::Brimmed, Gear::Straw, Gear::Helmet];
+const ON_WOMEN: [Gear; 5] = [Gear::Coif, Gear::Kerchief, Gear::Headscarf, Gear::Hood, Gear::Straw];
+
+fn townsman(seed: u64, hats: bool) -> Person {
     let who = Person::from_seed(seed);
     let draw = |salt: u64, of: usize| ((seed ^ salt).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 33) as usize % of;
     let pool: &[Cut] = if who.woman { &WOMEN } else { &MEN };
@@ -51,20 +55,23 @@ fn townsman(seed: u64) -> Person {
         (_, 60..) => Age::Old,
         _ => Age::Adult,
     };
-    Person { gear: Gear::None, cut: pool[draw(0, pool.len())], facial, years, grey, age, hair: draw(0x56, 6) as u8, ..who }
+    let on: &[Gear] = if who.woman { &ON_WOMEN } else { &ON_MEN };
+    let gear = if hats { on[draw(0x57, on.len())] } else { Gear::None };
+    Person { gear, cut: pool[draw(0, pool.len())], facial, years, grey, age, hair: draw(0x56, 6) as u8, ..who }
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some(out) = args.first() else {
-        eprintln!("usage: town_heads OUT.png [COUNT] [FIRST] [men|women]");
+        eprintln!("usage: town_heads OUT.png [COUNT] [FIRST] [men|women|all] [hats]");
         std::process::exit(2);
     };
     let count: usize = args.get(1).and_then(|a| a.parse().ok()).unwrap_or(48);
     let first: u64 = args.get(2).and_then(|a| a.parse().ok()).unwrap_or(1);
     let only = args.get(3).map(String::as_str);
+    let hats = args.get(4).is_some_and(|a| a == "hats");
     let people: Vec<(u64, Person)> = (first..)
-        .map(|seed| (seed, townsman(seed)))
+        .map(|seed| (seed, townsman(seed, hats)))
         .filter(|(_, who)| match only {
             Some("men") => !who.woman && who.age != Age::Child,
             Some("women") => who.woman && who.age != Age::Child,
