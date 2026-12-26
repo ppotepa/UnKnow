@@ -3324,6 +3324,8 @@ The first workspace check on 2026-12-19 found that a complete reading could swal
 
 ### Immediate transaction projection
 
+A bare quantity keeps the amount as an information-only move. An outstanding question about a named ware can bind that ware. A unique open quote of the addressed pair can bind its lot. Recheck the quote and stock when delivering a price. Repeating the quoted quantity keeps its exact total, while a changed quantity uses the seller's price for that lot. Ask which item when the reference is missing and bound repeated repair. A separate affirmative acceptance of the live offer can settle.
+
 A direct question about the listener wanting to buy unspecified goods can be selected from a complete, validated move of the language port. It retains the original MCL graph through planning. A prior mention of merchandise supplies no missing lot.
 
 Town can bind a direct commitment to one delivered quote, a request to the addressed lender, a delivery promise to the listener or a work offer to an open request. Each binding permits only its own operation, subject to the live validators. A farewell closes the conversation independently of material permissions. A question about wanting meat leaves ownership unchanged.
