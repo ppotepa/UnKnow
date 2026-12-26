@@ -19,6 +19,7 @@
 use kernel::{GameTime, Season};
 use sim::weather::{weather_of, Weather};
 use super::Said;
+use super::when::Part;
 use lingua::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
@@ -272,7 +273,8 @@ pub(crate) fn until(a: &Ask, m: &lingua::mcl::Message) -> Option<SpeechPlan> {
         format!("{days} day{}", if days == 1 { "" } else { "s" })
     } else {
         // the hour each part of the day begins (as `when::part` has it)
-        let start = match goal { "Morning" => 5, "Evening" => 17, "Night" => 21, _ => return None };
+        let part = match goal { "Morning" => Part::Morning, "Evening" => Part::Evening, "Night" => Part::Night, _ => return None };
+        let start = super::when::begins(part);
         let hours = match (start + 24 - a.now.hour()) % 24 { 0 => 24, n => n };
         format!("{hours} hour{}", if hours == 1 { "" } else { "s" })
     };
@@ -294,8 +296,8 @@ fn sun(a: &Ask, m: &lingua::mcl::Message) -> Option<SpeechPlan> {
         _ => false,
     };
     let hour = match legend::name_of(*concept) {
-        "Come" | "Rise" => 5,
-        "Go" | "Set" => 21,
+        "Come" | "Rise" => super::when::begins(Part::Morning),
+        "Go" | "Set" => super::when::begins(Part::Night),
         _ => return None,
     };
     let text = format!("at {hour} o'clock");

@@ -54,3 +54,13 @@ fn the_hours_of_the_day_are_told_from_the_clock() {
     }
     assert!(failed.is_empty(), "{failed:#?}");
 }
+
+#[test]
+fn a_trade_tells_what_it_works_with() {
+    check(&[
+        ("carpenter", "What kind of wood do you work with?", "timber", ""),
+        ("carpenter", "Do you use a saw or an axe mostly?", "I use a saw", ""),
+        ("carpenter", "What tools do you use?", "hammer", ""),
+        ("host", "What do you cook your bread with?", "flour", ""),
+    ]);
+}

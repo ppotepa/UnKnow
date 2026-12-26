@@ -459,6 +459,9 @@ pub(crate) fn own_reply(m: &Message, mine: GraphNode, reg: Register) -> Option<(
     Some((first, all.collect(), Basis::SelfModel))
 }
 
+mod own_work;
+pub(crate) use own_work::reply as own_work;
+
 #[cfg(test)]
 #[path = "kinds_tests.rs"]
 mod tests;

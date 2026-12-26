@@ -106,6 +106,11 @@ pub(crate) fn part(time: GameTime) -> Part {
     }
 }
 
+/// The hour at which a part of the day begins.
+pub(super) fn begins(part: Part) -> u32 {
+    part.hours().0 as u32
+}
+
 /// The game second `hour` hours after the start of `day`. Hours past 24 run into the next day.
 fn at(day: u64, hour: u64) -> Result<GameTime, NotATime> {
     let start = day.checked_mul(GameTime::DAY).ok_or(NotATime::TooFar)?;

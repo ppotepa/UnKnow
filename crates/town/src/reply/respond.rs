@@ -132,7 +132,7 @@ fn answer_one(
     // A question of the families of events is answered from the evidence of its family, before any older answer. A role
     // left open is the family's to judge; a word the resident does not know is asked about first.
     // What a thing is made of or used for, or has as parts, comes before the arms that say where it is bought.
-    if let Some((plan, basis)) = message.as_ref().filter(|_| player && tr.worldgraph && !grudge && known_words && recalled.is_none()).and_then(|m| answers::kinds::linked_reply(m, direct(reg))) {
+    if let Some((plan, basis)) = message.as_ref().filter(|_| player && tr.worldgraph && !grudge && known_words && recalled.is_none()).and_then(|m| answers::kinds::linked_reply(m, direct(reg)).or_else(|| answers::kinds::own_work(m, crate::graph_view::trade_entry(&g.sim.world().people.get(me.index())?.trade)?, direct(reg)))) {
         return { resting_on(tr, basis); mark(tr.trace, "kinds-linked"); Some((plan, None, 2 + slow)) };
     } // else on to the older arms
     // What it will do tomorrow (answers/plans.rs): from its agreed requests, its loans and its routine, before the families.
