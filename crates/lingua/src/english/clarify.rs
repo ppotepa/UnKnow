@@ -11,6 +11,23 @@ fn word(line: &str, span: (usize, usize)) -> String {
     line.get(span.0..span.1).unwrap_or("").trim().to_lowercase()
 }
 
+/// The classes of words that only build a sentence (languages/en/function/classes.ron).
+const CLOSED: [&str; 15] = ["DET", "PRON", "POSS", "PREP", "CONJ", "MOD", "COP", "DO", "HAVE", "NOT", "PLEASE", "YES", "WH", "QUANT", "THERE"];
+
+/// Whether a word is one no question can be about by saying it: a word of the grammar or a particle ("up", "off").
+fn is_function_word(w: &str) -> bool {
+    super::lexicon::is_function(w) || crate::english::graph::classes::classify(w).first()
+        .is_some_and(|x| !x.cls.is_empty() && x.cls.iter().all(|c| CLOSED.contains(&c.class) || c.feats.contains(&"particle")))
+}
+
+/// The word of a span as it is said back: in the case it was typed in, except that the capital which only opens a sentence
+/// is not kept.
+fn echo(line: &str, span: (usize, usize)) -> String {
+    let written = line.get(span.0..span.1).unwrap_or("").trim();
+    let opens = line.get(..span.0).is_some_and(|b| b.trim_end().is_empty() || b.trim_end().ends_with(['.', '!', '?']));
+    if opens { written.to_lowercase() } else { written.to_string() }
+}
+
 /// Whether the language holds the word of the span as it stands in the line: a form of the lexicon or of the general table,
 /// a word of the grammar ("ago") or of talk ("actually"), or a name by its capital ("San"). No clarification names such a
 /// word: the resident knows it, so whatever it did not follow is something else (docs/lingua.md, invariant I1).
@@ -89,7 +106,7 @@ pub(super) fn on_boundaries(line: &str, span: (usize, usize)) -> bool {
 /// how many there are; a noun the lexicon holds is a mass noun ("What is wool?") or a count one; of any other word, which may be
 /// an adjective or a verb, nothing is assumed ("What do you mean, cheaper?").
 pub(super) fn word_question(line: &str, span: (usize, usize), w: &str) -> String {
-    let asked = || format!("What do you mean, {w}?");
+    let asked = || format!("What do you mean, {}?", echo(line, span));
     let before = line.get(..span.0).and_then(|b| b.split_whitespace().next_back()).map(str::to_lowercase);
     match before.as_deref() {
         Some("the") => asked(),
@@ -131,15 +148,17 @@ fn half_heard(line: &str) -> Option<String> {
     let clean = |w: &str| w.trim_matches(|c: char| !c.is_alphabetic()).to_lowercase();
     // a quality says nothing of which thing was meant: "a good ..." has caught no thing
     let quality = |w: &str| super::morph::analyse(w).iter().any(|a| a.cat == super::morph::Cat::Adj);
-    let caught = words.windows(2).find(|w| matches!(clean(w[0]).as_str(), "the" | "a" | "an") && clean(w[1]).len() > 2 && !w[1].contains("...") && !quality(&clean(w[1])));
+    let caught = words.windows(2).find(|w| matches!(clean(w[0]).as_str(), "the" | "a" | "an") && clean(w[1]).len() > 2 && !w[1].contains("...")
+        && !quality(&clean(w[1])) && !is_function_word(&clean(w[1])));
     if let Some(w) = caught {
-        return Some(format!("{} {}, you said?", cap(&clean(w[0])), clean(w[1])));
+        let thing = w[1].trim_matches(|c: char| !c.is_alphabetic());
+        return Some(format!("{} {thing}, you said?", cap(&clean(w[0]))));
     }
     // only a thing or a name is said back: a noun of the lexicon, or a capital on a word it does not hold
     let named = |w: &&&str| {
         let word = clean(w);
         let held = super::lexicon::lookup(&word);
-        word.len() > 3 && !quality(&word) && (held.noun.is_some() || w.starts_with(char::is_uppercase) && words.first() != Some(*w) && held.verb.is_none() && !super::repair_word_is_non_noun(&word, false))
+        word.len() > 3 && !quality(&word) && !is_function_word(&word) && (held.noun.is_some() || w.starts_with(char::is_uppercase) && words.first() != Some(*w) && held.verb.is_none() && !super::repair_word_is_non_noun(&word, false))
     };
     let best = words.iter().enumerate().filter(|(_, w)| named(w)).max_by_key(|(_, w)| clean(w).len());
     let Some((at, word)) = best else { return Some("Pardon?".to_string()) };
@@ -222,6 +241,7 @@ pub(super) fn wording(line: &str, request: Clarification<'_>, style: Clarificati
             return Some(ClarificationWords { text, clause: false, asks: false });
         }
         ClarificationStyle::Standard => match request {
+            Clarification::Word { start, end, .. } if is_function_word(&word(line, (start, end))) => ("What do you mean?".into(), false),
             Clarification::Word { start, end, class_only } => {
                 let repair = if class_only { Repair::ClassWord((start, end)) } else { Repair::UnknownWord((start, end)) };
                 (super::repair_question(&repair, line), false)
@@ -246,11 +266,11 @@ fn named(line: &str, request: Clarification<'_>, seed: u64) -> Option<(String, b
                 return None;
             }
             // only one content word can be asked about by saying it
-            if w.contains(' ') || super::lexicon::is_function(&w) {
+            if w.contains(' ') || is_function_word(&w) {
                 return Some(("What do you mean?".to_string(), false));
             }
             if super::repair_word_is_non_noun(&w, class_only) {
-                return Some((format!("What do you mean, {w}?"), false));
+                return Some((format!("What do you mean, {}?", echo(line, (start, end))), false));
             }
             let before = line.get(..start).unwrap_or("").trim_end().to_lowercase();
             // "A what?": after "a" or "an" a single word may be asked about by echoing it, as well as by "What is a ...?".
@@ -394,4 +414,17 @@ fn a_word_of_talk_is_never_unknown() {
     let said: Vec<String> = heard.unknown.iter().map(|&(a, b)| line[a..b].to_lowercase()).collect();
     // a particle may stand with its unknown verb ("zorb up"), never alone
     assert!(said.iter().all(|w| w.contains("zorb")), "{said:?}");
+}
+#[cfg(test)]
+#[test]
+fn a_word_is_echoed_in_its_case_and_never_a_function_word() {
+    let asked = |line: &str, w: &str| {
+        let start = line.find(w).unwrap();
+        let request = Clarification::Word { start, end: start + w.len(), class_only: true };
+        [ClarificationStyle::Standard, ClarificationStyle::NameGap { variant: 0 }].map(|style| wording(line, request, style).map(|words| words.text))
+    };
+    for said in asked("Where did you get up?", "up").into_iter().flatten() {
+        assert_eq!(said, "What do you mean?");
+    }
+    assert_eq!(asked("Have you seen Glimpy?", "Glimpy")[1].as_deref(), Some("What do you mean, Glimpy?"));
 }

@@ -7,13 +7,13 @@
 //!
 //! 5L3b: "How far is the inn?" and "Is the inn far?" are read (the quality `Far`, the concept `Distance`) and
 //! answered from the map: the larger of the tile differences between where the asker stands and the place's
-//! door is "near" up to `NEAR` tiles, "a short walk" up to `WALK`, "far" beyond; an asker who stands nowhere the
+//! door is "near" up to `NEAR` tiles, "not far" up to `WALK`, "far" beyond; an asker who stands nowhere the
 //! town knows, or a place the listener does not know ("it" names none), is "I don't know.".
 //!
 //! 5L3c: "What is this place called?" and "What is the inn called?" are read as the `Name` of the place (the
 //! thing asked, the place its owner) and answered with the place's name; "Is there an inn nearby?" is read as
 //! an inn and the quality `Near` and answered from the map as the distance is ("The inn is near.", "The inn is
-//! a short walk.", "The inn is far."), so whether a place of that kind is within `NEAR` tiles of the asker is
+//! not far.", "The inn is far."), so whether a place of that kind is within `NEAR` tiles of the asker is
 //! told by the first of the three.
 //!
 //! Gaps, for the language lane: the reader gives no reading for "How do I get to..." and "Who runs..."; the
@@ -75,7 +75,7 @@ enum Target {
 }
 
 /// Up to this many tiles from the asker, in a straight count of the larger of the two differences, a place
-/// is "near"; up to `WALK` it is "a short walk"; beyond it is "far". The map is 96 tiles wide.
+/// is "near"; up to `WALK` it is "not far"; beyond it is "far". The map is 96 tiles wide.
 pub const NEAR: i32 = 10;
 pub const WALK: i32 = 30;
 
@@ -411,7 +411,7 @@ fn told(a: &Ask, t: Target, ladder: bool) -> Told {
                 let s = Say::new(Act::Assert, Concept::Be).agent(the(concept));
                 return match at(g, a.asker).map(|s| dist(s.tile(), p.entry)) {
                     Some(t) if t <= NEAR => sure(a, s.quality(Quality::Near)),
-                    Some(t) if t <= WALK => sure(a, s.thing(Np::Name("a short walk".to_string()))),
+                    Some(t) if t <= WALK => sure(a, s.quality(Quality::Far).no()),
                     Some(_) => sure(a, s.quality(Quality::Far)),
                     None => sure(a, s.place(the(Concept::Town))),
                 };
@@ -448,7 +448,7 @@ fn told(a: &Ask, t: Target, ladder: bool) -> Told {
                 return sure(a, if tiles <= NEAR {
                     s.quality(Quality::Near)
                 } else if tiles <= WALK {
-                    s.thing(Np::Name("a short walk".to_string()))
+                    s.quality(Quality::Far).no()
                 } else {
                     s.quality(Quality::Far)
                 });
@@ -457,7 +457,7 @@ fn told(a: &Ask, t: Target, ladder: bool) -> Told {
             sure(a, if tiles <= NEAR {
                 s.quality(Quality::Near)
             } else if tiles <= WALK {
-                s.thing(Np::Name("a short walk".to_string()))
+                s.quality(Quality::Far).no()
             } else {
                 s.quality(Quality::Far)
             })
@@ -495,7 +495,7 @@ fn by_name(a: &Ask, name: &str, distance: bool) -> Told {
             let s = Say::new(Act::Assert, Concept::Be).agent(Np::Name(said_name(p)));
             match at(a.g, a.asker).map(|st| dist(st.tile(), p.entry)) {
                 Some(t) if t <= NEAR => sure(a, s.quality(Quality::Near)),
-                Some(t) if t <= WALK => sure(a, s.thing(Np::Name("a short walk".to_string()))),
+                Some(t) if t <= WALK => sure(a, s.quality(Quality::Far).no()),
                 Some(_) => sure(a, s.quality(Quality::Far)),
                 None => sure(a, s.place(the(Concept::Town))),
             }
