@@ -1,0 +1,17 @@
+/who
+/knows "Tod lost the hammer." from 5
+/knows "Yos hit Tod." from 8
+/knows "Fala is angry." from 14
+/memory
+/mem
+Mana, good day, I'm Ansel from over the hill.
+Is the Rusk house always this cold in the morning?
+Do you have a bench where a traveller can rest?
+What is the old well outside for?
+Thank you, I'll be back soon.
+/wait 1d
+Mana, I'm back, Ansel from yesterday.
+Did you think over my question about the bench?
+What did you say about the old well?
+Anything new in the square today?
+/mem

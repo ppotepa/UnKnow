@@ -1,0 +1,160 @@
+trade:a	What is your trade?
+trade:b	Could you tell me what you do?
+trade:c	I wonder what you do for a living.
+trade:d	So what do you do, then?
+trade:e	Your trade?
+trade:f	Tell me, what is your work?
+trade:g	What is it that you do?
+trade:h	What do you do for a living around here?
+name:a	What are you called?
+name:b	May I ask your name?
+name:c	I'd like to know your name.
+name:d	What's your name?
+name:e	Your name?
+name:f	By the way, what is your name?
+name:g	Who are you?
+name:h	What should I call you?
+well:a	Where do I find the well?
+well:b	Could you tell me where the well is?
+well:c	I am looking for the well.
+well:d	Where's the well?
+well:e	The well?
+well:f	Excuse me, where is the well?
+well:g	Which way is the well?
+well:h	How do I get to the well from here?
+home:a	Where is your home?
+home:b	Can you tell me where you live?
+home:c	I wonder where you live.
+home:d	So where do you live?
+home:e	Your house?
+home:f	Tell me, where do you live?
+home:g	Which house is yours?
+home:h	Do you live near here?
+news:a	What is new?
+news:b	Could you tell me the news?
+news:c	I'd like to hear the news.
+news:d	What's new around here?
+news:e	Any news?
+news:f	So, what is the news?
+news:g	What has happened lately?
+news:h	Has anything happened in town these days?
+state:a	How do you feel?
+state:b	May I ask how you are?
+state:c	I hope you are well.
+state:d	How are you doing?
+state:e	All well?
+state:f	So, how are you today?
+state:g	Are you well?
+state:h	How have you been lately?
+person:a	Who is this Bedre Harlley?
+person:b	Could you tell me who Bedre Harlley is?
+person:c	I'd like to know about Bedre Harlley.
+person:d	Who's Bedre Harlley?
+person:e	Bedre Harlley?
+person:f	Tell me about Bedre Harlley.
+person:g	Do you know Bedre Harlley?
+person:h	What can you tell me about Bedre Harlley?
+sells:a	What do you have for sale?
+sells:b	Could you tell me what you sell?
+sells:c	I'd like to see what you sell.
+sells:d	What have you got?
+sells:e	Your wares?
+sells:f	So, what do you sell here?
+sells:g	What can I buy from you?
+sells:h	What are you selling today?
+past:a	What were you doing yesterday?
+past:b	Can you tell me what you did yesterday?
+past:c	I wonder what you did yesterday.
+past:d	So what did you do yesterday?
+past:e	Yesterday?
+past:f	Tell me, what did you do yesterday?
+past:g	How did you spend yesterday?
+past:h	What did you get up to yesterday?
+leader:a	Who rules the town?
+leader:b	Could you tell me who leads the town?
+leader:c	I am looking for the leader of the town.
+leader:d	Who's in charge here?
+leader:e	The mayor?
+leader:f	Tell me, who leads this town?
+leader:g	Who is the mayor?
+leader:h	Who runs things around here?
+kin:a	Have you got a family?
+kin:b	May I ask whether you have a family?
+kin:c	I wonder if you have a family.
+kin:d	Got any family?
+kin:e	Any family?
+kin:f	So, do you have a family?
+kin:g	Are you married?
+kin:h	Do you have a wife or children?
+price:a	What does the bread cost?
+price:b	Could you tell me how much the bread is?
+price:c	I'd like to know the price of bread.
+price:d	How much for the bread?
+price:e	The price of bread?
+price:f	So, how much is the bread?
+price:g	What is the price of the bread?
+price:h	How many coins for a loaf of bread?
+weather:a	What is the weather like?
+weather:b	Can you tell me how the weather is?
+weather:c	I wonder what the weather will do.
+weather:d	How's the weather?
+weather:e	Nice weather?
+weather:f	So, how is the weather today?
+weather:g	Is it raining?
+weather:h	What is the weather like today?
+born:a	Where do you come from?
+born:b	May I ask where you were born?
+born:c	I wonder where you were born.
+born:d	Where are you from?
+born:e	Born here?
+born:f	Tell me, where were you born?
+born:g	Were you born in this town?
+born:h	Which town were you born in?
+likes:a	What do you enjoy?
+likes:b	Could you tell me what you like?
+likes:c	I wonder what you like.
+likes:d	What are you fond of?
+likes:e	Anything you like?
+likes:f	So, what do you like?
+likes:g	What makes you happy?
+likes:h	What do you like most?
+age:a	What is your age?
+age:b	May I ask how old you are?
+age:c	I wonder how old you are.
+age:d	How old are you, then?
+age:e	Your age?
+age:f	Tell me, how old are you?
+age:g	How many years have you lived?
+age:h	How old are you now?
+town:a	What is the name of this town?
+town:b	Could you tell me what this town is called?
+town:c	I'd like to know the name of this town.
+town:d	What's this place called?
+town:e	This town's name?
+town:f	So, what is this town called?
+town:g	Which town is this?
+town:h	Where am I?
+time:a	What is the hour?
+time:b	Could you tell me what time it is?
+time:c	I wonder what time it is.
+time:d	What's the time?
+time:e	The time?
+time:f	Excuse me, what time is it?
+time:g	Is it morning or afternoon?
+time:h	Do you know what time it is?
+work:a	Is there a job for me?
+work:b	Could you tell me if there is any work for me?
+work:c	I am looking for work.
+work:d	Got any work?
+work:e	Any work?
+work:f	So, is there any work for me?
+work:g	Do you need a helper?
+work:h	Does anyone in town need a pair of hands?
+inn:a	Where can I get a meal?
+inn:b	Could you tell me where I can eat?
+inn:c	I am hungry.
+inn:d	Where's a good place to eat?
+inn:e	Somewhere to eat?
+inn:f	Tell me, where can I eat?
+inn:g	Is there an inn in this town?
+inn:h	Where do people eat around here?

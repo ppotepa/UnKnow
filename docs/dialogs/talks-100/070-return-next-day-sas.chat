@@ -1,0 +1,17 @@
+/who
+/knows "Lena is my friend." from 7
+/knows "Jon is ill." from 5
+/knows "Famon helped Lena." from 14
+/memory
+/mem
+Sas, I'm Ansel. Is there any carpentry work in this town?
+I could sweep shavings or carry planks if you need hands.
+Would you pay in coins, or with a meal?
+Is the Nesker Joinery hiring, or is it only you?
+Thanks, I'll think about it tonight.
+/wait 1d
+Sas, it's me again, Ansel, from yesterday.
+Did you decide whether you need a helper?
+What did you say about the Nesker Joinery yesterday?
+Alright, thank you for the work, I'll start tomorrow.
+/mem
