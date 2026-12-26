@@ -63,3 +63,53 @@ fn a_need_or_a_price_is_not_turned_back() {
         println!("{line} -> {got}");
     }
 }
+
+#[test]
+fn thanks_are_answered_and_a_question_is_never_met_as_a_statement() {
+    let got = told(2, "Thank you, friend. I'll try the lane first.");
+    assert!(got.contains("welcome") || got.contains("No problem") || got.contains("pleasure"), "{got}");
+    for line in ["where did it last show itself, near Brantley Farm?", "How old were you when you first came to this town?", "Where did you live before you came here?"] {
+        let got = told(2, line);
+        println!("{line} -> {got}");
+        assert!(!got.starts_with("I see") && !got.contains("years old") && !got.contains("I live"), "{line} -> {got}");
+    }
+}
+
+/// The host's words to each line of one talk.
+fn talk(seed: u64, lines: &[&str]) -> Vec<String> {
+    let mut f = at_the_counter(seed);
+    f.life.set_organic(crate::features::Organic::all());
+    let host = f.host;
+    lines.iter().map(|line| {
+        f.say(line, Volume::Say, Some(host));
+        let got = f.wait(14).into_iter().filter(|s| s.utter.speaker == host).map(|s| s.utter.text).collect::<Vec<_>>().join(" ");
+        println!("TALK {line} -> {got}");
+        got
+    }).collect()
+}
+
+const MENDS: [&str; 6] = ["What did you just say?", "Say that again, please.", "I don't understand.", "What do you mean by that?", "Really?", "Why not?"];
+
+#[test]
+fn a_short_turn_first_in_a_talk_says_that_nothing_was_said() {
+    for line in &MENDS[..4] {
+        let got = talk(2, &[line]).concat();
+        assert!(got.contains("didn't say") || got.contains("Nothing"), "{line} -> {got}");
+    }
+}
+
+#[test]
+fn a_short_turn_works_on_the_last_statement() {
+    for line in MENDS {
+        let got = talk(2, &["Is there any work?", line]).pop().unwrap_or_default();
+        assert!(!got.contains("didn't say") && !got.contains("What do you mean") && !got.contains("gladly"), "{line} -> {got}");
+    }
+}
+
+#[test]
+fn a_judgement_of_what_was_said_is_not_asked_about() {
+    for (before, line) in [("How much is bread?", "That's a pity."), ("What do you do?", "That's a pity."), ("How much is bread?", "That's too expensive.")] {
+            let got = talk(2, &[before, line]).pop().unwrap_or_default();
+            assert!(!got.contains("What do you mean") && !got.contains("Which one"), "{before} {line} -> {got}");
+    }
+}

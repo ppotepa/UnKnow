@@ -201,12 +201,8 @@ pub fn reply_with(a: &Ask, act: Act, c: Option<&Content>, ladder: bool) -> Optio
     if ladder {
         match (meta, a.again) {
             (Meta::Sure, Some(last)) if last.utt.act == Act::Assert && last.utt.content.is_some() && !unsure(last) => {
-                // a statement stood by: "Yes." or "I am sure.", by a draw
-                return Some(if draw(a.g, a.me, a.asker, a.now, 5, 2) == 0 {
-                    Say::bare(Act::Accept).register(a.reg).said()
-                } else {
-                    Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(Quality::Sure).register(a.reg).said()
-                });
+                // a statement stood by
+                return Some(Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(Quality::Sure).register(a.reg).said());
             }
             (Meta::Reword | Meta::Repeat, Some(last)) if unsure(last) => {
                 // the doubt put another way: "I am not sure." becomes "I don't know.", and the other way round
