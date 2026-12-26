@@ -37,6 +37,12 @@ use crate::mcl::Manner;
 
 pub use crate::voice::{Style};
 
+/// How a speaker of the register writes a word list: everyone contracts, the curt as much as the warm; only one who
+/// speaks politely, the formal register, says every word whole.
+pub(crate) fn style_of(register: crate::marks::Register) -> Style {
+    Style { contract: register != crate::marks::Register::Polite }
+}
+
 /// A clause plan as finished text: "Does she know the smith?", "I don't know.", "Give me the bread.",
 /// "I went to the mill, but it was shut.". The plan is checked first; its words, then its joined
 /// clauses, are composed as described in the module's notes.
@@ -226,7 +232,7 @@ pub fn contract(words: &[String]) -> Vec<String> {
             }
             // A pronoun before an auxiliary that takes "not" leaves the pair to the negation.
             let negated = not_pair(&lower[i + 1], &lower[i + 2]).is_some();
-            if !negated && !super::constructions::town_voice() {
+            if !negated {
                 if let Some(suffix) = clitic(&lower[i], &lower[i + 1], lower.get(i + 2).map_or("", String::as_str)) {
                     out.push(format!("{}{suffix}", words[i]));
                     i += 2;

@@ -1,7 +1,7 @@
 //! Tests of the words out (packet 4L6): capitals, end marks, commas and contractions of a clause
 //! plan's text.
 
-use super::compose::{compose, compose_in, contract, Style};
+use super::compose::{compose, compose_in, contract, style_of, Style};
 use super::plan::{AdjunctKind, Arg, Case, Clause, ClauseType, Det, Function, Join, NounGroup, NounHead, Number, Person, Prep, Pronoun, Tense, VerbGroup};
 use crate::mcl::{Manner, Register, Role};
 
@@ -596,4 +596,15 @@ fn the_port_words_a_negation_and_a_passive_with_an_unknown_doer() {
     assert_eq!(worded(&format!("{head} | n0 Ev Sell agent:n1 theme:n2 t:past neg | n1 En unknown | n2 En D Bread given")), "The bread wasn't sold.");
     let ask = "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None";
     assert_eq!(worded(&format!("{ask} | n0 Ev Sell agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Bread")), "Did you sell bread?");
+}
+
+#[test]
+fn only_the_formal_speaker_says_every_word_whole() {
+    use crate::marks::Register;
+    let words: Vec<String> = ["i", "am", "a", "farmer"].iter().map(|w| w.to_string()).collect();
+    for register in [Register::Curt, Register::Plain, Register::Warm] {
+        assert!(style_of(register).contract);
+    }
+    assert!(!style_of(Register::Polite).contract);
+    assert_eq!(contract(&words), ["i'm", "a", "farmer"]);
 }

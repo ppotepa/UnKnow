@@ -3,7 +3,9 @@
 use crate::mcl::{self, Context, Manner, Message, Record};
 use crate::plan::{without_roles, Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, ListenerReading, ListenerView, Readings, Said, TurnPart, TurnReadings, Wording};
 
-use super::{adapt, Engine, LanguageContext, LanguageEngine, Reading, Register, Role, Variation};
+use super::{adapt, Engine, LanguageContext, LanguageEngine, Reading, Role, Variation};
+#[cfg(test)]
+use super::Register;
 
 mod back;
 mod listener;
@@ -81,7 +83,7 @@ impl<'a> English<'a> {
             use super::constructions::{nobody, Who};
             let sex = |_: &mcl::Ent| None;
             let who = Who { speaker: &mcl::Ent::Speaker, addressee: &mcl::Ent::Addressee, sex: &sex, name: &nobody };
-            let style = super::compose::Style { contract: register != Register::Curt };
+            let style = super::compose::style_of(register);
             let text = super::manner::say_manner(message, &who, style, manner).ok()?;
             return (!text.trim().is_empty()).then_some(Wording { text, lost: Vec::new() });
         }
@@ -114,7 +116,7 @@ impl<'a> English<'a> {
                 sex: &sex,
                 name: &nobody,
             };
-            let style = super::compose::Style { contract: register != Register::Curt };
+            let style = super::compose::style_of(register);
             if let Ok(worded) = super::manner::say_manner(message, &who, style, manner) {
                 if !worded.trim().is_empty() {
                     text = worded;
