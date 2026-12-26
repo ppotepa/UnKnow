@@ -332,7 +332,8 @@ impl Chat {
         let found = self.find_repair(p, now, g, g2, open, surface);
         // The run of lines a resident could not follow in a talk with the visitor (`ladder`).
         if self.mode == SpeechMode::Organic && p.dialogue == reply::Dialogue::Ordinary && !g.resident(p.speaker) && !p.looking {
-            let missed = found.hush || found.gap.is_some() || found.repair.as_ref().is_some_and(|words| words.asks) || p.heard.readings.is_empty();
+            let missed = found.hush || found.gap.is_some() || found.repair.as_ref().is_some_and(|words| words.asks) || p.heard.readings.is_empty()
+                || found.word.is_none() && !reply::side_words_only(&p.heard, p.heard.readings.first());
             if let Some(conv) = self.convs.iter_mut().find(|c| c.id == p.conv) {
                 conv.manner.count_miss(p.me, missed);
             }

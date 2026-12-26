@@ -200,7 +200,22 @@ pub(in crate::reply) fn supposed(heard: &Analysis) -> bool {
     heard.sentences.iter().any(conditional) || heard.readings.first().is_some_and(conditional)
 }
 
+/// The answer to a line. A line of a visitor always has one: what no arm answers is not known, when it is a question read whole, and
+/// was else not followed, which the ladder of `speech/repair.rs` counts as a miss.
 pub(in crate::reply) fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
+    let visitor = ctx.owner.filter(|&a| tr.organic && tr.intent && a != me && a.index() >= g.sim.bodies().len());
+    respond_line(me, heard, ctx, g, now, bias, tr).or_else(|| {
+        let reg = direct(register_for(me, visitor?, g));
+        let reading = heard.readings.first();
+        let asked = reading.is_some_and(|r| r.confidence >= 50 && matches!(r.utt.act, Act::AskIf | Act::AskWh(_))) && !left_unread(heard);
+        crate::trace::gate(tr.trace, "no-arm");
+        mark(tr.trace, if asked { "last/not-known" } else { "last/not-followed" });
+        let plan = if asked { answers::nonanswer::not_known(None, reg) } else { answers::nonanswer::not_followed(None, reg) };
+        Some(Turn::one(plan, None, 2 + slowness(me, g)).with_basis(crate::basis::Basis::Formula))
+    })
+}
+
+fn respond_line(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
     // One part of the line read and another not ("Goodbye, I am leaving at dawn somehow.", "Do you sell bread? Quux blah."): the read part
     // is answered, as it is alone, and the unread part is let go (written in `left`, not asked about). A line none of whose parts is read
     // has no sentence here and is asked about as a whole.
@@ -246,8 +261,9 @@ pub(in crate::reply) fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut 
             parts.push((sentence, part)); crate::trace::seal(tr.trace);
         }
         let parts = settle_parts(parts, &mut left);
-        // A request is never met with silence: with no part of it answered, the line is answered as a whole.
-        if !parts.is_empty() || !sentences.iter().any(|r| r.utt.act == Act::Request) {
+        // A request, and any line of a visitor, is never met with silence: with no part of it answered, the line is answered as a whole.
+        let visitor = tr.intent && ctx.owner.is_some_and(|a| a != me && a.index() >= g.sim.bodies().len());
+        if !parts.is_empty() || !visitor && !sentences.iter().any(|r| r.utt.act == Act::Request) {
             return join_sentence_answers_of(parts, left);
         }
     }
@@ -335,11 +351,17 @@ pub(in crate::reply) fn join_sentence_answers_of(mut parts: Vec<(u8, Turn)>, lef
     (!turn.parts.is_empty()).then_some(turn)
 }
 
-/// Whether no word the listener does not know stands in a main role of the reading (agent, patient, thing, place): none
-/// is left unknown or missing, so an unknown word is only a side word and blocks no answer.
-pub(super) fn side_words_only(heard: &Analysis, reading: Option<&Reading>) -> bool {
+/// Whether something of the line was not read: a word nobody knows, or words that are known and that no construction takes
+/// (`Analysis::unsupported`), in the line or in a part of it.
+pub(crate) fn left_unread(heard: &Analysis) -> bool {
+    !heard.unknown.is_empty() || heard.unsupported.is_some() || heard.seq.messages.iter().any(|m| !m.unknown.is_empty() || m.unsupported)
+}
+
+/// Whether what was not read of the line (`left_unread`) stands in no main role of the reading (agent, patient, thing, place): none
+/// is left unknown or missing, so it is only a side word and blocks no answer.
+pub(crate) fn side_words_only(heard: &Analysis, reading: Option<&Reading>) -> bool {
     use lingua::speech_plan::Role as Slot;
-    if heard.unknown.is_empty() {
+    if !left_unread(heard) {
         return true;
     }
     let Some(c) = reading.and_then(|r| r.utt.content.as_ref()) else { return false };

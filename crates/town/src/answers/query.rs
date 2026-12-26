@@ -321,7 +321,7 @@ pub(crate) fn candidates(q: &Query, question: &Message) -> Vec<Cand> {
 fn gathered(q: &Query, question: &Message) -> Vec<Cand> {
     let widened = anyone_in_town(q, question);
     let question = widened.as_ref().unwrap_or(question);
-    if doer_of_nothing(question) {
+    if doer_of_nothing(question) || of_nothing(question) {
         return Vec::new();
     }
     // A question word asks one role; a yes-or-no question asks none and is answered by the record that says it.
@@ -367,6 +367,18 @@ fn gathered(q: &Query, question: &Message) -> Vec<Cand> {
     }
     found.sort_by(Cand::order);
     found
+}
+
+/// "What is it that keeps you up?", read as "what is something": a question of being that gives neither who nor what it is about.
+/// Everything held would answer it, so nothing does.
+fn of_nothing(m: &Message) -> bool {
+    let Some((c, roles, _)) = event(m) else { return false };
+    let mut open = false;
+    lingua::mcl::legend::name_of(c) == "Be" && roles.iter().filter(|(r, _)| *r != Role::Time).all(|(_, id)| match node(m, *id) {
+        Some(Node::En(Ent::Unknown)) => { open = true; true }
+        Some(Node::En(Ent::Asked)) => true,
+        _ => false,
+    }) && open
 }
 
 /// "How are you?", "What are you?": the state and the trade of the one addressed are answered from the body and the work, not by

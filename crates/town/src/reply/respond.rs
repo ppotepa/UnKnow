@@ -82,7 +82,7 @@ fn answer_one(
     // "Do you want to buy something?": goods left open are no gap, the answer asks for them or names its own.
     let message = reading.map(|r| crate::speech::default_tongue().heard(r).0);
     let offered = message.as_ref().filter(|_| player)
-        .and_then(|m| answers::buying::asked(m, !heard.unknown.is_empty() || !heard.class_only.is_empty()));
+        .and_then(|m| answers::buying::asked(m, !entry::side_words_only(heard, reading) || !heard.class_only.is_empty()));
     // "Will you pay me now?" of a job: the sum left unsaid is the job's, no gap
     let pays = player && reading.is_some_and(|r| r.utt.content.as_ref().is_some_and(|c| {
         answers::takeup_done::asks_pay(&answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again }, r.utt.act, c)
@@ -171,12 +171,19 @@ fn answer_one(
             let ask = answers::own::Ask { me, asker, now, reg: direct(reg), g };
             answers::posted::answer(&ask, m).or_else(|| answers::roles::answer(&ask, m))
         });
-    let clear = (clear && !guessed) || ((followed.is_some() || lived.is_some() || around.is_some() || recalled.is_some() || family.is_some() || plans.is_some() || habit.is_some() || of_trade.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
+    let found = followed.is_some() || lived.is_some() || around.is_some() || recalled.is_some() || family.is_some() || plans.is_some() || habit.is_some() || of_trade.is_some();
+    let clear = (clear && !guessed) || (found && reading.is_some_and(|r| r.confidence >= 50));
     // A keeper in their own shop, with the asker standing there, is addressed: they always answer.
     let keeper = tr.organic && workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
-    if !formula && tr.listening.is_some_and(|l| l < 50) && !heard.unknown.is_empty() {
-        if w < 25 && !keeper {
+    if !formula && tr.listening.is_some_and(|l| l < 50) && (!heard.unknown.is_empty() || whole && !found && !entry::side_words_only(heard, reading)) {
+        if w < 25 && !keeper && !player {
             gates(tr.trace, &[(true, "barely-listening"), (true, "unwilling")]); return None;
+        }
+        // words that are known and were not followed are no word to ask about
+        if heard.unknown.is_empty() {
+            gates(tr.trace, &[(true, "barely-listening"), (true, "unsupported")]);
+            resting_on(tr, crate::basis::Basis::Formula); mark(tr.trace, "barely-listening/not-followed");
+            return Some((answers::nonanswer::not_followed(None, reg), None, 2 + slow));
         }
         resting_on(tr, crate::basis::Basis::Inferred("word")); mark(tr.trace, "barely-listening");
         return Some((answers::nonanswer::word_unknown(), None, 2 + slow));
@@ -294,8 +301,10 @@ fn answer_one(
     }
     if !clear { gates(tr.trace, &[(reading.is_none(), "no-reading"), (reading.is_some_and(|r| r.confidence < 50), "low-confidence"), (!heard.unknown.is_empty(), "unknown-word"), (heard.unsupported.is_some(), "unsupported"), (!heard.class_only.is_empty(), "class-only"), (!missing(&heard.missing), "missing-role"), (heard.ambiguous_ref, "ambiguous-ref"), (reading.and_then(|r| r.utt.content.as_ref()).is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown)), "unknown-role"), (guessed, "guessed"), (true, "unclear")]);
         // Of several sentences, one that cannot be read is passed over: the others are answered.
-        if !whole || (w < 25 && !keeper) {
-            gates(tr.trace, &[(!whole, "one-sentence-of-several"), (w < 25 && !keeper, "unwilling")]); return None;
+        // One who is unwilling lets a resident's line pass; a visitor is always answered, shortly.
+        let unwilling = w < 25 && !keeper && !player;
+        if !whole || unwilling {
+            gates(tr.trace, &[(!whole, "one-sentence-of-several"), (unwilling, "unwilling")]); return None;
         }
         // A line read whole that leaves a role open ("I can cut wood.") is answered from its message before it is asked about.
         // Of a word nobody knows inside a question that is read whole ("Do you know what ... is?") the resident says it does not know.

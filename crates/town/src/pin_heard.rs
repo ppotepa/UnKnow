@@ -303,7 +303,7 @@ fn the_probe_sentences_read() {
     let mut plain = 0;
     for text in PROBE {
         let analysis = tongue().analyze(text, &LanguageContext::everything());
-        if analysis.readings.first().is_some_and(|r| r.confidence >= 50) && analysis.unknown.is_empty() {
+        if analysis.readings.first().is_some_and(|r| r.confidence >= 50) && !crate::reply::left_unread(&analysis) {
             plain += 1;
         }
     }
