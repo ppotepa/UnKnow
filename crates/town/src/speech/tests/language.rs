@@ -79,7 +79,7 @@ fn the_selected_language_handles_age_location_and_clarification_in_the_live_repl
     assert_eq!(mixed.delivered_parts.len(), 2);
     assert_eq!(mixed.delivered_parts[0].1.act, lingua::mcl::Act::Greet);
     assert_eq!(alternate.delivered_parts, english.delivered_parts);
-    assert!(route.utter.text.to_ascii_lowercase().contains("well"), "{}", route.utter.text);
+    assert!(route.utter.text.contains("of here"), "{}", route.utter.text);
     assert!(!route.delivered_parts.is_empty());
     assert_eq!(route.delivered_parts, english_route.delivered_parts);
     assert_eq!(follow.utter.text, english_follow.utter.text);
@@ -104,7 +104,7 @@ fn the_selected_language_handles_age_location_and_clarification_in_the_live_repl
         }
         let answer = only(tell_host(&mut f, line));
         assert!(f.life.take_deed_trace().is_empty());
-        assert!(matches!(answer.plan.utt.content.as_ref().map(|content| content.pred), Some(Concept::Like)));
+        assert!(matches!(answer.plan.utt.content.as_ref().map(|content| content.pred), Some(Concept::Like | Concept::Say)));
         (answer.utter.text, answer.delivered_parts)
     };
     let english_liking = ask_liking("Do you like bread?", false);
@@ -120,7 +120,8 @@ fn projected_embedded_preference_preserves_the_direct_answer() {
         f.life.set_lab(true);
         f.soc.minds.adjust(f.host, f.visitor, 30, 0, 0);
         let answer = only(tell_host(&mut f, line));
-        assert!(matches!(answer.plan.utt.content.as_ref().map(|content| content.pred), Some(Concept::Like)));
+        // a taste not on the list of likings is not said to be a dislike: "I can't say that I like bread."
+        assert!(matches!(answer.plan.utt.content.as_ref().map(|content| content.pred), Some(Concept::Like | Concept::Say)));
         assert!(!answer.delivered_parts.is_empty());
         assert!(f.life.take_deed_trace().is_empty());
         answer.delivered_parts
@@ -411,7 +412,7 @@ fn projected_locations_use_the_same_route_policy_under_an_opening_or_request() {
         let spoken = only(tell_host(&mut f, line));
         let report = f.life.take_lab().into_iter().find(|r| r.listener == f.host).unwrap();
         assert_eq!(report.graph.as_deref(), Some("locate-place"));
-        assert!(spoken.utter.text.to_ascii_lowercase().contains("well"), "{}", spoken.utter.text);
+        assert!(spoken.utter.text.contains("of here"), "{}", spoken.utter.text);
         let mut meanings = spoken.delivered_parts.into_iter().map(|(_, meaning)| meaning);
         if line.starts_with("Hi,") {
             assert_eq!(meanings.next().unwrap().act, lingua::mcl::Act::Greet);

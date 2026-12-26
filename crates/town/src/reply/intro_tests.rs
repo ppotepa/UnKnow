@@ -101,7 +101,7 @@ fn a_second_name_is_greeted_and_the_old_one_is_not_said() {
 fn you_are_a_baker_has_an_article() {
     let facts = vec![told(Kind::Trade, "", Some(Concept::Baker), PersonId(1), GameTime(0))];
     let said = told_trade(&facts, Register::Plain, |_| plan(Act::Assert, None, Certainty::DontKnow, Register::Plain));
-    assert_eq!(tongue().realize(&said, &LanguageContext::everything()).text, "You are a baker.");
+    assert_eq!(tongue().realize(&said, &LanguageContext::everything()).text, "You're a baker.");
 }
 
 #[test]

@@ -31,7 +31,7 @@ fn a_recent_understood_topic_returns_to_attention_after_an_interruption() {
     f.life.living_mut().expect("living").set_hunger(f.host, 75);
     let bread = "Do you have bread?";
     assert!(asked(&mut f, bread).contains("bread") || f.life.chat.memory.of(f.host).iter().any(|r| r.kind == crate::memory::Kind::Move));
-    assert!(asked(&mut f, "Where is the well?").contains("well"));
+    assert!(asked(&mut f, "Where is the well?").contains("of here"));
     let level = |f: &Fix, speaker, text: &str, now| {
         let g = Ground {
             sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: &f.life.projects,

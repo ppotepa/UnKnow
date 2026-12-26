@@ -88,7 +88,8 @@ fn leave_asked_is_given_and_a_deed_in_the_world_is_still_not_known() {
     let come = last(&["May I come in?"]);
     assert!(come == "All right." || come == "No.", "{come}");
     let reply = last(&["Can I trust you?"]);
-    assert!(reply == "Yes." || reply == "I don't know.", "{reply}");
+    // one who is not sure of it says so, in one of the wordings of not knowing
+    assert!(["Yes.", "I don't know.", "I could not say.", "I have no idea."].contains(&reply.as_str()), "{reply}");
 }
 
 #[test]

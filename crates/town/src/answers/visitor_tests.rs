@@ -215,7 +215,7 @@ fn fine_or_well_is_met_with_gladness_and_not_well_sad_or_angry_with_sympathy() {
 fn busy_is_answered_with_a_word_of_the_visitors_time() {
     let f = fx();
     let me = f.sim.world().people[0].id;
-    assert_eq!(f.react(me, &[fact(Kind::State, None, None, "busy")]).as_deref(), Some("Oh, you are busy!"));
+    assert_eq!(f.react(me, &[fact(Kind::State, None, None, "busy")]).as_deref(), Some("Oh, you're busy!"));
 }
 
 #[test]

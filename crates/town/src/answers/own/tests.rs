@@ -128,7 +128,7 @@ fn what_do_you_do_is_the_trade_when_the_language_has_it() {
     for (who, word) in known {
         let said = t.ask(who, "What do you do?");
         let article = if word.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
-        assert_eq!(said, format!("I am {article} {word}."), "{:?}", t.sim.world().people[who.index()].trade);
+        assert_eq!(said, format!("I'm {article} {word}."), "{:?}", t.sim.world().people[who.index()].trade);
     }
 }
 
@@ -136,8 +136,8 @@ fn what_do_you_do_is_the_trade_when_the_language_has_it() {
 fn keeper_is_in_the_shared_trade_mapping() {
     let t = town();
     let keeper = t.sim.world().people.iter().find(|p| p.trade == "keeper").expect("seed has a keeper");
-    assert_eq!(t.ask(keeper.id, "What do you do?"), "I am a shopkeeper.");
-    assert_eq!(t.ask(keeper.id, "Are you a keeper?"), "I am a shopkeeper.");
+    assert_eq!(t.ask(keeper.id, "What do you do?"), "I'm a shopkeeper.");
+    assert_eq!(t.ask(keeper.id, "Are you a keeper?"), "I'm a shopkeeper.");
 }
 
 #[test]
@@ -221,7 +221,7 @@ fn household_queries_are_scoped_to_kin_and_their_actual_homes() {
     let a_child = if world.people[child.index()].sex == world::Sex::Man { "I have a son." } else { "I have a daughter." };
     let t = town_of(world);
 
-    assert_eq!(t.ask_household(me, Household::Spouse).as_deref(), Some("I am married."));
+    assert_eq!(t.ask_household(me, Household::Spouse).as_deref(), Some("I'm married."));
     assert_eq!(t.ask_household(me, Household::Children).as_deref(), Some(a_child));
     assert_eq!(t.ask_household(me, Household::Family).as_deref(), Some(a_child));
     assert_eq!(t.ask_relative_names(me, Household::Spouse), Some(vec![spouse_name.clone()]));
@@ -243,7 +243,7 @@ fn negative_spouse_children_and_family_are_singular_or_scoped() {
     world.bios[me.index()].kin.clear();
     let t = town_of(world);
 
-    assert_eq!(t.ask_household(me, Household::Spouse).as_deref(), Some("I am not married."));
+    assert_eq!(t.ask_household(me, Household::Spouse).as_deref(), Some("I'm not married."));
     assert_eq!(t.ask_household(me, Household::Children).as_deref(), Some("I don't have children."));
     assert_eq!(t.ask_household(me, Household::Family).as_deref(), Some("I don't have a family."));
     assert_eq!(t.ask_relative_names(me, Household::Spouse), Some(Vec::new()));
@@ -302,7 +302,7 @@ fn the_four_questions_of_5l3b_are_read_and_answered() {
     assert!(said.starts_with("I like ") || said == "I won't say.", "{said}");
     // "I've lived in the town for 17 years." (the present perfect of the bio's years)
     let said = t.ask(p.id, "How long have you lived here?");
-    let lived = (said.starts_with("I've lived ") || said.starts_with("I have lived ")) && (said.ends_with(" years.") || said.ends_with(" a year."));
+    let lived = said.starts_with("I've lived ") && (said.ends_with(" years.") || said.ends_with(" a year."));
     assert!(lived || said == "I won't say.", "{said}");
     let said = t.ask(p.id, "Do you like bread?");
     assert!(said.contains("like bread") || said.contains("strong likings") || said.starts_with("I like ") || said == "I won't say.", "{said}");
@@ -311,7 +311,7 @@ fn the_four_questions_of_5l3b_are_read_and_answered() {
     let said = t.ask(p.id, "What are you doing?");
     let place = t.sim.world().place(slot.place).name.clone();
     println!("seed 1 {} at {:02}:{:02}, {:?} at {place}: {said}", p.name, t.now.hour(), t.now.minute(), slot.activity);
-    assert!(said.starts_with("I am ") && said.ends_with('.'), "{said}");
+    assert!(said.starts_with("I'm ") && said.ends_with('.'), "{said}");
 }
 
 #[test]
@@ -331,13 +331,13 @@ fn what_are_you_doing_follows_the_routine() {
         t.stands.push(stand(place));
     };
     at(&mut t, 9, Some(work.id));
-    assert_eq!(t.ask(p.id, "What are you doing?"), format!("I am working at {}.", the(&work.name)));
+    assert_eq!(t.ask(p.id, "What are you doing?"), format!("I'm working at {}.", the(&work.name)));
     at(&mut t, 9, Some(home.id));
-    assert_eq!(t.ask(p.id, "What are you doing?"), "I am going to work.");
+    assert_eq!(t.ask(p.id, "What are you doing?"), "I'm going to work.");
     at(&mut t, 23, Some(home.id));
-    assert_eq!(t.ask(p.id, "What are you doing?"), format!("I am sleeping at {}.", the(&home.name)));
+    assert_eq!(t.ask(p.id, "What are you doing?"), format!("I'm sleeping at {}.", the(&home.name)));
     at(&mut t, 23, None);
-    assert_eq!(t.ask(p.id, "What are you doing?"), format!("I am going to {}.", the(&home.name)));
+    assert_eq!(t.ask(p.id, "What are you doing?"), format!("I'm going to {}.", the(&home.name)));
 }
 
 /// Two residents of seed 1 are asked about themselves: the lines are printed for the record.
@@ -421,7 +421,7 @@ fn what_do_you_usually_do_is_the_routine_with_peel_on_and_nothing_new_with_it_of
 }
 
 #[test]
-fn a_refusal_is_the_same_to_a_stranger_and_to_one_known() {
+fn a_refusal_says_why_to_a_stranger_and_to_one_known() {
     let mut t = town();
     let me = PersonId(0);
     let asker = PersonId(t.sim.world().people.len() as u32);
@@ -429,9 +429,9 @@ fn a_refusal_is_the_same_to_a_stranger_and_to_one_known() {
         let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         Town::realize(&refusal(&Ask { me, asker, now: t.now, reg: Register::Polite, g: &g }))
     };
-    assert_eq!(said(&t), "I won't say.");
+    assert_eq!(said(&t), "I won't say because I don't know you.");
     t.soc.minds.adjust(me, asker, 30, 0, 0);
-    assert_eq!(said(&t), "I won't say.");
+    assert_eq!(said(&t), "I won't say because I don't want to talk.");
 }
 
 #[test]
@@ -501,7 +501,7 @@ fn a_woman_asked_if_she_is_a_man_says_no() {
     let t = town();
     for p in &t.sim.world().people {
         let said = t.ask(p.id, "Are you a man?");
-        let want = if p.sex == world::Sex::Man { "I am a man." } else { "I am not a man." };
+        let want = if p.sex == world::Sex::Man { "I'm a man." } else { "I'm not a man." };
         assert_eq!(said, want, "{:?}", p.sex);
     }
 }

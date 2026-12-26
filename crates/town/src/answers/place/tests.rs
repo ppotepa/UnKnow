@@ -164,7 +164,7 @@ fn where_am_i_and_what_is_this_place_called() {
     let mut t = town();
     let me = PersonId(0);
     let here = t.sim.world().place(t.stands[0].place.expect("at home at the start")).name.clone();
-    assert_eq!(t.ask(me, "Where am I?", 1), format!("You are at {}.", the(&here)));
+    assert_eq!(t.ask(me, "Where am I?", 1), format!("You're at {}.", the(&here)));
     let a = tongue().analyze("What is this place called?", &LanguageContext::everything());
     let c = a.readings[0].utt.content.clone().expect("a clause");
     let said = |t: &Town, who| {
@@ -179,7 +179,7 @@ fn where_am_i_and_what_is_this_place_called() {
     let inn = t.place(PlaceKind::Tavern).id;
     let v = t.visitor;
     t.stands.last_mut().expect("the visitor").place = Some(inn);
-    assert_eq!(t.ask(v, "Where am I?", 1), format!("You are at {}.", the(&t.sim.world().place(inn).name)));
+    assert_eq!(t.ask(v, "Where am I?", 1), format!("You're at {}.", the(&t.sim.world().place(inn).name)));
 }
 
 #[test]
@@ -244,7 +244,7 @@ fn how_far_is_told_from_the_map_in_three_steps() {
     let door = t.place(PlaceKind::Tavern).entry;
     let (me, v) = (PersonId(0), t.visitor);
     let at = |dx: i32| Some(Pos::new(door.x + dx, door.y));
-    for (dx, said) in [(0, "It is nearby."), (NEAR, "It is nearby."), (NEAR + 1, "It is a short walk."), (WALK, "It is a short walk."), (WALK + 1, "It is far.")] {
+    for (dx, said) in [(0, "It's nearby."), (NEAR, "It's nearby."), (NEAR + 1, "It isn't far."), (WALK, "It isn't far."), (WALK + 1, "It's far.")] {
         assert_eq!(ask_from(&mut t, v, at(dx), me, "How far is the inn?"), said, "{dx} tiles");
         assert_eq!(ask_from(&mut t, v, at(dx), me, "Is the inn far?"), said, "{dx} tiles");
     }
@@ -271,7 +271,7 @@ fn a_place_called_and_a_place_nearby() {
     assert_eq!(t.ask(v, "What is this town called?", 1), DONT);
     // nearby: the place of the kind is within NEAR tiles of the asker, or it is a walk, or far
     let at = |dx: i32| Some(Pos::new(door.x + dx, door.y));
-    for (dx, said) in [(0, "The inn is nearby."), (NEAR, "The inn is nearby."), (NEAR + 1, "The inn is a short walk."), (WALK + 1, "The inn is far.")] {
+    for (dx, said) in [(0, "The inn is nearby."), (NEAR, "The inn is nearby."), (NEAR + 1, "The inn isn't far."), (WALK + 1, "The inn is far.")] {
         assert_eq!(ask_from(&mut t, v, at(dx), me, "Is there an inn nearby?"), said, "{dx} tiles");
     }
     assert_eq!(ask_from(&mut t, v, None, me, "Is there an inn nearby?"), DONT);

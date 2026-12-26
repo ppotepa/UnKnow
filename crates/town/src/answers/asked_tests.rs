@@ -95,18 +95,18 @@ fn are_you_a_smith_is_true_to_the_trade() {
     let f = fx();
     let smith = f.sim.world().people.iter().find(|p| p.trade == "smith").expect("a smith");
     let other = f.sim.world().people.iter().find(|p| p.trade != "smith" && p.trade != "baker").expect("another");
-    assert_eq!(own_says(&f, smith.id, 12, "Are you a smith?"), "I am a smith.");
-    assert_eq!(own_says(&f, other.id, 12, "Are you a smith?"), "I am not a smith.");
-    assert_eq!(own_says(&f, other.id, 12, "Are you a baker?"), "I am not a baker.");
+    assert_eq!(own_says(&f, smith.id, 12, "Are you a smith?"), "I'm a smith.");
+    assert_eq!(own_says(&f, other.id, 12, "Are you a smith?"), "I'm not a smith.");
+    assert_eq!(own_says(&f, other.id, 12, "Are you a baker?"), "I'm not a baker.");
 }
 
 #[test]
 fn a_resident_is_a_person_and_works_where_the_world_says() {
     let f = fx();
     let p = &f.sim.world().people[0];
-    assert_eq!(own_says(&f, p.id, 12, "Are you a person?"), "I am a person.");
+    assert_eq!(own_says(&f, p.id, 12, "Are you a person?"), "I'm a person.");
     let man = p.sex == world::Sex::Man;
-    assert_eq!(own_says(&f, p.id, 12, "Are you a man?"), if man { "I am a man." } else { "I am not a man." });
+    assert_eq!(own_says(&f, p.id, 12, "Are you a man?"), if man { "I'm a man." } else { "I'm not a man." });
     assert_eq!(own_says(&f, p.id, 12, "Do you work here?"), format!("I work at {}.", f.sim.world().place(p.work).name));
 }
 
@@ -140,7 +140,7 @@ fn family_is_the_household_and_origin_uses_recorded_residence() {
             let want = if has(world::Kin::Child) {
                 "I have a child."
             } else if has(world::Kin::Spouse) {
-                "I am married."
+                "I'm married."
             } else if has(world::Kin::Parent) {
                 "I have a parent."
             } else if has(world::Kin::Sibling) {
@@ -166,7 +166,7 @@ fn family_is_the_household_and_origin_uses_recorded_residence() {
     let said = say(&own::reply(&a, Act::AskWh(lingua::acts::Wh::Where), &from).expect("an answer"));
     if let Some(bio) = w.bio(p.id) {
         let unit = if bio.years_here == 1 { "year" } else { "years" };
-        assert_eq!(said, format!("I have lived in town for {} {unit}.", bio.years_here));
+        assert_eq!(said, format!("I've lived in town for {} {unit}.", bio.years_here));
     } else {
         assert_eq!(said, format!("I live at {home}."));
     }
@@ -177,16 +177,16 @@ fn hunger_and_tiredness_are_read_from_the_town() {
     let f = fx();
     let p = f.open_person();
     // No living state: nobody is hungry. The hour of the night makes one tired.
-    assert!(["I am not hungry.", "I don't want to eat."].contains(&own_says(&f, p, 12, "Are you hungry?").as_str()));
+    assert!(["I'm not hungry.", "I don't want to eat."].contains(&own_says(&f, p, 12, "Are you hungry?").as_str()));
     assert_eq!(own_says(&f, p, 12, "Do you need food?"), "I don't need food.");
-    assert_eq!(own_says(&f, p, 12, "Are you tired?"), "I am not tired.");
-    assert!(["I am tired.", "I want to sleep."].contains(&own_says(&f, p, 23, "Are you tired?").as_str()));
+    assert_eq!(own_says(&f, p, 12, "Are you tired?"), "I'm not tired.");
+    assert!(["I'm tired.", "I want to sleep."].contains(&own_says(&f, p, 23, "Are you tired?").as_str()));
     // the reader now takes "Are you well?" for the class of "How are you?" (`paraphrase/intents-1.ron`, wellbeing), which reply.rs answers
     assert_eq!(own_says(&f, p, 12, "Are you well?"), "(none)");
-    assert_eq!(own_says(&f, p, 12, "Are you sick?"), "I am not ill.");
-    assert_eq!(own_says(&f, p, 12, "Are you sad?"), "I am not sad.");
-    assert_eq!(own_says(&f, p, 12, "Are you happy?"), "I am happy.");
-    assert_eq!(own_says(&f, p, 23, "Are you happy?"), "I am not happy.");
+    assert_eq!(own_says(&f, p, 12, "Are you sick?"), "I'm not ill.");
+    assert_eq!(own_says(&f, p, 12, "Are you sad?"), "I'm not sad.");
+    assert_eq!(own_says(&f, p, 12, "Are you happy?"), "I'm happy.");
+    assert_eq!(own_says(&f, p, 23, "Are you happy?"), "I'm not happy.");
 }
 
 fn me_at(hour: u32, hunger: u8, working: bool, familiarity: i32) -> Me {
@@ -216,11 +216,11 @@ fn because_text(c: requests::Cause, me: &Me) -> Option<String> {
 #[test]
 fn each_cause_is_said_when_it_holds_and_only_then() {
     use requests::Cause::*;
-    assert_eq!(because_text(Working, &me_at(12, 0, true, 50)).as_deref(), Some("I can't come because I am working."));
+    assert_eq!(because_text(Working, &me_at(12, 0, true, 50)).as_deref(), Some("I can't come because I'm working."));
     assert_eq!(because_text(Working, &me_at(12, 0, false, 50)), None);
-    assert_eq!(because_text(Hungry, &me_at(12, 80, false, 50)).as_deref(), Some("I won't come because I am hungry."));
+    assert_eq!(because_text(Hungry, &me_at(12, 80, false, 50)).as_deref(), Some("I won't come because I'm hungry."));
     assert_eq!(because_text(Hungry, &me_at(12, 10, false, 50)), None);
-    assert_eq!(because_text(Late, &me_at(23, 0, false, 50)).as_deref(), Some("I won't come because it is late."));
+    assert_eq!(because_text(Late, &me_at(23, 0, false, 50)).as_deref(), Some("I won't come because it's late."));
     assert_eq!(because_text(Late, &me_at(12, 0, false, 50)), None);
     assert_eq!(because_text(Stranger, &me_at(12, 0, false, 3)).as_deref(), Some("I won't come because I don't know you."));
     assert_eq!(because_text(Stranger, &me_at(12, 0, false, 60)), None);
@@ -229,7 +229,7 @@ fn each_cause_is_said_when_it_holds_and_only_then() {
     let mut soon = me_at(12, 0, false, 60);
     soon.next = world::Activity::Work;
     soon.next_in = 10;
-    assert_eq!(because_text(Leaving, &soon).as_deref(), Some("I can't come because I am going to work."));
+    assert_eq!(because_text(Leaving, &soon).as_deref(), Some("I can't come because I'm going to work."));
 }
 
 #[test]
@@ -306,7 +306,7 @@ fn a_generic_refusal_has_a_cause_of_the_body_or_the_hour_or_none() {
     look.agent = Arg::Addressee;
     let ask = |hour| requests::Ask { me: p, asker: f.player(), now: f.at(hour), reg: Register::Plain, g: &g, willing: 60 };
     let said = requests::generic_refusal(&ask(23), &look).map(|p| say(&p)).unwrap_or_default();
-    assert!(is_one_of(&said, &["I won't look for anything because it is late."]), "{said}");
+    assert!(is_one_of(&said, &["I won't look for anything because it's late."]), "{said}");
     assert!(requests::generic_refusal(&ask(12), &look).is_none(), "by day nothing grounds a refusal: the resident says they did not understand");
     let mut mine = Content::new(Concept::Need);
     mine.agent = Arg::Speaker;
@@ -332,9 +332,9 @@ fn repeat_says_the_last_line_again_and_the_reasoned_one_shorter() {
     let f = fx();
     let p = f.open_person();
     let last = plan_of(Act::Refuse, Say::new(Act::Refuse, Concept::Come).agent(Np::Speaker).because(Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(Quality::Busy)), Certainty::Sure);
-    assert_eq!(say(&last), "I can't come because I am busy.");
+    assert_eq!(say(&last), "I can't come because I'm busy.");
     for line in ["What did you say?", "Could you repeat that?", "Repeat that."] {
-        assert_eq!(talk_says(&f, p, Some(&last), line), "I can't come because I am busy.", "{line}");
+        assert_eq!(talk_says(&f, p, Some(&last), line), "I can't come because I'm busy.", "{line}");
     }
     for line in ["Pardon?", "I do not understand."] {
         assert_eq!(talk_says(&f, p, Some(&last), line), "I won't come.", "{line}");

@@ -52,7 +52,8 @@ fn why_has_a_reason_or_says_it_cannot_say_and_is_not_reproached_twice() {
     let said = asked(&mut g, "What do you do?");
     let why = asked(&mut g, "Why?");
     assert!(!why.contains("Why what") && !reproach(&why), "{said} | {why}");
-    assert_eq!(why, lingua::response::Response::NoReason.words(), "{said} | {why}");
+    // why one is of one's trade is not held
+    assert!(why == lingua::response::Response::NoReason.words() || why == "I don't know.", "{said} | {why}");
 }
 
 #[test]

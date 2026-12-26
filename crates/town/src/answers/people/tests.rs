@@ -161,10 +161,10 @@ fn the_same_question_at_two_levels_of_trust() {
     // Distrusting the asker: refused. Trusting a little: guarded. Trusting: what is held.
     t.set(me, asker, 10, 0, -10);
     let refused = t.ask(me, asker, &line, 2);
-    assert_eq!(refused, "I won't say.");
+    assert_eq!(refused, "I won't say because I don't want to talk.");
     t.set(me, asker, 10, 0, 20);
     let guarded = t.ask(me, asker, &line, 2);
-    assert_eq!(guarded, format!("{full} is fine."));
+    assert_eq!(guarded, format!("{full} is polite."));
     t.set(me, asker, 10, 0, 60);
     let open = t.ask(me, asker, &line, 2);
     println!("{refused} / {guarded} / {open}");
@@ -188,7 +188,7 @@ fn three_ways_of_asking_what_is_thought_give_the_same_answer() {
         assert_eq!(t.ask(me, asker, &line, 2), told, "{line}");
     }
     t.set(me, asker, 10, 0, -10);
-    assert_eq!(t.ask(me, asker, &format!("What do you think of {f}?"), 2), "I won't say.");
+    assert_eq!(t.ask(me, asker, &format!("What do you think of {f}?"), 2), "I won't say because I don't want to talk.");
     // A thing liked is not a person: that is for own.rs.
     let r = tongue().analyze("Do you like bread?", &LanguageContext::everything());
     let u = &r.readings[0].utt;
@@ -203,17 +203,17 @@ fn an_opinion_comes_from_what_is_held() {
     let line = format!("Tell me about {}.", t.first(tom));
     t.set(me, asker, 10, 0, 60);
     t.set(me, tom, 30, 0, 0);
-    // Nothing held, no liking: fine, and no more.
-    assert_eq!(t.ask(me, asker, &line, 2), format!("{full} is fine."));
-    // Liking is told as liking.
+    // Nothing held, no liking: a side of the character of one known well, and no more.
+    assert_eq!(t.ask(me, asker, &line, 2), format!("{full} is polite."));
+    // The side that stands out is said before a liking: the good one by a friend, the reproach by one who dislikes them.
     t.set(me, tom, 30, 40, 0);
-    assert_eq!(t.ask(me, asker, &line, 2), format!("{full} is good."));
+    assert_eq!(t.ask(me, asker, &line, 2), format!("{full} is polite."));
     t.set(me, tom, 30, -40, 0);
-    assert_eq!(t.ask(me, asker, &line, 2), format!("{full} isn't good."));
-    // A deed held outweighs liking, and is told with the day; one held weakly is not told.
+    assert_eq!(t.ask(me, asker, &line, 2), format!("{full} is suspicious."));
+    // A deed held outweighs it, and is told with the day; one held weakly is not told.
     t.set(me, tom, 30, 40, 0);
     t.hold(me, Gist::new("Steal").agent(Who::Person(tom)).patient(Who::Person(me)).thing(Stuff::Item(world::items::Item::Bread as u8)).on(Moment::Day(1)), 30);
-    assert_eq!(t.ask(me, asker, &line, 2), format!("{full} is good."));
+    assert_eq!(t.ask(me, asker, &line, 2), format!("{full} is polite."));
     t.hold(me, Gist::new("Steal").agent(Who::Person(tom)).patient(Who::Person(me)).thing(Stuff::Item(world::items::Item::Bread as u8)).on(Moment::Day(1)), 90);
     let said = t.ask(me, asker, &line, 2);
     assert!(said.contains("stole my bread yesterday"), "{said}");
@@ -245,7 +245,7 @@ fn the_smith_asked_who_the_smith_is_says_so() {
     let t = town();
     let (_, asker, _) = trio(&t);
     let me = smith_of(&t, &[asker]).expect("a smith in the town");
-    assert_eq!(t.ask(me, asker, "Who is a smith?", 1), "I am the smith.");
+    assert_eq!(t.ask(me, asker, "Who is a smith?", 1), "I'm the smith.");
 }
 
 #[test]

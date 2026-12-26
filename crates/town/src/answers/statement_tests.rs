@@ -233,10 +233,10 @@ fn a_denial_of_what_was_stated_is_the_reply_and_what_the_speaker_says_of_themsel
     let f = fx();
     let tr = game_trade();
     let me = PersonId(0);
-    let denied = f.says(me, "You are a baker.", &mut Context::new(1), &tr);
-    assert_eq!(denied, Some(vec!["I am a host.".to_string()]));
+    let denied = f.says(me, "You're a baker.", &mut Context::new(1), &tr);
+    assert_eq!(denied, Some(vec!["I'm a host.".to_string()]));
     // no verdict on it: only the one question of one who asks
-    assert_eq!(f.says(me, "I am a baker.", &mut Context::new(1), &tr), Some(vec!["Where do you work?".to_string()]));
+    assert_eq!(f.says(me, "I'm a baker.", &mut Context::new(1), &tr), Some(vec!["Where do you work?".to_string()]));
 }
 
 #[test]

@@ -34,28 +34,28 @@ fn the_part_of_the_day_is_told_and_asked() {
     let morning = at(60, 9);
     let evening = at(60, 19);
     // "When is it?" is answered with the part now.
-    assert_eq!(ask("When is it?", morning), "It is morning.");
-    assert_eq!(ask("When is it?", evening), "It is evening.");
+    assert_eq!(ask("When is it?", morning), "It's morning.");
+    assert_eq!(ask("When is it?", evening), "It's evening.");
     // "Is it evening?" is answered with the part now, which is not the one asked.
-    assert_eq!(ask("Is it evening?", morning), "It is morning.");
-    assert_eq!(ask("Is it the morning?", morning), "It is morning.");
-    assert_eq!(ask("Is it day now?", at(60, 12)), "It is noon.");
-    assert_eq!(ask("What time is it?", at(60, 14)), "It is afternoon.");
-    assert_eq!(ask("Is it night now?", at(60, 2)), "It is night.");
+    assert_eq!(ask("Is it evening?", morning), "It's morning.");
+    assert_eq!(ask("Is it the morning?", morning), "It's morning.");
+    assert_eq!(ask("Is it day now?", at(60, 12)), "It's noon.");
+    assert_eq!(ask("What time is it?", at(60, 14)), "It's afternoon.");
+    assert_eq!(ask("Is it night now?", at(60, 2)), "It's night.");
 }
 
 #[test]
 fn late_is_evening_and_night() {
     assert_eq!(ask("Is it late?", at(60, 9)), "It isn't late.");
-    assert_eq!(ask("Is it late?", at(60, 19)), "It is late.");
-    assert_eq!(ask("Is it late?", at(60, 2)), "It is late.");
-    assert_eq!(ask("Is it too late?", at(60, 19)), "It is late.");
+    assert_eq!(ask("Is it late?", at(60, 19)), "It's late.");
+    assert_eq!(ask("Is it late?", at(60, 2)), "It's late.");
+    assert_eq!(ask("Is it too late?", at(60, 19)), "It's late.");
 }
 
 #[test]
 fn the_day_is_named_by_its_place_in_the_week() {
-    assert_eq!(ask("What is the day?", at(60, 9)), "It is Friday.");
-    assert_eq!(ask("What is the day now?", at(65, 9)), "It is Wednesday.");
+    assert_eq!(ask("What is the day?", at(60, 9)), "It's Friday.");
+    assert_eq!(ask("What is the day now?", at(65, 9)), "It's Wednesday.");
 }
 
 #[test]
@@ -68,9 +68,9 @@ fn the_season_is_modelled_and_told() {
     // Day 28 is the first day of summer: the world models it, so the answer is the season, not "I don't know."
     let a = Ask { now: at(28, 9), reg: Register::Plain, calendar: false };
     let plan = reply(&a, Act::AskIf, &k).expect("a question of the time");
-    assert_eq!(crate::test_tongue::tongue().realize(&plan, &LanguageContext::everything()).text, "It is summer.");
+    assert_eq!(crate::test_tongue::tongue().realize(&plan, &LanguageContext::everything()).text, "It's summer.");
     let a = Ask { now: at(0, 9), reg: Register::Plain, calendar: false };
-    assert_eq!(crate::test_tongue::tongue().realize(&reply(&a, Act::AskIf, &k).expect("a question"), &LanguageContext::everything()).text, "It is spring.");
+    assert_eq!(crate::test_tongue::tongue().realize(&reply(&a, Act::AskIf, &k).expect("a question"), &LanguageContext::everything()).text, "It's spring.");
 }
 
 #[test]
@@ -119,10 +119,10 @@ fn a_question_of_a_quality_gets_the_fact_of_the_day() {
         for (line, q, word) in [("Is it cold?", Quality::Cold, "cold"), ("Is it cold today?", Quality::Cold, "cold"), ("Is it hot?", Quality::Hot, "hot"), ("Is it wet?", Quality::Wet, "wet"), ("Is it dry?", Quality::Dry, "dry"), ("Is it warm?", Quality::Warm, "warm")] {
             let said = said_in(line, now);
             if held.contains(&q) {
-                assert_eq!(said, format!("It is {word}."), "{line} on day {d}");
+                assert_eq!(said, format!("It's {word}."), "{line} on day {d}");
             } else {
                 // no, then the weather as it is
-                assert!(said.starts_with(&format!("It isn't {word}. It is ")), "{line} on day {d}: {said}");
+                assert!(said.starts_with(&format!("It isn't {word}. It's ")), "{line} on day {d}: {said}");
             }
         }
     }
@@ -147,9 +147,9 @@ fn a_statement_is_agreed_with_or_met_with_the_weather() {
     // Find a cold day and a day that is not cold.
     let cold = (0..112).find(|d| day_qualities(weather_of(1, *d, at(*d, 9).season()), at(*d, 9).season()).contains(&Quality::Cold)).expect("a cold day");
     let warm = (0..112).find(|d| !day_qualities(weather_of(1, *d, at(*d, 9).season()), at(*d, 9).season()).contains(&Quality::Cold)).expect("a day not cold");
-    assert_eq!(said_in("It is cold today.", at(cold, 9)), "It is cold.");
+    assert_eq!(said_in("It's cold today.", at(cold, 9)), "It's cold.");
     let head = weather_quality(weather_of(1, warm, at(warm, 9).season()), at(warm, 9).season());
-    let said = said_in("It is cold today.", at(warm, 9));
+    let said = said_in("It's cold today.", at(warm, 9));
     assert!(!said.contains("isn't"), "{said}");
     let word = crate::test_tongue::tongue().realize(&Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).quality(head).said(), &LanguageContext::everything()).text;
     assert_eq!(said, word, "a false statement is met with the weather as it is");
@@ -175,10 +175,10 @@ fn yesterday_is_known_and_tomorrow_is_not() {
 #[test]
 fn the_reader_reads_the_questions_of_time_and_weather() {
     // 5L3: the lines of the gap list, now read, are answered from the clock and the calendar.
-    assert_eq!(ask("What time is it?", at(60, 9)), "It is morning.");
-    assert_eq!(ask("What time is it?", at(60, 19)), "It is evening.");
-    assert_eq!(ask("What day is it?", at(60, 9)), "It is Friday.");
-    assert_eq!(ask("Is it winter?", at(28, 9)), "It is summer.");
+    assert_eq!(ask("What time is it?", at(60, 9)), "It's morning.");
+    assert_eq!(ask("What time is it?", at(60, 19)), "It's evening.");
+    assert_eq!(ask("What day is it?", at(60, 9)), "It's Friday.");
+    assert_eq!(ask("Is it winter?", at(28, 9)), "It's summer.");
     assert_ne!(ask("Will it rain?", at(60, 9)), DONT);
     assert_ne!(ask("How is the weather?", at(60, 9)), DONT);
 }
@@ -190,8 +190,8 @@ fn other_questions_are_not_taken() {
     assert_eq!(ask("Is it far?", at(60, 9)), "(not a question of the time)");
     assert_eq!(ask("Is it good?", at(60, 9)), "(not a question of the time)");
     // 5L3b: the season is read, and told from the calendar of the world.
-    assert_eq!(ask("What season is it?", at(60, 9)), "It is autumn.");
-    assert_eq!(ask("What season is it?", at(28, 9)), "It is summer.");
+    assert_eq!(ask("What season is it?", at(60, 9)), "It's autumn.");
+    assert_eq!(ask("What season is it?", at(28, 9)), "It's summer.");
 }
 
 #[test]
@@ -209,8 +209,8 @@ fn the_clock_of_seed_one_is_told_at_start_and_at_evening() {
             println!("TIME seed 1 at {:02}:00 day {}: {line:?} -> {said:?}", now.hour(), now.day() + 1);
         }
     }
-    assert_eq!(ask("When is it?", s.now()), "It is evening.");
-    assert_eq!(ask("Is it late?", s.now()), "It is late.");
+    assert_eq!(ask("When is it?", s.now()), "It's evening.");
+    assert_eq!(ask("Is it late?", s.now()), "It's late.");
 }
 
 /// A question of the calendar built by hand, as the reader gives "What day of the week is it?"
@@ -232,21 +232,21 @@ fn told(now: GameTime, calendar: bool, k: &Content) -> String {
 #[test]
 fn the_day_is_told_with_its_weekday_and_season_when_the_calendar_is_told() {
     // Day 60 of the world at 09:00 is a Friday, the 5th day of autumn (days from 0; the season is 28 days).
-    assert_eq!(told(at(60, 9), true, &asked(Concept::Day)), "It is Friday, the 5th day of autumn.");
+    assert_eq!(told(at(60, 9), true, &asked(Concept::Day)), "It's Friday, the 5th day of autumn.");
     // Without the calendar the day is told as today: "It is Friday.".
-    assert_eq!(told(at(60, 9), false, &asked(Concept::Day)), "It is Friday.");
-    assert_eq!(told(at(0, 9), true, &asked(Concept::Day)), "It is Monday, the 1st day of spring.");
-    assert_eq!(told(at(27, 9), true, &asked(Concept::Day)), "It is Sunday, the 28th day of spring.");
-    assert_eq!(told(at(28, 9), true, &asked(Concept::Day)), "It is Monday, the 1st day of summer.");
+    assert_eq!(told(at(60, 9), false, &asked(Concept::Day)), "It's Friday.");
+    assert_eq!(told(at(0, 9), true, &asked(Concept::Day)), "It's Monday, the 1st day of spring.");
+    assert_eq!(told(at(27, 9), true, &asked(Concept::Day)), "It's Sunday, the 28th day of spring.");
+    assert_eq!(told(at(28, 9), true, &asked(Concept::Day)), "It's Monday, the 1st day of summer.");
 }
 
 #[test]
 fn the_weekday_and_the_year_are_told_from_the_calendar() {
-    assert_eq!(told(at(60, 9), true, &asked(Concept::Week)), "It is Friday.");
-    assert_eq!(told(at(60, 9), true, &asked(Concept::Year)), "It is year 1.");
+    assert_eq!(told(at(60, 9), true, &asked(Concept::Week)), "It's Friday.");
+    assert_eq!(told(at(60, 9), true, &asked(Concept::Year)), "It's year 1.");
     // Day 112 is the first day of the next year: a Monday, and year 2 (year 0 is year 1).
-    assert_eq!(told(at(112, 9), true, &asked(Concept::Week)), "It is Monday.");
-    assert_eq!(told(at(112, 9), true, &asked(Concept::Year)), "It is year 2.");
+    assert_eq!(told(at(112, 9), true, &asked(Concept::Week)), "It's Monday.");
+    assert_eq!(told(at(112, 9), true, &asked(Concept::Year)), "It's year 2.");
 }
 
 #[test]

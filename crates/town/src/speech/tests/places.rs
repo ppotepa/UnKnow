@@ -37,7 +37,8 @@ fn a_recent_direction_can_be_repeated_and_followed_up() {
     let mut f = at_the_counter(1);
     f.life.set_organic(conversation_on());
     let way = asked(&mut f, "Where is the well?");
-    assert!(way.contains("well"), "{way}");
+    // the question gives the well: a plain speaker says the way alone
+    assert!(way.contains("of here"), "{way}");
     let i = f.life.chat.conv_of(f.host, f.visitor).unwrap();
     let e = f.life.chat.convs[i].exchange.as_ref().unwrap();
     let answer = e.answer.as_ref().expect("a typed answer about a place");

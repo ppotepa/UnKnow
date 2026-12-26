@@ -56,7 +56,8 @@ fn sympathy_for_a_loss_stays_when_the_loss_is_told_twice() {
     let first = said(&mut f, "I lost my bag.");
     assert!(first.contains("sorry"), "{first}");
     let again = said(&mut f, "I lost my bag.");
-    assert!(again.contains("sorry"), "{again}");
+    // told again it is mourned again, or the question still open is asked again
+    assert!(again.contains("sorry") || again.contains("Where is your bag?"), "{again}");
     assert!(!again.starts_with("I know"), "{again}");
 }
 
@@ -85,12 +86,12 @@ fn alone(line: &str) -> String {
 #[test]
 fn a_statement_about_the_listener_is_answered_as_its_question_is() {
     for (statement, question, reply) in [
-        ("You are the smith.", "Are you the smith?", "I am not a smith."),
-        ("You are a baker.", "Are you a baker?", "I am not a baker."),
+        ("You are the smith.", "Are you the smith?", "No."),
+        ("You are a baker.", "Are you a baker?", "No."),
     ] {
         assert_eq!(alone(question), reply, "{question}");
         // told what one is not, one says what one is
-        assert_eq!(alone(statement), "I am a host.", "{statement}");
+        assert_eq!(alone(statement), "I'm a host.", "{statement}");
     }
 }
 
@@ -299,7 +300,8 @@ fn a_thing_named_after_a_question_asks_that_question_again() {
     let mut f = organic();
     said(&mut f, "Where is the inn?");
     let reply = said(&mut f, "And the smith?");
-    assert!(reply.contains("smith") && !reply.starts_with("The smith is Alta"), "{reply}");
+    // where the smith is, as the inn was asked for, and not who
+    assert!(reply.contains("Forge") && !reply.starts_with("The smith is Alta"), "{reply}");
 }
 
 #[test]

@@ -163,7 +163,7 @@ fn combine_recalls_told_trade_need_origin_and_liking() {
     let no_names = |_: &str| -> Option<PersonId> { None };
     let h = Hearing { listener: host, speaker: player, trust: 0, now, known: &no_names, places: &[], likely: None };
     for told in [
-        "I am a carpenter.",
+        "I'm a carpenter.",
         "I come from the coast.",
         "I like fish.",
         "I need an axe.",
@@ -186,7 +186,7 @@ fn combine_recalls_told_trade_need_origin_and_liking() {
     let trade = ask_combine(host, player, "Do you remember what I do?", &sim, &soc, &projects, &stands, later)
         .expect("recalls told trade");
     assert!(
-        matches!(trade.as_str(), "You are a builder." | "You are a carpenter."),
+        matches!(trade.as_str(), "You're a builder." | "You're a carpenter."),
         "unexpected trade recall wording: {trade:?}"
     );
 

@@ -230,10 +230,10 @@ fn each_row_of_the_traits_says_its_quality_high_and_denies_it_low() {
         let word = quality.to_lowercase();
         set_numbers(&mut t, me, 65535, 10);
         let said = t.ask(me, 12, &are_you(quality)).expect("answered");
-        assert_eq!(said, if high_holds { format!("I am {word}.") } else { format!("I am not {word}.") }, "{quality} high");
+        assert_eq!(said, if high_holds { format!("I'm {word}.") } else { format!("I'm not {word}.") }, "{quality} high");
         set_numbers(&mut t, me, 0, 1);
         let said = t.ask(me, 12, &are_you(quality)).expect("answered");
-        assert_eq!(said.trim_start_matches("I think "), if high_holds { format!("I am not {word}.") } else { format!("I am {word}.") }, "{quality} low");
+        assert_eq!(said.trim_start_matches("I think "), if high_holds { format!("I'm not {word}.") } else { format!("I'm {word}.") }, "{quality} low");
     }
 }
 
@@ -242,18 +242,20 @@ fn an_opposite_of_the_dictionary_follows_its_row() {
     let mut t = town();
     let me = t.who("keeper").expect("a keeper");
     set_numbers(&mut t, me, 65535, 10);
-    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref(), Some("I am not cruel."));
-    assert_eq!(t.ask(me, 12, &are_you("Stupid")).as_deref(), Some("I am not stupid."));
+    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref(), Some("I'm not cruel."));
+    assert_eq!(t.ask(me, 12, &are_you("Stupid")).as_deref(), Some("I'm not stupid."));
     set_numbers(&mut t, me, 0, 1);
-    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref().map(|s| s.trim_start_matches("I think ")), Some("I am cruel."));
-    assert_eq!(t.ask(me, 12, &are_you("Stupid")).as_deref().map(|s| s.trim_start_matches("I think ")), Some("I am stupid."));
+    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref().map(|s| s.trim_start_matches("I think ")), Some("I'm cruel."));
+    assert_eq!(t.ask(me, 12, &are_you("Stupid")).as_deref().map(|s| s.trim_start_matches("I think ")), Some("I'm stupid."));
 }
 
 #[test]
 fn a_quality_with_no_number_gives_no_answer_of_this_table() {
     let t = town();
     let me = t.who("keeper").expect("a keeper");
-    for quality in ["Beautiful", "Pretty", "Ugly", "Honest"] {
+    // its own want of honesty nobody tells
+    assert_eq!(t.ask(me, 12, &are_you("Honest")).as_deref(), Some("I won't say because I don't know you."));
+    for quality in ["Beautiful", "Pretty", "Ugly"] {
         assert_eq!(t.ask(me, 12, &are_you(quality)), None, "{quality}");
     }
 }
@@ -283,11 +285,11 @@ fn a_self_description_names_the_clearest_good_quality_or_the_trade() {
     };
     // every number at the top: a good quality is named, never a bad one
     set_numbers(&mut t, me, 65535, 10);
-    assert_eq!(describe(&t).as_deref(), Some("I am brave."));
+    assert_eq!(describe(&t).as_deref(), Some("I'm brave."));
     assert_eq!(describe(&t), describe(&t), "the same text twice");
-    // every number at the bottom: nothing good is clear, the trade alone
+    // every number at the bottom: what is left is a side of the character, which the numbers do not touch
     set_numbers(&mut t, me, 0, 1);
-    assert_eq!(describe(&t).as_deref(), Some("I am a shopkeeper."));
+    assert_eq!(describe(&t).as_deref(), Some("I'm curious."));
 }
 
 #[test]
@@ -296,19 +298,19 @@ fn a_number_in_the_middle_is_thought_and_the_bad_end_is_only_thought() {
     let me = t.who("keeper").expect("a keeper");
     // kindness (warmth 0.6 and 0.4 of the range: leaning, not clear)
     set_numbers(&mut t, me, 39321, 5);
-    assert_eq!(t.ask(me, 12, &are_you("Kind")).as_deref(), Some("I think I am kind."));
-    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref(), Some("I am not cruel."));
+    assert_eq!(t.ask(me, 12, &are_you("Kind")).as_deref(), Some("I think I'm kind."));
+    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref(), Some("I'm not cruel."));
     set_numbers(&mut t, me, 26214, 5);
-    assert_eq!(t.ask(me, 12, &are_you("Kind")).as_deref(), Some("I think I am not kind."));
-    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref(), Some("I am not cruel."));
+    assert_eq!(t.ask(me, 12, &are_you("Kind")).as_deref(), Some("I think I'm not kind."));
+    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref(), Some("I'm not cruel."));
     // clear ends: plain for the good quality, thought for the bad one
     set_numbers(&mut t, me, 6553, 5);
-    assert_eq!(t.ask(me, 12, &are_you("Kind")).as_deref(), Some("I am not kind."));
-    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref(), Some("I think I am cruel."));
-    assert_eq!(t.ask(me, 12, &are_you("Lazy")).as_deref(), Some("I think I am lazy."));
+    assert_eq!(t.ask(me, 12, &are_you("Kind")).as_deref(), Some("I'm not kind."));
+    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref(), Some("I think I'm cruel."));
+    assert_eq!(t.ask(me, 12, &are_you("Lazy")).as_deref(), Some("I think I'm lazy."));
     // discipline 0.4 is not low enough to be called lazy
     set_numbers(&mut t, me, 26214, 5);
-    assert_eq!(t.ask(me, 12, &are_you("Lazy")).as_deref(), Some("I am not lazy."));
+    assert_eq!(t.ask(me, 12, &are_you("Lazy")).as_deref(), Some("I'm not lazy."));
 }
 
 #[test]

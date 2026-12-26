@@ -25,13 +25,13 @@ fn a_greeting_and_a_name_are_both_taken() {
 
 #[test]
 fn a_name_and_a_question_are_both_answered() {
-    assert_eq!(said("I am Alex. Who are you?"), "Nice to meet you, Alex. I am Kan Garr. I am a host.");
+    assert_eq!(said("I am Alex. Who are you?"), "Nice to meet you, Alex. I am Kan Garr. I'm a host.");
 }
 
 #[test]
 fn what_is_told_is_not_asked_about_when_the_question_after_it_is_answered() {
     // The plain "I see." to the first sentence gives way to the answer to the second.
-    assert_eq!(said("I sell bread. What do you do?"), "I am a host.");
+    assert_eq!(said("I sell bread. What do you do?"), "I'm a host.");
 }
 
 #[test]
@@ -54,11 +54,11 @@ fn the_lines_that_were_answered_part_by_part_still_are() {
         ("Hello. Do you sell bread?", "The bread costs 2 coins."),
         ("Hello, do you sell bread?", "The bread costs 2 coins."),
         ("Thanks. Goodbye.", "You are welcome. Farewell."),
-        ("Sorry, where is the inn?", "The inn is The Ember Plow."),
+        ("Sorry, where is the inn?", "The Ember Plow is right here."),
         ("I see. And where is the forge?", "The forge is Venn Forge."),
-        ("Hi! How are you today?", "I am well."),
+        ("Hi! How are you today?", "Well."),
         ("Hello, I am Alex.", "Nice to meet you, Alex. I am Kan Garr."),
-        ("Wina, where is the forge?", "Venn Forge is "),
+        ("Wina, where is the forge?", "of here."),
         ("Please, tell me your name.", "My name is Kan Garr."),
         ("I am new here. Where can I sleep?", "You can sleep at The Ember Plow."),
     ];

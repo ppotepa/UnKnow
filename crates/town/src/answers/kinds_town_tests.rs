@@ -48,7 +48,7 @@ fn a_trade_is_told_with_its_holder_or_the_town_or_none() {
     let smith = world.people.iter().find(|p| p.trade == "smith").expect("a smith in the town");
     let other = world.people.iter().find(|p| p.id != smith.id && p.trade != "smith").expect("another resident");
     // the smith says so of itself; one who knows no smith says the town has one
-    assert_eq!(held(&t, smith.id.0, "What is a smith?").as_deref(), Some("I am the smith."));
+    assert_eq!(held(&t, smith.id.0, "What is a smith?").as_deref(), Some("I'm the smith."));
     assert_eq!(held(&t, other.id.0, "What does a smith do?").as_deref(), Some("The town has a smith."));
     // a trade held by one the resident knows names them
     let said = held(&t, other.id.0, "What is a farmer?").expect("a farmer is told");

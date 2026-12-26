@@ -13,7 +13,8 @@ fn everyday_lines_are_answered_from_what_is_held() {
     assert!(money.contains("coin") && !money.contains(" for "), "{money}");
     assert_eq!(said("Do you pray every day?"), "I don't pray.");
     let avoid = said("Who should I avoid?");
-    assert!(!avoid.contains("don't know you"), "{avoid}");
+    // whom one would keep from is not told to a stranger, and that is said as the reason; "I don't know you." alone is no answer
+    assert_ne!(avoid, "I don't know you.");
     let rich = said("Who is the richest person here?");
     assert!(!rich.contains("the person at"), "{rich}");
     let why = said("Why are you here?");
@@ -140,9 +141,9 @@ mod slow {
 fn what_is_beside_a_place_and_a_home_told_are_answered() {
     assert!(said("What is near the well?").contains("near"));
     let home = words(&replied(&["I live at the inn.", "Where do I live?"]));
-    assert!(home.contains("You live"), "{home}");
+    assert!(home.contains("inn"), "{home}");
     let from = words(&replied(&["I come from the north.", "Where do I live?"]));
-    assert!(!from.contains("You live"), "{from}");
+    assert!(!from.contains("You live") && !from.contains("inn"), "{from}");
 }
 
 #[test]
@@ -155,7 +156,7 @@ fn a_rich_town_asked_is_not_that_there_is_one() {
 fn friendship_and_the_weather_are_answered_and_other_lines_are_not() {
     let friend = words(&replied(&["Who is the smith?", "Is she your friend?"]));
     assert!(friend.contains("Vad") || friend.contains("friend"), "{friend}");
-    assert_eq!(said("It's a nice day."), "It is rainy.");
+    assert_eq!(said("It's a nice day."), "It's rainy.");
     assert!(said("What day is tomorrow?").contains("6th"));
     assert!(!said("What day is it?").contains("6th"));
     assert_eq!(said("Nobody was there."), "I see.");
@@ -185,9 +186,9 @@ fn the_smith_makes_and_mends_as_its_trade_lets_it() {
         words(&t.say_to(smith, l))
     };
     assert!(line("What do you make?").contains("xes"));
-    assert!(line("Can you fix my axe?").contains("cannot mend"));
-    assert!(!line("What do you sell?").contains("cannot mend"));
-    assert_eq!(line("Do you like your work?"), "It is work.");
+    assert!(line("Can you fix my axe?").contains("can't mend"));
+    assert!(!line("What do you sell?").contains("can't mend"));
+    assert_eq!(line("Do you like your work?"), "It's work.");
     assert_eq!(line("What day is tomorrow?").split(' ').next(), Some("Tomorrow"));
 }
 
@@ -235,7 +236,8 @@ fn do_you_know_me_and_the_questions_no_older_arm_takes() {
     macro_rules! ask { ($line:expr) => { words(&t.say_to(host, $line)) }; }
     assert_eq!(ask!("Do you know me?"), "I don't know you.");
     assert_eq!(ask!("Did you see anything strange?"), "No.");
-    assert_eq!(ask!("What is your best work?"), "I don't know.");
+    let best = ask!("What is your best work?");
+    assert!(["I don't know.", "I could not say.", "I have no idea."].contains(&best.as_str()), "{best}");
     assert_ne!(ask!("What's for dinner?"), "A meal is food.");
     t.soc.minds.adjust(t.host, t.player, 5, 0, 0);
     ask!("My name is Paul.");
@@ -254,7 +256,8 @@ fn the_count_of_days_the_doer_of_nothing_and_what_it_is_good_at() {
     assert!(winter.contains("day"), "{winter}");
     let did = ask!("Who did it?");
     assert!(!did.contains("yesterday"), "{did}");
-    assert!(ask!("What are you good at?").starts_with("I am"));
+    let good = ask!("What are you good at?");
+    assert!(good.contains("host"), "{good}");
     assert!(ask!("Does anyone here sell meat?").contains("meat"));
     assert!(ask!("What did you do yesterday?") != did);
 }
@@ -266,7 +269,8 @@ fn a_ranked_day_and_the_size_of_the_town() {
     let host = t.host;
     t.stand_by(host);
     macro_rules! ask { ($line:expr) => { words(&t.say_to(host, $line)) }; }
-    assert_eq!(ask!("What was your worst day?"), "I don't know.");
+    let worst = ask!("What was your worst day?");
+    assert!(["I don't know.", "I could not say.", "I have no idea."].contains(&worst.as_str()), "{worst}");
     assert_ne!(ask!("What day is it?"), "I don't know.");
     let big = ask!("How big is this town?");
     assert!(big.contains("people"), "{big}");

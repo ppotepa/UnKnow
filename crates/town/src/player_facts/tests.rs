@@ -505,7 +505,7 @@ fn a_second_day_is_welcomed_with_the_promise() {
 #[test]
 fn a_promise_is_recalled_as_a_promise() {
     let said = words(&replied(&["I will bring you hides.", "What did I promise you?"]));
-    assert!(said.contains("would bring") && !said.contains("brought"), "{said}");
+    assert!(said.contains("you'd bring") && !said.contains("brought"), "{said}");
 }
 
 #[test]

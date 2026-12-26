@@ -33,7 +33,7 @@ fn says(line: &str) -> Vec<String> {
 fn who_are_you_names_the_trade_first_and_then_the_name_or_why_not() {
     let said = says("Who are you?");
     assert_eq!(said.len(), 2, "{said:?}");
-    assert!(said[0].starts_with("I am ") || said[0].starts_with("I work at "), "{said:?}");
+    assert!(said[0].starts_with("I'm ") || said[0].starts_with("I work at "), "{said:?}");
     assert!(!said[1].is_empty(), "{said:?}");
     // the name asked for as a name is one sentence, as before
     assert_eq!(says("What is your name?").len(), 1);
