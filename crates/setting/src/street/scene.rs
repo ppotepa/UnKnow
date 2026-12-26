@@ -93,7 +93,8 @@ impl Scene for Street {
         let view = m.pieces(m.seen(self.plan.now));
         let done = glass.among(view).filter(|p| self.plan.fresh(&self.changes, p)).count() as f64 / each(view).count() as f64;
         let light = glass.shine.as_ref().is_some_and(|s| s.key == *key && s.measure == *m && holds(&s.points, &m.points(view)));
-        done * 0.95 + if light { 0.05 } else { 0.0 }
+        let whole = done * 0.95 + if light { 0.05 } else { 0.0 };
+        if self.awaits() { whole.min(0.99) } else { whole }
     }
     fn mark(&mut self, who: &[u32]) {
         self.movers.marked = who.to_vec();
@@ -164,6 +165,8 @@ impl Scene for Street {
     fn draw(&mut self, folk: Option<Arc<World>>, clock: f64, threads: usize) {
         let t = Instant::now();
         self.settle(false, false);
+        // who is on the street now: the picture of a talk is made with their colours
+        self.meeting.folk = folk.clone();
         if self.draw_met(folk.clone(), clock, threads) {
             (self.drawn, self.live) = (Some(self.plan.now), [t.elapsed().as_secs_f64() * 1000.0, 0.0]);
             return;

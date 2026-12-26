@@ -49,6 +49,8 @@ pub(super) struct Ask {
     eye: Eye,
     key: Key,
     size: [usize; 2],
+    /// Whether it was known who is on the street: a picture made before that is made again with their colours.
+    folk: bool,
 }
 
 /// The pictures of a talk on the street.
@@ -56,6 +58,8 @@ pub(super) struct Ask {
 pub(super) struct Meeting {
     /// The eyes of the watcher, while they talk.
     pub eye: Option<Eye>,
+    /// Who was on the street in the last picture, as the game gave them.
+    pub folk: Option<Arc<World>>,
     made: Option<(Ask, View)>,
     making: Option<(Ask, Receiver<View>)>,
     /// What could not be made: it is not asked for again.
@@ -84,7 +88,7 @@ impl Meeting {
     /// The talk is over: nothing is kept.
     pub fn end(&mut self) {
         let_go(self.made.take());
-        (self.eye, self.making, self.failed, self.shown) = (None, None, None, false);
+        (self.eye, self.folk, self.making, self.failed, self.shown) = (None, None, None, None, false);
     }
 }
 
@@ -97,10 +101,20 @@ impl Street {
     pub(super) fn meets(&self) -> bool {
         self.plan.present && self.meeting.eye.is_some_and(|eye| self.meeting.made.as_ref().is_some_and(|m| m.0.eye == eye))
     }
+    /// The picture through the eyes that is wanted now.
+    fn eyes_wanted(&self) -> Option<Ask> {
+        let folk = self.meeting.folk.is_some();
+        self.meeting.eye.filter(|_| self.plan.present).zip(self.plan.key).zip(self.measure).map(|((eye, key), m)| Ask { eye, key, size: [m.w, m.h], folk })
+    }
+    /// Whether the picture through the eyes that is wanted now is still to come: the picture of a talk is not whole
+    /// without it, as in a room.
+    pub(super) fn awaits(&self) -> bool {
+        self.eyes_wanted().is_some_and(|want| self.meeting.failed != Some(want) && self.meeting.made.as_ref().is_none_or(|m| m.0 != want))
+    }
     /// Takes over the picture that was made and has the one made that is wanted now; in a frame, far less than a
     /// millisecond.
     pub(super) fn tend(&mut self) {
-        let want = self.meeting.eye.filter(|_| self.plan.present).zip(self.plan.key).zip(self.measure).map(|((eye, key), m)| Ask { eye, key, size: [m.w, m.h] });
+        let (folk, want) = (self.meeting.folk.clone(), self.eyes_wanted());
         if let Some((ask, made)) = &self.meeting.making {
             match made.try_recv() {
                 Ok(view) => {
@@ -133,11 +147,9 @@ impl Street {
         }
         let (town, things, moved, styles) = (self.town.clone(), self.things.clone(), self.moved.clone(), self.styles.clone());
         let (detail, threads) = (self.detail, crate::shared(self.threads)[0]);
-        // who was on the street in the last picture from above
-        let folk = self.movers.folk();
         let (send, made) = channel();
         let work = move || {
-            let Ask { eye, key, size: [w, h] } = want;
+            let Ask { eye, key, size: [w, h], .. } = want;
             let (ground, seen) = before(&eye, [w, h]);
             let who = folk.map(|folk| Arc::new(seen_before(&folk, &ground, &seen)));
             let light = solid::Light::of(&key.light());
