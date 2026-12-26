@@ -78,9 +78,7 @@ fn an_answer_that_turns_the_told_line_round_contradicts_it() {
 
 #[test]
 fn the_answer_to_why_is_led_as_its_ground() {
-    use lingua::acts::Wh;
-    let tongue = crate::speech::default_tongue();
-    let why = tongue.said(&Say::new(Act::AskWh(Wh::Why), Concept::Like).agent(Np::Addressee).patient(Np::Bare(Concept::Fish)).plan()).0;
+    let why = lingua::mcl::Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sleep agent:n1 cause:n2 t:now | n1 En addressee | n2 En asked").unwrap();
     let mut turn = Turn::of(vec![like(Concept::Bread)], 0, None, 0);
     super::grounded(&mut turn, &super::Heard { message: Some(&why), appraisal: None });
     assert_eq!(turn.parts[0].link, lingua::plan::Link::Reason);

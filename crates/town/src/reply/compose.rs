@@ -2,7 +2,7 @@
 //! resident's own is added (switch `initiative`, `own_move.rs`).
 use kernel::{GameTime, PersonId};
 use know::context::Context;
-use lingua::acts::{Act, Wh};
+use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Quality};
 use lingua::plan::Link;
@@ -50,8 +50,8 @@ pub(crate) fn compose(turn: Turn, heard: &Heard, me: PersonId, asker: PersonId, 
 /// the cause of the refusal before it.
 fn grounded(turn: &mut Turn, heard: &Heard) {
     let tongue = crate::speech::default_tongue();
-    let why = heard.message.filter(|m| m.act == MAct::AskWh).and_then(|m| tongue.plan_of(m, lingua::marks::Register::Plain))
-        .is_some_and(|q| q.utt.act == Act::AskWh(Wh::Why));
+    // "why?" asks for the cause of its event
+    let why = heard.message.is_some_and(|m| m.act == MAct::AskWh && role_of(m, MRole::Cause) == Some(Ent::Asked));
     if let Some(part) = turn.parts.get_mut(turn.main).filter(|p| why && p.link == Link::First && p.id.sentence == 0 && p.response.is_none()) {
         if gives_ground(&part.said.plan) {
             part.link = Link::Reason;
