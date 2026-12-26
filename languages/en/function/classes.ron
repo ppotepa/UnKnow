@@ -190,6 +190,7 @@ FunctionWords(rows: [
     (word: "last", class: "ADJ"),
     (word: "next", class: "ADV", features: ["stance"]),
     (word: "own", class: "ADJ"),
+    (word: "open", class: "ADJ"),
     (word: "back", class: "ADV"),
     (word: "else", class: "ADV", features: ["stance"]),
     (word: "really", class: "ADV", features: ["stance"]),

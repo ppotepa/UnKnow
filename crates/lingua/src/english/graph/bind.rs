@@ -405,7 +405,7 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
             loose::leave(words.get(out.from..out.to)?);
             Some(m)
         };
-        let read = read(left.clone()).or_else(|| loose::fewer(&left, tree, words).into_iter().find_map(without));
+        let read = read(left.clone()).or_else(|| loose::fewer(&left, tree, words, asks).into_iter().find_map(without));
         return read.map_or(Lowered::NoMatch, Lowered::Meaning);
     }
     roles.sort_by_key(|(role, _)| *role);

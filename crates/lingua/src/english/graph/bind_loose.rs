@@ -5,11 +5,14 @@
 
 use std::cell::{Cell, RefCell};
 
+use super::valency::PLACING;
 use crate::english::graph::classes::{has, Word};
 use grammar::Tree;
 
 /// How deep the inner clause being read stands (bind_told.rs), for what keeps a reading.
 pub(in crate::english) use super::told::depth as clause_depth;
+
+const TIMING: [&str; 6] = word_list!(EDGE_PREPS_TIME);
 
 thread_local! {
     static LOOSE: Cell<bool> = const { Cell::new(false) };
@@ -20,10 +23,11 @@ thread_local! {
 /// The first and the last of the words a reading leaves out.
 pub(in crate::english) type Left = Option<(String, String)>;
 
-/// Notes the words as left out, the first said so alone. A word that only points the way ("go out", "wait up") leaves nothing out.
+/// Notes the words as left out, the first said so alone. A word that only points the way ("go out", "stay away") leaves nothing out, nor
+/// does whose the thing just named is ("the leader of the town"), which a thing with no place for an owner is kept without.
 pub(super) fn leave(said: &[Word]) {
     let (Some(first), Some(last)) = (said.first(), said.last()) else { return };
-    if !(said.len() == 1 && first.cls.iter().any(|c| c.feats.contains(&"particle"))) {
+    if !(said.len() == 1 && crate::english::frames::is_particle(&first.text) || first.text == "of") {
         note(Some((first.orig.clone(), last.orig.clone())));
     }
 }
@@ -70,25 +74,20 @@ pub(in crate::english) fn loose() -> bool {
 }
 
 /// The phrases of a clause without one of its side phrases, the last said first, then without two; none unless read loosely.
-pub(super) fn fewer(phrases: &[usize], tree: &Tree, words: &[Word]) -> Vec<Vec<usize>> {
+pub(super) fn fewer(phrases: &[usize], tree: &Tree, words: &[Word], asks: bool) -> Vec<Vec<usize>> {
     if !loose() {
         return Vec::new();
     }
-    let side: Vec<usize> = (0..phrases.len()).rev().filter(|&i| beside(phrases[i], tree, words)).collect();
+    let side: Vec<usize> = (0..phrases.len()).rev().filter(|&i| beside(phrases[i], tree, words, asks)).collect();
     let one = side.iter().map(|&i| vec![i]);
     let two = side.iter().flat_map(|&i| side.iter().filter(move |&&j| j < i).map(move |&j| vec![i, j]));
     let without = |out: Vec<usize>| phrases.iter().enumerate().filter(|(k, _)| !out.contains(k)).map(|(_, p)| *p).collect();
     one.chain(two).map(without).collect()
 }
 
-/// Whether the clause says something without the deed that closes it: a phrase stands between its verb and that deed.
-fn phrases_before(at: usize, tree: &Tree) -> bool {
-    tree.nodes.iter().find(|n| n.kids.contains(&at)).is_some_and(|n| n.kids.iter().take_while(|&&k| k != at).any(|&k| matches!(tree.nodes[k].sym.as_str(), "Rest" | "Pred" | "Tail")))
-}
-
-/// Whether a phrase stands beside the deed: when, where, how much, with what, and to what end. What goes is told as left out
-/// ([`leave`]), so the hearer of a question does not answer as if all of it had been taken in.
-fn beside(at: usize, tree: &Tree, words: &[Word]) -> bool {
+/// Whether a phrase stands beside the deed: when, where, how much, with what. A question loses by a phrase left out what it asks
+/// about, so there only a word of manner or time and a place go. What goes is told as left out ([`leave`]).
+fn beside(at: usize, tree: &Tree, words: &[Word], asks: bool) -> bool {
     let node = match (tree.nodes[at].sym.as_str(), tree.nodes[at].kids.as_slice()) {
         ("Rest", [only]) => &tree.nodes[*only],
         _ => &tree.nodes[at],
@@ -100,9 +99,8 @@ fn beside(at: usize, tree: &Tree, words: &[Word]) -> bool {
     match node.sym.as_str() {
         "ADV" | "TIME" | "Ago" | "THERE" | "Extent" => true,
         "ADJ" => tree.nodes[at].sym != "Pred",
-        "Pp" => tree.nodes[at].sym != "Pred",
-        // "Are you afraid of strangers coming to your door?"
-        "Told" => phrases_before(at, tree),
+        "Pp" if !asks => tree.nodes[at].sym != "Pred",
+        "Pp" => said.first().is_some_and(|w| PLACING.contains(&w.text.as_str()) || TIMING.contains(&w.text.as_str())),
         // "Did you see it yourself?"
         "Np" => matches!(said, [w] if w.cls.iter().any(|c| c.feats.contains(&"self"))),
         _ => false,

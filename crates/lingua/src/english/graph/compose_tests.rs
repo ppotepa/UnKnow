@@ -404,7 +404,7 @@ fn a_verb_has_the_deed_its_object_gives_it() {
 fn one_is_born_as_one_does_a_deed() {
     says(&[
         ("I was born here.", &["Ev Born agent:n1", "n1 En speaker"]),
-        ("They were born here.", &["Ev Born agent:n1", "D Person"]),
+        ("They were born here.", &["Ev Born agent:n1", "place:n2"]),
         ("She was born in winter.", &["Ev Born", "D Winter"]),
     ]);
 }
@@ -455,7 +455,7 @@ const ROWS: &[&str] = &[
     "how-long-a-thing-takes-to", "how-long-it-lasts", "how-long-the-way-takes", "how-long-on-foot", "is-it-far-to", "who-is-it-for", "what-is-it-made-of", "is-it-true-that", "what-does-one-think-of",
     "line-after-a-lead", "line-after-an-opening", "line-before-a-closing", "statement-to-be-confirmed", "question-with-an-answer-offered",
     "line-with-one-named-again", "line-about-a-thing", "line-about-a-thing-named-first", "line-about-a-thing-at-a-place-named-first", "two-questions",
-    "question-of-two-deeds", "statement-of-two-deeds", "two-statements", "two-deeds-of-one", "two-commands", "copula-question-told", "copula-question-of-one-told", "copula-statement-told", "which-is-liked-better",
+    "question-of-two-deeds", "statement-of-two-deeds", "two-statements", "two-deeds-of-one", "two-commands", "copula-question-told", "copula-question-of-one-told", "copula-statement-told", "which-is-liked-better", "which-do-question-told", "is-it-so-or-just",
     "statement-against", "though-statement", "statement-though", "question-until", "question-after",
     "question-once", "order-so-that", "question-so-that",
 ];
@@ -465,4 +465,72 @@ fn every_row_made_of_parts_reads_its_examples() {
     let examples = |name: &str| with_grammar(|g| g.constructions().iter().find(|c| c.name == name).map(|c| c.examples.clone())).flatten().unwrap_or_else(|| panic!("no row {name}"));
     let silent: Vec<(&str, String)> = ROWS.iter().flat_map(|name| examples(name).into_iter().map(move |line| (*name, line))).filter(|(name, line)| read(name, line).is_none()).collect();
     assert_eq!(silent, Vec::new());
+}
+
+#[test]
+fn a_house_that_is_open_sells() {
+    says(&[
+        ("The inn is open.", &["Ev BusinessOpen theme:n1", "D Inn given"]),
+        ("Is the mill open today?", &["AskIf", "Ev BusinessOpen", "D Mill given", "D Today"]),
+        ("Will the shop be open tomorrow?", &["Ev BusinessOpen", "t:fut"]),
+        ("Is the farm open now?", &["Ev BusinessOpen", "D Farm"]),
+    ]);
+}
+
+#[test]
+fn one_yet_to_be_met_is_told_when_met() {
+    says(&[
+        ("Tell the smith if you see her.", &["Op If", "Ev Tell", "Ev See"]),
+        ("Could you tell the mayor if he comes?", &["Op If", "D Mayor", "Ev Come"]),
+        ("Tell your brother if you find it.", &["Op If", "Ev Find"]),
+    ]);
+}
+
+#[test]
+fn the_end_of_a_time_is_that_time() {
+    says(&[
+        ("Can I stay until the end of the week?", &["until:", "D Week"]),
+        ("Will you work until the end of the day?", &["until:", "D Day"]),
+        ("Can I stay until the end of winter?", &["until:", "D Winter"]),
+    ]);
+}
+
+#[test]
+fn what_it_is_like_is_no_thing_and_feels_nothing() {
+    says(&[
+        ("That is good to know.", &["quality:", "D Good", "Ev Know"]),
+        ("It is hard to find.", &["D Hard", "Ev Find"]),
+        ("This is safe to eat.", &["D Safe", "Ev Eat"]),
+    ]);
+    for line in ["That is good to know.", "It is hard to find.", "This is safe to eat."] {
+        let read = heard("Bran", line);
+        assert!(!read.contains("Ev Feel") && !read.contains("D Illness"), "{line}: {read}");
+    }
+}
+
+#[test]
+fn a_line_whose_dropped_words_carry_its_sense_is_not_read_without_them() {
+    for (line, wrong) in [
+        ("May I ask you something about yourself?", "D Thing"),
+        ("What did you get up to yesterday?", "Ev Take"),
+        ("Could you make something like that for a traveller?", "D Thing |"),
+        ("Who runs things around here?", "Ev Own"),
+        ("I do not have coins to replace what was lost.", "D Coin"),
+    ] {
+        let read = heard("Bran", line);
+        assert!(!read.contains(wrong), "{line}: {read}");
+    }
+}
+
+#[test]
+fn a_lone_thing_of_ones_own_leaves_nothing_out() {
+    let cx = LanguageContext::everything();
+    let was = crate::english::read::graph_first();
+    crate::english::read::set_graph_first(true);
+    let left: Vec<(&str, Option<(usize, usize)>)> = ["Your age?", "Your name?", "I am looking for the mayor of the town.", "I would like to know the price of bread.", "What do you eat when you are off duty?"]
+        .into_iter()
+        .map(|line| (line, crate::english::read::analyze(line, &cx).unsupported))
+        .collect();
+    crate::english::read::set_graph_first(was);
+    assert!(left.iter().all(|(_, left)| left.is_none()), "{left:?}");
 }

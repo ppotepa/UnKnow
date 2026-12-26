@@ -7,7 +7,8 @@ GrammarFile(
     items: [
         Rule(name: "SiteName", alts: ["SITESTART SITEMIDDLE SITEHEAD"]),
         Rule(name: "Np", alts: ["PRON:h", "NAME:h NAME?", "DET:d? NUM:n? ADJ:q* N:m? N:h", "POSS:d ADJ:q* N:h", "NUM:h", "DET:d? SiteName:h", "DET:d Deg:g ADJ:q N:h", "POSS:d Deg:g ADJ:q N:h", "Owner:w ADJ:q* N:h", "Owner:w Deg:g ADJ:q N:h", "NUM:n \"more\" ADJ:q* N:h", "\"more\" ADJ:q* N:h", "QUANT:d ADJ:q* N:h", "\"a\" \"lot\" \"of\" ADJ:q* N:h", "\"lots\" \"of\" ADJ:q* N:h", "\"one\" \"of\" DET:d ADJ:q* N:h", "PRON:h \"else\"", "\"each\" \"other\"", "\"the\" \"others\"", "PRON:h \"all\"", "\"all\" \"of\" PRON:h",
-            "DET:d ADJ:q* N:h \"of\" Theirs", "DET:d MEASURE \"of\" ADJ:q* N:h", "NUM:n MEASURE \"of\" ADJ:q* N:h", "DET:d ADJ:q* \"one\":h", "DET:d ADJ:q* Road \"to\" Spot:o", "DET:d ADJ:q* N:h \"of\" NAME:o NAME?", "DET:d SiteName N:h"]),
+            "DET:d ADJ:q* N:h \"of\" Theirs", "DET:d MEASURE \"of\" ADJ:q* N:h", "NUM:n MEASURE \"of\" ADJ:q* N:h", "DET:d ADJ:q* \"one\":h", "DET:d ADJ:q* Road \"to\" Spot:o", "DET:d ADJ:q* N:h \"of\" NAME:o NAME?", "DET:d SiteName N:h", "\"the\" EndOf \"of\" DET? N:h"]),
+        Rule(name: "EndOf", alts: ["\"end\"", "\"start\"", "\"beginning\"", "\"middle\""]),
         // Whose a thing is, said after it: "a friend of yours", "an axe of my brother's". The binder is group::parted.
         Rule(name: "Theirs", alts: ["PRON(own)", "Owner"]),
         // A group with what sets it apart from others of its kind, where it stands before the verb: "the folk at the Mossy Kettle",
@@ -36,7 +37,7 @@ GrammarFile(
         // How much or how far, beside the deed: "They work a lot.", "I miss them very much." The binder reads the clause without it.
         Rule(name: "Extent", alts: ["\"a\" \"lot\"", "\"a\" \"little\"", "\"a\" \"bit\"", "\"very\" \"much\"", "\"so\" \"much\"", "\"most\"", "\"best\"", "\"as\" \"well\"", "\"at\" \"all\"",
             "\"all\" \"day\"", "\"all\" \"the\" \"time\"", "\"right\" \"now\"", "\"together\"", "\"first\"", "\"anymore\"", "\"at\" \"this\" N", "\"this\" \"late\"", "\"this\" \"early\"", "\"all\" \"night\""]),
-        Rule(name: "Rest", alts: ["Grade", "Equal", "Np", "Pp", "ADJ", "ADV", "TIME", "Ago", "THERE", "\"right\" THERE", "\"over\" THERE", "\"in\" THERE", "Than", "Extent", "Pair", "Joined", "OfBoth"]),
+        Rule(name: "Rest", alts: ["Grade", "Equal", "Np", "Pp", "ADJ", "ADV", "TIME", "Ago", "THERE", "\"right\" THERE", "\"right\" TIME", "\"over\" THERE", "\"in\" THERE", "Than", "Extent", "Pair", "Joined", "OfBoth"]),
         // "about Pavin and the shop": each is read with the preposition.
         Rule(name: "OfBoth", alts: ["PREP Pair"]),
         Rule(name: "Pred", alts: ["Grade", "Equal", "ADJ", "Np", "Pp", "ADV", "THERE", "Deg:g ADJ", "Pair", "Joined"]),

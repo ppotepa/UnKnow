@@ -146,7 +146,8 @@ impl Clause<'_> {
     pub(super) fn bind(&self, event: Option<Concept>, verbs: Option<&[&'static str]>, ents: &mut Vec<Node>, names: &mut Vec<String>) -> Option<(Vec<Bound>, bool)> {
         let (mut items, mut held) = (Vec::new(), self.roles.clone());
         // "Is the bread good to eat?": a thing is so and feels nothing
-        let felt = event.is_some_and(|e| legend::name_of(e) == "Feel") && held.iter().any(|(r, id)| *r == Role::Agent && matches!(usize::from(id.0).checked_sub(1).and_then(|k| ents.get(k)).and_then(class_of), Some(Class::Thing | Class::Material)));
+        let pointed = self.tree.kid(self.root, "S").map(|s| &self.tree.nodes[s]).is_some_and(|s| matches!(self.words.get(s.from..s.to), Some([w]) if matches!(w.text.as_str(), "it" | "this" | "that")));
+        let felt = event.is_some_and(|e| legend::name_of(e) == "Feel") && (pointed || held.iter().any(|(r, id)| *r == Role::Agent && matches!(usize::from(id.0).checked_sub(1).and_then(|k| ents.get(k)).and_then(class_of), Some(Class::Thing | Class::Material))));
         if felt {
             return None;
         }
@@ -244,6 +245,9 @@ impl Clause<'_> {
         // tried after the others: a deed of the mind that takes a thing as it is ("What do you know?") has its message already
         let opined: Vec<Bound> = bound.iter().filter_map(|way| opined(way, &items, ents)).collect();
         bound.extend(opined);
+        // "What did you say about the inn?": what one speaks about is spoken to by nobody
+        let about: Vec<NodeId> = items.iter().filter(|i| i.shape == Shape::Prep("about".to_string())).map(|i| i.node).collect();
+        bound.retain(|way| !way.roles.iter().any(|(r, id)| *r == Role::Recipient && about.contains(id)));
         bound.iter_mut().for_each(|way| way.roles.sort_by_key(|(r, _)| *r));
         Some((bound, front))
     }
@@ -301,7 +305,16 @@ impl Clause<'_> {
                 _ => at,
             };
             let node = &self.tree.nodes[k];
-            let said = self.words.get(node.from..node.to)?;
+            // "about Bran and the shop": the first of the two is read, and the other told as left out
+            let first_of = node.kids.last().and_then(|&pair| self.tree.nodes[pair].kids.first()).filter(|_| node.sym == "OfBoth").map(|&k| self.tree.nodes[k].to);
+            if first_of.is_some() && !super::loose::loose() {
+                return None;
+            }
+            let said = self.words.get(node.from..first_of.unwrap_or(node.to))?;
+            if let Some(rest) = first_of {
+                super::loose::leave(self.words.get(rest + 1..node.to)?);
+            }
+            let sym = if first_of.is_some() { "Pp" } else { node.sym.as_str() };
             // "I'm fine, thanks.": a noun group does not go over a pause, "Who took it, the smith?" has none after one, and "Say, I
             // have work." tells nobody to say so
             let pause = |k: usize| k > 0 && self.words[k].span.0 > self.words[k - 1].span.1 + 1;
@@ -316,12 +329,16 @@ impl Clause<'_> {
             let first = said.first()?.text.as_str();
             // "I work hard.": a lone word that is adjective and adverb, after the verb, says how and is no thing
             let how = self.tree.nodes[at].sym != "Pred" && matches!(said, [w] if has(w, "ADV") && has(w, "ADJ") && !grades(w) && !light_word(w));
-            match node.sym.as_str() {
+            match sym {
                 // "What bread do you have?": it stands for the question word, where that stands for it
                 "Np" if kind == Some(at) => one = Some(thing(said, names, ents.len() + 1)?),
                 // "Did you see it yourself?": with its thing already said, the word only stresses who
                 "Np" if (front.is_some() || self.object || items.iter().any(|i| i.shape == Shape::Group)) && matches!(said, [w] if marked(w, "PRON", "self")) => {}
                 "Np" if how && !predicate => items.push(Item::new(Shape::Adverb(first.to_string()), NodeId(0), Node::En(Ent::Unknown))),
+                // "Will it be cold tonight?": a lone word after "be" that says what a thing is like names no thing
+                "Np" if matches!(said, [w] if has(w, "ADJ") && has(w, "N")) && node.from > 0 && matches!(self.words[node.from - 1].text.as_str(), "be" | "been") && ent::quality_of(first, Class::Quality).is_some() => {
+                    push(Shape::Quality, vec![Node::En(degree::predicate(said)?.0)], items, ents)?;
+                }
                 "Np" | "Pred" if group::whose(said).is_some() => push(Shape::Whose, vec![Node::En(group::whose(said)?)], items, ents)?,
                 // "every morning": a time it is so at each time; "every day" is a habit, which the plain tense says
                 "Np" if first == "every" && said.len() == 2 => {
@@ -332,6 +349,8 @@ impl Clause<'_> {
                 }
                 // "I'll come next month.": the tense says that it is to come, and no word of time says when
                 "Np" if first == "next" && said.len() == 2 && group::noun(&said[1].text).and_then(|(c, _)| legend::get(c)).is_some_and(|e| e.class == Class::Time) => {}
+                // "Who were you with last time?": the tense says that it was before
+                "Np" if first == "last" && matches!(said, [_, w] if w.text == "time") => {}
                 // "He died last week."
                 "Np" if days_named(said).is_some() => push(Shape::When, vec![Node::En(days_named(said)?)], items, ents)?,
                 // "Would you teach me to weave one?": one of what was spoken of
@@ -367,6 +386,8 @@ impl Clause<'_> {
                     }
                     measured(at, nodes, ents)?;
                 }
+                // "What do deer eat around here?": where the talk is
+                "Pp" if first == "around" && matches!(said, [_, w] if has(w, "THERE")) => {}
                 // "by hand", "by boat": how, which the message has no place for (edge::left_out tells it)
                 "Pp" if !self.object && way_done(said) => {}
                 // "with care": how, which claims nothing
@@ -374,6 +395,8 @@ impl Clause<'_> {
                 "Pp" => {
                     // "because of the boar": two words that are one preposition
                     let (prep, n) = preposition(said)?;
+                    // "until the end of the week": it is until the week is over
+                    let n = n + ends_of_time(said.get(n..)?);
                     let nodes = thing(said.get(n..)?, names, ents.len() + 1)?;
                     push(Shape::Prep(prep.to_string()), nodes, items, ents)?;
                     items.last_mut()?.site = is_site(said.get(n..)?) || said.get(n..).is_some_and(|rest| matches!(rest, [w] if has(w, "THERE")));
@@ -417,6 +440,8 @@ impl Clause<'_> {
                     let nodes = thing(said.get(split + 1..)?, names, ents.len() + 1)?;
                     measured(ents.len(), nodes, ents)?;
                 }
+                // "The inn is open.": what a house of trade does and no quality of it ([`be`])
+                "ADJ" | "Pred" if first == "open" && said.len() == 1 => items.push(Item::new(Shape::Adverb(first.to_string()), NodeId(0), Node::En(Ent::Unknown))),
                 "ADJ" | "Pred" | "Topmost" | "Grade" => {
                     let (quality, form) = degree::predicate(said)?;
                     push(Shape::Quality, vec![Node::En(quality)], items, ents)?;
@@ -597,6 +622,16 @@ fn measured(at: usize, nodes: Vec<Node>, ents: &mut Vec<Node>) -> Option<()> {
 /// "He will be cold.": the subject of "be" is what is so, not one who does a thing; to be back is to have come back ("I will be back
 /// tomorrow.").
 fn be(items: &mut Vec<Item>, held: &mut Vec<(Role, NodeId)>, ents: &[Node], within: bool, out: &mut Vec<Bound>) {
+    if let Some(at) = items.iter().position(|i| i.shape == Shape::Adverb("open".to_string())) {
+        let house = |n: &Node| matches!(n, Node::En(Ent::Name(_) | Ent::Addressee | Ent::Unknown)) || class_of(n) == Some(Class::Place);
+        let shuts = held.iter().any(|(r, id)| matches!(r, Role::Theme | Role::Agent) && ents.get(usize::from(id.0).wrapping_sub(1)).is_some_and(house));
+        if let (true, Some(concept)) = (shuts, legend::concept("BusinessOpen")) {
+            items.remove(at);
+            held.iter_mut().filter(|(r, _)| *r == Role::Agent).for_each(|(r, _)| *r = Role::Theme);
+            ways(&[], items, None, concept, out);
+        }
+        return;
+    }
     let back = items.iter().position(|i| i.shape == Shape::Adverb("back".to_string()));
     if let Some(at) = back {
         items.remove(at);
@@ -616,6 +651,12 @@ fn be(items: &mut Vec<Item>, held: &mut Vec<(Role, NodeId)>, ents: &[Node], with
     let placed = |i: &Item| matches!(&i.shape, Shape::Prep(p) if p != "near" && PLACING.contains(&p.as_str())) && i.asks.is_none();
     if let Some(at) = items.iter().position(placed) {
         items[at + 1..].iter_mut().filter(|i| i.shape == Shape::Prep("near".to_string())).for_each(|i| i.shape = Shape::Prep("beside".to_string()));
+    }
+    // "Are you happy with your life here?": what one is so about has no place in the message, and one who talks is so where one talks
+    let about = |i: &Item| i.shape == Shape::Prep("with".to_string()) && !i.someone() && i.asks.is_none();
+    if items.iter().any(|i| i.shape == Shape::Quality && i.asks.is_none()) && items.iter().any(about) {
+        let talks = held.iter().any(|(r, id)| *r == Role::Theme && matches!(ents.get(usize::from(id.0).wrapping_sub(1)), Some(Node::En(Ent::Speaker | Ent::Addressee))));
+        items.retain(|i| !about(i) && !(talks && i.shape == Shape::There));
     }
     // "This axe is mine.": it belongs to the speaker
     let whose = items.iter().position(|i| i.shape == Shape::Whose);
@@ -654,6 +695,13 @@ fn be(items: &mut Vec<Item>, held: &mut Vec<(Role, NodeId)>, ents: &[Node], with
             }
         }
     }
+}
+
+/// How many words before a time say which end of it is meant ("the end of", "the middle of").
+fn ends_of_time(said: &[Word]) -> usize {
+    let part = matches!(said, [the, end, of, ..] if has(the, "DET") && matches!(end.text.as_str(), "end" | "start" | "beginning" | "middle") && of.text == "of");
+    let time = said.last().and_then(|w| group::noun(&w.text)).and_then(|(c, _)| legend::get(c)).is_some_and(|e| e.class == Class::Time);
+    if part && time { 3 } else { 0 }
 }
 
 /// Whether an event has its doer and nothing else but what any deed may take.

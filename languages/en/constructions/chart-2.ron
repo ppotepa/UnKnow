@@ -206,6 +206,11 @@ GrammarFile(
         Construction(name: "copula-statement-told", penalty: 2, seq: "Opener:o? Np:S COP:x NOT:neg? Pred:P Rest* Told END", agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"], means: "none", level: B1,
             meaning: (head: "Assert Be t=@x? neg=@neg clause", direction: Input, ignore: ["o"], bind: [(role: "theme", from: "S", read: "Anaphor")]),
             examples: ["I am not here to steal bread.", "The water is good to drink.", "He was there to help the smith."]),
+        // "Is it true or just talk?": the second only sets the first off.
+        Rule(name: "Merely", alts: ["Np", "ADJ", "V(base)"]),
+        Construction(name: "is-it-so-or-just", first: true, seq: "COP:x Np:S ADJ:q \"or\" \"just\" Merely END", means: "none", level: B1,
+            meaning: (head: "AskIf Be t=@x a=state", direction: Input, bind: [(role: "theme", from: "S", read: "Anaphor"), (role: "quality", from: "q", read: "Word(Quality)")], ignore: ["Merely"]),
+            examples: ["Is it true or just talk?", "Is the bread good or just cheap?", "Is he sick or just tired?"]),
         // "Which do you like better, beer or cider?": one likes the one or the other, as "Do you like beer or cider?" asks.
         Rule(name: "Rather", alts: ["\"better\"", "\"best\"", "\"more\"", "\"most\""]),
         Construction(name: "which-is-liked-better", first: true, seq: "WhatWhich DO \"you\" \"like\" Rather Np:a \"or\" Np:b END", means: "none", level: A2,

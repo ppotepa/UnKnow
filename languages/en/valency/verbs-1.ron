@@ -252,7 +252,7 @@ Valency(verbs: [
 ]),
 (lemma: "run", class: Motion, patterns: [
     (comps: [PpTo], roles: [Goal], example: "She runs to the river."),
-    (comps: [Np], roles: [Theme], example: "She runs the inn.", concept: "Own"),
+    (comps: [Np], roles: [Theme], example: "She runs the inn."),
     (comps: [PpFrom], roles: [Source], example: "She runs from the wolf."),
     (example: "She runs."),
     (comps: [Particle("out"), PpOf], roles: [Theme, Theme], example: "We run out of bread.", concept: "Lack"),

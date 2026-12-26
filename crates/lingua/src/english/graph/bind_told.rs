@@ -98,7 +98,9 @@ fn whole(line: &str, cx: &LanguageContext, open: bool) -> Option<Message> {
         let first = said.next().unwrap_or_default();
         (first.clone(), said.last().unwrap_or(first))
     });
-    let clean = a.unknown.is_empty() && a.class_only.is_empty() && (left.is_none() || open) && !a.marks.iter().any(|m| m.kind == Kind::Slip);
+    // a noun the reader passed over is no phrase beside the deed: such a part is not read
+    let passed = open && a.unsupported.is_some() && a.unsupported == crate::english::graph::left_out(line, &a);
+    let clean = a.unknown.is_empty() && a.class_only.is_empty() && (left.is_none() || open && !passed) && !a.marks.iter().any(|m| m.kind == Kind::Slip);
     let [reading] = a.readings.as_slice() else { return None };
     let (mut m, lost) = speech::heard(reading);
     // "her bowl" of someone the message has no node for loses whose it is
@@ -158,7 +160,10 @@ pub(super) fn halves(op: Op, tree: &Tree, words: &[Word]) -> Option<Message> {
     let ((main, would), (other, _)) = (read("a")?, read("b")?);
     // "Do you know if he is at home?", "Do you remember when you sold it?": where the deed lacks what it is about, the second clause says
     // that, and no condition and no time
-    let open = |m: &Message| matches!(m.nodes.first(), Some(Node::Ev { roles, .. }) if roles.iter().any(|(r, id)| *r == Role::Topic && m.nodes[usize::from(id.0)] == Node::En(Ent::Unknown)));
+    // "Tell the warden if you see her.": whom one has yet to meet is told then, and not whether one does
+    let met = |m: &Message| matches!((op, m.nodes.first()), (Op::If(_), Some(Node::Ev { concept, roles, .. })) if legend::name_of(*concept) == "Tell"
+        && roles.iter().any(|(r, id)| *r == Role::Recipient && !matches!(m.nodes[usize::from(id.0)], Node::En(Ent::Speaker | Ent::Unknown))));
+    let open = |m: &Message| !met(m) && matches!(m.nodes.first(), Some(Node::Ev { roles, .. }) if roles.iter().any(|(r, id)| *r == Role::Topic && m.nodes[usize::from(id.0)] == Node::En(Ent::Unknown)));
     // "I am not sure if the farm has flour.": one is sure of something, and the second clause says of what
     let sure = |m: &Message| matches!(m.nodes.first(), Some(Node::Ev { roles, .. }) if roles.iter().any(|(r, id)| *r == Role::Quality
         && matches!(&m.nodes[usize::from(id.0)], Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Sure")));

@@ -38,8 +38,13 @@ pub(in crate::english) fn left_out(text: &str, a: &Analysis) -> Option<(usize, u
     if messages.is_empty() || !messages.iter().all(|m| matches!(m.act, Act::AskIf | Act::AskWh | Act::Assert | Act::Request)) {
         return None;
     }
+    let words = classify(text);
+    // "Your age?": what a line with no verb is about the talk so far says
+    if !words.iter().any(|w| ["V", "COP", "DO", "HAVE", "MOD"].iter().any(|c| has(w, c))) {
+        return None;
+    }
     let (concepts, mut beyond) = held(&messages);
-    for w in classify(text).iter().filter(|w| a_thing(w)) {
+    for w in words.iter().filter(|w| a_thing(w)) {
         let said = match group::noun(&w.text) {
             Some((c, _)) if legend::get(c).is_none_or(|e| !matches!(e.class, Class::Thing | Class::Place | Class::Animal | Class::Material | Class::Trade)) => true,
             Some((c, _)) => concepts.iter().any(|&h| is_a(h, c) || is_a(c, h)),
@@ -47,11 +52,22 @@ pub(in crate::english) fn left_out(text: &str, a: &Analysis) -> Option<(usize, u
                 beyond -= 1;
                 true
             }
-            None => false,
+            // "off duty": what neither the lexicon nor the world has as a thing is none
+            None => !crate::english::worldread::entry_noun(&w.text),
         };
         if !said {
             return Some(w.span);
         }
     }
     None
+}
+
+/// Whether a reading that may leave a phrase out passed over a noun that is in no such phrase and is no owner of the thing named before it
+/// ("What is the field bread made from?" read of a field): what the line is about is then lost, and it is no reading.
+pub(in crate::english) fn passed_over(text: &str, a: &Analysis) -> bool {
+    let Some((from, to)) = left_out(text, a) else { return false };
+    let told = a.unsupported.is_some_and(|(f, t)| f < from && to <= t || f <= from && to < t);
+    let mut before = text[..from].split_whitespace().rev();
+    let owner = before.by_ref().take(2).any(|w| w.eq_ignore_ascii_case("of"));
+    !told && !owner
 }

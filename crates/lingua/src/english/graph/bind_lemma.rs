@@ -42,7 +42,8 @@ pub(super) fn sky(way: &Bound, ents: &[Node]) -> Option<usize> {
         _ => false,
     };
     let it = of(Role::Theme).filter(|&k| legend::name_of(way.concept) == "Be" && ents.get(k) == Some(&Node::En(Ent::Unknown)))?;
-    (of(Role::Time).is_some() && of(Role::Quality).and_then(|k| ents.get(k)).is_some_and(like)).then_some(it)
+    // "Is it too windy for the market?": something is so for an end, and that is more than the weather
+    (of(Role::Time).is_some() && of(Role::Purpose).is_none() && of(Role::Quality).and_then(|k| ents.get(k)).is_some_and(like)).then_some(it)
 }
 
 /// Makes the one a relation is to the holder of its noun, in every way that has one; how many ways are left.

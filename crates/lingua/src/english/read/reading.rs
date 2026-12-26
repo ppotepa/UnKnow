@@ -137,7 +137,7 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     // The last: what is understood of a clause when a phrase beside the deed is left out (graph/bind_loose.rs).
     if !usable {
         let read = super::graph::bind::loose::loosely(|| super::graph::read_with_gaps(text, cx, &[]));
-        if let Some(mut a) = read.filter(|a| clean(&Analysis { unsupported: None, ..a.clone() }) && sound(a)) {
+        if let Some(mut a) = read.filter(|a| clean(&Analysis { unsupported: None, ..a.clone() }) && sound(a) && !super::graph::passed_over(text, a)) {
             a.readings.iter_mut().for_each(|r| r.confidence = r.confidence.min(60));
             a.seq = super::sequence::read(text, &a, cx);
             return (a, "loose");

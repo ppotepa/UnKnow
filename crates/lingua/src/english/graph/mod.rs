@@ -24,7 +24,7 @@ mod by_recipe;
 mod complete;
 pub(in crate::english) mod defaults;
 mod left;
-pub(super) use left::left_out;
+pub(super) use left::{left_out, passed_over};
 mod meaning;
 mod named;
 pub use named::named_things;
