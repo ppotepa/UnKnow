@@ -1,137 +1,137 @@
-seed 1 day 1 lines 186 digest 96a2b56ff5d32f03
-seed 1 day 2 lines 122 digest 466ddecd1db27e1b
-seed 1 day 3 lines 113 digest a6b2bf480f0766bc
-seed 1 day 4 lines 118 digest b015ab5fb1363b27
-seed 1 day 5 lines 100 digest 05432b832dc5abc7
-seed 1 day 6 lines 84 digest 512721516ebe6235
-seed 1 day 7 lines 87 digest 8b75d400a7058ce7
-seed 1 day 8 lines 122 digest 3b261415f338e1e7
-seed 1 day 9 lines 93 digest 51916aaabf8b4030
-seed 1 day 10 lines 89 digest 6c04bc926dbbb141
-seed 1 lines 1114 digest 21904fed1c98b3e9
-seed 2 day 1 lines 217 digest 534a2c5f15dbba89
-seed 2 day 2 lines 129 digest 9eed41c0fbea8f5b
-seed 2 day 3 lines 121 digest 563b0dca2312e6da
-seed 2 day 4 lines 92 digest d087aa2fef6d3be8
-seed 2 day 5 lines 101 digest 410773a33028810a
-seed 2 day 6 lines 103 digest b3a5c1bb1dba44b5
-seed 2 day 7 lines 104 digest f86ae6226f3af974
-seed 2 day 8 lines 112 digest 431a5ca9323209b7
-seed 2 day 9 lines 94 digest 3de1d51efa53d26b
-seed 2 day 10 lines 97 digest 6b7ff90e1e888678
-seed 2 lines 1170 digest 7b5efab0e978cb94
-seed 3 day 1 lines 212 digest 66666622b13066c3
-seed 3 day 2 lines 113 digest 5190a251743c66e4
-seed 3 day 3 lines 112 digest 2671f9b7d8e3c97f
-seed 3 day 4 lines 116 digest 6a27a7c8fbb44c9c
-seed 3 day 5 lines 106 digest f1ba02e49f536f28
-seed 3 day 6 lines 95 digest cd4b577f0be3b8cb
-seed 3 day 7 lines 92 digest 6cbba8a648bf8325
-seed 3 day 8 lines 95 digest a3231ee6fdf5a6f6
-seed 3 day 9 lines 95 digest c8b5dfd92e2d164f
-seed 3 day 10 lines 102 digest 10c2141eed4e8982
-seed 3 lines 1138 digest 9e108b162ac99368
-seed 4 day 1 lines 198 digest cc4f4579c43ea1dd
-seed 4 day 2 lines 95 digest c6bd63ee313c87b9
-seed 4 day 3 lines 110 digest 5f07906e3e93eb21
-seed 4 day 4 lines 89 digest 95a831843c0d5719
-seed 4 day 5 lines 112 digest 1d2ae37d5fa43ae1
-seed 4 day 6 lines 92 digest d0cf426f7626f3d5
-seed 4 day 7 lines 89 digest 01f88373ae6154e8
-seed 4 day 8 lines 95 digest d80df855ebf7086b
-seed 4 day 9 lines 93 digest 950f6bf110b36716
-seed 4 day 10 lines 108 digest aa7ab700d261ff9e
-seed 4 lines 1081 digest 3a6321324f657329
-seed 5 day 1 lines 170 digest 31a4f4b5d5c9276a
-seed 5 day 2 lines 131 digest 1e53539095435f35
-seed 5 day 3 lines 95 digest cf055a01bed1043c
-seed 5 day 4 lines 118 digest 870750e5ab22db99
-seed 5 day 5 lines 92 digest f861de4530b99f9c
-seed 5 day 6 lines 98 digest 4e78551f5bf17014
-seed 5 day 7 lines 82 digest 9ab109d0bdf299c5
-seed 5 day 8 lines 98 digest 1c1f8d9a6b19d876
-seed 5 day 9 lines 103 digest b15e0aaf65bdc0a7
-seed 5 day 10 lines 96 digest 0283e3cbf994b44b
-seed 5 lines 1083 digest 88264801404030b9
-seeds 5 days 10 lines 5586
+seed 1 day 1 lines 388 digest ec94d978388d51d2
+seed 1 day 2 lines 365 digest f98d6d5894525083
+seed 1 day 3 lines 299 digest fd59fbfbe205a35b
+seed 1 day 4 lines 297 digest f7be14c012ae6a1c
+seed 1 day 5 lines 325 digest 74632da6443050c3
+seed 1 day 6 lines 244 digest 6d7c693ce5e24903
+seed 1 day 7 lines 253 digest 54a1a031388886cd
+seed 1 day 8 lines 243 digest 648309ffbe192b7a
+seed 1 day 9 lines 200 digest 17532fc8faba6713
+seed 1 day 10 lines 285 digest b854667fc78570d6
+seed 1 lines 2899 digest 3fb5e7f033f5f54b
+seed 2 day 1 lines 383 digest 3a997232d6b32a5a
+seed 2 day 2 lines 347 digest ec676bab58bd08e1
+seed 2 day 3 lines 284 digest 757a184ba04983b9
+seed 2 day 4 lines 276 digest 1f6f3f19c156e8e5
+seed 2 day 5 lines 264 digest dfc7dc8f9d7d7c9e
+seed 2 day 6 lines 228 digest 25c9d14e01dc91c2
+seed 2 day 7 lines 269 digest 45f38ffeea2e41a0
+seed 2 day 8 lines 230 digest abbd52a7946cb265
+seed 2 day 9 lines 236 digest 1ec47ca73f510d26
+seed 2 day 10 lines 232 digest 39904c0f9aa3e2a2
+seed 2 lines 2749 digest 5c071bb56ac01418
+seed 3 day 1 lines 445 digest ef408dc182fb0aaf
+seed 3 day 2 lines 392 digest d663d9360682e7c1
+seed 3 day 3 lines 354 digest e8970397fa3da017
+seed 3 day 4 lines 365 digest d2d253bfc4c84129
+seed 3 day 5 lines 308 digest d3c0b21ce227b0e3
+seed 3 day 6 lines 278 digest 22045f9d47235de5
+seed 3 day 7 lines 274 digest 46c53f70e25a3a3d
+seed 3 day 8 lines 222 digest 3e1f28fb02926f6c
+seed 3 day 9 lines 220 digest b96f487c099fd1ef
+seed 3 day 10 lines 258 digest 22568f744daa973e
+seed 3 lines 3116 digest 143539bbaf52ec46
+seed 4 day 1 lines 434 digest bd2b09b2395ffb35
+seed 4 day 2 lines 414 digest b100275cb4ebfff5
+seed 4 day 3 lines 318 digest 190905d6113556fe
+seed 4 day 4 lines 289 digest 4c1704ea232e42ed
+seed 4 day 5 lines 318 digest c36ff815b0636341
+seed 4 day 6 lines 312 digest bafb1176a8deb166
+seed 4 day 7 lines 283 digest a193d71e36916941
+seed 4 day 8 lines 225 digest f57e1a4d04a4841b
+seed 4 day 9 lines 229 digest bcf7002a3d644c85
+seed 4 day 10 lines 289 digest d50355914359f6ff
+seed 4 lines 3111 digest bb2e9d8c711e9af8
+seed 5 day 1 lines 363 digest 650e8ba6e4c8c013
+seed 5 day 2 lines 291 digest 43c9eba45f9c5332
+seed 5 day 3 lines 283 digest 2afa75c6bd9d349b
+seed 5 day 4 lines 340 digest 621f37fff4fac2c4
+seed 5 day 5 lines 269 digest f2a0349b5ecfc2ec
+seed 5 day 6 lines 220 digest ab5577d4ef311890
+seed 5 day 7 lines 226 digest b97987074d0026d8
+seed 5 day 8 lines 240 digest ed51cf15fac06705
+seed 5 day 9 lines 235 digest 7dbdce675b3dc8a0
+seed 5 day 10 lines 231 digest 731132ae647b5a84
+seed 5 lines 2698 digest 3d40fc5e002bd25f
+seeds 5 days 10 lines 14573
 the first 80 lines of seed 1:
-  d1 t5207220 p0 -> Person(PersonId(1)) Say Hello there.
-  d1 t5207280 p1 -> Person(PersonId(0)) Say Hey, Bedre Harlley! How are you?
-  d1 t5207580 p6 -> Person(PersonId(7)) Say Hey there.
-  d1 t5207640 p7 -> Person(PersonId(6)) Say Hello, Kan Garr! How are you?
-  d1 t5207820 p0 -> Person(PersonId(1)) Say It is a good morning.
-  d1 t5207880 p3 -> Person(PersonId(5)) Say Hello there, Wiric Brantham.
-  d1 t5207880 p19 -> Person(PersonId(20)) Say Hello there, Kas Yarr.
-  d1 t5207940 p5 -> Person(PersonId(3)) Say Hey, Bedre Brantham! How are you?
-  d1 t5207940 p20 -> Person(PersonId(19)) Say Hello.
-  d1 t5208180 p9 -> Open Say Nobody brings me timber now.
-  d1 t5208360 p29 -> Person(PersonId(14)) Say Hello there, Fana Haskley.
-  d1 t5208420 p25 -> Person(PersonId(26)) Say Hello there.
-  d1 t5208480 p26 -> Person(PersonId(25)) Say Hey, Lela Quillham!
-  d1 t5208480 p22 -> Person(PersonId(23)) Say Hello, Wis Dray.
-  d1 t5208540 p23 -> Person(PersonId(22)) Say Hello, Fad Dray! How are you?
-  d1 t5208540 p20 -> Person(PersonId(19)) Say It is a good morning.
-  d1 t5208660 p8 -> Person(PersonId(10)) Say Hello there.
+  d1 t5207220 p0 -> Person(PersonId(1)) Say Yodre Quill gave me a hide at Paskham Farm earlier.
+  d1 t5207220 p1 -> Person(PersonId(0)) Say Yora Harlley told me that a potter attacked Yora Harlley at the Venn house seven days ago.
+  d1 t5207580 p6 -> Person(PersonId(7)) Say Well, Bes Brantham gave me a hide at Venn Joinery earlier.
+  d1 t5207580 p7 -> Person(PersonId(6)) Say Lena Marler helped me at The Ember Plow earlier.
+  d1 t5207940 p19 -> Person(PersonId(20)) Say Say, Yodre Quill helped me at Paskham Farm earlier.
+  d1 t5207940 p20 -> Person(PersonId(19)) Say Say, Alta Garr told me that Gad Fenn insulted Alta Garr at Venn Joinery earlier.
+  d1 t5208000 p3 -> Person(PersonId(5)) Say Wila Brantham, hello.
+  d1 t5208060 p5 -> Person(PersonId(3)) Say Hey, Bes Brantham! How are you?
+  d1 t5208180 p6 -> Person(PersonId(7)) Say Hello, Alta Garr.
+  d1 t5208240 p7 -> Person(PersonId(6)) Say Hello, Kan Garr! How are you?
+  d1 t5208480 p25 -> Person(PersonId(26)) Say Jolin Vennley told me that Valin Venner helped Fana Haskley near Venn Joinery two days ago.
+  d1 t5208480 p26 -> Person(PersonId(25)) Say Hello, Leric Quillham.
+  d1 t5208540 p25 -> Person(PersonId(26)) Say Hello, Orna Quillham! How are you?
+  d1 t5208540 p16 -> Person(PersonId(0)) Say Fas Harlley told me that Gad Fenn insulted Alta Garr at Venn Joinery earlier.
+  d1 t5208540 p19 -> Person(PersonId(20)) Say Hello there.
+  d1 t5208540 p22 -> Person(PersonId(23)) Say Widre Dray, hello.
+  d1 t5208600 p20 -> Person(PersonId(19)) Say Hello.
+  d1 t5208600 p23 -> Person(PersonId(22)) Say Hello, Falin Dray! How are you?
+  d1 t5208660 p5 -> Person(PersonId(3)) Say I helped Wila Woldham at Drayley Farm earlier.
+  d1 t5208660 p8 -> Person(PersonId(10)) Say Malin Marler, hello.
   d1 t5208720 p10 -> Person(PersonId(8)) Say Hello. How are you?
-  d1 t5208900 p17 -> Person(PersonId(18)) Say Hello, Mad Venn.
-  d1 t5208960 p18 -> Person(PersonId(17)) Say Hello.
-  d1 t5208960 p15 -> Person(PersonId(16)) Say Hello there.
-  d1 t5209020 p16 -> Person(PersonId(15)) Say Hey, Elna Vennley! How are you?
-  d1 t5209080 p22 -> Person(PersonId(23)) Say It is a fine morning.
-  d1 t5209200 p28 -> Person(PersonId(29)) Say Hello there, Gad Fenn.
-  d1 t5209260 p29 -> Person(PersonId(28)) Say Hello.
-  d1 t5209260 p8 -> Person(PersonId(10)) Say It is a good morning.
-  d1 t5209260 p13 -> Person(PersonId(14)) Say Hello there, Fana Haskley.
-  d1 t5209320 p10 -> Person(PersonId(8)) Say It is a fine morning.
-  d1 t5209440 p12 -> Person(PersonId(13)) Say Hello there.
-  d1 t5209500 p13 -> Person(PersonId(12)) Say Hello. How are you?
-  d1 t5209680 p4 -> Person(PersonId(3)) Say Hello there, Bedre Brantham.
-  d1 t5209740 p3 -> Person(PersonId(4)) Say Hello, Kana Brantham! How are you?
-  d1 t5210100 p13 -> Person(PersonId(14)) Say It is a fine morning.
+  d1 t5208960 p15 -> Person(PersonId(0)) Say Widre Dray gave me meat at Sarner Goods earlier.
+  d1 t5209020 p9 -> Open Say I need some timber.
+  d1 t5209080 p13 -> Person(PersonId(14)) Say Fana Haskley, hello.
+  d1 t5209140 p14 -> Person(PersonId(13)) Say Hello. How are you?
+  d1 t5209140 p16 -> Person(PersonId(15)) Say Hello there, Elna Vennley.
+  d1 t5209140 p17 -> Person(PersonId(18)) Say They say Gad Fenn insulted Malin Marler at Venn Joinery earlier.
+  d1 t5209140 p18 -> Person(PersonId(17)) Say Hey there, Hevin Venn.
+  d1 t5209140 p22 -> Person(PersonId(23)) Say It's a fine morning.
+  d1 t5209200 p15 -> Person(PersonId(16)) Say Hello, Jolin Vennley! How are you?
+  d1 t5209200 p17 -> Person(PersonId(18)) Say Hello, Mad Venn! How are you?
+  d1 t5209200 p20 -> Person(PersonId(19)) Say It's a good morning.
+  d1 t5209200 p23 -> Person(PersonId(22)) Say I gave Sara Fenn meat at Sarner Goods earlier.
+  d1 t5209200 p28 -> Person(PersonId(29)) Say Widre Dray gave me meat at Sarner Goods earlier.
+  d1 t5209200 p29 -> Person(PersonId(28)) Say Hello, Sara Fenn.
+  d1 t5209260 p28 -> Person(PersonId(29)) Say Hello.
+  d1 t5209260 p8 -> Person(PersonId(10)) Say Say, it's a good morning.
+  d1 t5209320 p10 -> Person(PersonId(8)) Say Say, Lena Marler helped me at The Ember Plow yesterday.
+  d1 t5209680 p13 -> Person(PersonId(14)) Say It's a good morning.
+  d1 t5209740 p14 -> Person(PersonId(13)) Say Wina Drayley told me that Yora Harlley attacked Wila Woldham near Woldley Farm four days ago.
+  d1 t5209800 p3 -> Person(PersonId(4)) Say Wila Brantham told me that Wila Brantham helped Wila Woldham at Drayley Farm earlier.
+  d1 t5209800 p4 -> Person(PersonId(3)) Say Yora Harlley helped me at Woldley Farm earlier.
+  d1 t5209800 p15 -> Person(PersonId(0)) Say Hey there.
+  d1 t5209800 p17 -> Person(PersonId(18)) Say I gave Bedre Harlley meat at Drayer Farm earlier.
+  d1 t5209860 p0 -> Person(PersonId(15)) Say Hello, Elna Vennley! How are you?
+  d1 t5209920 p10 -> Person(PersonId(8)) Say It's a good morning.
   d1 t5210220 p1 -> Person(PersonId(2)) Say Hello there, Yora Harlley.
-  d1 t5210220 p27 -> Person(PersonId(4)) Say Hello there, Kana Brantham.
   d1 t5210280 p2 -> Person(PersonId(1)) Say Hello. How are you?
-  d1 t5210280 p4 -> Person(PersonId(27)) Say Hello. How are you?
-  d1 t5210460 p9 -> Person(PersonId(19)) Say Could you bring me some timber?
-  d1 t5210520 p19 -> Person(PersonId(9)) Say I don't have timber.
-  d1 t5210880 p2 -> Person(PersonId(0)) Say Hello there, Bedre Harlley.
-  d1 t5210940 p0 -> Person(PersonId(2)) Say Hey, Yora Harlley! How are you?
-  d1 t5211060 p9 -> Person(PersonId(19)) Say Oh, I don't have timber!
-  d1 t5211120 p19 -> Person(PersonId(9)) Say There are seven measures of grain at the inn.
-  d1 t5211300 p11 -> Person(PersonId(5)) Say It are a good morning.
-  d1 t5211660 p9 -> Person(PersonId(19)) Say Just so you know, the inn has seven measures of grain.
-  d1 t5211960 p0 -> Person(PersonId(9)) Say Inn has seven measures of grain.
-  d1 t5212140 p3 -> Person(PersonId(29)) Say The workshop keeps 19 pieces of timber.
-  d1 t5212140 p29 -> Person(PersonId(3)) Say The workshop keeps 19 pieces of timber.
-  d1 t5212200 p23 -> Person(PersonId(27)) Say Hello there, Wina Drayley.
-  d1 t5212260 p27 -> Person(PersonId(23)) Say Hello, Wis Dray! How are you?
-  d1 t5212260 p9 -> Person(PersonId(19)) Say Hello there.
-  d1 t5212320 p19 -> Person(PersonId(9)) Say Hello, Lemon Marler!
-  d1 t5212380 p7 -> Person(PersonId(20)) Say Workshop has six pieces of timber.
-  d1 t5212380 p20 -> Person(PersonId(7)) Say Workshop has six pieces of timber.
-  d1 t5212620 p16 -> Person(PersonId(25)) Say Hello, Lela Quillham.
-  d1 t5212680 p25 -> Person(PersonId(16)) Say Hello, Jod Vennley! How are you?
-  d1 t5212860 p14 -> Person(PersonId(27)) Say Hey there.
-  d1 t5212920 p27 -> Person(PersonId(14)) Say Hello.
-  d1 t5212920 p6 -> Person(PersonId(3)) Say The workshop keeps 19 pieces of timber.
-  d1 t5212980 p7 -> Person(PersonId(20)) Say Hello there.
-  d1 t5213040 p20 -> Person(PersonId(7)) Say Hello. How are you?
-  d1 t5213340 p12 -> Person(PersonId(3)) Say The workshop keeps 19 pieces of timber.
-  d1 t5213760 p15 -> Person(PersonId(3)) Say The workshop keeps 19 pieces of timber.
-  d1 t5214060 p9 -> Person(PersonId(0)) Say Would you bring me some timber?
-  d1 t5214120 p0 -> Person(PersonId(9)) Say I don't have timber.
-  d1 t5214600 p10 -> Person(PersonId(2)) Say Hello, Yora Harlley.
-  d1 t5214660 p2 -> Person(PersonId(10)) Say Hello. How are you?
-  d1 t5217660 p9 -> Person(PersonId(23)) Say Will you bring me some timber?
-  d1 t5217720 p23 -> Person(PersonId(9)) Say I don't have timber.
-  d1 t5218320 p19 -> Person(PersonId(0)) Say Well, the inn has seven measures of grain.
-  d1 t5218860 p9 -> Person(PersonId(0)) Say There are seven measures of grain at the inn.
-  d1 t5219160 p0 -> Person(PersonId(9)) Say There are two pieces of timber at the inn.
-  d1 t5219340 p3 -> Person(PersonId(6)) Say There are 19 pieces of timber at the workshop.
-  d1 t5219460 p9 -> Open Say I need some timber.
-  d1 t5220120 p6 -> Person(PersonId(12)) Say There are 19 pieces of timber at the workshop.
-  d1 t5220540 p12 -> Person(PersonId(6)) Say Well, the workshop has 19 pieces of timber.
-  d1 t5220960 p15 -> Person(PersonId(12)) Say Just so you know, the workshop has 19 pieces of timber.
-  d1 t5221260 p9 -> Person(PersonId(11)) Say Can you please bring me some timber?
-  d1 t5221320 p11 -> Person(PersonId(9)) Say I do not have timber.
-  d1 t5221740 p23 -> Person(PersonId(0)) Say Please bring me some bread.
+  d1 t5210400 p4 -> Person(PersonId(3)) Say Hello there.
+  d1 t5210460 p3 -> Person(PersonId(4)) Say Hey, Kana Brantham! How are you?
+  d1 t5210460 p11 -> Person(PersonId(5)) Say It's a fine morning.
+  d1 t5210520 p5 -> Person(PersonId(11)) Say Hey. How are you?
+  d1 t5210640 p27 -> Person(PersonId(19)) Say Fana Haskley told me that Valin Venner helped Fana Haskley at Venn Joinery two days ago.
+  d1 t5210700 p19 -> Person(PersonId(27)) Say Venn Joinery, you said?
+  d1 t5211060 p13 -> Person(PersonId(19)) Say Fana Haskley told me that Yora Harlley attacked Wila Woldham near Woldley Farm four days ago.
+  d1 t5211120 p19 -> Person(PersonId(13)) Say Woldley, you said?
+  d1 t5211360 p9 -> Person(PersonId(19)) Say Please bring me three pieces of timber.
+  d1 t5211420 p19 -> Person(PersonId(9)) Say I don't have timber.
+  d1 t5211420 p1 -> Person(PersonId(25)) Say Bedre Harlley told me that Yodre Quill gave Bedre Harlley a hide at Paskham Farm earlier, really.
+  d1 t5211480 p25 -> Person(PersonId(1)) Say A hide, you said?
+  d1 t5211900 p21 -> Person(PersonId(24)) Say I helped Cas Yarr at Paskham Farm earlier.
+  d1 t5211960 p24 -> Person(PersonId(21)) Say Cas Yarr, you said?
+  d1 t5211960 p9 -> Person(PersonId(19)) Say I helped Malin Marler at The Ember Plow yesterday.
+  d1 t5212020 p19 -> Person(PersonId(9)) Say Kadre Yarr told me that Gad Fenn insulted Alta Garr at Venn Joinery earlier.
+  d1 t5212080 p25 -> Person(PersonId(1)) Say Jolin Vennley told me that Valin Venner helped Fana Haskley in Venn Joinery two days ago, really.
+  d1 t5212140 p1 -> Person(PersonId(25)) Say I don't know.
+  d1 t5212140 p16 -> Person(PersonId(0)) Say Valin Venner helped Fana Haskley at Venn Joinery two days ago.
+  d1 t5212440 p29 -> Person(PersonId(4)) Say Sara Fenn told me that Widre Dray gave Sara Fenn meat near Sarner Goods earlier.
+  d1 t5212560 p9 -> Person(PersonId(19)) Say Oh, I don't have timber!
+  d1 t5212560 p15 -> Person(PersonId(0)) Say Kadre Yarr gave me a coat at Jorl Forge seven days ago, really.
+  d1 t5212620 p6 -> Person(PersonId(28)) Say Well, Alta Garr told me that Lena Marler helped Alta Garr at The Ember Plow earlier.
+  d1 t5212740 p23 -> Person(PersonId(4)) Say Kana Brantham, hey.
+  d1 t5212800 p4 -> Person(PersonId(23)) Say Hello. How are you?
+  d1 t5212800 p7 -> Person(PersonId(20)) Say Kan Garr told me that Bes Brantham gave Kan Garr a hide at Venn Joinery earlier.
+  d1 t5212800 p17 -> Person(PersonId(16)) Say Hello there, Jolin Vennley.
+  d1 t5212800 p20 -> Person(PersonId(7)) Say Say, Cas Yarr told me that Yodre Quill helped a cook at Paskham Farm earlier.
+  d1 t5212860 p16 -> Person(PersonId(17)) Say Hello.
+  d1 t5212860 p27 -> Person(PersonId(23)) Say Hello there, Widre Dray.
+  d1 t5212920 p23 -> Person(PersonId(27)) Say Hey, Wina Drayley! How are you?
+  d1 t5212920 p14 -> Person(PersonId(4)) Say Hello there.

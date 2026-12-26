@@ -54,6 +54,8 @@ anything-to-eat	Is there anything to eat here?	correct	new	mcl1 AskIf sp:speaker
 what-is-toward	What is north of here?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En asked | n2 En D North given
 what-is-for	What is an axe for?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Use agent:n1 theme:n2 purpose:n3 t:now | n1 En unknown | n2 En D Axe | n3 En asked
 what-is-for	What is salt used for?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Use agent:n1 theme:n2 purpose:n3 t:now | n1 En unknown | n2 En D Salt | n3 En asked
+what-is-for	What is the well kept for?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Use agent:n1 theme:n2 purpose:n3 t:now | n1 En unknown | n2 En D Well given | n3 En asked
+what-is-for	What is the shrine known for?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Use agent:n1 theme:n2 purpose:n3 t:now | n1 En unknown | n2 En D Shrine given | n3 En asked
 what-is-made-of	What is bread made of?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Make agent:n1 theme:n2 source:n3 t:now | n1 En unknown | n2 En D Bread | n3 En asked
 what-should-i-do	What should I do first?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 t:now m:should | n1 En speaker | n2 En asked
 any-work-for-me	Do you have any work for me?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Work | n2 En D Town given
@@ -110,7 +112,7 @@ short-no	No, I am not.	correct	differs	mcl1 Refuse sp:speaker ad:addressee c:Sur
 short-no	No, it isn't.	correct	differs	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 short-no	No, she can't.	correct	new	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 ans4-may-i-with	Can I pay with eggs?	correct	differs	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 En D Egg q:Plural
-ans4-may-i-with	Can I pay with wool?	unread	unread	
+ans4-may-i-with	Can I pay with wool?	correct	unread	
 ans4-may-i-with	May I pay with a knife?	correct	differs	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 En D Knife
 ans4-have-free	Can I have it for free?	correct	same	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 ans4-have-free	Can I have some bread for free?	correct	same	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
@@ -133,9 +135,9 @@ ans4-want-me-to	Would you like me to buy salt?	correct	new	mcl1 AskIf sp:speaker
 ans4-what-want-to	What do you want to buy?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 t:fut | n3 En asked
 ans4-what-want-to	What would you like to eat?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Eat agent:n1 theme:n3 t:fut | n3 En asked
 ans4-what-want-to	What do you want to sell?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Sell agent:n1 theme:n3 t:fut | n3 En asked
-ans4-which-prefer	Which do you prefer, salt or grain?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Or n1 n4 | n1 Ev Want agent:n2 theme:n3 t:now a:state | n2 En addressee | n3 En D Grain | n4 Ev Want agent:n2 theme:n5 t:now a:state | n5 En D Salt
-ans4-which-prefer	Which would you prefer, wood or iron?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Or n1 n4 | n1 Ev Want agent:n2 theme:n3 t:now a:state | n2 En addressee | n3 En D Iron | n4 Ev Want agent:n2 theme:n5 t:now a:state | n5 En D Wood
-ans4-which-prefer	Which do you prefer, bread or meat?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Or n1 n4 | n1 Ev Want agent:n2 theme:n3 t:now a:state | n2 En addressee | n3 En D Bread | n4 Ev Want agent:n2 theme:n5 t:now a:state | n5 En D Meat
+ans4-which-prefer	Which do you prefer, salt or grain?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
+ans4-which-prefer	Which would you prefer, wood or iron?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Want agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
+ans4-which-prefer	Which do you prefer, bread or meat?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
 ans4-is-there-in	Is there a smith in the village?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Smith | n2 En D Town given
 ans4-is-there-in	Is there a baker in the forest?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Baker | n2 En D Forest given
 ans4-is-there-in	Is there a well in the village?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Well | n2 En D Town given
@@ -282,18 +284,16 @@ ans6-where-named	Where is the Ember Plow?	correct	new	mcl1 AskWh sp:speaker ad:a
 ans6-way-named	How do I get to Sarner Goods?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En name:0 | n2 En asked | names Sarner Goods
 ans6-way-named	How can I walk to The Ember Plow?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En name:0 | n2 En asked | names Ember Plow
 ans6-way-named	How should I go to Sarner Goods?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En name:0 | n2 En asked | names Sarner Goods
-ans6-far-named	Is The Ember Plow far?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En name:0 | n2 En D Far | names Ember Plow
-ans6-far-named	Is Sarner Goods far from here?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En name:0 | n2 En D Far | names Sarner Goods
-ans6-far-named	Is The Ember Plow far from here?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En name:0 | n2 En D Far | names Ember Plow
 ans6-far-kind	Is the inn far from here?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Inn given | n2 En D Far
 ans6-far-kind	Is the well far from here?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Well given | n2 En D Far
 ans6-far-kind	Is the forge far from here?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Forge given | n2 En D Far
-ans6-do-at-named	What can I do at The Ember Plow?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 place:n3 t:now | n1 En speaker | n2 En asked | n3 En name:0 | names Ember Plow
-ans6-do-at-named	What could I do in Sarner Goods?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 place:n3 t:now | n1 En speaker | n2 En asked | n3 En name:0 | names Sarner Goods
-ans6-do-at-named	What can I do at the Ember Plow?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 place:n3 t:now | n1 En speaker | n2 En asked | n3 En name:0 | names Ember Plow
+ans6-far-kind	Is Sarner Goods far from here?	correct	unread	
+ans6-far-kind	Is The Ember Plow far from here?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En name:0 | n2 En D Far | names The Ember Plow
 ans6-do-at-kind	What can I do at the inn?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 place:n3 m:can | n1 En speaker | n2 En asked | n3 En D Inn given
 ans6-do-at-kind	What could I do at the forge?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 place:n3 m:can | n1 En speaker | n2 En asked | n3 En D Forge given
 ans6-do-at-kind	What can we do in the shop?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 place:n3 m:can | n1 En speaker | n2 En asked | n3 En D Shop given
+ans6-do-at-kind	What can I do at The Ember Plow?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 place:n3 m:can | n1 En speaker | n2 En asked | n3 En name:0 | names The Ember Plow
+ans6-do-at-kind	What could I do in Sarner Goods?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 place:n3 t:now m:can | n1 En speaker | n2 En asked | n3 En name:0 | names Sarner Goods
 how-get-the-job	How do I get the job?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:now m:should | n1 En speaker | n2 En asked | n3 En unknown
 what-must-i-do-to-get-it	What must I do to get the job?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:now m:should | n1 En speaker | n2 En asked | n3 En unknown
 does-it-pay	Does the job pay?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Pay agent:n1 recipient:n2 t:now | n1 En D Job given | n2 En unknown
@@ -323,7 +323,7 @@ what-can-you-tell-me-about	What can you tell me about him?	correct	differs	mcl1 
 what-can-you-tell-me-about	What can you tell me about her?	correct	differs	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En unknown
 what-can-you-tell-me-about	What can you tell me about it?	correct	differs	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En unknown
 who-leads-the-town	Who leads the town?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Mayor given
-who-leads-the-town	Who runs this place?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Mayor given
+who-leads-the-town	Who runs this town?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Mayor given
 who-leads-the-town	Who rules here?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Mayor given
 what-is-there-to-see	What places are there?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D Town given
 what-is-there-to-see	What is there to see in town?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D Town given
@@ -526,9 +526,9 @@ mem-age-mine	Whats my age?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:Dont
 mem-age-mine	What was my age?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 t:now a:state | n1 En speaker | n2 En D Year | n3 En asked
 mem-kin-have	I have a brother.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Brother
 mem-kin-have	He has two children.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En unknown | n2 En D Child x2
-mem-kin-have	You have a sister.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Sibling
+mem-kin-have	You have a sister.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Sister
 mem-kin-ask	Do you have a brother?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Brother
-mem-kin-ask	Do I have a sister?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Sibling
+mem-kin-ask	Do I have a sister?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Sister
 mem-kin-ask	Does she have a son?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En unknown | n2 En D Son
 mem-family-ask	Do you have a family?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Family
 mem-family-ask	Do you have children?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Family
@@ -544,14 +544,14 @@ mem-married-told	I am married.	correct	new	mcl1 Assert sp:speaker ad:addressee c
 mem-married-told	I am not married.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Spouse
 mem-married-told	He is married.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En unknown | n2 En D Spouse
 mem-kin-is	He is my brother.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Brother of:n3 given | n3 En speaker
-mem-kin-is	She is your sister.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Sibling of:n3 given | n3 En addressee
-mem-kin-is	Wina is my sister.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En name:0 | n2 En D Sibling of:n3 given | n3 En speaker | names Wina
+mem-kin-is	She is your sister.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Sister of:n3 given | n3 En addressee
+mem-kin-is	Wina is my sister.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En name:0 | n2 En D Sister of:n3 given | n3 En speaker | names Wina
 mem-kin-of-name	I am Mira's brother.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Brother of:n3 given | n3 En name:0 | names Mira
 mem-kin-of-name	She is Bran's daughter.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Daughter of:n3 given | n3 En name:0 | names Bran
 mem-kin-of-name	He is Ada's husband.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Spouse of:n3 given | n3 En name:0 | names Ada
 mem-kin-is-trade	My brother is a smith.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Brother of:n2 given | n2 En speaker | n3 En D Smith
-mem-kin-is-trade	My sister is a baker.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Sibling of:n2 given | n2 En speaker | n3 En D Baker
-mem-kin-is-trade	Your father was a farmer.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 t:past | n1 En D Parent of:n2 given | n2 En addressee | n3 En D Farmer
+mem-kin-is-trade	My sister is a baker.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Sister of:n2 given | n2 En speaker | n3 En D Baker
+mem-kin-is-trade	Your father was a farmer.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 t:past | n1 En D Father of:n2 given | n2 En addressee | n3 En D Farmer
 mem-trade-by	By trade I am a farmer.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Farmer
 mem-trade-by	By trade I am a baker.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Baker
 mem-trade-by	By trade I am a smith.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Smith
@@ -647,10 +647,13 @@ mem-news-new	What is going on?	correct	differs	mcl1 AskWh sp:speaker ad:addresse
 mem-news-new	What is happening?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen topic:n1 t:now | n1 En asked
 mem-news-happened	What happened here?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen topic:n1 t:now | n1 En asked
 mem-news-happened	What has been happening?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen topic:n1 t:now | n1 En asked
-mem-news-happened	What has happened lately?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen topic:n1 t:now | n1 En asked
+mem-news-happened	What has happened lately?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen topic:n1 t:now a:done | n1 En asked
 what-happened-to	What happened to you?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen patient:n1 topic:n2 t:past | n1 En addressee | n2 En asked
 what-happened-to	What happened to the baker?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen patient:n1 topic:n2 t:past | n1 En D Baker given | n2 En asked
 what-happened-to	What is the worst thing that happened to you?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen patient:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+nothing-happened-to	Nothing happened to me.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen patient:n1 topic:n2 t:past neg | n1 En speaker | n2 En unknown
+nothing-happened-to	Nothing much happened to me.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen patient:n1 topic:n2 t:past neg | n1 En speaker | n2 En unknown
+nothing-happened-to	Nothing has happened to me.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen patient:n1 topic:n2 t:past neg | n1 En speaker | n2 En unknown
 mem-news-any	Any news?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D News given | n2 En asked
 mem-news-any	Any word from town?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D News given | n2 En asked
 mem-news-any	Any gossip around here?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D News given | n2 En asked
@@ -670,7 +673,7 @@ mem-deed-what-theme	What did I sell yesterday?	correct	same	mcl1 AskWh sp:speake
 mem-deed-what-theme	What did I take?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Take agent:n1 theme:n2 t:past | n1 En speaker | n2 En asked
 mem-deed-what-patient	What did I kill?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Kill agent:n1 patient:n2 t:past | n1 En speaker | n2 En asked
 mem-deed-what-patient	What did I kill yesterday?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Kill agent:n1 patient:n2 time:n3 t:past | n1 En speaker | n2 En asked | n3 En D Yesterday
-mem-deed-what-patient	What did I hit?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 t:past | n1 En speaker | n2 En asked
+mem-deed-what-patient	What did I hit?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hit agent:n1 patient:n2 t:past | n1 En speaker | n2 En asked
 mem-deed-who-patient	Who did I kill?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Kill agent:n1 patient:n2 t:past | n1 En speaker | n2 En asked
 mem-deed-who-patient	Who did I meet?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Meet agent:n1 patient:n2 t:past | n1 En speaker | n2 En asked
 mem-deed-who-patient	Who did I meet yesterday?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Meet agent:n1 patient:n2 time:n3 t:past | n1 En speaker | n2 En asked | n3 En D Yesterday
@@ -863,7 +866,7 @@ mem-my-deed-last	I lost my axe last month.	correct	new	mcl1 Assert sp:speaker ad
 mem-kin-either	Do you have any brothers or sisters?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Family
 mem-kin-either	Do you have any sons or children?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Family
 mem-kin-about	What about your family?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Family
-mem-pastime-what	What are your hobbies?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
+mem-pastime-what	What are your hobbies?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Pastime of:n3 | n3 En addressee
 mem-heard-of	Have you heard of dragons?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hear agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Dragon q:Plural
 mem-heard-of	Have you ever heard of the king?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hear agent:n1 theme:n2 t:past | n1 En addressee | n2 En D King given
 mem-heard-of	Have you heard of the mill?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hear agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Mill given
@@ -987,8 +990,6 @@ about-a-trade	Tell me about the smith.	correct	differs	mcl1 AskWh sp:speaker ad:
 about-a-trade	Tell me more about the baker.	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En D Baker given | n4 En asked
 is-that-so	Really?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Sure
 is-that-so	Is that true?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Sure
-is-that-so	How do you know that?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Sure
-is-that-so	Who says so?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Sure
 a-reaction	Great.	correct	new	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 a-reaction	Wonderful.	correct	new	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 a-reaction	Maybe.	correct	new	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
@@ -1053,10 +1054,10 @@ will-you-see	Will you see the mill?	correct	same	mcl1 AskIf sp:speaker ad:addres
 will-you-need	Will you need help?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Need agent:n1 theme:n2 t:fut | n1 En addressee | n2 En D Help
 will-you-need	Will you need bread?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Need agent:n1 theme:n2 t:fut | n1 En addressee | n2 En D Bread
 will-you-need	Will you need an axe?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Need agent:n1 theme:n2 t:fut | n1 En addressee | n2 En D Axe
-request-thing	Could you carry this basket for me?	correct	differs	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 t:now m:can | n1 En addressee | n2 En D Basket given | n3 En speaker
+request-thing	Could you carry this basket for me?	correct	differs	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 beneficiary:n4 t:now m:can | n1 En addressee | n2 En D Basket given | n3 En unknown | n4 En speaker
 request-thing	Will you cut some wood?	correct	same	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Cut agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
 can-you-at-all	Can you read?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Read agent:n1 t:now m:can | n1 En addressee
-can-you-at-all	Can you cook?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 t:now m:can | n1 En addressee | n2 En unknown
+can-you-at-all	Can you cook?	correct	unread	
 can-you-at-all	Could you build?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Build agent:n1 t:now m:can | n1 En addressee
 offer-can	I can cut wood.	correct	same	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Cut agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Wood
 offer-can	I can carry things.	correct	differs	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 t:now m:can | n1 En speaker | n2 En D Thing q:Plural | n3 En unknown
@@ -1096,16 +1097,41 @@ wait-a-moment	Wait a moment.	correct	differs	mcl1 Request sp:speaker ad:addresse
 did-you-hear	Did you hear me?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hear agent:n1 theme:n2 t:past | n1 En addressee | n2 En unknown
 did-you-hear	Did you hear what I said?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hear agent:n1 theme:n2 t:past | n1 En addressee | n2 En unknown
 did-you-hear	did you hear me	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hear agent:n1 theme:n2 t:past | n1 En addressee | n2 En unknown
+which-of-two-meant	Do you mean Bedre Harlley or Bedre Brantham?	correct	new	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Op Or n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En name:0 | n3 En unknown | n4 Ev Be theme:n5 quality:n6 | n5 En name:1 | n6 En unknown | names Bedre Harlley,Bedre Brantham
+i-said-hello	I said hello.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Greet agent:n1 t:past | n1 En speaker
 ask-again	Repeat that.	correct	same	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
 ask-again	Sorry, could you repeat that?	correct	same	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
 ask-again	Can you say it once more, please?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
 did-you-take-it-in	Do you know what I mean?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 Nx 0+0
 did-you-take-it-in	You understand me?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 Nx 0+0
 did-you-take-it-in	Do you see what I mean?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 Nx 0+0
-what-do-you-mean	What do you mean by that?	correct	new	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
-what-do-you-mean	What did you mean by that?	correct	new	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+what-do-you-mean	What do you mean?	correct	same	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+what-do-you-mean	What did you mean?	correct	new	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+what-do-you-mean-by-that	What do you mean by that?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Mean agent:n1 theme:n2 topic:n3 t:now | n1 En addressee | n2 En asked | n3 En D Thing given
+what-do-you-mean-by-that	What did you mean by that?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Mean agent:n1 theme:n2 topic:n3 t:now | n1 En addressee | n2 En asked | n3 En D Thing given
+promise-not-tell	I won't tell anyone.	correct	new	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:fut neg | n1 En speaker | n2 En D Person | n3 Nx 0+0
+promise-not-to-tell	I promise not to tell.	correct	new	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:fut neg | n1 En speaker | n2 En D Person | n3 Nx 0+0
+who-work-with	Who do you work with?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
+thing-broke	My axe broke.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Break theme:n1 t:past | n1 En D Axe of:n2 given | n2 En speaker
+thing-broke	Kana's axe broke.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Break theme:n1 t:past | n1 En D Axe of:n2 given | n2 En name:0 | names Kana
+made-up-with	I made up with Wiric.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Forgive agent:n1 patient:n2 t:past | n1 En speaker | n2 En name:0 | names Wiric
+at-odds	Kana and Wiric are at odds.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 t:now a:state | n1 En name:0 | n2 En name:1 | names Kana,Wiric
+who-stole-from	Who stole from you?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En asked | n2 En unknown | n3 En addressee
+cannot-promise-that	I can't promise that.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Promise agent:n1 recipient:n2 topic:n3 m:can neg | n1 En speaker | n2 En addressee | n3 Nx 0+0
+can-not-promise-that	I can not promise that.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Promise agent:n1 recipient:n2 topic:n3 m:can neg | n1 En speaker | n2 En addressee | n3 Nx 0+0
+i-do-not-lie	I don't lie.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 t:now neg | n1 En speaker | n2 En unknown
+miss-why	Nobody told me why.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past neg | n1 En unknown | n2 En speaker | n3 Nx 0+0
+miss-where	I don't know where.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Place
+miss-who	I don't know who.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Person
+miss-when	I don't know when.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Day
+miss-long	I don't know how long.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Duration
+miss-much	I don't know how much.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Coin
+miss-not-yet	Nobody knows that yet.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:fut neg | n1 En unknown | n2 Nx 0+0
+miss-we-see	We will see.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:fut | n1 En speaker | n2 En unknown
+miss-not-say	I couldn't say.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 m:can neg | n1 En speaker | n2 Nx 0+0
+miss-no-idea	I have no idea.	correct	unread	
 guide-me	Could you guide me?	correct	differs	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Guide agent:n1 patient:n2 | n1 En addressee | n2 En speaker
-guide-me	Can you lead me?	correct	differs	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En addressee | n2 En speaker
+guide-me	Can you lead me?	correct	differs	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lead agent:n1 theme:n2 | n1 En addressee | n2 En speaker
 guide-me	Will you escort me?	correct	differs	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En addressee | n2 En speaker
 show-around	Could you show me around?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En addressee | n2 En speaker
 show-around	Will you show me around here?	correct	differs	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En addressee | n2 En speaker
@@ -1179,7 +1205,7 @@ do-not-move	Do not stir.	correct	differs	mcl1 Request sp:speaker ad:addressee c:
 stay-there	Stay.	correct	same	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Stay agent:n1 place:n2 | n1 En addressee | n2 En unknown
 stay-there	Stay there.	correct	same	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Stay agent:n1 place:n2 | n1 En addressee | n2 En unknown
 stay-there	Hold still.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Stay agent:n1 place:n2 | n1 En addressee | n2 En unknown
-who-will-theme	Who will bring the wood?	correct	unread	
+who-will-theme	Who will bring the wood?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 t:fut | n1 En asked | n2 En D Wood given | n3 En unknown
 who-will-theme	Who will sell my axe?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:fut | n1 En asked | n2 En D Axe of:n3 given | n3 En speaker
 who-will-theme	Who will make bread?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Make agent:n1 theme:n2 t:fut | n1 En asked | n2 En D Bread
 who-will-theme	Who will kill the boar?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En asked | n2 En D Boar given
@@ -1274,7 +1300,8 @@ keep-secret	Can you keep a secret?	correct	new	mcl1 AskIf sp:speaker ad:addresse
 keep-secret	Could you keep it to yourself?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Not n1 | n1 Ev Tell agent:n2 recipient:n3 topic:n4 t:fut | n2 En addressee | n3 En D Person | n4 Nx 0+0
 what-is-this-building	What is this building?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Place given | n2 En asked
 what-is-this-building	What is that building?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Place given | n2 En asked
-hiding-from-me	You are hiding something from me.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Conceal agent:n1 theme:n2 t:now a:ong | n1 En addressee | n2 En D Thing
+hiding-from-me	You are hiding something from me.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Conceal agent:n1 theme:n2 recipient:n3 t:now a:ong | n1 En addressee | n2 En D Thing | n3 En speaker
+hiding-from-me	I think you are hiding something from me.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Conceal agent:n1 theme:n2 recipient:n3 t:now a:ong | n1 En addressee | n2 En D Thing | n3 En speaker
 have-what-would-you-give	I have two hides, how much would you give me?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 t:now | n1 En addressee | n2 En D Hide x2 | n3 En speaker | n4 En asked
 have-what-would-you-give	I have a hide, how much will you give me for it?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 t:now | n1 En addressee | n2 En D Hide | n3 En speaker | n4 En asked
 who-founded-town	Who founded this town?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Build agent:n1 theme:n2 t:past | n1 En asked | n2 En D Town given
@@ -1287,6 +1314,7 @@ i-will-think-about	I will think about it.	correct	new	mcl1 Promise sp:speaker ad
 i-will-be-careful	I'll be careful.	correct	new	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 i-will-come-back	I'll come back later.	correct	new	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Return agent:n1 t:fut | n1 En speaker
 i-will-come-back	I will come back.	correct	new	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Return agent:n1 t:fut | n1 En speaker
+i-will-come-back	I will come back tomorrow with the money.	correct	new	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Return agent:n1 t:fut | n1 En speaker
 good-to-know	Good to know.	correct	new	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 not-much	That's not much.	correct	new	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En speaker | n2 En unknown
 anything-i-can-do	Is there anything I can do?	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Work
@@ -1297,11 +1325,147 @@ how-long-does-it-take	How long does it take?	correct	new	mcl1 AskWh sp:speaker a
 is-it-any-good	Is the inn any good?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Inn given | n2 En D Good
 safe-at-night	Is it safe at night?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:now a:state | n1 En D Town given | n2 En D Night | n3 En D Safe
 safe-at-night	Is it dangerous at night?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:now a:state | n1 En D Town given | n2 En D Night | n3 En D Dangerous
+want-to-report	I want to report a crime.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En speaker | n2 En addressee | n3 En D Trouble
+want-to-report	I would like to report a theft.	unread	unread	
+what-did-do-to	What did Lemon do to you?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 patient:n2 theme:n3 t:past | n1 En name:0 | n2 En addressee | n3 En asked | names Lemon
+what-did-do-to	What did I do to you?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 patient:n2 theme:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+what-did-do-to	What did you do to him?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 patient:n2 theme:n3 t:past | n1 En addressee | n2 En unknown | n3 En asked
 which-god-pray	Which god do you pray to?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Pray agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
 wonder-open	I wonder whether the shop is still open.	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev BusinessOpen theme:n1 t:now a:state | n1 En D Shop given
 wonder-open	I wonder if the inn is open.	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev BusinessOpen theme:n1 t:now a:state | n1 En D Inn given
 all-right-to-wait	Would it be all right if I waited here?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Stay agent:n1 place:n2 t:now m:may | n1 En speaker | n2 En unknown
 all-right-to-wait	Would it be all right if I waited here until the rain stops?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Stay agent:n1 place:n2 t:now m:may | n1 En speaker | n2 En unknown
+is-there-anyone-you	Is there anyone you like?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 patient:n2 t:now | n1 En addressee | n2 En asked
+is-there-anyone-you	Is there somebody you hate?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Hate agent:n1 patient:n2 t:now | n1 En addressee | n2 En asked
+is-there-anyone-you-do-not	Is there anyone you don't like?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Not n1 | n1 Ev Like agent:n2 patient:n3 t:now | n2 En addressee | n3 En asked
+know-anyone-with	Do you know anyone with a spare room?	broken	unread	
+know-anyone-with	Do you know somebody with a cart?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Cart
+is-anyone-doing	Is anybody selling wood?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:now a:ong | n1 En asked | n2 En D Wood
+is-anyone-doing	Is anyone working at the mill?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 place:n2 t:now a:ong | n1 En asked | n2 En D Mill given
+is-anyone-trying	Is anybody trying to help the miller?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Aid agent:n1 recipient:n2 t:now a:ong | n1 En asked | n2 En D Miller given
+who-does-the-most	Who drinks the most?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Drink agent:n1 t:now | n1 En asked
+who-does-the-most	Who buys the most from you?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:now | n1 En asked | n2 En unknown | n3 En addressee
+who-else-modal	Who else might buy an axe?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 t:now m:may | n1 En asked | n2 En D Axe
+who-else-modal	Who else can help me?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En asked | n2 En speaker
+what-do-people-think	What do the others think about it?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Believes n1 n2 | n1 En D Person x2 | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En unknown | n4 En asked
+what-do-people-think	What do the neighbours think?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Believes n1 n2 | n1 En D Person x2 | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En unknown | n4 En asked
+tell-what-you-know	Tell me what you know about the smith.	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En D Smith given | n4 En asked
+tell-what-you-know	Tell me everything you know about the mill.	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En D Mill given | n4 En asked
+what-does-look-like	What does the warden look like?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Warden given | n2 En asked
+what-does-look-like	What do the houses look like?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Home given | n2 En asked
+what-was-like-when	What was the town like when you were young?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:past a:state | n1 En D Town given | n2 En asked
+what-was-like-when	What was the king like?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:past a:state | n1 En D King given | n2 En asked
+what-remember-from-young	What do you remember best from your childhood?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Earlier
+what-remember-from-young	What do you remember of your youth?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Earlier
+worst-thing-happened	What is the worst thing that ever happened to you?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen patient:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+worst-thing-happened	What is the best thing that happened to you?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen patient:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+is-as-quality-as	Is the inn as big as the shop?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Inn given | n2 En D Big
+is-as-quality-as	Is the smith here as strong as you?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Smith given | n2 En D Strong
+can-people-change	Do you think the smith can help me?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En D Smith given | n2 En speaker
+can-people-change	Do you think people can change?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Change agent:n1 t:now m:can | n1 En D Person q:Plural
+can-people-change	Do you think the smith will come tomorrow?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:fut | n1 En D Smith given | n2 En unknown | n3 En D Tomorrow
+think-it-will-rain	Do you think it will rain?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:fut a:state | n1 En unknown | n2 En D Rain given
+how-much-would-i	How much would you charge?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Charge agent:n1 amount:n2 t:fut | n1 En addressee | n2 En asked
+how-much-would-i	How much would I earn?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Earn agent:n1 amount:n2 t:fut | n1 En speaker | n2 En asked
+how-much-would-i	How much will you pay me?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:fut | n1 En addressee | n2 En speaker | n3 En asked
+how-much-do-i-owe	How much do I owe you?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Owe agent:n1 recipient:n2 amount:n3 t:now a:state | n1 En speaker | n2 En addressee | n3 En asked
+pay-me-back-when	Pay me back when you can.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
+pay-me-back-when	Pay me back.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
+what-should-buy-as-gift	What should I give the smith as a gift?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En D Smith given | n2 En asked
+sorry-for-thing	Sorry about my words.	correct	new	mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+sorry-for-thing	I am sorry for that.	correct	new	mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+sorry-for-thing	Sorry about the door.	correct	new	mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+sorry-for-what-i-did	I am sorry about what I did.	correct	new	mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+sorry-for-deed	I am sorry for what I said earlier.	correct	unread	
+sorry-for-deed	Sorry for what I said.	correct	new	mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+sorry-then-be	I am sorry, that was rude.	correct	new	mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:past | n1 En unknown | n2 En D Rude
+sorry-then-be	Sorry, I was wrong.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:past | n1 En speaker | n2 En D Wrong
+sorry-then-deed	Sorry, I broke it.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ruin agent:n1 theme:n2 t:past | n1 En speaker | n2 En unknown
+sorry-then-modal	Sorry, I should not have said that.	correct	unread	
+sorry-then-did-not	Sorry, I did not mean that.	correct	new	mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+accept-my-apology	Do you accept my apology?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Forgive agent:n1 patient:n2 t:now | n1 En addressee | n2 En speaker
+accept-my-apology	Will you accept my apology?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Forgive agent:n1 patient:n2 t:now | n1 En addressee | n2 En speaker
+give-or-will-hurt	Give them to me or I will hurt you.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op Or n1 n4 | n1 Ev Attack agent:n2 patient:n3 t:fut | n2 En speaker | n3 En addressee | n4 Ev Give agent:n3 theme:n5 recipient:n2 t:fut | n5 En D Person x2 given
+give-or-will-hurt	Give the money to me or I will kill you.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op Or n1 n4 | n1 Ev Attack agent:n2 patient:n3 t:fut | n2 En speaker | n3 En addressee | n4 Ev Give agent:n3 theme:n5 recipient:n2 t:fut | n5 En D Coin given
+why-look-at-me	Why do you look at me like that?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Look agent:n1 theme:n2 cause:n3 t:now | n1 En addressee | n2 En speaker | n3 En asked
+why-look-at-me	Why are you looking at me?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Look agent:n1 theme:n2 cause:n3 t:now | n1 En addressee | n2 En speaker | n3 En asked
+your-secret-is-safe	Your secret is safe with me.	correct	new	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Ev Tell agent:n2 recipient:n3 topic:n4 t:fut | n2 En speaker | n3 En D Person | n4 Nx 0+0
+your-secret-is-safe	It is safe with me.	correct	new	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Ev Tell agent:n2 recipient:n3 topic:n4 t:fut | n2 En speaker | n3 En D Person | n4 Nx 0+0
+know-each-other	Do you know each other?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 En unknown
+know-each-other	Do you two know each other well?	correct	unread	
+are-people-good-together	Are people good to each other?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Person q:Plural | n2 En D Good
+then-what-happened	And then what happened?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen topic:n1 t:past | n1 En asked
+then-what-happened	What happened next?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen topic:n1 t:past | n1 En asked
+then-what-happened	What happened then?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen topic:n1 t:past | n1 En asked
+what-if-gets	What if the smith gets angry?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.open n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now | n2 En D Smith given | n3 En D Angry | n4 Ev Do agent:n5 theme:n6 t:fut | n5 En addressee | n6 En asked
+what-did-i-say-i-would	What did I say I would do?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Promise agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+who-did-i-say	Who did I say I was?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En asked
+remember-what-we	Do you remember what we agreed on?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Promise agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 En asked
+remember-what-we	Do you remember our plan?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Promise agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 En asked
+tell-my-regards	Say hello to the smith from me.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Greet agent:n1 recipient:n2 | n1 En addressee | n2 En D Smith given
+tell-my-regards	Give my regards to the smith.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Greet agent:n1 recipient:n2 | n1 En addressee | n2 En D Smith given
+same-to-warden	Would you tell the warden the same thing?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Warden given | n3 Nx 0+0
+what-is-on-the-way	What will I pass on the way?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev See agent:n1 theme:n2 t:fut | n1 En speaker | n2 En asked
+have-one-made	How long does it take to make one?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 t:now | n1 En unknown | n2 En D Duration | n3 En asked
+have-one-made	How long does it take you to make a basket?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 t:now | n1 En unknown | n2 En D Duration | n3 En asked
+which-one-favourite	Which one is your favourite?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En asked
+which-one-favourite	What is your favourite?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En asked
+what-is-your-favourite-kind	What is your favourite food?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Rel n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Food | n3 En asked | n4 Ev Like agent:n5 theme:n2 t:now | n5 En addressee
+what-is-your-favourite-kind	Which is your favourite season?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Rel n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Season | n3 En asked | n4 Ev Like agent:n5 theme:n2 t:now | n5 En addressee
+what-is-your-favourite-kind	What is your favourite animal?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Rel n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Animal | n3 En asked | n4 Ev Like agent:n5 theme:n2 t:now | n5 En addressee
+which-do-you-like-best	Which season do you like best?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Rel n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Season | n3 En asked | n4 Ev Like agent:n5 theme:n2 t:now | n5 En addressee
+which-do-you-like-best	What food do you like most?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Rel n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Food | n3 En asked | n4 Ev Like agent:n5 theme:n2 t:now | n5 En addressee
+what-else-know	What else would you like to know?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Know agent:n1 topic:n3 t:fut | n3 En asked
+guess-who-i-am	Guess who I am.	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En asked
+what-would-it-take	What would it take?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Want agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En asked
+i-made-it-up	I made it up.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 t:past | n1 En speaker | n2 En addressee
+i-made-it-up	I made it all up.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 t:past | n1 En speaker | n2 En addressee
+going-to-statement	I am going to kill the boar.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given
+going-to-statement	He is going to sell the mill.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:fut | n1 En unknown | n2 En D Mill given
+going-to-question	Are you going to tell the warden?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:fut | n1 En addressee | n2 En D Warden given | n3 En unknown
+going-to-question	Is he going to sell the mill?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:fut | n1 En unknown | n2 En D Mill given
+what-going-to	What are you going to sell?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:fut | n1 En addressee | n2 En asked
+what-going-to	Who are you going to help?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Aid agent:n1 recipient:n2 t:fut | n1 En addressee | n2 En asked
+keeps-doing	The boar keeps eating my apples.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:now a:hab | n1 En D Boar given | n2 En D Apple of:n3 given | n3 En speaker
+who-to-beware	Who should I be careful of?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Dangerous
+best-customers	Who are your best customers?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:now | n1 En asked | n2 En unknown | n3 En addressee
+best-customers	Who are your customers?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:now | n1 En asked | n2 En unknown | n3 En addressee
+tell-something-so	Tell me something funny.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 Nx 0+0
+tell-something-so	Tell me something strange.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 Nx 0+0
+do-not-tell-that	Don't tell the smith I asked.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Ev Tell agent:n2 recipient:n3 topic:n4 | n2 En addressee | n3 En D Smith given | n4 Nx 0+0
+do-not-tell-that	Do not tell the warden what I said.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Ev Tell agent:n2 recipient:n3 topic:n4 | n2 En addressee | n3 En D Warden given | n4 Nx 0+0
+tell-i-said-hi	Tell the smith I said hello.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Greet agent:n1 recipient:n2 | n1 En addressee | n2 En D Smith given
+leave-you-alone	Fine, I'll leave you alone.	correct	new	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+leave-you-alone	I will leave you to it.	correct	new	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+eyes-open	I'll keep my eyes open.	correct	new	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+pay-you-more	I can pay you more.	correct	new	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:fut | n1 En speaker | n2 En addressee
+pay-you-more	I can pay you more than he does.	correct	new	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:fut | n1 En speaker | n2 En addressee
+ever-happened-to-like	Has anything like that ever happened to you?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen patient:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+ever-happened-to-like	Has something like this happened to the smith?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen patient:n1 topic:n2 t:past | n1 En D Smith given | n2 En asked
+what-colour-is	What colour is the door?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Door given | n2 En asked
+what-colour-is	What size is the table?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Table given | n2 En asked
+why-say-so-then	Why does the warden say so?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 cause:n2 topic:n3 t:now | n1 En D Warden given | n2 En asked | n3 Nx 0+0
+one-or-the-other	Bread or meat?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Or n1 n4 | n1 Ev Want agent:n2 theme:n3 t:now a:state | n2 En addressee | n3 En D Bread | n4 Ev Want agent:n2 theme:n5 t:now a:state | n5 En D Meat
+one-or-the-other	Water or milk?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Or n1 n4 | n1 Ev Want agent:n2 theme:n3 t:now a:state | n2 En addressee | n3 En D Milk | n4 Ev Want agent:n2 theme:n5 t:now a:state | n5 En D Water
+know-somebody-who-will	Do you know someone who will help me?	correct	unread	
+know-somebody-who-will	Do you know anybody who will buy it?	correct	unread	
+know-somebody-who-will-not	Do you know someone who will not forgive you?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Rel n1 n4 | n1 Ev Know agent:n2 topic:n3 t:now a:state | n2 En addressee | n3 En D Person | n4 Op Not n5 | n5 Ev Forgive agent:n3 patient:n2 t:fut
+is-there-anyone-who	Is there anyone who sells rope?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:now | n1 En asked | n2 En D Rope
+is-there-anyone-who-modal	Is there anyone who can help me?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En asked | n2 En speaker
+an-amount-please	A few apples, please.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Apple q:Plural | n3 En speaker
+an-amount-please	A cup of water, please.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Water | n3 En speaker
+are-you-two-friends	Are you two friends?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 side:n3 t:now a:state | n1 En addressee | n2 En D Friend | n3 En unknown
+are-you-two-friends	Are the two of you friends?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 side:n3 t:now a:state | n1 En addressee | n2 En D Friend | n3 En unknown
+are-you-two-friends	Are you two good friends?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 side:n3 t:now a:state | n1 En addressee | n2 En D Friend | n3 En unknown
+are-you-and-one-friends	Are you and the smith friends?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 side:n3 t:now a:state | n1 En addressee | n2 En D Friend | n3 En D Smith given
+are-you-and-one-friends	Are you and Ada good friends?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 side:n3 t:now a:state | n1 En addressee | n2 En D Friend | n3 En name:0 | names Ada
+order-measure-alone	A cup of ale, please.	unread	unread	
+order-measure-alone	A cup of your ale, please.	unread	unread	
+order-measure-alone	A bowl of your soup, please.	correct	unread	
+order-measure-yours	Can I have a cup of your ale?	unread	unread	
+order-measure-yours	I will have a bowl of your soup.	correct	unread	
+order-here-are-the-coins	Here are the coins.	correct	new	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:fut | n1 En speaker | n2 En D Coin q:Plural | n3 En addressee
+order-here-are-the-coins	Here is your money.	correct	new	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:fut | n1 En speaker | n2 En D Coin | n3 En addressee
 greet-seen	Good to see you.	correct	differs	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En addressee
 greet-seen	Nice to see you again.	correct	differs	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En addressee
 greet-seen	Good to see you again, Ada.	correct	differs	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En addressee
@@ -1332,6 +1496,9 @@ farewell-bye	Bye for now.	correct	same	mcl1 Farewell sp:speaker ad:addressee c:S
 farewell-see	See you.	correct	same	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 farewell-see	Catch you later.	correct	differs	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 farewell-see	I will see you later.	correct	differs	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+farewell-good-day	Thank you, good day.	correct	new	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+farewell-good-day	Well then, good day to you.	correct	new	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+farewell-good-day	Good day to you then.	correct	new	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 farewell-later	Later.	correct	same	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 farewell-later	So long, all.	correct	new	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
 farewell-later	Laters then.	correct	new	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
@@ -1532,7 +1699,7 @@ self-two-states	I am very tired and wet.	correct	new	mcl1 Assert sp:speaker ad:a
 self-two-states	I feel sad and so alone.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En speaker | n3 En D Alone | n4 Ev Be theme:n2 quality:n5 t:now a:state | n5 En D Sad
 self-state-fronted	Today I am exhausted.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:now a:state | n1 En speaker | n2 En D Today | n3 En D Tired
 self-state-fronted	Tonight I feel worn out.	correct	unread	
-self-state-fronted	Now I am starving.	correct	unread	
+self-state-fronted	Now I am starving.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Hungry
 self-have-time	I have time.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Free
 self-have-time	I have some spare time.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Free
 self-have-time	I have plenty of time today.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:now a:state | n1 En speaker | n2 En D Today | n3 En D Free
@@ -1580,7 +1747,7 @@ judge-are-you-a	Are you a robot?	correct	unread
 judge-are-you-a	Are you a key?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Key
 judge-are-you-a	Are you a phone?	correct	unread	
 judge-is-this-a	Is this a game?	correct	unread	
-judge-is-this-a	Is that a joke?	unread	unread	
+judge-is-this-a	Is that a joke?	broken	unread	
 judge-is-this-a	Was it a knife?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:past a:state | n1 En unknown | n2 En D Knife given
 judge-you-are-a	You are a fool.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Stupid
 judge-you-are-a	You are an idiot.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Stupid
@@ -1698,7 +1865,7 @@ ans-work-need-hands	Do you need a hand?	correct	same	mcl1 AskIf sp:speaker ad:ad
 ans-work-need-hands	Do you need any help?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Help
 ans-work-need-hands	Do you need extra hands?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Need agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Help
 ans-reward-how-much	How much does it pay?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Reward given | n2 En asked
-ans-reward-how-much	How much will the job pay?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Reward given | n2 En asked
+ans-reward-how-much	How much will the job pay?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:fut | n1 En D Job given | n2 En unknown | n3 En asked
 ans-reward-how-much	How much does the task pay?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Reward given | n2 En asked
 ans-reward-what	What does it pay?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Reward given | n2 En asked
 ans-reward-what	What will the work pay?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Reward given | n2 En asked
@@ -1831,7 +1998,7 @@ ans-price-how-much-does	How much does salt cost?	correct	same	mcl1 AskWh sp:spea
 ans-price-how-much-does	How much do candles cost?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Candle q:Plural | n2 En asked
 ans-price-how-much-does	How much does a hammer cost?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Hammer | n2 En asked
 ans-price-you-want	How much do you want for bread?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Bread | n2 En asked
-ans-price-you-want	How much will you charge for apples?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Apple q:Plural | n2 En asked
+ans-price-you-want	How much will you charge for apples?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Charge agent:n1 purpose:n2 amount:n3 t:fut | n1 En addressee | n2 En D Apple q:Plural | n3 En asked
 ans-price-you-want	How much do you ask for the hammer?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Hammer given | n2 En asked
 ans-price-worth-much	How much is bread worth?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Bread | n2 En asked
 ans-price-worth-much	How much is the hammer worth?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Cost theme:n1 amount:n2 t:now a:state | n1 En D Hammer given | n2 En asked
@@ -2078,12 +2245,19 @@ how-so	How so?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None 
 something-to-sell	I have something to sell.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Sell agent:n1 theme:n3 t:now | n3 En D Thing
 how-long-will	How long will it take?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Distance given | n2 En asked
 like-it-here	Do you like it here?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 patient:n2 t:now | n1 En addressee | n2 En D Town given
-what-for-fun	What do you do for fun?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
-what-for-fun	What do you do in your spare time?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
-what-for-fun	What do you do for pleasure?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
-have-hobbies	Do you have any hobbies?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
-have-hobbies	Do you have a hobby?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
-have-hobbies	Do you have any pastimes?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked
+what-for-fun	What do you do for fun?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Pastime of:n3 | n3 En addressee
+what-for-fun	What do you do in your spare time?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Pastime of:n3 | n3 En addressee
+what-for-fun	What do you do for pleasure?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Pastime of:n3 | n3 En addressee
+what-like-doing	What do you like to do?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Pastime of:n3 | n3 En addressee
+what-like-doing	What do you like doing?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Pastime of:n3 | n3 En addressee
+what-like-doing	What do you like to do in your free time?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Pastime of:n3 | n3 En addressee
+what-like-doing	What do you enjoy doing?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Pastime of:n3 | n3 En addressee
+have-hobbies	Do you have any hobbies?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Pastime
+have-hobbies	Do you have a hobby?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Pastime
+have-hobbies	Do you have any pastimes?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Pastime
+what-enjoy-doing	What do you enjoy doing?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Pastime of:n3 | n3 En addressee
+how-spend-evenings	How do you spend your evenings?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Pastime of:n3 | n3 En addressee
+what-is-there	What is there?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En asked | n2 En D Place given
 do-you-feel	Do you feel well?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Feel agent:n1 quality:n2 t:now | n1 En addressee | n2 En D Well
 do-you-feel	Do you feel tired?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D Tired
 do-you-feel	Do you feel ill today?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:now a:state | n1 En addressee | n2 En D Today | n3 En D Ill
@@ -2130,14 +2304,14 @@ no-object-statement	She sees no wolf.	correct	new	mcl1 Assert sp:speaker ad:addr
 simple-statement	He eats bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:now | n1 En unknown | n2 En D Bread
 simple-statement	I have bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Bread
 simple-statement	I went to the farm yesterday.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:past | n1 En speaker | n2 En D Farm given | n3 En D Yesterday
-simple-statement	I always eat here.	unread	unread	
+simple-statement	I always eat here.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 t:now | n1 En speaker | n2 En unknown | n3 En unknown
 simple-statement	Kana stole bread from the store.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 place:n4 t:past | n1 En name:0 | n2 En D Bread | n3 En unknown | n4 En D Shop given | names Kana
 simple-statement	I see bread right there.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 place:n3 t:now | n1 En speaker | n2 En D Bread | n3 En unknown
 simple-statement	I saw a boar over there.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 place:n3 t:past | n1 En speaker | n2 En D Boar | n3 En unknown
 do-statement	I don't have bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Bread
 do-statement	I didn't eat yesterday.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 time:n3 t:past neg | n1 En speaker | n2 En unknown | n3 En D Yesterday
 offer-can-for-you	I can kill it for you.	correct	differs	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 beneficiary:n3 t:now m:can | n1 En speaker | n2 En unknown | n3 En addressee
-offer-can-for-you	I can open the door for you.	correct	differs	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Open agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Door given
+offer-can-for-you	I can open the door for you.	correct	differs	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Open agent:n1 theme:n2 beneficiary:n3 t:now m:can | n1 En speaker | n2 En D Door given | n3 En addressee
 offer-can-for-you	I could mend the axe for you.	correct	new	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Repair agent:n1 theme:n2 beneficiary:n3 t:now m:can | n1 En speaker | n2 En D Axe given | n3 En addressee
 modal-statement	He can swim.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Swim agent:n1 t:now m:can | n1 En unknown
 modal-statement	She will bring bread tomorrow.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:fut | n1 En unknown | n2 En D Bread | n3 En unknown | n4 En D Tomorrow
@@ -2147,7 +2321,7 @@ modal-statement	It might rain.	correct	new	mcl1 Assert sp:speaker ad:addressee c
 have-got	I have got work.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Work
 have-got	He has got an axe.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En unknown | n2 En D Axe
 perfect-statement	I have lost my axe.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lose agent:n1 theme:n2 t:now a:done | n1 En speaker | n2 En D Axe of:n1 given
-progressive-statement	I was walking home.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Walk agent:n1 goal:n2 t:past a:ong | n1 En speaker | n2 En D Home
+progressive-statement	I was walking home.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Walk agent:n1 goal:n2 t:past a:ong | n1 En speaker | n2 En D Home given
 progressive-statement	She is baking bread.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 theme:n2 t:now a:ong | n1 En unknown | n2 En D Bread
 passive-statement	Bread is made here.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 theme:n2 place:n3 t:now | n1 En unknown | n2 En D Bread | n3 En unknown
 passive-statement	The wall was built yesterday.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 time:n3 t:past | n1 En unknown | n2 En D Wall given | n3 En D Yesterday
@@ -2156,10 +2330,10 @@ copula-kind-statement	He is my friend.	correct	same	mcl1 Assert sp:speaker ad:ad
 copula-statement	She was at the mill yesterday.	correct	same	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En unknown | n2 En D Mill given | n3 En D Yesterday
 condition-first	If you ask the smith, he will help you.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 t:now | n2 En addressee | n3 En D Smith given | n4 En unknown | n5 Ev Aid agent:n6 recipient:n2 t:fut | n6 En unknown
 condition-order	If you see the smith, tell him I'm at the inn.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n4 | n1 Ev See agent:n2 theme:n3 | n2 En addressee | n3 En D Smith given | n4 Ev Say agent:n2 recipient:n5 topic:n6 | n5 En unknown | n6 Ev Be theme:n7 place:n8 | n7 En speaker | n8 En D Inn given
-condition-question	If I asked, would you help me?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op If.unlikely n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 t:now | n2 En speaker | n3 En unknown | n4 En unknown | n5 Ev Aid agent:n6 recipient:n2 t:now m:can | n6 En addressee
+condition-question	If I asked, would you help me?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op If.unlikely n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 t:past | n2 En speaker | n3 En unknown | n4 En unknown | n5 Ev Aid agent:n6 recipient:n2 t:now m:can | n6 En addressee
 condition-last	He will help you if you ask him.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 t:now | n2 En addressee | n3 En unknown | n4 En unknown | n5 Ev Aid agent:n6 recipient:n2 t:fut | n6 En unknown
 order-condition	Come to the inn if it rains.	unread	unread	
-question-condition	Would you help me if I asked?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op If.unlikely n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 t:now | n2 En speaker | n3 En unknown | n4 En unknown | n5 Ev Aid agent:n6 recipient:n2 t:now m:can | n6 En addressee
+question-condition	Would you help me if I asked?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op If.unlikely n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 t:past | n2 En speaker | n3 En unknown | n4 En unknown | n5 Ev Aid agent:n6 recipient:n2 t:now m:can | n6 En addressee
 question-condition	What happens if someone steals here?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.open n1 n5 | n1 Ev Steal agent:n2 theme:n3 source:n4 t:now | n2 En D Person | n3 En unknown | n4 En unknown | n5 Ev Happen topic:n6 t:now | n6 En asked
 statement-until	I will wait until you come back.	correct	new	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op Before n1 n4 | n1 Ev Stay agent:n2 place:n3 t:fut | n2 En speaker | n3 En unknown | n4 Ev Come agent:n5 goal:n6 t:fut | n5 En addressee | n6 En unknown
 order-until	Wait here until I come back.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op Before n1 n4 | n1 Ev Stay agent:n2 place:n3 | n2 En addressee | n3 En unknown | n4 Ev Come agent:n5 goal:n6 | n5 En speaker | n6 En unknown
@@ -2174,21 +2348,23 @@ until-order	Before you go, eat.	correct	differs	mcl1 Request sp:speaker ad:addre
 after-statement	After you eat, I will go.	correct	same	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op After n1 n4 | n1 Ev Go agent:n2 goal:n3 t:fut | n2 En speaker | n3 En unknown | n4 Ev Eat agent:n5 theme:n6 t:fut | n5 En addressee | n6 En unknown
 after-order	After you eat, come here.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op After n1 n4 | n1 Ev Come agent:n2 goal:n3 | n2 En addressee | n3 En speaker | n4 Ev Eat agent:n2 theme:n5 | n5 En unknown
 since-then	I have lived here since I was a boy.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op After n1 n4 | n1 Ev Live agent:n2 place:n3 t:now a:done | n2 En speaker | n3 En unknown | n4 Ev Be theme:n2 quality:n5 t:past | n5 En D Child
-since-so	I will help you since you asked.	correct	new	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Aid agent:n2 recipient:n3 t:fut | n2 En speaker | n3 En addressee | n4 Ev Ask agent:n3 recipient:n5 topic:n6 t:now | n5 En unknown | n6 En unknown
+since-so	I will help you since you asked.	correct	new	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Aid agent:n2 recipient:n3 t:fut | n2 En speaker | n3 En addressee | n4 Ev Ask agent:n3 recipient:n5 topic:n6 t:past | n5 En unknown | n6 En unknown
 two-deeds-statement	He went to the inn and bought ale.	unread	unread	
 two-deeds-command	Come and see me tomorrow.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Come agent:n2 goal:n3 | n2 En addressee | n3 En unknown | n4 Ev See agent:n2 theme:n5 time:n6 | n5 En speaker | n6 En D Tomorrow
-two-deeds-command	Take the axe and go home.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Go agent:n2 goal:n3 | n2 En addressee | n3 En D Home | n4 Ev Take agent:n2 theme:n5 | n5 En D Axe given
-two-deeds-command	Go home and sleep.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Go agent:n2 goal:n3 | n2 En addressee | n3 En D Home | n4 Ev Sleep agent:n2
+two-deeds-command	Take the axe and go home.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Go agent:n2 goal:n3 | n2 En addressee | n3 En D Home given | n4 Ev Take agent:n2 theme:n5 | n5 En D Axe given
+two-deeds-command	Go home and sleep.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Go agent:n2 goal:n3 | n2 En addressee | n3 En D Home given | n4 Ev Sleep agent:n2
 bare-statement	He helped me find the mill.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 topic:n3 t:past | n1 En unknown | n2 En speaker | n3 Ev Find agent:n2 theme:n4 t:now a:state | n4 En D Mill given
 bare-modal-statement	I can help you find the mill.	correct	new	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 topic:n3 t:now m:can | n1 En speaker | n2 En addressee | n3 Ev Find agent:n2 theme:n4 t:fut | n4 En D Mill given
 bare-modal-question	Can you help me find the mill?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 topic:n3 t:now m:can | n1 En addressee | n2 En speaker | n3 Ev Find agent:n2 theme:n4 | n4 En D Mill given
 bare-command	Help me find the mill.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 Ev Find agent:n2 theme:n4 | n4 En D Mill given
 would-like-to	I would like to buy an axe and a basket.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Op And n3 n5 | n3 Ev Buy agent:n1 theme:n4 t:fut | n4 En D Axe | n5 Ev Buy agent:n1 theme:n6 t:fut | n6 En D Basket
-would-you-like-to	Would you like to buy an axe and a basket?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Op And n3 n5 | n3 Ev Buy agent:n1 theme:n4 t:fut | n4 En D Axe | n5 Ev Buy agent:n1 theme:n6 t:fut | n6 En D Basket
+would-you-like-to	Would you like to buy an axe and a basket?	correct	same	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op And n1 n4 | n1 Ev Buy agent:n2 theme:n3 t:now a:hab | n2 En addressee | n3 En D Axe | n4 Ev Buy agent:n2 theme:n5 t:now a:hab | n5 En D Basket
 told-statement	I like talking to you.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 topic:n2 t:now | n1 En speaker | n2 Ev Talk agent:n1 recipient:n3 t:now | n3 En addressee
 told-statement	He hopes that she is well.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En unknown | n2 Ev Feel agent:n3 quality:n4 t:fut | n3 En unknown | n4 En D Good
 said-statement	He told me that you are the mayor.	correct	same	mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En addressee | n4 En D Mayor given
 said-statement	He says the inn is closed.	correct	same	mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En D Inn given | n4 En D Shut
+passive-told-statement	I was told that the inn serves hot meals.	correct	new	mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Sell agent:n3 theme:n4 t:now | n3 En D Inn given | n4 En D Meal q:Hot q:Plural
+passive-told-statement	I was told that the stranger is a farmer.	correct	new	mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 En D Stranger given | n4 En D Farmer
 told-do-statement	I don't like talking to him.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 topic:n2 t:now neg | n1 En speaker | n2 Ev Talk agent:n1 recipient:n3 t:now | n3 En unknown
 told-do-statement	I don't know that he is here.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Op Knows n2 n3 | n2 En speaker | n3 Ev Be theme:n4 place:n5 t:now a:state | n4 En unknown | n5 En unknown
 told-modal-statement	I can say that he is here.	correct	differs	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:now m:can | n1 En speaker | n2 Ev Be theme:n3 place:n4 t:now a:state | n3 En unknown | n4 En unknown
@@ -2207,7 +2383,7 @@ is-it-so-to-do	Is it hard to find work?	correct	new	mcl1 AskIf sp:speaker ad:add
 feels-so-to-do	I am happy that you came.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 quality:n2 topic:n3 t:now a:state | n1 En speaker | n2 En D Happy | n3 Ev Come agent:n4 goal:n5 t:past | n4 En addressee | n5 En unknown
 feels-so-to-do	He is ready to go.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 quality:n2 topic:n3 t:now a:state | n1 En unknown | n2 En D Ready | n3 Ev Go agent:n1 goal:n4 t:now | n4 En unknown
 feels-so-to-do	I am tired of working.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 quality:n2 topic:n3 t:now a:state | n1 En speaker | n2 En D Tired | n3 Ev Labour agent:n1 t:now
-feel-so-to-do-question	Are you ready to go?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Feel agent:n1 quality:n2 topic:n3 t:now a:state | n1 En addressee | n2 En D Ready | n3 Ev Go agent:n1 goal:n4 t:now | n4 En unknown
+feel-so-to-do-question	Are you ready to go?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op SoThat n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En addressee | n3 En D Ready | n4 Ev Go agent:n2 goal:n5 t:now | n5 En unknown
 told-command	Tell the smith I'm looking for him.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Smith given | n3 Ev Look agent:n4 theme:n5 t:now a:ong | n4 En speaker | n5 En unknown
 told-command	Tell him that I am at the inn.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En unknown | n3 Ev Be theme:n4 place:n5 | n4 En speaker | n5 En D Inn given
 topmost-statement	The mill is the oldest in town.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Mill given | n2 En D Town given | n3 En D Old q:Best
@@ -2226,9 +2402,9 @@ modal-question	Where can I sell apples?	correct	same	mcl1 AskWh sp:speaker ad:ad
 modal-question	May I come in?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 t:now m:may | n1 En speaker | n2 En unknown
 modal-question	Shall I carry it?	correct	same	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 t:fut | n1 En speaker | n2 En unknown | n3 En unknown
 modal-question	Can he swim?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Swim agent:n1 t:now m:can | n1 En unknown
-modal-question	Can I trust him?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Trust of:n3 | n3 En unknown
+modal-question	Can I trust him?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Rely agent:n1 patient:n2 t:now m:can | n1 En speaker | n2 En unknown
 modal-question	Will he come back tomorrow?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:fut | n1 En unknown | n2 En unknown | n3 En D Tomorrow
-modal-question	Who can they trust?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En D Person x2 given | n2 En D Trust of:n3 | n3 En asked
+modal-question	Who can they trust?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Rely agent:n1 patient:n2 t:now m:can | n1 En D Person x2 given | n2 En asked
 modal-question	Where can he sleep?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En unknown | n2 En asked
 how-long-did-question	How long did you wait?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Stay agent:n1 place:n2 time:n3 amount:n4 t:past | n1 En addressee | n2 En unknown | n3 En D Duration | n4 En asked
 how-long-did-question	How long did he work at the mill?	correct	differs	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 place:n2 time:n3 amount:n4 t:past | n1 En unknown | n2 En D Mill given | n3 En D Duration | n4 En asked
@@ -2264,7 +2440,7 @@ passive-modal-statement	Bread will be sold here tomorrow.	correct	new	mcl1 Asser
 passive-subject-question	What was stolen?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En unknown | n2 En asked | n3 En unknown
 passive-subject-question	Who was killed yesterday?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Kill agent:n1 patient:n2 time:n3 t:past | n1 En unknown | n2 En asked | n3 En D Yesterday
 passive-subject-question	What is sold here?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 place:n3 t:now | n1 En unknown | n2 En asked | n3 En unknown
-passive-modal-subject-question	Who can be trusted?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En unknown | n2 En D Trust of:n3 | n3 En asked
+passive-modal-subject-question	Who can be trusted?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Rely agent:n1 patient:n2 t:now m:can | n1 En unknown | n2 En asked
 passive-modal-subject-question	What must be done?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 t:now m:must | n1 En unknown | n2 En asked
 carried-do-question	Do you?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 t:now | n1 En addressee | n2 En unknown
 carried-do-question	Didn't he?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 t:past neg | n1 En unknown | n2 En unknown
@@ -2282,6 +2458,8 @@ what-time-modal-question	What time will he come?	correct	new	mcl1 AskWh sp:speak
 which-do-question	Which axe do you want?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Rel n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Axe | n3 En asked | n4 Ev Want agent:n5 theme:n2 t:now a:state | n5 En addressee
 which-do-question	What bread do you have?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Rel n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Bread | n3 En asked | n4 Ev Have agent:n5 theme:n2 t:now a:state | n5 En addressee
 which-do-question	What kind of bread do you sell?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Rel n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Bread | n3 En asked | n4 Ev Sell agent:n5 theme:n2 t:now | n5 En addressee
+which-do-question-told	Which road do I take to reach the mill?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Rel n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Mill given | n3 En asked | n4 Op SoThat n5 n8 | n5 Ev Take agent:n6 theme:n7 t:now | n6 En speaker | n7 En D Road given | n8 Ev Arrive agent:n6 goal:n2 t:now
+which-do-question-told	What wood do you use to build a house?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Rel n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Home | n3 En asked | n4 Op SoThat n5 n8 | n5 Ev Use agent:n6 theme:n7 t:now | n6 En addressee | n7 En D Wood | n8 Ev Build agent:n6 theme:n2 t:now
 which-modal-question	Which axe can I take?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Rel n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Axe | n3 En asked | n4 Ev Take agent:n5 theme:n2 t:now m:can | n5 En speaker
 which-subject-question	Which smith sells axes?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Rel n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Smith | n3 En asked | n4 Ev Sell agent:n2 theme:n5 t:now | n5 En D Axe q:Plural
 which-subject-question	What man stole the bread?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Rel n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Man | n3 En asked | n4 Ev Steal agent:n2 theme:n5 source:n6 t:past | n5 En D Bread given | n6 En unknown
@@ -2303,7 +2481,7 @@ subject-progressive-question	Who is working here?	correct	differs	mcl1 AskWh sp:
 subject-progressive-question	Who else is staying here?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Stay agent:n1 place:n2 t:now a:ong | n1 En asked | n2 En unknown
 subject-question	Who has the axe?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En asked | n2 En D Axe given
 subject-question	Who bought bread today?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En asked | n2 En D Bread | n3 En D Today
-which-of-two	Who is older, you or the smith?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Or n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Smith given | n3 En D Old | n4 Ev Be theme:n5 quality:n3 t:now a:state | n5 En addressee
+which-of-two	Who is older, you or the smith?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Old q:Better
 which-of-two	Which is more expensive, bread or meat?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Or n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Bread | n3 En D Dear | n4 Ev Be theme:n5 quality:n3 t:now a:state | n5 En D Meat
 subject-copula-question	Who was at the market yesterday?	correct	same	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En asked | n2 En D Market given | n3 En D Yesterday
 command	Give me bread.	correct	differs	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Bread | n3 En speaker
@@ -2321,7 +2499,7 @@ what-noun-is-it	What fish is it?	correct	new	mcl1 AskWh sp:speaker ad:addressee 
 there-is	There is no bread at the inn.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 place:n3 t:now a:state neg | n1 En unknown | n2 En D Bread | n3 En D Inn given
 there-is	There is no bread in the inn.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 place:n3 t:now a:state neg | n1 En unknown | n2 En D Bread | n3 En D Inn given
 there-is	There is no bread.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En unknown | n2 En D Bread
-is-there	Was there any flour here?	correct	unread	
+is-there	Was there any flour here?	correct	differs	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 place:n3 t:past a:state | n1 En unknown | n2 En D Flour | n3 En unknown
 lets	Let's go to the farm.	correct	differs	mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 | n1 En speaker | n2 En D Farm given
 lets	Let's talk about the boar.	correct	differs	mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Boar given
 fronted-time-statement	Tomorrow I'll bring the wood.	correct	same	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood given | n3 En unknown | n4 En D Tomorrow
@@ -2354,6 +2532,183 @@ have-to-statement	You have to leave.	correct	differs	mcl1 Assert sp:speaker ad:a
 offer-shall-i	Shall I sell you two loaves?	correct	differs	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:now | n1 En speaker | n2 En D Bread x2 | n3 En addressee
 offer-shall-i	Shall I give you a candle?	correct	differs	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:now | n1 En speaker | n2 En D Candle | n3 En addressee
 offer-shall-i	Shall I bring you some wood?	correct	differs	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 t:now | n1 En speaker | n2 En D Wood | n3 En addressee
+modal-perfect-statement	I should have said something.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past m:should | n1 En speaker | n2 En D Thing
+modal-perfect-statement	He might have taken the axe.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:past m:may | n1 En unknown | n2 En D Axe given
+modal-perfect-statement	She must have seen the wolf.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past m:must | n1 En unknown | n2 En D Wolf given
+modal-perfect-question	Should I have told you?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past m:should | n1 En speaker | n2 En addressee | n3 En unknown
+modal-perfect-question	Could he have stolen the bread?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past m:can | n1 En unknown | n2 En D Bread given | n3 En unknown
+modal-perfect-question	What should I have done?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 t:past m:should | n1 En speaker | n2 En asked
+modal-perfect-subject-question	Who might have taken them?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Take agent:n1 theme:n2 t:past m:may | n1 En asked | n2 En D Person x2 given
+modal-perfect-subject-question	What could have killed the boar?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Kill agent:n1 patient:n2 t:past m:can | n1 En asked | n2 En D Boar given
+modal-progressive-statement	I might be working tomorrow.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 t:now a:ong m:may | n1 En speaker | n2 En D Tomorrow
+modal-progressive-statement	She will be baking bread.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 theme:n2 t:fut a:ong | n1 En unknown | n2 En D Bread
+modal-progressive-question	Will you be working tomorrow?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 time:n2 t:fut a:ong | n1 En addressee | n2 En D Tomorrow
+modal-progressive-question	Could he be hiding in the inn?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Conceal agent:n1 place:n2 t:now a:ong m:can | n1 En unknown | n2 En D Inn given
+modal-progressive-subject-question	Who will be working tomorrow?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 time:n2 t:fut a:ong | n1 En asked | n2 En D Tomorrow
+perfect-progressive-statement	I have been working here.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 t:now a:doneong | n1 En speaker | n2 En unknown
+perfect-progressive-statement	He has been stealing bread.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:now a:doneong | n1 En unknown | n2 En D Bread | n3 En unknown
+perfect-progressive-question	Have you been waiting for me?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Stay agent:n1 place:n2 beneficiary:n3 t:now a:doneong | n1 En addressee | n2 En unknown | n3 En speaker
+perfect-progressive-question	What have you been doing?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 t:now a:doneong | n1 En addressee | n2 En asked
+perfect-progressive-subject-question	Who has been stealing bread?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:now a:doneong | n1 En asked | n2 En D Bread | n3 En unknown
+modal-subject-question	Who can help me?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En asked | n2 En speaker
+modal-subject-question	Who will come tomorrow?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:fut | n1 En asked | n2 En unknown | n3 En D Tomorrow
+perfect-subject-question	Who has seen him?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev See agent:n1 theme:n2 t:now a:done | n1 En asked | n2 En unknown
+perfect-subject-question	Who has bought an axe?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 t:now a:done | n1 En asked | n2 En D Axe
+passive-perfect-statement	The axe has been stolen.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En unknown | n2 En D Axe given | n3 En unknown
+passive-perfect-statement	The door has been repaired.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Repair agent:n1 theme:n2 t:past | n1 En unknown | n2 En D Door given
+passive-modal-perfect-statement	The wolf might have been killed.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:past m:may | n1 En unknown | n2 En D Wolf given
+passive-modal-perfect-statement	The bread must have been stolen.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past m:must | n1 En unknown | n2 En D Bread given | n3 En unknown
+how-long-have-been-question	How long have you been working with wood?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Labour agent:n1 time:n2 instrument:n3 amount:n4 t:now a:doneong | n1 En addressee | n2 En D Duration | n3 En D Wood | n4 En asked
+how-long-have-been-question	How long have you been waiting?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Stay agent:n1 place:n2 time:n3 amount:n4 t:now a:doneong | n1 En addressee | n2 En unknown | n3 En D Duration | n4 En asked
+do-question-told	What do you need to make bread?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op SoThat n1 n4 | n1 Ev Need agent:n2 theme:n3 t:now a:state | n2 En addressee | n3 En asked | n4 Ev Make agent:n2 theme:n5 t:now | n5 En D Bread
+do-question-told	How do you help people to find work?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op SoThat n1 n5 | n1 Ev Aid agent:n2 recipient:n3 instrument:n4 t:now | n2 En addressee | n3 En D Person q:Plural | n4 En asked | n5 Ev Find agent:n3 theme:n6 t:now a:state | n6 En D Work
+modal-question-told	What can I do to help you?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op SoThat n1 n4 | n1 Ev Do agent:n2 theme:n3 t:now m:can | n2 En speaker | n3 En asked | n4 Ev Aid agent:n2 recipient:n5 t:now | n5 En addressee
+modal-question-told	What should I bring to feed the horse?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op SoThat n1 n5 | n1 Ev Bring agent:n2 theme:n3 goal:n4 t:now m:should | n2 En speaker | n3 En asked | n4 En unknown | n5 Ev Feed agent:n2 patient:n6 t:now | n6 En D Horse given
+perfect-question-told	Have you come to buy bread?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op SoThat n1 n4 | n1 Ev Come agent:n2 goal:n3 t:now a:done | n2 En addressee | n3 En unknown | n4 Ev Buy agent:n2 theme:n5 t:now | n5 En D Bread
+perfect-question-told	Has he asked you to help him?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:now a:done | n1 En unknown | n2 En addressee | n3 Ev Aid agent:n2 recipient:n4 t:now | n4 En unknown
+progressive-question-told	Are you trying to sell it?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Try agent:n1 topic:n2 t:now a:ong | n1 En addressee | n2 Ev Sell agent:n1 theme:n3 t:now | n3 En unknown
+progressive-question-told	Is he waiting to see the mayor?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op SoThat n1 n4 | n1 Ev Stay agent:n2 place:n3 t:now a:ong | n2 En unknown | n3 En unknown | n4 Ev See agent:n2 theme:n5 t:now | n5 En D Mayor given
+going-to-question-told	Are you going to ask him to come?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:fut | n1 En addressee | n2 En unknown | n3 Ev Come agent:n2 goal:n4 t:now | n4 En unknown
+going-to-question-told	What are you going to do to help him?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op SoThat n1 n4 | n1 Ev Do agent:n2 theme:n3 t:fut | n2 En addressee | n3 En asked | n4 Ev Aid agent:n2 recipient:n5 t:now | n5 En unknown
+perfect-statement-told	I have come to buy bread.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op SoThat n1 n4 | n1 Ev Come agent:n2 goal:n3 t:past | n2 En speaker | n3 En unknown | n4 Ev Buy agent:n2 theme:n5 t:now | n5 En D Bread
+perfect-statement-told	He has asked me to help him.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:now a:done | n1 En unknown | n2 En speaker | n3 Ev Aid agent:n2 recipient:n4 t:now | n4 En unknown
+progressive-statement-told	I am trying to sell it.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Try agent:n1 topic:n2 t:now a:ong | n1 En speaker | n2 Ev Sell agent:n1 theme:n3 t:now | n3 En unknown
+progressive-statement-told	She is waiting to see the mayor.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op SoThat n1 n4 | n1 Ev Stay agent:n2 place:n3 t:now a:ong | n2 En unknown | n3 En unknown | n4 Ev See agent:n2 theme:n5 t:now | n5 En D Mayor given
+going-to-statement-told	I am going to teach him to hunt.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Teach agent:n1 recipient:n2 topic:n3 t:fut | n1 En speaker | n2 En unknown | n3 Ev Hunt agent:n2 t:now
+do-question-of-one	Do the people of the inn sell bread?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n3 t:now | n1 En D Person of:n2 given | n2 En D Inn given | n3 En D Bread
+do-question-of-one	Does the man at the mill buy grain?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n3 t:now | n1 En D Man of:n2 given | n2 En D Mill given | n3 En D Grain
+modal-question-of-one	Can the smith at the mill help me?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Aid agent:n1 recipient:n3 t:now m:can | n1 En D Smith of:n2 given | n2 En D Mill given | n3 En speaker
+modal-question-of-one	Will the people in the inn talk to me?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Talk agent:n1 recipient:n3 t:fut | n1 En D Person of:n2 given | n2 En D Inn given | n3 En speaker
+perfect-question-of-one	Has the man at the inn seen the wolf?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev See agent:n1 theme:n3 t:now a:done | n1 En D Man of:n2 given | n2 En D Inn given | n3 En D Wolf given
+progressive-question-of-one	Is that man over there buying bread?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 t:now a:ong | n1 En D Man given | n2 En D Bread
+progressive-question-of-one	Is anyone else on the farm looking for help?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Look agent:n1 theme:n3 t:now a:ong | n1 En D Person of:n2 | n2 En D Farm given | n3 En D Help
+passive-question-of-one	Was the bread from the inn stolen?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Steal agent:n1 theme:n2 source:n4 t:past | n1 En unknown | n2 En D Bread of:n3 given | n3 En D Inn given | n4 En unknown
+do-statement-of-one	The people of the inn do not sell bread.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n3 t:now neg | n1 En D Person of:n2 given | n2 En D Inn given | n3 En D Bread
+modal-statement-of-one	The man at the mill can help you.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n3 t:now m:can | n1 En D Man of:n2 given | n2 En D Mill given | n3 En addressee
+perfect-statement-of-one	The man over there has seen the wolf.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:now a:done | n1 En D Man given | n2 En D Wolf given
+progressive-statement-of-one	The people of the inn are baking bread.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 theme:n3 t:now a:ong | n1 En D Person of:n2 given | n2 En D Inn given | n3 En D Bread
+passive-statement-of-one	The bread from the inn was stolen.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n4 t:past | n1 En unknown | n2 En D Bread of:n3 given | n3 En D Inn given | n4 En unknown
+simple-statement-of-one	The man at the mill sells bread.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n3 t:now | n1 En D Man of:n2 given | n2 En D Mill given | n3 En D Bread
+simple-statement-of-one	The people of the inn helped me.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n3 t:past | n1 En D Person of:n2 given | n2 En D Inn given | n3 En speaker
+copula-question-of-one	Is the water from this well good?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Water of:n2 given | n2 En D Well given | n3 En D Good
+copula-question-of-one	Is that man over there your brother?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Man given | n2 En unknown | n3 En D Brother of:n4 given | n4 En addressee
+copula-statement-of-one	The bread from the inn is good.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Bread of:n2 given | n2 En D Inn given | n3 En D Good
+copula-statement-of-one	That man over there is my brother.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Man given | n2 En D Brother of:n3 given | n3 En speaker
+wh-copula-question-of-one	Who is that man over there?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En asked | n2 En unknown | n3 En D Man given
+wh-copula-question-of-one	What is the house near the mill?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Home of:n2 given | n2 En D Mill given | n3 En asked
+is-there-any	Is there any bread around the inn?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 place:n3 t:now a:state | n1 En unknown | n2 En D Bread | n3 En D Inn given
+is-there-any	Is there an old mill near the town?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 place:n3 t:now a:state | n1 En unknown | n2 En D Mill q:Old | n3 En D Town given
+how-long-it-takes-to	How long does it take to walk to the mill?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Distance given | n2 En D Mill given | n3 En asked
+how-long-it-takes-to	How long would it take you to mend the axe?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Repair agent:n1 theme:n2 time:n3 amount:n4 t:now | n1 En unknown | n2 En D Axe given | n3 En D Duration | n4 En asked
+how-long-it-takes-to	How long does it take to bake bread?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 t:now | n1 En unknown | n2 En D Duration | n3 En asked
+how-long-a-thing-takes-to	How long does an axe take you to make?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Make agent:n1 theme:n2 time:n3 amount:n4 t:now | n1 En unknown | n2 En D Axe | n3 En D Duration | n4 En asked
+how-long-a-thing-takes-to	How long does the bread take to bake?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Make agent:n1 theme:n2 time:n3 amount:n4 t:now | n1 En unknown | n2 En D Bread given | n3 En D Duration | n4 En asked
+how-long-a-thing-takes-to	How long will the axe take to repair?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Repair agent:n1 theme:n2 time:n3 amount:n4 t:now | n1 En unknown | n2 En D Axe given | n3 En D Duration | n4 En asked
+how-long-it-lasts	How long does a candle last?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 t:now a:state | n1 En D Candle | n2 En D Duration | n3 En asked
+how-long-it-lasts	How long do the days last in summer?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 time:n3 amount:n4 t:now a:state | n1 En D Day given | n2 En D Duration | n3 En D Summer | n4 En asked
+how-long-it-lasts	How long does the winter last here?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 place:n3 amount:n4 t:now a:state | n1 En D Winter given | n2 En D Duration | n3 En unknown | n4 En asked
+how-long-the-way-takes	How long does it take to walk from here to the mill?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Distance given | n2 En D Mill given | n3 En asked
+how-long-the-way-takes	How long will it take me to go from here to the inn?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Distance given | n2 En D Inn given | n3 En asked
+how-long-on-foot	How long does it take on foot?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Distance given | n2 En unknown | n3 En asked
+how-long-on-foot	How long would it take you from here?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En D Distance given | n2 En unknown | n3 En asked
+what-is-it-made-of	What is it made of?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Make agent:n1 theme:n2 source:n3 t:now | n1 En unknown | n2 En unknown | n3 En asked
+what-is-it-made-of	What is this axe made of?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Make agent:n1 theme:n2 source:n3 t:now | n1 En unknown | n2 En D Axe given | n3 En asked
+what-is-it-made-of	What are the walls made from?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Make agent:n1 theme:n2 source:n3 t:now | n1 En unknown | n2 En D Wall given | n3 En asked
+copula-question-told	Is the water good to drink?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op SoThat n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Water given | n3 En D Good | n4 Ev Drink agent:n5 t:now | n5 En unknown
+copula-question-told	Are you here to sell bread?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op SoThat n1 n4 | n1 Ev Be theme:n2 place:n3 t:now a:state | n2 En addressee | n3 En unknown | n4 Ev Sell agent:n2 theme:n5 t:now | n5 En D Bread
+copula-question-told	Is the bread safe to eat?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op SoThat n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Bread given | n3 En D Safe | n4 Ev Eat agent:n5 theme:n6 t:now | n5 En unknown | n6 En unknown
+copula-question-of-one-told	Is the water from this well good to drink?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op SoThat n1 n5 | n1 Ev Be theme:n2 quality:n4 t:now a:state | n2 En D Water of:n3 given | n3 En D Well given | n4 En D Good | n5 Ev Drink agent:n6 t:now | n6 En unknown
+copula-statement-told	I am not here to steal bread.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op SoThat n1 n4 | n1 Ev Be theme:n2 place:n3 t:now a:state neg | n2 En speaker | n3 En unknown | n4 Ev Steal agent:n2 theme:n5 source:n6 t:now | n5 En D Bread | n6 En unknown
+copula-statement-told	The water is good to drink.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op SoThat n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Water given | n3 En D Good | n4 Ev Drink agent:n5 t:now | n5 En speaker
+copula-statement-told	He was there to help the smith.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op SoThat n1 n4 | n1 Ev Be theme:n2 place:n3 t:past | n2 En unknown | n3 En unknown | n4 Ev Aid agent:n5 recipient:n6 t:now | n5 En speaker | n6 En D Smith given
+is-it-so-or-just	Is it true or just talk?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D True
+is-it-so-or-just	Is the bread good or just cheap?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Good
+is-it-so-or-just	Is he sick or just tired?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Ill
+which-is-liked-better	Which do you like better, bread or meat?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Or n1 n4 | n1 Ev Like agent:n2 theme:n3 t:now | n2 En addressee | n3 En D Bread | n4 Ev Like agent:n2 theme:n5 t:now | n5 En D Meat
+which-is-liked-better	What do you like best, the summer or the winter?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Or n1 n4 | n1 Ev Like agent:n2 theme:n3 t:now | n2 En addressee | n3 En D Summer given | n4 Ev Like agent:n2 theme:n5 t:now | n5 En D Winter given
+which-is-liked-better	Which do you like more, wood or stone?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Or n1 n4 | n1 Ev Like agent:n2 theme:n3 t:now | n2 En addressee | n3 En D Stone | n4 Ev Like agent:n2 theme:n5 t:now | n5 En D Wood
+who-is-it-for	Who is the bread for?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Belong theme:n1 recipient:n2 t:now | n1 En D Bread given | n2 En asked
+who-is-it-for	Who are the axes for?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Belong theme:n1 recipient:n2 t:now | n1 En D Axe given | n2 En asked
+who-is-it-for	Who was the letter for?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Belong theme:n1 recipient:n2 t:past | n1 En D Letter given | n2 En asked
+is-it-far-to	Is it far from here to the mill?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Mill given | n2 En D Far
+is-it-far-to	Is it a long walk to the inn?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Inn given | n2 En D Far
+is-it-far-to	Is it a long way from the inn to the well?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Well given | n2 En D Far
+what-does-one-think-of	What does she think of the shrine?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:now | n1 En unknown | n2 En D Shrine given
+what-does-one-think-of	What did he think about my bread?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Like agent:n1 theme:n2 t:past | n1 En unknown | n2 En D Bread of:n3 given | n3 En speaker
+line-after-a-lead	And what did you do yesterday?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Yesterday
+line-after-a-lead	So where is the smith?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Smith given | n2 En asked
+line-after-a-lead	But I have no bread.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Bread
+line-after-an-opening	One more thing, where is the inn?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Inn given | n2 En asked
+line-after-an-opening	To be honest, I have no bread.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Bread
+line-after-an-opening	Listen, the smith is at the inn.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Smith given | n2 En D Inn given
+line-before-a-closing	Where is the smith, do you know?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En D Smith given | n2 En asked
+line-before-a-closing	Why are you sad, if I may ask?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 cause:n2 quality:n3 t:now a:state | n1 En addressee | n2 En asked | n3 En D Sad
+line-before-a-closing	I have no bread, to be honest.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Bread
+statement-to-be-confirmed	You sell bread, is that right?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Bread
+statement-to-be-confirmed	The smith lives here, is that true?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En D Smith given | n2 En unknown
+is-it-true-that	Is it true that the smith sells bread?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:now | n1 En D Smith given | n2 En D Bread
+is-it-true-that	Is it true you killed the wolf?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Kill agent:n1 patient:n2 t:past | n1 En addressee | n2 En D Wolf given
+is-it-true-that	Are you sure that he lives here?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En unknown | n2 En unknown
+question-with-an-answer-offered	Who took the axe, the smith?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Take agent:n1 theme:n2 t:past | n1 En asked | n2 En D Axe given
+question-with-an-answer-offered	Where did you see him, near the inn?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev See agent:n1 theme:n2 place:n3 t:past | n1 En addressee | n2 En unknown | n3 En asked
+question-with-an-answer-offered	What did you do today, anything good?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Do agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Today
+line-with-one-named-again	Do you know Ada, the smith?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 En name:0 | names Ada
+line-with-one-named-again	I want an axe, a small one.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 t:now a:state | n1 En speaker | n2 En D Axe
+line-with-one-named-again	I saw Bran, your brother.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past | n1 En speaker | n2 En name:0 | names Bran
+line-about-a-thing	As for the bread, is it fresh?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Fresh
+line-about-a-thing	Back to the axe, do you sell it?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Axe given
+line-about-a-thing	As for the inn, is the bread good?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bread given | n2 En D Good
+line-about-a-thing-named-first	The smith, where does he live?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En D Smith given | n2 En asked
+line-about-a-thing-named-first	The axe, do you sell it?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Axe given
+line-about-a-thing-named-first	Your brother, is he at home?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n3 t:now a:state | n1 En D Brother of:n2 given | n2 En addressee | n3 En D Home given
+line-about-a-thing-at-a-place-named-first	The boar near the well, is it dangerous?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Boar of:n2 given | n2 En D Well given | n3 En D Dangerous
+line-about-a-thing-at-a-place-named-first	The man at the mill, does he sell grain?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Sell agent:n1 theme:n3 t:now | n1 En D Man of:n2 given | n2 En D Mill given | n3 En D Grain
+two-questions	Did you see it, or did you hear it?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Or n1 n4 | n1 Ev Hear agent:n2 theme:n3 t:past | n2 En addressee | n3 En unknown | n4 Ev See agent:n2 theme:n5 t:past | n5 En unknown
+two-questions	Do you sell bread, or does she sell it?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Or n1 n4 | n1 Ev Sell agent:n2 theme:n3 t:now | n2 En addressee | n3 En D Bread | n4 Ev Sell agent:n5 theme:n6 t:now | n5 En unknown | n6 En unknown
+question-of-two-deeds	Should I leave it, or go after it?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op Or n1 n4 | n1 Ev Go agent:n2 goal:n3 t:now m:should | n2 En speaker | n3 En unknown | n4 Ev Leave agent:n2 source:n5 t:now m:should | n5 En unknown
+question-of-two-deeds	Can you bake bread and sell it?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Make agent:n2 theme:n3 t:now | n2 En addressee | n3 En D Bread | n4 Ev Sell agent:n2 theme:n5 t:now m:can | n5 En unknown
+statement-of-two-deeds	I can bake bread and carry wood.	correct	new	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n5 | n1 Ev Bring agent:n2 theme:n3 goal:n4 t:now m:can | n2 En speaker | n3 En D Wood | n4 En unknown | n5 Ev Make agent:n2 theme:n6 t:now m:can | n6 En D Bread
+statement-of-two-deeds	They sell bread and buy wood.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Buy agent:n2 theme:n3 t:now | n2 En D Person x2 given | n3 En D Wood | n4 Ev Sell agent:n5 theme:n6 t:now | n5 En D Person x2 given | n6 En D Bread
+two-statements	He sells bread and she buys it.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Buy agent:n2 theme:n3 t:now | n2 En unknown | n3 En unknown | n4 Ev Sell agent:n5 theme:n6 t:now | n5 En unknown | n6 En D Bread
+two-statements	I am tired and I want to sleep.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En speaker | n3 En D Tired | n4 Op Wants n2 n5 | n5 Ev Sleep agent:n2 t:fut
+two-deeds-of-one	He went to the inn or stayed at home.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Or n1 n4 | n1 Ev Go agent:n2 goal:n3 t:past | n2 En unknown | n3 En D Inn given | n4 Ev Stay agent:n5 place:n6 t:past | n5 En unknown | n6 En D Home given
+two-deeds-of-one	She was hungry and had no bread.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 t:past | n2 En unknown | n3 En D Hungry | n4 Ev Have agent:n5 theme:n6 t:past a:state neg | n5 En unknown | n6 En D Bread
+two-commands	Come here or go home.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op Or n1 n4 | n1 Ev Come agent:n2 goal:n3 | n2 En addressee | n3 En speaker | n4 Ev Go agent:n2 goal:n5 | n5 En D Home given
+two-commands	Take the axe and then go home.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Go agent:n2 goal:n3 | n2 En addressee | n3 En D Home given | n4 Ev Take agent:n2 theme:n5 | n5 En D Axe given
+statement-against	He sells bread, but he has no flour.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Have agent:n2 theme:n3 t:now a:state neg | n2 En unknown | n3 En D Flour | n4 Ev Sell agent:n5 theme:n6 t:now | n5 En unknown | n6 En D Bread
+statement-against	I like the town, but it is cold.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Weather given | n3 En D Cold | n4 Ev Like agent:n5 theme:n6 t:now | n5 En speaker | n6 En D Town given
+though-statement	Although he is old, he works.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En unknown | n3 En D Old | n4 Ev Labour agent:n5 t:now | n5 En unknown
+though-statement	Though it is cold, I like the town.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Weather given | n3 En D Cold | n4 Ev Like agent:n5 theme:n6 t:now | n5 En speaker | n6 En D Town given
+statement-though	He works, although he is old.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En unknown | n3 En D Old | n4 Ev Labour agent:n5 t:now | n5 En unknown
+statement-though	I like the town, though it is cold.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 t:now a:state | n2 En D Weather given | n3 En D Cold | n4 Ev Like agent:n5 theme:n6 t:now | n5 En speaker | n6 En D Town given
+question-until	Where did you live before you came here?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Before n1 n4 | n1 Ev Live agent:n2 place:n3 t:past | n2 En addressee | n3 En asked | n4 Ev Come agent:n2 goal:n5 t:past | n5 En unknown
+question-until	Can I see it before I pay?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op Before n1 n4 | n1 Ev See agent:n2 theme:n3 t:now m:can | n2 En speaker | n3 En unknown | n4 Ev Pay agent:n2 recipient:n5 t:now | n5 En unknown
+question-after	What did you do after he left?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op After n1 n4 | n1 Ev Do agent:n2 theme:n3 t:past | n2 En addressee | n3 En asked | n4 Ev Leave agent:n5 source:n6 t:past | n5 En unknown | n6 En unknown
+question-after	Will you come after you eat?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op After n1 n4 | n1 Ev Come agent:n2 goal:n3 t:fut | n2 En addressee | n3 En unknown | n4 Ev Eat agent:n2 theme:n5 t:fut | n5 En unknown
+question-once	What do you do when it is cold?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op After n1 n4 | n1 Ev Do agent:n2 theme:n3 t:now | n2 En addressee | n3 En asked | n4 Ev Be theme:n5 quality:n6 t:now a:state | n5 En D Weather given | n6 En D Cold
+question-once	Can you help me when you come back?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op After n1 n4 | n1 Ev Aid agent:n2 recipient:n3 t:now m:can | n2 En addressee | n3 En speaker | n4 Ev Come agent:n2 goal:n5 t:now | n5 En unknown
+order-so-that	Hide the axe so he does not find it.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op SoThat n1 n4 | n1 Ev Conceal agent:n2 theme:n3 | n2 En addressee | n3 En D Axe given | n4 Ev Find agent:n5 theme:n6 neg | n5 En unknown | n6 En unknown
+order-so-that	Speak so that I can hear you.	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op SoThat n1 n3 | n1 Ev Talk agent:n2 | n2 En addressee | n3 Ev Hear agent:n4 theme:n2 t:now m:can | n4 En speaker
+question-so-that	Can you hide it so he does not find it?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op SoThat n1 n4 | n1 Ev Conceal agent:n2 theme:n3 t:now m:can | n2 En addressee | n3 En unknown | n4 Ev Find agent:n5 theme:n6 neg | n5 En unknown | n6 En unknown
+question-so-that	Will you wait so I can see him?	correct	new	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Op SoThat n1 n4 | n1 Ev Stay agent:n2 place:n3 t:fut | n2 En addressee | n3 En unknown | n4 Ev See agent:n5 theme:n6 t:now m:can | n5 En speaker | n6 En unknown
+who-to-stay-off	Who should we keep away from?	correct	unread	
+who-to-stay-off	Who must I steer clear of?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Avoid agent:n1 patient:n2 t:now m:must | n1 En speaker | n2 En asked
+is-there-anywhere-to	Is there somewhere quiet to sit?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Stay agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+is-there-anywhere-to	Is there a place to drink?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Drink agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+is-there-anyone-you-can-not-stand	Is there somebody you cannot stand?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Not n1 | n1 Ev Like agent:n2 patient:n3 t:now | n2 En addressee | n3 En asked
+is-there-anyone-you-can-not-stand	Is there anyone they can't stand?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op Not n1 | n1 Ev Like agent:n2 patient:n3 t:now | n2 En D Person x2 given | n3 En asked
+where-to-get-a-thing-done	Where can we get the axe mended?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Repair agent:n1 theme:n2 place:n3 t:now m:can | n1 En unknown | n2 En D Axe given | n3 En asked
+where-to-get-a-thing-done	Where could I get my coat washed?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Wash agent:n1 theme:n2 place:n4 t:now m:can | n1 En unknown | n2 En D Coat of:n3 given | n3 En speaker | n4 En asked
+what-has-happened	What has happened at the mill?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen place:n1 topic:n2 t:now a:done | n1 En D Mill given | n2 En asked
+what-has-happened	What has happened in town?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Happen place:n1 topic:n2 t:now a:done | n1 En D Town given | n2 En asked
+there-is-one-about	There is a wolf about.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Wolf | n2 En D Near
+there-is-one-about	There's a stranger about.	correct	new	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Stranger | n2 En D Near
+is-there-one-about	Is there a wolf about?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Wolf | n2 En D Near
+is-there-one-about	Are there thieves about?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Bad | n2 En D Near
+how-is-life-treating	How is the world treating you?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En asked
+how-is-life-treating	How has life been treating you?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En asked
+when-does-it-get	When does it get cold?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Become theme:n1 time:n2 quality:n3 t:now | n1 En D Day | n2 En asked | n3 En D Cold
+when-does-it-get	When does it get light?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Become theme:n1 time:n2 quality:n3 t:now | n1 En D Day | n2 En asked | n3 En D Light
 reported-doing	Did he say when he is coming?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En unknown | n2 Ev Come agent:n1 goal:n3 time:n4 t:now a:ong | n3 En unknown | n4 En unknown
 reported-doing	Did she say when she is leaving?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En unknown | n2 Ev Leave agent:n1 source:n3 time:n4 t:now a:ong | n3 En unknown | n4 En unknown
 reported-doing	Did Bran say when he is coming?	correct	new	mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En name:0 | n2 Ev Come agent:n1 goal:n3 time:n4 t:now a:ong | n3 En unknown | n4 En unknown | names Bran
@@ -2410,8 +2765,8 @@ stay-for-will	I will stay with you for three nights.	correct	differs	mcl1 Promis
 how-long-to-there	How long does it take to walk there?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En unknown | n2 En D Place given | n3 En asked
 how-long-to-there	How long does it take to get there?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En unknown | n2 En D Place given | n3 En asked
 how-long-to-there	How long will it take to walk there?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 place:n2 quality:n3 t:now a:state | n1 En unknown | n2 En D Place given | n3 En asked
-how-long-to-do	How long does it take to build a house?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Build agent:n1 theme:n2 time:n3 t:now | n1 En speaker | n2 En D Home | n3 En asked
-how-long-to-do	How long does it take to make bread?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Make agent:n1 theme:n2 time:n3 t:now | n1 En speaker | n2 En D Bread | n3 En asked
+how-long-to-do	How long does it take to build a house?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 t:now | n1 En unknown | n2 En D Duration | n3 En asked
+how-long-to-do	How long does it take to make bread?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 t:now | n1 En unknown | n2 En D Duration | n3 En asked
 how-long-to-do	How long will it take to build a bridge?	correct	new	mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Build agent:n1 theme:n2 time:n3 t:now | n1 En speaker | n2 En D Bridge | n3 En asked
 can-i-have	Can I have three apples?	correct	differs	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Apple x3
 can-i-have	Could I have two loaves?	correct	differs	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Bread x2
