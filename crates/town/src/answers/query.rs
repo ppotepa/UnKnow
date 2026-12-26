@@ -49,12 +49,33 @@ pub(crate) struct Found {
     pub certainty: Certainty,
 }
 
-/// A candidate: its certainty rank, its source, its canonical text, and the record found.
-type Cand = (u8, u8, String, Found);
+/// A record that says something of the question: how much of it, the rank and the source it stands under, its canonical text, and
+/// the record found.
+#[derive(Clone, Debug)]
+pub(crate) struct Cand {
+    pub cover: Coverage,
+    rank: u8,
+    source: u8,
+    text: String,
+    pub found: Found,
+}
+
+impl Cand {
+    /// The best of two: the one that covers more of the question, then the surer, then by the source, then by its text.
+    fn order(&self, other: &Cand) -> std::cmp::Ordering {
+        (self.cover.order(), self.rank, self.source, &self.text).cmp(&(other.cover.order(), other.rank, other.source, &other.text))
+    }
+}
+
+/// Whether some candidate answers the question as it was asked.
+fn answered(found: &[Cand]) -> bool {
+    found.iter().any(|c| c.cover.is_whole())
+}
 
 const SELF: u8 = 0;
 const MEMORY: u8 = 1;
 const CANON: u8 = 2;
+const OFFERS: u8 = 3;
 const REQUESTS: u8 = 4;
 
 fn rank(c: Certainty) -> u8 {
@@ -150,16 +171,31 @@ fn tense(a: &lingua::mcl::Attrs) -> Tense {
 /// Whether the record answers the question: the same event, the same sign and tense, every role the question gives
 /// agrees, and the asked role is filled.
 fn matches(q: &Query, question: &Message, record: &Message) -> bool {
-    let (Some((_, _, qattrs)), Some((_, _, rattrs))) = (event(question), event(record)) else { return false };
-    tense(qattrs) == tense(rattrs) && roles_agree(q, question, record, &|_| true)
+    covers(q, question, record).is_some_and(|c| c.is_whole())
 }
 
-use semantic::{agrees, roles_agree};
+/// What a record of the tense asked covers of the question; none when it says nothing of it.
+fn covers(q: &Query, question: &Message, record: &Message) -> Option<Coverage> {
+    let (Some((_, _, qattrs)), Some((_, _, rattrs))) = (event(question), event(record)) else { return None };
+    (tense(qattrs) == tense(rattrs)).then(|| coverage(q, question, record, &|_| true)).flatten()
+}
+
+use semantic::{agrees, coverage, roles_agree, Coverage};
+pub(crate) use semantic::general;
 pub(crate) use names::unknown_name;
 use super::selfmodel::complete as selfmodel_complete;
 
 fn push(found: &mut Vec<Cand>, source: u8, f: Found) {
-    found.push((rank(f.certainty), source, f.message.spell(), f));
+    push_covering(found, source, f, Coverage::whole());
+}
+
+fn push_covering(found: &mut Vec<Cand>, source: u8, f: Found, cover: Coverage) {
+    let rank = rank(f.certainty);
+    push_ranked(found, rank, source, f, cover);
+}
+
+fn push_ranked(found: &mut Vec<Cand>, rank: u8, source: u8, f: Found, cover: Coverage) {
+    found.push(Cand { cover, rank, source, text: f.message.spell(), found: f });
 }
 
 /// The records of the memory that answer, as sure as they are strong now.
@@ -180,8 +216,8 @@ fn remembered(q: &Query, question: &Message, found: &mut Vec<Cand>) {
             1..=59 => Certainty::Guess,
             0 => continue,
         };
-        if matches(q, question, &rec.msg) {
-            push(found, MEMORY, Found { message: rec.msg.clone(), basis: Basis::Mem(rec.fp), certainty });
+        if let Some(cover) = covers(q, question, &rec.msg) {
+            push_covering(found, MEMORY, Found { message: rec.msg.clone(), basis: Basis::Mem(rec.fp), certainty }, cover);
         }
     }
 }
@@ -223,8 +259,8 @@ fn requested(q: &Query, question: &Message, found: &mut Vec<Cand>) {
         ];
         for say in told.into_iter().flatten().filter(Say::lossless) {
             let Some(message) = crate::memory::bound(&say.message(), q.me, q.asker) else { continue };
-            if matches(q, question, &message) {
-                push(found, REQUESTS, Found { message, basis: Basis::World("requests"), certainty: Certainty::Sure });
+            if let Some(cover) = covers(q, question, &message) {
+                push_covering(found, REQUESTS, Found { message, basis: Basis::World("requests"), certainty: Certainty::Sure }, cover);
             }
         }
     }
@@ -265,8 +301,23 @@ fn anyone_in_town(q: &Query, m: &Message) -> Option<Message> {
     Some(out.canonical())
 }
 
-/// Every answer the sources give to the question, best first: by certainty, then source, then the text of the record.
+/// Every answer the sources give to the question as it was asked, best first: by certainty, then source, then the text of the record.
 pub(crate) fn ask(q: &Query, question: &Message) -> Vec<Found> {
+    candidates(q, question).into_iter().filter(|c| c.cover.is_whole()).map(|c| c.found).collect()
+}
+
+/// Every record of the sources that says something of the question, the one that covers most of it first ([`Coverage`]).
+/// "What kind of wood do you sell?" is asked as "What do you sell?", and only what is of the kind answers it.
+pub(crate) fn candidates(q: &Query, question: &Message) -> Vec<Cand> {
+    let Some((plain, kind)) = super::restated::unwrapped(question) else { return gathered(q, question) };
+    let of_kind = |m: &Message| {
+        let filler = asked_role(&plain).and_then(|role| event(m)?.1.iter().find(|(r, _)| *r == role).and_then(|(_, id)| node(m, *id)));
+        matches!(filler, Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))) if semantic::same_kind(kind, *concept))
+    };
+    gathered(q, &plain).into_iter().filter(|c| c.cover.asked && of_kind(&c.found.message)).collect()
+}
+
+fn gathered(q: &Query, question: &Message) -> Vec<Cand> {
     let widened = anyone_in_town(q, question);
     let question = widened.as_ref().unwrap_or(question);
     if doer_of_nothing(question) {
@@ -287,30 +338,34 @@ pub(crate) fn ask(q: &Query, question: &Message) -> Vec<Found> {
     }
     if q.tr.basis {
         for message in super::selfmodel::facts(q.me, q.asker, q.now, q.g) {
-            if matches(q, question, &message) {
-                push(&mut found, SELF, Found { message, basis: Basis::SelfModel, certainty: Certainty::Sure });
+            if let Some(cover) = covers(q, question, &message) {
+                push_covering(&mut found, SELF, Found { message, basis: Basis::SelfModel, certainty: Certainty::Sure }, cover);
             }
         }
         for message in super::townmodel::facts(q) {
-            if matches(q, question, &message) {
-                push(&mut found, SELF, Found { message, basis: Basis::World("town"), certainty: Certainty::Sure });
+            if let Some(cover) = covers(q, question, &message) {
+                push_covering(&mut found, SELF, Found { message, basis: Basis::World("town"), certainty: Certainty::Sure }, cover);
             }
         }
         remembered(q, question, &mut found);
         held::held(q, question, &mut found);
     }
     requested(q, question, &mut found);
-    for f in super::offers::facts(q) { if matches(q, question, &f.message) { push(&mut found, 3, f); } }
-    if found.is_empty() && q.tr.basis {
+    for f in super::offers::facts(q) {
+        if let Some(cover) = covers(q, question, &f.message) {
+            push_covering(&mut found, OFFERS, f, cover);
+        }
+    }
+    if !answered(&found) && q.tr.basis {
         complete::no(q, question, &mut found);
         // "When should I come?" asks for advice: what is held of a coming or a leaving is no answer to it
         let advice = matches!(question.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.modality == lingua::mcl::Modality::Should);
-        if found.is_empty() && !advice {
+        if !answered(&found) && !advice {
             complete::neighbour(q, question, &mut found);
         }
     }
-    found.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
-    found.into_iter().map(|(_, _, _, f)| f).collect()
+    found.sort_by(Cand::order);
+    found
 }
 
 /// "How are you?", "What are you?": the state and the trade of the one addressed are answered from the body and the work, not by

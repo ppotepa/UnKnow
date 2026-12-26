@@ -111,14 +111,66 @@ fn other_name(role: Role, event: MConcept, roles: &[(Role, NodeId)], used: &dyn 
     roles.iter().filter(|(r, _)| place_class(*r) && !used(*r)).min_by_key(|(r, _)| rank(*r)).copied()
 }
 
+/// How much of a question a record covers. A record that contradicts the question covers nothing: it is no candidate.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub(crate) struct Coverage {
+    /// The roles the question gives that the record agrees with, the asked one among them when it is filled.
+    pub met: usize,
+    /// Whether the record fills the role asked for; true of a yes-or-no question, which asks for none.
+    pub asked: bool,
+    /// The restrictions of the question the record says nothing of.
+    pub dropped: Vec<Role>,
+}
+
+impl Coverage {
+    pub(super) fn whole() -> Coverage {
+        Coverage { met: 0, asked: true, dropped: Vec::new() }
+    }
+
+    /// Whether the record answers the question as it was asked.
+    pub(crate) fn is_whole(&self) -> bool {
+        self.asked && self.dropped.is_empty()
+    }
+
+    /// The order of candidates: the asked role filled first, then the fewest restrictions left out, then the most said of the rest.
+    pub(super) fn order(&self) -> (bool, usize, std::cmp::Reverse<usize>) {
+        if self.is_whole() {
+            return (false, 0, std::cmp::Reverse(0));
+        }
+        (!self.asked, self.dropped.len(), std::cmp::Reverse(self.met))
+    }
+}
+
+/// Whether a role only narrows a deed that is whole without it ("for farmers", "today", "here"): a role any deed may carry, or a
+/// place and a time that the event's own signature does not name.
+fn restricts(event: MConcept, role: Role) -> bool {
+    match role {
+        Role::Beneficiary | Role::Purpose | Role::Side => true,
+        Role::Place | Role::Time => {
+            let own = lingua::mcl::legend::signature(event);
+            !own.needs.iter().flatten().chain(&own.may).any(|r| *r == role)
+        }
+        _ => false,
+    }
+}
+
 /// Whether the record is of the same event and every role of `used` the question gives agrees and the asked role is filled.
-/// A yes-or-no question takes the record's own sign; the tense is left to the caller.
 pub(super) fn roles_agree(q: &Query, question: &Message, record: &Message, used: &dyn Fn(Role) -> bool) -> bool {
-    let (Some((qc, qroles, qattrs)), Some((rc, rroles, rattrs))) = (event(question), event(record)) else { return false };
+    coverage(q, question, record, used).is_some_and(|c| c.is_whole())
+}
+
+/// What the record covers of the question, none when it is of another event or contradicts a role the question gives. A restriction
+/// is left out only when the record is silent of it, two other roles are met and neither is hedged or denied.
+/// A yes-or-no question takes the record's own sign; the tense is left to the caller.
+pub(super) fn coverage(q: &Query, question: &Message, record: &Message, used: &dyn Fn(Role) -> bool) -> Option<Coverage> {
+    let (Some((qc, qroles, qattrs)), Some((rc, rroles, rattrs))) = (event(question), event(record)) else { return None };
     if !event_agrees(qc, rc) || (question.act != MAct::AskIf && qattrs.negative != rattrs.negative) {
-        return false;
+        return None;
     }
     let general = qc != rc;
+    let mut cover = Coverage::whole();
+    // The day of a deed done is no side matter: a record that keeps none does not answer for that day.
+    let past = tense(qattrs) == Tense::Past;
     let mut taken: Vec<Role> = Vec::new();
     for (role, id) in qroles.iter().filter(|(r, _)| used(*r)) {
         let Some(asked) = node(question, *id) else { continue };
@@ -148,17 +200,24 @@ pub(super) fn roles_agree(q: &Query, question: &Message, record: &Message, used:
             // any other node (an empty proposition, an operator) agrees when it is the same
             (a, Some(b)) => a == b,
         };
-        if !ok {
-            return false;
+        if ok {
+            cover.met += 1;
+        } else if held.is_none() && *asked != Node::En(Ent::Asked) && restricts(qc, *role) && !(past && *role == Role::Time) {
+            cover.dropped.push(*role);
+        } else if held.is_none() && !general && *asked == Node::En(Ent::Asked) {
+            cover.asked = false;
+        } else {
+            return None;
         }
     }
-    true
+    let plain = qattrs.modality == rattrs.modality && !qattrs.negative && !rattrs.negative;
+    (cover.is_whole() || cover.met >= 2 && plain).then_some(cover)
 }
 
 /// The events that stand over others in the dictionary: no kind of anything above them, and kinds of them below ("do" over every
 /// deed). A question of such an event with nothing else asked takes what is held of whom it asks after, and a record of a
 /// kind of it stands for it; any other event has to find its own record.
-pub(super) fn general(event: MConcept) -> bool {
+pub(crate) fn general(event: MConcept) -> bool {
     // what a "say" or a "promise" says is its content, which a kind of it does not give
     dict::related(event, dict::Rel::KindOf).is_empty()
         && !dict::inverse(event, dict::Rel::KindOf).is_empty()

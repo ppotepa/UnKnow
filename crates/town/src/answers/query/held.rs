@@ -238,8 +238,11 @@ fn strict(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
         // The day a question gives is no role of a belief: its time is judged from the claim.
         // The reader gives "What did I kill?" the present: what the asker told of a deed of their own answers it all the same.
         let own_told = question.act == MAct::AskWh && h.teller == Some(q.asker) && h.claim.is_deed() && past_held(q, h);
-        if (fits_tense(q, qattrs, h) || own_told && tense(qattrs) == Tense::Now) && roles_agree(q, question, record, &|r| r != Role::Time) {
-            push(found, HELD, found_of(q, h, concept));
+        if !(fits_tense(q, qattrs, h) || own_told && tense(qattrs) == Tense::Now) {
+            continue;
+        }
+        if let Some(cover) = coverage(q, question, record, &|r| r != Role::Time) {
+            push_covering(found, HELD, found_of(q, h, concept), cover);
         }
     }
 }
@@ -343,7 +346,7 @@ fn about(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
         }
         let f = found_of(q, h, concept);
         let key = class * 8 + rank(f.certainty);
-        found.push((key, HELD, f.message.spell(), f));
+        push_ranked(found, key, HELD, f, Coverage::whole());
     }
 }
 
@@ -419,11 +422,11 @@ fn run(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
         if !open {
             visitor(q, question, found);
         }
-        if found.is_empty() && question.act == MAct::AskIf {
+        if !answered(found) && question.act == MAct::AskIf {
             instead(q, question, found, open);
         }
     }
-    if found.is_empty() {
+    if !answered(found) {
         about(q, question, found, open);
     }
 }
@@ -443,8 +446,8 @@ fn admitted(q: &Query, question: &Message, reg: Register) -> Option<Turn> {
     }
     let mut found = Vec::new();
     strict(q, question, &mut found, true);
-    found.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
-    let (_, _, _, f) = found.into_iter().next()?;
+    found.sort_by(Cand::order);
+    let f = found.into_iter().find(|c| c.cover.is_whole())?.found;
     let plan = super::said_unasked(q, &f, reg)?;
     Some(Turn::of(vec![plan], 0, None, 0).with_basis(f.basis))
 }
@@ -488,11 +491,11 @@ pub(super) fn refusal(q: &Query, question: &Message) -> Option<Turn> {
     } else {
         run(q, question, &mut found, true);
     }
-    if let (false, Some(out), Some(why)) = (found.is_empty(), q.tr.beside, crate::answers::own::refusal_reason(q.me, q.asker, q.g, true)) {
+    if let (true, Some(out), Some(why)) = (answered(&found), q.tr.beside, crate::answers::own::refusal_reason(q.me, q.asker, q.g, true)) {
         out.borrow_mut().get_or_insert_with(Default::default).why = Some(why);
     }
     let plan = Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said();
-    (!found.is_empty()).then(|| Turn::of(vec![plan], 0, None, 0).with_basis(Basis::Formula))
+    answered(&found).then(|| Turn::of(vec![plan], 0, None, 0).with_basis(Basis::Formula))
 }
 
 /// A state held of others: a present record of the event asked, in which neither of the two who talk takes part.

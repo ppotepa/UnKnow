@@ -151,7 +151,7 @@ pub(super) fn believed(q: &Query, question: &Message, found: &mut Vec<Cand>) {
         }
         let Some(f) = canon_found(q, held) else { continue };
         let key = event_rank(q, message) * 8 + rank(f.certainty);
-        found.push((key, CANON, message.spell(), f));
+        push_ranked(found, key, CANON, f, Coverage::whole());
     }
 }
 
