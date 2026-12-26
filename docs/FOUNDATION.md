@@ -606,9 +606,13 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 527 | Keep delivered news by occurrence (2026-12-26, epic #232, #261). Take occurrence and source evidence from the resident's selected held claim. A wording change gives no new news. Keep the report key for exact attribution. |
 | 528 | Judge a disclosed feeling in its own scope (2026-12-26, epic #232, #267). Keep clear positive and negative feelings distinct, leave conflicting or undetermined direction open, and separate empathy from approving the cause of the feeling. |
 | 529 | Filter remembered events by the requested day (2026-12-26, epic #232, #263). Freeze a relative day at hearing and compare the day of occurrence. Keep that day during continuation and acknowledge missing evidence. |
-| 530 | Close a conversation on an addressed departure (2026-12-26, epic #232, #273). Quoted farewells, unresolved turns and cancellations inside an exchange preserve the conversation and its obligations. |
 | 531 | Read other news as continuation (2026-12-26, epic #232, #262). Ask for an eligible event beyond delivered news. An explicit repeat can quote the prior words. |
 | 532 | Keep the question's expected referent (2026-12-26, epic #232, #264). Use the addressed clause's question word with its open role. Check the referent before ranking held evidence. |
+| 533 | Read need answers from the resident's kept state (2026-12-26, epic #232, #272). Use the same food and rest thresholds as action selection, and leave an unavailable sample unknown. |
+| 534 | Keep the order and negation of contrast clauses (2026-12-26, epic #232, #275). Use the explicit connector and a unique negation marker to recover two ordered clauses when the joined graph canonicalizes their order. Leave uncertain assignments joined. |
+| 535 | Resume a tale by its own delivered parts (2026-12-26, epic #232, #269). Keep the tale and its episodes for the narrator and listener. Resume the active tale and select another known tale only when asked. |
+| 536 | Close a conversation on an addressed departure (2026-12-26, epic #232, #273). Quoted farewells, unresolved turns and cancellations inside an exchange preserve the conversation and its obligations. |
+| 537 | Keep the strength of a stated preference (2026-12-26, epic #232, #268). Give love and dislike distinct appended events. Keep the target, tense and polarity of the assertion, and derive no reciprocal feeling from it. |
 
 ## 5. Open questions for the owner
 

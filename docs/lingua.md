@@ -3495,6 +3495,10 @@ A short question for other or more news uses the same notice request as “Anyth
 
 A held answer must fill the role requested in the current clause with a referent of the expected kind. A who or whose question accepts a known person or a personal role. A where question accepts a place. A written name can be used when the world identifies a unique referent of that kind. The ranking of evidence happens after the kind check. An unresolved filler remains open.
 
+A binary contrast may keep a canonical conjunction in the message while presenting its clauses in reading order. An explicit “but” and a unique marker of negation can identify which child is denied when exactly one child is negative. The recovered children keep their own roles, source spans and polarity. When the markers leave an ambiguous assignment, the existing joined reading stays available.
+
+Like, love, dislike and hate keep separate events. The event may name a person, a thing or an activity, and retains the time and sign of the clause. Saying that a person does not hate someone leaves affection undecided. A strong preference does not establish a relationship or how anyone else feels. Love and dislike have appended rows so earlier concept numbers keep their meanings.
+
 - **Invariant I1: a word the language holds is never asked about.** `clarify.rs::held` is the one test: a form of the lexicon or of the general table, a word of the grammar or of talk, a name by its capital. A question that would name such a word asks for what was not caught, or gives way to a short line; a denial still names the thing ("I don't have saddles."). A word known only by its class is read as its concept and raises no question.
 - **Short lines.** "Sorry?", "I lost you there.", "How do you mean?", "I don't follow.", "What do you mean by that?": none names a word or a part, and none is said twice running by one resident (`Conv.manner.short`).
 - **One rule for the capital after an opener** (`lead.rs::lower_first`): only a common word loses it; "I" and names keep it.

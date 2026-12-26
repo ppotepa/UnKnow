@@ -800,6 +800,10 @@ A response to a disclosed feeling checks the person who has it and the scope whe
 
 A farewell closes the exchange when a complete reading addresses the listener with a departure. A farewell cited in a report, offered as a quotation or combined with a still unresolved request supplies no close. Declining a trade and saying goodbye are separate acts. A departure can end the conversation while a promise or other existing obligation remains in force.
 
+A resident's answer about hunger or tiredness reads their present needs from the same state as the resident's choices. Hunger distinguishes a meal becoming due from a pressing shortage. Tiredness uses the stored accumulation of wakefulness and recovery. The hour can still establish when the resident's day ends. It does not supply a tiredness sample. When the relevant living state is unavailable, the resident makes no definite statement about that need.
+
+A story request for continuation resumes the active tale of this narrator and listener after an unrelated turn. A request for another tale selects another known story. A delivered, complete episode updates the tale's cursor. A missing episode remains open for later telling. An explicit request for news uses the news route. If there are no eligible episodes or tales, the narrator says so.
+
 **Initiative evidence.** An observed opportunity can end in silence, a nominated choice that loses, a scheduled line or a line that reaches one or more listeners. Record where a choice entered the ranking, and whether an intended listener actually heard it. A clipped trace leaves some alternatives unknown. Compare repeated wording and repeated facts only when their respective identities were observed.
 
 What a resident does between reading a line and wording its reply. Each part has its switch in `features::Organic`; the reading side is [lingua.md](lingua.md) 22.27.
