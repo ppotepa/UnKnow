@@ -14,6 +14,11 @@ scripts/talk_sample.py.
 
 import argparse
 import csv
+import hashlib
+import json
+from collections import Counter
+import io
+from zipfile import ZipFile
 import itertools
 from pathlib import Path
 import re
@@ -131,11 +136,141 @@ def measure(where):
     return table, m5
 
 
+QUALITY_VERSION = "talk-quality/1"
+QUALITY_AXES = ("naturalness", "relevance", "specificity", "grounding", "references", "repair", "initiative")
+QUALITY_VALUES = frozenset(("pass", "fail", "not-applicable", "unmeasured"))
+BASELINE_ARCHIVE = "7d7d761cc7f8f4bf75fc194801a95b20fec9b065da2370d444d828341f09059a"
+
+
+def historical_labels(archive):
+    path = Path(archive)
+    if hashlib.sha256(path.read_bytes()).hexdigest() != BASELINE_ARCHIVE:
+        raise ValueError("the historical labels belong to the frozen #249 archive")
+    with ZipFile(path) as source:
+        original = source.read("original/turns.csv").decode("utf-8-sig")
+    counts = Counter()
+    seen = set()
+    for row in csv.DictReader(io.StringIO(original)):
+        key = row["group"], row["scenario"], row["turn"]
+        if key in seen:
+            raise ValueError("duplicate historical evidence row")
+        seen.add(key)
+        grade = row["grade"]
+        if row["group"] == "known" and not grade:
+            counts["standing-ungraded"] += 1
+        elif row["group"] == "new" and grade in ("N", "G", "X"):
+            counts[grade] += 1
+        else:
+            raise ValueError("invalid historical grade")
+    return dict(counts)
+
+
+def quality_line_hash(row):
+    # A label belongs to the exact turn and its delivered words.
+    line = json.dumps([row["case"], row["turn"], row["player"], row["response"]], ensure_ascii=False)
+    return hashlib.sha256(line.encode("utf-8")).hexdigest()
+
+
+def quality_denominators(rows, evidence):
+    """Report only observations supported by the evidence row for a played turn."""
+    if evidence.get("rubric") != QUALITY_VERSION:
+        raise ValueError("unsupported quality rubric")
+    records = {}
+    for item in evidence["turns"]:
+        key = item["case"], item["turn"]
+        if key in records:
+            raise ValueError(f"duplicate quality record {key}")
+        records[key] = item
+    grades = {axis: Counter({value: 0 for value in sorted(QUALITY_VALUES)}) for axis in QUALITY_AXES}
+    totals = Counter({field: 0 for field in (
+        "conversations", "turns", "missing_read_traces", "initiative_opportunities",
+        "initiative_delivered", "initiative_opportunity_unknown", "paired_meaning",
+        "repeated_meaning", "paired_wording", "repeated_wording"
+    )})
+    seen = set()
+    for conversation in talks(rows):
+        totals["conversations"] += 1
+        previous = None
+        for row in conversation:
+            totals["turns"] += 1
+            key = row["case"], row["turn"]
+            if key in seen:
+                raise ValueError(f"duplicate played turn {key}")
+            seen.add(key)
+            item = records.pop(key, None)
+            if item is not None and item["turn_sha256"] != quality_line_hash(row):
+                raise ValueError(f"quality record belongs to a different transcript at {key}")
+            item = item or {}
+            if item.get("read") is None:
+                totals["missing_read_traces"] += 1
+            if item.get("initiative_opportunity") is True:
+                totals["initiative_opportunities"] += 1
+                if item.get("initiative_delivered") is True:
+                    totals["initiative_delivered"] += 1
+            elif item.get("initiative_opportunity") is None:
+                totals["initiative_opportunity_unknown"] += 1
+            if previous is not None and previous[0] + 1 == row["turn"]:
+                _, old_fact, old_words = previous
+                fact = item.get("fact_id")
+                if old_fact is not None and fact is not None:
+                    totals["paired_meaning"] += 1
+                    totals["repeated_meaning"] += int(old_fact == fact)
+                if old_words and row["response"]:
+                    totals["paired_wording"] += 1
+                    totals["repeated_wording"] += int(old_words == row["response"])
+            previous = row["turn"], item.get("fact_id"), row["response"]
+            judgements = item.get("grades", {})
+            if set(judgements) - set(QUALITY_AXES):
+                raise ValueError(f"unknown quality axis at {key}")
+            for axis in QUALITY_AXES:
+                grade = judgements.get(axis, "unmeasured")
+                if grade not in QUALITY_VALUES:
+                    raise ValueError(f"invalid {axis} grade at {key}")
+                grades[axis][grade] += 1
+    if records:
+        raise ValueError(f"{len(records)} quality records have no matching played turn")
+    return dict(rubric=QUALITY_VERSION, counts=dict(totals), grades={axis: dict(g) for axis, g in grades.items()})
+
+
+
+def quality_report(run, sidecar):
+    table = Path(run)
+    if table.is_dir():
+        table /= "turns.tsv"
+    evidence = json.loads(Path(sidecar).read_text(encoding="utf-8"))
+    if evidence.get("table_sha256") != hashlib.sha256(table.read_bytes()).hexdigest():
+        raise ValueError("the quality sidecar belongs to another transcript table")
+    rows, unplayed, _ = load(table)
+    report = quality_denominators(rows, evidence)
+    report["counts"]["unplayed_rows"] = unplayed
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("run", help="a run directory of check-talk.py, or its turns.tsv")
+    parser.add_argument("run", nargs="?", help="a run directory of check-talk.py, or its turns.tsv")
+    parser.add_argument("--quality-evidence", type=Path, help="versioned JSON sidecar for this exact turns table")
+    parser.add_argument("--historical-archive", type=Path, help="read the original labels from the frozen baseline")
     parser.add_argument("--compare", metavar="OTHER", help="a second run, printed beside the first")
     args = parser.parse_args()
+    if args.historical_archive:
+        if args.run or args.compare or args.quality_evidence:
+            parser.error("--historical-archive is a standalone report")
+        try:
+            print(json.dumps(historical_labels(args.historical_archive), sort_keys=True))
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+        return 0
+    if not args.run:
+        parser.error("a run directory is required")
+    if args.quality_evidence:
+        if args.compare:
+            parser.error("report each quality evidence file with its own run")
+        try:
+            print(json.dumps(quality_report(args.run, args.quality_evidence), sort_keys=True))
+        except (ValueError, OSError, KeyError) as exc:
+            parser.error(str(exc))
+        return 0
     table, m5 = measure(args.run)
     columns = [("indicator", list(table)), ("run", list(table.values()))]
     if args.compare:
