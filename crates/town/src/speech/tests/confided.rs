@@ -188,3 +188,27 @@ fn a_complement_that_names_nobody_is_not_repeated() {
         assert!(!said.contains("if someone") && !said.contains("that someone"), "{line} -> {said}");
     }
 }
+
+#[test]
+fn misses_running_are_not_worded_alike() {
+    let was = lingua::english::composer_on();
+    lingua::english::set_composer(true);
+    let talks = [
+        ["Who broke the fence?", "Who broke the gate?", "Who broke the cart?", "Who broke the wheel?"],
+        ["Why is the well dry?", "Why is the moon pale?", "Would the warden help a beggar?", "Why do you look at me like that?"],
+        ["Who did you get the new barrels from?", "Where did the first stone come from?", "Who counted the stars?", "Do you make them all by hand?"],
+    ];
+    let mut wrong = Vec::new();
+    for talk in talks {
+        let mut f = at_the_counter(1);
+        f.life.set_organic(crate::features::Organic::all());
+        let said: Vec<String> = talk.iter().map(|line| asked(&mut f, line)).collect();
+        println!("MISS {said:?}");
+        let bare: Vec<String> = said.iter().map(|s| s.trim_start_matches("Well, ").to_lowercase()).collect();
+        if bare.windows(2).any(|w| w[0] == w[1]) {
+            wrong.push(said);
+        }
+    }
+    lingua::english::set_composer(was);
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}

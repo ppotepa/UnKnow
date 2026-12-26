@@ -150,32 +150,32 @@ fn miss(asked: &Message, pick: usize) -> Option<String> {
     let which = |thing: &str| format!("n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D {thing}");
     let Some(Node::Ev { roles, attrs, .. }) = asked.nodes.first() else { return None };
     let node = |id: u16| asked.nodes.get(usize::from(id));
-    // now and then "I could not say.", never more than one in three
-    let now_and_then = || (pick % 3 == 1).then(|| NOT_SAY.to_string());
+    // the forms that name nothing take turns, so two misses running are never worded alike
+    let in_turn = || match pick % 3 {
+        1 => Some(NOT_SAY.to_string()),
+        2 => Some(which("Thing")),
+        _ => None,
+    };
     // an opinion, or what happens, is no person and no place to name
     if asked.nodes.iter().any(|n| matches!(n, Node::Ev { concept, .. } if matches!(legend::name_of(*concept), "Think" | "Believe" | "Like" | "Mean" | "Happen"))) {
-        return now_and_then();
+        return in_turn();
     }
     let open = roles.iter().find(|(_, id)| matches!(node(id.0.into()), Some(Node::En(Ent::Asked)))).map(|(r, _)| *r);
     let future = matches!(attrs.tense, Some((Tense::Future, _)));
     // of one's own deed or state nobody has to be asked for the cause
     let own = roles.iter().any(|(r, id)| matches!(r, MRole::Agent | MRole::Theme | MRole::Patient) && matches!(node(id.0.into()), Some(Node::En(Ent::Addressee))));
-    Some(match open {
-        Some(MRole::Cause) if own => return now_and_then(),
-        Some(MRole::Cause) => WHY.to_string(),
-        _ if future => if pick % 2 == 0 { NOT_YET } else { WE_SEE }.to_string(),
+    let named = match open {
+        _ if future => return Some(if pick % 2 == 0 { NOT_YET } else { WE_SEE }.to_string()),
+        Some(MRole::Cause) if !own => WHY.to_string(),
         Some(MRole::Place) => which("Place"),
         Some(MRole::Time | MRole::Until) => which("Day"),
         Some(MRole::Amount) => which("Coin"),
         Some(MRole::Agent) => which("Person"),
         // "from whom" and "where from" are one message: neither is named
-        Some(MRole::Goal | MRole::Source) => return now_and_then(),
-        _ => match pick % 3 {
-            1 => NOT_SAY.to_string(),
-            2 => which("Thing"),
-            _ => return None,
-        },
-    })
+        _ => return in_turn(),
+    };
+    // what is asked is named at every other line only: the same question twice is not answered the same
+    if pick % 2 == 0 { Some(named) } else { in_turn() }
 }
 
 /// Of two parts that do not know, the one that names what is not known says it for both.
