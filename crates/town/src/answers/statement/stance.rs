@@ -24,6 +24,16 @@ fn name(m: &Message) -> &'static str {
     }
 }
 
+/// Whether a concept is of a kind, as the dictionary has it (`docs/mcl-dict-*.tsv`).
+fn kind_of(c: Concept, kind: &str) -> bool {
+    legend::concept(kind).is_some_and(|k| dict::is_a(c, k))
+}
+
+/// Whether the message's event is of a kind.
+fn moves(m: &Message, kind: &str) -> bool {
+    matches!(m.nodes.first(), Some(Node::Ev { concept, .. }) if kind_of(*concept, kind))
+}
+
 fn at(m: &Message, role: Role) -> Option<&Node> {
     let (roles, _) = event(m)?;
     roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| m.nodes.get(usize::from(id.0)))
@@ -90,7 +100,7 @@ pub(super) fn promise(t: &Told, m: &Message) -> Option<Reaction> {
 /// A way the speaker has come raises its matter: what they came for, asked once in the talk.
 pub(super) fn journey(t: &Told, m: &Message, ctx: &mut Context) -> Option<Reaction> {
     let (roles, attrs) = event(m)?;
-    let way = matches!(name(m), "Come" | "Go" | "Walk" | "Travel" | "Arrive" | "Ride");
+    let way = moves(m, "Go") || moves(m, "Come");
     let past = matches!(attrs.tense, Some((Tense::Past, _)));
     if attrs.negative || !way || !past || !mine(m, Role::Agent) || roles.iter().any(|(r, _)| *r == Role::Purpose)
         || !crate::idiolect::bearing_toward(t.me, t.asker, t.g).asks
@@ -113,7 +123,7 @@ pub(super) fn journey(t: &Told, m: &Message, ctx: &mut Context) -> Option<Reacti
 /// "That is not true.": a doubt of what was last said is stood by.
 pub(super) fn disputed(t: &Told, m: &Message) -> Option<Reaction> {
     let (_, attrs) = event(m)?;
-    let doubted = matches!(at(m, Role::Quality), Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))) if matches!(legend::name_of(*concept), "True" | "Right"));
+    let doubted = matches!(at(m, Role::Quality), Some(Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept))) if kind_of(*concept, "True"));
     if !attrs.negative || name(m) != "Be" || !doubted || !matches!(at(m, Role::Theme), Some(Node::En(Ent::Unknown))) {
         return None;
     }
@@ -146,7 +156,8 @@ pub(super) fn judged(t: &Told, m: &Message) -> Option<Reaction> {
 pub(super) fn coming(t: &Told, m: &Message) -> Option<Reaction> {
     let (_, attrs) = event(m)?;
     let ahead = !matches!(attrs.tense, Some((Tense::Past, _)));
-    if attrs.negative || !ahead || !matches!(name(m), "Come" | "Happen") || thing(m, Role::Agent).or_else(|| thing(m, Role::Theme)).is_none() {
+    if attrs.negative || !ahead || // what comes this way: a coming or a happening, not a going
+        !moves(m, "Come") || moves(m, "Go") || thing(m, Role::Agent).or_else(|| thing(m, Role::Theme)).is_none() {
         return None;
     }
     Some(said(Say::bare(Act::Accept).register(t.reg).said()))

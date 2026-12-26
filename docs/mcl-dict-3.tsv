@@ -291,7 +291,7 @@ Sweet	KindOf	Good
 Great	KindOf	Good
 Perfect	KindOf	Good
 True	KindOf	Good
-Right	KindOf	Good
+Right	KindOf	True
 Weak	KindOf	Bad
 Slow	KindOf	Bad
 Dead	KindOf	Bad
@@ -566,3 +566,5 @@ Flat	KindOf	Smooth
 Tame	KindOf	Gentle
 Grand	KindOf	Big
 Naming	KindOf	Do
+Walk	KindOf	Go
+Happen	KindOf	Come
