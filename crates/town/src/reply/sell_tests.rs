@@ -260,4 +260,11 @@ fn a_quote_for_a_count_that_several_lots_meet_is_priced_and_stands() {
     let q = Quote { me: owner, asker: buyer, thing: lots[0].0, qty: 2, coins: one * 2 };
     assert!(open_quote(&g.with_quote(Some(q)), owner, buyer).is_some());
     assert!(!in_stock(&g, owner, lots[0].0, 2), "no one lot holds two");
+    let negotiated = Quote { coins: q.coins - 1, ..q };
+    let requoted = |count| {
+        let (plan, _) = super::pricing::priced_count(negotiated, count, &g, Register::Plain, 0, tr.stock()).expect("a standing price");
+        plan.utt.content.and_then(|content| content.coins)
+    };
+    assert_eq!(requoted(2), Some(negotiated.coins), "the quoted lot keeps its exact total");
+    assert_eq!(requoted(1), Some(one), "a different lot gets a fresh price when the old total is indivisible");
 }

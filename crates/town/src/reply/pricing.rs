@@ -383,10 +383,10 @@ pub(super) fn priced_count(q: Quote, count: u32, g: &Ground, reg: Register, slow
     if stock < count {
         return Some((Say::new(Act::Refuse, Concept::Have).agent(Np::Speaker).qty(stock).register(reg).plan(), 3 + slow));
     }
-    // A price the seller came down to stands: the count is priced at that unit price (the sale waits for "yes": a bare count
-    // carries no binding for the deed, `speech/interpret.rs::Binding`).
-    if ask_for(kind, q.qty, stock, me, asker, g, tr).is_some_and(|ask| q.coins < ask) {
-        let unit = q.coins / u32::from(q.qty.max(1));
+    // Reuse a discounted offer's exact unit price. A changed count still needs explicit assent.
+    let quoted_count = u32::from(q.qty.max(1));
+    if q.coins.is_multiple_of(quoted_count) && ask_for(kind, q.qty, stock, me, asker, g, tr).is_some_and(|ask| q.coins < ask) {
+        let unit = q.coins / quoted_count;
         return Some((cost_plan(concept, q.thing, count as u16, unit * count, reg), 4 + slow));
     }
     let coins = ask_for(kind, count as u16, stock, me, asker, g, tr)?;
