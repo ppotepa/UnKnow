@@ -590,6 +590,8 @@ Numbers are kept from the earlier foundation, because skills, code and the log r
 | 516 | The best answer held is said, not the first (2026-12-26, epic #210). A question is put as its plainest form, the records are weighed by what they cover of it, and what is left out is owned up to. "No" is said only of sets held whole. |
 | 517 | A move of the resident's own has a worth, and is made when that is above a threshold which falls with its sociability, its curiosity and its liking of the other (2026-12-26, epic #210; `reply/own_move.rs`). Within decision 492: still one at most, never beside a denial, a need or a price that waits. |
 
+| 518 | Compare talk profiles by their effective settings (2026-12-26, epic #232, #252). The laboratory records the source of each startup setting, separates observed state from defaults and reports differences or unknowns before treating two runs as comparable. The comparison is outside the simulation. |
+
 ## 5. Open questions for the owner
 
 | # | Question | Where |

@@ -2120,6 +2120,8 @@ tools/talk-tui (ratatui)  --lines of text over stdin/stdout-->  uknown-headless 
                                                                 crates/app-headless/src/chatlab
 ```
 
+**Comparing starts.** The profile name names a bundle of defaults. A comparison records the effective seed, town size, people, history, clock, speech, will, learning, affect, attention and player position, with a source for each value. It keeps the original startup observations. A value obtained by expanding a known option is marked as derived. A missing runtime value is marked as unknown. Report every difference and unknown before comparing dialogue quality.
+
 **Everything is a line.** A live command, a scene file, a script and a saved talk are the same lines. A session is the list of lines that changed it. A line that changes how the town is born (seed, profile, cast, trait, ...) rebuilds the town and plays the other lines again; the engine is deterministic, so `/undo`, `/save` and `/compare` follow from the list.
 
 ### 17.1 Commands
